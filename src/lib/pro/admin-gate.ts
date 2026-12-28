@@ -1,4 +1,5 @@
 import {createServerClient} from '@supabase/ssr';
+import {accountsFetch} from '@/lib/cuentas/puerta';
 import type {NextRequest} from 'next/server';
 import {hasAdminSessionMfa} from '@/lib/auth/admin-mfa-policy';
 import type {GateFacts} from './request-gate';
@@ -22,7 +23,7 @@ export async function isVerifiedAdminRequest(request:NextRequest,facts?:GateFact
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!anon||!service)return false;
  try{
-  const supabase=createServerClient(url,anon,{cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
+  const supabase=createServerClient(url,anon,{global:{fetch:accountsFetch()},cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
   const {data,error}=await supabase.auth.getClaims();
   const claims=error?null:(data?.claims??null),sub=typeof claims?.sub==='string'&&UUID.test(claims.sub)?claims.sub:null;
   if(!sub)return false;

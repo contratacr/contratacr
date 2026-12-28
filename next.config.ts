@@ -21,6 +21,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The browser asks the site for the accounts (src/lib/cuentas/puerta.ts), with the same switch as the server. Off by default.
+  env: { NEXT_PUBLIC_ACCOUNTS_DOOR: (process.env.D1_SWITCHES ?? "").split(/\s+/).includes("ACCOUNTS_D1=1") ? "1" : "" },
   // Local Pro QA traverses more than the default five development entries.
   // Keep compiled modules between flows; never relax authentication timeouts
   // or change the production cache/data policy to accommodate compilation.

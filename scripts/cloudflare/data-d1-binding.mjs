@@ -37,6 +37,8 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .concat([["PRO_PERMISSION_GATE", process.env.PRO_PERMISSION_GATE === "1" ? "1" : "0"]])
   // Mensajes open with both realtime channels down reads again on a clock (docs/infra/mensajes-repaso-de-respaldo.md).
   .concat([["CHAT_FALLBACK_POLL", process.env.CHAT_FALLBACK_POLL === "1" ? "1" : "0"]])
+  // The accounts are asked in D1 (docs/infra/cuentas-d1.md, section 12); its base is bound by accounts-d1-binding.mjs, and `leads` there decides.
+  .concat([["ACCOUNTS_D1", process.env.ACCOUNTS_D1 === "1" ? "1" : "0"]])
   // The assistant: the model answers first and the code checks it (docs/asistente/rondas.md, round 92). Not of D1; it travels here because the Environment has no room.
   .concat([["ASISTENTE_ORDEN", process.env.ASISTENTE_ORDEN === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md), and the notices that the site gives instead of a trigger (docs/infra/avisos-del-sitio.md). Never set is not the same as 0: with 0 there may still be something in the queue, or noted.

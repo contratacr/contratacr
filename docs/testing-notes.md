@@ -6482,3 +6482,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cambiar el teléfono del perfil o de la ficha: en uno o dos minutos se ve el nuevo.
 - [ ] Eliminar un empleo, una promoción y, en otra prueba, la cuenta: su contacto ya no está en la base.
 - [ ] Apagar una clase: todo igual, enseguida, y las demás siguen.
+
+## Cuentas en Cloudflare (2026-12-28, apagado y solo test; `ACCOUNTS_D1`; `docs/infra/cuentas-d1.md`, sección 12)
+
+- [ ] Antes de encender, con el código nuevo desplegado: entrar, registrarse y cerrar sesión, igual que siempre.
+- [ ] Encendido: la tabla de la sección 8 de ese documento, en computadora, iPhone y Android.
+- [ ] Al regresar a Supabase: quien estaba adentro sigue adentro, y la clave cambiada mientras tanto sirve.

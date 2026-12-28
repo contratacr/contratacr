@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { PROD_SUPABASE_REF, supabaseProjectRefFromUrl } from "@/lib/security/supabase-target";
+import { accountsFetch, withAccountsDoor } from "@/lib/cuentas/puerta";
 import { sessionCookieName } from "@/lib/session/cookie";
 
 function isLocalBrowser() {
@@ -30,9 +31,9 @@ export function createClient() {
   const lanOrigin = process.env.NODE_ENV === "development" ? process.env.NEXT_PUBLIC_PRO_LAN_ORIGIN : undefined;
   const useLocalGateway = typeof window !== "undefined" && lanOrigin === window.location.origin
     && new URL(configuredUrl).hostname === "127.0.0.1";
-  return createBrowserClient(
+  return withAccountsDoor(createBrowserClient(
     useLocalGateway ? `${lanOrigin}/__local_supabase` : configuredUrl,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    useLocalGateway ? { cookieOptions: { name: sessionCookieName(configuredUrl) } } : undefined
-  );
+    { global: { fetch: accountsFetch() }, ...(useLocalGateway ? { cookieOptions: { name: sessionCookieName(configuredUrl) } } : {}) }
+  ));
 }

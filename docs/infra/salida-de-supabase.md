@@ -14,7 +14,7 @@ Casi todo lo que se puede copiar o guardar primero en Cloudflare está construid
 | 2 | Archivos a R2: escribir en los dos lados, copiar, comparar, leer de R2 (`archivos-r2.md`, sección 4) | no | S |
 | 3 | Lo mismo en producción, por partes y de noche (`produccion-por-partes.md`: seis partes, la primera ensayada) | no | S |
 | 4 | Lugar para teléfonos, correos y demás datos de contacto. Sin eso no se mudan publicar, cotizaciones, soporte, reclamos, reservas ni correo. Decidido; construido y apagado, solo para test: solicitudes, empleos, promociones, perfil y ficha profesional (931 y 932). Faltan cotizaciones, soporte, reservas y reseñas sin cuenta (`datos-de-contacto.md`) | no | M |
-| 5 | Cuentas: conectar lo ensayado y probar cada forma de entrar (`cuentas-d1.md`) | en parte: pasos en sus paneles | L |
+| 5 | Cuentas: **conectadas en el código y apagadas**; falta encender en test y probar cada forma de entrar (`cuentas-d1.md`, sección 12) | en parte: pasos en sus paneles | L |
 | 6 | Pro a otro Postgres. La pieza de conexión se puede hacer antes | **sí, decisión 2** | M |
 | 7 | Lo que hoy decide la base: panel del equipo, permisos, consentimientos, y los avisos y correos que nacen en SQL | no; va con 4 y 5 | M |
 | 8 | Que D1 mande sola, sin preguntarle a Supabase (sección 10, punto 8) | no; después de 4 a 7 | M |
@@ -27,7 +27,7 @@ Del 1 al 3 se puede avanzar ya. También la conexión de Pro contra un Postgres 
 
 1. **Dónde viven los datos de contacto.** Decidido el 2026-12-27: una base aparte en Cloudflare, en clave (`datos-de-contacto.md`).
 2. **Dónde vive Pro.** Recomendación: otro Postgres, gratis mientras no se abra al público (`pro-a-cloudflare.md`, sección 5). Hay que abrir la cuenta.
-3. **Pasos en sus paneles, para las cuentas:** confirmar correo, llave de firma, y la dirección de regreso en Google y Apple (`cuentas-d1.md`, sección 3).
+3. **Pasos en sus paneles, para las cuentas:** confirmar correo, llave de firma, y la dirección de regreso en Google y Apple (`cuentas-d1.md`, sección 12).
 4. **La noche y las horas de mantenimiento.** Lo local tarda minutos; lo alojado no se ha medido.
 
 **No se hace esa noche si** falta algo de la sección 5: permisos entre cuentas, respaldo restaurado, 0 diferencias y cada forma de entrar probada en un teléfono.
@@ -85,7 +85,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos y promociones (lo público ya tiene copia, apagada: `tableros-d1.md`), reseñas, avisos y chat a D1. Avisos: copia lista y apagada, `avisos-d1.md`. Chat: copia para leer lista y apagada, `chat-d1.md`; escribir sigue en Supabase. Solicitudes y propuestas de cada persona: copia para leer lista y apagada, `solicitudes-d1.md`. Empleos y postulaciones de cada persona: copia para leer lista y apagada, `empleos-d1.md`. Lo que cada persona guarda: copia para leer, `favoritos-d1.md`, y escritura primero en D1, `escrituras-d1.md`, listas y apagadas. Contactos por confirmar: copia para leer, y el contacto nuevo primero en D1, listas y apagadas, `seguimientos-d1.md`. Votos y reseñas: copia para leer y escritura primero en D1, listas y apagadas, `votos-d1.md`. Cerrar y corregir lo propio, primero en D1: `publicaciones-primero-d1.md`. Estadísticas, cotizaciones y soporte: copia para leer lista y apagada, `cuenta-d1.md`. Direcciones antiguas y enlaces con negocios: lista y apagada, `enlaces-d1.md`. Archivos que retiene el equipo: copia lista y apagada, `archivos-retenidos-d1.md` | L | escritura doble con comparación cada minuto; variable por área |
 | 8 | Pro (camino A o B). Inventario, costos y recomendación, B con un plan gratis mientras no esté abierto: `pro-a-cloudflare.md`. Cuánto pide cada pantalla y el orden por porciones: `pro-en-supabase.md` | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
 | 8b | Puerta única de sesión y verificación local del token. **Hecho en código**; la verificación local está apagada (sección 7) | S | variable apagada; la puerta, revirtiendo el commit |
-| 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar. **Plan, código para traer y revisar, y ensayo local hechos, sin conectar:** `cuentas-d1.md` | L | seguir aceptando la sesión de Supabase durante el ensayo |
+| 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar. **Conectado de punta a punta en local, ida y regreso, y apagado:** `cuentas-d1.md`, sección 12 | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
 
 ### Cómo va cada paso (27 de diciembre de 2026)

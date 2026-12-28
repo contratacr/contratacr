@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { createServerClient } from "@supabase/ssr";
+import { accountsFetch } from "@/lib/cuentas/puerta";
 import type { EmailOtpType, SupabaseClient, User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { askSupabaseAbout } from "@/lib/session/session-copy";
@@ -68,6 +69,7 @@ async function serverSupabase() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: accountsFetch() },
       cookies: {
         getAll() {
           return cookieStore.getAll();

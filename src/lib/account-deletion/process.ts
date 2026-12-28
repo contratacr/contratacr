@@ -135,6 +135,11 @@ export async function processAccountDeletion(requestId: string) {
 
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
+    // The database deletes the account in Supabase. With the accounts in D1 (docs/infra/cuentas-d1.md) it is deleted there too; until then it is blocked and its e-mail stays taken.
+    if (request.user_id && process.env.ACCOUNTS_D1 === "1") {
+      const { error } = await db.auth.admin.deleteUser(request.user_id);
+      if (error && error.status !== 404) console.error("[account-deletion] account in D1 still to delete", error.status);
+    }
     // A part of the directory that could not be erased with the account (819) is tried again here, and after the next deletion.
     const { data: left } = await db.rpc("dir_account_erase_leftovers", {});
     if (typeof left === "number" && left > 0) console.error("[account-deletion] parts of the directory still to erase", left);

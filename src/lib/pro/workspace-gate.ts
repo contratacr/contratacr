@@ -1,4 +1,5 @@
 import {createServerClient} from '@supabase/ssr';
+import {accountsFetch} from '@/lib/cuentas/puerta';
 import {NextResponse,type NextRequest} from 'next/server';
 import type {GateFacts} from './request-gate';
 
@@ -64,7 +65,7 @@ export async function proWorkspaceGate(request:NextRequest,facts?:GateFacts|'los
  try{
   // It may have arrived, with its note in the activity of the team: it is not asked twice. The same answer as when this question fails.
   if(facts==='lost')return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});
-  const supabase=createServerClient(url,anon,{cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
+  const supabase=createServerClient(url,anon,{global:{fetch:accountsFetch()},cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
   const {data,error}=await supabase.auth.getClaims();const member=data?.claims?.sub;
   if(error||typeof member!=='string'||!UUID.test(member)||member===owner)return null;
   const asked=facts?.team&&facts.sub===member?facts.team:null;

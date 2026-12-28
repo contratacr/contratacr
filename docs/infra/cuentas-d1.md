@@ -1,6 +1,8 @@
-# Cuentas en Cloudflare: plan del paso 9, ensayado en local
+# Cuentas en Cloudflare: paso 9, conectado y ensayado en local
 
-Fecha: 2026-12-25. Paso 9 de `salida-de-supabase.md`. **Nada conectado y nada aplicado:** ninguna ruta usa este código, ningún despliegue conoce la base, y no se tocó ninguna cuenta real. Es para test; producción se decide después.
+Fecha: 2026-12-28. Paso 9 de `salida-de-supabase.md`. **Conectado de punta a punta en el código y apagado; nada aplicado:** no se creó ninguna base remota ni se tocó ninguna cuenta real.
+
+**Lo vigente está en la sección 12.** Las secciones 2 (la sesión nueva), 4, 5, 6 y 7 son el plan del 25 de diciembre: donde digan otra cosa, vale la 12. La revisión previa (3) y las pruebas por forma de entrar (8) siguen igual.
 
 ## 1. Qué se probó y qué dio
 
@@ -148,3 +150,70 @@ Necesita Docker. Crea y borra lo suyo (`cuentas-ensayo-*`, puertos 55990, 55992 
 - Google y Apple de verdad, navegadores y teléfonos.
 - La D1 alojada, el tiempo de bcrypt en Cloudflare y el tamaño de los Workers.
 - Sesiones con el formato nuevo de renovación de GoTrue: se cuentan, no se prueban.
+
+## 12. Cómo quedó conectado (2026-12-28)
+
+El Worker contesta las mismas direcciones y con las mismas respuestas que el servidor de cuentas de Supabase, pero desde D1. Por eso las pantallas, la cookie y las apps publicadas no cambian.
+
+| Pieza | Dónde |
+|---|---|
+| **El único punto que decide** | `src/lib/cuentas/puerta.ts`: todo cliente de Supabase del repositorio se crea con `accountsFetch`. Una prueba falla si aparece uno sin ella |
+| Lo que pide el navegador | `/api/cuentas/v1/*`. La administración de cuentas nunca se atiende desde afuera |
+| Las cuentas | `servidor.ts` y, por tema, `fichas.ts` (sesión), `personas.ts`, `codigos.ts`, `factores.ts`, `ida.ts` (Google y Apple) |
+| Tablas | `cloudflare/d1/cuentas/migrations/0001` y `0002` (numeración propia de esa base) |
+| Copia de vuelta a Supabase | `espejo.ts`, `minuto.ts` y el SQL `945` |
+
+### Qué hace
+
+- **Sesión:** la misma cookie y el mismo tipo de token, de una hora. En D1 solo queda el HMAC de la llave de renovación. Dos pestañas a la vez siguen adentro; una llave vieja cierra la sesión.
+- **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, paso 1).
+- **Mientras los datos sigan en Supabase**, cada cambio de cuenta se copia allá. Una cuenta nueva y un segundo factor nuevo no se dan por hechos hasta que Supabase los tiene; lo demás espera y se manda cada minuto.
+- **Más estricto que hoy:** cambiar de correo se confirma desde los dos; un código de segundo factor sirve una vez; hay topes por cuenta además de por IP; Google y Apple exigen PKCE; quien toma una cuenta que nadie confirmó deja sin efecto la clave anterior.
+
+### Encender en test
+
+| # | Paso | Quién |
+|---|---|---|
+| 1 | Supabase, "JWT Keys": importar la ES256 y rotarla, más de una hora antes del paso 7 | dueño |
+| 2 | Crear `contratacr-cuentas-test`, poner su id en `cloudflare/d1/cuentas/wrangler.jsonc` y aplicar 0001 y 0002 | quien despliega |
+| 3 | Secreto `ACCOUNTS_KEYS` en los tres Workers (campos en `secretos.ts`). Guardar una copia: sin él no se leen los segundos factores | dueño |
+| 4 | Google y Apple: agregar `https://<sitio>/api/cuentas/v1/callback`, sin quitar la de Supabase | dueño |
+| 5 | Aplicar el 945 y desplegar con `ACCOUNTS_D1=1` en `D1_SWITCHES`. Supabase sigue mandando. Dejarlo unos días: las pestañas viejas hablan directo con Supabase | quien despliega |
+| 6 | Correr `REVIEW_SQL` (sección 3). Abrir las puertas del 945 (`accounts_door`; `export` por una hora) | quien despliega |
+| 7 | En D1, `ask`=`bring`; esperar que `last` diga `ok:true`. Enseguida, `update account_state set v='1' where k='leads'` | quien despliega |
+| 8 | Las pruebas de la sección 8 | dueño y equipo |
+
+Entre traer y `leads` no debe cambiar ninguna cuenta: hacerlo seguido y a una hora sin gente.
+
+**Regresar:** `update account_state set v='0' where k='leads'`. Vale en el siguiente pedido, sin desplegar; un navegador abierto tarda hasta 30 segundos. Antes, esperar que `person_changes` no tenga filas con `done<v`.
+
+### Cuánto procesador pide una clave
+
+Medido en workerd local, bcrypt de costo 10: **76 ms** por revisión.
+
+| Plan de Workers | Límite por pedido | ¿Cabe? |
+|---|---|---|
+| Gratis | 10 ms | no, faltaría casi 8 veces |
+| Pagado (5 dólares) | 30 s | sí |
+
+Solo lo piden entrar con clave, registrarse y cambiar la clave. Renovar o leer la sesión no.
+
+### Pruebas
+
+| Prueba | Qué cubre |
+|---|---|
+| `tests/direct-chat/cuentas-vivas.test.mjs` (26) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
+| `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, regreso e ida otra vez |
+
+### Lo que sigue en Supabase o tiene límite
+
+- El 945 y la copia, hasta que los datos salgan. Las funciones SQL y los guiones de mantenimiento que leen `auth.*` (`verify-native-social-linking`, `seed-cuentas-manuales`, demostración de Pro).
+- Los códigos pedidos antes del cambio dejan de servir: se piden otra vez.
+- Un cambio hecho a mano en `auth.*` mientras manda D1 no llega a D1, salvo eliminar.
+- Si se vacía la base de D1, vaciar también `public.accounts_from_d1`.
+- Sin llave de Resend en `ACCOUNTS_KEYS`, los correos salen por el servicio del resto del sitio, que guarda una copia de lo que envía.
+- Si D1 no contesta, nadie entra ni sale: las pantallas dicen que se intente otra vez.
+
+### Sin comprobar
+
+Google y Apple de verdad, navegadores y teléfonos, la D1 y el procesador alojados, importar la llave en el proyecto alojado, y correos reales.

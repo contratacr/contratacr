@@ -85,7 +85,7 @@ async function run() {
 
   // ── Bringing them ──
   mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "x", modules: true, script: "export default{fetch(){return new Response()}}", compatibilityDate: "2026-07-29", d1Databases: { D: "cuentas-ensayo" } }] }));
-  const db = await mf.getD1Database("D", "x"); for (const s of readFileSync(join(root, "cloudflare/d1/cuentas/migrations/0001_accounts.sql"), "utf8").replace(/^--.*$/gm, "").replace(/ --.*$/gm, "").split(/;\s*\n/).filter((x) => x.trim())) await db.prepare(s).run();
+  const db = await mf.getD1Database("D", "x"), dir = join(root, "cloudflare/d1/cuentas/migrations"); for (const f of readdirSync(dir).sort()) for (const s of readFileSync(join(dir, f), "utf8").replace(/^--.*$/gm, "").replace(/ --.*$/gm, "").split(/;\s*\n(?=\s*(?:create|alter|insert|update|drop|$))/i).filter((x) => x.trim())) await db.prepare(s).run();
   const keys = await app.openKeys("pimienta de ensayo de treinta y dos o más", app.base64Url(crypto.getRandomValues(new Uint8Array(32))));
   const read = async () => app.toKeep(JSON.parse(sql(app.SOURCE_SQL)), keys), bring = async () => { const all = await read(); assert.equal(await app.bring(db, all), true); assert.deepEqual(await app.compare(db, all, keys), []); return all; };
   const review = JSON.parse(sql(app.REVIEW_SQL)); assert.deepEqual(Object.entries(review).filter(([, n]) => n), [["otro_proveedor", 1]], JSON.stringify(review)); step("revisión previa: solo aparece el proveedor inventado");

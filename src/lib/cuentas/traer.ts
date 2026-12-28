@@ -1,6 +1,6 @@
 import type {D1Database} from '../directory/d1/read';
 
-// Brings the accounts of Supabase to D1 (docs/infra/cuentas-d1.md). NOT CONNECTED: only the rehearsal and the tests use it.
+// Brings the accounts of Supabase to D1 (docs/infra/cuentas-d1.md). Off by default: minuto.ts runs it when it is asked to, and the rehearsal.
 // Run again it leaves D1 as Supabase is now, wherever the run before was cut. Once D1 leads it writes nothing.
 type Row=Record<string,unknown>;
 export type Accounts={people:Row[];identities:Row[];factors:Row[];sessions:Row[];old_keys:Row[]};
@@ -49,6 +49,8 @@ export async function toKeep(from:Omit<Accounts,'old_keys'>&{old_keys:{token:str
   old_keys:await Promise.all(from.old_keys.map(async r=>({k:await safe.seal(r.token),session_id:r.session_id})))};
 }
 
+/** What D1 adds to a row while it leads starts again with what Supabase says: the renewal keys are again those of Supabase. */
+const AFRESH:Partial<Record<Table,string>>={people:',in_supabase=1',sessions:',seed=null,n=0,ended_at=null',old_keys:',n=0'};
 const GROUP=200,MAY="(select v from account_state where k='leads')='0'";
 const key=(t:Table)=>t==='old_keys'?'k':'id';
 /** False: D1 already leads, and nothing was written. `complete` is '1' only after a run that reached the end. */
@@ -61,7 +63,7 @@ export async function bring(db:D1Database,all:Accounts):Promise<boolean>{
  await db.prepare(`update people set email=null where ${MAY} and exists(select 1 from json_each(?1) j where json_extract(j.value,'$[0]')=people.id and json_extract(j.value,'$[1]') is not people.email)`).bind(JSON.stringify(all.people.map(p=>[p.id,p.email]))).run();
  for(const t of TABLES){
   const cols=COLUMNS[t],k=key(t);
-  for(let i=0;i<all[t].length;i+=GROUP)await db.prepare(`insert into ${t}(${cols.join(',')}) select ${cols.map(c=>`json_extract(j.value,'$.${c}')`).join(',')} from json_each(?1) j where ${MAY} on conflict(${k}) do update set ${cols.filter(c=>c!==k).map(c=>`${c}=excluded.${c}`).join(',')}`).bind(JSON.stringify(all[t].slice(i,i+GROUP))).run();
+  for(let i=0;i<all[t].length;i+=GROUP)await db.prepare(`insert into ${t}(${cols.join(',')}) select ${cols.map(c=>`json_extract(j.value,'$.${c}')`).join(',')} from json_each(?1) j where ${MAY} on conflict(${k}) do update set ${cols.filter(c=>c!==k).map(c=>`${c}=excluded.${c}`).join(',')}${AFRESH[t]??''}`).bind(JSON.stringify(all[t].slice(i,i+GROUP))).run();
  }
  const [done]=await db.batch<{v:string}>([db.prepare(`update account_state set v='1' where k='complete' and ${MAY} returning v`)]);
  return done!.results.length>0;

@@ -12,6 +12,7 @@ import { runMessageOutbox } from "./src/lib/direct-chat/buzon-minuto";
 import { runApplicationTells, runCommunityTells, runProposalTells, runPushDues, runReplyTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
 import { runSiteNotices } from "./src/lib/notifications/del-sitio-minuto";
 import { runContactCopy } from "./src/lib/contact/copy";
+import { runAccountsMinute } from "./src/lib/cuentas/minuto";
 import { runCounterSync, runVisitQueue } from "./src/lib/counters/sync";
 import { askMinute, runLateRounds } from "./src/lib/cron/pending";
 import { noteWrite } from "./src/lib/cron/written";
@@ -168,6 +169,7 @@ const worker = {
       await runPushDues(handler.fetch, env, ctx).catch((error) => { console.error("[push] dues", error instanceof Error ? error.message : "failed"); });
       if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});
       await runContactCopy(env, quiet?.rested === true).catch(() => {}); // contacts of requests, encrypted (docs/infra/datos-de-contacto.md)
+      await runAccountsMinute(env).catch((error) => { console.error("[cuentas] minute", error instanceof Error ? error.name : "failed"); }); // accounts in D1 (docs/infra/cuentas-d1.md)
       await runVisitQueue(env).catch(() => {}); // visits that D1 received first (docs/infra/visitas-en-grupo.md)
       await runCounterSync(env).catch(() => {}); // visit counters in Durable Objects (docs/infra/contadores-do.md)
     }

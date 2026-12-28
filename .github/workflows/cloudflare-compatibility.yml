@@ -654,6 +654,7 @@ jobs:
           node scripts/cloudflare/messages-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/accounts-d1-binding.mjs wrangler.pro.jsonc
           bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_PRO_WORKER_NAME"
 
@@ -681,6 +682,7 @@ jobs:
           node scripts/cloudflare/messages-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/accounts-d1-binding.mjs wrangler.aux.jsonc
           bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_AUX_WORKER_NAME"
 
@@ -725,6 +727,7 @@ jobs:
           node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/contact-d1-binding.mjs wrangler.jsonc; fi
+          if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/accounts-d1-binding.mjs wrangler.jsonc; fi
           bash scripts/cloudflare/con-reintento.sh npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
 
       - name: Sync Worker runtime secrets

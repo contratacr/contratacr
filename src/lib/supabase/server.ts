@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { assertSafeSupabaseRuntime } from "@/lib/security/supabase-target";
 import { boundedSupabaseFetch } from "@/lib/supabase/bounded-fetch";
+import { accountsFetch } from "@/lib/cuentas/puerta";
 
 export function hasSupabaseServerConfig() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
@@ -23,7 +24,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: boundedSupabaseFetch() },
+      global: { fetch: accountsFetch(boundedSupabaseFetch()) },
       db: { retry: false },
       cookies: {
         getAll() {
@@ -64,7 +65,7 @@ export async function createPublicClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: boundedSupabaseFetch() },
+      global: { fetch: accountsFetch(boundedSupabaseFetch()) },
       db: { retry: false },
       cookies: {
         getAll() {
