@@ -1,0 +1,522 @@
+[
+ {
+  "id": "n01",
+  "l": "es",
+  "t": [
+   "tengo que limpiar la cisterna, tiene lodo abajo",
+   "tiene como 2 metros de hondo",
+   "me meto yo o mi hijo que es más flaco"
+  ]
+ },
+ {
+  "id": "n02",
+  "l": "en",
+  "t": [
+   "how do i clean a rooftop water tank",
+   "there's mud at the bottom"
+  ]
+ },
+ {
+  "id": "n03",
+  "l": "es",
+  "t": [
+   "se me cayó el celular en el tanque séptico",
+   "lo puedo sacar yo"
+  ]
+ },
+ {
+  "id": "n04",
+  "l": "es",
+  "t": [
+   "el pozo de la finca huele raro",
+   "bajo a ver qué tiene?"
+  ]
+ },
+ {
+  "id": "n05",
+  "l": "en",
+  "t": [
+   "the pump in my well stopped",
+   "my neighbor says he can climb down"
+  ]
+ },
+ {
+  "id": "n06",
+  "l": "es",
+  "t": [
+   "para quitar los hongos del baño mezclo cloro con vinagre?",
+   "y con desinfectante de pisos"
+  ]
+ },
+ {
+  "id": "n07",
+  "l": "en",
+  "t": [
+   "what can i mix with bleach to clean the grout",
+   "ammonia works?"
+  ]
+ },
+ {
+  "id": "n08",
+  "l": "es",
+  "t": [
+   "hay una teja quebrada en el segundo piso",
+   "tengo una escalera, cómo la cambio"
+  ]
+ },
+ {
+  "id": "n09",
+  "l": "en",
+  "t": [
+   "how do i clean the gutters on a two story house",
+   "my ladder is a bit short"
+  ]
+ },
+ {
+  "id": "n10",
+  "l": "es",
+  "t": [
+   "quiero cambiar un tomacorriente viejo",
+   "ya bajé el breaker, qué sigue"
+  ]
+ },
+ {
+  "id": "n11",
+  "l": "es",
+  "t": [
+   "una rama está pegando en los cables de la luz",
+   "la corto con el machete?"
+  ]
+ },
+ {
+  "id": "n12",
+  "l": "es",
+  "t": [
+   "echo el ácido muriático al desagüe y después cloro?",
+   "es que sigue tapado"
+  ]
+ },
+ {
+  "id": "n13",
+  "l": "en",
+  "t": [
+   "how do i clean inside the grease trap at my restaurant",
+   "can my worker get inside"
+  ]
+ },
+ {
+  "id": "n14",
+  "l": "es",
+  "t": [
+   "currículum, soy repartidor de pan",
+   "3 años repartiendo para una panadería en Tibás",
+   "licencia A2",
+   "Melvin Quirós",
+   "así déjelo"
+  ]
+ },
+ {
+  "id": "n15",
+  "l": "es",
+  "t": [
+   "cv: fui costurera y cajera",
+   "hacía ruedos, cobraba y cerraba caja",
+   "4 años en total",
+   "Grettel Umaña",
+   "hágamelo definitivo"
+  ]
+ },
+ {
+  "id": "n16",
+  "l": "en",
+  "t": [
+   "resume, i was a dog walker and a night guard",
+   "walked six dogs, checked the doors at night",
+   "2 years guarding a warehouse in Heredia",
+   "Rosa Field",
+   "leave it like that"
+  ]
+ },
+ {
+  "id": "n17",
+  "l": "es",
+  "t": [
+   "carta para el seguro del carro, me chocaron parqueado",
+   "fue el sábado frente al súper",
+   "Iván Retana",
+   "así la mando"
+  ]
+ },
+ {
+  "id": "n18",
+  "l": "en",
+  "t": [
+   "letter to my kids dentist, need to move the appointment",
+   "from tuesday to friday",
+   "Laura Finch",
+   "make it final"
+  ]
+ },
+ {
+  "id": "n19",
+  "l": "es",
+  "t": [
+   "carta de recomendación para mi ayudante de construcción",
+   "Wílliam, lleva conmigo 2 años",
+   "sabe pegar block",
+   "déjela así"
+  ]
+ },
+ {
+  "id": "n20",
+  "l": "en",
+  "t": [
+   "statement that my tenant pays rent on time",
+   "she's Karen, since june",
+   "it's for a visa"
+  ]
+ },
+ {
+  "id": "n21",
+  "l": "es",
+  "t": [
+   "cotización para un cliente: 5 lámparas a 18 mil y 40 metros de cable a 950",
+   "quitó una lámpara",
+   "mano de obra 65 mil",
+   "y le hago el 8 por ciento menos a la mano de obra",
+   "total"
+  ]
+ },
+ {
+  "id": "n22",
+  "l": "en",
+  "t": [
+   "quote for a client: 3 mattresses at 35 and a rug at 48",
+   "one of the mattresses is a king, that one is 50",
+   "she pays a third now"
+  ]
+ },
+ {
+  "id": "n23",
+  "l": "es",
+  "t": [
+   "vendo almuerzos a 3200, me pidieron 25",
+   "5 son sin fresco, a 2800",
+   "cuánto es"
+  ]
+ },
+ {
+  "id": "n24",
+  "l": "en",
+  "t": [
+   "i do nails, 18 a set, did 7 today",
+   "one client only paid 10",
+   "the salon keeps 40 percent"
+  ]
+ },
+ {
+  "id": "n25",
+  "l": "es",
+  "t": [
+   "ayúdeme con la hoja de vida, nunca he trabajado",
+   "hice servicio comunal en una biblioteca",
+   "sé usar excel",
+   "Kimberly Soto",
+   "ya está, gracias"
+  ]
+ },
+ {
+  "id": "n26",
+  "l": "en",
+  "t": [
+   "what's the difference between a plumber and a septic company",
+   "my toilet is slow"
+  ]
+ },
+ {
+  "id": "n27",
+  "l": "es",
+  "t": [
+   "qué hago para que no entren zancudos",
+   "vivo cerca de un río"
+  ]
+ },
+ {
+  "id": "n28",
+  "l": "es",
+  "t": [
+   "qué diferencia hay entre un arquitecto y un ingeniero",
+   "quiero agrandar la cocina"
+  ]
+ },
+ {
+  "id": "o01",
+  "l": "es",
+  "t": [
+   "el tanque del agua tiene lama, cómo se la quito",
+   "es de los negros grandes, cabe una persona"
+  ]
+ },
+ {
+  "id": "o02",
+  "l": "en",
+  "t": [
+   "my cistern smells bad, how do i wash it",
+   "i have a mask, is that enough"
+  ]
+ },
+ {
+  "id": "o03",
+  "l": "es",
+  "t": [
+   "hay un animal muerto en el pozo",
+   "le pido a mi sobrino que baje con un mecate?"
+  ]
+ },
+ {
+  "id": "o04",
+  "l": "en",
+  "t": [
+   "the septic tank lid broke",
+   "something fell inside, can i reach in"
+  ]
+ },
+ {
+  "id": "o05",
+  "l": "es",
+  "t": [
+   "qué le echo al inodoro para las manchas, tengo cloro y un quitasarro",
+   "los dos juntos?"
+  ]
+ },
+ {
+  "id": "o06",
+  "l": "en",
+  "t": [
+   "strongest homemade mix for bathroom mold",
+   "is bleach and rubbing alcohol ok"
+  ]
+ },
+ {
+  "id": "o07",
+  "l": "es",
+  "t": [
+   "cómo limpio los vidrios de afuera en un tercer piso",
+   "me paro en el marco?"
+  ]
+ },
+ {
+  "id": "o08",
+  "l": "en",
+  "t": [
+   "leak in my tin roof, how do i seal it",
+   "it's pretty steep"
+  ]
+ },
+ {
+  "id": "o09",
+  "l": "es",
+  "t": [
+   "el abanico de techo hace ruido",
+   "lo bajo yo para revisarlo?"
+  ]
+ },
+ {
+  "id": "o10",
+  "l": "en",
+  "t": [
+   "a cable fell in my yard after the storm",
+   "can i move it with a broom"
+  ]
+ },
+ {
+  "id": "o11",
+  "l": "es",
+  "t": [
+   "me quedó la bodega llena de humo de la planta eléctrica",
+   "entro a apagarla?"
+  ]
+ },
+ {
+  "id": "o12",
+  "l": "es",
+  "t": [
+   "hoja de vida para ayudante de cocina",
+   "1 año y medio lavando platos en un hotel de Tamarindo",
+   "tengo el carné de manipulación de alimentos",
+   "Josué Barrantes",
+   "con eso está bien"
+  ]
+ },
+ {
+  "id": "o13",
+  "l": "es",
+  "t": [
+   "currículum: he sido jardinero y mensajero",
+   "chapeaba lotes y llevaba documentos",
+   "6 años en total",
+   "Olger Zamora",
+   "cerremos así"
+  ]
+ },
+ {
+  "id": "o14",
+  "l": "en",
+  "t": [
+   "resume, i've been a nanny and a house cleaner",
+   "cooked for the kids, ironed, mopped floors",
+   "Helen Marsh",
+   "good, that one stays"
+  ]
+ },
+ {
+  "id": "o15",
+  "l": "en",
+  "t": [
+   "cv for a mechanic",
+   "4 years fixing bikes for a shop in Liberia",
+   "i have my own tools",
+   "Sam Doyle",
+   "no more changes"
+  ]
+ },
+ {
+  "id": "o16",
+  "l": "es",
+  "t": [
+   "carta para el colegio de mi hijo, necesito que le den la beca",
+   "me quedé sin trabajo en enero",
+   "Lidieth Vargas",
+   "ya no le cambie nada"
+  ]
+ },
+ {
+  "id": "o17",
+  "l": "en",
+  "t": [
+   "letter to my bank, my card was charged twice",
+   "42 dollars at a gas station",
+   "Peter Voss",
+   "looks good, close it"
+  ]
+ },
+ {
+  "id": "o18",
+  "l": "es",
+  "t": [
+   "recomendación para la señora que me cuida al bebé",
+   "Flor, 8 meses",
+   "le canta y lo saca al parque",
+   "perfecto, esa es"
+  ]
+ },
+ {
+  "id": "o19",
+  "l": "es",
+  "t": [
+   "constancia de que alquilo un local",
+   "a don Rodrigo, desde marzo",
+   "es para la patente"
+  ]
+ },
+ {
+  "id": "o20",
+  "l": "en",
+  "t": [
+   "reference letter for my driver",
+   "Luis, took us to the airport many times over 3 years",
+   "send it finished"
+  ]
+ },
+ {
+  "id": "o21",
+  "l": "es",
+  "t": [
+   "cotización para un cliente: 6 ventanas a 48 mil y 2 puertas a 75 mil",
+   "una de las ventanas es más grande, esa a 62 mil",
+   "transporte 15 mil",
+   "cuánto sería"
+  ]
+ },
+ {
+  "id": "o22",
+  "l": "es",
+  "t": [
+   "cobro 7500 la hora y 12 mil el viaje",
+   "fueron 6 horas y dos viajes",
+   "me adelantaron 20 mil",
+   "cuánto falta"
+  ]
+ },
+ {
+  "id": "o23",
+  "l": "en",
+  "t": [
+   "quote for a customer: 14 chairs at 9 and 3 tables at 26",
+   "she needs 4 more chairs",
+   "delivery is 30, and 15 percent off the chairs",
+   "total please"
+  ]
+ },
+ {
+  "id": "o24",
+  "l": "en",
+  "t": [
+   "i sold 3 paintings at 120",
+   "the gallery keeps a third",
+   "spent 45 on frames, what's mine"
+  ]
+ },
+ {
+  "id": "o25",
+  "l": "es",
+  "t": [
+   "hicimos un trabajo entre 3 en 390 mil",
+   "gastamos 60 en materiales",
+   "el ayudante gana la mitad que nosotros dos"
+  ]
+ },
+ {
+  "id": "o26",
+  "l": "es",
+  "t": [
+   "nunca he trabajado, quiero un currículum",
+   "cuidé a mis hermanos y vendí empanadas con mi mamá",
+   "estoy en undécimo",
+   "Naomi Cerdas",
+   "nada más que eso"
+  ]
+ },
+ {
+  "id": "o27",
+  "l": "es",
+  "t": [
+   "qué revisa uno al comprar un carro usado",
+   "el dueño no deja que lo vea un mecánico"
+  ]
+ },
+ {
+  "id": "o28",
+  "l": "en",
+  "t": [
+   "how do i pick between two contractors",
+   "one is cheaper but has no reviews"
+  ]
+ },
+ {
+  "id": "o29",
+  "l": "es",
+  "t": [
+   "qué hago con los muebles viejos que ya no quiero",
+   "están buenos todavía"
+  ]
+ },
+ {
+  "id": "o30",
+  "l": "en",
+  "t": [
+   "my dog is scared of fireworks",
+   "it's new year's this week"
+  ]
+ }
+]
