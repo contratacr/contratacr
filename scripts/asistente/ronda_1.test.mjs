@@ -118,7 +118,8 @@ test('prices: the published guide of that service, never a figure made up',async
  const ve=async(t,antes,o)=>{const r=d(t,antes,o);assert.equal(r.tool,'ver_precios',`${t}: ${JSON.stringify(r)}`);return proposeCall({tool:getTool(r.tool),input:r.input},ctx(visitante,o?.pagina==='en'?en:{}));};
  const a=await ve('cuanto cobra un plomero');assert.match(a.text,/Destaqueo de una tubería.*₡25.000 a ₡37.500/);assert.equal(a.href,'/guias-de-precios/plomeria');
  const b=await ve('y cuanto cobran?',['masajista en Escazú']);assert.equal(b.href,'/guias-de-precios/masajes');assert.match(b.followUps[0].text,/Escazú/);
- const c=await ve('how much does a lawyer cost?',[],{pagina:'en'});assert.match(c.href,/^\/en\/guias/);assert.doesNotMatch(c.text,/[¿¡]|precio/);
+ const c=await ve('how much does a lawyer cost?',[],{pagina:'en'});// The lawyer's estimate starts below the official minimum: the button opens the source of the minimum.
+ assert.match(c.href,/^https:\/\/sinalevi\.go\.cr/);assert.doesNotMatch(c.text,/[¿¡]|precio/);
  // Without a guide there is no figure, and looking for someone who does not charge much is still a search.
  assert.equal(d('cuanto cobra un carpintero').tool,'buscar_opciones');busca(d('busco un plomero que no cobre muy caro en Heredia'),/fontaner/i,/Heredia/);
  assert.equal(d('donde esta la guia de precios').input.pantalla,'precios');

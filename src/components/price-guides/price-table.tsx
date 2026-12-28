@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { VARIES, dateLabel, noTypicalText, unitLabel, variesALot } from "@/lib/price-guides/format";
-import { estimate, money, type PriceJob } from "@/lib/price-guides/guides";
+import { estimate, money, officialInstead, type PriceJob } from "@/lib/price-guides/guides";
 
 /** Where the typical price falls between the low and the high. The drawing repeats the figures, so it is hidden from readers. */
 function RangeBar({ job }: { job: PriceJob & { level: "range" } }) {
@@ -20,8 +20,19 @@ export function PriceJobCard({ job, en, featured = false, updated, children }: {
   const range = job.level === "range", Title = featured ? "h2" : "h3";
   const { low, high } = estimate(job), one = low === high;
   const amount = (n: number) => money(n, job.currency, en);
+  const official = officialInstead(job);
+  const card = `scroll-mt-20 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5 ${featured ? "shadow-sm" : ""}`;
+  if (official) return (
+    <article id={job.id} data-price-official-only={job.id} className={card}>
+      <Title className="text-[17px] font-bold leading-6">{job[en ? "en" : "es"]}</Title>
+      <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Official minimum" : "Mínimo oficial"}</p>
+      <p className="tabular-nums"><span className={`font-extrabold leading-tight ${featured ? "text-[28px] sm:text-[40px]" : "text-[22px]"}`}>{money(official.low, "CRC", en)}</span> <span className="text-[15px] font-medium text-[#52627a]">{en ? official.unitEn : official.unitEs}</span></p>
+      <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{official.noteEs ? `${en ? official.noteEn : official.noteEs} ` : ""}<a href={official.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{en ? official.sourceEn : official.sourceEs}</a></p>
+      {children && <div className="mt-3 border-t border-[#eef2f6] pt-4">{children}</div>}
+    </article>
+  );
   return (
-    <article id={job.id} {...(range ? { "data-price-job": job.id } : { "data-price-reference": job.id })} className={`scroll-mt-20 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5 ${featured ? "shadow-sm" : ""}`}>
+    <article id={job.id} {...(range ? { "data-price-job": job.id } : { "data-price-reference": job.id })} className={card}>
       <Title className="text-[17px] font-bold leading-6">{job[en ? "en" : "es"]}</Title>
       <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Estimated price" : "Precio estimado"}</p>
       <p className="tabular-nums" data-price-estimate><span className={`font-extrabold leading-tight ${featured ? "text-[28px] sm:text-[40px]" : "text-[22px]"}`}>{one ? amount(low) : `${amount(low)} ${en ? "to" : "a"} ${amount(high)}`}</span> <span className="text-[15px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span></p>

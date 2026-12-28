@@ -14,7 +14,7 @@ import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { guideFactors, guideQuestion } from "@/lib/price-guides/copy";
 import { dateLabel } from "@/lib/price-guides/format";
-import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuideId, priceGuidePath, RETIRED_GUIDES } from "@/lib/price-guides/guides";
+import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuideId, priceGuidePath, officialInstead, RETIRED_GUIDES } from "@/lib/price-guides/guides";
 import { guideQuestions } from "@/lib/price-guides/questions";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
@@ -35,7 +35,7 @@ const COPY = {
       "Son una guía, no una cotización. Confirme el monto y lo que incluye antes de contratar.",
     ],
     professionals: "Ver profesionales de", request: "Publicar una solicitud", more: "Guías relacionadas", all: "Ver todas las guías", questions: "Preguntas frecuentes", pros: "Profesionales y negocios de",
-    description: "Precios estimados a partir de precios publicados en Costa Rica.",
+    description: "Precios estimados a partir de precios publicados en Costa Rica.", officialDescription: "Mínimo oficial fijado por una institución, con el enlace a la fuente.",
   },
   en: {
     index: "Price guides", jobs: "More prices by job",
@@ -51,7 +51,7 @@ const COPY = {
       "This is a guide, not a quote. Confirm the amount and what it includes before you hire.",
     ],
     professionals: "See professionals:", request: "Post a request", more: "Related guides", all: "See all the guides", questions: "Common questions", pros: "Professionals and businesses:",
-    description: "Estimated prices based on prices published in Costa Rica.",
+    description: "Estimated prices based on prices published in Costa Rica.", officialDescription: "Official minimum set by an institution, with the link to the source.",
   },
 } as const;
 const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es;
@@ -62,7 +62,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const [{ locale, servicio }] = await Promise.all([params, ensureServerCategoryCatalog()]);
   const guide = priceGuideFromSlug(servicio);
   if (!guide) return {};
-  return metadatosDePantalla({ locale, ruta: priceGuidePath(guide.service), imagen: priceGuidePath(guide.service), titulo: `${guideQuestion(guide.service, locale)} | ContrataCR`, descripcion: `${getCategoryLabel(guide.service, locale)}. ${copyFor(locale).description}` });
+  return metadatosDePantalla({ locale, ruta: priceGuidePath(guide.service), imagen: priceGuidePath(guide.service), titulo: `${guideQuestion(guide.service, locale)} | ContrataCR`, descripcion: `${getCategoryLabel(guide.service, locale)}. ${copyFor(locale)[guide.jobs.every(officialInstead) ? "officialDescription" : "description"]}` });
 }
 
 export default async function PriceGuidePage({ params }: Params) {
@@ -77,7 +77,8 @@ export default async function PriceGuidePage({ params }: Params) {
   const c = copyFor(locale), en = locale === "en", name = getCategoryLabel(guide.service, locale), question = guideQuestion(guide.service, locale);
   // The jobs with a typical price come first in the data, so the first card is the best supported figure of the service.
   const [first, ...rest] = guide.jobs;
-  const hasReference = guide.jobs.some((j) => j.level === "reference");
+  const estimated = guide.jobs.filter((j) => !officialInstead(j));
+  const hasReference = estimated.some((j) => j.level === "reference");
   const factors = guideFactors(guide.service, locale);
   const group = getCategoryGroupId(guide.service);
   const others = PRICE_GUIDES.filter((g) => g.service !== guide.service && getCategoryGroupId(g.service) === group);
@@ -93,7 +94,7 @@ export default async function PriceGuidePage({ params }: Params) {
     <DirectoryShell footer="full" section={{ title: c.index }}>
       <SectionHeaderTitle title={c.index} fallbackHref="/guias-de-precios" tambienEnLaWeb />
       <DatosEstructurados datos={guideBreadcrumbs(locale, [{ name: c.index, path: "/guias-de-precios" }, { name, path: priceGuidePath(guide.service) }])} />
-      <DatosEstructurados datos={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
+      <DatosEstructurados datos={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map(({ q, a, link }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: link ? `${a} ${link.name}: ${link.url}` : a } })) }} />
       <main id="contenido" data-price-guide-page={guide.service} className="mx-auto max-w-3xl space-y-9 px-4 pb-12 pt-5 text-[#162543] sm:pt-10">
         <header>
           <nav aria-label={en ? "Breadcrumbs" : "Migas de pan"} className="mb-3 hidden text-[14px] text-[#52627a] lg:block">
@@ -137,18 +138,18 @@ export default async function PriceGuidePage({ params }: Params) {
         <section aria-labelledby="guia-preguntas" data-price-questions>
           <h2 id="guia-preguntas" className="mb-1 text-xl font-extrabold">{c.questions}</h2>
           <div className="divide-y divide-[#e5e9ee]">
-            {questions.map(({ q, a }) => (
+            {questions.map(({ q, a, link }) => (
               <details key={q} className="group">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[16px] font-semibold leading-6 [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words">{q}</span><ChevronDown className="h-5 w-5 shrink-0 text-[#52627a] group-open:rotate-180" aria-hidden /></summary>
-                <p className="pb-4 text-[16px] leading-7 text-[#334155]">{a}</p>
+                <p className="pb-4 text-[16px] leading-7 text-[#334155]">{a}{link && <> <a href={link.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{link.name}</a></>}</p>
               </details>
             ))}
           </div>
         </section>
-        <section aria-labelledby="guia-metodo" data-price-method>
+        {estimated.length > 0 && <section aria-labelledby="guia-metodo" data-price-method>
           <h2 id="guia-metodo" className="mb-2 text-xl font-extrabold">{c.how}</h2>
           <div className="space-y-3 text-[16px] leading-7 text-[#334155]">{c.howBody.map((p) => <p key={p}>{p}</p>)}</div>
-        </section>
+        </section>}
         {actions}
           <section aria-label={c.more} data-price-guides-related>
             {others.length > 0 && <h2 className="mb-2 text-xl font-extrabold">{c.more}</h2>}

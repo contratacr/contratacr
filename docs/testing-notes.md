@@ -4,6 +4,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: estimado por debajo del mínimo oficial (hoy solo la consulta con un abogado)
+- [ ] `/guias-de-precios/legal` (es y en): solo "Mínimo oficial ₡90.750 por hora" con el enlace al decreto; no sale ₡50.000 ni "Precio estimado" (tarjeta, preguntas frecuentes, índice, búsqueda).
+- [ ] Asistente: "¿cuánto cobra un abogado?" dice solo el mínimo oficial y su botón abre el decreto.
+- Pruebas: `node --test scripts/asistente/precio_oficial.test.mjs`.
+
 ## 28 dic: guías de precios solo con precios estimados
 - [ ] En una guía (es y en): "Precio estimado" con su rango; la primera tarjeta dice "Calculado con precios publicados en Costa Rica, actualizado en <mes> de <año>" y "El precio final lo da quien hace el trabajo".
 - [ ] No sale ningún nombre, enlace ni fecha de quién publicó un precio. Las tarifas oficiales conservan su etiqueta y enlace.

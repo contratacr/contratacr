@@ -38,11 +38,14 @@ const libre=()=>true,TABLERO={q:libre,location:v=>PROVINCES.some(p=>p.name===v||
 const TABLEROS={'/empleos':{...TABLERO,workplace:v=>v in WORKPLACE_TYPES,employment:v=>v in EMPLOYMENT_TYPES,experience:v=>v in EXPERIENCE_LEVELS},'/solicitudes':TABLERO,'/promociones':{...TABLERO,descuento:v=>v==='1'}};
 /** Pages that need nobody signed in and take no filter. */
 const FIJAS=new Set(['/','/servicios','/herramientas','/ayuda','/como-funciona','/como-ordenamos','/privacidad','/terminos','/registro','/registro/cliente','/login','/olvide-contrasena','/notificaciones','/mensajes','/mis-reservas','/guias-de-precios','/pautas-de-resenas','/yo']);
+const FUENTES_OFICIALES=new Set(JSON.parse(lee('src/lib/price-guides/data.json')).guides.flatMap(g=>g.official.map(o=>o.url)));
 export const sinIdioma=h=>h.replace(/^\/en(?=\/|\?|$)/,'')||'/';
 
 /** What is wrong with an address, in words; [] = right. `quien`: visitante, cliente, profesional, admin. `suyos`: the businesses the account manages. */
 export function problemas(href,{locale,quien='visitante',suyos=null}={}){
  const mal=[];
+ // The only address outside the site: the source of an official figure shown in place of an estimate.
+ if(FUENTES_OFICIALES.has(href))return [];
  if(!/^\/(?!\/)/.test(href))return [`no es una dirección del sitio: ${href}`];
  if(locale&&!['/en','/es'].includes(href)&&/^\/en(?=\/|\?|$)/.test(href)!==(locale==='en'))mal.push('pierde el idioma');
  if(['/en','/es'].includes(href))return mal;
