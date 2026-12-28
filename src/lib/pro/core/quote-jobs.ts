@@ -2,6 +2,7 @@ import { advance } from "./clients";
 import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isObject, isPlain, isRevision, isText, only, size, uuid } from "./input";
+import { linkAgreed } from "./jobinvites";
 import { jobOf, putJob, type Job } from "./jobs";
 import { convertLead } from "./leads";
 import { hasEntries } from "./ledger";
@@ -50,6 +51,7 @@ function agree(ctx: Context, j: Job, { v, content, accepted, at }: Accepted, rec
     job_id: j.id, version_id: v.id, quote_id: v.quote_id, client_id: v.client_id, title: content.title, currency: content.currency, total_cents: content.totalCents, accepted_id: accepted.actionId, accepted_person: accepted.actorId, accepted_at: at,
     job: JSON.stringify(workOut(j)), recorded: recorded && JSON.stringify(recorded), created_at: ctx.now,
   });
+  linkAgreed(ctx, j.id, v.id, accepted.actorId);
   return agreementOf(ctx, j.id)!;
 }
 /** What was given to the account of a job goes on in that job by itself when it is accepted. If it cannot, it stays accepted, and the business decides. */

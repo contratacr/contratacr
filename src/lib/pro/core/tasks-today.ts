@@ -26,11 +26,14 @@ async function tell(db: Db, t: Task): Promise<void> {
     data: { version: 1, ...data, link: `/dashboard/profesional?tab=${provider ? "pro_agenda" : "appointments"}&citaSolicitud=${data.request_id}`, push_suppressed: true } });
   if (error) throw new Error(error.message);
 }
-/** The file of an opportunity that went away; one that was put there again with the same name stays. */
-async function remove(db: Db, { owner, key }: Task): Promise<void> {
+/** Where the files of an opportunity are; those of something else say theirs. */
+const STORES = ["pro-lead-files", "pro-work-message-files"];
+/** The file of something that went away; one that was put there again with the same name stays. */
+async function remove(db: Db, { owner, key, value }: Task): Promise<void> {
   const all = businesses() as unknown as { idFromName(name: string): unknown; get(id: unknown): Business } | undefined; if (!all || !key.startsWith(`${owner}/`)) throw new Error("It is not known whether it is in use");
   if (await all.get(all.idFromName(owner)).hasFile({ owner, key })) return;
-  const { error } = await fileBucket(db, "pro-lead-files").remove([key]); if (error) throw new Error(error.message);
+  const store = (JSON.parse(value) as string | null) ?? STORES[0]; if (!STORES.includes(store)) throw new Error("Another store");
+  const { error } = await fileBucket(db, store).remove([key]); if (error) throw new Error(error.message);
 }
 /** How many were done. One that fails waits longer each time, up to an hour, and does not stop the others. */
 export async function doTasks(db: Db, now = Date.now()): Promise<number> {

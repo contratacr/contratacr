@@ -133,7 +133,7 @@ part("scenes", () => {
 const MISTAKES = [
   ["what was only proposed counts as agreed", arrived, ["opportunity.ts", `(r.status === "confirmed" || r.status === "completed")`, `r.status !== "cancelled"`]],
   ["whoever asked is not heard", arrived, ["opportunity.ts", `return { stageId: "connected"`, `return { stageId: "followed_up"`]],
-  ["what was put away is still in the list", arrived, ["opportunity.ts", `where coalesce(s.archived, 0) = ?", away`, `where ? in (0, 1)", away`]],
+  ["what was put away is still in the list", arrived, ["opportunity.ts", `and coalesce(s.archived, 0) = ?", away`, `and ? in (0, 1)", away`]],
   ["a client that was put away is still to be called", arrived, ["leads.ts", "and coalesce(c.archived, 0) = 0", ""]],
   ["the catalogue of stages is not looked at", stages, ["opportunity.ts", "if (v !== stagesRevision(ctx)) refuse(", "if (false) refuse("]],
   ["a retired stage loses its opportunities", stages, ["pipeline.ts", `store.run("update leads set stage_id = ?, revision = revision + 1, updated_at = ? where stage_id = ?", to, now, s.id);`, ""]],

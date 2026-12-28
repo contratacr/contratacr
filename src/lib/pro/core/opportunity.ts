@@ -47,7 +47,10 @@ const JOINED = "select l.*, c.name client_name, c.archived client_archived from 
 export const find = (ctx: Context, id: string) => ctx.store.one<Joined>(`${JOINED} where l.id = ?`, id);
 /** Reading one that is not there says so; changing it is not allowed. As in the database. */
 export const need = (ctx: Context, id: unknown, code: "P0002" | "42501" = "P0002"): Joined => find(ctx, uuid(id)) ?? refuse(code, "Opportunity unavailable");
-export const needRequest = (ctx: Context, id: unknown, code: "P0002" | "42501" = "P0002"): Request => requestOf(ctx, uuid(id)) ?? refuse(code, "Request unavailable");
+export const needRequest = (ctx: Context, id: unknown, code: "P0002" | "42501" = "P0002"): Request => {
+  // An invited account is not an opportunity.
+  const r = requestOf(ctx, uuid(id)); return r?.origin === "booking" ? r : refuse(code, "Request unavailable");
+};
 export const manual = (l: Lead) => ({
   id: l.id, clientId: l.client_id, title: l.title, description: l.description, address: l.address, sourceLabel: l.source_label,
   forecast: { projectType: l.project_type, expectedStart: l.expected_start, currency: l.currency, revenueCents: l.revenue_cents, budgetCents: l.budget_cents, profitCents: l.profit_cents },
@@ -132,7 +135,7 @@ export function sourcesOf(ctx: Context, status: unknown, q: unknown, stageId: un
   const own = (l: Joined): Source => { const went = progress ? wentTo(ctx, l.id) : null; return { kind: "manual", id: l.id, at: l.created_at, stage: shown(stages, l.stage_id ?? went?.stage ?? "new"), mark: [l.revision, l.client_id, l.client_name, l.client_archived, went] }; };
   const sources: Source[] = [
     ...store.all<Joined>(`${JOINED} where l.archived = ?`, away).filter((l) => has(`${l.title} ${l.client_name} ${l.source_label}`)).map(own),
-    ...store.all<Request>("select r.* from requests r left join request_shelf s on s.request_id = r.id where coalesce(s.archived, 0) = ?", away).filter((r) => has(`${r.service} ${r.client_name}`)).map((r) => { const lead = requestLead(ctx, r); return { kind: "request" as const, id: r.id, at: r.created_at, stage: lead.effectiveStageId, mark: [lead, shelfOf(ctx, r.id)?.revision ?? 0] }; }),
+    ...store.all<Request>("select r.* from requests r left join request_shelf s on s.request_id = r.id where r.origin = 'booking' and coalesce(s.archived, 0) = ?", away).filter((r) => has(`${r.service} ${r.client_name}`)).map((r) => { const lead = requestLead(ctx, r); return { kind: "request" as const, id: r.id, at: r.created_at, stage: lead.effectiveStageId, mark: [lead, shelfOf(ctx, r.id)?.revision ?? 0] }; }),
   ].filter((s) => keep(s.kind, s.id)).sort((a, b) => b.at - a.at || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.id < b.id ? 1 : -1));
   return { all, sources };
 }

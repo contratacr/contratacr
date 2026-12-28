@@ -1,5 +1,6 @@
 import { workOverviewParts, type WorkOverviewPart } from "../work-overview";
 import type { Client } from "./clients";
+import { inviteAt, linkedTo } from "./jobinvites";
 import { commands, type Args, type Context } from "./command";
 import { costs, internal } from "./costs";
 import { refuse } from "./errors";
@@ -31,11 +32,10 @@ const count = (ctx: Context, text: string, ...values: (string | number)[]) => ct
 
 const PARTS: Record<WorkOverviewPart, (ctx: Context, j: Job, today: string) => Record<string, unknown>> = {
   client(ctx, j) {
-    const c = ctx.store.one<Client>("select * from clients where id = ?", j.client_id);
-    const r = ctx.store.one<{ id: string; client_name: string; updated_at: number }>("select id, client_name, updated_at from requests where job_id = ? and status in ('confirmed', 'completed') order by updated_at desc, id desc limit 1", j.id);
-    return {
+    const c = ctx.store.one<Client>("select * from clients where id = ?", j.client_id), linked = linkedTo(ctx, j.id);
+        return {
       phase: header(ctx, j).phase, client: c ? { id: c.id, name: c.name, email: c.email || null, phone: c.phone || null, address: c.address || null, archived: c.archived === 1 } : null,
-      linked: r ? { requestId: r.id, name: r.client_name, origin: "booking", linkedAt: iso(r.updated_at) } : null, pendingInvitation: false,
+      linked, pendingInvitation: !linked && inviteAt(ctx, j.id),
     };
   },
   schedule(ctx, j, today) {

@@ -32,6 +32,8 @@ const cols = (list: string): Col[] => list.split(/\s+/).map((t) => { const [, ou
 const normal = (kind: Kind, v: unknown): unknown => (v === undefined || v === null ? (kind === "z" ? 0 : null) : kind === "m" || kind === "z" ? Date.parse(v as string) : v);
 const toOurs = (kind: Kind, v: unknown): Value => (kind === "j" || kind === "a" ? text(v) : typeof v === "boolean" ? Number(v) : ((v ?? null) as Value));
 const toTheirs = (kind: Kind, v: unknown): unknown => (kind === "j" || kind === "a" ? parse(v) : kind === "b" ? v === 1 : (v ?? null));
+/** An hour with the part of a millisecond that the database counts, to put in order what was written in the same one. */
+const finely = (v: string) => Date.parse(v) + Number(`0.${/\.\d{3}(\d{1,3})/.exec(v)?.[1] ?? 0}`);
 const keyOf = (names: string[], r: Raw) => JSON.stringify(names.map((n) => r[n] ?? null));
 
 type Options = {
@@ -138,7 +140,7 @@ same("jobs", "pro_project_hub_state", OWNER, "id*=work_id created_at:z", { needs
 same("openings", "pro_availability", USER, "starts*=start ends=end", { more: (r) => ({ starts_at: instant(r.start), ends_at: instant(r.end) }) });
 same("booking_settings", "pro_appointment_preferences", OWNER, "enabled:b revision updated_at:m", { is: { one: 1 } });
 same("visit_settings", "pro_visit_settings", OWNER, "revision buffer_minutes notice_minutes questions:j", { is: { one: 1 }, only: (r) => Number(r.revision) > 0 });
-same("requests", "pro_appointment_requests", OWNER, "id* client=client_user_id client_name professional_id professional_name professional_slug service duration=duration_minutes location_kind location_text note preference requested_start:m preferred_day proposed_start:m proposed_duration=proposed_duration_minutes status revision job_id=work_id created_at:m updated_at:m", { order: "position", needs: [ofJob] });
+same("requests", "pro_appointment_requests", OWNER, "id* client=client_user_id client_name professional_id professional_name professional_slug service duration=duration_minutes location_kind location_text note preference requested_start:m preferred_day proposed_start:m proposed_duration=proposed_duration_minutes status revision job_id=work_id origin created_at:m updated_at:m", { order: "position", needs: [ofJob] });
 const ofRequest = of("pro_appointment_requests", "request_id"), asked = { needs: [ofRequest], through: ["request_id", "pro_appointment_requests"] } as const;
 same("request_events", "pro_appointment_events", null, "request_id* person=actor_id side action note starts_at=start_at:m ends_at=end_at:m status at:m", { ...asked, needs: [ofRequest], order: "position", nth: true });
 const requestOf = (r: Raw, all: All) => all.rows("requests").find((q) => q.id === r.request_id);
@@ -178,7 +180,7 @@ same("lead_notes", "pro_lead_log", OWNER, "id* kind lead_id entry outcome body r
 same("lead_tags", "pro_lead_tags", OWNER, "kind* lead_id* key*=tag_key tag", { needs: [ofLead()], extra: which });
 same("lead_tasks", "pro_lead_tasks", OWNER, "id* kind lead_id title due=due_date done:b revision created_at:m updated_at:m", { needs: [ofLead()], extra: which });
 same("files", "pro_lead_files", OWNER, "id* entity_id=lead_id purpose name mime=mime_type size=size_bytes sha256 object_key=object_path created_at:m", {
-  needs: [ofLead()], more: (r) => ({ entity: r.kind === "manual" ? "lead" : "request", deleted_at: null }), where: (r) => r.entity !== "job" && r.deleted_at === null,
+  needs: [ofLead()], more: (r) => ({ entity: r.kind === "manual" ? "lead" : "request", deleted_at: null }), where: (r) => (r.entity === "lead" || r.entity === "request") && r.deleted_at === null,
   also: (r) => ({ kind: r.entity === "lead" ? "manual" : "request" }), extra: (r) => which({ kind: r.entity === "lead" ? "manual" : "request", lead_id: r.entity_id }),
 });
 TABLES.get("pro_lead_files")!.kinds.kind = "";
@@ -380,7 +382,6 @@ past("job_details", "pro_project_detail_history", "work_id", { before: "before_v
 same("job_statuses", "pro_project_statuses", OWNER, "id* name color position created_at:m");
 same("job_hub", "pro_project_hub_state", OWNER, "job_id*=work_id viewed_at=last_viewed_at:m pinned:b status_id", { needs: [of("pro_project_statuses", "status_id")] });
 
-/** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
 // ---- What each one is told, and what the client of a job is shown
 const TOLD = "pro_notifications", SHOWN = "pro_invoice_deliveries";
 same("notices", TOLD, OWNER, "id* person*=person_id event source_key title body link:j created_at:m read_at:m", { more: () => ({ draft: 0 }) });
@@ -415,16 +416,40 @@ same("expense_details", "pro_expense_billing", USER, "expense_id* billable:b pay
 same("expense_payments", "pro_expense_payments", USER, "id* expense_id kind payment_id amount_cents day=paid_on method reference note created_at:m", { needs: [ofExpense] });
 same("expense_receipts", "pro_expense_receipts", USER, "id* expense_id object_key=object_path name mime=mime_type size=size_bytes sha256 archived:b created_at:m", { needs: [ofExpense] });
 
+// ---- What is written about a job by the two sides. One whose request went away with the account that made it opens nowhere: it is not looked at.
+const TALK = "pro_work_messages", ofMessage = of(TALK, "message_id"), still = (r: Raw, all: All) => all.rows("pro_appointment_requests").some((q) => q.id === r.request_id);
+same("messages", TALK, OWNER, "id* request_id job_id=work_id side person=author_id name=author_name body created_at:m", { needs: [ofJob], only: still, at: (r) => finely(str(r.created_at)) });
+same("message_reads", "pro_work_message_reads", null, "request_id* side* read_at=last_read_at:m", { ...asked, needs: [ofRequest] });
+same("files", "pro_work_message_files", OWNER, "id* entity_id=request_id name mime=mime_type size=size_bytes sha256 object_key=object_path created_at:m", { is: { entity: "message" }, needs: [ofMessage], only: still, more: () => ({ purpose: "file", deleted_at: null }), extra: (r, all) => ({ message_id: r.id, side: all.rows("messages").find((m) => m.id === r.id)?.side }) });
+
+// ---- How the files of a job are put in order
+const FOLDERS = "pro_work_file_folders";
+same("job_folders", FOLDERS, OWNER, "id* job_id=work_id parent_id name trashed_at:m client_visible:b revision created_at:m", { needs: [ofJob] });
+same("job_file_places", "pro_work_file_meta", OWNER, "file_id* folder_id display_name favorite:b trashed_at:m revision updated_at:m", { needs: [of(FILE, "file_id"), of(FOLDERS, "folder_id")], extra: (r, all) => ({ work_id: all.rows("files").find((f) => f.id === r.file_id)?.entity_id }) });
+for (const subject of ["folder", "file"]) past(`job_${subject}_order`, "pro_work_file_organizer_history", "subject_id", { before: "before_row", after: "after_row" }, { db: { subject } });
+
+// ---- What is handed over when a job is finished
+const PHOTO = "pro_work_delivery_photos";
+same("handover_drafts", "pro_work_delivery_drafts", OWNER, "job_id*=work_id revision content:j note=internal_note updated_at:m", { needs: [ofJob] });
+same("files", PHOTO, OWNER, "id* entity_id=work_id name size=size_bytes sha256 object_key=object_path created_at:m", { is: { entity: "handover" }, needs: [ofJob], more: () => ({ purpose: "file", mime: "image/jpeg", deleted_at: null }) });
+same("handover_photos", PHOTO, OWNER, "file_id*=id ready:b", { needs: [ofJob] });
+same("handovers", "pro_work_delivery_versions", OWNER, "job_id*=work_id version* client=client_user_id content:j service completed_at published_at:m acknowledged_at:m", { needs: [ofJob] });
+
+/** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
+// The codes of the accounts that were invited to a job, and who asked to join the job of a quote. The keys of those changes do not travel, as no other.
+same("job_invites", "pro_work_client_invitations", OWNER, "id* job_id=work_id code_hash=token_hash created_at:m expires_at:m revoked_at:m accepted_by accepted_at:m request_id", { needs: [ofJob] });
+same("link_consents", "pro_work_client_link_consents", OWNER, "version_id*=publication_id client=client_user_id at:m request_id", { needs: [ofVersion], more: () => ({ client_name: "" }) });
+
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
-  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
-  pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
-  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
+  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",
+  pro_payable_bills: "bills to pay", pro_work_file_versions: "versions of files", pro_work_file_comments: "comments on files", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
+  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person",
 };
 
 // ---- Going
 export type Left = { table: string; why: string; rows: number };
-const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n", charge_delivery_events: "n" };
+const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n", charge_delivery_events: "n", messages: "n" };
 
 /** The rows that have a place, and the ones that stay with whatever stands on them. The order of the map is: first what the others stand on. */
 function sieve(rows: Tables, owner: string, now: number): { all: All; stays: Map<string, Set<string>>; left: Left[] } {

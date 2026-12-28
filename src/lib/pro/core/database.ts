@@ -1,7 +1,9 @@
 import { askCore } from "./client";
+import { INVITES } from "./database-invites";
 import { LISTS } from "./database-lists";
 import { CONTACTS } from "./database-contacts";
 import { NOTICES } from "./database-notices";
+import { HANDOVERS, TALKS, TALK_TABLES } from "./database-talks";
 import { CLOSED, filesOf, HIDDEN, mayAsk, reach, requestsOf } from "./database-person";
 import { SALES, SALES_TABLES } from "./database-sales";
 import { TEAM } from "./database-team";
@@ -10,6 +12,9 @@ import { sessionToday } from "./session-today";
 
 /** The changes of the details of a job, of the types and of the tags: what the screen calls each one. */
 const DETAILS = { save: "jobdetails.save", type_create: "jobtypes.create", type_rename: "jobtypes.rename", type_archive: "jobtypes.archive", type_restore: "jobtypes.restore", tag_rename: "jobtags.rename", tag_delete: "jobtags.delete" };
+
+/** What the files of a job are put in order with. */
+const ORDER = { create_folder: "folders.create", rename_folder: "folders.rename", move_folder: "folders.move", trash_folder: "folders.trash", restore_folder: "folders.restore", share_folder: "folders.share", purge_folder: "folders.purge", rename_file: "jobfiles.rename", move_file: "jobfiles.move", favorite_file: "jobfiles.favorite", trash_file: "jobfiles.trash", restore_file: "jobfiles.restore", purge_file: "jobfiles.purge" };
 
 /**
  * The client of the database that the routes of /api/pro have in hand, with the switch on: what each function answers, from the object, in the same words. That way a
@@ -20,7 +25,7 @@ const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
   ...LISTS,
-  ...NOTICES, ...CONTACTS,
+  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...INVITES,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),
@@ -140,6 +145,12 @@ const RPC: Record<string, Rpc> = {
   pro_work_files_read: async ({ ask }, p) => orNull(await (p.p_file ? ask("jobfiles.read", { workId: p.p_work, fileId: p.p_file }) : ask("jobfiles.list", given({ workId: p.p_work, after: p.p_after })))),
   pro_work_file_download: async (work, p) => { const args = { fileId: p.p_file }; return reach(work, "given", p.p_file as string, HIDDEN, await work.ask("jobfiles.open", args), (owner) => work.ask("bookings.file", args, { owner }), (r) => orNull(r)); },
   pro_work_files_client_read: async (work, p) => filesOf(work, p.p_request as string, p.p_after),
+  pro_work_file_organizer_read: async ({ ask }, p) => orNull(await ask("folders.read", given({ workId: p.p_work, view: p.p_view, folderId: p.p_folder, q: p.p_q }))),
+  pro_project_estimates_page: async ({ ask }, p) => told(await ask("quotes.of_job", given({ workId: p.p_work, scope: p.p_scope, after: p.p_after }))),
+  pro_file_quota_read: async ({ ask }) => told(await ask("folders.quota")),
+  pro_work_file_organizer_mutate: change(ORDER, undefined, (v) => v),
+  pro_work_file_folders_client_read: async (work, p) => { const args = { requestId: p.p_request }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.folders", args, { owner }), (r) => orNull(r)); },
+  pro_work_file_folder_client_download: async (work, p) => { const args = { requestId: p.p_request, fileId: p.p_file }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.folder_file", args, { owner }), (r) => orNull(r)); },
   // Whoever asked for the job sees what is theirs; the business does not see it in their place yet.
   pro_client_preview_actor: async (_, p) => yes(p.p_actor),
   pro_work_file_reserve: async ({ ask }, p) => told(await ask("jobfiles.reserve", p.p_input as Json)),
@@ -149,7 +160,7 @@ const RPC: Record<string, Rpc> = {
 
 /** The tables that the routes read by themselves. */
 const TABLES: Record<string, Table> = {
-  ...SALES_TABLES,
+  ...SALES_TABLES, ...TALK_TABLES,
   pro_workspace_core: async ({ ask }) => told(await ask("clients.page"), ({ revision }) => ({ revision })),
   pro_clients: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("clients.read", { id: where.id }), (v) => v.client) : no()),
   pro_work: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("agenda.item", { id: where.id }), (v) => v.work) : no()),

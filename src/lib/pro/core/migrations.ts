@@ -275,5 +275,42 @@ const spending = [
   `create unique index expense_receipts_one on expense_receipts(expense_id) where archived = 0`,
 ];
 
+/** What a business and whoever asked for a job write to each other. The files of a message are in `files`, with its same id. */
+const talks = [
+  `create table messages(n integer primary key autoincrement, id text not null unique, request_id text not null references requests(id) on delete cascade, job_id text not null references jobs(id), side text not null check(side in ('pro', 'client')), person text not null, name text not null, body text not null check(length(body) between 1 and 2000), created_at integer not null) strict`,
+  `create index messages_request on messages(request_id, n)`,
+  `create trigger messages_fixed before update on messages begin select raise(abort, 'CHECK constraint failed: what was written is not changed'); end`,
+  // Until when each side has read.
+  `create table message_reads(request_id text not null references requests(id) on delete cascade, side text not null check(side in ('pro', 'client')), read_at integer not null, primary key(request_id, side)) strict, without rowid`,
+];
+
+/** Where each file of a job is: its folder, the name that it is shown with, and whether it is in the trash. One without a row is where it was put, as it came. */
+const folders = [
+  `create table job_folders(id text primary key, job_id text not null references jobs(id), parent_id text references job_folders(id), name text not null check(length(name) between 1 and 80), trashed_at integer, client_visible integer not null default 0 check(client_visible in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, check(parent_id is null or parent_id <> id)) strict, without rowid`,
+  `create index job_folders_job on job_folders(job_id)`,
+  `create index job_folders_parent on job_folders(parent_id)`,
+  `create table job_file_places(file_id text primary key references files(id), folder_id text references job_folders(id), display_name text, favorite integer not null default 0 check(favorite in (0, 1)), trashed_at integer, revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create index job_file_places_folder on job_file_places(folder_id)`,
+];
+
+/** What a business hands over when it finishes a job: the draft, its photos, and each version as it was given. */
+const handovers = [
+  `create table handover_drafts(job_id text primary key references jobs(id), content text not null, note text not null, revision integer not null default 0 check(revision >= 0), updated_at integer not null) strict, without rowid`,
+  `create table handover_photos(file_id text primary key references files(id), ready integer not null default 0 check(ready in (0, 1))) strict, without rowid`,
+  `create table handovers(job_id text not null references jobs(id), version integer not null check(version > 0), client text not null, content text not null, service text not null, completed_at text not null, published_at integer not null, acknowledged_at integer, primary key(job_id, version)) strict, without rowid`,
+  `create index handovers_client on handovers(client)`,
+  `create trigger handovers_fixed before update on handovers when old.acknowledged_at is not null or new.job_id <> old.job_id or new.version <> old.version or new.client <> old.client or new.content <> old.content or new.service <> old.service or new.completed_at <> old.completed_at or new.published_at <> old.published_at begin select raise(abort, 'CHECK constraint failed: what was given is not changed'); end`,
+];
+
+/** The account of a customer in a job: the codes that the business gives, by their hash, and who asked to join the job of a quote that they accepted. A request says whether it was asked
+ *  from the site (`booking`) or is the place of an account that was invited (`project_invite`). */
+const invited = [
+  `alter table requests add column origin text not null default 'booking' check(origin in ('booking', 'project_invite'))`,
+  `create table job_invites(id text primary key, job_id text not null references jobs(id), code_hash text not null unique check(length(code_hash) = 64), created_at integer not null, expires_at integer not null check(expires_at > created_at), revoked_at integer, accepted_by text, accepted_at integer, request_id text, check((accepted_by is null) = (accepted_at is null)), check(accepted_at is null or revoked_at is null)) strict`,
+  `create index job_invites_job on job_invites(job_id, created_at)`,
+  `create trigger job_invites_fixed before update on job_invites when new.code_hash <> old.code_hash or new.job_id <> old.job_id or new.expires_at <> old.expires_at or new.created_at <> old.created_at or (old.accepted_at is not null and (new.accepted_at is not old.accepted_at or new.accepted_by is not old.accepted_by)) or (old.revoked_at is not null and new.revoked_at is not old.revoked_at) begin select raise(abort, 'CHECK constraint failed: a code is not changed'); end`,
+  `create table link_consents(version_id text primary key references quote_versions(id), client text not null, client_name text not null default '', at integer not null, request_id text) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited];

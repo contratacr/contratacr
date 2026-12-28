@@ -3,6 +3,7 @@
 // (docs/infra/negocio-en-objetos.md).
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
+import { whoMay } from "./_abrir.mjs";
 import { comparator, uid } from "./_comparador.mjs";
 import { functions, ROUTES, states } from "./_cotizaciones.mjs";
 import { part } from "./_partes.mjs";
@@ -118,6 +119,8 @@ async function given(k) {
   const d = await quote({ title: "Rechazada" }, from), never = uid(); await go("quotes.publish", { ...give, estimateId: d.id, publicationId: never }); await theirs("received.decline", about(await theirs("received.read", { publicationId: never }))); await go("quotes.sales"); await go("quotes.version", { publicationId: never });
   // While the business has no Pro, what it gave is read, and not answered.
   const f = await quote({ title: "Última" }, from), end = uid(); await go("quotes.publish", { ...give, estimateId: f.id, publicationId: end }); v = await theirs("received.read", { publicationId: end }); await k.account({ id: owner, grant: { status: "inactive", expires_at: null } }); assert.equal((await theirs("received.read", { publicationId: end })).canRespond, false); assert.equal(await theirs("received.accept", about(v)), "42501"); await k.account({ id: owner, grant: { status: "active", expires_at: null } });
+  // Those of the job, also the ones that are only given to the account that asked for it.
+  const of = await go("quotes.of_job", { workId: booked }); assert.deepEqual([of.items.some((q) => q.agreement), of.items.map((q) => q.status).sort()], [true, ["accepted", "accepted", "declined", "sent", "sent"]]); await go("quotes.of_job", { workId: booked, scope: "client" });
 }
 
 async function jobs(k) {
@@ -140,6 +143,8 @@ async function jobs(k) {
   const more = await yes(await quote({ title: "Techo, más" }, { sourceKind: "manual", sourceId: lead })), again2 = await go("quotes.job_context", { publicationId: more.publicationId }); assert.equal(again2.reason, "work_already_linked"); assert.equal(again2.requiredWork.reason, "converted_manual");
   // A client that was put away.
   const away = client("Clienta Archivada"); await go("clients.save", { mode: "create", revision: core(), row: away }); const z = await yes(await quote({}, { clientId: away.id })); await go("clients.save", { mode: "edit", revision: core(), row: { ...away, archived: true } }); assert.equal((await go("quotes.job_context", { publicationId: z.publicationId })).reason, "client_archived"); assert.equal(await go("quotes.to_job", { ...z, target: fresh() }), "40001");
+  // The quotes of each job, and the ones of its client that are of none.
+  for (const workId of ["a-1", "a-2", "b-1", child, usd.workId]) for (const scope of ["project", "client"]) await go("quotes.of_job", { workId, scope });
 }
 
 async function outside(k) {
@@ -152,6 +157,16 @@ async function outside(k) {
   const b = await quote(); assert.equal(await go("quotes.record", { ...base, estimateId: b.id }), "40001", "a job has one agreement"); for (const patch of [{ currency: "USD" }, { lines: [line({ unitPriceCents: 0 })] }]) assert.equal(await go("quotes.record", { ...base, estimateId: (await quote(patch)).id, workId: "a-2" }), "22023"); const own = await quote({}, { sourceKind: "work", sourceId: "a-1" }); assert.equal(await go("quotes.record", { ...base, estimateId: own.id, workId: "a-2" }), "40001");
 }
 
+/** Page by page, and who may. */
+async function ofJob(k) {
+  const { owner, one, go, quote, job, no } = await open(k), base = { workId: "a-1" }; await job("a-1"); await job("a-2"); const first = await quote({ title: "La primera" }, { sourceKind: "work", sourceId: "a-1" }), free = await quote({ title: "Sin trabajo" }); for (let n = 0; n < 20; n++) await quote({}, { sourceKind: "work", sourceId: "a-1" });
+  const a = await go("quotes.of_job", base), b = await go("quotes.of_job", { ...base, after: a.nextCursor }); assert.deepEqual([a.items.length, a.counts, b.items.map((q) => q.title), b.nextCursor], [20, { project: 21, client: 1 }, ["La primera"], null]); assert.deepEqual((await go("quotes.of_job", { ...base, scope: "client" })).items.map((q) => q.id), [free.id]); assert.equal((await go("quotes.of_job", { workId: "a-2" })).items.length, 0);
+  await no("quotes.of_job", base, [[{ workId: "nada" }, "P0002"], [{ workId: "" }, "22023"], [{ scope: "otro" }, "22023"], [{ after: free.id }, "40001"], [{ after: uid() }, "40001"]]); assert.equal(one.id, a.clientId);
+  // What was given is what counts, also when the draft went on; one that was put away is not there.
+  const s = await go("quotes.share", { estimateId: first.id, estimateRevision: 1, email: null }); await go("quotes.save", { ...first.args, revision: 1, title: "Cambiada" }); const { items: [last] } = await go("quotes.of_job", { ...base, after: a.nextCursor }); assert.deepEqual([last.title, last.status, last.unpublishedChanges], ["La primera", "sent", true]); assert.ok(s.code); await go("quotes.archive", { estimateId: free.id, revision: 1 }); assert.equal((await go("quotes.of_job", base)).counts.client, 0);
+  await whoMay(k, owner, [["quotes.of_job", base, "read_only"]], ["quotes"]);
+}
+
 part("scenes", () => {
   test("what a business writes, its money, its copies and its pages, the same as the database", () => writing(c));
   test("the link, and whoever answers it without an account, the same", () => linking(c));
@@ -159,6 +174,7 @@ part("scenes", () => {
   test("given to an account: read, changes, answer and its job, the same", () => given(c));
   test("from accepted to a job: one that was there, a new one, the one of an opportunity, the same", () => jobs(c));
   test("accepted outside of the site, the same", () => outside(c));
+  test("the quotes of a job, the same", () => ofJob(c));
   test("what only the object can say", async () => {
     const all = await agreed(c), { owner, person, one, quote, share, from, to } = all, of = c.w.of(owner), ask = (command, args = {}, who = owner, id) => of.ask(c.call(who, owner, command, args, id)), rows = (sql, ...v) => of.sqlOf(sql, ...v), link = async (command, args) => (await of.ask(c.call(null, owner, command, args))).value;
     const team = {}; for (const role of ["manager", "member", "read_only"]) { team[role] = await c.account({ name: `Persona ${role}`, email: `${role}-q@example.test` }); await rows("insert into members(id, person, name, email, role, created_at, updated_at) values(?, ?, ?, 'x', ?, 1, 1)", uid(), team[role], `Persona ${role}`, role); }
@@ -187,6 +203,10 @@ part("scenes", () => {
 });
 
 const MISTAKES = [
+  ["the quote of a job is also of its client", ofJob, ["job-quotes.ts", "coalesce(q.source_kind, '') <> 'work' and ", ""]],
+  ["what is of a job shows the draft", ofJob, ["job-quotes.ts", "said?.title ?? q.title", "q.title"]],
+  ["the next page repeats", ofJob, ["job-quotes.ts", "=== after) + 1; if (!from)", "=== after); if (from < 0)"]],
+  ["one put away is of the job", ofJob, ["job-quotes.ts", "where q.archived = 0", "where 1"]],
   ["half a cent goes down", writing, ["quotes.ts", "BigInt(of / 2)", "BigInt(0)"]],
   ["the tax is on what was taken off", writing, ["quotes.ts", "part(base - off, l.taxBps", "part(base, l.taxBps"]],
   ["a quote of another version is written over", writing, ["quotes.ts", "(q?.revision ?? 0) === args.revision", "true"]],

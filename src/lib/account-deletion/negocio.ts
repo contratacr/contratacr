@@ -4,6 +4,9 @@ import { coreOn, coreThere } from "@/lib/pro/core/switch";
 import { businessesThatKnow, forgetInIndex } from "@/lib/pro/core/where-today";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
+/** What a file is of, and its store. One that was still to go may say the store itself. */
+const OF: Record<string, string> = { job: "pro-work-files", expense: "pro-expense-receipts", message: "pro-work-message-files", handover: "pro-work-delivery", lead: "pro-lead-files", request: "pro-lead-files" }, STORES = [...new Set(Object.values(OF))];
+const storeOf = (entity: string) => { const store = STORES.includes(entity) ? entity : OF[entity]; if (!store) throw new Error(`Files of ${entity}: it is not known where they are`); return store; };
 type Business = { filesOf(all: { owner: string }): Promise<{ entity: string; key: string }[]>; accountDeleted(all: { owner: string; person: string }): Promise<void> };
 /**
  * An account that is deleted, in "Administrar mi negocio" (docs/infra/negocio-en-objetos.md, section 9): its own business goes whole, with its files, and it leaves each one
@@ -18,8 +21,7 @@ export async function olvidarNegocioPro(db: ReturnType<typeof createAdminClient>
     // During the transfer (`pase`) nobody writes in them: without the index there is only their own.
     if (found === "lost" || (found === "none" && coreOn())) throw new Error("It is not known in which businesses the account is");
     const own = all.get(all.idFromName(person)), files = await own.filesOf({ owner: person });
-    const storeOf = (entity: string) => (entity === "job" ? "pro-work-files" : entity === "expense" ? "pro-expense-receipts" : "pro-lead-files");
-    for (const bucket of ["pro-work-files", "pro-lead-files", "pro-expense-receipts"]) {
+    for (const bucket of STORES) {
       const keys = files.filter((f) => storeOf(f.entity) === bucket).map((f) => f.key);
       for (let n = 0; n < keys.length; n += 100) { const { error } = await fileBucket(db, bucket).remove(keys.slice(n, n + 100), { strict: true }); if (error) throw new Error(`Storage ${bucket}: ${error.message}`); }
     }

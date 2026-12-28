@@ -4,7 +4,7 @@ import { refuse } from "./errors";
 import { agenda, askable, clock, DAY, dayStart, hoursOf, instant, isDuration, MINUTE, receives, slotsOf, visitSettings } from "./hours";
 import { btrim, day, ids, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, MOST_JOBS, putJob, type Job } from "./jobs";
-import { clientIdOf, logEvent, openRequest, recordOf, requestOf, span, tellOther, type Request, type Side } from "./requests";
+import { clientIdOf, askBefore, logEvent, openRequest, recordOf, requestOf, span, tellOther, type Request, type Side } from "./requests";
 import { dayInCostaRica, iso } from "./store";
 
 // What people ask a business from ContrataCR, until it is agreed, moved or cancelled: pro_appointment_*, pro_visit_* and their reschedules (294 and after).
@@ -100,7 +100,8 @@ function list(ctx: Context, args: Args, side: Side) {
   const { after = null, status = null } = args;
   if ((after !== null && (!Number.isSafeInteger(after) || (after as number) < 1)) || (status !== null && !STATUSES.includes(status as string))) refuse("22023", "Invalid page");
   const where = ["position < ?"], values: (string | number)[] = [(after as number | null) ?? Number.MAX_SAFE_INTEGER];
-  if (side === "client") { where.push("client = ?"); values.push(ctx.session.person.id); }
+  // The business lists what was asked from the site; whoever asked, also the job that they were invited to.
+  if (side === "client") { where.push("client = ?"); values.push(ctx.session.person.id); } else where.push("origin = 'booking'");
   if (status !== null) { where.push("status = ?"); values.push(status as string); }
   const rows = ctx.store.all<Request>(`select * from requests where ${where.join(" and ")} order by position desc limit ${PAGE + 1}`, ...values);
   return { items: rows.slice(0, PAGE).map((r) => recordOf(ctx, r, side)), nextCursor: rows.length > PAGE ? rows[PAGE - 1].position : null };
@@ -220,11 +221,11 @@ export const appointments = commands({
     const a = isObject(after) ? { at: instant(after.at), source: after.source, id: after.id } : null;
     if (after !== null && (!a || a.at === null || (a.source !== "request" && a.source !== "manual") || !isPlain(a.id, 160))) refuse("22023", "Invalid cursor");
     type Entry = { id: string; source: string; client: string; service: string; start: number | null; at: number; status: string; detail_status: string };
-    const entries: Entry[] = store.all<Request & { j_start: number | null; j_stage: string | null; j_cancelled: number | null }>("select r.*, j.starts_at j_start, j.stage j_stage, j.cancelled j_cancelled from requests r left join jobs j on j.id = r.job_id").map((r) => {
+    const entries: Entry[] = store.all<Request & { j_start: number | null; j_stage: string | null; j_cancelled: number | null }>("select r.*, j.starts_at j_start, j.stage j_stage, j.cancelled j_cancelled from requests r left join jobs j on j.id = r.job_id where r.origin = 'booking'").map((r) => {
       const start = r.j_start ?? r.proposed_start ?? r.requested_start;
       return { id: r.id, source: "request", client: r.client_name, service: r.service, start, at: start ?? r.created_at, status: r.j_cancelled || r.status === "cancelled" || r.status === "declined" ? "cancelled" : r.j_stage === "completed" || r.status === "completed" ? "completed" : openRequest(r) ? "pending" : "confirmed", detail_status: r.status };
     });
-    for (const j of store.all<Job>("select * from jobs where not exists(select 1 from requests where job_id = jobs.id)")) {
+    for (const j of store.all<Job>("select * from jobs where not exists(select 1 from requests where job_id = jobs.id and origin = 'booking')")) {
       // The plan, the contract and the estimate of a job also say in which part it is; they come with the jobs (pro_work_header_facts).
       const from = j.starts_at === null ? null : dayInCostaRica(j.starts_at), to = j.ends_at === null ? from : dayInCostaRica(j.ends_at);
       const phase = j.cancelled ? "cancelled" : j.stage === "completed" ? "completed" : from !== null && today >= from && today <= to! ? "in_progress" : from !== null && from > today ? "scheduled" : j.stage;
@@ -290,8 +291,7 @@ export const appointments = commands({
     if (store.one<{ n: number }>(`select count(*) n from requests where client = ? and status in (${OPEN})`, person.id)!.n >= 20 || store.one<{ n: number }>("select count(*) n from requests where client = ? and created_at >= ?", person.id, dayStart(dayInCostaRica(now)))!.n >= 100) refuse("54000", "Request limit reached");
     const pro = owner!.professional!, cut = (v: string, other: string) => [...(btrim(v) || other)].slice(0, 160).join("");
     store.insert("requests", { id, client: person.id, client_name: cut(person.name, "Cliente"), professional_id: pro.id, professional_name: cut(owner!.businessName, "Profesional"), professional_slug: pro.slug, service: btrim(service), duration: durationMinutes, location_kind: locationKind as string, location_text: btrim(locationText), note: btrim(note), preference: btrim(preference), requested_start: at, preferred_day: preferred, created_at: now, updated_at: now });
-    const s = visitSettings(ctx), wanted = btrim(service).toLowerCase(), questions = (JSON.parse(s.questions) as Question[]).filter((q) => !btrim(q.service) || btrim(q.service).toLowerCase() === wanted);
-    store.insert("preparations", { request_id: id, questions: JSON.stringify(questions), policy_revision: s.revision, updated_at: now });
+    const questions = askBefore(ctx, id, service);
     let r = requestOf(ctx, id)!; const hours = at === null ? null : hoursOf(ctx);
     // With a week of its own, an hour that is offered is agreed at once, if nothing has to be answered first.
     if (at !== null && hours) {
