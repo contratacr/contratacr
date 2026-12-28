@@ -69,7 +69,7 @@ const leads = [
   `create index lead_followups_due on lead_followups(status, due)`,
   `create table lead_assignments(kind text not null check(kind in ('manual', 'request')), lead_id text not null, person text, revision integer not null default 1 check(revision > 0), updated_at integer not null, primary key(kind, lead_id)) strict, without rowid`,
   // One opportunity makes one job. It keeps the opportunity as it was, and it does not let it be deleted.
-  `create table lead_jobs(lead_id text primary key references leads(id), job_id text not null unique references jobs(id), lead_revision integer not null check(lead_revision > 0), client_id text not null, snapshot text not null, result text not null, person_name text not null, created_at integer not null) strict, without rowid`,
+  `create table lead_jobs(lead_id text primary key references leads(id), job_id text not null unique references jobs(id), action_id text not null unique, lead_revision integer not null check(lead_revision > 0), client_id text not null, snapshot text not null, result text not null, person_name text not null, created_at integer not null) strict, without rowid`,
   `create trigger lead_jobs_fixed before update on lead_jobs begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
   `create trigger jobs_from_lead before update of client_id on jobs when new.client_id <> old.client_id and exists(select 1 from lead_jobs where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: a job made from an opportunity keeps its client'); end`,
 ];
@@ -161,5 +161,31 @@ const work = [
   `create table preferences(one integer primary key check(one = 1), simple_mode integer not null check(simple_mode in (0, 1)), templates text not null, statuses text, updated_at integer not null) strict`,
 ];
 
+const TOTAL = (name: string) => `${name} integer not null check(${name} between 0 and 9000000000000)`;
+const quotes = [
+  // Who sells, as the documents say it.
+  `create table issuer(one integer primary key check(one = 1), revision integer not null check(revision > 0), name text not null, id_type text not null check(id_type in ('', 'individual', 'company', 'dimex', 'nite', 'foreign')), identification text not null, email text not null, phone text not null, address text not null, activity text not null, updated_at integer not null) strict`,
+  // A quote while it is written. \`client\` is the client as it was then; \`source\`, the opportunity or the job that it is for, which does not change. \`recipient\`: the account
+  // that it was given to, for good, and the request that proves it.
+  `create table quotes(id text primary key, client_id text not null references clients(id), client text not null, source_kind text check(source_kind in ('manual', 'work')), source_id text, source text, issuer text not null, title text not null, notes text not null, currency text not null check(currency in ('CRC', 'USD')), valid_until text, lines text not null, ${["subtotal_cents", "discount_cents", "tax_cents", "total_cents"].map(TOTAL).join(", ")}, revision integer not null check(revision > 0), archived integer not null default 0 check(archived in (0, 1)), recipient text, recipient_client text, recipient_request text, created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index quotes_page on quotes(archived, created_at)`,
+  `create index quotes_source on quotes(source_kind, source_id)`,
+  // What was shared, word by word. It is never rewritten: a correction is another version, and at most one of each quote was accepted.
+  `create table quote_versions(id text primary key, quote_id text not null references quotes(id), version integer not null check(version > 0), quote_revision integer not null, client_id text not null, content text not null, hash text not null check(length(hash) = 64), code text unique, email text, revision integer not null default 1 check(revision > 0), status text not null check(status in ('awaiting_claim', 'shared', 'changes_requested', 'accepted', 'declined', 'withdrawn', 'superseded')), recipient text, created_at integer not null, unique(quote_id, version), check(recipient is not null or status not in ('shared', 'changes_requested', 'accepted', 'declined'))) strict, without rowid`,
+  `create index quote_versions_recipient on quote_versions(recipient, created_at)`,
+  `create unique index quote_versions_accepted on quote_versions(quote_id) where status = 'accepted'`,
+  `create trigger quote_versions_fixed before update of quote_id, version, quote_revision, client_id, content, hash, code, created_at on quote_versions when new.content <> old.content or new.hash <> old.hash or new.quote_id <> old.quote_id or new.version <> old.version or new.quote_revision <> old.quote_revision or new.client_id <> old.client_id or new.code is not old.code or new.created_at <> old.created_at begin select raise(abort, 'CHECK constraint failed: what was shared is not changed'); end`,
+  // Whoever answers by the link has no account: \`person\` is an id made for that answer, of nobody.
+  `create table quote_events(version_id text not null references quote_versions(id), revision integer not null, id text not null, action text not null, side text not null check(side in ('owner', 'client')), person text not null, note text not null, at integer not null, primary key(version_id, revision)) strict, without rowid`,
+  `create trigger quote_events_fixed before update on quote_events begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  // What was answered without an account: by the link, with the name that was written, or written down by the business.
+  `create table quote_answers(id text primary key, version_id text not null references quote_versions(id), answer text not null check(answer in ('accepted', 'declined')), source text not null check(source in ('link', 'business')), method text check(method in ('whatsapp', 'phone', 'in_person', 'other')), name text, at integer not null, undone_at integer, check(answer <> 'accepted' or source <> 'link' or name is not null)) strict, without rowid`,
+  `create unique index quote_answers_one on quote_answers(version_id) where undone_at is null`,
+  // One accepted version is the agreement of one job. \`recorded\`: how the business knows, when nobody answered here.
+  `create table quote_jobs(job_id text primary key references jobs(id), version_id text not null unique references quote_versions(id), quote_id text not null, client_id text not null, title text not null, currency text not null, ${TOTAL("total_cents")}, accepted_id text not null, accepted_person text not null, accepted_at integer not null, job text not null, recorded text, created_at integer not null) strict, without rowid`,
+  `create trigger quote_jobs_fixed before update on quote_jobs begin select raise(abort, 'CHECK constraint failed: what was agreed is not changed'); end`,
+  `create trigger jobs_with_quote before update of client_id, booking_person on jobs when (new.client_id <> old.client_id or new.booking_person is not old.booking_person) and exists(select 1 from quote_jobs where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: the job of an accepted quote keeps its client'); end`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes];

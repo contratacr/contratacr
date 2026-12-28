@@ -1,6 +1,6 @@
 # Administrar mi negocio en objetos de Cloudflare
 
-Fecha: 2026-12-28. **Apagado y sin conectar:** solo lo nombra la página `/seguimiento`, que con el interruptor apagado hace lo de siempre; ningún flujo lo despliega y no hay nada creado en Cloudflare.
+Fecha: 2026-12-28. **Apagado y sin conectar:** solo lo nombran las páginas `/seguimiento` y `/cotizacion` (con su respuesta), que con el interruptor apagado hacen lo de siempre; ningún flujo lo despliega y no hay nada creado en Cloudflare.
 
 ## 1. Qué es
 
@@ -16,6 +16,8 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `hours.ts`, `appointments.ts`, `requests.ts`, `jobs.ts` | Citas: horas libres, lo que pide la gente, cambio de hora, preparación de la visita y la agenda |
 | `work.ts`, `time.ts`, `costs.ts`, `jobfiles.ts` | Trabajos: lista, tareas, etapas, fechas, días laborables, horas y reloj, costos, proveedores, gastos y archivos |
 | `tracking.ts`, `tracking-page.ts`, `tracking-today.ts` | El enlace de seguimiento y de dónde lee su página (sección 5) |
+| `quotes.ts`, `quote-versions.ts`, `quote-jobs.ts` | Cotizaciones: lo que se escribe, versiones compartidas, respuesta de quien la recibe, aceptación que anota el negocio y paso a trabajo |
+| `quote-code.ts`, `quote-link.ts`, `quote-link-today.ts` | El enlace de una cotización y de dónde leen su página y su respuesta (sección 5) |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts` |
@@ -27,7 +29,9 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 - **La llave (`id`) evita repetir:** la misma persona con la misma llave recibe la misma respuesta con `replayed`; con otros datos, `22023`. El permiso se revisa antes que la llave: quien salió del equipo no recupera una respuesta vieja.
 - **El permiso se decide adentro, en cada pedido.** Las cuentas (suspendida, cerrada, Pro vigente) llegan leídas para ese pedido y valen un minuto; el equipo está en el objeto. Falta un dato: no pasa.
 - **Quien pide una cita no es del equipo.** Sus comandos (`bookings.*`) piden solo una cuenta abierta y buscan únicamente lo suyo. Las horas libres (`booking.*`) se ven sin iniciar sesión y no dicen quién las ocupa.
-- **Lo que le cuesta una hora al negocio** lo ven solo la dueña, administración y gerencia. A los demás el objeto no se lo manda.
+- **Lo que le cuesta una hora al negocio, o una línea de una cotización,** lo ven solo la dueña, administración y gerencia. A los demás el objeto no se lo manda, y a quien recibe la cotización tampoco.
+- **Una versión compartida no cambia.** Lo que se corrige es otra versión; la anterior queda reemplazada, y se contesta diciendo cuál se vio (`seen`). Solo una versión por cotización queda aceptada.
+- **El enlace de una cotización** abre y contesta sin cuenta, y solo esa cotización: ni el nombre de otro cliente, ni otra versión que no se compartió.
 - **Solo la persona dueña abre un negocio.** Preguntar por uno que no existe no deja nada.
 - **Dinero en céntimos enteros.** Las tablas rechazan decimales, aplicar más de lo pagado o de lo cobrado, y cambiar un monto escrito.
 - **Una versión de tablas publicada no se cambia;** la siguiente solo agrega, para poder volver a un Worker anterior.
@@ -50,6 +54,8 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `citas.test.mjs` | Citas, agenda, cambio de hora, preparación; dos personas por la misma hora | 12 + 19 |
 | `comercial.test.mjs` | Etapas, notas, tareas, archivos, origen, historia del cliente, recibos | 19 + 37 |
 | `trabajos.test.mjs` | Trabajos, tareas, plan, horas, reloj, costos, gastos, archivos y seguimiento | 33 + 68 |
+| `cotizaciones.test.mjs` | Cotizaciones, versiones, respuestas con cuenta y con enlace, aceptación anotada, paso a trabajo, solicitud ganada | 25 + 45 |
+| `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
 
 **Para el flujo** (`regression-tests.yml`, junto a `tests/direct-chat/*.test.mjs`): agregar `tests/pro-core/*.test.mjs`. Si conviene dividir: `base` y `permisos` siempre; los demás con `PARTE=scenes` en cada cambio y `PARTE=mistakes` solo cuando cambie `src/lib/pro/core/` o `tests/pro-core/`. Los que empiezan con `_` no son pruebas.
@@ -80,11 +86,15 @@ Queridas, y descritas en el comparador:
 | Reloj | uno por persona y otro aparte por cuenta, de antes | solo uno por persona |
 | Gastos y proveedores | la base no revisa el rol | dueña, administración y gerencia |
 | Gasto mal formado | `23514` | `22023` |
+| Producto del catálogo en una línea de cotización | tiene que existir | se guarda sin revisarlo: el catálogo no está en el objeto |
+| Tamaño de una cotización | el de la base | hasta 300 KB de líneas |
+| Anotar una aceptación por fuera con un enlace esperando respuesta | el enlace sigue abierto | queda reemplazado |
+| Enlace de una cotización | 20 letras al azar | 45: 25 dicen de qué negocio es y 20 son al azar. Los de antes siguen sirviendo |
 | Llave del enlace de seguimiento | al azar | la mitad dice de qué negocio es (ya es público en su perfil) y la otra mitad, 128 bits, es al azar |
 
 **Quien sale del equipo:** se cancelan las invitaciones a su correo del equipo y al que tenía su cuenta la última vez que entró. Si después cambia a otro correo, una invitación de antes tampoco la deja entrar.
 
-**Todavía en Supabase:** cotizaciones (y por eso las etapas automáticas "cotización enviada" y "ganada", y su parte en la historia del cliente), lo acordado y los pagos de un trabajo (su saldo en el objeto es 0 hasta esa porción), contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas, invitaciones de clientes a un trabajo (`work-client-invitations`) y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
+**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas, invitaciones de clientes a un trabajo (`work-client-invitations`) y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
 
 ## 5. Cómo convive con lo que usa gente de verdad
 
@@ -96,7 +106,8 @@ Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y 
 | `pro_menu_*` | Menú del perfil: `/api/negocio/menu`, `/api/pro/menu`, `src/lib/directory/`, copia en D1 | Ninguna |
 | `pro_review_*` | Reseñas y votos, en D1 | Ninguna |
 | `pro_work_tracking*` | Página `/seguimiento/[token]` y `/api/pro/work-tracking` | La página ya está conectada (abajo). `/api/pro/work-tracking` y las herramientas del asistente (`src/lib/asistente/tools/negocio/`) escriben esa tabla: con el interruptor tienen que ir al objeto |
-| Cotizaciones | Enlace público y aceptación | No se tocaron |
+| `quotes`, `pro_legacy_quotes`, `pro_quote_links` | La herramienta pública de cotizaciones | Ninguna. La lista de ventas (`quotes.sales`) trae solo las del objeto: la ruta une las otras |
+| `pro_estimate_links` (950) | Página `/cotizacion/<enlace>`, y `answerByLink` | Conectada (abajo). `quotes/own-answer` y `pro/private-estimate-links` todavía escriben la base |
 
 **La página `/seguimiento/<enlace>`** (`tracking-page.ts`):
 
@@ -109,7 +120,9 @@ Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y 
 | Enlace nuevo, hecho en el objeto | El enlace dice a qué negocio preguntar; ese negocio dice si es suyo |
 | El objeto o la base no responden | "No se pudo", nunca los datos viejos |
 
-Al pasar un negocio hay que llevar cada enlace tal como está, también los retirados (a `old_links`): ya se dieron a clientes.
+**La página `/cotizacion/<enlace>` y su respuesta** (`quote-link.ts`) siguen la misma tabla. Si no se sabe, la página dice que hay mucha gente y que intente de nuevo, y una respuesta no se guarda en ningún lado: nadie acepta lo de antes.
+
+Al pasar un negocio hay que llevar cada enlace, de seguimiento y de cotización, tal como está, también los retirados (a `old_links`): ya se dieron a clientes.
 
 ## 6. Lo que falta para encenderlo
 
@@ -125,3 +138,4 @@ Nada de esto está hecho:
 8. **Avisos de citas:** tema `notice` de `outbox`. Los recordatorios siguen por hacer.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
 10. **Archivos de solicitudes:** la ruta sube a R2 en `<dueña>/<solicitud>/<id>` antes de `leadfiles.add`, y borra lo que diga el tema `file`.
+11. **Cotizaciones:** `quotes/own-answer`, `pro/private-estimate-links` y las demás rutas de cotizaciones privadas llaman al objeto. La lista de quien recibe cotizaciones con cuenta cruza negocios: se arma en D1 con el tema `quote` de `outbox` (cliente y estado). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.

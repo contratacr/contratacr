@@ -3,7 +3,7 @@ import { commands, event, nameOf, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isId, isObject, isPlain, isRevision, only, revision, size, uuid } from "./input";
 import { putJob } from "./jobs";
-import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, stagesRevision, stagesSeen, visible, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
+import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, shown, stagesOf, stagesRevision, stagesSeen, visible, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
 import { dayInCostaRica, iso, token } from "./store";
 
 // The opportunities that a business writes down, and what it does with those that arrive from ContrataCR (`kind: "request"`) without changing them: pro_lead_center_*,
@@ -88,6 +88,24 @@ function closeFollowup(ctx: Context, all: Args, from: "open" | "done") {
 const mapping = (ctx: Context, leadId: string) => { const r = ctx.store.one<{ result: string }>("select result from lead_jobs where lead_id = ?", leadId); return r ? (JSON.parse(r.result) as unknown) : null; };
 const CENTER = ["GET", "/api/pro/lead-center"] as const, CHANGE = ["POST", "/api/pro/lead-center"] as const;
 const FOLLOW = ["GET", "/api/pro/lead-followups"] as const, FOLLOWED = ["POST", "/api/pro/lead-followups"] as const, WORK = ["GET", "/api/pro/manual-lead-work"] as const;
+
+/** An opportunity becomes a job, once. `id`: the key of this change, which can be a part of another one (quote-jobs.ts). */
+export function convertLead(ctx: Context, leadId: unknown, leadRevision: unknown, workId: unknown, id: string) {
+  const { store, now } = ctx;
+  if (!isId(leadId) || !isId(workId) || !isRevision(leadRevision) || leadRevision < 1) return refuse("22023", "Invalid conversion");
+  const l = need(ctx, leadId, "42501");
+  if (mapping(ctx, l.id)) refuse("40001", "Opportunity already converted");
+  if (l.archived || l.revision !== leadRevision) refuse("40001", "Opportunity changed");
+  if (store.one("select 1 x from jobs where id = ?", workId)) refuse("40001", "Work identity already exists");
+  if (l.client_archived) refuse("40001", "Choose an active private customer");
+  advance(ctx);
+  putJob(ctx, { id: workId, client_id: l.client_id, client_name: l.client_name, service: l.title, stage: "new", starts: "", ends: "", cancelled: 0, booking_person: null });
+  const result = { action: "convert", link: { leadId: l.id, sourceLeadRevision: l.revision, sourceClientId: l.client_id, workId, createdAt: iso(now) }, work: { id: workId, client: l.client_name, service: l.title, stage: "new", start: "", end: "", clientId: l.client_id, cancelled: false } };
+  store.insert("lead_jobs", { lead_id: l.id, job_id: workId, action_id: id, lead_revision: l.revision, client_id: l.client_id, snapshot: JSON.stringify(manual(l)), result: JSON.stringify(result), person_name: nameOf(ctx), created_at: now });
+  return result;
+}
+/** A version of a quote made from this opportunity that its client has, or answered. */
+const sharedFrom = (ctx: Context, leadId: string) => !!ctx.store.one("select 1 x from quotes q join quote_versions v on v.quote_id = q.id where q.source_kind = 'manual' and q.source_id = ? and q.archived = 0 and v.status in ('awaiting_claim', 'shared', 'changes_requested', 'accepted', 'declined')", leadId);
 
 /** One that the business writes down for the first time. */
 export function createLead(ctx: Context, args: Args) {
@@ -193,17 +211,14 @@ export const leads = commercial(commands({
   } },
   "leads.convert": { write: true, route: ["POST", "/api/pro/manual-lead-work"], run(ctx, args) {
     only(args, ["leadId", "leadRevision", "workId"], "Invalid conversion");
-    const { store, now } = ctx, { leadRevision, workId } = args;
-    if (!isId(args.leadId) || !isId(workId) || !isRevision(leadRevision) || leadRevision < 1) return refuse("22023", "Invalid conversion");
-    const l = need(ctx, args.leadId, "42501");
-    if (mapping(ctx, l.id)) refuse("40001", "Opportunity already converted");
-    if (l.archived || l.revision !== leadRevision) refuse("40001", "Opportunity changed");
-    if (store.one("select 1 x from jobs where id = ?", workId)) refuse("40001", "Work identity already exists");
-    if (l.client_archived) refuse("40001", "Choose an active private customer");
-    advance(ctx);
-    putJob(ctx, { id: workId, client_id: l.client_id, client_name: l.client_name, service: l.title, stage: "new", starts: "", ends: "", cancelled: 0, booking_person: null });
-    const result = { action: "convert", link: { leadId: l.id, sourceLeadRevision: l.revision, sourceClientId: l.client_id, workId, createdAt: iso(now) }, work: { id: workId, client: l.client_name, service: l.title, stage: "new", start: "", end: "", clientId: l.client_id, cancelled: false } };
-    store.insert("lead_jobs", { lead_id: l.id, job_id: workId, lead_revision: l.revision, client_id: l.client_id, snapshot: JSON.stringify(manual(l)), result: JSON.stringify(result), person_name: nameOf(ctx), created_at: now });
-    return result;
+    return convertLead(ctx, args.leadId, args.leadRevision, args.workId, ctx.id);
+  } },
+  /** Where an opportunity goes by itself: a quote that was shared sends it to "estimate_sent", and the job that came out of it, to "won". */
+  "leads.progress": { write: false, route: ["GET", "/api/pro/lead-commercial-progress"], run(ctx, args) {
+    only(args, ["id", "kind"], "Invalid lead"); const { kind } = kindOf(args), item = itemOf(ctx, kind, args.id);
+    if (item.kind === "request") { const r = item.request; return { kind, id: item.id, mode: r.state.mode, automaticStageId: r.automaticStageId, effectiveStageId: r.effectiveStageId, conversion: null }; }
+    const made = ctx.store.one<{ action_id: string; job_id: string; created_at: number }>("select l.action_id, l.job_id, l.created_at from lead_jobs l join jobs j on j.id = l.job_id where l.lead_id = ? and j.client_id = l.client_id and j.booking_person is null", item.id);
+    const automaticStageId = made ? "won" : sharedFrom(ctx, item.id) ? "estimate_sent" : "new", { stageMode: mode, stageId } = item.manual;
+    return { kind, id: item.id, mode, automaticStageId, effectiveStageId: shown(stagesOf(ctx), stageId ?? automaticStageId), conversion: made ? { actionId: made.action_id, workId: made.job_id, at: iso(made.created_at) } : null };
   } },
 }));

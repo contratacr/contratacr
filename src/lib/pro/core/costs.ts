@@ -10,6 +10,8 @@ import { dayInCostaRica, iso, token } from "./store";
 // Hours are written here once, whether they come from the clock, by hand or as a cost.
 
 const PAGE = 20, MOST_CENTS = 10_000_000_000, INTERNAL = ["admin", "manager"] as const;
+/** As proInternalFinanceAllowed: only the owner, who administers and who manages know what something costs the business. */
+export const internal = (ctx: Context) => ctx.who!.role === "admin" || ctx.who!.role === "manager";
 const counter = (ctx: Context, name: "costs" | "expenses") => Number(ctx.store.meta(`${name}_revision`) ?? 0);
 function advance(ctx: Context, name: "costs" | "expenses"): number { const next = counter(ctx, name) + 1; ctx.store.setMeta(`${name}_revision`, String(next)); return next; }
 /** An amount over sixty minutes, rounded as the database does, without decimals in between. */
@@ -75,8 +77,11 @@ function link(ctx: Context, job: Job, e: Expense) {
 }
 const expensesSeen = (ctx: Context, v: unknown) => { if (!isRevision(v)) refuse("22023", "Invalid expense"); if (counter(ctx, "expenses") !== v) refuse("40001", "Expenses changed"); };
 
-/** What was agreed for a job and the materials charged to it. They come with the charges; until then nothing was agreed, and the result is not known. */
-export const agreedOf = (_ctx: Context, _job: string): { agreed: number | null; source: string | null; tax: number | null; materials: number; balance: number | null } => ({ agreed: null, source: null, tax: null, materials: 0, balance: null });
+/** What was agreed for a job: the quote that its client accepted, in colones. The materials and what was paid come with the charges. */
+export function agreedOf(ctx: Context, job: string): { agreed: number | null; source: string | null; tax: number | null; materials: number; balance: number | null } {
+  const q = ctx.store.one<{ total: number; tax: number }>("select a.total_cents total, json_extract(v.content, '$.taxCents') tax from quote_jobs a join quote_versions v on v.id = a.version_id where a.job_id = ? and a.currency = 'CRC'", job);
+  return { agreed: q?.total ?? null, source: q ? "estimate" : null, tax: q?.tax ?? null, materials: 0, balance: q?.total ?? null };
+}
 
 // ---- What the business buys
 const paidOf = (_ctx: Context, _expense: string) => 0;

@@ -6,12 +6,13 @@ import { AppIntlProvider } from "@/components/app-intl-provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { areaWasFirst } from "@/lib/data-d1";
 import { enforceRateLimitKey } from "@/lib/rate-limit";
-import { answersOf, CODIGO_QUE_SE_CONTESTA } from "@/lib/quote-answers";
+import { answersOf, CODIGO_DE_VERSION, CODIGO_QUE_SE_CONTESTA } from "@/lib/quote-answers";
 import { quoteValidUntil } from "@/lib/quote-validity";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
 import { PublicQuote, type EstadoDelEnlace, type PublicQuoteData } from "@/components/quotes/public-quote";
 import { proDisplayName } from "@/lib/utils";
 import { formatColones } from "@/lib/pricing";
+import { openQuoteLink } from "@/lib/pro/core/quote-link-today";
 import { enlacePerfil } from "@/lib/profile-url";
 import { codigoDeEnlace, idiomaDeQuote, whatsappDigits, type Quote } from "@/lib/quotes";
 import { getCategoryGroupId, getCategoryGroupLabel, getCategoryLabel } from "@/lib/data/categories";
@@ -51,23 +52,23 @@ function proDelEnlace(pro: FilaPro | null, idioma: string, otroNombre = ""): Pub
   };
 }
 
-/** Una vez por visita, aunque la pidan el título de la pestaña y la página. "limite": demasiadas seguidas desde el mismo lugar. */
+/** Una vez por visita, aunque la pidan el título de la pestaña y la página. "limite": demasiadas seguidas desde el mismo lugar, o no se pudo saber ahora. */
 const cargar = cache(async (tramo: string, locale: string): Promise<PublicQuoteData | "limite" | null> => {
   // El enlace es "sg-solutions-0003-k7m2xq9a"; la llave es lo último. Los
   // enlaces viejos, que eran solo el código, siguen funcionando.
   const code = codigoDeEnlace(tramo);
-  if (!/^[a-z0-9]{8,20}$/.test(code)) return null;
+  if (!/^(?:[a-z0-9]{8,20}|[a-z0-9]{45})$/.test(code)) return null;
   const admin = createAdminClient(), h = await headers(), ip = h.get("cf-connecting-ip") || h.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   // Si el contador no responde, se lee igual: la llave no se adivina.
   const [limite, datos] = await Promise.all([enforceRateLimitKey(`quote-link-view:${ip}`, 60, 60_000), leer(admin, code, locale)]);
   return limite?.status === 429 ? "limite" : datos;
 });
 
-async function leer(admin: Admin, code: string, locale: string): Promise<PublicQuoteData | null> {
+async function leer(admin: Admin, code: string, locale: string): Promise<PublicQuoteData | "limite" | null> {
   const { data: guardada } = await admin.from("quotes")
     .select("id, professional_id, client_id, client_name, quote_number, project_id, title, items, tax_mode, subtotal, tax_amount, total, notes, valid_until, status, accepted_at, declined_at, created_at, updated_at")
     .eq("public_code", code).is("deleted_at", null).maybeSingle();
-  if (!guardada) return PRO_ENABLED && code.length === 20 ? leerVersion(admin, code, locale) : null;
+  if (!guardada) return PRO_ENABLED && CODIGO_DE_VERSION.test(code) ? leerVersion(admin, code, locale) : null;
   // Retirada, respondida o borrada hace un momento: puede estar solo en D1 (docs/infra/estados-primero-d1.md).
   const q = areaWasFirst("estados") ? (await (await import("@/lib/account/estados-primero")).quotesNow([guardada], null))[0] : guardada;
   if (!q) return null;
@@ -91,9 +92,9 @@ async function leer(admin: Admin, code: string, locale: string): Promise<PublicQ
 
 type Version = { owner: string; status: string; seen: string; answeredAt: string | null; open: boolean; content: { title: string; currency: "CRC" | "USD"; validUntil: string | null; notes: string; issuerName: string; customerName: string; lines: { description: string; unit: string; qtyMilli: number; unitPriceCents: number; group?: string }[]; subtotalCents: number; discountCents: number; taxCents: number; totalCents: number } };
 /** Una versión de una cotización de Mi negocio, compartida por enlace (SQL 950). */
-async function leerVersion(admin: Admin, code: string, locale: string): Promise<PublicQuoteData | null> {
-  const { data } = await admin.rpc("pro_estimate_link_read", { p_code: code });
-  const v = data as Version | null;
+async function leerVersion(admin: Admin, code: string, locale: string): Promise<PublicQuoteData | "limite" | null> {
+  const v = await openQuoteLink<Version>(admin, code);
+  if (v === "busy") return "limite";
   if (!v) return null;
   const { data: pro } = await admin.from("professionals").select(PRO).eq("profile_id", v.owner).maybeSingle();
   const c = v.content, en = locale === "en", vencida = !!c.validUntil && c.validUntil < quoteValidUntil(0);

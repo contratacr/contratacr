@@ -38,19 +38,20 @@ export class Core {
   private perform(command: Command, call: Call, args: Record<string, unknown>, id: string, hash: string): Answer {
     const { store, host } = this, now = host.now(), { owner } = call;
     if (!validSession(call.session, owner, now)) refuse("42501", "Forbidden");
-    // A command of a public profile is asked without a person, and does not look for one.
-    if (!call.session.person && command.route !== "public") refuse("42501", "Forbidden");
+    // What a public profile shows, and what somebody has a link for, is asked without a person, and does not look for one.
+    const open = command.route === "public" || command.route === "link";
+    if (!call.session.person && !open) refuse("42501", "Forbidden");
     const session = call.session as Signed, person = session.person?.id ?? null;
     if (!store.opened()) {
       // Only its owner opens a business; for anybody else there is nothing here.
-      if (person !== owner || !standing(store, session, now)) { if (command.route !== "question" && command.route !== "public") refuse("42501", "Forbidden"); return { ok: true, value: command.run({ store, now, owner, session, who: null, id }, args), repeated: false }; }
+      if (person !== owner || !standing(store, session, now)) { if (command.route !== "question" && !open) refuse("42501", "Forbidden"); return { ok: true, value: command.run({ store, now, owner, session, who: null, id }, args), repeated: false }; }
     }
     if (person === owner || store.opened()) store.migrate();
     if (store.meta("owner") === null) store.setMeta("owner", owner);
     const who = standing(store, session, now), ctx: Context = { store, now, owner, session, who, id };
     let note: (() => void) | null = null;
     if (who && !who.owner && session.person.email) store.run("update members set account_email = ?1 where person = ?2 and account_email <> ?1", session.person.email.trim().toLowerCase(), person);
-    if (command.route === "public") return { ok: true, value: command.run(ctx, args), repeated: false };
+    if (open) return { ok: true, value: command.run(ctx, args), repeated: false };
     if (command.route === "person" || command.route === "client") { if (session.person.disabled || (command.route === "client" && !session.owner)) refuse("42501", "Forbidden"); }
     else if (command.route !== "question") {
       const [method, path] = command.route, verdict = demand(authorize(store, session, who, method, path, now));

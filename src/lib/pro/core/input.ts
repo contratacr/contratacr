@@ -12,6 +12,7 @@ export const isObject = (v: unknown): v is Record<string, unknown> => !!v && typ
 /** The length as the database counts it: characters, not halves of one. */
 export const size = (v: string) => [...v].length;
 const HIDDEN = /[\u0001-\u0008\u000b\u000c\u000e-\u001f]/;
+export const omit = <T extends object, K extends keyof T>(v: T, ...keys: K[]) => Object.fromEntries(Object.entries(v).filter(([k]) => !keys.includes(k as K))) as Omit<T, K>;
 /** pro_ops_text_ok. */
 export const isText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && size(btrim(v)) >= min && size(btrim(v)) <= max && !HIDDEN.test(v);
 /** btrim takes spaces only; trim() would also take line ends. */
