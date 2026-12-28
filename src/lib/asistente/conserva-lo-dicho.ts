@@ -1,4 +1,4 @@
-import {SALTA,TERMINO,QUITA} from '@/lib/asistente/documento-por-partes';
+import {CIERRELO,SALTA,TERMINO,QUITA} from '@/lib/asistente/documento-por-partes';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
 /**
  * WHAT IS IN THE TEXT STAYS IN THE TEXT (27-Dec-2026, round 90). The resume was read whole by the model with each message, and one sentence or another was
@@ -59,7 +59,7 @@ export type Persona={nombre:string|null;telefono:string|null;/** What of it was 
 /** `turnos`: the chat before the last message. */
 export function quienEs(turnos:readonly Turno[],crudo:string,/** The one that the rules took. */deReglas:string|null,ajeno:(x:string)=>boolean):Persona{
  let nombre:string|null=null,telefono:string|null=null,sinTelefono=false,ultimo=false,pidioNombre=false,pidioTel=false,recien={nombre:false,telefono:false};
- for(const t of [...turnos,{role:'user',content:crudo}]){
+ for(const t of [...turnos,{role:'user',content:sinCierre(crudo)??crudo}]){
   if(t.role==='assistant'){recien={nombre:pidio('nombre',t.content),telefono:pidio('telefono',t.content)};pidioNombre||=recien.nombre;pidioTel||=recien.telefono;continue;}
   const s=solo(t.content);ultimo=false;if(NIEGA.test(s)){nombre=null;continue;}
   const deOtro=DE_OTRO.test(s),tels=deOtro?[]:t.content.replace(NO_TELEFONO,' ').match(TELEFONO)??[];if(tels.length)telefono=tels.at(-1)!.trim();else if(NO_TIENE_TEL.test(s))sinTelefono=true;
@@ -161,8 +161,13 @@ export function conQuienEs(texto:readonly string[],p:Persona,doc:'cv'|'carta'):s
 }
 // ---- «Done», «thats all», «ya».
 const CIERRA=/^(?:(?:ok|okay|bueno|listo|y|and|no|pues|gracias|thanks|well|alright|perfecto|great) )*(?:ya estuvo|(?:ya )?eso seria(?: todo)?|no mas|es todo|(?:ya )?(?:termine|terminamos|acabe)|(?:im |i am |all )?(?:finished|set|good)|finish|thats (?:it|all|everything|about it)|that will be all|nothing(?: else| more)?|nada(?: mas)?|no hay mas|(?:pase|pasem)[el]\w*(?: (?:a|en) limpio)?)(?: (?:gracias|thanks|please|porfa|por favor|then|for now|por ahora|creo|i think|pase\w* (?:a|en) limpio))*$/;
+/** «Tobias Renner. finish it»: who it is, and that they are done. The part before the closing words, or null. Round 93. */
+export function sinCierre(x:string):string|null{
+ const m=/^(\s*[^.,;\n]{3,45}(?:[.,;]?\s*\+?\d[\d -]{6,14})?)[.,;\n]+\s*([^.,;\n]{2,40})[.!\s]*$/u.exec(x);if(!m)return null;const t=solo(m[2]!);
+ return (CIERRELO.test(t)||TERMINO.test(t))&&/^\s*(?:(?:me llamo|soy|my name is|i am|i'm) )?\p{Lu}\p{Ll}+(?:\s\p{Lu}\p{Ll}+){0,3}(?:[.,;]?\s*\+?\d[\d -]{6,14})?$/u.test(m[1]!)?m[1]!:null;
+}
 /** They have no more to tell: the final text. «Nada», «nothing», alone, after a question, only pass it. */
-export const termino=(x:string,/** The answer before asked something. */pregunto:boolean):boolean=>{const t=solo(x);return TERMINO.test(t)||CIERRA.test(t)&&!(pregunto&&/^(?:nada|nothing|no mas|im good|good|set)$/.test(t));};
+export const termino=(x:string,/** The answer before asked something. */pregunto:boolean):boolean=>{const t=solo(sinCierre(x)===null?x:x.replace(sinCierre(x)!,'').replace(/^[\s.,;]+/,''));return TERMINO.test(t)||CIERRELO.test(t)||CIERRA.test(t)&&!(pregunto&&/^(?:nada|nothing|no mas|im good|good|set)$/.test(t));};
 export const pasa=(x:string):boolean=>SALTA.test(solo(x))||/^(?:no|despues|luego|later|ahora no|not now|ahorita no|mas tarde|ningun[oa]?|none|nope|(?:despues|luego) (?:le |se )?(?:lo |la )?(?:doy|digo|mando|pongo)(?: \w+){0,3}|(?:ill|i will) (?:tell|give) (?:you )?(?:it )?later)$/.test(solo(x));
 /** «Escríbalo», «give me the text»: nothing new in it. «Más formal», «más corto» are for the reading. */
 export const soloPideElTexto=(x:string):boolean=>/^(?:(?:ok|okay|bueno|listo|ya|dele|si|yes|and|y|entonces|ahora|now|please|porfa|por favor|can you|could you|puede|me) )*(?:(?:escriba|haga|pase|de|mande|ponga|muestre)(?:me|se)?l[oa]|(?:escriba|haga|de|pase|muestre|mande)me (?:el|la|mi|ese|esa) (?:texto|curriculum|cv|carta)(?: final| completo| completa)?|el texto(?: final)?|write (?:it|the (?:text|resume|letter))(?: up)?|(?:give|show|send) me (?:the|my) (?:text|resume|cv|letter)|(?:give|show) (?:it to me|me)|the (?:final )?text)(?: (?:ya|porfa|por favor|please|now|then|gracias|thanks))*$/.test(solo(x));

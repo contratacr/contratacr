@@ -20,6 +20,12 @@ const PERSONAS=/\b(?:somos|eramos|fuimos|seremos|we are|we were|were|there are)(
 const PUSO=/\b((?:(?:mi|my) )?[a-z]+) (?:(?:ya|solo|solamente|nada mas|already|only|just|had|has) )*(?:puso|pone|aporto|aporta|dio|pago|put in|put|puts in|chipped in|threw in|gave|gives|paid|pays)(?: (?:in|ya|solo|only|just))? #(\d+(?:\.\d+)?)/;
 /** «Dos ya pusieron 9 mil cada uno», «two of us already paid 20 each». */
 const PUSIERON=/#(\d+) (?:(?:de (?:ellos|ellas|nosotros)|of (?:us|them)|personas|people|amigos|friends) )?(?:(?:ya|solo|already|only|have|had) )*(?:pusieron|pagaron|dieron|aportaron|put in|put|paid|gave|chipped in) #(\d+(?:\.\d+)?) (?:cada un[oa]|each|c\/u)\b/;
+/** «The birthday girl doesn't pay», «dos no pagan»: how many of them put nothing. null = it was said and it is not known how many. Round 93: 6 were still 6. */
+const NO_PAGA=/(?:#(\d+) (?:[a-z]+ ){0,3}?|\b((?:los|las|the|my|mis) [a-z]+s(?: [a-z]+)?) |)(?:\bno (?:van? a |tienen? que )?(?:pagan?|pagar|ponen?|poner)\b(?! (?:mas|menos|nada mas))|\b(?:doesnt|does not|dont|do not|isnt|is not|arent|wont|will not|not) (?:have to |going to )?(?:pay(?:ing)?|chip(?:ping)? in|put(?:ting)? in)\b|\b(?:is|are|va|van) (?:gratis|free)\b)/;
+function noPagan(textos:readonly string[]):number|null{
+ const xs=[...new Set(textos)].filter(x=>NO_PAGA.test(x));if(!xs.length)return 0;if(xs.length>1)return null;const m=NO_PAGA.exec(xs[0]!)!;
+ return m[1]?+m[1]:/* «The kids don't pay»: how many are they? */m[2]&&!/\b(?:doesnt|does not|isnt|is not)\b/.test(m[0])||/\b(?:ponen|pagan|van|dont|arent|are)\b/.test(m[0])?null:1;
+}
 /** What is handed over, bill by bill; null = something of it was not understood. */
 function entregado(trozo:string,miles:boolean):[number,number][]|null{
  // «Uno de 20 mil y uno de 10 mil... ah no, dos de 20»: what comes after the correction.
@@ -63,7 +69,7 @@ export function cuentaEnElTexto(dichos:readonly string[],l:L):string|null{
  let t=textos.join(' . ');if(new RegExp(CORRIGE.source).test(t))return null;
  const elResto=/\b(?:resto|the rest|remaining|los demas|the others)\b[^.#]{0,25}#\d|#\d+ of us (?:will |can )?(?:split|share|divide)|\b(?:entre|between) (?:los |the )?(?:otros|other) #/.test(t);t=t.replace(/\b(entre|between) (?:los |the )?(?:otros|other) #/g,'$1 #');
  const varios=PUSIERON.exec(t);if(varios)t=t.replace(varios[0],' ');
- const ps=[...t.matchAll(PERSONAS)].map(m=>+(m[1]??m[2]??m[3]??m[4]??m[5])!);t=t.replace(PERSONAS,' ');if(new Set(ps).size>1||ps.some(n=>n<2||n>60||!Number.isInteger(n)))return null;const N=ps[0]??0;
+ const ps=[...t.matchAll(PERSONAS)].map(m=>+(m[1]??m[2]??m[3]??m[4]??m[5])!);t=t.replace(PERSONAS,' ');if(new Set(ps).size>1||ps.some(n=>n<2||n>60||!Number.isInteger(n)))return null;const fuera=noPagan(dichos.slice(-8).map(conNumeros));if(fuera===null||fuera&&(!ps[0]||ps[0]-fuera<2))return null;const N=(ps[0]??0)-fuera;
  // THE TIP.
  if(PROPINA.test(t)){
   const p=/#(\d+(?:\.\d+)?)(?:%| ?por ?ciento| percent)|#(\d+) (?=de propina)|\b(?:propina|tip) (?:de|del|of)(?: el)? #(\d+)%/.exec(t);if(!p)return null;const pct=+(p[1]??p[2]??p[3])!;t=t.replace(p[0],' ');

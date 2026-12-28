@@ -58,8 +58,8 @@ export function conCambiosDeIdea(dichos:readonly string[]):Cambios{
 
 /** «Perdón, 6 puertas y a 30 mil», «no sorry, 4 rooms at 95»: how many and at what price, both over the line that was told (round 89). */
 const DOBLE=/^(?:(?:no|ah|ay|oh|perdon|sorry|wait|mejor|actually|digo|mentira|espere|i mean) )+(?:(?:son|eran|its|it is|make it|serian) )?(\d{1,3}) ([a-z]{4,})(?: (?:[a-z]+ )?)?(?:y )?(?:a|at|de) ([₡$]?\d[\d.,]*(?: ?(?:mil|k|colones|dolares|dollars?|bucks))?)(?: (?:cada un[oa]|each))?$/;
-export function conDobleCambio(dichos:readonly string[]):{xs:string[];/** The last message of that kind; -1, none. */ultimo:number}{
- /* «Day 3 is only half a day», «una ventana menos»: how many there are. */const cantidad=conCantidades(dichos),xs=[...cantidad.xs];let ultimo=cantidad.ultimo;
+export function conDobleCambio(dichos:readonly string[],pelada=false):{xs:string[];/** The last message of that kind; -1, none. */ultimo:number}{
+ /* «Day 3 is only half a day», «una ventana menos»: how many there are. */const cantidad=conCantidades(dichos,pelada),xs=[...cantidad.xs];let ultimo=cantidad.ultimo;
  dichos.forEach((x,i)=>{
   const m=DOBLE.exec(plano(x));if(!m||!i||/^(?:mil|colones|dolares|dollars|bucks)$/.test(m[2]!))return;const raiz=m[2]!.replace(/(?:es|s)$/,'').slice(0,6),c=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&new RegExp(`\\d[\\d.,]* ${raiz}[a-z]*\\b.*\\d`).test(plano(o.y)));if(c.length!==1)return;
   /* The price of that noun: the first after it, whatever other line the message has. */const o=c[0]!,re=new RegExp(`(?<![\\d.,\\p{L}])\\d{1,3} (${raiz}\\p{L}*(?: (?!(?:y|and|más|mas|plus)\\s)\\p{L}+){0,4} )((?:[₡$]\\s?)?\\d[\\d.,]*\\d|(?:[₡$]\\s?)?\\d)((?:\\s?(?:mil|k)\\b)?(?:\\s?(?:colones|d[oó]lares|dollars?|bucks)\\b)?)`,'giu'),ms=[...o.y.matchAll(re)];if(ms.length!==1)return;
