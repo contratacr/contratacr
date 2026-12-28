@@ -209,12 +209,28 @@ De esas, todavía se rechaza con 503:
 - las cotizaciones de un proyecto juntas (`view=project`), compartir con un código (hoy es por enlace) y aceptar solo algunas líneas;
 - los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
 
-**Lo que falta, por importancia.** Primero lo que abre la pantalla sencilla (ahí se ve "no se pudo cargar"). Todo necesita tablas nuevas en el objeto y su lugar en el pase:
+**Lo que le falta a la pantalla sencilla, por importancia.** Con el interruptor encendido, la pantalla abre y estas partes dicen "no se pudo". La lista sale del código de sus pantallas (`node scripts/ci/simple-screen-routes.mjs`; con el nombre de una ruta dice cómo se llega a ella) y `tests/ci/pantalla-sencilla.test.mjs` falla si una pantalla sencilla usa una ruta en `waits` que no esté aquí, o si aquí queda una ya conectada:
 
-1. `notifications` ("Avisos y mensajes"), `expense-receipts` y `expense-meta` (foto y datos de un gasto), `invoice-delivery` (mostrarle un cobro al cliente).
-2. `client-contacts/fields` y `client-contacts` (más datos de un cliente), `work-client-invitations`, `project-planning` (cotizaciones dentro de un trabajo), `payment-plan`, `work-delivery`, `work-file-organizer`, `work-messages` con sus archivos, `work-punchlist`, `work-journal`.
-3. `task-center-detail`, `task-templates` y `task-templates-apply`, `finance-reports`, `saved-reports`, `ai-meetings`, `work-email-log`, `invoice-recurrence`, `client-fiscal`, `identity-lookup`.
-4. Lo que ve el cliente: `client-dashboard`, `client-finances`, `client-project-overview`, `client-presentation`, `project-invitation`.
+| Qué deja de funcionar | Rutas |
+|---|---|
+| Avisos de Mi negocio; mostrarle un cobro al cliente | `notifications` `invoice-delivery` |
+| Más datos y contactos de un cliente | `client-contacts` `client-contacts/fields` `client-contacts/promote-channel` |
+| Foto, categoría, IVA y cobro al cliente de un gasto | `expense-receipts` `expense-meta` |
+| Dentro de un trabajo: mensajes, carpetas de archivos, entrega, invitar al cliente, sus cotizaciones | `work-messages` `work-message-files` `work-file-organizer` `work-delivery` `work-client-invitations` `project-planning` |
+| Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |
+| Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
+| Seguimiento de una solicitud, y cotizar desde ella | `request-followups` `appointment-quote-context` `lead-quick-quote` |
+| Cobrar por avance; lo gastado contra lo cotizado | `work-billing` `work-budget` `purchase-orders` |
+| Detalle, listas y plantillas de una tarea; a quién se le asigna | `task-center-detail` `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
+| Versiones, notas, borrado y copia de archivos | `file-versions` `file-annotations` `file-purge` `file-convert` `file-mentions` `work-file-bulk` `work-file-comparisons` |
+| Cobros que se repiten; copiar una cotización a otro lugar; un trabajo de una cotización anterior; grabaciones; tarifas de un trabajo | `invoice-recurrence` `private-estimate-destination-copy` `quotes` `ai-meetings` `project-extras` |
+| Lo que ve el cliente de su trabajo | `client-dashboard` `client-presentation` |
+| Informes de dinero de Estadísticas | `finance-reports` `saved-reports` `payables` `cash-flow` `income-statement` `selections-global` |
+| Solicitudes de un negocio sin perfil público | `lead-private-core` `lead-private-quotes` `lead-private-stages` `lead-private-work` `lead-pipeline` `lead-inboxes` `contact-form` |
+
+No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`), lo que está "Próximamente", la factura electrónica (en pausa) ni las cotizaciones de fuera de Pro; el guion dice cuáles son y por qué. De las escondidas, "Más del proyecto" todavía tiene botón para contratos, cambios y actividad: `contracts`, `work-changes` y `work-activity` esperan.
+
+Lo del cliente en su propia cuenta: `client-finances`, `client-project-overview`, `project-invitation`, `work-journal`.
 
 Después, solo en el modo completo, en este orden: solicitudes de un negocio sin perfil público (`lead-private-*`, `request-followups`, `lead-inboxes`, `contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quotes`, `quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-budget*`, `work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
 
