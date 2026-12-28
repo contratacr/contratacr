@@ -93,7 +93,8 @@ export function DirectChatLauncher({
       </span>
     );
   }
-  const usaChat = conApp === true || (nativeApp && !professionalId);
+  // A job of a client has no professional to chat with: its WhatsApp is the only way, also in the app.
+  const usaChat = conApp === true || (nativeApp && !professionalId && !jobId);
   if (usaChat) {
     const safeLabel = buttonLabel && !/whatsapp/i.test(buttonLabel) ? buttonLabel : undefined;
     return (

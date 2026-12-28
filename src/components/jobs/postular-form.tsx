@@ -105,7 +105,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   useBarraAccionFija();
   const router = useRouter();
   const nativeApp = useNativeApp();
-  const puedeEscribir = nativeApp || job.hasWhatsApp;
+  const puedeEscribir = job.hasWhatsApp || (nativeApp && !!job.employerId);
   const cvs = documentos.filter((d) => d.tipo === "cv");
   const cartas = documentos.filter((d) => d.tipo === "carta");
   const existe = (sel: string | undefined, lista: DocumentoPropio[]) => !!sel && (!sel.startsWith("doc:") || lista.some((d) => `doc:${d.id}` === sel));
