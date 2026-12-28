@@ -97,7 +97,9 @@ test('simple mode: new accounts ON, existing and internal testers OFF, saved val
  assert.equal(f.simpleModeDefault({saved:true,internalTester:true,hasWork:true}),true);
  assert.equal(f.simpleModeDefault({saved:false,internalTester:false,hasWork:false}),false);
  assert.equal(f.simpleHidesView(true,'takeoffs'),true);
- assert.equal(f.simpleHidesView(true,'invoices'),false);
+ // First version offered (2026-12-27): quotes, tasks, files, costs, charges and notes stay; what follows leaves the menu of the job.
+ for(const view of ['contracts','changes','time','updates','activity'])assert.equal(f.simpleHidesView(true,view),true,view);
+ for(const view of ['estimates','tasks','files','costs','invoices','notes'])assert.equal(f.simpleHidesView(true,view),false,view);
  assert.equal(f.simpleHidesView(false,'takeoffs'),false);
 });
 

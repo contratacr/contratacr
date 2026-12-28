@@ -1,5 +1,5 @@
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
-import {BarChart3,Bell,Boxes,Briefcase,Building2,Clock3,MessageSquare,Settings,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,GraduationCap,Headset,House,IdCard,Images,Inbox,Layers,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Repeat,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
+import {BarChart3,Bell,Boxes,Briefcase,Building2,Clock3,MessageSquare,Settings,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,GraduationCap,Headset,House,IdCard,Images,Inbox,Layers,LayoutGrid,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Repeat,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
 import {proDirectoryItems,proHubItemActive,type ProHubItem,type ProPlaceHub} from './hub-sections';
 
 /**
@@ -8,22 +8,35 @@ import {proDirectoryItems,proHubItemActive,type ProHubItem,type ProPlaceHub} fro
  * how a small business works. Every entry opens a section or a view that exists; what is closed as «Próximamente» in
  * the code (ComingSoonGate / EinvoiceGate) is only in the last group, never mixed with what works.
  *
- * «Modo sencillo» (audit 2026-12-25, section 5): with `sencillo` the menu is the daily flow of a small business, 15 entries
- * in 4 groups (solicitud → cotización → trabajo → cobro → pagado). An entry or a group marked `avanzado` is left out, and
- * four entries take the name of what they now hold («Cobros y pagos», «Trabajos», «Avisos y mensajes», «Ayuda»).
+ * «Modo sencillo» (audit 2026-12-25, section 5; first version offered as a CRM, owner 2026-12-27): the six entries of the
+ * daily flow (solicitud → cliente → cotización → cita → trabajo → cobro) are the rows of the home itself, and the rest of
+ * what the first version offers is behind one row, «Más». An entry or a group marked `avanzado` is left out, and four
+ * entries take the name of what they now hold («Cobros y pagos», «Trabajos», «Avisos y mensajes», «Ayuda»).
  * Nothing is deleted: with the mode off the whole menu is back, and the address of a hidden section still opens it, with
  * its title and its «←» (`proMenuLocate` falls back to the whole menu).
  */
 export type ProMenuItem=ProHubItem&{icon:LucideIcon;avanzado?:boolean};
 /** A group is one row of Pro Inicio («visiones grandes», owner 2026-12-11): icon, name and a one-line hint of what is inside. */
-export type ProMenuGroup={key:string;label:string;hint:string;icon:LucideIcon;items:ProMenuItem[];soon?:boolean;avanzado?:boolean};
+export type ProMenuGroup={key:string;label:string;hint:string;icon:LucideIcon;items:ProMenuItem[];soon?:boolean;avanzado?:boolean;/** Its entries are rows of the home: the group has no screen of its own. */directo?:boolean};
 
 const company=(view:string)=>({tab:'pro_company',extra:{empresa:view}});
+
+/** The order of «Modo sencillo»: the flow of a job on the home, and what goes in «Más». */
+const RECORRIDO=['leads','customers','quotes','agenda','projects','billing'];
+const MAS=['tasks','expenses','catalog','statistics','branding','notifications','editions','help_center'];
+/** Groups whose screen «Más» takes the place of in «Modo sencillo» (their addresses and their «←» still work). */
+const DENTRO_DE_MAS=['work','business','settings','directory'];
 
 export function proMenuGroups(en:boolean,placeHub?:ProPlaceHub|null,sencillo=false):ProMenuGroup[]{
  const groups=proMenuCatalog(en,placeHub,sencillo);
  if(!sencillo)return groups;
- return groups.filter(group=>!group.avanzado).map(group=>({...group,items:group.items.filter(item=>!item.avanzado)})).filter(group=>group.items.length>0);
+ const items=groups.filter(group=>!group.avanzado).flatMap(group=>group.items).filter(item=>!item.avanzado);
+ const pick=(keys:string[])=>keys.flatMap(key=>items.filter(item=>item.key===key));
+ const directory=groups.find(group=>group.key==='directory')?.items??[];
+ return [
+  {key:'sales',directo:true,label:en?'Customers and jobs':'Clientes y trabajos',icon:Users,hint:'',items:pick(RECORRIDO)},
+  {key:'more',label:en?'More':'Más',icon:LayoutGrid,hint:en?'Tasks, expenses, products and services, statistics and settings':'Tareas, gastos, productos y servicios, estadísticas y ajustes',items:[...directory,...pick(MAS)]},
+ ];
 }
 /** Every group and entry, with the names of the mode. `proMenuGroups` leaves out what «Modo sencillo» hides. */
 function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:boolean):ProMenuGroup[]{
@@ -56,7 +69,7 @@ function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:
    {key:'expenses',label:l('Gastos','Expenses'),tab:'pro_expenses',icon:Receipt},
    {key:'suppliers',label:l('Proveedores','Suppliers'),...company('proveedores'),icon:Truck,avanzado:true},
    {key:'files',label:l('Archivos','Files'),tab:'pro_files',icon:FolderOpen,avanzado:true},
-   {key:'team',label:l('Equipo','Team'),tab:'pro_team',icon:Users},
+   {key:'team',label:l('Equipo','Team'),tab:'pro_team',icon:Users,avanzado:true},
    {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics',icon:BarChart3},
   ]},
   {key:'marketing',avanzado:true,label:l('Marketing','Marketing'),icon:Megaphone,hint:l('Perfil público, formulario, sitio web y resultados','Public profile, form, website and results'),items:[
@@ -119,9 +132,12 @@ export function proMenuLocate(en:boolean,placeHub:ProPlaceHub|null|undefined,tab
  }
  return null;
 }
-/** The group of a group's screen (?grupo=<key>): the one of the mode, or the whole one when «Modo sencillo» hides it (old addresses still open). */
+/** The group of a group's screen (?grupo=<key>): the one of the mode, or the whole one when «Modo sencillo» hides it (old addresses still open).
+ * In «Modo sencillo» the addresses of the groups gathered in «Más» open «Más», and `sales` is the home itself. */
 export function proMenuGroupScreen(en:boolean,placeHub:ProPlaceHub|null|undefined,key:string|null,sencillo=false):ProMenuGroup|undefined{
- if(!key)return undefined;
+ if(!key||sencillo&&key==='sales')return undefined;
+ if(sencillo&&DENTRO_DE_MAS.includes(key))key='more';
+ if(!sencillo&&key==='more')key='settings';
  return proMenuGroups(en,placeHub,sencillo).find(entry=>entry.key===key)??proMenuCatalog(en,placeHub,false).find(entry=>entry.key===key);
 }
 
@@ -133,9 +149,11 @@ export function panelProTitle(en:boolean,placeHub:ProPlaceHub|null|undefined,tab
  if(menuTab==='pro_company'){const view=params.get('empresa');return proCompanyViewTitle(en,view??'contactos',sencillo);}
  return proMenuLocate(en,placeHub,menuTab,params,sencillo)?.item.label??null;
 }
-/** The group of the business section open in Mi panel (for its «←»), or null. */
+/** The group of the business section open in Mi panel (for its «←»): '' = the home of «Mi negocio», null = not in the menu. */
 export function panelProGroup(en:boolean,placeHub:ProPlaceHub|null|undefined,tab:string,params:{get:(key:string)=>string|null},sencillo=false):string|null{
  const menuTab=tab==='pro_estimates'?'quotes':tab;
  if(menuTab==='pro_tools'&&!params.get('prepararVisita'))return null;
- return proMenuLocate(en,placeHub,menuTab,params,sencillo)?.group.key??null;
+ const key=proMenuLocate(en,placeHub,menuTab,params,sencillo)?.group.key??null;
+ if(!sencillo||key===null)return key;
+ return key==='sales'?'':DENTRO_DE_MAS.includes(key)?'more':key;
 }

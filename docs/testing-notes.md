@@ -15,6 +15,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensaje de WhatsApp de una cotización sin enlace: no dice "Puede verla aquí".
 - Pruebas: `scripts/pro/field-flow.test.mjs` y `tests/e2e/pro-recorrido-central.spec.ts` (nueva, sin correr todavía).
 
+## 27 dic: "Administrar mi negocio" en modo sencillo, menú de la primera versión (solo administradores)
+
+- [ ] Modo sencillo: la entrada muestra Solicitudes, Clientes, Cotizaciones, Citas, Trabajos, Cobros y pagos, y "Más". Debajo, las citas de hoy y los seguimientos, sin que las filas se muevan.
+- [ ] "Más" abre Tareas, Gastos, Productos y servicios, Estadísticas, Documentos con su marca, Avisos y mensajes, Modo sencillo y módulos, y Ayuda; el interruptor va arriba. Al encenderlo vuelve todo el menú.
+- [ ] Flecha de volver: de Trabajos sube a la entrada; de Tareas, a "Más"; de Horas (por dirección), a "Más".
+- [ ] Solicitudes, tres puntos: solo Importar archivo y Formulario de contacto. Un trabajo abierto no ofrece Horas, Bitácora, Contratos, Extras ni Actividad, pero su dirección las abre.
+- [ ] A 320, 390 y 1280 px, en español y en inglés.
+- Pruebas: `pro-modo-sencillo-menu.spec.ts` (sin correr todavía) y `scripts/pro/field-flow.test.mjs`.
+
 ## 27 dic: Estadísticas, Archivos, Solicitudes y Citas con las piezas del app (solo administradores)
 
 - [ ] Estadísticas, cada reporte a 320, 390 y 1280 px: en teléfono cada fila es un bloque con el nombre de cada dato, sin desplazar a los lados; en computadora, tabla. Sin datos sale el vacío del app.

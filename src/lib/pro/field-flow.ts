@@ -135,7 +135,7 @@ export function simpleModeDefault({saved,internalTester,hasWork}:{saved:boolean|
  return !hasWork;
 }
 /** Job sections hidden in «Modo sencillo» (construction scope). Data is never touched, only navigation. */
-export const SIMPLE_HIDDEN_JOB_VIEWS=['allowances','selections','moodboards','takeoffs','bids','subs','orders','budget','credits','schedule'] as const;
+export const SIMPLE_HIDDEN_JOB_VIEWS=['allowances','selections','moodboards','takeoffs','bids','subs','orders','budget','credits','schedule','contracts','changes','time','updates','activity'] as const;
 export function simpleHidesView(simple:boolean,view:string):boolean{return simple&&(SIMPLE_HIDDEN_JOB_VIEWS as readonly string[]).includes(view);}
 
 /** Job tracking. */

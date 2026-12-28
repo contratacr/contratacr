@@ -1,7 +1,7 @@
 'use client';
 import type {ReactNode} from 'react';
 import {useLocale} from 'next-intl';
-import {CheckSquare,Clock,FileText,FolderOpen,NotebookPen,Receipt,ScrollText,Wallet,type LucideIcon} from 'lucide-react';
+import {CheckSquare,FileText,FolderOpen,Receipt,ScrollText,Wallet,type LucideIcon} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
@@ -12,7 +12,7 @@ import {ProQuickContact} from './pro-phone-kit';
 import {ProRecordCard} from './record-card';
 import {useFacts,usePart} from './work-overview';
 
-type Section='estimates'|'tasks'|'time'|'files'|'updates'|'costs'|'invoices'|'notes';
+type Section='estimates'|'tasks'|'files'|'costs'|'invoices'|'notes';
 /**
  * The open project in «Modo sencillo»: what to do now (one button), how to reach the customer, how the money stands and
  * where each thing is. Everything else of the project waits in one closed row, so nothing is lost and nothing repeats.
@@ -40,8 +40,6 @@ export function SimpleJobSummary({workId,clientId,dated,startLabel,cancelled,com
  const rows:{view:Section;icon:LucideIcon;title:string;note?:string}[]=[
   {view:'estimates',icon:FileText,title:t('Cotizaciones','Quotes'),note:accepted?t('Aceptada','Accepted'):waiting?t('Esperando respuesta','Waiting for an answer'):undefined},
   {view:'tasks',icon:CheckSquare,title:t('Tareas','Tasks'),note:o?(o.openTasks?proCount(o.openTasks,en,['pendiente','pendientes'],['pending','pending']):t('Ninguna pendiente','None pending')):undefined},
-  {view:'time',icon:Clock,title:t('Horas','Time'),note:t('Tiempo trabajado','Time worked')},
-  {view:'updates',icon:NotebookPen,title:t('Bitácora','Daily log'),note:t('Lo que se hizo cada día','What was done each day')},
   {view:'files',icon:FolderOpen,title:t('Archivos','Files'),note:t('Fotos y documentos','Photos and documents')},
   {view:'costs',icon:Wallet,title:t('Costos y pagos','Costs and payments'),note:f&&!f.costsHidden?t('Costos: ','Costs: ')+money(f.costCents??0):undefined},
   {view:'invoices',icon:Receipt,title:t('Cobros','Invoices'),note:f?(f.invoiceCount?proCount(f.invoiceCount,en,['cobro','cobros'],['invoice','invoices']):t('Ninguno todavía','None yet')):undefined},

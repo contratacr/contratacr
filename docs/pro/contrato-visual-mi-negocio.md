@@ -38,7 +38,7 @@ Orden fijo, de arriba hacia abajo:
 
 - **Fila de navegación** (abre una pantalla): `TOOLS_ROW` de `src/lib/pro/tools-catalog.ts`: alto mínimo 60 px, `rounded-2xl`, borde `#e5e7eb`, fondo blanco, círculo de ícono a línea a la izquierda (`rowIconTono("hielo")`), nombre 15 px seminegrita, flecha clara `#b6c4d4` a la derecha.
 - **Fila de registro** (un cliente, una cotización, una factura): la misma tarjeta, alto mínimo 72 px: círculo de ícono, nombre en negrita y una o dos líneas grises debajo, a la derecha el dato que importa (monto, fecha o estado) y la flecha. Toda la fila se toca y abre el detalle. Si hay acciones secundarias, un solo `…` (`MenuFicha` o `CardActionsMenu`), nunca lápiz + `…` + flecha a la vez. Componente: `FilaDeRegistro` en `src/components/ui/fila-de-registro.tsx` (la fila de Cotizaciones de Mi panel hecha componente). Dentro de Mi negocio, `ProRecordCard` (`src/components/pro/record-card.tsx`) dibuja esa misma fila con un solo `…` (Editar va primero) para clientes, productos, citas, borradores de factura, gastos y pagos.
-- No se usan tablas en teléfono; en computadora solo para reportes con columnas numéricas. **[candado: tabla]**
+- No se usan tablas en teléfono; en computadora solo para reportes con columnas numéricas. **[candado: tabla]** La pieza es `TablaDeReporte` (`src/components/ui/tabla-de-reporte.tsx`): en teléfono `ProStackTables` muestra cada fila como un bloque.
 - No se usan `<details>` nativos: lo que se despliega es una fila que abre su pantalla o `ExpandToggle`. **[candado: plegable-nativo]**
 
 ## 4. Tarjetas, espaciado, letra y color

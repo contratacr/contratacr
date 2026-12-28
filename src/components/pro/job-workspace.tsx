@@ -22,8 +22,9 @@ export function JobWorkspace({aside,files,subs,overview,summary,contracts,estima
  // independent Pro space), like the other project sections.
  const activity=workId&&overview!=null?<WorkActivity workId={workId} blocked={blocked}/>:null;
  // «Modo sencillo» (2026-12-16): the business can hide the construction sections; nothing is unmounted from data.
- const available=views.filter(view=>({summary,activity,contracts,estimates,allowances,selections,moodboards,takeoffs,bids,schedule,tasks,updates,files,subs,messages,costs,budget,time,orders,invoices,credits,changes,delivery,client,notes,details})[view]!=null&&!hiddenViews?.includes(view));
- const active:View=available.includes(requested as View)?requested as View:'summary';
+ // A section the mode hides leaves the menu only: its address (an old link, a notice) still opens it.
+ const present=views.filter(view=>({summary,activity,contracts,estimates,allowances,selections,moodboards,takeoffs,bids,schedule,tasks,updates,files,subs,messages,costs,budget,time,orders,invoices,credits,changes,delivery,client,notes,details})[view]!=null),available=present.filter(view=>!hiddenViews?.includes(view));
+ const active:View=present.includes(requested as View)?requested as View:'summary';
  const [visited,setVisited]=useState<Set<View>>(()=>new Set([active]));
  if(!visited.has(active))setVisited(new Set([...visited,active]));
  // Round 7B (bug 9): the dialog body kept the previous section's scroll, so a
