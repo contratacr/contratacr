@@ -13,6 +13,8 @@ import { usePathname } from "next/navigation";
 import { proposalPriceLabel, startWhenLabel } from "@/lib/projects/guided-questions";
 import { olvidarPropuesta, useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
 import { recibePropuesta, type ProposalView, type SolicitudVista } from "@/lib/projects/solicitud-view";
+import { CotizarSolicitud } from "@/components/projects/cotizar-solicitud";
+import { propuestaConCotizacion } from "@/lib/projects/cotizar-solicitud";
 import { EnviarPropuesta } from "@/components/projects/enviar-propuesta";
 import { cn } from "@/lib/utils";
 
@@ -364,6 +366,7 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
     } finally { setRetirando(false); }
   }
   const [abierta, setAbierta] = useState(false);
+  const [sugerida, setSugerida] = useState<{ precio: string; mensaje: string } | null>(null);
   const recibe = vista.viewer === "pro" && recibePropuesta(vista);
   const pathname = usePathname();
   useEffect(() => {
@@ -432,7 +435,10 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
   return (
     <section id="propuesta" className="scroll-mt-24" data-propuesta-profesional data-puede-proponer={recibe ? "" : undefined}>
       {cuerpo}
-      {recibe && abierta && <EnviarPropuesta projectId={vista.projectId} title={vista.title} own={own?.status === "withdrawn" ? null : own} onClose={() => setAbierta(false)} />}
+      {vista.viewer === "pro" && !vista.sinPermiso && vista.professionalId && (recibe || (own?.status === "accepted" && vista.status === "in_progress")) && (
+        <CotizarSolicitud vista={vista} professionalId={vista.professionalId} alProponer={recibe && (!own || own.status === "withdrawn") ? (q) => { setSugerida(propuestaConCotizacion(q, locale)); setAbierta(true); } : undefined} />
+      )}
+      {recibe && abierta && <EnviarPropuesta sugerida={sugerida} projectId={vista.projectId} title={vista.title} own={own?.status === "withdrawn" ? null : own} onClose={() => setAbierta(false)} />}
       {dialogNode}
     </section>
   );

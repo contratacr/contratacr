@@ -825,7 +825,7 @@ export async function PATCH(req: NextRequest) {
     if (telefono !== null) {
       const { error } = await admin.from("profiles").update({ phone: telefono }).eq("id", uid);
       if (error) return respuestaDeFallo(req, "projects", error);
-      const { data: suya } = await writeArea("solicitudes", () => admin.from("projects").update({ client_phone_snapshot: telefono }).eq("id", id).select("client_email_snapshot").maybeSingle());
+      const { data: suya } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ client_phone_snapshot: telefono }).eq("id", id).select("client_email_snapshot").maybeSingle());
       await refreshAreas("propia");
       // The encrypted base must not give the old one until its copy of the minute.
       await forgetRequest(await contactEnv(), openAsker(uid), String(id)).catch((e) => console.error("[contact] forget", e instanceof Error ? e.name : "failed"));

@@ -253,10 +253,9 @@ export async function PATCH(req: NextRequest) {
 
   // Cerrar primero, y solo si sigue abierta: dos toques (o dos pestañas) no eligen a dos profesionales.
   const now = new Date().toISOString();
-  const cerrar = (fila: Row) => writeArea(["tableros", "solicitudes"], () => {
-    const suya = admin.from("projects").update(fila).eq("id", project.id);
-    return (anterior ? suya.eq("status", "in_progress").eq("accepted_professional_id", anterior) : suya.eq("status", "open")).select("id, title");
-  });
+  const cerrar = (fila: Row) => anterior
+    ? writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(fila).eq("id", project.id).eq("status", "in_progress").eq("accepted_professional_id", anterior).select("id, title"))
+    : writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(fila).eq("id", project.id).eq("status", "open").select("id, title"));
   const elegida = { status: "in_progress", accepted_professional_id: proposal.professional_id, updated_at: now };
   let { data: closed, error: closeError } = await cerrar({ ...elegida, chosen_at: now });
   if (closeError?.code === "42703") ({ data: closed, error: closeError } = await cerrar(elegida));

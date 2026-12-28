@@ -98,19 +98,24 @@ const REVISAR = 3;
 const enCurso = new Map<string, Borrador>();
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 9);
 
-export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId: string; title: string; own: ProposalView | null; onClose: () => void }) {
+export function EnviarPropuesta({ projectId, title, own, sugerida = null, onClose }: {
+  projectId: string; title: string; own: ProposalView | null;
+  /** From the quote just sent: its price, and a message that names it if nothing was written. */
+  sugerida?: { precio: string; mensaje: string } | null;
+  onClose: () => void;
+}) {
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
   const router = useRouter();
   const { user } = useAuth();
   const cuenta = user?.id ?? null, clave = `propuesta:${projectId}`;
   const [previo] = useState(() => enCurso.get(projectId) ?? leerAMedias<Borrador>(clave, cuenta) ?? undefined);
-  const [modo, setModo] = useState<Modo>(previo?.modo ?? (own?.needsVisit ? "visit" : own?.priceMax ? "range" : "price"));
-  const [precio, setPrecio] = useState(previo?.precio ?? (own?.price ? String(own.price) : ""));
+  const [modo, setModo] = useState<Modo>(sugerida?.precio ? "price" : previo?.modo ?? (own?.needsVisit ? "visit" : own?.priceMax ? "range" : "price"));
+  const [precio, setPrecio] = useState((sugerida?.precio || previo?.precio) ?? (own?.price ? String(own.price) : ""));
   const [maximo, setMaximo] = useState(previo?.maximo ?? (own?.priceMax ? String(own.priceMax) : ""));
   const [cuando, setCuando] = useState<StartWhen | "">(previo?.cuando ?? (own?.startWhen as StartWhen | null | undefined) ?? "");
-  const [mensaje, setMensaje] = useState(previo?.mensaje ?? own?.message ?? "");
-  const [paso, setPaso] = useState(previo?.paso ?? 0);
+  const [mensaje, setMensaje] = useState((previo?.mensaje || sugerida?.mensaje) ?? own?.message ?? "");
+  const [paso, setPaso] = useState(sugerida ? 0 : previo?.paso ?? 0);
   // «Editar» from the review: once that step is answered, it returns to the review.
   const [editando, setEditando] = useState(false);
   const [error, setError] = useState<Fallo | null>(null);

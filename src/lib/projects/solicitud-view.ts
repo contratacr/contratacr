@@ -37,6 +37,8 @@ export type SolicitudVista = {
   /** Only for the owner: what they answered, to correct it, and whether the service can still change. */
   editable?: { answers: Record<string, string>; fixedService: boolean };
   chosenProfessionalId: string | null;
+  /** Only for a professional: their own profile. */
+  professionalId?: string;
   /** This professional cannot answer it (asked to someone else, or their account is suspended): the form is not offered. */
   sinPermiso?: boolean;
   /** Abrir el formulario de propuesta al llegar (?propuesta=1, desde la tarjeta de /mensajes). */

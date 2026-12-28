@@ -43,6 +43,16 @@ Recorrido de una solicitud, de publicarla a elegir:
 - [ ] Textos de publicar solicitud, Solicitudes, Empleos, el panel sin solicitudes y el asistente: no prometen WhatsApp donde hay propuestas (español e inglés).
 - Prueba: `tests/direct-chat/recorrido-de-solicitudes`.
 
+Cotización en PDF desde una solicitud:
+
+- [ ] Un profesional abre una solicitud con preguntas, abierta o en la que lo eligieron: "Preparar cotización en PDF" abre el editor de siempre, con el título, un renglón y las respuestas del cliente en la nota. No pide ni muestra datos de contacto del cliente.
+- [ ] Al crearla no se envía sola: "Enviar por Mensajes" la manda como PDF a la conversación de los dos, una sola vez aunque se toque dos veces o falle la conexión y se reintente. También se puede descargar.
+- [ ] Sin propuesta enviada, después ofrece "Enviar propuesta" con el precio total y un mensaje ya puestos; en dólares, el precio queda vacío.
+- [ ] El cliente la ve en la conversación y en Mis solicitudes. Con la solicitud cerrada, pedida a otro o la cuenta suspendida, el botón no sale.
+- [ ] A medias y recargar: al volver a abrir sigue lo escrito, solo para esa solicitud. 320, 390 y 1280 px, en español y en inglés.
+- [ ] Con la función de Mi negocio apagada (producción) funciona igual.
+- Prueba: `tests/direct-chat/cotizar-una-solicitud`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

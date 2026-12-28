@@ -309,6 +309,7 @@ test("después de elegir, solo el elegido recibe el WhatsApp del cliente", async
   await signIn(page, baseURL!, proA);
   await page.goto(`/solicitudes/${projectId}`);
   await expect(page.locator("[data-le-eligieron]")).toBeVisible();
+  await expect(page.locator("[data-cotizar-preparar]").filter({ visible: true })).toHaveCount(1);
   const lead = await page.request.post("/api/contact/project-lead", { data: { projectId }, headers: { origin: baseURL! } });
   expect(lead.status()).toBe(200);
   expect((await lead.json()).href).toContain(`wa.me/506${onlyDigits(CLIENT_PHONE).slice(-8)}`);

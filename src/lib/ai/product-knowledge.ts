@@ -36,6 +36,7 @@ REQUESTS (SOLICITUDES)
 - The client is told about each proposal, compares them on the request, asks questions in Messages ("Preguntar") and chooses one ("Elegir a este profesional"). Their phone stays private until then: only the chosen professional can see their WhatsApp. If it does not work out, they can choose another professional without closing the request; both are told.
 - The client can correct a published request ("Editar solicitud"): text, area, answers, photos and phone. The service cannot change once there are proposals. Whoever already sent a proposal is told about the change.
 - The client can close a request at any time and publish it again; the proposals it had stay and those professionals are told. A request left without activity can close by itself, and the client is told.
+- On a request with questions, a professional can also use "Preparar cotización en PDF" (Prepare a PDF quote): it starts with the details of the request, they add the prices and send it in Messages. The client can only choose somebody who sent a proposal, so they should send that too.
 - "Solicitar cotización" on a profile asks one professional only: it is private and is never shown on the public board.
 - Some older requests do not take proposals: professionals answer those on WhatsApp.
 
