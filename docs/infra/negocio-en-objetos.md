@@ -62,6 +62,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `cotizaciones.test.mjs` | Cotizaciones, versiones, respuestas con cuenta y con enlace, aceptación anotada, paso a trabajo, solicitud ganada | 25 + 45 |
 | `cobros.test.mjs` | Saldo, pagos, correcciones, recibos, cobros y sus líneas, qué pago cubre cuál; veinte personas aplicando lo que queda para una | 63 + 218 |
 | `asistente.test.mjs` | Un día de trabajo completo por el asistente y `/api/pro/work-tracking`, apagado y encendido: las mismas palabras, y cada uno solo en lo suyo; ajenos; sin respuesta | 5 + 12 |
+| `rutas.test.mjs` | Un día de trabajo por las rutas de clientes, agenda y trabajos, apagado y encendido: el mismo estado y el mismo texto; lo que no está en el objeto se rechaza; ajenos, equipo, sin respuesta | 4 + 25 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
 
@@ -154,7 +155,7 @@ Nada de esto está hecho:
 3. **Índice en D1:** persona a negocios y código de invitación a negocio, llenado desde `outbox`. Sin él no se sabe a qué objeto llevar un código.
 4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio, en cada uno donde trabaja y en cada uno al que le pidió algo.
 5. **Pruebas en el flujo:** sección 3.
-6. **Rutas:** (hechas: `work-tracking` y `assistant`) cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
+6. **Rutas** (sección 7; hechas las de clientes, agenda y trabajos): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
 7. **Lista de quien pide citas:** cruza negocios. Se arma en D1 con el tema `request` de `outbox` (cuenta y estado, sin texto), y ahí se cuenta el máximo de cien al día entre todos los negocios.
 8. **Avisos de citas:** tema `notice` de `outbox`. Los recordatorios siguen por hacer.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
@@ -162,3 +163,31 @@ Nada de esto está hecho:
 11. **Cotizaciones:** `quotes/own-answer`, `pro/private-estimate-links` y las demás rutas de cotizaciones privadas llaman al objeto. La lista de quien recibe cotizaciones con cuenta cruza negocios: se arma en D1 con el tema `quote` de `outbox` (cliente y estado). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
 12. **Cobros y pagos:** conectar `client-operations`, `client-balance`, `client-statement`, `payment-overview`, `payment-metadata`, `payment-receipts`, `invoice-drafts`, `invoice-management`, `invoice-payments` e `invoice-document-settings`. El correo, teléfono y dirección del negocio para un cobro nuevo los completa la ruta desde el perfil.
 13. **Asistente:** cotizaciones y cobros con el objeto. `crear_factura` y `crear_cotizacion` son los dos lugares.
+
+## 7. Rutas de `/api/pro`
+
+La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-negocio.test.mjs` falla si aparece una ruta sin lugar.
+
+| Lugar | Rutas | Con el interruptor encendido |
+|---|---|---|
+| `object` | 21 | Conectada: pregunta al objeto |
+| `stays` | 39 | Sigue en Supabase: no depende de clientes ni de trabajos |
+| `waits` | 204 | Sigue en Supabase y se cierra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
+
+Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
+
+**Cómo se conecta una ruta.** Recibe el mismo cliente de la base de siempre. Encendido, `door.ts` le da en su lugar uno que lleva cada función al objeto (`database.ts`) y contesta en la misma forma: la ruta revisa lo que llega y dice lo que pasó igual que hoy. Una función o una tabla que no esté en ese archivo se rechaza; nunca se lee la fila vieja.
+
+**Conectadas:** `catalog` (clientes; los productos siguen en Supabase, con su propia revisión), `agenda`, `appointment-list`, `appointment-preferences`, `appointment-requests`, `appointment-reschedule`, `visit-preparation`, `projects`, `work-tasks`, `work-schedule`, `work-calendar`, `project-notes`, `time-tracking`, `time-report`, `work-timers`, `work-costs`, `expenses`, `work-files`, `field-flow`, `work-tracking` y `assistant`.
+
+De esas, todavía se rechaza con 503:
+
+- lo que ve o responde **quien pidió la cita** (lista, detalle, aceptar, cancelar, preparación, archivos): falta el índice en D1 que dice de qué negocio es. Pedir una cita sí funciona;
+- `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
+- categoría, IVA, forma de pago o cobro al cliente de un gasto, su detalle y los pagos a proveedores;
+- el cronómetro anterior de `time-tracking` (el de `work-timers` funciona) y las carpetas de archivos.
+
+Encendido, tres cosas se dicen distinto, todas de la sección 4: quién hizo unas horas, la clave de esa persona en el informe, y una llave usada con otros datos (400 en vez de 409).
+
+`waits` incluye rutas que una pantalla abre al entrar a un trabajo (`work-overview`, `work-header`, `projects-hub`, `project-details`): sin ellas no se puede encender para nadie.

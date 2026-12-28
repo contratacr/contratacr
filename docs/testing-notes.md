@@ -6650,3 +6650,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Pruebas: `tests/direct-chat/cotizacion-por-enlace.test.mjs`, `tests/direct-chat/estados-primero-d1.test.mjs`, `tests/e2e/cotizacion-por-enlace.spec.ts`.
 
 - [ ] Producción, parte 1 (visitas): `contratacr-datos` creada, 924 aplicada y `mode` en `compare` desde el 28-dic. Revisar al otro día con la consulta de `docs/infra/produccion-por-partes.md`, sección 3.
+
+## Mi negocio en objetos: rutas de clientes, agenda y trabajos (2026-12-28, apagado; `PRO_NEGOCIO_DO`; `docs/infra/negocio-en-objetos.md`, sección 7)
+
+- [ ] Apagado: clientes, agenda, citas, trabajos, horas, costos y archivos, igual que siempre.
+- Pruebas: `node --test tests/pro-core/rutas.test.mjs` y `node --test tests/ci/rutas-del-negocio.test.mjs`.

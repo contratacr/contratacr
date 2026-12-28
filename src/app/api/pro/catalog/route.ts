@@ -4,6 +4,7 @@ import {inventoryWriteInputSchema,inventoryWriteAckSchema} from '@/lib/pro/inven
 import {readClientRecord,readProductRecord} from '@/lib/pro/catalog-records';
 import { z } from 'zod';
 import { proApiAccess, proDbFailure } from '@/lib/pro/api-access';
+import { outside } from '@/lib/pro/core/door';
 import { businessSchema, clientSchema, productSchema, emptyBusiness } from '@/lib/pro/business';
 const headers = { 'Cache-Control': 'no-store' };
 function expectedActor(req:Request,actorId:string){
@@ -25,11 +26,12 @@ export async function GET(req: Request) {
   }
   if(history && (kind!=='clients' || !id)) return Response.json({error:'Consulta inválida'},{status:400,headers});
   if (kind === 'movements' && (id || after && !/^\d{1,18}$/.test(after))) return Response.json({ error: 'Consulta inválida' }, { status: 400, headers });
+  const db=kind==='clients'?access.db:outside(access.db);
   // Read revision before the page. A concurrent write causes a safe CAS conflict, never a lost update.
-  const core = await access.db.from('pro_workspace_core').select('revision').eq('user_id', access.user.id).maybeSingle();
+  const core = await db.from('pro_workspace_core').select('revision').eq('user_id', access.user.id).maybeSingle();
   if (core.error) return proDbFailure(core.error);
   if (id) {
-    const row = await access.db.from(`pro_${kind}`).select('*').eq('user_id', access.user.id).eq('id', id).maybeSingle();
+    const row = await db.from(`pro_${kind}`).select('*').eq('user_id', access.user.id).eq('id', id).maybeSingle();
     if (row.error) return proDbFailure(row.error);
     if (!row.data||kind==='products'&&itemType!=='all'&&(row.data.itemType??'product')!==itemType) return Response.json({ error: 'Registro no encontrado' }, { status: 404, headers });
     if(history){
@@ -54,13 +56,13 @@ export async function GET(req: Request) {
     if(inventoryMovement&&inventoryActionId){
       // An exact movement read is bound to this actor's confirmed action and product,
       // not a guessed movement UUID or another action's receipt.
-      const receipt=await access.db.from('pro_inventory_write_actions').select('input,result').eq('actor_id',access.user.id).eq('action_id',inventoryActionId).maybeSingle();
+      const receipt=await db.from('pro_inventory_write_actions').select('input,result').eq('actor_id',access.user.id).eq('action_id',inventoryActionId).maybeSingle();
       if(receipt.error)return proDbFailure(receipt.error);
       if(!receipt.data)return Response.json({error:'Registro no encontrado'},{status:404,headers});
       const input=inventoryWriteInputSchema.safeParse(receipt.data.input),ack=inventoryWriteAckSchema.safeParse(receipt.data.result);
       if(!input.success||!ack.success||ack.data.revision!==input.data.revision+1)return Response.json({error:'No se pudo comprobar el movimiento.'},{status:503,headers});
       if(input.data.inventoryWriteMode!=='movement'||input.data.inventoryActionId!==inventoryActionId||input.data.rows[0].id!==id||input.data.movements[0]?.id!==inventoryMovement||ack.data.id!==id||ack.data.movementId!==inventoryMovement)return Response.json({error:'Registro no encontrado'},{status:404,headers});
-      const saved=await access.db.from('pro_movements').select('*').eq('user_id',access.user.id).eq('productId',id).eq('id',inventoryMovement).maybeSingle();
+      const saved=await db.from('pro_movements').select('*').eq('user_id',access.user.id).eq('productId',id).eq('id',inventoryMovement).maybeSingle();
       if(saved.error)return proDbFailure(saved.error);
       const parsedMovement=businessSchema.shape.movements.element.safeParse(saved.data);
       if(!parsedMovement.success||JSON.stringify(parsedMovement.data)!==JSON.stringify(input.data.movements[0]))return Response.json({error:'No se pudo comprobar el movimiento.'},{status:503,headers});
@@ -68,7 +70,7 @@ export async function GET(req: Request) {
     }
     return Response.json({ document, revision: core.data?.revision ?? 0, userId: access.user.id,...(movement?{movement}:{}) }, { headers });
   }
-  const page = await access.db.rpc('pro_catalog_page', { p_user: access.user.id, p_kind: kind, p_search: q, p_filter: filter, p_after: after, p_limit: 20,p_item_type:itemType });
+  const page = await db.rpc('pro_catalog_page', { p_user: access.user.id, p_kind: kind, p_search: q, p_filter: filter, p_after: after, p_limit: 20,p_item_type:itemType });
   if (page.error) return proDbFailure(page.error);
   return Response.json({ ...page.data, revision: core.data?.revision ?? 0, userId: access.user.id }, { headers });
 }
@@ -99,7 +101,7 @@ export async function PATCH(req: Request) {
     if(raw&&typeof raw==='object'&&('inventoryActionId' in raw||'inventoryWriteMode' in raw)){
       const input=inventoryWriteInputSchema.parse(raw);
       if(JSON.stringify(input).length>16000)return Response.json({error:'Datos inválidos'},{status:400,headers});
-      const saved=await access.db.rpc('pro_inventory_write_record',{p_actor:access.user.id,p_input:input});
+      const saved=await outside(access.db).rpc('pro_inventory_write_record',{p_actor:access.user.id,p_input:input});
       if(saved.error){
         if(saved.error.code==='23505')return Response.json({error:'Código duplicado. Revise también los registros archivados.'},{status:400,headers});
         if(['22023','22P02','23514'].includes(saved.error.code??''))return Response.json({error:'Revise el producto y el movimiento. No se guardó ningún cambio.'},{status:400,headers});
@@ -113,7 +115,7 @@ export async function PATCH(req: Request) {
     const rows = input.kind === 'clients' ? z.array(clientSchema).parse(input.rows) : z.array(productSchema).parse(input.rows);
     if (new Set(rows.map(r => r.id)).size !== rows.length) throw Error('Identificadores duplicados.');
     if (input.kind === 'clients' && input.movements.length) throw Error('Movimiento inválido.');
-    const saved = await access.db.rpc('pro_mutate_catalog', { p_user: access.user.id, p_kind: input.kind, p_rows: rows, p_revision: input.revision, p_movements: input.movements, p_importing: input.importing });
+    const saved = await (input.kind==='clients'?access.db:outside(access.db)).rpc('pro_mutate_catalog', { p_user: access.user.id, p_kind: input.kind, p_rows: rows, p_revision: input.revision, p_movements: input.movements, p_importing: input.importing });
     if (saved.error) {
       if (saved.error.code === '23505') return Response.json({ error: 'Código o identificación duplicados. Revise también los registros archivados.' }, { status: 400, headers });
       if (saved.error.code === '22023' || saved.error.code === '23514') return Response.json({ error: 'Revise los registros y movimientos. No se guardó ningún cambio.' }, { status: 400, headers });

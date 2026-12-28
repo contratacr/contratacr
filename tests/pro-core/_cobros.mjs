@@ -9,6 +9,9 @@ const pay = (action) => ({ owner, id, args }) => [`select prueba_there(pro_invoi
 export const ROUTES = BEFORE;
 export const functions = {
   ...before,
+  "contacts.add": ({ owner, id, args }) => ["insert into pro_client_activity(user_id,id,client_id,work_id,kind,template,body) values($1,$2,$3,$4,case when $5::text='review' then 'review_request' else 'whatsapp' end,$5,$6) returning jsonb_build_object('id',id,'at',created_at) v", [owner, id, args.clientId, args.workId, args.template, args.body]],
+  "contacts.last_review": ({ owner, args }) => ["select jsonb_build_object('at',max(created_at)) v from pro_client_activity where user_id=$1 and client_id=$2 and kind='review_request'", [owner, args.clientId]],
+  "clients.timeline": ({ owner, args }) => ["select pro_client_timeline_sources($1,$2,$3,$4,$5) v", [owner, args.id, args.afterAt, args.afterKey, args.limit]], "clients.jobs": ({ owner, args }) => ["select jsonb_build_object('work',pro_client_history($1,$2)->'work') v", [owner, args.id]],
   "ledger.client": ({ owner, args }) => [there("pro_client_operations_page($1,$2,$3,$4::jsonb,$5::jsonb)"), [owner, args.clientId, args.workId ?? "", args.after ?? null, args.entriesAfter ?? null]],
   "ledger.record": ({ owner, id, args: { revision, ...input } }) => [`select jsonb_build_object('revision',pro_record_client_operation($1,$2::jsonb,$4::int))||${again("pro_client_entries")} v`, [owner, { ...input, actionId: id }, id, revision]],
   "ledger.balance": ({ owner, args }) => [there("pro_client_job_balance($1,$2)"), [owner, args.workId]],
