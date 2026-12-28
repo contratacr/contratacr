@@ -109587,6 +109587,14 @@
         {
           "line": 128,
           "title": "!canRunSeededRegression()"
+        },
+        {
+          "line": 141,
+          "title": "\"anonymous professional registration only completes a signup that has just been made\""
+        },
+        {
+          "line": 142,
+          "title": "!canRunSeededRegression()"
         }
       ]
     },

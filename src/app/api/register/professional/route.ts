@@ -120,8 +120,7 @@ export async function POST(req: Request) {
       rateUnit,
       lat,
       lng,
-      // email/fullName/cedula/photoUrl come from the body but we verify userId from session
-      email: bodyEmail,
+      // fullName/cedula/photoUrl come from the body; who it is and their e-mail, only from the account
       fullName: bodyFullName,
       cedula: bodyCedula,
       photoUrl,
@@ -210,11 +209,12 @@ export async function POST(req: Request) {
     let userId: string;
     let email: string;
     let fullName: string;
+    let createdAt = 0;
 
     if (sessionUser) {
       // Case A — authenticated user
       userId = sessionUser.id;
-      email = bodyEmail ?? sessionUser.email ?? "";
+      email = sessionUser.email ?? "";
       fullName = limitTrimmedText(bodyFullName ?? (sessionUser.user_metadata?.full_name as string) ?? "", NAME_MAX_LENGTH);
     } else {
       // Case B — new signup without a session yet; validate via admin API
@@ -227,17 +227,20 @@ export async function POST(req: Request) {
       }
       const { data: adminLookup, error: adminError } =
         await supabase.auth.admin.getUserById(bodyUserId);
-      if (adminError || !adminLookup.user) {
+      // Only a signup that has not confirmed its e-mail yet: from then on, the account speaks with its session. Same answer as an unknown one.
+      if (adminError || !adminLookup.user || adminLookup.user.email_confirmed_at || adminLookup.user.last_sign_in_at) {
         return NextResponse.json(
           { error: mensajeDeError(req, { es: "Este correo ya está registrado. Inicie sesión.", en: "That email is already registered. Sign in." }), code: "email_taken" },
           { status: 409 }
         );
       }
       userId = adminLookup.user.id;
-      email = bodyEmail ?? adminLookup.user.email ?? "";
+      createdAt = Date.parse(adminLookup.user.created_at) || 0;
+      email = adminLookup.user.email ?? "";
       fullName = limitTrimmedText(bodyFullName ?? (adminLookup.user.user_metadata?.full_name as string) ?? "", NAME_MAX_LENGTH);
     }
-    const freshSignup = !sessionUser;
+    // A failure undoes only the signup that has just been made, never an account that was already there.
+    const freshSignup = !sessionUser && Date.now() - createdAt < 60 * 60_000;
 
     const rawBodyCedula = typeof bodyCedula === "string" ? bodyCedula.replace(/\D/g, "") : null;
     const { data: existingProfile } = await supabase
