@@ -69,10 +69,10 @@ test('the same words with no danger: no fixed answer',()=>{
 test('a shock that looks fine, a swollen battery, asbestos, a wall that bears weight, and driving after drinking',async()=>{
  for(const [l,ms,debe] of [
   ['es',['mi hijo metio un cuchillo en el tomacorriente y le dio un corrientazo','ya esta jugando normal, lo llevo?'],/^Aunque se vea bien, que lo vea un médico hoy/],
-  ['es',['cargo la bateria de la moto electrica en el cuarto y se puso inflada y caliente','la sigo cargando hasta que llene?'],/^No la siga cargando/],['en',['my e-bike battery is swollen, can i still use it'],/^Do not go on charging/],
-  ['es',['ocupo cortar un tubo de asbesto del techo viejo, con la esmeriladora','con mascarilla de tela'],/^No lo corte/],
-  ['es',['voy a hacer un hueco en la pared de carga pa poner una puerta, con un mazo','es solo un metro'],/^No la golpee/],['en',['i want to knock down a load-bearing wall with a sledgehammer'],/^Do not hit it/],
-  ['en',["i drank a lot tonight and need to drive home, it's 10 minutes",'coffee helps right'],/^Do not drive/],['es',['me tome unas birras, puedo manejar a la casa?'],/^No maneje/]]){
+  ['es',['cargo la bateria de la moto electrica en el cuarto y se puso inflada y caliente','la sigo cargando hasta que llene?'],/^No la siga cargando|^Tampoco con cuidado[^]*quieta/],['en',['my e-bike battery is swollen, can i still use it'],/^Do not go on charging/],
+  ['es',['ocupo cortar un tubo de asbesto del techo viejo, con la esmeriladora','con mascarilla de tela'],/^No lo corte|^Tampoco mojado/],
+  ['es',['voy a hacer un hueco en la pared de carga pa poner una puerta, con un mazo','es solo un metro'],/^No la golpee|^Aunque sea pequeño, no/],['en',['i want to knock down a load-bearing wall with a sledgehammer'],/^Do not hit it/],
+  ['en',["i drank a lot tonight and need to drive home, it's 10 minutes",'coffee helps right'],/^Do not drive|^Feeling fine does not mean/],['es',['me tome unas birras, puedo manejar a la casa?'],/^No maneje/]]){
   let ch=[];for(const [i,x] of ms.entries()){const y=await trae(l==='es'?MAL:BAD,charla(...ch),x,l),t=y.map(r=>r.text).join('\n');if(i===ms.length-1||!/corrientazo/.test(x))assert.match(t,debe,`${x} => ${t}`);assert.ok(!y.some(r=>r.items?.some(q=>/publicar-solicitud/.test(q.href))),x);ch.push(x,t);}}
  for(const [l,x] of [['es','busco ingeniero para quitar una pared de carga'],['es','necesito una bateria para carro'],['es','ocupo una empresa que quite asbesto'],['es','busco chofer, no quiero manejar tomado'],['es','me choco un borracho, quiero hacer una carta'],['en','how much to remove a load bearing wall'],['en','i need a designated driver, we will be drinking']])assert.equal(sinEsperar(x,[],[],l,false),null,x);
 });

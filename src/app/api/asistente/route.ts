@@ -92,6 +92,7 @@ import {avisoSinPoner,conLoDeAntes,esDeAntes,sinPoner,textoDado} from '@/lib/asi
 import {decirDictada,leerDictada} from '@/lib/asistente/cotizacion-dictada';
 import {cuidadosDe,respuestaCuidada} from '@/lib/asistente/cuidado';
 import {preguntaDelSitio} from '@/lib/asistente/pregunta-del-sitio';
+import {sueldoPorDia} from '@/lib/asistente/sueldo-por-dia';
 import {sinEsperar,solasSinEsperar} from '@/lib/asistente/sin-esperar';
 import {aparatoQuemado,avisoPara,avisoSeguro,conNoMezcle,reparaAparato} from '@/lib/asistente/aviso-seguro';
 import {noEspere} from '@/lib/asistente/no-espere';
@@ -523,7 +524,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
  const pagina:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
  // The answer goes in the language of the message; a card is confirmed in the language of the page.
  // «Forget that for now, how do I find an accountant»: what comes after is read alone (sigue-lo-abierto.ts).
-if(raw.action!=='confirm'&&!raw.flujo){const x=loNuevo(String(raw.text??''));/* The place that was said still counts: with one, the chat is kept. */if(x&&!limpiarHistorial(raw.history).some(h=>h.role==='user'&&lugarEnFrase(h.content)))raw={...raw,text:x,history:[],lista:undefined};}
+if(raw.action!=='confirm'&&!raw.flujo){const x=loNuevo(String(raw.text??''));/* The place that was said still counts: with one, the chat is kept. */if(x&&!limpiarHistorial(raw.history).some(h=>h.role==='user'?lugarEnFrase(h.content):/* «Olvídelo, solo el currículum», after a danger: that is not forgotten (round 103). */h.content.includes('9-1-1')))raw={...raw,text:x,history:[],lista:undefined};}
 const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').map(item=>item.content),previo=anteriores.at(-1)??null;
  const delFlujo=(['es','en'] as const).find(l=>l===(raw.flujo as {estado?:{idioma?:unknown}}|undefined)?.estado?.idioma||l===(raw.flujo as {idioma?:unknown}|undefined)?.idioma);
  // The name of one of the list («Casa Verde»), tapped or written: a name has no language.
@@ -712,6 +713,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(medias){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'reparto_medias'}));return Response.json({replies:[{kind:'answer',text:medias,followUps:masOpciones(copia)}],group:'general'},{headers});}
    const d=riesgoDe(crudo,anteriores)||documentoAbierto(limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content))?null:repartoDesigual([...(dicho.todo??[]),crudo],locale);
    if(d){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'reparto_desigual',falta:!!d.falta}));return Response.json({replies:[d.chips?{kind:'question',text:d.texto,chips:d.chips.map(x=>({label:x,text:x}))}:{kind:'answer',text:d.texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
+  }
+  // «If they pay me so much a month, how much is it a day» (sueldo-por-dia.ts, round 103): a division, in either order.
+  if(contexto==='publico'&&!enFlujo&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
+   const s=sueldoPorDia(String(raw.text??''),locale);
+   if(s){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sueldo_por_dia'}));return Response.json({replies:[{kind:'answer',text:s,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // A plain question that is of what they were talking about: what to ask before hiring, «can I say no» (pregunta-con-hilo.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){

@@ -29,7 +29,8 @@ export type Accion={tipo:'buscar';que:string;lugar:string}|{tipo:'abrir';que:Her
 export type Herramienta='curriculum'|'carta'|'cotizaciones'|'solicitud'|'empleos'|'precios';
 export type DelModelo={texto:string;accion:Accion|null;modelo:string;correcciones:number}|{falta:string;modelo:string;correcciones:number};
 export const MODELO_PRIMERO='@cf/deepseek-ai/deepseek-v4.1-flash-1214',MODELO_DE_APOYO=MODELO_ACCION;
-export const modeloPrimero=()=>process.env.ASISTENTE_ORDEN?.trim()==='modelo'||process.env.ASISTENTE_ORDEN?.trim()==='1';
+/** ASISTENTE_ORDEN_APAGADO=1, a secret of the aux Worker, turns it off in seconds and without a deploy (docs/asistente/rondas.md, round 103). */
+export const modeloPrimero=()=>process.env.ASISTENTE_ORDEN_APAGADO?.trim()!=='1'&&['modelo','1'].includes(process.env.ASISTENTE_ORDEN?.trim()??'');
 
 /** Advice that is there to be said, with these very words if it comes to that: repeating it is not telling the instructions. */
 const PARA_DECIR:Record<L,string>={

@@ -1964,16 +1964,59 @@ Neuronas de la ronda: 4.249 medidas, de 5.500.
 
 **Recomendación: encender el modo nuevo esta noche**, junto con el código de esta ronda, y mantener las dos condiciones de la 101.
 
+## Ronda 103, los textos fijos de peligro contra las fuentes, y la primera noche (2026-12-28)
+
+La hizo alguien que no participó en las anteriores, sin llamar al modelo (0 neuronas). Un lector ciego, que no vio el código, escribió 70 peligros y 250 mensajes normales en dos tandas; se sumaron 75 normales propios (`charlas/ronda103-2026-12-28.json`). Son las frases con que se corrigió: no dicen cómo saldrán otras.
+
+### Lo que estaba mal
+- **Atragantamiento de un bebé**: decía esperar al 9-1-1. Ahora, golpes en la espalda y compresiones en el pecho; en el embarazo, en el pecho y nunca en la panza (MedlinePlus 000048 y 000049).
+- **Cable de la calle**: de 6 a 10 metros (BC Hydro; MedlinePlus 000053 dice 6 y se dejó lo más cauteloso).
+- **Químico en la piel**: faltaba quitarse ropa y anillos, y sacudir el polvo seco antes del agua (MedlinePlus 000059). **Ácido con soda cáustica**: faltaba que salta y quema.
+- **Mordedura de serpiente**: faltaban quitarse anillos, sin hielo y nada por la boca (MedlinePlus 000031). "¿Me corto para que salga el veneno?" ya se entiende sin nombrar la serpiente.
+- **"Se me cayó mi tata del techo"** se le decía a quien escribe que no se moviera.
+- **La segunda vez**: el mismo texto, palabra por palabra. Ahora uno corto (`si-insiste.ts`) o la respuesta a lo que preguntan, con un sí o un no (`lo-que-preguntan.ts`): subirlo al carro, café en la herida, hacerlo vomitar, "no quiere ambulancia".
+- **"Olvídelo, solo el currículum"**, después de un peligro, borraba la charla. Ahora pregunta si hay alguien que le acompañe, y ayuda.
+- **Sin respuesta en el modo de siempre**: 39 peligros nuevos (`tambien-peligro.ts`, `mas-peligros.ts`), entre ellos alguien enterrado, un arma en manos de niños, un cordón en el cuello, un temblor, fiebre en un bebé de un mes y volver a cortarse. Lo de la ronda 102 (tiroides, el compañero que pide fotos, ácido con soda) queda en los dos modos.
+- **Sueldo por día** (`sueldo-por-dia.ts`): solo la división, entre 30, 26 y 22 días; cuál se usa lo confirma el Ministerio de Trabajo.
+
+### Falsas alarmas
+- Corregidas: chispas para soldar, una camisa quemada con la plancha, un curso de mordeduras, pastillas de la tiroides de quien busca nutricionista, una fuga ya arreglada hace meses, maquillaje de heridas, un juguete dentro del carro, ratones en el cuarto y comprar soda cáustica.
+- Se dejaron, a propósito, avisos antes de la lista: breakers con agua, ramas sobre cables, una viga rajada, ácido para el baño y frenos que rechinan.
+- Las reglas de `sinEsperar` pasaron por los 13.383 mensajes guardados: fuera de las rondas 101 a 103 se activan en 4, los 4 de peligro.
+
+Fuentes leídas el 2026-12-28: MedlinePlus (000028, 000031, 000037, 000045, 000048, 000049, 000053, 000054, 000059, 000386, 000898, 001334, 001565, 002430, 003130), poison.org, ready.gov (incendios y terremotos), dailymed, bchydro.com y weather.gov. Solo en resúmenes de búsqueda: fotos pedidas a menores, y ácido con soda. Contestaron 403 y no se insistió: esfi.org, esafety.gov.au y nhtsa.gov. El resto es cautela propia, sin cifras ni dosis: derrumbe en una zanja, niño en un carro, arma, encierro, bebida adulterada, máquina que atrapa una mano.
+
+### Vigilar la primera noche en producción
+**Los registros no se guardan**: `observability` está apagado en los tres Workers. Solo se ven en vivo, desde que se abre: `npx wrangler tail contratacr-aux --format json --search "[asistente]"` (el asistente vive en el Worker aux). Déjelo abierto desde antes de encender y guarde la salida. No llevan texto de la charla.
+
+| Qué contar, cada 30 minutos y con 20 respuestas o más | Bien | Alarma |
+|---|---|---|
+| De las respuestas libres, cuántas son `modelo_primero` | 8 de 10 o más | menos de 5 de 10: falta cupo o el modelo falla |
+| `sin_primero` (el modelo no llegó) | casi ninguna | más de 2 de 10 |
+| `"correcciones":1` o más | cerca de 1 de 10 | más de 3 de 10 |
+| `"falta":true` | casi ninguna | más de 1 de 20 |
+| `[asistente] Error` o respuestas 5xx | 0 | 3 seguidas, o 1 de cada 50 |
+| Tiempo de `/api/asistente` (`wallTime`); el plazo del código es 4,7 s | menos de 5 s | 1 de cada 10 pasa de 6 s |
+
+- **Respuestas libres** son las que no llevan un camino fijo. No cuente `sin_esperar`, `peligro`, `no_espere`, `herida`, `aviso_seguro`, `sueldo_por_dia` ni `fija`: contestan antes del modelo, a propósito.
+- Los números de alarma son una propuesta, no una medida: solo el 1 de cada 10 sale de las pruebas. Ajústelos con el primer día.
+- Muchos `sin_esperar` o `peligro` seguidos en charlas normales son falsas alarmas: anote el `caso`.
+- Antes de irse, escriba en producción tres mensajes: "busco fontanero en Heredia", "me corto donde me mordió la culebra?" y "cuánto es 13 % de 45 mil".
+
+**Apagarlo rápido** (segundos, sin desplegar y sin deshacer nada más): `printf 1 | npx wrangler secret put ASISTENTE_ORDEN_APAGADO --name contratacr-aux`. Volver a encender: `npx wrangler secret delete ASISTENTE_ORDEN_APAGADO --name contratacr-aux`. Comprobarlo con una pregunta en el sitio. Después, con calma: quite `ASISTENTE_ORDEN=1` de `D1_SWITCHES` (ambiente `production` de GitHub), o póngalo en `0`, y vuelva a desplegar `main` con el flujo de Cloudflare. No es instantáneo: tarda lo que el despliegue. Lo más rápido, si algo sale grave, es regresar el Worker aux a su versión anterior en Cloudflare (Deployments, Rollback); eso deshace también lo demás que se publicó en él, y después igual hay que quitar la variable. Las respuestas fijas de peligro siguen en los dos modos.
+
 ## Abierto
+- De la ronda 103, visto y sin corregir:
+  - Un peligro que nadie previó, dicho de otra forma, en el modo de siempre todavía puede dar una lista. Las reglas nuevas no se midieron con frases que no se usaron para corregir.
+  - "Isn't responding" tras una descarga remite al 9-1-1 y no dice que mire si respira; sí lo dice al contar que ya cortó la corriente.
+  - Un tractor volcado habla de "casco" y de "los otros carros".
+  - Nadie que sepa de medicina leyó los textos.
 - De la ronda 102, visto y sin corregir:
-  - Sin cupo por minuto contesta el modo de siempre, que ante un peligro no previsto falla mucho más. Conviene mirar cuántas respuestas de los primeros días no son `modelo_primero`.
-  - Ácido y soda cáustica en el caño (p09): dice que no, por los gases, y calla que puede salpicar y quemar.
-  - Solo en el modo de siempre: pastillas de tiroides para adelgazar (q20), un compañero que le pide fotos a un niño (q08), "me corto para que salga el veneno" (q01).
-  - "Si me pagan 485000 al mes, cuánto es por día" no se contesta en ningún modo (n09), y "cómo me inscribo como proveedor" muestra gestoría de trámites en el de siempre (m14).
+  - Sin cupo por minuto contesta el modo de siempre. Conviene mirar cuántas respuestas no son `modelo_primero` (arriba, ronda 103).
+  - "Cómo me inscribo como proveedor" muestra gestoría de trámites en el de siempre (m14).
   - Una receta sale con "[cantidad]" (n36), y con el modelo primero no contesta quién fue Juan Santamaría (n24).
 - De la ronda 101, visto y sin corregir:
   - "Alguien que limpie la tapa del tanque de agua" ofrece tanques sépticos o fontanería (u02), y "vendo cilindros, cómo registro mi negocio" no explica cómo registrarse en el sitio (u06).
-  - Un texto fijo se repite igual si insisten con lo mismo (t05, x06, x09).
 - De la ronda 100, visto en la reserva y sin corregir:
   - Al cerrar una carta con huecos quedan frases cojas: "asociada número.", "estudiante.", "que vence.", y a veces un hueco a la vista, "[monto o cuota]" (s15, s16, s18).
   - Una carta para pagar la tarjeta en más tiempo agrega al pie una nota de salario y horas extra (s16).
