@@ -12,6 +12,9 @@ import { sessionToday } from "./session-today";
 /** The changes of the details of a job, of the types and of the tags: what the screen calls each one. */
 const DETAILS = { save: "jobdetails.save", type_create: "jobtypes.create", type_rename: "jobtypes.rename", type_archive: "jobtypes.archive", type_restore: "jobtypes.restore", tag_rename: "jobtags.rename", tag_delete: "jobtags.delete" };
 
+/** What the files of a job are put in order with. */
+const ORDER = { create_folder: "folders.create", rename_folder: "folders.rename", move_folder: "folders.move", trash_folder: "folders.trash", restore_folder: "folders.restore", share_folder: "folders.share", purge_folder: "folders.purge", rename_file: "jobfiles.rename", move_file: "jobfiles.move", favorite_file: "jobfiles.favorite", trash_file: "jobfiles.trash", restore_file: "jobfiles.restore", purge_file: "jobfiles.purge" };
+
 /**
  * The client of the database that the routes of /api/pro have in hand, with the switch on: what each function answers, from the object, in the same words. That way a
  * route checks what arrives and says what happened exactly as today. Whatever is not here is refused: with the switch on, nobody reads or writes the rows that stayed
@@ -141,6 +144,11 @@ const RPC: Record<string, Rpc> = {
   pro_work_files_read: async ({ ask }, p) => orNull(await (p.p_file ? ask("jobfiles.read", { workId: p.p_work, fileId: p.p_file }) : ask("jobfiles.list", given({ workId: p.p_work, after: p.p_after })))),
   pro_work_file_download: async (work, p) => { const args = { fileId: p.p_file }; return reach(work, "given", p.p_file as string, HIDDEN, await work.ask("jobfiles.open", args), (owner) => work.ask("bookings.file", args, { owner }), (r) => orNull(r)); },
   pro_work_files_client_read: async (work, p) => filesOf(work, p.p_request as string, p.p_after),
+  pro_work_file_organizer_read: async ({ ask }, p) => orNull(await ask("folders.read", given({ workId: p.p_work, view: p.p_view, folderId: p.p_folder, q: p.p_q }))),
+  pro_file_quota_read: async ({ ask }) => told(await ask("folders.quota")),
+  pro_work_file_organizer_mutate: change(ORDER, undefined, (v) => v),
+  pro_work_file_folders_client_read: async (work, p) => { const args = { requestId: p.p_request }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.folders", args, { owner }), (r) => orNull(r)); },
+  pro_work_file_folder_client_download: async (work, p) => { const args = { requestId: p.p_request, fileId: p.p_file }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.folder_file", args, { owner }), (r) => orNull(r)); },
   // Whoever asked for the job sees what is theirs; the business does not see it in their place yet.
   pro_client_preview_actor: async (_, p) => yes(p.p_actor),
   pro_work_file_reserve: async ({ ask }, p) => told(await ask("jobfiles.reserve", p.p_input as Json)),

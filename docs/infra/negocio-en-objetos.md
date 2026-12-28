@@ -25,6 +25,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `door.ts`, `database.ts`, `database-sales.ts`, `database-team.ts`, `database-tools.ts`, `lead-today.ts`, `routes.ts` | Las rutas de `/api/pro` con el interruptor encendido (sección 7) |
 | `quote-code.ts`, `quote-link.ts`, `quote-link-today.ts` | El enlace de una cotización y de dónde leen su página y su respuesta (sección 5) |
 | `notices.ts`, `showing.ts`, `database-notices.ts` | Los avisos de Mi negocio de cada persona, y lo que el negocio le muestra al cliente de un trabajo: qué partes y qué cobros |
+| `jobfolders.ts` | En qué orden están los archivos de un trabajo: carpetas, nombres, favoritos, papelera, y las carpetas que ve su cliente |
 | `messages.ts`, `database-talks.ts` | Los mensajes de un trabajo entre el negocio y quien lo pidió, con sus archivos |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
@@ -75,6 +76,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `rutas-ventas.test.mjs` | Lo mismo por las rutas de solicitudes, cotizaciones y cobros, con sus archivos a medias | 5 + 28 |
 | `listas.test.mjs` | Tareas de todos los trabajos, lo pendiente de un cliente, cobros de un trabajo, reporte y primeros pasos, por comando y por ruta | 5 + 12 |
 | `pantallas.test.mjs` | Encabezado, resumen, detalles y lista de trabajos, por comando y por ruta; el costo no lo ve quien solo trabaja ahí | 9 + 60 |
+| `carpetas.test.mjs` | Carpetas, nombres, favoritos y papelera de los archivos de un trabajo; lo que ve su cliente; por comando y por ruta | 13 + 15 |
 | `mensajes.test.mjs` | Mensajes de un trabajo y sus archivos, por comando y por ruta; quién puede; la cuenta de quien pidió, eliminada | 21 + 26 |
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
@@ -191,9 +193,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 77 | Conectada: pregunta al objeto |
+| `object` | 78 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 151 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 150 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -212,10 +214,12 @@ De los gastos (`costs.ts`): `expense-meta` y `expense-receipts`, y en `expenses`
 
 De los mensajes de un trabajo (`messages.ts`): `work-messages` y `work-message-files`. Cada solicitud con trabajo es una conversación de dos lados: el negocio, sea quien sea del equipo, y la cuenta que pidió. Los archivos siguen en su lugar (`pro-work-message-files`); el índice dice a su cliente en qué negocio están (`given`, como los archivos compartidos). Si quien pidió elimina su cuenta, la conversación y sus archivos se borran con su solicitud.
 
+De los archivos de un trabajo (`jobfolders.ts`): `work-file-organizer`, y en `work-files` las carpetas que se comparten con el cliente (`view=folders`, `sharedFileId`). Un archivo que ya se le dio a su cliente no se borra: queda en la papelera, igual que hoy. Lo ocupado cuenta los archivos de los trabajos; la biblioteca del negocio (`company-files`) sigue en Supabase y no suma, ni al mostrarlo ni en el límite de 2 GB.
+
 De esas, todavía se rechaza con 503:
 
 - `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
-- el cronómetro anterior de `time-tracking` (el de `work-timers` funciona) y las carpetas de archivos, también las que se comparten con el cliente;
+- el cronómetro anterior de `time-tracking` (el de `work-timers` funciona);
 - las cotizaciones de un proyecto juntas (`view=project`), compartir con un código (hoy es por enlace) y aceptar solo algunas líneas;
 - los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
 
@@ -223,7 +227,7 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Dentro de un trabajo: carpetas de archivos, entrega, invitar al cliente, sus cotizaciones | `work-file-organizer` `work-delivery` `work-client-invitations` `project-planning` |
+| Dentro de un trabajo: entrega, invitar al cliente, sus cotizaciones | `work-delivery` `work-client-invitations` `project-planning` |
 | Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |
 | Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
 | Seguimiento de una solicitud, y cotizar desde ella | `request-followups` `appointment-quote-context` `lead-quick-quote` |

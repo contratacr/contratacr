@@ -284,5 +284,14 @@ const talks = [
   `create table message_reads(request_id text not null references requests(id) on delete cascade, side text not null check(side in ('pro', 'client')), read_at integer not null, primary key(request_id, side)) strict, without rowid`,
 ];
 
+/** Where each file of a job is: its folder, the name that it is shown with, and whether it is in the trash. One without a row is where it was put, as it came. */
+const folders = [
+  `create table job_folders(id text primary key, job_id text not null references jobs(id), parent_id text references job_folders(id), name text not null check(length(name) between 1 and 80), trashed_at integer, client_visible integer not null default 0 check(client_visible in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, check(parent_id is null or parent_id <> id)) strict, without rowid`,
+  `create index job_folders_job on job_folders(job_id)`,
+  `create index job_folders_parent on job_folders(parent_id)`,
+  `create table job_file_places(file_id text primary key references files(id), folder_id text references job_folders(id), display_name text, favorite integer not null default 0 check(favorite in (0, 1)), trashed_at integer, revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create index job_file_places_folder on job_file_places(folder_id)`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders];

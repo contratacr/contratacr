@@ -422,11 +422,17 @@ same("messages", TALK, OWNER, "id* request_id job_id=work_id side person=author_
 same("message_reads", "pro_work_message_reads", null, "request_id* side* read_at=last_read_at:m", { ...asked, needs: [ofRequest] });
 same("files", "pro_work_message_files", OWNER, "id* entity_id=request_id name mime=mime_type size=size_bytes sha256 object_key=object_path created_at:m", { is: { entity: "message" }, needs: [ofMessage], only: still, more: () => ({ purpose: "file", deleted_at: null }), extra: (r, all) => ({ message_id: r.id, side: all.rows("messages").find((m) => m.id === r.id)?.side }) });
 
+// ---- How the files of a job are put in order
+const FOLDERS = "pro_work_file_folders";
+same("job_folders", FOLDERS, OWNER, "id* job_id=work_id parent_id name trashed_at:m client_visible:b revision created_at:m", { needs: [ofJob] });
+same("job_file_places", "pro_work_file_meta", OWNER, "file_id* folder_id display_name favorite:b trashed_at:m revision updated_at:m", { needs: [of(FILE, "file_id"), of(FOLDERS, "folder_id")], extra: (r, all) => ({ work_id: all.rows("files").find((f) => f.id === r.file_id)?.entity_id }) });
+for (const subject of ["folder", "file"]) past(`job_${subject}_order`, "pro_work_file_organizer_history", "subject_id", { before: "before_row", after: "after_row" }, { db: { subject } });
+
 /** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
-  pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
+  pro_payable_bills: "bills to pay", pro_work_file_versions: "versions of files", pro_work_file_comments: "comments on files", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
 };
 

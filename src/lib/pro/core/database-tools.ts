@@ -13,7 +13,7 @@ export type Work = { owner: string; ask: Ask; today: Db };
 export const no = (message = "Not in the business yet"): Result => ({ data: null, error: { code: "XX000", message } });
 export const yes = (data: unknown): Result => ({ data, error: null });
 export const HOURS: Needs = { hours: true };
-const HINT: Record<string, string> = { "Storage quota exceeded": "pro_file_quota", "Over what is left of the charge": "pro_invoice_balance", "Recipient has an account": "account" };
+const HINT: Record<string, string> = { "Storage quota exceeded": "pro_file_quota", "File in use": "pro_file_in_use", "Over what is left of the charge": "pro_invoice_balance", "Recipient has an account": "account" };
 /** The object says that an answer is a repeated one; most of the functions do not, and their screens do not expect it. */
 const quiet = (value: unknown) => { if (!value || typeof value !== "object" || Array.isArray(value)) return value; const { replayed: _, ...rest } = value as Json; return rest; };
 export function told(r: CoreResult, shape: (v: Json) => unknown = quiet): Result {

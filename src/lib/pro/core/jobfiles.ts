@@ -11,12 +11,13 @@ import { jobFor, pageOf } from "./work";
 // The files of a job, and the ones that its client was given (pro_work_file_*). The bytes are in R2, in `<owner>/<file>.<extension>`: the route asks for a place
 // (`reserve`), puts them there, checks them and says so (`ready`). Until then the file is not given to anybody; once shared it is not taken back or changed.
 
-const MOST = 500, BYTES = 20_971_520, QUOTA = 2_147_483_648, HASH = /^[a-f0-9]{64}$/;
-type File = { id: string; entity_id: string; name: string; mime: string; size: number; sha256: string; object_key: string; created_at: number; source_name: string; raw_sha256: string; ready: number; client: string | null; service: string | null; shared_at: number | null };
-const FILES = "select f.id, f.entity_id, f.name, f.mime, f.size, f.sha256, f.object_key, f.created_at, j.source_name, j.raw_sha256, j.ready, j.client, j.service, j.shared_at from files f join job_files j on j.file_id = f.id";
+export const QUOTA = 2_147_483_648;
+const MOST = 500, BYTES = 20_971_520, HASH = /^[a-f0-9]{64}$/;
+export type File = { id: string; entity_id: string; name: string; mime: string; size: number; sha256: string; object_key: string; created_at: number; source_name: string; raw_sha256: string; ready: number; client: string | null; service: string | null; shared_at: number | null };
+export const FILES = "select f.id, f.entity_id, f.name, f.mime, f.size, f.sha256, f.object_key, f.created_at, j.source_name, j.raw_sha256, j.ready, j.client, j.service, j.shared_at from files f join job_files j on j.file_id = f.id";
 const fileOf = (ctx: Context, id: string) => ctx.store.one<File>(`${FILES} where f.id = ?`, id);
-const out = (f: File) => ({ id: f.id, workId: f.entity_id, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256, revision: f.shared_at === null ? 1 : 2, ready: f.ready === 1, createdAt: iso(f.created_at), publishedAt: f.shared_at === null ? null : iso(f.shared_at) });
-const bytes = (f: File) => ({ objectPath: f.object_key, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256 });
+export const out = (f: File) => ({ id: f.id, workId: f.entity_id, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256, revision: f.shared_at === null ? 1 : 2, ready: f.ready === 1, createdAt: iso(f.created_at), publishedAt: f.shared_at === null ? null : iso(f.shared_at) });
+export const bytes = (f: File) => ({ objectPath: f.object_key, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256 });
 const isName = (v: unknown): v is string => isPlain(v, 160) && v.length > 0 && !/[\u0000-\u001f\u007f-\u009f/\\]/.test(v);
 /** Who asked for this job, while they can still be given something of it. */
 function recipient(ctx: Context, job: string): Request | undefined {
