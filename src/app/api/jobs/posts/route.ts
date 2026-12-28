@@ -25,6 +25,7 @@ import { normalizarPreguntas } from "@/lib/jobs/postulacion";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { duenoDeEmpleo, estadoDeGuardado, estadoNuevoDeCliente, limpiarNombreEmpleador, limpiarWhatsapp, primero } from "@/lib/jobs/empleador";
 import { refuseClosed } from "@/lib/session/closed";
+import { contactEnv, correctPublication, forgetPublication } from "@/lib/contact/door";
 
 const CURRENCIES = new Set(["CRC", "USD"]);
 const STATUSES = new Set(["draft", "published", "paused", "closed", "pending_review"]);
@@ -56,7 +57,7 @@ export async function GET(req: NextRequest) {
     if (error) return respuestaDeFallo(req, "jobs/posts", error, { status: 503 });
     if (!professional) return NextResponse.json({ jobs: [] }, { headers: { "Cache-Control": "no-store, private" } });
     try {
-      return NextResponse.json({ jobs: await ownJobsWithApplications(supabase, { employerId: professional.id }) }, { headers: { "Cache-Control": "no-store, private" } });
+      return NextResponse.json({ jobs: await ownJobsWithApplications(supabase, { employerId: professional.id }, user.id) }, { headers: { "Cache-Control": "no-store, private" } });
     } catch (causa) {
       return respuestaDeFallo(req, "jobs/posts", causa, { status: 503 });
     }
@@ -174,6 +175,7 @@ export async function POST(req: NextRequest) {
     // La columna llega con la migración 209: si todavía no está, se guarda sin
     // ella en vez de tumbar la publicación entera.
     let { data, error } = await writeArea(["tableros", "empleos"], () => guardar(payload));
+    const conNumero = !error;
     // PostgREST responde PGRST204 cuando la columna no está en su caché de
     // esquema y 42703 cuando no existe en la base: las dos valen.
     // Ante CUALQUIER error se reintenta sin la columna nueva, no solo ante los
@@ -194,6 +196,8 @@ export async function POST(req: NextRequest) {
     // El estado real, que puede ser distinto del pedido (la base manda un empleo de cliente editado a revisión).
     const guardado = (data as { status?: string }).status ?? payload.status;
     if (editingId) await (await import("@/lib/jobs/cerrar-primero")).olvidarCierreDeEmpleo(editingId, guardado);
+    // A new one is brought by the copy of each minute (docs/infra/datos-de-contacto.md); a corrected number, at once.
+    if (editingId && conNumero) await correctPublication(await contactEnv(), "job", user.id, data.id, payload.contact_whatsapp);
     revalidateJobViews(data.id);
     // Una vacante publicada le suena a quien hace ese oficio. Si falla el
     // aviso, la vacante ya quedó guardada: no se devuelve un error por eso.
@@ -295,6 +299,7 @@ export async function DELETE(req: NextRequest) {
     if (!await asentarPostulacionesDelEmpleo(id)) throw new Error("applications still pending");
     const { error } = await writeArea(["tableros", "empleos"], () => admin.from("job_posts").delete().eq("id", id));
     if (error) throw error;
+    await forgetPublication(await contactEnv(), "job", user.id, id).catch((e) => console.error("[contact] forget", e instanceof Error ? e.name : "failed"));
     await auditUserAction(admin, req, {
       actorUserId: user.id,
       actorRole: dueno.tipo === "cliente" ? "client" : "professional",

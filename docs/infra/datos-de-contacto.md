@@ -1,6 +1,6 @@
 # Dónde van a vivir los datos de contacto
 
-Fecha: 2026-12-27. **Decidido: opción A.** Construido el contacto de las solicitudes, solo para test y apagado; la base y la llave todavía no existen. Precios y límites leídos hoy en las páginas oficiales enlazadas.
+Fecha: 2026-12-27. **Decidido: opción A.** Construido, solo para test y apagado, el contacto de las solicitudes, los empleos, las promociones, las cuentas y las fichas profesionales; la base y la llave todavía no existen. Precios y límites leídos hoy en las páginas oficiales enlazadas.
 
 ## Recomendación
 
@@ -43,7 +43,7 @@ Cada paso se compara y se enciende por separado, y ninguno quita nada de Supabas
 | # | Paso | Tamaño |
 |---|---|---|
 | 1 | El contacto de una solicitud. **Construido**; falta crear la base y la llave en test, y encender | S |
-| 2 | WhatsApp de empleos y promociones; teléfono del perfil | M |
+| 2 | WhatsApp de empleos y promociones; teléfono y correo del perfil; teléfonos y correo de la ficha profesional. **Construido** (sección "Empleos, promociones, perfil y ficha"); falta encender | M |
 | 3 | Cotizaciones, soporte, reservas y reseñas sin cuenta, con lo que el panel necesita buscar | M |
 | 4 | Con eso, publicar primero en D1 | M |
 
@@ -73,6 +73,56 @@ Cada entrega queda anotada 180 días: quién, cuándo y de quién, nunca qué. S
 **El panel del equipo** sigue leyendo de Supabase: busca por partes del teléfono y del correo.
 
 **Pedidos a Supabase.** Pedir el teléfono baja de 4 a 3, encendido o apagado, porque el nombre y el teléfono del cliente ya van en una sola pregunta; si el teléfono está en el negocio, de 5 a 4, y a 3 encendido. A cambio, comparar o encender cuesta **una pregunta por minuto**, y ninguna en los minutos en que nadie escribió nada (`tareas-con-una-pregunta.md`, sección 10). Todavía no ahorra: su valor es poder salir de Supabase. Antes de producción conviene juntarla con la pregunta de cada minuto.
+
+## Empleos, promociones, perfil y ficha
+
+Mismo diseño: Supabase manda, la copia llega cada minuto, se compara y cada clase tiene su propio interruptor. SQL `932`, tablas `0002`. Son cuatro clases: `job` (empleos), `offer` (promociones), `account` (teléfono y correo del perfil) y `professional` (WhatsApp, teléfono de llamadas y correo de la ficha).
+
+### Quién ve hoy cada dato
+
+La regla no cambia, encendido o apagado. Vale igual para una cuenta de cliente y una profesional, salvo donde dice.
+
+| Dato | Quién lo recibe | Dónde | De dónde sale encendido |
+|---|---|---|---|
+| WhatsApp de un empleo o una promoción | **cualquiera que lo pida**, con cuenta o sin ella, de uno en uno y con tope por hora. No está escrito en la página: ahí solo va si hay número | botón de WhatsApp (`/api/contact/whatsapp-link`) | empleo de un profesional: la base cifrada. Empleo de un cliente y promoción: la misma fila que la ruta ya lee |
+| El mismo, para corregirlo | solo su dueño, cliente o profesional | Mis empleos, Mis promociones, sus formularios y la página de su promoción | la base cifrada; si un empleo no tiene número propio, Supabase |
+| Teléfono del perfil de un cliente | el profesional que eligió, con la cuenta abierta | botón de WhatsApp de la propuesta aceptada | la base cifrada, y queda anotado |
+| Teléfono y correo del perfil de quien se postula | el cliente que publicó ese empleo, mientras la persona no retire la postulación. El formulario lo avisa. Un empleador profesional no los recibe: usa Mensajes | Mis empleos | la base cifrada, y queda anotado |
+| WhatsApp y correo de la ficha | cualquiera que los pida, igual que arriba; con sesión, llegan con la ficha | botones de contacto, ficha, la conversación con ese profesional y la respuesta al elegirlo | con sesión, en la ficha: la base cifrada. Lo demás, la misma fila que ya se lee |
+| Teléfono de llamadas de la ficha | si el profesional acepta llamadas, **es público: está escrito en la página** | ficha y `/api/contact/reveal` | sigue en la copia pública (`profesionales-d1.md`) |
+| Todos | el equipo; y cada persona, los suyos | panel; Mi panel, formularios y lo que el asistente propone al publicar | Supabase |
+
+**Correos y PDF:** ningún correo del sitio lleva estos números. Una hoja de vida o una cotización en PDF llevan lo que su dueño escribió en ella, que se guarda en ese documento. **Asistente:** solo usa los de la persona con sesión, para llenar su propio borrador.
+
+### Qué se dejó como está, y por qué
+
+- **Lo que la página ya muestra no se cifra para leerlo.** Es el teléfono de llamadas de quien las acepta: ya sale de la copia pública.
+- **Lo que cualquiera puede pedir no se anota.** Una nota por cada toque sería guardar más datos de la gente sin proteger nada. Se guarda en clave porque la lista completa no es pública: solo se da de uno en uno.
+- **Donde el número viene en una fila que se lee igual,** se usa ese. Pedirlo aparte sumaría una lectura. Esas pantallas se mudan cuando se mude la fila.
+- **El WhatsApp del perfil de empleador de un cliente** (`employer_profiles`) no se copia: solo llena su próximo formulario y suple a un empleo sin número. Pasa con las cuentas, igual que lo que cada quien lee de lo suyo.
+- **La lista de Mensajes** sigue leyendo el WhatsApp de Supabase: el navegador lo conserva hasta que cambia, y un número con un minuto de atraso se quedaría ahí.
+- **Una ficha sin cuenta** no se copia: no habría a quién borrársela.
+
+### Cambios y borrado
+
+Lo que se corrige llega en un minuto, venga de donde venga. **El número de una publicación, de una vez:** su dueño lo guarda en Supabase y enseguida en la base, para que su formulario no empiece con el anterior. Eliminar la publicación lo borra al momento, y eliminar la cuenta borra las cinco clases y sus notas, también con todo en `off`. Si eso falla, la eliminación se detiene y se repite.
+
+### Pedidos a Supabase
+
+Contados al correr las rutas reales, solo lo que toca estos datos:
+
+| | Antes | Apagado | Encendido |
+|---|---|---|---|
+| WhatsApp de un empleo de un profesional | 1 | 1 | **0** |
+| WhatsApp de un empleo de un cliente | 2 | **1** | 1 |
+| WhatsApp de una promoción | 2 | **1** | 1 |
+| Los números de Mis empleos y Mis promociones, o de un formulario | 1 | 1 | **0** (1 si un empleo no tiene número propio) |
+| Contacto de quienes se postularon | 2 | 2 | **1** |
+| Contacto de una ficha, con sesión | 1 | 1 | **0** |
+| Teléfono del cliente que eligió | 1 | 1 | 1 |
+| La copia de cada minuto | 1 | 1 | 1: la misma pregunta trae todas las clases |
+
+La comparación diaria agrega una pregunta por cada 200 filas de cada clase. En Supabase, crear una cuenta, una ficha o una publicación, o cambiarle el contacto, escribe una fila corta más.
 
 ## Encender en test
 
@@ -111,15 +161,40 @@ npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/conta
 
 6. **Encender:** lo mismo con `v='on'`. Pedir el WhatsApp de una solicitud con una cuenta profesional; en `contact_reads` aparece una nota. Ya encendido compara una vez al día.
 
+### Después, empleos, promociones, perfil y ficha
+
+Con los pasos 1 a 5 hechos y la comparación de las solicitudes en 0. No hace falta otra base, otra llave ni otra variable.
+
+1. **SQL 932**, después de la 931, y el código, como siempre. Nada cambia: las cuatro clases empiezan en `off`.
+2. **Tablas 0002** en la base cifrada. Si la base se creó con este código, ya están: el comando lo dice.
+
+```
+npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc
+```
+
+3. **Comparar empleos y promociones.** No antes del SQL 932: la pregunta de cada minuto fallaría, también para las solicitudes, y contestaría Supabase.
+
+```
+npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc --command "update contact_state set v='compare' where k in('mode:job','mode:offer')"
+npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc --command "select k,v from contact_state where k like 'done%' or k like 'trust%' or k like 'mode%' order by k"
+```
+
+   En `done:job` y `done:offer`, a los pocos minutos: `other`, `missing` y `extra` en 0, y `trust:` en 1. Corregir un número, publicar y eliminar, y mirar la comparación siguiente (cada diez minutos).
+
+4. **Encender:** lo mismo con `v='on'`. Revisar Mis empleos, Mis promociones y el botón de WhatsApp.
+5. Repetir 3 y 4 con `'mode:account'`, y al final con `'mode:professional'`. Con `account` encendido, al pedir el WhatsApp del cliente que eligió aparece una nota en `contact_reads`.
+
 ## Regresar
 
 - **De inmediato, sin desplegar:** `update contact_state set v='off' where k='mode'`. Contesta Supabase, que nunca dejó de tener todo. Lo que cambie mientras tanto queda pendiente y se trae al volver.
 - **Quitar `CONTACT_D1=1` no es el regreso.** Sin la base a mano, borrar una cuenta ya no llega a su copia. Si se quita, borrar antes la base: `npx wrangler d1 delete contratacr-contacto-test`.
-- **SQL:** `docs/infra/rollback/931_contact_copies.sql`, con `mode` en `off`.
+- **Una sola clase:** lo mismo con `where k='mode:job'` (u `offer`, `account`, `professional`). Las demás siguen. Todas a la vez: `where k like 'mode%'`.
+- **SQL:** primero `docs/infra/rollback/932_contact_copies_more.sql`, con las cuatro clases en `off`; las solicitudes siguen con la 931. Después `docs/infra/rollback/931_contact_copies.sql`, con `mode` en `off`.
+- **Las tablas 0002 no se deshacen:** el código anterior trabaja con ellas. Para vaciar lo nuevo, con las cuatro en `off`: `delete from contacts where kind<>'request'`. Para volver a copiar después de vaciar, deshacer y aplicar la 932.
 
 ## Cambiar la llave
 
-`CONTACT_KEYS` lleva una o varias, `nombre:llave`, separadas por un espacio. Todas abren y la última cierra; cada fila dice con cuál se cerró. Poner la nueva **después** de la vieja, y esperar una comparación (`done` cuenta las cerradas de nuevo en `resealed`) hasta que `key_name` sea uno solo. Ahí se quita la vieja.
+`CONTACT_KEYS` lleva una o varias, `nombre:llave`, separadas por un espacio. Todas abren y la última cierra; cada fila dice con cuál se cerró. Poner la nueva **después** de la vieja, y esperar una comparación (`done` cuenta las cerradas de nuevo en `resealed`) de cada clase encendida (`done:job` y las demás) hasta que `key_name` sea uno solo. Ahí se quita la vieja.
 
 ```
 { security find-generic-password -a contratacr-test -s CONTACT_KEYS -w | tr -d '\n'; printf ' k%s:%s' "$(date +%y%m%d)" "$(openssl rand -base64 32)"; } | { read -r k; printf 'add-generic-password -U -a contratacr-test -s CONTACT_KEYS -w "%s"\n' "$k"; } | security -i
@@ -130,6 +205,8 @@ Después, el paso 3 otra vez. Dos cambios el mismo día necesitan otro nombre. S
 ## Pruebas
 
 `node --test tests/direct-chat/contacto-d1.test.mjs` (20): las rutas y el SQL reales, con la base en memoria. La regla se compara con la ruta en 144 estados de una solicitud y 5 cuentas, y la ruta apagada y encendida con 8 clases de cuenta. También: ningún teléfono ni correo en respuestas de rechazo, registros o errores; la base caída, sin llave o con otra; un cambio que llega a media copia; la comparación; la llave nueva; borrar la cuenta; deshacer y repetir la 931.
+
+`node --test tests/direct-chat/contacto-mas-d1.test.mjs` (15): lo mismo para empleos, promociones, perfil y ficha, con ocho clases de cuenta (sin sesión, cliente, cliente que publica empleos, dos profesionales, uno suspendido, una deshabilitada y una borrada). También: cada clase se enciende sola, un número corregido mientras se copia, y deshacer y repetir la 932.
 
 **Sin comprobar:** nada alojado. Los comandos de esta página no se han corrido.
 

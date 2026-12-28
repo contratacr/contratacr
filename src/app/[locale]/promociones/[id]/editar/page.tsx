@@ -25,7 +25,7 @@ export default async function EditOfferPage({ params, searchParams }: { params: 
   const { data: propia } = await supabase.from("professional_offers").select(OFFER_COLUMNS).eq("id", id).eq("professional_id", professional.id).maybeSingle();
   if (!propia) notFound();
   // The promotion's own WhatsApp is read by the server for its owner (publication-contact-server.ts).
-  const [offer] = await withOwnContact("professional_offers", [propia as unknown as ProfessionalOffer]);
+  const [offer] = await withOwnContact("professional_offers", [propia as unknown as ProfessionalOffer], user.id);
   const serviceOptions = getAllCategories().map((category) => ({ value: category.id, label: getCategoryLabel(category.id, locale) }));
   if (offer.service_category_id && !serviceOptions.some((option) => option.value === offer.service_category_id)) {
     serviceOptions.unshift({ value: offer.service_category_id, label: offer.service_label ? String(offer.service_label) : getCategoryLabel(offer.service_category_id, locale) });

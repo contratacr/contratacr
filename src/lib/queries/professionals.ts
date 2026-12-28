@@ -14,7 +14,7 @@ import { cldThumb } from "@/lib/cloudinary";
 import { fotoDeFicha } from "@/lib/r2-image-url";
 import type { ProfessionalCardData, Certification } from "@/components/professionals/professional-card";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { knownPerson } from "@/lib/supabase/get-user";
+import { contactForSession } from "@/lib/queries/contact-for-session";
 import { deriveDisplayPricing, type PricingType } from "@/lib/pricing";
 import { getCategoryLabel, getMatchingCategoryIds, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { serviceIdsFor } from "@/lib/data/service-id-aliases";
@@ -909,27 +909,6 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
     ? { workplaces: Array.isArray(fila.workplaces) ? fila.workplaces as ProfessionalCardData["workplaces"] : [], cvProfile: normalizeCv(fila.cv_profile), certifications: Array.isArray(fila.certifications) ? fila.certifications as Certification[] : [] }
     : { cvProfile: normalizeCv(null), certifications: pro.certifications, workplaces: [] };
   return { ...pro, ...formacion, hasCvFile, ...(contactEmail ? { contactEmail } : {}) };
-}
-
-type ContactRow = { contact_email?: string | null; whatsapp?: string | null; call_phone?: string | null };
-/** Contact data of a profile for a signed-in viewer; null for everybody else (no read at all without a session). */
-async function contactForSession(professionalId: string): Promise<ContactRow | null> {
-  try {
-    const { createClient } = await import("@/lib/supabase/server");
-    const supabase = await createClient();
-    // getSession skips the check for anonymous visitors; the identity is confirmed before the server reads the columns.
-    const { data: session } = await supabase.auth.getSession();
-    if (!session.session || !(await knownPerson(supabase))) return null;
-    const { data } = await createAdminClient()
-      .from("professionals")
-      .select("contact_email, whatsapp, call_phone")
-      .eq("id", professionalId)
-      .maybeSingle();
-    return data as ContactRow | null;
-  } catch {
-    /* sin sesión o sin permiso: la ficha pública ya está completa */
-    return null;
-  }
 }
 
 type CopiedReview = { id: string; rating: number; comment: string; created_at: string; job_title: string | null; source: Review["source"]; name: string | null; avatar: string | null };

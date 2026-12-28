@@ -15,7 +15,7 @@ Producción tiene el SQL hasta la 844 y, sueltas, 922, 928, 929, 930 y 940. Lo d
 | 5 | `solicitudes` | 855, 858, 859, 900, 901, 904, 925 | **859:** una cuenta suspendida ya no envía ni corrige propuestas, ni se postula | 23 ms |
 | 6 | `negocios` | 905, 906, 909 a 914, 916, 917, 920, 921 | **906:** una cuenta suspendida no reseña negocios. **921:** una deshabilitada no marca "Estoy aquí" | 39 ms |
 
-Esperan una decisión: 846 (cuentas) y 851, 892 y 927 (Pro). La 931 (contacto cifrado) es solo de test por ahora.
+Esperan una decisión: 846 (cuentas) y 851, 892 y 927 (Pro). La 931 y la 932 (contacto cifrado) son solo de test por ahora.
 
 **Cómo se midió:** 60 000 cuentas, 20 000 profesionales, 42 000 negocios, 300 000 avisos y 300 000 conversiones inventadas. El tiempo es dentro de la base; la red se suma.
 

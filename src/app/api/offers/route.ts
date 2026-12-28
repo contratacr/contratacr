@@ -17,6 +17,7 @@ import { revalidatePath } from "next/cache";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { avisarPromocionNueva } from "@/lib/notifications/aviso-de-promocion";
 import { refuseClosed } from "@/lib/session/closed";
+import { contactEnv, correctPublication, forgetPublication } from "@/lib/contact/door";
 
 const STATUSES = new Set(["draft", "published", "paused", "expired", "sold_out"]);
 const CURRENCIES = new Set(["CRC", "USD"]);
@@ -49,7 +50,7 @@ export async function GET(req: NextRequest) {
   if (error) return respuestaDeFallo(req, "offers", error, { status: 503 });
   if (!professional) return NextResponse.json({ offers: [] }, { headers: { "Cache-Control": "no-store, private" } });
   try {
-    return NextResponse.json({ offers: await ownOffers(supabase, professional.id) }, { headers: { "Cache-Control": "no-store, private" } });
+    return NextResponse.json({ offers: await ownOffers(supabase, professional.id, user.id) }, { headers: { "Cache-Control": "no-store, private" } });
   } catch (causa) {
     return respuestaDeFallo(req, "offers", causa, { status: 503 });
   }
@@ -114,6 +115,7 @@ export async function POST(req: NextRequest) {
       : supabase.from("professional_offers").insert(fila).select("id").single());
     // La columna llega con la migración 209; sin ella se guarda igual.
     let { data, error } = await writeArea("tableros", () => guardar(payload));
+    const conNumero = !error;
     // PostgREST responde PGRST204 cuando la columna no está en su caché de
     // esquema y 42703 cuando no existe en la base: las dos valen.
     // Ante CUALQUIER error se reintenta sin la columna nueva, no solo ante los
@@ -131,6 +133,8 @@ export async function POST(req: NextRequest) {
       console.error("[POST /api/offers] save failed", error);
       return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos guardar la oferta. Inténtelo nuevamente.", en: "We could not save the promotion. Try again." }) }, { status: 500 });
     }
+    // A new one is brought by the copy of each minute (docs/infra/datos-de-contacto.md); a corrected number, at once.
+    if (editingId && conNumero) await correctPublication(await contactEnv(), "offer", user.id, data.id, payload.contact_whatsapp);
     revalidateOfferViews(data.id);
     const metaConversion = payload.status === "published" && payload.offer_type === "service_offer" ? await recordGrowthConversion(req,"service_offer_published",data.id,user.id) : null;
     await invitarAResenaAhora(user.id);
@@ -213,6 +217,7 @@ export async function DELETE(req: NextRequest) {
     if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
     const { error } = await writeArea("tableros", () => admin.from("professional_offers").delete().eq("id", id));
     if (error) throw error;
+    await forgetPublication(await contactEnv(), "offer", user.id, id).catch((e) => console.error("[contact] forget", e instanceof Error ? e.name : "failed"));
     await auditUserAction(admin, req, {
       actorUserId: user.id,
       actorRole: "professional",

@@ -3,12 +3,13 @@ import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {createAdminClient} from '@/lib/supabase/admin';
 import type {LiveSession} from '@/lib/session/gateway';
 import type {D1Database} from '@/lib/directory/d1/read';
-import {keysOf,open,seal,type Contact} from './seal';
+import {keysOf,open,seal,stateKey,type Contact,type Kind} from './seal';
 export type {Contact};
 
 // The only door to the contact details of people that are in D1 (docs/infra/datos-de-contacto.md). Supabase still has everything and is the one that knows; copy.ts brings here what changes there.
 // Without the database or its key, with `mode` in another thing than `on`, or with a copy that is old or did not compare well, a read answers null and whoever asks goes on with Supabase.
-// Who may read is decided here again, each time. And nothing is given without being noted: both go in one transaction.
+// Who may read something private is decided here again, each time, and nothing of it is given without being noted: both go in one transaction. Private: the contact of a request and that of an account.
+// The number of a publication and those of a professional profile are given by the site to whoever asks, with an hourly limit: they are not noted, and they are read here only where that saves a question to Supabase.
 export type ContactEnv={CONTACTO_D1?:D1Database;CONTACT_KEYS?:string};
 /** Who asks, as knownSession says it. */
 export type Asker=Pick<LiveSession,'disabled'|'missing'|'enrolled'|'level'>&{user:{id:string}};
@@ -21,8 +22,9 @@ const WAIT_MS=1_500,/** The job runs every minute: an older copy may lack a chan
 
 const inTime=<T>(p:Promise<T>)=>withPromiseTimeout(p,WAIT_MS,'contact-d1-timeout');
 const failed=(what:string,e:unknown)=>{console.error('[contact]',what,e instanceof Error?e.name:'failed');return null;};// never a detail: it could carry a contact
-const has=(modes:string)=>`(select count(*) from contact_state where(k='schema' and v='1') or(k='mode' and v in(${modes})))=2`;
-const READS=`${has("'on'")} and exists(select 1 from contact_state where k='trust' and v='1') and exists(select 1 from contact_state where k='fresh' and cast(v as integer)>?1)`,KEEPS=has("'compare','on'");
+const has=(modes:string,kind:Kind)=>`(select count(*) from contact_state where(k='schema' and v='1') or(k='${stateKey(kind,'mode')}' and v in(${modes})))=2`;
+const reads=(kind:Kind)=>`${has("'on'",kind)} and exists(select 1 from contact_state where k='${stateKey(kind,'trust')}' and v='1') and exists(select 1 from contact_state where k='${stateKey(kind,'fresh')}' and cast(v as integer)>?1)`;
+const keeps=(kind:Kind)=>has("'compare','on'",kind),READS=reads('request'),KEEPS=keeps('request');
 
 /** The database and the key of this Worker; nothing outside the main one, or where they do not exist. */
 export async function contactEnv():Promise<ContactEnv>{
@@ -85,10 +87,56 @@ export async function readRequestContact(env:ContactEnv,who:Asker,id:string,now=
  }catch(e){return failed('read',e);}
 }
 
-/** With one's own request, when it is deleted. Throws; copy.ts also brings what was deleted. */
-export async function forgetRequest(env:ContactEnv,who:Asker,id:string):Promise<void>{
- if(env.CONTACTO_D1)await inTime(env.CONTACTO_D1.prepare("delete from contacts where kind='request' and item=?1 and owner=?2").bind(id,who.user.id).run());
+type Kept={item:string;owner:string;key_name:string;sealed:string};
+const NONE:ReadonlyMap<string,Contact>=new Map();
+const opened=async(keys:NonNullable<ReturnType<typeof keysOf>>,kind:Kind,rows:Kept[])=>new Map(await Promise.all(rows.map(async r=>[r.item,await open(keys,kind,r.item,r.owner,r.key_name,r.sealed)] as const)));
+const IN='item in(select value from json_each(?2))';
+
+/** What anybody may ask the site for, by its number; `owner`: only what is of that account. Whatever is not in the answer is asked to Supabase: all of it when this is off. */
+async function shared(env:ContactEnv,kind:'job'|'offer'|'professional',items:readonly string[],owner:string|null,now:number):Promise<ReadonlyMap<string,Contact>>{
+ const db=env.CONTACTO_D1,keys=keysOf(env.CONTACT_KEYS),ids=items.filter(i=>UUID.test(i));if(!db||!keys||!ids.length)return NONE;
+ try{
+  const {results}=await inTime(db.prepare(`select item,owner,key_name,sealed from contacts where kind=?3 and ${IN} and(?4 is null or owner=?4) and ${reads(kind)}`).bind(now-FRESH_MS,JSON.stringify(ids),kind,owner).all<Kept>());
+  return await opened(keys,kind,results);
+ }catch(e){failed('read',e);return NONE;}
 }
+export type Publication='job'|'offer';
+/** The own numbers of some publications of `owner`: for that person, who edits them, or for the link that anybody may ask for. */
+export const publicationNumbers=(env:ContactEnv,kind:Publication,owner:string,ids:readonly string[],now=Date.now())=>shared(env,kind,ids,owner,now);
+/** The contact of a professional profile, for whoever the site already gives it to. */
+export const professionalContact=async(env:ContactEnv,id:string,now=Date.now())=>(await shared(env,'professional',[id],null,now)).get(id)??null;
+
+/** The number of a publication that its owner has just corrected and Supabase has already saved: their form must not start from the old one. What was there before a new one, or without this, the copy brings. */
+export async function correctPublication(env:ContactEnv,kind:Publication,owner:string,id:string,phone:string|null,now=Date.now()):Promise<void>{
+ const db=env.CONTACTO_D1,keys=keysOf(env.CONTACT_KEYS);if(!db||!keys||!UUID.test(id))return;
+ try{
+  if(!phone){await forgetPublication(env,kind,owner,id);return;}
+  const {key,sealed}=await seal(keys,kind,id,owner,{phone,email:null});
+  await inTime(db.prepare(`insert into contacts(kind,item,owner,key_name,sealed,at) select ?1,?2,?3,?4,?5,?6 where ${keeps(kind)} and not exists(select 1 from contact_gone where owner=?3)
+   on conflict(kind,item) do update set key_name=excluded.key_name,sealed=excluded.sealed,at=excluded.at where contacts.owner=excluded.owner`).bind(kind,id,owner,key,sealed,now).run());
+ }catch(e){failed('save',e);}
+}
+
+/** Why somebody may see the contact of an account: a client chose their proposal, or the person applied to their job. As whoever asks has just read it. */
+export type Bond={by:'proposal'|'application';/** Whose contact it is. */owner:string;/** Whose proposal was chosen, or whose job it is. */reader:string;state:string|null};
+export const bondOpens=(reader:string,b:Bond)=>b.reader===reader&&(b.by==='proposal'?b.state==='accepted':b.state!=='withdrawn');
+/** The phone and the e-mail of some accounts, each one noted. Whatever is not in the answer is asked to Supabase. */
+export async function readAccounts(env:ContactEnv,who:Asker,bonds:readonly Bond[],now=Date.now()):Promise<ReadonlyMap<string,Contact>>{
+ const db=env.CONTACTO_D1,keys=keysOf(env.CONTACT_KEYS);if(!db||!keys||!mayAct(who))return NONE;
+ const owners=[...new Set(bonds.filter(b=>bondOpens(who.user.id,b)&&UUID.test(b.owner)).map(b=>b.owner))];if(!owners.length)return NONE;
+ try{
+  const from=`from contacts where kind='account' and ${IN} and owner=item and ${reads('account')}`,list=JSON.stringify(owners);
+  const [,rows]=await inTime(db.batch<Kept>([db.prepare(`insert into contact_reads(at,reader,kind,item,owner,given,why) select ?3,?4,kind,item,owner,1,'' ${from}`).bind(now-FRESH_MS,list,now,who.user.id),
+   db.prepare(`select item,owner,key_name,sealed ${from}`).bind(now-FRESH_MS,list)]));
+  return await opened(keys,'account',rows?.results??[]);
+ }catch(e){failed('read',e);return NONE;}
+}
+
+const forget=async(env:ContactEnv,kind:Kind,owner:string,id:string)=>{if(env.CONTACTO_D1)await inTime(env.CONTACTO_D1.prepare('delete from contacts where kind=?1 and item=?2 and owner=?3').bind(kind,id,owner).run());};
+/** With one's own request, when it is deleted. Throws; copy.ts also brings what was deleted. */
+export const forgetRequest=(env:ContactEnv,who:Asker,id:string):Promise<void>=>forget(env,'request',who.user.id,id);
+/** The same with a job or a promotion. */
+export const forgetPublication=(env:ContactEnv,kind:Publication,owner:string,id:string):Promise<void>=>forget(env,kind,owner,id);
 
 /** Everything of an account that leaves: its contacts, and who read them or what it read. For the job that deletes accounts, also with `mode` in `off`. Throws: it must be tried again. */
 export async function forgetPerson(env:ContactEnv,person:string,now=Date.now()):Promise<void>{

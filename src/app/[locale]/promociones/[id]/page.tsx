@@ -231,7 +231,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   } as ProfessionalOffer;
   const isOwner = !!user && professional?.profile_id === user.id;
   // The promotion's own WhatsApp only travels to its owner, who edits it from here (publication-contact-server.ts).
-  if (isOwner) offer.contact_whatsapp = (await publicationContacts("professional_offers", [offer.id])).get(offer.id) ?? null;
+  if (isOwner) offer.contact_whatsapp = (await publicationContacts("professional_offers", [offer.id], user.id)).get(offer.id) ?? null;
   const before = formatOfferBeforePrice(offer, locale);
   const filasDeDatos: Array<[string, string]> = ([
     [copy.rowType, offerTypeLabel(offer.offer_type, locale)] as [string, string],

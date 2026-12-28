@@ -6423,3 +6423,14 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cambiar el teléfono del perfil: en uno o dos minutos, quien lo pide recibe el nuevo.
 - [ ] Eliminar la solicitud, y en otra prueba la cuenta: su contacto ya no está en la base.
 - [ ] Apagar `mode`: todo igual, enseguida.
+
+## Contacto de empleos, promociones, perfil y ficha, en la base cifrada (2026-12-27, apagado y solo test; `mode:job`, `mode:offer`, `mode:account` y `mode:professional`; `docs/infra/datos-de-contacto.md`)
+
+- [ ] Escribir por WhatsApp a un empleo de un profesional, a uno de un cliente y a una promoción, con cuenta y sin ella: el mismo número que antes. Vale también apagado, porque esa ruta cambió.
+- [ ] Corregir el WhatsApp de un empleo y de una promoción y volver a abrir el formulario enseguida: sale el nuevo. Con cuenta profesional y, en empleos, también de cliente.
+- [ ] Mis empleos con cuenta de cliente: correo y WhatsApp de quien se postuló; si retira la postulación, ya no.
+- [ ] Propuesta aceptada: solo el profesional elegido abre el WhatsApp del cliente.
+- [ ] Ficha profesional con sesión: los mismos datos de contacto que antes; sin sesión, solo los botones.
+- [ ] Cambiar el teléfono del perfil o de la ficha: en uno o dos minutos se ve el nuevo.
+- [ ] Eliminar un empleo, una promoción y, en otra prueba, la cuenta: su contacto ya no está en la base.
+- [ ] Apagar una clase: todo igual, enseguida, y las demás siguen.
