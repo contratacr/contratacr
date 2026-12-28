@@ -44,7 +44,7 @@ export function AskBusinessesForm({locale,signedIn,start}:{locale:'es'|'en';sign
    if(answer.sent.length)setSent(answer.sent);else setKnown({key:'',reach:null});
    return;
   }
-  setError(r?.status===422?(en?answer?.errorEn:answer?.error)??t('Revise la pregunta.','Check the question.')
+  setError(r?.status===422||r?.status===403?(en?answer?.errorEn:answer?.error)??t('Revise la pregunta.','Check the question.')
    :r?.status===400?t('Revise la pregunta: sin enlaces.','Check the question: no links.')
    :r?.status===429?t('Llegó al límite de mensajes. Intente más tarde.','You reached the message limit. Try again later.')
    :t('No se pudo enviar. Reintente: no se duplicará.','Could not send. Retry: it will not be duplicated.'));
@@ -76,10 +76,10 @@ export function AskBusinessesForm({locale,signedIn,start}:{locale:'es'|'en';sign
    {reach&&reach.total>0&&<p className="font-semibold">{reach.reach<reach.total?t(`La recibirán ${reach.reach} de los ${reach.total} negocios con cuenta.`,`${reach.reach} of the ${reach.total} businesses with an account will get it.`)
     :reach.reach===1?t('La recibirá 1 negocio.','1 business will get it.'):t(`La recibirán ${reach.reach} negocios.`,`${reach.reach} businesses will get it.`)}</p>}
    {reach&&!reach.total&&<div className="space-y-2" data-ask-none>
-    <p className="font-semibold">{t('La recibirán 0 negocios: ninguno de ese tipo tiene cuenta en ese cantón.','0 businesses will get it: none of that kind has an account in that canton.')}</p>
+    <p className="font-semibold">{t('La recibirán 0 negocios: ninguno de ese tipo puede recibirla en ese cantón.','0 businesses will get it: none of that kind in that canton can receive it.')}</p>
     {reach.places.length?<>
      <p className="text-[#526277]">{t('Puede llamarlos o escribirles usted:','You can call or write to them yourself:')}</p>
-     <ul className="divide-y divide-[#eef2f6]">{reach.places.map(p=><li key={p.slug}><a data-ask-place={p.slug} className={`flex min-h-11 items-center break-words py-2 text-[15px] font-semibold ${ring}`} href={`${prefix}/negocios/${p.slug}`}>{p.name}</a></li>)}</ul>
+     <ul className="divide-y divide-[#eef2f6]">{reach.places.map(p=><li key={p.slug}><a data-ask-place={p.slug} className={`flex min-h-11 items-center break-words py-2 text-[15px] font-semibold ${ring}`} href={`${prefix}${p.path}`}>{p.name}</a></li>)}</ul>
      <a className={`inline-flex min-h-11 items-center font-semibold underline ${ring}`} href={list}>{t('Ver la lista completa','See the full list')}</a>
     </>:<p className="text-[#526277]">{t('Todavía no tenemos negocios de ese tipo en ese cantón.','We do not have businesses of that kind in that canton yet.')}</p>}
    </div>}

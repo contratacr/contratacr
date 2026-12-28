@@ -25,6 +25,8 @@ const STUBS = {
   "@/lib/after-response": "export const despuesDeResponder=(p)=>{p.catch(()=>{});};",
   "@/lib/push/worker": "export const drainPushOutbox=async()=>{globalThis.__push++;};",
   "@/lib/realtime/emitir": "export const avisarHilosDeNegocio=()=>{};",
+  // The professional profiles of the list of a kind (section-accounts.ts): one, only listed, never written to.
+  "./section-accounts": "export const loadSectionAccounts=async(section,v)=>v.kind==='parts'?[]:[{slug:'perfil-ferre',businessName:'Ferre Perfil',profileId:'p'}];export const accountsNotListed=async(accounts)=>({accounts});",
 };
 const stubs = { name: "stubs", setup(b) {
   b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(STUBS, a.path) ? { path: a.path, namespace: "stub" } : undefined));
@@ -44,7 +46,7 @@ const migration = (n) => readFileSync(`supabase/migrations/${readdirSync("supaba
 await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
  create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';
  create table profiles(id uuid primary key,full_name text,email text,role text default 'client',is_disabled boolean default false);create table professionals(id uuid primary key,profile_id uuid);create table notifications(id uuid primary key default gen_random_uuid(),user_id uuid,title text,message text,data jsonb,read boolean default false,created_at timestamptz default now(),type text constraint notifications_type_check check(type = ANY (ARRAY['x'::text])));
- create table reviews(id uuid primary key,professional_id uuid,client_id uuid,moderation_status text);create function content_is_held(text,uuid) returns boolean language sql as 'select false';
+ create table reviews(id uuid primary key,professional_id uuid,client_id uuid,moderation_status text);create table moderation_restrictions(user_id uuid primary key,expires_at timestamptz);create function content_is_held(text,uuid) returns boolean language sql as 'select false';
  create function pro_entitled(p_actor uuid) returns boolean language sql as 'select true';create function pro_has_module(p_owner uuid,p_module text) returns boolean language sql as 'select true';`);
 for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "278", "280", "282", "283", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581"]) await pg.exec(migration(n));
 await pg.exec("alter table notifications drop constraint notifications_type_check");
@@ -117,7 +119,8 @@ test("only businesses of the kind and canton with an open account count, and nev
   const route = await app(true);
   globalThis.__user = { id: ANA, open: true };
   assert.deepEqual(await reach(route, "repuestos"), { total: 2, reach: 2, places: [] });
-  assert.deepEqual(await reach(route, "ferreterias"), { total: 0, reach: 0, places: [{ slug: "ferre-sin-cuenta", name: "Negocio ferre-sin-cuenta" }] });
+  assert.deepEqual(await reach(route, "ferreterias"), { total: 0, reach: 0, places: [
+    { slug: "perfil-ferre", name: "Ferre Perfil", path: "/profesionales/perfil-ferre" }, { slug: "ferre-sin-cuenta", name: "Negocio ferre-sin-cuenta", path: "/negocios/ferre-sin-cuenta" }] });
 });
 
 test("with none, nothing is sent", async () => {
@@ -144,12 +147,15 @@ test("sent to exactly those counted; a retry writes nothing more; another accoun
   assert.deepEqual(theirs.data, []);
 });
 
-test("no session, a closed account, links and offensive words send nothing", async () => {
+test("no session, a closed or restricted account, links and offensive words send nothing", async () => {
   const route = await app(true), before = await count("dir_place_thread_messages");
   globalThis.__user = null;
   assert.equal((await ask(route, { actionId: uid(901) })).status, 401);
   globalThis.__user = { id: SARA, open: false };
   assert.equal((await ask(route, { actionId: uid(902) })).status, 403);
+  globalThis.__user = { id: MARTA, open: true };
+  await pg.query("insert into moderation_restrictions values($1,now()+interval '1 day')", [MARTA]);
+  assert.equal((await ask(route, { actionId: uid(905) })).status, 403);
   globalThis.__user = { id: ANA, open: true };
   assert.equal((await ask(route, { actionId: uid(903), question: "vea www.ejemplo.com" })).status, 400);
   assert.equal((await ask(route, { actionId: uid(904), rubro: "talleres" })).status, 400);

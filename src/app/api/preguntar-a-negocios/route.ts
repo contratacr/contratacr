@@ -8,6 +8,7 @@ import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {closedAccount} from '@/lib/directory/closed-account';
+import {restriccion} from '@/lib/moderation/restriccion';
 import {MESSAGE_REFUSED,messageTextOk} from '@/lib/directory/place-messages';
 import {dirDbError,dirFail,dirHeaders,dirOk} from '@/lib/directory/public-route';
 import {ASK_BUSINESSES_ENABLED} from '@/lib/directory/feature-flags';
@@ -41,6 +42,7 @@ export async function POST(req:Request){
  const {actionId,rubro,canton,question}=body.data;
  if(!messageTextOk(question))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:dirHeaders});
  const db=createAdminClient(),disabled=await closedAccount(db,user);if(disabled)return disabled;
+ const held=await restriccion(db,user.id);if(held)return Response.json({error:held.es,errorEn:held.en,reason:'restricted'},{status:held.status,headers:dirHeaders});
  let targets;try{targets=askPick(await askRecipients(db,rubro,canton,user.id),actionId);}
  catch{return dirFail(503,'unavailable','No disponible en este momento.');}
  const message=`Busco: ${question}\n\nEs una pregunta para ${ASK_RUBROS[rubro].es.toLowerCase()} de ${askCanton(canton)!.canton.name}. Si lo tiene hoy, responda aquí.`;

@@ -1,7 +1,8 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
 import type {createAdminClient} from '@/lib/supabase/admin';
-import {ASK_MAX_RECIPIENTS,ASK_RUBROS,askCanton,type AskPlace,type AskReach,type AskRubro} from './ask-businesses';
+import {accountsNotListed,loadSectionAccounts} from './section-accounts';
+import {ASK_MAX_RECIPIENTS,ASK_RUBROS,askCanton,type AskListed,type AskReach,type AskRubro} from './ask-businesses';
 
 type Db=ReturnType<typeof createAdminClient>;
 type Row={id:string;slug:string;name:string;admin_area_1:string|null;admin_area_2:string|null;kind:string|null;phone:string|null;rating_count:number|null};
@@ -49,17 +50,24 @@ export function askActionId(actionId:string,placeId:string){
  return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;
 }
 
-/** Businesses of the kind in the canton, with or without account, for the person to call or write. Nothing is sent. */
-async function askListed(db:Db,rubro:AskRubro,cantonId:string):Promise<AskPlace[]>{
+/** Businesses of the kind in the canton for the person to call or write: the places, and the professional profiles that the
+ *  list of that kind also shows (section-accounts.ts). Nothing is sent to any of them. */
+async function askListed(db:Db,rubro:AskRubro,cantonId:string):Promise<AskListed[]>{
  const {canton}=askCanton(cantonId)!;
  const r=await db.from('dir_places').select(COLUMNS).eq('vertical_id',ASK_RUBROS[rubro].vertical).eq('status','published').ilike('admin_area_2',canton.name).order('id').limit(500);
  if(r.error)throw new Error('ask_unavailable');
  return ((r.data??[]) as unknown as Row[]).filter(row=>ofRubroIn(row,rubro,cantonId))
   .sort((a,b)=>Number(!!b.phone)-Number(!!a.phone)||(b.rating_count??0)-(a.rating_count??0))
-  .slice(0,12).map(({slug,name})=>({slug,name}));
+  .slice(0,12).map(({slug,name})=>({slug,name,path:`/negocios/${slug}`}));
+}
+async function askProfiles(rubro:AskRubro,cantonId:string):Promise<AskListed[]>{
+ const {canton,province}=askCanton(cantonId)!,def=ASK_RUBROS[rubro];
+ const found=await loadSectionAccounts(def.path.slice(1),{kind:def.kinds.join(','),province:province.name,canton:canton.name});
+ return (await accountsNotListed(found,[])).accounts.filter(a=>a.slug).slice(0,12)
+  .map(a=>({slug:a.slug,name:a.businessName||a.fullName,path:`/profesionales/${a.slug}`}));
 }
 
 export async function askReach(db:Db,rubro:AskRubro,cantonId:string,actor:string|null):Promise<AskReach>{
  const total=(await askRecipients(db,rubro,cantonId,actor)).length;
- return {total,reach:Math.min(total,ASK_MAX_RECIPIENTS),places:total?[]:await askListed(db,rubro,cantonId)};
+ return {total,reach:Math.min(total,ASK_MAX_RECIPIENTS),places:total?[]:[...await askProfiles(rubro,cantonId),...await askListed(db,rubro,cantonId)]};
 }

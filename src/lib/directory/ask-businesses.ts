@@ -23,5 +23,7 @@ export function askCanton(id:string){
  return null;
 }
 export type AskPlace={slug:string;name:string};
+/** A business for the person to contact: its page (a place, or a professional profile). */
+export type AskListed=AskPlace&{path:string};
 /** `reach`: how many get the question. With none, `places` lists the businesses of the kind for the person to contact. */
-export type AskReach={total:number;reach:number;places:AskPlace[]};
+export type AskReach={total:number;reach:number;places:AskListed[]};
