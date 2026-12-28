@@ -211,7 +211,7 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ projectId: proyecto.id, channel: canal }),
       });
-      const payload = (await res.json().catch(() => ({}))) as { href?: string; tel?: string; code?: string; metaConversion?: import("@/lib/analytics/growth-contract").MetaConversion | null };
+      const payload = (await res.json().catch(() => ({}))) as { href?: string; tel?: string; code?: string; error?: string; unavailable?: boolean; metaConversion?: import("@/lib/analytics/growth-contract").MetaConversion | null };
       // El servidor dice POR QUÉ, no solo que no. Antes cualquier fallo caía en
       // «este cliente no dejó un WhatsApp» —hasta cuando el proyecto sí tenía
       // teléfono y lo que pasaba era otra cosa—, así que el aviso mentía y el
@@ -220,7 +220,8 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
       // «Entendido» y el profesional que quería escribir se quedaba sin camino.
       // Al entrar vuelve a este mismo proyecto.
       if (res.status === 401) { setPideCuenta(true); return; }
-      const aviso = res.status === 403 ? copy.necesitaCuenta
+      const aviso = payload.unavailable && payload.error ? payload.error
+        : res.status === 403 ? copy.necesitaCuenta
         : res.status === 409 ? copy.esTuyo
         : payload.code === "sin_whatsapp" ? copy.sinContacto
         : payload.code === "no_publicado" ? copy.noPublicado

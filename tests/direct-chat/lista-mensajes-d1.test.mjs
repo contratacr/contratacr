@@ -154,6 +154,12 @@ test("a change of a name does not stay without its note; writing, registering an
   assert.equal(await tried(`update profiles set confirmaciones_de_lectura=false where id='${ANA}'`), true, "nothing of the list changes");
 });
 
+test("suspended, the conversation goes on as it was, without the WhatsApp of the professional, from the copy, from Supabase and when it is opened", async () => {
+  await on(); await many("update direct_messages set delivered_at=now()"); await minutes(); const its = async () => { const rows = [...(await list(ANA)).rows, ...await real(ANA), (await call(ANA, "chat", "GET", { query: `?id=${C1}` })).conversation].filter((c) => c.professional_id === PRO_BETO); assert.ok(rows.length >= 3); assert.ok(!/is_banned/.test(JSON.stringify(rows))); return rows; };
+  await its(); /* opening it marks what was read */ const before = await its(), questions = asked.length; assert.ok(before.every((c) => c.professional_whatsapp)); await admin(`update professionals set is_banned=true where id='${PRO_BETO}'`);
+  const now = await its(); assert.equal(asked.length, questions, "not one question more"); assert.deepEqual(now.map((c) => ({ ...c, professional_whatsapp: null })), before.map((c) => ({ ...c, professional_whatsapp: null }))); assert.ok(now.every((c) => c.professional_whatsapp === null));
+});
+
 test("the names are read again when somebody of the list changes or is another, and only then; what is sent of them is of nobody else", async () => {
   await on(); await many("update direct_messages set delivered_at=now()"); await minutes(); tabs.clear(); const first = await poll(ANA); assert.equal(first.names, 4); assert.ok(first.rows.some((c) => c.professional_whatsapp)); const again = await poll(ANA); assert.equal(again.names, 2); assert.deepEqual(again.rows, first.rows); assert.equal((await poll(ANA, "", false)).names, 4, "opened again");
   const mark = /nombres=(\w+)/.exec(again.urls[0])[1], raw = async (who, m) => (await call(who, "chat", "GET", { query: `?nombres=${m}` }));

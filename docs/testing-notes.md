@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: cuándo se entrega un número de contacto (SQL 933 solo para la página de seguimiento)
+
+- [ ] Empleo de un profesional, empleo de un cliente y promoción, abiertos: el botón de WhatsApp abre como siempre, con cuenta y sin ella.
+- [ ] Dejar abierta la página de un empleo o una promoción, cerrarla desde la cuenta de su dueño y tocar WhatsApp en la primera: dice que ya no está disponible, en español y en inglés. Su dueño sigue viendo el número al editar.
+- [ ] El último día de un empleo o una promoción todavía abre; al día siguiente, no.
+- [ ] Profesional elegido en una solicitud: abre el WhatsApp del cliente. Con su cuenta suspendida, dice que está suspendida y que escriba a soporte.
+- [ ] Cliente que eligió a un profesional que después se suspendió: la conversación sigue, sin el botón de WhatsApp. En la solicitud, el botón explica que el perfil ya no está disponible.
+- [ ] Cotización por enlace y página para seguir un trabajo de un profesional suspendido: se abren, sin WhatsApp.
+- Pruebas: `tests/direct-chat/contacto-mas-d1.test.mjs`, `lista-mensajes-d1.test.mjs` y `propuestas-primero-d1.test.mjs`.
+
 ## 27 dic: los pasos de un formulario, como rayitas bajo el título (`src/components/ui/pasos-en-cabecera.tsx`)
 
 Publicar solicitud, empleo y promoción, cotización (editor y pedirla a un profesional), registro profesional, reclamar negocio, postularme y enviar propuesta. El currículum y la carta siguen con sus íconos.

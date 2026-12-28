@@ -1,3 +1,5 @@
+import { UNAVAILABLE_TEXT } from "@/lib/contact/unavailable";
+import { mensajeDeError } from "@/lib/api-errors";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
@@ -46,12 +48,15 @@ export async function POST(req: Request) {
     .select("id, business_name, is_banned, profiles(full_name, is_disabled)")
     .eq("profile_id", user.id)
     .maybeSingle();
-  if (!pro || (pro as { is_banned?: boolean | null }).is_banned) {
+  if ((pro as { is_banned?: boolean | null } | null)?.is_banned) {
+    return NextResponse.json({ error: mensajeDeError(req, UNAVAILABLE_TEXT.suspended), unavailable: true }, { status: 403 });
+  }
+  if (!pro) {
     return NextResponse.json({ error: "Necesita una cuenta profesional." }, { status: 403 });
   }
   // A closed account can still hold an open session: it is not given the phone of anybody.
   if ((pro as { profiles?: { is_disabled?: boolean | null } | null }).profiles?.is_disabled) {
-    return NextResponse.json({ error: "Su cuenta no tiene acceso." }, { status: 403 });
+    return NextResponse.json({ error: mensajeDeError(req, UNAVAILABLE_TEXT.closed), unavailable: true }, { status: 403 });
   }
 
   // Las mismas dos condiciones que el tablero: publicado después de que el

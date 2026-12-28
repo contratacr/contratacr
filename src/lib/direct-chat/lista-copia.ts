@@ -17,9 +17,9 @@ type Db = Pick<SupabaseClient, "from">;
  * the conversations of whoever asks. Null: somebody is missing, or the database does not answer. */
 async function comoSeLlaman(db: Db, gente: Row[]): Promise<{ nombres: Map<unknown, unknown>; numeros: Map<unknown, unknown> } | null> {
   const cuentas = gente.map((p) => p.id as string), fichas = gente.flatMap((p) => (p.professional_id ? [p.professional_id as string] : []));
-  const [nombres, numeros] = await Promise.all([db.from("profiles").select("id, full_name").in("id", cuentas), fichas.length ? db.from("professionals").select("id, whatsapp").in("id", fichas) : { data: [], error: null }]);
+  const [nombres, numeros] = await Promise.all([db.from("profiles").select("id, full_name").in("id", cuentas), fichas.length ? db.from("professionals").select("id, whatsapp, is_banned").in("id", fichas) : { data: [], error: null }]);
   if (nombres.error || numeros.error || nombres.data?.length !== cuentas.length || numeros.data?.length !== fichas.length) return null;
-  return { nombres: new Map(nombres.data.map((p) => [p.id, p.full_name])), numeros: new Map(numeros.data.map((p) => [p.id, p.whatsapp])) };
+  return { nombres: new Map(nombres.data.map((p) => [p.id, p.full_name])), numeros: new Map(numeros.data.map((p) => [p.id, p.is_banned ? null : p.whatsapp])) };
 }
 /**
  * The mark of the names of a list: of whom it is, which conversations and people are in it, and when D1 last heard that each of them had changed. The source notes every change of a name or

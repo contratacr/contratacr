@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mensajeDeError } from "@/lib/api-errors";
+import { UNAVAILABLE_TEXT } from "@/lib/contact/unavailable";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
 
@@ -29,7 +30,10 @@ export async function GET(req: Request) {
     .eq("id", professionalId)
     .maybeSingle();
   // A banned profile is out of search AND out of reach: no contact reveal.
-  if (error || !data || (data as { is_banned?: boolean | null }).is_banned) {
+  if ((data as { is_banned?: boolean | null } | null)?.is_banned) {
+    return NextResponse.json({ error: mensajeDeError(req, UNAVAILABLE_TEXT.professional), unavailable: true }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  }
+  if (error || !data) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   }
 

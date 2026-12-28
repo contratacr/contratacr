@@ -40,7 +40,7 @@ async function cargar(tramo: string, locale: string): Promise<PublicQuoteData | 
   const q = guardada && areaWasFirst("estados") ? (await (await import("@/lib/account/estados-primero")).quotesNow([guardada], null))[0] : guardada;
   if (!q) return null;
   const { data: pro } = await admin.from("professionals")
-    .select("slug, business_name, whatsapp, verification_status, category_id, professions, profiles(full_name, avatar_url)")
+    .select("slug, business_name, whatsapp, is_banned, verification_status, category_id, professions, profiles(full_name, avatar_url)")
     .eq("id", q.professional_id).maybeSingle();
   const perfil = (pro?.profiles ?? null) as { full_name?: string | null; avatar_url?: string | null } | null;
   const nombre = pro?.business_name?.trim() || proDisplayName(perfil?.full_name ?? "");
@@ -50,7 +50,7 @@ async function cargar(tramo: string, locale: string): Promise<PublicQuoteData | 
       name: nombre,
       avatarUrl: perfil?.avatar_url ?? null,
       verified: pro?.verification_status === "verified",
-      whatsapp: whatsappDigits(pro?.whatsapp ?? null),
+      whatsapp: whatsappDigits(pro && !pro.is_banned ? pro.whatsapp : null),
       profileUrl: pro?.slug ? enlacePerfil(pro.slug) : null,
       oficio: oficioDe(pro?.professions as string[] | null, pro?.category_id as string | null, idiomaDeQuote(q as Quote, locale)),
     },

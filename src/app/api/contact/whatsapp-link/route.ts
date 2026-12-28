@@ -14,7 +14,9 @@ import { contactCookieValue, hashContactToken, setContactCookie } from "@/lib/co
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
-import { contactEnv, publicationNumbers, readAccounts } from "@/lib/contact/door";
+import { contactEnv, readAccounts } from "@/lib/contact/door";
+import { publicationOpen, UNAVAILABLE_TEXT } from "@/lib/contact/unavailable";
+import { crTodayISO } from "@/lib/time-cr";
 import { personaDelSeguimiento } from "@/lib/contact/seguimientos-copia";
 import { contactosMandanEnD1, registrarContacto } from "@/lib/contact/seguimientos-escritura";
 
@@ -23,6 +25,7 @@ type ProfessionalContact = {
   profile_id: string;
   whatsapp?: string | null;
   business_name?: string | null;
+  is_banned?: boolean | null;
   profiles?: ProfessionalPerson | ProfessionalPerson[] | null;
 };
 type ProfessionalPerson = { full_name?: string | null; is_disabled?: boolean | null };
@@ -41,6 +44,10 @@ type ProposalContactRow = {
   professionals?: ProfessionalContact | ProfessionalContact[] | null;
   projects?: ProjectContactRow | ProjectContactRow[] | null;
 };
+
+type ClientEmployer = { profile_id?: string; display_name?: string; whatsapp?: string | null; profiles?: ProfessionalPerson | ProfessionalPerson[] | null };
+type ClientJobRow = { status?: string | null; application_deadline?: string | null; contact_whatsapp?: string | null; employer_profiles?: ClientEmployer | ClientEmployer[] | null };
+const UUID = /^[0-9a-f-]{36}$/i;
 
 function firstRelated<T>(value: T | T[] | null | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null;
@@ -113,14 +120,17 @@ export async function POST(req: NextRequest) {
   let isProfessionalContactingClient = false;
   let selfContact = false;
   let productContact = false;
-  // Whose the publication should be, and the number of a client's job, already read with it.
-  let publisher: string | null = null;
+  // The professional of the publication closed their account.
+  let authorClosed = false;
+  // The number of a client's job, already read with it.
   let clientJobNumber: string | null | undefined;
+  const jobId = String(body.jobId ?? ""), offerId = String(body.offerId ?? "");
+  const unavailable = (why: keyof typeof UNAVAILABLE_TEXT, status = 404) => NextResponse.json({ error: UNAVAILABLE_TEXT[why][locale], unavailable: true }, { status, headers: { "Cache-Control": "no-store" } });
 
   if (proposalId) {
     const { data: proposal, error } = await db
       .from("proposals")
-      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, profiles(full_name, is_disabled)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
+      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, is_banned, profiles(full_name, is_disabled)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
       .eq("id", proposalId)
       .maybeSingle();
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
@@ -132,15 +142,16 @@ export async function POST(req: NextRequest) {
     if (!proposal || !professional || !project) return NextResponse.json({ error: "Propuesta no encontrada." }, { status: 404 });
 
     if (userId && userId === professional.profile_id) {
-      // Anybody may ask for the number of a professional, without an account; the one of a client is only for an open account.
-      if (firstRelated(professional.profiles)?.is_disabled) {
-        return NextResponse.json({ error: { es: "Su cuenta no tiene acceso.", en: "Your account has no access." }[locale] }, { status: 403 });
-      }
+      // Anybody may ask for the number of a professional, without an account; the one of a client is only for an open account that is not suspended (project-lead).
+      if (professional.is_banned) return unavailable("suspended", 403);
+      if (firstRelated(professional.profiles)?.is_disabled) return unavailable("closed", 403);
       // El teléfono del cliente solo llega al profesional que el cliente ELIGIÓ (migración 650). Una propuesta
       // pendiente o rechazada no abre su WhatsApp.
       if ((proposal as { status?: string }).status !== "accepted") {
         return NextResponse.json({ error: { es: "El cliente comparte su WhatsApp cuando elige una propuesta.", en: "The client shares their WhatsApp when they choose a proposal." }[locale] }, { status: 403 });
       }
+      // Here it is the client who is written to: a job or a promotion is not part of it, and the number is not even read.
+      if (jobId || offerId) return unavailable(jobId ? "job" : "offer");
       isProfessionalContactingClient = true;
       phone = clientProfile?.phone ?? null;
       // The encrypted base notes who receives the phone of a client, and gives the same one (docs/infra/datos-de-contacto.md). Off, or if it fails, the one that was just read.
@@ -149,40 +160,45 @@ export async function POST(req: NextRequest) {
         [{ by: "proposal", owner: clientId, reader: professional.profile_id, state: (proposal as { status?: string }).status ?? null }])).get(clientId)?.phone ?? phone;
       recipientName = clientProfile?.full_name ?? null;
     } else {
+      if (professional.is_banned) return unavailable("professional");
       targetProfessionalId = professional.id;
+      authorClosed = !!firstRelated(professional.profiles)?.is_disabled;
       phone = professional.whatsapp ?? null;
       ({ nombre: recipientName, esNegocio } = profileName(professional));
     }
   } else if (professionalId) {
     const { data: professional, error } = await db
       .from("professionals")
-      .select("id, profile_id, whatsapp, business_name, profiles(full_name)")
+      .select("id, profile_id, whatsapp, business_name, is_banned, profiles(full_name, is_disabled)")
       .eq("id", professionalId)
       .maybeSingle();
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
     if (!professional) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
 
     const professionalRow = professional as ProfessionalContact;
+    // Out of the search and out of reach, as in /api/contact/reveal.
+    if (professionalRow.is_banned) return unavailable("professional");
     targetProfessionalId = professionalRow.id;
     selfContact = userId === professionalRow.profile_id;
-    publisher = professionalRow.profile_id;
+    authorClosed = !!firstRelated(professionalRow.profiles)?.is_disabled;
     phone = professionalRow.whatsapp ?? null;
     ({ nombre: recipientName, esNegocio } = profileName(professionalRow));
-  } else if (/^[0-9a-f-]{36}$/i.test(String(body.jobId ?? ""))) {
+  } else if (UUID.test(jobId)) {
     // Un empleo publicado por un CLIENTE (migración 775): no hay profesional;
     // se escribe al WhatsApp de la vacante o, si no tiene, al del perfil de empleador.
-    const { data: empleo } = await db
+    const { data: empleo, error } = await db
       .from("job_posts")
-      .select("id, contact_whatsapp, employer_profiles!job_posts_employer_profile_id_fkey(profile_id, display_name, whatsapp)")
-      .eq("id", String(body.jobId))
-      .eq("status", "published")
+      .select("id, status, application_deadline, contact_whatsapp, employer_profiles!job_posts_employer_profile_id_fkey(profile_id, display_name, whatsapp, profiles(is_disabled))")
+      .eq("id", jobId)
       .not("employer_profile_id", "is", null)
       .maybeSingle();
-    const empleador = firstRelated((empleo as { employer_profiles?: { profile_id?: string; display_name?: string; whatsapp?: string | null } | { profile_id?: string; display_name?: string; whatsapp?: string | null }[] | null } | null)?.employer_profiles);
-    if (!empleo || !empleador) return NextResponse.json({ error: "Empleo no encontrado." }, { status: 404 });
+    if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
+    const fila = empleo as ClientJobRow | null;
+    const empleador = firstRelated(fila?.employer_profiles);
+    if (!fila || !empleador || firstRelated(empleador.profiles)?.is_disabled || !publicationOpen({ status: fila.status, ends: fila.application_deadline }, crTodayISO())) return unavailable("job");
     selfContact = userId === empleador.profile_id;
     phone = empleador.whatsapp ?? null;
-    clientJobNumber = (empleo as { contact_whatsapp?: string | null }).contact_whatsapp ?? null;
+    clientJobNumber = fila.contact_whatsapp ?? null;
     recipientName = empleador.display_name ?? null;
     esNegocio = true;
   }
@@ -194,25 +210,30 @@ export async function POST(req: NextRequest) {
   }
 
   // Una vacante o una promoción pueden tener su propio WhatsApp: ese manda
-  // sobre el de la cuenta (migración 209). Si la columna aún no existe, se
-  // sigue con el del perfil.
-  const jobId = String(body.jobId ?? "");
-  const { data: offer } = body.offerId ? await db.from("professional_offers").select("offer_type,professional_id,contact_whatsapp").eq("id", String(body.offerId)).maybeSingle() : { data: null };
+  // sobre el de la cuenta (migración 209). Se entrega solo mientras la publicación esté abierta, y solo si es de
+  // quien se indica en la misma petición; si no, ningún número.
   let propio = clientJobNumber;
-  if (propio === undefined && /^[0-9a-f-]{36}$/i.test(jobId)) {
-    propio = publisher ? (await publicationNumbers(await contactEnv(), "job", publisher, [jobId.toLowerCase()])).get(jobId.toLowerCase())?.phone : null;
-    if (!propio?.trim()) propio = ((await db.from("job_posts").select("contact_whatsapp").eq("id", jobId).maybeSingle()).data as { contact_whatsapp?: string | null } | null)?.contact_whatsapp;
+  if (jobId && clientJobNumber === undefined) {
+    const { data, error } = UUID.test(jobId) ? await db.from("job_posts").select("employer_id, status, application_deadline, contact_whatsapp").eq("id", jobId).maybeSingle() : { data: null, error: null };
+    if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
+    if (!data || !targetProfessionalId || data.employer_id !== targetProfessionalId || authorClosed || !publicationOpen({ status: data.status, ends: data.application_deadline }, crTodayISO())) return unavailable("job");
+    propio = data.contact_whatsapp;
   }
-  if (body.jobId == null) propio = (offer as { contact_whatsapp?: string | null } | null)?.contact_whatsapp;
+  let offerType: string | null = null;
+  if (offerId) {
+    const { data, error } = UUID.test(offerId) ? await db.from("professional_offers").select("offer_type, professional_id, status, valid_until, contact_whatsapp").eq("id", offerId).maybeSingle() : { data: null, error: null };
+    if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
+    if (!data || !targetProfessionalId || data.professional_id !== targetProfessionalId || authorClosed || !publicationOpen({ status: data.status, ends: data.valid_until }, crTodayISO())) return unavailable("offer");
+    offerType = data.offer_type;
+    if (!jobId) propio = data.contact_whatsapp;
+  }
   if (propio?.trim()) phone = propio.trim();
 
   if (!phone) {
     return NextResponse.json({ error: locale === "en" ? "No WhatsApp number is available." : "No hay un número de WhatsApp disponible." }, { status: 404 });
   }
 
-  if (body.offerId) {
-    productContact = !offer || offer.offer_type !== "service_offer" || offer.professional_id !== targetProfessionalId;
-  }
+  if (offerId) productContact = offerType !== "service_offer";
   const message = initialMessage || defaultMessage(locale, recipientName, contextTitle, esNegocio, intent);
   const token = contactCookieValue(req);
   let contactId: string | null = null;

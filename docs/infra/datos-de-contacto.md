@@ -84,15 +84,17 @@ La regla no cambia, encendido o apagado. Vale igual para una cuenta de cliente y
 
 | Dato | Quién lo recibe | Dónde | De dónde sale encendido |
 |---|---|---|---|
-| WhatsApp de un empleo o una promoción | **cualquiera que lo pida**, con cuenta o sin ella, de uno en uno y con tope por hora. No está escrito en la página: ahí solo va si hay número | botón de WhatsApp (`/api/contact/whatsapp-link`) | empleo de un profesional: la base cifrada. Empleo de un cliente y promoción: la misma fila que la ruta ya lee |
+| WhatsApp de un empleo o una promoción | **cualquiera que lo pida mientras la publicación esté abierta**, con cuenta o sin ella, de uno en uno y con tope por hora: publicada, sin pasar su último día y con la cuenta de su autor en regla. Se da solo junto a quien la publicó. No está escrito en la página: ahí solo va si hay número | botón de WhatsApp (`/api/contact/whatsapp-link`) | la misma fila que dice si sigue abierta |
 | El mismo, para corregirlo | solo su dueño, cliente o profesional | Mis empleos, Mis promociones, sus formularios y la página de su promoción | la base cifrada; si un empleo no tiene número propio, Supabase |
-| Teléfono del perfil de un cliente | el profesional que eligió, con la cuenta abierta | botón de WhatsApp de la propuesta aceptada | la base cifrada, y queda anotado |
+| Teléfono del perfil de un cliente | el profesional que eligió, con la cuenta abierta y sin suspender | botón de WhatsApp de la propuesta aceptada | la base cifrada, y queda anotado |
 | Teléfono y correo del perfil de quien se postula | el cliente que publicó ese empleo, mientras la persona no retire la postulación. El formulario lo avisa. Un empleador profesional no los recibe: usa Mensajes | Mis empleos | la base cifrada, y queda anotado |
-| WhatsApp y correo de la ficha | cualquiera que los pida, igual que arriba; con sesión, llegan con la ficha | botones de contacto, ficha, la conversación con ese profesional y la respuesta al elegirlo | con sesión, en la ficha: la base cifrada. Lo demás, la misma fila que ya se lee |
+| WhatsApp y correo de la ficha | cualquiera que los pida, si el profesional no está suspendido; con sesión, llegan con la ficha | botones de contacto, ficha, la conversación con ese profesional y la respuesta al elegirlo | con sesión, en la ficha: la base cifrada. Lo demás, la misma fila que ya se lee |
 | Teléfono de llamadas de la ficha | si el profesional acepta llamadas, **es público: está escrito en la página** | ficha y `/api/contact/reveal` | sigue en la copia pública (`profesionales-d1.md`) |
 | Todos | el equipo; y cada persona, los suyos | panel; Mi panel, formularios y lo que el asistente propone al publicar | Supabase |
 
 **Correos y PDF:** ningún correo del sitio lleva estos números. Una hoja de vida o una cotización en PDF llevan lo que su dueño escribió en ella, que se guarda en ese documento. **Asistente:** solo usa los de la persona con sesión, para llenar su propio borrador.
+
+**Cuando ya no se puede,** la respuesta lleva `unavailable` y el motivo en el idioma de la persona (`src/lib/contact/unavailable.ts`), y la pantalla lo muestra. Una conversación sigue abierta aunque el profesional quede suspendido; solo deja de ofrecer su WhatsApp. Lo mismo la respuesta al elegirlo, su cotización y la página para seguir un trabajo; esta última necesita el **SQL 933**, que no depende del 931 ni del 932.
 
 ### Qué se dejó como está, y por qué
 
@@ -113,7 +115,7 @@ Contados al correr las rutas reales, solo lo que toca estos datos:
 
 | | Antes | Apagado | Encendido |
 |---|---|---|---|
-| WhatsApp de un empleo de un profesional | 1 | 1 | **0** |
+| WhatsApp de un empleo de un profesional | 1 | 1 | 1 (hay que ver si sigue abierto) |
 | WhatsApp de un empleo de un cliente | 2 | **1** | 1 |
 | WhatsApp de una promoción | 2 | **1** | 1 |
 | Los números de Mis empleos y Mis promociones, o de un formulario | 1 | 1 | **0** (1 si un empleo no tiene número propio) |
@@ -206,7 +208,7 @@ Después, el paso 3 otra vez. Dos cambios el mismo día necesitan otro nombre. S
 
 `node --test tests/direct-chat/contacto-d1.test.mjs` (20): las rutas y el SQL reales, con la base en memoria. La regla se compara con la ruta en 144 estados de una solicitud y 5 cuentas, y la ruta apagada y encendida con 8 clases de cuenta. También: ningún teléfono ni correo en respuestas de rechazo, registros o errores; la base caída, sin llave o con otra; un cambio que llega a media copia; la comparación; la llave nueva; borrar la cuenta; deshacer y repetir la 931.
 
-`node --test tests/direct-chat/contacto-mas-d1.test.mjs` (15): lo mismo para empleos, promociones, perfil y ficha, con ocho clases de cuenta (sin sesión, cliente, cliente que publica empleos, dos profesionales, uno suspendido, una deshabilitada y una borrada). También: cada clase se enciende sola, un número corregido mientras se copia, y deshacer y repetir la 932.
+`node --test tests/direct-chat/contacto-mas-d1.test.mjs` (19): lo mismo para empleos, promociones, perfil y ficha, con ocho clases de cuenta (sin sesión, cliente, cliente que publica empleos, dos profesionales, uno suspendido, una deshabilitada y una borrada). También: cada clase se enciende sola, un número corregido mientras se copia, y deshacer y repetir la 932.
 
 **Sin comprobar:** nada alojado. Los comandos de esta página no se han corrido.
 

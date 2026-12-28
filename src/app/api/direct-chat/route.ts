@@ -198,8 +198,8 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
   const withPush = copiado?.conApp ?? await usersWithFreshPush(db, rows.flatMap((row) => [row.client_id, row.professional_profile_id]));
   return rows.map((row) => {
     const professionalHasApp = withPush.has(row.professional_profile_id);
-    const joined = row.professionals as { whatsapp?: string | null; business_name?: string | null; public_business_name_only?: boolean | null; profiles?: { full_name?: string | null; avatar_url?: string | null } | null } | null | undefined;
-    const { whatsapp, public_business_name_only: _businessOnly, ...professionalPublic } = joined ?? {};
+    const joined = row.professionals as { whatsapp?: string | null; is_banned?: boolean | null; business_name?: string | null; public_business_name_only?: boolean | null; profiles?: { full_name?: string | null; avatar_url?: string | null } | null } | null | undefined;
+    const { whatsapp, is_banned: suspended, public_business_name_only: _businessOnly, ...professionalPublic } = joined ?? {};
     void _businessOnly;
     // "Show only the business name": the other side of the chat receives that name, not the person's.
     const onlyBusiness = businessNameOnly(joined);
@@ -210,8 +210,8 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
     client_has_app: withPush.has(row.client_id),
     professional_has_app: professionalHasApp,
     // The client can always follow up on WhatsApp (owner 2026-12-23); the web already gives this number to whoever asks.
-    // Never in a blocked conversation.
-    professional_whatsapp: row.status === "blocked" ? null : (whatsapp ?? null),
+    // Never in a blocked conversation, nor the one of a suspended professional (/api/contact/whatsapp-link).
+    professional_whatsapp: row.status === "blocked" || suspended ? null : (whatsapp ?? null),
     client_profile: clients.get(row.client_id) ?? null,
     context: row.project_id
       ? { type: row.proposal_id ? "proposal" : "project", ...(projects.get(row.project_id) ?? {}), proposal_status: row.proposal_id ? proposals.get(row.proposal_id)?.status : null }
@@ -341,7 +341,7 @@ export async function GET(req: Request) {
       }
     }
     const { data } = await db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
+      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url))")
       .eq("id", id).maybeSingle();
     const corta = await cortaPedida;
     const conversation = data ? conversacionConLoQueEspera(data as ConversationRow, espera, user.id) : null;
@@ -466,7 +466,7 @@ export async function GET(req: Request) {
   // persona bloqueada vería una bandeja nueva apareciendo de la nada y sabría
   // que la bloquearon. Para ella la conversación simplemente ya no está.
   if (estado === "blocked") {
-    const COLUMNAS = "*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))";
+    const COLUMNAS = "*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url))";
     const { data, error } = await db.from("direct_conversations")
       .select(COLUMNAS)
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
@@ -493,7 +493,7 @@ export async function GET(req: Request) {
 
   const buildConversationsQuery = (filterDeleted: boolean, ids?: string[]) => {
     let conversationsQuery = db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
+      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url))")
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
       .neq("status", "blocked");
     if (ids) conversationsQuery = conversationsQuery.in("id", ids);

@@ -17,7 +17,7 @@ const app = await bundler({
   "@/lib/analytics/growth-server": "export const recordGrowthConversion=async()=>null,recordServiceContact=async()=>null;", "@/lib/analytics/server-interactions": "export const recordServerInteraction=async()=>null;",
   "@/lib/notifications/invitar-ahora": "export const invitarAResenaAhora=async()=>{};", "@/lib/notifications/aviso-de-promocion": "export const avisarPromocionNueva=async()=>{};",
   "@/lib/contact/seguimientos-escritura": "export const contactosMandanEnD1=()=>false,registrarContacto=async()=>({id:null,error:null});",
-})("export * from './src/lib/contact/door';export {seal,open,keysOf} from './src/lib/contact/seal';export {runContactCopy} from './src/lib/contact/copy';export {POST as link} from './src/app/api/contact/whatsapp-link/route';export * as jobs from './src/app/api/jobs/posts/route';export * as offers from './src/app/api/offers/route';export {contactosDePostulantes} from './src/lib/jobs/contacto-postulantes';export {contactForSession} from './src/lib/queries/contact-for-session';export {publicationContacts} from './src/lib/marketplace/publication-contact-server';");
+})("export * from './src/lib/contact/door';export {seal,open,keysOf} from './src/lib/contact/seal';export {runContactCopy} from './src/lib/contact/copy';export {POST as link} from './src/app/api/contact/whatsapp-link/route';export {GET as reveal} from './src/app/api/contact/reveal/route';export {POST as lead} from './src/app/api/contact/project-lead/route';export * as jobs from './src/app/api/jobs/posts/route';export * as offers from './src/app/api/offers/route';export {contactosDePostulantes} from './src/lib/jobs/contacto-postulantes';export {contactForSession} from './src/lib/queries/contact-for-session';export {publicationContacts} from './src/lib/marketplace/publication-contact-server';");
 
 const pg = new PGlite();
 await pg.exec(`create role anon;create role authenticated;create role service_role;
@@ -33,7 +33,7 @@ await pg.exec(`create role anon;create role authenticated;create role service_ro
 await pg.exec(migration(931)); await pg.exec(migration(932));
 
 // The rows inside rows that these routes ask for, as PostgREST gives them.
-const ONE = { proposals: { professionals: "professional_id", projects: "project_id" }, projects: { profiles: "client_id" }, professionals: { profiles: "profile_id" }, job_posts: { professionals: "employer_id", employer_profiles: "employer_profile_id" }, professional_offers: { professionals: "professional_id" }, job_applications: { profiles: "applicant_id" } };
+const ONE = { proposals: { professionals: "professional_id", projects: "project_id" }, projects: { profiles: "client_id" }, professionals: { profiles: "profile_id" }, employer_profiles: { profiles: "profile_id" }, job_posts: { professionals: "employer_id", employer_profiles: "employer_profile_id" }, professional_offers: { professionals: "professional_id" }, job_applications: { profiles: "applicant_id" } };
 const split = (cols) => { const out = []; let depth = 0, at = ""; for (const c of cols) { if (c === "(") depth++; if (c === ")") depth--; if (c === "," && !depth) { out.push(at); at = ""; } else at += c; } return [...out, at].map((x) => x.trim()).filter(Boolean); };
 const object = (table, a, cols) => `jsonb_build_object(${split(cols).map((c) => {
   const m = /^(?:\w+:)?(\w+)(?:![\w]+)*\s*\(([\s\S]*)\)$/.exec(c), b = `${a}x`; if (!m) return `'${c}',${a}.${c}`;
@@ -126,17 +126,61 @@ test("the comparison finds what is different, repairs it, and until it is clean 
   for (const k of KINDS) set(`fresh:${k}`, 9e12); assert.equal((await app.publicationNumbers(env, "job", PRO, [JOB])).size, 0); assert.equal((await app.publicationNumbers(env, "offer", PRO, [OFFER])).size, 1);
 });
 
-test("the link of a job or a promotion is the same for everybody, on and off, as today", async () => {
+const NO = /ya no está disponible/, closedJob = async (id, change) => pg.query(`update job_posts set ${change} where id=$1`, [id]);
+test("the link of a job or a promotion is the same for everybody, on and off: only while it is open, and only of whom it is asked", async () => {
   await ready();
-  const asks = [{ professionalId: card(3), jobId: JOB, intent: "job" }, { professionalId: card(4), jobId: JOB2 }, { jobId: CLIENT_JOB, intent: "job" }, { professionalId: card(3), jobId: BARE }, { professionalId: card(3), offerId: OFFER }, { professionalId: card(4), offerId: OFFER2 }, { professionalId: card(3), jobId: JOB2 }, { professionalId: card(3) }, { jobId: JOB }, { professionalId: card(3), jobId: "" , offerId: OFFER }, { professionalId: card(3), offerId: "x" }];
-  const wants = ["50000001", "50000002", "50000003", "60000003", "50000011", "50000012", "50000002", "60000003", null, "60000003", "60000003"];
-  for (const [i, body] of asks.entries()) for (const who of EVERYBODY) { const { off, on } = await both(() => tap(who, body)), at = JSON.stringify([body, who]); assert.deepEqual(on, off, at); if (wants[i]) assert.match(off.body.href, new RegExp(wants[i]), at); else assert.equal(off.status, 404, at); }
+  const asks = [[{ professionalId: card(3), jobId: JOB, intent: "job" }, "50000001"], [{ jobId: CLIENT_JOB, intent: "job" }, "50000003"], [{ professionalId: card(3), jobId: BARE }, "60000003"], [{ professionalId: card(3), offerId: OFFER }, "50000011"], [{ professionalId: card(4), offerId: OFFER2 }, "50000012"],
+    [{ professionalId: card(3) }, "60000003"], [{ professionalId: card(3), jobId: "", offerId: OFFER }, "50000011"], [{ professionalId: card(3), jobId: JOB, offerId: OFFER }, "50000001"],
+    // Closed; of somebody else, alone, with a proposal or next to one that is theirs; one that does not exist.
+    [{ professionalId: card(4), jobId: JOB2 }], [{ professionalId: card(3), jobId: JOB2 }], [{ professionalId: card(4), jobId: JOB }], [{ professionalId: card(3), jobId: CLIENT_JOB }], [{ jobId: JOB }], [{ offerId: OFFER }], [{ professionalId: card(4), offerId: OFFER }], [{ jobId: CLIENT_JOB, offerId: OFFER }], [{ professionalId: card(3), jobId: JOB, offerId: OFFER2 }],
+    [{ proposalId: PROPOSAL, jobId: CLIENT_JOB }], [{ proposalId: PROPOSAL, offerId: OFFER2 }], [{ professionalId: card(3), offerId: "x" }], [{ professionalId: card(3), jobId: "x" }], [{ professionalId: card(3), jobId: uid(399) }]];
+  for (const [body, want] of asks) for (const who of EVERYBODY) {
+    const { off, on } = await both(() => tap(who, body)), at = JSON.stringify([body, who]); assert.deepEqual(on, off, at);
+    if (want) assert.match(off.body.href, new RegExp(want), at); else { assert.equal(off.status, 404, at); assert.equal(off.body.unavailable, true, at); assert.match(off.body.error, NO, at); assert.doesNotMatch(off.text, /\d{8}/, at); }
+  }
   assert.equal(all("select * from contact_reads").length, 0, "whoever asks receives it: it is not private and is not noted");
-  const n = async (body) => { const { before, after } = await both(() => tap(CLIENT, body)); return [before.filter((x) => /job_posts|offers/.test(x)).length, after.filter((x) => /job_posts|offers/.test(x)).length]; };
-  assert.deepEqual([await n(asks[0]), await n(asks[2]), await n(asks[4])], [[1, 0], [1, 1], [1, 1]]);
-  // That it comes from the copy, and that it does not when it is old, does not compare or is only being compared.
-  await replace("job", JOB, PRO, { phone: "57777777", email: null }); const href = async () => (await tap(CLIENT, asks[0])).body.href; assert.match(await href(), /57777777/);
-  for (const [k, v, back] of [["fresh:job", Date.now() - 6 * 60_000, 9e12], ["trust:job", 0, 1], ["mode:job", "compare", "on"], ["mode:job", "off", "on"]]) { set(k, v); assert.match(await href(), /50000001/, k); set(k, back); } assert.match(await href(), /57777777/);
+  const n = async (body) => { const { before, after } = await both(() => tap(CLIENT, body)); return [before.filter((x) => x.startsWith("db:")).length, after.filter((x) => x.startsWith("db:")).length]; };
+  assert.deepEqual([await n(asks[0][0]), await n(asks[1][0]), await n(asks[3][0]), await n({ professionalId: card(3) }), await n({ proposalId: PROPOSAL })], [[2, 2], [1, 1], [2, 2], [1, 1], [1, 1]]);
+});
+
+test("closed, past its last day or with its author suspended or closed, nobody receives the number; its owner still sees it to edit it", async () => {
+  await ready(); const { rows: [{ today, yesterday }] } = await pg.query("select (now() at time zone 'America/Costa_Rica')::date::text today,((now() at time zone 'America/Costa_Rica')::date-1)::text yesterday");
+  const pro = { professionalId: card(3), jobId: JOB, intent: "job" }, client = { jobId: CLIENT_JOB, intent: "job" }, promo = { professionalId: card(3), offerId: OFFER };
+  const none = async (body, at) => { for (const who of EVERYBODY) { const { off, on } = await both(() => tap(who, body)); assert.deepEqual(on, off, at); assert.equal(off.status, 404, at); assert.match(off.body.error, NO, at); assert.doesNotMatch(off.text, /\d{8}/, at); } };
+  const given = async (body, want) => { for (const who of [CLIENT, PRO2, null]) assert.match((await tap(who, body)).body.href, new RegExp(want)); };
+  for (const [body, id, want] of [[pro, JOB, "50000001"], [client, CLIENT_JOB, "50000003"]]) {
+    for (const status of ["closed", "paused", "draft", "pending_review"]) { await closedJob(id, `status='${status}'`); await none(body, status); }
+    await closedJob(id, `status='published',application_deadline='${yesterday}'`); await none(body, "past"); await closedJob(id, `application_deadline='${today}'`); await given(body, want); await closedJob(id, "application_deadline=null"); await given(body, want);
+  }
+  for (const status of ["paused", "sold_out", "expired"]) { await pg.query("update professional_offers set status=$2 where id=$1", [OFFER, status]); await none(promo, status); }
+  await pg.query("update professional_offers set status='published',valid_until=$2 where id=$1", [OFFER, yesterday]); await none(promo, "past"); await pg.query("update professional_offers set valid_until=$2 where id=$1", [OFFER, today]); await given(promo, "50000011");
+  await closedJob(JOB, "status='closed'"); for (const [what, number] of [["jobs", /50000001/], ["offers", /50000011/]]) { const { off, on } = await both(() => mine(PRO, what)); assert.deepEqual(on, off); assert.match(off.text, number); } await closedJob(JOB, "status='published'");
+  for (const [who, bodies] of [[PRO, [pro, promo]], [BOSS, [client]]]) { await pg.query("update profiles set is_disabled=true where id=$1", [who]); for (const b of bodies) await none(b, "closed account"); await pg.query("update profiles set is_disabled=false where id=$1", [who]); }
+  await pg.query("update professionals set is_banned=true where id=$1", [card(3)]); for (const b of [pro, promo]) await none(b, "suspended"); await given(client, "50000003");
+  const en = await tap(CLIENT, { ...client, locale: "en" }); assert.equal(en.status, 200); await closedJob(CLIENT_JOB, "status='closed'"); assert.match((await tap(CLIENT, { ...client, locale: "en" })).body.error, /no longer available/);
+});
+
+test("suspended or closed, the chosen professional does not receive the number of the client; suspended, nobody receives theirs", async () => {
+  await ready(); const ask = { proposalId: PROPOSAL };
+  const as = async (who, body) => { const { off, on } = await both(() => tap(who, body)); assert.deepEqual(on, off); return off; };
+  assert.match((await as(PRO, ask)).body.href, /70000001/); for (const who of [CLIENT, null, PRO2]) assert.match((await as(who, ask)).body.href, /60000003/);
+  await pg.query("update professionals set is_banned=true where id=$1", [card(3)]); const notes = all("select * from contact_reads").length; let r = await as(PRO, ask);
+  assert.equal(r.status, 403); assert.match(r.body.error, /suspendida/); assert.match((await tap(PRO, { ...ask, locale: "en" })).body.error, /suspended/); assert.doesNotMatch(r.text, /\d{8}/);
+  for (const body of [ask, { professionalId: card(3) }, { professionalId: card(5) }]) for (const who of EVERYBODY.filter((x) => x !== PRO)) { r = await as(who, body); assert.equal(r.status, 404); assert.match(r.body.error, NO); assert.doesNotMatch(r.text, /\d{8}/); }
+  await pg.query("update professionals set is_banned=false where id=$1", [card(3)]); await pg.query("update profiles set is_disabled=true where id=$1", [PRO]); r = await as(PRO, ask); assert.equal(r.status, 403); assert.match(r.body.error, /desactivada/); assert.doesNotMatch(r.text, /\d{8}/);
+  assert.equal(all("select * from contact_reads").length, notes, "nothing was given, nothing is noted");
+  // The same reason in the other two doors.
+  globalThis.__who = CLIENT; const reveal = (n) => answer(app.reveal(new Request(`https://x/api/contact/reveal?professionalId=${card(n)}&method=email`)));
+  r = await reveal(5); assert.equal(r.status, 404); assert.match(r.body.error, NO); assert.equal((await reveal(3)).body.email, "negocio@example.com");
+  const lead = (who) => { globalThis.__who = who; return answer(app.lead(new NextRequest("https://x/api/contact/project-lead", { method: "POST", body: JSON.stringify({ projectId: REQ }) }))); };
+  for (const [who, why] of [[BANNED, /suspendida/], [DISABLED, /desactivada/]]) { r = await lead(who); assert.equal(r.status, 403); assert.match(r.body.error, why); assert.equal(r.body.unavailable, true); } assert.equal((await lead(CLIENT)).body.unavailable, undefined);
+});
+
+test("if the database does not answer, no other number is given in its place", async () => {
+  const from = globalThis.__db.from; for (const [table, body] of [["job_posts", { professionalId: card(3), jobId: JOB }], ["job_posts", { jobId: CLIENT_JOB }], ["professional_offers", { professionalId: card(3), offerId: OFFER }]]) {
+    globalThis.__db.from = (t) => { const q = from(t); if (t !== table) return q; const me = { select: () => me, eq: () => me, not: () => me, maybeSingle: async () => ({ data: null, error: { message: "down" } }) }; return me; };
+    let r; await loud(async () => { r = await tap(CLIENT, body); }); assert.equal(r.status, 500); assert.doesNotMatch(r.text, /\d{8}/); assert.ok(!r.body.unavailable, "a failure does not say that it is closed");
+  }
 });
 
 test("their own numbers: each account receives only its own, on and off, and Supabase is asked one thing less", async () => {
@@ -225,4 +269,14 @@ test("only the service asks for the copy; saving does not fail because of a note
   await pg.exec("grant select,insert,update on profiles to authenticated;truncate contact_copy_marks;set role authenticated"); try { await pg.query("insert into profiles(id,phone) values($1,'70000020')", [uid(20)]); await assert.rejects(pg.query("select contact_copy_take_kinds('{account}','[]',1)"), /permission denied/); } finally { await pg.exec("reset role"); } assert.deepEqual(await waiting(), [{ kind: "account", n: 1 }]);
   await pg.exec(read("docs/infra/rollback/932_contact_copies_more.sql")); set("mode", "compare"); await pg.query("update profiles set phone='72222222' where id=$1", [CLIENT]); await copy(); assert.equal((await kept("request", REQ)).phone, "72222222");
   await pg.exec(migration(932)); assert.equal((await waiting()).length, 4); modes("compare"); await copy(); assert.equal((await kept("account", CLIENT)).phone, "72222222");
+});
+
+test("the page to follow a work gives the WhatsApp of the business unless it is suspended; 933 is undone and applied again", async () => {
+  const db = new PGlite(); await db.exec(`create role anon;create role authenticated;create role service_role;create table profiles(id uuid primary key,full_name text,avatar_url text);create table professionals(profile_id uuid,business_name text,whatsapp text,slug text,is_banned boolean);
+   create table pro_work(user_id uuid,id text,service text,"clientId" text);create table pro_clients(user_id uuid,id text,name text);create table pro_work_tracking(user_id uuid,work_id text,token text,status text,description text,created_at timestamptz default now(),promised_on date,show_balance boolean default false,revoked_at timestamptz);create table pro_work_tracking_events(user_id uuid,work_id text,status text,note text,created_at timestamptz);
+   create function pro_work_tracking_balance(uuid,text) returns bigint language sql as 'select 0::bigint';insert into profiles values('${PRO}','Nombre',null);insert into professionals values('${PRO}','Negocio','60000003','negocio',false);insert into pro_work values('${PRO}','w','Pintura','c');insert into pro_clients values('${PRO}','c','Ana Mora');insert into pro_work_tracking(user_id,work_id,token,status) values('${PRO}','w','${"a".repeat(43)}','recibido');`);
+  const page = async () => (await db.query("select pro_work_tracking_public($1) j", ["a".repeat(43)])).rows[0].j, ban = (v) => db.query("update professionals set is_banned=$1", [v]), back = read("docs/infra/rollback/933_tracking_contact.sql");
+  await db.exec(back); const as773 = await page(); assert.equal(as773.whatsapp, "60000003");
+  for (let i = 0; i < 2; i++) { await db.exec(migration(933)); for (const v of [false, null]) { await ban(v); assert.deepEqual(await page(), as773); } await ban(true); assert.deepEqual(await page(), { ...as773, whatsapp: null }); await db.exec(back); assert.deepEqual(await page(), as773); }
+  await db.exec(migration(933)); for (const [role, may] of [["anon", false], ["authenticated", false], ["service_role", true]]) assert.equal((await db.query("select has_function_privilege($1,'pro_work_tracking_public(text)','execute') x", [role])).rows[0].x, may); await db.close();
 });

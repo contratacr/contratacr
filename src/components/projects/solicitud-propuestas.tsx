@@ -48,6 +48,7 @@ const COPY = {
     eligioTexto: "Coordinen los detalles por Mensajes o por WhatsApp.",
     abrirChat: "Abrir conversación",
     whatsapp: "WhatsApp",
+    sinWhatsapp: "No pudimos abrir el WhatsApp de este profesional. Escríbale por Mensajes.",
     errorElegir: "No pudimos elegir esta propuesta. Intente de nuevo.",
     cerrada: "Esta solicitud ya se cerró.",
     // profesional
@@ -88,6 +89,7 @@ const COPY = {
     eligioTexto: "Coordinate the details through Messages or WhatsApp.",
     abrirChat: "Open conversation",
     whatsapp: "WhatsApp",
+    sinWhatsapp: "We could not open this professional's WhatsApp. Message them in Messages.",
     errorElegir: "We could not choose this proposal. Try again.",
     cerrada: "This request is already closed.",
     suPropuesta: "Your proposal",
@@ -260,6 +262,7 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
 function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectId: string; title: string; t: Copy; locale: "es" | "en" }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"chat" | "wa" | null>(null);
+  const { dialogNode, showMessage } = useAppDialog();
   async function chat() {
     setBusy("chat");
     try {
@@ -272,8 +275,11 @@ function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectI
     setBusy("wa");
     try {
       const res = await fetch("/api/contact/whatsapp-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposalId: p.id, contextTitle: title, locale }) });
-      const data = (await res.json().catch(() => ({}))) as { href?: string };
-      if (data.href) window.open(data.href, "_blank", "noopener,noreferrer");
+      const data = (await res.json().catch(() => ({}))) as { href?: string; error?: string };
+      if (!res.ok || !data.href) { await showMessage({ title: p.proName, description: data.error || t.sinWhatsapp }); return; }
+      window.open(data.href, "_blank", "noopener,noreferrer");
+    } catch {
+      await showMessage({ title: p.proName, description: t.sinWhatsapp });
     } finally { setBusy(null); }
   }
   return (
@@ -284,6 +290,7 @@ function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectI
         <Button type="button" size="lg" className="h-11 w-full" loading={busy === "chat"} disabled={busy !== null} onClick={() => void chat()}><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Button>
         <Button type="button" size="lg" variant="whatsapp" className="h-11 w-full" loading={busy === "wa"} disabled={busy !== null} onClick={() => void wa()}><WhatsAppLogo />{t.whatsapp}</Button>
       </div>
+      {dialogNode}
     </div>
   );
 }
