@@ -251,5 +251,18 @@ const shown = [
   `create table job_views(job_id text primary key references jobs(id), ${["updates", "daily_logs", "files", "allowances", "selections", "schedule", "punchlist", "contracts", "mood_boards", "finances", "payment_plan"].map((n) => `${n} integer not null check(${n} in (0, 1))`).join(", ")}, welcome text, revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
 ];
 
+/** What a business keeps of its clients besides who they are: tags, fields of its own, other phones and e-mails, lists that were brought and two that were the same. */
+const contactbook = [
+  `create table client_tags(client_id text not null references clients(id), key text not null, tag text not null check(length(tag) between 1 and 40), primary key(client_id, key)) strict, without rowid`,
+  `create index client_tags_key on client_tags(key)`,
+  `create table client_merges(merged_id text primary key references clients(id), kept_id text not null references clients(id) check(kept_id <> merged_id), id text not null unique, merged_name text not null, at integer not null) strict, without rowid`,
+  `create table client_imports(id text primary key, file_name text not null, format text not null check(format in ('csv', 'vcard')), total integer not null, created integer not null, skipped integer not null, created_ids text not null, at integer not null) strict, without rowid`,
+  `create table client_fields(id text primary key, label text not null check(length(label) between 1 and 60), kind text not null check(kind in ('text', 'number', 'date', 'select')), options text not null, position integer not null, archived integer not null default 0 check(archived in (0, 1)), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create table client_field_values(client_id text not null references clients(id), field_id text not null references client_fields(id), value text not null check(length(value) between 1 and 500), primary key(client_id, field_id)) strict, without rowid`,
+  `create index client_field_values_field on client_field_values(field_id, value)`,
+  `create table client_channels(client_id text not null references clients(id), id text not null, kind text not null check(kind in ('phone', 'email')), value text not null, value_key text not null, label text not null default '', position integer not null, primary key(client_id, id), unique(client_id, kind, value_key)) strict, without rowid`,
+  `create table client_extras(client_id text primary key references clients(id), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook];

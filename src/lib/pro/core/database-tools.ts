@@ -6,7 +6,7 @@ import type { Needs } from "./session";
 
 export type Db = ReturnType<typeof createAdminClient>;
 export type Json = Record<string, unknown>;
-export type Result = { data: unknown; error: { code: string; message: string; hint?: string } | null };
+export type Result = { data: unknown; error: { code: string; message: string; hint?: string; details?: string } | null };
 export type Ask = (command: string, args?: Json, more?: { id?: string; needs?: Needs; owner?: string }) => Promise<CoreResult>;
 export type Work = { owner: string; ask: Ask; today: Db };
 

@@ -189,9 +189,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 70 | Conectada: pregunta al objeto |
+| `object` | 73 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 158 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 155 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -203,6 +203,8 @@ Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se
 De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center`, `client-pending`, `work-invoices`, `reports`, `getting-started`, `quote-print` y `appointment-reminders`. Los recordatorios salen "Próximamente" y no se pueden encender: quien los manda todavía lee la base.
 
 De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-channels`, `notification-extras`, `invoice-delivery` y `client-dashboard`. Los avisos se arman al abrirlos, con lo que está en el objeto, una vez cada uno y para cada persona los suyos; de quién son lo dice la sesión, no lo que llega. Los de mensajes de un cliente y los del plan de pagos llegan cuando esas partes se conecten; los de selecciones y licitaciones, no. Un cobro lo ve el cliente solo si el negocio se lo mostró y encendió "Cobros" en lo que ve del trabajo (por eso `client-dashboard` va junto); la primera vez que lo abre queda anotada. Lo que quien solo mira no puede hoy (marcar un aviso como leído) tampoco lo puede aquí.
+
+De los contactos (`clientbook.ts`): `client-contacts`, `client-contacts/fields` y `client-contacts/promote-channel`: etiquetas, campos propios, otros teléfonos y correos, traer y sacar la lista, y juntar dos clientes que son la misma persona. Igual que hoy, no se juntan dos si uno tiene dinero, cobros o cotizaciones, ni si solo el que se archiva tiene cédula (la base la toma por repetida).
 
 De esas, todavía se rechaza con 503:
 
@@ -216,7 +218,6 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Más datos y contactos de un cliente | `client-contacts` `client-contacts/fields` `client-contacts/promote-channel` |
 | Foto, categoría, IVA y cobro al cliente de un gasto | `expense-receipts` `expense-meta` |
 | Dentro de un trabajo: mensajes, carpetas de archivos, entrega, invitar al cliente, sus cotizaciones | `work-messages` `work-message-files` `work-file-organizer` `work-delivery` `work-client-invitations` `project-planning` |
 | Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |

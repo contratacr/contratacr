@@ -8,7 +8,7 @@
  */
 export type Place = "object" | "stays" | "waits" | "none";
 const PLACES: Record<Place, string> = {
-  object: `agenda appointment-list appointment-preferences appointment-reminders appointment-requests appointment-reschedule assistant catalog client-balance client-dashboard
+  object: `agenda appointment-list appointment-preferences appointment-reminders appointment-requests appointment-reschedule assistant catalog client-balance client-contacts client-contacts/fields client-contacts/promote-channel client-dashboard
     client-operations client-pending client-statement client-statement-print expenses field-flow getting-started invoice-delivery invoice-document-settings invoice-drafts
     invoice-issuer invoice-management invoice-payments invoice-print lead-center lead-commercial-progress lead-delete lead-files lead-followups lead-log lead-origin-create
     lead-origins lead-work manual-lead-work notification-channels notification-extras notifications payment-metadata payment-overview payment-receipt-print payment-receipts
@@ -20,7 +20,7 @@ const PLACES: Record<Place, string> = {
     company-portfolio company-site-domain company-support company-training connectors cost-codes discount-presets document-branding editions floor-object-library
     integrations integrations/hacienda-credentials mood-board-templates overview-layout selection-board-templates service-packages site task-views`,
   waits: `accounting accounting-export ai-meetings ai-takeoff-review allowance-surcharge allowances allowances-print appointment-quote-context bid-portal bid-portal-links
-    bid-portal/files bid-portal/questions bids cash-flow client-contacts client-contacts/fields client-contacts/promote-channel client-finances client-fiscal
+    bid-portal/files bid-portal/questions bids cash-flow client-finances client-fiscal
     client-presentation client-project-overview company-daily-log-files company-meetings company-vendors contact-form contact-form-public contract-print contracts
     credit-ledger credits-retainers daily-log-autofill daily-log-automation daily-log-crew daily-log-discussion daily-log-duplicate daily-log-file-reconciliation
     daily-log-files daily-log-settings daily-logs einvoice einvoice-file esign esign-file esign/mock-sign estimate-schedule expense-meta expense-receipts file-annotations

@@ -94,7 +94,7 @@ export async function comparator({ functions, states, changes = [], db, index = 
   const MARK = /^[0-9a-f]{32}$/, LINK = /^[A-Za-z0-9_-]{43}$/, OWN = { contentHash: [/^[0-9a-f]{64}$/, () => "hash"], code: [/^[a-z0-9]{20}([a-z0-9]{25})?$/, () => "code"], seen: [/^\d+\.[0-9a-f]{64}$/, (v) => `${v.split(".")[0]}.hash`], ...Object.fromEntries(["gross", "discount", "net", "tax", "total", "quantity", "unitPrice", "taxRate"].map((k) => [k, [/^\d+(\.\d+)?$/, (v) => String(Number(v))]])) }, given = new Map();
   const own = (k, v) => typeof v === "string" && k in OWN && OWN[k][0].test(v);
   function pair(a, b, key = "") {
-    if (Array.isArray(a)) { if (key !== "events") a.forEach((v, n) => pair(v, b[n])); } else if (a && typeof a === "object") for (const k of Object.keys(a)) pair(a[k], b[k], k);
+    if (Array.isArray(a)) { if (key !== "events") a.forEach((v, n) => pair(v, b[n])); } else if (a && typeof a === "object") { for (const k of Object.keys(a)) if (k in b) pair(a[k], b[k], k); }
     else if (own(key, a) || MARK.test(a) || LINK.test(a)) given.set(a, b);
   }
   const known = new Set(), seen = [new Map(), new Map()];
@@ -102,7 +102,7 @@ export async function comparator({ functions, states, changes = [], db, index = 
   const place = (o, k) => (k === "position" && /^\d+$/.test(typeof o[k] === "string" ? o[k] : "") ? "place" : typeof o[k] === "number" && ((k === "position" && !("builtin" in o) && !("title" in o)) || k === "nextCursor") ? "place" : k === "sourceId" && /^\d+$/.test(o[k]) ? "place" : o[k]);
   function plain(value, side, blank = false) {
     if (Array.isArray(value)) return value.map((v) => plain(v, side, blank));
-    if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, k === "events" && Array.isArray(value[k]) ? sorted(value[k].map(({ id: _, actorName: __, ...e }) => e), side, blank) : k === "items" && value[k][0]?.emailDraft !== undefined ? sorted(value[k], side, blank) : own(k, value[k]) ? OWN[k][1](value[k]) : plain(place(value, k), side, blank)]));
+    if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [plain(k, side, blank), k === "events" && Array.isArray(value[k]) ? sorted(value[k].map(({ id: _, actorName: __, ...e }) => e), side, blank) : k === "items" && value[k][0]?.emailDraft !== undefined ? sorted(value[k], side, blank) : own(k, value[k]) ? OWN[k][1](value[k]) : plain(place(value, k), side, blank)]));
     if (typeof value !== "string") return value;
     if (MARK.test(value)) return "mark";
     if (LINK.test(value)) return "link";
