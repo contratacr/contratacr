@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: primera entrada a Mi negocio y tres botones en Inicio
+- [ ] La primera vez: dos preguntas, una por pantalla, cada una con "Omitir" (la flecha en la segunda vuelve a la primera). No vuelve a salir en esa cuenta, ni en otro teléfono. No sale a un colaborador ni en la demostración.
+- [ ] Las cuentas que ya usaban Mi negocio también la ven una vez.
+- [ ] La segunda pregunta abre el formulario elegido (solicitud, cotización o cita).
+- [ ] Inicio: tres botones grandes (Nueva solicitud, Cotizar, Agendar cita) arriba de las secciones.
+- Pendiente: en "Agregar solicitud", "Canal (opcional)" sigue a la vista (moverlo a "Más datos" rompía el guardado con canal).
+- Prueba: `tests/e2e/pro-first-entry.spec.ts`.
+
 ## 28 dic: Mi negocio, detalles de diseño y ventanas sin esqueleto
 - [ ] Solicitudes: ya no hay "Actualizar" suelto; está en el menú "…". "Cómo le llegan las solicitudes" se ve como filas iguales a las del resto, y "Ocultar" sigue funcionando.
 - [ ] Pagos y Recibos: ya no hay botón "Actualizar" (la lista se pone al día al entrar; si falla, sigue "Reintentar").

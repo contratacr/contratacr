@@ -38,6 +38,8 @@ export async function createDisposableAccount(options: {
       cedula: "",
       onboarding_completed: true,
       is_provider: Boolean(options.professional),
+      // The two first-time questions of «Mi negocio» are already answered (their own spec creates an account without this).
+      pro_welcomed: true,
     },
   });
   if (error || !data.user) throw error ?? new Error(`Could not create ${email}`);
