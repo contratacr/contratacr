@@ -29,7 +29,7 @@ async function account(id) {
 }
 async function erase(id) { await run(`delete from auth.users where id='${id}' and email='${MAIL(id)}'`); }
 
-const ROUTES=['catalog','agenda','projects','work-tasks','project-notes','work-costs','expenses','expense-meta','expense-receipts','client-contacts','client-contacts/fields','client-operations','client-balance','client-pending','invoice-drafts','invoice-payments','invoice-delivery','notifications','notification-channels','task-center','client-dashboard','reports','getting-started','field-flow','work-invoices','payment-overview'];
+const ROUTES=['catalog','agenda','projects','work-tasks','project-notes','work-costs','expenses','expense-meta','expense-receipts','client-contacts','client-contacts/fields','client-operations','client-balance','client-pending','invoice-drafts','invoice-payments','invoice-delivery','notifications','notification-channels','task-center','client-dashboard','reports','getting-started','field-flow','work-invoices','payment-overview','work-files','work-file-organizer','work-delivery','work-messages','project-planning'];
 const all=site({q,w,session}), PDF=Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
 const s=await all.load(`${ROUTES.map(n=>`export * as "${n.replaceAll('-','_')}" from "./src/app/api/pro/${n}/route";`).join('')} export { transferBusiness } from "./src/lib/pro/core/transfer-today";`,{fakes:{'./index':`export const fileBucket=()=>${all.at}.bucket;`}});
 const context=globalThis[Symbol.for('__cloudflare-context__')], asked=context.env.NEGOCIO, straight={idFromName:n=>n,get:n=>w.of(n)};
@@ -55,13 +55,16 @@ async function work(n) {
  await post('expenses',{action:'payment',actionId:uid(),revision:await money(),expenseId,amountCents:5_000,date:day(0),method:'cash',reference:'',note:''}); await post('expense-meta',{expenseId,revision:1,taxable:true}); await post('expense-receipts',{action:'attach',expenseId,receiptId:uid(),name:'Factura.pdf',data:PDF.toString('base64')});
  const item={kind:'service',productId:null,sku:'',description:'Visita',unit:'unidad',cabys:'',quantity:'2',unitPrice:'1500',discountType:'percent',discount:'0',discountReason:'',taxTreatment:'vat',taxRate:'13'}, draft=(await post('invoice-drafts',{action:'create_direct',requestId:uid(),clientId:client.id,title:'Visita',notes:'',lines:[item]})).id;
  const {draft:{revision}}=await get('invoice-drafts',{id:draft}); await post('invoice-payments',{action:'apply',requestId:uid(),draftId:draft,draftRevision:revision,revision:0,source:'new',amountCents:100_000,receivedOn:day(0),method:'cash',reference:''});
- return {client,workId,expenseId,draft};
+ const folder=uid(), file=uid(); await post('work-files',{action:'upload',workId,fileId:file,name:'plano.pdf',data:PDF.toString('base64')}); await post('work-file-organizer',{action:'create_folder',actionId:uid(),workId,folderId:folder,parentId:null,name:'Planos'});
+ await post('work-file-organizer',{action:'move_file',actionId:uid(),workId,subjectId:file,revision:0,targetId:folder}); await post('work-file-organizer',{action:'rename_file',actionId:uid(),workId,subjectId:file,revision:1,name:'Plano de la sala.pdf'});
+ await post('work-delivery',{action:'save',actionId:uid(),workId,revision:0,content:{summary:'Quedó pintada',checklist:[{label:'Dos manos',done:true}],recommendations:'',photoIds:[]},internalNote:'Falta cobrar'});
+ return {client,workId,expenseId,draft,folder};
 }
 /** What its screens say when they are opened. */
 async function look(made) {
  const said=[], see=async(route,query={})=>said.push([route,query,await get(route,query)]);
  for (const [r,q] of [['catalog',{kind:'clients'}],['client-contacts',{view:'read'}],['client-contacts',{view:'export'}],['client-contacts/fields',{view:'fields'}],['projects',{}],['expenses',{kind:'expenses'}],['expenses',{kind:'suppliers'}],['invoice-drafts',{}],['task-center',{}],['payment-overview',{}],['field-flow',{}],['notification-channels',{}]]) await see(r,q);
- for (const m of made) for (const [r,q] of [['agenda',{id:m.workId}],['work-tasks',{workId:m.workId,status:'all'}],['project-notes',{view:'list',workId:m.workId}],['expenses',{id:m.expenseId}],['expense-meta',{ids:m.expenseId}],['invoice-drafts',{id:m.draft}],['invoice-payments',{id:m.draft}],['client-operations',{clientId:m.client.id}],['client-balance',{workId:m.workId}],['client-pending',{clientId:m.client.id}],['work-invoices',{workId:m.workId}],['client-contacts/fields',{view:'extras',clientId:m.client.id}]]) await see(r,q);
+ for (const m of made) for (const [r,q] of [['agenda',{id:m.workId}],['work-tasks',{workId:m.workId,status:'all'}],['project-notes',{view:'list',workId:m.workId}],['expenses',{id:m.expenseId}],['expense-meta',{ids:m.expenseId}],['invoice-drafts',{id:m.draft}],['invoice-payments',{id:m.draft}],['client-operations',{clientId:m.client.id}],['client-balance',{workId:m.workId}],['client-pending',{clientId:m.client.id}],['work-invoices',{workId:m.workId}],['client-contacts/fields',{view:'extras',clientId:m.client.id}],['work-files',{workId:m.workId}],['work-file-organizer',{workId:m.workId}],['work-file-organizer',{workId:m.workId,folderId:m.folder}],['work-delivery',{workId:m.workId}],['work-messages',{view:'threads',workId:m.workId}],['project-planning',{workId:m.workId}]]) await see(r,q);
  return said;
 }
 /** What each side counts in its own way: the marks of what was seen and where a list goes on. */
