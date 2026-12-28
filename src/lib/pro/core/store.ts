@@ -73,3 +73,11 @@ export async function fingerprint(value: unknown): Promise<string> {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 export const iso = (ms: number): string => new Date(ms).toISOString();
+/** The day of an hour in Costa Rica, which has no summer time. */
+export const dayInCostaRica = (ms: number): string => new Date(ms - 6 * 3_600_000).toISOString().slice(0, 10);
+/** 32 letters that change when what is listed changes, to know if a next page still belongs to the first. It protects nothing, so it does not have to be a real digest: those only exist with a pause. */
+export function token(value: unknown): string {
+  const text = canonical(value), h = [0x9e3779b9, 0x243f6a88, 0xb7e15162, 0xdeadbeef];
+  for (let i = 0; i < text.length; i++) for (let k = 0; k < 4; k++) h[k] = Math.imul(h[k] ^ (text.charCodeAt(i) + k * 0x1f35), 0x01000193 + k * 0x2a6) ^ (h[k] >>> 13);
+  return h.map((n) => (n >>> 0).toString(16).padStart(8, "0")).join("");
+}

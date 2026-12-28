@@ -18,3 +18,12 @@ export const isText = (v: unknown, min: number, max: number): v is string => typ
 export const btrim = (v: string) => v.replace(/^ +| +$/g, "");
 /** Whole cents, from a number that already is. */
 export const cents = (v: unknown, max = 1_000_000_000_000, min = 0): number => (Number.isSafeInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : refuse("22023", "Invalid amount"));
+/** Any text up to a length, as it came. */
+export const isPlain = (v: unknown, max: number): v is string => typeof v === "string" && size(v) <= max && !v.includes("\0");
+/** A day that exists, "2026-12-28", or null. */
+export function day(v: unknown): string | null {
+  if (v === null) return null;
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v < "1900-01-01" || v > "2100-12-31") return refuse("22023", "Invalid date");
+  const at = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === v ? v : refuse("22023", "Invalid date");
+}

@@ -49,7 +49,8 @@ export async function worker(changes = []) {
   return { of: (owner) => all.get(all.idFromName(owner)), stop: () => mf.dispose() };
 }
 
-const CODES = { PT409: "40001" };
+/** A date or an id that is not one has several codes in the database; the routes answer 400 to all of them. */
+const CODES = { PT409: "40001", "22P02": "22023", "22007": "22023", "22008": "22023" };
 /**
  * `functions`: command -> (call) => [sql, values], what the site asks the database today for the same thing; the first column of the first row is the answer.
  * `states`: { postgres(q, owner), object(tables, owner) }, the rows of each side in one shape.
@@ -86,30 +87,40 @@ export async function comparator({ functions, states, changes = [], db }) {
       return { value };
     } catch (e) { return { error: CODES[e.code] ?? e.code, why: e.message }; } finally { await db.exec(keep ? "commit" : "rollback"); }
   }
+  /** The mark of a list, to ask for its next page, is of each side. */
+  const MARK = /^[0-9a-f]{32}$/, marks = new Map(), markOf = (v) => v?.snapshotToken ?? v?.fingerprint;
   const known = new Set(), seen = [new Map(), new Map()];
   /** Ids that each side invents get the same name in the order in which they appear; hours become how far they are from now; lists of history go in a fixed order, and who did each thing is compared in the rows. */
   function plain(value, side, blank = false) {
     if (Array.isArray(value)) return value.map((v) => plain(v, side, blank));
     if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, k === "events" && Array.isArray(value[k]) ? sorted(value[k].map(({ id: _, actorName: __, ...e }) => e), side, blank) : plain(value[k], side, blank)]));
     if (typeof value !== "string") return value;
+    if (MARK.test(value)) return "mark";
     return wording(value).replace(HOUR, (t) => `now${Math.round((Date.parse(t) - Date.now()) / 3_600_000)}h`).replace(ID, (u) => { if (known.has(u) || people.has(u) || u.startsWith("00000000-0000-4000-8000-")) return u; if (blank) return "?"; const m = seen[side]; if (!m.has(u)) m.set(u, `#${m.size + 1}`); return m.get(u); });
   }
   const sorted = (rows, side, blank = false) => rows.map((r) => [JSON.stringify(plain(r, side, true)), r]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, r]) => plain(r, side, blank));
   /** What the object calls by an id that it invented, with the id that the database invented for the same thing. */
-  const theirIds = (args) => JSON.parse(JSON.stringify(args).replace(ID, (u) => { const name = seen[0].get(u); return (name && [...seen[1]].find(([, n]) => n === name)?.[0]) ?? u; }));
+  const theirIds = (args) => JSON.parse(JSON.stringify(args).replace(ID, (u) => { const name = seen[0].get(u); return (name && [...seen[1]].find(([, n]) => n === name)?.[0]) ?? u; }).replace(/"[0-9a-f]{32}"/g, (m) => `"${marks.get(m.slice(1, -1)) ?? m.slice(1, -1)}"`));
   const routes = await commandRoutes();
 
   /** One command to the two. Gives back the answer of the object, once it is the same as the other. */
   async function step(person, owner, command, args = {}, id = uid()) {
     const asked = call(person, owner, command, args, id), theirs = await inPostgres({ ...asked, args: theirIds(args) }, routes[command]), ours = await w.of(owner).ask(asked), where = `${command} ${JSON.stringify(args)}`;
     assert.deepEqual(ours.ok ? { value: plain(ours.value, 0) } : { error: ours.code }, theirs.error ? { error: theirs.error } : { value: plain(theirs.value, 1) }, `${where}: another answer (${ours.message ?? "ok"} | ${theirs.why ?? "ok"})`);
+    if (markOf(ours.value)) marks.set(markOf(ours.value), markOf(theirs.value));
     await same(owner, where);
     return ours.ok ? ours.value : ours.code;
   }
-  /** The rows of the two, table by table. */
+  /** The rows of the two, table by table; a table where neither side changed since it was compared is not compared again. */
+  const compared = new Map();
   async function same(owner, where = "rows") {
     const ours = await states.object((queries) => w.of(owner).tables(queries), owner), theirs = await states.postgres(q, owner);
-    for (const table of Object.keys(theirs)) assert.deepEqual(sorted(ours[table], 0), sorted(theirs[table], 1), `${where}: other rows in ${table}`);
+    for (const table of Object.keys(theirs)) {
+      const key = owner + table, now = JSON.stringify([ours[table], theirs[table]]);
+      if (compared.get(key) === now) continue;
+      assert.deepEqual(sorted(ours[table], 0), sorted(theirs[table], 1), `${where}: other rows in ${table}`);
+      compared.set(key, now);
+    }
   }
   /** A repeated change: the same answer, `replayed`, and nothing new. */
   async function twice(person, owner, command, args, id = uid()) {

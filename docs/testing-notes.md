@@ -7,7 +7,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 ## 28 dic: "Administrar mi negocio" en objetos de Cloudflare (apagado, sin conectar)
 
 - Nada que probar a mano: ninguna pantalla ni ruta lo usa todavía. Documento: `docs/infra/negocio-en-objetos.md`.
-- Pruebas: `node --test tests/pro-core/*.test.mjs`.
+- Incluye equipo y permisos, clientes, y solicitudes que escribe el negocio. Pruebas: `node --test tests/pro-core/*.test.mjs`.
 
 ## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
 

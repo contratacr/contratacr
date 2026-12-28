@@ -54,5 +54,25 @@ const team = [
   `create table module_denies(one integer primary key check(one = 1), revision integer not null check(revision > 0), denies text not null) strict`,
 ];
 
+const leads = [
+  // Only where there is one: two clients without identification are two clients.
+  `create unique index clients_identification on clients(identification) where identification <> ''`,
+  // What a search looks at, without accents or capitals (pro_catalog_search).
+  `alter table clients add column search text not null default ''`,
+  `create index clients_page on clients(archived, id)`,
+
+  // An opportunity that the business wrote down itself. The requests that arrive from ContrataCR come with the appointments. \`stage_id\` null: the stage follows by itself.
+  `create table leads(id text primary key, client_id text not null references clients(id), title text not null, description text not null, address text not null, source_label text not null, project_type text not null, expected_start text, currency text not null check(currency in ('CRC', 'USD')), revenue_cents integer check(revenue_cents between 0 and 1000000000000), budget_cents integer check(budget_cents between 0 and 1000000000000), profit_cents integer check(profit_cents between -1000000000000 and 1000000000000), stage_id text, revision integer not null default 1 check(revision > 0), archived integer not null default 0 check(archived in (0, 1)), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index leads_page on leads(archived, created_at)`,
+  `create index leads_client on leads(client_id)`,
+  `create table lead_followups(lead_id text primary key references leads(id) on delete cascade, due text, note text not null, status text not null default 'open' check(status in ('open', 'done')), revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create index lead_followups_due on lead_followups(status, due)`,
+  `create table lead_assignments(lead_id text primary key references leads(id) on delete cascade, person text, revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  // One opportunity makes one job. It keeps the opportunity as it was, and it does not let it be deleted.
+  `create table lead_jobs(lead_id text primary key references leads(id), job_id text not null unique references jobs(id), lead_revision integer not null check(lead_revision > 0), client_id text not null, snapshot text not null, result text not null, person_name text not null, created_at integer not null) strict, without rowid`,
+  `create trigger lead_jobs_fixed before update on lead_jobs begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  `create trigger jobs_from_lead before update of client_id on jobs when new.client_id <> old.client_id and exists(select 1 from lead_jobs where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: a job made from an opportunity keeps its client'); end`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads];

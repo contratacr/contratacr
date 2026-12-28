@@ -71,6 +71,10 @@ export class Core {
   /** The account of somebody who worked here was deleted: what is only theirs goes; what they did in the business of another stays in its history, as in the database. */
   forgetPerson(person: string): void {
     if (!this.store.opened()) return;
-    this.store.transaction(() => { for (const table of ["members", "receipts"]) this.store.run(`delete from ${table} where person = ?`, person as Value); });
+    this.store.transaction(() => {
+      this.store.migrate();
+      for (const table of ["members", "receipts"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
+      this.store.run("update lead_assignments set person = null where person = ?", person);
+    });
   }
 }

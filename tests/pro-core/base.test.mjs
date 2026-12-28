@@ -26,16 +26,17 @@ test("a business that nobody opened leaves nothing, and only its owner opens it"
 });
 
 test("the tables go up by versions, and a version that fails leaves the previous one whole", async () => {
-  const before = await worker([["migrations.ts", "= [axis, team];", "= [axis];"], ["commands.ts", "...team }", `...team, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
+  const before = await worker([["migrations.ts", "= [axis, team, leads];", "= [axis];"], ["commands.ts", "...leads }", `...leads, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
   try { const of = before.of(uid()), owner = uid(); assert.equal((await before.of(owner).ask(call(owner, "x"))).ok, true); const { tables } = await before.of(owner).left(); assert.ok(tables.includes("jobs") && !tables.includes("members")); assert.deepEqual((await of.left()).tables, []); } finally { await before.stop(); }
   const owner = uid(), of = w.of(owner); await of.ask(call(owner, "team.read"));
   // As it was with the first version, with something of its own.
-  for (const t of ["member_roles", "custom_roles", "members", "invites", "module_denies"]) await of.sqlOf(`drop table ${t}`);
+  for (const t of ["lead_jobs", "lead_assignments", "lead_followups", "leads", "member_roles", "custom_roles", "members", "invites", "module_denies"]) await of.sqlOf(`drop table ${t}`);
+  for (const undo of ["drop index clients_identification", "drop index clients_page", "drop trigger jobs_from_lead", "alter table clients drop column search"]) await of.sqlOf(undo);
   await of.sqlOf("update meta set value = '1' where key = 'version'"); await of.sqlOf("insert into clients(id, position, name, created_at, updated_at) values('uno', 1, 'x', 1, 1)");
   await of.sqlOf("create table custom_roles(estorbo text)"); await of.reopen();
   assert.equal((await of.ask(call(owner, "team.read"))).ok, false); assert.equal((await of.left()).tables.includes("members"), false, "nothing of the version that failed"); assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "1");
   await of.sqlOf("drop table custom_roles"); assert.equal((await of.ask(call(owner, "team.read"))).ok, true);
-  assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "2"); assert.equal((await rows(of, "clients")).length, 1);
+  assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "3"); assert.equal((await rows(of, "clients")).length, 1);
 });
 
 test("everything or nothing, and the same key once: repeated, at the same time, and cut in the middle", async () => {

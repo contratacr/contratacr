@@ -10,7 +10,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 |---|---|
 | `core.ts` | La única entrada de una persona, `ask`: quién es, qué puede, si ya se hizo, hacerlo |
 | `permissions.ts` | La matriz de roles, igual a `pro_team_route_authorize` |
-| `commands.ts`, `team.ts` | Los comandos. Cada uno dice con qué ruta de hoy se juzga; sin eso no compila |
+| `commands.ts`, `team.ts`, `clients.ts`, `leads.ts` | Los comandos: equipo, clientes y solicitudes propias. Cada uno dice con qué ruta de hoy se juzga; sin eso no compila |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts` |
 | `client.ts` | Cómo llega una ruta, con el interruptor `PRO_NEGOCIO_DO` |
@@ -33,6 +33,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 
 - `base.test.mjs`: versiones, repetidos, simultáneos, cortados a la mitad, reloj, registro, borrado, interruptor.
 - `equipo.test.mjs`: las mismas secuencias a los dos lados; después de cada comando compara respuesta, error y filas. Al final, errores puestos adrede que el comparador tiene que notar.
+- `solicitudes.test.mjs`: lo mismo con clientes, solicitudes que escribe el negocio, seguimientos y el paso de solicitud a trabajo.
 - `permisos.test.mjs`: todas las rutas de `/api/pro` por método y por tipo de persona, contra `pro_team_route_authorize`; y cada comando pedido por quien no puede. Un comando nuevo entra solo.
 
 Para otra porción: un archivo como `_equipo.mjs` con la función de hoy de cada comando y las filas de los dos lados.
@@ -49,8 +50,14 @@ Queridas, y descritas en el comparador:
 | Texto de la invitación | comillas angulares y "empresa" | comillas rectas y "negocio" |
 | Orden por nombre | el de la base | alfabético en español |
 | Llave de un cambio | una por módulo | una por persona para todo |
+| Guardar varios clientes a la vez | sin llave: repetir da `40001` | con llave: repetir da la misma respuesta |
+| Llave de un cliente usada con otros datos | `40001` | `22023`, como en lo demás |
+| Quién convirtió una solicitud en trabajo | anota a la dueña | anota a quien lo hizo |
+| Borrar una solicitud ya convertida | lo impide la ruta | lo impide el objeto y también la tabla |
 
 Pendiente: al salir alguien, la base también cancela invitaciones hechas al correo de su cuenta si es distinto del correo con que entró. El objeto solo conoce ese otro correo cuando la persona sale por sí misma. Los permisos por proyecto (929) llegan con los proyectos.
+
+**Solicitudes:** aquí están las que escribe el propio negocio. Las que llegan de ContrataCR (`kind: "request"`) dependen de citas y se pasan con ellas; también las etapas con nombre propio, etiquetas, notas, llamadas, tareas, archivos y origen de una solicitud, la historia completa de un cliente (cruza cotizaciones y trabajos) y la consulta de un recibo por su llave (`view=action`; mientras tanto, repetir el mismo pedido da la misma respuesta).
 
 ## 5. Lo que falta para encenderlo
 
@@ -60,4 +67,5 @@ Nada de esto está hecho:
 2. **`src/middleware.ts`** (por `workspace-gate.ts` y `request-gate.ts`): con el interruptor, preguntar `team.authorize` al objeto en vez de `pro_team_route_authorize`.
 3. **Índice en D1:** persona a negocios y código de invitación a negocio, llenado desde `outbox`. Sin él no se sabe a qué objeto llevar un código.
 4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio y en cada uno donde trabaja.
-5. **Rutas:** cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase.
+5. **Pruebas en el flujo:** agregar `tests/pro-core/*.test.mjs` a `regression-tests.yml`, junto a `tests/direct-chat/*.test.mjs`.
+6. **Rutas:** cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase.
