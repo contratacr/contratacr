@@ -190,10 +190,10 @@ jobs:
       - name: Verify every application surface has a regression owner
         run: npm run test:surface-ownership
       - name: Assistant unit tests (registry, router, tools; pure, no network or model)
-        run: node --test $(ls scripts/asistente/*.test.mjs | grep -v '/ronda_41\.test\.mjs$')
-      # On its own, with the same limits: it measures processor time, and with the other files on the same cores that time doubles (2026-12-27).
+        run: node --test $(ls scripts/asistente/*.test.mjs | grep -vE '/(ronda_41|modelo-primero)\.test\.mjs$')
+      # One at a time and with nothing else, with the same limits: they measure processor time, and with the other files on the same cores that time doubles (2026-12-27).
       - name: Assistant unit tests that measure time
-        run: node --test scripts/asistente/ronda_41.test.mjs
+        run: node --test --test-concurrency=1 scripts/asistente/ronda_41.test.mjs scripts/asistente/modelo-primero.test.mjs
       - name: Direct chat voice notes unit tests (mime, size, R2 keys, access, Range)
         run: node --test tests/direct-chat/*.test.mjs
       - name: Menu icon tones unit tests (cielo / hielo alternate over visible rows, admin included)
