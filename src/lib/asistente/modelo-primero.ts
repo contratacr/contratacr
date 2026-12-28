@@ -11,6 +11,7 @@ import {ENTRE_TODOS,cuantosPerdidos,cuantosPonen,cuantosSuman,conSuTiempo,deTodo
 import {aLaVista,loYaDicho,pideElPapel,traeNumeros} from '@/lib/asistente/sin-cupo';
 import {abreLoElectrico,conPreaviso,reglasDeRebajo} from '@/lib/asistente/lo-delicado';
 import {conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
+import {ojoYa,reglasSinEsperar,restaImportancia} from '@/lib/asistente/sin-esperar';
 import {conCuidado,cuidadosDe,diceQueSi,invita,reglasDeCuidado,textoFijo,type Cuidado} from '@/lib/asistente/cuidado';
 import {MARCA_FINAL,conUnidadDeAntes,loDaPorCerrado,loQueConsta,montosDeLey,puedeCerrar,reglasDeEstaCharla,sinHuecosRaros,sinPromesas,sinRestarGastos} from '@/lib/asistente/esta-charla';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
@@ -346,9 +347,10 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   if(hojas.papel!=='escrito'){const x=partes(hojas.texto).filter(y=>{const m=(/\b(?:im|i am|soy) (?:an? |una? )?(\w{4,}) (?:with|con) (?:\w+ ){0,3}?experienc/.exec(llano(y))??/\b(?:trabaje|labore|me desempene|worked|i was)\b.{0,30}?\b(?:como|de|as) (?:an? |una? )?(\w{4,})/.exec(llano(y)))?.[1];return !!m&&new RegExp(`\\b(?:${m} (?:job|position|role)|(?:puesto|trabajo|empleo|vacante|plaza|aplicar|postularme|postular|entrar) (?:de|como|a|para) (?:una? )?${m})\\b`).test(dicho)&&!new RegExp(`\\b(?:im|i am|i was|worked as|working as|soy|fui|trabaj\\w+ (?:de|como)) (?:an? |una? )?${m}\\b|\\b${m}\\b[^.]{0,12}\\d`).test(dicho);});if(x.length)fallos.push({que:'La persona no dijo que ya trabajó en ese puesto: es el que busca. Diga solo la experiencia que contó.',trozos:x});}
   if(de.length)fallos.push({que:`La persona no dijo esto: ${[...new Set(de.map(d=>d.z))].join(', ')}. Quítelo o deje un hueco entre corchetes.`,trozos:[...new Set(de.map(d=>d.x))]});}
  else{
-  const ps=partes(t);
+  t=ojoYa(t,l);const ps=partes(t);
   /* The reason of the letter got advice, and no letter. */if(papelSuyo&&esElMotivo(suyo.at(-1)??'',aLaVista(previa)==='papel'))fallos.push({que:'Lo último es el motivo del texto que está escribiendo, no una consulta: escriba el texto completo con eso, sin consejos.',leve:true});
   const de=cuidadosDe(suyo),si=diceQueSi(ps,suyo.at(-1)??'',de),manda=[...new Set([...si,...invita(ps,t,de,suyo)])];if(manda.length)fallos.push({que:'Eso manda a la persona a hacer algo que puede matar, o lo permite con condiciones: quítelo. Que no lo haga nadie sin equipo, sin "solo si", "no lo haga solo" ni pasos por si lo decide.',trozos:manda,cuidado:de.filter(c=>si.length>0&&c!=='quimico'||invita(ps,t,[c],suyo).length>0)});
+  const calla=restaImportancia(ps,suyo);if(calla.length)fallos.push({que:'Nunca diga que no hace falta llamar o contarlo: quítelo, y que llame al 9-1-1.',trozos:calla});
   const ley=montosDeLey(ps,suyo,[...resultados].filter(n=>![...sabe].some(s=>cerca(s,n))).map(n=>cifra(n,l)));if(ley.length)fallos.push({que:'No dé fórmula ni monto de aguinaldo, cesantía o preaviso: no está comprobado. Diga qué datos juntar y que lo calcula el Ministerio de Trabajo.',trozos:ley});
   const mal=ps.filter(x=>{const y=enLlano(x);return COSTUMBRE.test(y)&&DE_PLATA.test(y)&&!PREGUNTELO.test(y.slice(0,COSTUMBRE.exec(y)!.index));});if(mal.length)fallos.push({que:'No hay datos de lo que se acostumbra: quite esa afirmación.',trozos:mal});
   const cada=frecuenciasDeMemoria(ps,suyo);if(cada.length)fallos.push({que:'No hay ningún plazo verificado de cada cuánto se hace: quítelo, también en letras. Diga qué señales mirar y quién da el plazo.',trozos:cada});
@@ -390,7 +392,7 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
  let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora())):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora());}
