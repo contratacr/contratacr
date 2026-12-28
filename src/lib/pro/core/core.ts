@@ -6,6 +6,8 @@ import { UUID, validSession, type CoreSession, type Signed } from "./session";
 import { fingerprint, Store, type Host, type Value } from "./store";
 import { nameOf } from "./command";
 import { dropLead } from "./opportunity";
+import type { ObjectTables } from "./transfer";
+import { everything, receive, type Received } from "./transfer-store";
 
 export type Call = { owner: string; session: CoreSession; command: string; id?: string; args?: Record<string, unknown> };
 export type Answer = { ok: true; value: unknown; repeated: boolean } | { ok: false; code: CoreCode; message: string };
@@ -73,6 +75,10 @@ export class Core {
   /** What the outside has not heard yet, in order. */
   outbox(limit = 100): { n: number; topic: string; key: string; value: string; at: number }[] { return this.store.opened() ? this.store.all("select n, topic, key, value, at from outbox order by n limit ?", limit) : []; }
   outboxDone(upTo: number): void { if (this.store.opened()) this.store.run("delete from outbox where n <= ?", upTo); }
+
+  /** The whole business, from the tables of before; and all that it has, to compare it with them (transfer-store.ts). */
+  receive(owner: string, tables: ObjectTables, version: number): Received { return UUID.test(owner) && this.mine(owner) ? receive(this.store, owner, tables, version, this.host.now()) : { ok: false, why: "used", message: "Another business" }; }
+  everything(owner: string) { return UUID.test(owner) && this.mine(owner) ? everything(this.store) : null; }
 
   /** The account of somebody who worked here was deleted: what is only theirs goes; what they did in the business of another stays in its history, as in the database. */
   forgetPerson(person: string): void {

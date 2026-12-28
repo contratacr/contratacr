@@ -18,6 +18,10 @@ test("off, the three files stay as they are; on, each one has the binding and th
     const both = bind(bind(text, { MENSAJES_WORKER: "contratacr-mensajes-preview" }, "messages"), ON); assert.equal(both.match(/"durable_objects"/g).length, 1); assert.match(both, /"NEGOCIO"/); assert.match(both, /"MENSAJES"/);
   }
 });
+test("to try the transfer the binding is there and the switch says so, which is not on", () => {
+  const text = readFileSync("wrangler.jsonc", "utf8"), out = bind(text, { ...ON, PRO_NEGOCIO_DO: "pase" }); assert.match(out, /"NEGOCIO"/); assert.match(out, /"PRO_NEGOCIO_DO": "pase"/); assert.throws(() => bind(text, { PRO_NEGOCIO_DO: "pase" }));
+  assert.match(readFileSync("src/lib/pro/core/switch.ts", "utf8"), /coreOn = \(\) => process\.env\.PRO_NEGOCIO_DO === "1";/);
+});
 test("on, without its Worker, or twice, the deploy stops", () => {
   const text = readFileSync("wrangler.jsonc", "utf8");
   for (const env of [{ PRO_NEGOCIO_DO: "1" }, { ...ON, NEGOCIO_WORKER: "otro" }]) assert.throws(() => bind(text, env));
@@ -25,6 +29,6 @@ test("on, without its Worker, or twice, the deploy stops", () => {
 });
 test("its Worker goes before the other three, and each one is bound", () => {
   const yml = readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), at = (text) => { const n = yml.indexOf(text); assert.ok(n > 0, text); return n; };
-  const own = at('- name: "Business: deploy the Durable Object Worker"'); assert.match(yml.slice(own, own + 300), /vars\.PRO_NEGOCIO_DO == '1'/);
+  const own = at('- name: "Business: deploy the Durable Object Worker"'); assert.match(yml.slice(own, own + 300), /\(vars\.PRO_NEGOCIO_DO == '1' \|\| vars\.PRO_NEGOCIO_DO == 'pase'\)/);
   for (const name of WRANGLERS) assert.ok(at(`business-binding.mjs ${name}\n`) > own, name);
 });

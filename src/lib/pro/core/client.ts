@@ -10,7 +10,7 @@ const WAIT_MS = 8_000;
 type Stub = { ask(call: Call): Promise<Answer> };
 type Namespace = { idFromName(name: string): unknown; get(id: unknown): Stub };
 /** The businesses, without the package of the adapter: the middleware would carry all of it (as in src/lib/session/session-copy.ts). */
-const businesses = () => ((globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] as { env?: { NEGOCIO?: Namespace } } | undefined)?.env?.NEGOCIO;
+export const businesses = () => ((globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] as { env?: { NEGOCIO?: Namespace } } | undefined)?.env?.NEGOCIO;
 
 const STATUS: Record<CoreCode, number> = { "42501": 403, "40001": 409, "23505": 409, "54000": 429, "22023": 400, P0002: 400, "23503": 400, "23514": 400, XX000: 503 };
 export const coreStatus = (code: CoreCode) => STATUS[code];

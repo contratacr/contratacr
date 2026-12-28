@@ -40,6 +40,17 @@ export class Negocio extends DurableObject {
   }
   async alarm() { if (this.closed()) await this.ctx.storage.deleteAll(); }
 
+  /** The transfer of a whole business (docs/infra/negocio-en-objetos.md, section 8). `erase`: what was brought to be tried goes, and it may be brought again. */
+  receive({ owner, tables, version }) { return this.core.receive(owner, tables, version); }
+  everything({ owner }) { return this.core.everything(owner); }
+  async erase({ owner }) {
+    if (!this.env.NEGOCIO.idFromName(owner).equals(this.ctx.id)) throw new Error("Another business");
+    if (this.closed()) return;
+    this.core.store.forget();
+    await this.ctx.storage.deleteAll();
+    this.core.store.forget();
+  }
+
   /** What the index outside has to know, in order; `done` when it was written there. */
   outbox(limit) { return this.core.outbox(limit); }
   outboxDone(upTo) { this.core.outboxDone(upTo); }

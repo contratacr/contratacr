@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { roundTrip, transfer } from "./_pase.mjs";
 import { postgres } from "./_postgres.mjs";
 
 let last = 0;
@@ -140,7 +141,12 @@ export async function comparator({ functions, states, changes = [], db }) {
     if (typeof first === "object") assert.deepEqual(again, { ...first, replayed: true });
     return first;
   }
-  return { db, q, w, account, business, session, call, step, twice, same, people, stop: () => w.stop() };
+  /** PASE=1: with the scenes done, every business that was opened is taken to a new object and brought back (_pase.mjs). */
+  async function travel() {
+    const t = await transfer(), fresh = await worker();
+    try { for (const [owner, a] of people) if (a.businessName) await roundTrip({ t, q, db, states, owner, fresh, native: w }); } finally { await fresh.stop(); }
+  }
+  return { db, q, w, account, business, session, call, step, twice, same, people, async stop() { try { if (process.env.PASE && !changes.length) await travel(); } finally { await w.stop(); } } };
 }
 
 /** command -> its route, as the object has it. */

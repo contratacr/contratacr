@@ -27,6 +27,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
+| `transfer.ts`, `transfer-store.ts`, `transfer-today.ts` | El pase de un negocio completo: qué fila va a cuál, los dos extremos en el objeto y la lectura de la base (sección 8) |
 | `client.ts`, `switch.ts` | Cómo llega una ruta, y el interruptor `PRO_NEGOCIO_DO` |
 
 ## 2. Reglas
@@ -68,11 +69,12 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `rutas.test.mjs` | Un día de trabajo por las rutas de clientes, agenda y trabajos, apagado y encendido: el mismo estado y el mismo texto; lo que no está en el objeto se rechaza; ajenos, equipo, sin respuesta | 4 + 25 |
 | `rutas-ventas.test.mjs` | Lo mismo por las rutas de solicitudes, cotizaciones y cobros, con sus archivos a medias | 5 + 28 |
 | `pantallas.test.mjs` | Encabezado, resumen, detalles y lista de trabajos, por comando y por ruta; el costo no lo ve quien solo trabaja ahí | 9 + 60 |
+| `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `puerta.test.mjs` | El middleware y la sesión reales: cada ruta por rol, leyendo y escribiendo, apagado y encendido; las rutas del equipo; lo que se cierra; una sola nota por cambio | 8 + 12 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
 
-**En el flujo** (`regression-tests.yml`): todo con `PARTE=scenes`, un archivo a la vez. `PARTE=mistakes` se corre a mano cuando cambia `src/lib/pro/core/` o `tests/pro-core/`. Los que empiezan con `_` no son pruebas.
+**En el flujo** (`regression-tests.yml`): todo con `PASE=1 PARTE=scenes`, un archivo a la vez. `PASE=1`: al terminar, cada negocio de cada archivo se pasa a un objeto nuevo y se regresa a una base sin él, y las filas tienen que decir lo mismo. `PARTE=mistakes` se corre a mano cuando cambia `src/lib/pro/core/` o `tests/pro-core/`. Los que empiezan con `_` no son pruebas.
 
 Para otra porción: un archivo como `_citas.mjs` con la función de hoy de cada comando y las filas de los dos lados.
 
@@ -150,7 +152,7 @@ Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y 
 - Sin respuesta del objeto se dice que no se pudo, nunca que el trabajo no existe.
 - No hay una mezcla de los dos: un negocio se pasa completo antes de encender.
 
-Al pasar un negocio hay que llevar cada enlace, de seguimiento y de cotización, tal como está, también los retirados (a `old_links`): ya se dieron a clientes.
+Al pasar un negocio va cada enlace, de seguimiento y de cotización, tal como está, también los retirados: ya se dieron a clientes.
 
 ## 6. Lo que falta para encenderlo
 
@@ -202,3 +204,38 @@ Las solicitudes piden un perfil público; las de un negocio sin él (`lead-priva
 Encendido, tres cosas se dicen distinto, todas de la sección 4: quién hizo unas horas, la clave de esa persona en el informe, y una llave usada con otros datos (400 en vez de 409). En el equipo, un cambio de quien administra queda a su nombre y no al del dueño; en `catalog`, un cambio de productos hecho por alguien del equipo no deja nota en la actividad.
 
 **El resumen de un trabajo** cuenta como cero lo que el objeto no tiene: contratos, bitácora, avances, cambios de obra, detalles finales, selecciones, asignaciones, plan de pagos, notas de crédito e invitaciones al trabajo. Los encargados de un trabajo salen vacíos y nombrar uno se rechaza: en la base son colaboradores de un solo trabajo (`team`), que siguen en `waits`. Un negocio que use algo de eso espera.
+
+## 8. El pase de un negocio completo
+
+Escrito y probado en esta computadora; **nunca corrido contra una base de verdad**. `transfer.ts` es un mapa que sirve para los dos sentidos.
+
+| Paso | Qué hace |
+|---|---|
+| `go` | Lee dos veces las filas del negocio (si algo cambió en medio, no sigue) y las pone todas juntas en su objeto, o ninguna. Solo si el objeto está vacío, o tiene lo de un pase que nadie usó |
+| `compare` | Cuántas filas distintas hay por tabla, sin decir su contenido. Recién pasado: ninguna |
+| `back` | Lo que cambió en el objeto, como SQL para leer y correr a mano, en una sola transacción. Solo toca las filas y columnas que cambiaron. Al final revisa las referencias: si falta una, deshace todo |
+| `erase` | Borra lo que se llevó al objeto, para empezar otra vez |
+
+**Ensayo con la cuenta demo, en test:**
+
+1. En el entorno de test de GitHub, `PRO_NEGOCIO_DO=pase`, y publicar. El objeto queda puesto y el interruptor **apagado**: el sitio sigue en la base.
+2. Con la sesión de administración abierta en test, desde ese mismo sitio: `POST /api/admin/negocio-en-objetos` con `{"owner": "<cuenta>", "action": "go"}`. Si responde `it_waits`, dice qué usa ese negocio que el objeto no tiene; para ensayar igual, `"anyway": true`.
+3. `compare`: tiene que dar `same: true`.
+4. `PRO_NEGOCIO_DO=1`, publicar, y usar las pantallas de la sección 7 con esa cuenta. **Es para todo test:** los demás negocios, sin pasar, se verán vacíos. Con `1`, `go` y `erase` se rechazan.
+5. Para regresar: `PRO_NEGOCIO_DO=pase`, publicar, `back`, guardar el SQL fuera del repositorio (tiene datos), leerlo, correrlo en la base de test, `compare` otra vez (`same: true`) y `erase`. Mientras tanto nadie usa esa cuenta.
+
+Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
+
+**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, planes de pago, compras y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+
+**Lo que no viaja o llega distinto:**
+
+- las llaves de los cambios ya hechos: repetir después del pase uno de antes lo hace de nuevo;
+- los historiales que ninguna pantalla muestra (plan de un trabajo, tipos y etiquetas, horas, roles propios), en ninguno de los dos sentidos;
+- quién escribió una nota de cobro, un mensaje o unas horas: queda a nombre del dueño, con el nombre que ya decía;
+- un cobro cuyo trabajo tiene otro dinero que cuando se hizo sigue diciendo que cambió; si solo cambió otra cosa (el nombre del trabajo, los datos del cliente), deja de decirlo;
+- los enlaces de cotización hechos en el objeto dicen a qué negocio pertenecen y la base no tiene lugar para eso: al regresar dejan de abrir y hay que mandarlos otra vez (`linksToSendAgain` dice cuántos). Los de antes siguen;
+- un archivo dado a alguien que después eliminó su cuenta regresa como no compartido;
+- los disparadores de la base no corren al regresar: los tiempos por etapa (`pro_lead_stage_*`) y las horas ya cobradas (`pro_invoice_billing_items`) no se recalculan.
+
+El índice en D1 (sección 6, punto 3) no lo llena el pase: un negocio con equipo espera ese índice.
