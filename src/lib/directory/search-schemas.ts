@@ -286,7 +286,7 @@ export type FacetValue={value:string|number;count:number;label?:string};
 /** Counts of the section's own options with every OTHER filter of the search on, and how many results each group has without
  * its own (`base`). Only from the D1 copy (d1/read.ts): missing when the database answers. */
 export type OptionCounts={base:Record<'cuisine'|'brand'|'priceLevel'|'atm'|'public'|'reservations',number>;cuisine:FacetValue[];brand:FacetValue[];priceLevel:FacetValue[];
- soda:number;atm:number;public:number;reservations:number};
+ soda:number;atm:number;public:number;reservations:number;/** Places of each chain with two or more (chains.ts); missing in an answer kept from before. */chains?:Record<string,number>};
 export type DirectoryFacets={vertical:SearchVertical;total:number;facets:{province:FacetValue[];canton:FacetValue[];vertical?:FacetValue[];openNow?:number;open24h?:number;
  type?:FacetValue[];kind?:FacetValue[];make?:FacetValue[];fuel?:FacetValue[];transmission?:FacetValue[];condition?:FacetValue[];operation?:FacetValue[];bedrooms?:FacetValue[];
  year?:{min:number|null;max:number|null};price?:{min:number|null;max:number|null};withPrice?:number;options?:OptionCounts}};

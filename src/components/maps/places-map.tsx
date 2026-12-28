@@ -94,7 +94,9 @@ function labeledPins(ctx: Ctx): LabeledPin[] {
 }
 
 function highlightCard(id: string, on: boolean, scroll: boolean) {
-  const el = document.querySelector<HTMLElement>(`[data-search-item="p:${CSS.escape(id)}"]`);
+  // A branch under the line of its chain (chain-line.tsx): the card that holds it.
+  const el = document.querySelector<HTMLElement>(`[data-search-item="p:${CSS.escape(id)}"]`)
+    ?? document.querySelector(`[data-branch-slug="${CSS.escape(id)}"]`)?.closest<HTMLElement>("[data-search-item]");
   if (!el) return;
   // The same look as the mouse over the card (globals.css), never a second ring.
   el.classList.toggle("is-from-map", on);
@@ -563,6 +565,8 @@ export function PlacesMap({
   useEffect(() => {
     let current: string | null = null;
     const cardId = (t: EventTarget | null): string | null => {
+      const branch = (t as HTMLElement | null)?.closest?.("[data-branch-slug]")?.getAttribute("data-branch-slug");
+      if (branch) return branch;
       const c = (t as HTMLElement | null)?.closest?.("[data-search-item^='p:']") as HTMLElement | null;
       return c ? (c.getAttribute("data-search-item") ?? "").slice(2) : null;
     };

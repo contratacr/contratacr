@@ -1,12 +1,13 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
+import { publishBranches, type JoinedBranch } from "@/lib/directory/chain-store";
 import { claveDeRuta, regresoPorHistorial } from "@/lib/volver-por-historial";
 
 // COMING BACK INSIDE THE APP: the batches already loaded are still there, so the list has its height at once and
 // RouteScrollReset puts it back without grey rows. In memory only, the last few lists of this document.
-type Loaded = { desde: string; chunks: ReactNode[]; next: string | null; rank: number; shown: number; points: unknown[] };
+type Loaded = { desde: string; chunks: ReactNode[]; next: string | null; rank: number; shown: number; points: unknown[]; openChains: Record<string, number>; joined: JoinedBranch[] };
 const cargadas = new Map<string, Loaded>();
 const MAX_LISTAS = 4;
 
@@ -24,12 +25,16 @@ export function ResultSkeleton({ rows = 3 }: { rows?: number }) {
  * a skeleton shows meanwhile. `load(next, startRank)` returns the server-rendered cards and the following cursor and,
  * for place results, their map pins: those go to the results map (PlacesMap) as `ccr:places-map-add`.
  */
-export function InfiniteMore({ initialNext, startRank, load, label, ready = [] }: {
+export function InfiniteMore({ initialNext, startRank, load, label, ready = [], list, openChains }: {
   /** Cards the first load already has beyond its first 20: shown 20 at a time before asking for more. */
   ready?: ReactNode[];
   initialNext: string | null;
   startRank: number;
-  load: (next: string, startRank: number) => Promise<{ items: ReactNode; next: string | null; count: number; points?: unknown[]; failed?: boolean }>;
+  /** Name of this list and the chains that already have their «N sucursales» line, with their number: a branch of one of them
+   * that comes with a later page goes under that line (chain-store.ts), never as a card of its own. */
+  list?: string;
+  openChains?: Record<string, number>;
+  load: (next: string, startRank: number, openChains?: Record<string, number>) => Promise<{ items: ReactNode; next: string | null; count: number; points?: unknown[]; failed?: boolean; openChains?: Record<string, number>; joined?: JoinedBranch[] }>;
   label: string;
 }) {
   // The same first page (its cursor and size), or the kept batches would not follow it.
@@ -42,6 +47,14 @@ export function InfiniteMore({ initialNext, startRank, load, label, ready = [] }
   const [next, setNext] = useState(vuelta ? vuelta.next : initialNext);
   const [rank, setRank] = useState(vuelta?.rank ?? startRank);
   const points = useRef<unknown[]>(vuelta?.points ?? []);
+  const chains = useRef<Record<string, number>>(vuelta?.openChains ?? openChains ?? {});
+  const [joined, setJoined] = useState<JoinedBranch[]>(vuelta?.joined ?? []);
+  // Before the paint: coming back, an open line has all its rows from the first frame.
+  useLayoutEffect(() => {
+    if (!list) return;
+    publishBranches(list, { rows: joined, done: !next });
+  }, [list, joined, next]);
+  useLayoutEffect(() => (list ? () => publishBranches(list, null) : undefined), [list]);
   const [loading, setLoading] = useState(false);
   const [shown, setShown] = useState(vuelta?.shown ?? 0);
   // A batch that fails is asked again by itself (2 s, 5 s) and then with a button: it used to look like the end of the list.
@@ -51,9 +64,9 @@ export function InfiniteMore({ initialNext, startRank, load, label, ready = [] }
     if (!chunks.length && !shown) return;
     const ruta = claveDeRuta();
     cargadas.delete(ruta);
-    cargadas.set(ruta, { desde, chunks, next, rank, shown, points: points.current });
+    cargadas.set(ruta, { desde, chunks, next, rank, shown, points: points.current, openChains: chains.current, joined });
     if (cargadas.size > MAX_LISTAS) cargadas.delete(cargadas.keys().next().value!);
-  }, [desde, chunks, next, rank, shown]);
+  }, [desde, chunks, next, rank, shown, joined]);
   // Their pins, once the map of this screen is listening.
   useEffect(() => {
     if (!vuelta?.points.length) return;
@@ -72,10 +85,12 @@ export function InfiniteMore({ initialNext, startRank, load, label, ready = [] }
       if (waiting) { setShown((n) => n + 20); return; }
       if (!next) return;
       setLoading(true);
-      load(next, rank).then((r) => {
+      load(next, rank, chains.current).then((r) => {
         if (r.failed) throw new Error("batch");
         setChunks((c) => [...c, r.items]);
         setRank((x) => x + r.count);
+        if (r.openChains) chains.current = { ...chains.current, ...r.openChains };
+        if (r.joined?.length) setJoined((j) => [...j, ...r.joined!]);
         setNext(r.next);
         if (r.points?.length) points.current = [...points.current, ...r.points];
         if (r.points?.length) window.dispatchEvent(new CustomEvent("ccr:places-map-add", { detail: { points: r.points } }));

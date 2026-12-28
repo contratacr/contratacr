@@ -23,6 +23,8 @@ import {placeViewLabel,sectionTypes,servicesOfView,sharedServicesOfView,viewRow}
 import {accountsNotListed} from '@/lib/directory/section-accounts';
 import {SectionAccountCard} from './section-account-card';
 import {sectionList} from '@/lib/directory/section-list';
+import {chainListId,foldChains} from '@/lib/directory/chains';
+import {chainNode} from './chain-line';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {EnlaceDeFiltro} from '@/components/search/enlace-de-filtro';
 import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
@@ -242,7 +244,13 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
  const {accounts,viewerId}=await accountsNotListed(allAccounts,places),services=[...servicesOfView(section,values),...(sharedServicesOfView(section,values)?.services??[])];
  // One list, one numbering (section-list.ts, owner 2026-12-22): never a block of its own above the results.
- const entries=sectionList(places,accounts,rated&&sort==='best_rated'),rankOf=new Map(entries.flatMap((e,n)=>e.kind==='place'?[[e.place.slug,n+1] as const]:[]));
+ const entries=sectionList(places,accounts,rated&&sort==='best_rated');
+ // One card per chain (chains.ts); its other branches open under it and their pins carry its number.
+ const {rows:folded}=foldChains(entries,e=>e.kind==='place'?e.place:null,{q:values.q,brand:values.brand});
+ const rankOf=new Map(folded.flatMap(({row:e,branches},n)=>[...(e.kind==='place'?[e.place]:[]),...branches].map(p=>[p.slug,n+1] as const)));
+ const list=chainListId(section,plainValues),nextCursor=page.ok?page.result.nextCursor:null;
+ const chains=folded.map(f=>chainNode(f,{counts:counts?.chains,complete:!nextCursor,href:link({}),list,locale,extras}));
+ const openChains=Object.fromEntries(folded.flatMap((f,n)=>chains[n]&&f.chain?[[f.chain.key,n+1] as const]:[]));
  const total=facets?.total==null?null:facets.total+accounts.length,where=values.canton??values.province;
  // «Buscar en esta zona» (2026-12-09): the visible map of the person's last search (bbox in the URL).
  const area=parseBbox(values.bbox);
@@ -283,12 +291,12 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  // Computers (owner 2026-12-11): the title row's «Filtros» opens this same panel, so both sizes offer the same filters.
  const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={chipMenus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} phone={phone}/>;
  // Twenty cards at a time (owner 2026-12-22): accounts beyond the first 20 wait in InfiniteMore, before the next places.
- const cards=entries.map((e,n)=><Fragment key={e.kind==='place'?e.place.key:e.account.id}>
-           <li className="ccr-search-card-slot min-w-0" data-section-account={e.kind==='account'?e.account.slug:undefined}>{e.kind==='place'?<PlaceCard item={e.place} locale={locale} rank={n+1} extra={extras[e.place.slug]??null}/>
+ const cards=folded.map(({row:e,asked,branches},n)=><Fragment key={e.kind==='place'?e.place.key:e.account.id}>
+           <li className="ccr-search-card-slot min-w-0" data-section-account={e.kind==='account'?e.account.slug:undefined}>{e.kind==='place'?<PlaceCard item={e.place} locale={locale} rank={n+1} extra={extras[e.place.slug]??null} chain={chains[n]} branch={asked||branches.length>0}/>
             // The trade this list is about, not the person's main one («Plomería» read wrong under Llanteras).
             :<SectionAccountCard account={e.account} rank={n+1} activeCategory={services.find(id=>(e.account.professions??[]).includes(id))} viewerProfileId={viewerId}/>}</li>
            {/* «¿Ofrece este servicio?» after the 5th result, or the last of a shorter list (owner 2026-12-09; computers too since 2026-12-11). */}
-           {n===Math.min(5,entries.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
+           {n===Math.min(5,folded.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
           </Fragment>);
  // With a map area the map stays even without results, so the person can move it and search again.
  // A place without results shows that place, not San José.
@@ -345,7 +353,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
         :<ol className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent" aria-label={t('Resultados','Results')}>
           {cards.slice(0,FIRST_CARDS)}
           {/* Owner 2026-11-26: the next 20 load by themselves while scrolling (skeleton meanwhile). */}
-          <InfiniteMore key={JSON.stringify(plainValues)} ready={cards.slice(FIRST_CARDS)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={entries.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
+          <InfiniteMore key={JSON.stringify(plainValues)} ready={cards.slice(FIRST_CARDS)} initialNext={nextCursor?encodeCursor(nextCursor):null} startRank={folded.length+1} list={list} openChains={openChains} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
          </ol>}
      </div>
     </SearchResultsLayout>

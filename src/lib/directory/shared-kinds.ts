@@ -25,7 +25,8 @@ const add=(a:FacetValue[]|undefined,b:FacetValue[]|undefined):FacetValue[]=>{
 const addOptions=(a:OptionCounts,b:OptionCounts):OptionCounts=>({
  base:Object.fromEntries(Object.entries(a.base).map(([k,n])=>[k,n+b.base[k as keyof OptionCounts['base']]])) as OptionCounts['base'],
  cuisine:add(a.cuisine,b.cuisine),brand:add(a.brand,b.brand),priceLevel:add(a.priceLevel,b.priceLevel),
- soda:a.soda+b.soda,atm:a.atm+b.atm,public:a.public+b.public,reservations:a.reservations+b.reservations});
+ soda:a.soda+b.soda,atm:a.atm+b.atm,public:a.public+b.public,reservations:a.reservations+b.reservations,
+ ...(a.chains&&b.chains?{chains:{...a.chains,...b.chains}}:{})});
 
 function joinFacets(own:DirectoryFacets,other:DirectoryFacets,s:(typeof SHARED)[string]):DirectoryFacets{
  const a=own.facets,b=other.facets,{options:ao,...rest}=a,total=own.total+other.total;

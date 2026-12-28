@@ -13,6 +13,7 @@ import {narrows} from '@/lib/directory/section-filters';
 import type {PlaceSearchItem,SearchVertical} from '@/lib/directory/search-schemas';
 import {matchedBusinessSections} from '@/components/search/businesses-block';
 import {PlaceResultRow} from './place-result-row';
+import type {ChainCounts} from '@/lib/directory/chains';
 import {AddListingCard} from '@/components/search/add-listing-card';
 
 /**
@@ -23,7 +24,7 @@ import {AddListingCard} from '@/components/search/add-listing-card';
  */
 // kind/cuisine (taxonomy 2026-12-09): a service category that is one subcategory of the section (hotel, pizzería) lists only it.
 export type PlaceFilters={abierto?:boolean;nivel?:number[];llevar?:boolean;orden?:'relevance'|'rating'|'distance'|'reviews';kind?:string;cuisine?:string;soda?:string;/** The word of a category by name (Barberías), not typed text. */q?:string};
-export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;/** What the page behind `sectionHref` counts (its places and its accounts); null: not known, the link says no number. */fullTotal:number|null;failed:boolean;/** What the chips may offer (offeredBy). */offered?:PlaceOffered};
+export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;/** Branches of each chain in the whole list, when they were counted (chains.ts). */chains?:ChainCounts;/** Every result is in `items`. */complete?:boolean;/** What the page behind `sectionHref` counts (its places and its accounts); null: not known, the link says no number. */fullTotal:number|null;failed:boolean;/** What the chips may offer (offeredBy). */offered?:PlaceOffered};
 /** The chips that change this list: price level and takeout narrow the loaded page, so they are counted on it. */
 export type PlaceOffered={openNow:boolean;takeout:boolean;levels:number[];reviews:boolean};
 const LIMIT=40;
@@ -68,17 +69,19 @@ export async function loadPlaceResults(q:string|undefined,section:string,locale:
   return accounts&&total+withoutDuplicatePros(accounts,places).length;
  };
  const [extras,fullTotal]=await Promise.all([placeCardExtras(items.map(i=>i.slug)),counted()]);
- return {section:match.section,label:match.label,sectionHref,items,extras,total,fullTotal,failed:false,offered};
+ // Price level and takeout are applied here: the counts of the search are not the ones of this list.
+ const chains=f.nivel?.length||f.llevar?null:page.facets?.facets.options?.chains;
+ return {section:match.section,label:match.label,sectionHref,items,extras,total,chains,complete:!page.result.nextCursor,fullTotal,failed:false,offered};
 }
 
 /**
  * `entries` (owner 2026-12-07, one list per section): the places AND the section's providers of the old model, already
  * ranked together (section-merge.ts); a provider row is rendered by the page. Without it, the places alone.
  */
-export function PlaceResultsMobile({results,locale,query,nearText,entries}:{results:PlaceResults;locale:string;query:string;nearText:string|null;entries?:{key:string;place?:PlaceSearchItem;node?:ReactNode}[]}){
+export function PlaceResultsMobile({results,locale,query,nearText,entries}:{results:PlaceResults;locale:string;query:string;nearText:string|null;entries?:{key:string;place?:PlaceSearchItem;node?:ReactNode;chain?:ReactNode;branch?:boolean}[]}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const {items,extras}=results;
- const rows=entries??items.map(item=>({key:item.key,place:item,node:undefined as ReactNode}));
+ const rows:NonNullable<typeof entries>=entries??items.map(item=>({key:item.key,place:item}));
  // A failed read is not «Sin resultados».
  if(rows.length===0&&results.failed)return <div data-place-empty><LoadFailed what="businesses"/></div>;
  if(rows.length===0)return <div data-place-empty className="px-1 py-5">
@@ -94,7 +97,7 @@ export function PlaceResultsMobile({results,locale,query,nearText,entries}:{resu
       (.ccr-search-results-list > .ccr-search-card-slot in globals.css). A provider row is already such a slot. */}
   <div className="ccr-search-results-list -mx-4 mt-3 flex w-[calc(100%+2rem)] min-w-0 flex-col" data-place-rows>{rows.map((row,i)=><Fragment key={row.key}>
    {row.place
-    ?<div className="ccr-search-card-slot min-w-0"><PlaceResultRow item={row.place} extra={extras[row.place.slug]??null} rank={i+1} locale={locale}/></div>
+    ?<div className="ccr-search-card-slot min-w-0"><PlaceResultRow item={row.place} extra={extras[row.place.slug]??null} rank={i+1} locale={locale} chain={row.chain} branch={row.branch}/></div>
     :row.node}
    {/* «¿Ofrece este servicio?» after the 5th result (or the last one of a shorter list), in its own band; numbering is unaffected. */}
    {i===Math.min(ADD_CARD_AFTER,rows.length)-1&&<div className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></div>}

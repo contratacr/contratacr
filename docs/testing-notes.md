@@ -4,6 +4,21 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: una sola tarjeta por cadena en los resultados
+
+Se agrupa por la marca de la ficha, nunca por el parecido del nombre (`src/lib/directory/chains.ts`).
+
+- [ ] Buscar "Pizza" en Santa Ana: una sola tarjeta "Pizza Hut" con "3 sucursales" abajo. Al tocarlo se abren las otras dos ahí mismo, con su dirección o zona, distancia (si hay ubicación) y si está abierta. La tarjeta no se mueve.
+- [ ] Abrir una de esas sucursales y volver atrás: el renglón sigue abierto y la lista a la misma altura.
+- [ ] El mapa muestra todas las sucursales, con el número de su tarjeta. En computadora, pasar el mouse por el pin marca la tarjeta, y por la sucursal marca su pin.
+- [ ] El número de resultados del título sigue contando negocios: incluye las sucursales guardadas bajo su tarjeta.
+- [ ] Buscar "Pizza Hut", o elegir la cadena en el filtro "Cadena" o "Banco": sale cada sucursal en su propia tarjeta, con la dirección.
+- [ ] Restaurantes, bajar varias páginas: la numeración no salta y no vuelve a salir una tarjeta de una cadena que ya tiene su renglón. Ordenar por "Más cercanos": la tarjeta es la sucursal más cercana.
+- [ ] Gasolineras, talleres, agencias y hoteles: solo se juntan los de la misma marca que además se llaman igual. Los cajeros van aparte de las sucursales del banco.
+- [ ] En inglés dice "3 branches".
+- Si contesta Supabase y no la copia D1, nadie cuenta las sucursales de antemano: mientras falten páginas dice "Más sucursales", y una cadena con una sola sucursal en la primera página puede tener otra tarjeta más abajo. Ningún negocio se pierde ni se repite.
+- Pruebas: `tests/search/cadenas.test.mjs` (sin servidor) y `tests/e2e/pro-dir-cadenas.spec.ts` (base local, `playwright.pro-local.config.ts`).
+
 ## 27 dic: menú sin sesión y "Sugerir categoría"
 
 - [ ] iPhone, Safari, sin sesión: bajar en la portada y abrir el menú. "Registrarme" e "Ingresar" se quedan quietos. Al cerrarlo, la página sigue donde estaba.
