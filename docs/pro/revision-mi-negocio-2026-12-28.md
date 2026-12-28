@@ -12,9 +12,9 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 
 | Sección | Función | Probada | Como Mi panel | Parpadea | Qué se arregló | Captura |
 |---|---|---|---|---|---|---|
-| Ventas: Solicitudes | abrir sección | sí | parcial («Actualizar» y «Ocultar» sueltos como texto) | no | sección montada al volver (antes mostraba esqueleto) | antes/leads-390.png, antes/leads-escritorio.png, despues/leads-390.png |
+| Ventas: Solicitudes | abrir sección | sí | sí (por prueba; captura nueva pendiente) | no | sección montada; "Actualizar" pasó al menú "…"; opciones de entrada como filas | antes/leads-390.png, antes/leads-escritorio.png, despues/leads-390.png |
 | Ventas: Solicitudes | volver atrás | sí | parcial | no | | antes/leads-390.png, antes/leads-escritorio.png, despues/leads-390.png |
-| Ventas: Solicitudes | crear | sí (solo abrir) | parcial | no |  | antes/leads-crear-390.png, antes/leads-crear-escritorio.png, despues/leads-crear-390.png |
+| Ventas: Solicitudes | crear | sí (abrir desde Inicio; guardar lo cubre `pro-lead-center`, ver nota) | parcial | no | "Canal (opcional)" sigue a la vista | antes/leads-crear-390.png, antes/leads-crear-escritorio.png, despues/leads-crear-390.png |
 | Ventas: Solicitudes | buscar | no | sin revisar | sin medir |  |  |
 | Ventas: Solicitudes | filtrar | no | sin revisar | sin medir |  |  |
 | Ventas: Solicitudes | menú «…» | no | sin revisar | sin medir |  |  |
@@ -64,7 +64,7 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ventas: Cobros | vacío | sí | sí | no |  | antes/billing-390.png, antes/billing-escritorio.png, despues/billing-390.png |
 | Ventas: Cobros | errores | no | sin revisar | sin medir | | |
 | Ventas: Cobros | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
-| Ventas: Pagos | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
+| Ventas: Pagos | abrir sección | sí | sí | no | sin botón "Actualizar" suelto | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
 | Ventas: Pagos | volver atrás | sí | sí | no | | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
 | Ventas: Pagos | buscar | no | sin revisar | sin medir |  |  |
 | Ventas: Pagos | filtrar | no | sin revisar | sin medir |  |  |
@@ -107,8 +107,8 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Trabajo: Horas | vacío | sí | sí | no |  | antes/hours-390.png, antes/hours-escritorio.png, despues/hours-390.png |
 | Trabajo: Horas | errores | no | sin revisar | sin medir | | |
 | Trabajo: Horas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
-| Trabajo: Preparar visitas | abrir sección | sí | sí (abre como ventana) | sí | pendiente: esqueleto al reabrir la ventana | antes/preparation-390.png, antes/preparation-escritorio.png, despues/preparation-390.png |
-| Trabajo: Preparar visitas | volver atrás | sí | sí | sí | | antes/preparation-390.png, antes/preparation-escritorio.png, despues/preparation-390.png |
+| Trabajo: Preparar visitas | abrir sección | sí | sí (abre como ventana) | no | sin esqueleto al reabrir (`pro-volver-sin-esqueleto`, 390 y escritorio) | antes/preparation-390.png, antes/preparation-escritorio.png, despues/preparation-390.png |
+| Trabajo: Preparar visitas | volver atrás | sí | sí | no |  | antes/preparation-390.png, antes/preparation-escritorio.png, despues/preparation-390.png |
 | Trabajo: Preparar visitas | editar | no | sin revisar | sin medir |  |  |
 | Trabajo: Preparar visitas | agregar pregunta | no | sin revisar | sin medir |  |  |
 | Trabajo: Preparar visitas | guardar | no | sin revisar | sin medir |  |  |
@@ -125,8 +125,8 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Negocio: Productos y servicios | vacío | sí | parcial | no |  | antes/catalog-390.png, antes/catalog-escritorio.png, despues/catalog-390.png |
 | Negocio: Productos y servicios | errores | no | sin revisar | sin medir | | |
 | Negocio: Productos y servicios | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
-| Negocio: Servicios frecuentes | abrir sección | sí | parcial (botón principal sin ícono «+»; abre como ventana) | sí | pendiente: esqueleto al reabrir la ventana | antes/services-390.png, antes/services-escritorio.png, despues/services-390.png |
-| Negocio: Servicios frecuentes | volver atrás | sí | parcial | sí | | antes/services-390.png, antes/services-escritorio.png, despues/services-390.png |
+| Negocio: Servicios frecuentes | abrir sección | sí | parcial (botón principal sin ícono «+»; abre como ventana) | no | sin esqueleto al reabrir; la lista de atrás ya no se vuelve a cargar | antes/services-390.png, antes/services-escritorio.png, despues/services-390.png |
+| Negocio: Servicios frecuentes | volver atrás | sí | parcial | no |  | antes/services-390.png, antes/services-escritorio.png, despues/services-390.png |
 | Negocio: Servicios frecuentes | crear | no | sin revisar | sin medir |  |  |
 | Negocio: Servicios frecuentes | editar | no | sin revisar | sin medir |  |  |
 | Negocio: Servicios frecuentes | buscar | no | sin revisar | sin medir |  |  |
@@ -279,10 +279,25 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ayuda: Soporte Pro | errores | no | sin revisar | sin medir | | |
 | Ayuda: Soporte Pro | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
 
+## Segunda pasada (28 dic, tarde)
+
+| Sección | Función | Probada | Prueba |
+|---|---|---|---|
+| Inicio | dos preguntas la primera vez: omitir, volver, que no salga de nuevo | sí, 390 y escritorio | `pro-first-entry` |
+| Inicio | tres botones grandes abren solicitud, cotización y cita (solo abrir) | sí, 390 y escritorio | `pro-first-entry` |
+| Solicitudes | formulario de contacto, importar, ocultar | sí | `pro-contact-form` |
+| Ventas | cotizaciones, cobros y pagos, enlaces | sí | `pro-sales-workspace` |
+| Modo sencillo | menú e interruptor | sí | `pro-modo-sencillo-menu` |
+
+No pasaron:
+
+- `pro-first-day` (escritorio): se detiene al compartir una cotización ("Enviar cotización" no responde al clic). No se comparó contra el código anterior.
+- `pro-lead-origin-create-journey` pasa 6/6 con el formulario como está; falló 5 al mover "Canal" a "Más datos", por eso no se movió. `pro-lead-center` no se volvió a correr completo al final.
+
 ## Para continuar
 
-1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. Empezar por Inicio, Clientes, Cotizaciones, Agenda, Trabajos, Cobros y Estadísticas.
-2. Inicio de Mi negocio (la lista de grupos) no se revisó como pantalla.
-3. Diseño pendiente en los componentes compartidos: listas y fecha nativas (Sitio web, Trabajos realizados, Reuniones, Soporte Pro), botones de texto sueltos (Solicitudes), tarjetas con botones (Categorías, Importar listas, Formación).
-4. Esqueleto al reabrir "Preparar visitas" y "Servicios frecuentes": son ventanas que se vuelven a montar; guardar su respuesta durante la sesión.
-5. No medido: primer ingreso a cada sección, saltos y segundo pintado; el parpadeo en escritorio después del arreglo.
+1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. No se hizo el recorrido función por función. Empezar por Clientes, Cotizaciones, Citas, Trabajos (con el trabajo abierto) y Cobros.
+2. Diseño sin revisar: el trabajo abierto y sus vistas, y las pestañas "Cobros/Pagos" (subrayadas, distintas de los filtros).
+3. Diseño pendiente en los componentes compartidos: listas y fecha nativas (Sitio web, Trabajos realizados, Reuniones, Soporte Pro), tarjetas con botones (Categorías, Importar listas, Formación).
+4. "Solo lo necesario a la vista" en los demás formularios de crear (incluido "Canal" en solicitud).
+5. No medido: primer ingreso a cada sección, saltos y segundo pintado.
