@@ -241,7 +241,7 @@ for (const native of [false, true]) for (const signedIn of [false, true]) {
         await page.setViewportSize({ width, height });
         await expect.poll(async () => { const m = await medir(); return m.max - m.min; }).toBeLessThan(1);
         const m = await medir();
-        expect(m.min).toBeGreaterThanOrEqual(47.5);
+        expect(m.min).toBeGreaterThanOrEqual(height > 600 ? 43.5 : 37.5);
         // With no scroll the last row reaches the foot, unless every row already is at its top height.
         if (!m.scrolls && m.max < 71) expect(m.gap).toBeLessThan(6);
         if (process.env.MENU_SHOTS) await page.screenshot({ path: `${process.env.MENU_SHOTS}/${native ? 'app' : 'web'}-${signedIn ? 'cuenta' : 'visita'}-${width}.png` });
@@ -255,3 +255,26 @@ for (const native of [false, true]) for (const signedIn of [false, true]) {
     } finally { if (account) await cleanupDisposableAccount(account); }
   });
 }
+
+// 27-Dec-2026 (Isaac): signed out, every option of the menu is on sight without scrolling, and opening it on a scrolled page does not
+// fix the page, which made Safari's toolbar grow back and the two buttons of the foot jump.
+test('signed out, the whole menu fits and its foot stays still over a scrolled page', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'Mobile menu');
+  await gotoOK(page, '/'); await waitForInteractivePage(page);
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await page.getByRole('button', { name: 'Abrir menú', exact: true }).filter({ visible: true }).first().click();
+  const menu = page.getByRole('dialog', { name: 'Menú', exact: true }); await expect(menu).toBeVisible();
+  // Sizes that Safari leaves for the page: iPhone 13 to 17, Plus and SE with the toolbar on sight.
+  for (const [width, height] of [[390, 664], [402, 681], [430, 739], [375, 553]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => menu.evaluate(el => { const b = el.querySelector('.ccr-menu-cuerpo')!; return b.scrollHeight - b.clientHeight; }), { message: `${width}x${height}` }).toBeLessThanOrEqual(1);
+    for (const nombre of ['Registrarme', 'Ingresar']) await expect(menu.getByRole('link', { name: nombre, exact: true })).toBeInViewport({ ratio: 1 });
+    if (process.env.MENU_SHOTS) await page.screenshot({ path: `${process.env.MENU_SHOTS}/cabe-${width}x${height}.png` });
+  }
+  expect(await page.evaluate(() => document.body.style.position)).not.toBe('fixed');
+  const antes = await page.evaluate(() => window.scrollY); expect(antes).toBeGreaterThan(300);
+  await page.mouse.move(100, 300); await page.mouse.wheel(0, 600).catch(() => {}); // Mobile WebKit has no wheel.
+  await page.waitForTimeout(300);
+  expect(Math.abs(await page.evaluate(() => window.scrollY) - antes)).toBeLessThan(2);
+});

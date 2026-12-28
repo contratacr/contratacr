@@ -276,10 +276,13 @@ function distancia(a:string,b:string,max:number){
  return fila[b.length]!;
 }
 /** The verb or adjective of a known trade: «polarizar» → «polarizado», «cuidando» → «cuidado». Seven letters in common. */
+let familias:{de:object;por:Map<string,Entrada[]>}|null=null;
 function mismaFamilia(text:string):Entrada|null{
+ const {entradas}=terminos();
+ // By their first seven letters, which they must share: only those few are compared.
+ if(familias?.de!==entradas){familias={de:entradas,por:new Map()};for(const e of entradas.values())if(e.palabras===1&&e.clave.length>=7){const k=e.clave.slice(0,7),v=familias.por.get(k);if(v)v.push(e);else familias.por.set(k,[e]);}}
  let mejor:Entrada|null=null,comun=6;
- for(const w of fold(text).split(' '))if(w.length>=8&&!/^(servic|profesional|professional|registradora|mostrador)/.test(w))for(const e of terminos().entradas.values()){
-  if(e.palabras!==1)continue;
+ for(const w of fold(text).split(' '))if(w.length>=8&&!/^(servic|profesional|professional|registradora|mostrador)/.test(w))for(const e of familias.por.get(w.slice(0,7))??[]){
   let n=0;while(n<w.length&&n<e.clave.length&&w[n]===e.clave[n])n++;
   if(n>comun&&n>=e.clave.length-3){comun=n;mejor=e;}
  }

@@ -1459,7 +1459,7 @@ export function resolveStrongCategoryIntent(
 
 type CatalogCategory = CategoryItem & { groupId: string; groupLabel: string };
 type IntentTerms = { item: CatalogCategory; labels: string[]; aliases: string[]; scenarios: string[]; contained: string[] };
-let strongIntents: { custom: object; catalog: object; features: object; byQuery: Map<string, CatalogCategory | null>; terms?: Map<string, IntentTerms[]> } | null = null;
+let strongIntents: { custom: object; catalog: object; features: object; byQuery: Map<string, CatalogCategory | null>; terms?: Map<string, IntentTerms[]>; inside?: Map<string, { byTerm: Map<string, number>; words: number }> } | null = null;
 
 /** Every service with its terms ready to compare. Built once per catalogue and language, not once per phrase. */
 function intentTerms(locale?: string): IntentTerms[] {
@@ -1478,6 +1478,21 @@ function intentTerms(locale?: string): IntentTerms[] {
   return known;
 }
 
+/** Each term that can be said inside a longer phrase, with the first service that has it. */
+function containedTerms(locale?: string): { byTerm: Map<string, number>; words: number } {
+  const byLocale = (strongIntents!.inside ??= new Map());
+  let known = byLocale.get(locale ?? "");
+  if (!known) {
+    known = { byTerm: new Map<string, number>(), words: 0 };
+    for (const [order, { contained }] of intentTerms(locale).entries()) for (const term of contained) {
+      if (!known.byTerm.has(term)) known.byTerm.set(term, order);
+      known.words = Math.max(known.words, term.split(" ").length);
+    }
+    byLocale.set(locale ?? "", known);
+  }
+  return known;
+}
+
 function findStrongCategoryIntent(raw: string, locale?: string): CatalogCategory | null {
   const pool = intentTerms(locale);
   const q = normalizeText(raw).replace(/[^a-z0-9ñ\s]/g, " ").replace(/\s+/g, " ").trim();
@@ -1486,16 +1501,19 @@ function findStrongCategoryIntent(raw: string, locale?: string): CatalogCategory
   for (const { item, aliases } of pool) if (aliases.includes(q)) return item;
   for (const { item, scenarios } of pool) if (scenarios.includes(q)) return item;
 
-  const paddedQuery = ` ${q} `;
-  const containedMatch = pool
-    .map(({ item, contained }) => ({ item, terms: contained.filter((term) => paddedQuery.includes(` ${term} `)) }))
-    .filter((candidate) => candidate.terms.length > 0)
-    .sort((a, b) =>
-      Math.max(...b.terms.map((term) => term.length))
-      - Math.max(...a.terms.map((term) => term.length)),
-    )[0];
-
-  return containedMatch?.item ?? null;
+  // The longest term said inside the phrase; between two as long, the first service of the catalogue. Looked up by the words of
+  // the phrase, not by trying every term of the catalogue.
+  const { byTerm, words: most } = containedTerms(locale), said = q.split(" ");
+  let best: { order: number; length: number } | null = null;
+  for (let from = 0; from < said.length; from++) {
+    let term = "";
+    for (let n = 0; n < most && from + n < said.length; n++) {
+      term = n ? `${term} ${said[from + n]}` : said[from];
+      const order = byTerm.get(term);
+      if (order !== undefined && (!best || term.length > best.length || (term.length === best.length && order < best.order))) best = { order, length: term.length };
+    }
+  }
+  return best ? pool[best.order].item : null;
 }
 
 /** Whether a word (or its stem: «developer» / «development») is in any name, keyword or alias of the catalogue. */

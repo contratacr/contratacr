@@ -74,6 +74,33 @@ function alMoverDedo(evento: TouchEvent) {
   if (Math.abs(dx) > Math.abs(dy)) return;
   if (!algoSeMueve(objetivo, dy)) evento.preventDefault();
 }
+/** A surface that covers the whole screen and does not fix the page (see frenarFondo). */
+let superficies = 0;
+function alGirarRueda(evento: WheelEvent) {
+  if (evento.cancelable && !evento.ctrlKey && evento.target instanceof Element && Math.abs(evento.deltaY) > Math.abs(evento.deltaX)
+    && !algoSeMueve(evento.target, -evento.deltaY)) evento.preventDefault();
+}
+/**
+ * Stops the page behind a full-screen surface WITHOUT fixing the <body>. Fixing it takes Safari to the top of the document, so a
+ * scrolled page grew the browser's toolbar back about half a second after the menu opened and its foot (Registrarme, Ingresar)
+ * jumped up (27-Dec-2026). Cancelling the drags and the wheel is enough: nothing of the page is on sight.
+ */
+export function frenarFondo(): () => void {
+  if (typeof document === "undefined") return () => {};
+  if (superficies++ === 0) {
+    document.addEventListener("wheel", alGirarRueda, { capture: true, passive: false });
+    if (getState().locks.size === 0) vigilarDedo(true);
+  }
+  let suelto = false;
+  return () => {
+    if (suelto) return;
+    suelto = true;
+    if (--superficies > 0) return;
+    document.removeEventListener("wheel", alGirarRueda, { capture: true });
+    if (getState().locks.size === 0) vigilarDedo(false);
+  };
+}
+
 function vigilarDedo(si: boolean) {
   document.removeEventListener("touchstart", alPosarDedo, { capture: true });
   document.removeEventListener("touchmove", alMoverDedo, { capture: true });
@@ -110,7 +137,7 @@ export function lockBodyScroll(): () => void {
     if (!state.locks.delete(token)) return;
 
     if (state.locks.size === 0 && document.body) {
-      vigilarDedo(false);
+      vigilarDedo(superficies > 0);
       document.body.style.overflow = state.previousOverflow;
       document.body.style.position = state.previousPosition;
       document.body.style.top = state.previousTop;
@@ -173,7 +200,7 @@ export function recoverBodyScrollLock(): void {
   if (hasVisibleModal) return;
 
   state.locks.clear();
-  vigilarDedo(false);
+  vigilarDedo(superficies > 0);
   document.body.style.overflow = state.previousOverflow;
   document.body.style.position = state.previousPosition;
   document.body.style.top = state.previousTop;

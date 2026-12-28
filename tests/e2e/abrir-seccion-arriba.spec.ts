@@ -83,9 +83,10 @@ test.describe("abrir una sección", () => {
     const menu = page.locator('header button[aria-label*="men" i]').first();
     await menu.click();
     await page.waitForTimeout(600);
-    // Con el menú abierto el cuerpo queda fijado: la ventana YA marca 0 y el
-    // candado guarda la altura anterior para restaurarla al cerrarse.
-    expect(await page.evaluate(() => document.body.style.position)).toBe("fixed");
+    // En la web el menú ya no fija el cuerpo (Safari devolvía su barra y los botones del pie brincaban): la página sigue
+    // a la altura en que estaba y abrir una sección tiene que estrenarla arriba igual.
+    expect(await page.evaluate(() => document.body.style.position)).not.toBe("fixed");
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
     // Cotizaciones vive dentro del desplegable «Herramientas» del cajón (30f6257aa / e6a17ae92, 2026-11-15).
     await page.getByTestId("menu-herramientas").filter({ visible: true }).first().click();

@@ -147,7 +147,7 @@ export function CategorySuggestionBox({
           ? ""
           : prominent
             ? (suggesting ? "w-full sm:w-auto sm:min-w-[360px]" : "")
-            : "border-t border-[#eef2f6] px-3 py-2.5",
+            : cn("border-t border-[#eef2f6] px-3 py-3", !suggesting && !sent && "flex justify-center"),
         className,
       )}
     >
@@ -238,7 +238,7 @@ export function CategorySuggestionBox({
               ? "flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb]"
               : prominent
                 ? "ccr-boton-tactil inline-flex items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0089bb] transition-colors"
-                : "ccr-boton-tactil text-xs font-medium text-[#009FD9] hover:underline",
+                : "ccr-boton-tactil inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#bfe3f3] bg-white px-5 text-sm font-semibold text-[#007fae] transition-colors hover:bg-[#f1f9fc]",
           )}
         >
           {variante === "boton" ? (
@@ -246,7 +246,12 @@ export function CategorySuggestionBox({
               <Plus className="h-4 w-4 shrink-0" />
               {notListedLabel}
             </>
-          ) : notListedLabel}
+          ) : (
+            <>
+              <Plus className="h-4 w-4 shrink-0" aria-hidden />
+              {notListedLabel}
+            </>
+          )}
         </button>
       )}
     </div>

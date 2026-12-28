@@ -55,7 +55,7 @@ import { oficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 
 import { allLocationSuggestions, searchLocations, resolveLocation, locationSuggestionKey, locationSuggestionContext, type LocationSuggestion } from "@/lib/data/location-search";
 import { abrirCapa, type CapaAbierta } from "@/lib/cerrar-con-atras";
-import { lockBodyScroll, olvidarDesplazamientoGuardado } from "@/lib/body-scroll-lock";
+import { frenarFondo, lockBodyScroll, olvidarDesplazamientoGuardado } from "@/lib/body-scroll-lock";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { PersistentScrollIndicator } from "@/components/ui/persistent-scroll-indicator";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
@@ -1369,12 +1369,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
     if (!mobileOpen) return;
+    // On the web the page is not fixed: Safari brought its toolbar back over the open menu and the foot jumped.
+    if (!nativeApp) return frenarFondo();
     // Once the menu covers the screen: fixing the body relayouts the whole page and moves its sticky header, and doing it
     // during the slide was seen as a bounce and dropped frames (2026-12-22).
     let soltar: (() => void) | undefined;
     const espera = window.setTimeout(() => { soltar = lockBodyScroll(); }, 260);
     return () => { window.clearTimeout(espera); soltar?.(); };
-  }, [mobileOpen]);
+  }, [mobileOpen, nativeApp]);
   // The browser's back and the phone's gesture close the menu instead of leaving the page with it open (one entry of the
   // history while it is open, lib/cerrar-con-atras.ts). Only the copy on screen: sections mount a second navbar that is
   // hidden at this width and opens with the same event, and two entries would make back seem to do nothing once.
@@ -3198,17 +3200,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               </nav>
             </div>
             {/* The foot never scrolls away (owner 2026-12-26): signing in, the networks and «Salir» stay in sight however many options there are. */}
-            <div data-menu-pie className="shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),1rem)]">
+            <div data-menu-pie className={cn("shrink-0 border-t border-[#e5e9ee] bg-white px-6 pb-[max(env(safe-area-inset-bottom),1rem)]", !user && "[@media(max-height:600px)]:pb-[max(env(safe-area-inset-bottom),4px)]")}>
               {/* Account actions stay together; brand social links finish the drawer. */}
               {/* Como Angi: «Ingresar» con borde y «Crear cuenta» lleno, separados
                   de la lista. shrink-0: el cajón es columna flexible y al abrir
                   «Ayuda y soporte» los botones se encogían. */}
               {!user && (
-                <div className="mt-3 grid shrink-0 grid-cols-2 gap-3">
-                  <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
+                <div className="mt-3 grid shrink-0 grid-cols-2 gap-3 [@media(max-height:600px)]:mt-2">
+                  <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full [@media(max-height:600px)]:h-11 border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
                     {t("signUp")}
                   </Link>
-                  <Link href={loginHref} prefetch={false} onClick={cerrarCajon} className="order-2 flex h-12 w-full items-center justify-center rounded-full bg-[#009FD9] text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
+                  <Link href={loginHref} prefetch={false} onClick={cerrarCajon} className="order-2 flex h-12 w-full items-center justify-center rounded-full [@media(max-height:600px)]:h-11 bg-[#009FD9] text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
                     {t("login")}
                   </Link>
                 </div>

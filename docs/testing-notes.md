@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: menú sin sesión y "Sugerir categoría"
+
+- [ ] iPhone, Safari, sin sesión: bajar en la portada y abrir el menú. "Registrarme" e "Ingresar" se quedan quietos. Al cerrarlo, la página sigue donde estaba.
+- [ ] Sin sesión se ven todas las opciones sin deslizar, también en un iPhone pequeño.
+- [ ] Con el menú abierto, arrastrar con el dedo no mueve la página de atrás.
+- [ ] "Sugerir categoría" se ve como botón centrado al buscar algo que no existe en el selector de servicio.
+
 ## 27 dic: fotos en las reseñas de profesionales (SQL 940)
 
 Sin el SQL 940 todo sigue como antes y la opción no aparece.
