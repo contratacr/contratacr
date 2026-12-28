@@ -6147,3 +6147,13 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con una cuenta de cliente y una de profesional abiertas en dos aparatos: desactivar la cuenta en uno. En el otro, publicar, guardar, subir una foto o pedir un WhatsApp de una solicitud dice que la cuenta no tiene acceso.
 - [ ] Volver a entrar: la cuenta se reactiva y todo funciona como antes.
 - [ ] Con las cuentas abiertas: publicar una promoción, un empleo y una solicitud, postularse, reseñar, votar y guardar. Igual que siempre.
+
+## Archivos de Pro (2026-12-27, Pro apagado; `docs/infra/archivos-r2.md`, sección 7)
+
+- [ ] Con el dueño, un miembro, uno de solo lectura y uno retirado: abrir la misma foto y el mismo PDF en un trabajo, la biblioteca y un gasto. El retirado no abre nada, tampoco con la dirección copiada.
+- [ ] Compartir una carpeta con un miembro y quitársela: deja de abrirla enseguida.
+
+## Cargar negocios por tandas (2026-12-27; `docs/infra/directorio-d1.md`, sección 12)
+
+- [ ] En test, una tanda de 200 con nombre: abrir varias fichas nuevas y buscarlas por nombre y por zona.
+- [ ] Deshacerla: en dos minutos ya no salen en la búsqueda ni abren.
