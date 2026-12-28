@@ -28,6 +28,14 @@ Reglas `proposals`, `jobs`, `expired`, `messages`, `stale` y `closing_email`; se
 - [ ] La lista del cliente sigue cerrando lo que lleva 30 días sin movimiento.
 - Pruebas: `ronda-reglas.test.mjs` y `ronda-de-publicaciones.test.mjs`, en `tests/direct-chat`.
 
+## 28 dic: respuestas de las tres secciones en Analítica
+
+- [ ] Analítica, Contactos: sale "Respuestas en solicitudes, empleos y promociones" con una tarjeta por sección, en teléfono y computadora. No cambia al pasar de 7 días a todo el tiempo.
+- [ ] "Sin contestar hoy": cada fila abre su publicación, y la que espera hace más tiempo sale primero.
+- [ ] Una publicación de un administrador o de una cuenta de prueba no suma.
+- [ ] Sin las SQL 936 y 937: el bloque carga igual y dice que los recordatorios no están instalados.
+- Pruebas: `tests/direct-chat/respuestas-en-analitica.test.mjs`.
+
 ## 28 dic: respaldo por WhatsApp en solicitudes nuevas (SQL 936 y 938, regla `whatsapp_backup`, apagada)
 
 - [ ] Apagada: el formulario y las solicitudes siguen igual.

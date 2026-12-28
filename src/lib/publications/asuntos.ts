@@ -19,7 +19,7 @@ export const avisoDe = (que: AvisoDeRegla, nombre: string, ruta: string, data: R
 export const panelDeEmpleo = (id: string, pro: boolean) => `${pro ? "/dashboard/profesional?mode=offer&tab=jobs&job=" : "/empleos/mis-empleos?job="}${id}`;
 
 /** The messages of these conversations since a moment, in order. */
-async function mensajesDe(db: Db, hilos: readonly string[], desde: string): Promise<Map<string, Mensaje[]>> {
+export async function mensajesDe(db: Db, hilos: readonly string[], desde: string): Promise<Map<string, Mensaje[]>> {
   const por = new Map<string, Mensaje[]>();
   for (const ids of enPartes(hilos, 40)) {
     const filas = await todas<{ conversation_id: string; sender_id: string; created_at: string; card: { type?: string } | null }>((a, b) =>
@@ -144,24 +144,35 @@ export async function whatsappAbiertos(db: Db, desde: number, ahora: number): Pr
   return asuntos;
 }
 
-type Conversacion = { id: string; client_id: string; professional_id: string; professional_profile_id: string; project_id: string | null; proposal_id: string | null; subject: string | null; client_unread_count: number | null; professional_unread_count: number | null; client_deleted_at: string | null; professional_deleted_at: string | null };
+type Conversacion = { id: string; client_id: string; professional_id: string; professional_profile_id: string; project_id: string | null; proposal_id: string | null; subject: string | null; client_unread_count: number | null; professional_unread_count: number | null; client_deleted_at: string | null; professional_deleted_at: string | null; created_at: string };
 const normal = (x: unknown) => String(x ?? "").trim().toLowerCase();
-/** Conversations about a request, a job or a promotion where somebody waits for an answer. The rest of Mensajes is not looked at. */
+export type Seccion = "requests" | "jobs" | "offers";
+export type HiloDePublicacion = { h: Conversacion; seccion: Seccion; ref: string | null };
+/** The open conversations about a request, a job or a promotion with something since `ventana`. The rest of Mensajes is not looked at. */
+export async function hilosDePublicaciones(db: Db, ventana: number): Promise<HiloDePublicacion[]> {
+  const hilos = await todas<Conversacion>((a, b) => db.from("direct_conversations")
+    .select("id,client_id,professional_id,professional_profile_id,project_id,proposal_id,subject,client_unread_count,professional_unread_count,client_deleted_at,professional_deleted_at,created_at")
+    .eq("status", "open").gte("last_message_at", iso(ventana)).order("last_message_at", { ascending: false }).range(a, b), 2_000);
+  const sinSolicitud = hilos.filter((h) => !h.project_id && !h.proposal_id), deEmpleo = new Map<string, string>(), titulos = new Map<string, { seccion: Seccion; ref: string }>();
+  await Promise.all([
+    ...enPartes(sinSolicitud.map((h) => h.id)).map(async (ids) => { for (const p of await todas<{ conversation_id: string; job_id: string }>((a, b) => db.from("job_applications").select("id,job_id,conversation_id").in("conversation_id", ids).order("id").range(a, b))) deEmpleo.set(p.conversation_id, p.job_id); }),
+    // Written from a job or a promotion: the subject is its title.
+    ...enPartes(sinSolicitud.map((h) => h.professional_id)).flatMap((ids) => ([["job_posts", "employer_id", "jobs"], ["professional_offers", "professional_id", "offers"]] as const).map(async ([tabla, de, seccion]) => {
+      for (const f of await todas<Record<string, string>>((a, b) => db.from(tabla).select(`id,title,${de}`).in(de, ids).order("id").range(a, b))) titulos.set(`${f[de]}|${normal(f.title)}`, { seccion, ref: f.id });
+    })),
+  ]);
+  return hilos.flatMap((h): HiloDePublicacion[] => {
+    if (h.project_id || h.proposal_id) return [{ h, seccion: "requests", ref: h.project_id }];
+    const empleo = deEmpleo.get(h.id), escrito = titulos.get(`${h.professional_id}|${normal(h.subject)}`);
+    return empleo ? [{ h, seccion: "jobs", ref: empleo }] : escrito ? [{ h, ...escrito }] : [];
+  });
+}
+
+/** Conversations about a request, a job or a promotion where somebody waits for an answer. */
 export async function mensajesSinContestar(db: Db, desde: number, ahora: number): Promise<Asunto[]> {
   const ventana = Math.max(desde, ahora - 14 * DIA);
   if (ahora - LIMITES.respuesta < ventana) return [];
-  const hilos = await todas<Conversacion>((a, b) => db.from("direct_conversations")
-    .select("id,client_id,professional_id,professional_profile_id,project_id,proposal_id,subject,client_unread_count,professional_unread_count,client_deleted_at,professional_deleted_at")
-    .eq("status", "open").gte("last_message_at", iso(ventana)).order("last_message_at", { ascending: false }).range(a, b), 2_000);
-  const sinSolicitud = hilos.filter((h) => !h.project_id && !h.proposal_id), deEmpleo = new Set<string>(), titulos = new Set<string>();
-  await Promise.all([
-    ...enPartes(sinSolicitud.map((h) => h.id)).map(async (ids) => { for (const p of await todas<{ conversation_id: string }>((a, b) => db.from("job_applications").select("id,conversation_id").in("conversation_id", ids).order("id").range(a, b))) deEmpleo.add(p.conversation_id); }),
-    // Written from a job or a promotion: the subject is its title.
-    ...enPartes(sinSolicitud.map((h) => h.professional_id)).flatMap((ids) => [["job_posts", "employer_id"], ["professional_offers", "professional_id"]].map(async ([tabla, de]) => {
-      for (const f of await todas<Record<string, string>>((a, b) => db.from(tabla).select(`id,title,${de}`).in(de, ids).order("id").range(a, b))) titulos.add(`${f[de]}|${normal(f.title)}`);
-    })),
-  ]);
-  const suyos = hilos.filter((h) => h.project_id || h.proposal_id || deEmpleo.has(h.id) || titulos.has(`${h.professional_id}|${normal(h.subject)}`));
+  const suyos = (await hilosDePublicaciones(db, ventana)).map((x) => x.h);
   const mensajes = await mensajesDe(db, suyos.map((h) => h.id), iso(ventana)), asuntos: Asunto[] = [], leidos: { h: Conversacion; persona: string }[] = [];
   const poner = (h: Conversacion, persona: string, leido: boolean) => {
     const de = titulo(h.subject, "una publicación");

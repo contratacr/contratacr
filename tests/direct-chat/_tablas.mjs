@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "esbuild";
 
-const at = (row, path) => path.split(".").reduce((x, k) => (Array.isArray(x) ? x[0] : x)?.[k], row);
+const at = (row, path) => path.split(/->>|\./).reduce((x, k) => (Array.isArray(x) ? x[0] : x)?.[k], row);
 const cmp = (a, b) => (/^\d{4}-\d\d-\d\dT/.test(String(a)) && /^\d{4}-\d\d-\d\d/.test(String(b)) ? Date.parse(a) - Date.parse(b) : a < b ? -1 : a > b ? 1 : 0);
 /** `tables`: name → rows. `keys`: name → columns of its unique key (default id). `fails`: names that answer with an error. */
 export function memory(tables, { keys = {}, fails = {} } = {}) {
@@ -69,6 +69,6 @@ export async function load(contents, stubs) {
       b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: all[a.path], resolveDir: process.cwd() }));
     } }], banner: { js: `import{createRequire}from"node:module";const require=createRequire(${JSON.stringify(import.meta.url)});` } });
   const file = join(mkdtempSync(join(tmpdir(), "reglas-")), "app.mjs");
-  writeFileSync(file, out.outputFiles[0].text.replace(/(from |import\()"(next\/[\w/]+|react)"/g, (_, how, m) => `${how}"${import.meta.resolve(m === "react" ? m : `${m}.js`)}"`));
+  writeFileSync(file, out.outputFiles[0].text.replace(/(from |import\()"(next\/[\w/]+|react(?:\/[\w-]+)?)"/g, (_, how, m) => `${how}"${import.meta.resolve(m.startsWith("react") ? m : `${m}.js`)}"`));
   return import(file);
 }

@@ -360,11 +360,11 @@ test("analytics: complete blocks are kept five minutes, a failed one is read aga
   const s=analytics({failTable:"support_tickets"});let events=0,tickets=0;const from=s.db.from;
   s.db.from=((table:string)=>{if(table==="interaction_events")events++;if(table==="support_tickets")tickets++;return from(table);}) as typeof from;
   let now=Date.now();
-  const mocks={...s.mocks,"server-only":{},"./business-analytics":{getAdminBusinessAnalytics:async()=>{throw new Error("down");}},"./measurement":{getAdminMeasurement:async()=>{throw new Error("down");}},"./reports":load("src/lib/admin/reports.ts",s.mocks)};
+  const mocks={...s.mocks,"server-only":{},"./business-analytics":{getAdminBusinessAnalytics:async()=>{throw new Error("down");}},"./measurement":{getAdminMeasurement:async()=>{throw new Error("down");}},"./publication-answers":{getPublicationAnswers:async()=>{throw new Error("down");},NADA_LEIDO:{secciones:null,pendientes:null,sinFecha:null,ronda:null}},"./reports":load("src/lib/admin/reports.ts",s.mocks)};
   const box={exports:{} as any};
   runInNewContext(ts.transpileModule(readFileSync("src/lib/admin/analytics.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:(id:string)=>(mocks as any)[id],console:{error(){}},Date:{now:()=>now}});
   const first=await box.exports.getAdminAnalytics("week");
-  expect(first.business).toBeNull();expect(first.measurement.operations).toBeNull();expect(first.reports.unavailable).toEqual(["support"]);
+  expect(first.business).toBeNull();expect(first.measurement.operations).toBeNull();expect(first.reports.unavailable).toEqual(["support"]);expect(first.answers.secciones).toBeNull();
   const read=events;expect(read).toBeGreaterThan(0);
   await box.exports.getAdminAnalytics("week");
   expect(events).toBe(read);expect(tickets).toBe(2);
@@ -376,7 +376,7 @@ test("analytics page: a failed block says so with a retry; the others keep their
   const navigation={Link:({href,children,...rest}:any)=>createElement("a",{href,...rest},children),useRouter:()=>({refresh(){}})};
   const base:any={"@/i18n/navigation":navigation,"@/lib/display-name":load("src/lib/display-name.ts")};
   const failed=load("src/components/admin/load-failed.tsx",base);
-  const view=load("src/components/admin/admin-analytics.tsx",{...base,"./load-failed":failed,"./admin-measurement":{AdminMeasurement:()=>null},"./admin-contact-breakdown":{AdminContactBreakdown:()=>null},"./admin-activity-journey":{AdminActivityJourney:()=>null},"./admin-business-analytics":{AdminBusinessAnalytics:()=>null}});
+  const view=load("src/components/admin/admin-analytics.tsx",{...base,"./load-failed":failed,"./admin-measurement":{AdminMeasurement:()=>null},"./admin-contact-breakdown":{AdminContactBreakdown:()=>null},"./admin-publication-answers":{AdminPublicationAnswers:()=>null},"./admin-activity-journey":{AdminActivityJourney:()=>null},"./admin-business-analytics":{AdminBusinessAnalytics:()=>null}});
   const show=async(options:any)=>page.setContent(renderToStaticMarkup(createElement(view.AdminAnalytics,{data:await reportsOf(analytics(options))})));
   const kpi=(label:string)=>page.getByText(label,{exact:true}).first().locator("..");
   await show({});

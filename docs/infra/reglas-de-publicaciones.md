@@ -55,6 +55,12 @@ La pausa es prudente: si la persona abrió la app, entró, miró algo, escribió
 
 Quien no eligieron, quien tenía una propuesta en una solicitud que se cerró y quien se postuló a un empleo que se cerró ya recibían el aviso en Notificaciones. Con la regla encendida, si no usan la app también les llega por correo.
 
+## Qué se ve en Analítica
+
+Analítica, pestaña Contactos, bloque "Respuestas en solicitudes, empleos y promociones" (`src/lib/admin/publication-answers.ts`): siempre las últimas 4 semanas, sin cuentas de administradores ni de prueba. Por sección, lo publicado y cuánto recibió contacto, propuestas o postulaciones, conversaciones, toques a WhatsApp, lo que quedó sin contestar a las 48 horas y a los 7 días (de lo que ya cumplió ese tiempo) y el tiempo típico hasta la primera respuesta. Debajo, lo que está sin contestar hoy con su enlace, las publicaciones sin fecha de cuentas sin actividad, qué reglas están encendidas y qué envió o pausó la ronda. No depende de ningún interruptor: solo lee.
+
+Lo que se contesta por WhatsApp no se puede ver, así que puede salir sin contestar. Los toques a WhatsApp son de quienes aceptaron las estadísticas. Una parte que no se pudo leer lo dice; nunca sale como cero.
+
 ## Qué queda registrado
 
 `publication_round_log`: la regla, qué se hizo, la publicación, la persona, por dónde y cuándo. Sin nombres, textos ni correos. La respuesta de la ronda solo trae cantidades.

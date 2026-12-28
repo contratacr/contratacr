@@ -3,12 +3,14 @@ import { AdminMeasurement } from "./admin-measurement";
 import { LoadFailed } from "./load-failed";
 import type { MeasurementReport } from "@/lib/analytics/measurement-report";
 import { createContext, useContext, useState } from "react";
+import { AdminPublicationAnswers } from "./admin-publication-answers";
+import type { PublicationAnswers } from "@/lib/admin/publication-answers";
 import { AdminContactBreakdown } from "./admin-contact-breakdown";
 import { formatFullPersonName } from "@/lib/display-name";
 import { AdminActivityJourney } from "./admin-activity-journey";
 import { AdminBusinessAnalytics } from "./admin-business-analytics";
 import type { BusinessAnalytics } from "@/lib/admin/business-analytics";
-import { ArrowDownRight, ArrowUpRight, Headset, MapPinned, Megaphone, Minus, Search, Smartphone, UserCheck, Users } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Headset, MapPinned, Megaphone, MessagesSquare, Minus, Search, Smartphone, UserCheck, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { AdminAcquisition, AdminReports, Count, ReportBlock, WeekCompare } from "@/lib/admin/reports";
 
@@ -220,7 +222,7 @@ function runtimeActionLabel(action: string) {
   return labels[action] ?? action.replaceAll("_", " ");
 }
 
-export function AdminAnalytics({ data, measurement, business }: { data: AdminReports; measurement?: MeasurementReport; business?: BusinessAnalytics }) {
+export function AdminAnalytics({ data, measurement, business, answers }: { data: AdminReports; measurement?: MeasurementReport; business?: BusinessAnalytics; answers?: PublicationAnswers }) {
   const [active, setActive] = useState<AnalyticsView>("overview");
   const allTime = data.reportingPeriod === "all";
   const periodLabel = allTime ? "Todo el tiempo" : "Últimos 7 días";
@@ -265,6 +267,10 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
           {data.contactBreakdown.declaredHires30 === null && <div className="mt-4"><LoadFailed what="las contrataciones declaradas" /></div>}
         </>}
       </Section>
+
+      {answers && <Section icon={MessagesSquare} group="contacts" title="Respuestas en solicitudes, empleos y promociones" sub="Últimas 4 semanas · no cambia con el período">
+        <AdminPublicationAnswers data={answers} />
+      </Section>}
 
       <Section icon={Users} title={periodLabel} sub={allTime ? "Histórico disponible · sin comparación semanal" : "Comparado con los 7 días anteriores"}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
