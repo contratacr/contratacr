@@ -16,9 +16,9 @@ const SALUDA=/(?:^|\n|["“:] ?)(?:Estimad|Hola|Buen[oa]s|Dear|Hi\b|Hello|To who
 export function aLaVista(dicho:string):'papel'|'cuenta'|null{
  const lineas=dicho.split('\n').filter(x=>x.trim()).length;
  if(/\[[^\]]{3,}\]/.test(dicho)||SALUDA.test(dicho)&&dicho.length>80||lineas>=5&&!MONTO.test(dicho)&&!/^\s*1[.)]/m.test(dicho)&&!/:\s*$/.test(dicho))return 'papel';
- return MONTO.test(dicho)||/\b(?:cada un[oa]|each|total|queda\w*|debe|owes?)\b[^.\n]{0,40}\d/i.test(dicho)?'cuenta':null;
+ return MONTO.test(dicho)||/\b(?:cada un[oa]|each|total|queda\w*|debe|owes?|shares?|partes?|pays?|paga|pone|toca|falta|pagan|ponen|puts in)\b[^.\n]{0,40}\d/i.test(dicho)?'cuenta':null;
 }
-const PIDE_EL_PAPEL=/^(?:(?:ok|bueno|listo|si|y|entonces|ya|asi esta bien|perfecto|and|so|now) )*(?:(?:de|pase|mande)me(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?(?: ya| asi)?|(?:termine|terminemos|cierre|cerremos)(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?|(?:ya )?l[oa] ocupo(?: ya)?|ya esta(?: bien)?|(?:finish|close|give me|send me) (?:it|the (?:letter|resume|text|message)))$/;
+const PIDE_EL_PAPEL=/^(?:(?:ok|bueno|listo|si|y|entonces|ya|asi esta bien|perfecto|and|so|now) )*(?:(?:de|pase|mande)me(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?(?: ya| asi)?|(?:termine|terminemos|cierre|cerremos)(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?|(?:pong|hag|de|pase|mande)(?:a|e)?(?:me)?(?:l[oa])? (?:complet[oa]|entera|entero|final|list[oa]|en limpio|terminad[oa])|(?:(?:give|send|show) me )?(?:the )?(?:final|finished|complete) (?:one|version|letter|resume|text|message)(?: please)?|(?:ya )?l[oa] ocupo(?: ya)?|ya esta(?: bien)?|(?:finish|close|give me|send me) (?:it|the (?:letter|resume|text|message)))$/;
 /** They ask for the paper as it is. */
 export const pideElPapel=(x:string):boolean=>termino(x,false)||soloPideElTexto(x)||PIDE_EL_PAPEL.test(llano(x).replace(/[.!¡¿?]+/g,''));
 /** It changes the sum, or doubts it: the same figure is not the answer. */

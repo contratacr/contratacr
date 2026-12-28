@@ -1683,11 +1683,38 @@ Neuronas: 8.267 (de 12.000 para esta ronda); el día va en unas 51.300 de 60.000
 
 Neuronas de la ronda: 5.430 (de 8.000); el día va en unas 56.700 de 60.000. El modo de hoy da lo mismo en las 28 conversaciones de reserva de la ronda 93. Una prueba anterior cambió: "$73.33" ahora es "73.33", porque nadie dijo la moneda.
 
+## Ronda 95, papeles que terminan, repartos, y el derecho antes que el abogado (2026-12-28)
+
+56 conversaciones nuevas (39 en español y 17 en inglés, 209 mensajes; `charlas/ronda95-2026-12-28.json`), con lo que se espera escrito antes: e01 a e20 para corregir, f01 a f20 de reserva y g01 a g16, una segunda reserva. Más 10 conocidas de la ronda 94. Todo con el modelo primero (`ASISTENTE_ORDEN=1`).
+
+- **Papeles** (`papel-final.ts`): al terminar quedan solo los huecos para ubicar a la persona, y se va con cada hueco lo que solo lo anunciaba (título, "Mis tareas han incluido", "y"). Nunca se va un dato contado. "Cuidó a mis gemelas 2 años" no es la edad; el pueblo de un trabajo no es donde vive; "a las 9" no es "a. m."; un elogio no se da por dicho por compartir una palabra. "¿Lista la carta?" devuelve la carta. Una recomendación sin saludo también se revisa.
+- **Repartos** (`reparto-medias.ts`): con total, personas, quién paga la mitad y un adelanto, la cuenta la hace el código. 540, 6 personas, 2 niños a la mitad y 100 adelantados: 110 y 55. Además, cada reparto del modelo se revisa contando a las personas, no solo la suma.
+- **Montos entre mensajes** (`como-lo-dijo.ts`): "200 más", de 900 mil, son 200 mil; "me dieron 5", de 12 millones, son 5 millones. "Half up front" no es un reparto. "Cuánto me deben", con la cuenta a la vista, no es una consulta legal.
+- **Reclamos de trabajo** (`laboral.ts`): primero el derecho en general, después pedirlo por escrito y el Ministerio de Trabajo. El abogado, si lo piden. El Ministerio no sale por el cobro de un trabajo independiente.
+- **Listas que sobran**: no sale una bajo un reparto, una recomendación para alguien ni a quien ofrece su propio trabajo. "¿Tengo que pagar algo?", de quien ofrece, contesta que es gratis.
+- **Corrección que no llega**: se quita lo que no se dijo y se conserva el resto.
+
+### Ronda 95: nota del lector aparte (de 1 a 5, sin saber cuál era cuál)
+| | Antes | Después |
+|---|---|---|
+| Desarrollo (e, 20) | 3,80 | 4,50 |
+| Reserva (f, 20) | **3,90** | **3,75** |
+| Segunda reserva (g, 16) | **3,31** | **4,19** |
+
+La primera reserva no mejoró: 6 subieron y 7 bajaron. Tres de esas bajas eran fallas del código nuevo o de la revisión (f01, f11, f14). Se corrigieron y, como f ya no servía para medir, se escribió g y se corrió con lo corregido, contra el código anterior. g01 a g16: 8 subieron, 1 bajó. Después de g se corrigieron g04, g06 y g08; eso no tiene nota. Dos lectores, uno por reserva, y pocas conversaciones: la misma pregunta al modelo cambia de una corrida a otra.
+
+Neuronas de la ronda: unas 10.460, de 60.000 por día. El día de Cloudflare cambia a las 18:00 de Costa Rica, así que parte de las rondas 93 y 94 puede contar en el mismo día.
+
 ## Abierto
+- De la ronda 95:
+  - Despido: el modelo no siempre nombra el preaviso y la cesantía. "Mi jefe me quitó días por llegar tarde" habla de reglamento o contrato sin estar comprobado.
+  - Ruido de un perro: manda a la municipalidad y al SENASA, sin confirmar a quién le toca.
+  - Un currículum puede repartir las tareas entre dos trabajos sin que la persona lo dijera, y "Cocinera. 2 años." pierde el lugar si solo estaba dentro del hueco.
+  - Olor a gas: "apagué todo" contesta "No." de entrada, y sale un "##" suelto antes de la lista.
+  - Una cotización en inglés de puertas o ventanas puede ofrecer buscar a un profesional.
 - De la ronda 94:
   - Con el modelo primero, 10 de 60 mensajes de la reserva pidieron una corrección (antes 5): más llamadas y más espera en esos.
   - Una frase cierta dicha con palabras muy distintas puede salir más corta en un currículum o una carta.
-  - "Mi patrón no me ha pagado las vacaciones", de primero, ofrece un abogado; el Ministerio de Trabajo sale hasta el segundo mensaje.
 - De la ronda 93:
   - "No contract, he says a handshake is fine", al alquilar, muestra abogados; "es de 750 litros", después del cloro del tanque, pregunta por tanques sépticos.
   - "Qué diferencia hay entre un arquitecto y un ingeniero" dice que no lo tiene verificado, y "qué foto pongo en el perfil" explica cómo registrarse.

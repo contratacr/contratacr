@@ -515,6 +515,16 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 95: papeles que terminan y repartos (2026-12-28; casi todo solo con `ASISTENTE_ORDEN=1`)
+
+- [ ] Currículum de salonero: "dos restaurantes de Escazú, 5 años", "me defiendo en inglés", el nombre y "eso es todo": sin huecos salvo teléfono y correo, con Escazú, los 5 años y el inglés.
+- [ ] "Recomendación para una niñera", "Daniela, cuidó a mis gemelas 2 años", "cierre la carta": dice "durante 2 años" y no muestra niñeras.
+- [ ] "6 people, the boat tour is 540", "two kids go half price", "one adult already paid 100": 110 por adulto y 55 por niño.
+- [ ] "Vendí un terreno en 12 millones, me dieron 5", "luego 3 más", "cuánto me deben": ₡4.000.000.
+- [ ] "Mi patrón no me ha pagado las vacaciones": el derecho y el Ministerio de Trabajo, sin lista de abogados (también sin el modelo primero).
+- [ ] "Quiero que me lleguen trabajos de pintura", "tengo que pagar algo?": crear perfil gratis y que no se paga, sin lista de pintores.
+- Prueba: `scripts/asistente/ronda_95.test.mjs`.
+
 ## Asistente, ronda 94: el modelo primero (2026-12-27; solo con `ASISTENTE_ORDEN=1`)
 
 - [ ] Currículum de estilista canina y carta de un jardinero: no salen servicios, elogios ni "vigente" que no se dijeron. "Listo" quita los huecos opcionales y conserva todo lo contado.
