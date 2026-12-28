@@ -2,6 +2,7 @@ import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, cents, day, isObject, isPlain, isRevision, isText, omit, only, uuid } from "./input";
 import { jobOf } from "./jobs";
+import { mayRestore } from "./plans";
 import { accountOf, appliedId, entryOf, FISCAL, lastFirst, markIn, matches, METHODS, MOST_CENTS, owedOf, receivedIn, receiverOf, record, saidOf, say, usedOf, voidOf, type Entry } from "./ledger";
 import { within } from "./opportunity";
 import { issuerNow, type Issuer } from "./quotes";
@@ -103,6 +104,12 @@ function going(ctx: Context, args: Args, keys: string[], own = false): Charge {
   if (c.revision !== args.revision) refuse("40001", "Charge changed"); if (c.archived) refuse("22023", "Restore it before editing");
   return c;
 }
+/** Of no job: the lines that the business writes. */
+export function direct(ctx: Context, args: Args, job: string | null = null): { id: string } {
+  within(args, ["clientId", "title", "notes", "lines", "charges"]); const words = wordsIn(args), c = isPlain(args.clientId, 160) ? ctx.store.one("select 1 x from clients where id = ? and archived = 0", args.clientId) : undefined; if (!c) return refuse("22023", "Choose an active client");
+  const preparation = preparationNow(ctx);
+  return insert(ctx, { id: ctx.id, client_id: args.clientId as string, kind: "direct", source_id: ctx.id, job_id: job, ...words, receiver: JSON.stringify(receiverOf(ctx, args.clientId as string)), basis: "manual", lines: "[]", mark: "", source_cents: 0, source_tax_cents: 0, ...detailIn(args), preparation, revision: preparation ? 3 : 2 });
+}
 /** A charge is never under what was already paid of it. */
 const fits = (ctx: Context, c: Charge, total: number) => { if (total < coveredOf(ctx, c.id)) refuse("22023", "Invoice total is below active applications"); };
 
@@ -126,7 +133,7 @@ function shelved(ctx: Context, args: Args): Charge {
   only(args, ["id", "managementRevision", "revision"], "Invalid charge action"); const c = chargeOf(ctx, args.id) ?? refuse("22023", "Charge unavailable");
   return c.revision === args.revision && c.shelf_revision === args.managementRevision ? c : refuse("40001", "Charge changed");
 }
-function shelve(ctx: Context, args: Args, archived: 0 | 1) { const c = shelved(ctx, args); ctx.store.run("update charges set archived = ?, shelf_revision = shelf_revision + 1 where id = ?", archived, c.id); return { id: c.id }; }
+function shelve(ctx: Context, args: Args, archived: 0 | 1) { const c = shelved(ctx, args); if (!archived && c.archived) mayRestore(ctx, c.id); ctx.store.run("update charges set archived = ?, shelf_revision = shelf_revision + 1 where id = ?", archived, c.id); return { id: c.id }; }
 
 // ---- Which payment covers it
 /** The payments that can cover a charge: those of its job, or those of its client that are of no job. */
@@ -152,12 +159,7 @@ export const charges = commands({
     const words = wordsIn(args), receiver = receiverIn(args.receiver), total = s.totalCents ?? cents(args.manualTotalCents, MOST_CENTS), said = args.preparation !== undefined;
     return insert(ctx, { id: crypto.randomUUID(), client_id: s.clientId, kind: "work", source_id: s.sourceId, job_id: s.workId, ...words, receiver, total_cents: total, ...taken(s, total), preparation: said ? preparationIn(args.preparation) : preparationNow(ctx), revision: !said && preparationNow(ctx) ? 2 : 1 });
   } },
-  /** Of no job: the lines that the business writes. */
-  "charges.create_direct": { write: true, route: WRITE, run(ctx, args) {
-    within(args, ["clientId", "title", "notes", "lines", "charges"]); const words = wordsIn(args), c = isPlain(args.clientId, 160) ? ctx.store.one("select 1 x from clients where id = ? and archived = 0", args.clientId) : undefined; if (!c) return refuse("22023", "Choose an active client");
-    const preparation = preparationNow(ctx);
-    return insert(ctx, { id: ctx.id, client_id: args.clientId as string, kind: "direct", source_id: ctx.id, ...words, receiver: JSON.stringify(receiverOf(ctx, args.clientId as string)), basis: "manual", lines: "[]", mark: "", source_cents: 0, source_tax_cents: 0, ...detailIn(args), preparation, revision: preparation ? 3 : 2 });
-  } },
+  "charges.create_direct": { write: true, route: WRITE, run: direct },
   /** Other lines, written by the business. Those of the job are kept, to go back to them. */
   "charges.detail": { write: true, route: WRITE, run(ctx, args) {
     const c = going(ctx, args, ["lines", "charges"]), d = detailIn(args); fits(ctx, c, d.total_cents);

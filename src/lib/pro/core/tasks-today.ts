@@ -1,6 +1,7 @@
 import { fileBucket } from "@/lib/files";
 import { avisar } from "@/lib/notifications/avisar";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { paymentPlanClientData } from "../payment-plan-client-notification";
 import { appointmentNotificationCopy, appointmentNotificationData } from "../appointment-notification";
 import { businesses } from "./client";
 import { datos } from "./where-today";
@@ -13,9 +14,24 @@ type Task = { owner: string; life: number; n: number; topic: "notice" | "file"; 
 type Business = { hasFile(all: { owner: string; key: string }): Promise<boolean> };
 const DAY = 86_400_000, MOST = 40;
 
+/** As pro_client_installment_reminders_run: inside the site, without a push. It was already decided, once, in the business. */
+async function installment(db: Db, t: Task, v: { action?: string; request?: string; due?: string }): Promise<void> {
+  const data = paymentPlanClientData({ version: 1, request_id: v.request, action: v.action, due_date: v.due });
+  if (!data || t.at < Date.now() - 2 * DAY) return;
+  const person = await db.from("profiles").select("is_disabled").eq("id", t.key).maybeSingle();
+  if (person.error) throw new Error("It is not known whom to tell");
+  if (!person.data || person.data.is_disabled) return;
+  const late = data.action === "installment_overdue";
+  const { error } = await avisar(db, { llave: `negocio:${t.owner}:${t.life}:${t.n}`, user_id: t.key, type: "pro_payment_plan_client", read: false,
+    title: late ? "Cuota vencida" : "Cuota próxima a vencer", message: late ? "Una cuota de su plan de pagos está vencida. Revísela en su proyecto." : "Una cuota de su plan de pagos vence pronto. Revísela en su proyecto.",
+    data: { version: 1, ...data, link: `/dashboard/profesional?tab=appointments&citaSolicitud=${data.request_id}`, push_suppressed: true } });
+  if (error) throw new Error(error.message);
+}
 /** As pro_insert_appointment_notice: only where the notices of appointments are on for that business, and to an account that is open. */
 async function tell(db: Db, t: Task): Promise<void> {
-  const v = JSON.parse(t.value) as { kind?: string; action?: string; request?: string }, data = appointmentNotificationData({ version: 1, request_id: v.request, action: v.action });
+  const v = JSON.parse(t.value) as { kind?: string; action?: string; request?: string; due?: string };
+  if (v.kind === "installment") return installment(db, t, v);
+  const data = appointmentNotificationData({ version: 1, request_id: v.request, action: v.action });
   // Who sends or answers a quote already writes to the other side from its route (private-estimate-publications). One that is late says nothing of use any more.
   if (v.kind !== "appointment" || !data || t.at < Date.now() - 2 * DAY) return;
   const [on, person] = await Promise.all([db.from("pro_appointment_notice_rollout").select("enabled").eq("owner_id", t.owner).maybeSingle(), db.from("profiles").select("is_disabled").eq("id", t.key).maybeSingle()]);

@@ -1,5 +1,6 @@
 import { askCore } from "./client";
 import { INVITES } from "./database-invites";
+import { PLANS } from "./database-plans";
 import { LISTS } from "./database-lists";
 import { CONTACTS } from "./database-contacts";
 import { NOTICES } from "./database-notices";
@@ -25,7 +26,7 @@ const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
   ...LISTS,
-  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...INVITES,
+  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...INVITES, ...PLANS,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),
@@ -97,8 +98,6 @@ const RPC: Record<string, Rpc> = {
   // The screens of a job: its head, its summary, its details and the list with everything.
   pro_work_header: async ({ ask }, p) => orNull(await ask("jobs.header", { workId: p.p_work })),
   pro_work_overview_read: async ({ ask }, p) => orNull(await ask("jobs.overview", { workId: p.p_work, part: p.p_part })),
-  // The payment plans are not in the object: a business that has them waits.
-  pro_payment_plan_notices: async () => yes({ active: false, overdueCount: 0, overdueCents: 0, upcomingCount: 0, upcomingCents: 0, nextDue: null, awaitingAcceptance: false }),
   pro_project_details_read: async ({ ask }, p) => {
     const { view, ...args } = p.p_query as Json;
     if (view !== "action") return orNull(await ask(view === "catalog" ? "jobdetails.catalog" : "jobdetails.read", args));
