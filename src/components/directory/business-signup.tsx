@@ -2,8 +2,8 @@
 import { verticalName } from "@/lib/directory/section-name";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
-import {ChevronLeft,ChevronRight,ClipboardCheck,MapPin,Search,ShieldCheck,Store} from 'lucide-react';
-import {ProgresoDePasos} from '@/components/ui/formulario-por-pasos';
+import {ChevronLeft,ChevronRight,MapPin,Search,Store} from 'lucide-react';
+import {PasosDelFormulario,RayitasDePasos,type Pasos} from '@/components/ui/pasos-en-cabecera';
 import {Navbar} from '@/components/layout/navbar';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {useSiteFeatures} from '@/components/site-features';
@@ -63,7 +63,7 @@ export function BusinessSignup({locale,signedIn,redirect,startCreating=false,sms
  const [creating,setCreating]=useState(startCreating&&signedIn);
  // Signed out: straight to sign-in ONCE, back to this page with the form open (same pattern as the claim page).
  const loginHref=`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/registro/empresa?crear=1${redirect?`&redirect=${encodeURIComponent(redirect)}`:''}`)}`;
- if(creating)return <Shell barTitle={barTitle} backPath={backPath}>
+ if(creating)return <Shell pasos={{paso:1,total:3}} barTitle={barTitle} backPath={backPath}>
   <CreateFlow en={en} t={t} locale={locale} sections={sections} prefix={prefix} initialName={q.trim()} smsEnabled={smsEnabled} onCancel={()=>setCreating(false)}/>
  </Shell>;
  return <Shell barTitle={barTitle} backPath={backPath}>
@@ -94,9 +94,9 @@ export function BusinessSignup({locale,signedIn,redirect,startCreating=false,sms
  </Shell>;
 }
 
-function Shell({barTitle,backPath,children}:{barTitle:string;backPath:string;children:React.ReactNode}){
+function Shell({barTitle,pasos,backPath,children}:{barTitle:string;pasos?:Pasos;backPath:string;children:React.ReactNode}){
  return <div className="ccr-account-page flex min-h-svh flex-col bg-white" data-business-signup>
-  <Navbar mobileSearch={false} seccionInicial={{title:barTitle}}/><SectionHeaderTitle title={barTitle} fallbackHref={backPath} tambienEnLaWeb/>
+  <Navbar mobileSearch={false} seccionInicial={{title:barTitle,pasos}}/><SectionHeaderTitle title={barTitle} fallbackHref={backPath} tambienEnLaWeb/>
   <main id="contenido" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-14 pt-6 text-[#162543] lg:pt-12">{children}</main>
  </div>;
 }
@@ -177,9 +177,10 @@ function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel
  return <section aria-labelledby="business-create-step" data-business-create={stage.kind} className="space-y-5">
   {stage.kind==='data'&&<button type="button" onClick={onCancel} data-business-create-back className={`inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#009FD9] hover:underline ${ring}`}><ChevronLeft aria-hidden className="h-4 w-4"/>{t('Volver a buscar','Back to search')}</button>}
   <div data-business-create-progress={stepNo}>
-   <div data-business-create-step><ProgresoDePasos en={locale==='en'} paso={stepNo} pasos={[{icono:Store,nombre:t('Datos','Details')},{icono:ShieldCheck,nombre:t('Verificación','Verification')},{icono:ClipboardCheck,nombre:t('Listo','Done')}]}/></div>
-   <h1 id="business-create-step" ref={heading} tabIndex={-1} className="mt-3 text-[1.5rem] font-extrabold leading-tight outline-none sm:text-3xl">
+   <div data-business-create-step><PasosDelFormulario en={en} paso={stepNo} total={3} enBarra/></div>
+   <h1 id="business-create-step" ref={heading} tabIndex={-1} className="text-[1.5rem] font-extrabold leading-tight outline-none sm:text-3xl">
     <span className="sr-only">{t(`Paso ${stepNo} de 3: `,`Step ${stepNo} of 3: `)}</span>{stepTitle}</h1>
+   <RayitasDePasos paso={stepNo} total={3} lugar="formulario" className="mt-3"/>
   </div>
 
   {stage.kind==='data'&&<form onSubmit={e=>{e.preventDefault();void submit(false);}} noValidate data-business-create-form className="space-y-4">

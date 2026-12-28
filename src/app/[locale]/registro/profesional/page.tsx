@@ -16,10 +16,8 @@ import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useTranslations, useLocale } from "next-intl";
 import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { Link, useRouter } from "@/i18n/navigation";
-import {
-  CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown, IdCard, BriefcaseBusiness, UserRound,
-} from "lucide-react";
-import { ProgresoDePasos } from "@/components/ui/formulario-por-pasos";
+import { CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown } from "lucide-react";
+import { PasosDelFormulario, RayitasDePasos } from "@/components/ui/pasos-en-cabecera";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -125,7 +123,7 @@ function PasswordChecklist({ password }: { password: string }) {
   );
 }
 
-const ICONOS_DE_PASO = [IdCard, BriefcaseBusiness, UserRound];
+const TOTAL_DE_PASOS = 3;
 
 // ─── Photo picker ─────────────────────────────────────────────────────────────
 
@@ -1217,7 +1215,7 @@ export default function RegisterProfessionalPage() {
     );
   }
 
-  const stepLabels = [t("steps.identity"), t("steps.service"), t("steps.profile")];
+  const pasos = { paso: Math.max(step, 0) + 1, total: TOTAL_DE_PASOS };
   const hasBusinessName = businessName.trim().length > 0;
   const businessNameOnlyLabel = rc("businessNameOnly");
   const businessArea = primaryArea(activeWorkplacesOf(workplaces));
@@ -1252,7 +1250,7 @@ export default function RegisterProfessionalPage() {
   return (
     <div className="ccr-account-page min-h-dvh flex flex-col bg-white">
       {/* 15-nov-2026: «Atrás» en el paso 0 va al inicio, no al panel: el panel manda una cuenta que puede ofrecer pero aún no tiene fila de profesional de vuelta a /registro/profesional, y se formaba un bucle. */}
-      {currentUser ? <CabeceraDeTramite title={t("headerTitle")} backHref={quoteReturn?.path??claimHref??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre title={t("accountHeader")} parentHref={choiceHref} onBack={step > 0 ? () => irAlPaso(step - 1) : undefined} />}
+      {currentUser ? <CabeceraDeTramite pasos={pasos} title={t("headerTitle")} backHref={quoteReturn?.path??claimHref??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre pasos={pasos} title={t("accountHeader")} parentHref={choiceHref} onBack={step > 0 ? () => irAlPaso(step - 1) : undefined} />}
       {/* Con sesión la tarjeta se pega arriba, debajo del título: `ccr-centrado-seguro`
           la centra a lo alto de la pantalla y en un paso corto eso dejaba un
           hueco enorme entre la cabecera y el formulario. Sin sesión sigue
@@ -1268,15 +1266,16 @@ export default function RegisterProfessionalPage() {
               foto, que es el más corto de los tres. */}
           <div className="bg-white rounded-3xl shadow-sm border border-[#e5e7eb] p-8">
           {quoteReturn&&<Button type="button" variant="ghost" className="mb-3 hidden lg:inline-flex" onClick={()=>{if(step>0)setStep(step-1);else backToQuoteLead();}}><ArrowLeft aria-hidden="true" className="h-4 w-4"/>{step>0?t("back"):rc("backToLead")}</Button>}
-          {/* El título del trámite va en la tarjeta, encima de los pasos. En
+          {/* El título del trámite va en la tarjeta, con las rayitas de los pasos debajo. En
               el teléfono con sesión ya lo dice la cabecera («Ofrecer mis
               servicios»), así que ahí no se repite. */}
-          <div className={cn("text-center mb-5", currentUser ? "hidden lg:block" : "max-lg:sr-only")}>
+          <div className={cn("text-center mb-6", currentUser ? "hidden lg:block" : "max-lg:sr-only")}>
             <h1 className="text-2xl font-bold text-[#162543]">
               {step === 2 ? t("photoStepTitle") : currentUser ? t("headerTitle") : t("title")}
             </h1>
+            <RayitasDePasos {...pasos} lugar="formulario" className="mx-auto mt-3" />
           </div>
-          <div className="mb-6"><ProgresoDePasos paso={Math.max(step, 0) + 1} pasos={stepLabels.map((nombre, i) => ({ icono: ICONOS_DE_PASO[i], nombre }))} en={locale === "en"} /></div>
+          <PasosDelFormulario {...pasos} en={locale === "en"} />
 
           {error && (
             <div className="flex flex-col gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 mb-4">

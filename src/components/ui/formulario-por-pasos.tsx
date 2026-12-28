@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Piezas de los formularios por pasos (2026-12-10): «Publicar empleo» y «Publicar promoción» se ordenan como
- * «Publicar solicitud» y «Solicitar cotización». Una pantalla por paso, «Paso N de M» con sus íconos, y al final un
+ * «Publicar solicitud» y «Solicitar cotización». Una pantalla por paso, las rayitas en la cabecera (pasos-en-cabecera.tsx), y al final un
  * resumen con «Editar» en cada fila. Los campos de cada formulario no cambian: solo se muestran por partes.
  */
 
@@ -17,13 +17,13 @@ export const TITULO_PASO = "text-[19px] font-extrabold leading-snug text-[#16254
 export type PasoConIcono = { icono: ElementType; nombre: string };
 
 /**
- * The steps of every tool and form (owner 2026-12-23): one small improved icon per step. The one on screen is filled in
+ * The steps of the resume and the letter (owner 2026-12-23): one small improved icon per step. The one on screen is filled in
  * the brand blue; each finished one gets its check. `hechos` says which are finished when the tool knows it from the
- * data (resume, letter); without it, the steps already left behind with «Siguiente» are. `falta` is a step that was
- * passed and is no longer complete. With `onElegir` each icon opens its step (a document that is already filled in),
- * and from 600 px of available width its name is shown too.
+ * data (resume, letter); without it, the steps already left behind with «Siguiente» are. With `onElegir` each icon opens
+ * its step (a document that is already filled in), and from 600 px of available width its name is shown too.
+ * Only the resume and the letter since 2026-12-27: every other form shows its steps in the header (pasos-en-cabecera.tsx).
  */
-export function ProgresoDePasos({ paso, pasos, hechos, falta, onElegir, en = false }: { paso: number; pasos: PasoConIcono[]; hechos?: ReadonlySet<number>; falta?: number; onElegir?: (paso: number) => void; en?: boolean }) {
+export function ProgresoDePasos({ paso, pasos, hechos, onElegir, en = false }: { paso: number; pasos: PasoConIcono[]; hechos?: ReadonlySet<number>; onElegir?: (paso: number) => void; en?: boolean }) {
   const [alcanzado, setAlcanzado] = useState(paso);
   if (paso > alcanzado) setAlcanzado(paso);
   const total = pasos.length;
@@ -37,7 +37,7 @@ export function ProgresoDePasos({ paso, pasos, hechos, falta, onElegir, en = fal
         {pasos.map(({ icono, nombre }, i) => {
           const n = i + 1;
           const actual = n === paso;
-          const hecho = !actual && n !== falta && (hechos ? hechos.has(n) : n < Math.max(alcanzado, paso));
+          const hecho = !actual && (hechos ? hechos.has(n) : n < Math.max(alcanzado, paso));
           const cuerpo = (
             <>
               <span className="relative z-[1] inline-flex rounded-full bg-white p-0.5">

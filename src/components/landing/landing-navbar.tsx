@@ -62,6 +62,7 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { nuevaEleccion, valorTrasEleccion, type Eleccion } from "@/lib/search/eleccion-de-sugerencia";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { EVENTO_PASOS_EN_BARRA, RayitasDePasos, pasosPublicados, type Pasos } from "@/components/ui/pasos-en-cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { namedPlaceTyping, type NamedPlace } from "@/lib/search/named-place";
@@ -621,7 +622,7 @@ let encabezadoYaHidratado = false;
 
 /** Section bar known by the server (detail screens such as /negocios): the first paint already shows «← Título ···». */
 
-export type SeccionInicialDeBarra = { title: string; menu?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
+export type SeccionInicialDeBarra = { title: string; menu?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean; /** Formulario por pasos: sus rayitas bajo el título (las mantiene al día PasosDelFormulario). */ pasos?: Pasos };
 
 /**
  * `sobrePantalla`: the search's loading frame drawn over a screen that is still mounted (SearchPendingScreen). That copy
@@ -1217,6 +1218,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // Un paso dentro de una sección (formulario, conversación): sin campana.
   const [sectionPaso, setSectionPaso] = useState(false);
   const [sectionActive, setSectionActive] = useState(!!seccionInicial);
+  const [sectionPasos, setSectionPasos] = useState<Pasos | null>(seccionInicial?.pasos ?? null);
   // El buscador del home entra en una SEGUNDA LÍNEA bajo la barra, igual que en
   // /buscar. No toca --ccr-native-header-height a propósito: si el hueco
   // reservado creciera a mitad del scroll, la página daría un salto de 60 px.
@@ -1256,6 +1258,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       setSectionShare(!!global.__ccrSectionShare);
       setSectionMenu(!!global.__ccrSectionMenu);
       setSectionPaso(!!global.__ccrSectionPaso);
+      const publicados = pasosPublicados();
+      if (publicados) setSectionPasos(publicados);
       global.__ccrSectionAck = true;
       window.dispatchEvent(new Event("ccr:section-header-ack"));
     }
@@ -1275,9 +1279,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
       setSectionMenu(!!detail?.visible);
     };
+    const onPasos = (event: Event) => setSectionPasos((event as CustomEvent<Pasos | null>).detail);
+    window.addEventListener(EVENTO_PASOS_EN_BARRA, onPasos);
     window.addEventListener("ccr:section-menu-visible", onMenuVisible as EventListener);
     window.addEventListener("ccr:section-header", onHeader as EventListener);
     return () => {
+      window.removeEventListener(EVENTO_PASOS_EN_BARRA, onPasos);
       window.removeEventListener("ccr:section-menu-visible", onMenuVisible as EventListener);
       window.removeEventListener("ccr:section-header", onHeader as EventListener);
     };
@@ -1964,7 +1971,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     </button></span>
                     {/* Con flecha, el título va al centro (cabecera.ts): los dos lados de la fila se reparten por igual. */}
                     <p data-ccr-section-title="" className={cn(CABECERA_TITULO, "text-center")}>{sectionTitle}</p>
-                                      </>
+                    {sectionPasos && <RayitasDePasos {...sectionPasos} lugar="cabecera" />}
+                  </>
                 ) : (
                   <>
                 <Link href="/" aria-label="ContrataCR" onClick={irAlInicio} className={cn("shrink-0", nativeHeaderShell && "mr-auto flex min-w-0 items-center justify-start")}>

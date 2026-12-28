@@ -2,6 +2,7 @@ import { ArrowLeft, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
+import { RayitasDePasos, type Pasos } from "@/components/ui/pasos-en-cabecera";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 
@@ -18,8 +19,10 @@ import { Navbar } from "@/components/layout/navbar";
 // Sin `title` se queda como estaba: el logo centrado y nada más. Es la primera
 // pantalla después de crear la cuenta (onboarding), donde no hay sección a la
 // que ponerle nombre ni lugar al que volver.
-export function FocusedHeader({ title, backHref, onBack, backLabel = "Volver", soloTelefono = false, cerrar = false, tituloComo = "h1" }: {
+export function FocusedHeader({ title, backHref, onBack, backLabel = "Volver", soloTelefono = false, cerrar = false, tituloComo = "h1", pasos }: {
   title?: string;
+  /** Trámite por pasos: sus rayitas, bajo el título. */
+  pasos?: Pasos;
   // A full-screen interruption (sign-in reached from a gated section, owner 2026-11-27): «X» closes the whole flow
   // instead of «←» going one step back (Apple HIG modal / Material full-screen dialog). Needs `onBack`.
   cerrar?: boolean;
@@ -85,6 +88,7 @@ export function FocusedHeader({ title, backHref, onBack, backLabel = "Volver", s
         ? <p data-focused-title="" className={cn(CABECERA_TITULO, "px-2 text-center")}>{title}</p>
         : <h1 data-focused-title="" className={cn(CABECERA_TITULO, "px-2 text-center")}>{title}</h1>}
       <span />
+      {pasos && <RayitasDePasos {...pasos} lugar="cabecera" />}
     </header>
   );
 }

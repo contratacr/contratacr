@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { Banknote, CalendarDays, ClipboardCheck, MessageSquare } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { ProgresoDePasos, ResumenDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
+import { ResumenDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
+import { PasosDelFormulario } from "@/components/ui/pasos-en-cabecera";
 import { withBar } from "@/components/layout/tap-feedback";
 import { caminoDePasos, cerrarYAbrir, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
@@ -206,12 +206,7 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
       )}
     >
       <div className="flex flex-col gap-5" data-proposal-form data-propuesta-paso={paso + 1}>
-        <ProgresoDePasos en={locale === "en"} paso={paso + 1} pasos={[
-          { icono: Banknote, nombre: t.precio },
-          { icono: CalendarDays, nombre: t.cuando },
-          { icono: MessageSquare, nombre: t.mensaje },
-          { icono: ClipboardCheck, nombre: t.revisar },
-        ]} />
+        <PasosDelFormulario en={locale === "en"} paso={paso + 1} total={REVISAR + 1} />
         {paso === 0 && (
           <div>
             <p className={cn(TITULO_PASO, "mb-3")}>{t.precio}</p>

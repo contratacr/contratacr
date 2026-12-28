@@ -14,7 +14,7 @@ import { usePasosDeFormulario } from "@/hooks/use-pasos-de-formulario";
 import { cn } from "@/lib/utils";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
-import { ArrowLeft, Award, Briefcase, Clock, ClipboardCheck, FileText, MapPin, MessageCircleQuestion, Plus, Trash2, Wallet } from "lucide-react";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PreguntasEditor } from "@/components/jobs/preguntas-editor";
@@ -48,7 +48,8 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { borrarBorrador, guardarBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
 import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
-import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { GrupoDePaso, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { PasosDelFormulario, RayitasDePasos } from "@/components/ui/pasos-en-cabecera";
 import { iniciarSeccionArriba, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { readMyProfessional } from "@/lib/session/my-account";
 
@@ -58,7 +59,6 @@ type FieldErrors = Partial<Record<"title" | "service" | "location" | "descriptio
 // solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso vive:
 // al publicar, la vista vuelve a ese paso.
 const PASO_REVISAR = 8;
-const ICONOS_DE_PASO = [Briefcase, Clock, Award, MapPin, Wallet, FileText, MessageCircleQuestion, ClipboardCheck];
 const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, location: 4, description: 6, responsibilities: 6, requirements: 6, salary: 5, openings: 5, deadline: 5, whatsapp: 8, employerName: 8 };
 /** Un paso visible: sus campos uno debajo del otro. */
 const GRUPO = "flex flex-col gap-5";
@@ -728,12 +728,13 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
             ? <button type="button" onClick={atras} data-native-back="job-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></button>
             : <Link href={backHref} data-native-back="job-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></Link>}
           <h1 className={CABECERA_TITULO}>{editing ? copy.editJob : copy.publishJob}</h1>
+          {porPasos && <RayitasDePasos paso={paso} total={PASO_REVISAR} lugar="cabecera" />}
         </div>
       </header>
       <div className={presentation === "modal" ? "mx-auto max-w-3xl px-4 pt-5 pb-5 sm:pb-0" : "mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0"}>
         <div className={presentation === "modal" ? "hidden" : "mb-4 hidden items-center gap-3 lg:flex"}>
           <Link href={backHref} aria-label={copy.backToJobs} className="grid h-10 w-10 place-items-center rounded-lg text-[#162543] hover:bg-white"><ArrowLeft className="h-5 w-5" /></Link>
-          <div><h1 className="text-2xl font-bold">{editing ? copy.editJob : copy.publishJob}</h1><p className="text-sm text-[#65758c]">{copy.subtitle}</p></div>
+          <div><h1 className="text-2xl font-bold">{editing ? copy.editJob : copy.publishJob}</h1><p className="text-sm text-[#65758c]">{copy.subtitle}</p>{porPasos && <RayitasDePasos paso={paso} total={PASO_REVISAR} lugar="formulario" className="mt-2" />}</div>
         </div>
         <form ref={formRef} onSubmit={submit} onInput={(event) => {
           setConCambios(true);
@@ -742,8 +743,8 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
         }} onChange={() => setConCambios(true)} noValidate className="max-sm:pb-2">
           <div className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm", porPasos && "flex flex-col gap-5")} data-form-pasos={porPasos ? "empleo" : undefined} data-form-paso={porPasos ? paso : undefined}>
           {porPasos && (
-            <div className="flex flex-col gap-3">
-              <ProgresoDePasos paso={paso} pasos={ICONOS_DE_PASO.map((icono, i) => ({ icono, nombre: copy.pasos[i] }))} en={locale === "en"} />
+            <div>
+              <PasosDelFormulario paso={paso} total={PASO_REVISAR} en={locale === "en"} />
               <div>
                 <p id="empleo-paso-titulo" className={TITULO_PASO}>{paso === PASO_REVISAR && editing ? copy.revisarYGuardar : copy.pasos[paso - 1]}</p>
                 {paso === 5 && <p className="mt-1 text-[13px] text-[#68778d]">{copy.optionalInformation}</p>}

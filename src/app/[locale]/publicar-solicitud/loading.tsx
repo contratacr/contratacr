@@ -6,21 +6,27 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Skeleton } from "@/components/ui/content-loading";
+import { RayitasDePasos } from "@/components/ui/pasos-en-cabecera";
+import { useSiteFeatures } from "@/components/site-features";
+
+// Servicio, tres preguntas, dónde, detalles y revisar: el conjunto genérico, el que cuenta mientras no hay servicio elegido
+// (`total` en publish-project-modal.tsx). Las preguntas mismas pesan 80 KB y no se traen para un marco de carga.
+const PASOS_SIN_SERVICIO = 7;
 
 export default function LoadingProject() {
   const t = useTranslations("publicarProyecto");
   const router = useRouter();
+  const porPasos = useSiteFeatures().directorySections.length > 0;
   return (
     <section aria-busy="true" className="ccr-tope-seguro fixed inset-0 z-[100] flex flex-col bg-white sm:inset-auto sm:relative sm:min-h-[60vh]">
-      <header className="relative border-b border-[#e5e7eb] bg-white px-14 py-4 text-center">
-        <button type="button" aria-label={t("dismiss")} onClick={() => volverAPantallaAnterior(() => router.push("/"))} className="absolute left-1.5 top-2 flex h-10 w-10 items-center justify-center"><ArrowLeft className="h-6 w-6 stroke-[2.5]" /></button>
+      <header className="relative flex min-h-16 shrink-0 items-center justify-center border-b border-[#e5e7eb] bg-white px-14 py-2 text-center">
+        <button type="button" aria-label={t("dismiss")} onClick={() => volverAPantallaAnterior(() => router.push("/"))} className="absolute left-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center"><ArrowLeft className="h-6 w-6 stroke-[2.5]" /></button>
         <h2 className={CABECERA_TITULO}>{t("title")}</h2>
+        {porPasos && <RayitasDePasos paso={1} total={PASOS_SIN_SERVICIO} lugar="cabecera" />}
       </header>
-      {/* Step 1 of the wizard: progress, the question, the search and the most requested services. */}
-      <div className="mx-auto w-full max-w-2xl overflow-hidden px-4 pt-6" aria-hidden="true">
-        <Skeleton immediate className="h-3 w-20 rounded-full" />
-        <Skeleton immediate className="mt-3 h-1.5 w-full rounded-full" />
-        <Skeleton immediate className="mt-6 h-6 w-60 max-w-full rounded-full" />
+      {/* Step 1 of the wizard: the question, the search and the most requested services. */}
+      <div className="mx-auto w-full max-w-2xl overflow-hidden px-4 pt-5" aria-hidden="true">
+        <Skeleton immediate className="h-6 w-60 max-w-full rounded-full" />
         <Skeleton immediate className="mt-4 h-12 w-full rounded-full" />
         <Skeleton immediate className="mt-12 h-4 w-28 rounded-full" />
         <div className="mt-2">
