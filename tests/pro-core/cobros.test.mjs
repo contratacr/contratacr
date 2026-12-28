@@ -130,9 +130,21 @@ async function agreed(k) {
   await agree(id, 150_000); assert.equal((await go("ledger.balance", { workId: id })).agreedSource, "agreement"); await pay(id, 1000); await go("costs.read", { clientId: one.id, workId: id }); await go("tracking.open"); await go("ledger.client", { clientId: one.id, workId: id }); void owner;
 }
 
-const SCENES = { owed, receipts, documents, covering, agreed };
+/** What was sent to a client, and everything that happened with them. */
+async function happened(k) {
+  const s = await open(k), { one, two, go, no, job, agree, pay, back, direct, cover, charge } = s, see = async (more = {}) => { await go("clients.timeline", { id: one.id, afterAt: null, afterKey: null, limit: 20, ...more }); await go("clients.jobs", { id: one.id }); };
+  await see(); assert.equal((await go("contacts.last_review", { clientId: one.id })).at, null); await job("a", one, { start: `${day(3)}T09:00:00-06:00`, end: `${day(3)}T10:00:00-06:00` }); await job("b", one, { cancelled: true }); await job("z", two);
+  const say = { clientId: one.id, workId: "a", template: "on_way", body: "Vamos en camino." }; await go("contacts.add", say); await go("contacts.add", { ...say, workId: null, template: "review", body: "Le agradecemos una reseña." }); await go("contacts.add", { ...say, clientId: two.id, workId: "z" });
+  await no("contacts.add", say, [[{ clientId: uid() }, "23503"]]); assert.notEqual((await go("contacts.last_review", { clientId: one.id })).at, null); await go("contacts.last_review", { clientId: two.id });
+  await agree("a", 50_000); await pay("a", 1000); await back("a", await pay("a", 2000)); await charge("a"); await cover(await direct(), { source: "new", amountCents: 500, ...paid() });
+  const note = { workId: "a", kind: "note", body: "Lleva dos manos", occurredAt: null, durationMinutes: null, direction: null, contact: null }, gone = uid(); await go("jobnotes.create", { ...note, id: uid() }); await go("jobnotes.create", { ...note, id: gone }); await go("jobnotes.archive", { workId: "a", id: gone, revision: 1 });
+  await go("jobnotes.create", { ...note, id: uid(), kind: "call", body: null, occurredAt: `${day(-2)}T08:00`, durationMinutes: 5, direction: "inbound", contact: "Bodega" });
+  await see(); await see({ limit: 1 }); await see({ limit: 0 }); await see({ afterAt: "2000-01-01T00:00:00.000Z", afterKey: "a" }); await see({ afterAt: `${day(1)}T00:00:00.000Z`, afterKey: "a" }); await go("clients.timeline", { id: two.id, afterAt: null, afterKey: null, limit: 20 }); await go("clients.jobs", { id: uid() });
+}
+
+const SCENES = { happened, owed, receipts, documents, covering, agreed };
 part("scenes", () => {
-  for (const [name, scene] of Object.entries({ "what a job owes, its payments and the ones that are taken back": owed, "the receipt of a payment stays as it was made": receipts, "charges: of a job, of none, their lines, and put away": documents, "which payment covers which charge, and when it came in": covering, "an accepted quote is what its job owes": agreed })) test(name, () => scene(c));
+  for (const [name, scene] of Object.entries({ "what was sent to a client, and all that happened with them": happened, "what a job owes, its payments and the ones that are taken back": owed, "the receipt of a payment stays as it was made": receipts, "charges: of a job, of none, their lines, and put away": documents, "which payment covers which charge, and when it came in": covering, "an accepted quote is what its job owes": agreed })) test(name, () => scene(c));
 
   test("what only the object can say: who, whose, and what belongs to an electronic invoice", async () => {
     const s = await open(c), { owner, one, go, job, agree, direct, cover, charge } = s, other = await open(c), of = c.w.of(owner), ask = async (command, args, person = owner, id) => of.ask(c.call(person, owner, command, args, id)); await job("a"); await agree("a", 5000); const a = await charge("a"), d = await direct(), pay1 = await cover(a, { source: "new", amountCents: 1000, ...paid() });
@@ -151,6 +163,7 @@ part("scenes", () => {
 });
 
 const MISTAKES = [
+  ["any message counts as asking for a review", "happened", "contacts.ts", "and kind = 'review_request' having", "having"], ["what was taken back is still in the history", "happened", "contacts.ts", " and not exists(select 1 from entries v where v.reversal_id = e.id)", ""], ["a note that was put away is there", "happened", "contacts.ts", " and n.archived_at is null", ""], ["the jobs of everybody", "happened", "contacts.ts", "where client_id = ? order by position`, args.id", "where ? <> '' order by position`, args.id"],
   ["a payment over what is owed", "owed", "ledger.ts", "|| amount > a.agreed - a.paid", ""], ["an agreement under what was paid", "owed", "ledger.ts", `kind === "agreement" && amount < a.paid`, "false"], ["the first agreement counts", "owed", "ledger.ts", "kind = 'agreement' order by position desc", "kind = 'agreement' order by position"], ["a payment that was taken back is still paid", "owed", "ledger.ts", "when 'payment_void' then -amount_cents", "when 'payment_void' then 0"],
   ["taken back twice", "owed", "ledger.ts", "voidOf(ctx, e.id) || !isText", "!isText"], ["the money of a cancelled job", "owed", "ledger.ts", "(job.cancelled || ", "(false || "], ["of a client that was put away", "owed", "ledger.ts", "id = ? and archived = 1\", job.client_id)", "id = ? and archived = 2\", job.client_id)"], ["an old revision", "owed", "ledger.ts", "seen(ctx, args.revision);", ""], ["the job of another client", "owed", "ledger.ts", "!job || job.client_id !== args.clientId", "!job"],
   ["the job changes client", "owed", "jobs.ts", "before.client_id !== j.client_id && hasEntries", "false && hasEntries"], ["what a statement goes up by", "owed", "ledger.ts", "e.amount_cents - (before ?? 0)", "e.amount_cents"], ["what no longer counts is not said", "owed", "ledger.ts", "last.get(e.job_id) !== e.id", "false"], ["a page is lost", "owed", "ledger.ts", "all.length > PAGE ? { at: iso(page[PAGE - 1].m.at)", "false ? { at: iso(page[PAGE - 1].m.at)"], ["without a price, cancelled too", "owed", "ledger.ts", "r.a.agreedCents === null && !r.a.cancelled", "r.a.agreedCents === null"],

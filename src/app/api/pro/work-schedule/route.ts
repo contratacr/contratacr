@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
+import {businessDb} from '@/lib/pro/core/door';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -16,7 +17,7 @@ async function actor(req:Request){
  const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'No se pudo comprobar el acceso.')};
  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};
- return{user,db};
+ return{user,db:await businessDb(db,user.id)};
 }
 const id=z.string().uuid(),work=z.string().min(1).max(160);
 const querySchema=z.union([

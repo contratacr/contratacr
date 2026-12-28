@@ -3,6 +3,7 @@ import {createClient} from '@/lib/supabase/server';
 import {proWorkspaceMember,safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {proAdmin,proProfile} from './permission';
+import {routeDb,waiting} from './core/door';
 import {readBoundedBody} from './bounded-body';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 
@@ -28,7 +29,8 @@ export async function proActor(req:Request){
  const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:proFail(503,'No se pudo comprobar el acceso.')} as const;
  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:proFail(403,'Sin acceso.')} as const;
- return{user,db,error:null} as const;
+ const mine=await routeDb(db,user.id,req);if(!mine)return{error:waiting()} as const;
+ return{user,db:mine,error:null} as const;
 }
 export async function proBoundedJson(req:Request,limit=16384){
  if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))throw Error();

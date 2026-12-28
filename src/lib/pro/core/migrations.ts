@@ -213,6 +213,9 @@ const notes = [
   `create table job_notes(id text primary key, job_id text not null references jobs(id), kind text not null check(kind in ('note', 'call')), body text, occurred_at integer not null, minutes integer check(minutes between 0 and 1440), direction text check(direction in ('inbound', 'outbound')), contact text, pinned integer not null default 0 check(pinned in (0, 1)), archived_at integer, revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null,
     check(kind = 'call' or (body is not null and minutes is null and direction is null and contact is null)), check(kind = 'note' or (minutes is not null and direction is not null)), check(pinned = 0 or archived_at is null)) strict, without rowid`,
   `create index job_notes_job on job_notes(job_id, occurred_at)`,
+  // What was sent to a client from here. \`job_id\` is only what the screen said: the job may not be there any more.
+  `create table contacts(id text primary key, client_id text not null references clients(id), job_id text, kind text not null check(kind in ('whatsapp', 'review_request')), template text not null, body text not null, person text not null, created_at integer not null) strict, without rowid`,
+  `create index contacts_client on contacts(client_id, created_at)`,
 ];
 
 /** Version 1 is the first. */
