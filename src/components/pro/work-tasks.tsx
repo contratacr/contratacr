@@ -38,7 +38,9 @@ function useAssignees(accountId:string,workId:string,taskIds:string[]){
  const load=useCallback(async()=>{const n=++sequence.current;try{const response=await fetch(api+'?'+new URLSearchParams({view:'assignees',workId,tasks:taskIds.join(',')}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(!response.ok)throw Error();const data=assigneesSchema.parse(await response.json());if(data.workId!==workId)throw Error();if(n===sequence.current)setState({key,data,error:false});}catch{if(n===sequence.current)setState(old=>({key,data:old.key===key?old.data:null,error:true}));}},[accountId,workId,taskIds,key]);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate]);
- return{data:state.key===key?state.data:null,error:state.key===key&&state.error,load};
+ // Whoever waited for a save asks for the tasks of now: with the list of before, the answer belonged to nothing on screen and "Edit" stayed off.
+ const latest=useRef(load);useLayoutEffect(()=>{latest.current=load;},[load]);const reload=useCallback(()=>latest.current(),[]);
+ return{data:state.key===key?state.data:null,error:state.key===key&&state.error,load:reload};
 }
 const detailSchema=z.object({task:workTaskSchema,history:z.array(z.object({actionId:z.string().uuid(),at:z.string(),action:z.enum(['create','update','complete','reopen','archive','restore']),before:workTaskSchema.nullable(),after:workTaskSchema})).max(20)});
 
