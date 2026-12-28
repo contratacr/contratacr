@@ -34,11 +34,6 @@ export const change = (names: Record<string, string>, needs?: Needs, shape?: (v:
 };
 export const prefixed = (prefix: string, ...actions: string[]) => Object.fromEntries(actions.map((a) => [a, `${prefix}.${a}`]));
 
-/**
- * What is of a request, by its number. A business finds its own; for whoever asked it, nothing outside says yet of which business it is (docs/infra/negocio-en-objetos.md,
- * section 6): then it is not known, and it is never said that it is not there.
- */
-export const ofRequest = (r: CoreResult): Result => (!r.ok && (r.code === "P0002" || r.code === "42501") ? no("It is not known of which business it is") : told(r));
 /** For whom answers a value alone. */
 export const REVISION = (v: Json) => v.revision;
 export type Rpc = (work: Work, p: Json) => Promise<Result>;

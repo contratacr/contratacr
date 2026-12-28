@@ -2,7 +2,7 @@ import { advance, plain } from "./clients";
 import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { agenda, askable, clock, DAY, dayStart, hoursOf, instant, isDuration, MINUTE, receives, slotsOf, visitSettings } from "./hours";
-import { btrim, day, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
+import { btrim, day, ids, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, MOST_JOBS, putJob, type Job } from "./jobs";
 import { clientIdOf, logEvent, openRequest, recordOf, requestOf, span, tellOther, type Request, type Side } from "./requests";
 import { dayInCostaRica, iso } from "./store";
@@ -310,6 +310,8 @@ export const appointments = commands({
   } },
   "bookings.cancel": { write: true, route: "client", run(ctx, args) { mine(ctx, args.id, "client"); return cancel(ctx, args, "client"); } },
   "bookings.list": { write: false, route: "client", run: (ctx, args) => list(ctx, args, "client") },
+  /** Some of theirs, by their number: the list of a person crosses businesses, and which ones go in a page is known outside (where-today.ts). */
+  "bookings.some": { write: false, route: "client", run(ctx, args) { only(args, ["ids"], "Invalid request"); return { items: ids(args.ids).flatMap((id) => { const r = requestOf(ctx, id); return r?.client === ctx.session.person.id ? [recordOf(ctx, r, "client")] : []; }) }; } },
   "bookings.read": { write: false, route: "client", run: (ctx, args) => detail(ctx, args, "client") },
   "bookings.preparation": { write: false, route: "client", run(ctx, args) { only(args, ["requestId"], "Invalid request"); return preparation(ctx, mine(ctx, args.requestId, "client"), "client"); } },
   "bookings.answer": { write: true, route: "client", run(ctx, args) {

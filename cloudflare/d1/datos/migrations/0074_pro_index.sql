@@ -1,10 +1,10 @@
 -- "Administrar mi negocio" in objects (docs/infra/negocio-en-objetos.md, section 9): of which business is what a person has in several of them. PRIVATE. Each business writes its own
 -- rows from its `outbox`; the site only reads them. It says where to ask, never whether somebody may: that is decided by the business, in each request.
 -- Neither a text, nor a name, nor an e-mail, nor a phone, nor an amount: only ids, a state and hours.
--- `kind`: `member` (key: the person), `invite` (key: the mark of the code), `request` and `quote` (key: theirs; person: whoever asked for it or was given it).
+-- `kind`: `member` (key: the person), `invite` (key: the mark of the code), `request`, `quote` and `given`, a file of a job (key: theirs; person: whoever asked for it or was given it).
 -- `life`, `n`: which opening of that business and which of its messages. An older one, or the same one again, changes nothing. `live` 0: it was, and it stays a while so that an older
 -- message does not bring it back. `drop_at`: when the row goes.
-create table pro_index(kind text not null check(kind in('member','invite','request','quote')),key text not null,owner text not null,person text,status text,place integer not null,
+create table pro_index(kind text not null check(kind in('member','invite','request','quote','given')),key text not null,owner text not null,person text,status text,place integer not null,
  live integer not null check(live in(0,1)),life integer not null,n integer not null,drop_at integer,primary key(kind,key,owner)) without rowid;
 create index pro_index_person on pro_index(person,kind,place) where live=1;
 create index pro_index_owner on pro_index(owner);

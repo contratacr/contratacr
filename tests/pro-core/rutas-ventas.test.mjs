@@ -124,7 +124,7 @@ async function refused(s) {
   on(true); const o = await open(s), { get, post, them, one, request, job } = o; await job("a", one); touched.length = 0; const v = uid(), hash = "a".repeat(64);
   const no = async (answer, status = 503) => { const r = await answer; assert.equal(r.status, status, JSON.stringify(r.body)); };
   // What a person received, or a version that this business does not have.
-  const P = "private-estimate-publications"; await no(get(P, { view: "list", side: "client" }, them)); await no(get(P, { view: "detail", publicationId: v }, them), 403); await no(get(P, { view: "detail", publicationId: v })); await no(get(P, { view: "history", publicationId: v })); await no(post(P, { action: "respond_changes", actionId: uid(), publicationId: v, contentHash: hash, revision: 1, note: "x" }), 404);
+  const P = "private-estimate-publications"; await no(get(P, { view: "list", side: "client" }, them)); await no(get(P, { view: "detail", publicationId: v }, them)); await no(get(P, { view: "detail", publicationId: v })); await no(get(P, { view: "history", publicationId: v })); await no(post(P, { action: "respond_changes", actionId: uid(), publicationId: v, contentHash: hash, revision: 1, note: "x" }), 404);
   await no(post(P, { action: "publish", actionId: uid(), publicationId: v, estimateId: uid(), estimateRevision: 1, recipient: { kind: "claim", email: "clienta@example.test", code: hash } })); await no(get("quote-acceptance", { publicationId: v })); await no(get("request-pipeline", { view: "list" }));
   await no(post("client-operations", { clientId: one.id, workId: "a", kind: "material", actionId: uid(), revision: 2, productId: "p", quantity: 1 })); assert.deepEqual([...new Set(touched)].filter((t) => !ACCOUNT.has(t)), []); void request;
 }
@@ -159,8 +159,8 @@ part("mistakes", () => {
     ["the bytes go although nobody answered", halfway, "lead-files/route.ts", "added.code!=='unavailable'", "true"], ["and when it is taken away", halfway, "lead-files/route.ts", "if(gone.ok&&f.ok&&!(gone.value as {items:{id:string}[]}).items.some(i=>i.id===input.id))", ""],
     ["a repeated task is a conflict", same, parts, `change?.action === "set_done"`, "false"], ["any task is the same", same, parts, "&& task.done === change.done", ""],
     ["the audit in the object", same, "private-estimate-links/route.ts", "auditUserAction(outside(a.db),", "auditUserAction(a.db,"], ["the second key is lost", same, sales, "lead: args, leadActionId }", "lead: args }"], ["the kind is not said", same, sales, `input: { kind: "manual", ...input }`, "input"],
-    ["materials are kept", refused, sales, `String(args.kind).startsWith("material") ? no()`, "false ? no()"], ["it is said that it is not there", refused, sales, "await version(work, p.p_publication); return !r.ok && r.code === \"P0002\" ? theirs()", "await version(work, p.p_publication); return !r.ok && r.code === \"P0002\" ? yes(null)"],
-    ["the received ones are none", refused, sales, "p.p_after }))) : theirs())", "p.p_after }))) : yes({ items: [], nextCursor: null }))"], ["a code is shared", refused, sales, `?.kind === "claim" ? no(`, `?.kind === "x" ? no(`],
+    ["materials are kept", refused, sales, `String(args.kind).startsWith("material") ? no()`, "false ? no()"], ["it is said that it is not there", refused, "core/database-person.ts", "return no(NOT_KNOWN);", "return tell(nobody);"],
+    ["the received ones are none", refused, sales, "p.p_after }))) : quotesOf(work, p.p_after as string | null))", "p.p_after }))) : yes({ items: [], nextCursor: null }))"], ["a code is shared", refused, sales, `?.kind === "claim" ? no(`, `?.kind === "x" ? no(`],
   ]) test(`noticed: ${what}`, async () => { try { await assert.rejects(scene(await load([change])), (e) => e.code === "ERR_ASSERTION" || e instanceof TypeError); } finally { down.object = false; down.command = null; } });
 });
 part("scenes", () => {
