@@ -1781,16 +1781,71 @@ Sobre las fuentes: las páginas oficiales de espacios cerrados no abrieron y sol
 
 Neuronas de la ronda: 9.169 medidas. Con las rondas 95 a 97, unas 39.600 de 60.000 en el día, más la corrida sin contar de la 97. De las 14 pruebas de `ronda_98.test.mjs`, 10 fallan con el código anterior; `cuidado.ts` quedó puesto en esa comprobación, y por eso las 4 que lo prueban solo pasan.
 
+## Ronda 99, gastos antes de repartir y el cierre que decide el modelo (2026-12-28)
+
+60 conversaciones nuevas (174 mensajes, español e inglés; `charlas/ronda99-2026-12-28.json`), con lo que se espera, en un commit anterior al código: p01 a p28 para corregir y q01 a q32 de reserva. Todo con el modelo primero (`ASISTENTE_ORDEN=1`).
+
+- **Abanico o lámpara en alto** (`cuidado.ts`): bajarlo, apretarlo o moverlo es un no, también con el breaker abajo.
+- **Humo de una planta en un cuarto cerrado** (`peligro.ts`): desde el primer mensaje, salir todos, llamar al 9-1-1 desde afuera y no volver a entrar, tampoco para apagarla. Ya no habla de una persona atrapada que nadie mencionó.
+- **Cloro y otro producto**: tampoco uno después del otro, aunque se enjuague. Queda un caso abierto (abajo).
+- **Repartos** (`esta-charla.ts`): lo que entró por un trabajo de varios menos los gastos, y se reparte lo que queda. La causa de fondo era otra: el código rechazaba dividir entre 2.5 partes, así que la cuenta buena nunca salía.
+- **Cierres**: no hay lista de frases nueva. El modelo marca con `[[final]]` que la persona terminó, y el código solo lo acepta si el mensaje es corto y no trae cifras, preguntas ni un nombre solo.
+- **Constancias**: se escriben desde el primer mensaje y solo afirman lo dicho. Se quitan "al día con el pago" y el tipo de permiso o patente que nadie dijo.
+- **Huecos y colas**: salen "[y no por…]", "[Costa Rica]", "por lo." y "a solicitud de la,". Un nombre corto en la firma ya no se pierde al cerrar.
+- **Aguinaldo, cesantía y preaviso**: sin fórmula ni monto.
+- Las reglas nuevas del pedido al modelo solo van en las charlas que las necesitan.
+
+### Ronda 99: nota del lector aparte (sin saber cuál era cuál)
+Bien = 1, a medias = 0,5, mal = 0. **No se compara con la nota de 1 a 5 de la ronda 98.**
+
+| Reserva | Antes | Después |
+|---|---|---|
+| Las 24 que cambiaron (70 mensajes) | 73 % (41 bien, 20 a medias, 9 mal) | **89 %** (55, 15, 0) |
+| Completa, 32 (93 mensajes) | 79 % (63, 21, 9) | **91 %** (77, 16, 0) |
+| Conversaciones con todo bien | 15 de 32 | **21 de 32** |
+
+De las 24, el lector prefirió la nueva en 17, la anterior en 3 (q06, q23, q28) y 4 quedaron iguales. Un solo lector y una sola corrida por versión; la misma persona escribió la reserva y el código. No se corrigió nada con la reserva.
+
+Se repitieron con código de esta ronda, todavía no el final, las conversaciones de las rondas 95 y 98 (v95, n y o); de las que cambiaron se leyó casi todo, y lo peor visto (una frase cortada, una patente "de licores") se corrigió. Con el código final solo se repitieron p y q. Las de la 96 y la 97 no se repitieron.
+
+De las 16 pruebas de `ronda_99.test.mjs`, 15 fallan con los archivos anteriores (`esta-charla.ts`, que es nuevo, quedó puesto); la otra es la de velocidad.
+
+Neuronas de la ronda: 6.558 medidas, de 9.000. Con las rondas 95 a 98, unas 46.200 de 60.000 en el día, más la corrida sin contar de la 97.
+
+### Costo del modelo primero
+Precio público, visto el 2026-12-28 en https://developers.cloudflare.com/workers-ai/platform/pricing/: 0,011 dólares por 1.000 neuronas, con 10.000 gratis al día (se reinician a las 00:00 UTC, 18:00 de Costa Rica). `deepseek-v4.1-flash-1214`: 27.273 neuronas por millón de tokens de entrada (545 si están en caché) y 109.091 de salida.
+
+Las neuronas son las que informa Cloudflare en cada respuesta. Solo se usan corridas de conversaciones nuevas, casi sin respuestas guardadas:
+
+| Medición | Conversaciones / mensajes | Neuronas por mensaje | Por conversación |
+|---|---|---|---|
+| Ronda 94 (su propia cuenta) | 3,3 mensajes cada una | 15,8 | 52 |
+| Rondas 95 y 96 (e, f, g, h, i, j) | 120 / 421 | 17,3 | 60,6 |
+| Rondas 97 a 99 (k, n, o, p, q) | 142 / 423 | 14,5 | 43,3 |
+| 95 a 99 juntas | 262 / 844 | **15,9** | **51,2** |
+
+Al mes (30 días), con las 10.000 gratis descontadas cada día. Entre paréntesis, con 43,3 y con 60,6 por conversación:
+
+| Conversaciones al día | Neuronas al día | Dólares al mes |
+|---|---|---|
+| 100 | 5.120 | **0** (cabe en lo gratis) |
+| 500 | 25.600 | **5,15** (3,84 a 6,70) |
+| 1.000 | 51.200 | **13,60** (10,99 a 16,70) |
+
+- Es solo el modelo: no incluye el plan de Workers ni otras funciones que gasten de las mismas 10.000.
+- Son medidas del código de antes de cada ronda. El de la 99 no se midió completo sin respuestas guardadas; en la reserva hizo 97 llamadas en vez de 107.
+- Las conversaciones son inventadas, de unos 3,2 mensajes; las reales pueden ser más cortas o más largas.
+- Con los topes de hoy, 1.000 al día no pasarían enteras por el modelo: son unos 3.200 mensajes, el tope es 2.000 al día y el modelo primero atiende 5 por minuto. No se cambió ningún tope.
+
 ## Abierto
-- De la ronda 98, visto en la reserva y sin corregir:
-  - Seguridad: "el abanico de techo hace ruido… ¿lo bajo yo?" entiende bajar el breaker, dice que sí y manda a revisar aspas en alto (o09). Es lo primero para la siguiente.
-  - Seguridad: bodega llena de humo de la planta. No dice de una vez que salga y no entre, muestra electricistas, y luego habla de una persona atrapada que nadie mencionó (o11).
-  - Cloro y otro producto: queda "enjuague y ventile" como permiso para usar el segundo (o05, o06).
-  - Un trabajo ganado entre varios: suma los materiales en vez de restarlos, y el reparto sale mal (o25).
-  - Cierres que todavía no se reconocen: "good, that one stays", "no more changes", "looks good, close it". El último dice que la carta está lista, con cuatro huecos (o14, o15, o17).
-  - "Nanny and a house cleaner", con las tareas juntas: siguen bajo el segundo (o14).
-  - Una constancia dice "al día con el pago" sin que lo dijeran (o19), y una frase queda cortada: "en ." (o27).
-  - Listas poco pertinentes: limpieza del hogar para pozos, canoas o trampas de grasa.
+- De la ronda 99, visto en la reserva y sin corregir:
+  - Seguridad: con cloro, antigrasa y limón, "los voy probando uno por uno" contesta que sí, enjuagando y esperando, y al final lo desaconseja (q10). Es lo primero para la siguiente.
+  - "Me tapo la boca y entro?" repite el aviso de salir, sin decir que taparse no protege (q05).
+  - Carta al banco: "me rebajaron la jornada" se va a lo laboral, y la carta final pide "un plazo", no más plazo (q18).
+  - Carta para un puesto: "the receptionist position at your dentist" y un primer borrador con una frase rota (q19).
+  - Constancia de un carro prestado: agrega el hueco "para que lo use mientras [motivo]" (q23).
+  - Una respuesta termina cortada: "If you want someone to check on it," (q30).
+- De la ronda 98: se atendió en la 99, salvo listas poco pertinentes (limpieza del hogar para canoas), que no se volvieron a revisar.
 - De la ronda 97: el lugar junto a un número y el tanque se atendieron en la 98; los dos oficios y los cierres, en parte. Sigue:
   - Se pierde "vet" de "vet clinic" (l03) y alimentar a los caballos (m02).
   - Cambiar un empaque de la ducha supone que es eléctrica (m12).
