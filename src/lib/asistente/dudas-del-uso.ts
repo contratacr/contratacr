@@ -182,8 +182,8 @@ const SIN_RESULTADO:Par={es:'Lamento que siga sin resolverse. En soporte, cuente
 function loQueSigue(t:string,dicho:string,l:L):RespuestaDeDuda|null{
  const cuenta=COMO_REGISTRARSE.test(dicho),negocio=COMO_PONER_NEGOCIO.test(dicho);
  if(Y_DESPUES.test(t))return cuenta?{texto:TRAS_REGISTRO[l],ruta:'/registro',ir:l==='es'?'Crear cuenta':'Create account',de:'sitio'}:negocio?{texto:TRAS_NEGOCIO[l],ruta:'/soporte',ir:irSoporte[l],de:'sitio'}:null;
- const trasSoporte=/^(?:Abra Soporte|Open Support|Si ya hizo eso y sigue igual|If you already did that|Cuéntele al equipo de soporte|Tell the support team)/.test(dicho);
- return NO_RESULTO.test(t)&&(cuenta||negocio||trasSoporte)?{texto:SIN_RESULTADO[l],ruta:'/soporte',ir:irSoporte[l],de:'sitio'}:null;
+ const trasSoporte=/^(?:Abra Soporte|Open Support|Si ya hizo eso y sigue igual|If you already did that|Cuéntele al equipo de soporte|Tell the support team)/.test(dicho),trasPaso=[TRAS_REGISTRO,TRAS_NEGOCIO].some(x=>dicho===x.es||dicho===x.en);
+ return NO_RESULTO.test(t)&&(cuenta||negocio||trasSoporte||trasPaso)?{texto:SIN_RESULTADO[l],ruta:'/soporte',ir:irSoporte[l],de:'sitio'}:null;
 }
 export type RespuestaDeDuda={texto:string;ruta:string|null;ir:string|null;de:'documento'|'sitio'};
 /** `primero`: only those that go before the other readers; without it, the rest, for what nobody understood. */

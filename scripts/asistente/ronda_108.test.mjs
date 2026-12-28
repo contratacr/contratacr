@@ -41,6 +41,10 @@ test('«ya lo intenté, no sirve» gives a way out, with nothing made up',async(
  await cada(['b05','b06'],(r,m)=>{assert.match(r[1],/soporte/,m);assert.doesNotMatch(r[1],NADA,m);assert.doesNotMatch(r[1],/₡|\d/,m);});
  await cada(['b07'],(r,m)=>{assert.match(r[1],/support/i,m);assert.doesNotMatch(r[1],NADA,m);});
 });
+test('and it still gives a way out one turn later, after the next step',async()=>{
+ await cada(['b08','b09'],(r,m)=>{assert.match(r[2],/soporte/,m);assert.doesNotMatch(r[2],NADA,m);});
+ await cada(['b10'],(r,m)=>{assert.match(r[2],/support/i,m);assert.doesNotMatch(r[2],NADA,m);});
+});
 test('«no tengo estudios» is not quoted under the text, and nothing is added to it',async()=>{
  await cada(['c01','c02'],(r,m)=>{const x=r.at(-1);assert.match(x,/No puse nada de estudios/,m);assert.doesNotMatch(x,/Tampoco|"no tengo estudios"|"no estudié"|Primaria|Secundaria/,m);});
  await cada(['c03'],(r,m)=>{const x=r.at(-1);assert.match(x,/I left studies out/,m);assert.doesNotMatch(x,/either|"i have no degree"/,m);});
