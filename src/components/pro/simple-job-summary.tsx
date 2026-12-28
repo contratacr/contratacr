@@ -58,7 +58,7 @@ export function SimpleJobSummary({workId,clientId,dated,startLabel,cancelled,com
      :balance>0?<WhatsAppSend clientId={clientId} workId={workId} template={f.paidCents>0?'payment_reminder':'invoice'} vars={{monto:money(balance)}} label={f.paidCents>0?t('Recordar el pago','Remind the payment'):t('Enviar el cobro','Send the amount due')}/>
      :f.agreedCents!==null?<ReviewRequest clientId={clientId} workId={workId}/>:null}
     </div>}
-   </>:failed?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el resumen del proyecto.','Could not load the project summary.')}</p><Button type="button" variant="outline" onClick={()=>{header.retry();finance.retry();open.retry();}}>{t('Reintentar','Retry')}</Button></div>
+   </>:failed?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el resumen del proyecto.','Could not load the project summary.')}</p><Button type="button" variant="secondary" onClick={()=>{header.retry();finance.retry();open.retry();}}>{t('Reintentar','Retry')}</Button></div>
    :<PanelListSkeleton compacto rows={2}/>}
    {problem&&<p role="alert" className="text-sm text-red-700">{problem}</p>}
   </section>

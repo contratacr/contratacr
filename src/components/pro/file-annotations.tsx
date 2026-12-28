@@ -1,5 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- the image is an authenticated, checksum-verified blob URL, revoked on close. */
+import {Textarea} from '@/components/ui/textarea';
 import {useCallback,useEffect,useMemo,useRef,useState,type MouseEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -7,7 +8,8 @@ import {Modal} from '@/components/ui/modal';
 import {annotationCreateResultSchema,annotationsReadSchema,ANNOTATION_MAX_CHARS,type AnnotationInput,type FileAnnotation} from '@/lib/pro/file-annotations';
 import {openTakeoffPdf,renderTakeoffPdfPage,type TakeoffPdfDocument} from '@/lib/pro/takeoff-pdf';
 import type {PreviewTarget} from './pro-file-preview';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {MessageSquareText} from 'lucide-react';
+import {PanelFilterEmpty,PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 30 (Ronda F2-E): pins and notes on a file. Click on the photo or on a PDF page to drop a pin (coordinate saved as a fraction
@@ -71,7 +73,7 @@ export function FileAnnotations({scope,workId,actor,file,onClose,onChanged}:{sco
     {failed&&<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudieron cargar las anotaciones.','Could not load the annotations.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
     {data&&!data.pinnable&&<p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Este formato no permite marcar un punto. Puede dejar notas privadas del equipo sobre el archivo.','This format does not allow pinning a point. You can leave private team notes on the file.')}</p>}
     {data?.pinnable&&<>
-     {isPdf&&pdf&&<div className="flex flex-wrap items-center gap-2 text-sm"><Button type="button" variant="outline" disabled={page<=1||busy} onClick={()=>{setPage(p=>p-1);setDraft(null);}}>{t('Página anterior','Previous page')}</Button><span data-annotation-page>{t(`Página ${page} de ${pdf.numPages}`,`Page ${page} of ${pdf.numPages}`)}</span><Button type="button" variant="outline" disabled={page>=pdf.numPages||busy} onClick={()=>{setPage(p=>p+1);setDraft(null);}}>{t('Página siguiente','Next page')}</Button></div>}
+     {isPdf&&pdf&&<div className="flex flex-wrap items-center gap-2 text-sm"><Button type="button" variant="secondary" disabled={page<=1||busy} onClick={()=>{setPage(p=>p-1);setDraft(null);}}>{t('Página anterior','Previous page')}</Button><span data-annotation-page>{t(`Página ${page} de ${pdf.numPages}`,`Page ${page} of ${pdf.numPages}`)}</span><Button type="button" variant="secondary" disabled={page>=pdf.numPages||busy} onClick={()=>{setPage(p=>p+1);setDraft(null);}}>{t('Página siguiente','Next page')}</Button></div>}
      {viewError?<p role="alert" className="text-sm">{t('No se pudo abrir el archivo para marcarlo. Puede dejar una nota.','Could not open the file to pin it. You can leave a note.')}</p>
       :!(isPdf?pdf:url)?<PanelListSkeleton compacto rows={3} />
       :<>
@@ -84,7 +86,7 @@ export function FileAnnotations({scope,workId,actor,file,onClose,onChanged}:{sco
     </>}
     <form className="space-y-2" onSubmit={event=>{event.preventDefault();void save();}}>
      <label className="block text-sm font-semibold">{draft?t('Comentario del pin','Pin comment'):t('Nota sobre el archivo','Note on the file')}
-      <textarea data-annotation-text aria-label={t('Comentario','Comment')} value={text} maxLength={ANNOTATION_MAX_CHARS} rows={3} onChange={event=>setText(event.target.value)} className="mt-1 min-h-24 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal"/></label>
+      <Textarea data-annotation-text aria-label={t('Comentario','Comment')} value={text} maxLength={ANNOTATION_MAX_CHARS} rows={3} onChange={event=>setText(event.target.value)} className="mt-1 font-normal"/></label>
      <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-[#52627a]">{text.length}/{ANNOTATION_MAX_CHARS} · {t('Privado del equipo; no se edita ni se borra.','Team private; it cannot be edited or deleted.')}</span>
       <div className="flex flex-wrap gap-2">{draft&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>setDraft(null)}>{t('Quitar pin (dejar como nota)','Remove pin (keep as note)')}</Button>}<Button type="submit" data-annotation-save disabled={busy||!text.trim()}>{busy?t('Guardando…','Saving…'):draft?t('Guardar pin','Save pin'):t('Guardar nota','Save note')}</Button></div></div>
     </form>
@@ -93,7 +95,7 @@ export function FileAnnotations({scope,workId,actor,file,onClose,onChanged}:{sco
    </div>
    <aside className="min-w-0 space-y-2" aria-label={t('Historial de anotaciones','Annotation history')}>
     <h4 className="font-bold">{t('Historial','History')}{data?` (${data.items.length})`:''}</h4>
-    {!data?<PanelListSkeleton compacto rows={3} />:data.items.length===0?<p className="text-sm text-[#52627a]">{t('Todavía no hay anotaciones.','No annotations yet.')}</p>
+    {!data?<PanelListSkeleton compacto rows={3} />:data.items.length===0?<PanelFilterEmpty icon={MessageSquareText} title={t('Todavía no hay anotaciones.','No annotations yet.')}/>
      :<ol className="max-h-[50vh] space-y-2 overflow-y-auto">{data.items.map(a=><li key={a.id} data-annotation-item={a.kind} className="rounded-xl border border-[#d7e1ea] bg-white p-3 text-sm">
        <p className="text-xs text-[#52627a]">{a.kind==='pin'?<button type="button" className="font-semibold text-[#008bb5] underline" onClick={()=>{if(isPdf&&a.page)setPage(a.page);}}>{t(`Pin ${numbered.get(a.id)}`,`Pin ${numbered.get(a.id)}`)}{isPdf&&a.page?` · ${t('pág.','p.')} ${a.page}`:''}</button>:t('Nota','Note')} · {a.authorName} · {stamp(a.at,en)}</p>
        <p className="mt-1 whitespace-pre-wrap break-words">{a.body}</p></li>)}</ol>}

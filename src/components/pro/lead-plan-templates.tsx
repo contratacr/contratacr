@@ -1,6 +1,6 @@
 'use client';
+import {FechaDeFiltro} from './fecha-de-filtro';
 import {Desplegable} from '@/components/ui/desplegable';
-import {Input} from '@/components/ui/input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -67,7 +67,7 @@ export function LeadPlanTemplates({actor,leadId,disabled=false}:{actor:string;le
   {!closed&&<div className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-medium text-[#374151]">{t('Tipo','Type')}<span className="mt-1 block font-normal"><Desplegable data-lead-plan-kind value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'tasks'|'schedule')}><option value="tasks">{t('Plantilla de tareas','Task template')}</option><option value="schedule">{t('Plantilla de cronograma','Schedule template')}</option></Desplegable></span></label>
    <label className="block text-sm font-medium text-[#374151]">{t('Plantilla','Template')}<span className="mt-1 block font-normal"><Desplegable data-lead-plan-template value={templateId} disabled={busy} onChange={e=>setTemplateId(e.target.value)}><option value="">{options.length?t('Elija una plantilla','Choose a template'):t('Sin plantillas activas','No active templates')}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</Desplegable></span></label>
-   <label className="block text-sm font-medium text-[#374151]">{t('Fecha de inicio prevista','Planned start date')}<span className="mt-1 block font-normal"><Input data-lead-plan-start type="date" value={startDate} disabled={busy} onChange={e=>setStartDate(e.target.value)}/></span></label>
+   <div data-lead-plan-start="" className="min-w-0"><FechaDeFiltro label={t('Fecha de inicio prevista','Planned start date')} yearsBack={1} yearsAhead={3} value={startDate} disabled={busy} onChange={next=>setStartDate(next)}/></div>
    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input data-lead-plan-calendar type="checkbox" checked={calendar} disabled={busy} onChange={e=>setCalendar(e.target.checked)}/>{t('Mover a días laborables (calendario del negocio)','Move to working days (company calendar)')}</label>
    <div className="sm:col-span-2"><Button type="button" data-pro-write="sales.write" data-lead-plan-attach disabled={busy||!templateId} onClick={()=>void attach()}>{t('Guardar plan pendiente','Save pending plan')}</Button></div>
   </div>}

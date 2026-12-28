@@ -111,10 +111,10 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   await expect(payables.locator(`[data-pro-payable="${e2}"]`)).toHaveCount(0);
   // Each filter reloads the list (aria-busy while loading); assertions wait for the settled answer.
   const bills=payables.locator('[data-pro-payables-bills]'),settled=()=>expect(bills).toHaveAttribute('aria-busy','false',{timeout:60000});
-  await payables.locator('[data-pro-ledger-option="status:paid"]').click();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(1);await expect(payables.locator(`[data-pro-payable="${e2}"][data-status="paid"]`)).toBeVisible();
-  await payables.locator('[data-pro-ledger-option="status:open"]').click();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(2);
-  await payables.locator('[data-pro-payables-filter-overdue]').check();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(1);await expect(payables.locator(`[data-pro-payable="${e1}"]`)).toBeVisible();
-  await payables.locator('[data-pro-payables-filter-overdue]').uncheck();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(2);
+  await payables.locator('[data-pro-ledger="status"]').getByRole('button',{name:tr('Pagadas','Paid'),exact:true}).click();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(1);await expect(payables.locator(`[data-pro-payable="${e2}"][data-status="paid"]`)).toBeVisible();
+  await payables.locator('[data-pro-ledger="status"]').getByRole('button',{name:tr('Con saldo','Open'),exact:true}).click();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(2);
+  await payables.locator('[data-pro-payables-filter-overdue]').getByRole('switch').click();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(1);await expect(payables.locator(`[data-pro-payable="${e1}"]`)).toBeVisible();
+  await payables.locator('[data-pro-payables-filter-overdue]').getByRole('switch').click();await settled();await expect(payables.locator('[data-pro-payable]')).toHaveCount(2);
   expect((await f.db.from('pro_expense_payments').select('amount_cents,method,reference').eq('user_id',owner).eq('expense_id',e2)).data).toEqual([{amount_cents:50000,method:'transfer',reference:'SINPE-'+id}]);
   const apCsv=await csvOf(page,()=>payables.locator('[data-pro-payables-export]').click());
   expect(apCsv.name).toBe(`cuentas-por-pagar-${today}.csv`);expect(apCsv.text.charCodeAt(0)).toBe(0xfeff);expect(apCsv.text).toContain('1130.00');expect(apCsv.text).toContain('OC-0001');
@@ -132,7 +132,7 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   await flow.locator('[data-pro-cashflow-opening]').fill('100000');
   await expect(flow.locator('[data-pro-cashflow-net]')).toContainText(money(100000+(26000-63000+200000-156500)/100));
   await expectNoHorizontalOverflow(page);await shot(page,`cashflow-${language}`,project);
-  await flow.locator('[data-pro-ledger-option="grain:week"]').click();await expect(flow.locator('[data-pro-cashflow-period]').nth(10)).toBeVisible({timeout:60000});
+  await flow.locator('[data-pro-ledger="grain"]').getByRole('button',{name:tr('Semana','Week'),exact:true}).click();await expect(flow.locator('[data-pro-cashflow-period]').nth(10)).toBeVisible({timeout:60000});
   const cfCsv=await csvOf(page,()=>flow.locator('[data-pro-cashflow-export]').click());expect(cfCsv.name).toMatch(/^flujo-de-caja-\d{4}-\d\d-\d\d-\d{4}-\d\d-\d\d\.csv$/);expect(cfCsv.text).toContain('260.00');
 
   // (4) Income statement (management report): income without IVA vs expenses without IVA + PO bill without tax.

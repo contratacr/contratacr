@@ -1,5 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- Preview of an authenticated, checksum-verified blob, revoked on close. */
+import {TablaDeReporte} from '@/components/ui/tabla-de-reporte';
 import {useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -53,7 +54,7 @@ export function ProFilePreview({target,onClose}:{target:PreviewTarget;onClose:()
 function TextBody({text,csv,en}:{text:TextPreview;csv:boolean;en:boolean}){
  const grid=csv?parseCsvPreview(text.text):null;
  return <div data-pro-text-preview={csv?'csv':'txt'} className="space-y-2">
-  {grid?<div className="max-h-[60vh] overflow-auto rounded-lg border border-[#d7e1ea]"><table className="min-w-full text-left text-sm"><tbody>{grid.rows.map((row,i)=><tr key={i} className={i===0?'bg-[#f3f8fb] font-semibold':'border-t border-[#eef2f6]'}>{row.map((cell,j)=><td key={j} className="max-w-64 break-words px-2 py-1 align-top">{cell}</td>)}</tr>)}</tbody></table></div>
+  {grid?<div className="max-h-[60vh] overflow-auto rounded-lg border border-[#d7e1ea]"><TablaDeReporte data-pro-grid="" className="w-auto min-w-full"><tbody>{grid.rows.map((row,i)=><tr key={i} className={i===0?'bg-[#f3f8fb] font-semibold':'border-t border-[#eef2f6]'}>{row.map((cell,j)=><td key={j} className="max-w-64 break-words px-2 py-1 align-top">{cell}</td>)}</tr>)}</tbody></TablaDeReporte></div>
    :<pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#d7e1ea] bg-[#f9fbfd] p-3 text-sm">{text.text}</pre>}
   {(text.truncated||grid?.truncatedRows||grid?.truncatedCols)&&<p data-pro-text-truncated className="text-xs text-[#6b4e00]">{grid?.truncatedRows||grid?.truncatedCols?(en?`Showing the first ${CSV_PREVIEW_MAX_ROWS} rows and ${CSV_PREVIEW_MAX_COLS} columns. Download the file to see everything.`:`Se muestran las primeras ${CSV_PREVIEW_MAX_ROWS} filas y ${CSV_PREVIEW_MAX_COLS} columnas. Descargue el archivo para verlo completo.`):(en?'Showing the first 64 KB. Download the file to see everything.':'Se muestran los primeros 64 KB. Descargue el archivo para verlo completo.')}</p>}
  </div>;

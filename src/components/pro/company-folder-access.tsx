@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -46,8 +47,8 @@ export function FolderAccessModal({actor,folder,onClose}:{actor:string;folder:{i
     :data.members.length===0?<p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Todavía no tiene integrantes en el equipo. Invítelos desde Mi negocio > Equipo.','You have no team members yet. Invite them from Company > Team.')}</p>
     :<ul className="space-y-2">{data.members.map(m=><li key={m.userId} data-folder-access-member={m.userId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
       <div className="min-w-0"><p className="break-words font-semibold">{m.name}</p>{m.level===null&&m.effective&&<p className="text-xs text-[#52627a]">{t('Hereda de una carpeta superior: ','Inherited from a parent folder: ')}{m.effective==='edit'?t('puede editar','can edit'):t('solo ver','view only')}</p>}</div>
-      <select aria-label={t(`Permiso de ${m.name}`,`Permission for ${m.name}`)} value={m.level??'none'} disabled={busy!==null} onChange={event=>void change(m.userId,event.target.value)} className="min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-2">
-       <option value="none">{t('Sin acceso propio','No own access')}</option><option value="view">{t('Puede ver','Can view')}</option><option value="edit">{t('Puede editar','Can edit')}</option></select></li>)}</ul>}
+      <div className="w-full sm:w-52"><Desplegable aria-label={t(`Permiso de ${m.name}`,`Permission for ${m.name}`)} value={m.level??'none'} disabled={busy!==null} onChange={event=>void change(m.userId,event.target.value)}>
+       <option value="none">{t('Sin acceso propio','No own access')}</option><option value="view">{t('Puede ver','Can view')}</option><option value="edit">{t('Puede editar','Can edit')}</option></Desplegable></div></li>)}</ul>}
    {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   </div>
  </Modal>;

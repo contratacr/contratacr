@@ -18,5 +18,5 @@ const TONES:Record<string,{box:string;Icon:typeof File}>={
 export function proFileKind(mime:string){return isProDocMime(mime)?PRO_DOC_FORMATS[mime].kind:'other';}
 export function FileTypeIcon({mimeType,className='h-14 w-14'}:{mimeType:string;className?:string}){
  const kind=proFileKind(mimeType),tone=TONES[kind]??{box:'bg-[#f1f3f6] text-[#415065]',Icon:File},Icon=tone.Icon;
- return <span aria-hidden data-file-type-icon={kind} className={`flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg ${tone.box} ${className}`}><Icon className="h-6 w-6"/><span className="text-[10px] font-bold leading-none">{proDocBadge(mimeType)}</span></span>;
+ return <span aria-hidden data-file-type-icon={kind} className={`flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg ${tone.box} ${className}`}><Icon className="h-6 w-6"/><span className="text-[11px] font-bold leading-none">{proDocBadge(mimeType)}</span></span>;
 }

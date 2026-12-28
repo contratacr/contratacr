@@ -1,6 +1,6 @@
 'use client';
+import {FechaDeFiltro} from './fecha-de-filtro';
 import {FileUp} from 'lucide-react';
-import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {Desplegable} from '@/components/ui/desplegable';
@@ -63,7 +63,7 @@ export function LeadSnoozeDialog({actor,kind,id,label,onClose,onChanged,onBusy}:
   <div data-lead-snooze-dialog className="space-y-4">
    {done&&state.snooze?.snoozed?<p role="status" className="rounded-xl bg-[#eaf7fb] p-3 text-sm">{en?'Snoozed until':'Pospuesta hasta'} {formatLeadDay(state.snooze.until!,en)}. {en?'It will return to the active inbox on that date.':'Volverá a las activas ese día.'}</p>:<>
     <p className="text-sm text-[#52627a]">{en?'The lead leaves the active inbox and returns by itself on the chosen date (Costa Rica time). Nothing is sent to the customer.':'La solicitud sale de las activas y vuelve sola en la fecha elegida (hora de Costa Rica). No se envía nada al cliente.'}</p>
-    <label className="block text-sm font-medium text-[#374151]">{en?'Snooze until':'Posponer hasta'}<span className="mt-1 block font-normal"><Input type="date" aria-label={en?'Snooze until':'Posponer hasta'} min={plusDays(today,1)} max={plusDays(today,366)} value={until} disabled={busy} onChange={event=>setUntil(event.target.value)}/></span></label>
+    <FechaDeFiltro label={en?'Snooze until':'Posponer hasta'} yearsBack={3} yearsAhead={2} value={until} disabled={busy} onChange={next=>setUntil(next)}/>
     <div className="flex flex-wrap gap-2">{[[1,en?'Tomorrow':'Mañana'],[7,en?'In a week':'En una semana'],[30,en?'In a month':'En un mes']].map(([days,text])=><Button key={String(days)} type="button" variant="secondary" size="sm" className="min-h-11" disabled={busy} onClick={()=>setUntil(plusDays(today,Number(days)))}>{text}</Button>)}</div>
     <label className="block text-sm font-medium text-[#374151]">{en?'Private note (optional)':'Nota privada (opcional)'}<span className="mt-1 block font-normal"><Textarea aria-label={en?'Private note (optional)':'Nota privada (opcional)'} maxLength={500} rows={3} value={note} disabled={busy} onChange={event=>setNote(event.target.value)}/></span></label>
    </>}
@@ -194,8 +194,8 @@ export function LeadInsightsDialog({actor,onClose}:{actor:string;onClose:()=>voi
   <div data-lead-insights className="min-w-0 space-y-6">
    <section className="min-w-0 space-y-4">
     <form className="flex flex-wrap items-end gap-3" onSubmit={event=>{event.preventDefault();if(from&&to&&from<=to)setRange({from,to});}}>
-     <label className="min-w-0 text-sm font-medium text-[#374151]">{en?'From':'Desde'}<span className="mt-1 block font-normal"><Input type="date" aria-label={en?'Period from':'Período desde'} min="1900-01-01" max="2100-12-31" value={from} onChange={e=>setFrom(e.target.value)}/></span></label>
-     <label className="min-w-0 text-sm font-medium text-[#374151]">{en?'To':'Hasta'}<span className="mt-1 block font-normal"><Input type="date" aria-label={en?'Period to':'Período hasta'} min="1900-01-01" max="2100-12-31" value={to} onChange={e=>setTo(e.target.value)}/></span></label>
+     <FechaDeFiltro label={en?'Period from':'Período desde'} yearsBack={3} yearsAhead={2} value={from} onChange={next=>setFrom(next)}/>
+     <FechaDeFiltro label={en?'Period to':'Período hasta'} yearsBack={3} yearsAhead={2} value={to} onChange={next=>setTo(next)}/>
      <Button type="submit" disabled={!from||!to||from>to}>{en?'Apply period':'Aplicar período'}</Button>
     </form>
     <p className="text-xs text-[#52627a]">{en?'Leads received in the period (Costa Rica dates). Conversion counts only leads with a linked job that still exists and is not cancelled.':'Solicitudes recibidas en el período (fechas de Costa Rica). La conversión cuenta solo solicitudes con un proyecto vinculado que existe y no está cancelado.'}</p>

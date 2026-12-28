@@ -3,6 +3,8 @@ import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proFileSize} from '@/lib/pro/file-size';
 import {BULK_MAX,bulkErrorText,bulkResultSchema,purgeResultSchema,purgeStateSchema,type BulkItemError,type PurgeReceipt,type purgePreviewSchema} from '@/lib/pro/file-bulk';
 import type {z} from 'zod';
@@ -17,7 +19,6 @@ export type BulkScope='work'|'company';
 export type BulkRun=(body:Record<string,unknown>,doneText:string)=>Promise<boolean>;
 type Failure={id:string;name:string;error:BulkItemError|null|undefined};
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-[#f3f8fb] p-4';
-const field='min-h-11 min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base';
 
 export function useFileBulk({scope,workId,actor,onDone}:{scope:BulkScope;workId?:string;actor?:string;onDone:()=>void}){
  const en=useLocale()==='en';
@@ -60,7 +61,7 @@ export function FileBulkBar({bulk,scope,view,all,folders,onPickFolder,onSelectAl
   const a=await confirm({tone:'danger',title:t('¿Eliminar definitivamente?','Delete permanently?'),description:t('Se borran para siempre y no se podrán restaurar. Lo que ya se compartió o se usó en otra parte no se borra y se informa.','They are deleted forever and cannot be restored. Anything already shared or used elsewhere is not deleted and is reported.'),detail:`${count} ${noun}`,confirmLabel:t('Eliminar definitivamente','Delete permanently'),cancelLabel:t('Cancelar','Cancel')});
   if(a.confirmed)await bulk.run({action:'purge'},t('Archivos eliminados definitivamente.','Files deleted permanently.'));
  }
- const btn=(label:string,onClick:()=>void,extra?:string)=><Button type="button" variant="outline" className={extra} disabled={bulk.busy||n===0} onClick={onClick}>{label}</Button>;
+ const btn=(label:string,onClick:()=>void,extra?:string)=><Button type="button" variant="secondary" className={extra} disabled={bulk.busy||n===0} onClick={onClick}>{label}</Button>;
  if(n===0&&onSelectAll&&!bulk.notice&&!bulk.error&&bulk.failures.length===0)return <section data-file-bulk={scope} aria-label={t('Operaciones masivas','Bulk actions')} className="flex justify-end"><Button type="button" variant="ghost" disabled={bulk.busy||all.length===0} onClick={onSelectAll}>{t('Seleccionar los de esta lista','Select all in this list')}</Button></section>;
  return <section data-file-bulk={scope} aria-label={t('Operaciones masivas','Bulk actions')} className={card}>
   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -68,12 +69,12 @@ export function FileBulkBar({bulk,scope,view,all,folders,onPickFolder,onSelectAl
    <div className="flex flex-wrap gap-2">{onSelectAll&&<Button type="button" variant="secondary" disabled={bulk.busy||all.length===0} onClick={onSelectAll}>{t('Seleccionar los de esta lista','Select all in this list')}</Button>}<Button type="button" variant="secondary" disabled={bulk.busy||n===0} onClick={bulk.clear}>{t('Quitar selección','Clear selection')}</Button></div></div>
   {n>0&&<div className="flex flex-wrap items-center gap-2">
    {view==='trash'?<>{btn(scope==='work'?t('Restaurar','Restore'):t('Restaurar','Restore'),()=>void bulk.run({action:'restore'},t('Archivos restaurados.','Files restored.')))}{btn(t('Eliminar definitivamente','Delete permanently'),()=>void purge())}</>
-   :<>{scope==='work'&&folders&&<><select aria-label={t('Carpeta de destino','Destination folder')} value={target} onChange={e=>setTarget(e.target.value)} className={field}><option value="">{t('Inicio (sin carpeta)','Home (no folder)')}</option>{folders.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select>{btn(t('Mover','Move'),()=>void bulk.run({action:'move',folderId:target||null},t('Archivos movidos.','Files moved.')))}</>}
+   :<>{scope==='work'&&folders&&<><div className="w-full sm:w-56"><Desplegable aria-label={t('Carpeta de destino','Destination folder')} value={target} onChange={e=>setTarget(e.target.value)}><option value="">{t('Inicio (sin carpeta)','Home (no folder)')}</option>{folders.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</Desplegable></div>{btn(t('Mover','Move'),()=>void bulk.run({action:'move',folderId:target||null},t('Archivos movidos.','Files moved.')))}</>}
     {scope==='company'&&onPickFolder&&btn(t('Mover a carpeta','Move to folder'),onPickFolder)}
     {btn(t('Marcar favoritos','Mark favorite'),()=>void bulk.run({action:'favorite',on:true},t('Marcados como favoritos.','Marked as favorites.')))}{btn(t('Quitar favoritos','Remove favorite'),()=>void bulk.run({action:'favorite',on:false},t('Quitados de favoritos.','Removed from favorites.')))}
-    {scope==='company'&&<><input aria-label={t('Etiquetas separadas por coma','Tags separated by commas')} placeholder={t('Etiquetas (coma)','Tags (comma)')} value={tags} maxLength={120} onChange={e=>setTags(e.target.value)} className={field+' w-44'}/>
-     <Button type="button" variant="outline" disabled={bulk.busy||n===0||parsedTags.length===0||parsedTags.length>6} onClick={()=>void bulk.run({action:'tags_add',tags:parsedTags},t('Etiquetas agregadas.','Tags added.'))}>{t('Agregar etiquetas','Add tags')}</Button>
-     <Button type="button" variant="outline" disabled={bulk.busy||n===0||parsedTags.length===0||parsedTags.length>6} onClick={()=>void bulk.run({action:'tags_remove',tags:parsedTags},t('Etiquetas quitadas.','Tags removed.'))}>{t('Quitar etiquetas','Remove tags')}</Button></>}
+    {scope==='company'&&<><div className="w-full sm:w-56"><Input aria-label={t('Etiquetas separadas por coma','Tags separated by commas')} placeholder={t('Etiquetas (coma)','Tags (comma)')} value={tags} maxLength={120} onChange={e=>setTags(e.target.value)}/></div>
+     <Button type="button" variant="secondary" disabled={bulk.busy||n===0||parsedTags.length===0||parsedTags.length>6} onClick={()=>void bulk.run({action:'tags_add',tags:parsedTags},t('Etiquetas agregadas.','Tags added.'))}>{t('Agregar etiquetas','Add tags')}</Button>
+     <Button type="button" variant="secondary" disabled={bulk.busy||n===0||parsedTags.length===0||parsedTags.length>6} onClick={()=>void bulk.run({action:'tags_remove',tags:parsedTags},t('Etiquetas quitadas.','Tags removed.'))}>{t('Quitar etiquetas','Remove tags')}</Button></>}
     {btn(scope==='work'?t('A la papelera','To trash'):t('Archivar','Archive'),()=>void trash())}</>}
   </div>}
   {bulk.busy&&<p role="status" className="text-sm">{t('Aplicando cambios…','Applying changes…')}</p>}
@@ -112,7 +113,7 @@ export function FilePurgePanel({scope,workId,actor,onDone}:{scope:BulkScope;work
   <p className="text-sm text-[#52627a]">{t('Nada se borra solo. Lo que lleva más de 30 días en la papelera o archivado se puede eliminar de forma definitiva con su confirmación; recibirá un recibo con nombre, tamaño y huella, sin el contenido.','Nothing is deleted by itself. Items that have been in the trash or archived for more than 30 days can be deleted permanently with your confirmation; you get a receipt with name, size and fingerprint, never the contents.')}</p>
   {!state?(error?<p role="status" className="text-sm">{error}</p>:<PanelListSkeleton compacto rows={3} />):<>
    <p data-file-purge-preview className="text-sm">{t(`Vencidos: ${state.preview.expiredFiles} archivos y ${state.preview.expiredFolders} carpetas. Se pueden eliminar ${state.preview.deletableFiles} (${proFileSize(state.preview.bytes,false)}); ${state.preview.keptFiles} se conservan por estar compartidos o en uso.`,`Expired: ${state.preview.expiredFiles} files and ${state.preview.expiredFolders} folders. ${state.preview.deletableFiles} can be deleted (${proFileSize(state.preview.bytes,true)}); ${state.preview.keptFiles} are kept because they are shared or in use.`)}</p>
-   <Button type="button" variant="outline" data-file-purge-run disabled={busy||state.preview.expiredFiles+state.preview.expiredFolders===0} onClick={()=>void purge()}>{busy?t('Eliminando…','Deleting…'):t('Eliminar lo vencido','Delete expired items')}</Button>
+   <Button type="button" variant="secondary" data-file-purge-run disabled={busy||state.preview.expiredFiles+state.preview.expiredFolders===0} onClick={()=>void purge()}>{busy?t('Eliminando…','Deleting…'):t('Eliminar lo vencido','Delete expired items')}</Button>
    {state.receipts.length>0&&<div data-file-purge-receipts className="space-y-1 text-sm"><p className="font-semibold">{t('Recibos','Receipts')}</p><ul className="space-y-1">{state.receipts.slice(0,5).map(rc=><li key={rc.id} className="break-words">{new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(rc.at))} · {t(`${rc.purgedFiles} archivos y ${rc.purgedFolders} carpetas eliminados, ${rc.keptFiles} conservados, ${proFileSize(rc.bytesFreed,false)} liberados`,`${rc.purgedFiles} files and ${rc.purgedFolders} folders deleted, ${rc.keptFiles} kept, ${proFileSize(rc.bytesFreed,true)} freed`)}</li>)}</ul></div>}</>}
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
   {error&&state&&<p role="alert" className="text-sm text-red-700">{error}</p>}

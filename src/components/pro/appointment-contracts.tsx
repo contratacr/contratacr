@@ -1,12 +1,14 @@
 'use client';
 
+import {Textarea} from '@/components/ui/textarea';
+import {Input} from '@/components/ui/input';
 import {crWallStamp} from '@/lib/pro/cr-stamp';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {CONTRACT_DECLINE_MAX,clientContractResultSchema,clientContractsSchema,contractMoney,contractPercent,shortHash,type ClientContract,type ContractClientMutation} from '@/lib/pro/contracts';
-import {card,contractsApi,field,label,postContract} from './contract-clauses';
+import {card,contractsApi,label,postContract} from './contract-clauses';
 
 function copy(en:boolean){
  return en?{title:'Contracts',intro:'Read each contract your professional shared. You can accept it by typing your name or decline it with a reason.',
@@ -16,7 +18,7 @@ function copy(en:boolean){
   nameRequired:'Type your full name (at least 2 characters).',readRequired:'Confirm that you read the whole contract.',reasonRequired:'Write the reason.',
   accepted:(n:string,at:string)=>`You accepted it as ${n} on ${at} (Costa Rica time).`,declined:(at:string)=>`You declined it on ${at} (Costa Rica time).`,reason:'Reason',
   conflict:'The professional changed this contract. It was reloaded; please read it again.',uncertain:'We could not confirm your answer. Retry; it will not be recorded twice.',retry:'Retry',failed:'Could not save your answer.',
-  print:'Print or PDF',loading:'Loading contracts…',loadError:'Could not load the contracts.',saved:'Your answer was saved.'}
+  print:'Print or PDF',loadError:'Could not load the contracts.',saved:'Your answer was saved.'}
  :{title:'Contratos',intro:'Lea cada contrato que su profesional compartió. Puede aceptarlo escribiendo su nombre o rechazarlo indicando el motivo.',
   legal:'Al aceptar aquí queda constancia de que usted, con la sesión iniciada en su cuenta, aceptó esta versión exacta, con su nombre escrito y la fecha y hora. No es una firma digital certificada ni asesoría legal; si tiene dudas, consulte a un abogado antes de aceptar.',
   status:{shared:'En espera de su respuesta',accepted:'Aceptado',declined:'Rechazado',voided:'Anulado por el profesional'},version:(n:number)=>`Versión ${n}`,fingerprint:'Huella',
@@ -24,7 +26,7 @@ function copy(en:boolean){
   nameRequired:'Escriba su nombre completo (al menos 2 caracteres).',readRequired:'Confirme que leyó el contrato completo.',reasonRequired:'Escriba el motivo.',
   accepted:(n:string,at:string)=>`Usted lo aceptó como ${n} el ${at} (hora de Costa Rica).`,declined:(at:string)=>`Usted lo rechazó el ${at} (hora de Costa Rica).`,reason:'Motivo',
   conflict:'El profesional cambió este contrato. Se recargó; léalo de nuevo, por favor.',uncertain:'No pudimos confirmar su respuesta. Reintente; no se registrará dos veces.',retry:'Reintentar',failed:'No se pudo guardar su respuesta.',
-  print:'Imprimir o PDF',loading:'Cargando contratos…',loadError:'No se pudieron cargar los contratos.',saved:'Su respuesta quedó guardada.'};
+  print:'Imprimir o PDF',loadError:'No se pudieron cargar los contratos.',saved:'Su respuesta quedó guardada.'};
 }
 
 /** Customer side (My projects): shown only when the Contracts section is on and something was shared. */
@@ -91,11 +93,11 @@ function ClientContractCard({accountId,requestId,item,onConflict,onSaved}:{accou
   {item.status==='voided'&&item.voidReason&&<p className="text-sm text-red-800">{c.reason}: {item.voidReason}</p>}
   {r&&<p data-client-contract-response className={'text-sm '+(r.action==='accept'?'text-emerald-800':'text-amber-900')}>{r.action==='accept'?c.accepted(r.typedName??'',crWallStamp(r.atCostaRica,en)):c.declined(crWallStamp(r.atCostaRica,en))}{r.reason&&<span className="block">{c.reason}: {r.reason}</span>}</p>}
   {item.canRespond&&(declining
-   ?<div className="space-y-2"><label className={label} htmlFor={id+'-reason'}>{c.declineReason}</label><textarea id={id+'-reason'} data-client-contract-field="reason" rows={3} maxLength={CONTRACT_DECLINE_MAX} className={field+' !mt-0'} value={reason} disabled={locked} onChange={event=>setReason(event.target.value)}/>
+   ?<div className="space-y-2"><label className={label} htmlFor={id+'-reason'}>{c.declineReason}</label><Textarea id={id+'-reason'} data-client-contract-field="reason" rows={3} maxLength={CONTRACT_DECLINE_MAX}  value={reason} disabled={locked} onChange={event=>setReason(event.target.value)}/>
      <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="min-h-11" disabled={locked} onClick={decline}>{c.sendDecline}</Button><Button type="button" variant="ghost" className="min-h-11" disabled={locked} onClick={()=>{setDeclining(false);setError('');}}>{c.cancel}</Button></div></div>
    :<div className="space-y-2">
      <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-[#162543]"><input type="checkbox" data-client-contract-field="read" className="h-5 w-5" checked={read} disabled={locked} onChange={event=>setRead(event.target.checked)}/>{c.read}</label>
-     <label className={label}>{c.typed}<input data-client-contract-field="name" autoComplete="name" className={field} value={name} maxLength={160} disabled={locked} onChange={event=>setName(event.target.value)}/></label>
+     <label className={label}>{c.typed}<Input data-client-contract-field="name" autoComplete="name" className="mt-1 font-normal" value={name} maxLength={160} disabled={locked} onChange={event=>setName(event.target.value)}/></label>
      <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" disabled={locked} onClick={accept}>{saving?c.accepting:c.accept}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={locked} onClick={()=>{setDeclining(true);setError('');}}>{c.decline}</Button></div>
     </div>)}
   {notice&&<p role="status" className="text-sm text-emerald-800">{notice}</p>}

@@ -15,6 +15,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensaje de WhatsApp de una cotización sin enlace: no dice "Puede verla aquí".
 - Pruebas: `scripts/pro/field-flow.test.mjs` y `tests/e2e/pro-recorrido-central.spec.ts` (nueva, sin correr todavía).
 
+## 27 dic: Estadísticas, Archivos, Solicitudes y Citas con las piezas del app (solo administradores)
+
+- [ ] Estadísticas, cada reporte a 320, 390 y 1280 px: en teléfono cada fila es un bloque con el nombre de cada dato, sin desplazar a los lados; en computadora, tabla. Sin datos sale el vacío del app.
+- [ ] Por pagar: estados y "Solo vencidas" con pastillas e interruptor. Registrar pago con una fecha futura, o una factura con fecha futura, no se guarda y dice por qué.
+- [ ] Solicitudes por canal: el período abre como fila y se aplica con "Aplicar"; "Restablecer" lo quita.
+- [ ] Archivos: en cada archivo quedan a la vista Descargar, Ver y Usar en proyecto; Etiquetas, Anotar y Versiones están en los tres puntos. Etiquetas filtra con pastillas.
+- [ ] Fechas de cobros, pagos, cotizaciones, seguimientos y solicitudes: día, mes y año con el selector del app. Horario semanal y duración de la cita, igual.
+- Pruebas: `estadisticas`, `archivos`, `solicitudes`, `horas` y `preparar-visitas` cerradas en `tests/ci/contrato-mi-negocio.test.mjs` y en `pro-contrato-visual.spec.ts` (esta y las otras `pro-*`, sin correr todavía).
+
 ## 27 dic: "Administrar mi negocio" sin factura electrónica (`PRO_EINVOICE_ENABLED`, apagado; solo administradores)
 
 - [ ] Menú, Ayuda, Integraciones, Configuración y el asistente de Mi negocio: nada dice "Factura electrónica" ni "Hacienda". "Próximamente" ya no la trae.
