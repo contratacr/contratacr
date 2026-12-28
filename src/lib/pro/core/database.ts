@@ -145,6 +145,7 @@ const RPC: Record<string, Rpc> = {
   pro_work_file_download: async (work, p) => { const args = { fileId: p.p_file }; return reach(work, "given", p.p_file as string, HIDDEN, await work.ask("jobfiles.open", args), (owner) => work.ask("bookings.file", args, { owner }), (r) => orNull(r)); },
   pro_work_files_client_read: async (work, p) => filesOf(work, p.p_request as string, p.p_after),
   pro_work_file_organizer_read: async ({ ask }, p) => orNull(await ask("folders.read", given({ workId: p.p_work, view: p.p_view, folderId: p.p_folder, q: p.p_q }))),
+  pro_project_estimates_page: async ({ ask }, p) => told(await ask("quotes.of_job", given({ workId: p.p_work, scope: p.p_scope, after: p.p_after }))),
   pro_file_quota_read: async ({ ask }) => told(await ask("folders.quota")),
   pro_work_file_organizer_mutate: change(ORDER, undefined, (v) => v),
   pro_work_file_folders_client_read: async (work, p) => { const args = { requestId: p.p_request }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.folders", args, { owner }), (r) => orNull(r)); },

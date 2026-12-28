@@ -19,6 +19,7 @@ export const functions = {
   "quotes.context": ({ owner, args }) => ["select pro_private_estimate_context($1,$2,$3,$4) v", [owner, args.clientId ?? null, args.sourceKind ?? null, args.sourceId ?? null]],
   "quotes.list": ({ owner, args }) => ["select pro_private_estimate_read($1,null,$2,$3,$4,$5,$6,$7,$8) v", [owner, args.status ?? "draft", args.q ?? "", args.clientId ?? null, args.currency ?? null, args.after ?? null, args.sourceKind ?? null, args.sourceId ?? null]],
   "quotes.read": ({ owner, args }) => [there("pro_private_estimate_read($1,$2,'draft','',null,null,$3)"), [owner, args.estimateId, args.after ?? null]],
+  "quotes.of_job": ({ owner, args }) => ["select pro_project_estimates_page($1,$2,$3,$4) v", [owner, args.workId, args.scope ?? "project", args.after ?? null]],
   "quotes.sales": ({ owner, args }) => ["select pro_private_estimate_sales_page($1,$2,$3,$4,$5::jsonb) v", [owner, args.status ?? "all", args.q ?? "", args.clientId ?? null, args.after ?? null]],
   "quotes.save": write("save"), "quotes.duplicate": write("duplicate"), "quotes.archive": write("archive"), "quotes.restore": write("restore"),
   "issuer.read": ({ owner }) => ["select pro_invoice_issuer_read($1) v", [owner]], "issuer.save": ({ owner, args }) => ["select pro_invoice_issuer_save($1,$2,$3::jsonb) v", [owner, args.revision, args.issuer]],

@@ -26,6 +26,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `quote-code.ts`, `quote-link.ts`, `quote-link-today.ts` | El enlace de una cotización y de dónde leen su página y su respuesta (sección 5) |
 | `notices.ts`, `showing.ts`, `database-notices.ts` | Los avisos de Mi negocio de cada persona, y lo que el negocio le muestra al cliente de un trabajo: qué partes y qué cobros |
 | `jobfolders.ts` | En qué orden están los archivos de un trabajo: carpetas, nombres, favoritos, papelera, y las carpetas que ve su cliente |
+| `job-quotes.ts` | Las cotizaciones de un trabajo, y las de su cliente que todavía no son de ninguno (solo para verlas) |
 | `handover.ts` | Lo que se entrega al terminar un trabajo: el informe, sus fotos y cada versión como se dio |
 | `messages.ts`, `database-talks.ts` | Los mensajes de un trabajo entre el negocio y quien lo pidió, con sus archivos |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
@@ -195,9 +196,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 79 | Conectada: pregunta al objeto |
+| `object` | 80 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 149 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 148 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -220,6 +221,8 @@ De los archivos de un trabajo (`jobfolders.ts`): `work-file-organizer`, y en `wo
 
 De la entrega de un trabajo (`handover.ts`): `work-delivery`. Cada vez que se entrega queda una versión que no cambia, y su cliente dice que la tiene. Las fotos siguen en su lugar (`pro-work-delivery`). Si quien pidió el trabajo elimina su cuenta, las versiones que recibió se borran; el borrador y las fotos son del negocio. El índice guarda de quién es cada foto ahora: si la misma foto se le entregó después a otra cuenta, la primera ya no la abre (hoy sí).
 
+Las cotizaciones de un trabajo (`job-quotes.ts`): `project-planning`, solo para verlas.
+
 De esas, todavía se rechaza con 503:
 
 - `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
@@ -231,7 +234,7 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Dentro de un trabajo: invitar al cliente, sus cotizaciones | `work-client-invitations` `project-planning` |
+| Dentro de un trabajo: invitar al cliente | `work-client-invitations` |
 | Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |
 | Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
 | Seguimiento de una solicitud, y cotizar desde ella | `request-followups` `appointment-quote-context` `lead-quick-quote` |
