@@ -1730,13 +1730,42 @@ Solo j es reserva: i se leyó a media ronda y se corrigió con ella. Un solo lec
 
 Neuronas de la ronda: unas 9.700. Con la 95, unas 20.160 de 60.000. Las 14 pruebas de `ronda_96.test.mjs` escritas antes de la nota fallan con el código anterior (la de velocidad, solo porque esas funciones no existían).
 
+## Ronda 97, lo contado no se pierde, y papeles sin huecos (2026-12-28)
+
+65 conversaciones nuevas (209 mensajes, español e inglés; `charlas/ronda97-2026-12-28.json`), con lo que se espera escrito antes: k01 a k24 para corregir, l01 a l26 y m01 a m15 de reserva. Todo con el modelo primero (`ASISTENTE_ORDEN=1`). Lo nuevo está en `nada-se-pierde.ts`.
+
+- **Datos contados**: "2 años de niñera y 1 de cajera" es 1 año, y cada tiempo va con su trabajo. "A bit of French" conserva el nivel y "terminé el cole este año" conserva el año. El nombre dicho va arriba, y uno que nadie dijo se quita.
+- **Cartas y currículums finales**: más formas de decir "terminado". Al terminar se van los huecos que nunca se preguntaron (fecha, cédula, teléfono, referencias) y la frase que solo llevaba a uno. Una constancia conserva los suyos.
+- **Cuentas en miles**: si habla de 180 mil, "gasté 45" son 45.000. Una revisión de cifras ya no pide los números en una charla sin cuentas.
+- **Mueble dañado**: primero el reclamo a quien lo vendió, o quien lo repara. No salen mueblerías.
+- **Cada cuánto se hace algo**: sin fuente no se dice un plazo, tampoco en letras. Se dan señales y quién da el plazo.
+- **Mensajes cortos y quejas**: el mensaje sale listo para enviar y sin listas debajo. Una carta con su saludo se revisa como papel aunque se haya pedido como "queja".
+
+Dos pruebas anteriores cambiaron de resultado esperado: en la 95, el encabezado en blanco se quita al terminar; en la 96, "Terminé este año" ya se conserva.
+
+### Ronda 97: nota del lector aparte (de 1 a 5, sin saber cuál era cuál)
+| | Antes | Después | Suben / bajan |
+|---|---|---|---|
+| Reserva l (26) | 3,33 | **3,85** | 13 / 9 |
+| Reserva m (15) | 3,10 | **3,90** | 12 / 1 |
+| Las 41 | 3,24 | **3,87** | 25 / 10 |
+
+Un solo lector. No se corrigió nada con la reserva: lo que falló está en "Abierto". Dos avisos sobre qué tan limpia está:
+- Al escribir las formas nuevas de "terminado" se usaron frases de cierre que estaban en la reserva. Antes de ver resultados se cambiaron en siete conversaciones (l01, l06, l07, l17, m01, m02, m03). Otras cinco (l02 a l05 y m04) conservaron un cierre que ya se había probado con el código.
+- l25, l26 y m15 se escribieron después de las demás y con parte del código ya hecho, sin haber leído ningún resultado de l ni de m.
+
+Neuronas de la ronda: unas 10.200 medidas, más una corrida interrumpida que no quedó contada. Con la 95 y la 96, unas 30.400 de 60.000. De las 14 pruebas de `ronda_97.test.mjs`, 13 fallan con el código anterior; la otra es la de velocidad.
+
 ## Abierto
-- De la ronda 96:
-  - "Cada cuánto se limpia un tanque de agua" da una frecuencia de memoria ("una vez al año"), escrita en letras: la revisión de cifras no la ve.
-  - "Hice un trabajo en 250 mil, gasté 85 de materiales" y "le pago 30 al ayudante" pide los números otra vez en vez de contestar 135 mil (i12).
-  - Un mueble rayado muestra mueblerías (j16). Un "handyman" y un tomacorriente: que lo vea un electricista ya sale, pero depende del modelo.
-  - Un dato contado puede volver como hueco: "terminé el cole este año" sale "Colegio. Estudios terminados." (i17), y un perfil perdió la guardería (i07).
-  - La versión final de una carta puede quedar con huecos que nunca se preguntaron.
+- De la ronda 97, visto en la reserva y sin corregir:
+  - "2 años repartiendo para una farmacia en Desamparados" pierde la farmacia y el lugar: la revisión lee "Desamparados, 2" como un lugar que nadie dijo (l01). Ya pasaba antes. Es lo primero para la siguiente.
+  - "Fui pintor y vigilante" y las tareas juntas después: todas quedan con el segundo oficio (l26).
+  - "Hágamela definitiva" y "así déjelo" no se reconocen como cierre: la carta y el currículum quedan con huecos (l06, l17).
+  - Lavar un tanque de agua: habla de entrar al tanque, con ventilación, y da un orden imposible (l25). Es de seguridad.
+  - Se pierde "vet" de "vet clinic" (l03) y alimentar a los caballos (m02).
+  - Cambiar un empaque de la ducha supone que es eléctrica (m12).
+- De la ronda 96: lo demás se atendió en la 97. Sigue:
+  - Un "handyman" y un tomacorriente: que lo vea un electricista ya sale, pero depende del modelo.
   - El texto completo del dictamen sobre ruido de animales y la regla de los minutos no trabajados no se leyeron en su fuente.
 - De la ronda 95: atendido en la 96, salvo "Cocinera. 2 años.", que solo se corrigió cuando la persona dijo el lugar.
 - De la ronda 94:

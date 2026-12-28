@@ -60,7 +60,7 @@ test('«póngala completa», «final version please»: they ask for the paper',(
 });
 test('a blank taken out does not join the first two lines',()=>{
  const d='[Lugar y fecha]\nSeñor [nombre del jefe]\n[Empresa]\n\nEstimado señor [apellido]:\n\nLe solicito permiso el jueves 14.\n\nAtentamente,\nMauren [apellidos]';
- assert.match(revisar(d,charla('necesito una carta para pedir permiso el jueves 14, soy Mauren',d,'póngala completa'),'es').texto,/^\[Lugar y fecha\]\nSeñor/);
+ assert.match(revisar(d,charla('necesito una carta para pedir permiso el jueves 14, soy Mauren',d,'póngala completa'),'es').texto,/* Since round 97, finished, the blank heading goes. */ /^Estimado señor:\n\nLe solicito/);
 });
 test('what only led to a blank goes with it',()=>{
  const f=(x,...s)=>P.sinHuecosDeMas(x,()=>true,true,s);

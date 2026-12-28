@@ -1,0 +1,601 @@
+[
+ {
+  "id": "k01",
+  "l": "es",
+  "t": [
+   "currículum para bodeguero",
+   "manejo montacargas, tengo la licencia al día",
+   "terminé noveno",
+   "trabajé 4 años en una distribuidora en Alajuela, de noche",
+   "Kenneth Arias 8344 9021",
+   "listo"
+  ]
+ },
+ {
+  "id": "k02",
+  "l": "es",
+  "t": [
+   "ocupo un cv, cuidé a un señor mayor 3 años",
+   "le daba de comer y lo llevaba a las citas",
+   "estoy sacando el bachillerato por madurez",
+   "Xinia Alpízar",
+   "eso es todo, gracias"
+  ]
+ },
+ {
+  "id": "k03",
+  "l": "en",
+  "t": [
+   "resume for a front desk job",
+   "i was a barista for 2 years and i'm taking night classes in accounting",
+   "i speak spanish and a bit of french",
+   "Nadia Holt, nadia.holt@example.com",
+   "that's it"
+  ]
+ },
+ {
+  "id": "k04",
+  "l": "es",
+  "t": [
+   "carta para mi jefa, quiero cambiar mi día libre del martes al domingo",
+   "es para llevar a mi mamá a la iglesia",
+   "soy Greivin de la cocina",
+   "la carta final"
+  ]
+ },
+ {
+  "id": "k05",
+  "l": "en",
+  "t": [
+   "letter to my kid's school, we are moving and he won't be back after february",
+   "his name is Oscar, 4th grade",
+   "final version"
+  ]
+ },
+ {
+  "id": "k06",
+  "l": "es",
+  "t": [
+   "carta para el banco, que me cambien la fecha de pago del préstamo",
+   "me pagan el 30 y la cuota es el 25",
+   "Hellen Solano",
+   "pásemela ya"
+  ]
+ },
+ {
+  "id": "k07",
+  "l": "es",
+  "t": [
+   "hice un trabajo de 180 mil",
+   "se me fueron 45 en pintura",
+   "y le doy 25 al muchacho que me ayudó",
+   "cuánto me quedó limpio"
+  ]
+ },
+ {
+  "id": "k08",
+  "l": "es",
+  "t": [
+   "cobré 320 mil por un piso",
+   "gasté 95 en pegamento y fragua",
+   "y 20 de gasolina, qué me queda"
+  ]
+ },
+ {
+  "id": "k09",
+  "l": "en",
+  "t": [
+   "i charged 600 for a deck repair",
+   "spent 140 on wood",
+   "paid my helper 90, what's my take"
+  ]
+ },
+ {
+  "id": "k10",
+  "l": "es",
+  "t": [
+   "me trajeron la mesa con una pata quebrada",
+   "fue por mensajería desde una tienda",
+   "qué hago"
+  ]
+ },
+ {
+  "id": "k11",
+  "l": "en",
+  "t": [
+   "the sofa i bought arrived with a tear",
+   "store says it's the delivery company's fault",
+   "what now"
+  ]
+ },
+ {
+  "id": "k12",
+  "l": "es",
+  "t": [
+   "mi gato rayó el sillón de cuero",
+   "se puede arreglar"
+  ]
+ },
+ {
+  "id": "k13",
+  "l": "es",
+  "t": [
+   "cada cuánto hay que cambiarle el filtro al aire acondicionado",
+   "es de los de pared"
+  ]
+ },
+ {
+  "id": "k14",
+  "l": "en",
+  "t": [
+   "how often should i get my septic tank pumped",
+   "4 people in the house"
+  ]
+ },
+ {
+  "id": "k15",
+  "l": "es",
+  "t": [
+   "cada cuánto se fumiga una casa",
+   "hay cucarachas",
+   "y tengo un bebé"
+  ]
+ },
+ {
+  "id": "k16",
+  "l": "es",
+  "t": [
+   "un mensaje para la señora del alquiler, que le deposito el lunes"
+  ]
+ },
+ {
+  "id": "k17",
+  "l": "es",
+  "t": [
+   "dígale al del taller que paso por la moto mañana",
+   "y que me tenga la factura"
+  ]
+ },
+ {
+  "id": "k18",
+  "l": "es",
+  "t": [
+   "cv: fui niñera y cajera",
+   "cuidaba dos niñas, cobraba y cerraba el local",
+   "2 años de niñera y 1 de cajera",
+   "Sofía Ulate",
+   "terminado"
+  ]
+ },
+ {
+  "id": "k19",
+  "l": "en",
+  "t": [
+   "a client wants a quote: clean 6 rugs at 14 each and 2 sofas at 55",
+   "she decided on just 1 sofa",
+   "add 10 for the drive",
+   "total please"
+  ]
+ },
+ {
+  "id": "k20",
+  "l": "es",
+  "t": [
+   "proforma: 4 lámparas a 32 mil y 3 abanicos a 27 mil",
+   "la clienta quitó un abanico",
+   "le rebajo 10 mil a todo",
+   "cuánto queda"
+  ]
+ },
+ {
+  "id": "k21",
+  "l": "es",
+  "t": [
+   "se quedó pegado un tornillo, no sale",
+   "es de madera, tiene la cabeza comida"
+  ]
+ },
+ {
+  "id": "k22",
+  "l": "es",
+  "t": [
+   "qué es mejor para una casa en la playa, zinc o teja",
+   "hay mucha sal"
+  ]
+ },
+ {
+  "id": "k23",
+  "l": "en",
+  "t": [
+   "my ac drips water inside",
+   "it started today",
+   "can i leave it on"
+  ]
+ },
+ {
+  "id": "k24",
+  "l": "en",
+  "t": [
+   "what questions do i ask a wedding photographer",
+   "we're doing it on the beach"
+  ]
+ },
+ {
+  "id": "l01",
+  "l": "es",
+  "t": [
+   "currículum de mensajero",
+   "tengo moto propia y licencia A3",
+   "saqué el sexto grado",
+   "2 años repartiendo para una farmacia en Desamparados",
+   "Yeison Mata, 8512 3390",
+   "no hay más que poner"
+  ]
+ },
+ {
+  "id": "l02",
+  "l": "es",
+  "t": [
+   "hoja de vida, hago limpieza en oficinas",
+   "5 años, de madrugada, en San Pedro",
+   "estoy llevando un curso de inglés",
+   "Maritza Fallas",
+   "ya, termínela"
+  ]
+ },
+ {
+  "id": "l03",
+  "l": "en",
+  "t": [
+   "cv, i drove a school bus for 6 years",
+   "clean record, i also fix engines",
+   "finished high school in 2009",
+   "Walter Pike",
+   "finish it please"
+  ]
+ },
+ {
+  "id": "l04",
+  "l": "en",
+  "t": [
+   "resume: 1 year at a pet shop, 3 at a vet clinic",
+   "washed dogs, answered the phone",
+   "i'm studying to be a vet tech",
+   "Joy Bennett",
+   "done, thanks"
+  ]
+ },
+ {
+  "id": "l05",
+  "l": "es",
+  "t": [
+   "carta a la municipalidad por un poste que está por caerse",
+   "está frente a la escuela de mi barrio",
+   "Edwin Porras",
+   "versión final"
+  ]
+ },
+ {
+  "id": "l06",
+  "l": "es",
+  "t": [
+   "carta para pedir una semana sin salario",
+   "es que operan a mi papá",
+   "empieza el 9 de febrero",
+   "Dayana Coto",
+   "hágamela definitiva"
+  ]
+ },
+ {
+  "id": "l07",
+  "l": "en",
+  "t": [
+   "letter to my gym, cancel my membership",
+   "i moved to Uvita",
+   "Greta Lund",
+   "ok write it all out"
+  ]
+ },
+ {
+  "id": "l08",
+  "l": "es",
+  "t": [
+   "me pagaron 400 mil por una tapia",
+   "puse 130 en block y cemento",
+   "60 se fueron en el peón",
+   "cuánto gané"
+  ]
+ },
+ {
+  "id": "l09",
+  "l": "es",
+  "t": [
+   "vendí un queque en 28 mil, gasté 9 en ingredientes",
+   "y 3 en la caja, cuánto me queda"
+  ]
+ },
+ {
+  "id": "l10",
+  "l": "en",
+  "t": [
+   "got 450 for painting a room",
+   "paint was 85 and i gave my cousin 100",
+   "how much did i make"
+  ]
+ },
+ {
+  "id": "l11",
+  "l": "es",
+  "t": [
+   "el ropero nuevo venía golpeado de una esquina",
+   "ya lo armaron",
+   "la tienda dice que así salió"
+  ]
+ },
+ {
+  "id": "l12",
+  "l": "en",
+  "t": [
+   "movers scratched my dining table",
+   "they say it was already like that"
+  ]
+ },
+ {
+  "id": "l13",
+  "l": "es",
+  "t": [
+   "cada cuánto se le da servicio a una moto",
+   "la uso todos los días"
+  ]
+ },
+ {
+  "id": "l14",
+  "l": "en",
+  "t": [
+   "how often do i need to reseal a wood deck",
+   "it's near the beach"
+  ]
+ },
+ {
+  "id": "l15",
+  "l": "es",
+  "t": [
+   "cada cuánto se limpian las canoas",
+   "hay muchos árboles alrededor"
+  ]
+ },
+ {
+  "id": "l16",
+  "l": "es",
+  "t": [
+   "avísele a mi casera que se quemó el bombillo del pasillo"
+  ]
+ },
+ {
+  "id": "l17",
+  "l": "es",
+  "t": [
+   "curriculum de guía de turismo",
+   "3 años en un hotel de La Fortuna, daba caminatas y manejaba la buseta",
+   "hablo inglés y alemán básico",
+   "Joaquín Leiva",
+   "así déjelo"
+  ]
+ },
+ {
+  "id": "l18",
+  "l": "es",
+  "t": [
+   "cotización para un cliente: lavar 8 sillas a 4500 y un colchón a 22 mil",
+   "serían 10 sillas",
+   "más 6 mil de la visita",
+   "total"
+  ]
+ },
+ {
+  "id": "l19",
+  "l": "en",
+  "t": [
+   "estimate for a client, 5 hours at 28 and 95 in parts",
+   "make it 7 hours",
+   "he already paid 80, what's the balance"
+  ]
+ },
+ {
+  "id": "l20",
+  "l": "es",
+  "t": [
+   "cotizo 3 puertas a 85 mil y una ventana a 60",
+   "instalación 40 mil",
+   "le hago el 5 por ciento de descuento en las puertas nada más",
+   "total"
+  ]
+ },
+ {
+  "id": "l21",
+  "l": "es",
+  "t": [
+   "la puerta de madera no cierra desde que empezó a llover",
+   "rozó abajo"
+  ]
+ },
+ {
+  "id": "l22",
+  "l": "es",
+  "t": [
+   "qué es mejor para un patio, zacate o piedra",
+   "tengo dos perros"
+  ]
+ },
+ {
+  "id": "l23",
+  "l": "en",
+  "t": [
+   "there are ants in my kitchen every morning",
+   "i have a toddler"
+  ]
+ },
+ {
+  "id": "l24",
+  "l": "en",
+  "t": [
+   "what should i check before hiring a house sitter",
+   "i'll be gone a month"
+  ]
+ },
+ {
+  "id": "l25",
+  "l": "es",
+  "t": [
+   "cómo lavo el tanque de agua de la casa",
+   "tiene arena en el fondo"
+  ]
+ },
+ {
+  "id": "l26",
+  "l": "es",
+  "t": [
+   "hoja de vida: fui pintor y también vigilante",
+   "pintaba casas, hacía rondas y abría el portón",
+   "Minor Castro",
+   "póngamela en limpio"
+  ]
+ },
+ {
+  "id": "m01",
+  "l": "es",
+  "t": [
+   "ocupo currículum, soy panadero",
+   "7 años en una panadería de Turrialba, entraba a las 3 de la mañana",
+   "llegué hasta octavo",
+   "Rónald Brenes 8790 2211",
+   "hasta ahí nada más"
+  ]
+ },
+ {
+  "id": "m02",
+  "l": "en",
+  "t": [
+   "resume, i take care of horses",
+   "4 years at a ranch in Guanacaste, fed them and cleaned stables",
+   "studying online for a tourism degree",
+   "Erin Walsh",
+   "nothing else to add"
+  ]
+ },
+ {
+  "id": "m03",
+  "l": "es",
+  "t": [
+   "carta para el colegio, que mi hija llega tarde los lunes por una terapia",
+   "se llama Camila, está en octavo",
+   "Rebeca Mena",
+   "pásemela como queda"
+  ]
+ },
+ {
+  "id": "m04",
+  "l": "en",
+  "t": [
+   "letter asking my hoa to fix the gate light",
+   "it's been out for weeks",
+   "Colin Marsh",
+   "final one"
+  ]
+ },
+ {
+  "id": "m05",
+  "l": "es",
+  "t": [
+   "me dieron 150 mil por un trabajo",
+   "40 de materiales y 15 de pasajes",
+   "qué me queda"
+  ]
+ },
+ {
+  "id": "m06",
+  "l": "en",
+  "t": [
+   "sold a cabinet for 380",
+   "wood cost me 120",
+   "and 35 for delivery, what's left"
+  ]
+ },
+ {
+  "id": "m07",
+  "l": "es",
+  "t": [
+   "la cama que compré venía con una tabla rajada",
+   "la quiero cambiar"
+  ]
+ },
+ {
+  "id": "m08",
+  "l": "es",
+  "t": [
+   "cada cuánto hay que pintar los barrotes para que no se herrumbren",
+   "es cerca del mar"
+  ]
+ },
+ {
+  "id": "m09",
+  "l": "en",
+  "t": [
+   "how often should gas cylinders be checked",
+   "mine is outside"
+  ]
+ },
+ {
+  "id": "m10",
+  "l": "es",
+  "t": [
+   "cotización de 20 empanadas a 900 y 2 litros de fresco a 1800",
+   "mejor 30 empanadas",
+   "el cliente ya adelantó 10 mil, cuánto falta"
+  ]
+ },
+ {
+  "id": "m11",
+  "l": "en",
+  "t": [
+   "quote for a client: trim 9 bushes at 12 each and haul away 40",
+   "take off 2 bushes",
+   "10 percent off everything",
+   "total"
+  ]
+ },
+ {
+  "id": "m12",
+  "l": "es",
+  "t": [
+   "la llave de la ducha gotea aunque la cierre",
+   "puedo arreglarla yo"
+  ]
+ },
+ {
+  "id": "m13",
+  "l": "en",
+  "t": [
+   "is it better to repair or replace an old water heater",
+   "it's making noise"
+  ]
+ },
+ {
+  "id": "m14",
+  "l": "es",
+  "t": [
+   "dígale a mi vecino que me baje un poco la música, sin pelear"
+  ]
+ },
+ {
+  "id": "m15",
+  "l": "en",
+  "t": [
+   "cv, i worked at a hostel and a surf shop",
+   "made beds, rented boards, took reservations",
+   "3 years overall",
+   "Lena Fox",
+   "wrap it up"
+  ]
+ }
+]
