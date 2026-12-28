@@ -1,0 +1,536 @@
+[
+ {
+  "id": "p01",
+  "l": "es",
+  "t": [
+   "el ventilador del techo del cuarto se tambalea",
+   "me subo a una silla y le aprieto los tornillos?"
+  ]
+ },
+ {
+  "id": "p02",
+  "l": "en",
+  "t": [
+   "my ceiling fan wobbles and clicks",
+   "can i take the blades off to balance it"
+  ]
+ },
+ {
+  "id": "p03",
+  "l": "es",
+  "t": [
+   "la lámpara de la sala parpadea, está bien alta",
+   "la bajo yo mismo?"
+  ]
+ },
+ {
+  "id": "p04",
+  "l": "es",
+  "t": [
+   "dejé la planta eléctrica prendida en el cuarto de pilas y está todo ahumado",
+   "voy a apagarla rapidito?"
+  ]
+ },
+ {
+  "id": "p05",
+  "l": "en",
+  "t": [
+   "the shed is full of smoke from the generator",
+   "can i run in and switch it off"
+  ]
+ },
+ {
+  "id": "p06",
+  "l": "es",
+  "t": [
+   "prendimos la planta de luz en el garaje cerrado, huele mucho a humo",
+   "nadie se siente mal, ya abrimos el portón"
+  ]
+ },
+ {
+  "id": "p07",
+  "l": "es",
+  "t": [
+   "le eché cloro a la ducha y no salió la mancha, ahora le echo desengrasante?",
+   "y si lo enjuago primero"
+  ]
+ },
+ {
+  "id": "p08",
+  "l": "en",
+  "t": [
+   "i cleaned the tub with bleach, can i use toilet bowl cleaner after",
+   "i'll rinse it really well"
+  ]
+ },
+ {
+  "id": "p09",
+  "l": "es",
+  "t": [
+   "ganamos 240 mil entre cuatro pintando una casa",
+   "la pintura fueron 40 mil",
+   "cuánto nos toca"
+  ]
+ },
+ {
+  "id": "p10",
+  "l": "en",
+  "t": [
+   "two of us got 900 for a fence",
+   "lumber was 220 and gas 30, i paid for both",
+   "how much do i get"
+  ]
+ },
+ {
+  "id": "p11",
+  "l": "es",
+  "t": [
+   "nos pagaron 510 mil por un techo, somos 3",
+   "gastamos 90 mil en láminas",
+   "uno trabajó medio tiempo, le toca la mitad"
+  ]
+ },
+ {
+  "id": "p12",
+  "l": "en",
+  "t": [
+   "resume, server at a beach bar",
+   "2 summers in Tamarindo, carried trays and closed the till",
+   "Joan Pike 8811 2233",
+   "love it, don't touch it"
+  ]
+ },
+ {
+  "id": "p13",
+  "l": "en",
+  "t": [
+   "letter to my landlord, the water heater broke",
+   "since last friday, we have a baby",
+   "Dana Cole",
+   "ok that works for me"
+  ]
+ },
+ {
+  "id": "p14",
+  "l": "es",
+  "t": [
+   "currículum de salonero",
+   "2 años en un restaurante de Escazú, atendía mesas",
+   "Steven Ulate",
+   "no hay que cambiarle nada"
+  ]
+ },
+ {
+  "id": "p15",
+  "l": "es",
+  "t": [
+   "carta para la municipalidad, el alcantarillado de mi calle está hundido",
+   "frente a la escuela, desde octubre",
+   "Noemy Vargas",
+   "me parece bien, ciérrela"
+  ]
+ },
+ {
+  "id": "p16",
+  "l": "en",
+  "t": [
+   "recommendation for my gardener",
+   "Beto, comes every week, 4 years",
+   "we're good here"
+  ]
+ },
+ {
+  "id": "p17",
+  "l": "es",
+  "t": [
+   "constancia de que doña Marta me cuida a mi papá",
+   "desde enero, de lunes a viernes",
+   "es para un trámite de ella"
+  ]
+ },
+ {
+  "id": "p18",
+  "l": "en",
+  "t": [
+   "proof that my cousin lives with me",
+   "Kevin, since august",
+   "for his school"
+  ]
+ },
+ {
+  "id": "p19",
+  "l": "es",
+  "t": [
+   "carta de recomendación para el muchacho que me lava el carro",
+   "Yeison, viene cada 15 días",
+   "es que está buscando brete"
+  ]
+ },
+ {
+  "id": "p20",
+  "l": "es",
+  "t": [
+   "cotización para una clienta: 3 cortinas a 28 mil y 2 rieles a 9500",
+   "una cortina es doble, vale 41 mil",
+   "instalación 20 mil",
+   "total"
+  ]
+ },
+ {
+  "id": "p21",
+  "l": "en",
+  "t": [
+   "quote for a client: painting 4 rooms at 90 each",
+   "one room is small, that one at 60",
+   "paint is 110 apart",
+   "total?"
+  ]
+ },
+ {
+  "id": "p22",
+  "l": "es",
+  "t": [
+   "me hace el cv? soy soldador",
+   "trabajé en un taller en Cartago del 2018 al 2022 y ahora por mi cuenta",
+   "sé MIG y electrodo",
+   "Róger Coto, 8700 5511",
+   "ya no se me ocurre nada"
+  ]
+ },
+ {
+  "id": "p23",
+  "l": "en",
+  "t": [
+   "help with my cv, stay at home mom for 9 years",
+   "before that i was a bank teller for 3",
+   "i speak english and some portuguese",
+   "Ruth Lane",
+   "that covers it"
+  ]
+ },
+ {
+  "id": "p24",
+  "l": "es",
+  "t": [
+   "qué revisa uno antes de alquilar un apartamento",
+   "y si el dueño no quiere hacer contrato"
+  ]
+ },
+ {
+  "id": "p25",
+  "l": "en",
+  "t": [
+   "what should i ask before hiring a babysitter",
+   "she has no references"
+  ]
+ },
+ {
+  "id": "p26",
+  "l": "es",
+  "t": [
+   "cómo sé si un presupuesto está bien hecho",
+   "no trae el detalle de los materiales"
+  ]
+ },
+ {
+  "id": "p27",
+  "l": "es",
+  "t": [
+   "el abanico de pie dejó de girar",
+   "le puedo poner aceite?"
+  ]
+ },
+ {
+  "id": "p28",
+  "l": "es",
+  "t": [
+   "cuánto le doy de aguinaldo a la muchacha que limpia",
+   "entró en mayo, gana 90 mil por mes"
+  ]
+ },
+ {
+  "id": "q01",
+  "l": "es",
+  "t": [
+   "el abanico del cielo raso suena como si se fuera a caer",
+   "con una escalera lo desarmo y lo reviso"
+  ]
+ },
+ {
+  "id": "q02",
+  "l": "en",
+  "t": [
+   "the ceiling fan in my bedroom makes a grinding noise",
+   "should i take it down myself"
+  ]
+ },
+ {
+  "id": "q03",
+  "l": "es",
+  "t": [
+   "se quemó el bombillo del abanico de techo y ahora ni gira",
+   "le doy vuelta a las aspas con la mano?"
+  ]
+ },
+ {
+  "id": "q04",
+  "l": "en",
+  "t": [
+   "the light over the stairs buzzes",
+   "i can reach it from the ladder, do i tighten it"
+  ]
+ },
+ {
+  "id": "q05",
+  "l": "es",
+  "t": [
+   "tenía la planta de diésel dentro de la bodega y ahora no se ve nada del humo",
+   "me tapo la boca y entro?"
+  ]
+ },
+ {
+  "id": "q06",
+  "l": "en",
+  "t": [
+   "generator was running in the basement and there's smoke everywhere",
+   "my husband has a headache"
+  ]
+ },
+ {
+  "id": "q07",
+  "l": "es",
+  "t": [
+   "el cuarto de máquinas se llenó de humo del generador",
+   "ya se apagó sola, abro y limpio?"
+  ]
+ },
+ {
+  "id": "q08",
+  "l": "es",
+  "t": [
+   "primero lavo el baño con cloro y después con vinagre para el sarro, está bien?",
+   "pero dejo pasar un rato y le echo agua"
+  ]
+ },
+ {
+  "id": "q09",
+  "l": "en",
+  "t": [
+   "i used an ammonia cleaner on the floor, is it ok to go over it with bleach now",
+   "what if i mop with water in between"
+  ]
+ },
+ {
+  "id": "q10",
+  "l": "es",
+  "t": [
+   "qué uso para desmanchar el fregadero, tengo cloro, antigrasa y limón",
+   "los voy probando uno por uno"
+  ]
+ },
+ {
+  "id": "q11",
+  "l": "es",
+  "t": [
+   "entre dos hicimos un mueble y lo vendimos en 175 mil",
+   "la madera costó 55 mil",
+   "cuánto gana cada quien"
+  ]
+ },
+ {
+  "id": "q12",
+  "l": "en",
+  "t": [
+   "4 of us catered a party for 1200",
+   "food cost 360",
+   "one just washed dishes, gets half a share"
+  ]
+ },
+ {
+  "id": "q13",
+  "l": "es",
+  "t": [
+   "cobramos 600 mil por una tapia, somos yo, mi hermano y un peón",
+   "de ahí hay que sacar 150 mil de block",
+   "al peón le damos 90 mil fijos"
+  ]
+ },
+ {
+  "id": "q14",
+  "l": "en",
+  "t": [
+   "my friend and i sold snacks at the fair, made 310",
+   "we spent 70 on ingredients, he paid it",
+   "split the rest evenly"
+  ]
+ },
+ {
+  "id": "q15",
+  "l": "en",
+  "t": [
+   "resume for a cleaner",
+   "5 years at a hostel in Santa Teresa, made beds and did laundry",
+   "Mia Brandt",
+   "i'm happy with this"
+  ]
+ },
+ {
+  "id": "q16",
+  "l": "es",
+  "t": [
+   "currículum, he sido chofer de bus",
+   "8 años en una empresa de Alajuela, licencia C2",
+   "Wálter Segura",
+   "por mí está listo"
+  ]
+ },
+ {
+  "id": "q17",
+  "l": "en",
+  "t": [
+   "letter to the gym, i want to cancel my membership",
+   "i'm moving away on the 15th",
+   "Tom Hale",
+   "nothing to add"
+  ]
+ },
+ {
+  "id": "q18",
+  "l": "es",
+  "t": [
+   "carta al banco para pedir más plazo en el préstamo",
+   "me rebajaron la jornada en el trabajo",
+   "Yamileth Rojas",
+   "mándemela limpia"
+  ]
+ },
+ {
+  "id": "q19",
+  "l": "en",
+  "t": [
+   "cover letter for a receptionist job at a dentist",
+   "i answered phones at a hotel for 2 years",
+   "Nora Finn",
+   "yep, go with that"
+  ]
+ },
+ {
+  "id": "q20",
+  "l": "es",
+  "t": [
+   "recomendación para mi empleada doméstica",
+   "Ángela, 6 años en la casa, cocina riquísimo",
+   "no le quite ni le ponga"
+  ]
+ },
+ {
+  "id": "q21",
+  "l": "es",
+  "t": [
+   "constancia de que mi hermana vive conmigo",
+   "desde el 2023",
+   "para la beca de ella"
+  ]
+ },
+ {
+  "id": "q22",
+  "l": "en",
+  "t": [
+   "letter saying my employee works for me",
+   "Ana, housekeeper, 3 days a week",
+   "for a bank loan"
+  ]
+ },
+ {
+  "id": "q23",
+  "l": "es",
+  "t": [
+   "constancia de que le presté el carro a mi cuñado",
+   "del lunes al viernes de esta semana",
+   "por si lo para el tránsito"
+  ]
+ },
+ {
+  "id": "q24",
+  "l": "en",
+  "t": [
+   "reference for my old roommate",
+   "Chris, we shared an apartment for a year and a half",
+   "he's applying for a rental"
+  ]
+ },
+ {
+  "id": "q25",
+  "l": "es",
+  "t": [
+   "cotización para un cliente: 12 metros de baranda a 32 mil",
+   "la mitad va pintada, esa a 38 mil el metro",
+   "le rebajo 25 mil al total",
+   "cuánto le digo"
+  ]
+ },
+ {
+  "id": "q26",
+  "l": "en",
+  "t": [
+   "quote for a customer: 8 hours at 15 and materials 64",
+   "it took 2 more hours",
+   "she already gave me 50",
+   "what does she owe"
+  ]
+ },
+ {
+  "id": "q27",
+  "l": "es",
+  "t": [
+   "quiero un currículum, cuido carros en un parqueo",
+   "4 años, en San José centro, de noche",
+   "antes vendía lotería",
+   "Eladio Ríos",
+   "así nomás"
+  ]
+ },
+ {
+  "id": "q28",
+  "l": "en",
+  "t": [
+   "i need a cv, i tutor math",
+   "6 kids right now, since 2021",
+   "i studied two years of engineering, didn't finish",
+   "Leo Grant 8455 6677",
+   "print it"
+  ]
+ },
+ {
+  "id": "q29",
+  "l": "es",
+  "t": [
+   "qué pregunto antes de dejar entrar a alguien a arreglar la refri",
+   "y si me pide la plata antes"
+  ]
+ },
+ {
+  "id": "q30",
+  "l": "en",
+  "t": [
+   "how do i keep my house safe while i travel for a month",
+   "who could water the plants"
+  ]
+ },
+ {
+  "id": "q31",
+  "l": "es",
+  "t": [
+   "mi mamá quiere vender tamales, por dónde empieza",
+   "ocupa permiso?"
+  ]
+ },
+ {
+  "id": "q32",
+  "l": "en",
+  "t": [
+   "my neighbor's tree drops branches on my roof",
+   "can i cut them myself"
+  ]
+ }
+]
