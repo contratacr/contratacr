@@ -275,5 +275,14 @@ const spending = [
   `create unique index expense_receipts_one on expense_receipts(expense_id) where archived = 0`,
 ];
 
+/** What a business and whoever asked for a job write to each other. The files of a message are in `files`, with its same id. */
+const talks = [
+  `create table messages(n integer primary key autoincrement, id text not null unique, request_id text not null references requests(id) on delete cascade, job_id text not null references jobs(id), side text not null check(side in ('pro', 'client')), person text not null, name text not null, body text not null check(length(body) between 1 and 2000), created_at integer not null) strict`,
+  `create index messages_request on messages(request_id, n)`,
+  `create trigger messages_fixed before update on messages begin select raise(abort, 'CHECK constraint failed: what was written is not changed'); end`,
+  // Until when each side has read.
+  `create table message_reads(request_id text not null references requests(id) on delete cascade, side text not null check(side in ('pro', 'client')), read_at integer not null, primary key(request_id, side)) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks];

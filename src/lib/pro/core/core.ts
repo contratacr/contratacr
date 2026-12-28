@@ -6,6 +6,7 @@ import { authorize, demand, standing } from "./permissions";
 import { UUID, validSession, type CoreSession, type Signed } from "./session";
 import { fingerprint, Store, type Host, type Value } from "./store";
 import { nameOf } from "./command";
+import { dropMessages } from "./messages";
 import { dropLead } from "./opportunity";
 import type { ObjectTables } from "./transfer";
 import { everything, receive, type Received } from "./transfer-store";
@@ -78,10 +79,10 @@ export class Core {
 
   /** Whether a file that somebody took away was put there again. */
   hasFile(owner: string, key: string): boolean { return UUID.test(owner) && this.mine(owner) && this.store.opened() && !!this.store.one("select 1 x from files where object_key = ?", key); }
-  /** Where the bytes of all of its files are, and those that were still to go: for when the business goes. `entity` says in which store. */
+  /** Where the bytes of all of its files are, and those that were still to go: for when the business goes. `entity` says in which store, by what they are of or by its name. */
   filesOf(owner: string): { entity: string; key: string }[] {
     if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return []; this.store.transaction(() => this.store.migrate());
-    return this.store.all("select entity, object_key key from files where object_key <> '' union select 'lead', key from outbox where topic = 'file' union select 'expense', object_key from expense_receipts");
+    return this.store.all("select entity, object_key key from files where object_key <> '' union select coalesce(json_extract(value, '$'), 'lead'), key from outbox where topic = 'file' union select 'expense', object_key from expense_receipts");
   }
   /** What the outside has not heard yet, in order. */
   outbox(limit = 100): { n: number; topic: string; key: string; value: string; at: number }[] { return this.store.opened() ? this.store.all("select n, topic, key, value, at from outbox order by n limit ?", limit) : []; }
@@ -106,7 +107,7 @@ export class Core {
       for (const { file_id } of this.store.all<{ file_id: string }>("select file_id from job_files where client = ?", person)) tell("given", file_id);
       for (const table of ["members", "receipts", "notices", "notice_settings", "notice_channels", "notice_extras"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
       // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
-      for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) dropLead(this.store, this.host.now(), "request", id);
+      for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) { dropLead(this.store, this.host.now(), "request", id); dropMessages(this.store, this.host.now(), id); }
       this.store.run("delete from requests where client = ?", person);
       this.store.run("update job_files set client = null, client_name = null where client = ?", person);
       this.store.run("delete from timers where person = ? and status in ('running', 'stopped')", person);

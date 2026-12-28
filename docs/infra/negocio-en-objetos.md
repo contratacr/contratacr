@@ -25,6 +25,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `door.ts`, `database.ts`, `database-sales.ts`, `database-team.ts`, `database-tools.ts`, `lead-today.ts`, `routes.ts` | Las rutas de `/api/pro` con el interruptor encendido (sección 7) |
 | `quote-code.ts`, `quote-link.ts`, `quote-link-today.ts` | El enlace de una cotización y de dónde leen su página y su respuesta (sección 5) |
 | `notices.ts`, `showing.ts`, `database-notices.ts` | Los avisos de Mi negocio de cada persona, y lo que el negocio le muestra al cliente de un trabajo: qué partes y qué cobros |
+| `messages.ts`, `database-talks.ts` | Los mensajes de un trabajo entre el negocio y quien lo pidió, con sus archivos |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
@@ -74,6 +75,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `rutas-ventas.test.mjs` | Lo mismo por las rutas de solicitudes, cotizaciones y cobros, con sus archivos a medias | 5 + 28 |
 | `listas.test.mjs` | Tareas de todos los trabajos, lo pendiente de un cliente, cobros de un trabajo, reporte y primeros pasos, por comando y por ruta | 5 + 12 |
 | `pantallas.test.mjs` | Encabezado, resumen, detalles y lista de trabajos, por comando y por ruta; el costo no lo ve quien solo trabaja ahí | 9 + 60 |
+| `mensajes.test.mjs` | Mensajes de un trabajo y sus archivos, por comando y por ruta; quién puede; la cuenta de quien pidió, eliminada | 21 + 26 |
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
 | `personas.test.mjs` | Lo que una persona pidió y recibió de varios negocios, por las rutas | 4 + 8 |
@@ -177,7 +179,7 @@ Lo hecho está apagado; lo demás falta:
 7. **Quien pide citas:** hecho (sección 9): su lista, cada solicitud, lo que acepta o cancela, los cambios de día, la preparación y sus archivos. El máximo de cien al día se cuenta entre todos los negocios; sin el índice, solo dentro de cada uno.
 8. **Avisos de citas:** hecho (`tasks-today.ts`): el minuto de `cloudflare-worker.js` los da desde `pro_tasks`, con los mismos textos de hoy, así que llegan hasta un minuto después. Los de cotizaciones no dan aviso en el sitio, como hoy: su correo lo manda la ruta. Los recordatorios siguen por hacer: quien los manda (`appointment-reminders-tick`, 772) busca en la base las citas de los negocios que los tienen permitidos (`pro_appointment_reminder_rollout`, hoy nadie). Falta que cada negocio deje en `pro_tasks` el de cada cita confirmada, a su hora, y lo quite si cambia. El resumen simulado de avisos (`pro_notification_digest_tick`) también lee la base; no manda nada.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
-10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Los del tema `file` los borra el mismo minuto, después de preguntar al negocio que nadie los volvió a subir.
+10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Los del tema `file` (también los de mensajes, que dicen en qué lugar están) los borra el mismo minuto, después de preguntar al negocio que nadie los volvió a subir.
 11. **Cotizaciones:** conectadas las del negocio y las de enlace. Quien las recibe con cuenta: hecho (sección 9), con lo que responde. `quotes/own-answer` no toca nada de esto: es de las cotizaciones de fuera de Pro (tabla `quotes`). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
 12. **Cobros y pagos:** conectados. Faltan las notas de crédito y los materiales de un trabajo, que salen de los productos: un negocio que los use espera.
 13. **Fuera de `/api/pro`:** hecho (`role-today.ts`). Fotos, respuestas a reseñas y preguntas, la página pública y el menú preguntan `team.may` al objeto; si no contesta, dicen que no se pudo. Encendido, la base recibe el cambio como del negocio, sin la persona (`p_member`), porque revisaría el rol en la tabla vieja: quién fue queda en la actividad del equipo. Dentro de `/api/pro`, las herramientas del lugar (menú, reservas de mesa, eventos y `review-replies`) sí se la dan: alguien del equipo las usa solo mientras su rol es el mismo en la base y en el objeto; si no, 503. Falta pasarlas.
@@ -189,9 +191,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 75 | Conectada: pregunta al objeto |
+| `object` | 77 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 153 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 151 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -202,11 +204,13 @@ Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se
 
 De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center`, `client-pending`, `work-invoices`, `reports`, `getting-started`, `quote-print` y `appointment-reminders`. Los recordatorios salen "Próximamente" y no se pueden encender: quien los manda todavía lee la base.
 
-De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-channels`, `notification-extras`, `invoice-delivery` y `client-dashboard`. Los avisos se arman al abrirlos, con lo que está en el objeto, una vez cada uno y para cada persona los suyos; de quién son lo dice la sesión, no lo que llega. Los de mensajes de un cliente y los del plan de pagos llegan cuando esas partes se conecten; los de selecciones y licitaciones, no. Un cobro lo ve el cliente solo si el negocio se lo mostró y encendió "Cobros" en lo que ve del trabajo (por eso `client-dashboard` va junto); la primera vez que lo abre queda anotada. Lo que quien solo mira no puede hoy (marcar un aviso como leído) tampoco lo puede aquí.
+De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-channels`, `notification-extras`, `invoice-delivery` y `client-dashboard`. Los avisos se arman al abrirlos, con lo que está en el objeto, una vez cada uno y para cada persona los suyos; de quién son lo dice la sesión, no lo que llega. Los del plan de pagos llegan cuando esa parte se conecte; los de selecciones y licitaciones, no. Un cobro lo ve el cliente solo si el negocio se lo mostró y encendió "Cobros" en lo que ve del trabajo (por eso `client-dashboard` va junto); la primera vez que lo abre queda anotada. Lo que quien solo mira no puede hoy (marcar un aviso como leído) tampoco lo puede aquí.
 
 De los contactos (`clientbook.ts`): `client-contacts`, `client-contacts/fields` y `client-contacts/promote-channel`: etiquetas, campos propios, otros teléfonos y correos, traer y sacar la lista, y juntar dos clientes que son la misma persona. Igual que hoy, no se juntan dos si uno tiene dinero, cobros o cotizaciones, ni si solo el que se archiva tiene cédula (la base la toma por repetida).
 
 De los gastos (`costs.ts`): `expense-meta` y `expense-receipts`, y en `expenses` la categoría, el IVA, la forma de pago, el cobro al cliente, el detalle y los pagos. Las fotos siguen en su lugar de siempre (`pro-expense-receipts`); al eliminar la cuenta se borran con las demás. Poner un gasto en un cobro (`work-billing`) espera.
+
+De los mensajes de un trabajo (`messages.ts`): `work-messages` y `work-message-files`. Cada solicitud con trabajo es una conversación de dos lados: el negocio, sea quien sea del equipo, y la cuenta que pidió. Los archivos siguen en su lugar (`pro-work-message-files`); el índice dice a su cliente en qué negocio están (`given`, como los archivos compartidos). Si quien pidió elimina su cuenta, la conversación y sus archivos se borran con su solicitud.
 
 De esas, todavía se rechaza con 503:
 
@@ -219,7 +223,7 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Dentro de un trabajo: mensajes, carpetas de archivos, entrega, invitar al cliente, sus cotizaciones | `work-messages` `work-message-files` `work-file-organizer` `work-delivery` `work-client-invitations` `project-planning` |
+| Dentro de un trabajo: carpetas de archivos, entrega, invitar al cliente, sus cotizaciones | `work-file-organizer` `work-delivery` `work-client-invitations` `project-planning` |
 | Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |
 | Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
 | Seguimiento de una solicitud, y cotizar desde ella | `request-followups` `appointment-quote-context` `lead-quick-quote` |

@@ -57,7 +57,7 @@ export const jobfiles = commands({
     // The same file again, after an upload that was cut, has the same place.
     if (before) return before.entity_id === job && before.name === name && before.source_name === sourceName && before.mime === mime && before.raw_sha256 === rawSha256 && before.sha256 === sha256 && before.size === sizeBytes ? { file: out(before), objectPath: before.object_key } : refuse("22023", "Upload identity reused with different bytes or metadata");
     if (store.one<{ n: number }>("select count(*) n from files where entity = 'job' and entity_id = ?", job)!.n >= MOST) refuse("54000", "File limit reached");
-    if (store.one<{ n: number }>("select coalesce(sum(size), 0) n from files")!.n + sizeBytes > QUOTA) refuse("54000", "Storage quota exceeded");
+    if (store.one<{ n: number }>("select coalesce(sum(size), 0) n from files where entity = 'job'")!.n + sizeBytes > QUOTA) refuse("54000", "Storage quota exceeded");
     store.insert("files", { id, entity: "job", entity_id: job, name, mime, size: sizeBytes, sha256, object_key: `${ctx.owner}/${id}.${ext}`, created_at: ctx.now });
     store.insert("job_files", { file_id: id, source_name: sourceName, raw_sha256: rawSha256 });
     const f = fileOf(ctx, id)!; return { file: out(f), objectPath: f.object_key };

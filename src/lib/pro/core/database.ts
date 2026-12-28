@@ -2,6 +2,7 @@ import { askCore } from "./client";
 import { LISTS } from "./database-lists";
 import { CONTACTS } from "./database-contacts";
 import { NOTICES } from "./database-notices";
+import { TALKS, TALK_TABLES } from "./database-talks";
 import { CLOSED, filesOf, HIDDEN, mayAsk, reach, requestsOf } from "./database-person";
 import { SALES, SALES_TABLES } from "./database-sales";
 import { TEAM } from "./database-team";
@@ -20,7 +21,7 @@ const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
   ...LISTS,
-  ...NOTICES, ...CONTACTS,
+  ...NOTICES, ...CONTACTS, ...TALKS,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),
@@ -149,7 +150,7 @@ const RPC: Record<string, Rpc> = {
 
 /** The tables that the routes read by themselves. */
 const TABLES: Record<string, Table> = {
-  ...SALES_TABLES,
+  ...SALES_TABLES, ...TALK_TABLES,
   pro_workspace_core: async ({ ask }) => told(await ask("clients.page"), ({ revision }) => ({ revision })),
   pro_clients: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("clients.read", { id: where.id }), (v) => v.client) : no()),
   pro_work: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("agenda.item", { id: where.id }), (v) => v.work) : no()),
