@@ -6482,3 +6482,5 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cambiar el teléfono del perfil o de la ficha: en uno o dos minutos se ve el nuevo.
 - [ ] Eliminar un empleo, una promoción y, en otra prueba, la cuenta: su contacto ya no está en la base.
 - [ ] Apagar una clase: todo igual, enseguida, y las demás siguen.
+
+- [ ] Producción, parte 1 (visitas): `contratacr-datos` creada, 924 aplicada y `mode` en `compare` desde el 28-dic. Revisar al otro día con la consulta de `docs/infra/produccion-por-partes.md`, sección 3.
