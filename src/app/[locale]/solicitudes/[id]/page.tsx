@@ -3,6 +3,9 @@ import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { ProjectsBoard } from "@/components/projects/projects-board";
 import { cargarProyectoDelDueno, cargarProyectoParaProfesional, buscarProyectoPublico } from "@/lib/queries/proyectos-publicos";
 import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner } from "@/lib/projects/proposals-server";
+import { canalDeElegida } from "@/lib/projects/canal-elegida";
+import { respaldoDeWhatsapp } from "@/lib/projects/respaldo-whatsapp";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { personaQueMira } from "@/lib/projects/copia";
 import type { SolicitudVista } from "@/lib/projects/solicitud-view";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -153,6 +156,9 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
       sinPermiso = mine.suspended === true || (!!extras.targetProfessionalId && extras.targetProfessionalId !== mine.professionalId);
     }
   }
+  const elegido = viewer === "owner" ? extras.acceptedProfessionalId : own?.status === "accepted" ? own.professionalId : null;
+  const canal = elegido ? await canalDeElegida(createAdminClient(), { projectId, proId: elegido, quien: viewer === "owner" ? "cliente" : "profesional" }) : undefined;
+  const respaldo = viewer === "pro" && userId && own?.status === "pending" && extras.status === "open" ? await respaldoDeWhatsapp(createAdminClient(), { projectId, proId: own.professionalId, profileId: userId }) : null;
   const verFotos = viewer === "owner" || viewer === "pro";
   return {
     projectId,
@@ -168,6 +174,8 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
     own,
     chosenProfessionalId: extras.acceptedProfessionalId,
     sinPermiso,
+    ...(canal ? { canal } : {}),
+    ...(respaldo ? { respaldo } : {}),
     openForm: abrir && viewer === "pro",
   };
 }

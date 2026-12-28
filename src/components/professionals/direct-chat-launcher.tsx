@@ -38,6 +38,8 @@ type DirectChatLauncherProps = {
   /** La publicación desde la que se escribe: puede tener su propio WhatsApp. */
   jobId?: string;
   offerId?: string;
+  /** Neither the publication nor its owner has a number: only Mensajes is left. */
+  sinWhatsapp?: boolean;
   /** Draws the button as a plain row with this content (computer side card): no green pill and no global
    *  .ccr-boton-whatsapp, whose white !important text made the row look empty on a white card (owner 2026-12-14).
    *  `className` stays the row class the in-app chat (MessageLauncher) also gets; the content brings its own icon on the
@@ -63,6 +65,7 @@ export function DirectChatLauncher({
   intent,
   jobId,
   offerId,
+  sinWhatsapp = false,
   contextKind,
   rowContent,
 }: DirectChatLauncherProps) {
@@ -81,8 +84,9 @@ export function DirectChatLauncher({
   // El aviso del app, no el del navegador (ver BotonEscribir en Proyectos).
   const { dialogNode, showMessage } = useAppDialog();
 
-  // Web y app usan la misma conversación cuando el destinatario recibe mensajes.
-  const conApp = useProfesionalConApp(professionalId, true);
+  // Web y app usan la misma conversación cuando el destinatario recibe mensajes. En un empleo o una promoción lo decide el
+  // servidor con los dos (docs/infra/reglas-de-publicaciones.md).
+  const conApp = useProfesionalConApp(professionalId, true, !!(jobId || offerId));
   if (professionalId && conApp === null) {
     // The ONLY pending state (2026-12-23; it used to be a spinner with "Cargando..." outside search results): the same
     // box as the button (its own classes, invisible label) with the shimmer on top, so nothing moves when it resolves.
@@ -94,7 +98,7 @@ export function DirectChatLauncher({
     );
   }
   // A job of a client has no professional to chat with: its WhatsApp is the only way, also in the app.
-  const usaChat = conApp === true || (nativeApp && !professionalId && !jobId);
+  const usaChat = conApp === true || (sinWhatsapp && !!professionalId) || (nativeApp && !professionalId && !jobId);
   if (usaChat) {
     const safeLabel = buttonLabel && !/whatsapp/i.test(buttonLabel) ? buttonLabel : undefined;
     return (

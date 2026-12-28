@@ -36,8 +36,8 @@ test("whoever waited for an answer hears it once, with the same words", async ()
 });
 
 test("closing asks Supabase less", async () => {
-  const count = async (write, go) => { await start(); await send(BETO); await on({ write }); if (go === archive) await close(ANA); s.asked.length = 0; assert.equal((await go(ANA)).status, 200); return s.asked.length; };
-  // One of them, in both, is whether the account is open.
+  const count = async (write, go) => { await start(); await send(BETO); await on({ write }); if (go === archive) await close(ANA); s.asked.length = 0; assert.equal((await go(ANA)).status, 200); return s.asked.filter((a) => !a.endsWith(":publication_rules")).length; };
+  // One of them, in both, is whether the account is open. The switch of the e-mails (936), once a minute, is not counted.
   assert.deepEqual([await count(false, close), await count(true, close)], [7, 4]); assert.deepEqual([await count(false, archive), await count(true, archive)], [4, 2]);
 });
 

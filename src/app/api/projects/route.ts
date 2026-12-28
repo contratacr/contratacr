@@ -1,4 +1,7 @@
 import { areaWrite, refreshAreas, settleArea, writeArea } from "@/lib/data-d1";
+import { cerrarQuietas, sinMovimiento } from "@/lib/projects/cerrar-quietas";
+import { guardarRespaldo } from "@/lib/projects/respaldo-whatsapp";
+import { reglaEncendida } from "@/lib/publications/reglas-server";
 import { contarCierre, type Cierre } from "@/lib/projects/contar-cierre";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
@@ -23,7 +26,6 @@ import { NAME_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
-import { avisar } from "@/lib/notifications/avisar";
 import { contactEnv, forgetRequest, saveRequestContact, type Contact } from "@/lib/contact/door";
 import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
@@ -44,9 +46,6 @@ import { openAccount, refuseClosed } from "@/lib/session/closed";
 import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
-// Una solicitud abierta que nadie tocó en este plazo se cierra sola y se le avisa
-// al cliente; puede volver a publicarla con un toque.
-const AUTO_CLOSE_DAYS = 30;
 
 type ClientIdentityStatus = "verified" | "pending" | "unverified";
 
@@ -368,6 +367,8 @@ export async function POST(req: NextRequest) {
     await keepContact(uid, projectId, { phone: telefonoGuardado || telefonoFinal, email: existingProfile?.email || user.email || null });
     // ¿Quedó como solicitud con propuestas? Solo si entró el primer intento (el que lleva las columnas de 650).
     const conPropuestas = Boolean(guiada) && intentoUsado === 0;
+    // The form said, before publishing, that whoever sends a proposal may write by WhatsApp after three days without an answer.
+    if (conPropuestas && body.whatsappBackup === true) await guardarRespaldo(admin, projectId);
 
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -553,10 +554,12 @@ export async function GET(req: NextRequest) {
   // Cuántos profesionales recibirían el aviso (el formulario lo muestra al
   // elegir el servicio). La MISMA regla que el POST de arriba.
   if (role === "destinatarios") {
-    if (!categoryId || categoryId === OTHER_CATEGORY.id || !/^[a-z0-9_-]{1,60}$/.test(categoryId)) return NextResponse.json({ total: 0 });
+    // Whether the form has to say what happens with a proposal without an answer (docs/infra/reglas-de-publicaciones.md).
+    const respaldo = await reglaEncendida("whatsapp_backup") ? { respaldo: true } : {};
+    if (!categoryId || categoryId === OTHER_CATEGORY.id || !/^[a-z0-9_-]{1,60}$/.test(categoryId)) return NextResponse.json({ total: 0, ...respaldo });
     try {
       const recipients = await projectRecipients(categoryId,user?.id,searchParams.get("province"),searchParams.get("canton"));
-      return NextResponse.json({ total: recipients.length });
+      return NextResponse.json({ total: recipients.length, ...respaldo });
     } catch { return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo comprobar a quién corresponde el aviso.", en: "We could not check who the notice is for." }) },{ status: 503 }); }
 
   }
@@ -576,13 +579,15 @@ export async function GET(req: NextRequest) {
       .order("created_at", { ascending: false });
     let { data, error } = await leer(lectorDeSolicitudes());
     // Closing one for inactivity is a write: that is decided with the rows of the database, never with the copy.
-    if (solicitudesEnCopia() && (data ?? []).some(sinMovimiento)) ({ data, error } = await leer(admin));
+    if (solicitudesEnCopia() && (data ?? []).some((r) => sinMovimiento(r))) ({ data, error } = await leer(admin));
 
     if (error) {
       console.error("[GET /api/projects] client error:", error.message);
       return respuestaDeFallo(req, "projects", error);
     }
-    const confirmed = await autoCloseStale(admin, data ?? []);
+    // Those that the round did not close (cerrar-quietas.ts). It changes their rows in place.
+    const confirmed = data ?? [];
+    await cerrarQuietas(admin, confirmed);
     const propios = confirmed.filter((project) => !project.archived_by_client);
     const [listos, recibidas] = await Promise.all([enrichProjects(propios), propuestasPorSolicitud(propios.map((p) => String(p.id)))]);
     return NextResponse.json({ projects: listos.map((p) => ({ ...p, proposals_count: recibidas?.get(String(p.id)) ?? (recibidas ? 0 : null) })) });
@@ -654,43 +659,6 @@ export async function GET(req: NextRequest) {
 }
 
 const esperaDeSolicitud = (req: NextRequest) => NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar en este momento. Inténtelo de nuevo.", en: "It could not be saved right now. Please try again." }) }, { status: 503 });
-
-const sinMovimiento = (r: { status?: string; updated_at?: string | null; created_at?: string }) => r.status === "open" && new Date(r.updated_at ?? r.created_at ?? "").getTime() < Date.now() - AUTO_CLOSE_DAYS * 86_400_000;
-
-// Abiertas sin actividad por AUTO_CLOSE_DAYS → canceladas (el cliente puede volver
-// a publicar). La llave del aviso lleva su último movimiento: dos lecturas a la vez
-// avisan una vez, y si la vuelve a publicar y se cierra otra vez, se le avisa otra vez.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
-  const cutoff = Date.now() - AUTO_CLOSE_DAYS * 24 * 60 * 60 * 1000;
-  const quietas = rows.filter(sinMovimiento);
-  if (quietas.length === 0) return rows;
-  if (!(await settleArea("solicitudes", quietas.map((r) => String(r.id))))) return rows;
-  // A proposal that arrived in that time is activity too. If it cannot be read, nothing is closed.
-  const { data: recientes, error: errorRecientes } = await admin.from("proposals").select("project_id")
-    .in("project_id", quietas.map((s) => s.id)).gte("created_at", new Date(cutoff).toISOString());
-  if (errorRecientes) return rows;
-  const conPropuesta = new Set(((recientes ?? []) as { project_id: string }[]).map((p) => p.project_id));
-  const stale = quietas.filter((r) => !conPropuesta.has(r.id));
-  if (stale.length === 0) return rows;
-  const now = new Date().toISOString();
-  await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ status: "cancelled", updated_at: now }).in("id", stale.map((s) => s.id)));
-  const notifications = stale.map((r) => ({
-    llave: `solicitud:${r.id}:sin-movimiento:${r.updated_at ?? r.created_at}`,
-    user_id: r.client_id,
-    type: "project_cancelled",
-    title: "Cerramos su solicitud por inactividad",
-    message: `"${r.title}" llevaba ${AUTO_CLOSE_DAYS} días sin movimiento. Si todavía la necesita, puede volver a publicarla con un toque.`,
-    data: { link: "/dashboard/profesional?tab=sent_projects", project_id: r.id, project_title: r.title, project_action: "auto_closed" },
-  }));
-  try {
-    await avisar(admin, notifications);
-  } catch (e) {
-    console.error("[autoCloseStale] notify failed:", e);
-  }
-  for (const r of stale) { r.status = "cancelled"; r.updated_at = now; }
-  return rows;
-}
 
 /** The client closed the request by the usual way: whoever sent a proposal, or was asked directly, stops waiting. Never throws. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

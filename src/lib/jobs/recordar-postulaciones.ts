@@ -3,6 +3,7 @@ import { duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { agruparPorEmpleo, textoDelRecordatorio, type PostulacionSinRevisar } from "@/lib/jobs/recordar-reglas";
 import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
+import { correoDelDia } from "@/lib/publications/correo-del-dia";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -35,13 +36,18 @@ export async function recordarPostulacionesSinRevisar(ahora = Date.now()) {
   }
   const recordatorios = agruparPorEmpleo(filas, contestadas);
   let enviados = 0;
+  // With the round of the publications on, one e-mail a day for each person: the rest of theirs waits.
+  const dia = recordatorios.length ? await correoDelDia(ahora) : null, hoy = new Set(dia?.yaHoy);
   for (const r of recordatorios) {
+    if (hoy.has(r.owner)) continue;
     const t = textoDelRecordatorio(r);
-    enviados += await avisarPorCorreo({
+    const salio = await avisarPorCorreo({
       destinatarios: [r.owner], eventId: `recordatorio:${r.jobId}:${new Date(ahora - 6 * HORA).toISOString().slice(0, 10)}`, asunto: t.asunto, titular: t.titular, parrafos: [t.parrafo],
       boton: { texto: r.ids.length === 1 ? "Ver la postulación" : "Ver las postulaciones", ruta: t.ruta },
       porQue: "Le llega porque publicó un empleo en ContrataCR.", campana: "aviso-postulacion",
     });
+    enviados += salio;
+    if (dia && salio) { hoy.add(r.owner); await dia.anotar(r.owner, r.jobId, "postulaciones"); }
   }
   return { sinRevisar: filas.length, empleos: recordatorios.length, enviados };
 }

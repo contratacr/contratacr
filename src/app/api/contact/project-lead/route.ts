@@ -8,6 +8,7 @@ import { enforceRateLimit, enforceRateLimitKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { contactEnv, readRequestContact } from "@/lib/contact/door";
+import { respaldoDeWhatsapp } from "@/lib/projects/respaldo-whatsapp";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { TABLERO_PUBLICO_DESDE } from "@/lib/queries/proyectos-publicos";
@@ -80,10 +81,13 @@ export async function POST(req: Request) {
   } | null;
   // SOLICITUD CON PROPUESTAS (migración 650): el teléfono del cliente es privado hasta que elige, y entonces solo lo
   // recibe el profesional elegido. Nadie más lo pide por aquí, ni antes ni después.
+  // Salvo que el cliente lo haya aceptado al publicar y lleve tres días sin contestarle a este profesional (respaldo-whatsapp.ts).
+  let respaldo = false;
   if (fila?.contact_mode === "proposals") {
     if (fila.client_id === user.id) return NextResponse.json({ error: "Esta solicitud es suya." }, { status: 409 });
     if (!fila.accepted_professional_id || fila.accepted_professional_id !== (pro as { id?: string }).id) {
-      return NextResponse.json({ error: "El cliente comparte su WhatsApp cuando elige una propuesta.", code: "privado_hasta_elegir" }, { status: 403 });
+      respaldo = channel !== "llamada" && await respaldoDeWhatsapp(db, { projectId, proId: String((pro as { id?: string }).id), profileId: user.id }) === "puede";
+      if (!respaldo) return NextResponse.json({ error: "El cliente comparte su WhatsApp cuando elige una propuesta.", code: "privado_hasta_elegir" }, { status: 403 });
     }
   }
   // EXACTAMENTE la regla del tablero, ni una condición más. Antes aquí se
@@ -117,7 +121,7 @@ export async function POST(req: Request) {
     user: { id: user.id }, disabled: false, missing: !(pro as { profiles?: unknown }).profiles, enrolled: false, level: "aal1",
   }, projectId.toLowerCase(), Date.now(), { pro: { id: String((pro as { id?: string }).id), is_banned: (pro as { is_banned?: boolean | null }).is_banned ?? null }, request: {
     client_id: fila.client_id ?? "", status: fila.status ?? "", contact_mode: fila.contact_mode ?? null, allow_direct_contact: fila.allow_direct_contact ?? null,
-    allow_phone_contact: fila.allow_phone_contact ?? null, accepted_professional_id: fila.accepted_professional_id ?? null } });
+    allow_phone_contact: fila.allow_phone_contact ?? null, accepted_professional_id: fila.accepted_professional_id ?? null }, backup: respaldo });
   if (guardado && !guardado.given) return NextResponse.json({ error: "Esta solicitud ya no recibe mensajes.", code: "no_publicado" }, { status: 404 });
   const { data: cliente } = await db.from("profiles").select(guardado?.given ? "full_name" : "phone, full_name").eq("id", fila.client_id ?? "").maybeSingle();
   const perfil = cliente as { phone?: string | null; full_name?: string | null } | null;
@@ -139,7 +143,7 @@ export async function POST(req: Request) {
   // A quien publicó se le dice por su primer nombre, no por los cuatro del
   // padrón y en mayúsculas.
   const saludo = nombreDeSaludo(perfil?.full_name);
-  const texto = `Hola${saludo ? ` ${saludo}` : ""}, soy ${quien}. Vi su solicitud "${(fila.title ?? "").slice(0, 60)}" en ContrataCR y puedo ayudarle. ¿Lo conversamos?`;
+  const texto = `Hola${saludo ? ` ${saludo}` : ""}, soy ${quien}. ${respaldo ? "Le envié una propuesta para" : "Vi su solicitud"} "${(fila.title ?? "").slice(0, 60)}" en ContrataCR y puedo ayudarle. ¿Lo conversamos?`;
   // LA ÚNICA MEDIDA DE SI EL TABLERO SIRVE. Se publican proyectos y se
   // notifica a toda la categoría, pero no había forma de saber cuántos
   // profesionales llegan a escribirle al cliente: el tablero podía estar
@@ -162,7 +166,7 @@ export async function POST(req: Request) {
       // con permiso. Va también aquí y no solo en la pantalla: si el permiso
       // viviera únicamente en el botón, bastaría llamar a esta ruta para
       // obtener el número igual.
-      ...(fila.allow_phone_contact === true ? { tel: `tel:+${numero}` } : {}),
+      ...(fila.allow_phone_contact === true && !respaldo ? { tel: `tel:+${numero}` } : {}),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

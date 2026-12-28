@@ -116,9 +116,9 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
     const row = (data ?? []).find(row => row.id === job.id);
     const employer = row?.professionals as { profile_id?: string } | null;
     return { id: job.employer_id, profileId: employer?.profile_id };
-  }));
+  }), true);
   return (
-    <ContactAvailabilityProvider {...contact}>
+    <ContactAvailabilityProvider {...contact} publication>
     <JobsBoard
       jobs={jobs}
       canPost={!!professional}

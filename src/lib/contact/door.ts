@@ -17,7 +17,7 @@ export type Answer={given:true;phone:string;/** They also accept calls. */call:b
 export type RequestFacts={client_id:string;status:string;contact_mode:string|null;allow_direct_contact:boolean|null;allow_phone_contact:boolean|null;accepted_professional_id:string|null};
 type Professional={id:string;is_banned:boolean|null}|null;
 /** What whoever asks has just read in the database, in this same request: it is not asked again. */
-export type Facts={pro:Professional;request:RequestFacts};
+export type Facts={pro:Professional;request:RequestFacts;/** Not chosen, but the client accepted it when they published and three days went by (projects/respaldo-whatsapp.ts). */backup?:boolean};
 const WAIT_MS=1_500,/** The job runs every minute: an older copy may lack a change. */FRESH_MS=5*60_000,UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 const inTime=<T>(p:Promise<T>)=>withPromiseTimeout(p,WAIT_MS,'contact-d1-timeout');
@@ -37,11 +37,11 @@ export async function contactEnv():Promise<ContactEnv>{
 const mayAct=(who:Asker)=>!who.disabled&&!who.missing&&(!who.enrolled||who.level==='aal2');
 
 /** The same rule as /api/contact/project-lead: the test asks both the same things. */
-export function mayRead(reader:string,pro:Professional,r:RequestFacts):Exclude<Answer,{given:true}>['why']|null{
+export function mayRead(reader:string,pro:Professional,r:RequestFacts,backup=false):Exclude<Answer,{given:true}>['why']|null{
  if(!pro||pro.is_banned)return'not_professional';
  if(r.client_id===reader)return'own';
  const chosen=r.contact_mode==='proposals'&&r.accepted_professional_id===pro.id;
- if(r.contact_mode==='proposals'&&!chosen)return'not_chosen';
+ if(r.contact_mode==='proposals'&&!chosen&&!(backup&&r.status==='open'&&!r.accepted_professional_id))return'not_chosen';
  const working=chosen&&r.status==='in_progress';
  return working||(r.status==='open'&&r.allow_direct_contact===true)?null:'closed';
 }
@@ -75,7 +75,7 @@ export async function readRequestContact(env:ContactEnv,who:Asker,id:string,now=
    pro=mine.data as Professional;request=asked;
   }
   if(!request)return null;
-  const why=mayAct(who)?mayRead(who.user.id,pro,request):'account',from="from contacts where kind='request' and item=?2 and owner=?3";
+  const why=mayAct(who)?mayRead(who.user.id,pro,request,facts?.backup===true):'account',from="from contacts where kind='request' and item=?2 and owner=?3";
   const [on,,row]=await inTime(db.batch<{n:number;key_name:string;sealed:string}>([db.prepare(`select count(*) n from contact_state where k='mode' and ${READS}`).bind(now-FRESH_MS),
    db.prepare(`insert into contact_reads(at,reader,kind,item,owner,given,why) select ?4,?5,kind,item,owner,?6,?7 ${from} and ${READS}`).bind(now-FRESH_MS,id,request.client_id,now,who.user.id,why?0:1,why??''),
    ...why?[]:[db.prepare(`select key_name,sealed ${from} and ${READS}`).bind(now-FRESH_MS,id,request.client_id)]]));

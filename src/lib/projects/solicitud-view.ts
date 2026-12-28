@@ -19,6 +19,12 @@ export type ProposalView = {
   createdAt: string;
 };
 
+/** Which button goes first once somebody was chosen; the other one is the second, except in `solo_mensajes`. */
+export type CanalDeElegida = "mensajes" | "whatsapp" | "solo_mensajes";
+
+/** Whether a professional who was not chosen may write by WhatsApp, or could in a few days (respaldo-whatsapp.ts). */
+export type RespaldoDeWhatsapp = "espera" | "puede";
+
 export type SolicitudVista = {
   projectId: string;
   title: string;
@@ -35,6 +41,10 @@ export type SolicitudVista = {
   chosenProfessionalId: string | null;
   /** This professional cannot answer it (asked to someone else, or their account is suspended): the form is not offered. */
   sinPermiso?: boolean;
+  /** Only for the client who chose and for the chosen one, with the rule `channel` on. */
+  canal?: CanalDeElegida;
+  /** Only for whoever sent a proposal that waits, in a request that was published with that condition. */
+  respaldo?: RespaldoDeWhatsapp;
   /** Abrir el formulario de propuesta al llegar (?propuesta=1, desde la tarjeta de /mensajes). */
   openForm?: boolean;
 };

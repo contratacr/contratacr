@@ -12,7 +12,7 @@ import { useAppDialog } from "@/hooks/use-app-dialog";
 import { usePathname } from "next/navigation";
 import { proposalPriceLabel, startWhenLabel } from "@/lib/projects/guided-questions";
 import { useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
-import { recibePropuesta, type ProposalView, type SolicitudVista } from "@/lib/projects/solicitud-view";
+import { recibePropuesta, type CanalDeElegida, type ProposalView, type SolicitudVista } from "@/lib/projects/solicitud-view";
 import { EnviarPropuesta } from "@/components/projects/enviar-propuesta";
 import { cn } from "@/lib/utils";
 
@@ -48,12 +48,15 @@ const COPY = {
     eligioTexto: "Coordinen los detalles por Mensajes o por WhatsApp.",
     abrirChat: "Abrir conversación",
     whatsapp: "WhatsApp",
+    soloMensajes: "Coordinen los detalles por Mensajes.",
     sinWhatsapp: "No pudimos abrir el WhatsApp de este profesional. Escríbale por Mensajes.",
     errorElegir: "No pudimos elegir esta propuesta. Intente de nuevo.",
     cerrada: "Esta solicitud ya se cerró.",
     // profesional
     suPropuesta: "Su propuesta",
     esperando: "El cliente todavía no elige. Le avisamos cuando lo haga.",
+    respaldoEspera: "El cliente todavía no elige. Si no le contesta en 3 días, podrá escribirle por WhatsApp.",
+    respaldoPuede: "El cliente no ha contestado su propuesta. Ya puede escribirle por WhatsApp.",
     leEligieron: "El cliente le eligió",
     leEligieronTexto: "Ya puede escribirle. Su WhatsApp queda disponible solo para usted.",
     otroElegido: "El cliente eligió a otro profesional. Gracias por enviar su propuesta.",
@@ -89,11 +92,14 @@ const COPY = {
     eligioTexto: "Coordinate the details through Messages or WhatsApp.",
     abrirChat: "Open conversation",
     whatsapp: "WhatsApp",
+    soloMensajes: "Coordinate the details in Messages.",
     sinWhatsapp: "We could not open this professional's WhatsApp. Message them in Messages.",
     errorElegir: "We could not choose this proposal. Try again.",
     cerrada: "This request is already closed.",
     suPropuesta: "Your proposal",
     esperando: "The client has not chosen yet. We will let you know when they do.",
+    respaldoEspera: "The client has not chosen yet. If they don't answer you in 3 days, you can write to them by WhatsApp.",
+    respaldoPuede: "The client has not answered your proposal. You can now write to them by WhatsApp.",
     leEligieron: "The client chose you",
     leEligieronTexto: "You can message them now. Their WhatsApp is available only to you.",
     otroElegido: "The client chose another professional. Thank you for sending your proposal.",
@@ -189,8 +195,10 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
     setEligiendo(p.id);
     try {
       const res = await fetch("/api/projects/proposals", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposalId: p.id, action: "choose" }) });
-      const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; whatsappHref?: string | null; error?: string; code?: string };
+      const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; whatsappHref?: string | null; canal?: CanalDeElegida; error?: string; code?: string };
       if (!res.ok) { await showMessage({ title: p.proName, description: data.code === "cerrada" ? t.cerrada : data.error || t.errorElegir }); router.refresh(); return; }
+      // One of the two only uses the web: the request stays here, with WhatsApp as the first button of whoever was chosen.
+      if (data.canal === "whatsapp" && data.whatsappHref) { router.refresh(); document.getElementById("propuestas")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       // Elegir abre la conversación con ese profesional (o su WhatsApp si no hay chat).
       if (data.conversationId) { router.push(withBar(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`)); return; }
       if (data.whatsappHref) window.open(data.whatsappHref, "_blank", "noopener,noreferrer");
@@ -202,7 +210,7 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
 
   return (
     <section id="propuestas" className="scroll-mt-24" data-propuestas data-propuestas-count={lista.length}>
-      {elegida && <Elegido p={elegida} projectId={vista.projectId} title={vista.title} t={t} locale={locale} />}
+      {elegida && <Elegido p={elegida} projectId={vista.projectId} title={vista.title} canal={vista.canal} t={t} locale={locale} />}
       <h3 className="text-lg font-bold text-[#162543]">{t.propuestas(lista.length)}</h3>
       {lista.length === 0 ? (
         <p className="mt-2 text-sm text-[#52627a]">{abierta ? t.sinPropuestas : t.cerrada}</p>
@@ -259,7 +267,7 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
 }
 
 /** Después de elegir: con quién sigue y por dónde. */
-function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectId: string; title: string; t: Copy; locale: "es" | "en" }) {
+function Elegido({ p, projectId, title, canal, t, locale }: { p: ProposalView; projectId: string; title: string; canal?: CanalDeElegida; t: Copy; locale: "es" | "en" }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"chat" | "wa" | null>(null);
   const { dialogNode, showMessage } = useAppDialog();
@@ -282,13 +290,15 @@ function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectI
       await showMessage({ title: p.proName, description: t.sinWhatsapp });
     } finally { setBusy(null); }
   }
+  // WhatsApp first only when the server says so; the second one is drawn without fill.
+  const primeroWhatsapp = canal === "whatsapp", conWhatsapp = canal !== "solo_mensajes";
   return (
-    <div data-propuesta-elegida className="mb-5 rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-4">
+    <div data-propuesta-elegida data-canal={canal} className="mb-5 rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-4">
       <p className="flex items-start gap-2 break-words font-extrabold text-[#0f5f3a]"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />{t.eligio(p.proName)}</p>
-      <p className="mt-1 text-sm text-[#2f5d46]">{t.eligioTexto}</p>
+      <p className="mt-1 text-sm text-[#2f5d46]">{conWhatsapp ? t.eligioTexto : t.soloMensajes}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <Button type="button" size="lg" className="h-11 w-full" loading={busy === "chat"} disabled={busy !== null} onClick={() => void chat()}><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Button>
-        <Button type="button" size="lg" variant="whatsapp" className="h-11 w-full" loading={busy === "wa"} disabled={busy !== null} onClick={() => void wa()}><WhatsAppLogo />{t.whatsapp}</Button>
+        <Button type="button" size="lg" variant={primeroWhatsapp ? "outline" : undefined} className={cn("h-11 w-full", primeroWhatsapp && "order-2")} loading={busy === "chat"} disabled={busy !== null} onClick={() => void chat()}><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Button>
+        {conWhatsapp && <Button type="button" size="lg" variant="whatsapp" className="h-11 w-full" loading={busy === "wa"} disabled={busy !== null} onClick={() => void wa()}><WhatsAppLogo />{t.whatsapp}</Button>}
       </div>
       {dialogNode}
     </div>
@@ -344,7 +354,7 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
   } else if (own && vista.status === "cancelled") {
     cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-cerrada>{t.cerrada}</p>;
   } else if (own?.status === "accepted") {
-    cuerpo = <LeEligieron projectId={vista.projectId} t={t} />;
+    cuerpo = <LeEligieron projectId={vista.projectId} canal={vista.canal} t={t} />;
   } else if (own?.status === "declined" || (vista.status !== "open" && own)) {
     cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-cerrada>{t.otroElegido}</p>;
   } else if (!recibe) {
@@ -356,7 +366,8 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
         <p className="mt-2 break-words text-xl font-extrabold text-[#007fae]">{proposalPriceLabel({ price: own.price, price_max: own.priceMax, needs_visit: own.needsVisit }, locale)}</p>
         {own.startWhen && <p className="mt-1 text-sm text-[#43536b]"><span className="font-semibold text-[#162543]">{t.empieza}: </span>{startWhenLabel(own.startWhen, locale)}</p>}
         <p className="ccr-justificado mt-2 whitespace-pre-line break-words text-sm text-[#43536b]">{own.message}</p>
-        <p className="mt-3 text-xs text-[#68778d]">{t.esperando}</p>
+        <p className="mt-3 text-xs text-[#68778d]">{vista.respaldo === "puede" ? t.respaldoPuede : vista.respaldo === "espera" ? t.respaldoEspera : t.esperando}</p>
+        {vista.respaldo === "puede" && <EscribirAlCliente projectId={vista.projectId} t={t} />}
       </div>
     );
   }
@@ -368,7 +379,8 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
   );
 }
 
-function LeEligieron({ projectId, t }: { projectId: string; t: Copy }) {
+/** The WhatsApp of the client: the server decides again whether it gives it (/api/contact/project-lead). */
+function useWhatsappDelCliente(projectId: string, t: Copy) {
   const [busy, setBusy] = useState(false);
   const { dialogNode, showMessage } = useAppDialog();
   async function abrir() {
@@ -380,13 +392,30 @@ function LeEligieron({ projectId, t }: { projectId: string; t: Copy }) {
       window.open(data.href, "_blank", "noopener,noreferrer");
     } finally { setBusy(false); }
   }
+  return { busy, abrir, dialogNode };
+}
+
+/** Three days without an answer, in a request whose client accepted it when they published. */
+function EscribirAlCliente({ projectId, t }: { projectId: string; t: Copy }) {
+  const { busy, abrir, dialogNode } = useWhatsappDelCliente(projectId, t);
   return (
-    <div className="rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-5" data-le-eligieron>
+    <>
+      <Button type="button" size="lg" variant="whatsapp" className="mt-3 h-11 w-full sm:w-auto" data-respaldo-whatsapp loading={busy} onClick={() => void abrir()}><WhatsAppLogo />{t.whatsapp}</Button>
+      {dialogNode}
+    </>
+  );
+}
+
+function LeEligieron({ projectId, canal, t }: { projectId: string; canal?: CanalDeElegida; t: Copy }) {
+  const { busy, abrir, dialogNode } = useWhatsappDelCliente(projectId, t);
+  const primeroMensajes = canal === "mensajes" || canal === "solo_mensajes", conWhatsapp = canal !== "solo_mensajes";
+  return (
+    <div className="rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-5" data-le-eligieron data-canal={canal}>
       <p className="flex items-start gap-2 break-words font-extrabold text-[#0f5f3a]"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />{t.leEligieron}</p>
-      <p className="mt-1 text-sm text-[#2f5d46]">{t.leEligieronTexto}</p>
+      <p className="mt-1 text-sm text-[#2f5d46]">{conWhatsapp ? t.leEligieronTexto : t.soloMensajes}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <Button type="button" size="lg" variant="whatsapp" className="h-11 w-full" data-proposal-first loading={busy} onClick={() => void abrir()}><WhatsAppLogo />{t.whatsapp}</Button>
-        <Link href="/mensajes" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#b9d9e8] px-4 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]"><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Link>
+        {conWhatsapp && <Button type="button" size="lg" variant="whatsapp" className={cn("h-11 w-full", primeroMensajes && "order-2")} data-proposal-first={primeroMensajes ? undefined : ""} loading={busy} onClick={() => void abrir()}><WhatsAppLogo />{t.whatsapp}</Button>}
+        <Link href="/mensajes" data-proposal-first={primeroMensajes ? "" : undefined} className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-bold", primeroMensajes ? "border-[#009FD9] bg-[#009FD9] text-white hover:bg-[#0089bb]" : "border-[#b9d9e8] text-[#007fae] hover:bg-[#f1f9fc]")}><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Link>
       </div>
       {dialogNode}
     </div>

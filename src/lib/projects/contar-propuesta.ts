@@ -5,6 +5,7 @@ import { avisar, type AvisoConLlave } from "@/lib/notifications/avisar";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { nombreDeSaludo } from "@/lib/nombres";
+import { correoAlCerrar } from "@/lib/publications/correo-al-cerrar";
 import { ensureProjectConversation, postCardMessage } from "@/lib/projects/project-conversation";
 import { proposalPriceLabel, startWhenLabel } from "@/lib/projects/guided-questions";
 import { getWhatsAppLink } from "@/lib/utils";
@@ -139,6 +140,17 @@ export async function contarEleccion(admin: SupabaseClient<any, any, any>, e: El
     boton: { texto: "Ver la solicitud", ruta: link },
     porQue: "Le llega porque envió una propuesta en ContrataCR.",
     campana: "aviso-elegido",
+  }));
+
+  const noElegidos = rows.filter((r) => r.type === "project_proposal_declined").map((r) => r.user_id);
+  if (noElegidos.length) after(() => correoAlCerrar({
+    destinatarios: noElegidos, eventId: `otra:${e.projectId}:${e.cuando}`,
+    asunto: `El cliente eligió a otro profesional para "${title}"`,
+    titular: `El cliente eligió a otro profesional para "${title}".`,
+    parrafos: ["Gracias por enviar su propuesta. Puede ver otras solicitudes abiertas."],
+    boton: { texto: "Ver solicitudes", ruta: "/solicitudes" },
+    porQue: "Le llega porque envió una propuesta en ContrataCR.",
+    campana: "aviso-propuesta",
   }));
 
   let conversationId: string | null = null;

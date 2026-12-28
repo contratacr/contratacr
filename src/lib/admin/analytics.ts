@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { MeasurementReport } from "@/lib/analytics/measurement-report";
 import { getAdminBusinessAnalytics, type BusinessAnalytics } from "./business-analytics";
 import { getAdminMeasurement } from "./measurement";
+import { getPublicationAnswers, NADA_LEIDO, type PublicationAnswers } from "./publication-answers";
 import { getAdminReports, unavailableReports, type AdminReports, type Remember } from "./reports";
 
 // What /admin/analitica shows. The caller has already checked the administrator (getAdminUser): never call it before.
@@ -24,7 +25,7 @@ export const rememberBlock: Remember = async <T,>(key: string, load: () => Promi
 /** Tests only. */
 export function forgetBlocks() { kept.clear(); }
 
-export type AdminAnalyticsData = { reports: AdminReports; measurement: MeasurementReport; business: BusinessAnalytics | null };
+export type AdminAnalyticsData = { reports: AdminReports; measurement: MeasurementReport; business: BusinessAnalytics | null; answers: PublicationAnswers };
 
 /** Never throws: a report that fails whole is a report with nothing available. */
 export async function getAdminAnalytics(period: "week" | "all"): Promise<AdminAnalyticsData> {
@@ -35,14 +36,17 @@ export async function getAdminAnalytics(period: "week" | "all"): Promise<AdminAn
     db = createAdminClient({ reports: true });
   } catch (error) {
     failed("client", error);
-    return { reports: unavailableReports(period), measurement: noMeasurement, business: null };
+    return { reports: unavailableReports(period), measurement: noMeasurement, business: null, answers: NADA_LEIDO };
   }
-  const [reports, measurement, business] = await Promise.all([
+  const [reports, measurement, business, answers] = await Promise.all([
     getAdminReports("es", period, { db, remember: rememberBlock }).catch((error) => { failed("reports", error); return unavailableReports(period); }),
     rememberBlock(`measurement:${period}`, () => getAdminMeasurement(period, db), (m) => m.operations !== null && m.consent !== null && m.campaigns !== null)
       .catch((error) => { failed("measurement", error); return noMeasurement; }),
     rememberBlock(`business:${period}`, () => getAdminBusinessAnalytics(period, db), (b) => b.available)
       .catch((error) => { failed("business", error); return null; }),
+    // Always the last four weeks: the period of the page does not change it.
+    rememberBlock("answers", () => getPublicationAnswers(db), (a) => Object.values(a).every((parte) => parte !== null))
+      .catch((error) => { failed("answers", error); return NADA_LEIDO; }),
   ]);
-  return { reports, measurement, business };
+  return { reports, measurement, business, answers };
 }

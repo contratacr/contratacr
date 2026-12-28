@@ -328,3 +328,32 @@ test('candidate without a CV goes to the builder for the CV and the letter and c
   expect((await db.from('direct_messages').select('card').eq('conversation_id',app!.conversation_id).single()).data!.card).toMatchObject({type:'job_application',letter:{label:expect.any(String)}});
  }finally{await cleanup(f);}
 });
+
+// Where the round takes whoever published a job (docs/infra/reglas-de-publicaciones.md). Without the 937 table nobody is asked, so only the page, closing and publishing again are covered here.
+test('is it still open: one tap closes the job, another one publishes it again, and only for its employer',async({page,browser,baseURL})=>{
+ test.setTimeout(150000);
+ const f=await fixture('jobapp-disp',{questions:[]});let other:BrowserContext|undefined;
+ const estado=async()=>(await db.from('job_posts').select('status').eq('id',f.jobId).single().throwOnError()).data!.status;
+ try{
+  await signIn(page,baseURL!,f.employer);
+  await page.setViewportSize({width:390,height:844});
+  await expectInstantLoad(page,`/es/empleos/${f.jobId}/disponible`);
+  const card=page.locator('[data-empleo-disponible]');
+  await expect(card).toHaveAttribute('data-empleo-disponible','publicado');
+  await expect(card.getByRole('heading',{name:'¿Sigue disponible?'})).toBeVisible();
+  await expect(card).toContainText(f.title);
+  await expectNoHorizontalOverflow(page);
+  expect(await estado(),'opening the link changes nothing').toBe('published');
+  await card.getByRole('button',{name:'Ya no, cerrar el empleo'}).click();
+  await expect(card.getByRole('status')).toHaveText('Su empleo quedó cerrado.');
+  expect(await estado()).toBe('closed');
+  await page.goto(`/en/empleos/${f.jobId}/disponible`);
+  await expect(card).toHaveAttribute('data-empleo-disponible','sin_publicar');
+  await card.getByRole('button',{name:'Publish again'}).click();
+  await expect(card.getByRole('status')).toBeVisible();
+  expect(['published','pending_review']).toContain(await estado());
+  other=await contextFor(browser,baseURL!,f.outsider);const op=await other.newPage();
+  await op.goto(`/es/empleos/${f.jobId}/disponible`);
+  await expect(op.locator('[data-empleo-disponible]')).toHaveCount(0);
+ }finally{await other?.close();await cleanup(f);}
+});

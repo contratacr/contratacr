@@ -1,5 +1,6 @@
 import { endSentence } from "@/lib/text/sentence";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
+import { avisoDeRegla, esAvisoDeRegla } from "@/lib/publications/avisos-texto";
 import { esNoSeGuardo, noSeGuardoTexto } from "@/lib/notifications/no-se-guardo-texto";
 import { textoCompletarPerfil, type FaltaDelPerfil } from "@/lib/notifications/completar-perfil-texto";
 import {appointmentNotificationCopy, isAppointmentNotification} from './pro/appointment-notification';
@@ -245,6 +246,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   const data = notification.data;
   const normalizedMessage = normalizeLegacyNotificationText(notification.message);
   const title = localizedTitle(notification.type, language, notification.title);
+  if (esAvisoDeRegla(data?.regla)) { const { title, message } = avisoDeRegla(data.regla, stringData(data, "nombre"), en); return { title, message }; }
   if (esNoSeGuardo(data?.no_se_guardo)) return noSeGuardoTexto(data.no_se_guardo, stringData(data, "nombre") || null, en);
 
   if (notification.type === "counterparty_account_deleted") {
@@ -364,6 +366,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     // The client closed it while someone was waiting for the answer (projects/route.ts).
     if (notification.type === "project_cancelled" && notification.title === "El cliente cerró la solicitud") return { title: en ? "The client closed the request" : notification.title, message: en ? `"${project}" is no longer active.` : `"${project}" ya no está activa.` };
     if (stringData(data, "project_action") === "auto_closed") return { title: en ? "We closed your request" : "Cerramos su solicitud", message: en ? `"${project}" had no activity for a while. If you still need it, you can publish it again.` : `"${project}" llevaba tiempo sin movimiento. Si todavía la necesita, puede volver a publicarla.` };
+    if (stringData(data, "project_action") === "closed_unanswered") return { title: en ? "A request was closed" : "Se cerró una solicitud", message: en ? `"${project}" was closed after a month without activity.` : `La solicitud "${project}" se cerró por falta de movimiento. Ya no está activa.` };
     const deleted = notification.type === "project_deleted";
     return { title, message: en ? `The client ${deleted ? "deleted" : "cancelled"} the request "${project}". It is no longer active.` : `El cliente ${deleted ? "eliminó" : "canceló"} la solicitud "${project}". Ya no está activa.` };
   }

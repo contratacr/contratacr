@@ -4,7 +4,6 @@ import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { avisarCierreDeEmpleo } from "@/lib/jobs/aviso-de-cierre";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
-import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { mensajeDeError } from "@/lib/api-errors";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { cuentaQueNoLeeEmpleos, puedeVerSusEmpleos } from "@/lib/jobs/copia";
@@ -19,24 +18,18 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, SALARY_PERIODS, WORKPLACE_TYPES } from "@/lib/jobs";
 import { MAX_MONEY_AMOUNT } from "@/lib/forms/numeric-validation";
 import { crTodayISO } from "@/lib/time-cr";
-import { revalidatePath } from "next/cache";
+import { revalidateJobViews } from "@/lib/jobs/revalidar";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { normalizarPreguntas } from "@/lib/jobs/postulacion";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { duenoDeEmpleo, estadoDeGuardado, estadoNuevoDeCliente, limpiarNombreEmpleador, limpiarWhatsapp, primero } from "@/lib/jobs/empleador";
+import { tomar, type Db } from "@/lib/publications/registro";
 import { refuseClosed } from "@/lib/session/closed";
 import { contactEnv, correctPublication, forgetPublication } from "@/lib/contact/door";
 
 const CURRENCIES = new Set(["CRC", "USD"]);
 const STATUSES = new Set(["draft", "published", "paused", "closed", "pending_review"]);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
-function revalidateJobViews(id?: string | null) {
-  for (const locale of ["es", "en"]) {
-    for (const r of rutasDeCache(locale, `/empleos`)) revalidatePath(r);
-    for (const r of rutasDeCache(locale, `/dashboard/profesional`)) revalidatePath(r);
-    if (id) for (const r of rutasDeCache(locale, `/empleos/${id}`)) revalidatePath(r);
-  }
-}
 const cleanList = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean).slice(0, 20) : [];
 const optionalMoney = (value: unknown) => value == null ? null : typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_MONEY_AMOUNT ? value : undefined;
 
@@ -235,12 +228,20 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const id = typeof body.id === "string" ? body.id : "";
     const status = typeof body.status === "string" ? body.status : "";
-    if (!id || !STATUSES.has(status)) return NextResponse.json({ error: mensajeDeError(req, { es: "Estado de empleo no válido.", en: "Invalid job status." }) }, { status: 400 });
+    // "Yes, it is still open": the round asked (docs/infra/reglas-de-publicaciones.md) and does not ask nor pause it again.
+    const confirma = !!id && body.action === "sigue_disponible";
+    if (!confirma && (!id || !STATUSES.has(status))) return NextResponse.json({ error: mensajeDeError(req, { es: "Estado de empleo no válido.", en: "Invalid job status." }) }, { status: 400 });
     const supabase = await createClient();
     const user = await knownPerson(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
     const closed = await refuseClosed(user, req);
     if (closed) return closed;
+    if (confirma) {
+      const admin = createAdminClient(), { data: suyo } = await admin.from("job_posts").select(`id, professionals!job_posts_employer_id_fkey(profile_id)${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
+      if (!suyo || duenoDeEmpleo(suyo as never).profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar este empleo.", en: "You do not have permission to change this job." }) }, { status: 403 });
+      await tomar(admin as unknown as Db, [{ rule: "jobs", action: "confirmado", ref: id, episodio: "", persona: user.id }], Date.now());
+      return NextResponse.json({ ok: true });
+    }
     // Counted once, by whichever way it is closed.
     let cabe: Promise<boolean> | undefined;
     const puede = () => (cabe ??= puedeVolverAAvisar(user.id, `empleo-cerrado:${id}`));
