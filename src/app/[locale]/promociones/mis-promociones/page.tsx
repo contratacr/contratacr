@@ -5,6 +5,7 @@ import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { getLocale } from "next-intl/server";
 import { OffersManager } from "@/components/offers/offers-manager";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { type ProfessionalOffer } from "@/lib/offers";
 import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
@@ -20,10 +21,12 @@ export default async function MyOffersPage() {
   const supabase = await createClient();
   const user = await readingPerson(supabase);
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/promociones/mis-promociones`)}`);
-  const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
+  const { data: professional, error } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
+  if (error) return <LoadFailedScreen />;
   if (!professional) redirect(`${prefijoDeIdioma(locale)}/promociones`);
   // Each promotion with its own WhatsApp, for the owner's editor (own-publications-server.ts).
-  const data = await ownOffers(supabase, professional.id, user.id).catch(() => []);
+  const data = await ownOffers(supabase, professional.id, user.id).catch(() => null);
+  if (!data) return <LoadFailedScreen />;
   const offers = (data as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),

@@ -74,8 +74,8 @@ export function MenuEmpleo({
             etiqueta: t("share"),
             onSelect: abrirCompartir,
           },
-          ...(esPropio || !empleadorSlug ? [] : [{ id: "reportar", icono: <Flag className="h-4 w-4" />, texto: t("report"), peligro: true, onSelect: () => setReportando(true) }]),
-          ...(esPropio || !empleadorSlug ? [] : [{ id: "bloquear", icono: <Ban className="h-4 w-4" />, texto: t("block"), peligro: true, onSelect: () => setBloqueando(true) }]),
+          ...(esPropio ? [] : [{ id: "reportar", icono: <Flag className="h-4 w-4" />, texto: t("report"), peligro: true, onSelect: () => setReportando(true) }]),
+          ...(esPropio ? [] : [{ id: "bloquear", icono: <Ban className="h-4 w-4" />, texto: t("block"), peligro: true, onSelect: () => setBloqueando(true) }]),
         ];
 
   return (
@@ -85,20 +85,21 @@ export function MenuEmpleo({
         grande={grande}
         opciones={OPCIONES_MENU}
       />
-      {reportando && empleadorSlug && (
+      {reportando && (
         <ReportProfileModal
           professionalName={empleadorNombre}
-          professionalSlug={empleadorSlug}
+          // Who publishes as a client has no profile: what is reported and blocked is told by the job.
+          professionalSlug={empleadorSlug || `empleo-${empleoId}`}
           targetType="job" targetId={empleoId}
           contexto={`Empleo "${titulo}" (${empleoId})`}
           titulo={t("reportJob")}
-          bloqueo={{ slug: empleadorSlug, onBloqueado: () => window.location.assign(window.location.pathname.replace(/\/[^/]+$/, "") || "/") }}
+          bloqueo={{ slug: empleadorSlug ?? undefined, jobId: empleoId, onBloqueado: () => window.location.assign(window.location.pathname.replace(/\/[^/]+$/, "") || "/") }}
           onClose={() => setReportando(false)}
         />
       )}
       {avisoNodo}
       {bloqueando && (
-        <BloquearUsuarioModal nombre={empleadorNombre} slug={empleadorSlug} onClose={() => setBloqueando(false)} onBloqueado={() => window.location.assign(window.location.pathname.replace(/\/[^/]+$/, "") || "/")} />
+        <BloquearUsuarioModal nombre={empleadorNombre} slug={empleadorSlug} jobId={empleoId} onClose={() => setBloqueando(false)} onBloqueado={() => window.location.assign(window.location.pathname.replace(/\/[^/]+$/, "") || "/")} />
       )}
     </>
   );

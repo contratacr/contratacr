@@ -219,6 +219,9 @@ function jobNoticeEn(type: string, message: string, data?: Record<string, unknow
   const closed = text.match(/^(["“][\s\S]+["”]) ya no recibe postulaciones\. La suya sigue guardada\.$/);
   if (closed) return { title: "The job has closed", message: `${job(closed[1])} is no longer accepting applications. Yours is still saved.` };
 
+  const deleted = text.match(/^(["“][\s\S]+["”]) ya no está disponible\. Su postulación se borró, con los documentos que envió\.$/);
+  if (deleted) return { title: "The job was deleted", message: `${job(deleted[1])} is no longer available. Your application was deleted, with the documents you sent.` };
+
   const published = text.match(/^(["“][\s\S]+["”]) ya se puede ver en Empleos\.$/);
   if (published) return { title: "Your job is published", message: `${job(published[1])} is now visible in Jobs.` };
 

@@ -673,6 +673,13 @@ export default function DashboardPage() {
   const providerRecordPending = !!user && canOffer(user) && !pro && !proLoadError && !privateProAccount;
   useEffect(() => {
     if (authLoading || loading || !user || isProvider || providerRecordPending || !requestedOfferOnlyTab) return;
+    // The jobs of who offers no services live on their own page, with the one the link names.
+    if (requestedTab === "jobs") {
+      const cual = new URLSearchParams();
+      for (const k of ["job", "postulante"]) { const v = searchParams.get(k); if (v) cual.set(k, v); }
+      router.replace(`/empleos/mis-empleos${cual.size ? `?${cual}` : ""}`);
+      return;
+    }
     const params = new URLSearchParams(searchParams.toString());
     params.set("mode", "use");
     params.set("tab", "sent_projects");
@@ -680,7 +687,7 @@ export default function DashboardPage() {
     params.delete("flow");
     // scroll: false on purpose: an address clean-up (replace); the section opened by this flow goes up by itself.
     router.replace('/dashboard/profesional?' + params.toString(), { scroll: false });
-  }, [authLoading, isProvider, loading, providerRecordPending, requestedOfferOnlyTab, router, searchParams, user]);
+  }, [authLoading, isProvider, loading, providerRecordPending, requestedOfferOnlyTab, requestedTab, router, searchParams, user]);
 
   useEffect(() => {
     const handler = (event: Event) => {

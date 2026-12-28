@@ -21,7 +21,7 @@ interface ReportProfileModalProps {
   titulo?: string;
   /** Con esto, el reporte ofrece «También bloquear a este usuario» (6-oct-2026):
    *  reportar y bloquear suelen ir juntos, y Apple pide las dos cosas a mano. */
-  bloqueo?: { profileId?: string; professionalId?: string; slug?: string; projectId?: string; onBloqueado?: () => void };
+  bloqueo?: { profileId?: string; professionalId?: string; slug?: string; projectId?: string; jobId?: string; onBloqueado?: () => void };
   /** Reason key selected when it opens (e.g. «outdated» for «Sugerir un cambio»). */
   motivoInicial?: string;
   onClose: () => void;
@@ -101,7 +101,7 @@ export function ReportProfileModal({ professionalName, professionalSlug, targetT
         return;
       }
       if (bloqueo && tambienBloquear && user) {
-        const b = await fetch("/api/block", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profileId: bloqueo.profileId, professionalId: bloqueo.professionalId, slug: bloqueo.slug, projectId: bloqueo.projectId, reason: reasonEs }) });
+        const b = await fetch("/api/block", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profileId: bloqueo.profileId, professionalId: bloqueo.professionalId, slug: bloqueo.slug, projectId: bloqueo.projectId, jobId: bloqueo.jobId, reason: reasonEs }) });
         if (b.ok) {
           window.dispatchEvent(new CustomEvent("ccr:usuario-bloqueado"));
           setBloqueado(true);

@@ -24,7 +24,7 @@ test("the columns are the same in the application, D1 and the migration, and wha
 
 test("off: the same questions as before, and the copy untouched", async () => {
   process.env.JOBS_D1_READ = "1";
-  const jobs = (await mine(EVA)).jobs; assert.equal(jobs.length, 3); assert.deepEqual(asked, ["session professionals", "job_posts", "session job_posts", "job_posts"]); asked.length = 0;
+  const jobs = (await mine(EVA)).jobs; assert.equal(jobs.length, 3); assert.deepEqual([...asked].sort(), ["job_posts", "job_posts", "my_employer_profile", "session job_posts", "session professionals"]); asked.length = 0;
   await sent(ANA); assert.deepEqual(asked, ["job_applications"]); assert.equal(globalThis.__d1.uses, 0);
 });
 
@@ -33,7 +33,7 @@ test("on: every person sees the same as before in every list, and only the numbe
   await on(); for (const person of EVERYONE) { const [now, today] = [await everything(person), await fromDatabase(() => everything(person))]; for (const k of Object.keys(today)) assert.deepEqual(now[k], today[k], `${person} ${k}`); }
   asked.length = 0; const jobs = (await mine(EVA)).jobs;
   // The live check of the account, the names, the letter of the only application without a résumé, and the numbers of the jobs.
-  assert.deepEqual([...asked].sort(), ["job_posts", "profiles", "session job_applications", "session professionals", "session profiles"]);
+  assert.deepEqual([...asked].sort(), ["job_posts", "my_employer_profile", "profiles", "session job_applications", "session professionals", "session profiles"]);
   assert.equal(jobs.find((j) => n(j.id) === 102).job_applications[0].cover_letter, "Carta Vieja de antes"); assert.equal(jobs[0].contact_whatsapp, "8444-0009"); assert.ok(!JSON.stringify(jobs).includes(ANA));
   asked.length = 0; const mySent = (await sent(ANA)).applications; assert.deepEqual(askedJobs(), []); assert.deepEqual(mySent.map((a) => a.employer).filter(Boolean).length, 4); assert.equal((await sent(LUIS)).applications.find((a) => n(a.id) === 208).closed, true);
 });
@@ -43,7 +43,7 @@ test("another account sees nothing that is not theirs, off and on", async () => 
     if (mode === "on") await on();
     const jobs = async (p) => ids((await mine(p)).jobs), seen = async (p) => { const r = await page(p); return typeof r === "string" ? r : ids(r.jobs); }, applied = async (p) => ids((await sent(p)).applications);
     // The jobs, in any state: only whoever published them. The page of a professional shows the same as their panel.
-    assert.deepEqual([await jobs(EVA), await jobs(OTTO), await jobs(CLARA), await jobs(ANA), await jobs(NADIE)], [[101, 102, 103], [104], [], [], []], mode);
+    assert.deepEqual([await jobs(EVA), await jobs(OTTO), await jobs(CLARA), await jobs(ANA), await jobs(NADIE)], [[101, 102, 103], [104], [105, 106], [], []], mode);
     assert.deepEqual([await seen(EVA), await seen(OTTO), await seen(CLARA), await seen(ANA), await seen(NADIE)], [[101, 102, 103], [104], [105, 106], [], []], mode);
     // Who applied: only to the owner of that job, never to another employer nor to another applicant.
     const received = (r) => ids(r.jobs.flatMap((j) => j.job_applications ?? j.applications));

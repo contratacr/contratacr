@@ -84,7 +84,7 @@ export function client(own = false) {
     const where = [], args = [], order = []; let cols = "id", max = null, single = false, write = null;
     const bind = (v) => { args.push(v !== null && typeof v === "object" && !Array.isArray(v) ? JSON.stringify(v) : v); return `$${args.length}`; }, add = (sql, v) => { where.push(sql.replace("?", bind(v))); return q; };
     const q = {
-      select(c) { cols = c ?? "*"; return q; }, eq: (c, v) => add(`t.${c}=?`, v), neq: (c, v) => add(`t.${c}<>?`, v), in: (c, v) => add(`t.${c}::text=any(?::text[])`, v), is(c) { where.push(`t.${c} is null`); return q; }, order(c, { ascending = true } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}`); return q; }, limit(n) { max = n; return q; },
+      select(c) { cols = c ?? "*"; return q; }, eq: (c, v) => add(`t.${c}=?`, v), neq: (c, v) => add(`t.${c}<>?`, v), in: (c, v) => add(`t.${c}::text=any(?::text[])`, v), is(c) { where.push(`t.${c} is null`); return q; }, order(c, { ascending = true } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}`); return q; }, limit(n) { max = n; return q; }, range(_from, to) { max = to + 1; return q; },
       maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(r) { write = ["insert", r]; return q; }, update(r) { write = ["update", r]; return q; }, delete() { write = ["delete"]; return q; },
       async run() {
         asked.push(`${own ? "session " : ""}${write ? `${write[0]} ` : ""}${table}`);

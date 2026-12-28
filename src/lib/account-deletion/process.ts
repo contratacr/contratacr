@@ -1,4 +1,6 @@
+import { CV_BUCKET } from "@/lib/cv/file-validation";
 import { fileBucket } from "@/lib/files";
+import { documentosRecibidosPor } from "@/lib/jobs/empleo-eliminado";
 import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAreas } from "@/lib/data-d1";
@@ -63,6 +65,13 @@ export async function processAccountDeletion(requestId: string) {
         const { error } = await fileBucket(db, bucket).remove(batch, { strict: true });
         if (error) throw new Error(`Storage ${bucket}: ${error.message}`);
       }
+    }
+
+    // The résumés and letters that others uploaded for its jobs: the list above does not know the jobs of a client (775).
+    const documentos = request.user_id ? await documentosRecibidosPor(db, request.user_id) : [];
+    for (const batch of chunks(documentos, 100)) {
+      const { error } = await fileBucket(db, CV_BUCKET).remove(batch, { strict: true });
+      if (error) throw new Error(`Storage ${CV_BUCKET}: ${error.message}`);
     }
 
     // Photos added to a business as a visitor that are in R2 (819). Without that migration there is nothing to list.

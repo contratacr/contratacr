@@ -10,8 +10,7 @@ import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { puedeVerSusEmpleos } from "@/lib/jobs/copia";
 import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
-import { contactosDePostulantes, type ContactoPostulante } from "@/lib/jobs/contacto-postulantes";
-import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
+import { myJobs } from "@/lib/marketplace/own-publications-server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
 export const dynamic = "force-dynamic";
@@ -29,22 +28,15 @@ export default async function MyJobsPage({ searchParams }: { searchParams: Promi
   }
   // With the copy on (docs/infra/empleos-d1.md) the account is checked live: closed or without its second factor, nothing is read.
   if (!(await puedeVerSusEmpleos(supabase, user.id).catch(() => false))) return <LoadFailedScreen />;
-  const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
-  // Una cuenta de cliente también ve y administra sus empleos (migración 775);
-  // si todavía no publicó ninguno, la lista sale vacía con el botón de publicar.
-  const { data: perfil } = professional ? { data: null } : await supabase.rpc("my_employer_profile").maybeSingle<{ id: string; display_name: string; whatsapp: string | null }>();
-  const clientEmployer = perfil ? { displayName: perfil.display_name, whatsapp: perfil.whatsapp ?? "" } : null;
-  const data = professional || perfil
-    ? await ownJobsWithApplications(supabase, professional ? { employerId: professional.id } : { employerProfileId: perfil!.id }, user.id).catch(() => [])
-    : [];
-  // A client employer has no Mensajes with the applicant: their e-mail and phone (the form says they are shared), only of these jobs.
-  const contactos = perfil && data?.length ? await contactosDePostulantes(user.id, (data as Array<{ id: string }>).map((j) => j.id)) : new Map<string, ContactoPostulante>();
-  const jobs = ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+  // With a professional profile or as a client (migration 775), or both; nothing published yet is an empty list with the button to publish. A failed read is not.
+  const mine = await myJobs(supabase, user.id).catch((error) => { console.error("[mis-empleos]", error instanceof Error ? error.message : error); return null; });
+  if (!mine) return <LoadFailedScreen />;
+  const { professionalId, clientEmployer } = mine;
+  const jobs = (mine.jobs as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),
     applications: ((row.job_applications ?? []) as Array<Record<string, unknown>>).map((application) => ({
       ...application,
-      contacto: contactos.get(String(application.id)) ?? null,
       applicant_name: repairVisibleText((application.profiles as { full_name?: string } | null)?.full_name || "Postulante"),
     })),
   })) as Array<JobPost & { applications: import("@/components/jobs/postulantes").Postulante[] }>;
@@ -55,7 +47,7 @@ export default async function MyJobsPage({ searchParams }: { searchParams: Promi
       <div className="ccr-navbar-spacer h-16" aria-hidden />
       {/* Phones (owner 2026-11-27): «← Mis empleos» in the bar on the web too; the manager's in-page arrow and title stay from lg. */}
       <SectionHeaderTitle title={tSecciones("myJobs")} fallbackHref="/empleos" tambienEnLaWeb />
-      <JobsManager initialJobs={jobs} clientEmployer={clientEmployer} backHref={professional ? undefined : "/empleos/mis-empleos"} />
+      <JobsManager initialJobs={jobs} professionalId={professionalId ?? undefined} clientEmployer={clientEmployer} backHref={professionalId ? undefined : "/empleos/mis-empleos"} />
     </main>
   );
 }

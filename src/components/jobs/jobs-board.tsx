@@ -37,6 +37,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { MarketplaceClearFilters, MarketplaceFilterChip, MarketplaceNavbarPortal, MarketplaceSearch } from "@/components/marketplace/marketplace-controls";
 import { ScrollRail } from "@/components/ui/scroll-rail";
 import { Modal } from "@/components/ui/modal";
+import { duenoDelFormulario, rutaAdministrarEmpleo } from "@/lib/jobs/empleador";
 import { JobPostForm } from "@/components/jobs/job-post-form";
 import { SaveItemButton } from "@/components/saved/save-item-button";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
@@ -60,7 +61,7 @@ type Props = {
   returnTo?: string | null;
   currentProfessionalId?: string | null;
   /** Perfil de empleador de un cliente (migración 775): sus empleos propios. */
-  currentEmployerProfileId?: string | null;
+  currentClientEmployer?: { id: string; displayName: string; whatsapp: string } | null;
   currentUserId?: string | null;
   detailOnly?: boolean;
   /** Si quien mira ya tiene CV y a qué empleos se postuló (30-nov-2026). */
@@ -134,10 +135,10 @@ function JobMetaLine({ job, className = "", showApplicants = false }: { job: Job
   </p>;
 }
 
-export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentEmployerProfileId = null, currentUserId = null, detailOnly = false, candidato = null, loadFailed = false }: Props) {
+export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentClientEmployer = null, currentUserId = null, detailOnly = false, candidato = null, loadFailed = false }: Props) {
   // Directory on (test), phones: brand ▾ and this screen's search share the first row, like the home header.
   const siteFeatures = useSiteFeatures();
-  const esMio = (job: JobPost) => (!!job.employer_id && job.employer_id === currentProfessionalId) || (!!job.employer_profile_id && job.employer_profile_id === currentEmployerProfileId);
+  const esMio = (job: JobPost) => (!!job.employer_id && job.employer_id === currentProfessionalId) || (!!job.employer_profile_id && job.employer_profile_id === currentClientEmployer?.id);
   const dirHeader = PHONE_DIRECTORY_HEADER && siteFeatures.directorySections.length > 0;
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const locale = marketplaceLocale(useLocale());
@@ -342,8 +343,8 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     />
   ) : null;
   const renderActions = () => (
-    <div className={canPost || currentEmployerProfileId ? "grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center [&>*]:w-full sm:[&>*]:w-auto" : "flex w-full sm:w-auto"}>
-      {!canPost && currentEmployerProfileId && (
+    <div className={canPost || currentClientEmployer ? "grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center [&>*]:w-full sm:[&>*]:w-auto" : "flex w-full sm:w-auto"}>
+      {!canPost && currentClientEmployer && (
         <Link href="/empleos/mis-empleos" className="inline-flex h-9 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-3 text-[13px] font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] lg:h-11 lg:whitespace-nowrap lg:px-5 lg:text-sm">
           {copy.myJobs}
         </Link>
@@ -423,7 +424,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
           userId={currentUserId}
          
          
-          onEdit={() => setEditingJob(selected)}
+          manageHref={rutaAdministrarEmpleo(selected.id, currentProfessionalId)} onEdit={() => setEditingJob(selected)}
           mobile
         />
       </section>
@@ -515,7 +516,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             hay nada que generar y no hay forma de que degrade. */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <div className="min-w-0 overflow-hidden rounded-lg border border-[#e5e7eb] bg-white lg:flex-1">
-            <JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} onEdit={() => setEditingJob(selected)} hideActions />
+            <JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} manageHref={rutaAdministrarEmpleo(selected.id, currentProfessionalId)} onEdit={() => setEditingJob(selected)} hideActions />
           </div>
           {/* Acompaña al desplazar, como en Promociones y Proyectos: era la
               única de las tres que se quedaba atrás al bajar por la
@@ -537,7 +538,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             {esMio(selected) ? (
               <div className="grid grid-cols-2 gap-3">
                 <button type="button" onClick={() => setEditingJob(selected)} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"><span className="break-words">{copy.editShort}</span></button>
-                <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${selected.id}`} className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"><span className="break-words">{copy.manageShort}</span></Link>
+                <Link href={rutaAdministrarEmpleo(selected.id, currentProfessionalId)} className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"><span className="break-words">{copy.manageShort}</span></Link>
               </div>
             ) : (
               <div className="space-y-2">
@@ -606,7 +607,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             )}
           </div>
         </section>
-        {selected && <div className={columna ? BOARD_COLUMNS.detail : "contents"}><MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.employer_id} snapshot={feed.contactFor(selected.employer_id)}><JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} onEdit={() => setEditingJob(selected)} /></MarketplaceContactBoundary></div>}
+        {selected && <div className={columna ? BOARD_COLUMNS.detail : "contents"}><MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.employer_id} snapshot={feed.contactFor(selected.employer_id)}><JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} manageHref={rutaAdministrarEmpleo(selected.id, currentProfessionalId)} onEdit={() => setEditingJob(selected)} /></MarketplaceContactBoundary></div>}
       </div>
     </div>}
     {publishOpen && currentProfessionalId && (
@@ -625,11 +626,11 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
         />
       </Modal>
     )}
-    {editingJob && currentProfessionalId && (
+    {editingJob && (currentProfessionalId || currentClientEmployer) && (
       <Modal historial={false} onClose={() => setEditingJob(null)} title={copy.editJob} size="lg" bodyClassName="bg-white px-0 py-0">
         <JobPostForm
           onCancel={() => setEditingJob(null)}
-          professionalId={currentProfessionalId}
+          {...duenoDelFormulario(editingJob, currentProfessionalId, currentClientEmployer)}
           initialJob={editingJob}
           presentation="modal"
           backHref={rutaEmpleo(editingJob)}
@@ -695,7 +696,7 @@ function JobRow({ job, selected, onSelect }: { job: JobPost; selected: boolean; 
   </article>;
 }
 
-function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions = false }: { job: JobPost; isOwner: boolean; userId: string | null; onEdit: () => void; mobile?: boolean; hideActions?: boolean }) {
+function JobPreview({ job, isOwner, userId, onEdit, manageHref, mobile = false, hideActions = false }: { job: JobPost; isOwner: boolean; userId: string | null; onEdit: () => void; /** Where its owner administers it. */ manageHref: string; mobile?: boolean; hideActions?: boolean }) {
   const locale = marketplaceLocale(useLocale());
   const copy = JOBS_COPY[locale];
   const enlaceParaCompartir = enlaceEmpleo(job);
@@ -754,7 +755,7 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
         {isOwner ? (
           <>
             <button type="button" onClick={onEdit} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#009fd9] px-6 text-base font-semibold text-white transition hover:bg-[#008fc3]">{copy.editJob}</button>
-            <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${job.id}`} className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]">{copy.manageJob}</Link>
+            <Link href={manageHref} className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]">{copy.manageJob}</Link>
           </>
         ) : (
           <JobContactActions job={job} isOwner={false} userId={userId} escritorio />
@@ -765,7 +766,7 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
       // Lo del dueño va en la MISMA franja fija de abajo que el contacto: era lo
       // único que en el teléfono quedaba suelto dentro de la ficha.
       <AccionesAlPie className="mt-5 grid grid-cols-2 gap-3 sm:max-w-sm">
-        <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${job.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#b9d9e8] px-4 text-center text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:w-auto sm:px-6">{copy.manageJob}</Link>
+        <Link href={manageHref} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#b9d9e8] px-4 text-center text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:w-auto sm:px-6">{copy.manageJob}</Link>
         <button type="button" onClick={onEdit} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-4 text-sm font-bold text-white transition hover:bg-[#008fc3] sm:w-auto sm:px-6">{copy.editJob}</button>
       </AccionesAlPie>
     ) : (

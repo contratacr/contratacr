@@ -14,6 +14,17 @@ Orden: 941, cuando sea. 942, solo con el código nuevo ya publicado en todos los
 - [ ] Elegir la propuesta de un profesional suspendido o con la cuenta cerrada: dice que ya no está disponible y la solicitud sigue abierta.
 - Pruebas: `tests/direct-chat/permisos-de-solicitudes`, `contacto-mas-d1` y `propuestas-primero-d1`.
 
+Empleos con dos dueños, eliminar y fallos de carga:
+
+- [ ] Una cuenta de cliente publica un empleo y después crea su perfil profesional: en "Empleos" de Mi panel y en Mis empleos ve los dos tipos, con sus postulantes, y puede editar, cerrar y eliminar cada uno.
+- [ ] En la ficha de su propio empleo, un cliente toca "Editar" y se abre el formulario con su nombre y su WhatsApp; "Administrar" abre ese empleo en Mis empleos (computadora y teléfono).
+- [ ] Un cliente que abre un enlace viejo a `?tab=jobs` llega a Mis empleos, no a Mis solicitudes.
+- [ ] En el empleo de un cliente, el menú de tres puntos trae "Reportar" y "Bloquear"; al bloquear, sus empleos dejan de verse, también por enlace directo.
+- [ ] Eliminar un empleo con postulaciones: el aviso dice cuántas se borran; quien sigue esperando recibe un aviso una sola vez y los documentos que subió ya no están.
+- [ ] Eliminar la cuenta de un cliente que recibió postulaciones: también se borran los currículums y cartas que le enviaron.
+- [ ] Sin conexión a la base, Mis empleos y Mis promociones (página y panel) dicen que no se pudo cargar y ofrecen reintentar; nunca "Todavía no ha publicado".
+- Pruebas: `tests/direct-chat/empleos-de-dos-duenos`, `empleos-d1`, `contacto-mas-d1` y `resto-de-cuenta-eliminada`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

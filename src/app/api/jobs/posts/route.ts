@@ -8,7 +8,7 @@ import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { mensajeDeError } from "@/lib/api-errors";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { cuentaQueNoLeeEmpleos, puedeVerSusEmpleos } from "@/lib/jobs/copia";
-import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
+import { myJobs } from "@/lib/marketplace/own-publications-server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { avisarVacanteAProfesionales, destinatariosDeVacante } from "@/lib/jobs/aviso-de-vacante";
 import { createClient } from "@/lib/supabase/server";
@@ -24,7 +24,8 @@ import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { normalizarPreguntas } from "@/lib/jobs/postulacion";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { duenoDeEmpleo, estadoDeGuardado, estadoNuevoDeCliente, limpiarNombreEmpleador, limpiarWhatsapp, primero } from "@/lib/jobs/empleador";
-import { refuseClosed } from "@/lib/session/closed";
+import { refuseClosed, refuseSuspended } from "@/lib/session/closed";
+import { despedirPostulaciones, postulacionesDeEmpleos } from "@/lib/jobs/empleo-eliminado";
 import { contactEnv, correctPublication, forgetPublication } from "@/lib/contact/door";
 
 const CURRENCIES = new Set(["CRC", "USD"]);
@@ -45,7 +46,7 @@ const optionalMoney = (value: unknown) => value == null ? null : typeof value ==
 // elegir el servicio, antes de publicar (6-oct-2026: una vacante de asistente
 // administrativa salió marcada como «Desarrollo web» y le avisó a 18 devs).
 export async function GET(req: NextRequest) {
-  // The jobs of the professional in session with their applications, for "Mis publicaciones" of the panel. The
+  // The jobs of the person in session, as a professional and as a client, with their applications, for "Mis publicaciones" of the panel. The
   // browser used to ask the database itself; the number of each job is only readable by the server.
   if (new URL(req.url).searchParams.get("mine") === "1") {
     const supabase = await createClient();
@@ -53,11 +54,8 @@ export async function GET(req: NextRequest) {
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
     const negada = await cuentaQueNoLeeEmpleos(req);
     if (negada) return negada;
-    const { data: professional, error } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
-    if (error) return respuestaDeFallo(req, "jobs/posts", error, { status: 503 });
-    if (!professional) return NextResponse.json({ jobs: [] }, { headers: { "Cache-Control": "no-store, private" } });
     try {
-      return NextResponse.json({ jobs: await ownJobsWithApplications(supabase, { employerId: professional.id }, user.id) }, { headers: { "Cache-Control": "no-store, private" } });
+      return NextResponse.json(await myJobs(supabase, user.id), { headers: { "Cache-Control": "no-store, private" } });
     } catch (causa) {
       return respuestaDeFallo(req, "jobs/posts", causa, { status: 503 });
     }
@@ -117,13 +115,18 @@ export async function POST(req: NextRequest) {
 
     let employerProfileId: string | null = null;
     if (esCliente) {
-      const { data: esProfesional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
+      // Something new goes with the professional profile; what they published before as a client is still theirs to correct.
+      const { data: esProfesional } = editingId ? { data: null } : await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
       if (esProfesional) return NextResponse.json({ error: mensajeDeError(req, { es: "Su cuenta es profesional: publique el empleo desde su panel profesional.", en: "Your account is a professional account: post the job from your professional dashboard." }) }, { status: 403 });
       if (!limpiarWhatsapp(body.contact_whatsapp)) return NextResponse.json({ error: mensajeDeError(req, { es: "Indique el WhatsApp al que las personas pueden escribirle.", en: "Enter the WhatsApp number people can write to." }) }, { status: 400 });
       const nombre = limpiarNombreEmpleador(body.employer_name);
       if (!nombre) return NextResponse.json({ error: mensajeDeError(req, { es: "Indique el nombre de la empresa o de la persona que contrata.", en: "Enter the name of the company or person hiring." }) }, { status: 400 });
       const datosPerfil = { display_name: nombre, whatsapp: limpiarWhatsapp(body.contact_whatsapp), location_label: body.workplace_type === "remote" ? null : location };
       const { data: existente } = await supabase.from("employer_profiles").select("id").eq("profile_id", user.id).maybeSingle();
+      if (editingId && !existente) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar este empleo.", en: "You do not have permission to change this job." }) }, { status: 403 });
+      // An account suspended as a professional corrects nothing that is on view.
+      const suspendida = editingId ? await refuseSuspended(user, req) : null;
+      if (suspendida) return suspendida;
       if (existente) {
         const { error: perfilError } = await writeArea("tableros", () => supabase.from("employer_profiles").update(datosPerfil).eq("id", existente.id));
         if (perfilError) throw perfilError;
@@ -254,6 +257,8 @@ export async function PATCH(req: NextRequest) {
     const esCliente = dueno.tipo === "cliente";
     // A suspended professional may stop what is published, not publish it.
     if (!esCliente && status === "published" && primero((job as { professionals?: { is_banned?: boolean | null } | null }).professionals)?.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar este empleo.", en: "You do not have permission to change this job." }) }, { status: 403 });
+    const suspendida = esCliente && status === "published" ? await refuseSuspended(user, req) : null;
+    if (suspendida) return suspendida;
     if (!esCliente && status === "pending_review") return NextResponse.json({ error: mensajeDeError(req, { es: "Estado de empleo no válido.", en: "Invalid job status." }) }, { status: 400 });
     // Un cliente no se publica solo: si pide publicar algo que un administrador
     // no ha aprobado, queda en revisión (la base también lo exige).
@@ -295,8 +300,9 @@ export async function DELETE(req: NextRequest) {
     if (!fila) return NextResponse.json({ ok: true });
     const dueno = duenoDeEmpleo(fila as never);
     if (dueno.profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para eliminar este empleo.", en: "You do not have permission to delete this job." }) }, { status: 403 });
-    if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
+    if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero cierre la vacante; después la puede eliminar.", en: "Close the opening first; then you can delete it." }) }, { status: 409 });
     if (!await asentarPostulacionesDelEmpleo(id)) throw new Error("applications still pending");
+    const postulaciones = await postulacionesDeEmpleos(admin, [id]);
     const { error } = await writeArea(["tableros", "empleos"], () => admin.from("job_posts").delete().eq("id", id));
     if (error) throw error;
     await forgetPublication(await contactEnv(), "job", user.id, id).catch((e) => console.error("[contact] forget", e instanceof Error ? e.name : "failed"));
@@ -310,6 +316,7 @@ export async function DELETE(req: NextRequest) {
       beforeData: { status: fila.status, title: fila.title },
       afterData: { deleted: true },
     });
+    await despedirPostulaciones(admin, id, String(fila.title ?? ""), postulaciones);
     revalidateJobViews(id);
     return NextResponse.json({ ok: true });
   } catch (error) {

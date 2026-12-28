@@ -28,7 +28,7 @@ await pg.exec(`create role anon;create role authenticated;create role service_ro
  create table proposals(id uuid primary key,status text,professional_id uuid,project_id uuid);
  create table job_posts(id uuid primary key default gen_random_uuid(),employer_id uuid,employer_profile_id uuid,service_category_id text,duration_label text,experience_level text,title text,description text,responsibilities text[],requirements text[],benefits text[],employment_type text,
   workplace_type text,provincia_id text,canton_id text,location_label text,salary_min int,salary_max int,salary_period text,currency text,show_salary boolean,openings int,application_deadline date,status text,created_at timestamptz default '2026-01-01',updated_at timestamptz default '2026-01-01',screening_questions jsonb,approved_at timestamptz,review_note text,contact_whatsapp text);
- create table job_applications(id uuid primary key,job_id uuid,applicant_id uuid,status text,created_at timestamptz,cover_letter text,note text,answers jsonb,cv_source text,letter_source text,conversation_id uuid);
+ create table job_applications(id uuid primary key,job_id uuid,applicant_id uuid,status text,created_at timestamptz,cover_letter text,note text,answers jsonb,cv_source text,letter_source text,conversation_id uuid,cv_file_path text,letter_file_path text);
  create table professional_offers(id uuid primary key default gen_random_uuid(),professional_id uuid,service_category_id text,title text,description text,offer_type text,service_label text,image_urls text[],price_now int,price_before int,currency text,price_unit text,location_label text,valid_until date,quantity_available int,status text,created_at timestamptz default '2026-01-01',updated_at timestamptz default '2026-01-01',contact_whatsapp text);`);
 await pg.exec(migration(931)); await pg.exec(migration(932));
 
@@ -40,7 +40,10 @@ const object = (table, a, cols) => `jsonb_build_object(${split(cols).map((c) => 
   const child = m[1] === "client_id" ? "profiles" : m[1];
   return ONE[table]?.[child] ? `'${child}',(select ${object(child, b, m[2])} from ${child} ${b} where ${b}.id=${a}.${ONE[table][child]})` : `'${child}',(select coalesce(jsonb_agg(${object(child, b, m[2])} order by ${b}.id),'[]') from ${child} ${b} where ${b}.job_id=${a}.id)`;
 }).join(",")})`;
-const base = (s) => { const plain = client(s, "db", "none"); return { ...plain, from: (table) => {
+const base = (s) => { const plain = client(s, "db", "none"); return { ...plain,
+  // The employer profile of the person in session (775).
+  rpc: (name, args) => name !== "my_employer_profile" ? plain.rpc(name, args) : { maybeSingle: async () => { if (s.down) return { data: null, error: { message: "down" } }; const { rows } = await s.pg.query("select id,display_name,whatsapp from employer_profiles where profile_id=$1", [globalThis.__who]); return { data: rows[0] ?? null, error: null }; } },
+  from: (table) => {
   const q = plain.from(table), select = q.select; let writes = false;
   for (const k of ["insert", "update", "delete"]) { const f = q[k]; q[k] = (...a) => { writes = true; return f(...a); }; }
   // A write that asks for one row gives that row.
@@ -48,7 +51,7 @@ const base = (s) => { const plain = client(s, "db", "none"); return { ...plain, 
   q.select = (cols = "*", o) => {
     if (writes || cols === "*" || o) { if (writes && /status/.test(cols)) return select("id,status", o); return select(cols, o); }
     const where = [], args = []; let one = false, max = "", order = ""; const add = (c, op, v) => { args.push(v); where.push(`t.${c}${op}$${args.length}`); return me; };
-    const me = { eq: (c, v) => add(c, "=", v), neq: (c, v) => add(c, "<>", v), in: (c, v) => { args.push(v); where.push(`t.${c}::text=any($${args.length}::text[])`); return me; }, not: (c) => { where.push(`t.${c} is not null`); return me; }, order: (c) => { order = ` order by t.${c},t.id`; return me; }, limit: (n) => { max = ` limit ${n}`; return me; }, maybeSingle: () => { one = true; return me; },
+    const me = { eq: (c, v) => add(c, "=", v), neq: (c, v) => add(c, "<>", v), in: (c, v) => { args.push(v); where.push(`t.${c}::text=any($${args.length}::text[])`); return me; }, not: (c) => { where.push(`t.${c} is not null`); return me; }, order: (c) => { order = ` order by t.${c},t.id`; return me; }, limit: (n) => { max = ` limit ${n}`; return me; }, range: () => me, maybeSingle: () => { one = true; return me; },
       then: async (ok, no) => { try { s.asked.push(`db:${table}`); if (s.down) return ok({ data: null, error: { message: "down" } }); const { rows } = await s.pg.query(`select ${object(table, "t", cols)} j from ${table} t${where.length ? ` where ${where.join(" and ")}` : ""}${order}${max}`, args); return ok({ data: one ? rows[0]?.j ?? null : rows.map((r) => r.j), error: null }); } catch (e) { return e.code ? ok({ data: null, error: { code: e.code, message: e.message } }) : no(e); } } };
     return me;
   };
@@ -201,9 +204,10 @@ test("their own numbers: each account receives only its own, on and off, and Sup
   await ready();
   for (const what of ["jobs", "offers"]) for (const who of EVERYBODY) {
     const { off, on, before, after } = await both(() => mine(who, what)), at = `${what} ${who}`; assert.deepEqual(on, off, at); const numbers = off.text.match(/5000\d{4}/g) ?? [];
-    assert.deepEqual(numbers, { jobs: { [PRO]: ["50000001"], [PRO2]: ["50000002"] }, offers: { [PRO]: ["50000011"], [PRO2]: ["50000012"] } }[what][who] ?? [], at); if (!who) assert.equal(off.status, 401);
+    assert.deepEqual(numbers, { jobs: { [PRO]: ["50000001"], [PRO2]: ["50000002"], [BOSS]: ["50000003"] }, offers: { [PRO]: ["50000011"], [PRO2]: ["50000012"] } }[what][who] ?? [], at); if (!who) assert.equal(off.status, 401);
     // A job without a number of its own is asked to Supabase: "it has none" is not the same as "it is not here yet".
-    assert.equal(before.length - after.length, what === "offers" && numbers.length || who === PRO2 ? 1 : 0, at);
+    // Who hires as a client also reads the contact of whoever applied: two things less.
+    assert.equal(before.length - after.length, what === "jobs" && who === BOSS ? 2 : what === "offers" && numbers.length || who === PRO2 ? 1 : 0, at);
   }
   for (const other of [CLIENT, BOSS, PRO2, BANNED]) assert.equal((await app.publicationNumbers(env, "job", other, [JOB, CLIENT_JOB].filter((x) => other !== BOSS || x === JOB))).size, 0, other);
   assert.equal((await app.publicationNumbers(env, "job", BOSS, [JOB, CLIENT_JOB])).get(CLIENT_JOB).phone, "50000003", "a client employer, their own"); assert.equal((await app.publicationContacts("job_posts", [CLIENT_JOB], BOSS)).get(CLIENT_JOB), "50000003");
