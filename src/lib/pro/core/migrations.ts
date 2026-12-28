@@ -264,5 +264,16 @@ const contactbook = [
   `create table client_extras(client_id text primary key references clients(id), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
 ];
 
+/** What is said of an expense besides what it is: its number, its tax, who pays it, its receipt and what was paid of it. */
+const spending = [
+  `create table expense_details(expense_id text primary key references expenses(id), ref text not null unique, taxable integer not null default 0 check(taxable in (0, 1)), revision integer not null default 1 check(revision > 0), billable integer not null default 0 check(billable in (0, 1)), payment_method text, vat_rate_bps integer, category text) strict, without rowid`,
+  `insert into expense_details(expense_id, ref) select id, printf('GA-%05d', row_number() over(order by created_at, id)) from expenses`,
+  `insert into meta(key, value) select 'expense_refs', cast(count(*) as text) from expenses having count(*) > 0`,
+  `create table expense_payments(id text primary key, expense_id text not null references expenses(id), kind text not null check(kind in ('payment', 'reverse')), payment_id text unique references expense_payments(id), amount_cents integer not null check(amount_cents between 1 and 10000000000), day text not null, method text not null check(method in ('cash', 'transfer', 'card', 'other')), reference text not null, note text not null, created_at integer not null, check((kind = 'reverse') = (payment_id is not null))) strict, without rowid`,
+  `create index expense_payments_expense on expense_payments(expense_id, id)`,
+  `create table expense_receipts(id text primary key, expense_id text not null references expenses(id), object_key text not null, name text not null, mime text not null check(mime in ('image/jpeg', 'application/pdf')), size integer not null check(size > 0), sha256 text not null check(length(sha256) = 64), archived integer not null default 0 check(archived in (0, 1)), created_at integer not null) strict, without rowid`,
+  `create unique index expense_receipts_one on expense_receipts(expense_id) where archived = 0`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending];

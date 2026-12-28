@@ -189,9 +189,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 73 | Conectada: pregunta al objeto |
+| `object` | 75 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 155 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 153 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -206,10 +206,11 @@ De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-chann
 
 De los contactos (`clientbook.ts`): `client-contacts`, `client-contacts/fields` y `client-contacts/promote-channel`: etiquetas, campos propios, otros teléfonos y correos, traer y sacar la lista, y juntar dos clientes que son la misma persona. Igual que hoy, no se juntan dos si uno tiene dinero, cobros o cotizaciones, ni si solo el que se archiva tiene cédula (la base la toma por repetida).
 
+De los gastos (`costs.ts`): `expense-meta` y `expense-receipts`, y en `expenses` la categoría, el IVA, la forma de pago, el cobro al cliente, el detalle y los pagos. Las fotos siguen en su lugar de siempre (`pro-expense-receipts`); al eliminar la cuenta se borran con las demás. Poner un gasto en un cobro (`work-billing`) espera.
+
 De esas, todavía se rechaza con 503:
 
 - `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
-- categoría, IVA, forma de pago o cobro al cliente de un gasto, su detalle y los pagos a proveedores;
 - el cronómetro anterior de `time-tracking` (el de `work-timers` funciona) y las carpetas de archivos, también las que se comparten con el cliente;
 - las cotizaciones de un proyecto juntas (`view=project`), compartir con un código (hoy es por enlace) y aceptar solo algunas líneas;
 - los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
@@ -218,7 +219,6 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Foto, categoría, IVA y cobro al cliente de un gasto | `expense-receipts` `expense-meta` |
 | Dentro de un trabajo: mensajes, carpetas de archivos, entrega, invitar al cliente, sus cotizaciones | `work-messages` `work-message-files` `work-file-organizer` `work-delivery` `work-client-invitations` `project-planning` |
 | Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |
 | Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
@@ -264,7 +264,7 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 
 Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 
-**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, planes de pago, compras, comprobantes de gastos y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, planes de pago, compras y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
 
 **Lo que no viaja o llega distinto:**
 

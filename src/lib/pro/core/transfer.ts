@@ -80,11 +80,11 @@ const on = (name: string, key: (r: Raw) => unknown[] | null) => (r: Raw, all: Al
 };
 const of = (name: string, column: string) => on(name, (r) => (r[column] === null || r[column] === undefined ? null : [r[column]]));
 /** A number that only says how many times something changed. None is the same as zero. */
-function counter(key: string, from: string, owner: string, extra: Raw = {}): void {
-  table(from, owner, [], { revision: "" }, { only: (r) => Number(r.revision) > 0 });
+function counter(key: string, from: string, owner: string, extra: Raw = {}, column = "revision"): void {
+  table(from, owner, [], { [column]: "" }, { only: (r) => Number(r[column]) > 0 });
   PIECES.push({
-    go(all) { for (const r of all.rows(from)) all.put("meta", key, { key, value: String(r.revision) }); },
-    back(all) { const m = all.rows("meta").find((r) => r.key === key && r.value !== "0"); if (m) all.send(from, { revision: Number(m.value) }, extra); },
+    go(all) { for (const r of all.rows(from)) all.put("meta", key, { key, value: String(r[column]) }); },
+    back(all) { const m = all.rows("meta").find((r) => r.key === key && r.value !== "0"); if (m) all.send(from, { [column]: Number(m.value) }, extra); },
   });
 }
 /** What happened to something, as the screens show it. The database does not say who did it: neither do they. */
@@ -407,12 +407,19 @@ same("client_extras", "pro_contact_extra_heads", OWNER, "client_id* revision upd
 past("client", "pro_contact_history", "client_id", { before: "before_value", after: "after_value" }, { needs: [ofClient] });
 past("client_fields", "pro_contact_field_history", "subject", { before: "before_value", after: "after_value" }, { who: "actor_name" });
 
+// ---- What is said of an expense besides what it is. What was paid and is not of the day that it was bought is fixed: it is never changed.
+const SPENT = "pro_internal_expenses", ofExpense = of(SPENT, "expense_id");
+counter("expense_refs", "pro_expense_ref_counter", USER, {}, "last_number");
+same("expense_details", "pro_expense_meta", USER, "expense_id* ref=ref_number taxable:b revision", { needs: [ofExpense], more: () => ({ billable: 0, payment_method: null, vat_rate_bps: null, category: null }) });
+same("expense_details", "pro_expense_billing", USER, "expense_id* billable:b payment_method vat_rate_bps category", { needs: [ofExpense], where: (r) => r.billable === 1 || r.payment_method !== null || r.vat_rate_bps !== null || r.category !== null });
+same("expense_payments", "pro_expense_payments", USER, "id* expense_id kind payment_id amount_cents day=paid_on method reference note created_at:m", { needs: [ofExpense] });
+same("expense_receipts", "pro_expense_receipts", USER, "id* expense_id object_key=object_path name mime=mime_type size=size_bytes sha256 archived:b created_at:m", { needs: [ofExpense] });
+
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
-  pro_expense_payments: "what was paid of an expense", pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
+  pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "electronic invoices", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
-  pro_expense_receipts: "receipts of expenses",
 };
 
 // ---- Going

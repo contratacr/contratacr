@@ -25,6 +25,8 @@ async function scene() {
   await joins(works, person); await joins(works, other); await joins(person, other); const m = await joins(left, person); await ok(left, left, "team.remove", { memberId: m.id, revision: m.revision });
   for (const [owner, who] of [[asked, person], [asked, other], [person, other]]) { const s = await c.w.of(owner).ask(c.call(owner, owner, "appointments.save_preferences", { enabled: true, revision: 0 })); void s; const call = c.call(who, owner, "bookings.create", { id: uid(), service: "Limpieza", durationMinutes: 60, locationKind: "agree", locationText: "", note: "", start: null, preferredDay: null, preference: "" }); call.session.hours = null; const r = await c.w.of(owner).ask(call); assert.equal(r.ok, true, r.message); }
   files.clear(); for (const [entity, key] of [["job", `${person}/a.pdf`], ["lead", `${person}/x/b`], ["request", `${person}/y/c`]]) { files.set(key, new Uint8Array([1])); raw.add(person); await c.w.of(person).sqlOf("insert into files(id, entity, entity_id, name, mime, size, sha256, object_key, created_at) values(?, ?, 'x', 'n', 'm', 1, ?, ?, 1)", uid(), entity, "a".repeat(64), key); }
+  const at = (text, ...v) => c.w.of(person).sqlOf(text, ...v), [shop, bill, receipt] = [uid(), uid(), uid()], bytes = `${person}/${receipt}.pdf`; files.set(bytes, new Uint8Array([1]));
+  await at("insert into suppliers(id, name, identification, email, phone) values(?, 'n', '', '', '')", shop); await at("insert into expenses(id, supplier_id, supplier_name, day, concept, amount_cents, created_at) values(?, ?, 'n', '2026-01-01', 'x', 1, 1)", bill, shop); await at("insert into expense_receipts(id, expense_id, object_key, name, mime, size, sha256, created_at) values(?, ?, ?, 'n', 'application/pdf', 1, ?, 1)", receipt, bill, bytes, "a".repeat(64));
   files.set(`${works}/a.pdf`, new Uint8Array([1])); called.length = 0; return { person, works, left, asked, other };
 }
 async function goes(forget) {
@@ -36,12 +38,12 @@ async function goes(forget) {
 }
 async function waits(forget) {
   mode("1"); const { person, works, asked } = await scene();
-  d1.state.down = true; try { await assert.rejects(forget(all.db, person), /not known/); } finally { d1.state.down = false; } assert.deepEqual(called, [], "nothing goes by halves before it is known where"); assert.equal(files.size, 4);
+  d1.state.down = true; try { await assert.rejects(forget(all.db, person), /not known/); } finally { d1.state.down = false; } assert.deepEqual(called, [], "nothing goes by halves before it is known where"); assert.equal(files.size, 5);
   await unmake(c.w.datos); try { await assert.rejects(forget(all.db, person), /not known/); mode("pase"); called.length = 0; const only = await c.business(); await forget(all.db, only); assert.deepEqual(called, [["filesOf", only], ["accountDeleted", only]]); mode("1"); } finally { await make(c.w.datos); }
   for (const o of [person, works, asked]) await c.w.of(o).retell({ owner: o }); silent.add(works); try { await assert.rejects(forget(all.db, person), /cut/); } finally { silent.clear(); } assert.equal(await has(works, person), true); assert.ok((await rows(c.w.datos, "select 1 from pro_index where person = ? and owner = ?", person, works)).length, "it is still known where");
   await forget(all.db, person); assert.equal(await has(works, person), false); assert.equal(await has(asked, person), false);
 }
-async function off(forget) { mode(null); const { person, works } = await scene(); d1.state.asked = 0; await (await forget(all.db, person))(); assert.deepEqual(called, []); assert.equal(d1.state.asked, 0); assert.equal(files.size, 4); assert.equal(await has(works, person), true); }
+async function off(forget) { mode(null); const { person, works } = await scene(); d1.state.asked = 0; await (await forget(all.db, person))(); assert.deepEqual(called, []); assert.equal(d1.state.asked, 0); assert.equal(files.size, 5); assert.equal(await has(works, person), true); }
 
 part("scenes", () => {
   test("its business, its files, its teams and what it asked for", async () => goes(await load())); test("what does not answer stops it, and it is tried again", async () => waits(await load())); test("off, nothing", async () => off(await load()));

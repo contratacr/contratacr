@@ -1,0 +1,78 @@
+// Run: node --test tests/pro-core/gastos.test.mjs
+// What is said of an expense besides what it is: its category, its tax, who pays it, its number, its receipt and what was paid of it (src/lib/pro/core/costs.ts); the same as
+// the functions of the database, and the same by their routes with the switch off and on. No network, no accounts.
+import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import { comparator, uid } from "./_comparador.mjs";
+import { functions, NOTHING, ROUTES, states } from "./_gastos.mjs";
+import { part } from "./_partes.mjs";
+import { handsOf } from "./_rutas.mjs";
+import { on, site } from "./_sitio.mjs";
+
+const c = await comparator({ functions, states }); await c.db.exec(ROUTES + NOTHING); after(async () => { on(false); await c.stop(); await c.db.close(); });
+const all = site(c), { touched, down, files } = all, NAMES = ["expenses", "expense-meta", "expense-receipts", "work-costs"], PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
+const load = (changes = []) => all.load(NAMES.map((n) => `export * as ${n.replaceAll("-", "_")} from "./src/app/api/pro/${n}/route";`).join(""), { changes, fakes: { "./index": `export const fileBucket=()=>${all.at}.bucket;` } }), day = (n) => new Date(Date.now() - 6 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
+
+async function open(k) {
+  const owner = await k.business(), go = (command, args = {}, id) => k.step(owner, owner, command, args, id), no = async (command, base, cases) => { for (const [bad, error] of cases) assert.equal(await go(command, { ...base, ...bad }), error, `${command} ${JSON.stringify(bad)}`); };
+  const one = { id: uid(), name: "Clienta Prueba", email: "", phone: "", notes: "", archived: false }, shop = uid(); await go("clients.save", { mode: "create", revision: 0, row: one }); await go("agenda.save", { revision: 1, work: { id: "a", client: one.name, clientId: one.id, service: "Pintar", stage: "new", start: "", end: "", cancelled: false } });
+  const now = async () => (await go("expenses.page")).revision, bill = (more = {}) => ({ id: uid(), supplierId: shop, date: day(-3), dueDate: day(5), concept: "Pintura", amountCents: 11_300, ...more }); await go("suppliers.save", { id: shop, revision: 0, name: "Ferretería", identification: "", email: "", phone: "", archived: false });
+  const buy = async (more = {}) => { const b = bill(more); assert.equal(typeof (await go("expenses.save", { ...b, revision: await now() })), "object"); return b; };
+  return { owner, go, no, one, shop, now, bill, buy };
+}
+async function described(k) {
+  const { owner, go, no, one, shop, now, bill, buy } = await open(k), a = await buy(), b = bill({ billable: true, paymentMethod: "sinpe", vatRateBps: 1300, category: "materials" }); await k.twice(owner, owner, "expenses.save", { ...b, revision: await now() }); const all = await go("expenses.page"); assert.deepEqual([all.items.find((x) => x.id === b.id).netCents, all.items.find((x) => x.id === a.id).netCents], [10_000, null]);
+  await no("expenses.save", { ...b, revision: await now() }, [[{ billable: "x" }, "22023"], [{ vatRateBps: "13" }, "22023"], [{ category: "nada" }, "22023"]]);
+  // What is not said stays; what is said as nothing goes.
+  const { billable: _, category: __, ...rest } = b; await go("expenses.save", { ...rest, vatRateBps: 100, paymentMethod: null, amountCents: 9_999, revision: await now() }); await go("expenses.read", { id: b.id }); for (const [amountCents, vatRateBps] of [[1, 1300], [101, 50], [99_999, 200], [12_345, 400], [10_000_000_000, 1300]]) await buy({ amountCents, vatRateBps }); await go("expenses.page");
+  const cost = { clientId: one.id, workId: "a", revision: 0, supplierId: shop, date: day(-1), concept: "Clavos", amountCents: 500, billable: true, category: "other" }, spent = uid(); await k.twice(owner, owner, "costs.create_expense", { ...cost, expenseId: spent, expenseRevision: await now() }); assert.equal((await go("expenses.read", { id: spent })).expense.workId, "a"); await go("suppliers.read", { id: shop }); await go("suppliers.read", { id: uid() });
+  const v = await go("expenses.details", { ids: [a.id, b.id, uid()] }); assert.deepEqual([v[a.id].ref, v[b.id].ref], ["GA-00001", "GA-00002"]); await go("expenses.taxable", { expenseId: a.id, revision: 1, taxable: true }); await no("expenses.taxable", { expenseId: a.id, revision: 2, taxable: false }, [[{ revision: 1 }, "40001"], [{ expenseId: uid() }, "P0002"], [{ taxable: 1 }, "22023"]]); await no("expenses.details", {}, [[{ ids: [] }, "22023"]]);
+}
+async function paid(k) {
+  const { owner, go, no, now, buy } = await open(k), a = await buy(), pay = { expenseId: a.id, amountCents: 5_000, date: day(-2), method: "cash", reference: "12", note: "" }, first = uid(); await k.twice(owner, owner, "expenses.pay", { ...pay, revision: await now() }, first); assert.equal((await go("expenses.read", { id: a.id })).expense.status, "partial");
+  await no("expenses.pay", { ...pay, revision: await now() }, [[{ amountCents: 6_301 }, "22023"], [{ date: day(-4) }, "22023"], [{ expenseId: uid() }, "22023"], [{ revision: 0 }, "40001"]]); await no("expenses.save", { ...a, revision: await now() }, [[{ amountCents: 4_999 }, "22023"], [{ date: day(-1) }, "22023"]]);
+  await go("expenses.pay", { ...pay, amountCents: 6_300, revision: await now() }); assert.equal((await go("expenses.read", { id: a.id })).expense.status, "paid"); const back = { expenseId: a.id, paymentId: first, date: day(0), note: " Error " }; await no("expenses.reverse", { ...back, revision: await now() }, [[{ date: day(-3) }, "22023"], [{ paymentId: uid() }, "22023"], [{ expenseId: uid() }, "22023"]]); await k.twice(owner, owner, "expenses.reverse", { ...back, revision: await now() });
+  assert.equal(await go("expenses.reverse", { ...back, revision: await now() }), "23505"); const b = await buy(); for (let n = 0; n < 22; n++) await go("expenses.pay", { ...pay, expenseId: b.id, amountCents: 1, revision: await now() }); const page = await go("expenses.read", { id: b.id }); assert.equal(page.payments.length, 20); assert.equal((await go("expenses.read", { id: b.id, after: page.nextCursor })).payments.length, 2); await go("expenses.read", { id: uid() });
+}
+async function receipts(k) {
+  const { owner, go, no, buy } = await open(k), a = await buy(), b = await buy(), file = (id) => ({ expenseId: a.id, receiptId: id, objectPath: `${owner}/${id}.pdf`, name: "Factura.pdf", mimeType: "application/pdf", sizeBytes: 9, sha256: "a".repeat(64) }), [x, y] = [uid(), uid()];
+  await go("expense_receipts.attach", file(x)); await go("expense_receipts.attach", file(x)); await no("expense_receipts.attach", file(x), [[{ expenseId: b.id }, "22023"], [{ sha256: "b".repeat(64) }, "22023"], [{ expenseId: uid() }, "42501"]]); await no("expense_receipts.attach", file(y), [[{ objectPath: `${uid()}/${y}.pdf` }, "22023"], [{ mimeType: "text/html" }, "22023"]]);
+  assert.equal((await go("expenses.read", { id: a.id })).expense.receipt.id, x); await go("expense_receipts.attach", file(y)); assert.equal((await go("expenses.read", { id: a.id })).expense.receipt.id, y); await go("expense_receipts.open", { id: x }); await go("expense_receipts.open", { id: uid() }); await no("expense_receipts.remove", { expenseId: a.id, receiptId: x }, [[{}, "40001"], [{ expenseId: uid() }, "42501"]]);
+  await go("expense_receipts.remove", { expenseId: a.id, receiptId: y }); assert.equal((await go("expenses.page")).items.find((e) => e.id === a.id).receipt, null);
+}
+async function roles(k) {
+  const { owner, buy } = await open(k), a = await buy(), of = k.w.of(owner), person = await k.account({ name: "Colaboradora", email: `g${uid()}@example.test` }), id = uid(), asks = (command, args) => of.ask(k.call(person, owner, command, args)).then((r) => r.code ?? "ok");
+  const ALL = [["expenses.read", { id: a.id }], ["suppliers.read", { id: uid() }], ["expenses.details", { ids: [a.id] }], ["expenses.taxable", { expenseId: a.id, revision: 1, taxable: true }], ["expense_receipts.attach", { expenseId: a.id, receiptId: id, objectPath: `${owner}/${id}.pdf`, name: "x.pdf", mimeType: "application/pdf", sizeBytes: 9, sha256: "a".repeat(64) }], ["expense_receipts.open", { id }], ["expense_receipts.remove", { expenseId: a.id, receiptId: id }], ["expenses.pay", { expenseId: a.id, amountCents: 1, date: day(0), method: "cash", reference: "", note: "", revision: 2 }], ["expenses.reverse", { expenseId: a.id, paymentId: uid(), date: day(0), note: "x", revision: 2 }]];
+  const none = async (why) => { for (const [command, args] of ALL) assert.equal(await asks(command, args), "42501", `${command}: ${why}`); }; await none("another account"); await of.sqlOf("insert into members(id, person, name, email, role, created_at, updated_at) values(?, ?, 'Colaboradora', 'g@example.test', 'read_only', 1, 1)", uid(), person); await none("whoever only looks");
+  await of.sqlOf("update members set role = 'member'"); await none("what things cost is not for whoever only works"); await of.sqlOf("update members set role = 'manager'"); for (const [command, args] of ALL.slice(0, 8)) assert.equal(await asks(command, args), "ok", command); await of.sqlOf("update members set active = 0"); await none("somebody who left");
+}
+/** The same requests off and on. */
+async function byRoute(s) {
+  const { owner, shop, buy, one, now } = await open(c), hands = handsOf(all, s, owner), stranger = await c.business(), a = await buy(), IDS = [uid(), uid(), uid(), uid()], from = await now(); on(false);
+  const run = async (n) => {
+    const said = [], push = (name, r) => { said.push([name, r.status, r.body]); return r; }, get = async (route, query, as) => push(route, await hands.get(route, query, as)), post = async (route, body, as) => push(route, await hands.post(route, body, as)), spent = IDS[n], receipt = IDS[2 + n]; let revision = from;
+    const bill = { action: "expense", id: spent, supplierId: shop, date: day(-2), dueDate: null, currency: "CRC", concept: "Brochas", amountCents: 2_260, billable: true, paymentMethod: "card", vatRateBps: 1300, category: "materials" }; revision = (await post("expenses", { ...bill, actionId: uid(), revision })).body.revision; await post("expenses", { ...bill, actionId: uid(), revision: 0 });
+    const paying = uid(); revision = (await post("expenses", { action: "payment", actionId: paying, revision, expenseId: spent, amountCents: 1_000, date: day(-1), method: "cash", reference: "", note: "" })).body.revision; await post("expenses", { action: "reverse", actionId: uid(), revision, expenseId: spent, paymentId: paying, date: day(0), note: "Error" });
+    await get("expenses", { kind: "expenses" }); await get("expenses", { id: spent }); await get("expenses", { id: uid() }); await get("expenses", { kind: "suppliers", id: shop }); await get("expense-meta", { ids: `${spent},${a.id}` }); await post("expense-meta", { expenseId: spent, revision: 1, taxable: true }); await post("expense-meta", { expenseId: spent, revision: 1, taxable: true }); await post("expense-meta", { expenseId: uid(), revision: 1, taxable: true });
+    const up = { action: "attach", expenseId: spent, receiptId: receipt, name: "Factura.pdf", data: PDF.toString("base64") }; await post("expense-receipts", up); await post("expense-receipts", up); assert.equal((await get("expense-receipts", { receiptId: receipt })).body, PDF.toString());
+    // Of another business: neither its receipt nor its expense, and what was put there for nothing goes.
+    const them = { person: stranger, owner: stranger }, before = files.size; await get("expense-receipts", { receiptId: receipt }, them); await get("expense-meta", { ids: spent }, them); await get("expenses", { id: spent }, them); await post("expense-receipts", { ...up, receiptId: uid() }, them); assert.equal(files.size, before, "a file that was refused does not stay");
+    await post("expense-receipts", { action: "remove", expenseId: spent, receiptId: receipt }); await post("expense-receipts", { action: "remove", expenseId: spent, receiptId: receipt }); const { revision: costs, expenseRevision } = (await get("work-costs", { clientId: one.id, workId: "a" })).body; await post("work-costs", { action: "create_expense", requestId: uid(), clientId: one.id, workId: "a", revision: costs, expenseRevision, expenseId: uid(), supplierId: shop, date: day(-1), concept: "x", amountCents: 100, category: "other" }); return said;
+  };
+  const plain = (v) => JSON.parse(JSON.stringify(v, (k, x) => (["createdAt", "ref", "fingerprint"].includes(k) ? "x" : x)).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "id"));
+  const today = await run(0); on(true); touched.length = 0; const then = await run(1); assert.deepEqual(then.map(plain), today.map(plain)); assert.ok(today.filter(([, status]) => status === 200).length >= 14, today.map(([r, n]) => `${r} ${n}`).join());
+  const old = () => [...new Set(touched)].filter((t) => !["profiles", "professionals", "pro_memberships"].includes(t)); assert.deepEqual(old(), [], "nothing of the business is asked of the database");
+  down.object = true; touched.length = 0; const before = files.size;
+  try { for (const [route, query] of [["expenses", { id: IDS[1] }], ["expense-meta", { ids: IDS[1] }], ["expense-receipts", { receiptId: IDS[3] }]]) assert.equal((await hands.get(route, query)).status, 503, route); const r = uid(); assert.equal((await hands.post("expense-receipts", { action: "attach", expenseId: IDS[1], receiptId: r, name: "Factura.pdf", data: PDF.toString("base64") })).status, 503); assert.ok(files.has(`${owner}/${r}.pdf`) && files.size === before + 1, "without an answer, nobody says that the file is of nobody"); } finally { down.object = false; }
+  assert.deepEqual(old(), []); on(false);
+}
+part("scenes", () => {
+  for (const [what, scene] of [["its category, its tax and who pays it", described], ["what was paid of it", paid], ["its receipt", receipts], ["who may", roles]]) test(what, () => scene(c));
+  test("by their routes, off and on", async () => byRoute(await load()));
+});
+part("mistakes", () => { const f = "costs.ts";
+  for (const [what, scene, from, to] of [["what was not said is lost", described, "describe(ctx, id, args);\n", "describe(ctx, id, args, true);\n"], ["the number of another", described, "String(n).padStart(5", "String(1).padStart(5"], ["more than what is owed", paid, "if (amount > e.amount_cents - paidOf(ctx, e.id))", "if (false)"], ["less than what was paid", paid, "if (before && (amount < paidOf(ctx, v.id)", "if (before && (false"], ["taken back is still paid", paid, "when 'payment' then amount_cents else -amount_cents", "when 'payment' then amount_cents else 0"],
+    ["the receipt of another expense", receipts, 'refuse("22023", "Receipt identity reused")', "out"], ["in the folder of another", receipts, "objectPath !== `${ctx.owner}/${id}.${ext}`", "false"], ["receipts for everybody", roles, '"expense_receipts.open": { write: false, route: ["GET", "/api/pro/expense-receipts"], roles: INTERNAL', '"expense_receipts.open": { write: false, route: ["GET", "/api/pro/expense-receipts"]']])
+    test(`noticed: ${what}`, async () => { const k = await comparator({ functions, states, changes: [[f, from, to]], db: c.db }); try { await assert.rejects(scene(k), { code: "ERR_ASSERTION" }); } finally { await k.stop(); } });
+  test("noticed: the old rows are read when the object is silent", async () => { const s = await load([["pro/route-common.ts", "user,db:mine", "user,db"]]); try { await assert.rejects(byRoute(s), { code: "ERR_ASSERTION" }); } finally { on(false); down.object = false; } });
+});
