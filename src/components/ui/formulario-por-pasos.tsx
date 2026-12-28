@@ -31,8 +31,9 @@ export function ProgresoDePasos({ paso, pasos, hechos, falta, onElegir, en = fal
   // A container only where its width decides something, and never inside a <fieldset>: Chrome left the steps with no height after the first one (2026-12-26).
   return (
     <div data-pasos-progreso className={cn("min-w-0", onElegir && "@container")}>
-      <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite" data-pasos-texto>{en ? `Step ${paso} of ${total}` : `Paso ${paso} de ${total}`}</p>
-      <ol data-pasos-iconos className="mt-2 grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+      {/* Said, not shown (owner 2026-12-27): the icons with their checks already show where one is. */}
+      <p className="sr-only" aria-live="polite" data-pasos-texto>{en ? `Step ${paso} of ${total}` : `Paso ${paso} de ${total}`}</p>
+      <ol data-pasos-iconos className="grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
         {pasos.map(({ icono, nombre }, i) => {
           const n = i + 1;
           const actual = n === paso;

@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {PEDIDO_ES,dicta,esTextoDeDocumento,YO_NO_ENVIO} from '@/lib/asistente/texto-para-copiar';
@@ -11,7 +12,7 @@ import {PEDIDO_ES,dicta,esTextoDeDocumento,YO_NO_ENVIO} from '@/lib/asistente/te
 type L='es'|'en';type Par=Record<L,string>;
 export type DelHilo={caso:string;texto?:string;/** The id of a checked answer. */verificada?:string;/** The document whose button goes under it. */doc?:'cv'|'carta';/** Opens the tool, empty. */herramienta?:'cv'|'carta';ruta?:'empleos'|'registro';/** Read this instead. */di?:string;seguir?:string[]};
 export type Hilo={antes:readonly string[];dichos:readonly string[];/** A list of results on screen. */lista:boolean;/** The trade they name for certain, and its plain name. */oficio:(x:string)=>string|null;/** The place said in the message. */lugar:(x:string)=>string;l:L};
-export const plano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9%$₡]+/g,' ').trim().replace(/\b(?:q|k|ke)\b/g,'que').replace(/\bxq\b/g,'porque').replace(/\bpa\b/g,'para').replace(/\bu\b/g,'you');
+export const plano=unaVezPorTexto((x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9%$₡]+/g,' ').trim().replace(/\b(?:q|k|ke)\b/g,'que').replace(/\bxq\b/g,'porque').replace(/\bpa\b/g,'para').replace(/\bu\b/g,'you'));
 const EMPIEZA='(?:(?:y|and|pero|but|entonces|so|ok|okay|bueno|well|es que|la verdad|yeah|yes|si|no|eso|listo|then|also|ah|oh|mmm|diay|mae) )*';
 
 // ---- What document they are talking about, by their own words.

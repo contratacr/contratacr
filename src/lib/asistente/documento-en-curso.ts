@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {soloCuanto} from '@/lib/asistente/conserva-lo-dicho';
 import {ANTES_EN,COMPLETA,HECHO,PALABRA_SOLA,PREGUNTA_DE,QUITA,SALTA,TERMINO,loQueQuiere,type Pide} from '@/lib/asistente/documento-por-partes';
 import {conCambiosDeIdea} from '@/lib/asistente/cambia-de-idea';
@@ -27,7 +28,7 @@ export type RespuestaEnCurso={caso:string;texto:string;doc:Doc;/** Buttons with 
 /** «Did the first aid course» is told, not asked; «por cierto, se puede mandar por whatsapp» is asked. */
 export const preguntaDelDocumento=(x:string):boolean=>!condicionPropia(x)&&!/^\W*y que (?:me|le|nos|se) (?!pued)[^?]*$/i.test(x)&&!/^\W*puedo (?:empezar|trabajar|entrar|viajar|iniciar|rolar|cubrir)\b[^?]*$/i.test(x)&&!/^\W*(?:did|does|have) (?!(?:you|i|he|she|they|we|it|the|my|this|that)\b)/i.test(x)&&(conSignos(x)||/^\W*(?:(?:y|and|pero|but)\s+)?(?:eso|esto|that|does that)\s+(?:cuenta|sirve|vale|counts?)\b/i.test(x)||conSignos(x.replace(/^\W*(?:(?:despu[eé]s|luego|then|por cierto|by the way|btw|una pregunta|oiga|hold on|wait|espere|oh|ah|uy|mae|hey)[\s,]+)+/i,'')));
 /** Same length as what they wrote: a place found in it is a place in theirs. */
-const llano=(x:string)=>[...x].map(c=>{const y=c.normalize('NFD')[0]!.toLowerCase();return y.length===c.length?y:c;}).join('');
+const llano=unaVezPorTexto((x:string)=>[...x].map(c=>{const y=c.normalize('NFD')[0]!.toLowerCase();return y.length===c.length?y:c;}).join(''));
 const V=(...x:string[])=>new RegExp(`(?<![a-z0-9])(?:${x.join('|')})(?![a-z0-9])`);
 
 // ---- Which document, by their own words.

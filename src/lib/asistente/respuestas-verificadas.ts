@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 /**
  * THE CHECKED ANSWERS (26-Dec-2026, round 57): what the assistant can say of the site, the resume, the letter and the account when nobody read the message.
  * Only data, with no imports: elegir-respuesta.ts lets the model choose one, and dudas-del-uso.ts knows by them what is being talked about. Every fact was
@@ -211,7 +212,7 @@ export const VERIFICADAS:readonly Verificada[]=[
 const GRUPO:Record<string,string>={doc:'doc',emp:'empleo',sol:'solicitud',msj:'mensajes',neg:'negocio'};
 const DE_VACANTE=/^emp_(?:postulantes|cerrar|nadie)$/;
 /** The beginning of an answer, the same with «Como le decía:» in front of it (elegir-respuesta.ts). */
-export const comienzo=(dicho:string):string=>dicho.trim().replace(/^(?:Como le decía|As I said): /,'').replace(/^(?:Sí|Yes|No)[.:,] /,'').toLowerCase().slice(0,60);
+export const comienzo=unaVezPorTexto((dicho:string):string=>dicho.trim().replace(/^(?:Como le decía|As I said): /,'').replace(/^(?:Sí|Yes|No)[.:,] /,'').toLowerCase().slice(0,60),1500);
 /** What one of these answers is about, by its text. null = it is none of them, or it is of no subject. */
 export function asuntoVerificado(dicho:string):string|null{
  const t=comienzo(dicho),v=t.length>20?VERIFICADAS.find(x=>'es' in x&&[x.es,x.en].some(y=>comienzo(y)===t)):undefined;if(!v)return null;

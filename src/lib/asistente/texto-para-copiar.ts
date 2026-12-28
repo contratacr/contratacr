@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {cuentasDelLibro,enPlata,type Libro} from '@/lib/asistente/cuentas-claras';
@@ -7,8 +8,8 @@ import {cuentasDelLibro,enPlata,type Libro} from '@/lib/asistente/cuentas-claras
  * saved nor put in a document. Rules only, pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>[...x].map(c=>{const y=c.normalize('NFD')[0]!.toLowerCase();return y.length===c.length?y:c;}).join('').replace(/’/g,"'");
-const fold=(t:string)=>llano(t).replace(/['´`]/g,'').replace(/[^a-z0-9%]+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>[...x].map(c=>{const y=c.normalize('NFD')[0]!.toLowerCase();return y.length===c.length?y:c;}).join('').replace(/’/g,"'"));
+const fold=unaVezPorTexto((t:string)=>llano(t).replace(/['´`]/g,'').replace(/[^a-z0-9%]+/g,' ').trim());
 const M=(x:string)=>x.charAt(0).toUpperCase()+x.slice(1),limpio=(x:string)=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').replace(/^[\s,.;:]+|[\s,.;:]+$/g,'').trim();
 /** Their phone, email, ID: never repeated in a text. */
 /** Round 61: also the time without a job, which is never experience, and what is of somebody of the family. */

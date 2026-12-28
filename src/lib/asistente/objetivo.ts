@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {sinCondiciones} from '@/lib/asistente/condiciones';
 import {ALL_CATEGORIES,getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
 import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
@@ -19,7 +20,7 @@ import {SERVICE_SEARCH_ALIASES} from '@/lib/data/service-search-aliases';
 export type Vista={section:string;filtro:Record<string,string>;/** Only places whose own text names this service (a hardware store for plumbing). */texto?:string};
 export type Objetivo={servicio:string|null;vistas:Vista[];etiqueta:Bilingual;/** Page with all of them. */pagina:{section:string;query:string}|null};
 
-const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const fold=unaVezPorTexto((t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim());
 /** Plural and gender endings off: «ferreterías» = «ferretería», «plomera» = «plomero». A word of four letters keeps its vowel:
  *  «mesa» is not «mes» and «tala» is not «tal». */
 /** Also small forms: «perrito» = «perro». */

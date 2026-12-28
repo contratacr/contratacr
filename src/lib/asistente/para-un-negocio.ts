@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 
 /**
@@ -6,7 +7,7 @@ import {objetivoDe} from '@/lib/asistente/objetivo';
  * parts of the sentence (thing + for/of/in + whose + business), never whole phrases. What is not certain keeps the way it had. Pure.
  */
 /** Same letters and same length, so a position here is the same position in the text. */
-export const llano=(t:string)=>[...t.normalize('NFC')].map(c=>c.normalize('NFD')[0]!.toLowerCase()).join('').replace(/[’´`]/g,"'");
+export const llano=unaVezPorTexto((t:string)=>[...t.normalize('NFC')].map(c=>c.normalize('NFD')[0]!.toLowerCase()).join('').replace(/[’´`]/g,"'"));
 const DE_COMIDA='restaurantes?|restaurants?|rest(?:a|)urant\\w{0,2}|sodas?|soditas?|cafeterias?|coffee ?shops?|pizzerias?|marisquerias?|heladerias?|panaderias?|pastelerias?|reposterias?|baker(?:y|ies)|bares|pubs?';
 const LARGOS='sal(?:on|ones) de belleza|(?:beauty|hair|nail) salons?|locales comerciales|local comercial|(?:dental|vet|medical) clinics?|clinicas? (?:dental(?:es)?|veterinarias?|medicas?)|consultorios? (?:dental(?:es)?|medicos?|de \\w+)|talleres mecanicos|taller(?: mecanico| de \\w+)?|(?:repair|auto|body) shops?|hardware stores?|tiendas? de (?:\\w+ de )?\\w+|estudios? de (?:yoga|tatuajes?|danza|baile|pilates)|(?:yoga|dance|tattoo|pilates) studios?|car ?wash(?:es)?|barber ?shops?|(?:surf|pet|flower|gift|book|clothing|bike|shoe|coffee|candy|toy|jewelry) (?:shops?|stores?)';
 const CORTOS=`${DE_COMIDA}|hoteles|hotels?|hotelitos?|hosteles|hostels?|hostal(?:es)?|cabinas|ferreterias?|farmacias?|pharmac(?:y|ies)|supermercados?|supermarkets?|minisupers?|pulperias?|pulpes?|abastecedores|veterinarias?|barberias?|spas?|gimnasios?|gyms?|lavacars?|tiendas?|stores?|boutiques?|clinicas?|clinics?|consultorios?|floristerias?|librerias?|carnicerias?|verdulerias?|joyerias?|opticas?|negocios?|negocitos?|emprendimientos?|empresas?|business(?:es)?|compan(?:y|ies|ias?)|shops?`;
