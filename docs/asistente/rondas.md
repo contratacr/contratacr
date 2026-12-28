@@ -1602,7 +1602,18 @@ Cambió lo esperado en cinco pruebas anteriores: en las rondas 56, 67 y 81 el no
 - **"Ana already gave me 10000"** ya no se toma como otro total: avisa que falta restarlo de la parte de quien lo dio.
 - "10 dollars" y otros montos menores de 20 se leen como dinero si llevan la moneda.
 
+## Ronda 90, cuarta parte (2026-12-27): seguir el hilo y contestar lo sencillo
+
+Las 17 conversaciones de la muestra de la noche en que se perdía el hilo o se esquivaba la pregunta. `pregunta-con-hilo.ts` lee cada pregunta junto con lo que se venía hablando; sin ese hilo, no contesta y sigue lo de antes.
+
+- **Preguntas sencillas**: qué ver antes de contratar una mudanza, qué falta pensar para una fiesta, cada cuánto se cambia el filtro del agua, mate o satinado, todero o contratista, agua de la llave. Son consejos generales, sin cifras: lo que cambia según el equipo o el lugar se dice así.
+- **El hilo**: la pila rajada termina en Construcción y no en Tiendas; "quien lo tapa" y "en Paraiso" siguen con el hueco; "yo vivo en Upala" sigue con la duda de si es solo para San José; las clases de cerámica no son pisos; "¿puedo decir que no?" trae el mensaje con los dos días; rechazar un empleo da un texto corto y no abre la carta de presentación.
+- **Cotización**: lo que pregunta el cliente ("me pregunta que si le doy garantía, yo no doy") ya no entra como trabajo, y "cómo le pongo la descripción" se contesta con el trabajo ya dicho.
+
+Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 neuronas, más 23 de repetir la carta de rechazo. En las 17, el mensaje que fallaba se contesta en 15; la de rechazar un empleo falló en esa pasada y se corrigió después. La de la propina (n48) queda como estaba: dice que no hay una cifra verificada. Las revisó quien las corrigió, no el lector aparte: falta su nota.
+
 ## Abierto
+- De la ronda 90, cuarta parte: "we are planning a baby shower in Escazu" contesta cómo registrarse para ofrecer servicios. "Quote… 120 dollars total" y una pregunta del cliente repiten el monto. Rechazar un empleo solo pone la razón si es el pago, la distancia, el horario u otra oferta.
 - De la ronda 90, primera parte: con varios trabajadores y horas en la misma línea, un cambio de horas pide la cuenta de nuevo en vez de calcularla.
 - De los 20 currículums de la noche del 2026-12-27 (`ronda85-curriculums.json`): atendido en la segunda parte de la ronda 90. Queda alguna frase corta del modelo sin verbo ("Photoshop.", "Quinto año.").
 - De la ronda 89: "son 8 a 13 mil", sin decir de qué, pide esa parte de nuevo; "minus 10 percent" después de una suma de horas, también.

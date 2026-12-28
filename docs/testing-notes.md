@@ -269,6 +269,14 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 90, cuarta parte: seguir el hilo (2026-12-27; `src/lib/asistente/pregunta-con-hilo.ts`, `documento-en-curso.ts`, `src/app/api/asistente/route.ts`)
+- [ ] "La pila de lavar ropa se rajó", "se puede arreglar o hay que cambiarla", "quien hace eso en Turrialba": orienta y termina en Construcción en Turrialba.
+- [ ] "Me mudo a Orotina en febrero", "que tengo que ver antes de contratar el camion": qué preguntar, no la lista de nuevo.
+- [ ] "Me dijeron que la pagina es solo para san jose", "yo vivo en Upala": dice que es para todo el país y que puede buscar en Upala.
+- [ ] "I booked a guy for tuesday and he wants to come sunday instead", "can i say no": sí, con un mensaje que nombra los dos días.
+- [ ] Cotización con "me pregunta que si le doy garantia, yo no doy" y "como le pongo la descripcion": da el trabajo, sin esa frase.
+- [ ] "Tengo que rechazar un trabajo que me ofrecieron", "el salario es muy bajo": un texto corto para copiar, sin abrir la carta de presentación.
+
 ## Asistente, ronda 90, tercera parte: cuántos son y reparto por días (2026-12-27; `src/lib/asistente/reparto-desigual.ts`)
 - [ ] "Four of us rented a car for 212 dollars, how much each", "one of us used it two extra days and that was 60 dollars more on top": $53 cada uno de los otros tres y $113 esa persona, sin preguntar cuántos son.
 - [ ] "Alquilamos una casa en la playa por 180 mil entre 3", "mi prima solo se quedó la mitad de los días, cuánto paga cada uno": ₡72.000, ₡72.000 y ₡36.000 por días, y ₡60.000 si es por igual.
