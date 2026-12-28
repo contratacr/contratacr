@@ -1,5 +1,6 @@
 import { askCore } from "./client";
 import { SALES, SALES_TABLES } from "./database-sales";
+import { TEAM } from "./database-team";
 import { change, given, HOURS, input, no, ofRequest, orNull, prefixed, REVISION, told, yes, type Ask, type Asked, type Db, type Json, type Result, type Rpc, type Table, type Work } from "./database-tools";
 import { sessionToday } from "./session-today";
 
@@ -10,6 +11,7 @@ import { sessionToday } from "./session-today";
  */
 const RPC: Record<string, Rpc> = {
   ...SALES,
+  ...TEAM,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),

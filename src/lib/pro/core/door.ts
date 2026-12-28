@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { placeOf } from "./routes";
 import { coreOn } from "./switch";
+import { WAITING } from "./waits";
 
 /** They ask the object by themselves (assistant-today.ts, work-tracking-today.ts); what is left in their hand is for the account and its settings. */
 const BY_THEMSELVES = new Set(["/api/pro/assistant", "/api/pro/work-tracking"]);
@@ -16,4 +17,4 @@ export async function routeDb(today: Db, owner: string, req: Request): Promise<D
 }
 /** In a route that asks the object: for what it has that is not in it (the products of the catalogue). */
 export const outside = (db: Db): Db => (coreOn() ? createAdminClient() : db);
-export const waiting = () => Response.json({ error: "Esta parte no está disponible por ahora. Intente más tarde." }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
+export const waiting = () => Response.json({ error: WAITING }, { status: 503, headers: { "Cache-Control": "private, no-store" } });

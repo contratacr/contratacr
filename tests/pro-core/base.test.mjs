@@ -98,7 +98,8 @@ test("the account of the owner is deleted: nothing is left, and a request from b
 });
 
 test("the way in is off: nobody asks who it is, no object is called; on, a cut is said and the same key does not repeat it", async () => {
-  const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `export * from "./src/lib/pro/core/client";` }, bundle: true, write: false, format: "esm", plugins: [{ name: "fake", setup(b) { b.onResolve({ filter: /^@opennextjs/ }, (a) => ({ path: a.path, namespace: "fake" })); b.onLoad({ filter: /.*/, namespace: "fake" }, () => ({ contents: "export const getCloudflareContext=()=>({env:globalThis.__env})" })); } }] });
+  const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `export * from "./src/lib/pro/core/client";` }, bundle: true, write: false, format: "esm" });
+  globalThis[Symbol.for("__cloudflare-context__")] = { get env() { return globalThis.__env; } };
   const { askCore, coreOn, coreStatus } = await import(`data:text/javascript,${encodeURIComponent(out.outputFiles[0].text)}`), owner = uid(), id = uid(); let asked = 0, cut = true;
   const source = async () => { asked++; return session(owner); }, go = (more = {}) => askCore(source, { owner: null, command: "team.invite", id, args: invite(1), ...more });
   globalThis.__env = { NEGOCIO: { idFromName: (n) => n, get: (n) => ({ ask: async (c) => { const r = await w.of(n).ask(c); if (cut) throw new Error("cut"); return r; } }) } };

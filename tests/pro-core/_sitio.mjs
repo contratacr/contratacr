@@ -47,10 +47,10 @@ export function site(c) {
     // As session-today.ts: the hours only when they are asked, and nobody only where nobody has to be signed in.
     source: async (owner, needs = {}) => { if (!who.person && !((needs.anybody || needs.unsigned) && owner)) return null; const { hours, ...session } = c.session(needs.unsigned ? null : who.person, owner ?? who.person); return needs.hours ? { ...session, hours } : session; },
   };
-  const key = `sitio${Math.random()}`; globalThis[key] = asked;
+  const key = `sitio${Math.random()}`; globalThis[key] = asked; globalThis[Symbol.for("__cloudflare-context__")] = { env: { NEGOCIO: asked.objects } };
   const at = `globalThis[${JSON.stringify(key)}]`;
   const FAKE = {
-    "@/lib/supabase/admin": `export const createAdminClient=()=>${at}.db;`, "@/lib/supabase/server": "export const createClient=async()=>({});", "@opennextjs/cloudflare": `export const getCloudflareContext=()=>({env:{NEGOCIO:${at}.objects}});`, "./session-today": `export const sessionToday=(...a)=>${at}.source(...a);`,
+    "@/lib/supabase/admin": `export const createAdminClient=()=>${at}.db;`, "@/lib/supabase/server": "export const createClient=async()=>({});", "./session-today": `export const sessionToday=(...a)=>${at}.source(...a);`,
     "@/lib/pro/workspace-user": `export const safeGetUser=async()=>${at}.user();export const proWorkspaceMember=async()=>${at}.member();`, "@/lib/auth/admin-known": "export const getApiAdminKnown=async()=>true;", "./request-known": "export const permissionOfThisRequest=async()=>null;",
     "@/lib/pro/enabled": "export const PRO_ENABLED=true,PRO_ADMINS_ONLY=false,PRO_PUBLIC_ENABLED=true;", "@/lib/files": `export const fileBucket=()=>${at}.bucket;`,
     "server-only": "", "@/lib/audit/user-action": `export const auditUserAction=async(db,_,e)=>{${at}.audits.push([db===${at}.db,e.action]);};`,

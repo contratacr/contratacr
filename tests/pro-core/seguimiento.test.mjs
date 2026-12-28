@@ -16,7 +16,7 @@ after(async () => { await c.stop(); await c.db.close(); delete process.env.PRO_N
 /** openTracking, as the page calls it, with this database and these objects. `changes` as in the comparator. */
 async function page(changes = []) {
   const FAKE = {
-    "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__sigue.db;", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{NEGOCIO:globalThis.__sigue.objects}});",
+    "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__sigue.db;",
     "./session-today": "export const sessionToday=(...a)=>globalThis.__sigue.source(...a);",
   };
   const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `export { openTracking } from "./src/lib/pro/core/tracking-today"; export { ownerIn } from "./src/lib/pro/core/tracking-page";` }, bundle: true, write: false, format: "esm", plugins: [{ name: "fakes", setup(b) {
@@ -26,6 +26,7 @@ async function page(changes = []) {
   return import(`data:text/javascript,${encodeURIComponent(`${out.outputFiles[0].text}\n//${Math.random()}`)}`);
 }
 const calls = { rpc: 0, object: 0, needs: [] }, down = { db: false, object: false }, zero = () => { calls.rpc = calls.object = 0; calls.needs = []; };
+globalThis[Symbol.for("__cloudflare-context__")] = { env: { get NEGOCIO() { return globalThis.__sigue.objects; } } };
 globalThis.__sigue = {
   db: {
     async rpc(name, args) { calls.rpc++; if (down.db) return { data: null, error: { code: "x" } }; return { data: (await c.q(`select ${name}($1) v`, Object.values(args)))[0].v, error: null }; },

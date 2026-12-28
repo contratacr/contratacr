@@ -56,11 +56,11 @@ export const team = commands({
     if (!who || who.owner || !session.owner) return null;
     return { ownerId: owner, ownerName: btrim(session.owner.businessName) || [...btrim(session.owner.name)].slice(0, 160).join(""), role: who.role, capabilities: who.capabilities, denied: who.denied };
   } },
-  /** The question of the gate for a route that is not in the object yet (pro_team_route_authorize), with its note. */
+  /** The question of the gate for a route that is not in the object yet (pro_team_route_authorize), with its note; `note: false`, for one that is. */
   "team.authorize": { write: false, route: "question", run(ctx, args) {
     if (typeof args.method !== "string" || typeof args.path !== "string") return refuse("22023", "Invalid route");
     const verdict = authorize(ctx.store, ctx.session, ctx.who?.owner ? null : ctx.who, args.method, args.path, ctx.now);
-    if (verdict.allowed && verdict.capability !== "read") ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: verdict.role, capability: verdict.capability, method: args.method.toUpperCase(), path: args.path });
+    if (verdict.allowed && verdict.capability !== "read" && args.note !== false) ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: verdict.role, capability: verdict.capability, method: args.method.toUpperCase(), path: args.path });
     return verdict;
   } },
 

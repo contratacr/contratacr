@@ -7,6 +7,7 @@ import {proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,pr
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {modulePermissionsMutationSchema,modulePermissionsResultSchema,modulePermissionsSchema} from '@/lib/pro/module-permissions';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {businessDb} from '@/lib/pro/core/door';
 
 /**
  * Row 17 (404): module x action permission matrix. Denials only (view, edit, delete, export per module) for each
@@ -17,7 +18,7 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 async function session(req:Request){
  const user=await safeGetUser(await createClient());if(!user)return{error:proFail(401,'Inicie sesión.')} as const;
  const expected=req.headers.get('x-pro-expected-actor');if(expected!==null&&expected!==user.id)return{error:proFail(403,'La cuenta cambió.')} as const;
- const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
+ const db=await businessDb(createAdminClient(),user.id),profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
  if(profile.error)return{error:proFail(503,'No se pudo comprobar el acceso.')} as const;
  if(!profile.data||profile.data.is_disabled)return{error:proFail(403,'Sin acceso.')} as const;
  const owner=(await cookies()).get(PRO_WS_COOKIE)?.value;let company=user.id;
