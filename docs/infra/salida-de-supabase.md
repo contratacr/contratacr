@@ -224,12 +224,12 @@ Resultado: **completo, ida y regreso, 0 diferencias, en unos 3 minutos.**
 | Encender que D1 guarde primero | 0 s | 12 áreas | `D1_SWITCHES` y desplegar |
 | **Pruebas cortas: cambiar algo** | 12 s | 24 cambios en las 12 áreas, con cliente y con profesional (solicitudes, solo cliente; empleos, solo profesional). Otra cuenta, una cerrada y sin sesión, rechazadas donde corresponde. Todo pasó por D1 y llegó a Supabase | las mismas cuentas |
 | Archivos: comparar otra vez, y leer de R2 con respaldo | 8 s | 0 diferencias | `FILES_R2_READ` en los tres Workers |
-| **Pruebas cortas: archivos** | 10 s | subir, ver, borrar y negar lo ajeno (`archivos-r2.md`, sección 7) | una foto y un PDF en Mensajes y Soporte, un CV |
+| **Pruebas cortas: archivos, también los de Pro** | 23 s | subir, ver, borrar y negar lo ajeno (`archivos-r2.md`, sección 7) | una foto y un PDF en Mensajes y Soporte, un CV |
 | **Abrir** | 0 s | entra todo el mundo | quitar `MAINTENANCE` y desplegar |
 | Escribir con Supabase caída | 0 s | 25 guardadas en D1 y en cola | no se hace |
 | **Regresar:** vaciar colas y devolver el mando | 0 s | las 25 llegaron a Supabase, 0 en cola | variables en `0` y desplegar |
 | Regresar: apagar la lectura con un valor en D1 | 0 s | contesta Supabase | un `update` en D1 |
-| Regresar: archivos de Supabase, y todo apagado | 18 s | las mismas pruebas, 0 diferencias | quitar `FILES_R2_READ`, dejar `FILES_R2_WRITE` |
+| Regresar: archivos de Supabase, y todo apagado | 30 s | las mismas pruebas, 0 diferencias | quitar `FILES_R2_READ`, dejar `FILES_R2_WRITE` |
 | Comparar otra vez, y otra vez las lecturas de todos | 29 s | 0 diferencias; 3 808 lecturas iguales | leerlo |
 
 **Cuánto tardaría de verdad: no se sabe.** Aquí todo está en la misma computadora. Pesan la cantidad de llamadas, el respaldo y, sobre todo, lo que es a mano: cada despliegue de los tres Workers y las pruebas en el teléfono. Conviene medirlo en test. La primera copia no ocurre esa noche, y la última crece con lo que cambió, no con el total.
@@ -267,7 +267,7 @@ node scripts/data-d1/compare.mjs --project=<ref> --areas=todas [--max=50]
 
 Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 filas y 112 sumas, 0 diferencias. Con diferencias puestas a propósito (`--bench --break`): una fila de menos, una de más y dos cambiadas; encontró las cuatro, con su tabla, su id y sus columnas. También `tests/direct-chat/comparar-cambio.test.mjs`.
 
-**No ensayado:** archivos de Pro en sus pantallas, claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+**No ensayado:** Pro en sus pantallas y las rutas de siete de sus depósitos (`archivos-r2.md`, sección 7), claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
 
 ### Qué escritura todavía no manda D1 (2026-12-27)
 
