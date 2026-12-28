@@ -513,6 +513,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   // dos y había que adivinar.
   const obligatorio = <span className="text-red-500"> *</span>;
 
+  const porPasos = conPreguntas && !published;
   return (
     <AlCuerpo><div className="app-modal-screen fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center sm:p-4">
       <div className="absolute inset-0 hidden bg-black/50 sm:block" onClick={onClose} />
@@ -521,7 +522,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
         role="dialog"
         aria-modal="true"
         aria-labelledby="publish-project-title"
-        className="app-fullscreen-modal relative z-10 flex h-[var(--app-visual-viewport-height)] min-h-0 w-full max-h-[var(--app-visual-viewport-height)] flex-col overflow-hidden bg-white shadow-none sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-2xl sm:shadow-2xl"
+        // By steps, one height for all of them: on a computer the centred window changed size at each step and carried its title and buttons with it.
+        className={cn("app-fullscreen-modal relative z-10 flex h-[var(--app-visual-viewport-height)] min-h-0 w-full max-h-[var(--app-visual-viewport-height)] flex-col overflow-hidden bg-white shadow-none sm:max-h-[90vh] sm:max-w-2xl sm:rounded-2xl sm:shadow-2xl", porPasos ? "sm:h-[min(90vh,810px)]" : "sm:h-auto")}
       >
         {/* La cabecera tambien enciende: el enganche ya media las dos orillas
             y aqui solo se estaba usando la de abajo. */}
@@ -529,7 +531,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           {/* Solo el título. Lo de «quedó guardado» va en la franja de arriba. */}
           <div className="min-w-0 sm:relative">
             <h2 id="publish-project-title" className={CABECERA_TITULO}>{editar ? t("editTitle") : t("title")}</h2>
-            {conPreguntas && !published && <RayitasDePasos paso={pasoActual + 1} total={total} lugar="ventana" />}
+            {porPasos && <RayitasDePasos paso={pasoActual + 1} total={total} lugar="ventana" />}
             {desdeBorrador && <AvisoDeBorrador texto={t("borradorListo")} />}
           </div>
           <button
@@ -545,7 +547,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           </button>
         </div>
 
-        <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col sm:flex-none">
+        <form noValidate onSubmit={handleSubmit} className={cn("flex min-h-0 flex-1 flex-col", !porPasos && "sm:flex-none")}>
           {published ? (
             <PantallaDeExito titulo={t("successTitle")} className="min-h-0 flex-1">
               <p className="max-w-[22rem] text-[15px] font-medium leading-relaxed text-[#162543]">
@@ -557,7 +559,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
               {avisoDeIdentidad && <p data-aviso-identidad className="max-w-[22rem] text-sm leading-relaxed text-[#4b5b70]">{avisoDeIdentidad}</p>}
             </PantallaDeExito>
           ) : conPreguntas ? (
-            <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none sm:px-6">
+            <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:px-6">
               <PasosDelFormulario en={idiomaDeRespuestas === "en"} paso={pasoActual + 1} total={total} />
 
               <div ref={pasoRef} className="flex flex-col gap-5">
