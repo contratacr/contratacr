@@ -4737,5 +4737,28 @@
     "fallo": "No se pudo activar. Vuelva a intentarlo.",
     "listoTitulo": "Su contacto ya está activo",
     "listoCuerpo": "Los clientes ya pueden volver a contactarle."
+  },
+  "robotDelAsistente": {
+    "cerrar": "Cerrar sugerencia",
+    "empleos": {
+      "texto": "¿Le ayudo con su currículum?",
+      "pregunta": "Quiero hacer mi currículum"
+    },
+    "solicitudes": {
+      "texto": "¿Le ayudo a publicar lo que necesita?",
+      "pregunta": "Quiero publicar una solicitud"
+    },
+    "promociones": {
+      "texto": "¿Busca una promoción en especial?",
+      "pregunta": "¿Qué promociones hay?"
+    },
+    "resultados": {
+      "texto": "¿Le ayudo a encontrar a la persona indicada?",
+      "pregunta": "Necesito ayuda para elegir un profesional"
+    },
+    "herramientas": {
+      "texto": "¿Le ayudo a elegir la herramienta?",
+      "pregunta": "¿Qué herramientas hay y para qué sirven?"
+    }
   }
 }

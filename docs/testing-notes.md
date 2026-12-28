@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Robot de la esquina en computadora: movimiento y sugerencias (2026-12-27)
+
+- El robot de la esquina levanta el brazo hacia la página y el emblema del pecho se lee al derecho, sin sombras.
+- Al pasar el mouse sube un poco; al tocarlo se hunde y sale una onda celeste; la ventana crece desde él; al minimizar, vuelve con un saltito. Con "reducir movimiento" no se mueve nada.
+- En Empleos, Solicitudes, Promociones, Herramientas y resultados, a los 15 segundos sale un globito con una ayuda de esa página: una vez por visita, nunca mientras se escribe ni con una ventana abierta. Tocarlo abre el asistente con la pregunta; cerrarlo lo guarda 30 días.
+- Pruebas: `tests/direct-chat/globito-del-robot.test.mjs`, `tests/e2e/globito-del-robot.spec.ts`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

@@ -4737,5 +4737,28 @@
     "fallo": "It could not be activated. Please try again.",
     "listoTitulo": "Your contact is active",
     "listoCuerpo": "Clients can contact you again."
+  },
+  "robotDelAsistente": {
+    "cerrar": "Close suggestion",
+    "empleos": {
+      "texto": "Need help with your resume?",
+      "pregunta": "I want to make my resume"
+    },
+    "solicitudes": {
+      "texto": "Need help posting what you need?",
+      "pregunta": "I want to post a request"
+    },
+    "promociones": {
+      "texto": "Looking for a specific promotion?",
+      "pregunta": "What promotions are there?"
+    },
+    "resultados": {
+      "texto": "Need help finding the right person?",
+      "pregunta": "I need help choosing a professional"
+    },
+    "herramientas": {
+      "texto": "Need help choosing a tool?",
+      "pregunta": "What tools are there and what are they for?"
+    }
   }
 }

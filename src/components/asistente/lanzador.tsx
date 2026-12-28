@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Loader2 } from "lucide-react";
 import { useSiteFeatures } from "@/components/site-features";
+import { GlobitoDelRobot } from "@/components/asistente/globito";
 import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { llevaBotonDelAsistente } from "@/lib/asistente/donde-se-muestra";
@@ -19,7 +20,8 @@ const cargarVentana = () => (typeof window === "undefined" ? soloNavegador() : i
  * El asistente de toda la app, montado una vez en el armazón.
  *
  * WEB (dueño 2026-12-22): el robot en la esquina de abajo a la derecha: suelto y flotando, solo en computadora; en el teléfono está en la cabecera, junto al menú (landing-navbar.tsx), porque suelto pasaba desapercibido y tapaba tarjetas. En computadora abre una
- * ventana flotante en esa misma esquina y en el teléfono la hoja de siempre. Sin globo ni saludo, y sin abrirse solo.
+ * ventana flotante en esa misma esquina y en el teléfono la hoja de siempre. Sin abrirse solo; en algunas páginas ofrece algo en un
+ * globito, una vez por visita (globito.tsx).
  * Al bajar la página se aparta y al subir vuelve, para no quedar sobre los botones de las tarjetas (globals.css,
  * `[data-asistente-boton]`: ahí también está cuándo se esconde y cuánto sube sobre barras y mapas).
  * APP: no pinta nada; el asistente se abre con su ícono de la barra de abajo.
@@ -106,6 +108,9 @@ function Lanzador() {
   if (abierta && rutaUsada !== pathname) setRutaUsada(pathname);
   const [antesAbierta, setAntesAbierta] = useState(false);
   if (antesAbierta !== abierta) { setAntesAbierta(abierta); if (!abierta) setApartado(false); }
+  // Al cerrarse la ventana, el robot vuelve con un saltito. La primera vez que sale en la página, no: ya estaba ahí.
+  const [volvio, setVolvio] = useState(false);
+  if (abierta && !volvio) setVolvio(true);
   const vaAqui = llevaBotonDelAsistente(pathname);
   const conBoton = !nativeApp && atiendeLaWeb && (vaAqui || rutaUsada === pathname);
   return (
@@ -116,6 +121,7 @@ function Lanzador() {
           type="button"
           data-asistente-boton
           data-apartado={apartado || undefined}
+          data-volvio={(volvio && !abierta) || undefined}
           aria-label={t("assistant")}
           aria-haspopup="dialog"
           aria-expanded={abierta}
@@ -131,10 +137,12 @@ function Lanzador() {
         >
           {pedida && !Ventana
             ? <Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#009FD9] motion-reduce:animate-none" />
+            // El mismo robot con el brazo hacia la página, porque está en la esquina derecha; el emblema del pecho no va al revés.
             // eslint-disable-next-line @next/next/no-img-element -- 6 KB; va en el HTML para que no aparezca después
-            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-24 w-24 select-none object-contain" draggable={false} />}
+            : <img src="/brand/ai-assistant-robot-esquina.webp" alt="" width={96} height={96} className="ccr-robot h-24 w-24 select-none object-contain" draggable={false} />}
         </button>
       )}
+      {conBoton && vaAqui && <GlobitoDelRobot key={pathname} ruta={pathname} oculto={abierta || apartado || pedida} />}
       {Ventana && <Ventana abrirAlMontar={pedida} />}
     </>
   );

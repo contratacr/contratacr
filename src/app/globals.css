@@ -1546,8 +1546,8 @@ body:has([data-pro-assistant-fab]) [data-asistente-boton] { display: none; }
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ccr-aviso-franja, 0px) + var(--ccr-aviso-barra-lugar, 0px) + var(--ccr-aviso-descarga, 0px) + 1rem);
   transition: opacity 0.18s var(--ease-ccr), transform 0.18s var(--ease-ccr);
 }
-@media (hover: hover) and (pointer: fine) { [data-asistente-boton]:hover { transform: scale(1.04); } }
-[data-asistente-boton]:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) { [data-asistente-boton]:hover { transform: translateY(-4px) scale(1.06); } }
+[data-asistente-boton]:active { transform: scale(0.9); transition-duration: 0.08s; }
 /* Con 1440 px o más hay margen libre a los lados y no hace falta apartarse, salvo en los tableros, que van de borde a borde. */
 @media (max-width: 1439px) {
   [data-asistente-boton][data-apartado] { opacity: 0; transform: translateY(12px); pointer-events: none; }
@@ -1576,10 +1576,21 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
 @keyframes ccr-robot-saluda { 0%, 100% { transform: translateY(1px) rotate(0deg); } 30% { transform: translateY(-1px) rotate(-4deg); } 70% { transform: translateY(0) rotate(4deg); } }
 .ccr-robot { filter: drop-shadow(0 6px 8px rgba(22, 37, 67, 0.28)); animation: ccr-robot-saluda 4.2s ease-in-out infinite; }
 @media (min-width: 1024px) { .ccr-robot { filter: drop-shadow(0 10px 12px rgba(22, 37, 67, 0.22)); animation-name: ccr-robot-flota; } }
-@media (prefers-reduced-motion: reduce) { .ccr-robot { animation: none; } }
+/* Al tocarlo: una onda celeste sale del robot; al minimizar la ventana, vuelve con un saltito (dueño 2026-12-27). */
+@keyframes ccr-robot-onda { from { opacity: 0.45; transform: scale(0.55); } to { opacity: 0; transform: scale(1.25); } }
+@keyframes ccr-robot-vuelve { 0% { opacity: 0; transform: scale(0.5); } 60% { opacity: 1; transform: scale(1.1); } 100% { transform: scale(1); } }
+[data-asistente-boton]::before { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #8fd8f4; opacity: 0; pointer-events: none; }
+[data-asistente-boton]:active::before { animation: ccr-robot-onda 0.42s var(--ease-ccr); }
+[data-asistente-boton][data-volvio] { animation: ccr-robot-vuelve 0.34s var(--ease-ccr); }
+/* El globito de sugerencias: a la izquierda del robot, a la altura de su cabeza, y sube con él. */
+[data-globito-del-robot] { bottom: 4.75rem; transform-origin: bottom right; animation: ccr-asistente-abre 0.22s var(--ease-ccr); }
+@media (min-width: 1280px) { html:has(.ccr-search-results-layout) [data-globito-del-robot] { bottom: 6.75rem; } }
+html:has(.ccr-direct-chat-composer, .ccr-support-thread-composer, .ccr-pie-pegado) [data-globito-del-robot] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ccr-robot, [data-globito-del-robot], [data-asistente-boton][data-volvio], [data-asistente-boton]:active::before { animation: none; } }
 /* La ventana del asistente en computadora sale de la esquina del robot. */
 @keyframes ccr-asistente-abre { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
-[data-ventana-de-pc] { transform-origin: bottom right; animation: ccr-asistente-abre 0.18s var(--ease-ccr); }
+@keyframes ccr-asistente-crece { from { opacity: 0; transform: translateY(16px) scale(0.72); } }
+[data-ventana-de-pc] { transform-origin: calc(100% - 3rem) 100%; animation: ccr-asistente-crece 0.24s var(--ease-ccr); }
 @media (prefers-reduced-motion: reduce) {
   [data-asistente-boton] { transition: none; }
   [data-ventana-de-pc] { animation: none; }
