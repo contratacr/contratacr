@@ -156,5 +156,5 @@ test('round 92: what each one puts in adds up to the total, or it does not come 
  assert.match(fallos('Each owes ${{(260-40)/4}}.\n[[suma: 4*((260-40)/4) = 260]]',c,'en').join(),/no suma el total/);
  assert.match(fallos('Each owes ${{(260-40)/4}}.\n[[suma: 3*((260-40)/3)+40 = 260]]',c,'en').join(),/no suma el total/,'the share that is read is the one that is added');
  assert.match(fallos('Each owes ${{(260-40)/4}}.',c,'en').join(),/Falta la línea/);
- const r=revisar('Each of the other three owes ${{(260-40)/3}}.\n[[suma: 3*((260-40)/3)+40 = 260]]',c,'en');assert.deepEqual(r.fallos,[]);assert.equal(r.texto,'Each of the other three owes $73.33.');
+ const r=revisar('Each of the other three owes ${{(260-40)/3}}.\n[[suma: 3*((260-40)/3)+40 = 260]]',c,'en');assert.deepEqual(r.fallos,[]);/* Round 94: nobody said the currency. */assert.equal(r.texto,'Each of the other three owes 73.33.');
 });

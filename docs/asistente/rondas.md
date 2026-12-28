@@ -1666,7 +1666,28 @@ Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 n
 
 Neuronas: 8.267 (de 12.000 para esta ronda); el día va en unas 51.300 de 60.000. Reserva: difieren 7 de 28 en el modo de hoy y 4 de 28 con el modelo primero. Una de la reserva (b07, "mejor 60 empanadas") empeoró con la primera versión: se leyó y se corrigió, así que esa ya no cuenta como reserva.
 
+## Ronda 94, el modelo primero: datos, montos, instituciones y cuando no hay cupo (2026-12-27)
+
+36 conversaciones nuevas (22 en español y 14 en inglés, 120 mensajes; `charlas/ronda94-2026-12-27.json`), con lo que se espera escrito antes: c01 a c18 para corregir y d01 a d18 de reserva, corrida con el código final y sin leerla.
+
+- **Datos que nadie dijo** (`papel-del-modelo.ts`): cada palabra de un currículum o una carta de empleo tiene que ser de la persona, del mismo oficio o de trámite; en otro escrito, cada cláusula. Lo que se puede quitar sin dañar la oración ("vigente", "baño") se quita; lo demás se le pide al modelo una vez y, si vuelve, sale la cláusula. Los huecos ya no llevan ejemplos ni elogios. También revisa currículums de un solo párrafo.
+- **"Listo"**: los huecos opcionales los quita el código, sin otra llamada, y nunca un dato contado.
+- **Montos**: el signo de moneda solo sale si se dijo la moneda. "900 − 300 = 200" se escribe con la operación completa. En un reparto, lo que se lee tiene que ser lo que se sumó. Repetir una cifra ya comprobada no se vuelve a sumar.
+- **Instituciones** (`instituciones.ts`): además de estar en la lista, tienen que ser para ese caso. Una culebra no es fumigación: 9-1-1 o Bomberos.
+- **Portón pegado**: cómo moverlo a mano. La respuesta buena se anulaba por parecerse a las instrucciones.
+- **Letras de otro alfabeto** (`letras-ajenas.ts`): salen de toda respuesta, salvo que la persona escriba con ellas. La de b01 no era del modelo primero: "me voy el 30 de enero" se tomó como despedida y contestó el modelo de respaldo.
+- **Sin cupo, tarde o con falla** (`sin-cupo.ts`): contesta el modo de hoy. Si piden el texto o la cifra que ya está en pantalla, se repiten; si lo de hoy daría otro total o cambiaría de tema, dice que no pudo agregarlo, con "Intentar de nuevo", y al pedir el texto recuerda lo que faltó.
+- **Tiempo**: `solo-lo-dicho.ts` releía todo lo dicho en cada oración; con textos largos baja de 153 a 20 ms de procesador.
+
+**Gasto con el modelo primero**: unas 4 llamadas y 52 neuronas por conversación de 3,3 mensajes (antes de la ronda, 3,7 y 51). En 60.000 neuronas caben unas 1.150 conversaciones al día, si nada más las usa. Antes se llega al tope de 2.000 usos diarios (`ASISTENTE_TOPE_DIARIO`, uno por mensaje): unas 600 conversaciones. Además, el modelo primero atiende 5 mensajes por minuto (`ASISTENTE_PRIMERO_POR_MINUTO`); los demás van al modo de hoy. No se cambió ningún tope.
+
+Neuronas de la ronda: 5.430 (de 8.000); el día va en unas 56.700 de 60.000. El modo de hoy da lo mismo en las 28 conversaciones de reserva de la ronda 93. Una prueba anterior cambió: "$73.33" ahora es "73.33", porque nadie dijo la moneda.
+
 ## Abierto
+- De la ronda 94:
+  - Con el modelo primero, 10 de 60 mensajes de la reserva pidieron una corrección (antes 5): más llamadas y más espera en esos.
+  - Una frase cierta dicha con palabras muy distintas puede salir más corta en un currículum o una carta.
+  - "Mi patrón no me ha pagado las vacaciones", de primero, ofrece un abogado; el Ministerio de Trabajo sale hasta el segundo mensaje.
 - De la ronda 93:
   - "No contract, he says a handshake is fine", al alquilar, muestra abogados; "es de 750 litros", después del cloro del tanque, pregunta por tanques sépticos.
   - "Qué diferencia hay entre un arquitecto y un ingeniero" dice que no lo tiene verificado, y "qué foto pongo en el perfil" explica cómo registrarse.
