@@ -196,3 +196,45 @@ Supabase siempre está completo: volver no pierde nada.
 | Quitar el SQL | con todas las `_SYNC` de las filas 3 a 40 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 930, 929, 927 (en cualquier momento, antes que la 851), 926, 924 (`mode` en `off` y `visit_queue` vacía), 923 (`push` en `0`, `push_dues` vacía y 6 horas después), 921 (en cualquier momento), 920 (`asks` y `visits` en `0` y `preguntas` sin cola), 919 (en cualquier momento antes de la 848 y la 829), 917 y 916 (`preguntas` sin cola), 915 (en cualquier momento), 914 y 913 (`horarios` y `respuestas` sin cola y con `schema` en `0`), 912, 911, 910 y 909 (`PLACE_D1_WRITE` en `0` y `ficha` sin cola), 908 (en cualquier momento), 907 (`files` y `changes` en `off` y `message_outbox` sin `waits`), 906 (en cualquier momento), 905 (`votos` sin cola), 904, 903 (sin `more` en `cron_state`), 902, 901 (`solicitudes` sin cola), 900 (`solicitudes` y `empleos` sin cola), 859, 858 (`empleos` sin cola), 857 (sin avisos anotados), 856, 855 (`solicitudes` sin cola), 854 (`write` en `off` y sin cola), 853, 850, 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.
+
+## 8. Qué sigue comparando o apagado, y qué falta (2026-12-27)
+
+El estado de verdad lo dice esta consulta. Solo lee y no muestra texto ni personas. Da cinco tablas: cada interruptor (apagado, comparando o encendido), otros interruptores, cada copia con sus minutos de atraso, lo que contaron las comparaciones y las colas:
+
+```
+npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "$(grep -v '^--' scripts/data-d1/estado.sql)"
+gh variable list --env test --limit 100
+```
+
+La segunda dice qué `_SYNC`, `_READ` y `_WRITE` hay, porque D1 no las conoce. La columna "Estado" de abajo es lo último anotado en estos documentos, **sin mirar la base**. En todas: su copia con `completa` en 1 y pocos minutos, y `compare.mjs` de sus áreas en `0 differences`.
+
+**Comparando: solo falta leer las cuentas**
+
+| Interruptor | Encender si | Con qué se enciende |
+|---|---|---|
+| `estados.cases` y `estados.quotes` | `cases_db_no` y `quotes_db_no` en 0, y `_d1_no` pocas. Iban 11 iguales y 0 distintas | `v='1'`, primero `cases`; `quotes`, un día después de desplegar (`estados-primero-d1.md`, sección 7) |
+| `avisos.push` | `push_other` en 0, y `push_only_db` y `push_only_d1` muy pocas frente a `push_same` | `v='1'`, y un aviso a un teléfono: suena una vez (`push-directo.md`, sección 5) |
+| `comparador.scope` | ninguna `sombra.dif_comparador…` en un día de uso | `v='all'` (`comparador-d1.md`, sección 6) |
+
+**Apagados**
+
+| Interruptor | Estado | Falta antes | Encender si |
+|---|---|---|---|
+| `votos.scope` (reseñas con cuenta) | apagado; `votos.leads` en 1 | 905, 906, 0044 y 0045 | cola `cambios.votos` en 0. No tiene modo comparar. `resenas.leads` en 0 es normal |
+| `ficha.leads` (menú) | apagado | 909, 0047 y 0051; `PLACE_D1_WRITE=1` lo pone en 1 solo | área `ficha` en 0 diferencias |
+| `ficha.offers`, `ficha.events`, `ficha.about` | apagados | el menú; 910 y 0048, 911 y 0049, 912 y 0050 | igual, uno por uno |
+| `respuestas.replies` | apagado | 913 y después 0052 | áreas `resenas` y `respuestas` en 0 diferencias |
+| `horarios.hours`, `horarios.attributes` | apagados | 914 y después 0053 | área `horarios` en 0 diferencias |
+| `preguntas.answers` | apagado | 916, 917 y 0055; `QUESTIONS_D1_WRITE=1` | área `preguntas` en 0 diferencias |
+| `preguntas.visits` y `preguntas.asks` | sin confirmar | 0065, 920 y 921 | en `compare`: `visits_other` en 0; `_db_no` solo por lo que dice `comunidad-primero-d1.md`, sección 5 |
+| `tareas.hour` | sin confirmar; `more` y `quiet`, encendidos | 0072; copias `envios` y `actividad` | en `compare` un día: `hour:wrong` en 0 o suelta |
+| `sesiones.doors` | sin confirmar | 0063 y `SESSION_DOORS_D1=1` | en `compare`: sin `dif_puerta`, o solo por sesiones cerradas fuera del sitio |
+| `telefonos.una_vez_al_dia` | sin confirmar | 0073 y `PHONE_SEEN_D1=1` | no se compara; probar con un teléfono |
+| `mensajes.relectura`, `mensajes.sin_leer` | sin confirmar | `CHAT_LEAN_REREAD=1`, `CHAT_UNREAD_D1=1` | `chat` en 0 diferencias |
+| `mensajes.scope`, `mensajes.read` | sin confirmar | `MENSAJES_DO=1`, 840; 0038 y `MENSAJES_DO_READ=1` | con `chosen` en una conversación de prueba: sin `sombra.dif_…` |
+| `mensajes.write`, después `files` y `changes` | sin confirmar | 854, **907 antes de `write`**, 0040 y 0046; `MENSAJES_DO_WRITE=1` | cola `mensajes` en 0 y sin `dif_entrega` |
+| `mensajes.check`, `invite`, `open`, `hear`, `upload`, `list`, `renew` | sin confirmar | 0056 a 0060, 0062 y 0068; `CHAT_CHECK_D1=1` y `REVIEW_INVITE_D1=1` | en `compare`, días sin su `dif_`: `copia`, `invitacion`, `abrir`, `archivo`, `subida`, `lista` y `renovar` (`mensajes-do.md`, secciones 16 a 23) |
+| Permiso de Pro en una pregunta | sin confirmar | 851, 927, `PRO_PERMISSION_ONE_QUESTION=1` y `PRO_PERMISSION_GATE=1` | es de Supabase: `select k,v from public.pro_permission_state` (`pro-permiso-una-pregunta.md`, sección 9) |
+| Archivos en R2 | sin confirmar | el depósito, `FILES_R2=1` y dos secretos | `archivos-r2.md`, sección 4 |
+
+**Orden sugerido:** los tres que comparan; `votos.scope`; el menú y lo del dueño; `asks`, `visits`, `hour` y `doors` en `compare`; archivos; mensajes al final y de uno en uno. No encender dos el mismo rato: si algo sale distinto, no se sabe cuál fue. Cada uno se devuelve con el mismo `update` y su valor de antes, sin desplegar.
