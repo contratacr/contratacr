@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildGuides, checkTerms, lightList, PENDING_LIMIT, sourceKey, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
+import { buildGuides, checkOfficial, checkTerms, lightList, PENDING_LIMIT, sourceKey, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
@@ -25,6 +25,21 @@ test('foreign, old and official figures never enter the range', () => {
   assert.deepEqual(checkGuideObservation(obs(1, { published: '2024-01' }), today), []);
   const list = [10, 20, 30, 40].map((n) => obs(n)).concat(obs(50, { sourceType: 'oficial' }));
   assert.equal(build(list).data.guides[0].jobs[0].count, 4);
+});
+test('an official figure says if it is a minimum or a set fee, stays apart from the prices, and leaves when it is no longer in force', () => {
+  const five = [10, 20, 30, 40, 50].map((n) => obs(n));
+  const fee = { service: 'plomeria', kind: 'minimo', es: 'Hora', en: 'Hour', low: 1, unitEs: 'por hora', unitEn: 'per hour', sourceEs: 'Decreto', sourceEn: 'Decree', url: 'https://oficial.test/' };
+  const { data, rejected } = build(five, [fee, { ...fee, es: 'Vencida', validTo: '2026-12-22' }, { ...fee, es: 'Vigente hoy', kind: 'tarifa', high: 2, validTo: today }, { ...fee, es: 'Sin tipo', kind: undefined }]);
+  assert.deepEqual(data.guides[0].official.map((o) => [o.es, o.kind]), [['Hora', 'minimo'], ['Vigente hoy', 'tarifa']]);
+  assert.deepEqual(rejected.map((r) => r.errs), [['kind']]);
+  assert.deepEqual(data.guides[0].jobs, build(five).data.guides[0].jobs);
+  assert.deepEqual(checkOfficial(fee), []); assert.deepEqual(checkOfficial({ ...fee, high: 5 }), ['high']); assert.deepEqual(checkOfficial({ ...fee, url: 'http://x', noteEs: 'solo una' }), ['url', 'note']);
+  const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
+  for (const g of guides) for (const o of g.official) assert.deepEqual(checkOfficial({ service: g.service, ...o }), [], `${g.service}: ${o.es}`);
+});
+test('a retired observation is not published and it is not an error', () => {
+  const out = build([10, 20, 30, 40, 50].map((n) => obs(n, n === 50 ? { retired: { on: today, why: 'condiciones sin leer' } } : {})));
+  assert.equal(out.data.guides[0].jobs[0].count, 4); assert.deepEqual(out.rejected, []);
 });
 test('"+ IVA" is brought to the final price and a range counts as its midpoint', () => {
   assert.equal(Math.round(observationValue(obs(10, { tax: 'mas_iva' }))), 11300);
@@ -122,14 +137,14 @@ test('every published source has the review of its terms on record', () => {
   const leer = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8'));
   const data = leer('../../src/lib/price-guides/data.json'); const registro = leer('./service-prices/condiciones.json');
   assert.deepEqual(checkTerms(data, registro), []);
-  // The list of pending sources only gets shorter: these three are the most it can ever have.
-  assert.equal(PENDING_LIMIT.length, 3);
+  // The list of pending sources only gets shorter: these two are the most it can ever have.
+  assert.equal(PENDING_LIMIT.length, 2);
   const con = (url, extra = {}) => checkTerms({ guides: [{ jobs: [{ sources: [{ url }] }], official: [] }] }, { reviewed: {}, pending: [], excluded: {}, ...extra });
   assert.match(con('https://www.nueva.cr/precios')[0], /nueva\.cr: sin revisar/);
   assert.deepEqual(con('https://www.nueva.cr/precios', { reviewed: { 'nueva.cr': { result: 'sin-pagina', readOn: '2026-12-27' } } }), []);
   assert.match(con('https://nueva.cr/', { reviewed: { 'nueva.cr': { result: 'no-lo-prohiben', readOn: '2026-12-27' } } })[0], /incompleta/);
   assert.match(con('https://nueva.cr/', { pending: ['nueva.cr'] })[0], /no puede crecer/);
-  assert.match(con('https://psicolegalcr.com/', { reviewed: { 'psicolegalcr.com': { result: 'sin-pagina', readOn: '2026-12-28' } }, pending: ['psicolegalcr.com'] })[0], /ya no está pendiente/);
+  assert.match(con('https://agendapro.com/', { reviewed: { 'agendapro.com': { result: 'sin-pagina', readOn: '2026-12-28' } }, pending: ['agendapro.com'] })[0], /ya no está pendiente/);
   assert.match(con('https://www.fresha.com/x', { excluded: { 'fresha.com': {} } })[0], /excluida/);
   assert.match(checkTerms({ guides: [{ jobs: [], official: [{ url: 'https://oficial.cr/' }] }] }, { reviewed: {}, pending: [], excluded: {} })[0], /oficial\.cr/);
   assert.equal(sourceKey('https://sites.google.com/view/uno/inicio'), 'sites.google.com/view/uno');

@@ -39,6 +39,18 @@ export function checkGuideObservation(o, today) {
   return errs;
 }
 
+/** Problems of one official figure (empty = usable). `kind`: a minimum somebody may charge above ("minimo") or the amount or band that is set ("tarifa"). In colones. */
+export function checkOfficial(o) {
+  const errs = ['service', 'es', 'en', 'unitEs', 'unitEn', 'sourceEs', 'sourceEn'].filter((k) => !o[k]);
+  if (!['minimo', 'tarifa'].includes(o.kind)) errs.push('kind');
+  if (!(Number.isFinite(o.low) && o.low > 0)) errs.push('low');
+  if (o.high != null && !(o.kind === 'tarifa' && o.high > o.low)) errs.push('high');
+  if (!/^https:\/\//.test(o.url ?? '')) errs.push('url');
+  if (!o.noteEs !== !o.noteEn) errs.push('note');
+  for (const k of ['validFrom', 'validTo', 'readOn']) if (o[k] != null && !/^\d{4}-\d{2}-\d{2}$/.test(o[k])) errs.push(k);
+  return errs;
+}
+
 const withTax = (n, tax) => (tax === 'mas_iva' ? n * (1 + IVA) : n);
 export function observationValue(o) {
   return withTax(o.high == null ? o.low : (o.low + o.high) / 2, o.tax);
@@ -122,15 +134,18 @@ export function buildJob(job, observations) {
   return { ...base, count: counted.length, ...(counted.length < groups.size ? { total: groups.size } : {}), level: 'range', low: r(0.25), typical: r(0.5), high: r(0.75) };
 }
 
-/** The published data: only services with at least one job; the best supported jobs first. */
+/** The published data: only services with at least one job; the best supported jobs first. An observation marked `retired` stays in the private file and
+ *  is not published; an official figure is not published once its `validTo` has passed. */
 export function buildGuides({ jobs, observations, official = [], today }) {
   const rejected = []; const valid = [];
-  for (const o of observations) { const errs = checkGuideObservation(o, today); if (errs.length) rejected.push({ id: o.id, errs }); else valid.push(o); }
+  for (const o of observations) { if (o.retired) continue; const errs = checkGuideObservation(o, today); if (errs.length) rejected.push({ id: o.id, errs }); else valid.push(o); }
+  const inForce = [];
+  for (const o of official) { const errs = checkOfficial(o); if (errs.length) rejected.push({ id: `oficial ${o.service} ${o.es}`, errs }); else if (!(o.validTo < today)) inForce.push(o); }
   const services = [...new Set(jobs.map((j) => j.service))];
   const guides = services.map((service) => {
     const built = jobs.filter((j) => j.service === service).map((j) => buildJob(j, valid)).filter(Boolean);
     built.sort((a, b) => (a.level === b.level ? 0 : a.level === 'range' ? -1 : 1));
-    return { service, jobs: built, official: official.filter((x) => x.service === service).map(({ service: _s, ...x }) => x) };
+    return { service, jobs: built, official: inForce.filter((x) => x.service === service).map(({ service: _s, ...x }) => x) };
   }).filter((g) => g.jobs.length);
   return { rejected, data: { updated: valid.map((o) => o.readOn).sort().at(-1) ?? today, guides } };
 }
@@ -155,8 +170,8 @@ export function sourceKey(url) {
   const { hostname, pathname } = new URL(url); const host = hostname.replace(/^www\./, '');
   return host === 'sites.google.com' ? `${host}/${pathname.split('/').slice(1, 3).join('/')}` : host;
 }
-/** The sources still without a review of their terms on 2026-12-27. Never add one: a new source is read before it is published. */
-export const PENDING_LIMIT = Object.freeze(['agendapro.com', 'hulihealth.com', 'psicolegalcr.com']);
+/** The sources still without a review of their terms on 2026-12-28. Never add one: a new source is read before it is published. */
+export const PENDING_LIMIT = Object.freeze(['agendapro.com', 'hulihealth.com']);
 /** What is wrong between the published sources (official figures too) and the record of the terms that were read. Empty when all is well. */
 export function checkTerms({ guides }, { reviewed, pending, excluded }) {
   const urls = guides.flatMap((g) => [...g.jobs.flatMap((j) => j.sources), ...(g.official ?? [])]).map((s) => s.url);

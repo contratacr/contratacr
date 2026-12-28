@@ -101,7 +101,7 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 
 - Registro: `scripts/directory/service-prices/condiciones.json`, con cada fuente revisada, las pendientes y las excluidas.
 - **Regla fija:** `build-price-guides.mjs` no escribe, y `--check` falla, si una fuente publicada no está revisada o está excluida. Vale también para las referencias oficiales. La lista de pendientes no puede pasar de tres (`PENDING_LIMIT`) ni conservar una que ya se revisó.
-- Pendientes: HuliHealth y AgendaPro (en revisión, no se tocan) y `psicolegalcr.com`, que respondió 503. Esta última se lee mañana a las 8:00.
+- Pendientes: HuliHealth y AgendaPro (en revisión, no se tocan) y `psicolegalcr.com`, que respondió 503. Esta última salió de la guía en la ronda 106.
 - Efecto: salen 63 precios y 3 referencias oficiales. Pierden el típico: construir en colones, instalación y mantenimiento de un mini split, fumigar una casa, revisión de un electrodoméstico, contabilidad de una empresa, constituir una sociedad, baño de un perro pequeño, formateo de computadora, cambio de aceite y curso de manejo.
 - Ya no salen las guías de pintura, cámaras de seguridad, veterinaria, mecánica y tutorías.
 - `viclimacr.com` se había anotado en la ronda 86 como sin prohibición porque su página de condiciones redirige y no se había abierto. Sí lo prohíbe.
@@ -139,6 +139,32 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | vivero.cr | "Queda prohibida su reproducción, distribución o modificación sin autorización previa por escrito de los titulares de los derechos." https://vivero.cr/terminos-y-condiciones/ |
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
+
+### Ronda 106: tarifas oficiales, 28 de diciembre de 2026, hasta las 9:54
+
+Solo aranceles y tarifas de quien los fija. Copia previa: `observaciones-servicios.antes-2026-12-28-ronda-106.json`. Casi todo se leyó en SINALEVI, el buscador de normas de la Procuraduría (`sinalevi.go.cr`), que dice si la norma está en su última versión.
+
+| Guía | Referencia oficial | Fuente y vigencia |
+|---|---|---|
+| Legal | Hora ₡90.750; divorcio por mutuo acuerdo ₡181.500; cédula de residencia ₡302.500; renovación migratoria ₡121.000 | Decreto 41457-JP, desde el 1/2/2019 |
+| Notaría | Sociedad ₡181.500; cambio de estatutos y poder ₡90.750; testamento, matrimonio y convenio de divorcio ₡121.000; traspaso de vehículo ₡60.500; firma ₡18.150 | Decreto 41457-JP |
+| Notaría | Certificación literal: ₡2.930 en 2026, ₡2.820 desde el 1/1/2027 | Registro Nacional, J342-2025 y J409-2026 |
+| Avalúos | Certificado catastral: ₡8.500 en 2026 y en 2027 | Registro Nacional |
+| Contabilidad | Hora de un contador público autorizado ₡22.695,71 | Decreto 42223-H, desde el 30/9/2021 |
+| Psicología | Individual ₡28.620; pareja y familiar ₡39.220; idoneidad mental ₡63.600 | Acuerdo del colegio publicado en La Gaceta 8 del 14/1/2026, periodo 2026 |
+| Nutrición | Consulta ₡24.450; en pareja ₡20.000 por persona; a domicilio ₡27.785, más IVA | Arancel del colegio, desde el 18/1/2023 |
+| Fisioterapia | GAM ₡15.400; fuera ₡12.320; a domicilio ₡18.500 | Decreto 41691-S, desde el 29/5/2019 |
+| Terapia de lenguaje | GAM ₡13.600; fuera ₡12.000 | Decreto 41691-S |
+| Mecánica (sin guía, solo en el archivo privado) | Inspección técnica de un vehículo liviano, de ₡5.138 a ₡6.077; reinspección, de ₡4.012 a ₡4.745; moto, de ₡3.913 a ₡4.628 y de ₡3.333 a ₡3.942, más IVA | ARESEP RE-0131-IT-2026, desde el 29/10/2026 |
+
+- Los decretos de 2022 que quitaban el carácter de mínimo a los aranceles de abogados, terapeutas y contadores públicos fueron anulados (2024 y 2025). Por eso rigen otra vez como mínimos.
+- Formato: cada referencia oficial dice si es mínimo o tarifa (`kind`), qué incluye o deja fuera (`noteEs`, `noteEn`), cuándo se leyó y hasta cuándo rige (`validTo`). Al pasar esa fecha deja de publicarse en la siguiente construcción. Sigue fuera de los rangos y de `summary.json`.
+- `psicolegalcr.com` salió de la guía: respondió 503 dos veces y sus condiciones no se pudieron leer. La observación `o95` queda en el archivo privado, marcada `retired`. La sesión de psicología pasa de 19 a 18 fuentes: ₡33.500 / ₡35.000 / ₡38.000 (antes ₡31.500 / ₡35.000 / ₡37.500).
+- No se leen, por su `robots.txt`: `aresep.go.cr`, `imprentanacional.go.cr`, `educacionvial.go.cr`, `rree.go.cr`, `senasa.go.cr`. Por sus condiciones: `dekra.cr` y `psicologiacr.com`. En estos dos la página de tarifas se abrió en la misma tanda que las condiciones; sus cifras no se usaron. Lo publicado de psicología y de inspección sale de la norma en SINALEVI.
+- Sin respuesta útil, sin insistir: `mopt.go.cr` y `csv.go.cr` (CAPTCHA), `medicos.cr` y `migracion.go.cr` (403), `colegioveterinarios.or.cr` y `colegiodentistas.org` (cortan la conexión), `bomberos.go.cr` (502), `ingagr.or.cr` (no responde).
+- No se halló: tarifa vigente de taxi (en SINALEVI la última fijación encontrada es de 2017) ni de consulta veterinaria. La tarifa mínima de odontología 2022-2023 sigue vigente sin fecha de fin, pero sus cuadros son imágenes que dan 404.
+
+Vencimientos hasta el 26 de febrero de 2027: psicología (cuatro tarifas) y las dos del Registro Nacional de 2026, el 31 de diciembre de 2026. Por cumplir tres años de publicadas: `o452` (música, 5 de febrero; esa clase tiene justo cinco fuentes y pierde su precio típico) y `o604` (frenillos metálicos, 13 de febrero). La referencia de consulta veterinaria es de 2025 y no se pudo confirmar para 2026; esa guía no está publicada.
 
 ### Ronda 102: 28 de diciembre de 2026, de 8:00 a 8:15
 

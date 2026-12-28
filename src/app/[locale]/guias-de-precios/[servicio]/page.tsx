@@ -24,7 +24,7 @@ const COPY = {
   es: {
     index: "Guías de precios", updated: "Actualizado el", jobs: "Más precios por trabajo",
     referencesNote: "Cuando hay menos de cinco fuentes, o la mayoría es de una misma zona o publicación, mostramos cada precio publicado y no un precio típico.",
-    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", validFrom: "rige desde",
+    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", minimo: "Mínimo oficial", tarifa: "Tarifa oficial", validFrom: "rige desde", validTo: "hasta",
     factors: "Qué cambia el precio", how: "Cómo obtuvimos estos precios",
     howBody: [
       "Leímos precios publicados en Costa Rica por negocios, medios y guías locales. Cada fuente cuenta una sola vez.",
@@ -40,7 +40,7 @@ const COPY = {
   en: {
     index: "Price guides", updated: "Updated on", jobs: "More prices by job",
     referencesNote: "With fewer than five sources, or when most are from one area or one publication, we show each published price instead of a typical one.",
-    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", validFrom: "in force since",
+    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", minimo: "Official minimum", tarifa: "Official fee", validFrom: "in force since", validTo: "until",
     factors: "What changes the price", how: "How we got these prices",
     howBody: [
       "We read prices published in Costa Rica by businesses, media and local guides. Each source counts once.",
@@ -127,8 +127,8 @@ export default async function PriceGuidePage({ params }: Params) {
             <p className="mb-3 mt-1 text-[15px] leading-6 text-[#52627a]">{c.officialNote}</p>
             <ul className="space-y-3">
               {guide.official.map((o) => (
-                <li key={o.es} className="text-[15px] leading-6">
-                  <span className="font-semibold">{o[en ? "en" : "es"]}:</span> <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}</span> {o[en ? "unitEn" : "unitEs"]}. <a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>{o.validFrom ? `, ${c.validFrom} ${dateLabel(o.validFrom, en)}` : ""}.
+                <li key={`${o.es} ${o.validFrom ?? ""}`} className="text-[15px] leading-6">
+                  <span className="font-semibold">{o[en ? "en" : "es"]}.</span> {c[o.kind]}: <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}{o.high ? ` ${en ? "to" : "a"} ${money(o.high, "CRC", en)}` : ""}</span> {o[en ? "unitEn" : "unitEs"]}. {o.noteEs ? `${o[en ? "noteEn" : "noteEs"]} ` : ""}<a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>{o.validFrom ? `, ${c.validFrom} ${dateLabel(o.validFrom, en)}` : ""}{o.validTo ? ` ${c.validTo} ${dateLabel(o.validTo, en)}` : ""}.
                 </li>
               ))}
             </ul>
