@@ -26,14 +26,15 @@ alter table public.accounts_door enable row level security;
 alter table public.accounts_from_d1 enable row level security;
 revoke all on public.accounts_door,public.accounts_from_d1 from public,anon,authenticated,service_role;
 
--- Somebody already has something here: a phone, or a row of theirs in any table. What an account has only for existing, or for having signed up, does not count.
+-- Somebody already has something here: a row of theirs in any table. What an account has only for existing or for having signed up does not count: its profile with name and phone,
+-- the terms, and what the site notes or sends on its own. Asked only of accounts made while D1 leads; those that came from Supabase always stay.
 create function public.accounts_has_data(who uuid) returns boolean language plpgsql stable security definer set search_path='' as $$
 declare r record;n integer;
 begin
- if exists(select 1 from public.profiles where id=who and to_jsonb(profiles)->>'phone'<>'') then return true;end if;
  for r in select c.oid::regclass tbl,a.attname col from pg_catalog.pg_class c join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped and a.atttypid='uuid'::regtype
   where c.relnamespace='public'::regnamespace and c.relkind in('r','p') and not c.relispartition
-   and c.relname not in('profiles','privacy_choices','notifications','user_action_audit','accounts_from_d1','session_rows') and c.relname not like 'area_sync_%'
+   and c.relname not in('profiles','privacy_choices','notifications','notification_push_outbox','notification_once_receipts','user_push_tokens','user_action_audit','accounts_from_d1','session_rows',
+    'app_registration_sources','app_usage_events','app_journey_events','interaction_events','email_deliveries','verification_email_history') and c.relname not like 'area_sync_%'
    and (a.attname in('owner_id','client_id','user_id','profile_id','customer_id','author_id','applicant_id','employer_id','claimant_id')
     or exists(select 1 from pg_catalog.pg_constraint k where k.contype='f' and k.conrelid=c.oid and k.conkey=array[a.attnum] and k.confrelid in('auth.users'::regclass,'public.profiles'::regclass)))
  loop
