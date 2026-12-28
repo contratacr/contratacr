@@ -1,14 +1,27 @@
 // Whole conversations as the site runs them today: the assistant only guides, and each message goes with what the browser sends (`charla`, `history`, `lista`).
 //   node scripts/asistente/correr-ronda.mjs charlas/ronda104-2026-12-28.json [--orden 1] [--ia wrangler:<config.json>] [--tope 3000] [--salida <file.json>] [--solo a01,b02]
 // With `--ia`, set CACHE_IA=<folder outside the repository>: a request that did not change costs nothing the second time. Without it no model is asked.
+// Several files at once, separated by commas, run in that order under one cap; each id then carries the name of its file.
+// `--de <commit>` runs the code of src/ as it was in that commit, read from git in memory (no copy, no checkout): the «before» of a comparison.
 // `--esperado <file>` marks each answer that lacks what it should say ({id, debe:[pattern|null]}).
 import {readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {registerHooks} from 'node:module';
+import {fileURLToPath} from 'node:url';
 const args=process.argv.slice(2),op=n=>{const i=args.indexOf('--'+n);return i<0?null:args[i+1]??'';};
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_PRIMERO_POR_MINUTO:'1000'});
 if(op('orden')==='1')process.env.ASISTENTE_ORDEN='1';else delete process.env.ASISTENTE_ORDEN;
+if(op('de')){
+ const raiz=new URL('../../',import.meta.url),src=new URL('src/',raiz).href,cwd=fileURLToPath(raiz),commit=execFileSync('git',['rev-parse','--verify',`${op('de')}^{commit}`],{cwd,encoding:'utf8'}).trim();
+ registerHooks({load(url,ctx,next){
+  if(!url.startsWith(src))return next(url,ctx);
+  const source=execFileSync('git',['show',`${commit}:src/${decodeURIComponent(url.slice(src.length))}`],{cwd,encoding:'utf8',maxBuffer:1<<26});
+  return url.endsWith('.json')?{format:'module',source:`export default ${source};`,shortCircuit:true}:{format:url.endsWith('.ts')?'module-typescript':'module',source,shortCircuit:true};
+ }});
+}
 const {rutaLocal}=await import('./_ruta-local.mjs'),{memoriaDelChat}=await import('../../src/lib/asistente/memoria-del-chat.ts');
 const lee=f=>JSON.parse(readFileSync(new URL(f,import.meta.url),'utf8')),solo=op('solo')?.split(','),tope=Number(op('tope')??Infinity);
-const charlas=lee(args[0]).filter(c=>!solo||solo.includes(c.id)),debe=Object.fromEntries((op('esperado')?lee(op('esperado')):[]).map(e=>[e.id,e.debe]));
+const archivos=args[0].split(','),charlas=archivos.flatMap(f=>lee(f).map(c=>archivos.length>1?{...c,id:`${f.replace(/^.*\/|\.json$/g,'')}:${c.id}`}:c)).filter(c=>!solo||solo.includes(c.id)),debe=Object.fromEntries((op('esperado')?lee(op('esperado')):[]).map(e=>[e.id,e.debe]));
 const ruta=await rutaLocal({ia:op('ia')||undefined,guiada:true}),gasto=()=>ruta.llamadas.reduce((n,x)=>n+x.neuronas,0),di=console.log,salida=[];let camino='';
 console.log=(...a)=>{const m=/"path":"([^"]+)"/.exec(a.join(' '));if(m)camino=m[1];};
 let faltan=0,total=0,paro=false;

@@ -149,7 +149,7 @@ export function loSuyo(text:string,o:{/** The document they are telling (documen
   if(/\b(?:resenas?|reviews?|comentarios?|comments)\b/.test(t))return da(/\b(?:me (?:dejaron|han dejado|hicieron|pusieron|escribieron)|que tengo|mis clientes|i (?:got|have|received)|left me|my (?:clients|customers))\b/.test(t)?'resenas_mias':'resenas_al_borrar');
   if(/\b(?:arrepient\w*|deshac\w*|deshacer|recuper\w*|vuelv\w*|volver|undo|back|again|change my mind|reactiv\w*|temporal\w*|pausa|temporar\w*)\b/.test(t))return da('sin_vuelta');
   if(/\b(?:no puedo entrar|no me deja entrar|cant (?:log|sign|get) in)\b/.test(t))return da('sin_entrar');
-  if(PREGUNTA.test(t)&&/\b(?:tod[oa]s?|borr\w*|elimin\w*|pierd\w*|pasa|mensajes|fotos|solicitudes|datos|everything|delet\w*|lose|lost|erased?|happens|data|photos|messages|requests)\b/.test(t))return da('que_se_borra');
+  if((PREGUNTA.test(t)||/\?\s*$/.test(text))&&/\b(?:tod[oa]s?|borr\w*|elimin\w*|pierd\w*|pasa|mensajes|fotos|solicitudes|datos|everything|delet\w*|lose|lost|erased?|happens|data|photos|messages|requests)\b/.test(t))return da('que_se_borra');
   if(asiente(text))return sitio('eliminar_cuenta');
  }
  if(hilo==='reclamo'&&n<=16&&!ABOGADO.test(t)){

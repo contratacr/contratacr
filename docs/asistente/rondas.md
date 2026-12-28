@@ -2072,6 +2072,37 @@ La hizo alguien que no participó en la 104, sin llamar al modelo (0 neuronas). 
 ### Parte con modelo, pendiente
 No se corrió: eran las 9 de la mañana y el cupo se renueva a las 18:00. El comando es el de la ronda 104; el "antes" es el commit `e7b08786`.
 
+## Ronda 107, currículums que se cierran y preguntas generales (2026-12-28)
+
+40 charlas escritas antes de leer el código (`charlas/ronda107-2026-12-28.json`, con lo que se esperaba en `-esperado.json`). Sin modelo: 0 neuronas. Las mismas charlas sirvieron para corregir, así que no dicen cómo saldrán otras.
+
+### Lo que estaba mal
+- **Currículum que no cerraba.** Con solo el nombre, "eso es todo" devolvía la lista de lo que faltaba. "Ya le dije", "no quiero poner más", "así está bien" o "solo hágalo" no cerraban. Ahora, con algo contado, sale el texto; sin nada, se cierra sin preguntar y la segunda vez más corto. Tres "no" ya no dan tres respuestas iguales.
+- **Charla que entraba al papel**: "soy yo otra vez", "mejor busco trabajo", "pos no sé", "para mañana" como puesto. "E sido niñera" salía "Sido niñera"; ahora "He sido niñera".
+- **Precios de la guía en medio del currículum** ("cuánto cuesta sacar la hoja de delincuencia" daba limpieza). Ahora dice que no está verificado, o que hacer el currículum es gratis.
+- **Preguntas generales**: "seguro?" daba corredores de seguros, "cómo subo fotos" ofrecía fotografía, "no entiendo" se leía como "no enciende" y "dónde veo empleos" buscaba empleos de "veo". "Qué hago primero", "cómo edito mi perfil", "cómo pido un trabajo" e "y mis datos?" ya contestan.
+- **"No sé" por tercera vez** daba el mismo menú: ahora ofrece soporte (`sinInsistir`).
+
+### Lo que quedó abierto
+- Con el modelo primero y sin cupo, "seguro?" sigue sin contestarse (queda para el modelo).
+- "A02 no tengo estudios" y frases parecidas salen todavía como "Tampoco lleva ..." cuando hay texto.
+- Comprobado sin modelo sobre las charlas de 104 (con las 100 normales) y 105: ninguna respuesta cambió contra el código de antes de la ronda, en los dos modos.
+- `verify-display-quotes.mjs` no corrió: falta `rg` en esta Mac para node.
+
+### Medición de las 18:00, pendiente
+No se corrió. Compara `e7b08786` (antes) con el HEAD de `asistente-borde`, con las charlas de 107, 104 y 105, hasta 3 000 neuronas por lado. `--de` lee el código de `src/` de ese commit desde git, en memoria: no crea copias ni cambia de rama. Desde `arreglos/asistente`:
+
+```sh
+S=/Users/contratacr/contratacr-archivo/asistente-medicion/r107; mkdir -p $S/cache
+export CACHE_IA=$S/cache
+L=charlas/ronda107-2026-12-28.json,charlas/ronda104-2026-12-28.json,charlas/ronda105-correcciones.json,charlas/ronda105-dificiles.json,charlas/ronda105-comprobacion.json,charlas/ronda105-ultima.json,charlas/ronda105-nueva.json,charlas/ronda105-cuentas.json,charlas/ronda105-cuentas-comprobacion.json
+IA=wrangler:/Users/contratacr/contratacr-archivo/asistente-medicion/r58/wrangler.json
+node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de e7b08786 --salida $S/antes.json > $S/antes.txt
+node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --salida $S/despues.json > $S/despues.txt
+```
+
+El tope corta entre charlas: compare solo las que estén en las dos salidas. Las salidas van a un lector que no sepa cuál es cuál.
+
 ## Abierto
 - De la ronda 105, visto y sin corregir:
   - Falta medir con el modelo, antes y después: si rehace bien lo que el código ya no escribe, y cuántas llamadas más cuesta.

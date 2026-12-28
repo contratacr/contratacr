@@ -1570,7 +1570,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    // Not understood in the middle of a flow: only its question comes back, without «what do you need?».
    if(otra)return Response.json({replies:[],group:'buscar'},{headers});
    // Nothing in it was understood: the general options, with their buttons.
-   if(!decision.que&&!decision.lugar)return Response.json({replies:[noEntendido(history.some(h=>h.role==='assistant'&&h.content===copia('noEntendiOpciones'))?'queBuscaOtra':undefined)],group:'buscar'},{headers});
+   if(!decision.que&&!decision.lugar)/* «No sé», again: a way out, not the same menu. A message that says something keeps the menu (round 107). */return Response.json({replies:[/^(?:no se|ni idea|no|nada|idk|i dont know|not sure|im not sure|nvm)$/.test(fold(text).replace(/[^a-z0-9 ]+/g,'').trim())&&history.some(h=>h.role==='assistant'&&(h.content===copia('queBuscaOtra')||h.content===copia('sinInsistir')))?{kind:'answer',text:copia('sinInsistir'),href:`${prefijoDeIdioma(locale)}/soporte`,ctaLabel:copia('irASoporte')}:noEntendido(history.some(h=>h.role==='assistant'&&h.content===copia('noEntendiOpciones'))?'queBuscaOtra':undefined)],group:'buscar'},{headers});
    const texto=decision.que?copia('enQueZona',{que:decision.que}):copia('queBuscaEn',{lugar:decision.lugar!.etiqueta});
    // Asked already and still not clear: another question, with something to tap.
    const repetida=history.some(h=>h.role==='assistant'&&h.content===texto);

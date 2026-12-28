@@ -4728,7 +4728,8 @@
     "anotadoLugar": "Eso confírmelo directamente con el lugar. ¿De cuál quiere el teléfono?",
     "queHago": "No le entendí bien. ¿Le muestro más opciones de {que}, o publicamos una solicitud para que le escriban?",
     "queHagoLugar": "No le entendí bien. ¿Le muestro más opciones de {que}, o busca otra cosa?",
-    "queBuscaOtra": "Empecemos por algo sencillo. ¿Cuál de estas se parece más a lo que necesita?"
+    "queBuscaOtra": "Empecemos por algo sencillo. ¿Cuál de estas se parece más a lo que necesita?",
+    "sinInsistir": "Está bien, no le insisto. Cuando tenga claro qué necesita, escríbalo aquí con sus palabras; si es algo de su cuenta, en soporte le contesta una persona."
   },
   "chatVoz": {
     "dictate": "Dictar mensaje",
