@@ -1,6 +1,6 @@
 # Administrar mi negocio en objetos de Cloudflare
 
-Fecha: 2026-12-28. **Apagado y sin conectar:** ninguna ruta lo llama, ningún flujo lo despliega y no hay nada creado en Cloudflare.
+Fecha: 2026-12-28. **Apagado y sin conectar:** solo lo nombra la página `/seguimiento`, que con el interruptor apagado hace lo de siempre; ningún flujo lo despliega y no hay nada creado en Cloudflare.
 
 ## 1. Qué es
 
@@ -10,16 +10,24 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 |---|---|
 | `core.ts` | La única entrada de una persona, `ask`: quién es, qué puede, si ya se hizo, hacerlo |
 | `permissions.ts` | La matriz de roles, igual a `pro_team_route_authorize` |
-| `commands.ts`, `team.ts`, `clients.ts`, `leads.ts` | Los comandos: equipo, clientes y solicitudes propias. Cada uno dice con qué ruta de hoy se juzga; sin eso no compila |
+| `commands.ts` | La lista de comandos. Cada uno dice con qué ruta de hoy se juzga; sin eso no compila |
+| `team.ts`, `clients.ts` | Equipo y permisos; clientes |
+| `opportunity.ts`, `leads.ts`, `pipeline.ts`, `leadwork.ts`, `origins.ts` | Solicitudes, las que escribe el negocio y las que llegan de ContrataCR: etapas, seguimientos, asignación, notas, llamadas, etiquetas, tareas, archivos y origen |
+| `hours.ts`, `appointments.ts`, `requests.ts`, `jobs.ts` | Citas: horas libres, lo que pide la gente, cambio de hora, preparación de la visita y la agenda |
+| `work.ts`, `time.ts`, `costs.ts`, `jobfiles.ts` | Trabajos: lista, tareas, etapas, fechas, días laborables, horas y reloj, costos, proveedores, gastos y archivos |
+| `tracking.ts`, `tracking-page.ts`, `tracking-today.ts` | El enlace de seguimiento y de dónde lee su página (sección 5) |
+| `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts` |
-| `client.ts` | Cómo llega una ruta, con el interruptor `PRO_NEGOCIO_DO` |
+| `client.ts`, `switch.ts` | Cómo llega una ruta, y el interruptor `PRO_NEGOCIO_DO` |
 
 ## 2. Reglas
 
 - **Un comando es todo o nada** (`transactionSync`), con una sola hora para todo. La única pausa es antes de leer.
 - **La llave (`id`) evita repetir:** la misma persona con la misma llave recibe la misma respuesta con `replayed`; con otros datos, `22023`. El permiso se revisa antes que la llave: quien salió del equipo no recupera una respuesta vieja.
 - **El permiso se decide adentro, en cada pedido.** Las cuentas (suspendida, cerrada, Pro vigente) llegan leídas para ese pedido y valen un minuto; el equipo está en el objeto. Falta un dato: no pasa.
+- **Quien pide una cita no es del equipo.** Sus comandos (`bookings.*`) piden solo una cuenta abierta y buscan únicamente lo suyo. Las horas libres (`booking.*`) se ven sin iniciar sesión y no dicen quién las ocupa.
+- **Lo que le cuesta una hora al negocio** lo ven solo la dueña, administración y gerencia. A los demás el objeto no se lo manda.
 - **Solo la persona dueña abre un negocio.** Preguntar por uno que no existe no deja nada.
 - **Dinero en céntimos enteros.** Las tablas rechazan decimales, aplicar más de lo pagado o de lo cobrado, y cambiar un monto escrito.
 - **Una versión de tablas publicada no se cambia;** la siguiente solo agrega, para poder volver a un Worker anterior.
@@ -29,14 +37,24 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 
 ## 3. Pruebas
 
-`node --test tests/pro-core/*.test.mjs`. Sin red: Postgres en memoria con las migraciones reales y el Worker real en `workerd`.
+Sin red: Postgres en memoria con las migraciones reales y el Worker real en `workerd`.
 
-- `base.test.mjs`: versiones, repetidos, simultáneos, cortados a la mitad, reloj, registro, borrado, interruptor.
-- `equipo.test.mjs`: las mismas secuencias a los dos lados; después de cada comando compara respuesta, error y filas. Al final, errores puestos adrede que el comparador tiene que notar.
-- `solicitudes.test.mjs`: lo mismo con clientes, solicitudes que escribe el negocio, seguimientos y el paso de solicitud a trabajo.
-- `permisos.test.mjs`: todas las rutas de `/api/pro` por método y por tipo de persona, contra `pro_team_route_authorize`; y cada comando pedido por quien no puede. Un comando nuevo entra solo.
+Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y con `PARTE=scenes` (lo que debe dar igual) o `PARTE=mistakes` (errores puestos adrede que el comparador tiene que notar).
 
-Para otra porción: un archivo como `_equipo.mjs` con la función de hoy de cada comando y las filas de los dos lados.
+| Archivo | Qué revisa | Segundos: iguales + errores |
+|---|---|---|
+| `base.test.mjs` | Versiones, repetidos, simultáneos, cortados a la mitad, reloj, registro, borrado, interruptor | 1 |
+| `permisos.test.mjs` | Todas las rutas de `/api/pro` por método y tipo de persona, contra `pro_team_route_authorize`; cada comando pedido por quien no puede. Un comando nuevo entra solo | 17 |
+| `equipo.test.mjs` | Equipo, roles, invitaciones, y quien salió con otro correo en su cuenta | 6 + 12 |
+| `solicitudes.test.mjs` | Clientes y solicitudes que escribe el negocio | 9 + 13 |
+| `citas.test.mjs` | Citas, agenda, cambio de hora, preparación; dos personas por la misma hora | 12 + 19 |
+| `comercial.test.mjs` | Etapas, notas, tareas, archivos, origen, historia del cliente, recibos | 19 + 37 |
+| `trabajos.test.mjs` | Trabajos, tareas, plan, horas, reloj, costos, gastos, archivos y seguimiento | 33 + 68 |
+| `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
+
+**Para el flujo** (`regression-tests.yml`, junto a `tests/direct-chat/*.test.mjs`): agregar `tests/pro-core/*.test.mjs`. Si conviene dividir: `base` y `permisos` siempre; los demás con `PARTE=scenes` en cada cambio y `PARTE=mistakes` solo cuando cambie `src/lib/pro/core/` o `tests/pro-core/`. Los que empiezan con `_` no son pruebas.
+
+Para otra porción: un archivo como `_citas.mjs` con la función de hoy de cada comando y las filas de los dos lados.
 
 ## 4. Diferencias con la base
 
@@ -54,18 +72,57 @@ Queridas, y descritas en el comparador:
 | Llave de un cliente usada con otros datos | `40001` | `22023`, como en lo demás |
 | Quién convirtió una solicitud en trabajo | anota a la dueña | anota a quien lo hizo |
 | Borrar una solicitud ya convertida | lo impide la ruta | lo impide el objeto y también la tabla |
+| Primer trabajo de un negocio que nunca guardó nada, al confirmar o tomar una cita | falla con `23514`: `pro_workspace_core` no admite revisión 0 | se guarda |
+| Invitación anterior a la salida de una persona, para un correo que el negocio nunca le vio | la deja entrar | no: hace falta una invitación nueva |
+| Crear una solicitud con su origen | dos llaves | una |
+| Preferencias de visita mal formadas | `40001` | `22023` |
+| Volver a agregar o quitar una etiqueta | sin llave | con llave |
+| Quién hizo unas horas | anota el nombre de la dueña si se escriben a mano; en el informe, la misma persona sale dos veces | anota a quien lo hizo, y sale una vez |
+| Reloj | uno por persona y otro aparte por cuenta, de antes | solo uno por persona |
+| Gastos y proveedores | la base no revisa el rol | dueña, administración y gerencia |
+| Gasto mal formado | `23514` | `22023` |
+| Llave del enlace de seguimiento | al azar | la mitad dice de qué negocio es (ya es público en su perfil) y la otra mitad, 128 bits, es al azar |
 
-Pendiente: al salir alguien, la base también cancela invitaciones hechas al correo de su cuenta si es distinto del correo con que entró. El objeto solo conoce ese otro correo cuando la persona sale por sí misma. Los permisos por proyecto (929) llegan con los proyectos.
+**Quien sale del equipo:** se cancelan las invitaciones a su correo del equipo y al que tenía su cuenta la última vez que entró. Si después cambia a otro correo, una invitación de antes tampoco la deja entrar.
 
-**Solicitudes:** aquí están las que escribe el propio negocio. Las que llegan de ContrataCR (`kind: "request"`) dependen de citas y se pasan con ellas; también las etapas con nombre propio, etiquetas, notas, llamadas, tareas, archivos y origen de una solicitud, la historia completa de un cliente (cruza cotizaciones y trabajos) y la consulta de un recibo por su llave (`view=action`; mientras tanto, repetir el mismo pedido da la misma respuesta).
+**Todavía en Supabase:** cotizaciones (y por eso las etapas automáticas "cotización enviada" y "ganada", y su parte en la historia del cliente), lo acordado y los pagos de un trabajo (su saldo en el objeto es 0 hasta esa porción), contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas, invitaciones de clientes a un trabajo (`work-client-invitations`) y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
 
-## 5. Lo que falta para encenderlo
+## 5. Cómo convive con lo que usa gente de verdad
+
+Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y el objeto no las escribe.
+
+| Pieza | Quién la usa | Relación con el objeto |
+|---|---|---|
+| `pro_appointment_schedules`, con fechas especiales (740) | Horario de atención del perfil: `/api/horario-de-atencion`, `src/lib/work-hours.ts`, y su copia en `professionals.work_hours` | Sigue siendo la única fuente. `session-today.ts` la lee en el mismo pedido y el objeto la recibe como un dato, solo para citas. Se guarda por su ruta de hoy. Si no llega, lo que depende del horario se rechaza |
+| `pro_menu_*` | Menú del perfil: `/api/negocio/menu`, `/api/pro/menu`, `src/lib/directory/`, copia en D1 | Ninguna |
+| `pro_review_*` | Reseñas y votos, en D1 | Ninguna |
+| `pro_work_tracking*` | Página `/seguimiento/[token]` y `/api/pro/work-tracking` | La página ya está conectada (abajo). `/api/pro/work-tracking` y las herramientas del asistente (`src/lib/asistente/tools/negocio/`) escriben esa tabla: con el interruptor tienen que ir al objeto |
+| Cotizaciones | Enlace público y aceptación | No se tocaron |
+
+**La página `/seguimiento/<enlace>`** (`tracking-page.ts`):
+
+| Caso | Qué muestra |
+|---|---|
+| Interruptor apagado | Lo de hoy: una sola consulta a `pro_work_tracking_public` |
+| El trabajo no está en el objeto | Lo mismo de hoy |
+| El trabajo está en el objeto | Solo lo que diga el objeto, aunque la fila vieja siga en la base |
+| Enlace retirado o cambiado en el objeto, o trabajo que llegó sin su enlace | No existe |
+| Enlace nuevo, hecho en el objeto | El enlace dice a qué negocio preguntar; ese negocio dice si es suyo |
+| El objeto o la base no responden | "No se pudo", nunca los datos viejos |
+
+Al pasar un negocio hay que llevar cada enlace tal como está, también los retirados (a `old_links`): ya se dieron a clientes.
+
+## 6. Lo que falta para encenderlo
 
 Nada de esto está hecho:
 
 1. **Flujo de despliegue:** publicar este Worker antes que los otros y poner el enlace `NEGOCIO` y `PRO_NEGOCIO_DO=1` en main, Pro y aux, con un script como `messages-binding.mjs`.
 2. **`src/middleware.ts`** (por `workspace-gate.ts` y `request-gate.ts`): con el interruptor, preguntar `team.authorize` al objeto en vez de `pro_team_route_authorize`.
 3. **Índice en D1:** persona a negocios y código de invitación a negocio, llenado desde `outbox`. Sin él no se sabe a qué objeto llevar un código.
-4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio y en cada uno donde trabaja.
-5. **Pruebas en el flujo:** agregar `tests/pro-core/*.test.mjs` a `regression-tests.yml`, junto a `tests/direct-chat/*.test.mjs`.
-6. **Rutas:** cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase.
+4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio, en cada uno donde trabaja y en cada uno al que le pidió algo.
+5. **Pruebas en el flujo:** sección 3.
+6. **Rutas:** (también las herramientas del asistente que escriben trabajos) cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
+7. **Lista de quien pide citas:** cruza negocios. Se arma en D1 con el tema `request` de `outbox` (cuenta y estado, sin texto), y ahí se cuenta el máximo de cien al día entre todos los negocios.
+8. **Avisos de citas:** tema `notice` de `outbox`. Los recordatorios siguen por hacer.
+9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
+10. **Archivos de solicitudes:** la ruta sube a R2 en `<dueña>/<solicitud>/<id>` antes de `leadfiles.add`, y borra lo que diga el tema `file`.

@@ -4826,5 +4826,15 @@
       "texto": "Need help choosing a tool?",
       "pregunta": "What tools are there and what are they for?"
     }
+  },
+  "proTeamInvite": {
+    "subject": "Invitation to join {business} on ContrataCR Pro",
+    "body": "Hello,\n\n{business} invites you to its team on ContrataCR Pro as {role}.\nSign in with this email, open Pro > Team > \"Join a company\" and enter the code you will receive separately. The code expires in 72 hours.",
+    "roles": {
+      "admin": "Administrator",
+      "manager": "Manager",
+      "member": "Member",
+      "read_only": "Read-only"
+    }
   }
 }

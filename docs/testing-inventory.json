@@ -97468,15 +97468,15 @@
           "title": "!/Android/.test(await page.evaluate(()=>navigator.userAgent))"
         },
         {
-          "line": 87,
+          "line": 88,
           "title": "'published Android app can resolve home through its supported professional route'"
         },
         {
-          "line": 104,
+          "line": 105,
           "title": "'undetected Android installation keeps a usable translated action and a compatible home intent'"
         },
         {
-          "line": 105,
+          "line": 106,
           "title": "!/Android/.test(await page.evaluate(() => navigator.userAgent))"
         }
       ]
@@ -98371,79 +98371,79 @@
           "title": "\"cada texto existe en español y en inglés, con las mismas variables\""
         },
         {
-          "line": 73,
+          "line": 74,
           "title": "\"el inglés no arrastra signos ni frases del español\""
         },
         {
-          "line": 80,
+          "line": 81,
           "title": "\"ninguna pantalla pública deja a la vista una clave de texto sin traducir\""
         },
         {
-          "line": 95,
+          "line": 96,
           "title": "\"lo nuevo de octubre está traducido: portada, proyecto, cotización y registro\""
         },
         {
-          "line": 124,
+          "line": 125,
           "title": "\"las cabeceras de protección van en cada respuesta\""
         },
         {
-          "line": 137,
+          "line": 138,
           "title": "\"sin sesión: administración, datos privados y tareas internas responden «no»\""
         },
         {
-          "line": 156,
+          "line": 157,
           "title": "\"una cuenta normal no entra a la administración\""
         },
         {
-          "line": 157,
+          "line": 158,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 173,
+          "line": 174,
           "title": "\"ningún enlace de regreso saca a la persona del sitio\""
         },
         {
-          "line": 188,
+          "line": 189,
           "title": "\"lo que se escribe en la búsqueda nunca se ejecuta como código\""
         },
         {
-          "line": 205,
+          "line": 206,
           "title": "\"las páginas públicas responden dentro del presupuesto, en teléfono y computadora\""
         },
         {
-          "line": 206,
+          "line": 207,
           "title": "!medirTiempos()"
-        },
-        {
-          "line": 230,
-          "title": "\"la portada no carga más código del necesario\""
         },
         {
           "line": 231,
+          "title": "\"la portada no carga más código del necesario\""
+        },
+        {
+          "line": 232,
           "title": "!medirTiempos()"
         },
         {
-          "line": 262,
+          "line": 263,
           "title": "\"las páginas que llegan pintadas del servidor nunca muestran esqueleto\""
         },
         {
-          "line": 284,
+          "line": 285,
           "title": "\"una cuenta sin nada no se queda «cargando»: ve el vacío, no un esqueleto\""
         },
         {
-          "line": 285,
+          "line": 286,
           "title": "!canRunSeededRegression()"
-        },
-        {
-          "line": 304,
-          "title": "\"volver a una sección del panel ya visitada no muestra esqueleto\""
         },
         {
           "line": 305,
+          "title": "\"volver a una sección del panel ya visitada no muestra esqueleto\""
+        },
+        {
+          "line": 306,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 331,
+          "line": 332,
           "title": "\"cada página pública declara una imagen para compartir que de verdad es una imagen\""
         }
       ]
@@ -100502,39 +100502,39 @@
           "title": "\"changing an approved ID clears its old approval before saving the new document\""
         },
         {
-          "line": 217,
+          "line": 218,
           "title": "\"publishing a project cannot synchronize an automatic approval over a manual appeal\""
         },
         {
-          "line": 223,
+          "line": 224,
           "title": "\"retrying an existing document submission enters manual review without duplicate uploads\""
         },
         {
-          "line": 242,
+          "line": 243,
           "title": "\"an admin review cannot verify a document changed after its inspection\""
         },
         {
-          "line": 248,
+          "line": 249,
           "title": "\"manual review requires an actual negative result for the current identification\""
         },
         {
-          "line": 260,
+          "line": 261,
           "title": "`explicit ${target} admin approval after a reversal persists account and professional verification`"
         },
         {
-          "line": 283,
+          "line": 284,
           "title": "\"a new saved document ignores only reviews predating that document change\""
         },
         {
-          "line": 299,
+          "line": 300,
           "title": "`admin ${kind} approval invalidates public profile caches`"
         },
         {
-          "line": 313,
+          "line": 314,
           "title": "\"account identity sync repairs a missing professional badge and invalidates the public cache\""
         },
         {
-          "line": 321,
+          "line": 322,
           "title": "`manual approval official-name synchronization handles API ${available ? \"match\" : \"outage\"}`"
         }
       ]

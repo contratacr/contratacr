@@ -2,9 +2,10 @@ import type { Command, Context } from "./command";
 import { COMMANDS } from "./commands";
 import { codeOf, refuse, type CoreCode } from "./errors";
 import { authorize, demand, standing } from "./permissions";
-import { UUID, validSession, type CoreSession } from "./session";
+import { UUID, validSession, type CoreSession, type Signed } from "./session";
 import { fingerprint, Store, type Host, type Value } from "./store";
 import { nameOf } from "./command";
+import { dropLead } from "./opportunity";
 
 export type Call = { owner: string; session: CoreSession; command: string; id?: string; args?: Record<string, unknown> };
 export type Answer = { ok: true; value: unknown; repeated: boolean } | { ok: false; code: CoreCode; message: string };
@@ -35,22 +36,26 @@ export class Core {
   }
 
   private perform(command: Command, call: Call, args: Record<string, unknown>, id: string, hash: string): Answer {
-    const { store, host } = this, now = host.now(), { session, owner } = call;
-    if (!validSession(session, owner, now)) refuse("42501", "Forbidden");
-    const person = session.person.id;
+    const { store, host } = this, now = host.now(), { owner } = call;
+    if (!validSession(call.session, owner, now)) refuse("42501", "Forbidden");
+    // A command of a public profile is asked without a person, and does not look for one.
+    if (!call.session.person && command.route !== "public") refuse("42501", "Forbidden");
+    const session = call.session as Signed, person = session.person?.id ?? null;
     if (!store.opened()) {
       // Only its owner opens a business; for anybody else there is nothing here.
-      if (person !== owner || !standing(store, session, now)) { if (command.route !== "question") refuse("42501", "Forbidden"); return { ok: true, value: command.run({ store, now, owner, session, who: null, id }, args), repeated: false }; }
+      if (person !== owner || !standing(store, session, now)) { if (command.route !== "question" && command.route !== "public") refuse("42501", "Forbidden"); return { ok: true, value: command.run({ store, now, owner, session, who: null, id }, args), repeated: false }; }
     }
     if (person === owner || store.opened()) store.migrate();
     if (store.meta("owner") === null) store.setMeta("owner", owner);
     const who = standing(store, session, now), ctx: Context = { store, now, owner, session, who, id };
     let note: (() => void) | null = null;
-    if (command.route === "person") { if (session.person.disabled) refuse("42501", "Forbidden"); }
+    if (who && !who.owner && session.person.email) store.run("update members set account_email = ?1 where person = ?2 and account_email <> ?1", session.person.email.trim().toLowerCase(), person);
+    if (command.route === "public") return { ok: true, value: command.run(ctx, args), repeated: false };
+    if (command.route === "person" || command.route === "client") { if (session.person.disabled || (command.route === "client" && !session.owner)) refuse("42501", "Forbidden"); }
     else if (command.route !== "question") {
       const [method, path] = command.route, verdict = demand(authorize(store, session, who, method, path, now));
       if (command.roles && !command.roles.includes(verdict.role)) refuse("42501", "Forbidden");
-      if (command.write && !who!.owner) note = () => store.insert("activity", { at: now, person, person_name: nameOf(ctx), role: verdict.role, capability: verdict.capability, method, path });
+      if (command.write && !who!.owner) note = () => store.insert("activity", { at: now, person: session.person.id, person_name: nameOf(ctx), role: verdict.role, capability: verdict.capability, method, path });
     }
     if (!command.write) return { ok: true, value: command.run(ctx, args), repeated: false };
     const before = store.one<{ hash: string; result: string }>("select hash, result from receipts where person = ? and id = ?", person, id);
@@ -60,7 +65,7 @@ export class Core {
     }
     const value = command.run(ctx, args);
     note?.();
-    store.insert("receipts", { person, id, command: call.command, hash, result: JSON.stringify(value), at: now });
+    store.insert("receipts", { person: session.person.id, id, command: call.command, hash, args: JSON.stringify(args), result: JSON.stringify(value), at: now });
     return { ok: true, value, repeated: false };
   }
 
@@ -74,6 +79,11 @@ export class Core {
     this.store.transaction(() => {
       this.store.migrate();
       for (const table of ["members", "receipts"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
+      // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
+      for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) dropLead(this.store, this.host.now(), "request", id);
+      this.store.run("delete from requests where client = ?", person);
+      this.store.run("update job_files set client = null, client_name = null where client = ?", person);
+      this.store.run("delete from timers where person = ? and status in ('running', 'stopped')", person);
       this.store.run("update lead_assignments set person = null where person = ?", person);
     });
   }

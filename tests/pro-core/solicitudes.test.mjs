@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test, { after } from "node:test";
 import { comparator, uid } from "./_comparador.mjs";
+import { part } from "./_partes.mjs";
 import { functions, ROUTES, states } from "./_solicitudes.mjs";
 
 const c = await comparator({ functions, states });
@@ -107,6 +108,7 @@ async function converted(k) {
   assert.equal(await k.step(owner, owner, "leads.convert", { leadId: other.id, leadRevision: 1, workId: uid() }), "40001"); assert.equal(await k.step(owner, owner, "leads.job", { leadId: other.id }), "40001"); assert.equal(await k.step(owner, owner, "followups.save", { ...save, leadId: other.id }), "40001"); await k.step(owner, owner, "followups.upcoming"); await k.step(owner, owner, "followups.read", { leadId: other.id });
 }
 
+part("scenes", () => {
 test("clients: the same answers, the same errors and the same rows as the database", () => customers(c));
 test("opportunities, from the first note to the archive, the same", () => opportunities(c));
 test("long lists and long histories by pages, the same", () => pages(c));
@@ -124,6 +126,7 @@ test("what only the object can say", async () => {
   // A job that came from an opportunity keeps its client.
   await of.ask(c.call(owner, owner, "leads.convert", { leadId: l.id, leadRevision: 1, workId: uid() })); assert.match(await of.refused("sqlOf", "update jobs set client_id = (select id from clients where id <> ?)", row.id), /keeps its client/);
 });
+});
 
 const MISTAKES = [
   ["the revision of the workspace is not looked at", customers, ["clients.ts", "if (v !== workspaceRevision(ctx))", "if (false)"]],
@@ -134,13 +137,13 @@ const MISTAKES = [
   ["an archived client takes opportunities", opportunities, ["leads.ts", "(client.archived && clientId !== before?.client_id)", "false"]],
   ["an archived opportunity is edited", opportunities, ["leads.ts", `(l.archived ? refuse("40001", "Restore before editing") : l)`, "l"]],
   ["the revision of the opportunity is not looked at", opportunities, ["leads.ts", "l.revision === args.revision ? l", "l ? l"]],
-  ["a page follows although the list changed", pages, ["leads.ts", "snapshot !== mark || ", ""]],
+  ["a page follows although the list changed", pages, ["opportunity.ts", "snapshot !== mark || ", ""]],
   ["somebody from outside takes an opportunity", opportunities, ["leads.ts", "who !== null && who !== ctx.owner", "false"]],
   ["today is the day of Greenwich, six hours early", followups, ["store.ts", "ms - 6 * 3_600_000", "ms + 18 * 3_600_000"]],
   ["an opportunity makes two jobs", converted, ["leads.ts", `if (mapping(ctx, l.id)) refuse(`, `if (false) refuse(`]],
   ["converting does not advance the revision", converted, ["leads.ts", "    advance(ctx);\n", ""]],
 ];
-for (const [what, scene, change] of MISTAKES) test(`noticed: ${what}`, async () => {
+part("mistakes", () => { for (const [what, scene, change] of MISTAKES) test(`noticed: ${what}`, async () => {
   const k = await comparator({ functions, states, db: c.db, changes: [change] });
   try { await assert.rejects(scene(k), /another answer|other rows/); } finally { await k.stop(); }
-});
+}); });

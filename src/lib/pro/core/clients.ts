@@ -14,7 +14,7 @@ const NEEDED = { id: 160, name: 160, email: 16_000, phone: 30, notes: 2000 }, OP
 /** What was never written is not there, as the screens read it today. */
 const out = (c: Client) => ({ id: c.id, name: c.name, email: c.email, phone: c.phone, notes: c.notes, archived: c.archived === 1, ...(c.identification === null ? {} : { identification: c.identification }), ...(c.trade_name === null ? {} : { tradeName: c.trade_name }), ...(c.grouping === null ? {} : { group: c.grouping }), ...(c.address === null ? {} : { address: c.address }) });
 /** pro_catalog_search. */
-const plain = (v: string) => v.toLowerCase().replace(/[áéíóúüñ]/g, (l) => "aeiouun"["áéíóúüñ".indexOf(l)]);
+export const plain = (v: string) => v.toLowerCase().replace(/[áéíóúüñ]/g, (l) => "aeiouun"["áéíóúüñ".indexOf(l)]);
 const clientOf = (ctx: Context, id: string) => ctx.store.one<Client>(`select ${COLUMNS} from clients where id = ?`, id);
 
 function input(row: unknown): Input {
@@ -34,7 +34,7 @@ export function advance(ctx: Context): number {
   ctx.store.setMeta("revision", String(next));
   return next;
 }
-const seen = (ctx: Context, v: unknown) => { if (v !== workspaceRevision(ctx)) refuse("40001", "revision conflict"); };
+export const seen = (ctx: Context, v: unknown) => { if (v !== workspaceRevision(ctx)) refuse("40001", "revision conflict"); };
 const mayAdvance = (v: unknown): v is number => isRevision(v) && v < 2147483647;
 
 function put(ctx: Context, rows: Input[]): number {

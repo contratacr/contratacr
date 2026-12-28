@@ -1,3 +1,5 @@
+import { proTeamInvite as en } from "../../../../messages/en.json";
+import { proTeamInvite as es } from "../../../../messages/es.json";
 import { announce, commands, event, history, nameOf, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, isObject, isRevision, isText, only, revision, size, uuid } from "./input";
@@ -6,12 +8,13 @@ import { iso } from "./store";
 
 // The people of a business: pro_company_team_*, pro_custom_roles_* and pro_module_permissions_* (307, 312, 404, 929 and 930).
 
-type Member = { id: string; person: string; name: string; email: string; role: Role; active: number; revision: number; created_at: number };
+type Member = { id: string; person: string; name: string; email: string; account_email: string; role: Role; active: number; revision: number; created_at: number };
 type Invite = { id: string; email: string; role: Role; code_hash: string; status: string; revision: number; subject: string; body: string; expires_at: number; created_at: number };
 type CustomRole = { id: string; name: string; base_role: Role; capabilities: string; archived: number; revision: number };
 
 const INVITE_MS = 72 * 3_600_000, HASH = /^[a-f0-9]{64}$/, EMAIL = /^[^\s@]+@[^\s@]+[.][^\s@]+$/;
-const ROLE_NAME = { es: { admin: "Administrador", manager: "Gerente", member: "Miembro", read_only: "Solo lectura" }, en: { admin: "Administrator", manager: "Manager", member: "Member", read_only: "Read-only" } };
+/** The words of the invitation. By name, so that the Worker carries only these and not the whole file. */
+const WORDS = { es, en };
 /** By name, as a person would look for it: an accent does not send a name to the end. */
 const byName = (a: string, b: string) => a.localeCompare(b, "es", { sensitivity: "base" });
 
@@ -33,7 +36,7 @@ function closeInvite(ctx: Context, i: Invite, status: "accepted" | "cancelled"):
 function changeMember(ctx: Context, m: Member, action: string, change: { role?: Role; active: boolean }) {
   ctx.store.run("update members set role = ?, active = ?, revision = revision + 1, updated_at = ? where id = ?", change.role ?? m.role, change.active ? 1 : 0, ctx.now, m.id);
   const after = member(ctx, m.id)!;
-  if (!change.active) for (const i of ctx.store.all<Invite>("select * from invites where status = 'pending' and email in (?, ?) order by id", m.email.trim().toLowerCase(), m.person === ctx.session.person.id ? (ctx.session.person.email ?? "").trim().toLowerCase() : ""))
+  if (!change.active) for (const i of ctx.store.all<Invite>("select * from invites where status = 'pending' and email in (?, ?) order by id", m.email.trim().toLowerCase(), m.account_email))
     event(ctx, "cancel_invite", "team", i.id, inviteOut(i, ctx.now), inviteOut(closeInvite(ctx, i, "cancelled"), ctx.now));
   tellMember(ctx, after);
   event(ctx, action, "team", m.id, memberOut(m), memberOut(after));
@@ -78,13 +81,10 @@ export const team = commands({
     const { email, role, codeHash, locale } = args;
     if (typeof email !== "string" || email !== btrim(email).toLowerCase() || size(email) < 3 || size(email) > 254 || !EMAIL.test(email) || !isRole(role) || typeof codeHash !== "string" || !HASH.test(codeHash) || (locale !== "es" && locale !== "en")) return refuse("22023", "Invalid invitation");
     if (ctx.store.one<{ n: number }>("select count(*) n from invites where status = 'pending' and expires_at > ?", ctx.now)!.n >= 50) refuse("54000", "Too many invitations");
-    const { owner } = ctx.session, business = btrim(owner!.businessName) || btrim(owner!.name).slice(0, 160) || "ContrataCR Pro", name = ROLE_NAME[locale][role];
+    const { owner } = ctx.session, business = btrim(owner!.businessName) || btrim(owner!.name).slice(0, 160) || "ContrataCR Pro", words = WORDS[locale], fill = (text: string) => text.replace(/\{(business|role)\}/g, (_, k) => (k === "role" ? words.roles[role] : business));
     ctx.store.insert("invites", {
       id: ctx.id, email, role, code_hash: codeHash, expires_at: ctx.now + INVITE_MS, created_at: ctx.now,
-      subject: locale === "en" ? `Invitation to join ${business} on ContrataCR Pro` : `Invitación para unirse a ${business} en ContrataCR Pro`,
-      body: locale === "en"
-        ? `Hello,\n\n${business} invites you to its team on ContrataCR Pro as ${name}.\nSign in with this email, open Pro > Team > "Join a company" and enter the code you will receive separately. The code expires in 72 hours.`
-        : `Hola:\n\n${business} le invita a su equipo en ContrataCR Pro como ${name}.\nInicie sesión con este correo, abra Pro > Equipo > "Unirse a un negocio" e ingrese el código que recibirá por separado. El código vence en 72 horas.`,
+      subject: fill(words.subject), body: fill(words.body),
     });
     const made = invite(ctx, ctx.id)!, after = inviteOut(made, ctx.now);
     tellInvite(ctx, made);
@@ -109,8 +109,10 @@ export const team = commands({
     if (!person.email || btrim(person.email).toLowerCase() !== i.email) refuse("42501", "Invitation is for another email");
     if (person.id === ctx.owner) refuse("22023", "Owner cannot join own company");
     const before = ctx.store.one<Member>("select * from members where person = ?", person.id);
-    if (before) ctx.store.run("update members set role = ?, active = 1, revision = revision + 1, name = ?, email = ?, updated_at = ? where id = ?", i.role, nameOf(ctx), i.email, ctx.now, before.id);
-    else ctx.store.insert("members", { id: crypto.randomUUID(), person: person.id, name: nameOf(ctx), email: i.email, role: i.role, created_at: ctx.now, updated_at: ctx.now });
+    // Somebody who was taken out does not come back with an invitation from before, not even one for an address that this business had never seen them with.
+    if (before && !before.active && ctx.store.one("select 1 x from events i where i.entity = 'team' and i.entity_id = ?1 and i.action = 'invite' and i.n < (select max(n) from events where entity = 'team' and entity_id = ?2 and action in ('remove', 'leave'))", i.id, before.id)) refuse("P0002", "Invitation unavailable");
+    if (before) ctx.store.run("update members set role = ?, active = 1, revision = revision + 1, name = ?, email = ?, account_email = ?, updated_at = ? where id = ?", i.role, nameOf(ctx), i.email, i.email, ctx.now, before.id);
+    else ctx.store.insert("members", { id: crypto.randomUUID(), person: person.id, name: nameOf(ctx), email: i.email, account_email: i.email, role: i.role, created_at: ctx.now, updated_at: ctx.now });
     const after = ctx.store.one<Member>("select * from members where person = ?", person.id)!;
     closeInvite(ctx, i, "accepted");
     tellMember(ctx, after);
