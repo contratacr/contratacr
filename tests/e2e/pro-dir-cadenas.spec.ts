@@ -19,7 +19,7 @@ async function seed(n:number,branches:number[]){
  for(let i=1;i<=n;i++){
   const own=branches.includes(i);
   await seedPlace(db,{slug:`e2e-cad-${id}-${String(i).padStart(6,'0')}`,vertical:'restaurant',name:own?brand:`Local ${i} ${id.toUpperCase()}`,locality:zone,adminArea2:'Santa Ana',
-   addressLine:`Calle ${i}, contiguo al parque`,lat:9.93+i/200,lng:-84.18,attributes:{}});
+   addressLine:`Calle ${i}, contiguo al parque`,lat:9.93+i/200,lng:-84.18,attributes:own?{cuisines:['pizza']}:{}});
  }
  return {zone,brand,slug:(i:number)=>`e2e-cad-${id}-${String(i).padStart(6,'0')}`};
 }
