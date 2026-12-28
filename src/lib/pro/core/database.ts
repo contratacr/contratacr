@@ -28,6 +28,8 @@ const RPC: Record<string, Rpc> = {
   ...LISTS,
   ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...INVITES, ...PLANS,
   // Clients.
+  pro_client_fiscal_read: async ({ ask }, p) => orNull(await ask("client_fiscal.read", { clientId: p.p_client })),
+  pro_client_fiscal_save: async ({ ask }, p) => told(await ask("client_fiscal.save", { clientId: p.p_client, revision: p.p_revision, receiver: p.p_receiver })),
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),
   pro_client_history_page: async ({ ask }, p) => told(await ask("clients.history", given({ id: p.p_client, after: p.p_after }))),
@@ -161,7 +163,10 @@ const RPC: Record<string, Rpc> = {
 const TABLES: Record<string, Table> = {
   ...SALES_TABLES, ...TALK_TABLES,
   pro_workspace_core: async ({ ask }) => told(await ask("clients.page"), ({ revision }) => ({ revision })),
-  pro_clients: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("clients.read", { id: where.id }), (v) => v.client) : no()),
+  pro_clients: async ({ ask }, { where }) => {
+    if (typeof where.identification === "string") return told(await ask("clients.by_identification", { identification: where.identification }), ({ id }) => (id === null ? null : { id }));
+    return typeof where.id === "string" ? orNull(await ask("clients.read", { id: where.id }), (v) => v.client) : no();
+  },
   pro_work: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("agenda.item", { id: where.id }), (v) => v.work) : no()),
   /** Whether a receipt holds these bytes: without an answer, they are not taken away. */
   pro_expense_receipts: async ({ ask }, { where }) => { const id = /\/([0-9a-f-]{36})\.(?:jpg|pdf)$/.exec(String(where.object_path))?.[1]; return id ? orNull(await ask("expense_receipts.open", { id }), (v) => [v]) : no(); },

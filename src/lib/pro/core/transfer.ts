@@ -421,6 +421,7 @@ same("plan_charges", "pro_invoice_billing_items", USER, "charge_id*=draft_id job
 
 // ---- What is kept of each client besides who they are
 const FIELD = "pro_contact_field_defs", ofClient = of("pro_clients", "client_id");
+same("client_fiscal", "pro_client_fiscal_settings", USER, "client_id* name identification email phone address identification_type activity province canton district neighborhood revision updated_at:m", { needs: [ofClient] });
 same("client_tags", "pro_contact_tags", OWNER, "client_id*=client_id key*=tag_key:g tag", { needs: [ofClient] });
 same("client_merges", "pro_contact_merges", OWNER, "merged_id* kept_id id=action_id merged_name at:m", { needs: [of("pro_clients", "merged_id"), of("pro_clients", "kept_id")] });
 same("client_imports", "pro_contact_imports", OWNER, "id*=action_id file_name format total created skipped created_ids:a at:m");

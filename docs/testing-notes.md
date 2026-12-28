@@ -11,6 +11,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Antes de encender, aplicar `supabase/migrations/952_pro_reminder_preferences_elsewhere.sql`.
 - Pruebas: `tests/pro-core/recordatorios.test.mjs`.
 
+## 28 dic: datos para cobros de un cliente con "Mi negocio" en objetos (apagado)
+- [ ] Encendido: abrir y guardar "Datos para cobros" de un cliente; los cobros y recibos nuevos los usan.
+- [ ] Encendido: al crear un cliente con una cédula que ya está, ofrece abrir el existente.
+- Pruebas: `tests/pro-core/datos-de-cliente.test.mjs`.
+
 ## 28 dic: asistente, ronda 102 (`docs/asistente/rondas.md`)
 Con y sin `ASISTENTE_ORDEN=1`:
 - [ ] "El sartén agarró fuego con aceite, le echo agua?": que no, taparlo si es pequeño, salir y 9-1-1.
