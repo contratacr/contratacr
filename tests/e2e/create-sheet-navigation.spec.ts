@@ -1,3 +1,4 @@
+import { answerGuidedQuestions } from "./guided-request";
 import { test, expect, type Page, type BrowserContext } from "playwright/test";
 import { gotoOK, loginAs, expectNoHorizontalOverflow, waitForInteractivePage } from "./helpers";
 import { canRunSeededRegression, E2E_USERS } from "./seed";
@@ -153,8 +154,7 @@ test("Project form keeps search prefills and safely closes on desktop", async ({
   for (let step = 1; step < 12 && !(await summary.count()); step++) {
     await expect(form.locator(`[data-publicar-paso="${step}"]`)).toBeVisible();
     // One answer (radio) or several (checkbox), depending on the question.
-    const options = form.getByRole("radio").or(form.locator('[role="checkbox"]'));
-    if (step > 1 && (await options.count()) && !(await next.isEnabled())) await options.first().click();
+    if (step > 1 && !(await next.isEnabled())) await answerGuidedQuestions(page);
     await next.click();
     await expect(form.locator(`[data-publicar-paso="${step + 1}"]`)).toBeVisible();
   }

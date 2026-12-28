@@ -13,11 +13,16 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { caminoDePasos, cerrarYAbrir, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
-import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
+import { GuidedQuestionsField, OptionRows, RequestPhotosField } from "@/components/projects/guided-request-fields";
+import { CampoDeReferencia, CasillaADomicilio } from "@/components/projects/campos-opcionales-del-pedido";
+import { pedirPropuesta } from "@/lib/solicitudes/pedir-propuesta";
+import { CONJUNTOS_CON_CASILLA_DE_DOMICILIO, diceADomicilio, espacioParaFrase, unirPedido } from "@/lib/solicitudes/texto-del-pedido";
+import { SelectMenu } from "@/components/ui/select-menu";
+import { PROVINCES } from "@/lib/data/cr-geography";
 import { Skeleton } from "@/components/ui/content-loading";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
-import { guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { guardarAMedias, leerAMedias, olvidarAMedias } from "@/lib/borrador-a-medias";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { cn } from "@/lib/utils";
@@ -41,10 +46,14 @@ const COPY = {
     boton: "Solicitar cotización",
     botonCorto: "Cotizar",
     titulo: "Solicitar cotización",
-    subtitulo: (n: string) => `Conteste unas preguntas y ${n} le responde con precio y disponibilidad.`,
-    algoMas: "¿Algo más?",
+    subtitulo: (n: string) => `Cuente qué necesita y ${n} le responde con precio y disponibilidad.`,
+    pedido: "¿Qué necesita?",
     opcional: "(opcional)",
-    placeholder: "Medidas, marca del equipo, horario que le sirve...",
+    placeholder: "Ej.: Busco quien repare lavadora a domicilio en Grecia",
+    donde: "¿Dónde?",
+    provincia: "Provincia",
+    canton: "Cantón",
+    preguntas: "Unos datos del trabajo",
     enviar: "Enviar solicitud",
     whatsapp: "Abrir WhatsApp",
     enviando: "Enviando",
@@ -56,17 +65,21 @@ const COPY = {
     cambiar: "Cambiar",
     siguiente: "Siguiente",
     atras: "Atrás",
-    detalles: "Detalles (opcional)",
+    detalles: "Todo esto es opcional",
     directo: "Prefiero escribir directo por WhatsApp",
   },
   en: {
     boton: "Request a quote",
     botonCorto: "Get a quote",
     titulo: "Request a quote",
-    subtitulo: (n: string) => `Answer a few questions and ${n} replies with a price and availability.`,
-    algoMas: "Anything else?",
+    subtitulo: (n: string) => `Say what you need and ${n} replies with a price and availability.`,
+    pedido: "What do you need?",
     opcional: "(optional)",
-    placeholder: "Measurements, appliance brand, times that suit you...",
+    placeholder: "E.g. Looking for someone to repair a washing machine at home in Grecia",
+    donde: "Where?",
+    provincia: "Province",
+    canton: "Canton",
+    preguntas: "A few things about the job",
     enviar: "Send request",
     whatsapp: "Open WhatsApp",
     enviando: "Sending",
@@ -78,12 +91,11 @@ const COPY = {
     cambiar: "Change",
     siguiente: "Next",
     atras: "Back",
-    detalles: "Details (optional)",
+    detalles: "All of this is optional",
     directo: "I'd rather message directly on WhatsApp",
   },
 } as const;
 
-const EXTRA_MAX = 300;
 /** The two buttons of the footer, equal width in every step. */
 const BOTON = "h-12 flex-1 max-sm:px-2 sm:min-w-[190px] sm:flex-none sm:px-6";
 
@@ -95,7 +107,14 @@ let pedidoTomado = false;
  * Lo contestado a cada profesional: «atrás» desde el primer paso, un clic fuera, Escape o la equis cierran la ventana y al
  * volver a abrirla sigue donde iba; con sesión, también al recargar (borrador-a-medias.ts). Se olvida al enviar y con «Cancelar».
  */
-type EnCurso = { categoryId: string; conServicio: boolean; paso: number; respuestas: GuidedAnswers; fotos: string[]; extra: string };
+type EnCurso = {
+  categoryId: string; conServicio: boolean; paso: number; respuestas: GuidedAnswers; fotos: string[]; extra: string;
+  provinciaId?: string; cantonId?: string; referencia?: string; aDomicilio?: boolean;
+  /** Los pasos cambiaron (2026-12-28): lo guardado antes vuelve al primero. */
+  v?: 2;
+};
+/** El pedido (con servicio y cantón), las preguntas y lo opcional. */
+const PASOS = 3;
 const enCurso = new Map<string, EnCurso>();
 
 export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, servicioBuscado, isOwn = false, onSelfAction, className, corto = false }: {
@@ -215,17 +234,42 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   const [categoryId, setCategoryId] = useState(previo?.categoryId ?? categoriaInicial);
   const categoryName = services.find((x) => x.id === categoryId)?.label ?? nombreInicial;
   const preguntas = guidedSetFor(categoryId).questions;
-  const total = (elegirServicio ? 1 : 0) + preguntas.length + 1;
-  const [paso, setPaso] = useState(() => Math.min(previo?.paso ?? 0, total - 1));
+  const total = PASOS;
+  const [paso, setPaso] = useState(() => (previo?.v === 2 ? Math.min(previo.paso, PASOS - 1) : 0));
   const [respuestas, setRespuestas] = useState<GuidedAnswers>(previo?.respuestas ?? {});
   const [fotos, setFotos] = useState<string[]>(previo?.fotos ?? []);
   const [extra, setExtra] = useState(previo?.extra ?? "");
+  const [zona, setZona] = useState({ provinciaId: previo?.provinciaId ?? "", cantonId: previo?.cantonId ?? "" });
+  const [referencia, setReferencia] = useState(previo?.referencia ?? "");
+  const [aDomicilio, setADomicilio] = useState(previo?.aDomicilio ?? false);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const esServicio = elegirServicio && paso === 0;
-  const pregunta = esServicio ? null : preguntas[paso - (elegirServicio ? 1 : 0)] ?? null;
+  const esPedido = paso === 0;
+  const esPreguntas = paso === 1;
   const esFinal = paso === total - 1;
-  const respondido = esServicio ? !!categoryId : pregunta ? !!respuestas[pregunta.id] : true;
+  const respondido = esPedido ? !!categoryId : esPreguntas ? missingGuidedAnswers(categoryId, respuestas).length === 0 : true;
+  const conCasillaDeDomicilio = CONJUNTOS_CON_CASILLA_DE_DOMICILIO.includes(guidedSetFor(categoryId).id) && !diceADomicilio(extra);
+  const opcionales = { aDomicilio: conCasillaDeDomicilio && aDomicilio, referencia };
+  const pedido = unirPedido(extra, opcionales, locale);
+  const maximoDeFrase = Math.max(extra.length, espacioParaFrase(extra, opcionales, locale));
+  const provincia = PROVINCES.find((p) => p.id === zona.provinciaId);
+  const zonaElegida = [provincia?.cantons.find((c) => c.id === zona.cantonId)?.name, provincia?.name].filter(Boolean).join(", ");
+
+  // The sentence proposes the service (among the profile's) and the canton. What was chosen by hand stays, and so does the
+  // service of the search the person comes from.
+  const escribio = useRef(false);
+  const servicioAMano = useRef(!!previo || !!buscado);
+  const zonaAMano = useRef(!!previo?.provinciaId);
+  // As text: the list is a new one on every render and would restart the pause each time.
+  const idsDelPerfil = services.map((x) => x.id).join(",");
+  useEffect(() => {
+    if (!escribio.current) return;
+    return pedirPropuesta(extra, locale, (p) => {
+      const suyo = idsDelPerfil.split(",").find((id) => id && id === canonicalServiceId(p.categoryId));
+      if (suyo && !servicioAMano.current && suyo !== categoryId) { setCategoryId(suyo); setRespuestas({}); }
+      if (!zonaAMano.current) setZona((z) => (z.provinciaId === p.provinciaId && z.cantonId === p.cantonId ? z : { provinciaId: p.provinciaId, cantonId: p.cantonId }));
+    });
+  }, [extra, categoryId, locale, idsDelPerfil]);
 
   // «Atrás» (del navegador, del gesto o del formulario) sube un paso y desde el primero cierra la ventana: cada paso es una
   // entrada del historial (use-cerrar-con-atras.ts). La equis, Escape y tocar fuera cierran todo de una vez.
@@ -237,14 +281,19 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   const olvidar = () => { enviado.current = true; enCurso.delete(professionalId); olvidarAMedias(`cotizacion:${professionalId}`); };
   useEffect(() => {
     if (enviado.current) return;
-    if (paso === 0 && Object.keys(respuestas).length === 0 && !extra.trim() && fotos.length === 0) return;
-    const escrito = { categoryId, conServicio: elegirServicio, paso, respuestas, fotos, extra };
+    if (paso === 0 && Object.keys(respuestas).length === 0 && !extra.trim() && fotos.length === 0 && !zona.provinciaId) return;
+    const escrito: EnCurso = { categoryId, conServicio: elegirServicio, paso, respuestas, fotos, extra, ...zona, referencia, aDomicilio, v: 2 };
     enCurso.set(professionalId, escrito);
     guardarAMedias(`cotizacion:${professionalId}`, userId, escrito);
-  }, [professionalId, userId, categoryId, elegirServicio, paso, respuestas, fotos, extra]);
+  }, [professionalId, userId, categoryId, elegirServicio, paso, respuestas, fotos, extra, zona, referencia, aDomicilio]);
 
   const avanzar = () => {
     setError(null);
+    // «A domicilio» already written: the question that asks it comes marked, and can be changed.
+    if (paso === 0 && diceADomicilio(extra)) {
+      const donde = preguntas.find((q) => (q.id === "where" || q.id === "mode") && q.options.some((o) => o.id === "home"));
+      if (donde) setRespuestas((r) => (r[donde.id] ? r : { ...r, [donde.id]: "home" }));
+    }
     setPaso(Math.min(paso + 1, total - 1));
   };
   const atras = () => {
@@ -259,7 +308,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   async function enviar() {
     setError(null);
     const sin = missingGuidedAnswers(categoryId, respuestas);
-    if (sin.length > 0) { setError(t.faltan); return; }
+    if (sin.length > 0) { setError(t.faltan); setPaso(1); return; }
     if (porMensajes === null) return;
     setEnviando(true);
     try {
@@ -269,8 +318,9 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         const res = await fetch("/api/projects", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guided: true, targetProfessionalId: professionalId, categoryId, guidedAnswers: respuestas, description: extra.trim(), photoUrls: fotos,
-            sendKey: llaves.take(professionalId, [categoryId, respuestas, extra.trim(), fotos]) }),
+          body: JSON.stringify({ guided: true, targetProfessionalId: professionalId, categoryId, guidedAnswers: respuestas, description: pedido, photoUrls: fotos,
+            provinciaId: zona.provinciaId || null, cantonId: zona.cantonId || null,
+            sendKey: llaves.take(professionalId, [categoryId, respuestas, pedido, fotos, zona.cantonId]) }),
         });
         const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; id?: string; error?: string };
         if (!res.ok) { setError(data.error || t.error); return; }
@@ -282,7 +332,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         return;
       }
       // WhatsApp: el mensaje prellenado. La persona lo envía desde WhatsApp.
-      const texto = quoteWhatsAppText({ recipientName: saludo, serviceLabel: categoryName, categoryId, answers: respuestas, extra, locale });
+      const texto = quoteWhatsAppText({ recipientName: saludo, serviceLabel: categoryName, categoryId, answers: respuestas, extra: pedido.replace(/\n/g, " · "), zone: zonaElegida, locale });
       const res = await fetch("/api/contact/whatsapp-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -325,43 +375,57 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       )}
     >
       <div className="flex flex-col gap-5" data-cotizacion-form data-cotizacion-paso={paso + 1}>
-        <PasosDelFormulario en={locale === "en"} paso={paso + 1} total={(elegirServicio ? 1 : 0) + preguntas.length + 1} />
-        {services.length > 1 && !elegirServicio && (
-          <p data-cotizacion-servicio-sabido className="flex flex-wrap items-center gap-x-3 text-[15px] text-[#52627a]">
-            <span>{t.servicioSabido} <strong className="font-bold text-[#162543]">{categoryName}</strong></span>
-            <button type="button" onClick={() => { setError(null); setElegirServicio(true); setPaso(0); }} className="inline-flex min-h-11 items-center font-bold text-[#0083b0] hover:underline">{t.cambiar}</button>
-          </p>
+        <PasosDelFormulario en={locale === "en"} paso={paso + 1} total={total} />
+        {esPedido && (
+          <>
+            <label className="block">
+              <span className="mb-3 block text-[19px] font-extrabold leading-snug text-[#162543]">{t.pedido} <span className="text-[15px] font-normal text-[#68778d]">{t.opcional}</span></span>
+              <textarea
+                data-cotizacion-frase
+                value={extra}
+                onChange={(e) => { escribio.current = true; setExtra(e.target.value); }}
+                maxLength={maximoDeFrase}
+                placeholder={t.placeholder}
+                className="min-h-[88px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-base text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+              />
+            </label>
+            {services.length > 1 && !elegirServicio && (
+              <p data-cotizacion-servicio-sabido className="flex flex-wrap items-center gap-x-3 text-[15px] text-[#52627a]">
+                <span>{t.servicioSabido} <strong className="font-bold text-[#162543]">{categoryName}</strong></span>
+                <button type="button" onClick={() => { setError(null); setElegirServicio(true); }} className="inline-flex min-h-11 items-center font-bold text-[#0083b0] hover:underline">{t.cambiar}</button>
+              </p>
+            )}
+            {elegirServicio && (
+              <div data-cotizacion-servicios>
+                <p id="cotizacion-servicio" className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{t.servicio}</p>
+                <OptionRows options={services} selected={[categoryId]} labelledBy="cotizacion-servicio" dataAttr="data-cotizacion-servicio"
+                  onSelect={(id) => { servicioAMano.current = true; if (id !== categoryId) { setCategoryId(id); setRespuestas({}); } }} />
+              </div>
+            )}
+            <div>
+              <p className="mb-1.5 text-[15px] font-semibold text-[#162543]">{t.donde} <span className="font-normal text-[#68778d]">{t.opcional}</span></p>
+              <div className="grid grid-cols-2 gap-3">
+                <SelectMenu value={zona.provinciaId} onChange={(v) => { zonaAMano.current = true; setZona({ provinciaId: v, cantonId: "" }); }}
+                  options={[{ value: "", label: t.provincia }, ...PROVINCES.map((p) => ({ value: p.id, label: p.name }))]} />
+                <SelectMenu value={zona.cantonId} disabled={!zona.provinciaId} onChange={(v) => { zonaAMano.current = true; setZona((z) => ({ ...z, cantonId: v })); }}
+                  options={[{ value: "", label: t.canton }, ...(provincia?.cantons ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
+              </div>
+            </div>
+          </>
         )}
-        {esServicio && (
-          <div data-cotizacion-servicios>
-            <p id="cotizacion-servicio" className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{t.servicio}</p>
-            <OptionRows options={services} selected={[categoryId]} labelledBy="cotizacion-servicio" dataAttr="data-cotizacion-servicio"
-              onSelect={(id) => { if (id !== categoryId) { setCategoryId(id); setRespuestas({}); } }} />
-          </div>
-        )}
-        {pregunta && (
-          <div data-guided-questions={guidedSetFor(categoryId).id} data-guided-question={pregunta.id}>
-            <p id={`guided-${pregunta.id}`} className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{pregunta.label[locale]}{pregunta.multi && <span className="text-[15px] font-normal text-[#68778d]"> {VARIAS[locale]}</span>}</p>
-            <OptionRows options={pregunta.options.map((o) => ({ id: o.id, label: o[locale] }))} multi={pregunta.multi} labelledBy={`guided-${pregunta.id}`}
-              selected={pickedOptions(pregunta, respuestas[pregunta.id]).map((o) => o.id)}
-              onSelect={(id) => setRespuestas((r) => ({ ...r, [pregunta.id]: toggleOption(pregunta, r[pregunta.id], id) }))} />
-          </div>
+        {esPreguntas && (
+          <>
+            <p className="text-[19px] font-extrabold leading-snug text-[#162543]">{t.preguntas}</p>
+            <GuidedQuestionsField categoryId={categoryId} value={respuestas} onChange={(next) => { setError(null); setRespuestas(next); }} />
+          </>
         )}
         {esFinal && (
           <>
             <p className="text-[19px] font-extrabold leading-snug text-[#162543]">{t.detalles}</p>
+            {conCasillaDeDomicilio && <CasillaADomicilio value={aDomicilio} onChange={setADomicilio} />}
+            <CampoDeReferencia frase={extra} aDomicilio={opcionales.aDomicilio} value={referencia} onChange={setReferencia} />
             {porMensajes === null && <Skeleton immediate className="h-24 w-full rounded-xl" />}
             {porMensajes && <RequestPhotosField value={fotos} onChange={setFotos} />}
-            <label className="block">
-              <span className="mb-1.5 block text-[15px] font-semibold text-[#162543]">{t.algoMas} <span className="font-normal text-[#68778d]">{t.opcional}</span></span>
-              <textarea
-                value={extra}
-                onChange={(e) => setExtra(e.target.value.slice(0, EXTRA_MAX))}
-                maxLength={EXTRA_MAX}
-                placeholder={t.placeholder}
-                className="min-h-[96px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
-              />
-            </label>
           </>
         )}
         {/* A quick question does not need the form (owner 2026-12-10): one discreet way out, on the first screen only. */}

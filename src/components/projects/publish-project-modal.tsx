@@ -44,8 +44,12 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
 import { canOffer } from "@/lib/auth/capabilities";
 import { useSiteFeatures } from "@/components/site-features";
-import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
-import { describeGuidedAnswers, guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { GuidedQuestionsField, RequestPhotosField } from "@/components/projects/guided-request-fields";
+import { CampoDeReferencia, CasillaADomicilio } from "@/components/projects/campos-opcionales-del-pedido";
+import { pedirPropuesta } from "@/lib/solicitudes/pedir-propuesta";
+import { CONJUNTOS_CON_CASILLA_DE_DOMICILIO, diceADomicilio, espacioParaFrase, unirPedido } from "@/lib/solicitudes/texto-del-pedido";
+import { CategoryIcon } from "@/lib/visuals/section-icon";
+import { describeGuidedAnswers, guidedSetFor, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { readMyProfile } from "@/lib/session/my-account";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
@@ -114,14 +118,23 @@ export function proyectoParaEditar(p: FilaPropia): ProyectoParaEditar {
 const mismasRespuestas = (a: GuidedAnswers, b: GuidedAnswers) => [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => (a[k] ?? "") === (b[k] ?? ""));
 const soloDigitos = (v: string) => v.replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
 
-type DatosDeSolicitud = { categoryId: string; description: string; provinciaId: string; cantonId: string };
+type DatosDeSolicitud = {
+  categoryId: string; description: string; provinciaId: string; cantonId: string;
+  /** Opcionales: van como renglones aparte de la descripción (texto-del-pedido.ts). */
+  referencia?: string; aDomicilio?: boolean;
+  /** El servicio o el cantón salieron de la frase: si la frase cambia, cambian. Lo escogido a mano manda. */
+  servicioDeFrase?: boolean; zonaDeFrase?: boolean; zonaAMano?: boolean;
+};
+/** El pedido en una frase, las preguntas del servicio, lo opcional y la revisión. */
+const PASOS = 4;
 
 /**
  * La solicitud a medio llenar: un clic fuera, Escape, la equis o «atrás» cierran la ventana y al volver a abrirla sigue
  * donde iba. Con sesión sigue también al recargar (borrador-a-medias.ts). Se olvida al publicar, con «Cancelar» y con otra
  * cuenta. Nunca guarda la identificación ni el teléfono.
  */
-type AMedias = { cuenta: string | null; form: DatosDeSolicitud; respuestas: GuidedAnswers; fotos: string[]; paso: number };
+/** `v`: los pasos cambiaron de número (2026-12-28); lo guardado con la numeración anterior vuelve al primero. */
+type AMedias = { cuenta: string | null; form: DatosDeSolicitud; respuestas: GuidedAnswers; fotos: string[]; paso: number; v?: 2 };
 let enCurso: AMedias | null = null;
 const recordar = (solicitud: AMedias | null) => {
   enCurso = solicitud;
@@ -166,6 +179,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     description: base?.description || "",
     provinciaId: base?.provinciaId || searchParams.get("provincia") || "",
     cantonId: base?.cantonId || searchParams.get("canton") || "",
+    ...(searchParams.get("provincia") ? { zonaAMano: true } : {}),
   }));
   const [form, setForm] = useState<DatosDeSolicitud>(previa?.form ?? inicial);
   const [telefono, setTelefono] = useState("");
@@ -179,7 +193,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const [fotos, setFotos] = useState<string[]>(previa?.fotos ?? editar?.guiada?.fotos ?? []);
   // 2026-12-10 (owner: ordered like «Solicitar cotización»): one step per screen. Service, the service's questions,
   // where, details, review. Same state, same handleSubmit and the same POST as the single form.
-  const [paso, setPaso] = useState(!conPreguntas ? 0 : editar ? PASO_FINAL : previa?.paso ?? 0);
+  const [paso, setPaso] = useState(!conPreguntas ? 0 : editar ? PASO_FINAL : previa?.v === 2 ? previa.paso : 0);
   // Corrigiendo una solicitud publicada no se guarda a medias: si cambió algo, se pregunta antes de cerrar.
   const { confirm, dialogNode } = useAppDialog();
   const preguntando = useRef(false);
@@ -211,7 +225,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   useEffect(() => {
     if (editar || published) return;
     const algo = !!form.description.trim() || Object.keys(respuestas).length > 0 || fotos.length > 0 || form.categoryId !== inicial.categoryId;
-    if (algo) recordar({ cuenta: user?.id ?? null, form, respuestas, fotos, paso });
+    if (algo) recordar({ cuenta: user?.id ?? null, form, respuestas, fotos, paso, v: 2 });
   }, [editar, published, user?.id, form, respuestas, fotos, paso, inicial.categoryId]);
   // Recargada la página, lo que esta cuenta llevaba escrito vuelve en cuanto se sabe quién es.
   const revisado = useRef(false);
@@ -226,7 +240,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     setForm(a.form);
     setRespuestas(a.respuestas ?? {});
     setFotos(Array.isArray(a.fotos) ? a.fotos : []);
-    setPaso(conPreguntas ? a.paso ?? 0 : 0);
+    setPaso(conPreguntas && a.v === 2 ? a.paso : 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez, al saber la cuenta
   }, [user?.id]);
   // Esta ventana se dibuja a mano, no con `Modal`, así que nunca recibía la
@@ -326,9 +340,28 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const selectedProvincia = PROVINCES.find((p) => p.id === form.provinciaId);
   const cantons = selectedProvincia?.cantons ?? [];
 
-  function update(field: keyof typeof form, value: string) {
+  // The sentence proposes service and canton (no model, no cost). Only what the person types here: drafts keep what they had.
+  const escribio = useRef(false);
+  const [deLaLista, setDeLaLista] = useState(false);
+  useEffect(() => {
+    if (editar || published || !conPreguntas || !escribio.current) return;
+    return pedirPropuesta(form.description, idiomaDeRespuestas, (p) => {
+      const cambios: Partial<DatosDeSolicitud> = {};
+      if ((!form.categoryId || form.servicioDeFrase) && p.categoryId !== form.categoryId) Object.assign(cambios, { categoryId: p.categoryId, servicioDeFrase: !!p.categoryId });
+      if (!form.zonaAMano && (p.provinciaId || form.zonaDeFrase) && (p.provinciaId !== form.provinciaId || p.cantonId !== form.cantonId)) {
+        Object.assign(cambios, { provinciaId: p.provinciaId, cantonId: p.cantonId, zonaDeFrase: !!p.provinciaId });
+      }
+      if (Object.keys(cambios).length === 0) return;
+      setForm((f) => ({ ...f, ...cambios }));
+      if (cambios.categoryId !== undefined) { setDeLaLista(false); setRespuestas({}); setFaltan([]); setError(null); setErrorField(null); }
+    });
+  }, [form.description, form.categoryId, form.servicioDeFrase, form.provinciaId, form.cantonId, form.zonaAMano, form.zonaDeFrase, editar, published, conPreguntas, idiomaDeRespuestas]);
+
+  function update(field: "categoryId" | "description" | "provinciaId" | "cantonId", value: string) {
     const nextValue = field === "description" ? value.slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : value;
-    setForm((f) => ({ ...f, [field]: nextValue, ...(field === "provinciaId" ? { cantonId: "" } : {}) }));
+    const aMano = field === "categoryId" ? { servicioDeFrase: false } : field === "description" ? {} : { zonaAMano: true, zonaDeFrase: false };
+    setForm((f) => ({ ...f, [field]: nextValue, ...(field === "provinciaId" ? { cantonId: "" } : {}), ...aMano }));
+    if (field === "description") escribio.current = true;
     // Otro servicio, otras preguntas.
     if (field === "categoryId" && value !== form.categoryId) { setRespuestas({}); setFaltan([]); }
     if (errorField === field) {
@@ -337,16 +370,19 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     }
   }
 
-  // Steps: 0 service · 1..k the service's questions · k+1 where · k+2 details · k+3 review. Before a service is
-  // chosen the generic set gives the count, so «Paso 1 de N» rarely moves.
+  // Steps: 0 the sentence, service and canton · 1 the service's questions · 2 what is optional · 3 review.
   const preguntas = guidedSetFor(form.categoryId).questions;
-  const total = preguntas.length + 4;
+  const total = PASOS;
   const pasoActual = Math.min(paso, total - 1);
-  const pregunta = pasoActual >= 1 && pasoActual <= preguntas.length ? preguntas[pasoActual - 1] : null;
-  const esDonde = pasoActual === preguntas.length + 1;
-  const esDetalles = pasoActual === preguntas.length + 2;
+  const esPedido = pasoActual === 0;
+  const esPreguntas = pasoActual === 1;
+  const esOpcional = pasoActual === 2;
   const esRevisar = pasoActual === total - 1;
-  const respondido = pasoActual === 0 ? !!form.categoryId : pregunta ? !!respuestas[pregunta.id] : true;
+  const respondido = esPedido ? !!form.categoryId : esPreguntas ? missingGuidedAnswers(form.categoryId, respuestas).length === 0 : true;
+  const conCasillaDeDomicilio = conPreguntas && !editar && CONJUNTOS_CON_CASILLA_DE_DOMICILIO.includes(guidedSetFor(form.categoryId).id) && !diceADomicilio(form.description);
+  const opcionales = conPreguntas && !editar ? { aDomicilio: conCasillaDeDomicilio && !!form.aDomicilio, referencia: form.referencia } : {};
+  const pedido = unirPedido(form.description, opcionales, locale);
+  const maximoDeFrase = conPreguntas ? Math.max(form.description.length, espacioParaFrase(form.description, opcionales, locale)) : PROJECT_DESCRIPTION_MAX_LENGTH;
   function irA(n: number) {
     setError(null);
     setErrorField(null);
@@ -358,7 +394,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const [vieneDeRevisar, setVieneDeRevisar] = useState(false);
   if (esRevisar && vieneDeRevisar) setVieneDeRevisar(false);
   const sinContestarAhora = missingGuidedAnswers(form.categoryId, respuestas);
-  const primeraSinContestar = sinContestarAhora.length > 0 ? 1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestarAhora[0])) : null;
+  const primeraSinContestar = form.categoryId && sinContestarAhora.length > 0 ? 1 : null;
   /** «Atrás» (botón y flecha de la cabecera): un paso, por el historial cuando se puede. */
   const editandoDesdeRevisar = !!editar || (vieneDeRevisar && primeraSinContestar === null);
   /** Corrigiendo, la revisión es la primera pantalla: desde ahí no hay a dónde volver. */
@@ -374,6 +410,11 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     alVolver: (n) => { if (n === null) onClose(); else irA(n); },
   });
   const avanzar = () => {
+    // «A domicilio» already written: the question that asks it comes marked, and can be changed.
+    if (esPedido && diceADomicilio(form.description)) {
+      const donde = preguntas.find((q) => (q.id === "where" || q.id === "mode") && q.options.some((o) => o.id === "home"));
+      if (donde) setRespuestas((r) => (r[donde.id] ? r : { ...r, [donde.id]: "home" }));
+    }
     if (!vieneDeRevisar) irA(pasoActual + 1);
     else if (primeraSinContestar !== null) irA(primeraSinContestar);
     else irA(total - 1);
@@ -416,9 +457,9 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
       const sinContestar = missingGuidedAnswers(form.categoryId, respuestas);
       setFaltan(sinContestar);
       if (sinContestar.length > 0) {
-        // The first unanswered question, on its own screen; answered, back to the review.
+        // The questions screen, with the unanswered ones marked; answered, back to the review.
         setVieneDeRevisar(true);
-        irA(1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestar[0])));
+        irA(1);
         setError(t("guiadoFaltan"));
         return;
       }
@@ -478,7 +519,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          description: form.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH),
+          description: pedido.slice(0, PROJECT_DESCRIPTION_MAX_LENGTH),
           categoryId: form.categoryId,
           provinciaId: form.provinciaId || null,
           cantonId: form.cantonId || null,
@@ -619,75 +660,84 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
               {!editar && <PasosDelFormulario en={idiomaDeRespuestas === "en"} paso={pasoActual + 1} total={total} />}
 
               <div ref={pasoRef} className="flex flex-col gap-5">
-              {pasoActual === 0 && avisoEmpleoArriba}
+              {esPedido && avisoEmpleoArriba}
 
-              {pasoActual === 0 && (
-                <div ref={categoryFieldRef}>
-                  <p className={tituloPaso}>{t("category")}</p>
-                  {/* 2026-12-10: the aviso and «N profesionales…» go above the list: below it they were out of sight. */}
-                  {linkedSection && !form.categoryId && (
-                    <p data-solicitud-solo-negocios className="-mt-1 mb-3 text-xs leading-relaxed text-[#4b5b70]">
-                      {t("soloNegocios", { negocio: linkedBusinessName })}{" "}
-                      <Link href={`/${linkedSection}`} className="font-semibold text-[#007fae] hover:underline">{t("verDirectorio")}</Link>
-                    </p>
-                  )}
-                  {/* Its line is always there: the count arrives after each choice and pushed the options under the finger. */}
-                  {!(linkedSection && !form.categoryId) && <p data-destinatarios className="-mt-2 mb-2 min-h-5 text-[13px] font-semibold leading-5 text-[#0f7a4a]">{destinatarios > 0 ? t("destinatarios", { n: destinatarios }) : null}</p>}
-                  {/* 2026-12-10 (owner): an ordered screen instead of the field that opened a sheet of pills. Same
-                      selection and validation: picking still goes through update("categoryId"); «Siguiente» moves on (owner 2026-12-22). */}
-                  <ServicioPicker
-                    value={form.categoryId}
-                    onPick={(id) => update("categoryId", id)}
-                    error={errorField === "category" ? error ?? undefined : undefined}
-                  />
-                </div>
-              )}
-
-              {pregunta && (
-                <div data-guided-questions={guidedSetFor(form.categoryId).id} data-guided-question={pregunta.id} aria-invalid={faltan.includes(pregunta.id) || undefined}>
-                  <p id={`guided-${pregunta.id}`} className={tituloPaso}>{pregunta.label[idiomaDeRespuestas]}{pregunta.multi && <span className="text-[15px] font-normal text-[#68778d]"> {VARIAS[idiomaDeRespuestas]}</span>}</p>
-                  <OptionRows
-                    options={pregunta.options.map((o) => ({ id: o.id, label: o[idiomaDeRespuestas] }))}
-                    multi={pregunta.multi}
-                    selected={pickedOptions(pregunta, respuestas[pregunta.id]).map((o) => o.id)}
-                    labelledBy={`guided-${pregunta.id}`}
-                    onSelect={(id) => {
-                      setRespuestas((r) => ({ ...r, [pregunta.id]: toggleOption(pregunta, r[pregunta.id], id) }));
-                      setFaltan((f) => f.filter((q) => q !== pregunta.id));
-                      setError(null);
-                    }}
-                  />
-                </div>
-              )}
-
-              {pasoActual === 1 && <TypicalPriceNote service={form.categoryId} locale={locale} />}
-
-              {esDonde && (
-                <div>
-                  <p className={tituloPaso}>{t("zone")} <span className="text-[15px] font-normal text-[#68778d]">{t("optional")}</span></p>
-                  {zonaCampos}
-                </div>
-              )}
-
-              {esDetalles && (
-                <div className="flex flex-col gap-5">
-                  <p className={cn(tituloPaso, "mb-0")}>{t("pasoDetalles")}</p>
+              {esPedido && (
+                <div ref={categoryFieldRef} className="flex flex-col gap-5">
                   <div ref={descriptionFieldRef}>
-                    <label htmlFor="publicar-algo-mas" className={fieldLabel}>{t("guiadoAlgoMas")} <span className="font-normal text-[#68778d]">{t("optional")}</span></label>
+                    <label htmlFor="publicar-frase" className={cn(tituloPaso, "block")}>{t("pasoFrase")}</label>
                     <textarea
-                      id="publicar-algo-mas"
-                      className="min-h-[112px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
-                      placeholder={t("descriptionPlaceholder")}
+                      id="publicar-frase"
+                      className="min-h-[88px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-base text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+                      placeholder={t("fraseEjemplo")}
                       value={form.description}
                       onChange={(e) => update("description", e.target.value)}
-                      maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
+                      maxLength={maximoDeFrase}
                     />
-                    {form.description.length >= PROJECT_DESCRIPTION_MAX_LENGTH && (
-                      <p className="mt-1 text-xs text-[#b45309]">{t("charLimit", { max: PROJECT_DESCRIPTION_MAX_LENGTH })}</p>
-                    )}
+                    {form.description.length >= maximoDeFrase && <p className="mt-1 text-xs text-[#b45309]">{t("charLimit", { max: maximoDeFrase })}</p>}
                     {avisoDeAnuncio}
                     {avisoParecEmpleo}
                   </div>
+                  <div>
+                    {linkedSection && !form.categoryId && (
+                      <p data-solicitud-solo-negocios className="mb-3 text-xs leading-relaxed text-[#4b5b70]">
+                        {t("soloNegocios", { negocio: linkedBusinessName })}{" "}
+                        <Link href={`/${linkedSection}`} className="font-semibold text-[#007fae] hover:underline">{t("verDirectorio")}</Link>
+                      </p>
+                    )}
+                    {form.categoryId && !deLaLista && (
+                      <div data-servicio-propuesto={form.categoryId} className="flex items-center gap-3 rounded-xl border border-[#009FD9] bg-[#f2f9fd] px-4 py-3">
+                        <CategoryIcon id={form.categoryId} size="md" active />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13px] text-[#68778d]">{t("filaServicio")}</p>
+                          <p className="break-words text-[15px] font-bold leading-snug text-[#162543]">{getCategoryLabel(form.categoryId, locale)}</p>
+                        </div>
+                        {!servicioFijo && <button type="button" data-servicio-cambiar onClick={() => setDeLaLista(true)} className="min-h-11 shrink-0 rounded-full px-2 text-sm font-bold text-[#007fae] hover:bg-white">{t("cambiarServicio")}</button>}
+                      </div>
+                    )}
+                    {/* Its line is always there: the count arrives after each choice and pushed the options under the finger. */}
+                    {!(linkedSection && !form.categoryId) && <p data-destinatarios className="mt-1.5 min-h-5 text-[13px] font-semibold leading-5 text-[#0f7a4a]">{destinatarios > 0 ? t("destinatarios", { n: destinatarios }) : null}</p>}
+                  </div>
+                  <div>
+                    <p className={fieldLabel}>{t("zone")} <span className="font-normal text-[#68778d]">{t("optional")}</span></p>
+                    {zonaCampos}
+                  </div>
+                  {/* Who prefers it chooses from the list, as before. */}
+                  {(!form.categoryId || deLaLista) && !servicioFijo && (
+                    <div>
+                      <p className={tituloPaso}>{t("category")}</p>
+                      <ServicioPicker
+                        value={form.categoryId}
+                        onPick={(id) => { setDeLaLista(true); update("categoryId", id); }}
+                        error={errorField === "category" ? error ?? undefined : undefined}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {esPreguntas && (
+                <>
+                  <p className={cn(tituloPaso, "mb-0")}>{t("pasoPreguntas")}</p>
+                  <GuidedQuestionsField
+                    categoryId={form.categoryId}
+                    value={respuestas}
+                    missing={faltan}
+                    onChange={(next) => {
+                      setRespuestas(next);
+                      setFaltan((f) => f.filter((id) => !next[id]));
+                      setError(null);
+                    }}
+                  />
+                  <TypicalPriceNote service={form.categoryId} locale={locale} />
+                </>
+              )}
+
+              {esOpcional && (
+                <div className="flex flex-col gap-5">
+                  <p className={cn(tituloPaso, "mb-0")}>{t("pasoOpcional")}</p>
+                  {conCasillaDeDomicilio && <CasillaADomicilio value={!!form.aDomicilio} onChange={(v) => setForm((f) => ({ ...f, aDomicilio: v }))} />}
+                  {!editar && <CampoDeReferencia frase={form.description} aDomicilio={conCasillaDeDomicilio && !!form.aDomicilio} value={form.referencia ?? ""} onChange={(v) => setForm((f) => ({ ...f, referencia: v }))} />}
                   {user && <RequestPhotosField value={fotos} onChange={setFotos} />}
                 </div>
               )}
@@ -699,12 +749,13 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                   <div data-guided-summary>
                   <dl className="divide-y divide-[#eef2f6] border-y border-[#eef2f6]">
                     {([
+                      { id: "detalles", label: t("filaPedido"), value: form.description.trim() || t("sinDetalles"), paso: 0 },
                       { id: "servicio", label: t("filaServicio"), value: form.categoryId ? getCategoryLabel(form.categoryId, locale) : "", paso: 0 },
+                      { id: "donde", label: t("filaDonde"), value: zonaElegida || t("sinZona"), paso: 0 },
                       ...describeGuidedAnswers(form.categoryId, respuestas, idiomaDeRespuestas).map((fila) => ({
-                        id: fila.id, label: fila.label, value: fila.value, paso: 1 + preguntas.findIndex((q) => q.id === fila.id),
+                        id: fila.id, label: fila.label, value: fila.value, paso: 1,
                       })),
-                      { id: "donde", label: t("filaDonde"), value: zonaElegida || t("sinZona"), paso: preguntas.length + 1 },
-                      { id: "detalles", label: t("filaDetalles"), value: [form.description.trim(), fotos.length > 0 ? t("guiadoFotos", { count: fotos.length }) : ""].filter(Boolean).join(" · ") || t("sinDetalles"), paso: preguntas.length + 2 },
+                      { id: "opcionales", label: t("filaOpcionales"), value: [unirPedido("", opcionales, locale), fotos.length > 0 ? t("guiadoFotos", { count: fotos.length }) : ""].filter(Boolean).join("\n") || t("sinDetalles"), paso: 2 },
                     ]).map((fila) => (
                       <div key={fila.id} data-resumen-fila={fila.id} className="flex items-start gap-3 py-3">
                         <div className="min-w-0 flex-1">

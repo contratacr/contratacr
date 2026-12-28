@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: pedir en una frase ("Publicar solicitud" y "Solicitar cotización")
+- [ ] `/publicar-solicitud` son 4 pasos: pedido (frase, servicio y cantón), preguntas del servicio, opcionales y revisar. "Solicitar cotización" en un perfil son 3.
+- [ ] Escribir "Busco quien repare lavadora a domicilio en Grecia": quedan propuestos el servicio y Alajuela, Grecia, y se pueden cambiar. "Cerca del hospital" no elige cantón.
+- [ ] Lo elegido a mano (servicio o cantón) no cambia al seguir escribiendo. Sin frase se elige de la lista como antes.
+- [ ] Opcionales: "a domicilio" donde las preguntas no lo preguntan, barrio o punto conocido y fotos. En la solicitud se ven como renglones de la descripción.
+- [ ] Lo escrito sobrevive a cerrar, recargar e iniciar sesión.
+- Pruebas: `tests/direct-chat/solicitud-de-una-frase.test.mjs`, `tests/e2e/borrador-sin-sesion.spec.ts`, `tests/e2e/formularios-atras.spec.ts`, `tests/e2e/pro-solicitudes-propuestas.spec.ts`.
+
 ## 28 dic: estimado por debajo del mínimo oficial (hoy solo la consulta con un abogado)
 - [ ] `/guias-de-precios/legal` (es y en): solo "Mínimo oficial ₡90.750 por hora" con el enlace al decreto; no sale ₡50.000 ni "Precio estimado" (tarjeta, preguntas frecuentes, índice, búsqueda).
 - [ ] Asistente: "¿cuánto cobra un abogado?" dice solo el mínimo oficial y su botón abre el decreto.

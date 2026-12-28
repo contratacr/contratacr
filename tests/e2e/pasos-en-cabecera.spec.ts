@@ -42,7 +42,7 @@ function comprobar(m: Medida, paso: number, total: number) {
 
 type Formulario = { nombre: string; ruta: string; total: number; avanzar?: (page: Page) => Promise<void> };
 const FORMULARIOS: Formulario[] = [
-  { nombre: "publicar solicitud", ruta: "/publicar-solicitud?categoria=plomeria", total: 7, avanzar: (page) => page.locator("[data-publicar-siguiente]").click() },
+  { nombre: "publicar solicitud", ruta: "/publicar-solicitud?categoria=plomeria", total: 4, avanzar: (page) => page.locator("[data-publicar-siguiente]").click() },
   {
     nombre: "cotización", ruta: "/cotizar", total: 4, avanzar: async (page) => {
       await page.getByRole("dialog").locator("input[aria-required]").filter({ visible: true }).first().fill("Ana Prueba");
