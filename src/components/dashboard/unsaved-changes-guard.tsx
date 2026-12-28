@@ -35,6 +35,8 @@ function discardWithoutUnsavedDialog(action: () => void) {
   }
 
   window.__ccrUnsavedNavigationBypass = true;
+  // A section of «Mi negocio» kept mounted must not come back with what was just discarded (pro-keep-alive.tsx).
+  window.dispatchEvent(new Event("ccr:unsaved-discarded"));
   action();
   window.requestAnimationFrame(() => {
     window.requestAnimationFrame(() => releaseNavigationBypass(250));

@@ -19,7 +19,8 @@ function useResource<T>(url:string){
  const load=useCallback(async()=>{const current=++sequence.current;setLoading(true);setError(false);try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();const b=await r.json();if(current===sequence.current)setValue(b);}catch{if(current===sequence.current)setError(true);}finally{if(current===sequence.current)setLoading(false);}},[url]);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate]);
- return{value,setValue,loading,error,load};
+ // Skeleton only before the first answer: a refresh keeps what is on screen.
+ return{value,setValue,loading:loading&&value===null,error,load};
 }
 function useSave<T>(onSaved:(value:T)=>void){const [saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),pending=useRef<Mutation|null>(null),lock=useRef(false);
  async function save(input:Mutation){if(lock.current)return;lock.current=true;setSaving(true);setError('');pending.current=input;try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});if(r.status>=500)throw Error();const b=await r.json();if(!r.ok){pending.current=null;setUncertain(false);setError(r.status===409?'changed':'failed');return;}pending.current=null;setUncertain(false);onSaved(b);window.dispatchEvent(new Event('contratacr:appointments-changed'));}catch{setUncertain(true);setError('uncertain');}finally{lock.current=false;setSaving(false);}}

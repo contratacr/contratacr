@@ -53,10 +53,11 @@ export function NotificationCenter(){
  useEffect(()=>{const timer=setTimeout(()=>void loadExtras(),0);return()=>clearTimeout(timer);},[loadExtras]);
  const loadChannels=useCallback(async()=>{try{const r=await fetch('/api/pro/notification-channels',{cache:'no-store'});if(!r.ok)throw Error();const c=notificationChannelsSchema.parse(await r.json());setChannels(c);setWa(c.whatsapp);}catch{setChannels(null);}},[]);
  useEffect(()=>{const timer=setTimeout(()=>void loadChannels(),0);return()=>clearTimeout(timer);},[loadChannels]);
+ const [loadedView,setLoadedView]=useState<string|null>(null);
  const load=useCallback(async(after:{at:string;id:string}|null=null)=>{
   const request=++sequence.current;setLoading(true);setError('');
   try{const r=await fetch('/api/pro/notifications?'+new URLSearchParams({view,...(after?{afterAt:after.at,afterId:after.id}:{})}),{cache:'no-store'});const body=await r.json();if(!r.ok)throw Error(body.error);const page=notificationPageSchema.parse(body);
-   if(request!==sequence.current)return;setItems(old=>after?[...old,...page.items]:page.items);setNext(page.next);setUnread(page.unread);setSettings(page.settings);setDraft(old=>old&&old.revision===page.settings.revision?old:page.settings);}
+   if(request!==sequence.current)return;setItems(old=>after?[...old,...page.items]:page.items);setNext(page.next);setUnread(page.unread);setLoadedView(view);setSettings(page.settings);setDraft(old=>old&&old.revision===page.settings.revision?old:page.settings);}
   catch{if(request===sequence.current)setError(t('No se pudieron cargar los avisos.','Notifications could not be loaded.'));}
   finally{if(request===sequence.current)setLoading(false);}
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -97,8 +98,8 @@ export function NotificationCenter(){
    <div role="group" aria-label={t('Tipo de aviso','Notification type')} data-notification-tabs><StatusFilterTabs tabs={notificationTabs.map(id=>({id}))} value={tab} onChange={value=>setTab(value as NotificationTab)} counts={Object.fromEntries(notificationTabs.map(value=>[value,items.filter(item=>!item.read&&inNotificationTab(item.event,value)).length]).filter(([,count])=>Number(count)>0))} labelFor={value=>notificationTabLabels[value as NotificationTab][en?1:0]} variant="chips" limpiable={false}/></div>
   </div>
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>}
-  {loading&&!items.length&&<PanelListSkeleton compacto rows={3} />}
-  {!loading&&!shownItems.length&&!error&&<div data-notification-empty><PanelEmptyState icon={Bell} tamano="compacto" title={view==='unread'?t('No tiene avisos sin leer','You have no unread notifications'):t('Todavía no hay avisos','No notifications yet')} description={t('Aquí verá los mensajes de sus clientes, las tareas por vencer y los pagos.','Messages from your customers, tasks that are due and payments appear here.')}/></div>}
+  {loading&&!items.length&&loadedView!==view&&<PanelListSkeleton compacto rows={3} />}
+  {(!loading||loadedView===view)&&!shownItems.length&&!error&&<div data-notification-empty><PanelEmptyState icon={Bell} tamano="compacto" title={view==='unread'?t('No tiene avisos sin leer','You have no unread notifications'):t('Todavía no hay avisos','No notifications yet')} description={t('Aquí verá los mensajes de sus clientes, las tareas por vencer y los pagos.','Messages from your customers, tasks that are due and payments appear here.')}/></div>}
   {shownItems.length>0&&<ul data-notification-list className="min-w-0 space-y-2.5">{shownItems.map(item=><li key={item.id} data-notification={item.event} data-notification-read={item.read?'':undefined} className={item.read?undefined:'[&_[data-pro-record-card]]:border-[#9fd9ea] [&_[data-pro-record-card]]:bg-[#f3fbfe]'}>
    <ProRecordCard icon={eventIcons[item.event]} title={readableTitle(item.title,en)} subtitle={<>{eventLabels[item.event][en?1:0]}{detail(item)&&<span className="block">{readableTitle(detail(item),en)}</span>}</>} meta={<>{!item.read&&<span className="font-bold text-[#0077a3]">{t('Sin leer','Unread')} · </span>}{date(item.createdAt)}{item.emailDraft?' · '+t('Borrador de correo guardado (no enviado)','Email draft saved (not sent)'):''}</>} onOpen={()=>void open(item)} openLabel={t('Abrir aviso','Open notification')} actionsLabel={t('Opciones del aviso: ','Notification options: ')+item.title} actions={busy?[]:[{label:item.read?t('Marcar sin leer','Mark unread'):t('Marcar como leído','Mark as read'),onClick:()=>void mark([item.id],item.read?'unread':'read')}]}/>
   </li>)}</ul>}

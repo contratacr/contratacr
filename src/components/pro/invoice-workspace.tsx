@@ -41,17 +41,18 @@ export function InvoiceWorkspace(){
  const sequence=useRef(0),busy=useRef(false);
  const setSearch=(value:string)=>replaceProParams({buscarFactura:value||null});
  const invalidate=useCallback(()=>{sequence.current++;},[]);
+  const [settledKey,setSettledKey]=useState<string|null>(null),shownKey=useRef<string|null>(null);
  const load=useCallback(async(after='')=>{
   const token=++sequence.current;busy.current=true;setDataQuery(listKey);setLoading(true);setError('');setRetryAfter(after);
   try{
    const response=await fetch('/api/pro/invoice-management?'+new URLSearchParams({q:query,after,archived:archived?'1':'0'}),{cache:'no-store'}),body=await response.json();
    if(!response.ok)throw Error(t('No se pudieron cargar los cobros. Intente nuevamente.','Could not load drafts. Please try again.'));
    if(token!==sequence.current)return;
-   setRows(old=>after?[...old,...(body.rows as DraftRow[]).filter(row=>!old.some(item=>item.id===row.id))]:body.rows);setCursor(body.nextCursor);
+   setRows(old=>after?[...old,...(body.rows as DraftRow[]).filter(row=>!old.some(item=>item.id===row.id))]:body.rows);setCursor(body.nextCursor);setSettledKey(listKey);
   }catch(e){if(token===sequence.current)setError(e instanceof TypeError?t('Revise su conexión e intente nuevamente.','Check your connection and try again.'):(e as Error).message);}
   finally{if(token===sequence.current){busy.current=false;setLoading(false);}}
  },[query,t,archived,listKey]);
- useEffect(()=>{const timer=setTimeout(()=>{setRows([]);setCursor(null);void load();},300);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate,refresh]);
+ useEffect(()=>{const timer=setTimeout(()=>{if(shownKey.current!==listKey){shownKey.current=listKey;setRows([]);setCursor(null);}void load();},300);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate,refresh,listKey]);
  function saved(draft:InvoiceDraft){
   setSelected(old=>old?.id===draft.id?{...old,revision:draft.revision}:old);
   const fold=(value:string)=>value.toLowerCase().replace(/[áéíóúüñ]/g,letter=>({'á':'a','é':'e','í':'i','ó':'o','ú':'u','ü':'u','ñ':'n'})[letter]!);
@@ -85,7 +86,7 @@ export function InvoiceWorkspace(){
   {searchField}
   <p className="text-[13px] leading-5 text-[#68778d]">{t('Son para su control y para enviar a su cliente. No son comprobantes fiscales.','For your own records and to send to your customer. They are not tax invoices.')}</p>
   {error&&!pending&&<div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"><p>{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load(retryAfter)}>{t('Reintentar','Retry')}</Button></div>}
-  {pending||loading&&!rows.length?<PanelListSkeleton compacto rows={3} className="py-8" />:!error&&!rows.length&&!cursor?<PanelEmptyState icon={ReceiptText} title={query?t('No hay cobros para esta búsqueda.','No drafts match this search.'):archived?t('No hay cobros archivados.','There are no archived drafts.'):t('Todavía no tiene cobros.','You do not have invoice drafts yet.')}
+  {pending||loading&&!rows.length&&settledKey!==listKey?<PanelListSkeleton compacto rows={3} className="py-8" />:!error&&!rows.length&&!cursor?<PanelEmptyState icon={ReceiptText} title={query?t('No hay cobros para esta búsqueda.','No drafts match this search.'):archived?t('No hay cobros archivados.','There are no archived drafts.'):t('Todavía no tiene cobros.','You do not have invoice drafts yet.')}
    action={query?<Button variant="secondary" onClick={()=>{setSearch('');replaceProParams({buscarFactura:null});}}>{t('Ver todos los cobros','View all drafts')}</Button>:archived?<Button variant="secondary" onClick={()=>replaceProParams({archivadas:null})}>{t('Ver cobros activos','View active drafts')}</Button>:<Button variant="secondary" onClick={()=>navigatePro('quotes')}>{t('Cobrar una cotización','Invoice a quote')}</Button>}/>:null}
   <div className="space-y-2">{(!pending?rows:[]).map(row=><ProRecordCard key={row.id} icon={ReceiptText} title={readableTitle(row.title,en)} subtitle={row.client}
    amount={proMoney(row.totalCents/100)} meta={<>{row.receiver!==row.client&&<span className="block max-sm:hidden">{t('Cliente: ','Recipient: ')}{row.receiver}</span>}{row.work&&<span className="block max-sm:hidden">{t('Proyecto: ','Job: ')}{row.work}</span>}{row.quote&&<span className="block max-sm:hidden">{t('Cotización: ','Quote: ')}{row.quote}</span>}<span className="block">{t('Actualizado ','Draft · Updated ')}{new Intl.DateTimeFormat(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium'}).format(new Date(row.updatedAt))}</span></>}

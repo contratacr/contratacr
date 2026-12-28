@@ -70,6 +70,7 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
   const revision = useRef(0), sequence = useRef(0), lock = useRef(false), pageLock = useRef(false);
   const invalidate = useCallback(() => { sequence.current++; pageLock.current = false; }, []);
   useEffect(()=>()=>{detailSequence.current++;},[]);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const query = useCallback((after = '') => '/api/pro/catalog?' + new URLSearchParams({ kind, q: search, filter:filter==='products'||filter==='services'?'all':filter, after,...(kind==='products'?{itemType:filter==='products'?'product':filter==='services'?'service':'all'}:{}) }), [kind, search, filter]);
   const load = useCallback(async (after = '') => {
     if (after && pageLock.current) return;
@@ -88,7 +89,7 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
       if (!after) revision.current = body.revision;
       setData(old => ({ ...old, [kind]: after ? [...old[kind].filter(r => !rows.some(n => n.id === r.id)), ...rows] : [...rows,...selectedRows.current.filter(r=>!rows.some(n=>n.id===r.id))] }));
       setIds(old => after ? [...new Set([...old, ...rows.map(r => r.id)])] : rows.map(r => r.id));
-      setCursor(body.nextCursor); setAccountId(body.userId); setReady(true);
+      setCursor(body.nextCursor); setAccountId(body.userId); setReady(true); setLoadedQuery(query());
     } catch (e) { if (request === sequence.current) setError((e as Error).message); }
     finally { if (request === sequence.current) { pageLock.current = false; setLoading(false);setInventoryCoherent(!selectedVersion.current||selectedVersion.current.revision===revision.current); } }
   }, [kind, query,copy,actorId]);
@@ -219,6 +220,6 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
   const inventoryNotReady=kind==='products'&&!inventoryAttempt&&(!ready||loading||detailLoading);
   const inventoryStale=kind==='products'&&!inventoryAttempt&&ready&&!loading&&!detailLoading&&!inventoryCoherent;
   return <div data-pro-workspace="">{kind==='products'&&<ProductClipper disabled={!ready||!!inventoryAttempt||saving} onSave={row=>saveInventory(row,'create')}/>}{inventoryNotice&&<p role="status" className="mb-3 text-sm">{inventoryNotice}</p>}{clientNotice&&<p role="status" className="mb-3 text-sm">{clientNotice}</p>}<BusinessPanel accountId={accountId} section={kind === 'clients' ? 'Clientes' : 'Inventario'} data={data} ready={ready&&recoveryReady&&inventoryReady} error={error||(inventoryStale?copy('changed'):'')} saving={saving || loading || inventoryNotReady} commit={commit} reload={() => void reloadCatalog()}
-    catalog={{ ...(kind==='products'?{inventoryRecovery:{attempt:inventoryAttempt,blocked:inventoryBlocked,save:saveInventory,retry:()=>saveInventory()}}:{}),...(kind==='clients'?{clientRecovery:{attempt:clientAttempt,blocked:recoveryBlocked,save:saveCustomer,retry:()=>saveCustomer()}}:{}),ids, search, filter, loading, hasMore: !!cursor, setSearch: value => { if(value===search)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({q:value}); }, setFilter: value => { if(value===filter)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({mostrar:value==='all'?null:value}); }, more: () => { if (cursor) void load(cursor); }, detail, importCommit: next => commit(next, true), exportRows,
+    catalog={{ ...(kind==='products'?{inventoryRecovery:{attempt:inventoryAttempt,blocked:inventoryBlocked,save:saveInventory,retry:()=>saveInventory()}}:{}),...(kind==='clients'?{clientRecovery:{attempt:clientAttempt,blocked:recoveryBlocked,save:saveCustomer,retry:()=>saveCustomer()}}:{}),ids, search, filter, loading: loading && loadedQuery !== query(), hasMore: !!cursor, setSearch: value => { if(value===search)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({q:value}); }, setFilter: value => { if(value===filter)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({mostrar:value==='all'?null:value}); }, more: () => { if (cursor) void load(cursor); }, detail, importCommit: next => commit(next, true), exportRows,
       hasMoreMovements: !!movementCursor, moreMovements: () => { if (movementCursor) void movements(movementProduct.current, movementCursor).catch(e => setError(e.message)); } }} /></div>;
 }

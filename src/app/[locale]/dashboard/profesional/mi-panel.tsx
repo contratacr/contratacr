@@ -31,7 +31,7 @@ import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarS
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
-import { lazy, useContext, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
+import { lazy, useContext, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -154,6 +154,7 @@ const PRO_PANEL_ONLY_TABS = new Set<Tab>(["pro_company", "pro_projects", "pro_fi
 const DIRECTORY_TABS = new Set<Tab>(["mis_reservas"]);
 
 const PRO_SALES_TABS = new Set<Tab>(["quotes","pro_billing","pro_payments"]);
+const PRO_WORKSPACE_TABS = new Set<Tab>(["pro_agenda","pro_clients","pro_inventory","pro_social","pro_expenses"]);
 const LOCAL_APPOINTMENT_TABS=PRO_UI_ENABLED?['appointments']:[];
 
 const TAB_ICONS: Record<Tab, React.ReactNode> = {
@@ -338,6 +339,7 @@ const SalesWorkspace = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <O
 // ContrataCR Pro inside Mi panel (owner 2026-12-12): the business sections the panel did not have yet. Same split-Worker
 // rule as above: in the main Worker they open the same address at /dashboard/pro, which the Pro Worker serves (Mi panel).
 const PANEL_PRO_SECTION_TABS = new Set<string>(["pro_company","pro_projects","pro_files","pro_tasks","pro_hours","pro_notifications","pro_leads","pro_team","pro_editions","pro_estimates","pro_reports"]);
+const ProKeepAlive = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (({ current, render }: { current: string | null; urlTab: string | null; owner: string; render: (tab: string) => ReactNode }) => (current ? render(current) : null)) : dynamic(() => reconnectingImport(() => import("@/components/pro/pro-keep-alive")).then((m) => m.ProKeepAlive));
 const PanelProSections = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProSections), { loading: ProSectionLoading });
 const PanelProExtras = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => null) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProExtras));
 const PANEL_PRO_HEADER_SLOTS: Record<string, string> = { pro_files: "pro-company-file-actions", pro_leads: "pro-lead-actions", pro_estimates: "pro-estimate-actions" };
@@ -1845,6 +1847,17 @@ export default function DashboardPage() {
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
   // «Mi negocio» stays marked on its groups and sections.
+  // What each section of «Mi negocio» draws, by tab: ProKeepAlive keeps the visited ones mounted.
+  const proKeptTab = (tab: Tab) => tab === "pro_tools" || tab === "pro" || PANEL_PRO_SECTION_TABS.has(tab) || PRO_WORKSPACE_TABS.has(tab) || (PRO_SALES_TABS.has(tab) && tab !== "quotes");
+  const renderProTab = (key: string) => {
+    const tab = key as Tab;
+    if (tab === "pro_tools") return <ProTools taskCenter/>;
+    if (tab === "pro") return <ProWorkspace server embedded/>;
+    if (PANEL_PRO_SECTION_TABS.has(tab)) return <PanelProSections tab={tab} accountId={user?.id ?? ""} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} professional={!!pro?.id} />;
+    if (PRO_WORKSPACE_TABS.has(tab)) return <ProWorkspace server embedded section={tab === "pro_expenses" ? "Gastos" : tab === "pro_agenda" ? "Agenda" : tab === "pro_clients" ? "Clientes" : tab === "pro_inventory" ? "Inventario" : "Redes"}/>;
+    return <SalesWorkspace proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} puedeCrear={!!pro?.id}/>;
+  };
+
   const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications" && esProfesional) || (tab === "received_requests" && activeTab === "sent_projects" && esProfesional) || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
 
   // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
@@ -2584,19 +2597,16 @@ export default function DashboardPage() {
                         )}
                         {proPanelTab && <PanelProExtras />}
                         {activeTab === "statistics" && <Suspense fallback={<EstadisticasCargando professional={!!pro} />}><StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} /></Suspense>}
-                        {activeTab === "pro_tools" && (proEnabled ? <ProTools taskCenter/> : proAccessPlaceholder)}
-                        {PANEL_PRO_SECTION_TABS.has(activeTab) && (proEnabled ? <PanelProSections tab={activeTab} accountId={user?.id ?? ""} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} professional={!!pro?.id} /> : proAccessPlaceholder)}
-                        {(["pro_agenda","pro_clients","pro_inventory","pro_social","pro_expenses"] as Tab[]).includes(activeTab) && (proEnabled?<ProWorkspace key={`${user?.id??"anonymous"}:${activeTab}`} server embedded section={activeTab==="pro_expenses"?"Gastos":activeTab==="pro_agenda"?"Agenda":activeTab==="pro_clients"?"Clientes":activeTab==="pro_inventory"?"Inventario":"Redes"}/>:proAccessPlaceholder)}
-                        {activeTab === "pro" && (proEnabled?<ProWorkspace server embedded/>:proAccessPlaceholder)}
-                        {PRO_SALES_TABS.has(activeTab) && (proAccessReady?
-                          proEnabled&&activeTab!=="quotes"?<SalesWorkspace key={user?.id??"anonymous"} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} puedeCrear={!!pro?.id}/>:activeTab==="quotes"?<QuotesSection
+                        {/* Visited sections of «Mi negocio» stay mounted: coming back shows them at once (pro-keep-alive.tsx). */}
+                        {proEnabled ? <ProKeepAlive current={proKeptTab(activeTab) ? activeTab : null} urlTab={searchParams.get("tab")} owner={user?.id ?? "anonymous"} render={renderProTab} />
+                          : proKeptTab(activeTab) && (PRO_SALES_TABS.has(activeTab) ? (proAccessReady ? <p className="p-4">{t("salesProRequired")}</p> : <PanelListSkeleton rows={3} compacto/>) : proAccessPlaceholder)}
+                        {activeTab === "quotes" && (proAccessReady?<QuotesSection
                             proEnabled={false}
                             proName={professionalDisplayName}
                             proSlug={typeof pro?.slug === "string" ? pro.slug : null}
                             proId={typeof pro?.id === "string" ? pro.id : null}
                             puedeCrear={!!pro?.id}
-                          />:<p className="p-4">{t("salesProRequired")}</p>:<PanelListSkeleton rows={3} compacto/>
-                        )}
+                          />:<PanelListSkeleton rows={3} compacto/>)}
                         {/* "Usar servicios", the seek capability. */}
                         {esProfesional && (activeTab === "received_requests" || activeTab === "sent_projects") && (
                           <div className="mb-4" data-solicitudes-vistas>

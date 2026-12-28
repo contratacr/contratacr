@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: Mi negocio sin esqueleto al volver a una sección
+- [ ] Entrar a una sección, volver a la lista y entrar otra vez: se ve de inmediato lo ya cargado (y se actualiza solo).
+- [ ] Cambiar algo en una sección (p. ej. crear un cliente) y abrir otra ya visitada: muestra el dato nuevo.
+- [ ] "Descartar cambios": al volver a la sección no aparece lo descartado.
+- Pendiente: "Preparar visitas" y "Servicios frecuentes" (ventanas) todavía muestran esqueleto al reabrir.
+- Prueba: `tests/e2e/pro-volver-sin-esqueleto.spec.ts`.
+
 ## 28 dic: diálogos centrados sin franja blanca bajo los botones
 - [ ] En el iPhone con barra inferior: "Descartar cambios" (solicitud, gasto, cotización, "Mi perfil") deja bajo los botones el mismo margen que a los lados.
 - Prueba: `tests/e2e/pro-dialogo-margenes.spec.ts`.
