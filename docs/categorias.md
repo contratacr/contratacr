@@ -14,7 +14,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 8. En una página de resultados, profesionales y negocios siguen en bloques separados.
 9. Orden de los encabezados: el de «All Categories» de Yelp (capturas del dueño, 2026-12-22). Nunca por pago. "Más categorías" abre con cuatro listas cortas, como Yelp: Popular, Bebidas y antojos, Spas y salones, y Servicios para el carro («Popular» son los tres servicios más buscados en ContrataCR). La portada muestra undefined y "Más" abre el resto.
 
-## Resumen: 23 encabezados, 27 categorías con negocios y profesionales, 235 solo de servicios y 132 solo de negocios
+## Resumen: 23 encabezados, 27 categorías con negocios y profesionales, 236 solo de servicios y 132 solo de negocios
 
 | Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |
 | --- | --- | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 | Bares y cervecerías | Nightlife | `vida-nocturna` | 0 | 0 | 2 |
 | Compras | Shopping | `comercios` | 9 | 11 | 31 |
 | Supermercados | Food | `comer` | 0 | 6 | 12 |
-| Salud y medicina | Health & Medical | `salud` | 0 | 34 | 1 |
+| Salud y medicina | Health & Medical | `salud` | 0 | 35 | 1 |
 | Belleza y spa | Beauty & Spas | `belleza` | 3 | 7 | 3 |
 | Servicios para el hogar | Home Services | `hogar` | 0 | 72 | 1 |
 | Reparaciones | Local Services | `servicios-locales` | 0 | 9 | 0 |
@@ -170,6 +170,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Ginecología · servicio `ginecologia` · Obstetricians & Gynecologists
   - Urología · servicio `urologia` · Urologists
   - Neurología · servicio `neurologia` · Neurologist
+  - Oftalmología · servicio `oftalmologia` · Ophthalmologists
   - Neumología · servicio `neumologia` · Pulmonologist
   - Ortopedia · servicio `ortopedia` · Orthopedists
   - Psiquiatría · servicio `psiquiatria` · Psychiatrists

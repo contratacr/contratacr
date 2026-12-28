@@ -17,7 +17,7 @@ import {
   Sigma, Signpost, Smartphone, Smile, SmilePlus, Snowflake, Sofa, SolarPanel, Speaker, Spool, SprayCan, Sprout, Stamp,
   Sun, Syringe, Target, Tent, TestTube, ThermometerSun, ToyBrick, Tractor, Trash2, TreeDeciduous,
   TreePalm, Trees, TrendingUp, TriangleAlert, Truck, Tv, Umbrella, Users, Utensils, UtensilsCrossed, Venus, Video,
-  BicepsFlexed, BookA, BriefcaseMedical, Cylinder, Globe, MessagesSquare, Milk, PlugZap, Salad, Speech, Thermometer, Warehouse,
+  BicepsFlexed, BookA, BriefcaseMedical, Cylinder, Globe, MessagesSquare, Milk, PlugZap, Salad, ScanEye, Speech, Thermometer, Warehouse,
   Lightbulb, School, ShoppingBag, Waves,
   WashingMachine, Watch, WavesLadder, Weight, Wheat, Wifi, Wind, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
@@ -282,6 +282,7 @@ export const CATEGORY_ICONS: Readonly<Record<string, LucideIcon>> = {
   neurologia: BrainCircuit,
   neuropsicologa: Lightbulb,
   nutricion_pediatrica: Carrot,
+  oftalmologia: ScanEye,
   ortopedia: Bone,
   osteopatia: Hand,
   pavimentacion_asfaltica: Route,

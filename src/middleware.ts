@@ -497,7 +497,8 @@ export async function middleware(request: NextRequest) {
     }
     const esBusqueda = !primero
       || primero.toLowerCase() === SIN_SERVICIO
-      || (segundo ? esProvinciaDeRuta(segundo) : await esServicioPublicado(idDesdeDireccion(primero.toLowerCase())));
+      // Also with a place: /profesionales/<anything>/san-jose listed every business of San José under that name (2026-12-27).
+      || ((!segundo || esProvinciaDeRuta(segundo)) && await esServicioPublicado(idDesdeDireccion(primero.toLowerCase())));
     if (esBusqueda) {
       const destino = new URL(`/${idioma}/buscar`, request.url);
       destino.search = request.nextUrl.search;

@@ -6,6 +6,8 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## 27 dic: toques, teclado, barra de abajo y menú del app
 
+- Servicio nuevo "Oftalmología" (SQL 928), en Salud y medicina junto a Neurología. Buscar "oftalmólogo", "médico de ojos" o "cirugía de cataratas" debe llegar ahí; "examen de la vista" sigue en Optometría.
+- Una dirección con un servicio que no existe (`/profesionales/servicio-inventado/san-jose`) abre "Página no encontrada"; antes listaba todos los negocios de la zona.
 - Nombre visible "Fontanería" en lugar de "Plomería" (SQL 922): categorías, buscador, formularios, guía de precios, asistente y servicios de cada perfil. La dirección sigue siendo `/profesionales/plomeria`. Buscar "plomero", "plomería" o "fontanero" debe llegar al mismo resultado, sin preguntar de más en el asistente. Los títulos ya escritos por las personas no cambian.
 - Buscador: tocar la fila de un tipo de negocio ("Veterinarias") sin ubicación pasa a Ubicación, igual que un servicio o una búsqueda reciente. La tecla Buscar del teclado sigue buscando de una vez, en todo el país si no hay lugar.
 - Resultados de negocios: la categoría buscada y su lugar ya no cuentan como filtro. Entrar a veterinarias o a pizza abre sin "1" ni "Limpiar"; al poner un filtro aparece, y "Limpiar" conserva la categoría y el lugar.

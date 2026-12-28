@@ -195,6 +195,7 @@
 {"id": "nutricion", "label": "Nutrición", "labelEn": "Nutrition", "groupId": "salud"},
 {"id": "nutricion_pediatrica", "label": "Nutrición pediátrica", "labelEn": "Pediatric nutrition", "groupId": "salud"},
 {"id": "odontologia", "label": "Odontología", "labelEn": "Dentistry", "groupId": "salud"},
+{"id": "oftalmologia", "label": "Oftalmología", "labelEn": "Ophthalmology", "groupId": "salud"},
 {"id": "operador_turistico", "label": "Operador turístico", "labelEn": "Tour operator", "groupId": "turismo"},
 {"id": "optica_lentes", "label": "Óptica y lentes", "labelEn": "Optical store & lenses", "groupId": "salud"},
 {"id": "optometria", "label": "Optometría", "labelEn": "Optometry", "groupId": "salud"},

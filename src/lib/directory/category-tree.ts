@@ -181,7 +181,7 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     k("salud", "hospital", "Hospitales", "Hospitals", "Hospitals"),
     k("salud", "doctors", "Consultorios médicos", "Medical practices", "Doctors", "medico_especialista", { services: ["medico_especialista"], children: [
       s("medicina_domicilio", "Family Practice"), s("pediatria", "Pediatricians"), s("cardiologia", "Cardiologists"),
-      s("dermatologia", "Dermatologists"), s("ginecologia", "Obstetricians & Gynecologists"), s("urologia", "Urologists"), s("neurologia", "Neurologist"),
+      s("dermatologia", "Dermatologists"), s("ginecologia", "Obstetricians & Gynecologists"), s("urologia", "Urologists"), s("neurologia", "Neurologist"), s("oftalmologia", "Ophthalmologists"),
       s("neumologia", "Pulmonologist"), s("ortopedia", "Orthopedists"), s("psiquiatria", "Psychiatrists"), s("cirugia_general", "Surgeons"),
       s("cirugia_bariatrica", "~Surgeons"), s("cirugia_plastica", "Plastic Surgeons"), s("audiologia", "Audiologist"), s("podologia", "Podiatrists"),
     ] }),

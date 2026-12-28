@@ -268,6 +268,7 @@ Dueño: «Electricidad tiene ícono de mueble». Antes cada servicio mostraba el
 | neurologia | Neurologia | Tag (grupo undefined) | BrainCircuit | Ícono propio del oficio en vez del genérico del grupo |
 | neuropsicologa | Neuropsicologa | Tag (grupo undefined) | Brain | Ícono propio del oficio en vez del genérico del grupo |
 | nutricion_pediatrica | Nutricion pediatrica | Tag (grupo undefined) | Apple | Ícono propio del oficio en vez del genérico del grupo |
+| oftalmologia | Oftalmologia | Tag (grupo undefined) | ScanEye | Ícono propio del oficio en vez del genérico del grupo |
 | ortopedia | Ortopedia | Tag (grupo undefined) | Bone | Ícono propio del oficio en vez del genérico del grupo |
 | osteopatia | Osteopatia | Tag (grupo undefined) | Hand | Ícono propio del oficio en vez del genérico del grupo |
 | pavimentacion_asfaltica | Pavimentacion asfaltica | Tag (grupo undefined) | Route | Ícono propio del oficio en vez del genérico del grupo |
