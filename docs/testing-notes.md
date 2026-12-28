@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: diálogos centrados sin franja blanca bajo los botones
+- [ ] En el iPhone con barra inferior: "Descartar cambios" (solicitud, gasto, cotización, "Mi perfil") deja bajo los botones el mismo margen que a los lados.
+- Prueba: `tests/e2e/pro-dialogo-margenes.spec.ts`.
+
 ## 28 dic: un fallo de la base ya no tumba la pantalla y queda anotado
 - [ ] Los errores de servidor quedan en `client_errors` (origen `boundary`, mensaje "servidor: ", digest y ruta sin parámetros). En el panel de administración se ven con los demás.
 - [ ] Si no se puede leer el rol, la página abre igual; el área de administración sigue pidiendo el rol.
