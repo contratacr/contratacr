@@ -44,14 +44,14 @@ test('fourteen years as a chef are not fourteen years of the food truck',()=>{
 });
 test('the last fact is never lost in silence, with a slow model or with one that skipped it, in less than 6 s',async()=>{
  const carta={quiere:'dato',texto:['Me interesa el puesto de bodeguero.','Ayudé a mi tío descargando camiones los fines de semana.'],falta:[]},abre=['hagame una carta pa un brete de bodeguero','ayude a mi tio descargando camiones los fines de semana'];
- doc=carta;let r=await ultimo([...abre,'tengo licencia de moto no de carro']);assert.match(r,/No puse esto último que me contó: "tengo licencia de moto no de carro"/);
+ doc=carta;let r=await ultimo([...abre,'tengo licencia de moto no de carro']);/* Since round 90 what the reading left out is put in, and not only named. */assert.match(r,/"[^"]*Tengo licencia de moto no de carro[^"]*"/);assert.doesNotMatch(r,/No puse esto/);
  // A real reading, and then none.
  const previo=(await charla(ruta,abre)).at(-1).replies[0].text;doc=null;cuelga=true;
  const {conNegocio}=await import('./_negocios.mjs');const h=[{role:'user',content:abre[0]},{role:'assistant',content:'La carta se hace en la herramienta'},{role:'user',content:abre[1]},{role:'assistant',content:previo}],t0=Date.now();
  const j=await conNegocio('visita',async()=>(await ruta.pedir({action:'propose',text:'tengo licencia de moto no de carro',locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},charla:h,history:h})).json()),ms=Date.now()-t0;cuelga=false;
- r=j.replies[0].text;assert.match(r,/No alcancé a poner lo último que me contó: "tengo licencia de moto no de carro"/);assert.match(r,/descargando camiones/);assert.ok(ms<6000,`${ms} ms`);
+ r=j.replies[0].text;assert.match(r,/"[^"]*Tengo licencia de moto no de carro[^"]*"/);assert.match(r,/descargando camiones/);assert.ok(ms<6000,`${ms} ms`);
  // Twice in a row: the two are said.
- assert.match(conLoDeAntes(r,'hablo ingles','es'),/licencia de moto no de carro" y "hablo ingles"/);
+ const primero=conLoDeAntes('Listo:\n"Ayudé a mi tío descargando camiones."','tengo licencia de moto no de carro','es');assert.match(primero,/No alcancé a poner lo último que me contó/);assert.match(conLoDeAntes(primero,'hablo ingles','es'),/licencia de moto no de carro" y "hablo ingles"/);
  // Health, why they left, what they do not have and a question are not «missing».
  for(const x of ['me echaron del trabajo','estoy enferma','no tengo licencia','¿lleva foto?','gracias','escríbala'])assert.deepEqual(sinPoner('Cuidé niños.',x),[],x);
  // «Never worked there, but I did help»: the advice does not pass over what they did.

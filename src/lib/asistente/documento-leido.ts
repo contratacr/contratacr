@@ -3,6 +3,7 @@ import {enSuTiempo} from '@/lib/asistente/tiempo-verbal';
 import {ESPERA_MS,esSostenida,fuenteDe,lista,OTRA_VEZ,preguntarJson} from '@/lib/asistente/otra-carta';
 import {preguntaDelDocumento,CUIDA,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
 import {deMas,sinDiaDeMas} from '@/lib/asistente/solo-lo-dicho';
+import {amaDeCasa,conLaCifraDeAhora,conCuanto,conLoQueTenia,conQuienEs,enOraciones,idiomaDe,idiomaDelTexto,loQueFalta,pasa,programasDichos,quienEs,soloPideElTexto,termino,tiempoCerrado,type Persona} from '@/lib/asistente/conserva-lo-dicho';
 import type {AiRunner} from '@/lib/asistente/router';
 
 /**
@@ -31,7 +32,7 @@ const RANGO=/\b(?:titulad|graduad|graduat|certificad|certified|certificat|diplom
 /** The doubt of the person, in the same message as the datum. */
 const DUDA=/\b(?:creo|no (?:me acuerdo|estoy segur\w*|recuerdo|se (?:bien|si|cuant\w*))|tal ?vez|quiza\w*|maybe|not (?:totally |really |very )?sure|i (?:think|guess|dont remember|forg[eo]t)|cant remember|or so|probably|o algo asi)\b/;
 /** The last message asks for the text, and is not one more fact. */
-const PIDE=/\b(?:texto|resumen|carta|dem[ea]l?[oa]?|hag\w*|escrib\w*|como (?:va )?queda\w*|write|summary|draft|text|letter|version|copy|copiar|show me)\b/;
+const PIDE=/\b(?:texto|resumen|carta|dem[ea]l?[oa]?|hag(?!o\b|ia)\w*|escrib\w*|como (?:va )?queda\w*|write|summary|draft|text|letter|version|copy|copiar|show me)\b/;
 /** What was not finished never goes as done. */
 const SIN_TERMINAR=/\b(?:no (?:\w+ )?(?:termin\w*|acab\w*|saque|gradu\w*|complet\w*)|sin terminar|me falt\w*|dropped out|(?:didnt|never|havent|dont|not) (?:\w+ )?(?:finish\w*|graduat\w*|complet\w*|have (?:a|the|my) (?:certificate|degree|diploma)))\b/,LO_DICE=/\b(?:sin (?:terminar|concluir|completar)|no (?:lo |la |los )?(?:termin\w*|conclu\w*|complet\w*)|me falt\w*|incomplet\w*|inconclus\w*|not (?:finish\w*|complet\w*)|unfinished|in progress|en curso|en proceso|estoy (?:llevando|sacando|haciendo|estudiando)|working (?:on|toward)|currently|studying|doing|pendiente|did not|hasta)\b/,ESTUDIO=/\b(?:curso|titulo|tecnico|carrera|bachiller\w*|colegio|universidad|ina|certific\w*|course|degree|diploma|college|school|university|program|tefl)\b/;
 /** «Chef, 14 yrs, ran my own food truck» became «I ran my own food truck for 14 years»: a time that was said by itself, after one thing, is not of the next
@@ -64,27 +65,60 @@ export function sinPasadoInventado(texto:readonly string[],dichos:readonly strin
 }
 /** «Estudié enfermería», of what they said they did not finish: it reads as finished. Round 81. */
 const estudioSinDecirlo=(t:string,dichos:readonly string[]):boolean=>/\b(?:estudi(?:e|aba)|studied|curse|lleve)\b/.test(t)&&!LO_DICE.test(t)&&dichos.map(llano).some((d,i,xs)=>SIN_TERMINAR.test(d)&&[d,/\b(?:estudi\w*|studied)\b/.test(d)?'':xs[i-1]??''].join(' ').split(/[^a-z0-9]+/).some(w=>w.length>5&&!/^(?:estudi|termin|finish|studied)/.test(w)&&t.includes(w.slice(0,6))));
+/** Whether a sentence holds on what they said. */
+export function sostiene(dichos:readonly string[],doc:'cv'|'carta'):(x:string)=>boolean{
+ const fuente=fuenteDe(dichos),suyo=llano(dichos.join(' . ')),aMedias=SIN_TERMINAR.test(suyo);
+ return (x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo |no soy |im not an? |i am not an? |i (?:have no|dont have) |sin |(?:yo )?nunca (?!(?:he )?(?:falt|lleg))|i(?: ha)?ve never (?!missed|been late)|i never (?!missed|was late))/.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t))&&!estudioSinDecirlo(t,dichos)&&!deMas(x,dichos,doc).length;};
+}
 /** What was read, only with their words. `fuera` gets the sentences that were left out. */
 export function comprobarDocumento(crudo:unknown,dichos:readonly string[],l:L,fuera?:string[],doc:'cv'|'carta'='carta'):DocLeido|null{
  const o=crudo as Record<string,unknown>|null;if(!o||typeof o!=='object'||/otra/.test(String(o.quiere)))return null;
  /* «14 años de experiencia» came back as a question: whether it is one is in their words. */const ultimo=dichos.at(-1)??'';if(!/^(?:dato|texto|estado)$/.test(String(o.quiere))&&preguntaDelDocumento(ultimo)&&!DUDA.test(llano(ultimo)))return null;
  const quiere=o.quiere==='estado'?'estado':o.quiere!=='dato'&&PIDE.test(llano(ultimo))?'texto':'dato';
  const xs=(v:unknown,n:number,max:number)=>(Array.isArray(v)?v:typeof v==='string'?v.split(/(?<=[.!?])\s+/):[]).filter((x):x is string=>typeof x==='string').map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<=max).slice(0,n);
- const fuente=fuenteDe(dichos),suyo=llano(dichos.join(' . ')),aMedias=SIN_TERMINAR.test(suyo);
- const vale=(x:string)=>{const t=llano(x.replace(/\[[^\]]*\]/g,' '));return !/^(?:no tengo|i (?:have no|dont have)|sin) /.test(t)&&!(SALUD.test(t)&&!CUIDA.test(t)||SALIDA.test(t))&&esSostenida(x,fuente,false,2)&&(t.match(RANGO)??[]).every(w=>suyo.includes(w.slice(0,6)))&&!(aMedias&&ESTUDIO.test(t)&&!LO_DICE.test(t)&&!/\b(?:trabaj|work|licencia)/.test(t))&&!estudioSinDecirlo(t,dichos)&&!deMas(x,dichos,doc).length;};
+ const vale=sostiene(dichos,doc);
  const leido=xs(o.texto,9,320).map(x=>sinDiaDeMas(x,dichos)).map(x=>[x,enSuTiempo(x,dichos,l)] as const).flatMap(([x,y])=>y!==null&&vale(y)?[y]:(fuera?.push(x),[]));
  const texto=sinPasadoInventado(conSuTiempo(leido,dichos,l),dichos);
  if(!texto.some(x=>/\p{L}{3}/u.test(x.replace(/\[[^\]]*\]/g,''))))return null;
- const dudas=xs(o.confirmar,2,90).filter(x=>dichos.some(d=>DUDA.test(llano(d))&&llano(d).includes(llano(x).split(' ').slice(-2).join(' ')))&&llano(x).split(/[^a-z0-9]+/).filter(w=>w.length>3).every(w=>suyo.includes(w.slice(0,5))));
+ const dudas=xs(o.confirmar,2,90).filter(x=>dichos.some(d=>DUDA.test(llano(d))&&llano(d).includes(llano(x).split(' ').slice(-2).join(' ')))&&llano(x).split(/[^a-z0-9]+/).filter(w=>w.length>3).every(w=>llano(dichos.join(' . ')).includes(w.slice(0,5))));
  return {quiere,texto:texto.map(x=>/[.!?:,\]]$/.test(x)?x:`${x}.`).join(' '),falta:sinLoDicho(enSuIdioma(xs(o.falta,3,70).map(x=>x.replace(/[.?!¿¡[\]]+/g,'').trim()).filter(x=>!/\d|\b(?:specific|especific\w*|achievements?|logros|detail\w*|detalles?)\b/i.test(x)),l),dichos),confirmar:dudas};
+}
+/** The text that an answer gave, sentence by sentence, without who it is. One that came cut keeps its whole sentences. */
+function textoDe(dicho:string,p:Persona):string[]{
+ const m=/:\n"([^"]{8,})("|$)/.exec(dicho);if(!m)return [];const xs=enOraciones(m[1]!),ys=!m[2]&&!/[.!?]$/.test(m[1]!.trim())?xs.slice(0,-1):xs,n=llano(p.nombre??'').replace(/[^a-z ]/g,'');
+ return ys.map(x=>p.telefono?x.replace(p.telefono,'').trim():x).filter(x=>/\p{L}{2}/u.test(x)&&!(n&&llano(x).replace(/[^a-z ]/g,'').trim()===n)&&!/^\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,3}$/u.test(x));
+}
+export type DelDocumento={doc:'cv'|'carta';/** All they wrote, the last message too. */dichos:readonly string[];/** The chat before the last message. */turnos:readonly {role:string;content:string}[];crudo:string;l:L;/** What the rules took of it. */k:{datos:readonly {parte:string;texto:string}[];nombre:string|null;puesto:string|null;lugar?:string|null}|null;/** A place or a trade. */ajeno:(x:string)=>boolean};
+/** What the reading does not have to decide: who it is, and whether they only pass, or are done. `previo`: the text they already had. */
+export function deEsteTurno(o:DelDocumento):{persona:Persona;previo:string[];pasa:boolean;fin:boolean;soloEso:boolean}{
+ const persona=quienEs(o.turnos,o.crudo,o.k?.nombre??null,o.ajeno),suyos=o.turnos.filter(t=>t.role==='assistant').map(t=>t.content),con=suyos.findLast(d=>/:\n"[^"]{8,}/.test(d)&&/* A complaint to the bank, given before as a text to copy, is not this document. */(esDocLeido(d)||/^(?:No alcancé a poner|I did not get to put)|herramienta (?:Currículum|Carta de)|(?:Resume|Cover letter) tool/.test(d.slice(0,d.indexOf(':\n"'))))),ult=suyos.at(-1)??'',pregunto=/\?|Todavía puede agregar|You can still add/.test(ult.replace(/"[^"]*(?:"|$)/g,' '));
+ const fin=termino(o.crudo,pregunto)||soloPideElTexto(o.crudo),paso=!fin&&pasa(o.crudo);return {persona,previo:con?textoDe(con,persona):[],pasa:paso,fin,soloEso:fin||paso||persona.ultimo};
+}
+/** The text of this turn with what it lost, who it is, and one thing to ask at most. `d` null: the text of before is the base. null = there is nothing to give. */
+export function completarDocumento(d:DocLeido|null,o:DelDocumento,e=deEsteTurno(o)):DocLeido|null{
+ const {persona:p,previo,fin}=e,idioma=idiomaDelTexto(o.dichos,o.l),vale=sostiene(o.dichos,o.doc),suyo=(x:string)=>{const i=idiomaDe(x);return !idioma||!i||i===idioma||o.dichos.some(y=>llano(y).includes(llano(x).replace(/[.]+$/,'')));};
+ /* «[My name] is applying for this role» says nothing of them, and without its bracket it is «Is applying for this role». */const conSujeto=(x:string)=>!/^\s*\[[^\]]*(?:name|nombre)[^\]]*\]\s+(?!\[)\p{Ll}/iu.test(x)&&!/^\s*(?:Is|Está) (?:applying|postul|aplicando|solicitando)/.test(x);
+ let base=(d?enOraciones(d.texto):previo).filter(x=>suyo(x)&&conSujeto(x));if(!d&&!base.length)return null;
+ const progs=programasDichos(o.dichos,idioma??o.l),n=llano(p.nombre??''),reglas=!idioma?[]:[...(o.k?.datos??[]).filter(x=>llano(x.texto)!==n&&/* «Keep it in English and short pls» is asked of me. */!/\b(?:pls|please|porfa|keep it|make it|hagal[oa]|pongal[oa]|paselo)\b/.test(llano(x.texto))&&!/^(?:excel|word|quickbooks|photoshop|canva|office|sap)\b(?: (?:yes|si|no|not))?$/.test(llano(x.texto).replace(/[^a-z ]/g,''))).map(x=>/* What they are not is not a merit. */x.texto.replace(/,? (?:(?:but|pero|y|and) )?(?:i'?m|i am|no soy) (?:not )?(?:an? |una? )?[\p{L} ]+(?=,|$)/giu,m=>/\bnot\b|\bno soy\b/i.test(m)?'':m).replace(/\bahi sigo\b/,'ahí sigo')),...(o.k?.puesto&&o.doc==='cv'?[(idioma??o.l)==='es'?`Busco trabajo de ${o.k.puesto}`:`I am looking for work as ${/^an? /i.test(o.k.puesto)?'':/^[aeiou]/i.test(o.k.puesto)?'an ':'a '}${o.k.puesto}`]:[])];
+ base=conLaCifraDeAhora(base,reglas,o.dichos);
+ if(d&&idioma)base=conCuanto(base,o.dichos.at(-2)??'',o.crudo,vale);
+ base=conLoQueTenia(base,{antes:d?conLaCifraDeAhora(previo,reglas,o.dichos):[],reglas,seguras:progs},{dichos:o.dichos,l:idioma,vale,nombre:p.nombre}).map(x=>amaDeCasa(tiempoCerrado(x,o.dichos,idioma??o.l)));if(!base.length)return null;
+ /* «Carta para una soda»: where it is for. */if(o.doc==='carta'&&o.k?.lugar&&idioma&&!llano(base.join(' ')).includes(llano(o.k.lugar).replace(/^(?:una?|la|el|the|an?) /,''))){const es=idioma==='es',lugar=o.k.lugar,q=o.k.puesto?.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),i=q?base.findIndex(x=>new RegExp(q,'i').test(x)):-1;
+  if(i>=0)base[i]=base[i]!.replace(new RegExp(`${q}(?: (?:position|job|role))?`,'i'),m=>`${m} ${es?'en':'at'} ${lugar}`);else base.splice(/^(?:estimad|dear|hola|hello|buen)/.test(llano(base[0]!))?1:0,0,es?`Me interesa trabajar en ${lugar}.`:`I am interested in working at ${lugar}.`);}
+ const quiere=fin?'estado':d?.quiere??'dato',dichoAntes=o.turnos.filter(t=>t.role==='assistant').map(t=>t.content),yaDicho=llano(dichoAntes.join(' '));
+ return {quiere,texto:conQuienEs(base,p,o.doc),falta:loQueFalta(d?.falta??[],p,{dichos:dichoAntes,final:quiere!=='dato',l:o.l,conPuesto:!!o.k?.puesto}),confirmar:(d?.confirmar??[]).filter(x=>!/^(?:(?:yo )?no (?:me acuerdo|recuerdo|se)|(?:i )?(?:dont|cant) remember)(?: \S+){0,2}$/.test(llano(x))&&(quiere!=='dato'||!yaDicho.includes(`"${llano(x)}"`)))};
+}
+/** The final text of the rules (documento-en-curso.ts), with who it is. */
+export function conSuEncabezado(texto:string,o:DelDocumento):string{
+ const p=quienEs(o.turnos,o.crudo,o.k?.nombre??null,o.ajeno);return texto.replace(/(:\n")([^"]{8,})(")/,(_m,a:string,t:string,z:string)=>`${a}${conQuienEs(enOraciones(t).map(x=>tiempoCerrado(x,o.dichos,o.l)),p,o.doc)}${z}`);
 }
 const HERRAMIENTA={cv:{es:'Currículum',en:'Resume'},carta:{es:'Carta de presentación',en:'Cover letter'}} as const;
 /** The text so far, what would make it better, and what to check first. */
-export function decirDocumento(k:DocLeido,doc:'cv'|'carta',l:L):string{
+export function decirDocumento(k:DocLeido,doc:'cv'|'carta',l:L,/** How to finish was already said. */yaDijo=false):string{
  const es=l==='es',h=HERRAMIENTA[doc][l],xs=k.falta,y=xs.length>1?`${xs.slice(0,-1).join(', ')} ${es?/^h?i/i.test(xs.at(-1)!)?'e':'y':'and'} ${xs.at(-1)}`:xs[0];
  const abre=k.quiere==='dato'?es?'Listo. Así va el texto, solo con lo que me contó:':'Got it. This is the text so far, with only what you told me:':es?`Este es el texto, solo con lo que me contó. Cópielo y péguelo usted en la herramienta ${h}:`:`This is the text, with only what you told me. Copy it and paste it yourself in the ${h} tool:`;
  return [`${abre}\n"${k.texto}"`,k.confirmar.length?es?`Antes de mandarlo, confirme esto: ${k.confirmar.map(x=>`"${x}"`).join(' y ')}.`:`Before you send it, check this: ${k.confirmar.map(x=>`"${x}"`).join(' and ')}.`:'',
-  y?es?`Todavía puede agregar: ${y}. Si me lo cuenta, lo pongo.`:`You can still add: ${y}. Tell me and I put it in.`:k.quiere==='dato'?'':es?'Con eso ya se puede usar.':'With that, it is ready to use.'].filter(Boolean).join('\n');
+  y?es?`Todavía puede agregar: ${y}. Si me lo cuenta, lo pongo.`:`You can still add: ${y}. Tell me and I put it in.`:k.quiere==='dato'?yaDijo?'':es?'Si eso es todo, dígame "listo".':'If that is all, tell me "done".':es?'Con eso ya se puede usar.':'With that, it is ready to use.'].filter(Boolean).join('\n');
 }
 /** Whether an answer was one of these. */
 /** «Póngalo en texto», «summary pls», «un mensaje corto pa mandarles», after telling their own work and without saying «resume»: null when nothing of theirs is work. */

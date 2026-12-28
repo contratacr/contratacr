@@ -15,7 +15,7 @@ test('only what they told: a doubt is asked, and what does not belong is left ou
  ['es',[CV,'trabajé en una distribuidora como 3 años o 4, no me acuerdo bien',YA],/"Trabajé en una distribuidora\."\s+No lo puse, porque falta confirmarlo/],
  ['es',[CV,'fui guarda, me operaron de la espalda el año pasado',YA],/"Fui guarda\."\s+Dejé fuera/],
  ['en',[CVE,'i did bartending at a hotel','got fired from there',YAE],/"I did bartending at a hotel\."\s+I left out/],
- ['es',[CV,'me llamo Rosa Arce y cuido adultos mayores',YA],/"Cuido adultos mayores\."/,/responsable|puntual|se me da bien|años/i],
+ ['es',[CV,'me llamo Rosa Arce y cuido adultos mayores',YA],/* The name on top: round 90. *//"Rosa Arce\nCuido adultos mayores\."/,/responsable|puntual|se me da bien|años/i],
  ['es',[CV,'mi hermana trabajó 6 años en un call center','yo fui cajera en un súper',YA],/"Fui cajera en un súper\."/,/call center|6 años/],
 ]));
 test('the ad of the job is not what the person has',()=>van([

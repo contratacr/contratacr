@@ -17,7 +17,7 @@ import {getApiAdmin} from '@/lib/auth/admin';
 import {proBannedFlag} from '@/lib/pro/access';
 import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/registry';
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
-import {chipsParaPregunta,contextoDeApertura,CHARLA_MAX,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
+import {chipsParaPregunta,contextoDeApertura,CHARLA_LARGO,CHARLA_MAX,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
 import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/limites';
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -96,7 +96,8 @@ import {comoSuma,entraYSale,FALTA_DE_GANANCIA,gananciaOReparto} from '@/lib/asis
 import {aceptaEscribir,casoCon,mensajeDelCaso} from '@/lib/asistente/caso';
 import {yaLoTiene,casoPorReglas,cuentaSuCaso,type Caso,leerConsulta,soloApunta,valeConsulta,type Consulta} from '@/lib/asistente/consulta';
 import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuestas-generales';
-import {decirDocumento,esDocLeido,leerDocumento,pideElTexto} from '@/lib/asistente/documento-leido';
+import {pasa,quienEs,saca,termino} from '@/lib/asistente/conserva-lo-dicho';
+import {completarDocumento,conSuEncabezado,decirDocumento,deEsteTurno,esDocLeido,leerDocumento,pideElTexto,type DelDocumento} from '@/lib/asistente/documento-leido';
 import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
 import {repartoDesigual} from '@/lib/asistente/reparto-desigual';
 import {olorDeDesague} from '@/lib/asistente/olor-de-desague';
@@ -254,7 +255,7 @@ type Dicho={/** A fixed answer that says to go now (no-espere.ts). */urgente?:bo
 /** Today as a letter says it, in both languages, so that «el 30» has its month. */
 const enPalabras=(fecha:string)=>(['es','en'] as const).map(l=>new Date(`${fecha}T12:00:00Z`).toLocaleDateString(l==='es'?'es-CR':'en-US',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})).join(', ');
 /** A text to copy, and under it what the last message said and it does not have (lo-ultimo.ts). */
-const conAviso=(x:string,ultimo:string,l:'es'|'en'):string=>{const t=textoDado(x),y=t?avisoSinPoner(sinPoner(t,ultimo),l):'';return y?`${x}\n${y}`:x;};
+const conAviso=(x:string,ultimo:string,l:'es'|'en'):string=>{const t=termino(ultimo,false)||pasa(ultimo)||saca(ultimo)?null:textoDado(x),y=t?avisoSinPoner(sinPoner(t,ultimo),l):'';return y?`${x}\n${y}`:x;};
 /** An advice («with no experience, put…») to a message that also told something they did: that it was read, and how to get it in the text. Round 72. */
 const conLoContado=(x:string,crudo:string,l:'es'|'en'):string=>{const y=sinPoner('.',crudo).find(z=>/^(?:(?:y|pero|and|but|s[ií]|yo|i) )*(?:ayud[eé]|trabaj[eé]|cuid[eé]|vend[ií]|limpi[eé]|cocin[eé]|atend[ií]|helped|worked|cleaned|cooked|sold|took care)(?!\p{L})/iu.test(z));return y?`${x}\n${l==='es'?`Esto que me contó sirve: "${y}". Cuando quiera el texto para copiar, dígame "escríbalo".`:`What you told me helps: "${y}". When you want the text to copy, tell me "write it".`}`:x;};
 /** The last answer, whole: the history is cut at 400 characters, and a letter is longer. */
@@ -557,7 +558,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
 
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   // Safety is looked at on every message, also when the limit stops the rest.
-  const larga=raw.flujo||!Array.isArray(raw.charla)?limpiarHistorial(raw.history):limpiarHistorial(raw.charla,CHARLA_MAX);
+  const larga=raw.flujo||!Array.isArray(raw.charla)?limpiarHistorial(raw.history):limpiarHistorial(raw.charla,CHARLA_MAX,CHARLA_LARGO);
   Object.assign(dicho,{todo:larga.filter(h=>h.role==='user').map(h=>h.content),/* The tool that was opened with each of their messages: «cotización para evento», and then «180 mil las 5 horas». */abrio:larga.flatMap((h,i)=>h.role!=='user'?[]:[abreElDocumento(larga[i+1]?.role==='assistant'?larga[i+1]!.content:'')]),pidio:(ps=>[...larga.flatMap((h,i)=>h.role==='user'?[ps(i)]:[]),ps(larga.length)])((i:number)=>larga[i-1]?.role==='assistant'?pideDe(larga[i-1]!.content):null),cliente:!!user&&!user.isProfessional,sesion:!!user,profesional:!!user?.isProfessional,turnos:raw.flujo||raw.action==='confirm'?undefined:limpiarHistorial(raw.history),lugar:contexto==='publico'?memoriaDe(raw.lista)?.input.lugar??'':'',publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
   /** The messages of the sum that is open, with what was asked and answered about it. */
   function losDeLaCuenta():string[]{return conAclaraciones(deEstaCuenta(larga,limpiarHistorial(raw.history)),String(raw.text??'')).dichos;}
@@ -745,19 +746,24 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const doc=documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)?.doc,aclarados=losDeLaCuenta();
    if(doc!=='cv'&&doc!=='carta'&&valeLeerla(aclarados,/ = [₡$]?\d/.test(limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??''))){const r=await porCuenta(aclarados);if(r)return r;}
   }
+  const /* A place or a trade is not a name. */esAjeno=(x:string)=>!!lugarSolo(x,locale)||certezaDe(x,locale)==='segura';
   // The resume or the letter they are telling, read whole by the model (documento-leido.ts); without it, or if the last message is not of it, the rules below.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_DOCUMENTO_LEIDO?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
    const crudo=String(raw.text??''),k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),doc=k&&!k.abre&&(k.doc==='cv'||k.doc==='carta')?k.doc:!k&&esDocLeido(larga.findLast(h=>h.role==='assistant')?.content??'')&&!DE_OTRO_TEMA.test(fold(crudo))?'cv':!k?pideElTexto([...(dicho.todo??[]),crudo]):null;
-   /* «Put fluent, it looks better», after «a little»: that answer is of the rules. */if(doc&&(!k||sigueElDocumentoEnCurso(k,crudo,{dichos:[],total:()=>null,l:locale})?.caso!=='curso_exagera')){const run=await modeloDeFlujo(req)(),llego:{si?:boolean}={},d=run?await leerDocumento(doc,[...(dicho.todo??[]).slice(-11),crudo],locale,run,modelEnv,llego):null;
-    /* The reading did not come: the text of before is not lost, and what is missing from it is said. */const deAntes=!d&&!llego.si?conLoDeAntes(ultimoDicho(raw.history),crudo,locale):null;if(deAntes){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:'curso_de_antes'}));return enCursoAReply({caso:'curso_leido',doc,texto:deAntes,seguir:[locale==='es'?'Escríbalo':'Write it']},locale);}
-    if(d){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:'curso_leido',quiere:d.quiere}));return enCursoAReply({caso:'curso_leido',doc,texto:conAviso(decirDocumento(d,doc,locale),crudo,locale)},locale);}}
+   /* «Put fluent, it looks better», after «a little»: that answer is of the rules. */if(doc&&(!k||sigueElDocumentoEnCurso(k,crudo,{dichos:[],total:()=>null,l:locale})?.caso!=='curso_exagera')){
+    /* What the text had stays in it, and who it is goes on top (conserva-lo-dicho.ts). With nothing new to read, no model is asked. */
+    const o:DelDocumento={doc,dichos:[...(dicho.todo??[]),crudo],turnos:larga,crudo,l:locale,k,ajeno:esAjeno},e=deEsteTurno(o),ya=e.soloEso&&e.previo.length?completarDocumento(null,o,e):null,llego:{si?:boolean}={},run=ya?null:await modeloDeFlujo(req)(),d=run?await leerDocumento(doc,[...(dicho.todo??[]).slice(-11),crudo],locale,run,modelEnv,llego):null,x=ya??(d?completarDocumento(d,o,e):null);
+    /* The reading did not come: the text of before with what the rules took of the last message; and what is missing from it is said. */const otro=!x&&!llego.si&&e.previo.length?completarDocumento(null,o,e):null,entero=x??(otro&&!sinPoner(otro.texto,crudo).length&&!/* Nothing new in it: «y ahora en inglés» is for the rules. */larga.some(h=>h.content.includes(`"${otro.texto}"`))?otro:null),deAntes=!entero&&!llego.si?conLoDeAntes(ultimoDicho(raw.history),crudo,locale):null;if(deAntes){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:'curso_de_antes'}));return enCursoAReply({caso:'curso_leido',doc,texto:deAntes,seguir:[locale==='es'?'Escríbalo':'Write it']},locale);}
+    if(entero){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:'curso_leido',quiere:entero.quiere,modelo:!!d}));const texto=decirDocumento(entero,doc,locale,larga.some(h=>h.role==='assistant'&&/dígame "listo"|tell me "done"/.test(h.content)));return enCursoAReply({caso:'curso_leido',doc,texto:e.soloEso?texto:conAviso(texto,crudo,locale)},locale);}}
   }
   // The document they are telling: its text, what is missing, and what is not so (documento-en-curso.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&((x:string|null|undefined)=>!x||x==='limite-legal'||x==='gracias'||x==='cierre')(temaFijo(String(raw.text??'')))){
-   const crudo=String(raw.text??''),k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),d=k&&sigueElDocumentoEnCurso(k,crudo,{dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),total:mas=>k.doc==='cotizacion'?totalDicho([...(dicho.todo??[]),...(mas?[mas]:[])],locale):null,l:locale});
-   /* Told bit by bit: it is of the document, whatever it looks like. */const parte=!d&&k?.parte&&!k.abre?anotaEnCurso(k,crudo,{antes:documentoEnCurso((dicho.todo??[]).slice(0,-1),dicho.todo?.at(-1)??'',locale,dicho.abrio,dicho.pidio?.slice(0,-1)),dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),l:locale}):null;
+   const crudo=String(raw.text??''),k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio);
+   let yaDicho:string|null=null;/* «Yendry», alone: it is the name, and it is not asked again. */if(k&&(k.doc==='cv'||k.doc==='carta')&&!k.abre&&!k.nombre){const p=quienEs(larga,crudo,null,esAjeno);if(p.nombre){yaDicho=p.ultimo?null:p.nombre;k.nombre=p.nombre;k.datos=k.datos.filter(x=>fold(x.texto)!==fold(p.nombre!));if(p.ultimo)k.parte=true;}}
+   const d=k&&sigueElDocumentoEnCurso(k,crudo,{dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),total:mas=>k.doc==='cotizacion'?totalDicho([...(dicho.todo??[]),...(mas?[mas]:[])],locale):null,l:locale});
+   /* Told bit by bit: it is of the document, whatever it looks like. */const parte=!d&&k?.parte&&!k.abre?anotaEnCurso(k,crudo,{antes:(a=>a&&yaDicho?{...a,nombre:yaDicho}:a)(documentoEnCurso((dicho.todo??[]).slice(0,-1),dicho.todo?.at(-1)??'',locale,dicho.abrio,dicho.pidio?.slice(0,-1))),dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),l:locale}):null;
    if(parte){console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:parte.caso}));return enCursoAReply(parte,locale);}
-   if(d){console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:d.caso}));return enCursoAReply(d.caso==='curso_texto'&&d.doc!=='cotizacion'?{...d,texto:conAviso(d.texto,crudo,locale)}:d,locale);}
+   if(d){console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:d.caso}));const de=d.doc;return enCursoAReply((d.caso==='curso_texto'||d.caso==='curso_fin')&&(de==='cv'||de==='carta')?{...d,texto:conAviso(conSuEncabezado(d.texto,{doc:de,dichos:[...(dicho.todo??[]),crudo],turnos:larga,crudo,l:locale,k,ajeno:esAjeno}),crudo,locale)}:d,locale);}
   }
   // «Is that bad», «que puede ser»: only the whole chat says of what (consulta.ts).
   {const r=contexto==='publico'&&!enFlujo&&!flujosDelChat()&&anteriores.length&&soloApunta(String(raw.text??''))?await laConsulta(true):null;if(r)return r;}
