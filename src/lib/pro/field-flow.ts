@@ -9,21 +9,22 @@
  *  - job tracking statuses and token shape.
  */
 
-export const WHATSAPP_TEMPLATE_KEYS=['quote','reminder','on_way','invoice','payment_reminder','review','tracking','tracking_update'] as const;
+export const WHATSAPP_TEMPLATE_KEYS=['quote','reminder','on_way','invoice','payment_reminder','receipt','review','tracking','tracking_update'] as const;
 export type WhatsAppTemplateKey=typeof WHATSAPP_TEMPLATE_KEYS[number];
 export type WhatsAppTemplates=Record<WhatsAppTemplateKey,string>;
 
 export const WHATSAPP_TEMPLATE_LABELS:Record<WhatsAppTemplateKey,string>={
- quote:'Enviar cotización',reminder:'Recordatorio de cita',on_way:'Voy en camino',invoice:'Enviar factura',
- payment_reminder:'Recordatorio de pago',review:'Pedir reseña',tracking:'Enlace de seguimiento',tracking_update:'Aviso de avance',
+ quote:'Enviar cotización',reminder:'Recordatorio de cita',on_way:'Voy en camino',invoice:'Enviar cobro',
+ payment_reminder:'Recordatorio de pago',receipt:'Confirmar pago recibido',review:'Pedir reseña',tracking:'Enlace de seguimiento',tracking_update:'Aviso de avance',
 };
 
 export const DEFAULT_WHATSAPP_TEMPLATES:WhatsAppTemplates={
  quote:'Buen día, {cliente}. Le saluda {negocio}. Le comparto la cotización por {monto}. Quedo atento a cualquier consulta. Puede verla aquí: {enlace}',
  reminder:'Buen día, {cliente}. Le saluda {negocio}. Le recordamos su cita del {fecha}. Si necesita cambiarla, con gusto le ayudamos.',
  on_way:'Buen día, {cliente}. Le saluda {negocio}. Vamos en camino a su dirección. Muchas gracias por su paciencia.',
- invoice:'Buen día, {cliente}. Le saluda {negocio}. Le comparto la factura por {monto}. Muchas gracias por su confianza.',
+ invoice:'Buen día, {cliente}. Le saluda {negocio}. Le compartimos el cobro por {monto}. Muchas gracias por su confianza.',
  payment_reminder:'Buen día, {cliente}. Le saluda {negocio}. Le recordamos el saldo pendiente de {monto}. Si ya realizó el pago, por favor omita este mensaje.',
+ receipt:'Buen día, {cliente}. Le saluda {negocio}. Recibimos su pago de {monto}. Muchas gracias.',
  review:'Buen día, {cliente}. Le saluda {negocio}. Muchas gracias por confiar en nosotros. ¿Nos ayudaría con una reseña? Solo toma un minuto: {enlace}',
  tracking:'Buen día, {cliente}. Le saluda {negocio}. Puede ver el avance de su trabajo en este enlace: {enlace}',
  tracking_update:'Buen día, {cliente}. Le saluda {negocio}. Su trabajo ahora está: {estado}. Puede ver el detalle aquí: {enlace}',
@@ -49,9 +50,10 @@ export function templatesToStore(input:Partial<Record<string,unknown>>):Partial<
  return out;
 }
 
-/** Fills {cliente}, {negocio}, {monto}, {fecha}, {enlace}, {estado}. An empty value drops the placeholder and its spacing. */
+/** Fills {cliente}, {negocio}, {monto}, {fecha}, {enlace}, {estado}. An empty value drops the placeholder and its spacing;
+ * without a link its whole sentence goes ("Puede verla aquí:" would point nowhere). */
 export function fillTemplate(template:string,vars:TemplateVars):string{
- return template.replace(/\{(cliente|negocio|monto|fecha|enlace|estado)\}/g,(_,name:keyof TemplateVars)=>(vars[name]??'').toString().trim())
+ return (vars.enlace?template:template.replace(/[^.!?\n]*\{enlace\}\.?/g,'')).replace(/\{(cliente|negocio|monto|fecha|enlace|estado)\}/g,(_,name:keyof TemplateVars)=>(vars[name]??'').toString().trim())
   .replace(/[ \t]+([,.:;!?])/g,'$1').replace(/,\s*\./g,'.').replace(/[ \t]{2,}/g,' ').replace(/\s+$/,'').replace(/^\s+/,'');
 }
 

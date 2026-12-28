@@ -4,6 +4,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
+
+- [ ] Modo sencillo, un trabajo con fecha: salen "Recordar la cita" y "Voy en camino" por WhatsApp. Al marcarlo como terminado sin importe, pide el importe; con importe, "Registrar pago" y "Enviar el cobro"; pagado, "Pedir reseña".
+- [ ] Al guardar un pago sale "Dar recibo al cliente"; en el recibo, "Confirmar el pago por WhatsApp" abre el mensaje con el monto.
+- [ ] Cotización guardada: el aviso trae "Revisar y enviar" y abre la vista previa de esa cotización.
+- [ ] Cotización de un cliente sin proyecto, "Registrar aceptación": "Crear proyecto y continuar" lo crea una sola vez y sigue el formulario. Si viene de una solicitud, "Abrir la solicitud".
+- [ ] Crear proyecto con un cliente nuevo: "Agregar cliente" en la misma ventana, sin perder lo escrito.
+- [ ] Cotizar una solicitud sin cliente guardado: el aviso trae el botón para abrirla. Con cliente archivado, el botón para abrir el cliente.
+- [ ] Mensaje de WhatsApp de una cotización sin enlace: no dice "Puede verla aquí".
+- Pruebas: `scripts/pro/field-flow.test.mjs` y `tests/e2e/pro-recorrido-central.spec.ts` (nueva, sin correr todavía).
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

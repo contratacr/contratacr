@@ -29,7 +29,7 @@ export function InlineCustomerCreate({actor,disabled,onCreated,onBusy}:{actor:st
  }
  const enter=(event:React.KeyboardEvent<HTMLInputElement>)=>{if(event.key==='Enter'){event.preventDefault();void create();}};
  if(!open)return <div className="space-y-1">
-  <Button type="button" variant="outline" data-inline-customer-open disabled={disabled} onClick={()=>{setMessage('');setOpen(true);}}>{copy('Agregar cliente','Add customer')}</Button>
+  <Button type="button" variant="secondary" data-inline-customer-open disabled={disabled} onClick={()=>{setMessage('');setOpen(true);}}>{copy('Agregar cliente','Add customer')}</Button>
   {message&&<p role="status" data-inline-customer-message className="text-sm text-[#1d5b33]">{message}</p>}
  </div>;
  return <div role="group" aria-label={copy('Nuevo cliente','New customer')} data-inline-customer className="space-y-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
@@ -39,7 +39,7 @@ export function InlineCustomerCreate({actor,disabled,onCreated,onBusy}:{actor:st
   <label className="block text-sm font-medium text-[#374151]">{copy('Teléfono (opcional)','Phone (optional)')}<span className="mt-1 block font-normal"><Input data-inline-customer-phone aria-label={copy('Teléfono del cliente (opcional)','Customer phone (optional)')} type="tel" inputMode="tel" maxLength={30} value={fields.phone} disabled={busy||disabled} onKeyDown={enter} onChange={event=>setFields({...fields,phone:event.target.value})}/></span></label>
   {message&&<p role="alert" data-inline-customer-message className="text-sm text-red-700">{message}</p>}
   <div className="grid grid-cols-2 gap-2">
-   <Button type="button" variant="outline" disabled={busy} onClick={()=>{setOpen(false);setMessage('');}}>{copy('Cancelar','Cancel')}</Button>
+   <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setOpen(false);setMessage('');}}>{copy('Cancelar','Cancel')}</Button>
    <Button type="button" data-inline-customer-save disabled={busy||disabled||!fields.name.trim()} onClick={()=>void create()}>{busy?copy('Guardando…','Saving…'):copy('Crear cliente','Create customer')}</Button>
   </div>
  </div>;

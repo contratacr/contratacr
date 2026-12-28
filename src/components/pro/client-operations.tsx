@@ -53,7 +53,7 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
  useEffect(()=>{if(!confirmed||blocked||confirmationHandled.current)return;confirmationHandled.current=true;closeProStep('registro','asiento');onChanged();},[confirmed,blocked,onChanged]);
  const [product,setProduct]=useState<Product>(),sequence=useRef(0),busy=useRef(false),lock=useRef(false);
  const version=useRef<number|null>(null);
- const [receiptBusy,setReceiptBusy]=useState(''),[receiptError,setReceiptError]=useState('');const receiptLock=useRef(false);
+ const [receiptBusy,setReceiptBusy]=useState(''),[receiptError,setReceiptError]=useState('');const receiptLock=useRef(false),[paidNow,setPaidNow]=useState(false);
  async function prepareReceipt(entry:ClientEntry){if(receiptLock.current)return;receiptLock.current=true;setReceiptBusy(entry.id);setReceiptError('');try{const response=await fetch('/api/pro/payment-receipts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entryId:entry.id})}),body=await response.json();if(!response.ok||body.receipt?.id!==entry.id||body.receipt?.clientId!==clientId)throw Error();pushProParams({recibo:body.receipt.id});}catch{setReceiptError(t('No se pudo preparar el recibo. Intente de nuevo.','Could not prepare the receipt. Try again.'));}finally{receiptLock.current=false;setReceiptBusy('');}}
 
  const invalidate=useCallback(()=>{sequence.current++;busy.current=false;},[]);
@@ -104,7 +104,7 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
  const money=(cents:number)=>proMoney(cents/100);
  const simple=useProSimpleMode()===true;
  const date=(value:string)=>Number.isFinite(Date.parse(value))?new Date(value).toLocaleDateString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium'}):'';
- function openForm(kind:ClientOperation['kind'],entry?:ClientEntry){if(blocked||lock.current)return;setConfirmed(false);confirmationHandled.current=false;setFormError('');setSaved('');setProduct(undefined);pending.current=null;pushProParams({registro:kind,asiento:entry?.id??null});}
+ function openForm(kind:ClientOperation['kind'],entry?:ClientEntry){if(blocked||lock.current)return;setConfirmed(false);confirmationHandled.current=false;setFormError('');setSaved('');setPaidNow(false);setProduct(undefined);pending.current=null;pushProParams({registro:kind,asiento:entry?.id??null});}
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(lock.current||blocked||!storageReady||storageFailed||loading||!data||!work)return;
   const values=new FormData(event.currentTarget),base={clientId,workId:work.id,kind:action};
@@ -125,7 +125,7 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
  async function completeRead(attempt:SavedClientAttempt){
   if(await load()){
    try{forgetAttempt(attempt);}catch{setStorageFailed(true);return;}
-   setPendingRead(false);setConfirmed(true);setSaved(t('Registro guardado.','Entry saved.'));
+   setPendingRead(false);setConfirmed(true);setSaved(t('Registro guardado.','Entry saved.'));setPaidNow(operationSchema.parse(JSON.parse(attempt.body)).kind==='payment');
   }
  }
  async function sendPending(attempt:SavedClientAttempt){
@@ -167,6 +167,8 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
  const actionTitle=action==='agreement'?t('Importe acordado','Agreed amount'):action==='payment'?t('Registrar abono','Record payment'):action==='material'?t('Registrar material utilizado','Record used material'):action==='payment_void'?t('Anular abono','Void payment'):t('Devolver material','Return material');
  const kindLabel=(kind:ClientEntry['kind'])=>kind==='agreement'?t('Importe acordado','Agreed amount'):kind==='payment'?t('Abono registrado','Recorded payment'):kind==='material'?t('Material utilizado','Used material'):kind==='payment_void'?t('Abono anulado','Voided payment'):t('Material devuelto','Returned material');
  const active=!archived&&!work?.cancelled;
+ // Right after a payment the receipt is the next step (it used to wait at the end of the entries).
+ const newestPayment=paidNow&&saved?data?.entries.filter(entry=>entry.kind==='payment'&&!entry.reversed).sort((a,b)=>b.at.localeCompare(a.at))[0]:undefined;
  // «Modo sencillo»: only the payment stays in sight; the rest waits in one closed row.
  const accountActions=work&&<div data-work-account-actions className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:h-auto [&>button]:min-h-11 [&>button]:py-2 [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:px-3 [&>button]:leading-tight">
      <PrivateEstimateAction actor={accountId} clientId={clientId} workId={work.id} disabled={!active||loading||blocked||!!error}/>
@@ -226,7 +228,7 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
    </fieldset></form>:<div className="space-y-4">
     <dl className="space-y-2 rounded-2xl bg-[#f3f8fb] p-4 text-sm"><div data-work-agreed>{t('Importe acordado: ','Agreed amount: ')}<strong>{work.agreedCents===null?t('Sin definir','Not set'):money(work.agreedCents)}</strong>{work.agreedSource==='estimate'&&<span className="block text-xs text-[#52627a]">{t('Tomado de la cotización aceptada. Puede cambiarlo si acordaron otro importe.','Taken from the accepted quote. You can change it if you agreed on another amount.')}</span>}</div><div>{t('Abonado: ','Paid: ')}<strong>{money(work.paidCents)}</strong></div>{(work.creditNotesCents??0)>0&&<div>{t('Notas de crédito aplicadas: ','Applied credit notes: ')}<strong>{money(work.creditNotesCents??0)}</strong></div>}<div>{t('Saldo pendiente: ','Outstanding balance: ')}<strong data-work-balance>{money(work.customerBalanceCents??work.balanceCents)}</strong></div></dl>
     <p className="text-xs text-[#68778d]">{t('Control interno del proyecto. No es una factura ni un comprobante fiscal.','Internal job record. This is not an invoice or fiscal receipt.')}</p>
-    {saved&&<p role="status" className="text-sm text-green-800">{saved}</p>}
+    {saved&&<div data-payment-saved={newestPayment?'':undefined} className="space-y-2"><p role="status" className="text-sm text-green-800">{saved}</p>{newestPayment&&<Button data-payment-receipt disabled={loading||saving||!!receiptBusy} onClick={()=>void prepareReceipt(newestPayment)}>{t('Dar recibo al cliente','Give the customer a receipt')}</Button>}</div>}
     {receiptError&&<p role="alert" className="text-sm text-red-700">{receiptError}</p>}
     {work.cancelled&&<p>{t('Proyecto cancelado. Las devoluciones y anulaciones se hacen por separado.','Cancelled job. Returns and voids are recorded separately.')}</p>}
     {simple?<>{active&&work.balanceCents>0&&<Button className="w-full sm:w-auto" disabled={loading||blocked} onClick={()=>openForm('payment')}>{t('Registrar abono','Record payment')}</Button>}
