@@ -1559,7 +1559,21 @@ Veinte cotizaciones nuevas, diez por idioma, con el total escrito a mano antes d
 - IVA incluido en dólares por debajo de mil, y "cuánto es de IVA" con el desglose.
 - "Cotización de un portón" y después "vale 480 mil" es la cotización de quien escribe. La primera respuesta sigue siendo la lista de profesionales.
 
+## Ronda 90, primera parte (2026-12-27): partes desiguales, cantidades que cambian y olor de desagüe
+
+**Nota de la muestra de la noche, puesta por un lector aparte: 17 buenas, 19 a medias y 14 malas de 50.** La anterior fue 33 buenas, 9 a medias y 11 malas de 53. Bajó. Dos de las malas daban un monto falso, una dejó un total viejo y una contestó de químicos a quien preguntaba por un desagüe. Esta parte corrige esas cuatro; el resto sigue pendiente.
+
+- **Partes desiguales dichas con palabras** (`reparto-desigual.ts`): "la de ellos es el doble de grande" se repartía por mitad. ₡640.000 da ahora ₡213.333 y ₡426.667. Sirve con el doble, el triple o la mitad del tamaño o del uso, entre dos o más.
+- **Un gasto que fue solo de una persona**: $212 entre 4 y $60 más de quien usó el carro dos días extra da $53 a cada uno de los otros tres y $113 a esa persona. Antes restaba los $60 del total.
+- **Si no es seguro, una pregunta y ninguna cifra**: falta el total o cuántos son, no se dijo si el gasto extra va aparte o incluido, si es entre dos o cada uno, o "Juan paga el doble".
+- **Cantidades que cambian en una cotización** (`cantidad-que-cambia.ts`): "day 3 is only half a day" recalcula 2,5 × ₡45.000 + ₡88.000 = ₡200.500, también en el texto para copiar. Igual "un día menos", "una ventana menos", "two more hours" y "al final son 2 días y medio". Con dos trabajos por día, o si el resultado no usa la cantidad nueva, pregunta y no da total.
+- **"Uno ya puso 15 mil"** se sumaba a la cuenta. Ahora se resta y el resto se divide entre los demás.
+- **Olor de desagüe y "¿es peligroso?"** (`olor-de-desague.ts`): respuesta fija: ventilar, echar agua para que el sifón tape el olor y, si es fuerte, sigue o causa malestar, salir y llamar. Con mareo o dolor de cabeza, salir primero y 9-1-1.
+
+Con el modelo real, las cuatro conversaciones de la muestra y seis nuevas: las cuatro bien; de las seis, cinco con el resultado correcto y una ("mi primo se fue un día antes") que pide el dato que falta, sin cifra. 217 neuronas. De 12.053 respuestas guardadas cambian 3.
+
 ## Abierto
+- De la ronda 90, primera parte: con varios trabajadores y horas en la misma línea, un cambio de horas pide la cuenta de nuevo en vez de calcularla.
 - Medido con el modelo real en la noche del 2026-12-27: 20 currículums y cartas contados de a poco (`ronda85-curriculums.json`), 2.095 neuronas. Los 20 llegan a un texto; en 3 no se entendió el cierre ("done", "thats all", "nothing else"). En 6 el último texto pierde algo ya contado de trabajo, estudios o habilidades. El nombre se pide tres veces o más en 16 de los 20; de 17 que lo dieron, queda en el último texto en 2. Un texto salió en español dentro de una conversación en inglés. Sin corregir todavía.
 - De la ronda 89: "son 8 a 13 mil", sin decir de qué, pide esa parte de nuevo; "minus 10 percent" después de una suma de horas, también.
 - De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos.
