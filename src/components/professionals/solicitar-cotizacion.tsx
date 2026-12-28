@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/content-loading";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { guardarAMedias, leerAMedias, olvidarAMedias } from "@/lib/borrador-a-medias";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { cn } from "@/lib/utils";
 import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
@@ -91,8 +92,8 @@ const BOTON = "h-12 flex-1 max-sm:px-2 sm:min-w-[190px] sm:flex-none sm:px-6";
 let pedidoTomado = false;
 
 /**
- * Lo contestado a cada profesional, solo en la memoria de esta página: «atrás» desde el primer paso, un clic fuera, Escape
- * o la equis cierran la ventana y al volver a abrirla sigue donde iba. Se olvida al enviar, con «Cancelar» y al recargar.
+ * Lo contestado a cada profesional: «atrás» desde el primer paso, un clic fuera, Escape o la equis cierran la ventana y al
+ * volver a abrirla sigue donde iba; con sesión, también al recargar (borrador-a-medias.ts). Se olvida al enviar y con «Cancelar».
  */
 type EnCurso = { categoryId: string; conServicio: boolean; paso: number; respuestas: GuidedAnswers; fotos: string[]; extra: string };
 const enCurso = new Map<string, EnCurso>();
@@ -204,7 +205,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   const buscado = servicioBuscado ? services.find((s) => s.id === canonicalServiceId(servicioBuscado))?.id : undefined;
   const categoriaInicial = buscado ?? canonicalServiceId(categoriaDelPerfil);
   const [previo] = useState(() => {
-    const guardado = enCurso.get(professionalId);
+    const guardado = enCurso.get(professionalId) ?? leerAMedias<EnCurso>(`cotizacion:${professionalId}`, userId);
     if (!guardado || (guardado.categoryId !== categoriaInicial && !services.some((s) => s.id === guardado.categoryId))) return null;
     // Now it comes from the search of another service: what was answered for the first one does not apply.
     return buscado && !guardado.conServicio && guardado.categoryId !== buscado ? null : guardado;
@@ -233,11 +234,14 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
     alVolver: (n) => { setError(null); if (n === null) onClose(); else setPaso(n); },
   });
   const enviado = useRef(false);
-  const olvidar = () => { enviado.current = true; enCurso.delete(professionalId); };
+  const olvidar = () => { enviado.current = true; enCurso.delete(professionalId); olvidarAMedias(`cotizacion:${professionalId}`); };
   useEffect(() => {
     if (enviado.current) return;
-    if (paso > 0 || Object.keys(respuestas).length > 0 || extra.trim() || fotos.length > 0) enCurso.set(professionalId, { categoryId, conServicio: elegirServicio, paso, respuestas, fotos, extra });
-  }, [professionalId, categoryId, elegirServicio, paso, respuestas, fotos, extra]);
+    if (paso === 0 && Object.keys(respuestas).length === 0 && !extra.trim() && fotos.length === 0) return;
+    const escrito = { categoryId, conServicio: elegirServicio, paso, respuestas, fotos, extra };
+    enCurso.set(professionalId, escrito);
+    guardarAMedias(`cotizacion:${professionalId}`, userId, escrito);
+  }, [professionalId, userId, categoryId, elegirServicio, paso, respuestas, fotos, extra]);
 
   const avanzar = () => {
     setError(null);

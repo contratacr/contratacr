@@ -1,7 +1,14 @@
-import { expect, test } from "playwright/test";
+import { expect, test, type Page } from "playwright/test";
 import { gotoOK, isMobileProject, resetAuth } from "./helpers";
 
 // Owner 2026-12-27: on a computer the corner robot offers something for the page, once per visit; closing it rests it 30 days.
+/** The cookie notice is a window too: the robot waits until the person closes it. */
+async function sinAvisoDeCookies(page: Page) {
+  const seguir = page.getByRole("button", { name: "Continuar", exact: true });
+  if (await seguir.isVisible()) await seguir.click();
+  await expect(seguir).toHaveCount(0);
+}
+
 test.describe("what the corner robot offers", () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(isMobileProject(testInfo), "computers only");
@@ -15,6 +22,7 @@ test.describe("what the corner robot offers", () => {
     await expect(page.locator("[data-asistente-boton]")).toBeVisible();
     const globito = page.locator("[data-globito-del-robot]");
     await expect(globito).toHaveCount(0);
+    await sinAvisoDeCookies(page);
     await page.clock.runFor(16_000);
     await expect(globito).toContainText("¿Le ayudo con su currículum?");
     const robot = (await page.locator("[data-asistente-boton]").boundingBox())!;
@@ -33,6 +41,7 @@ test.describe("what the corner robot offers", () => {
   test("never while the person writes, and closing it leaves it out of the next visit", async ({ page }) => {
     await gotoOK(page, "/promociones");
     await expect(page.locator("[data-asistente-boton]")).toBeVisible();
+    await sinAvisoDeCookies(page);
     await page.evaluate(() => { const campo = document.createElement("input"); campo.id = "campo-de-prueba"; document.body.append(campo); campo.focus({ preventScroll: true }); });
     const globito = page.locator("[data-globito-del-robot]");
     await page.clock.runFor(31_000);

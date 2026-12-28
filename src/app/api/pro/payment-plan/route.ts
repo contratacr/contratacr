@@ -9,9 +9,9 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 const conflict='El plan de pagos cambió. Actualice y revise antes de guardar.';
 const ownerQuery=z.object({workId:z.string().trim().min(1).max(160),part:z.literal('notices').optional()}).strict(),clientQuery=z.object({requestId:z.string().uuid()}).strict();
 function planError(error:{code?:string;hint?:string}){
- if(error.hint==='pro_payment_plan_invoiced')return Response.json({error:'Una cuota tiene un borrador de factura activo. Archívelo en Facturas antes de cambiar o cancelar el plan.',reason:'invoiced'},{status:400,headers});
+ if(error.hint==='pro_payment_plan_invoiced')return Response.json({error:'Una cuota tiene un cobro activo. Archívelo en Cobros antes de cambiar o cancelar el plan.',reason:'invoiced'},{status:400,headers});
  if(error.hint==='pro_payment_plan_sum')return Response.json({error:'La prima y las cuotas deben sumar exactamente el total.',reason:'sum'},{status:400,headers});
- if(error.hint==='pro_billing_already')return Response.json({error:'Esa cuota ya está en un borrador activo, o el trabajo ya se factura por líneas o avance.',reason:'already_billed'},{status:409,headers});
+ if(error.hint==='pro_billing_already')return Response.json({error:'Esa cuota ya está en un cobro activo, o el trabajo ya se cobra por líneas o avance.',reason:'already_billed'},{status:409,headers});
  return proDbError(error,conflict);
 }
 export async function GET(req:Request){

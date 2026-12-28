@@ -5,7 +5,7 @@ const SCALE=BigInt('100000');
 const decimal=z.string().trim().regex(/^\d{1,9}(?:[.,]\d{1,5})?$/,'Use un número positivo con hasta cinco decimales.').transform(s=>s.replace(',','.'));
 export function decimalUnits(value:string):bigint{if(!/^\d{1,9}(?:[.,]\d{1,5})?$/.test(value))return BigInt('0');const [whole,fraction='']=value.replace(',','.').split('.');return BigInt(whole)*SCALE+BigInt((fraction+'00000').slice(0,5));}
 const positive=decimal.refine(s=>decimalUnits(s)>BigInt('0')&&decimalUnits(s)<=BigInt('1000000')*SCALE,'La cantidad debe ser mayor que cero y hasta 1000000.');
-const amount=decimal.refine(s=>decimalUnits(s)<=BigInt('100000000')*SCALE,'El importe supera el límite del borrador.');
+const amount=decimal.refine(s=>decimalUnits(s)<=BigInt('100000000')*SCALE,'El importe supera el límite del cobro.');
 export const editableInvoiceLineSchema=z.object({
  kind:z.enum(['pending','product','service']),productId:z.string().min(1).max(160).nullable(),sku:z.string().trim().max(160),
  description:z.string().trim().min(1,'Indique una descripción.').max(200),unit:z.string().trim().max(30),cabys:z.string().regex(/^(?:\d{13})?$/,'CABYS debe estar vacío o tener 13 dígitos.'),
@@ -44,7 +44,7 @@ export function invoiceAmounts(lines:EditableInvoiceLine[],charges:InvoiceCharge
  const amounts=detailAmounts(lines),chargeTotal=chargeAmounts(charges),total=amounts.total+chargeTotal;
  return {...amounts,chargeTotal,otherCharges:chargeTotal,total,totalCents:Number(roundDivide(total,BigInt('1000'))),beforeExemptionCents:Number(roundDivide(amounts.net+amounts.specialTax+amounts.grossTax+chargeTotal,BigInt('1000')))};
 }
-export const invoiceDetailSchema=z.array(editableInvoiceLineSchema).min(1,'Agregue al menos una línea.').max(100).superRefine((lines,ctx)=>{const amounts=detailAmounts(lines);if(amounts.totalCents>10000000000)ctx.addIssue({code:'custom',message:'El total supera el límite del borrador.'});if(roundDivide(amounts.net+amounts.specialTax+amounts.grossTax,BigInt('1000'))>BigInt('10000000000'))ctx.addIssue({code:'custom',message:'El total antes de exoneración supera el límite del borrador.'});});
+export const invoiceDetailSchema=z.array(editableInvoiceLineSchema).min(1,'Agregue al menos una línea.').max(100).superRefine((lines,ctx)=>{const amounts=detailAmounts(lines);if(amounts.totalCents>10000000000)ctx.addIssue({code:'custom',message:'El total supera el límite del cobro.'});if(roundDivide(amounts.net+amounts.specialTax+amounts.grossTax,BigInt('1000'))>BigInt('10000000000'))ctx.addIssue({code:'custom',message:'El total antes de exoneración supera el límite del cobro.'});});
 export const blankInvoiceLine=():EditableInvoiceLine=>({kind:'service',productId:null,sku:'',description:'',unit:'Sp',cabys:'',quantity:'1',unitPrice:'0',discountType:'percent',discount:'0',discountReason:'',taxTreatment:'pending',taxRate:'0'});
 /** Project default VAT (Detalles del proyecto) for a line still «Por definir»; any other line is kept. */
 export function applyProjectVat(line:EditableInvoiceLine,code:string|null|undefined):EditableInvoiceLine{

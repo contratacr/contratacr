@@ -21,9 +21,9 @@ function copy(en:boolean){return en?{
  refresh:'Refresh',loading:'Loading…',loadError:'Could not load the ledger.',retry:'Retry',
 }:{
  title:'Libro de créditos del cliente',intro:'Todos los movimientos de anticipos, notas de crédito, sobrepagos y reembolsos, con el saldo acumulado. Los reversos aparecen como asientos opuestos; nunca se borra nada.',
- scopeWork:'Este proyecto',scopeClient:'Todo el cliente',balance:'Saldo a favor del cliente',received:'Recibido o emitido',applied:'Aplicado a facturas',refunded:'Devuelto',closed:'Cerrado por cancelación',
+ scopeWork:'Este proyecto',scopeClient:'Todo el cliente',balance:'Saldo a favor del cliente',received:'Recibido o emitido',applied:'Aplicado a cobros',refunded:'Devuelto',closed:'Cerrado por cancelación',
  date:'Fecha',event:'Movimiento',credit:'Crédito',amount:'Monto',running:'Saldo',reference:'Detalle',project:'Proyecto',
- events:{received:'Recibido o emitido',apply:'Aplicado a una factura',unapply:'Aplicación revertida',apply_void:'Aplicación anulada en pagos de la factura',refund:'Reembolso registrado',void_refund:'Reembolso anulado',cancel:'Crédito cancelado',source_reversed:'Pago de origen revertido'} as Record<CreditLedgerEvent,string>,
+ events:{received:'Recibido o emitido',apply:'Aplicado a un cobro',unapply:'Aplicación revertida',apply_void:'Aplicación anulada en pagos del cobro',refund:'Reembolso registrado',void_refund:'Reembolso anulado',cancel:'Crédito cancelado',source_reversed:'Pago de origen revertido'} as Record<CreditLedgerEvent,string>,
  reconciled:'El libro cuadra con el saldo de cada crédito.',notReconciled:'El libro no cuadra con los créditos. Actualice antes de confiar en él.',
  empty:'Todavía no hay movimientos.',byWork:'Saldo por proyecto',truncated:'Se muestran los 200 movimientos más recientes. El saldo acumulado incluye todos.',
  refresh:'Actualizar',loading:'Cargando…',loadError:'No se pudo cargar el libro.',retry:'Reintentar',

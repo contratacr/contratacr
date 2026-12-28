@@ -11,6 +11,7 @@ import { cantidadDeRenglon, conIdioma, desgloseQuote, dineroDeQuote, enDolaresQu
 import { Button } from "@/components/ui/button";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { BotonCompartirCotizacion, BotonDescargarCotizacion, QuoteShare, useHojaParaCompartir } from "@/components/quotes/quote-share";
+import { RespuestaDelCliente } from "@/components/quotes/quote-own-answer";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
@@ -37,12 +38,14 @@ export function Totales({ quote }: { quote: Pick<Quote, "subtotal" | "tax_amount
   );
 }
 
-export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proName, proSlug, recienCreada = false, proActions, onResponseStateChange, onDuplicar }: {
+export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proName, proSlug, recienCreada = false, proActions, onResponseStateChange, onDuplicar, onAnswered }: {
   onResponseStateChange?:(state:{dirty:boolean;busy:boolean})=>void;
   proActions?: import("react").ReactNode;
   quote: Quote; role: "client" | "pro"; open: boolean; onClose: () => void; onChanged: (q: Quote) => void; proName?: string; proSlug?: string | null; recienCreada?: boolean;
   /** Una cotización enviada no se cambia (el cliente ya pudo verla): se duplica y se edita la copia, que sale con número nuevo. */
   onDuplicar?: (q: Quote) => void;
+  /** Se registró o se deshizo lo que dijo el cliente: la ventana sigue abierta, con el cambio. */
+  onAnswered?: (q: Quote) => void;
 }) {
   const t = useTranslations("quotes");
   const locale = useLocale();
@@ -60,7 +63,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
   const expirada = isQuoteExpired(quote), deEl = conIdioma(quote, locale);
   // La cotización es un documento: no hay nada que "esperar". Solo se avisa
   // cuando ya no sirve (vencida) o cuando el profesional la retiró.
-  const estado = expirada ? t("statusExpired") : quote.status === "withdrawn" ? t("statusWithdrawn") : PRO_UI_ENABLED&&["accepted","declined"].includes(quote.status)?projectCopy(quote.status==='accepted'?'accepted':'declined'):null;
+  const estado = expirada ? t("statusExpired") : quote.status === "withdrawn" ? t("statusWithdrawn") : quote.answer ? t(quote.answer.answer === "accepted" ? "statusAccepted" : "statusDeclined") : PRO_UI_ENABLED&&["accepted","declined"].includes(quote.status)?projectCopy(quote.status==='accepted'?'accepted':'declined'):null;
   const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long", year: "numeric" }) : null;
 
   async function actuar(action: "withdraw" | "delete") {
@@ -164,6 +167,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
               {fecha && quote.status === "sent" && <span className="text-[#68778d]">{t("validUntil", { date: fecha })}</span>}
             </div>
           )}
+          {role === "pro" && onAnswered && <RespuestaDelCliente quote={quote} onChanged={onAnswered} />}
           {role === "pro" && (quote.client_name || quote.title) && (
             <div className="min-w-0 break-words text-[14px] leading-6 text-[#52627a]">
               {quote.client_name && <p className="text-[15px] font-bold text-[#162543]">{formatFullPersonName(quote.client_name)}</p>}

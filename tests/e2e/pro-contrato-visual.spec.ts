@@ -11,11 +11,11 @@ import {regressionAdminClient} from './seed';
 const SECCIONES:Record<string,string>={
  inicio:'tab=pro_tools',ventas:'tab=pro_tools&grupo=sales',trabajo:'tab=pro_tools&grupo=work',negocio:'tab=pro_tools&grupo=business',
  solicitudes:'tab=pro_leads',clientes:'tab=pro_clients',citas:'tab=pro_agenda',cotizaciones:'tab=pro_estimates',facturacion:'tab=pro_billing',pagos:'tab=pro_payments',
- proyectos:'tab=pro_projects',tareas:'tab=pro_tasks',horas:'tab=pro_hours',productos:'tab=pro_inventory',gastos:'tab=pro_expenses',archivos:'tab=pro_files',equipo:'tab=pro_team',
+ proyectos:'tab=pro_projects',tareas:'tab=pro_tasks',horas:'tab=pro_hours',productos:'tab=pro_inventory',gastos:'tab=pro_expenses',archivos:'tab=pro_files',equipo:'tab=pro_team',estadisticas:'tab=pro_reports',
  avisos:'tab=pro_notifications',proveedores:'tab=pro_company&empresa=proveedores',documentos:'tab=pro_company&empresa=documentos',plantillas:'tab=pro_company&empresa=plantillas',
 };
 /** Secciones que ya cumplen el contrato en pantalla: aquí cualquier control nativo o <details> rompe la prueba. */
-const CERRADAS=new Set<string>(['inicio','ventas','negocio','solicitudes','clientes','citas','cotizaciones','facturacion','pagos','avisos','equipo','proyectos','tareas','productos']);
+const CERRADAS=new Set<string>(['inicio','ventas','negocio','solicitudes','clientes','citas','cotizaciones','facturacion','pagos','avisos','equipo','proyectos','tareas','productos','horas','archivos','estadisticas']);
 
 /** Secciones de lista cerradas: además exigen UNA acción principal a lo ancho (BarraDeLista o el botón «crear» de la sección). */
 const LISTAS=new Set<string>(['solicitudes','clientes','citas','cotizaciones','facturacion','equipo','proyectos','tareas','productos']);

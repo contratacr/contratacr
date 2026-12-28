@@ -47,6 +47,7 @@ for(const language of ['es','en'] as const){
    const owner=page.locator('[data-estimate-publications]');
    await owner.locator('[data-estimate-share-toggle]').click();
    const share=owner.locator('[data-estimate-share-form]');
+   await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');// by e-mail and code; the first option is now the link (SQL 950)
    await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(client.email);
    await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();

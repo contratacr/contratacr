@@ -37,7 +37,7 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
   ]},
   {key:'money',label:l('Finanzas','Finances'),items:[
    {key:'payments',label:l('Pagos','Payments'),tab:'pro_payments'},
-   {key:'billing',label:l('Facturación','Invoice drafts'),tab:'pro_billing'},
+   {key:'billing',label:l('Cobros','Invoices'),tab:'pro_billing'},
    {key:'expenses',label:l('Gastos','Expenses'),tab:'pro_expenses'},
    {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics'},
   ]},

@@ -169,3 +169,9 @@ do $$ declare v_columns text; begin
   revoke select on table public.professionals from anon, authenticated;
   execute format('grant select (%s) on table public.professionals to anon, authenticated', v_columns);
 end $$;
+
+-- Requests (175, 650, 941 and 942, same list): read by columns, and written only by the service.
+revoke all on table public.projects from public, anon, authenticated;
+grant select (id, client_id, category_id, title, description, provincia_id, canton_id, budget_min, budget_max, timeline, status, created_at,
+  updated_at, work_done_at, completed_at, accepted_professional_id, client_identity_status, archived_by_client, for_someone_else,
+  beneficiary_is_minor, contact_mode, target_professional_id, chosen_at) on table public.projects to authenticated;

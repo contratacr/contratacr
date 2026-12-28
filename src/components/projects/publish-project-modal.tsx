@@ -37,6 +37,7 @@ import { BARRA_ACCION_BASE } from "@/components/ui/acciones-al-pie";
 import { cn } from "@/lib/utils";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
+import { guardarAMedias, leerAMedias, olvidarAMedias } from "@/lib/borrador-a-medias";
 import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
 import { pareceEmpleo } from "@/lib/solicitudes/parece-empleo";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -81,8 +82,9 @@ function pareceAnuncioDeServicio(texto: string): boolean {
  * El MISMO formulario sirve para publicar y para corregir. Empleos y
  * promociones se editan siempre y un proyecto no se editaba nunca: un dato mal
  * escrito obligaba a cancelar y volver a publicar, perdiendo la fecha y a quien
- * ya lo estaba mirando. Editando no se pregunta el teléfono —ya está en la
- * cuenta— ni se vuelve a avisar a nadie: solo cambia lo que el cliente escribió.
+ * ya lo estaba mirando. No se vuelve a avisar a los profesionales de la zona:
+ * solo a quien ya mandó una propuesta. Una solicitud guiada se abre en la
+ * revisión, con sus respuestas, sus fotos y el teléfono para corregirlos.
  */
 export type ProyectoParaEditar = {
   id: string;
@@ -90,17 +92,41 @@ export type ProyectoParaEditar = {
   description: string;
   provinciaId: string;
   cantonId: string;
+  /** Solo de una solicitud guiada. `servicioFijo`: ya tiene respuestas para ese servicio, o se le pidió a un solo profesional. */
+  guiada?: { respuestas: GuidedAnswers; fotos: string[]; servicioFijo: boolean };
 };
+
+type FilaPropia = {
+  id: string; category_id?: string | null; description?: string | null; provincia_id?: string | null; canton_id?: string | null;
+  contact_mode?: string | null; guided_answers?: unknown; photo_urls?: unknown; target_professional_id?: string | null; proposals_count?: number | null;
+};
+/** Una fila de «mis solicitudes» (GET /api/projects?role=client), lista para el formulario. */
+export function proyectoParaEditar(p: FilaPropia): ProyectoParaEditar {
+  return {
+    id: p.id, categoryId: p.category_id ?? "", description: p.description ?? "", provinciaId: p.provincia_id ?? "", cantonId: p.canton_id ?? "",
+    ...(p.contact_mode === "proposals" ? { guiada: {
+      respuestas: p.guided_answers && typeof p.guided_answers === "object" ? p.guided_answers as GuidedAnswers : {},
+      fotos: Array.isArray(p.photo_urls) ? p.photo_urls.filter((u): u is string => typeof u === "string") : [],
+      servicioFijo: !!p.target_professional_id || (p.proposals_count ?? 0) > 0,
+    } } : {}),
+  };
+}
+const mismasRespuestas = (a: GuidedAnswers, b: GuidedAnswers) => [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => (a[k] ?? "") === (b[k] ?? ""));
+const soloDigitos = (v: string) => v.replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
 
 type DatosDeSolicitud = { categoryId: string; description: string; provinciaId: string; cantonId: string };
 
 /**
- * La solicitud a medio llenar, solo en la memoria de esta página: un clic fuera, Escape, la equis o «atrás» cierran la
- * ventana y al volver a abrirla sigue donde iba. Se olvida al publicar, con «Cancelar» y al recargar o cerrar sesión.
- * Nunca guarda la identificación ni el teléfono.
+ * La solicitud a medio llenar: un clic fuera, Escape, la equis o «atrás» cierran la ventana y al volver a abrirla sigue
+ * donde iba. Con sesión sigue también al recargar (borrador-a-medias.ts). Se olvida al publicar, con «Cancelar» y con otra
+ * cuenta. Nunca guarda la identificación ni el teléfono.
  */
-let enCurso: { cuenta: string | null; form: DatosDeSolicitud; respuestas: GuidedAnswers; fotos: string[]; paso: number } | null = null;
-const recordar = (solicitud: typeof enCurso) => { enCurso = solicitud; };
+type AMedias = { cuenta: string | null; form: DatosDeSolicitud; respuestas: GuidedAnswers; fotos: string[]; paso: number };
+let enCurso: AMedias | null = null;
+const recordar = (solicitud: AMedias | null) => {
+  enCurso = solicitud;
+  if (solicitud) guardarAMedias("solicitud", solicitud.cuenta, solicitud); else olvidarAMedias("solicitud");
+};
 
 export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado: guiadoPedido, pagina = false }: {
   onClose: () => void;
@@ -143,19 +169,25 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   }));
   const [form, setForm] = useState<DatosDeSolicitud>(previa?.form ?? inicial);
   const [telefono, setTelefono] = useState("");
-  // Preguntas guiadas y fotos. Editando no se preguntan: se corrige lo escrito.
-  const conPreguntas = guiado && !editar;
-  const [respuestas, setRespuestas] = useState<GuidedAnswers>(previa?.respuestas ?? {});
+  /** El de la cuenta, para saber si lo corrigió. */
+  const [telefonoGuardado, setTelefonoGuardado] = useState("");
+  // Preguntas guiadas y fotos. Editando, solo si la solicitud es guiada.
+  const conPreguntas = editar ? !!editar.guiada : guiado;
+  const servicioFijo = editar?.guiada?.servicioFijo === true;
+  const [respuestas, setRespuestas] = useState<GuidedAnswers>(previa?.respuestas ?? editar?.guiada?.respuestas ?? {});
   const [faltan, setFaltan] = useState<string[]>([]);
-  const [fotos, setFotos] = useState<string[]>(previa?.fotos ?? []);
+  const [fotos, setFotos] = useState<string[]>(previa?.fotos ?? editar?.guiada?.fotos ?? []);
   // 2026-12-10 (owner: ordered like «Solicitar cotización»): one step per screen. Service, the service's questions,
   // where, details, review. Same state, same handleSubmit and the same POST as the single form.
-  const [paso, setPaso] = useState(conPreguntas ? previa?.paso ?? 0 : 0);
+  const [paso, setPaso] = useState(!conPreguntas ? 0 : editar ? PASO_FINAL : previa?.paso ?? 0);
   // Corrigiendo una solicitud publicada no se guarda a medias: si cambió algo, se pregunta antes de cerrar.
   const { confirm, dialogNode } = useAppDialog();
   const preguntando = useRef(false);
   const guardada = useRef(false);
-  const conCambios = !!editar && (form.categoryId !== inicial.categoryId || form.description !== inicial.description || form.provinciaId !== inicial.provinciaId || form.cantonId !== inicial.cantonId);
+  const cambioTelefono = !!editar?.guiada && soloDigitos(telefono) !== soloDigitos(telefonoGuardado);
+  const cambioRespuestas = !!editar?.guiada && (form.categoryId !== inicial.categoryId || !mismasRespuestas(respuestas, editar.guiada.respuestas));
+  const cambioFotos = !!editar?.guiada && fotos.join("\n") !== editar.guiada.fotos.join("\n");
+  const conCambios = !!editar && (cambioTelefono || cambioRespuestas || cambioFotos || form.categoryId !== inicial.categoryId || form.description !== inicial.description || form.provinciaId !== inicial.provinciaId || form.cantonId !== inicial.cantonId);
   const router = useRouter();
   const onClose = useCallback(() => {
     if (!conCambios || guardada.current) { cerrar(); return; }
@@ -181,6 +213,22 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     const algo = !!form.description.trim() || Object.keys(respuestas).length > 0 || fotos.length > 0 || form.categoryId !== inicial.categoryId;
     if (algo) recordar({ cuenta: user?.id ?? null, form, respuestas, fotos, paso });
   }, [editar, published, user?.id, form, respuestas, fotos, paso, inicial.categoryId]);
+  // Recargada la página, lo que esta cuenta llevaba escrito vuelve en cuanto se sabe quién es.
+  const revisado = useRef(false);
+  useLayoutEffect(() => {
+    if (revisado.current || !user?.id) return;
+    revisado.current = true;
+    if (editar || previa || searchParams.get("borrador") === "1") return;
+    const a = leerAMedias<AMedias>("solicitud", user.id);
+    if (!a?.form || (linkedCategoryId && linkedCategoryId !== a.form.categoryId)) return;
+    if (form.description.trim() || form.categoryId !== inicial.categoryId || Object.keys(respuestas).length > 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- solo se sabe de quién es con la sesión, que llega después
+    setForm(a.form);
+    setRespuestas(a.respuestas ?? {});
+    setFotos(Array.isArray(a.fotos) ? a.fotos : []);
+    setPaso(conPreguntas ? a.paso ?? 0 : 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez, al saber la cuenta
+  }, [user?.id]);
   // Esta ventana se dibuja a mano, no con `Modal`, así que nunca recibía la
   // marca que enciende la sombra del pie: era la franja de referencia del
   // sistema y la única que no la tenía en ninguna pantalla.
@@ -197,6 +245,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   // que nadie puede contestar.
   // «N profesionales recibirán tu proyecto»: se pide al elegir el servicio.
   const [destinatarios, setDestinatarios] = useState(0);
+  /** Whoever sends a proposal may write by WhatsApp after three days without an answer: it is said before publishing, and only then is it sent. */
+  const [respaldo, setRespaldo] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset before the new count arrives
     setDestinatarios(0);
@@ -204,7 +254,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     let vivo = true;
     fetch(`/api/projects?role=destinatarios&category=${encodeURIComponent(form.categoryId)}&province=${encodeURIComponent(form.provinciaId || "")}&canton=${encodeURIComponent(form.cantonId || "")}`)
       .then((r) => (r.ok ? r.json() : { total: 0 }))
-      .then((d) => { if (vivo) setDestinatarios(Number(d?.total) || 0); })
+      .then((d) => { if (!vivo) return; setDestinatarios(Number(d?.total) || 0); setRespaldo(d?.respaldo === true); })
       .catch(() => {});
     return () => { vivo = false; };
   }, [form.categoryId, form.provinciaId, form.cantonId]);
@@ -221,7 +271,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
         queueMicrotask(() => {
           if (!vivo) return;
           // El número escrito en el borrador manda sobre el de la cuenta.
-          if (guardado && !telefonoDelBorrador.current) setTelefono(guardado);
+          if (guardado && !telefonoDelBorrador.current) { setTelefono(guardado); setTelefonoGuardado(guardado); }
         });
       });
     return () => { vivo = false; };
@@ -310,14 +360,16 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const sinContestarAhora = missingGuidedAnswers(form.categoryId, respuestas);
   const primeraSinContestar = sinContestarAhora.length > 0 ? 1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestarAhora[0])) : null;
   /** «Atrás» (botón y flecha de la cabecera): un paso, por el historial cuando se puede. */
-  const editandoDesdeRevisar = vieneDeRevisar && primeraSinContestar === null;
+  const editandoDesdeRevisar = !!editar || (vieneDeRevisar && primeraSinContestar === null);
+  /** Corrigiendo, la revisión es la primera pantalla: desde ahí no hay a dónde volver. */
+  const hayAtras = conPreguntas && !published && (editar ? !esRevisar : pasoActual > 0);
   function atras() {
     irA(editandoDesdeRevisar ? total - 1 : pasoActual - 1);
   }
   // El «atrás» del navegador y el gesto hacen lo mismo que la flecha: cada paso es una entrada del historial
   // (use-cerrar-con-atras.ts). Un paso abierto con «Editar» va encima de la revisión y vuelve a ella.
   usePasosConAtras({
-    camino: published || !conPreguntas ? [0] : caminoDePasos(pasoActual, editandoDesdeRevisar ? total - 1 : undefined),
+    camino: published || !conPreguntas ? [0] : editar ? (esRevisar ? [total - 1] : [total - 1, pasoActual]) : caminoDePasos(pasoActual, editandoDesdeRevisar ? total - 1 : undefined),
     pagina,
     alVolver: (n) => { if (n === null) onClose(); else irA(n); },
   });
@@ -372,13 +424,14 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
       }
     } else if (!form.description.trim()) { reportError(t("errDescription"), "description", descriptionFieldRef); return; }
 
-    // Editando no se vuelve a pedir el número: el proyecto ya tiene el suyo.
-    if (!editar && !isPhoneComplete(telefono)) {
+    // Editando, el número solo se mira si lo cambió.
+    const pideTelefono = !editar || cambioTelefono;
+    if (pideTelefono && !isPhoneComplete(telefono)) {
       setErrorField("phone");
       setError(t("errPhone"));
       return;
     }
-    if (!editar && pareceFijoDeCostaRica(telefono)) {
+    if (pideTelefono && pareceFijoDeCostaRica(telefono)) {
       setErrorField("phone");
       setError(t("errPhoneFijo"));
       return;
@@ -408,10 +461,13 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             description: form.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH),
             provinciaId: form.provinciaId || null,
             cantonId: form.cantonId || null,
+            ...(cambioRespuestas ? { guidedAnswers: respuestas } : {}),
+            ...(cambioFotos ? { photoUrls: fotos } : {}),
+            ...(cambioTelefono ? { phone: telefono.trim() } : {}),
           }),
         });
         const datos = await res.json().catch(() => ({}));
-        if (!res.ok) { setError(datos.error ?? t("errPublish")); return; }
+        if (!res.ok) { if (datos.field === "phone") setErrorField("phone"); setError(datos.error ?? t("errPublish")); return; }
         invalidateAppData("projects");
         guardada.current = true;
         onSuccess?.();
@@ -428,7 +484,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           cantonId: form.cantonId || null,
           phone: telefono.trim() || null,
           ...(cedula && !cedulaDeLaCuenta ? { cedula } : {}),
-          ...(conPreguntas ? { guided: true, guidedAnswers: respuestas, photoUrls: fotos } : {}),
+          ...(conPreguntas ? { guided: true, guidedAnswers: respuestas, photoUrls: fotos, ...(respaldo ? { whatsappBackup: true } : {}) } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -531,17 +587,17 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           {/* Solo el título. Lo de «quedó guardado» va en la franja de arriba. */}
           <div className="min-w-0 sm:relative">
             <h2 id="publish-project-title" className={CABECERA_TITULO}>{editar ? t("editTitle") : t("title")}</h2>
-            {porPasos && <RayitasDePasos paso={pasoActual + 1} total={total} lugar="ventana" />}
+            {porPasos && !editar && <RayitasDePasos paso={pasoActual + 1} total={total} lugar="ventana" />}
             {desdeBorrador && <AvisoDeBorrador texto={t("borradorListo")} />}
           </div>
           <button
             type="button"
-            onClick={() => { if (conPreguntas && !published && pasoActual > 0 && window.matchMedia("(max-width: 639px)").matches) atras(); else onClose(); }}
+            onClick={() => { if (hayAtras && window.matchMedia("(max-width: 639px)").matches) atras(); else onClose(); }}
             data-native-back="publish-project"
             className="absolute left-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 shrink-0 items-center justify-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9] sm:static sm:h-8 sm:w-8 sm:translate-y-0 sm:rounded-lg"
           >
             {/* On phones the arrow goes back one step after the first one: its name says so. */}
-            <span className="sr-only sm:hidden">{conPreguntas && !published && pasoActual > 0 ? t("atras") : t("dismiss")}</span>
+            <span className="sr-only sm:hidden">{hayAtras ? t("atras") : t("dismiss")}</span>
             <span className="sr-only hidden sm:block">{t("dismiss")}</span>
             <ArrowLeft aria-hidden className="h-6 w-6 stroke-[2.5] sm:hidden" /><X aria-hidden className="hidden h-5 w-5 sm:block" />
           </button>
@@ -560,7 +616,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             </PantallaDeExito>
           ) : conPreguntas ? (
             <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:px-6">
-              <PasosDelFormulario en={idiomaDeRespuestas === "en"} paso={pasoActual + 1} total={total} />
+              {!editar && <PasosDelFormulario en={idiomaDeRespuestas === "en"} paso={pasoActual + 1} total={total} />}
 
               <div ref={pasoRef} className="flex flex-col gap-5">
               {pasoActual === 0 && avisoEmpleoArriba}
@@ -638,7 +694,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
 
               {esRevisar && (
                 <div className="flex flex-col gap-5">
-                  <p className={cn(tituloPaso, "mb-0")}>{t("pasoRevisar")}</p>
+                  <p className={cn(tituloPaso, "mb-0")}>{editar ? t("pasoCorregir") : t("pasoRevisar")}</p>
                   {/* What professionals will see, one row per answer, each with its way back. */}
                   <div data-guided-summary>
                   <dl className="divide-y divide-[#eef2f6] border-y border-[#eef2f6]">
@@ -655,14 +711,16 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                           <dt className="text-[13px] text-[#68778d]">{fila.label}</dt>
                           <dd className="mt-0.5 whitespace-pre-line break-words text-[15px] font-semibold text-[#162543] [overflow-wrap:anywhere]">{fila.value}</dd>
                         </div>
-                        <button type="button" onClick={() => { setVieneDeRevisar(true); irA(fila.paso); }} data-resumen-editar={fila.id} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">
+                        {!(servicioFijo && fila.id === "servicio") && <button type="button" onClick={() => { setVieneDeRevisar(true); irA(fila.paso); }} data-resumen-editar={fila.id} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">
                           {t("editarFila")}
-                        </button>
+                        </button>}
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-3 text-[13px] leading-relaxed text-[#52627a]">{t("guiadoPrivado")}</p>
+                  <p className="mt-3 text-[13px] leading-relaxed text-[#52627a]">{editar ? servicioFijo ? t("editServicioFijo") : t("editAviso") : t("guiadoPrivado")}{!editar && respaldo && <span data-respaldo-whatsapp> {t("guiadoRespaldo")}</span>}</p>
                   </div>
+                  {/* Escrita antes de entrar: las fotos necesitan la cuenta, así que se ofrecen aquí, con la sesión ya abierta. */}
+                  {desdeBorrador && user && <RequestPhotosField value={fotos} onChange={setFotos} />}
                   <PhoneInput
                     label={t("phoneLabel")}
                     value={telefono}
@@ -670,7 +728,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                     error={errorField === "phone" ? (error ?? undefined) : undefined}
                     required
                   />
-                  {user && !cedulaDeLaCuenta && (
+                  {editar && <p data-telefono-de-la-cuenta className="-mt-3 text-[13px] leading-relaxed text-[#52627a]">{t("editTelefono")}</p>}
+                  {!editar && user && !cedulaDeLaCuenta && (
                     <CedulaInput
                       id="cedula-del-proyecto"
                       required
@@ -793,9 +852,9 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
               referencia, así que si cambia, cambian todas juntas. */}
           <div data-publicar-pie className={cn(BARRA_ACCION_BASE, "flex shrink-0 gap-3 sm:justify-end sm:px-6 sm:pb-4", error && !published && "ccr-sin-linea border-t-0")}>
             {!published && conPreguntas && (
-              pasoActual > 0
+              hayAtras
                 ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 max-sm:hidden sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
-                : <Button type="button" variant="outline" size="lg" onClick={cancelar} className="h-12 max-sm:hidden sm:flex-none sm:px-6">{t("cancel")}</Button>
+                : <Button type="button" variant="outline" size="lg" onClick={editar ? onClose : cancelar} className="h-12 max-sm:hidden sm:flex-none sm:px-6">{t("cancel")}</Button>
             )}
             {!published && !conPreguntas && (
               <Button type="button" variant="outline" size="lg" onClick={editar ? onClose : cancelar} className="hidden sm:inline-flex sm:px-6">

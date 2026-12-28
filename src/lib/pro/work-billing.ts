@@ -27,9 +27,9 @@ export const workBillingCreateSchema=z.object({
  lines:z.array(z.object({key:z.string().min(1).max(200),bps:z.number().int().min(1).max(10000)}).strict()).max(100),
  agreementBps:z.number().int().min(1).max(10000).nullable(),
  timeIds:z.array(id).max(100),expenseIds:z.array(id).max(100),
-}).strict().refine(v=>v.lines.length+v.timeIds.length+v.expenseIds.length+(v.agreementBps?1:0)>0,'Elija qué facturar.')
+}).strict().refine(v=>v.lines.length+v.timeIds.length+v.expenseIds.length+(v.agreementBps?1:0)>0,'Elija qué cobrar.')
  .refine(v=>new Set(v.lines.map(l=>l.key)).size===v.lines.length&&new Set(v.timeIds).size===v.timeIds.length&&new Set(v.expenseIds).size===v.expenseIds.length,'Selección repetida.')
- .refine(v=>v.lines.length+v.timeIds.length+v.expenseIds.length+(v.agreementBps?1:0)<=100,'Máximo 100 líneas por borrador.');
+ .refine(v=>v.lines.length+v.timeIds.length+v.expenseIds.length+(v.agreementBps?1:0)<=100,'Máximo 100 líneas por cobro.');
 export type WorkBillingCreate=z.infer<typeof workBillingCreateSchema>;
 
 /** "40" / "12,5" / "12.5" (0 < p ≤ 100, two decimals) → basis points; null when invalid. */

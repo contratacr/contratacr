@@ -24,11 +24,11 @@ await pg.exec(`create role anon;create role authenticated;create role service_ro
  create table profiles(id uuid primary key,full_name text,phone text,email text,is_disabled boolean not null default false,avatar_url text);
  create table professionals(id uuid primary key,profile_id uuid,business_name text,whatsapp text,call_phone text,contact_email text,is_banned boolean default false,allow_phone_call boolean);
  create table employer_profiles(id uuid primary key default gen_random_uuid(),profile_id uuid not null unique,display_name text,whatsapp text,location_label text);
- create table projects(id uuid primary key,title text,status text,client_id uuid,created_at timestamptz default now(),client_phone_snapshot text,client_email_snapshot text);
+ create table projects(id uuid primary key,title text,status text,client_id uuid,created_at timestamptz default now(),client_phone_snapshot text,client_email_snapshot text,accepted_professional_id uuid);
  create table proposals(id uuid primary key,status text,professional_id uuid,project_id uuid);
  create table job_posts(id uuid primary key default gen_random_uuid(),employer_id uuid,employer_profile_id uuid,service_category_id text,duration_label text,experience_level text,title text,description text,responsibilities text[],requirements text[],benefits text[],employment_type text,
   workplace_type text,provincia_id text,canton_id text,location_label text,salary_min int,salary_max int,salary_period text,currency text,show_salary boolean,openings int,application_deadline date,status text,created_at timestamptz default '2026-01-01',updated_at timestamptz default '2026-01-01',screening_questions jsonb,approved_at timestamptz,review_note text,contact_whatsapp text);
- create table job_applications(id uuid primary key,job_id uuid,applicant_id uuid,status text,created_at timestamptz,cover_letter text,note text,answers jsonb,cv_source text,letter_source text,conversation_id uuid);
+ create table job_applications(id uuid primary key,job_id uuid,applicant_id uuid,status text,created_at timestamptz,cover_letter text,note text,answers jsonb,cv_source text,letter_source text,conversation_id uuid,cv_file_path text,letter_file_path text);
  create table professional_offers(id uuid primary key default gen_random_uuid(),professional_id uuid,service_category_id text,title text,description text,offer_type text,service_label text,image_urls text[],price_now int,price_before int,currency text,price_unit text,location_label text,valid_until date,quantity_available int,status text,created_at timestamptz default '2026-01-01',updated_at timestamptz default '2026-01-01',contact_whatsapp text);`);
 await pg.exec(migration(931)); await pg.exec(migration(932));
 
@@ -40,7 +40,10 @@ const object = (table, a, cols) => `jsonb_build_object(${split(cols).map((c) => 
   const child = m[1] === "client_id" ? "profiles" : m[1];
   return ONE[table]?.[child] ? `'${child}',(select ${object(child, b, m[2])} from ${child} ${b} where ${b}.id=${a}.${ONE[table][child]})` : `'${child}',(select coalesce(jsonb_agg(${object(child, b, m[2])} order by ${b}.id),'[]') from ${child} ${b} where ${b}.job_id=${a}.id)`;
 }).join(",")})`;
-const base = (s) => { const plain = client(s, "db", "none"); return { ...plain, from: (table) => {
+const base = (s) => { const plain = client(s, "db", "none"); return { ...plain,
+  // The employer profile of the person in session (775).
+  rpc: (name, args) => name !== "my_employer_profile" ? plain.rpc(name, args) : { maybeSingle: async () => { if (s.down) return { data: null, error: { message: "down" } }; const { rows } = await s.pg.query("select id,display_name,whatsapp from employer_profiles where profile_id=$1", [globalThis.__who]); return { data: rows[0] ?? null, error: null }; } },
+  from: (table) => {
   const q = plain.from(table), select = q.select; let writes = false;
   for (const k of ["insert", "update", "delete"]) { const f = q[k]; q[k] = (...a) => { writes = true; return f(...a); }; }
   // A write that asks for one row gives that row.
@@ -48,7 +51,7 @@ const base = (s) => { const plain = client(s, "db", "none"); return { ...plain, 
   q.select = (cols = "*", o) => {
     if (writes || cols === "*" || o) { if (writes && /status/.test(cols)) return select("id,status", o); return select(cols, o); }
     const where = [], args = []; let one = false, max = "", order = ""; const add = (c, op, v) => { args.push(v); where.push(`t.${c}${op}$${args.length}`); return me; };
-    const me = { eq: (c, v) => add(c, "=", v), neq: (c, v) => add(c, "<>", v), in: (c, v) => { args.push(v); where.push(`t.${c}::text=any($${args.length}::text[])`); return me; }, not: (c) => { where.push(`t.${c} is not null`); return me; }, order: (c) => { order = ` order by t.${c},t.id`; return me; }, limit: (n) => { max = ` limit ${n}`; return me; }, maybeSingle: () => { one = true; return me; },
+    const me = { eq: (c, v) => add(c, "=", v), neq: (c, v) => add(c, "<>", v), in: (c, v) => { args.push(v); where.push(`t.${c}::text=any($${args.length}::text[])`); return me; }, not: (c) => { where.push(`t.${c} is not null`); return me; }, order: (c) => { order = ` order by t.${c},t.id`; return me; }, limit: (n) => { max = ` limit ${n}`; return me; }, range: () => me, maybeSingle: () => { one = true; return me; },
       then: async (ok, no) => { try { s.asked.push(`db:${table}`); if (s.down) return ok({ data: null, error: { message: "down" } }); const { rows } = await s.pg.query(`select ${object(table, "t", cols)} j from ${table} t${where.length ? ` where ${where.join(" and ")}` : ""}${order}${max}`, args); return ok({ data: one ? rows[0]?.j ?? null : rows.map((r) => r.j), error: null }); } catch (e) { return e.code ? ok({ data: null, error: { code: e.code, message: e.message } }) : no(e); } } };
     return me;
   };
@@ -78,7 +81,7 @@ beforeEach(async () => {
   await pg.query("insert into employer_profiles(id,profile_id,display_name,whatsapp) values($1,$2,'Empresa','62000002')", [EMPLOYER, BOSS]);
   for (const [id, pro, employer, number, status] of [[JOB, card(3), null, "50000001", "published"], [JOB2, card(4), null, "50000002", "closed"], [CLIENT_JOB, null, EMPLOYER, "50000003", "published"], [BARE, card(3), null, null, "published"]]) await pg.query("insert into job_posts(id,employer_id,employer_profile_id,contact_whatsapp,status,title) values($1,$2,$3,$4,$5,'Puesto')", [id, pro, employer, number, status]);
   for (const [id, pro, number, type] of [[OFFER, card(3), "50000011", "service_offer"], [OFFER2, card(4), "50000012", "product"]]) await pg.query("insert into professional_offers(id,professional_id,contact_whatsapp,offer_type,status,title,price_now) values($1,$2,$3,$4,'published','Promo',5)", [id, pro, number, type]);
-  await pg.query("insert into projects(id,title,status,client_id) values($1,'Fuga','in_progress',$2)", [REQ, CLIENT]); await pg.query("insert into proposals values($1,'accepted',$2,$3)", [PROPOSAL, card(3), REQ]);
+  await pg.query("insert into projects(id,title,status,client_id,accepted_professional_id) values($1,'Fuga','in_progress',$2,$3)", [REQ, CLIENT, card(3)]); await pg.query("insert into proposals values($1,'accepted',$2,$3)", [PROPOSAL, card(3), REQ]);
   for (const [n, job, who, status] of [[701, CLIENT_JOB, PRO, "submitted"], [702, CLIENT_JOB, CLIENT, "withdrawn"], [703, JOB, PRO2, "submitted"]]) await pg.query("insert into job_applications(id,job_id,applicant_id,status) values($1,$2,$3,$4)", [uid(n), job, who, status]);
   const db = d1([]); for (const f of ["0001_contact", "0002_more_kinds"]) db.sql.exec(read(`cloudflare/d1/contacto/migrations/${f}.sql`)); env = { CONTACTO_D1: db, CONTACT_KEYS: `uno:${key(1)}` };
 });
@@ -179,6 +182,17 @@ test("suspended or closed, the chosen professional does not receive the number o
   for (const [who, why] of [[BANNED, /suspendida/], [DISABLED, /desactivada/]]) { r = await lead(who); assert.equal(r.status, 403); assert.match(r.body.error, why); assert.equal(r.body.unavailable, true); } assert.equal((await lead(CLIENT)).body.unavailable, undefined);
 });
 
+test("chosen, and then the request was closed, published again or given to somebody else: the number of the client is no longer given, on and off", async () => {
+  await ready();
+  for (const change of ["status='cancelled'", "status='completed'", "status='open',accepted_professional_id=null", `accepted_professional_id='${card(4)}'`]) {
+    await pg.query("update projects set status='in_progress',accepted_professional_id=$1", [card(3)]); const before = await both(() => tap(PRO, { proposalId: PROPOSAL })); assert.deepEqual(before.on, before.off); assert.match(before.on.body.href, /70000001/);
+    await pg.exec(`update projects set ${change}`); const { off, on } = await both(() => tap(PRO, { proposalId: PROPOSAL })); assert.deepEqual(on, off, change);
+    assert.equal(on.status, 403, change); assert.equal(on.body.unavailable, true); assert.match(on.body.error, /ya se cerró/); assert.doesNotMatch(on.text, /70000001/);
+    // The client goes on writing to the professional.
+    assert.match((await tap(CLIENT, { proposalId: PROPOSAL })).body.href, /60000003/);
+  }
+});
+
 test("if the database does not answer, no other number is given in its place", async () => {
   const from = globalThis.__db.from; for (const [table, body] of [["job_posts", { professionalId: card(3), jobId: JOB }], ["job_posts", { jobId: CLIENT_JOB }], ["professional_offers", { professionalId: card(3), offerId: OFFER }]]) {
     globalThis.__db.from = (t) => { const q = from(t); if (t !== table) return q; const me = { select: () => me, eq: () => me, not: () => me, maybeSingle: async () => ({ data: null, error: { message: "down" } }) }; return me; };
@@ -190,9 +204,10 @@ test("their own numbers: each account receives only its own, on and off, and Sup
   await ready();
   for (const what of ["jobs", "offers"]) for (const who of EVERYBODY) {
     const { off, on, before, after } = await both(() => mine(who, what)), at = `${what} ${who}`; assert.deepEqual(on, off, at); const numbers = off.text.match(/5000\d{4}/g) ?? [];
-    assert.deepEqual(numbers, { jobs: { [PRO]: ["50000001"], [PRO2]: ["50000002"] }, offers: { [PRO]: ["50000011"], [PRO2]: ["50000012"] } }[what][who] ?? [], at); if (!who) assert.equal(off.status, 401);
+    assert.deepEqual(numbers, { jobs: { [PRO]: ["50000001"], [PRO2]: ["50000002"], [BOSS]: ["50000003"] }, offers: { [PRO]: ["50000011"], [PRO2]: ["50000012"] } }[what][who] ?? [], at); if (!who) assert.equal(off.status, 401);
     // A job without a number of its own is asked to Supabase: "it has none" is not the same as "it is not here yet".
-    assert.equal(before.length - after.length, what === "offers" && numbers.length || who === PRO2 ? 1 : 0, at);
+    // Who hires as a client also reads the contact of whoever applied: two things less.
+    assert.equal(before.length - after.length, what === "jobs" && who === BOSS ? 2 : what === "offers" && numbers.length || who === PRO2 ? 1 : 0, at);
   }
   for (const other of [CLIENT, BOSS, PRO2, BANNED]) assert.equal((await app.publicationNumbers(env, "job", other, [JOB, CLIENT_JOB].filter((x) => other !== BOSS || x === JOB))).size, 0, other);
   assert.equal((await app.publicationNumbers(env, "job", BOSS, [JOB, CLIENT_JOB])).get(CLIENT_JOB).phone, "50000003", "a client employer, their own"); assert.equal((await app.publicationContacts("job_posts", [CLIENT_JOB], BOSS)).get(CLIENT_JOB), "50000003");

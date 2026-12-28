@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {codigoDeCotizacion} from '../quotes';
 const optionalText=(max:number)=>z.string().max(max).nullable();
 export const directProjectQuoteSchema=z.object({
  context:z.enum(['direct','project']),clientActionId:z.string().uuid(),proClientId:z.string().min(1).max(160).nullable(),projectId:z.string().uuid().optional(),
@@ -12,9 +13,5 @@ export function directProjectQuoteDto(quote:Record<string,unknown>){return Objec
 
 export type DirectProjectQuoteInput=z.infer<typeof directProjectQuoteSchema>;
 
-/** Same lowercase alphabet as the conventional public quote route. */
-export function directProjectPublicCode(bytes:Uint8Array){
- if(bytes.length!==12)throw Error('Public code requires 12 random bytes');
- const alphabet='abcdefghjkmnpqrstuvwxyz23456789';
- return Array.from(bytes,byte=>alphabet[byte%alphabet.length]).join('');
-}
+/** The same code as the conventional public quote route. */
+export const directProjectPublicCode=codigoDeCotizacion;

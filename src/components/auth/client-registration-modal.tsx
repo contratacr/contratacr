@@ -83,7 +83,6 @@ function PasswordChecklist({ password }: { password: string }) {
 
 function OtpStep({ email, onVerified }: { email: string; onVerified: (again: boolean) => void }) {
   const t = useTranslations("clientRegModal");
-  const locale = useLocale();
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +147,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: (again: boo
     setTimeout(() => refs.current[0]?.focus(), 50);
   }
 
-  if (askPassword) return <NewPasswordStep isEn={locale === "en"} onDone={() => onVerified(true)} />;
+  if (askPassword) return <NewPasswordStep onDone={() => onVerified(true)} />;
 
   return (
     <div className="flex flex-col gap-5">

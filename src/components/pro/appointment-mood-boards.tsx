@@ -1,5 +1,6 @@
 'use client';
 
+import {Textarea} from '@/components/ui/textarea';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
@@ -119,7 +120,7 @@ function ClientBoard({board,c,en,draft,busy,saving,onDraft,onSubmit}:{board:Mood
     <p className="flex flex-wrap justify-between gap-2 text-xs text-[#52627a]"><span className="font-semibold text-[#162543]">{comment.side==='client'?c.you:c.professional}</span><span>{stamp(comment.createdAt,en)}</span></p>
     <p className="mt-1 whitespace-pre-wrap break-words">{comment.body}</p></li>)}</ol>}
    <form onSubmit={onSubmit} className="space-y-2">
-    <label className="block text-sm font-semibold">{c.write}<textarea data-client-mood-comment-field rows={2} maxLength={MOOD_COMMENT_MAX} disabled={busy} value={draft} onChange={e=>onDraft(e.target.value)} className="mt-1 block w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal"/></label>
+    <label className="block text-sm font-semibold">{c.write}<Textarea data-client-mood-comment-field rows={2} maxLength={MOOD_COMMENT_MAX} disabled={busy} value={draft} onChange={e=>onDraft(e.target.value)} className="mt-1 font-normal"/></label>
     <div className="flex justify-end"><Button type="submit" className="min-h-11" disabled={busy||!draft.trim()}>{saving?c.sending:c.send}</Button></div>
    </form>
   </section>

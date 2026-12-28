@@ -119,7 +119,7 @@ for(const language of ['es','en'] as const)test(`Round 2 quotes: 13 % VAT and di
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click({timeout:90000});
   const owner=page.locator('[data-estimate-publications]');/* Closing round: first compile of the publication reads on the dev server can keep «Checking quote…» >12 s. */await expect(owner.locator('[data-estimate-share-toggle]')).toBeEnabled({timeout:90000});await owner.locator('[data-estimate-share-toggle]').click();
-  const share=owner.locator('[data-estimate-share-form]');await expect(share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true})).toHaveValue(customer.email);
+  const share=owner.locator('[data-estimate-share-form]');await expect(share.getByLabel(en?'Customer email (optional)':'Correo del cliente (opcional)',{exact:true})).toHaveValue(customer.email);await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');await expect(share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true})).toHaveValue(customer.email);
   expect(await leaveWarning(page)).toBe(false);// a prefilled e-mail is not an unsent change
   await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
   const code=owner.locator('[data-estimate-access-code]');await expect(code).toHaveValue(/^[0-9A-HJKMNP-TV-Z]{5}(-[0-9A-HJKMNP-TV-Z]{5}){3}$/,{timeout:60000});

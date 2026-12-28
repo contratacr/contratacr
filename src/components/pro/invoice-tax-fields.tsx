@@ -1,11 +1,15 @@
 'use client';
+import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {Input} from '@/components/ui/input';
 import {Desplegable} from '@/components/ui/desplegable';
+import {useState} from 'react';
 import {useLocale} from 'next-intl';
 import type {EditableInvoiceLine} from '@/lib/pro/invoice-detail';
 import {VAT_OPTIONS,vatOptionLabel,EXEMPTION_DOCUMENTS,EXEMPTION_INSTITUTIONS,blankExemption,type InvoiceExemption,type InvoiceTax} from '@/lib/pro/invoice-tax';
 export function InvoiceTaxFields({line,index,onChange,invalidKey}:{line:EditableInvoiceLine;index:number;onChange:(values:Partial<EditableInvoiceLine>)=>void;invalidKey?:string}){
  const en=useLocale()==='en',t=(es:string,eng:string)=>en?eng:es,exemption=line.tax?.exemption;
+ // Exemptions belong to e-invoicing; off, only a line that already has one shows it (it changes the total).
+ const [conExoneracion,setConExoneracion]=useState(PRO_EINVOICE_VISIBLE||!!exemption);if(!conExoneracion&&exemption)setConExoneracion(true);
  const documentLabels:Record<string,[string,string]>={'02':['Diplomáticos','Diplomats'],'03':['Ley especial','Special law'],'04':['Autorización local genérica','Generic local authorization'],'08':['Zona franca','Free trade zone'],'09':['Servicios complementarios de exportación','Export complementary services'],'10':['Corporación municipal','Municipal corporation'],'99':['Otro documento','Other document']};
  const data=(key:string)=>({'data-line-index':index,'data-field':key,'aria-invalid':invalidKey===key||undefined,'aria-describedby':invalidKey===key?'pro-invoice-detail-error':undefined});
  function edit(values:Partial<InvoiceExemption>){if(line.tax&&exemption)onChange({tax:{...line.tax,exemption:{...exemption,...values}}});}
@@ -15,8 +19,8 @@ export function InvoiceTaxFields({line,index,onChange,invalidKey}:{line:Editable
  return <div className="space-y-3" data-invoice-tax="">
  {line.taxTreatment==='vat'&&<>
  <label className="block min-w-0 text-sm font-medium text-[#374151]">{t('Tarifa de IVA','VAT tariff')}<span className="mt-1 block font-normal"><Desplegable {...data('tax.vatCode')} aria-label={t('Tarifa de IVA','VAT tariff')} value={line.tax?.vatCode??''} onChange={e=>{const option=VAT_OPTIONS.find(option=>option.code===e.target.value);if(option)onChange({taxRate:option.rate,tax:{vatCode:option.code,exemption:line.tax?.exemption??null}});}}><option value="" disabled>{t('Seleccione una tarifa del catálogo','Select a catalog tariff')}</option>{VAT_OPTIONS.filter(option=>!['10','11'].includes(option.code)).map(option=><option key={option.code} value={option.code}>{vatOptionLabel(option.code,en)} · {option.code}</option>)}</Desplegable></span></label>
- {!line.tax&&<label className="block text-sm font-medium text-[#374151]">{t('Tarifa IVA %','VAT rate %')}<span className="mt-1 block font-normal"><Input {...data('taxRate')} aria-label={t('Tarifa IVA %','VAT rate %')} value={line.taxRate} inputMode="decimal" maxLength={10} onChange={e=>onChange({taxRate:e.target.value})}/></span><span className="mt-1 block text-xs font-normal text-[#68778d]">{t('Tarifa manual conservada del borrador anterior. Elija una tarifa del catálogo para agregar una exoneración.','Manual rate retained from the earlier draft. Choose a catalog tariff to add an exemption.')}</span></label>}
- {line.tax&&(Number(line.taxRate)>0||!!exemption)&&<label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"><input {...data('tax.exemption')} aria-label={t('Aplicar exoneración','Apply exemption')} type="checkbox" checked={!!exemption} onChange={e=>onChange({tax:{...line.tax as InvoiceTax,exemption:e.target.checked?blankExemption():null}})} className="size-5 accent-[#00a4d3]"/>{t('Aplicar exoneración','Apply exemption')}</label>}
+ {!line.tax&&<label className="block text-sm font-medium text-[#374151]">{t('Tarifa IVA %','VAT rate %')}<span className="mt-1 block font-normal"><Input {...data('taxRate')} aria-label={t('Tarifa IVA %','VAT rate %')} value={line.taxRate} inputMode="decimal" maxLength={10} onChange={e=>onChange({taxRate:e.target.value})}/></span><span className="mt-1 block text-xs font-normal text-[#68778d]">{t('Tarifa conservada del cobro anterior. Puede elegir otra de la lista.','Rate kept from the earlier invoice. You can choose another from the list.')}</span></label>}
+ {conExoneracion&&line.tax&&(Number(line.taxRate)>0||!!exemption)&&<label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold"><input {...data('tax.exemption')} aria-label={t('Aplicar exoneración','Apply exemption')} type="checkbox" checked={!!exemption} onChange={e=>onChange({tax:{...line.tax as InvoiceTax,exemption:e.target.checked?blankExemption():null}})} className="size-5 accent-[#00a4d3]"/>{t('Aplicar exoneración','Apply exemption')}</label>}
  </>}
  {line.tax&&['10','11'].includes(line.tax.vatCode)&&<p className="text-xs text-[#52627a]">{vatOptionLabel(line.tax.vatCode,en)} · {line.tax.vatCode}</p>}
  {exemption&&<div className="space-y-3 rounded-xl border border-[#d8e8ef] bg-white p-3" data-exemption="">
@@ -29,7 +33,7 @@ export function InvoiceTaxFields({line,index,onChange,invalidKey}:{line:Editable
  {exemption.institution==='99'&&input('institutionOther',t('Detalle de la institución','Other institution details'),160)}
  {input('issuedOn',t('Fecha de autorización','Authorization date'),10,'date')}
  {input('rate',t('Tarifa exonerada (puntos de IVA)','Exempted rate (VAT points)'),5)}
- <p className="text-xs text-[#68778d]">{t('El monto exonerado se calcula sobre la base de esta línea después del descuento. La autorización y su vigencia requieren revisión; no se consultan registros fiscales.','The exempted amount is calculated from this line’s base after discount. Authorization and validity require review; fiscal registries are not queried.')}</p>
+ <p className="text-xs text-[#68778d]">{t('El monto exonerado se calcula sobre la base de esta línea después del descuento.','The exempted amount is calculated from this line’s base after discount.')}</p>
  </div>}
  </div>;
 }

@@ -23,6 +23,7 @@ import {proCustomerReader,proRequestOrigin} from '@/lib/pro/route-common';
 import {sendTransactionalEmail,settleTransactionalEmail,transactionalAccount,transactionalEmailLocaleOf,transactionalPublicationOwner,type TransactionalEmailReport} from '@/lib/pro/transactional-email';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {answersOf} from '@/lib/quote-answers';
 import {proHiddenDocuments} from '@/lib/pro/client-hidden';
 
 const headers = {
@@ -93,12 +94,16 @@ export async function GET(req: Request) {
     if (!parsed.success) return fail(400, 'invalid_input', 'Consulta inválida.');
     const q = parsed.data;
     if (q.view === 'context') {
-      const result = await a.db.rpc('pro_private_estimate_publication_context', {p_actor: a.user.id, p_estimate: q.estimateId});
+      const [result, links] = await Promise.all([
+        a.db.rpc('pro_private_estimate_publication_context', {p_actor: a.user.id, p_estimate: q.estimateId}),
+        a.db.from('pro_estimate_links').select('publication_id').limit(1),
+      ]);
       if (result.error) return databaseError(result.error);
       if (!result.data) return fail(404, 'not_found', 'No disponible.');
       const data = privateEstimatePublicationContextSchema.parse(result.data);
       if (data.estimateId !== q.estimateId) return fail(503, 'unavailable', 'No se pudo comprobar la cotización.');
-      return Response.json(data, {headers});
+      // By link, without an e-mail or a code: only where migration 950 is, and while the quote is of no account.
+      return Response.json({...data, byLink: !links.error && data.recipientId === null}, {headers});
     }
     if (q.view === 'project') {
       const reader = await proCustomerReader(a.db, a.user.id, q.requestId);
@@ -144,6 +149,18 @@ export async function GET(req: Request) {
     if (data.publication.publicationId !== q.publicationId || !safeScope(data.publication, data.side)
       || data.side === 'client' && data.recipient !== null) {
       return fail(503, 'unavailable', 'No se pudo comprobar el documento.');
+    }
+    if (data.side === 'owner') {
+      const [link, answers] = await Promise.all([
+        a.db.from('pro_estimate_links').select('public_code, email').eq('publication_id', q.publicationId).maybeSingle(),
+        answersOf(a.db, [q.publicationId], 'publication_id'),
+      ]);
+      if (!link.error && answers) {
+        const answer = answers.get(q.publicationId) ?? null;
+        data.answerable = {code: link.data?.public_code ?? null, answer};
+        // Whoever answered by the link has no account: that id is of nobody.
+        if (data.recipient) data.recipient = {recipientId: answer ? null : data.recipient.recipientId, email: data.recipient.email ?? link.data?.email ?? null};
+      }
     }
     return Response.json(data, {headers});
   } catch {

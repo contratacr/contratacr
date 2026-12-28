@@ -207,6 +207,7 @@ test("changing an approved ID clears its old approval before saving the new docu
     "@/lib/supabase/server": { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) } }) },
     "@/lib/supabase/admin": { createAdminClient: () => state.db }, "@/lib/rate-limit": { enforceRateLimit: () => null },
     "@/lib/verification/run-verification": { runIdentityVerification: async () => "skipped" },
+    "@/lib/session/closed": { openAccount: async () => ({ refused: null, profile: async () => ({ data: state.rows.profiles[0], error: null }) }) },
   });
   const response = await mod.POST(new Request("https://contratacr.test/api/add-cedula", { method: "POST", body: JSON.stringify({ cedula: "9999999999" }) }));
   expect(response.status).toBe(200); expect((await response.json()).outcome).toBe("skipped");

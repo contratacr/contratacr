@@ -11,6 +11,141 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - En Empleos, Solicitudes, Promociones, Herramientas y resultados, a los 15 segundos sale un globito con una ayuda de esa página: una vez por visita, nunca mientras se escribe ni con una ventana abierta. Tocarlo abre el asistente con la pregunta; cerrarlo lo guarda 30 días.
 - Pruebas: `tests/direct-chat/globito-del-robot.test.mjs`, `tests/e2e/globito-del-robot.spec.ts`.
 
+## 28 dic: "Administrar mi negocio" en objetos de Cloudflare (apagado, sin conectar)
+
+- [ ] `/seguimiento/<enlace>` de un trabajo: se ve igual que antes; un enlace desactivado o inventado dice que no existe. Es lo único que cambió de archivo, y con el interruptor apagado hace la misma consulta.
+- Nada más que probar a mano: ninguna otra pantalla ni ruta lo usa. Documento: `docs/infra/negocio-en-objetos.md`.
+- Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR), citas y trabajos (tareas, plan, horas, costos, gastos, archivos y seguimiento). Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
+
+## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
+
+- [ ] Modo sencillo, un trabajo con fecha: salen "Recordar la cita" y "Voy en camino" por WhatsApp. Al marcarlo como terminado sin importe, pide el importe; con importe, "Registrar pago" y "Enviar el cobro"; pagado, "Pedir reseña".
+- [ ] Al guardar un pago sale "Dar recibo al cliente"; en el recibo, "Confirmar el pago por WhatsApp" abre el mensaje con el monto.
+- [ ] Cotización guardada: el aviso trae "Revisar y enviar" y abre la vista previa de esa cotización.
+- [ ] Cotización de un cliente sin proyecto, "Registrar aceptación": "Crear proyecto y continuar" lo crea una sola vez y sigue el formulario. Si viene de una solicitud, "Abrir la solicitud".
+- [ ] Crear proyecto con un cliente nuevo: "Agregar cliente" en la misma ventana, sin perder lo escrito.
+- [ ] Cotizar una solicitud sin cliente guardado: el aviso trae el botón para abrirla. Con cliente archivado, el botón para abrir el cliente.
+- [ ] Mensaje de WhatsApp de una cotización sin enlace: no dice "Puede verla aquí".
+- Pruebas: `scripts/pro/field-flow.test.mjs` y `tests/e2e/pro-recorrido-central.spec.ts` (nueva, sin correr todavía).
+
+## 27 dic: "Administrar mi negocio" en modo sencillo, menú de la primera versión (solo administradores)
+
+- [ ] Modo sencillo: la entrada muestra Solicitudes, Clientes, Cotizaciones, Citas, Trabajos, Cobros y pagos, y "Más". Debajo, las citas de hoy y los seguimientos, sin que las filas se muevan.
+- [ ] "Más" abre Tareas, Gastos, Productos y servicios, Estadísticas, Documentos con su marca, Avisos y mensajes, Modo sencillo y módulos, y Ayuda; el interruptor va arriba. Al encenderlo vuelve todo el menú.
+- [ ] Flecha de volver: de Trabajos sube a la entrada; de Tareas, a "Más"; de Horas (por dirección), a "Más".
+- [ ] Solicitudes, tres puntos: solo Importar archivo y Formulario de contacto. Un trabajo abierto no ofrece Horas, Bitácora, Contratos, Extras ni Actividad, pero su dirección las abre.
+- [ ] A 320, 390 y 1280 px, en español y en inglés.
+- Pruebas: `pro-modo-sencillo-menu.spec.ts` (sin correr todavía) y `scripts/pro/field-flow.test.mjs`.
+
+## 27 dic: Estadísticas, Archivos, Solicitudes y Citas con las piezas del app (solo administradores)
+
+- [ ] Estadísticas, cada reporte a 320, 390 y 1280 px: en teléfono cada fila es un bloque con el nombre de cada dato, sin desplazar a los lados; en computadora, tabla. Sin datos sale el vacío del app.
+- [ ] Por pagar: estados y "Solo vencidas" con pastillas e interruptor. Registrar pago con una fecha futura, o una factura con fecha futura, no se guarda y dice por qué.
+- [ ] Solicitudes por canal: el período abre como fila y se aplica con "Aplicar"; "Restablecer" lo quita.
+- [ ] Archivos: en cada archivo quedan a la vista Descargar, Ver y Usar en proyecto; Etiquetas, Anotar y Versiones están en los tres puntos. Etiquetas filtra con pastillas.
+- [ ] Fechas de cobros, pagos, cotizaciones, seguimientos y solicitudes: día, mes y año con el selector del app. Horario semanal y duración de la cita, igual.
+- Pruebas: `estadisticas`, `archivos`, `solicitudes`, `horas` y `preparar-visitas` cerradas en `tests/ci/contrato-mi-negocio.test.mjs` y en `pro-contrato-visual.spec.ts` (esta y las otras `pro-*`, sin correr todavía).
+
+## 27 dic: "Administrar mi negocio" sin factura electrónica (`PRO_EINVOICE_ENABLED`, apagado; solo administradores)
+
+- [ ] Menú, Ayuda, Integraciones, Configuración y el asistente de Mi negocio: nada dice "Factura electrónica" ni "Hacienda". "Próximamente" ya no la trae.
+- [ ] Lo que se prepara para cobrar se llama "Cobro", y la sección, "Cobros" ("Cobros y pagos" en modo sencillo). "Factura" queda solo para la que entrega un proveedor.
+- [ ] Editar el detalle de un cobro: "Descuento e impuestos" sin CABYS ni exoneración. Un cobro o un producto que ya los tenía los sigue mostrando y conservando.
+- [ ] Imprimir un cobro y un recibo: títulos "Cobro" y "Recibo de pago", sin marcas rojas, y al pie "No es una factura ni un comprobante fiscal".
+- [ ] Contabilidad, exportar CSV: salen todos los cobros, sin preguntar cuáles.
+- [ ] La dirección vieja `empresa=facturacion`: una línea que manda a Cobros. Con una cuenta interna `@contratacr.test` abre como antes.
+- Pruebas: `tests/direct-chat/mi-negocio-sin-factura.test.mjs`; las `pro-*` con los nombres nuevos (sin correr todavía).
+
+## 28 dic: Mensajes o WhatsApp según los dos (SQL 936, regla `channel`, apagada)
+
+Encender: `select publication_rule_set('channel','on')`. Con la regla apagada nada cambia.
+
+- [ ] Empleo de un profesional y promoción: si las dos cuentas usan la app, "Enviar mensaje"; si una solo usa la web, WhatsApp. Igual en la lista y en la página, sin que el botón cambie después de aparecer.
+- [ ] Sin sesión: WhatsApp. Con la conversación bloqueada: Mensajes. Promoción sin ningún número: Mensajes.
+- [ ] Elegir una propuesta: con WhatsApp primero la página se queda en la solicitud y muestra los dos botones; con Mensajes primero abre la conversación. El profesional elegido ve el mismo orden.
+- [ ] El perfil de un profesional y la búsqueda siguen igual.
+- Pruebas: `tests/direct-chat/canal-de-publicaciones.test.mjs`.
+
+## 28 dic: que nadie se quede sin respuesta (SQL 936 y 937, reglas apagadas)
+
+Reglas `proposals`, `jobs`, `expired`, `messages`, `stale` y `closing_email`; se encienden por separado (`docs/infra/reglas-de-publicaciones.md`). La ronda es "Avisos que faltaron" en Actions.
+
+- [ ] Con todo apagado, la ronda contesta `"reglas":[]` y no sale nada nuevo.
+- [ ] Recién encendida, la primera ronda no le escribe a nadie por algo de antes.
+- [ ] `/empleos/<id>/disponible` con la cuenta que lo publicó: "Sí, sigue disponible", "Ya no, cerrar el empleo" y, en pausa o vencido, "Volver a publicar". Con otra cuenta no existe; sin sesión pide entrar y vuelve. En teléfono y computadora, en español y en inglés.
+- [ ] Empleo de un cliente que un administrador no ha aprobado: dice que está en revisión.
+- [ ] Quien se postuló a un empleo en pausa recibe "El empleo está en pausa", que dice que no es un rechazo, y su postulación sigue guardada.
+- [ ] Una persona con varios asuntos recibe un solo correo, y cada enlace abre lo suyo.
+- [ ] Elegir a un profesional, cerrar una solicitud y cerrar un empleo: con `closing_email`, a los demás sin la app les llega un correo.
+- [ ] La lista del cliente sigue cerrando lo que lleva 30 días sin movimiento.
+- Pruebas: `ronda-reglas.test.mjs` y `ronda-de-publicaciones.test.mjs`, en `tests/direct-chat`.
+
+## 28 dic: respuestas de las tres secciones en Analítica
+
+- [ ] Analítica, Contactos: sale "Respuestas en solicitudes, empleos y promociones" con una tarjeta por sección, en teléfono y computadora. No cambia al pasar de 7 días a todo el tiempo.
+- [ ] "Sin contestar hoy": cada fila abre su publicación, y la que espera hace más tiempo sale primero.
+- [ ] Una publicación de un administrador o de una cuenta de prueba no suma.
+- [ ] Sin las SQL 936 y 937: el bloque carga igual y dice que los recordatorios no están instalados.
+- Pruebas: `tests/direct-chat/respuestas-en-analitica.test.mjs`.
+
+## 28 dic: respaldo por WhatsApp en solicitudes nuevas (SQL 936 y 938, regla `whatsapp_backup`, apagada)
+
+- [ ] Apagada: el formulario y las solicitudes siguen igual.
+- [ ] Encendida: el paso de revisar dice que, si no contesta una propuesta en 3 días, ese profesional podrá escribirle por WhatsApp. En español y en inglés, en teléfono y computadora.
+- [ ] Solicitud nueva con una propuesta de hoy: el profesional lee que podrá escribir en 3 días. Con la propuesta de hace 3 días: sale el botón de WhatsApp y abre.
+- [ ] Si el cliente ya le escribió, eligió, cerró la solicitud o lo bloqueó: no hay botón.
+- [ ] Una solicitud de antes de encender la regla, o una cotización pedida a un solo profesional: nunca hay botón.
+- Pruebas: `tests/direct-chat/respaldo-whatsapp.test.mjs`.
+
+## 27 dic: solicitudes, empleos y promociones de punta a punta (SQL 941 y 942)
+
+Orden: 941, cuando sea. 942, solo con el código nuevo ya publicado en todos los Workers de ese ambiente: antes de eso, publicar una solicitud daría error. Para volver a un código anterior, primero `docs/infra/rollback/942_requests_by_the_site.sql`.
+
+- [ ] Publicar una solicitud con fotos, antes y después de la 942, en la web y en la app: se publica, y el dueño y un profesional ven las respuestas y las fotos.
+- [ ] Editar, cerrar, volver a publicar, archivar y eliminar esa solicitud después de la 942.
+- [ ] Elegir una propuesta y después cerrar la solicitud: el profesional elegido ya no recibe el WhatsApp del cliente.
+- [ ] Elegir la propuesta de un profesional suspendido o con la cuenta cerrada: dice que ya no está disponible y la solicitud sigue abierta.
+- Pruebas: `tests/direct-chat/permisos-de-solicitudes`, `contacto-mas-d1` y `propuestas-primero-d1`.
+
+Empleos con dos dueños, eliminar y fallos de carga:
+
+- [ ] Una cuenta de cliente publica un empleo y después crea su perfil profesional: en "Empleos" de Mi panel y en Mis empleos ve los dos tipos, con sus postulantes, y puede editar, cerrar y eliminar cada uno.
+- [ ] En la ficha de su propio empleo, un cliente toca "Editar" y se abre el formulario con su nombre y su WhatsApp; "Administrar" abre ese empleo en Mis empleos (computadora y teléfono).
+- [ ] Un cliente que abre un enlace viejo a `?tab=jobs` llega a Mis empleos, no a Mis solicitudes.
+- [ ] En el empleo de un cliente, el menú de tres puntos trae "Reportar" y "Bloquear"; al bloquear, sus empleos dejan de verse, también por enlace directo.
+- [ ] Eliminar un empleo con postulaciones: el aviso dice cuántas se borran; quien sigue esperando recibe un aviso una sola vez y los documentos que subió ya no están.
+- [ ] Eliminar la cuenta de un cliente que recibió postulaciones: también se borran los currículums y cartas que le enviaron.
+- [ ] Sin conexión a la base, Mis empleos y Mis promociones (página y panel) dicen que no se pudo cargar y ofrecen reintentar; nunca "Todavía no ha publicado".
+- Pruebas: `tests/direct-chat/empleos-de-dos-duenos`, `empleos-d1`, `contacto-mas-d1` y `resto-de-cuenta-eliminada`.
+
+Recorrido de una solicitud, de publicarla a elegir:
+
+- [ ] Editar una solicitud con preguntas (desde Mis solicitudes y desde su ficha): abre en un resumen con las respuestas, las fotos y el teléfono; cada fila se corrige y vuelve al resumen. Flecha, gesto y Escape: primero al resumen y después preguntan si hay cambios sin guardar.
+- [ ] Sin propuestas, cambiar el servicio pregunta lo del servicio nuevo. Con una propuesta, o si se pidió a un solo profesional, el servicio no trae "Editar" y se explica por qué.
+- [ ] Cambiar el teléfono ahí cambia el de la cuenta, y lo dice. Un número fijo o incompleto no se guarda.
+- [ ] Quien ya mandó propuesta recibe "El cliente cambió la solicitud"; si no cambió nada, o solo el teléfono, no.
+- [ ] Elegir, tocar "Cancelar" en la pregunta: no se elige a nadie.
+- [ ] Ya elegido uno, "Elegir a este en su lugar" en otra propuesta: la solicitud sigue en curso, los dos reciben aviso, y solo el nuevo puede abrir el WhatsApp del cliente.
+- [ ] Cerrar y volver a publicar: quien conserva propuesta recibe "La solicitud está abierta otra vez".
+- [ ] El profesional retira su propuesta: el cliente recibe aviso y ya no la ve; puede enviar otra mientras siga abierta. Con alguien elegido ya no se puede retirar.
+- [ ] "Preguntar" en cada propuesta y "Abrir conversación" (los dos lados) abren la conversación de esas dos personas, no la bandeja.
+- [ ] Sin perfil profesional, "Crear perfil profesional" desde una solicitud: al terminar vuelve a esa solicitud.
+- [ ] Publicar sin cuenta: al volver de entrar, la revisión ofrece agregar fotos.
+- [ ] Con sesión, recargar a mitad de una solicitud, de "Solicitar cotización" o de una propuesta: sigue donde iba. Con otra cuenta en el mismo navegador, vacía.
+- [ ] "¿Tiene preguntas antes de postularse?": el mensaje empieza una pregunta y no lleva respuestas, nota ni currículum.
+- [ ] Textos de publicar solicitud, Solicitudes, Empleos, el panel sin solicitudes y el asistente: no prometen WhatsApp donde hay propuestas (español e inglés).
+- Prueba: `tests/direct-chat/recorrido-de-solicitudes`.
+
+Cotización en PDF desde una solicitud:
+
+- [ ] Un profesional abre una solicitud con preguntas, abierta o en la que lo eligieron: "Preparar cotización en PDF" abre el editor de siempre, con el título, un renglón y las respuestas del cliente en la nota. No pide ni muestra datos de contacto del cliente.
+- [ ] Al crearla no se envía sola: "Enviar por Mensajes" la manda como PDF a la conversación de los dos, una sola vez aunque se toque dos veces o falle la conexión y se reintente. También se puede descargar.
+- [ ] Sin propuesta enviada, después ofrece "Enviar propuesta" con el precio total y un mensaje ya puestos; en dólares, el precio queda vacío.
+- [ ] El cliente la ve en la conversación y en Mis solicitudes. Con la solicitud cerrada, pedida a otro o la cuenta suspendida, el botón no sale.
+- [ ] A medias y recargar: al volver a abrir sigue lo escrito, solo para esa solicitud. 320, 390 y 1280 px, en español y en inglés.
+- [ ] Con la función de Mi negocio apagada (producción) funciona igual.
+- Prueba: `tests/direct-chat/cotizar-una-solicitud`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".
@@ -6491,3 +6626,20 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña y otra vez los datos (cliente, profesional y la ventana de registro); no queda nada de lo anterior. En el mismo navegador, no los pide.
 - [ ] Registrar el mismo correo sin confirmar desde un segundo navegador: llega el código, y los datos del primer registro no cambian.
 - [ ] Agregar Google o Apple a la cuenta: aparece al volver, sin cerrar la sesión.
+
+## Cotización por enlace, sin cuenta ni correo (2026-12-28; SQL 950, `src/lib/quote-answers.ts`)
+
+- [ ] Enviar una cotización por WhatsApp y abrir el enlace en un teléfono sin sesión: "Aceptar cotización" pide solo el nombre, muestra el total y dice que no es un pago ni una firma legal. Al confirmar queda "Cotización aceptada"; al volver a abrir el enlace, igual.
+- [ ] Con otra, "No me interesa": pide confirmar y queda respondida.
+- [ ] Al profesional le llega el aviso (campana, push o, sin la app, correo) y abre esa cotización, con quién aceptó y cuándo.
+- [ ] Vencida, retirada, borrada, de una cuenta suspendida o con un enlace inventado: no se puede responder.
+- [ ] Tener el enlace abierto y, en otra pantalla, enviar una versión nueva en Mi negocio: la vieja ya no se acepta.
+- [ ] "El cliente aceptó" (WhatsApp, teléfono, en persona): queda "Registrada por su negocio" y se puede deshacer; con un trabajo creado, ya no.
+- [ ] Mi negocio, compartir: la primera opción es el enlace, con el correo opcional. Salen "Enviar enlace por WhatsApp" y "Copiar enlace". Con correo, también le llega ahí. La opción con correo y código sigue.
+- [ ] Aceptada, en Mi negocio: ofrece seguir al trabajo con el cliente ya puesto. Si el teléfono ya es de un cliente, no crea otro.
+- [ ] El enlace no muestra el teléfono, el correo ni la cédula del cliente, ni el nombre de quien aceptó.
+- [ ] Una cotización enviada a una cuenta se responde desde esa cuenta, como antes.
+- [ ] Sin la 950 aplicada: el enlace solo se lee, y no salen los botones nuevos.
+- Pruebas: `tests/direct-chat/cotizacion-por-enlace.test.mjs`, `tests/direct-chat/estados-primero-d1.test.mjs`, `tests/e2e/cotizacion-por-enlace.spec.ts`.
+
+- [ ] Producción, parte 1 (visitas): `contratacr-datos` creada, 924 aplicada y `mode` en `compare` desde el 28-dic. Revisar al otro día con la consulta de `docs/infra/produccion-por-partes.md`, sección 3.

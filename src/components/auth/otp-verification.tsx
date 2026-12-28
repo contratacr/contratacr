@@ -155,7 +155,7 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
     setTimeout(() => inputRefs.current[0]?.focus({ preventScroll: true }), 50);
   }
 
-  if (askPassword) return <NewPasswordStep isEn={isEn} onDone={() => finish(askPassword.role, true)} />;
+  if (askPassword) return <NewPasswordStep onDone={() => finish(askPassword.role, true)} />;
 
   return (
     <div ref={containerRef} className="scroll-mt-24 text-center">

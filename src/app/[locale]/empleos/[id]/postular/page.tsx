@@ -12,7 +12,6 @@ import { claveDeTramo, rutaEmpleo } from "@/lib/marketplace-url";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { publicationContacts } from "@/lib/marketplace/publication-contact-server";
 import { contactFlagsFor } from "@/lib/contact-flags";
-import { enlacePerfil } from "@/lib/profile-url";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { normalizarBorrador, normalizarPreguntas, type RespuestaFiltro } from "@/lib/jobs/postulacion";
 import { PostularForm, type DocumentoPropio, type PostulacionEnviada } from "@/components/jobs/postular-form";
@@ -70,19 +69,6 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   // Only whether the job has its own number: the number itself comes from /api/contact/whatsapp-link.
   const tieneWhatsApp = (await publicationContacts("job_posts", [String(job.id)])).has(String(job.id)) || !!(empleador?.id && banderas[empleador.id]?.hasWhatsapp);
 
-  // El CV público de quien se postula (contratacr.com/<perfil>/cv), si tiene uno.
-  // Solo el enlace: nunca cédula, teléfono ni correo en el texto de WhatsApp.
-  let enlaceCvPublico: string | null = null;
-  const { data: propio } = await createAdminClient().from("professionals").select("id, slug").eq("profile_id", user.id).maybeSingle();
-  if (propio?.slug) {
-    const admin = createAdminClient();
-    const [{ data: panel }, { data: archivo }] = await Promise.all([
-      admin.rpc("has_public_cv_document", { p_professional: propio.id }),
-      admin.from("professional_cv_files").select("visible").eq("professional_id", propio.id).maybeSingle(),
-    ]);
-    if (panel === true || archivo?.visible) enlaceCvPublico = `${enlacePerfil(String(propio.slug))}/cv`;
-  }
-
   const documentos: DocumentoPropio[] = ((docs ?? []) as Array<{ id: string; tipo: string; titulo?: string | null; updated_at: string }>)
     .filter((d) => d.tipo === "cv" || d.tipo === "carta")
     .map((d) => ({ id: d.id, tipo: d.tipo as "cv" | "carta", titulo: String(d.titulo ?? ""), actualizado: d.updated_at }));
@@ -94,7 +80,6 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
       documentos={documentos}
       borrador={normalizarBorrador(borrador?.datos)}
       enviada={enviada ? { ...enviada, answers: (enviada.answers ?? []) as RespuestaFiltro[] } as PostulacionEnviada : null}
-      enlaceCvPublico={enlaceCvPublico}
     />
   );
 }

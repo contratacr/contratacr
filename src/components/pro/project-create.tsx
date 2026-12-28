@@ -9,7 +9,8 @@ import {ProModal as Modal} from '@/components/pro/modal';
 import {businessSchema,costaRicaDate,type Client} from '@/lib/pro/business';
 import {agendaWallTime} from '@/lib/pro/agenda-time';
 import {closeProStep,currentProPath,navigatePro,replaceProParams} from '@/lib/pro/navigation';
-import {crTodayISO} from '@/lib/time-cr';
+import {createWork} from '@/lib/pro/create-work';
+import {InlineCustomerCreate} from './inline-customer-create';
 import {CatalogSelect} from './catalog-select';
 
 /** Houzz "Create project": a job is created through the existing agenda writer
@@ -27,7 +28,7 @@ function writeDraft(account:string,draft:Draft|null){try{if(draft)sessionStorage
 function copy(en:boolean){
  return en?{
   title:'Create project',intro:'The project appears in Projects and in Appointments. You can add dates now or later.',
-  customer:'Customer',newCustomer:'Create a new customer',newCustomerHint:'Your answers here are kept while you add the customer.',
+  customer:'Customer',
   service:'Project or service name',start:'Start (optional) · Costa Rica time',end:'End (optional) · Costa Rica time',datesHint:'Leave both dates blank if the job is not scheduled yet.',
   submit:'Create project',saving:'Creating project…',cancel:'Cancel',close:'Close',retry:'Retry',
   missingCustomer:'Choose a customer.',missingService:'Enter the project or service name.',
@@ -38,7 +39,7 @@ function copy(en:boolean){
   failed:'Could not create the project. Retry.',
  }:{
   title:'Crear proyecto',intro:'El proyecto aparece en Proyectos y en Citas. Puede poner fechas ahora o después.',
-  customer:'Cliente',newCustomer:'Crear un cliente nuevo',newCustomerHint:'Lo que escribió aquí se conserva mientras agrega el cliente.',
+  customer:'Cliente',
   service:'Nombre del proyecto o servicio',start:'Inicio (opcional) · hora de Costa Rica',end:'Fin (opcional) · hora de Costa Rica',datesHint:'Deje ambas fechas vacías si el proyecto aún no está programado.',
   submit:'Crear proyecto',saving:'Creando proyecto…',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',
   missingCustomer:'Seleccione un cliente.',missingService:'Escriba el nombre del proyecto o servicio.',
@@ -52,7 +53,7 @@ function copy(en:boolean){
 
 export function ProjectCreateDialog({accountId}:{accountId:string}){
  const en=useLocale()==='en',c=copy(en);
- const [draft,setDraft]=useState<Draft>(()=>readDraft(accountId)),[busy,setBusy]=useState(false),[error,setError]=useState(''),[retryable,setRetryable]=useState(false);
+ const [draft,setDraft]=useState<Draft>(()=>readDraft(accountId)),[busy,setBusy]=useState(false),[error,setError]=useState(''),[retryable,setRetryable]=useState(false),[customerBusy,setCustomerBusy]=useState(false);
  const lock=useRef(false),active=useRef(true),form=useRef<HTMLFormElement>(null);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  const update=(patch:Partial<Draft>)=>{if(!retryable)setError('');change(patch);};
@@ -75,29 +76,20 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
   const id=draft.workId??crypto.randomUUID();if(!draft.workId)change({workId:id});
   lock.current=true;setBusy(true);
   try{
-   const existing=await fetch('/api/pro/agenda?'+new URLSearchParams({id}),{cache:'no-store'});
-   if(existing.ok){const body=await existing.json();if(body.userId!==accountId)throw Error('account');businessSchema.shape.work.element.parse(body.work);if(active.current)opened(id);return;}
-   if(existing.status!==404)throw Error('read');
-   const day=crTodayISO(),page=await fetch('/api/pro/agenda?'+new URLSearchParams({day,month:day.slice(0,7),mode:'day'}),{cache:'no-store'});
-   if(!page.ok)throw Error('read');const current=await page.json();if(current.userId!==accountId||!Number.isInteger(current.revision))throw Error('account');
-   const work={id,client:draft.client.name,service,stage:start?'scheduled':'new',start,end,clientId:draft.client.id,cancelled:false};
-   const saved=await fetch('/api/pro/agenda',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:current.revision,work})});
+   const result=await createWork(accountId,{id,clientId:draft.client.id,clientName:draft.client.name,service,start,end});
    if(!active.current)return;
-   if(saved.ok){opened(id);return;}
-   if(saved.status===409){setError(c.conflict);setRetryable(true);return;}
-   if(saved.status===400){change({workId:null});setError(c.invalid);return;}
-   // A server failure after sending may still have saved it; the retry checks first.
-   setError(saved.status>=500?c.uncertain:c.failed);setRetryable(true);
-  }catch{if(active.current){setError(c.uncertain);setRetryable(true);}}
+   if(result==='saved'){opened(id);return;}
+   if(result==='invalid'){change({workId:null});setError(c.invalid);return;}
+   setError(c[result]);setRetryable(true);
+  }
   finally{lock.current=false;if(active.current)setBusy(false);}
  }
- return <Modal title={c.title} onClose={close} closeLabel={c.close} size="md" mobilePresentation="fullscreen" footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={close}>{c.cancel}</Button><Button type="button" data-project-create-submit disabled={busy} onClick={()=>form.current?.requestSubmit()}>{busy?c.saving:c.submit}</Button></div>}>
+ return <Modal title={c.title} onClose={close} closeLabel={c.close} size="md" mobilePresentation="fullscreen" footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={close}>{c.cancel}</Button><Button type="button" data-project-create-submit disabled={busy||customerBusy} onClick={()=>form.current?.requestSubmit()}>{busy?c.saving:c.submit}</Button></div>}>
   <form ref={form} data-project-create noValidate className="space-y-4" onSubmit={event=>{event.preventDefault();void create();}}>
    <p className="text-sm text-[#52627a] max-sm:hidden">{c.intro}</p>
    <div className="space-y-2">
     <CatalogSelect kind="clients" label={c.customer} name="clientId" required disabled={busy} value={draft.client?.id??''} selected={draft.client??undefined} onChange={row=>update({client:row??null})}/>
-    <Button type="button" variant="secondary" disabled={busy} onClick={()=>navigatePro('pro_clients',{editar:'new'})}>{c.newCustomer}</Button>
-    <p className="text-xs text-[#52627a]">{c.newCustomerHint}</p>
+    <InlineCustomerCreate actor={accountId} disabled={busy} onBusy={setCustomerBusy} onCreated={client=>update({client})}/>
    </div>
    <label className="block text-sm font-medium text-[#374151]">{c.service}<span className="mt-1 block font-normal"><Input name="service" required maxLength={160} disabled={busy} value={draft.service} onChange={event=>update({service:event.target.value})}/></span></label>
    <ProMoreOptions defaultOpen={!!draft.start||!!draft.end}><div className="grid gap-4 sm:grid-cols-2">

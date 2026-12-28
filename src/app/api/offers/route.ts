@@ -214,7 +214,7 @@ export async function DELETE(req: NextRequest) {
     if (!fila) return NextResponse.json({ ok: true });
     const owner = fila.professionals as unknown as { profile_id?: string } | null;
     if (owner?.profile_id !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para eliminar esta promoción.", en: "You do not have permission to delete this promotion." }) }, { status: 403 });
-    if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
+    if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero cierre la promoción; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
     const { error } = await writeArea("tableros", () => admin.from("professional_offers").delete().eq("id", id));
     if (error) throw error;
     await forgetPublication(await contactEnv(), "offer", user.id, id).catch((e) => console.error("[contact] forget", e instanceof Error ? e.name : "failed"));

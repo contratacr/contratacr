@@ -16,7 +16,7 @@
     {
       "binding": "DATOS_D1_PRODUCTION",
       "database_name": "contratacr-datos",
-      "database_id": "00000000-0000-4000-8000-000000000002",
+      "database_id": "48565afe-fe7e-4d8b-9382-732ce76a9ad2",
       "migrations_dir": "migrations"
     }
   ]

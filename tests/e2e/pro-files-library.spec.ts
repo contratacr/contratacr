@@ -142,8 +142,8 @@ for(const language of ['es','en'] as const)test(`Ronda F2-D: job files formats, 
   const libStored=(await f.db.from('pro_company_files').select('name,mime_type').eq('owner_id',f.owner.id).in('name',['Contrato marco.docx','Costos.xlsx','Lista de precios.csv','Recorrido.mp4','Detalle.mov','Avance.webm'])).data!.map(r=>r.mime_type).sort();
   expect(libStored).toEqual(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',DOCX,'text/csv','video/mp4','video/quicktime','video/webm'].sort());
   await expectNoHorizontalOverflow(page);await shot(page,'28-library-batch-'+language,project);
-  const pptRow=lib.locator('article,li,div').filter({has:page.locator('[data-company-file-tags-open]')}).filter({hasText:'Plantilla de presupuesto.pptx'}).last();
-  await pptRow.locator('[data-company-file-tags-open]').click();const editor=page.getByRole('dialog',{name:tr('Etiquetas','Tags'),exact:true});
+  const pptRow=lib.locator('article,li,div').filter({has:page.getByRole('button',{name:tr('Más opciones','More options'),exact:true})}).filter({hasText:'Plantilla de presupuesto.pptx'}).last();
+  await pptRow.getByRole('button',{name:tr('Más opciones','More options'),exact:true}).click();await page.getByRole('menuitem',{name:tr('Etiquetas','Tags'),exact:true}).click();const editor=page.getByRole('dialog',{name:tr('Etiquetas','Tags'),exact:true});
   await editor.getByLabel(tr('Plantilla','Template'),{exact:true}).check();await editor.getByLabel(tr('Otra etiqueta','Other tag'),{exact:true}).fill(tr('Eléctrico','Electrical'));await editor.getByRole('button',{name:tr('Agregar','Add'),exact:true}).click();
   await shot(page,'31-tag-editor-'+language,project);
   await editor.getByRole('button',{name:tr('Guardar etiquetas','Save tags'),exact:true}).click();await expect(editor).toHaveCount(0,{timeout:30000});

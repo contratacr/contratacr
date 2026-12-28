@@ -78,7 +78,7 @@ for(const language of ['es','en'] as const)test(`Round 8: job page, overview lay
   const second=await page.request.post(origin+'/api/pro/work-timers',{headers:{Origin:origin},data:{action:'start',actionId:crypto.randomUUID(),workId:f.workId,activityId:null,billable:true,note:''}});expect(second.status()).toBe(409);
   await timer.getByRole('button',{name:tr('Detener','Stop'),exact:true}).click();
   const review=page.getByRole('dialog',{name:tr('Revisar tiempo','Review time'),exact:true});await expect(review).toBeVisible({timeout:30000});
-  await review.getByLabel(tr('Minutos','Minutes'),{exact:true}).fill('45');await review.getByText(tr('Facturable','Billable'),{exact:true}).click();
+  await review.getByLabel(tr('Minutos','Minutes'),{exact:true}).fill('45');await review.getByText(tr('Se cobra al cliente','Billable'),{exact:true}).click();
   await shot(page,`r8-timer-review-${language}`,project);
   await review.getByRole('button',{name:tr('Guardar tiempo','Save time'),exact:true}).click();await expect(review).toHaveCount(0,{timeout:30000});
   await expect.poll(async()=>(await f.db.from('pro_time_entries').select('minutes,billable,note,source').eq('owner_id',f.owner.id).eq('work_id',f.workId)).data,{timeout:30000}).toEqual([{minutes:45,billable:false,note:'Visita '+id,source:'manual'}]);

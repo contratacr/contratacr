@@ -11,3 +11,5 @@ Fecha: 2026-12-26. La pantalla que publica avisa al momento. Esta ronda es la re
 | Postulación "Recibida" hace dos días y sin respuesta | Un correo por empleo |
 
 Nada sale dos veces: cada aviso y cada correo lleva la publicación en su llave. Las bajas, las cuentas cerradas y el cupo del día se revisan como en cualquier otro correo. Si la ronda tuvo que mandar algo que no había salido, GitHub queda con una advertencia para buscar la causa.
+
+Después corre la ronda de Solicitudes, Empleos y Promociones, si alguna de sus reglas está encendida: `reglas-de-publicaciones.md`.

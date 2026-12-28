@@ -10,6 +10,10 @@ test('fillTemplate fills placeholders and drops empty ones cleanly',()=>{
  assert.equal(text,'Buen día, Ana. Le saluda Taller Mora. Le comparto la cotización por ₡25 000. Quedo atento a cualquier consulta. Puede verla aquí: https://contratacr.com/cotizacion/abc12345');
  assert.equal(f.fillTemplate('Hola {cliente}, gracias.',{}),'Hola, gracias.');
  assert.equal(f.fillTemplate('Enlace: {enlace}',{enlace:'https://x.cr/a'}),'Enlace: https://x.cr/a');
+ // Sin enlace, la frase que lo anuncia no queda suelta.
+ const sinEnlace=f.fillTemplate(f.DEFAULT_WHATSAPP_TEMPLATES.quote,{cliente:'Ana',negocio:'Taller Mora',monto:'₡25 000'});
+ assert.ok(!sinEnlace.includes('Puede verla'));assert.ok(sinEnlace.endsWith('Quedo atento a cualquier consulta.'));
+ assert.equal(f.fillTemplate(f.DEFAULT_WHATSAPP_TEMPLATES.receipt,{cliente:'Ana',negocio:'Taller Mora',monto:'₡25 000'}),'Buen día, Ana. Le saluda Taller Mora. Recibimos su pago de ₡25 000. Muchas gracias.');
  assert.equal(f.fillTemplate('{desconocido} {cliente}',{cliente:'Luis'}),'{desconocido} Luis');
  for(const key of f.WHATSAPP_TEMPLATE_KEYS){assert.ok(f.DEFAULT_WHATSAPP_TEMPLATES[key].includes('{negocio}'),key);assert.doesNotMatch(f.DEFAULT_WHATSAPP_TEMPLATES[key],/empresa|\bvos\b|\btú\b/i);}
 });
@@ -93,7 +97,9 @@ test('simple mode: new accounts ON, existing and internal testers OFF, saved val
  assert.equal(f.simpleModeDefault({saved:true,internalTester:true,hasWork:true}),true);
  assert.equal(f.simpleModeDefault({saved:false,internalTester:false,hasWork:false}),false);
  assert.equal(f.simpleHidesView(true,'takeoffs'),true);
- assert.equal(f.simpleHidesView(true,'invoices'),false);
+ // First version offered (2026-12-27): quotes, tasks, files, costs, charges and notes stay; what follows leaves the menu of the job.
+ for(const view of ['contracts','changes','time','updates','activity'])assert.equal(f.simpleHidesView(true,view),true,view);
+ for(const view of ['estimates','tasks','files','costs','invoices','notes'])assert.equal(f.simpleHidesView(true,view),false,view);
  assert.equal(f.simpleHidesView(false,'takeoffs'),false);
 });
 

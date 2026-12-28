@@ -1,7 +1,7 @@
 {
   "hasta": 844,
   "sueltas": [922, 928, 929, 930, 940],
-  "aplicadas": [],
+  "aplicadas": ["visitas"],
   "partes": [
     { "nombre": "visitas", "sql": [924] },
     { "nombre": "copias", "sql": [845, 847, 848, 849, 850, 852, 853, 856, 915, 918, 919, 926] },

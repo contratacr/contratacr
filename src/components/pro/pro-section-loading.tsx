@@ -11,7 +11,7 @@ import {useProSearchParams} from './use-pro-search-params';
  */
 export function proSectionLoadingShape(tab:string,params:{get:(key:string)=>string|null}){
  // «Mi negocio» and a group: rows with an icon circle, as many as the screen lists.
- if(tab==='pro_tools')return {rows:params.get('grupo')?6:7,compacto:false};
+ if(tab==='pro_tools')return {rows:params.get('grupo')?6:8,compacto:false};
  if(['pro_leads','pro_clients','pro_inventory','pro_expenses','pro_files','pro_projects'].includes(tab))return {withSearch:true};
  if(tab==='pro_estimates'||tab==='pro_tasks')return {withSearch:true,withTabs:true};
  if(tab==='pro_billing'||tab==='pro_notifications')return {withTabs:true};

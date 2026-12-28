@@ -6,6 +6,7 @@ import { autorNoDisponible, duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
 import { ESPERA_MS, queLeToca, sinAvisar, VENTANA_MS } from "@/lib/notifications/faltaron-reglas";
+import { correoDelDia } from "@/lib/publications/correo-del-dia";
 import { avisarSolicitudAProfesionales, correoDeCotizacion } from "@/lib/projects/aviso-de-solicitud";
 import { describeGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -57,7 +58,7 @@ export async function avisosQueFaltaron(ahora = Date.now()) {
     if (personas) solicitudesAvisadas++;
   }
 
-  let cotizaciones = 0, recordatorios = 0;
+  let cotizaciones = 0, recordatorios = 0, dia: Awaited<ReturnType<typeof correoDelDia>> | undefined;
   for (const p of todas.filter((x) => x.target_professional_id)) {
     const { data: hilo, error: e3 } = await db.from("direct_conversations").select("id, professional_profile_id, status")
       .eq("project_id", p.id).eq("professional_id", texto(p.target_professional_id)).limit(1).maybeSingle();
@@ -70,12 +71,15 @@ export async function avisosQueFaltaron(ahora = Date.now()) {
     if (respuesta.error ?? correo.error) throw respuesta.error ?? correo.error;
     const toca = queLeToca({ id: p.id, createdAt: texto(p.created_at), contestada: !!respuesta.data?.length }, correo.data?.[0]?.created_at as string | undefined, ahora);
     if (!toca) continue;
+    // A reminder waits for tomorrow if this person already had their e-mail of the day; the first notice does not.
+    if (toca === "recordatorio" && dia === undefined) dia = await correoDelDia(ahora);
+    if (toca === "recordatorio" && dia?.yaHoy.has(hilo.professional_profile_id)) continue;
     const enviados = await avisarPorCorreo(correoDeCotizacion({
       projectId: p.id, professionalProfileId: hilo.professional_profile_id, conversationId: hilo.id, label: getCategoryLabel(texto(p.category_id)),
       zona: [getCantonById(texto(p.canton_id))?.name, getProvinceById(texto(p.provincia_id))?.name].filter(Boolean).join(", "),
       respuestas: describeGuidedAnswers(texto(p.category_id), p.guided_answers, "es"), description: texto(p.description), recordatorio: toca === "recordatorio",
     }));
-    if (enviados) { if (toca === "correo") cotizaciones++; else recordatorios++; }
+    if (enviados) { if (toca === "correo") cotizaciones++; else { recordatorios++; await dia?.anotar(hilo.professional_profile_id, p.id, "cotizacion"); } }
   }
   return { empleosAvisados, solicitudesAvisadas, cotizaciones, recordatorios };
 }

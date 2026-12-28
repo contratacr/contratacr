@@ -51,7 +51,7 @@ for(const language of ['es','en'] as const)test(`Company library versions: uploa
   await library.getByRole('button',{name:en?'Open folder':'Abrir carpeta'}).click({timeout:60000});
   const card=library.locator('[data-company-file]');await expect(card).toHaveCount(1,{timeout:60000});await expect(card).toContainText('contrato.pdf');await expect(card.locator('[data-company-file-version-badge]')).toHaveCount(0);
   const openVersions=async()=>{// Round 2: versions are a visible button on the file card, no longer hidden in «…».
-   await card.getByRole('button',{name:en?'Versions':'Versiones',exact:true}).click();const modal=page.getByRole('dialog',{name:en?'Versions':'Versiones'});await expect(modal.locator('[data-company-file-version]').first()).toBeVisible({timeout:60000});return modal;};
+   await card.getByRole('button',{name:en?'More options':'Más opciones',exact:true}).click();await page.getByRole('menuitem',{name:en?'Versions':'Versiones',exact:true}).click();const modal=page.getByRole('dialog',{name:en?'Versions':'Versiones'});await expect(modal.locator('[data-company-file-version]').first()).toBeVisible({timeout:60000});return modal;};
   let modal=await openVersions();
   await expect(modal.locator('[data-company-file-version]')).toHaveCount(1);await expect(modal.locator('[data-company-file-version="1"]')).toHaveAttribute('data-current','true');
   await expect(modal).toContainText(en?'Nothing is shared with customers.':'No se comparte nada con clientes.');

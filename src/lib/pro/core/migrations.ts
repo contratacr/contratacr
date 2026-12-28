@@ -1,0 +1,165 @@
+// The tables of one business (docs/infra/negocio-en-objetos.md). A version that was published is never changed: what is missing goes in a new one, at the end,
+// and a new one only adds. `strict`: SQLite refuses a text where a number goes. Money is whole cents. Hours are milliseconds; days are "2026-12-28".
+const axis = [
+  `create table meta(key text primary key, value text not null) strict, without rowid`,
+  // The key of each change that was made, with its answer: the same change again answers the same and does nothing.
+  `create table receipts(person text not null, id text not null, command text not null, hash text not null, args text not null, result text not null, at integer not null, primary key(person, id)) strict, without rowid`,
+  // What happened, in order. Never changed. One change can touch several things: its key is the id in each. The names are of the stages, as they were called then.
+  `create table events(n integer primary key autoincrement, id text not null, at integer not null, person text not null, person_name text not null, action text not null, entity text not null, entity_id text not null, before text, after text, names text, unique(entity, entity_id, id)) strict`,
+  `create index events_entity on events(entity, entity_id, n)`,
+  // What whoever works in the business of another person did there.
+  `create table activity(n integer primary key autoincrement, at integer not null, person text not null, person_name text not null, role text not null, capability text not null, method text not null, path text not null) strict`,
+  // What the outside has to know (who works here, which codes are waiting): written with the change, delivered afterwards.
+  `create table outbox(n integer primary key autoincrement, topic text not null, key text not null, value text not null, at integer not null) strict`,
+  `create table counters(name text primary key, last integer not null check(last >= 0)) strict, without rowid`,
+  `create table modules(module text primary key, enabled integer not null check(enabled in (0, 1)), source text not null check(source in ('owner', 'admin', 'billing')), revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+
+  `create table clients(id text primary key, position integer not null, name text not null, email text not null default '', phone text not null default '', notes text not null default '', identification text, trade_name text, grouping text, address text, archived integer not null default 0 check(archived in (0, 1)), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index clients_position on clients(archived, position)`,
+  // One quote makes one job.
+  `create table jobs(id text primary key, position integer not null, client_id text not null references clients(id), client_name text not null, service text not null, stage text not null check(stage in ('new', 'quoting', 'scheduled', 'completed')), starts text not null default '', ends text not null default '', quote_id text unique, cancelled integer not null default 0 check(cancelled in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index jobs_client on jobs(client_id, position)`,
+
+  // What is owed, what came in, and which payment covers which charge. A correction is a new row or `voided_at`, never another amount.
+  `create table charges(id text primary key, number integer unique, client_id text not null references clients(id), job_id text references jobs(id), label text not null, amount_cents integer not null check(amount_cents between 0 and 1000000000000), due text, voided_at integer, created_at integer not null) strict, without rowid`,
+  `create index charges_client on charges(client_id)`,
+  `create index charges_job on charges(job_id)`,
+  `create table payments(id text primary key, number integer unique, client_id text not null references clients(id), job_id text references jobs(id), label text not null, method text not null default '', amount_cents integer not null check(amount_cents between 1 and 1000000000000), received text not null, voided_at integer, created_at integer not null) strict, without rowid`,
+  `create index payments_client on payments(client_id)`,
+  `create table allocations(payment_id text not null references payments(id), charge_id text not null references charges(id), amount_cents integer not null check(amount_cents > 0), at integer not null, primary key(payment_id, charge_id)) strict, without rowid`,
+  `create index allocations_charge on allocations(charge_id)`,
+  ...["insert", "update"].map((when) => `create trigger allocations_fit_${when} after ${when} on allocations begin
+     select raise(abort, 'CHECK constraint failed: allocation over the payment') where (select sum(amount_cents) from allocations where payment_id = new.payment_id) > (select amount_cents from payments where id = new.payment_id and voided_at is null) or exists(select 1 from payments where id = new.payment_id and voided_at is not null);
+     select raise(abort, 'CHECK constraint failed: allocation over the charge') where (select sum(amount_cents) from allocations where charge_id = new.charge_id) > (select amount_cents from charges where id = new.charge_id) or exists(select 1 from charges where id = new.charge_id and voided_at is not null) or (select client_id from charges where id = new.charge_id) <> (select client_id from payments where id = new.payment_id);
+   end`),
+  // An amount that was written down is not changed.
+  ...["charges", "payments"].map((t) => `create trigger ${t}_amount before update of amount_cents, client_id on ${t} when new.amount_cents <> old.amount_cents or new.client_id <> old.client_id begin select raise(abort, 'CHECK constraint failed: a written amount is not changed'); end`),
+  ...["events", "receipts", "activity"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
+
+  // The file is in R2; here is whose it is.
+  `create table files(id text primary key, entity text not null, entity_id text not null, purpose text not null default 'file', name text not null, mime text not null, size integer not null check(size > 0), sha256 text not null check(length(sha256) = 64), object_key text not null unique, created_at integer not null, deleted_at integer) strict, without rowid`,
+  `create index files_entity on files(entity, entity_id)`,
+  // The same thing in another system. One of theirs is one of ours.
+  `create table external_refs(system text not null, kind text not null, external_id text not null, entity text not null, entity_id text not null, data text not null default '{}', at integer not null, primary key(system, kind, external_id)) strict, without rowid`,
+  `create index external_refs_entity on external_refs(entity, entity_id)`,
+];
+
+const team = [
+  `create table members(id text primary key, person text not null unique, name text not null, email text not null, account_email text not null default '', role text not null check(role in ('admin', 'manager', 'member', 'read_only')), active integer not null default 1 check(active in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create table invites(id text primary key, email text not null, role text not null check(role in ('admin', 'manager', 'member', 'read_only')), code_hash text not null unique, status text not null default 'pending' check(status in ('pending', 'accepted', 'cancelled')), revision integer not null default 1 check(revision > 0), subject text not null, body text not null, expires_at integer not null, created_at integer not null) strict, without rowid`,
+  // A copy of a role that can only take away. `name_key`: the name in small letters, one per role that is not archived.
+  `create table custom_roles(id text primary key, name text not null, name_key text not null, base_role text not null check(base_role in ('admin', 'manager', 'member', 'read_only')), capabilities text not null, archived integer not null default 0 check(archived in (0, 1)), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create unique index custom_roles_name on custom_roles(name_key) where archived = 0`,
+  `create table member_roles(member_id text primary key references members(id) on delete cascade, role_id text not null references custom_roles(id)) strict, without rowid`,
+  `create table module_denies(one integer primary key check(one = 1), revision integer not null check(revision > 0), denies text not null) strict`,
+];
+
+const leads = [
+  // Only where there is one: two clients without identification are two clients.
+  `create unique index clients_identification on clients(identification) where identification <> ''`,
+  // What a search looks at, without accents or capitals (pro_catalog_search).
+  `alter table clients add column search text not null default ''`,
+  `create index clients_page on clients(archived, id)`,
+
+  // An opportunity that the business wrote down itself. The requests that arrive from ContrataCR come with the appointments. \`stage_id\` null: the stage follows by itself.
+  `create table leads(id text primary key, client_id text not null references clients(id), title text not null, description text not null, address text not null, source_label text not null, project_type text not null, expected_start text, currency text not null check(currency in ('CRC', 'USD')), revenue_cents integer check(revenue_cents between 0 and 1000000000000), budget_cents integer check(budget_cents between 0 and 1000000000000), profit_cents integer check(profit_cents between -1000000000000 and 1000000000000), stage_id text, revision integer not null default 1 check(revision > 0), archived integer not null default 0 check(archived in (0, 1)), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index leads_page on leads(archived, created_at)`,
+  `create index leads_client on leads(client_id)`,
+  `create table lead_followups(kind text not null check(kind in ('manual', 'request')), lead_id text not null, due text, note text not null, status text not null default 'open' check(status in ('open', 'done')), revision integer not null default 1 check(revision > 0), updated_at integer not null, primary key(kind, lead_id)) strict, without rowid`,
+  `create index lead_followups_due on lead_followups(status, due)`,
+  `create table lead_assignments(kind text not null check(kind in ('manual', 'request')), lead_id text not null, person text, revision integer not null default 1 check(revision > 0), updated_at integer not null, primary key(kind, lead_id)) strict, without rowid`,
+  // One opportunity makes one job. It keeps the opportunity as it was, and it does not let it be deleted.
+  `create table lead_jobs(lead_id text primary key references leads(id), job_id text not null unique references jobs(id), lead_revision integer not null check(lead_revision > 0), client_id text not null, snapshot text not null, result text not null, person_name text not null, created_at integer not null) strict, without rowid`,
+  `create trigger lead_jobs_fixed before update on lead_jobs begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  `create trigger jobs_from_lead before update of client_id on jobs when new.client_id <> old.client_id and exists(select 1 from lead_jobs where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: a job made from an opportunity keeps its client'); end`,
+];
+
+const STATUS = "check(status in ('requested', 'proposed', 'confirmed', 'declined', 'cancelled', 'completed'))", QUARTERS = (name: string) => `${name} between 15 and 480 and ${name} % 15 = 0`;
+const LEAD = "kind text not null check(kind in ('manual', 'request')), lead_id text not null";
+const appointments = [
+  // Whoever asked for the job from the site, and its hours as numbers: two jobs are compared by them. A text that is not an hour has none.
+  `alter table jobs add column booking_person text`,
+  `alter table jobs add column starts_at integer`,
+  `alter table jobs add column ends_at integer`,
+  `create index jobs_time on jobs(starts_at)`,
+  // The hours that the business opens one by one. The ones of every week are of the public profile (\`Hours\` in session.ts), and are never written here.
+  `create table openings(starts text primary key, ends text not null, starts_at integer not null, ends_at integer not null check(ends_at > starts_at)) strict, without rowid`,
+  `create table booking_settings(one integer primary key check(one = 1), enabled integer not null check(enabled in (0, 1)), revision integer not null check(revision > 0), updated_at integer not null) strict`,
+  `create table visit_settings(one integer primary key check(one = 1), revision integer not null check(revision > 0), buffer_minutes integer not null, notice_minutes integer not null, questions text not null) strict`,
+
+  // What somebody asks this business from ContrataCR. \`client\` is their account.
+  `create table requests(position integer primary key autoincrement, id text not null unique, client text not null, client_name text not null, professional_id text not null, professional_name text not null, professional_slug text, service text not null, duration integer not null check(${QUARTERS("duration")}), location_kind text not null check(location_kind in ('agree', 'provider', 'customer', 'online')), location_text text not null, note text not null, preference text not null, requested_start integer, preferred_day text, proposed_start integer, proposed_duration integer check(${QUARTERS("proposed_duration")}), status text not null default 'requested' ${STATUS}, revision integer not null default 0 check(revision >= 0), job_id text unique references jobs(id), created_at integer not null, updated_at integer not null, check((proposed_start is null) = (proposed_duration is null))) strict`,
+  `create index requests_client on requests(client, position)`,
+  `create index requests_status on requests(status, position)`,
+  `create table request_events(position integer primary key autoincrement, request_id text not null references requests(id) on delete cascade, person text not null, side text not null check(side in ('provider', 'client')), action text not null, note text not null default '', starts_at integer, ends_at integer, status text not null ${STATUS}, at integer not null) strict`,
+  `create index request_events_request on request_events(request_id, position)`,
+  // Another hour for one that was agreed. One waits at a time.
+  `create table reschedules(position integer primary key autoincrement, id text not null unique, request_id text not null references requests(id) on delete cascade, from_start integer not null, from_end integer not null check(from_end > from_start), starts_at integer not null, duration integer not null check(${QUARTERS("duration")}), note text not null, request_revision integer not null, status text not null default 'proposed' check(status in ('proposed', 'accepted', 'declined', 'withdrawn')), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict`,
+  `create index reschedules_request on reschedules(request_id, position)`,
+  `create unique index reschedules_waiting on reschedules(request_id) where status = 'proposed'`,
+  // What the business wants to know before it goes, as it was when they asked, and what they answered.
+  `create table preparations(request_id text primary key references requests(id) on delete cascade, questions text not null, policy_revision integer not null, revision integer not null default 0, answers text not null default '[]', updated_at integer not null) strict, without rowid`,
+  `create table preparation_events(request_id text not null references requests(id) on delete cascade, revision integer not null, answers text not null, at integer not null, primary key(request_id, revision)) strict, without rowid`,
+  ...["request_events", "preparation_events"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
+
+  // The commercial side of a request, which its client does not see: its stage (null: it follows by itself) and whether it was put away.
+  `create table request_stages(request_id text primary key references requests(id) on delete cascade, stage_id text, revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table request_shelf(request_id text primary key references requests(id) on delete cascade, archived integer not null check(archived in (0, 1)), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  // The stages, once the business changes them. The six of the site have no name of their own here.
+  `create table stages(id text primary key, name text, position integer not null, hidden integer not null default 0 check(hidden in (0, 1)), retired integer not null default 0 check(retired in (0, 1)), reassign_to text references stages(id) deferrable initially deferred, check((hidden = 1) = (reassign_to is not null)), check(reassign_to is null or reassign_to <> id)) strict, without rowid`,
+
+  // What the business writes down for itself about one of the two. The client never sees it.
+  `create table lead_notes(id text primary key, ${LEAD}, entry text not null check(entry in ('note', 'call')), outcome text check(outcome in ('good_discussion', 'no_answer', 'call_later', 'not_interested')), body text not null, revision integer not null default 1 check(revision > 0), removed integer not null default 0 check(removed in (0, 1)), created_at integer not null, updated_at integer not null, check((entry = 'call') = (outcome is not null)), check(entry = 'call' or body <> '')) strict, without rowid`,
+  `create index lead_notes_lead on lead_notes(kind, lead_id, created_at)`,
+  `create table lead_tags(${LEAD}, key text not null, tag text not null, primary key(kind, lead_id, key)) strict, without rowid`,
+  `create table lead_tasks(id text primary key, ${LEAD}, title text not null, due text, done integer not null default 0 check(done in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index lead_tasks_lead on lead_tasks(kind, lead_id, created_at)`,
+  // Where they come from. The six of the site have a row only once they change; \`name\` null: the one of the site.
+  `create table channels(id text primary key, name text, archived integer not null default 0 check(archived in (0, 1)), revision integer not null check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create table lead_origins(${LEAD}, channel_id text, revision integer not null check(revision > 0), updated_at integer not null, primary key(kind, lead_id)) strict, without rowid`,
+];
+
+const CENTS = (name: string) => `${name} between 0 and 10000000000`;
+const work = [
+  // What there is to do in a job, and when: tasks, the stages of the work, their plan, what waits for what, and the dates that matter. One revision for the plan of each job.
+  `create table job_tasks(id text primary key, job_id text not null references jobs(id), title text not null, details text not null, due text, assignee text not null, status text not null default 'open' check(status in ('open', 'done')), archived integer not null default 0 check(archived in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index job_tasks_job on job_tasks(job_id, id)`,
+  `create table job_plans(job_id text primary key references jobs(id), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table job_phases(id text not null, job_id text not null references jobs(id), title text not null, position integer not null check(position between 0 and 999), archived integer not null default 0 check(archived in (0, 1)), primary key(job_id, id)) strict, without rowid`,
+  `create table task_plans(task_id text primary key references job_tasks(id), job_id text not null, phase_id text, starts text, ends text, foreign key(job_id, phase_id) references job_phases(job_id, id), check((starts is null) = (ends is null)), check(starts is null or starts <= ends)) strict, without rowid`,
+  `create index task_plans_job on task_plans(job_id)`,
+  `create table task_waits(task_id text not null references job_tasks(id), before_id text not null references job_tasks(id), primary key(task_id, before_id), check(task_id <> before_id)) strict, without rowid`,
+  `create table job_milestones(id text not null, job_id text not null references jobs(id), title text not null, day text not null, notes text not null, archived integer not null default 0 check(archived in (0, 1)), primary key(job_id, id)) strict, without rowid`,
+  `create table work_calendar(one integer primary key check(one = 1), revision integer not null check(revision > 0), work_days text not null, exceptions text not null) strict`,
+
+  // What the business buys. \`job_id\`: the job that it is a cost of, by the line \`line_id\`.
+  `create table suppliers(id text primary key, name text not null, identification text not null, email text not null, phone text not null, archived integer not null default 0 check(archived in (0, 1))) strict, without rowid`,
+  `create table expenses(id text primary key, supplier_id text not null references suppliers(id), supplier_name text not null, day text not null, due text check(due is null or due >= day), concept text not null, amount_cents integer not null check(amount_cents between 1 and 10000000000), job_id text references jobs(id), line_id text references job_costs(id), created_at integer not null, check((job_id is null) = (line_id is null))) strict, without rowid`,
+  `create index expenses_job on expenses(job_id)`,
+  // What a job cost: hours and expenses. A line is never changed: another one takes it back (\`reversal_id\`), and a corrected one says which one it replaces.
+  `create table job_costs(position integer primary key autoincrement, id text not null unique, job_id text not null references jobs(id), kind text not null check(kind in ('time', 'time_void', 'expense', 'expense_unlink')), day text not null, minutes integer check(minutes between 1 and 1440), hourly_cents integer check(${CENTS("hourly_cents")}), amount_cents integer check(amount_cents >= 0), note text not null, expense_id text references expenses(id), supplier_name text, reversal_id text unique references job_costs(id), replaces_id text unique references job_costs(id), created_at integer not null, check((kind in ('time', 'time_void')) = (minutes is not null)), check((kind in ('expense', 'expense_unlink')) = (expense_id is not null)), check((kind in ('time', 'expense')) = (reversal_id is null))) strict`,
+  `create index job_costs_job on job_costs(job_id, position)`,
+  `create trigger job_costs_fixed before update on job_costs begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  `create trigger jobs_with_costs before update of client_id on jobs when new.client_id <> old.client_id and exists(select 1 from job_costs where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: a job with costs keeps its client'); end`,
+
+  // The hours. What each hour costs and is charged at is written with it: changing the activity later does not change it.
+  `create table activities(id text primary key, name text not null, rate_cents integer not null check(${CENTS("rate_cents")}), cost_cents integer check(${CENTS("cost_cents")}), billable integer not null check(billable in (0, 1)), archived integer not null default 0 check(archived in (0, 1)), revision integer not null default 1 check(revision > 0)) strict, without rowid`,
+  `create table time_entries(id text primary key, job_id text not null references jobs(id), activity_id text references activities(id), minutes integer not null check(minutes between 1 and 1440), day text not null, billable integer not null check(billable in (0, 1)), rate_cents integer, cost_cents integer, note text not null, line_id text not null unique references job_costs(id), person text not null, person_name text not null, revision integer not null default 1 check(revision > 0), created_at integer not null) strict, without rowid`,
+  `create index time_entries_day on time_entries(day)`,
+  // One open for each person, wherever it is.
+  `create table timers(id text primary key, person text not null, person_name text not null, job_id text not null references jobs(id), activity_id text references activities(id), billable integer not null check(billable in (0, 1)), note text not null, status text not null check(status in ('running', 'stopped', 'saved', 'discarded')), started_at integer not null, stopped_at integer, entry_id text references time_entries(id), revision integer not null default 1 check(revision > 0), check((status = 'running') = (stopped_at is null)), check((status = 'saved') = (entry_id is not null))) strict, without rowid`,
+  `create unique index timers_open on timers(person) where status in ('running', 'stopped')`,
+
+  // What a file of a job has besides the rest: it is there once its bytes are (\`ready\`), and once shared it stays as it was shared.
+  `create table job_files(file_id text primary key references files(id), source_name text not null, raw_sha256 text not null check(length(raw_sha256) = 64), ready integer not null default 0 check(ready in (0, 1)), client text, client_name text, service text, shared_at integer, check(shared_at is null or ready = 1)) strict, without rowid`,
+
+  // The link that a business gives its client to follow a job. The ones from before are kept in \`old_links\`: they open nothing, and nobody goes to look for them elsewhere.
+  `create table tracking(job_id text primary key references jobs(id), token text not null unique check(length(token) = 43), status text not null, description text not null, promised text, show_balance integer not null check(show_balance in (0, 1)), revoked_at integer, created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create table old_links(token text primary key, job_id text not null references jobs(id)) strict, without rowid`,
+  `create table tracking_events(n integer primary key autoincrement, job_id text not null references tracking(job_id), status text not null, note text not null, at integer not null) strict`,
+  `create index tracking_events_job on tracking_events(job_id, n)`,
+  `create table preferences(one integer primary key check(one = 1), simple_mode integer not null check(simple_mode in (0, 1)), templates text not null, statuses text, updated_at integer not null) strict`,
+];
+
+/** Version 1 is the first. */
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work];

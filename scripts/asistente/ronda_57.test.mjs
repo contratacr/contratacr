@@ -73,12 +73,10 @@ test('without a model the site still answers what is said in full',()=>van([
  ['es',['como cierro sesion en todos los aparatos'],/sesi[oó]n/,/^(?:Servicios de TI|No le entend)/],
  ['es',['quiero hablar con una persona del equipo'],/soporte|persona/i,/en todo Costa Rica:/],
 ]));
-// Case 17 of round 56. If the form ever lets the photos of a published request be changed, the answer changes with it.
-test('photos of a published request: not added afterwards, and it is said',async()=>{
- const forma=readFileSync(new URL('components/projects/publish-project-modal.tsx',raiz),'utf8'),api=readFileSync(new URL('app/api/projects/route.ts',raiz),'utf8');
- assert.match(forma,/conPreguntas\s*=\s*guiado\s*&&\s*!editar/);
- const de=api.indexOf('action === "edit"'),cambios=/const cambios = \{[^}]*\}/.exec(api.slice(de))?.[0]??'';assert.ok(de>0&&cambios);assert.doesNotMatch(cambios,/photo|foto/);
- assert.match(texto('sol_fotos'),/no se/i);assert.match(texto('sol_que_edita'),/Las fotos[^]*no se cambian/);
- assert.match(texto('sol_fotos','en'),/not|cannot/i);
- assert.doesNotMatch(await ultimo(['ya publique mi solicitud, le puedo agregar fotos?']),/^S[ií]\b/);
+// Case 17 of round 56, turned around on 2026-12-28: the photos of a published request are changed with "Editar", and the answer says so.
+test('photos of a published request: changed with "Editar", and it is said',async()=>{
+ const api=readFileSync(new URL('app/api/projects/route.ts',raiz),'utf8');
+ const de=api.indexOf('action === "edit"');assert.ok(de>0);assert.match(api.slice(de),/photo_?urls|photoUrls/i);
+ for(const id of ['sol_fotos','sol_que_edita']){assert.match(texto(id),/"Editar"[^]*fotos/);assert.match(texto(id,'en'),/"Edit"[^]*photos/);assert.doesNotMatch(texto(id),/no se (?:le )?(?:pueden|cambian|agregan)/);}
+ assert.match(await ultimo(['ya publique mi solicitud, le puedo agregar fotos?']),/"Editar"/);
 });

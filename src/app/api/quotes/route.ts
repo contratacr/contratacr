@@ -15,12 +15,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
-import { randomBytes } from "node:crypto";
-import { QUOTE_MAX_CLIENT, hastaPalabra, quoteTotals, sanitizeQuoteItems, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
+import { QUOTE_MAX_CLIENT, codigoDeCotizacion, hastaPalabra, quoteTotals, sanitizeQuoteItems, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { quoteValidUntil } from "@/lib/quote-validity";
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import { areaWasFirst, settleArea } from "@/lib/data-d1";
+import { answersOf } from "@/lib/quote-answers";
 import { cuentaQueNoLee } from "@/lib/account/copia";
 
 /**
@@ -33,15 +33,6 @@ import { cuentaQueNoLee } from "@/lib/account/copia";
 const enterosDe = (t: ReturnType<typeof quoteTotals>) => ({ subtotal: Math.round(t.subtotal), tax_amount: Math.round(t.tax_amount), total: Math.round(t.total) });
 const TAX_MODES = new Set<QuoteTaxMode>(["incluido", "mas_iva", "exento"]);
 const SELECT = "id, professional_id, client_id, client_name, client_phone, client_cedula, client_email, public_code, quote_number, project_id, proposal_id, title, items, tax_mode, subtotal, tax_amount, total, notes, valid_until, status, accepted_at, declined_at, created_at, updated_at";
-
-// Código del enlace público: 12 caracteres de un alfabeto sin ambigüedades.
-const ALFABETO = "abcdefghjkmnpqrstuvwxyz23456789";
-function codigoPublico() {
-  const bytes = randomBytes(12);
-  let out = "";
-  for (let i = 0; i < 12; i++) out += ALFABETO[bytes[i] % ALFABETO.length];
-  return out;
-}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -124,8 +115,12 @@ export async function GET(req: NextRequest) {
       nombres.set(pro.id as string, getProfessionalDisplayName(perfil?.full_name ?? "", pro.business_name as string | undefined).primaryDesktop);
     }
   }
+  // What was answered to the ones without an account (950): only of the own ones, which are the ones that show it.
+  const sueltas = filas.filter((row) => !!me.proId && row.professional_id === me.proId && !row.client_id && !row.project_id).map((row) => String(row.id));
+  const respuestas = sueltas.length ? await answersOf(me.admin, sueltas) : null;
   const quotes = filas.map((row) => ({
     ...row,
+    ...(respuestas && sueltas.includes(String(row.id)) ? { answer: respuestas.get(String(row.id)) ?? null } : {}),
     professional_full_name: row.professional_id === me.proId ? me.proFullName : completos.get(row.professional_id as string) ?? null,
     professional_photo: row.professional_id === me.proId ? me.proPhoto : fotos.get(row.professional_id as string) ?? null,
     professional_name: row.professional_id === me.proId
@@ -202,7 +197,7 @@ export async function POST(req: NextRequest) {
     const access=await proApiAccess(req);if(access.error)return access.error;
     const parsed=requestQuoteCreateSchema.safeParse({sourceRequestId:body.sourceRequestId,clientActionId:body.clientActionId,clientName,clientPhone,clientCedula,clientEmail,title,items,taxMode,notes,validDays});
     if(!parsed.success)return NextResponse.json({error:mensajeDeError(req, { es: "Revise la solicitud y los datos de la cotización.", en: "Check the request and the quote details." })},{status:400});
-    const saved=await access.db.rpc('pro_request_quote_create',{p_actor:access.user.id,p_input:parsed.data,p_source:{...writeSourceColumns(req),public_code:codigoPublico()}});
+    const saved=await access.db.rpc('pro_request_quote_create',{p_actor:access.user.id,p_input:parsed.data,p_source:{...writeSourceColumns(req),public_code:codigoDeCotizacion()}});
     if(saved.error)return requestQuoteFailure(saved.error);
     if(!saved.data?.quote||typeof saved.data.sourceRequestId!=='string')return requestQuoteFailure(null);
     return NextResponse.json({quote:{...requestQuoteDto(saved.data.quote,saved.data.sourceRequestId),professional_name:me.proDisplayName,professional_full_name:me.proFullName}},{headers:{'Cache-Control':'no-store, private'}});
@@ -249,7 +244,7 @@ export async function POST(req: NextRequest) {
   const totals = enterosDe(quoteTotals(items, taxMode));
   const insert = {
     ...(documentId ? { id: documentId } : {}),
-    professional_id: me.proId, client_id: clientId, client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, public_code: codigoPublico(),
+    professional_id: me.proId, client_id: clientId, client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, public_code: codigoDeCotizacion(),
     project_id: projectId,
     title: title ?? (contextTitle || null), items, tax_mode: taxMode, ...totals, notes, valid_until: validUntil, status: "sent",
     ...writeSourceColumns(req),
@@ -289,8 +284,8 @@ export async function POST(req: NextRequest) {
   // No automatic client notice. Local Pro project quotes remain available in
   // the existing client project view; loose documents can be shared explicitly.
 
-  await invitarAResenaAhora(me.user.id);
-  return NextResponse.json({ quote: { ...data, professional_name: me.proDisplayName, professional_full_name: me.proFullName, professional_photo: me.proPhoto } });
+  const [respuestas] = await Promise.all([projectId ? null : answersOf(me.admin, [String(data.id)]), invitarAResenaAhora(me.user.id)]);
+  return NextResponse.json({ quote: { ...data, ...(respuestas ? { answer: null } : {}), professional_name: me.proDisplayName, professional_full_name: me.proFullName, professional_photo: me.proPhoto } });
 }
 
 type Cambio = { id?: string; action?: string; projectId?: string; clientActionId?:string; expectedUpdatedAt?:string };
@@ -387,8 +382,8 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio, known?: Account
   if (action === "detach") {
     if (q.professional_id !== me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien la hizo puede quitarla.", en: "Only the person who made it can remove it." }) }, { status: 403 });
     const patch = { project_id: null, proposal_id: null, client_id: null, updated_at: new Date().toISOString() };
-    let update=me.admin.from("quotes").update(patch).eq("id", id);
-  if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
+    let update=me.admin.from("quotes").update(patch).eq("id", id).eq("status", "sent");
+  if(PRO_ENABLED&&q.project_id)update=update.eq('project_id',q.project_id).is('deleted_at',null);
   const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
@@ -409,8 +404,8 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio, known?: Account
     const clientId: string | null = p.clientId;
     if (!clientId) return NextResponse.json({ error: mensajeDeError(req, { es: "Ese trabajo no tiene una cuenta de cliente a la que enviarle la cotización.", en: "That job has no client account to send the quote to." }) }, { status: 400 });
     const patch = { project_id: projectId, client_id: clientId, updated_at: new Date().toISOString() };
-    let update=me.admin.from("quotes").update(patch).eq("id", id);
-  if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
+    let update=me.admin.from("quotes").update(patch).eq("id", id).eq("status", "sent");
+  if(PRO_ENABLED&&q.project_id)update=update.eq('project_id',q.project_id).is('deleted_at',null);
   const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
@@ -427,8 +422,9 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio, known?: Account
     if (q.client_id !== me.user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo el cliente puede responder la cotización.", en: "Only the client can answer the quote." }) }, { status: 403 });
     patch = action === "accept" ? { status: "accepted", accepted_at: now, updated_at: now } : { status: "declined", declined_at: now, updated_at: now };
   }
-  let update=me.admin.from("quotes").update(patch).eq("id", id);
-  if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
+  // The client may be answering by the link at this moment: what is already answered is not written over.
+  let update=me.admin.from("quotes").update(patch).eq("id", id).eq("status", "sent");
+  if(PRO_ENABLED&&q.project_id)update=update.eq('project_id',q.project_id).is('deleted_at',null);
   const { data: updated, error: upErr } = await update.select(SELECT).maybeSingle();
   if(!upErr&&!updated)return NextResponse.json({error:mensajeDeError(req,{es:'La cotización cambió. Actualice antes de responder.',en:'The quote changed. Refresh before responding.'})},{status:409});
   if (upErr) return respuestaDeFallo(req, "quotes", upErr);

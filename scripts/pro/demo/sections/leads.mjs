@@ -111,7 +111,7 @@ export {quoteLineDecideSchema} from './src/lib/pro/quote-line-decisions';export 
  {const id=uuid('leads:techos');
   await step('leadQuotes',()=>exists('pro_manual_lead_quotes',{owner_id:owner,lead_id:id}),async()=>{
    const lead=await must('lead',db.from('pro_lead_center_records').select('revision').eq('owner_id',owner).eq('id',id).single());
-   const code=app.directProjectPublicCode(crypto.createHash('sha256').update(seedKey('quote-code:techos')).digest().subarray(0,12));
+   const code=app.directProjectPublicCode(crypto.createHash('sha256').update(seedKey('quote-code:techos')).digest().subarray(0,20));
    const input=app.manualLeadQuoteInputSchema.parse({context:'direct',clientActionId:uuid('leads:techos:quote'),proClientId:tid('c4'),sourceManualLeadId:id,sourceManualLeadRevision:lead.revision,
     clientName:'Condominio Vista Real',clientPhone:null,clientCedula:null,clientEmail:'c4.cliente.demo@contratacr.test',title:'Impermeabilización de techos, cuatro casas',
     notes:'Incluye limpieza, imprimante y membrana asfáltica con acabado de aluminio. Garantía de cinco años.',items:[{description:'Limpieza y reparación de fisuras en losa',quantity:320,unit_price:1800},

@@ -155,11 +155,11 @@ test("connected panel lists reveal next twenty, search, translate and retire soc
     await page.getByLabel("Unit price ₡",{exact:true}).fill("200");
     await page.getByLabel("Category",{exact:true}).fill("Materiales");
     await page.getByLabel("Unit of measure",{exact:true}).fill("m");
-    await page.getByText("Tax reference (optional)",{exact:true}).click();await page.getByLabel("CABYS code",{exact:true}).fill("1234567890123");
+    await expect(page.getByText(/CABYS/)).toHaveCount(0);
     await page.getByRole("button",{name:"Save",exact:true}).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.reload();
-    await page.getByLabel("Search records").fill("1234567890123");
+    await page.getByLabel("Search records").fill("GTI-FICTICIO");
     await expect(cards).toContainText("Material ficticio");
     await page.getByRole("button", {name:"New product or service",exact:true}).click();
     await expectNoHorizontalOverflow(page);

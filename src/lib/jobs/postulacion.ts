@@ -115,24 +115,14 @@ export type TarjetaPostulacion = {
 };
 
 /**
- * EL TEXTO DE WHATSAPP, YA ESCRITO. Nada se manda solo: la persona lo ve en
- * WhatsApp y toca enviar. Nunca lleva cédula, teléfono ni correo; solo lo que
- * la persona contestó, su nota y, si tiene, el enlace a su CV público.
+ * El mensaje de "¿Tiene preguntas antes de postularse?", ya empezado: dice por cuál empleo es y la persona escribe su pregunta
+ * antes de enviarlo. No es una postulación: no lleva respuestas, ni nota, ni el currículum.
  */
-export function textoDeWhatsApp({ en, saludo, puesto, respuestas, nota, enlaceCv }: { en: boolean; saludo?: string | null; puesto: string; respuestas: RespuestaFiltro[]; nota?: string | null; enlaceCv?: string | null }) {
-  const lineas: string[] = [];
+export function textoDePregunta({ en, saludo, puesto }: { en: boolean; saludo?: string | null; puesto: string }) {
   const nombre = saludo?.trim();
-  lineas.push(en
-    ? `Hi${nombre ? ` ${nombre}` : ""}, I would like to apply for the "${puesto}" opening you posted on ContrataCR.`
-    : `Hola${nombre ? ` ${nombre}` : ""}, me quiero postular a la vacante de "${puesto}" que publicó en ContrataCR.`);
-  if (respuestas.length) {
-    lineas.push("");
-    for (const r of respuestas) lineas.push(`${r.pregunta} ${textoDeRespuesta(r, en)}`);
-  }
-  const n = nota?.trim();
-  if (n) { lineas.push(""); lineas.push(n); }
-  if (enlaceCv) { lineas.push(""); lineas.push(en ? `My resume: ${enlaceCv}` : `Mi currículum: ${enlaceCv}`); }
-  return lineas.join("\n").slice(0, 1500);
+  return (en
+    ? `Hi${nombre ? ` ${nombre}` : ""}, before applying I have a question about the "${puesto}" opening you posted on ContrataCR: `
+    : `Hola${nombre ? ` ${nombre}` : ""}, antes de postularme tengo una pregunta sobre la vacante de "${puesto}" que publicó en ContrataCR: `).slice(0, 1500);
 }
 
 /** El borrador que se guarda mientras la persona va al generador y vuelve. */

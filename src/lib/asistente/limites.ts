@@ -13,7 +13,7 @@ export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'li
 export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot'|'tarjeta'|'idioma'|'telefono'|'cedula'|'sin_respuesta'|'varios'|'sin_ficha'|'cierre'|'salario_minimo'|'cuenta_correo'|'cuenta_clave'|'hacer_factura'|TemaDeContratacr;
 /** Questions about ContrataCR itself and what is not its job: the same answer whether a rule or the model recognised them. */
 export type TemaDeContratacr='ccr_costo'|'ccr_contacto'|'ccr_resenas'|'ccr_garantia'|'ccr_datos'|'ccr_sin_dato'|'ccr_dejar_resena'|'ccr_factura'|'tramite';
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim());
 
 const EMERGENCIA=[
  /\b(emergencia medica|medical emergency)\b/,/\b(?:cuesta|costando|dificultad para|no (?:puede|puedo)|hard|trouble|cant|cannot|difficulty) (?:mucho )?(?:to )?(?:tragar|swallow\w*)\b|\b(?:le|me) cuesta (?:mucho )?respirar\b|\b(?:hard to|trouble|difficulty) breath\w*\b|\b(?:cayo|fell)\b.{0,60}\b(?:no (?:se )?(?:puede|aguanta) (?:mover|parar|levantar|caminar)\w*|cant (?:move|get up|walk|stand))\b/,/\bno (puede )?respira(r)?\b|\bnot breathing\b|\b(cant|cannot) breathe\b/,

@@ -23,7 +23,7 @@ export async function GET(req:Request){
   const sources=await a.db.rpc('pro_accounting_sources',{p_actor:a.user.id,p_scope:q.scope??null});
   if(sources.error)return fail(sources.error.code==='42501'?403:503,'No se pudo preparar la exportación.');
   const csv=accountingCsv(sources.data as Sources,q.kind,q.format,{from:q.from,to:q.to},q.lang==='en');
-  const name=`contratacr-${q.kind==='invoices'?(q.lang==='en'?'invoices':'facturas'):q.kind==='payments'?(q.lang==='en'?'payments':'pagos'):(q.lang==='en'?'customers':'clientes')}-${new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica'}).format(new Date())}.csv`;
+  const name=`contratacr-${q.kind==='invoices'?(q.lang==='en'?'invoices':'cobros'):q.kind==='payments'?(q.lang==='en'?'payments':'pagos'):(q.lang==='en'?'customers':'clientes')}-${new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica'}).format(new Date())}.csv`;
   return new Response(csv,{headers:{...headers,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename="${name}"`}});
  }catch{return fail(503,'No se pudo preparar la exportación.');}
 }

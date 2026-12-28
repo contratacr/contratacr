@@ -6,7 +6,7 @@ export function ProDemoEntry({ en, error = false }: { en: boolean; error?: boole
       <p className="break-words text-[15px] leading-6 text-[#162543]">
         {en
           ? "Explore every ContrataCR Pro tool with a sample business: projects, estimates, invoices, clients, calendar and more. No account needed."
-          : "Recorra todas las herramientas de ContrataCR Pro con un negocio de ejemplo: proyectos, presupuestos, facturas, clientes, agenda y más. No necesita cuenta."}
+          : "Recorra todas las herramientas de ContrataCR Pro con un negocio de ejemplo: proyectos, presupuestos, cobros, clientes, agenda y más. No necesita cuenta."}
       </p>
       {error ? (
         <p role="alert" className="mt-2 break-words text-[14px] leading-5 text-[#b42318]">

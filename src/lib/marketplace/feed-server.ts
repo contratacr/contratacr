@@ -1,6 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import { contactAvailability } from "@/lib/direct-chat/availability";
+import { publicationAvailability } from "@/lib/direct-chat/availability";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
 import { tableroDeSolicitudes } from "@/lib/queries/proyectos-publicos";
@@ -91,7 +91,7 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
   if(section!=="proyectos"){
     const visible=[...page.items,...(page.selected?[page.selected]:[])];
     const ids=visible.map(i=>section==="promociones"?(i as ProfessionalOffer).professional_id:(i as JobPost).employer_id).filter(Boolean);
-    const [flags,values,standing]=await Promise.all([contacts?{}:contactFlagsFor(ids),viewerId?contactAvailability(viewerId,[...new Set(ids)].map(id=>({id,profileId:owners.get(id)}))).catch(()=>({})):Promise.resolve({}),responseStanding()]);
+    const [flags,values,standing]=await Promise.all([contacts?{}:contactFlagsFor(ids),viewerId?publicationAvailability(viewerId,[...new Set(ids)].map(id=>({id,profileId:owners.get(id)}))).catch(()=>({})):Promise.resolve({}),responseStanding()]);
     page.contactAvailability={viewerId:viewerId??"",values,resolvedAt:Date.now()};
     const flagsOf=(id:string,ownerId:string)=>{const c=contacts?.get(id);return c?{hasWhatsapp:c.whatsapp,allowPhoneCall:c.calls}:(flags as Awaited<ReturnType<typeof contactFlagsFor>>)[ownerId];};
     for(const item of visible){

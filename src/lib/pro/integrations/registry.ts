@@ -98,7 +98,7 @@ export const providerRegistry:Record<IntegrationProvider,ProviderDescriptor>={
  tilopay:{
   id:'tilopay',kind:'payments',
   name:{es:'Tilopay · Tarjetas y SINPE Móvil',en:'Tilopay · Cards and SINPE Móvil'},
-  purpose:{es:'Cobrar facturas y cuotas con un enlace de pago (tarjeta o SINPE Móvil).',en:'Collect invoices and installments with a payment link (card or SINPE Móvil).'},
+  purpose:{es:'Cobrar cobros y cuotas con un enlace de pago (tarjeta o SINPE Móvil).',en:'Collect invoices and installments with a payment link (card or SINPE Móvil).'},
   env:{
    sandbox:['PRO_TILOPAY_SANDBOX_API_USER','PRO_TILOPAY_SANDBOX_API_PASSWORD','PRO_TILOPAY_SANDBOX_API_KEY'],
    production:['PRO_TILOPAY_PROD_API_USER','PRO_TILOPAY_PROD_API_PASSWORD','PRO_TILOPAY_PROD_API_KEY'],
@@ -146,7 +146,7 @@ export const providerRegistry:Record<IntegrationProvider,ProviderDescriptor>={
  quickbooks:{
   id:'quickbooks',kind:'accounting',
   name:{es:'QuickBooks Online · Contabilidad',en:'QuickBooks Online · Accounting'},
-  purpose:{es:'Sincronizar clientes, facturas y pagos con QuickBooks (o exportar CSV para cualquier sistema contable).',en:'Sync customers, invoices and payments with QuickBooks (or export CSV for any accounting system).'},
+  purpose:{es:'Sincronizar clientes, cobros y pagos con QuickBooks (o exportar CSV para cualquier sistema contable).',en:'Sync customers, invoices and payments with QuickBooks (or export CSV for any accounting system).'},
   env:{
    sandbox:['PRO_QUICKBOOKS_SANDBOX_CLIENT_ID','PRO_QUICKBOOKS_SANDBOX_CLIENT_SECRET',OAUTH_TOKEN_KEY_ENV],
    production:['PRO_QUICKBOOKS_PROD_CLIENT_ID','PRO_QUICKBOOKS_PROD_CLIENT_SECRET',OAUTH_TOKEN_KEY_ENV],

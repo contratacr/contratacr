@@ -34,7 +34,7 @@ for(const language of ['es','en'] as const)test(`Round 6B: QuickBooks sync and C
   await expect(page.locator('[data-mock-consent="quickbooks"]')).toBeVisible({timeout:60000});await page.locator('[data-mock-allow]').click();
   await expect(page.locator('[data-oauth-result="connected"]')).toBeVisible({timeout:90000});
   await expect(root.locator('[data-quickbooks]')).toHaveAttribute('data-quickbooks','connected');
-  await expect(root.locator('[data-qbo-counts]')).toContainText(en?'0 invoices':'0 facturas'); // default scope: only invoices accepted by Hacienda
+  await expect(root.locator('[data-qbo-counts]')).toContainText(en?'0 invoices':'0 cobros'); // default scope: only invoices accepted by Hacienda
   // (2) Mapping: include internal drafts; a missing IVA code blocks the sync until it is mapped.
   const mapping=root.locator('[data-qbo-mapping]');
   await elegir(mapping.locator('[data-qbo-field="income"]'),'1');await elegir(mapping.locator('[data-qbo-field="deposit"]'),'35');
@@ -44,7 +44,7 @@ for(const language of ['es','en'] as const)test(`Round 6B: QuickBooks sync and C
   await expect(root.locator('[data-qbo-sync]')).toBeDisabled();
   await elegir(mapping.locator('[data-qbo-vat="04"]'),'6');await mapping.locator('[data-qbo-save-mapping]').click();
   await expect(root.locator('[data-accounting-notice]')).toContainText(en?'Mapping saved.':'Mapeo guardado.',{timeout:60000});
-  await expect(root.locator('[data-qbo-gaps]')).toHaveCount(0);await expect(root.locator('[data-qbo-counts]')).toContainText(en?'1 invoice':'1 factura');
+  await expect(root.locator('[data-qbo-gaps]')).toHaveCount(0);await expect(root.locator('[data-qbo-counts]')).toContainText(en?'1 invoice':'1 cobro');
   expect((await post({action:'save_mapping',revision:0,incomeAccount:'1',depositAccount:'35',vatMap:{'08':'5'},invoiceScope:'all'})).status()).toBe(409); // stale revision
   await expectNoHorizontalOverflow(page);await mapping.scrollIntoViewIfNeeded();await shot(page,`r6b-qbo-mapping-${language}`,project);
   // (3) Sync: customer → invoice → payment created in the mock company.
@@ -73,12 +73,12 @@ for(const language of ['es','en'] as const)test(`Round 6B: QuickBooks sync and C
   expect((customer.data as {PrimaryEmailAddr:{Address:string}}).PrimaryEmailAddr.Address).toBe('nuevo.'+label+'@example.test');expect(customer.sync_token).toBe(3);
   expect((await post({action:'resolve',entity:'customer',localId:customerLink.localId,choice:'keep_local'})).status()).toBe(409); // already resolved
   // (5) CSV export (Excel Costa Rica): BOM, «;», decimal comma, VAT per rate.
-  const csv=root.locator('[data-accounting-csv]');await elegir(csv.locator('[data-csv-field="scope"]'),'all');
+  const csv=root.locator('[data-accounting-csv]');await expect(csv).toBeVisible();await expect(csv.locator('[data-csv-field="scope"]')).toHaveCount(0);await expect(csv.locator('[data-csv-download]')).toHaveAttribute('href',/scope=all/); // without e-invoicing there is nothing to choose: every charge goes out
   const href=await csv.locator('[data-csv-download]').getAttribute('href');
-  const file=await page.request.get(origin+href!);expect(file.status()).toBe(200);expect(file.headers()['content-type']).toContain('text/csv');expect(file.headers()['content-disposition']).toMatch(en?/contratacr-invoices-/:/contratacr-facturas-/);
+  const file=await page.request.get(origin+href!);expect(file.status()).toBe(200);expect(file.headers()['content-type']).toContain('text/csv');expect(file.headers()['content-disposition']).toMatch(en?/contratacr-invoices-/:/contratacr-cobros-/);
   const text=await file.text();const rows=text.replace(/^﻿/,'').trim().split('\r\n');
   expect(rows[0]).toMatch(en?/^Date;Number;Hacienda key;Status/:/^Fecha;Número;Clave Hacienda;Estado/);
-  expect(rows).toHaveLength(2);expect(rows[1]).toContain(en?'Internal draft':'Borrador interno');expect(rows[1]).toContain('1000000,00;130000,00');expect(rows[1]).toContain('500000,00;20000,00');
+  expect(rows).toHaveLength(2);expect(rows[1]).toContain(en?'Internal':'Interno');expect(rows[1]).toContain('1000000,00;130000,00');expect(rows[1]).toContain('500000,00;20000,00');
   const emitted=await (await page.request.get(origin+'/api/pro/accounting-export?'+new URLSearchParams({kind:'invoices',format:'standard',scope:'emitted'}))).text();
   expect(emitted.trim().split('\r\n')).toHaveLength(1); // header only: nothing emitted to Hacienda
   const payments=await (await page.request.get(origin+'/api/pro/accounting-export?'+new URLSearchParams({kind:'payments',format:'cr',scope:'all'}))).text();expect(payments).toContain('SINPE-123;500000,00');

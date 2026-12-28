@@ -24,7 +24,7 @@ for(const language of ['es','en'] as const)test(`Notification tabs and Messages 
   await makePro(db,owner);await db.from('pro_workspaces').insert({user_id:owner.id,document:emptyBusiness(),revision:1}).throwOnError();
   await login(page.context(),owner);for(const endpoint of ['/api/auth/session-mfa','/api/auth/registration-state','/api/pro/access'])expect((await page.request.get(origin+endpoint,{timeout:45000})).status()).toBe(200);
   const item=(event:string,title:string,read:boolean)=>({id:crypto.randomUUID(),event,title,body:'',link:{tab:'pro_projects'},createdAt:new Date().toISOString(),read,emailDraft:false});
-  const items=[item('client_message','Mensaje de Ana',false),item('task_due','Tarea vencida',false),item('quote_changes','Cambios pedidos',true),item('invoice_paid','Factura pagada',false)];
+  const items=[item('client_message','Mensaje de Ana',false),item('task_due','Tarea vencida',false),item('quote_changes','Cambios pedidos',true),item('invoice_paid','Cobro pagado',false)];
   await page.route(url=>url.pathname==='/api/pro/notifications',route=>{if(route.request().method()!=='GET')return route.continue();const view=new URL(route.request().url()).searchParams.get('view');
    if(view==='count')return route.fulfill({json:{unread:3}});return route.fulfill({json:{items,unread:3,hasMore:false,next:null,settings:{revision:0,dueSoonDays:2,overdueGraceDays:1,prefs:Object.fromEntries(notificationEvents.map(event=>[event,{inApp:true,email:false}]))}}});});
   const tab=(scope:Page|Locator,name:string)=>scope.locator('[data-notification-tabs]').getByRole('button',{name:new RegExp('^'+name+'( ?\\d+)?$')});

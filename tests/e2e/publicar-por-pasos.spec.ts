@@ -7,7 +7,7 @@ import { canRunSeededRegression, regressionAdminClient } from "./seed";
 // asked inside `popstate` and Next lost it when it was a push («Enviar propuesta», 2026-12-25): the form stayed on screen.
 let pro: DisposableAccount;
 test.skip(!canRunSeededRegression(), "Requires the isolated regression database.");
-test.beforeAll(async () => { pro = await createDisposableAccount({ prefix: "pasos-pro", professional: true }); });
+test.beforeAll(async () => { pro = await createDisposableAccount({ prefix: "pasos-pro", professional: true, publicDiscoverable: true }); });
 test.afterAll(async () => {
   if (!pro) return;
   await regressionAdminClient().from("job_posts").delete().eq("employer_id", pro.professionalId!);

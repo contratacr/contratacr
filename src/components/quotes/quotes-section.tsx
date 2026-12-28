@@ -138,13 +138,19 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   }, [claveLocal, editor]);
   const descartarPendiente = () => { try { if (claveLocal) window.localStorage.removeItem(claveLocal); } catch { /* sin almacenamiento */ } setPendiente(null); };
   // Abrir un documento por su id guardado (14-dic-2026).
+  const abiertaPorAviso = useRef(false);
   useEffect(() => {
     if (!quotes) return;
     let id: string | null = null;
     try { id = window.sessionStorage.getItem(COTIZACION_ABRIR); if (id) window.sessionStorage.removeItem(COTIZACION_ABRIR); } catch { /* sin almacenamiento */ }
-    const q = id ? quotes.find((x) => x.id === id) : undefined;
+    // Desde el aviso de que respondieron (`&ver=<id>`): se abre esa, una sola vez.
+    const ver = searchParams.get("ver");
+    const porAviso = !id && !!ver && !abiertaPorAviso.current;
+    const q = quotes.find((x) => x.id === (porAviso ? ver : id));
+    if (q && porAviso) abiertaPorAviso.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- abrir una sola vez lo pedido desde otra pantalla
     if (q) setDetalle({ quote: q, recien: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la dirección se lee al llegar la lista
   }, [quotes]);
 
   // "Esperando respuesta" solo tiene sentido donde alguien PUEDE responder: en
@@ -155,15 +161,17 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   const estadoDe = (q: Quote) => {
     if (isQuoteExpired(q)) return "expired";
     if (q.status === "withdrawn") return "withdrawn";
+    if (q.answer) return q.answer.answer;
     return enElApp(q) ? "enviada" : "documento";
   };
-  // Solo lo que cambia qué se puede hacer con ella: vencida o retirada. Que esté
+  // Solo lo que cambia qué se puede hacer con ella: vencida, retirada o ya respondida en su enlace. Que esté
   // dentro de una cita o de un proyecto se ve al abrirla, y como etiqueta se
   // leía como un estado más.
   const etiqueta = (q: Quote) => {
     const e = estadoDe(q);
     if (e === "expired") return t("statusExpired");
     if (e === "withdrawn") return t("statusWithdrawn");
+    if (e === "accepted" || e === "declined") return t(e === "accepted" ? "statusAccepted" : "statusDeclined");
     return null;
   };
   // Cada estado con su color y su ícono: se lee de un vistazo cuál está viva.
@@ -171,6 +179,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     const e = estadoDe(q);
     // Una cotización lleva SIEMPRE el mismo ícono y la misma caja que su fila en
     // Herramientas (22-dic-2026); el estado ya lo dice la pastilla de color.
+    if (e === "accepted") return { pastilla: "bg-[#ecfdf3] text-[#067647]" };
     if (e === "enviada") return { pastilla: "bg-[#eaf7fc] text-[#0089bb]" };
     if (e === "documento") return { pastilla: "bg-[#eef3f8] text-[#52627a]" };
     return { pastilla: "bg-[#f3f4f6] text-[#6b7280]" };
@@ -278,7 +287,8 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
         </Modal>
       )}
       {detalle && (
-        <QuoteDetailModal quote={detalle.quote} role="pro" open proName={proName} proSlug={proSlug} recienCreada={detalle.recien} onClose={() => setDetalle(null)}
+        <QuoteDetailModal quote={quotes?.find((x) => x.id === detalle.quote.id) ?? detalle.quote} role="pro" open proName={proName} proSlug={proSlug} recienCreada={detalle.recien} onClose={() => setDetalle(null)}
+          onAnswered={(q) => { setQuotes((prev) => (prev ?? []).map((x) => (x.id === q.id ? { ...x, ...q } : x))); setDetalle({ quote: q, recien: false }); }}
           onDuplicar={(q) => { setDetalle(null); sinPerderLaPendiente(() => { setInicial(borradorDesde(q)); setEsCopia(true); setEditor(true); }); }}
           onChanged={(q) => { setQuotes((prev) => (prev ?? []).filter((x) => !(x.id === q.id && q.deleted_at)).map((x) => (x.id === q.id ? { ...x, ...q } : x))); setDetalle(null); }} />
       )}

@@ -138,7 +138,7 @@ for(const language of ['es','en'] as const)test(`Round 7C: Gantt, Daily Log, tim
   // (3) One time form: «Registrar tiempo» in Costs opens the time form (activity, person, billable).
   await openPro(page,job('costs'),en);await page.locator('[data-work-cost-record-time]').click({timeout:90000});
   await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)time(?:[?&]|$)/,{timeout:60000});const manual=page.locator('[data-time-manual]');await expect(manual).toBeVisible({timeout:60000});
-  await expect(manual.getByRole('heading',{name:tr('Registrar tiempo','Record time')})).toBeVisible();await expect(manual).toContainText(tr('Facturable','Billable'));
+  await expect(manual.getByRole('heading',{name:tr('Registrar tiempo','Record time')})).toBeVisible();await expect(manual).toContainText(tr('Se cobra al cliente','Billable'));
   await shot(page,`r7c-time-form-${language}`,project);
   // One cost form: category, VAT, payment method, receipt, billable.
   await openPro(page,job('costs'),en);await page.getByRole('button',{name:tr('Registrar costo','Record cost'),exact:true}).click({timeout:90000});

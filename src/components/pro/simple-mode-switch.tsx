@@ -24,7 +24,7 @@ export function SimpleModeSwitch(){
  }
  return <div data-simple-mode-switch={simple?'simple':'advanced'} className="space-y-2 rounded-2xl border border-[#e5e7eb] bg-white p-4">
   <FilaInterruptor testId="pro-advanced-modules" className="max-w-none" titulo={t('Mostrar módulos avanzados','Show advanced modules')} etiqueta={t('Mostrar módulos avanzados','Show advanced modules')}
-   ayuda={t('Horas, archivos, marketing, plantillas, reuniones y las herramientas de construcción de cada trabajo. Apagado, el menú muestra solo lo de todos los días. No se borra nada.','Timesheets, files, marketing, templates, meetings and the construction tools of each job. Off, the menu shows only the daily work. Nothing is deleted.')}
+   ayuda={t('Equipo, horas, archivos, proveedores, marketing, plantillas, reuniones, contratos y las herramientas de construcción de cada trabajo. Apagado, el menú muestra solo lo de todos los días. No se borra nada.','Team, timesheets, files, suppliers, marketing, templates, meetings, contracts and the construction tools of each job. Off, the menu shows only the daily work. Nothing is deleted.')}
    checked={!simple} cargando={saving} disabled={saving} onChange={value=>void change(value)}/>
   {failed&&<AvisoDeError>{t('No se pudo guardar. Reintente.','Could not save. Try again.')}</AvisoDeError>}
  </div>;

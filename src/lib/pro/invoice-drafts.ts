@@ -14,7 +14,7 @@ export const invoiceMutationSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('create'),kind:invoiceSourceKind,sourceId:id,clientId:id,fingerprint:z.string().regex(/^[a-f0-9]{32}$/),manualTotalCents:z.number().int().min(0).max(10000000000).optional(),...editable}),
  z.object({action:z.literal('update'),id:z.string().uuid(),revision:z.number().int().positive(),...editable}),
  z.object({action:z.literal('refresh'),id:z.string().uuid(),revision:z.number().int().positive(),fingerprint:z.string().regex(/^[a-f0-9]{32}$/)}),
-]).superRefine((input,ctx)=>{if(input.action==='detail'||input.action==='create_direct'){if(invoiceAmounts(input.lines,input.charges??[]).beforeExemptionCents>10000000000)ctx.addIssue({code:'custom',message:'El total con impuestos y cargos supera el límite del borrador.'});}});
+]).superRefine((input,ctx)=>{if(input.action==='detail'||input.action==='create_direct'){if(invoiceAmounts(input.lines,input.charges??[]).beforeExemptionCents>10000000000)ctx.addIssue({code:'custom',message:'El total con impuestos y cargos supera el límite del cobro.'});}});
 export type InvoiceSourceKind=z.infer<typeof invoiceSourceKind>;
 export type InvoiceReceiver=z.infer<typeof invoiceReceiverSchema>;
 export type InvoiceLine={description:string;quantity:number;unitAmount:number;taxRate:number|null};

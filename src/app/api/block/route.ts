@@ -10,6 +10,8 @@ import { bloquearEnObjeto } from "@/lib/direct-chat/objeto";
 import { avisarBandeja } from "@/lib/realtime/emitir";
 import { writeArea } from "@/lib/data-d1";
 import { formatPersonDisplayName } from "@/lib/display-name";
+import { duenoDeEmpleo } from "@/lib/jobs/empleador";
+import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { mensajeDeError } from "@/lib/api-errors";
 
 export const runtime = "nodejs";
@@ -50,7 +52,7 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   if (!user || (await cuentaCerrada(user))) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
-  const body = await req.json().catch(() => ({})) as { profileId?: string; professionalId?: string; slug?: string; projectId?: string; reason?: string };
+  const body = await req.json().catch(() => ({})) as { profileId?: string; professionalId?: string; slug?: string; projectId?: string; jobId?: string; reason?: string };
   const admin = createAdminClient();
   let profileId = typeof body.profileId === "string" && UUID.test(body.profileId) ? body.profileId : null;
   if (!profileId && typeof body.professionalId === "string" && UUID.test(body.professionalId)) {
@@ -66,6 +68,11 @@ export async function POST(req: Request) {
   if (!profileId && typeof body.projectId === "string" && UUID.test(body.projectId)) {
     const { data } = await admin.from("projects").select("client_id").eq("id", body.projectId).maybeSingle();
     profileId = (data as { client_id?: string } | null)?.client_id ?? null;
+  }
+  // A job published by a client has no professional profile to name: its own id says whose it is.
+  if (!profileId && typeof body.jobId === "string" && UUID.test(body.jobId)) {
+    const { data } = await admin.from("job_posts").select(`professionals!job_posts_employer_id_fkey(profile_id)${await embedEmpleadorCliente()}` as "*").eq("id", body.jobId).maybeSingle();
+    profileId = duenoDeEmpleo(data as never).profileId;
   }
   if (!profileId) return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario no encontrado.", en: "User not found." }) }, { status: 404 });
   if (profileId === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede bloquearse a sí mismo.", en: "You cannot block yourself." }) }, { status: 400 });

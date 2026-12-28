@@ -1,5 +1,6 @@
 import { endSentence } from "@/lib/text/sentence";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
+import { avisoDeRegla, esAvisoDeRegla } from "@/lib/publications/avisos-texto";
 import { esNoSeGuardo, noSeGuardoTexto } from "@/lib/notifications/no-se-guardo-texto";
 import { textoCompletarPerfil, type FaltaDelPerfil } from "@/lib/notifications/completar-perfil-texto";
 import {appointmentNotificationCopy, isAppointmentNotification} from './pro/appointment-notification';
@@ -21,6 +22,9 @@ export const TRANSLATED_NOTIFICATION_TYPES = new Set([
   "pro_appointment_reminder_client",
   "pro_payment_plan_client",
   "review_received",
+  // The client answered a quote by its link (migration 950, quote-answers.ts).
+  "quote_accepted",
+  "quote_declined",
   "new_project",
   "new_job",
   "project_cancelled",
@@ -66,6 +70,8 @@ type NotificationCopyInput = {
 type NotificationLocale = "es" | "en";
 
 const TITLES: Record<string, Record<NotificationLocale, string>> = {
+  quote_accepted: { es: "Aceptaron su cotización", en: "Your quote was accepted" },
+  quote_declined: { es: "Respondieron su cotización", en: "Your quote was answered" },
   review_received: { es: "Nueva reseña recibida", en: "New review received" },
   new_project: { es: "Nueva solicitud", en: "New request" },
   new_job: { es: "Nueva vacante", en: "New job" },
@@ -219,6 +225,9 @@ function jobNoticeEn(type: string, message: string, data?: Record<string, unknow
   const closed = text.match(/^(["“][\s\S]+["”]) ya no recibe postulaciones\. La suya sigue guardada\.$/);
   if (closed) return { title: "The job has closed", message: `${job(closed[1])} is no longer accepting applications. Yours is still saved.` };
 
+  const deleted = text.match(/^(["“][\s\S]+["”]) ya no está disponible\. Su postulación se borró, con los documentos que envió\.$/);
+  if (deleted) return { title: "The job was deleted", message: `${job(deleted[1])} is no longer available. Your application was deleted, with the documents you sent.` };
+
   const published = text.match(/^(["“][\s\S]+["”]) ya se puede ver en Empleos\.$/);
   if (published) return { title: "Your job is published", message: `${job(published[1])} is now visible in Jobs.` };
 
@@ -245,6 +254,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   const data = notification.data;
   const normalizedMessage = normalizeLegacyNotificationText(notification.message);
   const title = localizedTitle(notification.type, language, notification.title);
+  if (esAvisoDeRegla(data?.regla)) { const { title, message } = avisoDeRegla(data.regla, stringData(data, "nombre"), en); return { title, message }; }
   if (esNoSeGuardo(data?.no_se_guardo)) return noSeGuardoTexto(data.no_se_guardo, stringData(data, "nombre") || null, en);
 
   if (notification.type === "counterparty_account_deleted") {
@@ -257,8 +267,8 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
 
   if (notification.type === "invita_proyecto") {
     return { title, message: en
-      ? "Post what you need and professionals contact you on WhatsApp."
-      : "Publique lo que necesita y los profesionales le contactan por WhatsApp." };
+      ? "Post what you need and professionals answer you."
+      : "Publique lo que necesita y los profesionales le responden." };
   }
   if (notification.type === "resena_google") {
     // La base guarda el texto en español (invitacion-resena-google.ts).
@@ -289,6 +299,11 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
       ? "We emailed you the steps to verify your identity."
       : "Le enviamos al correo los pasos para verificar su identidad." };
   }
+  if (notification.type === "quote_accepted" || notification.type === "quote_declined") {
+    if (!en) return { title, message: notification.message };
+    const name = stringData(data, "client_name") || "Your client", quote = stringData(data, "quote_title"), which = quote ? ` "${quote}"` : "";
+    return { title, message: notification.type === "quote_accepted" ? `${name} accepted the quote${which}.` : `Your client is not interested in the quote${which}.` };
+  }
   if (notification.type === "review_received") {
     const legacy = firstMatch(normalizedMessage, [
       /^(.+?) te dej[oó] una rese[nñ]a de ([\d.,]+) estrellas\.$/i,
@@ -312,6 +327,10 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   if (["proposal_updated", "proposal_withdrawn", "proposal_accepted", "project_proposal_accepted", "project_proposal_declined"].includes(notification.type)) {
     const project = stringData(data, "project_title") || quotedValue(normalizedMessage);
     if (notification.type === "proposal_updated") return { title, message: en ? `A professional updated their reply${project ? ` to "${project}"` : ""}.` : `Un profesional actualizó su respuesta${project ? ` a "${project}"` : ""}.` };
+    if (notification.type === "proposal_withdrawn" && stringData(data, "proposal_id")) {
+      const who = stringData(data, "professional_name") || (en ? "A professional" : "Un profesional");
+      return { title, message: en ? `${who} withdrew their proposal${project ? ` for "${project}"` : ""}.` : `${who} retiró su propuesta${project ? ` para "${project}"` : ""}.` };
+    }
     if (notification.type === "proposal_withdrawn") return { title, message: en ? `A professional withdrew their reply${project ? ` to "${project}"` : ""}.` : `Un profesional retiró su respuesta${project ? ` a "${project}"` : ""}.` };
     if (notification.type === "project_proposal_declined") {
       const another = stringData(data, "proposal_outcome") === "another_selected" || /eligi[oó] otra|selected another/i.test(normalizedMessage);
@@ -343,6 +362,14 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     };
   }
 
+  // A request that already had their proposal (projects/contar-cambio.ts).
+  if (notification.type === "new_project" && ["editada", "reabierta"].includes(stringData(data, "project_action"))) {
+    const project = stringData(data, "project_title") || quotedValue(normalizedMessage) || (en ? "the request" : "la solicitud");
+    return stringData(data, "project_action") === "editada"
+      ? { title: en ? "The client changed the request" : "El cliente cambió la solicitud", message: en ? `The client changed the details of "${project}". Check whether your proposal still stands.` : `El cliente cambió los datos de "${project}". Revise si su propuesta sigue igual.` }
+      : { title: en ? "The request is open again" : "La solicitud está abierta otra vez", message: en ? `The client published "${project}" again. Your proposal is still waiting for an answer.` : `El cliente volvió a publicar "${project}". Su propuesta sigue esperando respuesta.` };
+  }
+
   if (notification.type === "new_project") {
     const legacy = firstMatch(normalizedMessage, [
       /^Un cliente public[oó] ["“](.+?)["”] en (.+?)\.$/i,
@@ -364,6 +391,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     // The client closed it while someone was waiting for the answer (projects/route.ts).
     if (notification.type === "project_cancelled" && notification.title === "El cliente cerró la solicitud") return { title: en ? "The client closed the request" : notification.title, message: en ? `"${project}" is no longer active.` : `"${project}" ya no está activa.` };
     if (stringData(data, "project_action") === "auto_closed") return { title: en ? "We closed your request" : "Cerramos su solicitud", message: en ? `"${project}" had no activity for a while. If you still need it, you can publish it again.` : `"${project}" llevaba tiempo sin movimiento. Si todavía la necesita, puede volver a publicarla.` };
+    if (stringData(data, "project_action") === "closed_unanswered") return { title: en ? "A request was closed" : "Se cerró una solicitud", message: en ? `"${project}" was closed after a month without activity.` : `La solicitud "${project}" se cerró por falta de movimiento. Ya no está activa.` };
     const deleted = notification.type === "project_deleted";
     return { title, message: en ? `The client ${deleted ? "deleted" : "cancelled"} the request "${project}". It is no longer active.` : `El cliente ${deleted ? "eliminó" : "canceló"} la solicitud "${project}". Ya no está activa.` };
   }

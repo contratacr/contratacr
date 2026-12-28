@@ -57,7 +57,7 @@ test('Closing round: internal costs, accounting export and line decisions by com
    const finance=await (await c.request.get(origin+'/api/pro/work-overview?'+q({workId:f.workId,part:'finance'}))).json();
    expect(finance,name).toMatchObject({costCents:null,committedCents:null,resultCents:null,resultWithCommittedCents:null,costsHidden:true});expect(finance.paidCents).toBe(0);
    const report=await (await c.request.get(origin+'/api/pro/time-report?'+q({from:monthStart,to:today}))).json();expect(report.totals.costCents,name).toBeNull();expect(report.costsHidden).toBe(true);
-   const csv=await (await c.request.get(origin+'/api/pro/time-report?'+q({from:monthStart,to:today,format:'csv'}))).text();expect(csv).not.toContain('Costo (CRC)');expect(csv).toContain('Monto facturable (CRC)');
+   const csv=await (await c.request.get(origin+'/api/pro/time-report?'+q({from:monthStart,to:today,format:'csv'}))).text();expect(csv).not.toContain('Costo (CRC)');expect(csv).toContain('Monto cobrable (CRC)');
    const hours=await (await c.request.get(origin+'/api/pro/time-tracking?'+q({workId:f.workId,from:monthStart,to:today}))).json();expect(hours.totals.costCents,name).toBeNull();expect(hours.costsHidden).toBe(true);expect(hours.activities.every((a:{costCents:number|null})=>a.costCents===null)).toBe(true);
    const detail=await (await c.request.get(origin+detailPath)).json();expect(detail.estimate.lines[0],name).not.toHaveProperty('unitCostCents');expect(detail.estimate.lines[0].unitPriceCents).toBe(100000);
    const list=await (await c.request.get(origin+'/api/pro/private-estimates?'+q({view:'list',status:'draft'}))).text();expect(list,name).not.toContain('unitCostCents');

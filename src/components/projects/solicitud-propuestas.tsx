@@ -11,8 +11,10 @@ import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { usePathname } from "next/navigation";
 import { proposalPriceLabel, startWhenLabel } from "@/lib/projects/guided-questions";
-import { useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
-import { recibePropuesta, type ProposalView, type SolicitudVista } from "@/lib/projects/solicitud-view";
+import { olvidarPropuesta, useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
+import { recibePropuesta, type CanalDeElegida, type ProposalView, type SolicitudVista } from "@/lib/projects/solicitud-view";
+import { CotizarSolicitud } from "@/components/projects/cotizar-solicitud";
+import { propuestaConCotizacion } from "@/lib/projects/cotizar-solicitud";
 import { EnviarPropuesta } from "@/components/projects/enviar-propuesta";
 import { cn } from "@/lib/utils";
 
@@ -46,14 +48,29 @@ const COPY = {
     trabajos: "Trabajos de su perfil",
     eligio: (n: string) => `Usted eligió a ${n}`,
     eligioTexto: "Coordinen los detalles por Mensajes o por WhatsApp.",
+    eligioOtro: "Si no se ponen de acuerdo, puede elegir a otro en la lista de abajo, sin cerrar la solicitud.",
     abrirChat: "Abrir conversación",
+    preguntar: "Preguntar",
+    errorChat: "No pudimos abrir la conversación. Intente de nuevo.",
+    elegirOtro: "Elegir a este en su lugar",
+    otroTexto: (n: string) => `Ahora sigue con ${n}. Si cambia, ${n} ya no podrá ver su WhatsApp, se lo compartiremos a este profesional y les avisaremos a los dos. La solicitud no se cierra.`,
+    yaNoDisponible: "Este profesional ya no está disponible en ContrataCR.",
     whatsapp: "WhatsApp",
+    soloMensajes: "Coordinen los detalles por Mensajes.",
     sinWhatsapp: "No pudimos abrir el WhatsApp de este profesional. Escríbale por Mensajes.",
     errorElegir: "No pudimos elegir esta propuesta. Intente de nuevo.",
     cerrada: "Esta solicitud ya se cerró.",
     // profesional
     suPropuesta: "Su propuesta",
     esperando: "El cliente todavía no elige. Le avisamos cuando lo haga.",
+    respaldoEspera: "El cliente todavía no elige. Si no le contesta en 3 días, podrá escribirle por WhatsApp.",
+    respaldoPuede: "El cliente no ha contestado su propuesta. Ya puede escribirle por WhatsApp.",
+    retirar: "Retirar propuesta",
+    retirarTitulo: "¿Retirar su propuesta?",
+    retirarTexto: "El cliente ya no la verá y le avisaremos. Mientras la solicitud siga abierta, puede enviar otra.",
+    errorRetirar: "No pudimos retirar la propuesta. Intente de nuevo.",
+    retirada: "Usted retiró su propuesta. Mientras la solicitud siga abierta, puede enviar otra.",
+    retiradaCerrada: "Usted retiró su propuesta.",
     leEligieron: "El cliente le eligió",
     leEligieronTexto: "Ya puede escribirle. Su WhatsApp queda disponible solo para usted.",
     otroElegido: "El cliente eligió a otro profesional. Gracias por enviar su propuesta.",
@@ -87,13 +104,28 @@ const COPY = {
     trabajos: "Work from their profile",
     eligio: (n: string) => `You chose ${n}`,
     eligioTexto: "Coordinate the details through Messages or WhatsApp.",
+    eligioOtro: "If you do not reach an agreement, you can choose someone else in the list below, without closing the request.",
     abrirChat: "Open conversation",
+    preguntar: "Ask a question",
+    errorChat: "We could not open the conversation. Try again.",
+    elegirOtro: "Choose this one instead",
+    otroTexto: (n: string) => `You are going on with ${n} now. If you change, ${n} will no longer see your WhatsApp, we will share it with this professional and let both of them know. The request does not close.`,
+    yaNoDisponible: "This professional is no longer available on ContrataCR.",
     whatsapp: "WhatsApp",
+    soloMensajes: "Coordinate the details in Messages.",
     sinWhatsapp: "We could not open this professional's WhatsApp. Message them in Messages.",
     errorElegir: "We could not choose this proposal. Try again.",
     cerrada: "This request is already closed.",
     suPropuesta: "Your proposal",
     esperando: "The client has not chosen yet. We will let you know when they do.",
+    respaldoEspera: "The client has not chosen yet. If they don't answer you in 3 days, you can write to them by WhatsApp.",
+    respaldoPuede: "The client has not answered your proposal. You can now write to them by WhatsApp.",
+    retirar: "Withdraw proposal",
+    retirarTitulo: "Withdraw your proposal?",
+    retirarTexto: "The client will no longer see it and we will let them know. While the request is open, you can send another one.",
+    errorRetirar: "We could not withdraw the proposal. Try again.",
+    retirada: "You withdrew your proposal. While the request is open, you can send another one.",
+    retiradaCerrada: "You withdrew your proposal.",
     leEligieron: "The client chose you",
     leEligieronTexto: "You can message them now. Their WhatsApp is available only to you.",
     otroElegido: "The client chose another professional. Thank you for sending your proposal.",
@@ -111,6 +143,15 @@ const COPY = {
 type Copy = (typeof COPY)["es"] | (typeof COPY)["en"];
 
 const ABRIR = "ccr:propuesta-abrir";
+
+/** The conversation of the two about this request, the same one for whoever opens it. */
+async function abrirConversacion(professionalId: string, projectId: string): Promise<{ ruta?: string; error?: string }> {
+  try {
+    const res = await fetch("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ professionalId, projectId, openConversation: true }) });
+    const data = (await res.json().catch(() => ({}))) as { conversationId?: string; error?: string };
+    return data.conversationId ? { ruta: withBar(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`) } : { error: data.error };
+  } catch { return {}; }
+}
 
 /** ONE BUTTON (owner 2026-12-23): the page's own «Enviar propuesta», always in view, opens the window step by step. Who still
  *  needs an account goes to that block instead. */
@@ -182,15 +223,28 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
   const lista = vista.proposals ?? [];
   const abierta = vista.status === "open";
   const elegida = lista.find((p) => p.status === "accepted") ?? null;
+  // Already chosen, with the request still going: somebody else can take the place.
+  const puedeCambiar = vista.status === "in_progress" && !!elegida;
+  const [preguntando, setPreguntando] = useState<string | null>(null);
+  const ocupado = eligiendo !== null || preguntando !== null;
+
+  async function preguntar(p: ProposalView) {
+    setPreguntando(p.id);
+    const { ruta, error } = await abrirConversacion(p.professionalId, vista.projectId);
+    setPreguntando(null);
+    if (ruta) router.push(ruta); else await showMessage({ title: p.proName, description: error || t.errorChat });
+  }
 
   async function elegir(p: ProposalView) {
-    const ok = await confirm({ title: t.confirmarTitulo(p.proName), description: t.confirmarTexto, confirmLabel: t.confirmar, cancelLabel: t.cancelar });
-    if (!ok) return;
+    const { confirmed } = await confirm({ title: t.confirmarTitulo(p.proName), description: puedeCambiar && elegida ? t.otroTexto(elegida.proName) : t.confirmarTexto, confirmLabel: t.confirmar, cancelLabel: t.cancelar });
+    if (!confirmed) return;
     setEligiendo(p.id);
     try {
-      const res = await fetch("/api/projects/proposals", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposalId: p.id, action: "choose" }) });
-      const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; whatsappHref?: string | null; error?: string; code?: string };
+      const res = await fetch("/api/projects/proposals", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposalId: p.id, action: "choose", ...(puedeCambiar && elegida ? { insteadOf: elegida.professionalId } : {}) }) });
+      const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; whatsappHref?: string | null; canal?: CanalDeElegida; error?: string; code?: string };
       if (!res.ok) { await showMessage({ title: p.proName, description: data.code === "cerrada" ? t.cerrada : data.error || t.errorElegir }); router.refresh(); return; }
+      // One of the two only uses the web: the request stays here, with WhatsApp as the first button of whoever was chosen.
+      if (data.canal === "whatsapp" && data.whatsappHref) { router.refresh(); document.getElementById("propuestas")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       // Elegir abre la conversación con ese profesional (o su WhatsApp si no hay chat).
       if (data.conversationId) { router.push(withBar(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`)); return; }
       if (data.whatsappHref) window.open(data.whatsappHref, "_blank", "noopener,noreferrer");
@@ -202,7 +256,7 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
 
   return (
     <section id="propuestas" className="scroll-mt-24" data-propuestas data-propuestas-count={lista.length}>
-      {elegida && <Elegido p={elegida} projectId={vista.projectId} title={vista.title} t={t} locale={locale} />}
+      {elegida && <Elegido p={elegida} projectId={vista.projectId} title={vista.title} canal={vista.canal} hayOtros={puedeCambiar && lista.some((p) => p.status === "declined" && !p.unavailable)} t={t} locale={locale} />}
       <h3 className="text-lg font-bold text-[#162543]">{t.propuestas(lista.length)}</h3>
       {lista.length === 0 ? (
         <p className="mt-2 text-sm text-[#52627a]">{abierta ? t.sinPropuestas : t.cerrada}</p>
@@ -241,9 +295,15 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
                   </div>
                 )}
                 <div className="mt-auto flex flex-col gap-2 pt-4">
-                  {abierta && p.status === "pending" && (
-                    <Button type="button" size="lg" className="h-11 w-full" loading={eligiendo === p.id} disabled={eligiendo !== null} onClick={() => void elegir(p)} data-elegir-propuesta>
-                      <span className="break-words">{t.elegir}</span>
+                  {p.unavailable && p.status !== "accepted" && <p data-propuesta-no-disponible className="text-sm text-[#52627a]">{t.yaNoDisponible}</p>}
+                  {!p.unavailable && ((abierta && p.status === "pending") || (puedeCambiar && p.status === "declined")) && (
+                    <Button type="button" size="lg" variant={puedeCambiar ? "outline" : undefined} className="h-auto min-h-11 w-full whitespace-normal py-2" loading={eligiendo === p.id} disabled={ocupado} onClick={() => void elegir(p)} data-elegir-propuesta={puedeCambiar ? "otro" : ""}>
+                      <span className="break-words">{puedeCambiar ? t.elegirOtro : t.elegir}</span>
+                    </Button>
+                  )}
+                  {!p.unavailable && abierta && p.status === "pending" && (
+                    <Button type="button" size="lg" variant="outline" className="h-11 w-full" loading={preguntando === p.id} disabled={ocupado} onClick={() => void preguntar(p)} data-preguntar-propuesta>
+                      <MessageSquare className="h-4 w-4" aria-hidden />{t.preguntar}
                     </Button>
                   )}
                   {p.proSlug && <Link href={`/profesionales/${p.proSlug}`} className="inline-flex min-h-10 items-center justify-center rounded-full border border-[#b9d9e8] px-4 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">{t.verPerfil}</Link>}
@@ -259,17 +319,15 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
 }
 
 /** Después de elegir: con quién sigue y por dónde. */
-function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectId: string; title: string; t: Copy; locale: "es" | "en" }) {
+function Elegido({ p, projectId, title, canal, hayOtros, t, locale }: { p: ProposalView; projectId: string; title: string; canal?: CanalDeElegida; hayOtros: boolean; t: Copy; locale: "es" | "en" }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"chat" | "wa" | null>(null);
   const { dialogNode, showMessage } = useAppDialog();
   async function chat() {
     setBusy("chat");
-    try {
-      const res = await fetch("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ professionalId: p.professionalId, projectId, openConversation: true }) });
-      const data = (await res.json().catch(() => ({}))) as { conversationId?: string };
-      if (data.conversationId) router.push(withBar(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`));
-    } finally { setBusy(null); }
+    const { ruta, error } = await abrirConversacion(p.professionalId, projectId);
+    setBusy(null);
+    if (ruta) router.push(ruta); else await showMessage({ title: p.proName, description: error || t.errorChat });
   }
   async function wa() {
     setBusy("wa");
@@ -282,13 +340,15 @@ function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectI
       await showMessage({ title: p.proName, description: t.sinWhatsapp });
     } finally { setBusy(null); }
   }
+  // WhatsApp first only when the server says so; the second one is drawn without fill.
+  const primeroWhatsapp = canal === "whatsapp", conWhatsapp = canal !== "solo_mensajes";
   return (
-    <div data-propuesta-elegida className="mb-5 rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-4">
+    <div data-propuesta-elegida data-canal={canal} className="mb-5 rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-4">
       <p className="flex items-start gap-2 break-words font-extrabold text-[#0f5f3a]"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />{t.eligio(p.proName)}</p>
-      <p className="mt-1 text-sm text-[#2f5d46]">{t.eligioTexto}</p>
+      <p className="mt-1 text-sm text-[#2f5d46]">{conWhatsapp ? t.eligioTexto : t.soloMensajes}{hayOtros ? ` ${t.eligioOtro}` : ""}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <Button type="button" size="lg" className="h-11 w-full" loading={busy === "chat"} disabled={busy !== null} onClick={() => void chat()}><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Button>
-        <Button type="button" size="lg" variant="whatsapp" className="h-11 w-full" loading={busy === "wa"} disabled={busy !== null} onClick={() => void wa()}><WhatsAppLogo />{t.whatsapp}</Button>
+        <Button type="button" size="lg" variant={primeroWhatsapp ? "outline" : undefined} className={cn("h-11 w-full", primeroWhatsapp && "order-2")} loading={busy === "chat"} disabled={busy !== null} onClick={() => void chat()}><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Button>
+        {conWhatsapp && <Button type="button" size="lg" variant="whatsapp" className="h-11 w-full" loading={busy === "wa"} disabled={busy !== null} onClick={() => void wa()}><WhatsAppLogo />{t.whatsapp}</Button>}
       </div>
       {dialogNode}
     </div>
@@ -298,7 +358,25 @@ function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectI
 function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVista; t: Copy; locale: "es" | "en" }) {
   const vista = useVistaConPropuesta(delServidor);
   const own = vista.own ?? null;
+  const router = useRouter();
+  const { dialogNode, confirm, showMessage } = useAppDialog();
+  const [retirando, setRetirando] = useState(false);
+  async function retirar(propuesta: ProposalView) {
+    const { confirmed } = await confirm({ title: t.retirarTitulo, description: t.retirarTexto, confirmLabel: t.retirar, cancelLabel: t.cancelar });
+    if (!confirmed) return;
+    setRetirando(true);
+    try {
+      const res = await fetch("/api/projects/proposals", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposalId: propuesta.id, action: "withdraw" }) });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) await showMessage({ title: t.retirar, description: data.error || t.errorRetirar });
+      else olvidarPropuesta(vista.projectId);
+      router.refresh();
+    } catch {
+      await showMessage({ title: t.retirar, description: t.errorRetirar });
+    } finally { setRetirando(false); }
+  }
   const [abierta, setAbierta] = useState(false);
+  const [sugerida, setSugerida] = useState<{ precio: string; mensaje: string } | null>(null);
   const recibe = vista.viewer === "pro" && recibePropuesta(vista);
   const pathname = usePathname();
   useEffect(() => {
@@ -338,13 +416,15 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
     cuerpo = (
       <div className="border-t border-[#e5e7eb] pt-6">
         <p className="text-sm text-[#52627a]">{t.sinPerfil}</p>
-        <Link data-proposal-first href="/registro/profesional" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">{t.crearPerfil}</Link>
+        <Link data-proposal-first href={`/registro/profesional?redirect=${encodeURIComponent(pathname ?? "/solicitudes")}`} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">{t.crearPerfil}</Link>
       </div>
     );
+  } else if (own?.status === "withdrawn") {
+    cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-retirada>{recibe ? t.retirada : t.retiradaCerrada}</p>;
   } else if (own && vista.status === "cancelled") {
     cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-cerrada>{t.cerrada}</p>;
   } else if (own?.status === "accepted") {
-    cuerpo = <LeEligieron projectId={vista.projectId} t={t} />;
+    cuerpo = <LeEligieron projectId={vista.projectId} canal={vista.canal} professionalId={own.professionalId} t={t} />;
   } else if (own?.status === "declined" || (vista.status !== "open" && own)) {
     cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-cerrada>{t.otroElegido}</p>;
   } else if (!recibe) {
@@ -356,19 +436,27 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
         <p className="mt-2 break-words text-xl font-extrabold text-[#007fae]">{proposalPriceLabel({ price: own.price, price_max: own.priceMax, needs_visit: own.needsVisit }, locale)}</p>
         {own.startWhen && <p className="mt-1 text-sm text-[#43536b]"><span className="font-semibold text-[#162543]">{t.empieza}: </span>{startWhenLabel(own.startWhen, locale)}</p>}
         <p className="ccr-justificado mt-2 whitespace-pre-line break-words text-sm text-[#43536b]">{own.message}</p>
-        <p className="mt-3 text-xs text-[#68778d]">{t.esperando}</p>
+        <p className="mt-3 text-xs text-[#68778d]">{vista.respaldo === "puede" ? t.respaldoPuede : vista.respaldo === "espera" ? t.respaldoEspera : t.esperando}</p>
+        {vista.respaldo === "puede" && <EscribirAlCliente projectId={vista.projectId} t={t} />}
+        {/* The one just sent has no number yet: it arrives with the next reading of the page. */}
+        {own.id && <Button type="button" variant="outline" size="lg" className="mt-3 h-11" loading={retirando} disabled={retirando} onClick={() => void retirar(own)} data-retirar-propuesta>{t.retirar}</Button>}
       </div>
     );
   }
   return (
     <section id="propuesta" className="scroll-mt-24" data-propuesta-profesional data-puede-proponer={recibe ? "" : undefined}>
       {cuerpo}
-      {recibe && abierta && <EnviarPropuesta projectId={vista.projectId} title={vista.title} own={own} onClose={() => setAbierta(false)} />}
+      {vista.viewer === "pro" && !vista.sinPermiso && vista.professionalId && (recibe || (own?.status === "accepted" && vista.status === "in_progress")) && (
+        <CotizarSolicitud vista={vista} professionalId={vista.professionalId} alProponer={recibe && (!own || own.status === "withdrawn") ? (q) => { setSugerida(propuestaConCotizacion(q, locale)); setAbierta(true); } : undefined} />
+      )}
+      {recibe && abierta && <EnviarPropuesta sugerida={sugerida} projectId={vista.projectId} title={vista.title} own={own?.status === "withdrawn" ? null : own} onClose={() => setAbierta(false)} />}
+      {dialogNode}
     </section>
   );
 }
 
-function LeEligieron({ projectId, t }: { projectId: string; t: Copy }) {
+/** The WhatsApp of the client: the server decides again whether it gives it (/api/contact/project-lead). */
+function useWhatsappDelCliente(projectId: string, t: Copy) {
   const [busy, setBusy] = useState(false);
   const { dialogNode, showMessage } = useAppDialog();
   async function abrir() {
@@ -380,13 +468,38 @@ function LeEligieron({ projectId, t }: { projectId: string; t: Copy }) {
       window.open(data.href, "_blank", "noopener,noreferrer");
     } finally { setBusy(false); }
   }
+  return { busy, abrir, dialogNode, showMessage };
+}
+
+/** Three days without an answer, in a request whose client accepted it when they published. */
+function EscribirAlCliente({ projectId, t }: { projectId: string; t: Copy }) {
+  const { busy, abrir, dialogNode } = useWhatsappDelCliente(projectId, t);
   return (
-    <div className="rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-5" data-le-eligieron>
+    <>
+      <Button type="button" size="lg" variant="whatsapp" className="mt-3 h-11 w-full sm:w-auto" data-respaldo-whatsapp loading={busy} onClick={() => void abrir()}><WhatsAppLogo />{t.whatsapp}</Button>
+      {dialogNode}
+    </>
+  );
+}
+
+function LeEligieron({ projectId, professionalId, canal, t }: { projectId: string; professionalId: string; canal?: CanalDeElegida; t: Copy }) {
+  const router = useRouter();
+  const { busy, abrir, dialogNode, showMessage } = useWhatsappDelCliente(projectId, t);
+  const [abriendo, setAbriendo] = useState(false);
+  async function chat() {
+    setAbriendo(true);
+    const { ruta, error } = await abrirConversacion(professionalId, projectId);
+    setAbriendo(false);
+    if (ruta) router.push(ruta); else await showMessage({ title: t.abrirChat, description: error || t.errorChat });
+  }
+  const primeroMensajes = canal === "mensajes" || canal === "solo_mensajes", conWhatsapp = canal !== "solo_mensajes";
+  return (
+    <div className="rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-5" data-le-eligieron data-canal={canal}>
       <p className="flex items-start gap-2 break-words font-extrabold text-[#0f5f3a]"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />{t.leEligieron}</p>
-      <p className="mt-1 text-sm text-[#2f5d46]">{t.leEligieronTexto}</p>
+      <p className="mt-1 text-sm text-[#2f5d46]">{conWhatsapp ? t.leEligieronTexto : t.soloMensajes}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <Button type="button" size="lg" variant="whatsapp" className="h-11 w-full" data-proposal-first loading={busy} onClick={() => void abrir()}><WhatsAppLogo />{t.whatsapp}</Button>
-        <Link href="/mensajes" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#b9d9e8] px-4 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]"><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Link>
+        {conWhatsapp && <Button type="button" size="lg" variant="whatsapp" className={cn("h-11 w-full", primeroMensajes && "order-2")} data-proposal-first={primeroMensajes ? undefined : ""} loading={busy} disabled={busy || abriendo} onClick={() => void abrir()}><WhatsAppLogo />{t.whatsapp}</Button>}
+        <Button type="button" size="lg" variant={primeroMensajes ? undefined : "outline"} className="h-11 w-full" data-proposal-first={primeroMensajes ? "" : undefined} loading={abriendo} disabled={busy || abriendo} onClick={() => void chat()}><MessageSquare className="h-4 w-4" aria-hidden />{t.abrirChat}</Button>
       </div>
       {dialogNode}
     </div>

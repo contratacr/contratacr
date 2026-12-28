@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     ruta: "/solicitudes",
     titulo: en ? "Client requests | ContrataCR" : "Solicitudes de clientes | ContrataCR",
     descripcion: en
-      ? "Work posted by clients across Costa Rica. Read the brief and message them on WhatsApp."
-      : "Trabajos publicados por clientes de todo Costa Rica. Lea lo que necesitan y escríbales por WhatsApp.",
+      ? "Work posted by clients across Costa Rica. Read what they need and answer from the request."
+      : "Trabajos publicados por clientes de todo Costa Rica. Lea lo que necesitan y respóndales desde la solicitud.",
   });
 }

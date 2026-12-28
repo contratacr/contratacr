@@ -1,6 +1,7 @@
 import {appointmentNotificationData, isAppointmentNotification} from './pro/appointment-notification';
 import {appointmentReminderData, isAppointmentReminder} from './pro/appointment-reminder-notification';
 import {isPaymentPlanClientNotification, paymentPlanClientData} from './pro/payment-plan-client-notification';
+import { avisoDeRegla, esAvisoDeRegla } from "@/lib/publications/avisos-texto";
 import { serviceSuggestionEditorLink } from "@/lib/service-suggestion-request";
 // Maps each notification to the role context and dashboard target it belongs to.
 // One account can receive client, professional, support, and account notifications
@@ -24,6 +25,8 @@ export type NotificationLinkInput = {
     content_id?: string | null;
     place_slug?: unknown;
     no_se_guardo?: unknown;
+    /** A notice of the round of the publications (publications/avisos-texto.ts): its button says what to do there. */
+    regla?: unknown;
   } | null;
 };
 
@@ -37,6 +40,8 @@ const PRO_TYPES = new Set([
   "pro_appointment_provider",
   "pro_appointment_reminder_provider",
   "review_received",
+  "quote_accepted",
+  "quote_declined",
   "new_project",
   "new_job",
 ]);
@@ -255,12 +260,14 @@ export function notificationActionLabel(n: NotificationLinkInput, role?: string,
   const en = locale === "en";
   const label = (es: string, english: string) => en ? english : es;
   if (n.data?.no_se_guardo) return label("Abrir", "Open");
+  if (esAvisoDeRegla(n.data?.regla)) return avisoDeRegla(n.data.regla, null, en).boton;
   if (isAppointmentNotification(n.type) || isAppointmentReminder(n.type)) return label("Ver cita", "View appointment");
   if (n.type === "counterparty_account_deleted") return label("Contactar soporte", "Contact support");
   if (n.type === "agrega_precio") return label("Agregar un precio", "Add a price");
   if (n.type === "pide_resenas") return label("Pedir reseñas", "Ask for reviews");
   if (n.type === "completa_perfil") return label("Completar mi perfil", "Complete my profile");
   if (n.type === "invita_proyecto") return label("Publicar una solicitud", "Post a request");
+  if (n.type === "quote_accepted" || n.type === "quote_declined") return label("Ver la cotización", "View the quote");
   if (n.type === "review_received") return label("Ver reseña", "View review");
   // Postularse a un empleo (migración 660): el empleador abre al postulante y
   // quien se postuló, su postulación.

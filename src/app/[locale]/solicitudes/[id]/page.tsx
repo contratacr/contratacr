@@ -3,6 +3,9 @@ import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { ProjectsBoard } from "@/components/projects/projects-board";
 import { cargarProyectoDelDueno, cargarProyectoParaProfesional, buscarProyectoPublico } from "@/lib/queries/proyectos-publicos";
 import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner } from "@/lib/projects/proposals-server";
+import { canalDeElegida } from "@/lib/projects/canal-elegida";
+import { respaldoDeWhatsapp } from "@/lib/projects/respaldo-whatsapp";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { personaQueMira } from "@/lib/projects/copia";
 import type { SolicitudVista } from "@/lib/projects/solicitud-view";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -138,7 +141,7 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
   const locale = await getLocale();
   let viewer: SolicitudVista["viewer"] = userId ? "user" : "guest";
   let own: SolicitudVista["own"];
-  let sinPermiso = false;
+  let sinPermiso = false, professionalId: string | undefined;
   let proposals: SolicitudVista["proposals"];
   // El dueño se decide con la propia solicitud (cliente de la fila, leída en el servidor), no con la lista de «mis
   // solicitudes»: si esa lectura falla, la persona dueña vería su ficha como ajena (con «Enviar propuesta»).
@@ -150,9 +153,13 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
     if (mine.professionalId) {
       viewer = "pro";
       own = mine.proposal;
+      professionalId = mine.professionalId;
       sinPermiso = mine.suspended === true || (!!extras.targetProfessionalId && extras.targetProfessionalId !== mine.professionalId);
     }
   }
+  const elegido = viewer === "owner" ? extras.acceptedProfessionalId : own?.status === "accepted" ? own.professionalId : null;
+  const canal = elegido ? await canalDeElegida(createAdminClient(), { projectId, proId: elegido, quien: viewer === "owner" ? "cliente" : "profesional" }) : undefined;
+  const respaldo = viewer === "pro" && userId && own?.status === "pending" && extras.status === "open" ? await respaldoDeWhatsapp(createAdminClient(), { projectId, proId: own.professionalId, profileId: userId }) : null;
   const verFotos = viewer === "owner" || viewer === "pro";
   return {
     projectId,
@@ -166,8 +173,12 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
     direct: Boolean(extras.targetProfessionalId),
     proposals,
     own,
+    professionalId,
+    ...(viewer === "owner" ? { editable: { answers: extras.guidedAnswers, fixedService: Boolean(extras.targetProfessionalId) || (proposals ?? []).length > 0 } } : {}),
     chosenProfessionalId: extras.acceptedProfessionalId,
     sinPermiso,
+    ...(canal ? { canal } : {}),
+    ...(respaldo ? { respaldo } : {}),
     openForm: abrir && viewer === "pro",
   };
 }

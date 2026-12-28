@@ -397,7 +397,7 @@ async function registrarProfesional(page: Page, tipo: Tipo) {
 for (const tipo of ["proyecto", "empleo", "promocion", "cotizacion"] as Tipo[]) {
   test(`${tipo}: sin sesión → entrar con una cuenta existente → vuelve lleno y se publica`, async ({ page }) => {
     test.slow();
-    const cuenta = await createDisposableAccount({ prefix: `borrador-${tipo}`, professional: tipo !== "proyecto" });
+    const cuenta = await createDisposableAccount({ prefix: `borrador-${tipo}`, professional: tipo !== "proyecto", publicDiscoverable: tipo !== "proyecto" });
     creadas.push(cuenta);
     const marca = await llenarSinSesion(page, tipo);
     await entrar(page, cuenta.email, cuenta.password);
@@ -571,5 +571,5 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   expect(medidas.cortado, "el aviso no se corta").toBe(false);
   expect(medidas.raya).toBe("1px");
   expect(medidas.derecha, "sin hueco grande a la derecha en el teléfono").toBeLessThanOrEqual(48);
-  await expect(page.getByText(/Publique lo que necesita y los profesionales le contactan por WhatsApp/)).toHaveCount(0);
+  await expect(page.getByText(/Publique lo que necesita y los profesionales le (responden|contactan)/)).toHaveCount(0);
 });

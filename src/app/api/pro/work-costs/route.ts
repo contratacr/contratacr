@@ -29,6 +29,6 @@ export async function POST(req:Request){
  // Round 7C: a job expense with cost metadata (category, VAT, billable, payment method) goes through the wrapper (same transaction).
  const withMeta=input.action==='create_expense'&&['billable','paymentMethod','vatRateBps','category'].some(key=>key in input);
  const result=await access.db.rpc(withMeta?'pro_work_cost_expense_create':'pro_work_costs_mutate',{p_user:access.user.id,p_input:input});
- if(result.error){if(result.error.hint==='pro_billing_invoiced')return Response.json({error:'Este registro está en un borrador de factura activo. Archive ese borrador en Facturas para corregirlo o desvincularlo.',reason:'invoiced'},{status:400,headers});if(['22023','23503','23505','23514','P0002','22P02','22007','22008'].includes(result.error.code??''))return Response.json({error:'Revise el trabajo, el registro y el gasto. Un gasto solo puede estar asociado a un trabajo.'},{status:400,headers});return proDbFailure(result.error);}
+ if(result.error){if(result.error.hint==='pro_billing_invoiced')return Response.json({error:'Este registro está en un cobro activo. Archive ese cobro en Cobros para corregirlo o desvincularlo.',reason:'invoiced'},{status:400,headers});if(['22023','23503','23505','23514','P0002','22P02','22007','22008'].includes(result.error.code??''))return Response.json({error:'Revise el trabajo, el registro y el gasto. Un gasto solo puede estar asociado a un trabajo.'},{status:400,headers});return proDbFailure(result.error);}
  return Response.json(result.data,{headers});
 }

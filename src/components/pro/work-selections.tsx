@@ -111,7 +111,7 @@ function copy(en:boolean){
   archiveTitle:'¿Archivar este artículo?',archiveText:'Sale del tablero, del seguimiento y de la vista del cliente. Puede restaurarlo.',removeTitle:'¿Quitar esta opción?',removeText:'Queda en el historial.',
   clientOff:'La sección Selecciones está apagada en la Vista del cliente: su cliente todavía no ve los artículos publicados.',openClientView:'Abrir Vista del cliente',
   linkedAllowance:(v:string)=>`Monto previsto: ${v}`,applyAllowance:'Usar este total en el monto previsto',applyTitle:'¿Usar el total aprobado en el monto previsto?',
-  applyText:(v:string)=>`El monto previsto se define con la opción aprobada y un total de ${v}. No se cobra ni se factura nada; puede reabrirlo en Montos previstos.`,
+  applyText:(v:string)=>`El monto previsto se define con la opción aprobada y un total de ${v}. No se cobra nada; puede reabrirlo en Montos previstos.`,
   applied:'Monto previsto definido con la opción aprobada.',allowanceDecided:(v:string)=>`El monto previsto ya está definido (${v}). Reábralo en Montos previstos para cambiarlo.`,allowanceFailed:'No se pudo definir el monto previsto. Recargue y vuelva a intentarlo.',
   summary:{total:'Artículos',pending:'Pendientes del cliente',approved:'Aprobados',changes:'Cambios solicitados',overdue:'Vencidos'},
   filterState:'Estado',filterArea:'Área',all:'Todos',onlyOverdue:'Solo vencidos',noRows:'Ningún artículo coincide con estos filtros.',

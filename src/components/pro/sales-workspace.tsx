@@ -22,7 +22,7 @@ export function SalesWorkspace({proName,proSlug,puedeCrear=true,privateEstimates
  useEffect(()=>{current.current={actor:user?.id,live:true};return()=>{current.current.live=false;};},[user?.id]);
  const view=tab==='pro_billing'?'invoices':tab==='pro_payments'?'payments':'quotes';
  const detailOpen=detailParams.some(key=>!!params.get(key));
- const tabs=[{view:'invoices',tab:'pro_billing',label:en?'Invoice drafts':'Borradores'},{view:'payments',tab:'pro_payments',label:en?'Payments':'Pagos'}] as const;
+ const tabs=[{view:'invoices',tab:'pro_billing',label:en?'Invoices':'Cobros'},{view:'payments',tab:'pro_payments',label:en?'Payments':'Pagos'}] as const;
  // Round 7A: ONE quote flow. In the Pro space the old «quote with link» editor (nueva=1) is retired:
  // every entry point lands in the full quote editor with the same customer (and lead, when known).
  // Earlier quotes with link stay readable (cotizacion=… legacy=1).

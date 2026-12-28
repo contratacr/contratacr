@@ -251,6 +251,7 @@ Window is fixed from the first hit.
 | `/api/pro/place-events` | `dir-place-events-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/place-hub` | `pro-place-hub` | IP | 60 | 1 min | closed |
 | `/api/pro/private-estimate-destination-copy` | `private-estimate-destination-copy-<user>` | IP | 30 | 1 min | open |
+| `/api/pro/private-estimate-links` | `private-estimate-links-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/private-estimate-publication-copy` | `private-estimate-publication-copy-<user>` | IP | 30 | 1 min | open |
 | `/api/pro/private-estimate-publications` | `private-estimate-publications-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/private-estimate-work` | `private-estimate-work-<user>` | IP | 30 | 1 min | open |
@@ -306,6 +307,10 @@ Window is fixed from the first hit.
 | Notices of a publication that closes, chooses or is published again (`volver-a-avisar.ts`) | key `aviso-publicacion:<what>:<id>` | publication | 1 | 1 day | open: the notice goes out |
 | The same, from the second time in the day | key `aviso-repetido:<user>` | `<user>` | 3 | 1 day | open. Over the limit only the notice is skipped; choosing a proposal answers 429 |
 | `/api/quotes` | `quotes-<user>` | IP | 40 | 1 h | closed |
+| `/api/quotes/link-answer` | `quote-link-answer` | IP | 20 | 10 min | closed |
+| The same, for each link | key `quote-link-answer:<code>` | link | 10 | 10 min | closed |
+| `/api/quotes/own-answer` | `quotes-<user>` (with `/api/quotes`) | IP | 40 | 1 h | closed |
+| `/cotizacion/[code]` (page) | key `quote-link-view:<ip>` | IP | 60 | 1 min | open if the counter fails |
 | `/api/reclamos/[id]/buzon-prueba` | `dir-claim-mailbox` | IP | 30 | 1 min | closed |
 | `/api/reclamos/[id]/codigo` | `dir-claim-code` | IP | 10 | 1 min | closed |
 | `/api/reclamos/[id]/verificar` | `dir-claim-verify` | IP | 20 | 1 min | closed |

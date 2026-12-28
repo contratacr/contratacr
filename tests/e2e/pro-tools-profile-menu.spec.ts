@@ -63,8 +63,8 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   // 2026-12-11 (Pro like «Mi panel»): Inicio lists only the groups; a section is opened from its group screen (as above).
   await proOpenFromHome(page,language==='en'?'Frequent services':'Servicios frecuentes',{en:language==='en'});
   await expect(page).toHaveURL(/tab=(?:quotes|pro_estimates)&plantillaServicios=1/);const services=page.getByRole('dialog',{name:language==='en'?'Frequent services':'Servicios frecuentes',exact:true});await expect(services).toBeVisible();await services.getByRole('button',{name:language==='en'?'Close':'Cerrar',exact:true}).click();await expect(tools).toBeVisible();
-  await proOpenFromHome(page,language==='en'?'Invoice drafts':'Facturación',{en:language==='en'});
-  await expect(page).toHaveURL(/tab=pro_billing/);await expect(page.getByRole('navigation',{name:language==='en'?'Sales and payments sections':'Secciones de ventas y cobros'}).getByRole('button',{name:language==='en'?'Invoice drafts':'Borradores',exact:true})).toBeVisible();await proSpaceBack(page,language==='en');await expect(tools).toBeVisible();
+  await proOpenFromHome(page,language==='en'?'Invoices':'Cobros',{en:language==='en'});
+  await expect(page).toHaveURL(/tab=pro_billing/);await expect(page.getByRole('navigation',{name:language==='en'?'Sales and payments sections':'Secciones de ventas y cobros'}).getByRole('button',{name:language==='en'?'Invoices':'Cobros',exact:true})).toBeVisible();await proSpaceBack(page,language==='en');await expect(tools).toBeVisible();
   // 2026-12-12: Mi perfil is a list of row-cards (5dddd8a0e); with Pro the success stories row is titled
   // «Trabajos realizados» (ProPanelCopy.workPhotos) and opens the same PhotoGallery. Back returns to the list.
   // Mi perfil's own rows (Servicios, Trabajos realizados) are checked at computer width; on phones they are Mi panel rows.

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { despuesDeResponder } from "@/lib/after-response";
+import { correoAlCerrar } from "@/lib/publications/correo-al-cerrar";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisar, type AvisoConLlave } from "@/lib/notifications/avisar";
 import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
@@ -21,7 +23,13 @@ export async function contarCierreDeEmpleo(db: SupabaseClient, jobId: string, { 
       message: `"${titulo}" ya no recibe postulaciones. La suya sigue guardada.`,
       data: { link: `/empleos/${jobId}/postular`, job_id: jobId, job_title: titulo, application_id: a.id },
     }));
-  return !filas.length || !(await puede()) || !(await avisar(db, filas)).error;
+  if (!filas.length || !(await puede())) return true;
+  if ((await avisar(db, filas)).error) return false;
+  despuesDeResponder(correoAlCerrar({
+    destinatarios: filas.map((f) => f.user_id), eventId: `empleo-cerrado:${jobId}:${revision}`, asunto: `"${titulo}" ya no recibe postulaciones`, titular: `"${titulo}" ya no recibe postulaciones.`, parrafos: ["La suya sigue guardada. Puede ver otros empleos abiertos."],
+    boton: { texto: "Ver empleos", ruta: "/empleos" }, porQue: "Le llega porque se postuló a un empleo en ContrataCR.", campana: "aviso-postulacion",
+  }), "empleo-cerrado:correo");
+  return true;
 }
 
 /** The job was closed by the usual way. Never throws. */

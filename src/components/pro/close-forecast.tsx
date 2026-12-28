@@ -12,7 +12,7 @@ import {leadStageName} from './lead-stages-editor';
  * A forecast is not a payment. SQL decides; each write keeps its actionId until confirmed (a retry never duplicates).
  */
 const COPY={
- es:{title:'Previsión por fecha de cierre',intro:'Fecha en que espera cerrar cada solicitud abierta. Se suma el valor estimado, y el ponderado por la probabilidad de su etapa. No es un cobro ni una factura.',
+ es:{title:'Previsión por fecha de cierre',intro:'Fecha en que espera cerrar cada solicitud abierta. Se suma el valor estimado, y el ponderado por la probabilidad de su etapa. No es dinero cobrado.',
   overdue:'Vencidas',none:'Sin fecha de cierre',count:(n:number)=>n===1?'1 solicitud':`${n} solicitudes`,estimated:'Estimado',weighted:'Ponderado',noValue:(n:number)=>n===1?'1 sin valor estimado':`${n} sin valor estimado`,
   date:'Fecha de cierre',save:'Guardar fecha',clear:'Quitar fecha',saved:'Fecha de cierre guardada.',cleared:'Fecha de cierre quitada.',changed:'La fecha cambió en otra pestaña. Se recargó.',failed:'No se pudo guardar. Intente de nuevo.',
   loadFailed:'No se pudo cargar la previsión.',retry:'Reintentar',loading:'Cargando…',empty:'No hay solicitudes abiertas.',request:'Solicitud',manual:'Oportunidad',invalid:'Elija una fecha válida.',list:'Solicitudes abiertas'},

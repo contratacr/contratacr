@@ -22,8 +22,8 @@ console.error = console.warn = () => {};
 
 /** The tables of the rest of the site that the deletion goes through, with only the columns it names. */
 const REST = {
-  moderation_restrictions: "user_id uuid,expires_at timestamptz",   professionals: "id uuid primary key,profile_id uuid,business_name text", bookings: "id uuid,client_id uuid,professional_id uuid", projects: "id uuid,client_id uuid", proposals: "id uuid,professional_id uuid,project_id uuid", job_posts: "id uuid,employer_id uuid",
-  job_applications: "id uuid,applicant_id uuid,job_id uuid,resume_url text", professional_offers: "id uuid,professional_id uuid", professional_activity: "id uuid,professional_id uuid", professional_follows: "id uuid,follower_id uuid,professional_id uuid",
+  moderation_restrictions: "user_id uuid,expires_at timestamptz",   professionals: "id uuid primary key,profile_id uuid,business_name text", bookings: "id uuid,client_id uuid,professional_id uuid", projects: "id uuid,client_id uuid", proposals: "id uuid,professional_id uuid,project_id uuid", job_posts: "id uuid,employer_id uuid,employer_profile_id uuid", employer_profiles: "id uuid,profile_id uuid",
+  job_applications: "id uuid,applicant_id uuid,job_id uuid,resume_url text,status text,cv_file_path text,letter_file_path text", professional_offers: "id uuid,professional_id uuid", professional_activity: "id uuid,professional_id uuid", professional_follows: "id uuid,follower_id uuid,professional_id uuid",
   reviews: "id uuid primary key,client_id uuid references profiles(id) on delete cascade,professional_id uuid,moderation_status text", reports: "id uuid,reported_client_id uuid,professional_id uuid,professional_slug text,professional_name text,reporter_professional_id uuid,reporter_email text,reason text",
   support_tickets: "id uuid,user_id uuid,name text,email text,subject text,detail text,message text,handled_by uuid,handled_by_name text", support_ticket_messages: "sender_id uuid,sender_name text,body text,ticket_id uuid", support_messages: "user_id uuid,name text,email text,subject text,message text",
   direct_conversations: "id uuid,client_id uuid,professional_profile_id uuid,professional_id uuid,status text", direct_messages: "id uuid,conversation_id uuid,attachment_urls jsonb,sender_id uuid,voice_key text", whatsapp_contact_followups: "id uuid,client_id uuid,professional_id uuid", interaction_events: "viewer_user_id uuid", saved_items: "item_type text,item_id uuid",
@@ -111,7 +111,7 @@ async function site({ sql = SQL819, fill = true } = {}) {
 function client(s, { removeFails = false } = {}) {
   const from = (table) => {
     const where = [], args = []; let cols = "*", set = null, single = false;
-    const q = { select(c) { cols = c; return q; }, eq(c, v) { args.push(v); where.push(`${c}=$${args.length}`); return q; }, neq(c, v) { args.push(v); where.push(`${c}<>$${args.length}`); return q; }, not(c) { where.push(`${c} is not null`); return q; }, or() { where.push("false"); return q; },
+    const q = { select(c) { cols = c; return q; }, eq(c, v) { args.push(v); where.push(`${c}=$${args.length}`); return q; }, neq(c, v) { args.push(v); where.push(`${c}<>$${args.length}`); return q; }, not(c) { where.push(`${c} is not null`); return q; }, or() { where.push("false"); return q; }, in(c, v) { args.push(v); where.push(`${c}::text=any($${args.length}::text[])`); return q; }, order: () => q, limit: () => q, range: () => q,
       single() { single = true; return q; }, maybeSingle() { single = true; return q; }, update(v) { set = v; return q; },
       async run() { try { const w = where.length ? ` where ${where.join(" and ")}` : ""; if (set) { await s.pg.query(`update ${table} set ${Object.entries(set).map(([k, v]) => { args.push(v); return `${k}=$${args.length}`; })}${w}`, args); return { data: null, error: null }; } const { rows } = await s.pg.query(`select ${cols} from ${table}${w}`, args); return { data: single ? rows[0] ?? null : rows, error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } }, then: (a, b) => q.run().then(a, b) };
     return q;
@@ -130,6 +130,15 @@ const names = async (s) => (await s.pg.query("select distinct split_part(name,'/
 test("before 819 all of it stays; the site already works with the new process", async () => {
   const s = await site({ sql: null }), was = await everything(s); assert.deepEqual(traces(was), SECRETS); assert.deepEqual(await close(s, ANA), { status: "completed" });
   const now = await everything(s); for (const t of ["dir_listings", "dir_listing_vehicle", "dir_listing_history", "dir_listing_actions", "dir_listing_requests", "dir_review_flags", "dir_qa_flags", "dir_place_media"]) assert.deepEqual(now[t], was[t], t);
+});
+
+test("the documents that others sent to the jobs of the account leave with it, also those of a client who hires; nobody else's", async () => {
+  const s = await site({ fill: false }), paper = (who, n) => `${who}/postulaciones/${uid(n)}/cv.pdf`;
+  await s.pg.exec(`insert into professionals(id,profile_id) values('${uid(41)}','${ANA}'),('${uid(42)}','${EVA}');insert into employer_profiles values('${uid(43)}','${ANA}');
+   insert into job_posts(id,employer_id,employer_profile_id) values('${uid(51)}','${uid(41)}',null),('${uid(52)}',null,'${uid(43)}'),('${uid(53)}','${uid(42)}',null);
+   ${[[61, 51], [62, 52], [63, 53]].map(([n, on]) => `insert into job_applications(id,applicant_id,job_id,status,cv_file_path) values('${uid(n)}','${LUIS}','${uid(on)}','submitted','${paper(LUIS, n)}');insert into storage.objects values('professional-cvs','${paper(LUIS, n)}','${LUIS}')`).join(";")}`);
+  assert.deepEqual(await close(s, ANA), { status: "completed" });
+  assert.deepEqual((await s.pg.query("select name from storage.objects where bucket_id='professional-cvs'")).rows.map((r) => r.name), [paper(LUIS, 63)]);
 });
 
 test("with 819, nothing that the person typed is left; what is of others and of the businesses stays", async () => {

@@ -13,7 +13,7 @@ export function InvoiceReceiverFields({value,onChange,includeName=false}:{value:
  <div className="grid items-end gap-4 sm:grid-cols-2"><label className="block text-sm font-medium text-[#374151]">{t('Tipo de identificación','Identification type')}<span className="mt-1 block font-normal"><Desplegable aria-label={t('Tipo de identificación','Identification type')} value={value.identificationType??''} onChange={e=>onChange({...emptyReceiverFiscal(),...value,identificationType:e.target.value as FiscalReceiver['identificationType']})}><option value="">{t('Por definir','To be defined')}</option><option value="individual">{t('Cédula física','Individual ID')}</option><option value="company">{t('Cédula jurídica','Company ID')}</option><option value="dimex">DIMEX</option><option value="nite">NITE</option><option value="foreign">{t('Identificación extranjera','Foreign identification')}</option></Desplegable></span></label>
  {field('identification',t('Identificación','Identification'),'text',40)}</div>
  <FiscalIdentityLookup value={value} onChange={onChange}/>
- {field('email',t('Correo para facturas','Invoice email'),'email',254)}
+ {field('email',t('Correo para cobros','Invoice email'),'email',254)}
  {field('phone',t('Teléfono','Phone'),'tel',30)}
  <FilaPlegable montada titulo={t('Dirección y actividad (opcionales)','Address and activity (optional)')}><div className="mt-3 space-y-4">
  <div className="grid items-end gap-4 sm:grid-cols-2">{field('province',t('Provincia','Province'),'text',80)}{field('canton',t('Cantón','Canton'),'text',80)}{field('district',t('Distrito','District'),'text',80)}{field('neighborhood',t('Barrio','Neighborhood'),'text',100)}</div>

@@ -36,8 +36,8 @@ test("whoever waited for an answer hears it once, with the same words", async ()
 });
 
 test("closing asks Supabase less", async () => {
-  const count = async (write, go) => { await start(); await send(BETO); await on({ write }); if (go === archive) await close(ANA); s.asked.length = 0; assert.equal((await go(ANA)).status, 200); return s.asked.length; };
-  // One of them, in both, is whether the account is open.
+  const count = async (write, go) => { await start(); await send(BETO); await on({ write }); if (go === archive) await close(ANA); s.asked.length = 0; assert.equal((await go(ANA)).status, 200); return s.asked.filter((a) => !a.endsWith(":publication_rules")).length; };
+  // One of them, in both, is whether the account is open. The switch of the e-mails (936), once a minute, is not counted.
   assert.deepEqual([await count(false, close), await count(true, close)], [7, 4]); assert.deepEqual([await count(false, archive), await count(true, archive)], [4, 2]);
 });
 
@@ -145,7 +145,7 @@ async function meanwhile(id, other) {
   const r = await open(ANA, id); globalThis.__db = db; release(); return [r.status, (await o).status];
 }
 test("published again from another tab: neither an edit nor archiving closes it", async () => {
-  await on(); assert.deepEqual(await meanwhile(CLOSED, () => change(ANA, CLOSED, { action: "edit", categoryId: "electricidad", description: "Texto nuevo" })), [200, 200]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); assert.equal((await many(`select description d from projects where id='${CLOSED}'`))[0].d, "Texto nuevo"); wait(); await minute(); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
+  await on(); assert.deepEqual(await meanwhile(CLOSED, () => change(ANA, CLOSED, { action: "edit", categoryId: "plomeria", description: "Texto nuevo" })), [200, 200]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); assert.equal((await many(`select description d from projects where id='${CLOSED}'`))[0].d, "Texto nuevo"); wait(); await minute(); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
   await start(); await on(); assert.deepEqual(await meanwhile(CLOSED, () => archive(ANA, CLOSED)), [200, 409]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
 });
 

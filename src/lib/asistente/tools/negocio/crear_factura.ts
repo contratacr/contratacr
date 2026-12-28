@@ -24,7 +24,7 @@ async function buscarFuente(s:Server,a:{db:Parameters<Server['trabajos']>[0];own
   if(!links.error&&ids.length){
    const quotes=await a.db.from('quotes').select('id,title,quote_number').in('id',ids).eq('status','accepted').is('deleted_at',null).limit(10);
    if(!quotes.error&&quotes.data?.length===1){const q=quotes.data[0]!;return {kind:'quote',sourceId:String(q.id),label:`Cotización #${q.quote_number} · ${q.title||clients[0]!.name}`};}
-   if(!quotes.error&&(quotes.data?.length??0)>1)return {question:{kind:'question',text:`${clients[0]!.name} tiene varias cotizaciones aceptadas: ${quotes.data!.map(q=>'#'+q.quote_number+(q.title?' '+q.title:'')).join('; ')}. ¿Cuál desea facturar? Ábrala en Mi negocio y toque "Preparar factura".`}};
+   if(!quotes.error&&(quotes.data?.length??0)>1)return {question:{kind:'question',text:`${clients[0]!.name} tiene varias cotizaciones aceptadas: ${quotes.data!.map(q=>'#'+q.quote_number+(q.title?' '+q.title:'')).join('; ')}. ¿Cuál desea cobrar? Ábrala en Mi negocio y toque "Preparar cobro".`}};
   }
  }
  return r;
@@ -39,8 +39,8 @@ const enlace=(s:Server,f:{kind:string;sourceId:string},source:Source|null,client
 export default defineTool({
  name:'crear_factura',
  group:'negocio',
- description:'Preparar un BORRADOR de factura de un trabajo terminado o una cotización aceptada de un cliente. No se envía a Hacienda.',
- parameters:params({cliente:'Cliente o trabajo a facturar, por ejemplo "Juan Pérez" o "baño de Ana".',concepto:'Concepto o título de la factura; texto vacío si no lo dijo.',monto:'Monto en colones si lo dijo (por ejemplo "45 mil"); texto vacío si no.'},['concepto','monto']),
+ description:'Preparar el COBRO de un trabajo terminado o una cotización aceptada de un cliente. Es un documento interno.',
+ parameters:params({cliente:'Cliente o trabajo a cobrar, por ejemplo "Juan Pérez" o "baño de Ana".',concepto:'Concepto o título del cobro; texto vacío si no lo dijo.',monto:'Monto en colones si lo dijo (por ejemplo "45 mil"); texto vacío si no.'},['concepto','monto']),
  input:z.object({
   cliente:textoObligatorio(160),
   concepto:texto(160),
@@ -63,19 +63,19 @@ export default defineTool({
    const source=await fuente(a.db,a.owner,f);
    const {assistantLinks}=await import('@/lib/pro/assistant/core');
    const href=enlace(s,f,source,id=>assistantLinks.client(ctx.locale,id));
-   if(!source)return {kind:'answer',text:'Ese trabajo no está disponible para facturar.'};
-   if(source.existingId)return {kind:'answer',text:`Ya tiene un borrador de factura para ${f.label}. Ábralo para revisarlo.`,href,ctaLabel:'Abrir'};
-   if(source.multipleWorks||!source.clientId)return {kind:'answer',text:'Ese origen necesita que elija el cliente o el trabajo en Mi negocio. Ábralo y toque "Preparar factura".',href,ctaLabel:'Abrir'};
+   if(!source)return {kind:'answer',text:'Ese trabajo no está disponible para cobrar.'};
+   if(source.existingId)return {kind:'answer',text:`Ya tiene un cobro para ${f.label}. Ábralo para revisarlo.`,href,ctaLabel:'Abrir'};
+   if(source.multipleWorks||!source.clientId)return {kind:'answer',text:'Ese origen necesita que elija el cliente o el trabajo en Mi negocio. Ábralo y toque "Preparar cobro".',href,ctaLabel:'Abrir'};
    const monto=parseMonto(input.monto);
-   if(source.totalCents===null&&!monto)return {kind:'question',text:`¿Por cuánto es la factura de ${f.label}?`};
+   if(source.totalCents===null&&!monto)return {kind:'question',text:`¿Por cuánto es el cobro de ${f.label}?`};
    const total=source.totalCents!==null?source.totalCents/100:monto!;
-   return tarjeta('crear_factura','Preparar borrador de factura',[
+   return tarjeta('crear_factura','Preparar cobro',[
     {label:'Cliente',value:String(source.receiver?.name??'')},
     {label:'Origen',value:f.label},
-    f.kind==='work'&&workStage!=='completed'&&{label:'Aviso',value:'Ese trabajo todavía no está marcado como terminado. Confirme solo si ya puede facturarlo.'},
+    f.kind==='work'&&workStage!=='completed'&&{label:'Aviso',value:'Ese trabajo todavía no está marcado como terminado. Confirme solo si ya puede cobrarlo.'},
     {label:'Concepto',value:input.concepto||source.title},
     {label:'Total',value:colones(total)+(source.totalCents!==null&&monto&&Math.round(monto*100)!==source.totalCents?' (según el trabajo; el monto que dijo no cambia el total)':'')},
-    {label:'Importante',value:'Solo borrador: no se envía a Hacienda ni al cliente, y no genera deuda. Lo revisa y lo emite usted en Mi negocio.'},
+    {label:'Importante',value:'No se envía al cliente ni registra dinero recibido. Usted lo revisa y lo envía desde Mi negocio.'},
    ],{cliente:input.cliente,concepto:input.concepto,monto:source.totalCents===null?input.monto:'',kind:f.kind,sourceId:f.sourceId,fingerprint:source.fingerprint});
   }catch{return FALLO_LECTURA;}
  },
@@ -91,12 +91,12 @@ export default defineTool({
    const source=await fuente(a.db,a.owner,f);
    const {assistantLinks}=await import('@/lib/pro/assistant/core');
    const href=enlace(s,f,source,id=>assistantLinks.client(ctx.locale,id));
-   if(!source)return {ok:false,error:'Ese origen ya no está disponible para facturar.'};
-   if(source.existingId)return {ok:true,text:'Ya existía un borrador de factura para ese trabajo. No se creó otro.',href};
-   if(source.multipleWorks||!source.clientId)return {ok:false,error:'Prepare esta factura desde Mi negocio.'};
+   if(!source)return {ok:false,error:'Ese origen ya no está disponible para cobrar.'};
+   if(source.existingId)return {ok:true,text:'Ya existía un cobro para ese trabajo. No se creó otro.',href};
+   if(source.multipleWorks||!source.clientId)return {ok:false,error:'Prepare este cobro desde Mi negocio.'};
    if(input.fingerprint!==source.fingerprint)return {ok:false,error:'El trabajo o su monto cambiaron desde que vio la tarjeta. Pídalo de nuevo para revisar el total.'};
    const monto=parseMonto(input.monto);
-   if(source.totalCents===null&&!monto)return {ok:false,error:'Falta el monto de la factura.'};
+   if(source.totalCents===null&&!monto)return {ok:false,error:'Falta el monto del cobro.'};
    const [{invoiceMutationSchema,invoiceReceiverSchema},{preparationFromDefaults,documentDefaultsSchema},{invoiceIssuerSchema},{crTodayISO}]=await Promise.all([
     import('@/lib/pro/invoice-drafts'),import('@/lib/pro/invoice-document-settings'),import('@/lib/pro/invoice-preparation'),import('@/lib/time-cr'),
    ]);
@@ -117,7 +117,7 @@ export default defineTool({
    });
    const saved=await a.db.rpc('pro_invoice_extras_save',{p_user:a.owner,p_input:payload});
    if(saved.error)return {ok:false,error:saved.error.code==='40001'?'El trabajo cambió. Intente de nuevo.':saved.error.code==='22023'||saved.error.code==='23514'?'Revise el cliente y los impuestos en Mi negocio. No se guardó nada.':FALLO_GUARDADO.error};
-   return {ok:true,text:'Borrador de factura guardado. No se envió a Hacienda ni al cliente.',href};
+   return {ok:true,text:'Cobro guardado. Todavía no se envió al cliente.',href};
   }catch{return FALLO_GUARDADO;}
  },
 });

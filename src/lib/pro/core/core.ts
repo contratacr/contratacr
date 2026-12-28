@@ -1,0 +1,90 @@
+import type { Command, Context } from "./command";
+import { COMMANDS } from "./commands";
+import { codeOf, refuse, type CoreCode } from "./errors";
+import { authorize, demand, standing } from "./permissions";
+import { UUID, validSession, type CoreSession, type Signed } from "./session";
+import { fingerprint, Store, type Host, type Value } from "./store";
+import { nameOf } from "./command";
+import { dropLead } from "./opportunity";
+
+export type Call = { owner: string; session: CoreSession; command: string; id?: string; args?: Record<string, unknown> };
+export type Answer = { ok: true; value: unknown; repeated: boolean } | { ok: false; code: CoreCode; message: string };
+const NO = { ok: false, code: "42501", message: "Forbidden" } as const;
+const find = (name: unknown): Command | undefined => (typeof name === "string" && Object.hasOwn(COMMANDS, name) ? COMMANDS[name as keyof typeof COMMANDS] : undefined);
+
+/** One business. There is no way in that skips `ask`: who asks is judged there, inside the object, before any command and before saying whether something was done already. */
+export class Core {
+  readonly store: Store;
+  constructor(private readonly host: Host, private readonly mine: (owner: string) => boolean) { this.store = new Store(host); }
+
+  async ask(call: Call): Promise<Answer> {
+    const command = find(call?.command), { store, host } = this;
+    store.read = store.written = 0;
+    // The name of the command is the only one that is written down: neither who, nor which business, nor what.
+    const done = (answer: Answer): Answer => { host.log({ core: command ? call.command : "unknown", code: answer.ok ? "ok" : answer.code, repeated: answer.ok && answer.repeated, read: store.read, written: store.written }); return answer; };
+    if (!command) return done({ ok: false, code: "22023", message: "Unknown command" });
+    if (!UUID.test(call.owner) || !this.mine(call.owner)) return done(NO);
+    const args = call.args ?? {}, id = call.id ?? "";
+    if (typeof args !== "object" || Array.isArray(args) || (command.write && !UUID.test(id))) return done({ ok: false, code: "22023", message: "Invalid action id" });
+    // The only pause, before anything is read: from here on nothing else runs in this object until it ends.
+    const hash = command.write ? await fingerprint([call.command, args]) : "";
+    try {
+      return done(store.transaction(() => this.perform(command, call, args, id, hash)));
+    } catch (error) {
+      return done({ ok: false, ...codeOf(error) });
+    }
+  }
+
+  private perform(command: Command, call: Call, args: Record<string, unknown>, id: string, hash: string): Answer {
+    const { store, host } = this, now = host.now(), { owner } = call;
+    if (!validSession(call.session, owner, now)) refuse("42501", "Forbidden");
+    // A command of a public profile is asked without a person, and does not look for one.
+    if (!call.session.person && command.route !== "public") refuse("42501", "Forbidden");
+    const session = call.session as Signed, person = session.person?.id ?? null;
+    if (!store.opened()) {
+      // Only its owner opens a business; for anybody else there is nothing here.
+      if (person !== owner || !standing(store, session, now)) { if (command.route !== "question" && command.route !== "public") refuse("42501", "Forbidden"); return { ok: true, value: command.run({ store, now, owner, session, who: null, id }, args), repeated: false }; }
+    }
+    if (person === owner || store.opened()) store.migrate();
+    if (store.meta("owner") === null) store.setMeta("owner", owner);
+    const who = standing(store, session, now), ctx: Context = { store, now, owner, session, who, id };
+    let note: (() => void) | null = null;
+    if (who && !who.owner && session.person.email) store.run("update members set account_email = ?1 where person = ?2 and account_email <> ?1", session.person.email.trim().toLowerCase(), person);
+    if (command.route === "public") return { ok: true, value: command.run(ctx, args), repeated: false };
+    if (command.route === "person" || command.route === "client") { if (session.person.disabled || (command.route === "client" && !session.owner)) refuse("42501", "Forbidden"); }
+    else if (command.route !== "question") {
+      const [method, path] = command.route, verdict = demand(authorize(store, session, who, method, path, now));
+      if (command.roles && !command.roles.includes(verdict.role)) refuse("42501", "Forbidden");
+      if (command.write && !who!.owner) note = () => store.insert("activity", { at: now, person: session.person.id, person_name: nameOf(ctx), role: verdict.role, capability: verdict.capability, method, path });
+    }
+    if (!command.write) return { ok: true, value: command.run(ctx, args), repeated: false };
+    const before = store.one<{ hash: string; result: string }>("select hash, result from receipts where person = ? and id = ?", person, id);
+    if (before) {
+      if (before.hash !== hash) refuse("22023", "Action id reused");
+      return { ok: true, value: { ...(JSON.parse(before.result) as object), replayed: true }, repeated: true };
+    }
+    const value = command.run(ctx, args);
+    note?.();
+    store.insert("receipts", { person: session.person.id, id, command: call.command, hash, args: JSON.stringify(args), result: JSON.stringify(value), at: now });
+    return { ok: true, value, repeated: false };
+  }
+
+  /** What the outside has not heard yet, in order. */
+  outbox(limit = 100): { n: number; topic: string; key: string; value: string; at: number }[] { return this.store.opened() ? this.store.all("select n, topic, key, value, at from outbox order by n limit ?", limit) : []; }
+  outboxDone(upTo: number): void { if (this.store.opened()) this.store.run("delete from outbox where n <= ?", upTo); }
+
+  /** The account of somebody who worked here was deleted: what is only theirs goes; what they did in the business of another stays in its history, as in the database. */
+  forgetPerson(person: string): void {
+    if (!this.store.opened()) return;
+    this.store.transaction(() => {
+      this.store.migrate();
+      for (const table of ["members", "receipts"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
+      // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
+      for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) dropLead(this.store, this.host.now(), "request", id);
+      this.store.run("delete from requests where client = ?", person);
+      this.store.run("update job_files set client = null, client_name = null where client = ?", person);
+      this.store.run("delete from timers where person = ? and status in ('running', 'stopped')", person);
+      this.store.run("update lead_assignments set person = null where person = ?", person);
+    });
+  }
+}

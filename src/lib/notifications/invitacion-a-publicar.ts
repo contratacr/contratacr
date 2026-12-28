@@ -13,8 +13,8 @@ type Admin = ReturnType<typeof createAdminClient>;
  */
 const TITULO = { es: "¿Necesita a alguien?", en: "Need someone?" };
 const CUERPO = {
-  es: "Publique lo que necesita y los profesionales le contactan por WhatsApp.",
-  en: "Post what you need and professionals contact you on WhatsApp.",
+  es: "Publique lo que necesita y los profesionales le responden.",
+  en: "Post what you need and professionals answer you.",
 };
 
 export async function invitarAPublicarProyecto(admin: Admin, profileIds: string[], idioma: "es" | "en" = "es") {

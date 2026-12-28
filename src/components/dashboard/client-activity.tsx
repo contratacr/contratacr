@@ -26,7 +26,7 @@ import "@/components/dashboard/movimiento-panel.css";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { ExpandableText } from "@/components/ui/expandable-text";
-import { PublishProjectModal } from "@/components/projects/publish-project-modal";
+import { PublishProjectModal, proyectoParaEditar } from "@/components/projects/publish-project-modal";
 import { SavedProfessionalsTab } from "@/components/professionals/saved-professionals-tab";
 import { useAuth } from "@/hooks/use-auth";
 import { useCachedResource } from "@/hooks/use-cached-resource";
@@ -56,6 +56,9 @@ type Project = {
   category_id?: string | null;
   provincia_id?: string | null;
   canton_id?: string | null;
+  contact_mode?: string | null;
+  guided_answers?: unknown;
+  photo_urls?: unknown;
   created_at: string;
   categories?: { name: string };
   provincias?: { name: string };
@@ -621,13 +624,7 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
           separate page), and refreshes this list on a successful publish. */}
       {editandoProyecto && (
         <PublishProjectModal
-          editar={{
-            id: editandoProyecto.id,
-            categoryId: editandoProyecto.category_id ?? "",
-            description: editandoProyecto.description ?? "",
-            provinciaId: editandoProyecto.provincia_id ?? "",
-            cantonId: editandoProyecto.canton_id ?? "",
-          }}
+          editar={proyectoParaEditar(editandoProyecto)}
           onClose={() => setEditandoProyecto(null)}
           onSuccess={() => refreshProjectRows({})}
         />
