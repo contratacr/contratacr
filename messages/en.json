@@ -3623,6 +3623,7 @@
     "pendingReview": "This job is under review. We will publish it once an administrator approves it."
   },
   "empleosClientes": {
+    "suEmpleo": "Your job",
     "employerName": "Name of the company or person hiring",
     "employerNameHelp": "This is the name people will see next to the job.",
     "employerNameRequired": "Enter the name of the company or person hiring.",

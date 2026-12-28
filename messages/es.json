@@ -3623,6 +3623,7 @@
     "pendingReview": "Este empleo está en revisión. Lo publicaremos cuando un administrador lo apruebe."
   },
   "empleosClientes": {
+    "suEmpleo": "Su empleo",
     "employerName": "Nombre del negocio o de la persona que contrata",
     "employerNameHelp": "Es el nombre que verán las personas junto al empleo.",
     "employerNameRequired": "Escriba el nombre del negocio o de la persona que contrata.",

@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { EmpleoDisponible } from "@/components/jobs/empleo-disponible";
@@ -16,7 +16,7 @@ import { crTodayISO } from "@/lib/time-cr";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return { title: (await getLocale()) === "en" ? "Your job | ContrataCR" : "Su empleo | ContrataCR", robots: { index: false, follow: false } };
+  return { title: `${(await getTranslations("empleosClientes"))("suEmpleo")} | ContrataCR`, robots: { index: false, follow: false } };
 }
 
 /**
@@ -36,7 +36,7 @@ export default async function EmpleoDisponiblePage({ params }: { params: Promise
   if (!data || dueno.profileId !== user.id || autorNoDisponible(data)) notFound();
   const { count } = await createAdminClient().from("job_applications").select("id", { count: "exact", head: true }).eq("job_id", id).eq("status", "submitted");
   const vencido = !!data.application_deadline && String(data.application_deadline) < crTodayISO();
-  const titulo = locale === "en" ? "Your job" : "Su empleo";
+  const titulo = (await getTranslations("empleosClientes"))("suEmpleo");
   return (
     <main data-route-content="job-available">
       <LandingNavbar mobileSearch={false} seccionInicial={{ title: titulo }} />
