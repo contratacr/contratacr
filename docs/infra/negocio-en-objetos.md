@@ -254,6 +254,8 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 | `back` | Lo que cambió en el objeto, como SQL para leer y correr a mano, en una sola transacción. Solo toca las filas y columnas que cambiaron. Al final revisa las referencias: si falta una, deshace todo |
 | `erase` | Borra lo que se llevó al objeto, para empezar otra vez |
 
+**Ensayo completo en esta computadora:** `node scripts/pro/ensayo-negocio-local.mjs --local`, con la base local encendida. Hace una cuenta desechable, le da un día de trabajo por las rutas del sitio, la pasa a un objeto local, compara, abre las mismas pantallas con el interruptor encendido, trabaja otro día ahí, regresa a la base, compara, sigue trabajando apagado y borra todo; al final busca la cuenta en todas las tablas y falla si quedó algo. Se niega si la dirección no es `http://127.0.0.1:54321` o si Docker está en otra computadora, y no lee ninguna llave (`tests/ci/ensayo-negocio-local.test.mjs`). La sesión, los archivos y los correos son de prueba: no ensaya el inicio de sesión, R2 ni el índice en D1.
+
 **Ensayo con la cuenta demo, en test:**
 
 1. En el entorno de test de GitHub, agregar ` PRO_NEGOCIO_PASE=1` al final de `D1_SWITCHES` (es lo mismo que la variable `PRO_NEGOCIO_DO=pase`), y publicar. El objeto queda puesto y el interruptor **apagado**: el sitio sigue en la base.
