@@ -356,6 +356,18 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 93: montos dichos en otro mensaje y papeles que terminan (2026-12-27; `como-lo-dijo.ts`, `cantidad-que-cambia.ts`, `cuenta-en-el-texto.ts`, `otra-carta.ts`, `documento-leido.ts`, `modelo-primero.ts`)
+
+- [ ] "vendí un juego de sala en 280 mil a pagos", "me dio 100 y el resto en 4 pagos", "de cuánto es cada pago": ₡45.000.
+- [ ] "lavar 4 sillones a 12 mil cada uno", "y una alfombra en 18 mil", "los sillones son 5": ₡78.000.
+- [ ] "we split a 156 dollar dinner", "there were 6 of us but the birthday girl doesnt pay", "plus 10% tip": $34.32 cada uno.
+- [ ] "35 an hour", "2 hours a week for 6 weeks", "first class is free": pregunta cuánto se resta, no da 420.
+- [ ] "hágame una constancia de que el muchacho trabajó conmigo", nombre y "de marzo a octubre", "listo": el texto completo, con `[año]` y sin preguntar más.
+- [ ] Una carta de empleo y "cierre la carta ya": la carta completa, con el puesto, no una línea de cierre.
+- [ ] "oculista", "médico de los ojos" y "cirugía de cataratas": Oftalmología donde está aprobada; si no, Médico especialista.
+- [ ] Con `ASISTENTE_ORDEN=1`: un currículum con "6 años en Limón y antes 2 en una bananera" lleva los dos tiempos, y con "listo" sale sin renglones vacíos de más.
+- Prueba: `scripts/asistente/ronda_93.test.mjs`.
+
 ## Asistente, ronda 92: antes de encender el modelo primero (2026-12-27; `modelo-primero.ts`, `instituciones.ts`). Con `ASISTENTE_ORDEN=1` en `D1_SWITCHES`
 - [ ] "Un curriculum de mi hijo, salió del cole", "sabe inglés": sin bachillerato, sin nivel de inglés.
 - [ ] "Somos 5 y el recibo vino en 48 mil", "mi suegra solo da 8 mil": 10 000 cada uno de los demás.

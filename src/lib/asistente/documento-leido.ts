@@ -51,6 +51,16 @@ export function conSuTiempo(texto:readonly string[],dichos:readonly string[],l:L
    if(quite&&oficio&&!out.some(x=>new RegExp(`${cada} ${unidad}`,'iu').test(x))){const n=/^\d/.test(m[1]!)?m[1]!:ps[i]!.split(' ').find(w=>llano(w)===m[1])??m[1]!,uno=/^(?:1|un|una|one)$/.test(m[1]!),mes=/^m/.test(m[2]!);out.unshift(l==='es'?`Tengo ${n} ${mes?uno?'mes':'meses':uno?'año':'años'} de experiencia como ${ps[i-1]!.toLowerCase().replace(/^(?:soy|fui) (?:una? )?/,'')}.`:`I have ${n} ${mes?uno?'month':'months':uno?'year':'years'} of experience as ${/^[aeiou]/.test(de)?'an':'a'} ${de}.`);}
   }
  }
+ /* «Cocinera, 15 años», and later where: all of the 15 were not in the last place. The time stays with the trade. Round 93. */
+ dichos.forEach((d,j)=>{
+  const ps=d.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean),i=ps.length-1,m=i>0?TIEMPO_SOLO.exec(llano(ps[i]!).replace(/[.]+$/,'')):null;if(!m)return;
+  const oficio=ps[i-1]!.replace(/^.*[.:]\s*/,'').toLowerCase().replace(/^(?:soy|fui|i am|i'm|im|a|an|una?) (?:(?:a|an|una?) )?/,''),de=llano(oficio);if(!/^[a-z ]+$/.test(de)||de.split(' ').length>3||/\b(?:en|in|at|con|with|para|for)\b/.test(de))return;
+  const lugares=dichos.slice(j+1).flatMap(y=>[...llano(y).matchAll(/\b(?:en|in|at|con) (?:(?:un|una|el|la|a|an|the|mi|my) )?([a-z]{4,}(?: [a-z]{4,})?)/g)].flatMap(z=>z[1]!.split(' ')));if(!lugares.length)return;
+  const cada=/^\d/.test(m[1]!)?m[1]!:`(?:${m[1]}|\\d+)`,mes=/^m/.test(m[2]!),uno=/^(?:1|un|una|one)$/.test(m[1]!),junto=new RegExp(`,? (?:for|durante|por|during)(?: (?:the last|over|about|los [uú]ltimos|m[aá]s de))? ${cada} ${mes?'(?:meses|mes|months?)':'(?:a[nñ]os?|years?|yrs?)'}`,'iu');
+  let quite=false;out=out.map(x=>{if(!junto.test(x)||!lugares.some(w=>llano(x).includes(w)))return x;quite=true;return x.replace(junto,'');});if(!quite)return;
+  const n=/^\d/.test(m[1]!)?m[1]!:ps[i]!.split(' ').find(w=>llano(w)===m[1])??m[1]!,k=out.findIndex(x=>!/^\s*(?:estimad|dear|hola|hello|buen|a quien|to whom)/i.test(x));
+  out.splice(Math.max(k,0),0,l==='es'?`Tengo ${n} ${mes?uno?'mes':'meses':uno?'año':'años'} de experiencia como ${oficio}.`:`I have ${n} ${mes?uno?'month':'months':uno?'year':'years'} of experience as ${/^[aeiou]/.test(de)?'an':'a'} ${oficio}.`);
+ });
  return out;
 }
 /** «Chef, 14 yrs» has no tense: «I was a chef for 14 years» says it is over, and nobody said so. The years go as experience. Round 73. */
@@ -105,6 +115,7 @@ export function completarDocumento(d:DocLeido|null,o:DelDocumento,e=deEsteTurno(
  base=conLoQueTenia(base,{antes:d?conLaCifraDeAhora(previo,reglas,o.dichos):[],reglas,seguras:progs},{dichos:o.dichos,l:idioma,vale,nombre:p.nombre}).map(x=>amaDeCasa(tiempoCerrado(x,o.dichos,idioma??o.l)));if(!base.length)return null;
  /* «Carta para una soda»: where it is for. */if(o.doc==='carta'&&o.k?.lugar&&idioma&&!llano(base.join(' ')).includes(llano(o.k.lugar).replace(/^(?:una?|la|el|the|an?) /,''))){const es=idioma==='es',lugar=o.k.lugar,q=o.k.puesto?.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),i=q?base.findIndex(x=>new RegExp(q,'i').test(x)):-1;
   if(i>=0)base[i]=base[i]!.replace(new RegExp(`${q}(?: (?:position|job|role))?`,'i'),m=>`${m} ${es?'en':'at'} ${lugar}`);else base.splice(/^(?:estimad|dear|hola|hello|buen)/.test(llano(base[0]!))?1:0,0,es?`Me interesa trabajar en ${lugar}.`:`I am interested in working at ${lugar}.`);}
+ /* «Me interesa trabajar en una clínica», and the position they asked for was in no sentence. Round 93. */if(o.doc==='carta'&&o.k?.puesto&&idioma&&!llano(base.join(' ')).includes(llano(o.k.puesto).slice(0,7))){const q=o.k.puesto.replace(/^(?:an?|una?|el|la|the) /i,'');base=base.map(x=>x.replace(/^Me interesa trabajar en /,`Me interesa el puesto de ${q} en `).replace(/^I am interested in working (at|in|for) /,(_,p:string)=>`I am interested in the ${q} position ${p==='for'?'at':p} `));}
  const quiere=fin?'estado':d?.quiere??'dato',dichoAntes=o.turnos.filter(t=>t.role==='assistant').map(t=>t.content),yaDicho=llano(dichoAntes.join(' '));
  return {quiere,texto:conQuienEs(base,p,o.doc),falta:loQueFalta(d?.falta??[],p,{dichos:dichoAntes,final:quiere!=='dato',l:o.l,conPuesto:!!o.k?.puesto}),confirmar:(d?.confirmar??[]).filter(x=>!/^(?:(?:yo )?no (?:me acuerdo|recuerdo|se)|(?:i )?(?:dont|cant) remember)(?: \S+){0,2}$/.test(llano(x))&&(quiere!=='dato'||!yaDicho.includes(`"${llano(x)}"`)))};
 }

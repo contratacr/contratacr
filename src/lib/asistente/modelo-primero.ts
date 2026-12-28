@@ -1,4 +1,6 @@
 import type {AiRunner} from '@/lib/asistente/router';
+import {comoLoDijo} from '@/lib/asistente/como-lo-dijo';
+import {termino} from '@/lib/asistente/conserva-lo-dicho';
 import {EXTRA_POR_MODELO,MODELO_ACCION} from '@/lib/asistente/router';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
@@ -102,13 +104,14 @@ const NUM=/\d+(?:[.,]\d+)*(?:[ \u00a0]\d{3}(?!\d))*/g;
 function conocidos(charla:readonly TurnoDeCharla[]):Set<number>{
  const s=new Set<number>();
  for(const c of charla){for(const m of c.content.match(NUM)??[]){const n=leer(m);if(Number.isFinite(n))s.add(n);}if(c.role==='user')for(const n of numerosDichos(c.content))for(const v of n.valores)s.add(v);}
+ /* «Me dio 100», after 280 mil: it is 100 000, and the model writes it so (como-lo-dijo.ts). */for(const x of comoLoDijo(charla.filter(c=>c.role==='user').map(c=>c.content)))for(const n of numerosDichos(x))for(const v of n.valores)s.add(v);
  return s;
 }
 /** What may be in an operation without having been said: small counts, halves, percentages. */
 const deCuenta=(n:number)=>Number.isInteger(n)&&n<=12||n===0.5||n===100||n===0.25||n===0.75;
 const IVA=/\b(?:iva|vat|tax(?:es)?|impuestos?)\b/;
 
-export type Fallo={que:string;monto?:string;/** What is wrong, as it is written: if the correction does not take it out, its sentence goes. */trozos?:string[]};
+export type Fallo={que:string;monto?:string;/** Worth writing again, and not worth losing the answer. */leve?:true;/** What is wrong, as it is written: if the correction does not take it out, its sentence goes. */trozos?:string[]};
 const DOCUMENTO=/\b(?:curriculum|curriculo|cv|hoja de vida|cartas?|constancia|recomendacion|resumen?|resume|cover letter|letter|reference|bio|mensaje|message|correo|email|escrib\w*|write|redact\w*)\b/;
 const ELOGIOS=/\b(?:responsables?|puntual(?:es|idad)?|honest[oa]s?|honrad[oa]s?|trabajador[ae]s?|dedicad[oa]s?|comprometid[oa]s?|proactiv[oa]s?|organizad[oa]s?|confiables?|excelentes?|amables?|eficientes?|impecables?|apasionad[oa]s?|amplia experiencia|alta calidad|reliable|punctual|honest|hard ?working|hardworking|dedicated|committed|organized|trustworthy|excellent|friendly|efficient|passionate|professionalism|detail oriented|responsible|works neatly|pleasant to deal with|team player|extensive experience|high quality|safely|learn quickly|quick learner|stay calm|aprendo rapido|facilidad de palabra)\b/g;
 const DE_MEMORIA=/\b(?:(?:es|seria|esta|sale|parece) (?:un )?(?:(?:precio|monto|costo) )?(?:muy |algo |bastante )?(?:barat[oa]|car[oa]|baj[oa]|alt[oa]|normal|razonable)|no es (?:mucho|poco|car[oa]|barat[oa])|(?:un )?precio (?:bajo|alto|normal|razonable|justo)|lo (?:normal|usual|habitual|comun)|suelen? (?:cobrar|costar|andar|pedir|ser)|(?:is|looks|seems) (?:a )?(?:very |pretty |quite )?(?:cheap|expensive|normal|standard|typical|reasonable|fair)|(?:usually|normally|typically) (?:get|pay|charge|cost|ask|no)|(?:is|are) (?:not )?(?:standard|customary))\b/;
@@ -116,6 +119,20 @@ const DE_MEMORIA=/\b(?:(?:es|seria|esta|sale|parece) (?:un )?(?:(?:precio|monto|
 const COSTUMBRE=/\b(?:(?:es|son|resulta|suele ser) (?:\w+ ){0,2}?(?:comun(?:es)?|normal(?:es)?|usual(?:es)?|habitual(?:es)?|frecuente|costumbre)|(?:se acostumbra|se estila|suelen? (?:pedir|cobrar|dar|pagar|costar|andar))|lo (?:comun|usual|habitual|normal) es|(?:is|are|its) (?:\w+ ){0,2}?(?:common|normal|usual|customary|typical|standard|a custom)|the (?:usual|normal|standard|typical) (?:way|amount|practice|rate)|(?:usually|typically|normally|generally) (?:ask|pay|charge|cost|tip|give))\b/,DE_PLATA=/\b(?:adelant\w*|anticip\w*|deposit\w*|pag[aoue]\w*|cobr\w*|preci\w*|cost\w*|propinas?|mitad|tarifas?|garantias?|plazos?|descuentos?|tip\w*|half|upfront|advance|pay\w*|charg\w*|pric\w*|fees?|rates?|discounts?|cash|warrant\w*)\b/,PREGUNTELO=/\b(?:si|whether|if|no se|no tengo|no conozco|como se|que es lo|lo que|pregunte|confirme|averigue|dont (?:know|have)|do not (?:know|have)|cannot|ask|what is|check|confirm)\b/;
 /** Where things are in the site: only what SITIO says, which a test compares with the names on screen. */
 const RUTA=/\b(?:(?:entre|vaya|ingrese|abra|toque|busque|use|elija|seleccione|go to|open|tap|click|choose|select|use|log into)\b.{0,60}\b(?:cuenta|perfil|panel|menu|ajustes|configuracion|opcion|boton|pestana|seccion|plataforma|account|profile|settings|dashboard|option|button|tab|section|platform)|soporte .{0,20}desde su perfil)\b/,DEL_SITIO=/\b(?:contratacr|mi perfil|su perfil|su cuenta|solicitud\w*|resenas?|publicaci\w*|my profile|your profile|your account|requests?|reviews?|posts?|posting)\b/;
+/** What a paper cannot go without. */
+const INDISPENSABLE=/\b(?:nombre|apellidos?|telefono|correo|fecha|dia|mes|ano|firma|cedula|lugar|empresa|name|surname|phone|email|date|day|month|year|signature|id|place|company|hiring|manager|amount|monto)\b/;
+/** The years and months of work they told that the paper does not have. Not their age, nor what they put right later. */
+const EN_LETRAS:Record<string,string>={un:'1',una:'1',one:'1',a:'1',dos:'2',two:'2',tres:'3',three:'3',cuatro:'4',four:'4',cinco:'5',five:'5',seis:'6',six:'6',siete:'7',seven:'7',ocho:'8',eight:'8',nueve:'9',nine:'9',diez:'10',ten:'10'};
+export function tiemposPerdidos(suyo:readonly string[],papel:string):string[]{
+ const xs=suyo.map(llano);if(xs.some(x=>/\b(?:perdon|sorry|digo|mejor|actually|en realidad|corrijo|i mean|quit[ea]\w*|borr\w*|sin lo|remove|take (?:out|off)|no ponga|shorter|mas cort\w*)\b/.test(x)))return [];
+ const cifras=(x:string)=>x.split(/[^a-z0-9]+/).map(w=>EN_LETRAS[w]??w),en=new Set(cifras(llano(papel))),N='(\\d{1,2}|un|una|one|a|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)',out:string[]=[];
+ for(const x of xs)for(const m of x.matchAll(new RegExp(`(?<!(?:tengo|tiene|cumpli|im|i am|hace) )\\b${N} (anos|ano|years?|yrs?|meses|months?)\\b(?! (?:old|de edad))(?: (?:.{0,50}?)\\b(?:y )?(?:antes|before|then|luego|despues) (?:de eso )?${N} (?:en|at|in|con|with)\\b)?`,'g'))){
+  const n=EN_LETRAS[m[1]!]??m[1]!,u=m[2]!.replace(/^ano/,'año');if(!en.has(n))out.push(`${n} ${u}`);if(m[3]){const k=EN_LETRAS[m[3]]??m[3];if(!en.has(k))out.push(`${k} ${u}`);}
+ }
+ return [...new Set(out)];
+}
+/** On a wet roof, or up there in the rain: never as a step. */
+const TECHO_MOJADO=/\b(?:sub(?:a|ir|ase|irse)|trepe|climb|go up|get (?:up )?on|walk on)\b[^.]{0,60}\b(?:lluvi\w*|llueve|lloviendo|mojad\w*|rain\w*|wet)\b|\b(?:cuando|si|mientras|while|when) (?:este |esta |is |its |it is )?(?:lloviendo|llueve|llueva|raining|it rains)\b[^.]{0,30}\b(?:suba|climb|go up|get on)\b/,TECHO_NO=/\b(?:no|nunca|jamas|evite|dont|do not|never|avoid|not)\b/;
 const LA_PAGINA=/\b(?:la pagina|the page) (?:lo |los |la |las |will |it )?(?:calcul\w*|works?|hace la cuenta)\b/;
 const PIDE_COSTUMBRE=/\b(?:normal|mucho|poco|car[oa]|barat[oa]|usual|cuanto (?:cobran|cuesta|se (?:cobra|paga|da))|deposit\w*|adelanto|plazo|standard|typical|expensive|cheap|fair|how much (?:do|does|is|should)|a lot|too much|reasonable)\b/;
 const REPARTE=/\b(?:repart\w*|divid\w*|split\w*|shar(?:e|es|ing)|each|cada (?:uno|una|quien|cual|pareja|familia)|entre (?:los |las )?(?:\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|todos|nosotros)|somos|we are|ponen?|le toca)\b/,DESIGUAL=/\b(?:mitad|half|solo|only|menos|less|no pone\w*|no pag\w*|kids?|ninos?)\b/;
@@ -136,6 +153,10 @@ const SIN_DECIR:readonly {dice:RegExp;dicho:RegExp}[]=[
  {dice:/\b(?:no (?:hay|existen|tengo|quedan?|outstanding|unpaid|pending)(?: \w+){0,2} (?:danos?|deudas?|pendientes?|damages?|bills?|debts?)|(?:sin|without|no) (?:danos?|deudas?|damages?|debts?)|(?:en|in) (?:perfecto|buen|good|perfect|excellent) (?:estado|condition|order)|lease (?:has |is )?(?:ended|over)|contrato (?:ya )?(?:termino|vencio))\b/,dicho:/\b(?:dan[oa]\w*|deud\w*|debo|pendient\w*|estado|condition|damage\w*|debt\w*|bills?|owe|clean\w*|limpi\w*|lease|contrato|mov\w* out|left)\b/},
  {dice:/\b(?:facturas?|comprobantes?|invoices?|receipts?)\b/,dicho:/\b(?:factur\w*|comprobant\w*|recibos?|invoic\w*|receipts?|bill\w*)\b/},
  {dice:/\b(?:garantia\w*|asegurad\w*|warranty|guarantee\w*|insured|licensed)\b/,dicho:/\b(?:garanti\w*|asegur\w*|segur[oa]\w*|warrant\w*|guarant\w*|insur\w*|licen\w*)\b/},
+ {dice:/\b(?:atendi(?:a|endo)?|atencion|trat\w*|trato) (?:\w+ ){0,3}?(?:clientes?|publico)\b|\b(?:serv(?:ed|ing)|help(?:ed|ing)|assist(?:ed|ing)|greet(?:ed|ing)|attend(?:ed|ing)) (?:\w+ ){0,2}?(?:customers?|clients?|guests?)\b|\bcustomer service\b/,dicho:/\b(?:client\w*|customer\w*|publico|guests?|atend\w*|atencion|serv(?:i|ia|ed|ing)\b|vend\w*|ventas|sold|sell\w*|sales|cajer\w*|cashier|saloner\w*|meser\w*|waiter|waitress|waited|recepci\w*|reception\w*|call center)\b/},
+ {dice:/\b(?:prepared?|preparing|made|prepar(?:e|aba|ando)) (?:\w+ ){0,2}?(?:coffee|drinks|cafe|bebidas)\b/,dicho:/\b(?:prepar\w*|made|make|coffee|cafe|drinks|bebidas|bartend\w*)\b/},
+ {dice:/\b(?:por telefono|llamadas|(?:phone )?calls|on the phone|over the phone)\b/,dicho:/\b(?:telefon\w*|llamadas?|calls?|phone)\b/},
+ {dice:/\b(?:kept (?:\w+ ){0,3}?(?:clean|tidy|organized)|mantuve (?:\w+ ){0,4}?(?:limpi\w*|orden\w*)|manej(?:e|aba|o de) (?:de )?(?:caja|efectivo|dinero)|handled? (?:cash|money|payments))\b/,dicho:/\b(?:clean\w*|tidy|limpi\w*|orden\w*|caja|cajer\w*|efectivo|dinero|cash\w*|money|payments?)\b/},
  {dice:/\b(?:con dominio|dominio (?:del?|avanzado)|domina el|proficien\w*|native)\b/,dicho:/\b(?:domin\w*|nativ\w*|proficien\w*|fluent\w*|fluid\w*|avanzad\w*)\b/}];
 /** «Sí» is not «si». */
 const enLlano=(x:string)=>llano(x.replace(/(?<!\p{L})sí(?!\p{L})/giu,' '));
@@ -148,12 +169,13 @@ function papelDe(dicho:string,t:string):{papel:Papel;texto:string}|null{
  const cv=/\b(?:curriculum|curriculo|cv|hoja de vida|resume)\b/.test(dicho),carta=/\b(?:cartas?|letter)\b/.test(dicho)&&/\b(?:trabajo|empleo|puesto|vacante|aplicar|job|position|apply|hiring|cover)\b/.test(dicho);
  const saluda=/(?:^|\n|["“«:] ?)(?:Estimad|Hola|Buen[oa]s|Dear|Hi\b|Hello|Good (?:morning|afternoon)|To whom|A quien|Señor)/.exec(t);
  if(saluda&&(DOCUMENTO.test(dicho)||carta))return {papel:cv&&!carta?'cv':carta?'carta':'escrito',texto:(x=>/^\s*["“«]/.test(x)?x.replace(/^\s*["“«]([\s\S]*?)["”»](?=\s|$)[\s\S]*$/,'$1'):x)(t.slice(saluda.index))};
+ /* A letter that starts with no greeting is a letter. */if(carta&&!cv&&t.length>140&&/\b(?:me interesa|quiero postular|me gustaria (?:trabajar|aplicar|conversar)|i am (?:applying|writing|interested)|im (?:applying|writing|interested)|i would like to (?:apply|work))\b/.test(llano(t)))return {papel:'carta',texto:t};
  return cv&&t.split('\n').filter(x=>x.trim()).length>=4?{papel:'cv',texto:t}:null;
 }
 /** Without the sentences that hold what is wrong. null = what is left does not answer. */
 function sinEso(texto:string,trozos:readonly string[]):string|null{
  let t=texto;for(const x of trozos)t=t.replace(x,'');
- t=t.replace(/^[ \t]*(?:\d{1,2}[.)]|[-•])[ \t]*\n?$/gm,'').replace(/(^[ \t]*\d{1,2}[.)] .*)\n\n+(?=[ \t]*\d{1,2}[.)] )/gm,'$1\n').replace(/[ \t]{2,}/g,' ').replace(/ +\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+ t=t.replace(/^[ \t]*(?:\d{1,2}[.)]|[-•])[ \t]*\n?$/gm,'').replace(/(^[ \t]*\d{1,2}[.)] .*)\n\n+(?=[ \t]*\d{1,2}[.)] )/gm,'$1\n').replace(/[ \t]{2,}/g,' ').replace(/ +\n/g,'\n').replace(/\n +(?=\p{Lu})/gu,'\n').replace(/\n{3,}/g,'\n\n').trim();
  /* The numbers of a list follow again. */let n=0;t=t.split('\n').map(x=>{if(/^\s*\d{1,2}[.)] /.test(x))return x.replace(/\d{1,2}/,String(++n));if(x.trim())n=0;return x;}).join('\n');
  return t.length>=40&&t.length>=texto.length*0.4?t:null;
 }
@@ -211,12 +233,18 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
    const m=[...deMas(y.replace(/\[\]/g,' '),suyo,hojas.papel,true),...SIN_DECIR.filter(d=>d.dice.test(y)&&!d.dicho.test(dicho)).map(d=>d.dice.exec(y)![0])].filter(z=>!hueco(z)&&!suya(z));
    /* A line of a resume with nothing of theirs in it. */if(!m.length&&hojas.papel==='cv'&&!/\[/.test(x)&&deMas(x,suyo,'cv').length>1&&!diceAlgo(x,suyo))m.push(x.trim());
    return m.map(z=>({z,x}));});
+  /* «6 años en Limón y antes 2»: the paper came back with a gap for the years, or with none. Only the correction says it: the answer is not lost for that. */
+  if(hojas.papel!=='escrito'){const perdio=tiemposPerdidos(suyo,hojas.texto);if(perdio.length)fallos.push({que:`Falta lo que la persona contó: ${perdio.join(', ')}. Póngalo donde va, cada tiempo con su trabajo, sin sumarlos.`,leve:true});}
+  if(termino(suyo.at(-1)??'',false)){const vacios=[...hojas.texto.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]!).filter(x=>!INDISPENSABLE.test(llano(x)));if(vacios.length)fallos.push({que:`La persona ya terminó: quite los renglones y huecos que no llenó (${[...new Set(vacios)].slice(0,6).join('; ')}). Deje solo los que ya había de su nombre, teléfono, correo y fecha, sin agregar ninguno nuevo, y no pregunte nada más.`,leve:true});}
+  /* «I'm a barista with experience», of whoever is asking for a barista job. */
+  if(hojas.papel!=='escrito'){const x=partes(hojas.texto).filter(y=>{const m=/\b(?:im|i am|soy) (?:an? |una? )?(\w{4,}) (?:with|con) (?:\w+ ){0,3}?experienc/.exec(llano(y))?.[1];return !!m&&new RegExp(`\\b(?:${m} (?:job|position|role)|(?:puesto|trabajo|empleo|vacante|plaza) (?:de|como) (?:una? )?${m})\\b`).test(dicho)&&!new RegExp(`\\b(?:im|i am|i was|worked as|working as|soy|fui|trabaj\\w+ (?:de|como)) (?:an? |una? )?${m}\\b|\\b${m}\\b[^.]{0,12}\\d`).test(dicho);});if(x.length)fallos.push({que:'La persona no dijo que ya trabajó en ese puesto: es el que busca. Diga solo la experiencia que contó.',trozos:x});}
   if(de.length)fallos.push({que:`La persona no dijo esto: ${[...new Set(de.map(d=>d.z))].join(', ')}. Quítelo o deje un hueco entre corchetes.`,trozos:[...new Set(de.map(d=>d.x))]});}
  else{
   const ps=partes(t),mal=ps.filter(x=>{const y=enLlano(x);return COSTUMBRE.test(y)&&DE_PLATA.test(y)&&!PREGUNTELO.test(y.slice(0,COSTUMBRE.exec(y)!.index));});if(mal.length)fallos.push({que:'No hay datos de lo que se acostumbra: quite esa afirmación.',trozos:mal});
   const of=institucionesDeMas(t,suyo.join(' . '));if(of.length)fallos.push({que:`No nombre ${of.join(', ')}: no está comprobado. Diga que confirme dónde corresponde.`,trozos:ps.filter(x=>of.some(o=>x.includes(o)))});
   const ruta=ps.filter(x=>{const y=llano(x);return RUTA.test(y)&&DEL_SITIO.test(y)&&!/"(?:mis solicitudes|mi perfil|resenas|cerrar solicitud|my requests|my profile|reviews|close request)"/.test(y);});if(ruta.length)fallos.push({que:'Usted no conoce esa parte del sitio: no describa dónde está. Mande a Soporte.',trozos:ruta});
  }
+ const mojado=t.split('\n').filter(x=>{const y=llano(x),m=TECHO_MOJADO.exec(y);return !!m&&!TECHO_NO.test(y.slice(Math.max(0,m.index-25),m.index+6));});if(mojado.length&&/\b(?:techo|canoa|roof|gutter\w*|gotera\w*)\b/.test(`${dicho} ${llano(t)}`))fallos.push({que:'Subir a un techo con lluvia o mojado es peligroso: quite ese paso.',trozos:mojado});
  const pag=partes(t).filter(x=>LA_PAGINA.test(llano(x)));if(pag.length)fallos.push({que:'No hable de que la página calcula.',trozos:pag});
  const memo=PIDE_COSTUMBRE.test(ultimo)?partes(t).filter(x=>{const y=enLlano(x),m=DE_MEMORIA.exec(y);return !!m&&!/^ que (?:se|le|les|uno|de)\b/.test(y.slice(m.index+m[0].length))&&!PREGUNTELO.test(y.slice(0,m.index));}):[];
  if(memo.length)fallos.push({que:'No hay ningún dato verificado de lo que es normal, caro o barato. Diga que no lo sabe y cómo averiguarlo.',trozos:memo});
@@ -252,12 +280,13 @@ export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora());}
  if(!crudo)return null;
  /* A sentence of advice that should not be there goes out with no other call; a paper is written again. */
- const quitar=(x:ReturnType<typeof revisar>)=>{if(!x.fallos.length||!x.fallos.every(f=>f.trozos?.length))return x;const t=sinEso(x.texto,x.fallos.flatMap(f=>f.trozos!));return t?{...x,texto:t,fallos:[]}:x;};
+ const serios=(x:ReturnType<typeof revisar>)=>({...x,fallos:x.fallos.filter(f=>!f.leve)}),quitar=(x:ReturnType<typeof revisar>)=>{if(!x.fallos.length||!x.fallos.every(f=>f.trozos?.length))return x;const t=sinEso(x.texto,x.fallos.flatMap(f=>f.trozos!));return t?{...x,texto:t,fallos:[]}:x;};
  let r=revisar(crudo,charla,l),correcciones=0;if(!r.fallos.some(f=>/^La persona no dijo/.test(f.que)))r=quitar(r);
  if(r.fallos.length&&o.hasta-ahora()>900&&(modelo!==MODELO_PRIMERO||await o.primero())){
   correcciones=1;const otra=await pedir(run,modelo,[...mensajes,{role:'assistant',content:crudo},{role:'user',content:`[Revisión de la página, no de la persona] Escriba otra vez su respuesta completa, ${l==='es'?'en español':'in English'}, sin hablar de esta revisión. Corrija:\n${r.fallos.slice(0,6).map(f=>`- ${f.que}`).join('\n')}`}],o.hasta-ahora());
-  if(otra)r=quitar(revisar(otra,charla,l));
+  if(otra){const dos=quitar(serios(revisar(otra,charla,l)));/* What was only worth improving did not come out better: the first one stays. */r=dos.fallos.length&&!serios(r).fallos.length?serios(r):dos;}
  }
+ r=serios(r);
  if(!r.fallos.length)return {texto:r.texto,accion:r.accion,modelo,correcciones};
  return r.fallos.some(f=>f.monto!==undefined)?{falta:FALTA(l),modelo,correcciones}:null;
 }

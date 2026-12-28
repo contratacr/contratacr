@@ -1651,7 +1651,27 @@ Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 n
 - **Primer día**, en los registros, líneas `[asistente] propose` (no llevan texto de la charla): cuántas son `modelo_primero`; cuántas con `"correcciones":1` (en las pruebas, cerca de 1 de cada 10) y con `"falta":true` (casi ninguna). Si muchas charlas alternan entre `modelo_primero` y otros caminos, el cupo se queda corto.
 - **Límites**: sin cupo contesta el camino de antes, también a mitad de una charla, y puede dar otra cifra. Una tarea inventada sin título, cifra ni elogio todavía puede pasar.
 
+## Ronda 93, un mensaje que habla de otro, y papeles que no terminaban (2026-12-27)
+
+56 conversaciones nuevas (36 en español y 20 en inglés, 181 mensajes; `charlas/ronda93-2026-12-27.json`), con lo que se espera escrito antes de correrlas. 28 para corregir y 28 de reserva, en los dos modos: el de hoy y el modelo primero.
+
+- **Montos** (`como-lo-dijo.ts`): se escribe el dato sobre el renglón del que habla, antes de que alguien sume. "Me dio 100", después de 280 mil, son 100 mil (restaba ₡100); "3 horas y media"; "2 más al mismo precio"; "a 1300, y más de 100 a 1200"; "los sillones son 5", que dejaba los 4 de antes. Solo cuando se puede leer de una forma.
+- **Lo que va gratis**, sin saber cuánto se resta, se pregunta. Antes salía el total completo.
+- **Quien no paga** no cuenta en el reparto. Si no se sabe cuántos son ("los niños no pagan"), no se reparte.
+- **Datos falsos en papeles**: un año que nadie dijo queda como `[año]`; los años de un oficio ya no se le ponen al último lugar; una carta no pide la cédula si el texto no la lleva.
+- **Papeles que no terminaban**: "listo", "cierre la carta ya" y "Tobias Renner. finish it" dan el texto completo, sin llamar al modelo. La carta lleva el puesto que pidió.
+- **Modelo primero**: pide corregir si se perdieron los años contados, si hay tareas que nadie dijo ("atendí clientes") o si, al terminar, quedan renglones vacíos. Lo que solo es para mejorar nunca hace perder la respuesta. "Listo" y "cuánto es todo", con un texto o una cuenta a la vista, los contesta el modelo. No manda a subir a un techo mojado.
+- **Generales**: qué preguntar antes de alquilar una casa no son las preguntas a un trabajador; "we split a dinner" no es aire acondicionado; "instalé 3 abanicos en 54 mil" no busca electricistas.
+- **Oftalmólogo**: con la categoría aprobada ya iba a Oftalmología. La entrada de `medico_especialista` es el respaldo donde no está aprobada, y se queda. Ahí fallaban "oculista", "médico de los ojos" y "cirugía de cataratas" (daba cataratas de agua); quedaron corregidas.
+
+Neuronas: 8.267 (de 12.000 para esta ronda); el día va en unas 51.300 de 60.000. Reserva: difieren 7 de 28 en el modo de hoy y 4 de 28 con el modelo primero. Una de la reserva (b07, "mejor 60 empanadas") empeoró con la primera versión: se leyó y se corrigió, así que esa ya no cuenta como reserva.
+
 ## Abierto
+- De la ronda 93:
+  - "No contract, he says a handshake is fine", al alquilar, muestra abogados; "es de 750 litros", después del cloro del tanque, pregunta por tanques sépticos.
+  - "Qué diferencia hay entre un arquitecto y un ingeniero" dice que no lo tiene verificado, y "qué foto pongo en el perfil" explica cómo registrarse.
+  - "Instalé 3 abanicos en 54 mil" repite el monto en vez de decir a cuánto sale cada uno.
+  - Con el modelo primero, un primer currículum todavía sale con muchos huecos.
 - De la ronda 91: cambiada la cantidad con "make it 20 shirts", el total sale bien, pero el texto para copiar deja la línea anterior y avisa que falta confirmar.
 - De la ronda 90, cuarta parte: "Quote… 120 dollars total" y una pregunta del cliente repiten el monto. Rechazar un empleo solo pone la razón si es el pago, la distancia, el horario u otra oferta.
 - De la ronda 90, primera parte: con varios trabajadores y horas en la misma línea, un cambio de horas pide la cuenta de nuevo en vez de calcularla.
