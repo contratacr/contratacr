@@ -59,6 +59,9 @@ test('plain questions about the site get an answer, not a search nor «I did not
 test('«seguro?» after «it is free» is about the price, never a list of insurance brokers',async()=>{
  const [r,m]=[await charlar('b05',false),await charlar('b05',true)];assert.match(r[2],/gratis/);assert.doesNotMatch(m[2],/Corredor/);
 });
+test('«¿Busca ...?» is not asked twice: what it costs is answered, with no amount',async()=>{
+ await no([['b18',1,/¿Busca |₡/]]);await si([['b18',1,/propuestas con precio/]]);
+});
 test('after two «I did not get it», a way out and not the same menu',async()=>{
  await si([['b15',-1,/no le insisto|I will not insist|we leave it there/]]);
  for(const o of AMBOS){const r=await charlar('b15',o);assert.notEqual(r[1],r[2]);}

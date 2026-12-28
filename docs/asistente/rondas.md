@@ -2081,11 +2081,14 @@ No se corrió: eran las 9 de la mañana y el cupo se renueva a las 18:00. El com
 - **Charla que entraba al papel**: "soy yo otra vez", "mejor busco trabajo", "pos no sé", "para mañana" como puesto. "E sido niñera" salía "Sido niñera"; ahora "He sido niñera".
 - **Precios de la guía en medio del currículum** ("cuánto cuesta sacar la hoja de delincuencia" daba limpieza). Ahora dice que no está verificado, o que hacer el currículum es gratis.
 - **Preguntas generales**: "seguro?" daba corredores de seguros, "cómo subo fotos" ofrecía fotografía, "no entiendo" se leía como "no enciende" y "dónde veo empleos" buscaba empleos de "veo". "Qué hago primero", "cómo edito mi perfil", "cómo pido un trabajo" e "y mis datos?" ya contestan.
+- **"¿Busca electricidad?" dos veces** al preguntar "y cuánto cobran": ahora contesta lo del precio, sin monto.
 - **"No sé" por tercera vez** daba el mismo menú: ahora ofrece soporte (`sinInsistir`).
 
 ### Lo que quedó abierto
 - Con el modelo primero y sin cupo, "seguro?" sigue sin contestarse (queda para el modelo).
-- "A02 no tengo estudios" y frases parecidas salen todavía como "Tampoco lleva ..." cuando hay texto.
+- "No tengo estudios" sale todavía como "Tampoco lleva ..." debajo del texto.
+- "Y después", tras registrarse, contesta "No le entendí"; "ya lo intenté, no sirve", después de soporte, cae en el menú.
+- "Ayúdeme con el curriculun" (con la falta) da "No pude responder" en los dos modos.
 - Comprobado sin modelo sobre las charlas de 104 (con las 100 normales) y 105: ninguna respuesta cambió contra el código de antes de la ronda, en los dos modos.
 - `verify-display-quotes.mjs` no corrió: falta `rg` en esta Mac para node.
 
@@ -2101,7 +2104,7 @@ node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de e
 node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --salida $S/despues.json > $S/despues.txt
 ```
 
-El tope corta entre charlas: compare solo las que estén en las dos salidas. Las salidas van a un lector que no sepa cuál es cuál.
+Los archivos corren en orden (107, 104 y 105). Con 3 000 por lado puede que no se llegue a las de 105. El tope corta entre charlas: compare solo las que estén en las dos salidas. Las salidas van a un lector que no sepa cuál es cuál.
 
 ## Abierto
 - De la ronda 105, visto y sin corregir:
