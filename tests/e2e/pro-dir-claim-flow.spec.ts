@@ -23,18 +23,24 @@ async function tapClaimRow(page:Page,slug:string){
  await expect(row).toHaveText('Reclamar este negocio gratis');
  await row.click();
 }
+/** The thin marks under the title: one per step, blue up to the one on screen. */
+async function expectMarks(page:Page,step:number){
+ const marks=page.locator('[data-pasos-progreso]').filter({visible:true});
+ await expect(marks).toHaveCount(1);await expect(marks.locator('[data-rayita]')).toHaveCount(3);
+ await expect(marks.locator('[data-rayita="hecho"],[data-rayita="actual"]')).toHaveCount(step);
+}
 async function finishByEmailCode(page:Page,slug:string,db:ReturnType<typeof dirDb>){
  await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
- await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 1 de 3');
+ await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 1 de 3');await expectMarks(page,1);
  await expect(page.getByRole('link',{name:/Inicie sesión/})).toHaveCount(0);
  await page.getByRole('button',{name:'Enviar código al correo'}).click();
- await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 2 de 3');
+ await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 2 de 3');await expectMarks(page,2);
  const place=(await db.from('dir_places').select('id').eq('slug',slug).single()).data!;
  const claim=(await db.from('dir_place_claims').select('id').eq('place_id',place.id).eq('status','code_sent').single()).data!;
  const mail=await readClaimMailbox(page.context(),claim.id);
  await page.getByLabel('Código de 6 dígitos').fill(mail.code!);
  await page.getByRole('button',{name:'Confirmar código'}).click();
- await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 3 de 3');
+ await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 3 de 3');await expectMarks(page,3);
  await expect(page.locator('[data-place-claim-done="done"]')).toContainText('usted ya administra esta ficha');
  await expect(page.getByRole('heading',{name:'Negocio reclamado'})).toBeVisible();
  await expectNoHorizontalOverflow(page);

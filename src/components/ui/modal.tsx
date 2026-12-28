@@ -1,7 +1,7 @@
 "use client";
 import { CABECERA_BOTON, CABECERA_TITULO } from "@/components/layout/cabecera";
 
-import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { enEspacioPro } from "@/lib/espacio-pro";
+import { PasosDeVentana, RayitasDePasos, type Pasos } from "@/components/ui/pasos-en-cabecera";
 
 // Shared modal/dialog primitive — the single source of truth for the app's modal
 // chrome (used by "Nuevo servicio", "Agregar profesión", "Publicar proyecto",
@@ -138,6 +139,8 @@ export function Modal({
 }: ModalProps) {
   // El <body> no existe al renderizar en el servidor.
   const effectiveManaged=useRef(false);
+  // Un formulario por pasos adentro publica su paso (PasosDelFormulario); al irse él, se van las rayitas.
+  const [pasos, setPasos] = useState<Pasos | null>(null);
   const montado = useSyncExternalStore(subscribeMounted, () => true, () => false);
   // `sigueDireccion`: a close that also rewrites the address (a window opened by `?tab=`) leaves it on the page's own entry.
   useCerrarConAtras(Boolean(open) && montado && historial && !enEspacioPro(), onClose, { sigueDireccion: true });
@@ -312,12 +315,13 @@ export function Modal({
               ni siquiera llegó a generarse en el CSS— y una flecha a la derecha
               del título se lee como "siguiente", no como "atrás". */}
           {conFlecha && salida}
-          <div className={cn("min-w-0 px-10 text-center", !cabeceraCentrada && "sm:px-0 sm:text-left")}>
+          <div className={cn("min-w-0 px-10 text-center", !cabeceraCentrada && "sm:relative sm:px-0 sm:text-left")}>
             {/* En formularios del teléfono la cabecera es UNA línea —flecha, título y
                 nada más—, para que mida lo mismo en todas las ventanas. El título
                 se recorta con «…». Los avisos centrados permiten varias líneas. El subtítulo aparece de 640 px en adelante. */}
             <h2 className={cn("leading-tight text-[#162543]", mobilePresentation === "center" ? "break-words text-lg font-bold" : CABECERA_TITULO)}>{title}</h2>
             {subtitle && <p className="mt-0.5 hidden text-xs text-[#6b7280] sm:block">{subtitle}</p>}
+            {pasos && <RayitasDePasos {...pasos} lugar={cabeceraCentrada ? "cabecera" : "ventana"} />}
           </div>
           {/* El «···» se ancla SOLO él a la derecha: envolviéndolo junto a la
               salida se llevaba consigo la flecha de volver, que en el teléfono
@@ -361,7 +365,7 @@ export function Modal({
           bodyClassName,
           !footer && "ccr-cuerpo-sin-pie",
         )}>
-          {children}
+          <PasosDeVentana.Provider value={setPasos}>{children}</PasosDeVentana.Provider>
         </div>
 
         {footerNotice && (

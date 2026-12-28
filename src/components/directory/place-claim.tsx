@@ -1,8 +1,7 @@
 'use client';
 import {rutaConIdioma} from '@/lib/prefijo-de-idioma';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {ClipboardCheck,ShieldCheck,Store} from 'lucide-react';
-import {ProgresoDePasos} from '@/components/ui/formulario-por-pasos';
+import {PasosDelFormulario,RayitasDePasos} from '@/components/ui/pasos-en-cabecera';
 import {ClaimReviewed} from './place-claim-reviewed';
 import {claimBenefits} from '@/lib/directory/place-verticals';
 
@@ -97,8 +96,9 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
  const resend=async(claimId:string,method:Method)=>{setBusy(true);setError(null);try{await sendCode(claimId,method);}catch{setError(msg('unavailable'));}finally{setBusy(false);}};
  return <section aria-labelledby="place-claim" data-place-claim={step.kind} data-ready={ready||undefined} className="space-y-4 rounded-2xl border border-[#e5e7eb] shadow-sm bg-[#F7FAFC] p-5 text-[#162543]">
   <div data-claim-progress={stepNo}>
-   <div data-claim-step><ProgresoDePasos en={locale==='en'} paso={stepNo} pasos={[{icono:Store,nombre:t('Su negocio','Your business')},{icono:ShieldCheck,nombre:t('Código','Code')},{icono:ClipboardCheck,nombre:t('Listo','Done')}]}/></div>
-   <h2 id="place-claim" ref={heading} tabIndex={-1} className="mt-3 text-lg font-bold outline-none">{stepTitle}</h2>
+   <div data-claim-step><PasosDelFormulario en={en} paso={stepNo} total={3} enBarra/></div>
+   <h2 id="place-claim" ref={heading} tabIndex={-1} className="text-lg font-bold outline-none">{stepTitle}</h2>
+   <RayitasDePasos paso={stepNo} total={3} lugar="formulario" className="mt-2"/>
   </div>
   {step.kind==='done'||step.kind==='review'
    ?<div role="status" data-place-claim-done={step.kind} className="space-y-3">{step.kind==='done'

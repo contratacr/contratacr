@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
-import { ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardCheck, ImagePlus, MapPin, Percent, Search, Tag, Wallet, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ImagePlus, Search, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { OFFER_PRICE_UNITS, OFFER_TYPES, formatOfferBeforePrice, formatOfferPrice, offerDiscountPercent, sanitizeOfferImages, type ProfessionalOffer } from "@/lib/offers";
@@ -39,7 +39,8 @@ import { borrarBorrador, guardarBorrador, rutaParaEntrar } from "@/lib/borrador-
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
-import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { GrupoDePaso, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { PasosDelFormulario, RayitasDePasos } from "@/components/ui/pasos-en-cabecera";
 import { iniciarSeccionArriba, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { readMyProfessional } from "@/lib/session/my-account";
 
@@ -65,7 +66,6 @@ const TODAY = crTodayISO();
 // «Publicar solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso
 // vive: al publicar, la vista vuelve a ese paso. La fecha de vigencia avisa con el mensaje general (paso 4).
 const PASO_REVISAR = 7;
-const ICONOS_DE_PASO = [Tag, Percent, Wallet, CalendarDays, ImagePlus, MapPin, ClipboardCheck];
 const PASO_VIGENCIA = 4;
 const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, price: 3, priceBefore: 3, quantity: 3, images: 5, description: 5, whatsapp: 7 };
 /** Un paso visible: sus campos uno debajo del otro. */
@@ -645,6 +645,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             ? <button type="button" onClick={atras} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></button>
             : <Link href={backHref} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={CABECERA_GLIFO} /></Link>}
           <h1 className={CABECERA_TITULO}>{editing ? copy.editTitle : copy.publishTitle}</h1>
+          {porPasos && <RayitasDePasos paso={paso} total={PASO_REVISAR} lugar="cabecera" />}
         </div>
       </header>
       <div className={presentation === "modal" ? "mx-auto max-w-3xl px-4 pt-5 pb-5 sm:pb-0" : "mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0"}>
@@ -653,7 +654,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             promociones» escrito, que ninguna otra pantalla de publicar tenía. */}
         <div className={presentation === "modal" ? "hidden" : "mb-4 hidden items-center gap-3 lg:flex"}>
           <Link href={backHref} aria-label={copy.backToOffers} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[#162543] hover:bg-white"><ArrowLeft className="h-5 w-5" /></Link>
-          <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{editing ? copy.editTitle : copy.publishTitle}</h1><p className="break-words text-sm text-[#65758c]">{copy.subtitle}</p></div>
+          <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{editing ? copy.editTitle : copy.publishTitle}</h1><p className="break-words text-sm text-[#65758c]">{copy.subtitle}</p>{porPasos && <RayitasDePasos paso={paso} total={PASO_REVISAR} lugar="formulario" className="mt-2" />}</div>
         </div>
         <form
           ref={formRef}
@@ -669,8 +670,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
         >
           <div className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm", porPasos && "flex flex-col gap-5")} data-form-pasos={porPasos ? "promocion" : undefined} data-form-paso={porPasos ? paso : undefined}>
           {porPasos && (
-            <div className="flex flex-col gap-3">
-              <ProgresoDePasos paso={paso} pasos={ICONOS_DE_PASO.map((icono, i) => ({ icono, nombre: copy.pasos[i] }))} en={locale === "en"} />
+            <div>
+              <PasosDelFormulario paso={paso} total={PASO_REVISAR} en={locale === "en"} />
               <p id="promo-paso-titulo" className={TITULO_PASO}>{paso === PASO_REVISAR && editing ? copy.revisarYGuardar : copy.pasos[paso - 1]}</p>
             </div>
           )}

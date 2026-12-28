@@ -2,9 +2,9 @@
 
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { withBar } from "@/components/layout/tap-feedback";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, CheckCircle2, ClipboardCheck, FileText, ListChecks, Mail, MessageSquareText } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileText, Mail, MessageSquareText } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,8 @@ import { useNativeApp } from "@/hooks/use-native-app";
 import { usePasosDeFormulario } from "@/hooks/use-pasos-de-formulario";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
-import { ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { PasosDelFormulario, RayitasDePasos } from "@/components/ui/pasos-en-cabecera";
 import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
 import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
@@ -52,6 +53,9 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
   const titulo = en ? "Apply" : "Postularme";
   // On a later step the phone's arrow (and Android's back, which taps it) goes up one step; on the first it leaves.
   const subirUnPasoRef = useRef<(() => void) | null>(null);
+  // La cabecera es de esta página y el paso, del formulario: nace en el mismo paso que él y él la mantiene al día antes de pintar.
+  const [paso, setPaso] = useState(() => pasoInicial(borradorDe(job.id, borrador)));
+  const total = preguntas.length > 0 ? 4 : 3;
   return (
     <main className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8" data-route-content="postular" data-job-id={job.id}>
       <header className={cn(CABECERA_FILA_FICHA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
@@ -59,11 +63,12 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
           <ArrowLeft className={CABECERA_GLIFO} />
         </Link>
         <p className={CABECERA_TITULO}>{titulo}</p>
+        {!enviada && <RayitasDePasos paso={paso} total={total} lugar="cabecera" />}
       </header>
       <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0">
         <div className="mb-4 hidden items-center gap-3 lg:flex">
           <Link href={volver} aria-label={en ? "Back to the job" : "Volver al empleo"} className="grid h-10 w-10 place-items-center rounded-lg hover:bg-[#f6f9fb]"><ArrowLeft className="h-5 w-5" /></Link>
-          <h1 className="text-2xl font-bold">{titulo}</h1>
+          <div><h1 className="text-2xl font-bold">{titulo}</h1>{!enviada && <RayitasDePasos paso={paso} total={total} lugar="formulario" className="mt-2" />}</div>
         </div>
         <div className="mb-4 min-w-0">
           {job.employerName && <p className="break-words text-sm font-semibold text-[#52627a]">{job.employerName}</p>}
@@ -71,7 +76,7 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
         </div>
         {enviada
           ? <Enviada enviada={enviada} en={en} alCambiar={() => router.refresh()} />
-          : <Formulario job={job} preguntas={preguntas} documentos={documentos} borrador={borrador} en={en} enlaceCvPublico={enlaceCvPublico} subirUnPasoRef={subirUnPasoRef} volver={volver} alEnviar={() => router.refresh()} />}
+          : <Formulario job={job} preguntas={preguntas} documentos={documentos} borrador={borrador} en={en} enlaceCvPublico={enlaceCvPublico} subirUnPasoRef={subirUnPasoRef} volver={volver} alCambiarPaso={setPaso} alEnviar={() => router.refresh()} />}
       </div>
     </main>
   );
@@ -81,12 +86,21 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
  * arrow of the browser paints the page as it was when it was opened. Only in memory, one job at a time, until it is sent: on the way out
  * the page is mounted once more, so mounting never empties it. */
 let ida: { empleo: string; borrador: BorradorPostulacion; cv: File | null; carta: File | null } | null = null;
+/** De dónde parte el formulario: lo que está en memoria al volver de escribir el otro documento o, si no, lo guardado. */
+const borradorDe = (empleo: string, delServidor: BorradorPostulacion) => {
+  const traidos = ida?.empleo === empleo ? ida : null;
+  const borrador = traidos?.borrador ?? delServidor;
+  // They had attached a file and the page was opened again on the way: it is asked for again, never replaced in silence by another resume.
+  return { traidos, borrador, cvPerdido: borrador.fueA === "carta" && borrador.cv === "archivo" && !traidos?.cv };
+};
+/** Back from writing the letter: on the letter, already chosen. */
+const pasoInicial = ({ borrador, cvPerdido }: ReturnType<typeof borradorDe>) => (borrador.fueA === "carta" && !cvPerdido ? 2 : 1);
 /** After a step changes, a second quick tap must not land on «Submit application», which appears in the same place. */
 const ESPERA_ENVIO_MS = 600;
 
 /** One thing at a time (owner 2026-12-26): resume, letter, the employer's questions when there are, and the review that sends. */
-function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enlaceCvPublico, subirUnPasoRef, volver, alEnviar }: {
-  job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; en: boolean; enlaceCvPublico: string | null; subirUnPasoRef: React.RefObject<(() => void) | null>; volver: string; alEnviar: () => void;
+function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enlaceCvPublico, subirUnPasoRef, volver, alCambiarPaso, alEnviar }: {
+  job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; en: boolean; enlaceCvPublico: string | null; subirUnPasoRef: React.RefObject<(() => void) | null>; volver: string; alCambiarPaso: (paso: number) => void; alEnviar: () => void;
 }) {
   useBarraAccionFija();
   const router = useRouter();
@@ -98,10 +112,8 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   // Al volver del generador se elige lo que se acaba de escribir; si no, lo
   // que ya estaba elegido; si no, el CV más reciente. Todo se decide en la
   // primera pintura (los datos vienen del servidor): nada salta después.
-  const [traidos] = useState(() => (ida?.empleo === job.id ? ida : null));
-  const borrador = traidos?.borrador ?? delServidor;
-  // They had attached a file and the page was opened again on the way: it is asked for again, never replaced in silence by another resume.
-  const cvPerdido = borrador.fueA === "carta" && borrador.cv === "archivo" && !traidos?.cv;
+  const [partida] = useState(() => borradorDe(job.id, delServidor));
+  const { traidos, borrador, cvPerdido } = partida;
   const [cv, setCv] = useState(() => {
     if (borrador.fueA !== "cv" && traidos?.cv) return "archivo";
     if (cvPerdido) return "";
@@ -135,19 +147,20 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   const [viendo, setViendo] = useState<DocumentoAVer | null>(null);
 
   const pasos = [
-    { id: "cv", icono: FileText, nombre: en ? "Your resume" : "Su CV" },
-    { id: "carta", icono: Mail, nombre: en ? "Cover letter" : "Carta de presentación" },
-    ...(preguntas.length > 0 ? [{ id: "preguntas", icono: ListChecks, nombre: en ? "Questions from the employer" : "Preguntas de quien publica" }] : []),
-    { id: "revisar", icono: ClipboardCheck, nombre: en ? "Review and send" : "Revisar y enviar" },
+    { id: "cv", nombre: en ? "Your resume" : "Su CV" },
+    { id: "carta", nombre: en ? "Cover letter" : "Carta de presentación" },
+    ...(preguntas.length > 0 ? [{ id: "preguntas", nombre: en ? "Questions from the employer" : "Preguntas de quien publica" }] : []),
+    { id: "revisar", nombre: en ? "Review and send" : "Revisar y enviar" },
   ];
   const ultimo = pasos.length;
   const numeroDe = (id: string) => pasos.findIndex((p) => p.id === id) + 1;
-  // Back from writing the letter: on the letter, already chosen. Each step is one entry of the history.
+  // Each step is one entry of the history.
   const { paso, anterior, ponerPaso, salir, soltar } = usePasosDeFormulario({
-    inicio: borrador.fueA === "carta" && !cvPerdido ? 2 : 1,
+    inicio: pasoInicial(partida),
     irA: (n) => irA(n),
     reemplazar: () => router.replace(volver),
   });
+  useLayoutEffect(() => { alCambiarPaso(paso); }, [alCambiarPaso, paso]);
   const actual = pasos[paso - 1].id;
   function irA(n: number) {
     setError(null);
@@ -276,8 +289,8 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
   return (
     <form onSubmit={enviar} noValidate className="max-sm:pb-2" data-testid="postular-form" data-form-paso={actual}>
       <div className={cn(TARJETA, "flex flex-col gap-5")}>
-        <div className="flex flex-col gap-3">
-          <ProgresoDePasos paso={paso} pasos={pasos} en={en} />
+        <div>
+          <PasosDelFormulario paso={paso} total={ultimo} en={en} />
           <div>
             <h2 className={TITULO_PASO}>{pasos[paso - 1].nombre}</h2>
             {actual === "cv" && <p className="mt-1 text-[13px] leading-5 text-[#68778d]">{cvs.length > 0 ? (en ? "Choose the one you want to send. Tap the eye to see it first." : "Elija el que quiere enviar. Toque el ojo para verlo antes.") : (en ? "Upload the one you have, or create it here." : "Suba el que tiene o créelo aquí.")}</p>}

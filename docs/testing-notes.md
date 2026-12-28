@@ -4,6 +4,21 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: los pasos de un formulario, como rayitas bajo el título (`src/components/ui/pasos-en-cabecera.tsx`)
+
+Publicar solicitud, empleo y promoción, cotización (editor y pedirla a un profesional), registro profesional, reclamar negocio, postularme y enviar propuesta. El currículum y la carta siguen con sus íconos.
+
+- [ ] En el teléfono, cada uno: una rayita por paso bajo el título. Al avanzar y volver, la cabecera no se mueve; la hecha y la actual van en azul.
+- [ ] Están desde que abre la pantalla, también mientras carga, y al salir no quedan en la pantalla de atrás.
+- [ ] iPhone con muesca y pantalla de 320 px: el título va en una línea y no toca las rayitas.
+- [ ] Computadora: en las ventanas van bajo el título de la ventana; en las páginas, bajo el título del formulario.
+- [ ] Publicar y editar un empleo y una promoción desde Mi panel (ventana): igual, y al cerrar se van.
+- [ ] Cotización ya llena (copia o sin terminar): abre en la revisión. Tocar "Editar", borrar el dato y volver con la flecha: la rayita de ese paso queda gris, la fila dice "Sin indicar" y "Crear" lleva a ese paso.
+- [ ] VoiceOver o TalkBack: dice "Paso 2 de 7" al avanzar y, en la cotización, "Falta completar el paso..." si quedó uno sin completar.
+- La cotización ya llena no se recorre tocando los pasos: se usa "Editar" en la revisión.
+- Publicar solicitud con un servicio de cuatro preguntas: el marco de carga muestra 7 rayitas y el formulario 8.
+- Prueba: `tests/e2e/pasos-en-cabecera.spec.ts` (sin sesión).
+
 ## 27 dic: una sola tarjeta por cadena en los resultados
 
 Se agrupa por la marca de la ficha o, si no la trae, por el nombre exacto de una cadena de la lista cerrada `src/lib/directory/known-chains.ts` (la misma de los logos), dentro de su tipo de negocio. Nunca por parecido del nombre (`src/lib/directory/chains.ts`).

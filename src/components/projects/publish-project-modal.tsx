@@ -18,8 +18,8 @@ import { CategorySearch } from "@/components/ui/category-search";
 import { ServicioPicker } from "@/components/projects/servicio-picker";
 import { SugerenciaDeServicio } from "@/components/ui/sugerencia-de-servicio";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { AlertCircle, ArrowLeft, CalendarDays, Camera, ClipboardCheck, MapPin, MessageCircleQuestion, Wrench, X } from "lucide-react";
-import { ProgresoDePasos } from "@/components/ui/formulario-por-pasos";
+import { AlertCircle, ArrowLeft, X } from "lucide-react";
+import { PasosDelFormulario, RayitasDePasos } from "@/components/ui/pasos-en-cabecera";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { PhoneInput, isPhoneComplete } from "@/components/ui/phone-input";
 import { CedulaInput } from "@/components/ui/cedula-input";
@@ -527,8 +527,9 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             y aqui solo se estaba usando la de abajo. */}
         <div className={cn("relative flex min-h-16 shrink-0 items-center justify-center gap-3 border-b border-[#e5e7eb] px-14 py-2 text-center sm:text-left transition-shadow sm:min-h-0 sm:items-start sm:justify-between sm:px-6 sm:py-4")}>
           {/* Solo el título. Lo de «quedó guardado» va en la franja de arriba. */}
-          <div className="min-w-0">
+          <div className="min-w-0 sm:relative">
             <h2 id="publish-project-title" className={CABECERA_TITULO}>{editar ? t("editTitle") : t("title")}</h2>
+            {conPreguntas && !published && <RayitasDePasos paso={pasoActual + 1} total={total} lugar="ventana" />}
             {desdeBorrador && <AvisoDeBorrador texto={t("borradorListo")} />}
           </div>
           <button
@@ -557,13 +558,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             </PantallaDeExito>
           ) : conPreguntas ? (
             <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none sm:px-6">
-              <ProgresoDePasos en={idiomaDeRespuestas === "en"} paso={pasoActual + 1} pasos={[
-                { icono: Wrench, nombre: t("filaServicio") },
-                ...preguntas.map((q) => ({ icono: q.id === "when" ? CalendarDays : MessageCircleQuestion, nombre: q.label[idiomaDeRespuestas] })),
-                { icono: MapPin, nombre: t("filaDonde") },
-                { icono: Camera, nombre: t("filaDetalles") },
-                { icono: ClipboardCheck, nombre: t("pasoRevisar") },
-              ]} />
+              <PasosDelFormulario en={idiomaDeRespuestas === "en"} paso={pasoActual + 1} total={total} />
 
               <div ref={pasoRef} className="flex flex-col gap-5">
               {pasoActual === 0 && avisoEmpleoArriba}

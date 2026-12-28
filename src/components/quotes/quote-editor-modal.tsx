@@ -14,7 +14,7 @@ import type {Business} from "@/lib/pro/business";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarDays, ClipboardCheck, ListChecks, Loader2, Plus, Trash2, User, Wrench } from "lucide-react";
+import { ListChecks, Loader2, Plus, Trash2, User } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
@@ -26,7 +26,8 @@ import { Button } from "@/components/ui/button";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { EtiquetaObligatoria, EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
-import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { GrupoDePaso, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { PasosDelFormulario } from "@/components/ui/pasos-en-cabecera";
 import { cleanId, isValidId } from "@/lib/cedula";
 import { sacudirCampo } from "@/lib/motion/campo";
 import { Totales } from "@/components/quotes/quote-detail-modal";
@@ -212,7 +213,6 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   // Dentro de una solicitud el cliente ya se sabe y no se pregunta: se empieza por el trabajo.
   const porPasos = !proForm;
   const pasos: PasoCotizacion[] = suelta ? ["cliente", "trabajo", "condiciones", "revisar"] : ["trabajo", "condiciones", "revisar"];
-  const iconoDePaso = { cliente: User, trabajo: Wrench, condiciones: CalendarDays, revisar: ClipboardCheck };
   const numero = (p: PasoCotizacion) => pasos.indexOf(p) + 1;
   const nombreDePaso: Record<PasoCotizacion, string> = { cliente: t("stepClient"), trabajo: t("stepWork"), condiciones: t("stepTerms"), revisar: suelta ? t("stepReview") : t("stepReviewSend") };
   function buscarFallo(): Fallo | null {
@@ -417,13 +417,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       {(sourceRequestId&&requestPending||proCreationPending)&&!sending&&<p role="status" className="text-sm text-[#52627a]">{qc("checkPreviousAttempt")}</p>}
       {archivedCustomer&&<p role="alert" className="text-sm text-red-700">{t("proArchivedCustomer")}</p>}
       <div ref={cuerpo} onKeyDown={alTeclear} data-form-pasos={porPasos ? "cotizacion" : undefined} data-form-paso={porPasos ? pasoActual : undefined}>
-      {porPasos && (
-        <div className="mb-5">
-          {/* Ya viene llena (copia o borrador): cada ícono lleva directo a su paso. */}
-          <ProgresoDePasos paso={paso} pasos={pasos.map((p) => ({ icono: iconoDePaso[p], nombre: nombreDePaso[p] }))} falta={pasoSinCompletar ? numero(pasoSinCompletar) : undefined}
-            onElegir={inicial ? (n) => { if (!createdQuote && !requestPending && !proCreationPending && !sending) irA(n); } : undefined} en={locale === "en"} />
-        </div>
-      )}
+      {porPasos && <PasosDelFormulario paso={paso} total={pasos.length} falta={pasoSinCompletar ? numero(pasoSinCompletar) : undefined} nombreQueFalta={pasoSinCompletar ? nombreDePaso[pasoSinCompletar] : undefined} en={locale === "en"} />}
       <fieldset disabled={!!createdQuote||requestPending||proCreationPending||sending} className={porPasos ? "flex min-w-0 flex-col gap-5" : "flex min-w-0 flex-col gap-3.5 sm:gap-4"}>
         {porPasos && (
           <>

@@ -6,8 +6,8 @@ import { avisarWhatsappAbierto } from "@/hooks/use-volver-de-contacto";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { CalendarDays, Camera, FileText, MessageCircleQuestion, PenLine, Wrench } from "lucide-react";
-import { ProgresoDePasos } from "@/components/ui/formulario-por-pasos";
+import { FileText } from "lucide-react";
+import { PasosDelFormulario } from "@/components/ui/pasos-en-cabecera";
 import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -321,11 +321,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       )}
     >
       <div className="flex flex-col gap-5" data-cotizacion-form data-cotizacion-paso={paso + 1}>
-        <ProgresoDePasos en={locale === "en"} paso={paso + 1} pasos={[
-          ...(elegirServicio ? [{ icono: Wrench, nombre: t.servicio }] : []),
-          ...preguntas.map((q) => ({ icono: q.id === "when" ? CalendarDays : MessageCircleQuestion, nombre: q.label[locale] })),
-          { icono: porMensajes === false ? PenLine : Camera, nombre: t.detalles },
-        ]} />
+        <PasosDelFormulario en={locale === "en"} paso={paso + 1} total={(elegirServicio ? 1 : 0) + preguntas.length + 1} />
         {services.length > 1 && !elegirServicio && (
           <p data-cotizacion-servicio-sabido className="flex flex-wrap items-center gap-x-3 text-[15px] text-[#52627a]">
             <span>{t.servicioSabido} <strong className="font-bold text-[#162543]">{categoryName}</strong></span>

@@ -139,7 +139,11 @@ test('/cotizar: atrás sube un paso; desde el primero pregunta y sale en un solo
   await ventana.locator('[data-pasos-siguiente]').click();
   await expect(paso).toHaveAttribute('data-form-paso', 'trabajo'); await expect.poll(() => profundidad(page)).toBe(2);
   // Chrome left the steps with no height after the first one.
-  await expect(ventana.locator('[data-pasos-texto]')).toBeVisible();
+  await expect(ventana.locator('[data-pasos-texto]')).toHaveText('Paso 2 de 4');
+  const rayitas = ventana.locator('[data-pasos-progreso]');
+  await expect(rayitas).toBeVisible();
+  expect((await rayitas.boundingBox())!.height).toBeCloseTo(4, 0);
+  await expect(ventana.locator('[data-form-paso-grupo]').filter({ visible: true }).first()).toBeVisible();
   await atras(page);
   await expect(paso).toHaveAttribute('data-form-paso', 'cliente'); expect(ruta(page)).toBe('/cotizar');
   await expect(ventana.locator('input[aria-required]').filter({ visible: true }).first()).toHaveValue('Ana Prueba');
