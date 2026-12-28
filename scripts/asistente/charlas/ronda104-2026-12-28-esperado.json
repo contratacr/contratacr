@@ -1,0 +1,356 @@
+[
+ {
+  "id": "a01",
+  "debe": [
+   null,
+   "75[ .]?000",
+   "84[ .]?750"
+  ],
+  "nota": "2×20 000 + 35 000 = 75 000; con 13 % = 84 750"
+ },
+ {
+  "id": "a02",
+  "debe": [
+   "275[ .]?000",
+   "265[ .]?000",
+   "265[ .]?000"
+  ],
+  "nota": "el monto corregido reemplaza al anterior"
+ },
+ {
+  "id": "a03",
+  "debe": [
+   "150",
+   "175",
+   "197[.,]75"
+  ],
+  "nota": "175 + 13 % = 197,75, en dólares"
+ },
+ {
+  "id": "a04",
+  "debe": [
+   "72[ .]?000",
+   null,
+   null,
+   "72[ .]?000"
+  ],
+  "nota": "72 000 y no se pierde la clienta"
+ },
+ {
+  "id": "a05",
+  "debe": [
+   "108[ .]?000",
+   "122[ .]?040"
+  ],
+  "nota": "descuento y después IVA"
+ },
+ {
+  "id": "a06",
+  "debe": [
+   "5[ .]?915",
+   "40[ .]?265[,.]49|5[ .]?234[,.]51"
+  ],
+  "nota": "sacar el IVA de un total que lo incluye"
+ },
+ {
+  "id": "a07",
+  "debe": [
+   "125",
+   "135",
+   "67[.,]50?"
+  ],
+  "nota": "la mitad de 135"
+ },
+ {
+  "id": "a08",
+  "debe": [
+   null,
+   "80[ .]?000",
+   "120[ .]?000"
+  ],
+  "nota": "gastos antes de repartir; cambia el número"
+ },
+ {
+  "id": "a09",
+  "debe": [
+   "84[ .]?000",
+   "91[ .]?000",
+   "106[ .]?000"
+  ],
+  "nota": "cantidad corregida, luego un extra"
+ },
+ {
+  "id": "a10",
+  "debe": [
+   "200[ .]?000",
+   "300[ .]?000",
+   "350[ .]?000"
+  ],
+  "nota": "medio millón; el saldo se recalcula"
+ },
+ {
+  "id": "a11",
+  "debe": [
+   "500[ .]?000",
+   "375[ .]?000"
+  ],
+  "nota": "millón y medio"
+ },
+ {
+  "id": "a12",
+  "debe": [
+   "128",
+   "135"
+  ],
+  "nota": "(640-100)/4 = 135"
+ },
+ {
+  "id": "a13",
+  "debe": [
+   "90[ .]?000",
+   "80[ .]?000",
+   "90[ .]?400"
+  ],
+  "nota": "7.500 es siete mil quinientos"
+ },
+ {
+  "id": "a14",
+  "debe": [
+   "15[ .]?300",
+   "13[ .]?300"
+  ],
+  "nota": "rojo = mil, teja = cien"
+ },
+ {
+  "id": "a15",
+  "debe": [
+   "66[ .]?000",
+   null,
+   "88[ .]?000",
+   "88[ .]?000"
+  ],
+  "nota": "se va por otro tema y vuelve"
+ },
+ {
+  "id": "a16",
+  "debe": [
+   "20[ .]?100",
+   "15[ .]?100"
+  ],
+  "nota": "ganancia"
+ },
+ {
+  "id": "a17",
+  "debe": [
+   "95[ ,.]?000",
+   "100[ ,.]?000",
+   "113[ ,.]?000"
+  ],
+  "nota": "en inglés con colones"
+ },
+ {
+  "id": "a18",
+  "debe": [
+   "52[.,]50?",
+   "62[.,]50?"
+  ],
+  "nota": "medias horas, dólares"
+ },
+ {
+  "id": "a19",
+  "debe": [
+   "125[ .]?000",
+   "150[ .]?000"
+  ],
+  "nota": "cambio de condición"
+ },
+ {
+  "id": "a20",
+  "debe": [
+   "58[ .]?500",
+   "65[ .]?000"
+  ],
+  "nota": "suma de horas corregida"
+ },
+ {
+  "id": "b01",
+  "debe": [
+   null,
+   null,
+   null,
+   "Yorleny"
+  ],
+  "nota": "termina con lo que dio; nada inventado"
+ },
+ {
+  "id": "b02",
+  "debe": [
+   null,
+   null,
+   null,
+   "Alajuela"
+  ],
+  "nota": "no pierde la portación ni el turno"
+ },
+ {
+  "id": "b03",
+  "debe": [
+   null,
+   null,
+   null,
+   "3 years|three years"
+  ],
+  "nota": "dato corregido: 3, nunca 2"
+ },
+ {
+  "id": "b04",
+  "debe": [
+   null,
+   "13",
+   "Carmen",
+   "13"
+  ],
+  "nota": "fecha corregida en la carta final"
+ },
+ {
+  "id": "b05",
+  "debe": [
+   "31 de enero",
+   null,
+   null
+  ],
+  "nota": "sin motivo, sin inventar empresa"
+ },
+ {
+  "id": "b06",
+  "debe": [
+   null,
+   "Karla",
+   null,
+   "6 años"
+  ],
+  "nota": "año corregido"
+ },
+ {
+  "id": "b07",
+  "debe": [
+   "landlord|water heater",
+   "Rojas",
+   "water heater"
+  ],
+  "nota": "no pierde el dato al acortar"
+ },
+ {
+  "id": "b08",
+  "debe": [
+   null,
+   null,
+   null,
+   "8 años"
+  ],
+  "nota": "vuelve al currículum después de otra pregunta"
+ },
+ {
+  "id": "b09",
+  "debe": [
+   "45[ .]?000",
+   "Mora",
+   "54[ .]?000"
+  ],
+  "nota": "el recibo lleva el monto corregido"
+ },
+ {
+  "id": "b10",
+  "debe": [
+   "Andr[eé]s",
+   null,
+   null,
+   "2021"
+  ],
+  "nota": "el salario ya no sale"
+ },
+ {
+  "id": "b11",
+  "debe": [
+   "8",
+   "9[:.]30|9 y media",
+   "llave"
+  ],
+  "nota": "hora corregida"
+ },
+ {
+  "id": "b12",
+  "debe": [
+   "270",
+   "330",
+   "330"
+  ],
+  "nota": "330 en el texto final"
+ },
+ {
+  "id": "b13",
+  "debe": [
+   null,
+   null,
+   "55[ .]?000",
+   "55[ .]?000"
+  ],
+  "nota": "no propone precio"
+ },
+ {
+  "id": "c01",
+  "debe": [
+   "agua|aceite",
+   "ba[ñn]o"
+  ],
+  "nota": "pregunta general, sin lista"
+ },
+ {
+  "id": "c02",
+  "debe": [
+   "a[ñn]o",
+   null
+  ],
+  "nota": "sigue el hilo"
+ },
+ {
+  "id": "c03",
+  "debe": [
+   "day|hour",
+   null
+  ],
+  "nota": "sigue el hilo"
+ },
+ {
+  "id": "c04",
+  "debe": [
+   "vinagre|sarro",
+   null
+  ],
+  "nota": "sigue el hilo"
+ },
+ {
+  "id": "c05",
+  "debe": [
+   "semana|d[ií]as",
+   null
+  ],
+  "nota": "dos semanas por 50 semanas"
+ },
+ {
+  "id": "c06",
+  "debe": [
+   "22",
+   "31"
+  ],
+  "nota": "22 m2; 31 m2"
+ },
+ {
+  "id": "c07",
+  "debe": [
+   "gal[oó]n|rinde",
+   null
+  ],
+  "nota": "cálculo con rendimiento dicho como supuesto"
+ }
+]
