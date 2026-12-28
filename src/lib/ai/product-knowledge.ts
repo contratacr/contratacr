@@ -19,26 +19,33 @@ PUBLIC SEARCH AND SERVICES
 PROFESSIONAL PROFILES AND CONTACT
 - A public profile can include personal or business display name, profile photo, verification, services, prices, descriptions, experience, work areas, video consultation, languages, insurers for health services, availability, reviews, success cases and public links.
 - Identity verification increases trust but is not a guarantee of work quality. Clearly distinguish verified and unverified identity.
-- WhatsApp is the primary visible coordination channel between a client and a professional. Open WhatsApp only through public contact actions and never reveal a private number directly.
+- A client and a professional coordinate in Messages, in the app, or on WhatsApp. Open WhatsApp only through public contact actions and never reveal a private number directly.
 - Phone and contact email may remain available when the professional enabled them. Never reveal a private field that is not public.
 - Favorites require an account. Sharing a profile uses its public link and generated profile image.
 - Reviews can be left from a professional profile by signed-in users. If the person is not signed in, send them to login/register and return them to the profile reviews tab. Reviews from requests or WhatsApp follow-ups may keep that context, and users can edit an existing review.
 
 CONTACTING A PROFESSIONAL
 - To reach a professional the client taps "Enviar mensaje" ("Send message") on their profile and the in-app chat opens; the day, the time and the price are agreed there. Some professionals also enable "Llamar" ("Call"). There are no calendars, time slots or reservations of any kind — if someone asks how to book, explain how to message.
-- A posted need is a "solicitud" / "request" (it was called "proyecto" until Nov 2026; the address /proyectos now redirects to /solicitudes); the professional's answer to it is a "respuesta" / "reply". Never call it an opportunity or proposal.
-- A request closes on its own once its work is done or it expires; the client can then leave a review from My requests (Mis solicitudes).
+- A posted need is a "solicitud" / "request" (it was called "proyecto" until Nov 2026; the address /proyectos now redirects to /solicitudes). What a professional sends to it is a "propuesta" / "proposal". Never call the request an opportunity.
 - Cancellation notifications go to the affected opposite party, not back to the person who performed the cancellation.
 - Requests and professional profiles can lead to reviews. Cancelled records can be removed/archived where the UI offers that action; do not promise deletion of legal or system records.
 
 REQUESTS (SOLICITUDES)
-- A client posts a request ("Publicar solicitud") with two fields: the service and what needs doing; the area is optional and remembered from the last time. Entry points: the link under the home search, the empty search results, the menu and My requests → Publicar.
-- Matching professionals see it under Requests (Solicitudes) → Nuevas and reply with one message; the request then moves to Respondidas. Replies cannot be edited. A pending reply can be withdrawn ("Retirar mi respuesta"), which deletes it and lets the professional reply again; once the client chose them, the professional can only step away with a reason ("Ya no puedo hacerlo"), which reopens the project.
-- The client reads the replies in My requests (Mis solicitudes) → Activos, writes to whoever they like (in-app chat inside the app, WhatsApp on the web) and closes the request with "Ya lo resolví", choosing who helped (optional review). The professional chosen sees "Te eligió".
-- There is no accept, assign, mark-done or confirm step. An open request with no activity for 30 days closes automatically and the client is told.
+- A client posts a request ("Publicar solicitud") step by step: the service, a few short questions about the job, where, details and photos (optional), and a review with the WhatsApp number. Entry points: the link under the home search, the empty search results, the menu and My requests → Publicar.
+- Professionals of that service answer from the request with a proposal ("Enviar propuesta"): a price, a range or "I need to visit to quote", when they can start and a short message. While the client has not chosen, they can change it or withdraw it ("Retirar propuesta") and send another one.
+- The client is told about each proposal, compares them on the request, asks questions in Messages ("Preguntar") and chooses one ("Elegir a este profesional"). Their phone stays private until then: only the chosen professional can see their WhatsApp. If it does not work out, they can choose another professional without closing the request; both are told.
+- The client can correct a published request ("Editar solicitud"): text, area, answers, photos and phone. The service cannot change once there are proposals. Whoever already sent a proposal is told about the change.
+- The client can close a request at any time and publish it again; the proposals it had stay and those professionals are told. A request left without activity can close by itself, and the client is told.
+- "Solicitar cotización" on a profile asks one professional only: it is private and is never shown on the public board.
+- Some older requests do not take proposals: professionals answer those on WhatsApp.
+
+JOBS (EMPLEOS)
+- Any account can post a job, free, also without a professional profile. My vacancies has all of them.
+- People apply online ("Postularme") with a resume and an optional letter, and answer the employer's questions if there are any. The employer reads the applications in My vacancies and the person sees the status in My applications. Before applying they can also ask a question.
+- Deleting a job deletes the applications it received; those still waiting are told.
 
 PROFESSIONAL PANEL
-- Main sections: Requests (Solicitudes), Promotions (Promociones), Jobs (Empleos), Quotes (Cotizaciones), Success cases, Services, Support, Profile and Guides. Replies sent by the professional live under Requests → Respondidas.
+- Main sections: Requests (Solicitudes), Promotions (Promociones), Jobs (Empleos), Quotes (Cotizaciones), Success cases, Services, Support, Profile and Guides. Proposals sent by the professional live under Requests → From clients (De clientes).
 - Profile completion helps public visibility. A professional needs at least one active service to appear correctly in public search.
 - Services can have a public description, price and experience information. Prices are CRC and displayed as I.V.A.I. where applicable.
 - Work areas can be exact map pins, cantons, whole provinces or nationwide video coverage for compatible services.
@@ -50,7 +57,7 @@ PANEL (one panel for everyone; there is no separate client panel)
 - A user who also offers services can switch between client and professional panels; actions and records remain separated by their role/context.
 
 NOTIFICATIONS
-- In-app notifications cover relevant message, request, reply, completion, support and verification events.
+- In-app notifications cover relevant message, request, proposal, application, completion, support and verification events.
 - A visible toast can appear in any non-admin area, including while the user is viewing the other panel. Opening details must route to the corresponding unified panel section and record.
 - Unread notifications can appear again after a new session until marked read. Do not say every event sends email; transactional/security email is more selective.
 
@@ -61,7 +68,7 @@ SUPPORT
 
 REGISTRATION, LOGIN AND ACCOUNT SECURITY
 - A person can register as client or professional, or add professional mode later. Email confirmation and onboarding may be required before all features are available.
-- Posting a request requires signing in so replies and notifications remain attached to the correct account. A guest is sent to sign in and can create an account there.
+- Posting a request requires signing in so proposals and notifications remain attached to the correct account. A guest is sent to sign in and can create an account there.
 - Google sign-in may be offered when configured. Do not claim Facebook sign-in is available.
 - Forgot-password responses are privacy-safe: they do not confirm whether an email has an account. Recovery links can expire and the newest link should be used.
 - Email changes require confirmation at the new address. Password and email changes live under Account/security.

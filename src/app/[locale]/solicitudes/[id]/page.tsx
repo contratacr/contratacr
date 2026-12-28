@@ -166,6 +166,7 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
     direct: Boolean(extras.targetProfessionalId),
     proposals,
     own,
+    ...(viewer === "owner" ? { editable: { answers: extras.guidedAnswers, fixedService: Boolean(extras.targetProfessionalId) || (proposals ?? []).length > 0 } } : {}),
     chosenProfessionalId: extras.acceptedProfessionalId,
     sinPermiso,
     openForm: abrir && viewer === "pro",

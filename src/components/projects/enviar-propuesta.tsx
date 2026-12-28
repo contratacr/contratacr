@@ -14,13 +14,15 @@ import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { agruparMiles } from "@/lib/pricing";
 import { proposalPriceLabel, PROPOSAL_MESSAGE_MAX, START_WHEN, startWhenLabel, type StartWhen } from "@/lib/projects/guided-questions";
+import { guardarAMedias, leerAMedias, olvidarAMedias } from "@/lib/borrador-a-medias";
+import { useAuth } from "@/hooks/use-auth";
 import { anotarPropuesta } from "@/lib/projects/propuestas-enviadas";
 import type { ProposalView } from "@/lib/projects/solicitud-view";
 import { cn } from "@/lib/utils";
 
 /**
  * «Enviar propuesta» step by step (owner 2026-12-24), like «Solicitar cotización»: price, when it can start, message and
- * review, one per screen. It reaches the client in Mensajes. What was written stays in this page's memory until it is sent.
+ * review, one per screen. It reaches the client in Mensajes. What was written stays, also after reloading, until it is sent.
  */
 const COPY = {
   es: {
@@ -100,7 +102,9 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
   const router = useRouter();
-  const [previo] = useState(() => enCurso.get(projectId));
+  const { user } = useAuth();
+  const cuenta = user?.id ?? null, clave = `propuesta:${projectId}`;
+  const [previo] = useState(() => enCurso.get(projectId) ?? leerAMedias<Borrador>(clave, cuenta) ?? undefined);
   const [modo, setModo] = useState<Modo>(previo?.modo ?? (own?.needsVisit ? "visit" : own?.priceMax ? "range" : "price"));
   const [precio, setPrecio] = useState(previo?.precio ?? (own?.price ? String(own.price) : ""));
   const [maximo, setMaximo] = useState(previo?.maximo ?? (own?.priceMax ? String(own.priceMax) : ""));
@@ -115,8 +119,11 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
   const terminado = useRef(false);
 
   useEffect(() => {
-    if (!terminado.current) enCurso.set(projectId, { modo, precio, maximo, cuando, mensaje, paso });
-  }, [projectId, modo, precio, maximo, cuando, mensaje, paso]);
+    if (terminado.current) return;
+    const escrito = { modo, precio, maximo, cuando, mensaje, paso };
+    enCurso.set(projectId, escrito);
+    guardarAMedias(clave, cuenta, escrito);
+  }, [projectId, clave, cuenta, modo, precio, maximo, cuando, mensaje, paso]);
   useEffect(() => { if (error) avisoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [error]);
 
   const irA = (n: number, desdeRevisar = false) => { setError(null); setEditando(desdeRevisar); setPaso(n); };
@@ -125,7 +132,7 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
     alVolver: (n) => { if (n === null) onClose(); else irA(n); },
   });
   const [enTelefono] = useState(() => window.matchMedia("(max-width: 639px)").matches);
-  const olvidar = () => { terminado.current = true; enCurso.delete(projectId); };
+  const olvidar = () => { terminado.current = true; enCurso.delete(projectId); olvidarAMedias(clave); };
 
   /** What is missing in a step, with the same rules and words as the server. */
   function falta(n: number): Fallo | null {

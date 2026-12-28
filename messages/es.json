@@ -381,7 +381,7 @@
     "wholeProvince": "Toda la provincia",
     "proyectoTarjeta": {
       "titulo": "¿No se decide?",
-      "texto": "Publique su solicitud y los profesionales le escriben por WhatsApp.",
+      "texto": "Publique su solicitud, compare las respuestas de los profesionales y elija.",
       "boton": "Publicar solicitud"
     },
     "metaTitleGeneral": "Encuentre servicios en Costa Rica",
@@ -1926,7 +1926,7 @@
     "deleteBody": "Esta acción no se puede deshacer.",
     "actions": "Más opciones",
     "pActiveEmpty": "No tiene solicitudes activas",
-    "pActiveEmptySub": "Publique lo que necesita y los profesionales de su zona le escriben por WhatsApp desde la publicación.",
+    "pActiveEmptySub": "Publique lo que necesita y los profesionales de su zona le responden. Le avisamos con cada respuesta.",
     "pDoneEmpty": "No tiene solicitudes inactivas",
     "pDoneEmptySub": "Aquí quedan las solicitudes que ya resolvió o canceló.",
     "viewProject": "Ver solicitud",
@@ -2394,6 +2394,10 @@
     "siguiente": "Siguiente",
     "atras": "Atrás",
     "pasoDetalles": "Detalles",
+    "pasoCorregir": "Corrija lo que necesite",
+    "editAviso": "Si ya recibió propuestas, le avisamos del cambio a quienes las enviaron.",
+    "editServicioFijo": "El servicio ya no se puede cambiar porque hay profesionales respondiendo. Para pedir otro, publique una solicitud nueva. Del cambio les avisamos a quienes enviaron propuesta.",
+    "editTelefono": "Es el WhatsApp de su cuenta: si lo cambia aquí, cambia para todas sus solicitudes.",
     "pasoRevisar": "Revisar y publicar",
     "filaServicio": "Servicio",
     "filaDonde": "Dónde",

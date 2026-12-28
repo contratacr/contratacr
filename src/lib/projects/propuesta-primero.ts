@@ -39,7 +39,7 @@ function accion(e: Envio, ahora: number): Act {
     act, input: act, wait: true,
     args: { tell: act, id: crypto.randomUUID(), pro: e.proId, user: e.userId, price: e.price, price_max: e.priceMax, needs_visit: e.mode === "visit" ? 1 : 0, start_when: e.startWhen, message: e.message, at: momento(ahora), ms: ahora, next: ahora + MINUTO, data: nota },
     // Open, taking proposals, of somebody else, and for everybody or for this professional. One that was answered is not changed.
-    when: `exists(select 1 from projects j where j.id=?1 and j.status='open' and j.contact_mode='proposals' and j.client_id<>${arg("user")} and (j.target_professional_id is null or j.target_professional_id=${arg("pro")})) and not exists(select 1 from proposals p where ${PAR} and p.status<>'pending')${sinSancion(arg("user"), { tipo: "project", id: "?1" }, ahora)}`,
+    when: `exists(select 1 from projects j where j.id=?1 and j.status='open' and j.contact_mode='proposals' and j.client_id<>${arg("user")} and (j.target_professional_id is null or j.target_professional_id=${arg("pro")})) and not exists(select 1 from proposals p where ${PAR} and (p.status<>'pending' or p.withdrawn_at is not null))${sinSancion(arg("user"), { tipo: "project", id: "?1" }, ahora)}`,
     keys: [`json_array('proposals',?1,${arg("pro")})`],
     steps: [
       // First what to tell: whether there was one already is seen before writing it.
@@ -109,7 +109,7 @@ export async function elegirPrimero(admin: SupabaseClient, { proposalId, userId,
   const r = await saveFirst(AREA, projectId, {
     act, input: act, wait: true, args: { tell: act.toLowerCase(), user: userId, visto: visto.updated_at, proposal: proposalId, pro: proId, at: cuando, ms: ahora, next: ahora + MINUTO, data: { proposalId, cuando } },
     // With a proposal still on its way to Supabase, the usual way waits for it.
-    when: `exists(select 1 from projects j where ${MIA}) and exists(select 1 from proposals p where p._k=json_array(${arg("proposal")}) and p.project_id=?1 and p.status='pending') and not exists(select 1 from pending_writes w where w.owner=?1 and w.area='solicitudes')${sinSancion(arg("user"), { tipo: "project", id: "?1" }, ahora)}`,
+    when: `exists(select 1 from projects j where ${MIA}) and exists(select 1 from proposals p where p._k=json_array(${arg("proposal")}) and p.project_id=?1 and p.status='pending' and p.withdrawn_at is null) and not exists(select 1 from pending_writes w where w.owner=?1 and w.area='solicitudes')${sinSancion(arg("user"), { tipo: "project", id: "?1" }, ahora)}`,
     keys: ["json_array('projects',?1)"],
     steps: [
       (done) => `insert into proposal_tells(id,project_id,professional_id,data,at,next) select ${arg("tell")},?1,${arg("pro")},${arg("data")},${arg("ms")},${arg("next")} where ${done} on conflict(id) do nothing`,
@@ -127,7 +127,7 @@ export async function elegirPrimero(admin: SupabaseClient, { proposalId, userId,
 
 /** Null: Supabase does not have it yet, or it could not be told now; the job of every minute goes on. "no": Supabase did not take it. */
 async function contarLaEleccion(admin: SupabaseClient, db: NonNullable<Awaited<ReturnType<typeof database>>>, e: Elegida, quitar: () => Promise<void>, /** Nobody waits for the answer any more. False: it could not be told now. */ decirQueNo?: () => Promise<boolean>) {
-  const ver = async () => (await withPromiseTimeout(db.prepare("select j.status,j.accepted_professional_id pro,j.client_id,j.title,exists(select 1 from pending_writes w where w.area='solicitudes' and w.k=json_array('projects',?1)) espera,(select json_group_array(p.professional_id) from proposals p where p.project_id=?1 and p.professional_id<>j.accepted_professional_id) otros from projects j where j.id=?1").bind(e.projectId).all<Fila>(), ESPERA_MS, "read timeout")).results[0];
+  const ver = async () => (await withPromiseTimeout(db.prepare("select j.status,j.accepted_professional_id pro,j.client_id,j.title,exists(select 1 from pending_writes w where w.area='solicitudes' and w.k=json_array('projects',?1)) espera,(select json_group_array(p.professional_id) from proposals p where p.project_id=?1 and p.professional_id<>j.accepted_professional_id and p.withdrawn_at is null) otros from projects j where j.id=?1").bind(e.projectId).all<Fila>(), ESPERA_MS, "read timeout")).results[0];
   const suya = (f?: Fila) => f?.status === "in_progress" && f.pro === e.proId;
   try {
     let fila = await ver();

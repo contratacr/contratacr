@@ -1,5 +1,6 @@
 import { areaWrite, refreshAreas, settleArea, writeArea } from "@/lib/data-d1";
 import { contarCierre, type Cierre } from "@/lib/projects/contar-cierre";
+import { contarCambio } from "@/lib/projects/contar-cambio";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
@@ -33,7 +34,7 @@ import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { cleanGuidedAnswers, describeGuidedAnswers, missingGuidedAnswers, titleFromAnswers } from "@/lib/projects/guided-questions";
-import { cleanRequestPhotoUrls } from "@/lib/projects/request-photos";
+import { REQUEST_PHOTOS_MAX, cleanRequestPhotoUrls } from "@/lib/projects/request-photos";
 import { sendKey } from "@/lib/direct-chat/envio";
 import { ensureProjectConversation, postCardMessage } from "@/lib/projects/project-conversation";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -747,13 +748,14 @@ export async function PATCH(req: NextRequest) {
   // cosa.
   if (action === "edit") {
     const primero = areaWrite("solicitudes") ? await import("@/lib/projects/editar-primero") : null, vista = await primero?.paraEditar(String(id), uid) ?? null;
+    const noAutorizado = () => NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
     const leer = async () => (await admin
       .from("projects")
       .select("client_id, status, title, description, category_id, provincia_id, canton_id")
       .eq("id", id)
       .maybeSingle()).data;
     let project = vista ?? await leer();
-    if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+    if (!project || project.client_id !== uid) return noAutorizado();
 
     const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : "";
@@ -763,26 +765,78 @@ export async function PATCH(req: NextRequest) {
     const guiada = (modo as { contact_mode?: string } | null)?.contact_mode === "proposals";
     if (!description && !guiada) return NextResponse.json({ error: mensajeDeError(req, { es: "Cuéntenos qué hay que hacer.", en: "Tell us what needs doing." }) }, { status: 400 });
 
+    // The number professionals get is the one of the account (project-lead): correcting it here corrects it there.
+    const telefono = typeof body.phone === "string" && body.phone.trim() ? body.phone.replace(/[^\d+]/gu, "").trim() : null;
+    if (telefono !== null && telefono.replace(/\D/gu, "").length < 8) return NextResponse.json({ error: mensajeDeError(req, { es: "Necesitamos su WhatsApp para que le puedan responder.", en: "We need your WhatsApp so they can answer you." }), field: "phone" }, { status: 400 });
+    if (telefono !== null && pareceFijoDeCostaRica(telefono)) return NextResponse.json({ error: mensajeDeError(req, { es: "Ese número parece de teléfono fijo. Escriba un celular con WhatsApp para que le puedan escribir.", en: "That looks like a landline. Enter a mobile number with WhatsApp so professionals can reach you." }), field: "phone" }, { status: 400 });
+
+    // The answers, the photos and another service go only by the usual way: the note that D1 sends (901) carries the text and the place.
+    const conRespuestas = guiada && body.guidedAnswers !== undefined, conFotos = guiada && body.photoUrls !== undefined;
+    const porDentro = conRespuestas || conFotos || (guiada && categoryId !== project.category_id);
+    const guiados: { guided_answers?: Record<string, string>; photo_urls?: string[] } = {};
+    if (porDentro) {
+      if (!(await settleArea("solicitudes", [String(id)]))) return esperaDeSolicitud(req);
+      const { data: fila, error: sinLeer } = await admin.from("projects").select("client_id, status, title, description, category_id, provincia_id, canton_id, guided_answers, photo_urls, target_professional_id").eq("id", id).maybeSingle();
+      if (sinLeer) return respuestaDeFallo(req, "projects", sinLeer);
+      if (!fila || fila.client_id !== uid) return noAutorizado();
+      project = fila;
+      const otroServicio = categoryId !== fila.category_id;
+      if (otroServicio) {
+        if (!acceptsRequests(categoryId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta categoría no recibe solicitudes. Para restaurantes y otros negocios, búsquelos en el directorio.", en: "This category does not take requests. For restaurants and other businesses, find them in the directory." }), code: "categoria_sin_solicitudes" }, { status: 400 });
+        // Whoever answered did it for this service, and one asked to a single professional is about theirs.
+        const { count, error: sinContar } = await admin.from("proposals").select("id", { count: "exact", head: true }).eq("project_id", id).is("withdrawn_at", null);
+        if (sinContar) return respuestaDeFallo(req, "projects", sinContar);
+        if (fila.target_professional_id || (count ?? 0) > 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya tiene respuestas para ese servicio. Para pedir otro, publique una solicitud nueva.", en: "This request already has answers for that service. To ask for another one, publish a new request." }), code: "servicio_fijo" }, { status: 409 });
+      }
+      if (conRespuestas || otroServicio) {
+        guiados.guided_answers = cleanGuidedAnswers(categoryId, body.guidedAnswers);
+        if (missingGuidedAnswers(categoryId, guiados.guided_answers).length > 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Conteste las preguntas de la solicitud.", en: "Answer the request questions." }), code: "faltan_respuestas" }, { status: 400 });
+      }
+      // One that was already there stays, also if it was uploaded in another way.
+      if (conFotos) {
+        const tenia = new Set(Array.isArray(fila.photo_urls) ? fila.photo_urls as string[] : []);
+        const suyas = new Set(cleanRequestPhotoUrls(body.photoUrls, uid));
+        guiados.photo_urls = [...new Set((Array.isArray(body.photoUrls) ? body.photoUrls : []) as unknown[])].filter((u): u is string => typeof u === "string" && (tenia.has(u) || suyas.has(u))).slice(0, REQUEST_PHOTOS_MAX);
+      }
+    }
+
     const provinciaId = typeof body.provinciaId === "string" && body.provinciaId ? body.provinciaId : null;
     const cantonId = typeof body.cantonId === "string" && body.cantonId ? body.cantonId : null;
     const cambios = {
       category_id: categoryId,
       description,
-      title: description ? deriveTitle(getCategoryLabel(categoryId), description) : project.title,
+      title: description ? deriveTitle(getCategoryLabel(categoryId), description)
+        : guiados.guided_answers ? limitarSinCortarPalabras(titleFromAnswers(getCategoryLabel(categoryId), categoryId, guiados.guided_answers), PROJECT_TITLE_MAX_LENGTH) : project.title,
       provincia_id: provinciaId,
       canton_id: cantonId,
     };
     const updated_at = new Date().toISOString();
-    if (!vista || !await primero!.editarPrimero(String(id), uid, vista, cambios)) {
-      if (vista) {
+    if (porDentro || !vista || !await primero!.editarPrimero(String(id), uid, vista, cambios)) {
+      if (vista && !porDentro) {
         // The database decides: whose it is, and what it said, as it is there.
         project = await leer();
-        if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+        if (!project || project.client_id !== uid) return noAutorizado();
         if (!description) cambios.title = project.title;
       }
-      const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ ...cambios, updated_at }).eq("id", id));
+      const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ ...cambios, ...guiados, updated_at }).eq("id", id));
       if (error) return respuestaDeFallo(req, "projects", error);
       await (await import("@/lib/projects/editar-primero")).olvidarEdicion(String(id));
+    }
+    if (telefono !== null) {
+      const { error } = await admin.from("profiles").update({ phone: telefono }).eq("id", uid);
+      if (error) return respuestaDeFallo(req, "projects", error);
+      const { data: suya } = await writeArea("solicitudes", () => admin.from("projects").update({ client_phone_snapshot: telefono }).eq("id", id).select("client_email_snapshot").maybeSingle());
+      await refreshAreas("propia");
+      // The encrypted base must not give the old one until its copy of the minute.
+      await forgetRequest(await contactEnv(), openAsker(uid), String(id)).catch((e) => console.error("[contact] forget", e instanceof Error ? e.name : "failed"));
+      await keepContact(uid, String(id), { phone: telefono, email: (suya as { client_email_snapshot?: string | null } | null)?.client_email_snapshot ?? null });
+    }
+    const antes = project as Record<string, unknown>;
+    // The database keeps the answers in another order.
+    const igualado = (v: unknown) => JSON.stringify(v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).sort(([a], [b]) => a.localeCompare(b)) : v ?? null);
+    if (guiada && (Object.keys(guiados).some((k) => igualado(antes[k]) !== igualado(guiados[k as keyof typeof guiados]))
+      || (["category_id", "description", "provincia_id", "canton_id"] as const).some((k) => (antes[k] || null) !== (cambios[k] || null)))) {
+      await contarCambio(admin, { id: String(id), title: String(cambios.title ?? ""), que: "editada", cuando: updated_at }, () => puedeVolverAAvisar(uid, `solicitud-editada:${id}`));
     }
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -792,7 +846,7 @@ export async function PATCH(req: NextRequest) {
       entityId: id,
       entityOwnerUserId: project.client_id,
       beforeData: { title: project.title, description: project.description, category_id: project.category_id, provincia_id: project.provincia_id, canton_id: project.canton_id },
-      afterData: { ...cambios, updated_at },
+      afterData: { ...cambios, updated_at, ...(guiados.guided_answers ? { guided_answers: guiados.guided_answers } : {}), ...(guiados.photo_urls ? { photos: guiados.photo_urls.length } : {}), ...(telefono !== null ? { phone_changed: true } : {}) },
     });
     return NextResponse.json({ success: true });
   }
@@ -885,7 +939,7 @@ export async function PATCH(req: NextRequest) {
   }
   if (status === "open") {
     // The proposals it already had stay, waiting for an answer again: closing and publishing again lost them without warning.
-    await writeArea("solicitudes", () => admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]));
+    await writeArea("solicitudes", () => admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]).is("withdrawn_at", null));
   }
   // An edit that is still on its way lands only on the revision it saw (901): this closing leaves it as it is, so that the words are not lost.
   const patch: Record<string, unknown> = { status, ...(alDia ? { updated_at: new Date().toISOString() } : {}) };
@@ -898,6 +952,8 @@ export async function PATCH(req: NextRequest) {
   const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(patch).eq("id", id));
   if (error) return respuestaDeFallo(req, "projects", error);
   await anotarEstado(req, admin, id, uid, ownRow, status);
+  // Their proposal waits again: they do not find out by chance.
+  if (status === "open") await contarCambio(admin, { id: String(id), title: String(ownRow.title ?? ""), que: "reabierta", cuando: String(patch.updated_at ?? new Date().toISOString()) }, () => puedeVolverAAvisar(uid, `solicitud-reabierta:${id}`));
   if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, { id, title: String(ownRow.title ?? ""), revision: String(ownRow.updated_at ?? "") }, puede);
   return NextResponse.json({ success: true });
 }

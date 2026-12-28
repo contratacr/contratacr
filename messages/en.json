@@ -381,7 +381,7 @@
     "wholeProvince": "Whole province",
     "proyectoTarjeta": {
       "titulo": "Can't decide?",
-      "texto": "Post your request and professionals will message you on WhatsApp.",
+      "texto": "Post your request, compare the answers from professionals and choose.",
       "boton": "Post a request"
     },
     "metaTitleGeneral": "Find services in Costa Rica",
@@ -1926,7 +1926,7 @@
     "deleteBody": "This can't be undone.",
     "actions": "More options",
     "pActiveEmpty": "No active requests",
-    "pActiveEmptySub": "Post what you need and professionals in your area message you on WhatsApp straight from the post.",
+    "pActiveEmptySub": "Post what you need and professionals in your area answer. We let you know about each answer.",
     "pDoneEmpty": "No inactive requests",
     "pDoneEmptySub": "Requests you resolved or cancelled stay here.",
     "viewProject": "View request",
@@ -2394,6 +2394,10 @@
     "siguiente": "Next",
     "atras": "Back",
     "pasoDetalles": "Details",
+    "pasoCorregir": "Correct what you need",
+    "editAviso": "If you already received proposals, we let whoever sent them know about the change.",
+    "editServicioFijo": "The service can no longer change because professionals are already answering. To ask for another one, publish a new request. We let whoever sent a proposal know about the change.",
+    "editTelefono": "This is the WhatsApp of your account: if you change it here, it changes for all your requests.",
     "pasoRevisar": "Review and post",
     "filaServicio": "Service",
     "filaDonde": "Where",

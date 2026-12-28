@@ -260,8 +260,8 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
 
   if (notification.type === "invita_proyecto") {
     return { title, message: en
-      ? "Post what you need and professionals contact you on WhatsApp."
-      : "Publique lo que necesita y los profesionales le contactan por WhatsApp." };
+      ? "Post what you need and professionals answer you."
+      : "Publique lo que necesita y los profesionales le responden." };
   }
   if (notification.type === "resena_google") {
     // La base guarda el texto en español (invitacion-resena-google.ts).
@@ -315,6 +315,10 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   if (["proposal_updated", "proposal_withdrawn", "proposal_accepted", "project_proposal_accepted", "project_proposal_declined"].includes(notification.type)) {
     const project = stringData(data, "project_title") || quotedValue(normalizedMessage);
     if (notification.type === "proposal_updated") return { title, message: en ? `A professional updated their reply${project ? ` to "${project}"` : ""}.` : `Un profesional actualizó su respuesta${project ? ` a "${project}"` : ""}.` };
+    if (notification.type === "proposal_withdrawn" && stringData(data, "proposal_id")) {
+      const who = stringData(data, "professional_name") || (en ? "A professional" : "Un profesional");
+      return { title, message: en ? `${who} withdrew their proposal${project ? ` for "${project}"` : ""}.` : `${who} retiró su propuesta${project ? ` para "${project}"` : ""}.` };
+    }
     if (notification.type === "proposal_withdrawn") return { title, message: en ? `A professional withdrew their reply${project ? ` to "${project}"` : ""}.` : `Un profesional retiró su respuesta${project ? ` a "${project}"` : ""}.` };
     if (notification.type === "project_proposal_declined") {
       const another = stringData(data, "proposal_outcome") === "another_selected" || /eligi[oó] otra|selected another/i.test(normalizedMessage);
@@ -344,6 +348,14 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
         ? `A job was posted: "${job}"${category ? ` in ${category}` : ""}. Open it and apply.`
         : `Publicaron "${job}"${category ? ` en ${category}` : ""}. Abra el empleo y postúlese.`,
     };
+  }
+
+  // A request that already had their proposal (projects/contar-cambio.ts).
+  if (notification.type === "new_project" && ["editada", "reabierta"].includes(stringData(data, "project_action"))) {
+    const project = stringData(data, "project_title") || quotedValue(normalizedMessage) || (en ? "the request" : "la solicitud");
+    return stringData(data, "project_action") === "editada"
+      ? { title: en ? "The client changed the request" : "El cliente cambió la solicitud", message: en ? `The client changed the details of "${project}". Check whether your proposal still stands.` : `El cliente cambió los datos de "${project}". Revise si su propuesta sigue igual.` }
+      : { title: en ? "The request is open again" : "La solicitud está abierta otra vez", message: en ? `The client published "${project}" again. Your proposal is still waiting for an answer.` : `El cliente volvió a publicar "${project}". Su propuesta sigue esperando respuesta.` };
   }
 
   if (notification.type === "new_project") {

@@ -68,7 +68,7 @@ async function toViews(rows: Row[]): Promise<ProposalView[]> {
   const db = createAdminClient();
   const ids = [...new Set(rows.map((row) => String(row.professional_id)))];
   const { data: pros } = await db.from("professionals")
-    .select("id, slug, business_name, rating_avg, review_count, portfolio_urls, profiles(full_name, avatar_url)")
+    .select("id, slug, business_name, rating_avg, review_count, portfolio_urls, is_banned, profiles(full_name, avatar_url, is_disabled)")
     .in("id", ids);
   const byId = new Map(((pros ?? []) as Row[]).map((pro) => [String(pro.id), pro]));
   return rows.map((row) => {
@@ -93,8 +93,9 @@ async function toViews(rows: Row[]): Promise<ProposalView[]> {
       needsVisit: row.needs_visit === true,
       startWhen: (row.start_when as string | null) ?? null,
       message: repairVisibleText(String(row.message ?? "")),
-      status: row.status === "accepted" ? "accepted" : row.status === "declined" ? "declined" : "pending",
+      status: row.withdrawn_at ? "withdrawn" : row.status === "accepted" ? "accepted" : row.status === "declined" ? "declined" : "pending",
       createdAt: String(row.created_at ?? ""),
+      ...(byId.has(String(row.professional_id)) && (pro.is_banned === true || profile.is_disabled === true) ? { unavailable: true } : {}),
     } satisfies ProposalView;
   });
 }

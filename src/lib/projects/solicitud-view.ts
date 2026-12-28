@@ -15,8 +15,10 @@ export type ProposalView = {
   needsVisit: boolean;
   startWhen: string | null;
   message: string;
-  status: "pending" | "accepted" | "declined";
+  status: "pending" | "accepted" | "declined" | "withdrawn";
   createdAt: string;
+  /** Suspended, or the account was closed: they cannot be chosen. */
+  unavailable?: boolean;
 };
 
 export type SolicitudVista = {
@@ -32,6 +34,8 @@ export type SolicitudVista = {
   direct: boolean;
   proposals?: ProposalView[];
   own?: ProposalView | null;
+  /** Only for the owner: what they answered, to correct it, and whether the service can still change. */
+  editable?: { answers: Record<string, string>; fixedService: boolean };
   chosenProfessionalId: string | null;
   /** This professional cannot answer it (asked to someone else, or their account is suspended): the form is not offered. */
   sinPermiso?: boolean;
@@ -42,4 +46,4 @@ export type SolicitudVista = {
 /** Whether the professional looking at the request can still send or change a proposal: open, theirs to answer, and not answered
  *  yet. The same conditions POST /api/projects/proposals checks. */
 export const recibePropuesta = (vista: Pick<SolicitudVista, "status" | "own" | "sinPermiso">): boolean =>
-  vista.status === "open" && !vista.sinPermiso && (!vista.own || vista.own.status === "pending");
+  vista.status === "open" && !vista.sinPermiso && (!vista.own || vista.own.status === "pending" || vista.own.status === "withdrawn");

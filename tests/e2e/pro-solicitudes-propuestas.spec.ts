@@ -273,6 +273,8 @@ test("el cliente compara lado a lado y elige; al otro profesional se le avisa", 
   }
   await expectNoHorizontalOverflow(page);
 
+  await expect(list.locator("[data-preguntar-propuesta]").filter({ visible: true })).toHaveCount(2);
+
   await list.nth(0).locator("[data-elegir-propuesta]").click();
   await page.getByRole("dialog").getByRole("button", { name: /^(Elegir|Choose)$/ }).click();
   await page.waitForURL(/\/mensajes\?conversation=/, { timeout: 30_000 });

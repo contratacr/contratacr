@@ -25,6 +25,24 @@ Empleos con dos dueños, eliminar y fallos de carga:
 - [ ] Sin conexión a la base, Mis empleos y Mis promociones (página y panel) dicen que no se pudo cargar y ofrecen reintentar; nunca "Todavía no ha publicado".
 - Pruebas: `tests/direct-chat/empleos-de-dos-duenos`, `empleos-d1`, `contacto-mas-d1` y `resto-de-cuenta-eliminada`.
 
+Recorrido de una solicitud, de publicarla a elegir:
+
+- [ ] Editar una solicitud con preguntas (desde Mis solicitudes y desde su ficha): abre en un resumen con las respuestas, las fotos y el teléfono; cada fila se corrige y vuelve al resumen. Flecha, gesto y Escape: primero al resumen y después preguntan si hay cambios sin guardar.
+- [ ] Sin propuestas, cambiar el servicio pregunta lo del servicio nuevo. Con una propuesta, o si se pidió a un solo profesional, el servicio no trae "Editar" y se explica por qué.
+- [ ] Cambiar el teléfono ahí cambia el de la cuenta, y lo dice. Un número fijo o incompleto no se guarda.
+- [ ] Quien ya mandó propuesta recibe "El cliente cambió la solicitud"; si no cambió nada, o solo el teléfono, no.
+- [ ] Elegir, tocar "Cancelar" en la pregunta: no se elige a nadie.
+- [ ] Ya elegido uno, "Elegir a este en su lugar" en otra propuesta: la solicitud sigue en curso, los dos reciben aviso, y solo el nuevo puede abrir el WhatsApp del cliente.
+- [ ] Cerrar y volver a publicar: quien conserva propuesta recibe "La solicitud está abierta otra vez".
+- [ ] El profesional retira su propuesta: el cliente recibe aviso y ya no la ve; puede enviar otra mientras siga abierta. Con alguien elegido ya no se puede retirar.
+- [ ] "Preguntar" en cada propuesta y "Abrir conversación" (los dos lados) abren la conversación de esas dos personas, no la bandeja.
+- [ ] Sin perfil profesional, "Crear perfil profesional" desde una solicitud: al terminar vuelve a esa solicitud.
+- [ ] Publicar sin cuenta: al volver de entrar, la revisión ofrece agregar fotos.
+- [ ] Con sesión, recargar a mitad de una solicitud, de "Solicitar cotización" o de una propuesta: sigue donde iba. Con otra cuenta en el mismo navegador, vacía.
+- [ ] "¿Tiene preguntas antes de postularse?": el mensaje empieza una pregunta y no lleva respuestas, nota ni currículum.
+- [ ] Textos de publicar solicitud, Solicitudes, Empleos, el panel sin solicitudes y el asistente: no prometen WhatsApp donde hay propuestas (español e inglés).
+- Prueba: `tests/direct-chat/recorrido-de-solicitudes`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".
