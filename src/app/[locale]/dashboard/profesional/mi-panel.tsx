@@ -12,7 +12,7 @@ import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
 import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
-import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
+import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, irArriba, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
 import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
@@ -1891,7 +1891,7 @@ export default function DashboardPage() {
     const chatReturn = chatReturnRef.current;
     if (chatReturn) {
       chatReturnRef.current = null;
-      router.push(withBar(chatReturn));
+      irArriba(chatReturn, () => router.push(withBar(chatReturn)));
       return;
     }
     if (hasActiveCompletionFlow()) {
@@ -1938,7 +1938,7 @@ export default function DashboardPage() {
     }
     const volverA = externalReturnTo ?? returnToRef.current;
     if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "applications" || activeTab === "received_requests" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
-      router.push(withBar(volverA));
+      irArriba(volverA, () => router.push(withBar(volverA)));
       return;
     }
     if ((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) {

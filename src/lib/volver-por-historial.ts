@@ -276,18 +276,26 @@ export function instalarProfundidadDelHistorial(): void {
   seguirSaliendo();
   const push = window.history.pushState;
   const replace = window.history.replaceState;
+  // Only the tap that armed it: a later one is another navigation.
+  window.addEventListener("pointerdown", desarmarSubida, true);
   window.history.pushState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
     const antes = claveDeRuta(), rutaAntes = window.location.pathname;
     const base = nDeEstaEntrada();
     let despues = antes;
     try { if (url != null) despues = claveDeRuta(new URL(String(url), window.location.href).href); } catch { /* dirección rara: misma pantalla */ }
+    // An arrow going up with nothing behind (subirEnSuLugar): same entry written as a push, in place of this one.
+    const enSuLugar = despues !== antes && enSuLugarDesde > 0 && performance.now() - enSuLugarDesde < 15_000;
+    if (despues !== antes) desarmarSubida();
     // Pushing from the current in-app entry always leaves an in-app entry behind.
-    const n = despues === antes ? (base ?? 0) : (base ?? 0) + 1;
+    const n = despues === antes || enSuLugar ? (base ?? 0) : (base ?? 0) + 1;
     const marcado = marcarEntrada("push", data, despues === antes, url == null ? window.location.href : String(url));
     const datos = marcado && typeof marcado === "object" ? { ...(marcado as Record<string, unknown>), [ESTADO_N]: n } : marcado;
-    const r = push.call(this, datos, unused, url);
+    const r = (enSuLugar ? replace : push).call(this, datos, unused, url);
     recordar(n);
-    if (window.location.pathname === rutaAntes && despues !== antes) renombrarPantallaActual(antes);
+    if (window.location.pathname === rutaAntes && despues !== antes) {
+      // Up within the same address path (/herramientas?vista=pro → /herramientas): no route change will note it.
+      if (enSuLugar) anotarCambioDeRuta(); else renombrarPantallaActual(antes);
+    }
     return r;
   };
   window.history.replaceState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
@@ -302,6 +310,7 @@ export function instalarProfundidadDelHistorial(): void {
     return r;
   };
   const alRecorrer = () => {
+    desarmarSubida();
     const propia = nDelEstado(window.history.state);
     // A hash entry (#fotos) has no state of its own: same screen, same depth. Another untagged entry is unknown.
     if (propia !== null) recordar(propia);
@@ -334,10 +343,33 @@ export function rutaDeLaEntradaAnterior(): string | null {
   return leerRutasPorN()[n - 1] ?? null;
 }
 
+// UP, WITHOUT A NEW ENTRY (owner 2026-12-28: a price guide opened by its link, «atrás», «atrás»… and never out of the
+// guides). With nothing behind, the arrow opens the screen above by its address. As a NEW entry, that screen had the one
+// just left behind it and its arrow returned there, forever. The screen above takes this entry's place instead: the
+// arrow goes up once, and from the top one home. Armed only for the navigation started by the tap that asked for it.
+let enSuLugarDesde = 0;
+const desarmarSubida = () => { enSuLugarDesde = 0; };
+/** Call right before an arrow opens its fixed address. Does nothing when an in-app screen is behind. */
+export function subirEnSuLugar(): void {
+  if (typeof window === "undefined" || hayPantallaAnterior()) return;
+  enSuLugarDesde = performance.now();
+  // The screen left is no longer behind the next one: the trail must not say it is.
+  try { for (const clave of [CLAVE_ACTUAL, CLAVE_ANTERIOR, CLAVE_PILA]) sessionStorage.removeItem(clave); } catch { /* sin almacenamiento */ }
+}
+/** An arrow with a fixed destination: a step back when that screen IS the entry behind (opening it again would leave the
+ *  two returning to each other); otherwise `abrir`, taking this entry's place when nothing is behind. */
+export function irArriba(href: string, abrir: () => void): void {
+  const ruta = (r: string) => sinIdiomaNiBarra(claveDeRuta(r).split("?")[0]);
+  const detras = rutaDeLaEntradaAnterior();
+  if (detras && ruta(detras) === ruta(href)) { volverHastaSalir(); return; }
+  subirEnSuLugar();
+  abrir();
+}
+
 /** The header arrow everywhere: the previous in-app screen by the history, else `alternativa` (opened directly). */
 export function volverAPantallaAnterior(alternativa: () => void): void {
   if (hayPantallaAnterior()) volverHastaSalir();
-  else alternativa();
+  else { subirEnSuLugar(); alternativa(); }
 }
 
 let saliendo: (() => void) | null = null;
@@ -386,7 +418,7 @@ function esFicha(clave: string, esResultados: (ruta: string) => boolean): boolea
 
 /** `esResultados`: whether a path is a results screen (the caller knows the catalogue). `alternativa`: the home page. */
 export function volverDeLosResultados(esResultados: (ruta: string) => boolean, alternativa: () => void): void {
-  if (!hayPantallaAnterior()) { alternativa(); return; }
+  if (!hayPantallaAnterior()) { subirEnSuLugar(); alternativa(); return; }
   const n = nDeEstaEntrada();
   const rutas = leerRutasPorN();
   const previa = (n !== null ? rutas[n - 1] : undefined) ?? rutaAnterior();

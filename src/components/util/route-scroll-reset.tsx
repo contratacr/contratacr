@@ -7,7 +7,7 @@ import { recoverBodyScrollLock } from "@/lib/body-scroll-lock";
 import "@/lib/popstate-first";
 import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { esSeccionPrincipal } from "@/lib/secciones-principales";
-import { anotarCambioDeRuta, anotarPosicion, documentoPorHistorial, marcarReposicion, instalarProfundidadDelHistorial, posicionAnotada, reponer, rutaAnterior, volverPorFlechaDeCabecera, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
+import { anotarCambioDeRuta, anotarPosicion, documentoPorHistorial, marcarReposicion, instalarProfundidadDelHistorial, posicionAnotada, reponer, rutaAnterior, subirEnSuLugar, volverPorFlechaDeCabecera, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 
 // Volver o avanzar con el historial (flecha del navegador, gesto de iOS o una
 // flecha de la app que vuelve a la pantalla anterior) repone la altura en vez
@@ -43,6 +43,9 @@ if (typeof window !== "undefined") {
     if (volverSiEsLaAnterior(enlace.pathname + enlace.search) || (deCabecera && volverPorFlechaDeCabecera())) {
       evento.preventDefault();
       evento.stopImmediatePropagation();
+    } else if (deCabecera || enlace.querySelector("svg.lucide-arrow-left") || /^(volver|back)/i.test(enlace.getAttribute("aria-label") ?? "")) {
+      // Nothing behind: the link opens its address in place of this entry (a «previous» chevron of a list does not).
+      subirEnSuLugar();
     }
   }, { capture: true });
   let cuadro = 0;

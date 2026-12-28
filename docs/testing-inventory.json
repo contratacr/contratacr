@@ -8,7 +8,7 @@
     "handlers": 508,
     "components": 935,
     "hooks": 40,
-    "specs": 796
+    "specs": 797
   },
   "dashboardTabs": [
     "pro_tools",
@@ -27217,6 +27217,7 @@
         "tests/e2e/admin-moderation-live.spec.ts",
         "tests/e2e/asistente-unico.spec.ts",
         "tests/e2e/assistant-navigation.spec.ts",
+        "tests/e2e/flecha-sin-bucle.spec.ts",
         "tests/e2e/herramientas-faciles.spec.ts",
         "tests/e2e/pro-access-bootstrap-recovery.spec.ts",
         "tests/e2e/pro-access-loading.spec.ts",
@@ -100253,6 +100254,31 @@
         {
           "line": 88,
           "title": "(await similar.count()) === 0"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/flecha-sin-bucle.spec.ts",
+      "cases": [
+        {
+          "line": 47,
+          "title": "`price guides: the arrow undoes the way [${idioma}]`"
+        },
+        {
+          "line": 60,
+          "title": "`price guides: opened by its link, up once and then home [${idioma}]`"
+        },
+        {
+          "line": 68,
+          "title": "`price guides: opened by its link, related guides, reload and the search of the index [${idioma}]`"
+        },
+        {
+          "line": 82,
+          "title": "`price guides opened from the assistant go back to it [${idioma}]`"
+        },
+        {
+          "line": 91,
+          "title": "`other screens opened by their address: up once, never back down [${idioma}]`"
         }
       ]
     },

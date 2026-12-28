@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: la flecha "atrás" ya no entra en bucle (guías de precios y demás pantallas)
+- [ ] En el teléfono, abrir una guía por su enlace (es y en): flecha → índice de guías; flecha → inicio.
+- [ ] Índice → guía → "Guías relacionadas" dos veces → flecha: deshace el camino guía por guía, luego el índice y el inicio.
+- [ ] Abiertas por su enlace, la flecha sube una sola vez y no regresa: ayuda, cómo funciona, mis reservas, herramientas, publicar empleo, publicar promoción, publicar solicitud; también el menú o la reclamación de un negocio (llevan al negocio) y el anuncio de un vehículo o inmueble (lleva a su lista).
+- [ ] Mensajes abiertos desde un perfil o una solicitud, y secciones de Mi panel abiertas desde Mensajes o Notificaciones: la flecha vuelve allí una vez, sin ir y venir.
+- [ ] Con un formulario con cambios sin guardar abierto por su enlace, la flecha sigue preguntando antes de salir.
+- Prueba: `tests/e2e/flecha-sin-bucle.spec.ts`.
+
 ## 28 dic: estimado por debajo del mínimo oficial (hoy solo la consulta con un abogado)
 - [ ] `/guias-de-precios/legal` (es y en): solo "Mínimo oficial ₡90.750 por hora" con el enlace al decreto; no sale ₡50.000 ni "Precio estimado" (tarjeta, preguntas frecuentes, índice, búsqueda).
 - [ ] Asistente: "¿cuánto cobra un abogado?" dice solo el mínimo oficial y su botón abre el decreto.

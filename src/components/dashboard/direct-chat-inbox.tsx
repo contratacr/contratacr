@@ -3,7 +3,7 @@ import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { Contador } from "@/components/ui/contador";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { teclaEnvia } from "@/lib/tecla-enviar";
-import { volverSiEsLaAnterior } from "@/lib/volver-por-historial";
+import { irArriba, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 import { flushSync } from "react-dom";
 import { withBar } from "@/components/layout/tap-feedback";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -1282,7 +1282,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       // A step back when that screen is the one behind: a new entry left the chat in the history, and the next back opened it.
       if (volverSiEsLaAnterior(target)) return;
       backHrefRef.current = "";
-      router.push(withBar(target));
+      irArriba(target, () => router.push(withBar(target)));
       return;
     }
     // Leaving an empty draft chat drops it from the list; typed text keeps it.

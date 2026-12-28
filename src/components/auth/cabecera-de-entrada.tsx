@@ -10,7 +10,7 @@ import type { Pasos } from "@/components/ui/pasos-en-cabecera";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { useSiteFeatures } from "@/components/site-features";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
-import { hayPantallaAnterior, salirDelFlujoDeEntrada, volverHastaSalir } from "@/lib/volver-por-historial";
+import { hayPantallaAnterior, salirDelFlujoDeEntrada, volverAPantallaAnterior } from "@/lib/volver-por-historial";
 
 /**
  * SIGN-IN AS AN INTERRUPTION (owner 2026-11-27, Airbnb/Yelp/Uber; Apple HIG modal, Material full-screen dialog).
@@ -100,7 +100,7 @@ export function CabeceraDeEntrada({ title, inicio = false, onBack, parentHref, s
   const router = useRouter();
   const en = useLocale() === "en";
   if (siempre && !onBack && parentHref) {
-    const volver = () => { if (hayPantallaAnterior()) volverHastaSalir(); else router.push(parentHref); };
+    const volver = () => volverAPantallaAnterior(() => router.push(parentHref));
     return <CabeceraDeTramite title={title} pasos={pasos} onBack={volver} backLabel={en ? "Back" : "Volver"} tituloComo="p" />;
   }
   if (!directoryOn && !siempre) return <Navbar mobileSearch={false} />;
@@ -110,7 +110,7 @@ export function CabeceraDeEntrada({ title, inicio = false, onBack, parentHref, s
     return <CabeceraDeTramite title={title} pasos={pasos} onBack={cerrar} cerrar backLabel={en ? "Close" : "Cerrar"} tituloComo="p" />;
   }
   if (enFlujo && parentHref) {
-    const volver = () => { if (hayPantallaAnterior()) volverHastaSalir(); else router.push(parentHref); };
+    const volver = () => volverAPantallaAnterior(() => router.push(parentHref));
     return <CabeceraDeTramite title={title} pasos={pasos} onBack={volver} backLabel={en ? "Back" : "Volver"} tituloComo="p" />;
   }
   return <><Navbar mobileSearch={false} /><FlechaSiHayHistorial title={title} /></>;

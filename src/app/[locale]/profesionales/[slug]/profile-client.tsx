@@ -467,7 +467,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       if (hayPantallaAnterior()) { if (assistantReturnRef.current) window.dispatchEvent(new Event("contratacr:open-ai")); volverHastaSalir(); return; }
       if (volverRef.current) return volverRef.current();
       if (hayPantallaAnterior()) volverHastaSalir();
-      else window.location.assign("/");
+      else window.location.replace("/");
     };
     const onShare = () => compartirRef.current?.();
     const onAck = () => setNavbarOwnsHeader(true);
