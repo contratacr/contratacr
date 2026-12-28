@@ -76,6 +76,8 @@ export class Core {
     return { ok: true, value, repeated: false };
   }
 
+  /** Whether a file that somebody took away was put there again. */
+  hasFile(owner: string, key: string): boolean { return UUID.test(owner) && this.mine(owner) && this.store.opened() && !!this.store.one("select 1 x from files where object_key = ?", key); }
   /** Where the bytes of all of its files are, and those that were still to go: for when the business goes. `entity` says in which store. */
   filesOf(owner: string): { entity: string; key: string }[] {
     if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return []; this.store.transaction(() => this.store.migrate());

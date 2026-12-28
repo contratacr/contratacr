@@ -29,6 +29,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
 | `transfer.ts`, `transfer-store.ts`, `transfer-today.ts` | El pase de un negocio completo: qué fila va a cuál, los dos extremos en el objeto y la lectura de la base (sección 8) |
 | `deliver.ts`, `where-today.ts` | El índice en D1: lo que cada negocio le cuenta y a qué negocio preguntar (sección 9) |
+| `tasks-today.ts` | Los avisos y los archivos por borrar que dejó cada negocio |
 | `role-today.ts` | El rol de una persona en el negocio de otra, fuera de `/api/pro` |
 | `client.ts`, `switch.ts` | Cómo llega una ruta, y el interruptor `PRO_NEGOCIO_DO` |
 
@@ -76,6 +77,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `personas.test.mjs` | Lo que una persona pidió y recibió de varios negocios, por las rutas | 4 + 8 |
 | `fuera.test.mjs` | Fotos, respuestas y página pública: el rol lo dice el objeto | 4 + 11 |
 | `eliminar.test.mjs` | Una cuenta eliminada: su negocio, sus equipos y lo que pidió | 4 + 7 |
+| `tareas.test.mjs` | Avisos y archivos: una vez, y lo que falla se reintenta | 4 + 6 |
 | `puerta.test.mjs` | El middleware y la sesión reales: cada ruta por rol, leyendo y escribiendo, apagado y encendido; las rutas del equipo; lo que se cierra; una sola nota por cambio | 8 + 12 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
@@ -171,9 +173,9 @@ Lo hecho está apagado; lo demás falta:
 5. **Pruebas en el flujo:** puestas (sección 3).
 6. **Rutas** (sección 7; hechas las de clientes, agenda, trabajos con sus pantallas, solicitudes, cotizaciones, cobros y equipo): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
 7. **Quien pide citas:** hecho (sección 9): su lista, cada solicitud, lo que acepta o cancela, los cambios de día, la preparación y sus archivos. El máximo de cien al día se cuenta entre todos los negocios; sin el índice, solo dentro de cada uno.
-8. **Avisos de citas:** tema `notice` de `outbox`. Los recordatorios siguen por hacer.
+8. **Avisos de citas:** hecho (`tasks-today.ts`): el minuto de `cloudflare-worker.js` los da desde `pro_tasks`, con los mismos textos de hoy, así que llegan hasta un minuto después. Los de cotizaciones no dan aviso en el sitio, como hoy: su correo lo manda la ruta. Los recordatorios siguen por hacer.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
-10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Falta borrar los que diga el tema `file` de `outbox`.
+10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Los del tema `file` los borra el mismo minuto, después de preguntar al negocio que nadie los volvió a subir.
 11. **Cotizaciones:** conectadas las del negocio y las de enlace. Quien las recibe con cuenta: hecho (sección 9), con lo que responde. `quotes/own-answer` no toca nada de esto: es de las cotizaciones de fuera de Pro (tabla `quotes`). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
 12. **Cobros y pagos:** conectados. Faltan las notas de crédito y los materiales de un trabajo, que salen de los productos: un negocio que los use espera.
 13. **Fuera de `/api/pro`:** hecho (`role-today.ts`). Fotos, respuestas a reseñas y preguntas, la página pública y el menú preguntan `team.may` al objeto; si no contesta, dicen que no se pudo. Encendido, la base recibe el cambio como del negocio, sin la persona (`p_member`), porque revisaría el rol en la tabla vieja: quién fue queda en la actividad del equipo. Dentro de `/api/pro`, las herramientas del lugar (menú, reservas de mesa, eventos y `review-replies`) sí se la dan: alguien del equipo las usa solo mientras su rol es el mismo en la base y en el objeto; si no, 503. Falta pasarlas.
@@ -259,4 +261,5 @@ Migración 0074 de `contratacr-datos` (reversa: `docs/infra/rollback/d1_0074_pro
 - **Orden:** cada fila recuerda de qué apertura del negocio (`life`) y de qué mensaje (`n`) viene. Uno más viejo, o el mismo otra vez, no cambia nada. Lo que se fue queda marcado dos días; quien salió de un equipo queda marcado hasta que elimine su cuenta, para avisarle también a ese negocio.
 - **Quién lo lee:** `where-today.ts`. Sin tabla, el sitio sigue sin esa parte; con tabla y sin respuesta, dice que no se pudo. La lista de "negocios donde participa" pregunta a cada negocio (`team.mine`): si uno no contesta, no se da una lista incompleta.
 - **Lo de una persona en varios negocios** (`database-person.ts`): la página se arma con el índice y cada negocio da lo suyo, solo a la cuenta que entró. Si uno no contesta, la lista entera dice que no se pudo. Para una sola cosa se pregunta primero al negocio propio y después al que diga el índice. Quien trabaja en el negocio de otro no ve ahí lo de la cuenta de su dueño.
+- **`pro_tasks`:** cada cosa se hace una vez. La que falla espera cada vez más, hasta una hora, y no detiene a las otras.
 - **Si se hizo la tabla después, o se hizo de nuevo:** `POST /api/admin/negocio-en-objetos` con `"action": "index"` por cada negocio la llena otra vez. No toca nada del negocio.

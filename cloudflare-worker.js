@@ -9,7 +9,7 @@ import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { runProfessionalsCopySync } from "./src/lib/professionals/d1/sync";
 import { runAreaCopySync } from "./src/lib/data-d1/sync";
 import { runMessageOutbox } from "./src/lib/direct-chat/buzon-minuto";
-import { runApplicationTells, runCommunityTells, runProposalTells, runPushDues, runReplyTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
+import { runApplicationTells, runBusinessTasks, runCommunityTells, runProposalTells, runPushDues, runReplyTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
 import { runSiteNotices } from "./src/lib/notifications/del-sitio-minuto";
 import { runContactCopy } from "./src/lib/contact/copy";
 import { runAccountsMinute } from "./src/lib/cuentas/minuto";
@@ -153,6 +153,7 @@ const worker = {
     const replied = await runReplyTells(handler.fetch, env, ctx).catch((error) => { console.error("[review replies] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const voted = await runVoteTells(handler.fetch, env, ctx).catch((error) => { console.error("[review votes] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const left = await runCommunityTells(handler.fetch, env, ctx).catch((error) => { console.error("[community] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
+    const business = await runBusinessTasks(handler.fetch, env, ctx).catch((error) => { console.error("[negocio] tasks", error instanceof Error ? error.message : "failed"); return "failed"; });
     const noticed = await runSiteNotices(handler.fetch, env, ctx, quiet?.notices).catch((error) => { console.error("[avisos-del-sitio]", error instanceof Error ? error.message : "failed"); return "failed"; });
     const digest = quiet?.digest ? "skipped" : await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
     const reminders = quiet?.reminders ? "skipped" : await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
@@ -160,11 +161,11 @@ const worker = {
     // PROFESSIONALS_D1_SYNC=1 and DIRECTORY_D1_SYNC=1).
     try {
       // The two jobs above may have just written notices: the question was before them.
-      if (!quiet?.push || waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || noticed === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
+      if (!quiet?.push || waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || business === "done" || noticed === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
     } finally {
       await runLateRounds(handler.fetch, env, ctx, quiet?.late);
       if (!quiet?.professionals) await runProfessionalsCopySync(env).catch(() => {});
-      await runAreaCopySync(env, waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || noticed === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
+      await runAreaCopySync(env, waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || business === "done" || noticed === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
       // After the copies, which send the notices that waited: the pushes that D1 gave to their objects (docs/infra/push-directo.md). It looks only at D1.
       await runPushDues(handler.fetch, env, ctx).catch((error) => { console.error("[push] dues", error instanceof Error ? error.message : "failed"); });
       if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});
