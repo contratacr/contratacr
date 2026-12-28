@@ -33,6 +33,7 @@ import { responseStanding } from "@/lib/contact/no-response-server";
 import type { CopySearch } from "@/lib/professionals/d1/read";
 import type { ProfessionalOffer } from "@/lib/offers";
 import type { JobPost } from "@/lib/jobs";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 // Build the real travel-coverage summary for "me desplazo" pros (item 16):
 // whole country, specific provinces, and/or specific cantones (display names).
@@ -877,10 +878,10 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
       const publico = await createPublicClient();
       const { data, error } = await publico
         .from("professionals")
-        .select("is_banned, cv_profile, certifications, workplaces")
+        .select("is_banned, cv_profile, certifications, workplaces, profiles(is_disabled)")
         .eq("id", pro.id)
         .maybeSingle();
-      return error ? null : data as { is_banned?: boolean | null; cv_profile?: unknown; certifications?: unknown; workplaces?: unknown } | null;
+      return error ? null : data as { is_banned?: boolean | null; cv_profile?: unknown; certifications?: unknown; workplaces?: unknown; profiles?: unknown } | null;
     } catch {
       /* base sin responder: la ficha se comporta como siempre */
       return null;
@@ -904,7 +905,8 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
     } catch { return false; }
   })();
   const [fila, contactEmail, hasCvFile] = await Promise.all([filaEnVivo, correo, archivoCv]);
-  if (fila?.is_banned) return null;
+  // Closed by its owner: the same as in the search, until they sign in again.
+  if (fila && autorNoDisponible({ professionals: fila })) return null;
   const formacion = fila
     ? { workplaces: Array.isArray(fila.workplaces) ? fila.workplaces as ProfessionalCardData["workplaces"] : [], cvProfile: normalizeCv(fila.cv_profile), certifications: Array.isArray(fila.certifications) ? fila.certifications as Certification[] : [] }
     : { cvProfile: normalizeCv(null), certifications: pro.certifications, workplaces: [] };
@@ -1045,7 +1047,7 @@ async function getProfessionalBySlugUncached(
       const detailSelect = (withBusinessNameOnly: boolean) => `id, profile_id, slug, hourly_rate, is_verified, is_featured, is_available,
            rating_avg, review_count, bio, years_experience, portfolio_urls,
            category_id, professions, pricing, services, languages, business_name${withBusinessNameOnly ? ", public_business_name_only" : ""}, workplaces, verification_status, insurance_networks, lat, lng, service_type, videoconsulta,
-           profiles(full_name, avatar_url),
+           profiles(full_name, avatar_url, is_disabled),
            provincias(id, name),
            cantones(id, name),
            reviews(id, rating, comment, created_at, profiles!reviews_client_id_fkey(full_name, avatar_url))`;
@@ -1122,6 +1124,8 @@ async function getProfessionalBySlugUncached(
       if (!pro) return null;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const proRow = pro as any;
+      // Closed by its owner: hidden like in the search. Closing and opening it renew this list (professional-revision.ts).
+      if (autorNoDisponible({ professionals: proRow })) return null;
 
       // These are public columns. One read on a cold profile instead of five
       // single-column round trips; keep the old-schema fallback only on error.
@@ -1245,7 +1249,7 @@ export const fichaEnCache = cache(async (slug: string) => (await copiedProfile(s
 
 const getProfessionalBySlugCached = cleanCache(
   (slug: string, revision: string) => { void revision; return getProfessionalBySlugUncached(slug); },
-  ["public-professional-detail-v2"],
+  ["public-professional-detail-v3"],
   { revalidate: PERFIL_CACHE_SECONDS, tags: ["public-professionals"] },
 );
 

@@ -19,6 +19,21 @@ export type FilaConEmpleador = {
   employer_profiles?: Uno<{ profile_id?: string | null; display_name?: string | null }>;
 };
 
+type ConAutor = { professionals?: unknown; employer_profiles?: unknown } | null | undefined;
+type Cuenta = Uno<{ is_disabled?: boolean | null }>;
+/**
+ * Whoever published a job or a promotion has their account suspended or closed: it is not listed and its contact is not given. A closed account opens
+ * again when its owner signs in, and with it everything comes back: the publication itself is not touched (docs/infra/tableros-d1.md).
+ * The row brings `professionals(is_banned,profiles(is_disabled))` and, in a job, `employer_profiles(profiles(is_disabled))` (embedEmpleadorCliente with "cuenta").
+ */
+export function autorNoDisponible(fila: object | null | undefined): boolean {
+  return !!primero((fila as ConAutor)?.professionals as Uno<{ is_banned?: boolean | null }>)?.is_banned || cuentaDelAutorCerrada(fila);
+}
+/** Only closed: its old link says that it is no longer available. */
+export function cuentaDelAutorCerrada(fila: object | null | undefined): boolean {
+  return [(fila as ConAutor)?.professionals, (fila as ConAutor)?.employer_profiles].some((autor) => !!primero(primero(autor as Uno<{ profiles?: Cuenta }>)?.profiles)?.is_disabled);
+}
+
 /** La cuenta (profiles.id) dueña del empleo, sea profesional o cliente. */
 export function duenoDeEmpleo(fila: FilaConEmpleador | null | undefined): { profileId: string | null; tipo: "profesional" | "cliente" | null } {
   const pro = primero(fila?.professionals);

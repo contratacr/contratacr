@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1690,
-    "controls": 7118,
+    "controls": 7120,
     "pages": 163,
     "handlers": 503,
     "components": 927,
@@ -2706,7 +2706,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 194,
+          "line": 199,
           "tag": "Link",
           "label": "{volverTexto}",
           "handler": "",
@@ -5175,7 +5175,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 272,
+          "line": 278,
           "tag": "Link",
           "label": "{copy.back}",
           "handler": "",
@@ -5183,7 +5183,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 408,
+          "line": 414,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6432,7 +6432,24 @@
         "ProyectoDetallePage"
       ],
       "methods": [],
-      "controls": [],
+      "controls": [
+        {
+          "line": 115,
+          "tag": "Link",
+          "label": "{salida}",
+          "handler": "",
+          "destination": "{href}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 123,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{href}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/public-smoke.spec.ts",

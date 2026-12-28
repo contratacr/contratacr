@@ -1,4 +1,5 @@
 import { refreshAreas } from "@/lib/data-d1";
+import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/registration-state";
 import { androidOAuthReturnResponse } from "@/lib/auth/android-oauth-return";
 import { LAST_SIGN_IN_COOKIE, signInMethod } from "@/lib/auth/last-sign-in";
@@ -37,17 +38,23 @@ async function reactivateAccount(userId: string): Promise<"ok" | "deletion-pendi
       .maybeSingle();
     if (deletion) return "deletion-pending";
 
-    const { error } = await admin
+    const { data: reopened, error } = await admin
       .from("profiles")
       .update({ is_disabled: false, disabled_reason: null, disabled_at: null })
       .eq("id", userId)
-      .eq("is_disabled", true);
+      .eq("is_disabled", true)
+      .select("id");
 
     if (error) {
       console.error("[account-reactivation] OAuth callback update failed", {
         userId,
         code: error.code,
       });
+    }
+    // Its profile and what it published are back now, not with the next minute.
+    if (reopened?.length) {
+      await refreshAreas("propia", "tableros");
+      await invalidateProfessionalCache().catch(() => undefined);
     }
   } catch (error) {
     console.error("[account-reactivation] OAuth callback failed", { userId, error });

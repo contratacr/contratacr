@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
+
+- [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".
+- [ ] El enlace viejo de su empleo, de su promoción y de la solicitud de un cliente dice que ya no está disponible, en español y en inglés, en teléfono y computadora. No sale el nombre ni un botón de contacto.
+- [ ] Lo mismo con un cliente: su solicitud y el empleo que publicó.
+- [ ] Una página que quedó abierta de antes: WhatsApp, "Llamar" y postularse dicen que ya no está disponible.
+- [ ] Una conversación con ese profesional sigue abierta, sin WhatsApp. Una cotización por enlace y la página para seguir un trabajo se abren, sin WhatsApp.
+- [ ] Reactivar, una vez con el correo y otra con Google: vuelven la ficha, las publicaciones con su mismo estado y los botones.
+- Pruebas: `tableros-d1`, `contacto-mas-d1`, `contacto-d1`, `lista-mensajes-d1` y `enlaces-d1`, en `tests/direct-chat`.
+
 ## 27 dic: cuándo se entrega un número de contacto (SQL 933 solo para la página de seguimiento)
 
 - [ ] Empleo de un profesional, empleo de un cliente y promoción, abiertos: el botón de WhatsApp abre como siempre, con cuenta y sin ella.

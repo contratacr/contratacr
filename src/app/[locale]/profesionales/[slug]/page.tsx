@@ -19,6 +19,7 @@ import { redactContact } from "@/lib/contact/redact";
 import { loweredLast } from "@/lib/contact/no-response";
 import { nombreVisible } from "@/lib/display-name";
 import { fotosDeResenas } from "@/lib/reviews/fotos-servidor";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 // La ficha se arma en el SERVIDOR y el navegador la recibe pintada.
 //
@@ -83,9 +84,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
 async function telefonoVisible(professionalId: string): Promise<string | null> {
   try {
     const { data } = await createAdminClient({ timeoutMs: 2500 })
-      .from("professionals").select("whatsapp, call_phone, allow_phone_call, is_banned").eq("id", professionalId).maybeSingle();
-    const row = data as { whatsapp?: string | null; call_phone?: string | null; allow_phone_call?: boolean | null; is_banned?: boolean | null } | null;
-    if (!row?.allow_phone_call || row.is_banned) return null;
+      .from("professionals").select("whatsapp, call_phone, allow_phone_call, is_banned, profiles(is_disabled)").eq("id", professionalId).maybeSingle();
+    const row = data as { whatsapp?: string | null; call_phone?: string | null; allow_phone_call?: boolean | null; is_banned?: boolean | null; profiles?: unknown } | null;
+    if (!row?.allow_phone_call || autorNoDisponible({ professionals: row })) return null;
     const digits = ((row.call_phone || row.whatsapp) ?? "").replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
     return /^\d{8}$/.test(digits) ? digits : null;
   } catch {

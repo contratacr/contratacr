@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { contactAvailability } from "@/lib/direct-chat/availability";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
-import { cargarProyectosPublicosConAutor } from "@/lib/queries/proyectos-publicos";
+import { tableroDeSolicitudes } from "@/lib/queries/proyectos-publicos";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { contactFlagsFor } from "@/lib/contact-flags";
@@ -12,7 +12,7 @@ import { liveOrKept } from "@/lib/edge-cache/live-or-kept";
 import { crTodayISO } from "@/lib/time-cr";
 import { paginateFeed, type FeedFilters, type FeedItem, type FeedSection } from "./feed";
 import type { ProfessionalOffer } from "@/lib/offers";
-import { primero } from "@/lib/jobs/empleador";
+import { autorNoDisponible, primero } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import type { JobPost } from "@/lib/jobs";
 import type { ProyectoPublico } from "@/lib/proyectos";
@@ -20,7 +20,7 @@ import { boardFromCopy, type Published } from "./d1/boards";
 
 const OFFER_COLUMNS="id,professional_id,service_category_id,title,description,offer_type,service_label,image_urls,price_now,price_before,currency,price_unit,location_label,valid_until,quantity_available,status,created_at,contact_whatsapp";
 const JOB_COLUMNS="id,employer_id,service_category_id,duration_label,experience_level,title,description,responsibilities,requirements,benefits,employment_type,workplace_type,provincia_id,canton_id,location_label,salary_min,salary_max,salary_period,currency,show_salary,openings,application_deadline,status,created_at,contact_whatsapp";
-type Owner={profile_id?:string;is_banned?:boolean;slug?:string;business_name?:string;verification_status?:string;profiles?:{full_name?:string;avatar_url?:string|null}|null};
+type Owner={profile_id?:string;slug?:string;business_name?:string;verification_status?:string;profiles?:{full_name?:string;avatar_url?:string|null}|null};
 
 /** The kept copy has no phone numbers and no hidden salaries. */
 const publicRows=(rows:Array<Record<string,unknown>>)=>rows.map(({contact_whatsapp:_phone,...row})=>{void _phone;return "show_salary" in row&&!row.show_salary?{...row,salary_min:null,salary_max:null}:row;});
@@ -50,19 +50,19 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
   const db=createAdminClient();
   const copied=await boardForViewer(section,viewerId);const contacts=copied&&new Map(copied.map(p=>[String(p.row.id),p.contact]));
   const jobColumns=!copied&&(await empleosDeClientesDisponibles())?JOB_COLUMNS.replace("id,employer_id,","id,employer_id,employer_profile_id,"):JOB_COLUMNS;
-  const embedCliente=section==="empleos"&&!copied?await embedEmpleadorCliente():"";
+  const embedCliente=section==="empleos"&&!copied?await embedEmpleadorCliente("cuenta"):"";
   for(let offset=0;;offset+=200){
     if(section==="proyectos"){
-      const batch=await liveOrKept(`feed-proyectos-v1-${locale}-${offset}`,()=>cargarProyectosPublicosConAutor(200,locale,offset));
-      for(const {client_id,...item} of batch)if(!blocked.has(client_id))items.push(item);
-      if(batch.length<200)break;
+      const batch=await liveOrKept(`feed-proyectos-v2-${locale}-${offset}`,()=>tableroDeSolicitudes(200,locale,offset));
+      for(const {client_id,...item} of batch.solicitudes)if(!blocked.has(client_id))items.push(item);
+      if(!batch.hayMas)break;
     }else{
       const offers=section==="promociones";
-      const columns: string=`${offers?OFFER_COLUMNS:jobColumns},professionals!${offers?"professional_offers_professional_id_fkey":"job_posts_employer_id_fkey"}(profile_id,is_banned,slug,business_name,verification_status,profiles(full_name,avatar_url))${offers?"":embedCliente}`;
+      const columns: string=`${offers?OFFER_COLUMNS:jobColumns},professionals!${offers?"professional_offers_professional_id_fkey":"job_posts_employer_id_fkey"}(profile_id,is_banned,slug,business_name,verification_status,profiles(full_name,avatar_url,is_disabled))${offers?"":embedCliente}`;
       let query=db.from(offers?"professional_offers":"job_posts").select(columns)
         .eq("status","published").order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+199);
       query=query.or(offers?`valid_until.is.null,valid_until.gte.${crTodayISO()}`:`application_deadline.is.null,application_deadline.gte.${crTodayISO()}`);
-      const batch=copied?copied.map(p=>p.row):await liveOrKept(`feed-${section}-v1-${offset}`,async()=>{
+      const batch=copied?copied.map(p=>p.row):await liveOrKept(`feed-${section}-v2-${offset}`,async()=>{
         const {data,error}=await query;
         if(error)throw new Error(`marketplace-unavailable: ${error.code}`);
         return (data??[]) as unknown as Array<Record<string,unknown>>;
@@ -71,7 +71,7 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
         // Un empleo de cliente (migración 775) no tiene profesional: su dueño es el perfil de empleador.
         const cliente=offers?null:primero(row.employer_profiles as {profile_id?:string;display_name?:string}|{profile_id?:string;display_name?:string}[]|null);
         const owner=(primero(row.professionals as Owner|Owner[]|null)??(cliente?{profile_id:cliente.profile_id,business_name:cliente.display_name}:null)) as Owner|null;
-        if(!owner||owner.is_banned||blocked.has(owner.profile_id??""))continue;
+        if(!owner||autorNoDisponible(row)||blocked.has(owner.profile_id??""))continue;
         if(row[offers?"professional_id":"employer_id"])owners.set(String(row[offers?"professional_id":"employer_id"]),owner.profile_id??"");
         const {professionals:_owner,employer_profiles:_cliente,contact_whatsapp:phone,...publicFields}=row;void _owner;void _cliente;
         const hasNumber=contacts?.get(String(row.id))?.number??!!String(phone??"").trim();

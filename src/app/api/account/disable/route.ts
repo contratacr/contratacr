@@ -65,7 +65,8 @@ export async function POST(req: Request) {
   }
   if (error) return respuestaDeFallo(req, "account/disable", error);
 
-  await refreshAreas("propia");
+  // What they published leaves the boards, or is back on them, now (934).
+  await refreshAreas("propia", "tableros");
   if (action === "disable") {
     cerrarCanales(user.id);
     // Only signing in again opens the account: a device left signed in does not keep it.

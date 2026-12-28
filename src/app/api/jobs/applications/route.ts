@@ -6,7 +6,7 @@ import type { Papeles } from "@/lib/jobs/postular-primero";
 import { cuentaQueNoLeeEmpleos, postulacionesDeLaCopia } from "@/lib/jobs/copia";
 import { crTodayISO } from "@/lib/time-cr";
 import { NextResponse } from "next/server";
-import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
+import { autorNoDisponible, duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
@@ -141,14 +141,14 @@ type Admin = ReturnType<typeof createAdminClient>;
 type EmpleoRevisado = { title: string; owner: string; pro: string | null; respuestas: RespuestaFiltro[] };
 /** Si esta persona se puede postular, según la base. Una respuesta: por qué no. */
 async function revisarEnLaBase(db: Admin, { jobId, userId, respuestasCrudas, en }: { jobId: string; userId: string; respuestasCrudas: unknown; en: boolean }): Promise<EmpleoRevisado | Response> {
-  const embedCliente = await embedEmpleadorCliente();
+  const embedCliente = await embedEmpleadorCliente("cuenta");
   const { data: job } = await db.from("job_posts")
-    .select(`id, title, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id)${embedCliente}` as "*")
+    .select(`id, title, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id, is_banned, profiles(is_disabled))${embedCliente}` as "*")
     .eq("id", jobId).maybeSingle();
   // El empleador es un profesional o, desde la migración 775, un cliente con perfil de empleador.
   const empleador = (Array.isArray(job?.professionals) ? job?.professionals[0] : job?.professionals) as { id?: string; profile_id?: string } | null | undefined;
   const duenoProfileId = duenoDeEmpleo(job as never).profileId;
-  if (!job || job.status !== "published" || !duenoProfileId) return json({ error: en ? "This job is no longer accepting applications." : "Este empleo ya no recibe postulaciones." }, 409);
+  if (!job || job.status !== "published" || !duenoProfileId || autorNoDisponible(job)) return json({ error: en ? "This job is no longer accepting applications." : "Este empleo ya no recibe postulaciones." }, 409);
   if (job.application_deadline && String(job.application_deadline) < crTodayISO()) return json({ error: en ? "The application deadline has passed." : "El plazo para postularse ya venció." }, 409);
   if (duenoProfileId === userId) return json({ error: en ? "You cannot apply to your own job." : "No puede postularse a su propio empleo." }, 400);
 

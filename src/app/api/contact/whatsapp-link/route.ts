@@ -19,6 +19,7 @@ import { publicationOpen, UNAVAILABLE_TEXT } from "@/lib/contact/unavailable";
 import { crTodayISO } from "@/lib/time-cr";
 import { personaDelSeguimiento } from "@/lib/contact/seguimientos-copia";
 import { contactosMandanEnD1, registrarContacto } from "@/lib/contact/seguimientos-escritura";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 type ProfessionalContact = {
   id: string;
@@ -120,8 +121,6 @@ export async function POST(req: NextRequest) {
   let isProfessionalContactingClient = false;
   let selfContact = false;
   let productContact = false;
-  // The professional of the publication closed their account.
-  let authorClosed = false;
   // The number of a client's job, already read with it.
   let clientJobNumber: string | null | undefined;
   const jobId = String(body.jobId ?? ""), offerId = String(body.offerId ?? "");
@@ -160,9 +159,8 @@ export async function POST(req: NextRequest) {
         [{ by: "proposal", owner: clientId, reader: professional.profile_id, state: (proposal as { status?: string }).status ?? null }])).get(clientId)?.phone ?? phone;
       recipientName = clientProfile?.full_name ?? null;
     } else {
-      if (professional.is_banned) return unavailable("professional");
+      if (autorNoDisponible({ professionals: professional })) return unavailable("professional");
       targetProfessionalId = professional.id;
-      authorClosed = !!firstRelated(professional.profiles)?.is_disabled;
       phone = professional.whatsapp ?? null;
       ({ nombre: recipientName, esNegocio } = profileName(professional));
     }
@@ -176,11 +174,10 @@ export async function POST(req: NextRequest) {
     if (!professional) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
 
     const professionalRow = professional as ProfessionalContact;
-    // Out of the search and out of reach, as in /api/contact/reveal.
-    if (professionalRow.is_banned) return unavailable("professional");
+    // Out of the search and out of reach, as in /api/contact/reveal: suspended, or the account was closed.
+    if (autorNoDisponible({ professionals: professionalRow })) return unavailable(jobId ? "job" : offerId ? "offer" : "professional");
     targetProfessionalId = professionalRow.id;
     selfContact = userId === professionalRow.profile_id;
-    authorClosed = !!firstRelated(professionalRow.profiles)?.is_disabled;
     phone = professionalRow.whatsapp ?? null;
     ({ nombre: recipientName, esNegocio } = profileName(professionalRow));
   } else if (UUID.test(jobId)) {
@@ -216,14 +213,14 @@ export async function POST(req: NextRequest) {
   if (jobId && clientJobNumber === undefined) {
     const { data, error } = UUID.test(jobId) ? await db.from("job_posts").select("employer_id, status, application_deadline, contact_whatsapp").eq("id", jobId).maybeSingle() : { data: null, error: null };
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
-    if (!data || !targetProfessionalId || data.employer_id !== targetProfessionalId || authorClosed || !publicationOpen({ status: data.status, ends: data.application_deadline }, crTodayISO())) return unavailable("job");
+    if (!data || !targetProfessionalId || data.employer_id !== targetProfessionalId || !publicationOpen({ status: data.status, ends: data.application_deadline }, crTodayISO())) return unavailable("job");
     propio = data.contact_whatsapp;
   }
   let offerType: string | null = null;
   if (offerId) {
     const { data, error } = UUID.test(offerId) ? await db.from("professional_offers").select("offer_type, professional_id, status, valid_until, contact_whatsapp").eq("id", offerId).maybeSingle() : { data: null, error: null };
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
-    if (!data || !targetProfessionalId || data.professional_id !== targetProfessionalId || authorClosed || !publicationOpen({ status: data.status, ends: data.valid_until }, crTodayISO())) return unavailable("offer");
+    if (!data || !targetProfessionalId || data.professional_id !== targetProfessionalId || !publicationOpen({ status: data.status, ends: data.valid_until }, crTodayISO())) return unavailable("offer");
     offerType = data.offer_type;
     if (!jobId) propio = data.contact_whatsapp;
   }

@@ -2,7 +2,7 @@ import "server-only";
 import { getCategoryLabel, OTHER_CATEGORY } from "@/lib/data/categories";
 import { getCantonById, getProvinceById } from "@/lib/data/cr-geography";
 import { avisarVacanteAProfesionales } from "@/lib/jobs/aviso-de-vacante";
-import { duenoDeEmpleo } from "@/lib/jobs/empleador";
+import { autorNoDisponible, duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
 import { ESPERA_MS, queLeToca, sinAvisar, VENTANA_MS } from "@/lib/notifications/faltaron-reglas";
@@ -31,10 +31,10 @@ export async function avisosQueFaltaron(ahora = Date.now()) {
   };
 
   const { data: empleos, error: e1 } = await db.from("job_posts")
-    .select(`id, title, service_category_id, professionals!job_posts_employer_id_fkey(profile_id)${await embedEmpleadorCliente()}` as "*")
+    .select(`id, title, service_category_id, professionals!job_posts_employer_id_fkey(profile_id,is_banned,profiles(is_disabled))${await embedEmpleadorCliente("cuenta")}` as "*")
     .eq("status", "published").not("service_category_id", "is", null).gte("created_at", desde).lt("created_at", hasta).order("created_at").limit(200);
   if (e1) throw e1;
-  const vacantes = (empleos ?? []) as unknown as Fila[];
+  const vacantes = ((empleos ?? []) as unknown as Fila[]).filter((j) => !autorNoDisponible(j));
   let empleosAvisados = 0;
   for (const j of sinAvisar(vacantes, await avisadas("new_job", "job_id", vacantes.map((x) => x.id)))) {
     const personas = await avisarVacanteAProfesionales({ jobId: j.id, serviceCategoryId: texto(j.service_category_id), title: texto(j.title), employerProfileId: duenoDeEmpleo(j as Parameters<typeof duenoDeEmpleo>[0]).profileId });
@@ -42,11 +42,12 @@ export async function avisosQueFaltaron(ahora = Date.now()) {
   }
 
   const { data: proyectos, error: e2 } = await db.from("projects")
-    .select("id, title, description, category_id, client_id, provincia_id, canton_id, created_at, contact_mode, guided_answers, target_professional_id")
+    .select("id, title, description, category_id, client_id, provincia_id, canton_id, created_at, contact_mode, guided_answers, target_professional_id, profiles:client_id(is_disabled)")
     .eq("status", "open").not("category_id", "is", null).gte("created_at", desde).lt("created_at", hasta).order("created_at").limit(200);
   if (e2) throw e2;
   const todas = (proyectos ?? []) as Fila[];
-  const abiertas = todas.filter((p) => !p.target_professional_id && p.category_id !== OTHER_CATEGORY.id);
+  // Those of a closed account are not on the board (docs/infra/tableros-d1.md).
+  const abiertas = todas.filter((p) => !(p.profiles as { is_disabled?: boolean } | null)?.is_disabled && !p.target_professional_id && p.category_id !== OTHER_CATEGORY.id);
   let solicitudesAvisadas = 0;
   for (const p of sinAvisar(abiertas, await avisadas("new_project", "project_id", abiertas.map((x) => x.id)))) {
     const personas = await avisarSolicitudAProfesionales(db, {

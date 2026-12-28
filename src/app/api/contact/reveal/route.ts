@@ -8,6 +8,7 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { UNAVAILABLE_TEXT } from "@/lib/contact/unavailable";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 // El teléfono y el correo de un profesional, para quien lo pide desde una ficha.
 //
@@ -26,11 +27,11 @@ export async function GET(req: Request) {
   const db = createAdminClient();
   const { data, error } = await db
     .from("professionals")
-    .select("id, profile_id, whatsapp, call_phone, contact_email, allow_phone_call, is_banned")
+    .select("id, profile_id, whatsapp, call_phone, contact_email, allow_phone_call, is_banned, profiles(is_disabled)")
     .eq("id", professionalId)
     .maybeSingle();
-  // A banned profile is out of search AND out of reach: no contact reveal.
-  if ((data as { is_banned?: boolean | null } | null)?.is_banned) {
+  // A banned profile, or one of a closed account, is out of search AND out of reach: no contact reveal.
+  if (data && autorNoDisponible({ professionals: data })) {
     return NextResponse.json({ error: mensajeDeError(req, UNAVAILABLE_TEXT.professional), unavailable: true }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   if (error || !data) {

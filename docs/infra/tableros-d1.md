@@ -12,7 +12,11 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`: solo la lectura 
 
 **Datos copiados** (área `tableros`): `board_jobs`, `board_offers` y `board_requests`. Cada fila es la publicación con lo que la página ya muestra de quien publica: nombre, foto, dirección de su perfil y si está verificado. El contacto es un sí o un no.
 
-**Solo mientras está en su tablero.** Lo cerrado, pausado, retirado, vencido o de una cuenta bloqueada sale de la copia. Una cuenta suspendida se comporta igual que hoy: sus publicaciones siguen hasta que se cierran.
+**Solo mientras está en su tablero.** Lo cerrado, pausado, retirado, vencido de un profesional suspendido o de una cuenta deshabilitada sale de la copia.
+
+**Cuenta deshabilitada (SQL 934).** Sus empleos, promociones y solicitudes dejan de verse, sea profesional o cliente: listas, buscador del asistente, mapa del sitio e imagen del enlace. Es la regla que ya tenía su ficha en la búsqueda, y ahora también vale al abrir la ficha por enlace. La publicación no se cambia ni se borra: al reactivar la cuenta (con el botón o al iniciar sesión) vuelve en la misma acción. Un enlace viejo de un empleo, una promoción o una solicitud dice que ya no está disponible, sin el nombre de quien publicó y con `noindex`; la ficha del profesional, "Página no encontrada", como la de un suspendido. La imagen de un enlace ya compartido puede tardar una hora en cambiar.
+
+La 934 solo necesita la 820. Sin ella, o con la copia apagada, decide el código (`autorNoDisponible`, en `src/lib/jobs/empleador.ts`) con las mismas consultas de antes; pero una copia encendida seguiría mostrando lo de esas cuentas, así que se aplica antes de encenderla, o cuanto antes si ya lo está. Un profesional que ya respondió una solicitud la sigue viendo, y el elegido sigue con el teléfono del cliente.
 
 **No salen de Supabase:** teléfonos, WhatsApp, correos, un salario oculto, borradores, empleos por aprobar, solicitudes para un solo profesional, postulaciones, propuestas, las fotos y el presupuesto de una solicitud, notas del equipo y quién guardó qué.
 
@@ -26,7 +30,7 @@ Los filtros y el orden no cambiaron: los hace el mismo código de siempre sobre 
 
 ## 2. Piezas
 
-Puerta: `src/lib/marketplace/d1/boards.ts`. Lecturas: `boards-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0011_boards.sql`. SQL: `supabase/migrations/820_board_copies.sql`, después de la 814 y la 775; no depende de la 815 a la 819. No cambia ninguna tabla ni agrega preguntas por minuto. Sin la 820 o la 0011, esta área no copia y contesta Supabase.
+Puerta: `src/lib/marketplace/d1/boards.ts`. Lecturas: `boards-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0011_boards.sql`. SQL: `supabase/migrations/820_board_copies.sql` y `934_boards_closed_accounts.sql`; la 820, después de la 814 y la 775; no depende de la 815 a la 819. No cambia ninguna tabla ni agrega preguntas por minuto. Sin la 820 o la 0011, esta área no copia y contesta Supabase.
 
 La imagen de un enlace se guarda para todos, así que su lectura no mira la marca de quien acaba de escribir (`shared` en `queryArea`).
 
@@ -43,11 +47,12 @@ Pruebas en `tests/direct-chat/tableros-d1.test.mjs`.
 | Un vencido no se muestra aunque siga en la copia | `ends_on` en `boards-copy.ts` | "a last day ends by the clock…" |
 | Lo que se retira deja de verse de inmediato | `writeArea` en `/api/offers`, `/api/jobs/posts`, `/api/projects`, propuestas y las rutas del panel | "what a person or the team changes in the site is seen at once" |
 | Un solo archivo lee la copia, y toda escritura pasa por ella | | "only these files read the copy…" |
+| Lo de una cuenta deshabilitada no se ve, y vuelve al reactivarla | vistas de la 934, `autorNoDisponible` | "a closed account, of a professional or of a client…" |
 | Vistas y tablas | solo la llave de servicio | "the browser roles cannot read any of this…" |
 
 ## 4. Regresar
 
-`BOARDS_D1_READ=0` y desplegar. De inmediato: `update copy_state set v='apagada' where area='tableros' and k='schema'` en D1; vuelve con `v='1'`. Apagado total: `BOARDS_D1_SYNC=0`. Reversa del SQL: `docs/infra/rollback/820_board_copies.sql`, **antes** que la de la 814.
+`BOARDS_D1_READ=0` y desplegar. De inmediato: `update copy_state set v='apagada' where area='tableros' and k='schema'` en D1; vuelve con `v='1'`. Apagado total: `BOARDS_D1_SYNC=0`. Reversa del SQL: `docs/infra/rollback/934_boards_closed_accounts.sql`, después `820_board_copies.sql` y después la de la 814.
 
 ## 5. Consumo
 

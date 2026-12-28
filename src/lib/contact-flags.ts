@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 export type ContactFlags = {
   hasWhatsapp: boolean;
@@ -23,17 +24,17 @@ export async function contactFlagsFor(professionalIds: string[]): Promise<Record
   const db = createAdminClient();
   const { data, error } = await db
     .from("professionals")
-    .select("id, whatsapp, call_phone, allow_phone_call, is_banned")
+    .select("id, whatsapp, call_phone, allow_phone_call, is_banned, profiles(is_disabled)")
     .in("id", ids);
   if (error) {
     console.error("Could not load contact flags", error.message);
     return {};
   }
   const mapa: Record<string, ContactFlags> = {};
-    // Un perfil bloqueado está fuera de la búsqueda Y fuera de alcance: sin
+  // Un perfil bloqueado, o de una cuenta cerrada, está fuera de la búsqueda Y fuera de alcance: sin
   // banderas no se dibuja ningún botón, igual que hace /api/contact/reveal.
-  for (const fila of (data ?? []) as Array<{ id: string; whatsapp?: string | null; call_phone?: string | null; allow_phone_call?: boolean | null; is_banned?: boolean | null }>) {
-    if (fila.is_banned) continue;
+  for (const fila of (data ?? []) as Array<{ id: string; whatsapp?: string | null; call_phone?: string | null; allow_phone_call?: boolean | null; is_banned?: boolean | null; profiles?: unknown }>) {
+    if (autorNoDisponible({ professionals: fila })) continue;
     const telefono = ((fila.call_phone || fila.whatsapp) ?? "").trim();
     mapa[fila.id] = {
       hasWhatsapp: !!(fila.whatsapp ?? "").trim(),

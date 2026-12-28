@@ -214,6 +214,8 @@ La regla, para toda ruta nueva: antes de escribir en nombre de una cuenta, o de 
 | Cotizaciones (traen el contacto del cliente) | no | lee las suyas; con Pro no envía |
 | Currículum y carta de quien se postuló | no | no; cada persona sigue viendo los suyos |
 | Teléfono y correo en la ficha de un profesional | como una visita sin cuenta | igual que cualquiera |
+| **Los suyos,** para los demás: ficha, WhatsApp, correo, empleos y promociones | no se ven ni se entregan; vuelven al reactivarla (SQL 934 y 935) | no se ven ni se entregan |
+| **Sus solicitudes** en el tablero | no se ven; vuelven al reactivarla | siguen |
 | Archivos de Mensajes y notas de voz | no | igual que cualquiera |
 | Publicar o cambiar promociones y empleos | no | no publica; sí puede detener o eliminar |
 | Publicar o cambiar solicitudes y propuestas | no | no envía propuestas |

@@ -26,7 +26,7 @@ const plugin = { name: "stubs", setup(b) {
   b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: STUBS[a.path] }));
 } };
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * from './src/lib/professionals/enlaces-copia';export * from './src/lib/directory/legacy-links-server';
- export {fichaEnCache} from './src/lib/queries/professionals';export {invalidateProfessionalCache} from './src/lib/cache/professional-revision';`;
+ export {fichaEnCache,getProfessionalBySlug} from './src/lib/queries/professionals';export {invalidateProfessionalCache} from './src/lib/cache/professional-revision';`;
 const bundled = await build({ stdin: { contents: SOURCE, resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", plugins: [plugin], external: ["next", "next/*", "react"], banner: { js: `import{createRequire as __cr}from"node:module";const require=__cr(${JSON.stringify(import.meta.url)});` } });
 const folder = mkdtempSync(join(tmpdir(), "enlaces-d1-")); let copies = 0;
 const load = () => { const file = join(folder, `app${copies++}.mjs`); writeFileSync(file, bundled.outputFiles[0].text.replace(/from "(next\/[\w/-]+|react)"/g, (_, m) => `from "${import.meta.resolve(m === "react" ? m : `${m}.js`)}"`)); return import(file); };
@@ -38,7 +38,7 @@ const SQL835 = ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d
 const base = await (async () => {
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb", date: "date" };
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
-   create table professionals(id uuid primary key,profile_id uuid,slug text unique,business_name text,is_banned boolean default false,category_id text,whatsapp text);
+   create table profiles(id uuid primary key,is_disabled boolean default false);grant select on profiles to anon;create table professionals(id uuid primary key,profile_id uuid,slug text unique,business_name text,is_banned boolean default false,category_id text,whatsapp text);
    alter table professionals enable row level security;create policy visible on professionals for select using(not coalesce(is_banned,false));grant select on professionals to anon;`);
   await pg.exec("insert into professionals(id,slug) values('" + uid(1) + "','ana-mora-ab12cd34'),('" + uid(2) + "','juan-perez-aaaa1111'),('" + uid(3) + "','juan-perez-bbbb2222'),('" + uid(4) + "','eva-solis-cccc3333'),('" + uid(5) + "','luis-rojas-dddd4444'),('" + uid(6) + "','rita-vega-eeee5555')");
   await pg.exec(migration("256"));
@@ -63,7 +63,7 @@ function client(role) {
       async run() {
         asked.push(table); if (EMPTY.has(table)) return { data: single ? null : [], count: 0, error: null };
         try {
-          const rows = await pg.transaction(async (tx) => { await tx.exec(`set local role ${role}`); return (await tx.query(`select to_jsonb(t) j from ${table} t${where.length ? ` where ${where.join(" and ")}` : ""}${max}`, args)).rows; });
+          const rows = await pg.transaction(async (tx) => { await tx.exec(`set local role ${role}`); return (await tx.query(`select to_jsonb(t)${table === "professionals" ? "||jsonb_build_object('profiles',(select jsonb_build_object('is_disabled',p.is_disabled) from profiles p where p.id=t.profile_id))" : ""} j from ${table} t${where.length ? ` where ${where.join(" and ")}` : ""}${max}`, args)).rows; });
           return { data: single ? rows[0]?.j ?? null : rows.map((r) => r.j), error: null };
         } catch (e) { return { data: null, error: { message: e.message } }; }
       }, then: (ok, no) => q.run().then(ok, no) };
@@ -100,6 +100,13 @@ const on = async () => {
 const minute = async () => { for (const a of ["resenas", "enlaces"]) assert.equal((await app.syncArea(globalThis.__d1, rpc, a, HOST)).reason, undefined); };
 const ADDRESSES = ["taller-ana-0000000000", "ana-mora-ab12cd34", "ana-mora", "Ana-Mora", "juan-perez", "juan-perez-aaaa1111", "eva-solis", "eva-solis-cccc3333", "otro-nombre-dddd4444", "mal-escrito-ab12cd34", "nadie", "nadie-zzzz9999", "luis_rojas", "juan-%", "", "a--", "wp-login.php", "taller-ana"];
 const who = async (slug) => (await app.fichaEnCache(slug))?.id ?? null;
+
+test("the page of a closed account is not found, as that of a suspended one, by any of its addresses; open again, it is back; not one question more", async () => {
+  await pg.exec(`insert into profiles(id) values('${uid(1)}');update professionals set profile_id=id where id='${uid(1)}'`);
+  const seen = async () => { asked.length = 0; const rows = []; for (const slug of ["ana-mora-ab12cd34", "ana-mora"]) rows.push((await app.fichaEnCache(slug))?.id ?? null, (await app.getProfessionalBySlug(slug))?.id ?? null); return [rows, asked.length]; };
+  const [open, questions] = await seen(); assert.deepEqual(open, Array(4).fill(uid(1)));
+  for (const shut of ["update profiles set is_disabled=true", `update professionals set is_banned=true where id='${uid(1)}'`]) { await pg.exec(shut); const [rows, now] = await seen(); assert.deepEqual(rows, Array(4).fill(null)); if (shut.includes("profiles")) assert.ok(now <= questions); await pg.exec(`update profiles set is_disabled=false;update professionals set is_banned=false where id='${uid(1)}'`); assert.deepEqual((await seen())[0], open); }
+});
 
 test("the three lists of columns are the same, and the views carry nothing else of a link", async () => {
   for (const v of VIEWS) {

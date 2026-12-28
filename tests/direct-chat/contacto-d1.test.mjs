@@ -172,6 +172,16 @@ test("the route gives the same with the base on and off, to each kind of account
   set("fresh", Date.now() - 6 * 60_000); assert.match((await tap(PRO)).body.href, /50688880001/); set("fresh", 9e12); mode("compare"); assert.match((await tap(PRO)).body.href, /50688880001/);
 });
 
+test("the client closed their account: nobody new receives the phone, whoever was chosen goes on, and open again it is as before; not one question more", async () => {
+  await copy(); set("fresh", 9e12); const shut = (v) => pg.query("update profiles set is_disabled=$1 where id=$2", [v, CLIENT]);
+  for (const e of [undefined, env]) {
+    await request({}); globalThis.__env = e; const before = await tap(PRO); assert.equal(before.status, 200); await shut(true); const n = all("select * from contact_reads").length;
+    for (const who of [PRO, PRO2]) { s.asked.length = 0; const r = await tap(who); assert.equal(r.status, 404); assert.doesNotMatch(r.text, /8888|506/); assert.ok(s.asked.length <= 2); } assert.equal(all("select * from contact_reads").length, n);
+    await request({ mode: "proposals", chosen: card(3), status: "in_progress" }); assert.equal((await tap(PRO)).status, 200); assert.equal((await tap(PRO2)).status, 403);
+    await shut(false); await request({}); assert.deepEqual(await tap(PRO), before);
+  }
+});
+
 test("without the database, without its key or with Supabase refusing the copy, the route answers as always, and nothing that is written down says a contact", async () => {
   await copy(); set("fresh", 9e12); const right = (await (globalThis.__env = undefined, tap(PRO))).text;
   const said = await loud(async () => {
