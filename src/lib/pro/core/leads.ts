@@ -2,8 +2,9 @@ import { advance } from "./clients";
 import { commands, event, nameOf, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isId, isObject, isPlain, isRevision, only, revision, size, uuid } from "./input";
-import { putJob } from "./jobs";
+import { jobOf, putJob } from "./jobs";
 import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, shown, stagesOf, stagesRevision, stagesSeen, visible, wentTo, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
+import { clientIdOf, requestOf } from "./requests";
 import { dayInCostaRica, iso, token } from "./store";
 
 // The opportunities that a business writes down, and what it does with those that arrive from ContrataCR (`kind: "request"`) without changing them: pro_lead_center_*,
@@ -207,6 +208,15 @@ export const leads = commercial(commands({
   "followups.complete": { write: true, route: FOLLOWED, run: (ctx, args) => closeFollowup(ctx, args, "open") },
   "followups.reopen": { write: true, route: FOLLOWED, run: (ctx, args) => closeFollowup(ctx, args, "done") },
 
+  /** Only those of requests, also of the ones put away, as their panel reads them (pro_request_followups_upcoming). */
+  "followups.requests_upcoming": { write: false, route: ["GET", "/api/pro/request-followups"], run({ store }, args) {
+    within(args, ["after"]);
+    const after = args.after === undefined ? null : uuid(args.after, "Invalid follow-up cursor");
+    const from = after === null ? null : store.one<{ due: string }>("select due from lead_followups where kind = 'request' and lead_id = ? and due is not null", after) ?? refuse("22023", "Invalid follow-up cursor");
+    const rows = store.all<Followup & { service: string; client_name: string }>(`select f.*, r.service, r.client_name from lead_followups f join requests r on r.id = f.lead_id where f.kind = 'request' and f.status = 'open' and f.due is not null${from ? " and (f.due, f.lead_id) > (?, ?)" : ""} order by f.due, f.lead_id limit 21`, ...(from ? [from.due, after!] : []));
+    return { items: rows.slice(0, 20).map((f) => ({ ...followupOut(f, "request", f.lead_id), service: f.service, clientName: f.client_name })), nextCursor: rows.length > 20 ? rows[19].lead_id : null };
+  } },
+
   /** What the screen shows before an opportunity becomes a job; if it already did, which one. */
   "leads.job": { write: false, route: WORK, run(ctx, args) {
     only(args, ["leadId"], "Invalid opportunity");
@@ -227,3 +237,23 @@ export const leads = commercial(commands({
     return { items: ids.map((id) => followupOf(ctx, "manual", uuid(id))).filter((f) => f !== undefined).map((f) => ({ leadId: f.lead_id, dueDate: f.due, note: f.note, status: f.status })) };
   } },
 }));
+
+/**
+ * What "Cotizar" of an opportunity needs: whose it is and where the quote comes from (pro_lead_quick_quote_context, which does not ask for a public profile). The product of
+ * the catalogue that looks most like the service is added by whoever asks: the catalogue stays in the database (database-sales.ts).
+ */
+export const quickQuote = commands({
+  "leads.quick_quote": { write: false, route: ["GET", "/api/pro/lead-quick-quote"], run(ctx, all) {
+    const { kind, rest: args } = kindOf(all); only(args, ["id"], "Invalid lead");
+    const id = uuid(args.id, "Invalid lead"), person = (clientId: string) => ctx.store.one<{ id: string; name: string; archived: number }>("select id, name, archived from clients where id = ?", clientId);
+    let service: string, archived: boolean, client: ReturnType<typeof person>, source: { kind: "manual"; id: string; revision: number } | { kind: "work"; id: string } | null = null;
+    if (kind === "manual") {
+      const l = need(ctx, id);
+      service = btrim(l.project_type) || btrim(l.title); client = person(l.client_id); archived = l.archived === 1; source = { kind: "manual", id: l.id, revision: l.revision };
+    } else {
+      const r = requestOf(ctx, id) ?? refuse("P0002", "Request unavailable"), job = r.job_id === null ? undefined : jobOf(ctx, r.job_id), live = job && !job.cancelled ? job : null;
+      service = btrim(r.service); client = person(live ? live.client_id : clientIdOf(r)); archived = shelfOf(ctx, r.id)?.archived === 1; if (live) source = { kind: "work", id: live.id };
+    }
+    return { kind, id, service, clientId: client?.id ?? null, clientName: client?.name ?? null, source, blocked: archived ? "archived" : !client ? "no_client" : client.archived === 1 ? "client_archived" : null };
+  } },
+});

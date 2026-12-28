@@ -61,6 +61,17 @@ export const SALES: Record<string, Rpc> = {
   pro_manual_lead_work_convert: change(CONVERT),
   pro_manual_lead_work_action_read: receipt(CONVERT),
 
+  // The follow-up of a request, which has functions of its own.
+  pro_request_followup_read: async ({ ask }, p) => orNull(await ask("followups.read", { kind: "request", leadId: p.p_request }), ({ followup, history }) => ({ followup, history })),
+  pro_request_followups_upcoming: async ({ ask }, p) => told(await ask("followups.requests_upcoming", given({ after: p.p_after }))),
+  pro_request_followup_mutate: async (work, p) => { const { requestId, ...v } = p.p_input as Json; return change(FOLLOWUPS)(work, { p_input: { ...v, leadId: requestId, kind: "request" } }); },
+  // Cotizar in one step. The products are not in the object: the one that looks most like the service is asked of the database.
+  pro_lead_quick_quote_context: async ({ ask, owner, today }, p) => {
+    const r = await ask("leads.quick_quote", { kind: p.p_kind, id: p.p_id }); if (!r.ok) return told(r);
+    const found = r.value as Json, match = await today.rpc("pro_lead_quick_quote_match", { p_actor: owner, p_service: found.service as string });
+    return match.error ? no() : yes({ ...found, match: match.data });
+  },
+
   // Its stages.
   pro_request_pipeline_catalog: async ({ ask }) => told(await ask("stages.read")),
   pro_lead_center_catalog_mutate: change(STAGES),

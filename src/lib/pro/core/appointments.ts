@@ -1,4 +1,4 @@
-import { advance, plain } from "./clients";
+import { advance, plain, put } from "./clients";
 import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { agenda, askable, clock, DAY, dayStart, hoursOf, instant, isDuration, MINUTE, receives, slotsOf, visitSettings } from "./hours";
@@ -161,6 +161,22 @@ function moveSlots(ctx: Context, args: Args, side: Side) {
 const REQUESTS = ["GET", "/api/pro/appointment-requests"] as const, REQUEST = ["POST", "/api/pro/appointment-requests"] as const, MOVES = ["GET", "/api/pro/appointment-reschedule"] as const, MOVE = ["POST", "/api/pro/appointment-reschedule"] as const;
 const VISIT = ["GET", "/api/pro/visit-preparation"] as const;
 
+/** Why it cannot is said with `blocked`: the route has its words for each one. */
+function quoteContext(ctx: Context, args: Args, prepare: boolean) {
+  only(args, ["requestId"], "Invalid request");
+  const r = requestOf(ctx, uuid(args.requestId)) ?? refuse("P0002", "Request unavailable");
+  if (r.status !== "requested" && r.status !== "proposed" && r.status !== "confirmed") return { blocked: "closed" as const };
+  const clientId = clientIdOf(r), read = () => ctx.store.one<{ name: string; archived: number }>("select name, archived from clients where id = ?", clientId);
+  let client = read();
+  if (!client && prepare) {
+    const name = r.client_name.trim() || "Cliente";
+    if (name.length > 160) return refuse("22023", "Invalid customer");
+    put(ctx, [{ id: clientId, name, email: "", phone: "", notes: "", archived: false }]); client = read();
+  }
+  if (!client) return { blocked: "no_client" as const };
+  return client.archived ? { blocked: "client_archived" as const } : { blocked: null, requestId: r.id, clientId, service: r.service, clientName: client.name };
+}
+
 export const appointments = commands({
   // What a public profile shows, before and after signing in.
   "booking.slots": { write: false, route: "public", run(ctx, args) {
@@ -213,6 +229,9 @@ export const appointments = commands({
 
   "appointments.list": { write: false, route: REQUESTS, run: (ctx, args) => list(ctx, args, "provider") },
   "appointments.read": { write: false, route: REQUESTS, run: (ctx, args) => detail(ctx, args, "provider") },
+  /** What it takes to quote a request (/api/pro/appointment-quote-context): its client, which `quote_prepare` writes down if it was never one. */
+  "appointments.quote_context": { write: false, route: ["GET", "/api/pro/appointment-quote-context"], run: (ctx, args) => quoteContext(ctx, args, false) },
+  "appointments.quote_prepare": { write: true, route: ["POST", "/api/pro/appointment-quote-context"], run: (ctx, args) => quoteContext(ctx, args, true) },
   /** Everything with a day, asked from the site or written by the business: what waits, first. */
   "appointments.inbox": { write: false, route: ["GET", "/api/pro/appointment-list"], run(ctx, args) {
     within(args, ["status", "after"]);

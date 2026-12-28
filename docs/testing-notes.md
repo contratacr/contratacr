@@ -4,6 +4,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: seguimiento de una solicitud y "Cotizar" con "Mi negocio" en objetos (apagado)
+- [ ] Encendido: en una solicitud, guardar, cumplir y reabrir el seguimiento; la lista de los que vienen.
+- [ ] Encendido: "Cotizar" desde una oportunidad y desde una solicitud; deja al cliente puesto y propone el producto parecido del catálogo.
+- Pruebas: `tests/pro-core/cotizar.test.mjs`.
+
 ## 28 dic: recordatorios de citas con "Mi negocio" en objetos (apagado)
 - [ ] Con `PRO_NEGOCIO_DO` apagado no cambia nada.
 - [ ] Encendido y con los recordatorios permitidos para el negocio: aviso al negocio y a quien pidió, un día antes, una sola vez; a una cuenta invitada a un trabajo no le llega.
