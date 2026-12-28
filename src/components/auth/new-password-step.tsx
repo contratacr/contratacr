@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 
 /** Nobody had confirmed this e-mail and its password was written in another browser, so it was dropped (docs/infra/cuentas-d1.md, section 12). Never with the accounts in Supabase. */
 export const needsPassword = (user: { app_metadata?: Record<string, unknown> } | null | undefined) => user?.app_metadata?.needs_password === true;
+/** And nothing of what was written stayed: it is asked again. An account that already had something keeps it, and only the password is asked. */
+export const beginsAgain = (user: { user_metadata?: Record<string, unknown> } | null | undefined) => user?.user_metadata?.onboarding_completed === false && !user.user_metadata.role;
 
 const STRONG = /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!@#$%^&*]).{8,}$/;
 

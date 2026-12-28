@@ -28,7 +28,7 @@ const addIdentity=(d:Deps,person:string,email:string|null,i:Identity)=>d.db.prep
 export async function create(d:Deps,n:New):Promise<Whole>{
  const id=n.id??crypto.randomUUID(),at=iso(d.now()),identity=n.identity.provider==='email'?{...n.identity,provider_id:id,data:{sub:id,...n.identity.data}}:n.identity;
  try{
-  const [made]=await d.db.batch<{id:string}>([d.db.prepare(`insert into people(id,email,confirmed_at,password,app_meta,user_meta,created_at,updated_at,in_supabase,made_by) select ?1,?2,?3,?4,?5,?6,?7,?7,0,?8 where ${LEADS} returning id`)
+  const [made]=await d.db.batch<{id:string}>([d.db.prepare(`insert into people(id,email,confirmed_at,password,app_meta,user_meta,created_at,updated_at,in_supabase,made_by,born_here) select ?1,?2,?3,?4,?5,?6,?7,?7,0,?8,1 where ${LEADS} returning id`)
    .bind(id,n.email,n.confirmed?at:null,n.password,JSON.stringify({provider:identity.provider,providers:[identity.provider]}),merged('{}',n.identity.provider==='email'?{...n.user_meta,sub:id}:n.user_meta),at,n.made_by??null),addIdentity(d,id,n.email,identity)]);
   if(!made!.results.length)throw new No(503,'unexpected_failure','Accounts are not here');
  }catch(e){if(e instanceof Error&&!(e instanceof No)&&UNIQUE.test(e.message))throw taken();throw e;}
@@ -48,11 +48,12 @@ export async function link(d:Deps,person:string,email:string|null,i:Identity):Pr
   await d.db.batch([addIdentity(d,person,email,i),d.db.prepare('update people set app_meta=?2,user_meta=?3,updated_at=?4 where id=?1').bind(person,JSON.stringify({...app,providers}),merged(JSON.stringify({...i.data,...JSON.parse(w.row.user_meta) as object}),{}),iso(d.now()))]);
  }catch(e){if(e instanceof Error&&UNIQUE.test(e.message))throw new No(422,'identity_already_exists','Identity is already linked to another user');throw e;}
 }
-/** Somebody made an account with this e-mail and never showed that it was theirs. Whoever does takes it as new: without its password, sessions, factors, codes nor other ways in. */
+/** Somebody made an account with this e-mail and never showed that it was theirs. Whoever does takes it as new: without its password, sessions, factors, codes nor other ways in.
+ * What was written in it goes too, or stays, as in codigos.ts, confirm. */
 export async function claim(d:Deps,person:string,email:string,i:Identity):Promise<void>{
  const at=iso(d.now()),mine='?1 in(select id from people where confirmed_at is null)';
  await d.db.batch([...['sessions','factors','identities','codes','devices','mail_changes'].map(t=>d.db.prepare(`delete from ${t} where user_id=?1 and ${mine}`).bind(person)),addIdentity(d,person,email,i),
-  d.db.prepare(`update people set password=null,made_by=null,fresh=1,confirmed_at=?2,updated_at=?2,app_meta=?3,user_meta=?4 where id=?1 and confirmed_at is null`).bind(person,at,JSON.stringify({provider:i.provider,providers:[i.provider]}),merged('{}',i.data))]);
+  d.db.prepare(`update people set password=null,made_by=null,fresh=born_here,confirmed_at=?2,updated_at=?2,app_meta=?3,user_meta=json_set(json_patch(?4,user_meta),'$.email_verified',json('true')) where id=?1 and confirmed_at is null`).bind(person,at,JSON.stringify({provider:i.provider,providers:[i.provider]}),merged('{}',i.data))]);
 }
 
 export type Change={email?:string;password?:string;confirm?:boolean;ban?:string|null;user_meta?:unknown;app_meta?:unknown};

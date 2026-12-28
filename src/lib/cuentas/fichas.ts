@@ -56,9 +56,9 @@ async function give(d:Deps,w:Whole,s:Session):Promise<Record<string,unknown>>{
 
 /** Opens a session. `was`: the password that was right; if it changed meanwhile, or the account was blocked, there is none. */
 export async function open(d:Deps,person:string,method:string,was:string|null=null):Promise<Record<string,unknown>>{
- // One that begins again: first Supabase forgets what somebody else had written, or nobody enters yet.
+ // One that begins again: first Supabase forgets what somebody else had written, or says that it stays; until then nobody enters.
  const {results:[p]}=await d.db.prepare('select fresh from people where id=?1').bind(person).all<Row>();
- if(p?.fresh){if(!await d.mirror(person))throw new No(503,'unexpected_failure','The account is not ready yet');await d.db.prepare('update people set fresh=0 where id=?1').bind(person).run();}
+ if(p?.fresh&&!await d.mirror(person))throw new No(503,'unexpected_failure','The account is not ready yet');
  const now=d.now(),id=crypto.randomUUID(),seed=d.keys.fresh(),key=await renewalKey(d,{id,seed},1);
  const [made]=await d.db.batch<Session>([
   d.db.prepare(`insert into sessions(id,user_id,aal,amr,created_at,seed,n,refreshed_at) select ?1,p.id,'aal1',json_array(json_object('method',?2,'timestamp',?3)),?4,?5,1,?4 from people p

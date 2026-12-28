@@ -7,6 +7,7 @@ drop function if exists public.accounts_guard(boolean);
 drop function if exists public.accounts_guarded();
 drop function if exists public.accounts_export();
 drop function if exists public.accounts_apply(jsonb);
+drop function if exists public.accounts_has_data(uuid);
 drop table if exists public.accounts_from_d1;
 drop table if exists public.accounts_door;
 notify pgrst,'reload schema';

@@ -21,22 +21,47 @@ end $$;
 create table public.accounts_door(k text primary key check(k in('apply','export','guard')),until timestamptz not null default '-infinity',turn bigint not null default 0);
 insert into public.accounts_door(k) values('apply'),('export'),('guard');
 -- The last copy of each account that arrived: an older one never covers it.
-create table public.accounts_from_d1(user_id uuid primary key,v bigint not null,at timestamptz not null default now());
+create table public.accounts_from_d1(user_id uuid primary key,v bigint not null,at timestamptz not null default now(),/* It was made again (accounts_apply, `clean`). */again boolean not null default false);
 alter table public.accounts_door enable row level security;
 alter table public.accounts_from_d1 enable row level security;
 revoke all on public.accounts_door,public.accounts_from_d1 from public,anon,authenticated,service_role;
 
+-- Somebody already has something here: a row of theirs in any table. What an account has only for existing or for having signed up does not count: its profile with name and phone,
+-- the terms, and what the site notes or sends on its own. Asked only of accounts made while D1 leads; those that came from Supabase always stay.
+create function public.accounts_has_data(who uuid) returns boolean language plpgsql stable security definer set search_path='' as $$
+declare r record;n integer;
+begin
+ for r in select c.oid::regclass tbl,a.attname col from pg_catalog.pg_class c join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum>0 and not a.attisdropped and a.atttypid='uuid'::regtype
+  where c.relnamespace='public'::regnamespace and c.relkind in('r','p') and not c.relispartition
+   and c.relname not in('profiles','privacy_choices','notifications','notification_push_outbox','notification_once_receipts','user_push_tokens','user_action_audit','accounts_from_d1','session_rows',
+    'app_registration_sources','app_usage_events','app_journey_events','interaction_events','email_deliveries','verification_email_history') and c.relname not like 'area_sync_%'
+   and (a.attname in('owner_id','client_id','user_id','profile_id','customer_id','author_id','applicant_id','employer_id','claimant_id')
+    or exists(select 1 from pg_catalog.pg_constraint k where k.contype='f' and k.conrelid=c.oid and k.conkey=array[a.attnum] and k.confrelid in('auth.users'::regclass,'public.profiles'::regclass)))
+ loop
+  execute format('select 1 from %s where %I=$1 limit 1',r.tbl,r.col) into n using who;
+  if n is not null then return true;end if;
+ end loop;
+ return false;
+end $$;
+
 create function public.accounts_apply(p jsonb) returns text language plpgsql security definer set search_path='' as $$
-declare who uuid:=(p->>'id')::uuid;ver bigint:=(p->>'v')::bigint;u jsonb:=p->'person';s jsonb;again boolean:=false;
+declare who uuid:=(p->>'id')::uuid;ver bigint:=(p->>'v')::bigint;u jsonb:=p->'person';s jsonb;again boolean:=false;made boolean:=false;
 begin
  if not exists(select 1 from public.accounts_door where k='apply' and until>now()) then raise exception 'accounts: closed' using errcode='42501';end if;
  if who is null or ver is null then raise exception 'accounts: incomplete' using errcode='22023';end if;
  perform pg_advisory_xact_lock(hashtextextended('accounts:'||who,0));
  -- What the guard looks for. Only for this transaction, and taken away at the end.
  perform set_config('ccr.accounts','d1',true);
- if exists(select 1 from public.accounts_from_d1 where user_id=who and v>=ver) then return 'old';end if;
- -- Confirmed by somebody who did not start it: what was written before goes, with everything that hangs from the account, and it is made again. Only while it is unconfirmed here.
- if (p->>'clean')::boolean and jsonb_typeof(u)='object' then delete from auth.users where id=who and email_confirmed_at is null;again:=found;end if;
+ if exists(select 1 from public.accounts_from_d1 where user_id=who and v>=ver) then
+  return case when (p->>'clean')::boolean and exists(select 1 from public.accounts_from_d1 f where f.user_id=who and f.again) then 'again' else 'old' end;
+ end if;
+ -- Made while D1 leads and confirmed by somebody who did not start it: what was written before goes, and it is made again as `begun` says. Only while it is unconfirmed here and has
+ -- nothing of its own (accounts_has_data); if not, everything stays.
+ if (p->>'clean')::boolean and jsonb_typeof(u)='object' then
+  again:=exists(select 1 from public.accounts_from_d1 f where f.user_id=who and f.again);
+  if not again and not public.accounts_has_data(who) then delete from auth.users where id=who and email_confirmed_at is null;made:=found;again:=found;end if;
+  if again then u:=u||jsonb_build_object('user_meta',p->'begun'->'user_meta');p:=p||jsonb_build_object('identities',p->'begun'->'identities');end if;
+ end if;
  if jsonb_typeof(u) is distinct from 'object' then
   delete from auth.users where id=who;
  elsif exists(select 1 from auth.users where id=who) then
@@ -44,7 +69,7 @@ begin
    raw_app_meta_data=u->'app_meta',raw_user_meta_data=u->'user_meta',last_sign_in_at=(u->>'last_sign_in_at')::timestamptz,updated_at=now()
   where id=who and (email,coalesce(encrypted_password,''),email_confirmed_at,banned_until,raw_app_meta_data,raw_user_meta_data,last_sign_in_at)
    is distinct from (u->>'email',coalesce(u->>'password',''),(u->>'confirmed_at')::timestamptz,(u->>'banned_until')::timestamptz,u->'app_meta',u->'user_meta',(u->>'last_sign_in_at')::timestamptz);
- elsif (p->>'new')::boolean or again then
+ elsif (p->>'new')::boolean or made then
   insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,banned_until,raw_app_meta_data,raw_user_meta_data,last_sign_in_at,created_at,updated_at,
    confirmation_token,recovery_token,email_change_token_new,email_change,email_change_token_current,phone_change,phone_change_token,reauthentication_token)
   values('00000000-0000-0000-0000-000000000000',who,'authenticated','authenticated',u->>'email',coalesce(u->>'password',''),(u->>'confirmed_at')::timestamptz,(u->>'banned_until')::timestamptz,
@@ -89,8 +114,8 @@ begin
   end loop;
  end if;
  perform set_config('ccr.accounts','',true);
- insert into public.accounts_from_d1(user_id,v) values(who,ver) on conflict(user_id) do update set v=excluded.v,at=now();
- return 'ok';
+ insert into public.accounts_from_d1(user_id,v,again) values(who,ver,again) on conflict(user_id) do update set v=excluded.v,again=excluded.again or accounts_from_d1.again,at=now();
+ return case when again then 'again' else 'ok' end;
 end $$;
 
 create function public.accounts_export() returns jsonb language plpgsql stable security definer set search_path='' as $$
@@ -152,6 +177,7 @@ do $$ declare t text;begin
  end loop;
 end $$;
 
+revoke all on function public.accounts_has_data(uuid) from public,anon,authenticated,service_role;
 revoke all on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean),public.accounts_guarded(),public.accounts_only_from_d1() from public,anon,authenticated;
 grant execute on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean),public.accounts_guarded() to service_role;
 notify pgrst,'reload schema';

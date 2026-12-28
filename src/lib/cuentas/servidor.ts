@@ -170,9 +170,10 @@ async function recover(d:Deps,b:Body,c:Caller):Promise<Body>{
 async function resend(d:Deps,b:Body,c:Caller):Promise<Body>{
  if(b.type!=='signup'&&b.type!=='email_change')throw new No(400,'validation_failed','Missing one of these types: signup, email_change');
  const email=goodEmail(b.email),parts=await mayWrite(d,email,c.ip,await known(d,email,c.device));
- const {results:[p]}=await d.db.prepare('select id,confirmed_at,fresh from people where email=?1').bind(email).all<Row>();
+ const {results:[p]}=await d.db.prepare("select id,confirmed_at,json_extract(app_meta,'$.needs_password') asks from people where email=?1").bind(email).all<Row&{asks:number|null}>();
  if(!p)return {};
- if(b.type==='signup'){if(!p.confirmed_at||p.fresh)await send(d,parts,p.id,'signup',email);return {};}
+ // Also whoever confirmed it and has no password yet: it was cut half way.
+ if(b.type==='signup'){if(!p.confirmed_at||p.asks)await send(d,parts,p.id,'signup',email);return {};}
  // The same change, with the hour it had, to whoever has not answered yet.
  const {results:[m]}=await d.db.prepare('select before,next,old_ok,new_ok,expires_at from mail_changes where user_id=?1 and expires_at>?2').bind(p.id,d.now()).all<Moving>();
  if(m)await writeBoth(d,parts,p.id,m);

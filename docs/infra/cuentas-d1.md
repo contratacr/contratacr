@@ -47,6 +47,7 @@ Código en `src/lib/cuentas/`: `traer.ts` (traer y comparar), `llaves.ts`, `entr
 | otro segundo factor, otro proveedor, sin correo, correo repetido | caso por caso |
 | cuenta sin forma de entrar | entra pidiendo una clave nueva, como hoy |
 | anónima, borrada a medias | no se traen |
+| sin confirmar | se traen y nunca se borran: al confirmar conservan sus datos y se les pide una clave nueva |
 
 En el panel de Supabase, y son del dueño:
 
@@ -167,10 +168,10 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 ### Qué hace
 
 - **Sesión:** la misma cookie y el mismo tipo de token, de una hora. En D1 solo queda el HMAC de la llave de renovación. Dos pestañas a la vez siguen adentro; una llave vieja cierra la sesión.
-- **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, paso 1).
+- **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, paso 3).
 - **Mientras los datos sigan en Supabase**, cada cambio de cuenta se copia allá. Una cuenta nueva y un segundo factor nuevo no se dan por hechos hasta que Supabase los tiene; lo demás espera y se manda cada minuto. Una que falla espera cada vez más y no detiene a las otras; bloqueos y eliminaciones van primero, y desde el quinto intento sale en los registros con su número de cuenta.
 - **Con D1 al mando, Supabase no acepta cambios de cuentas de nadie más:** ni altas, ni claves, correos, segundos factores o sesiones nuevas, ni por su API ni por SQL. Sí deja renovar una sesión abierta y terminar una eliminación pedida.
-- **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se descarta con el nombre y todo lo escrito antes, también en Supabase, y se pide de nuevo; nadie entra hasta que Supabase lo borró. Lo mismo si entra con Google o Apple. Registrarse otra vez con ese correo solo cambia los datos desde el navegador que lo empezó; desde otro llega el código y nada más.
+- **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se pide una nueva. Los datos escritos antes se conservan si la cuenta viene de Supabase o si ya tiene ficha, publicaciones, empleos, solicitudes o cualquier otra cosa suya. Una creada con D1 al mando y sin nada de eso empieza de nuevo, sin el nombre ni el teléfono de quien la empezó (el teléfono solo no cuenta), y nadie entra hasta que Supabase contesta cuál es el caso. Lo mismo si entra con Google o Apple. Registrarse otra vez con ese correo solo cambia los datos desde el navegador que lo empezó; desde otro llega el código y nada más.
 - **Un navegador que ya entró** a una cuenta tiene sus propios topes, y lo que otros intenten no lo deja afuera. Con segundo factor, cuenta desde que pasó el código. Se reconoce con una cookie propia que no da acceso a nada (`ccr_navegador`).
 - **Agregar Google o Apple** se completa cuando vuelve el navegador que lo pidió, con esa misma sesión.
 - **Eliminar una cuenta:** primero se bloquea, después sale de D1 y al final de Supabase. Si algo falla, la solicitud queda pendiente y se reintenta.
@@ -191,16 +192,102 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 
 ### Encender en test
 
-| # | Paso | Quién |
+**Sin ejecutar todavía.** Desde la carpeta del repositorio. Nada de esto muestra una clave. En los comandos, `C` es `-c cloudflare/d1/cuentas/wrangler.jsonc`:
+
+```
+C=(-c cloudflare/d1/cuentas/wrangler.jsonc)
+estado() { npx wrangler d1 execute contratacr-cuentas-test --remote $C --command "select k,v from account_state order by k"; }
+```
+
+**1. Crear la base** (quien despliega). Poner el id que devuelve el primer comando en `cloudflare/d1/cuentas/wrangler.jsonc`, en lugar del que empieza con ceros, y guardarlo con un commit. `estado` tiene que decir `complete` 0 y `leads` 0.
+
+```
+npx wrangler d1 create contratacr-cuentas-test
+npx wrangler d1 migrations apply contratacr-cuentas-test --remote $C
+estado
+```
+
+**2. Crear el secreto en el llavero de la Mac** (dueño), que queda como la copia fuera de Cloudflare: sin él no se leen los segundos factores. Copiar cada valor de su panel justo antes de su línea. La de Apple es el archivo `.p8`.
+
+```
+node scripts/cuentas/llaves.mjs crear
+pbpaste | node scripts/cuentas/llaves.mjs guardar resend
+pbpaste | node scripts/cuentas/llaves.mjs guardar google
+node scripts/cuentas/llaves.mjs guardar apple < <archivo .p8>
+pbcopy < /dev/null
+```
+
+**3. La llave que firma, en Supabase** (dueño), proyecto de test, *Settings* → *JWT Keys*. Importar una llave ES256 con lo que deja en el portapapeles la primera línea y después **rotar**, para que pase a ser la que firma. Anotar la hora: `lead` va más de una hora después, cuando ya venció todo token firmado con la anterior. No revocar la anterior hasta terminar.
+
+```
+node scripts/cuentas/llaves.mjs firma | pbcopy
+pbcopy < /dev/null
+curl -s https://<proyecto de test>.supabase.co/auth/v1/.well-known/jwks.json
+```
+
+La última línea muestra solo llaves públicas. El `kid` de la nueva tiene que ser el que dice `revisar` en el paso 4; si Supabase le puso otro, agregar `--kid=<ese>` a las opciones. Entrar y recargar en test: todo sigue igual.
+
+**4. Poner el secreto en los tres Workers** (dueño). Las opciones son públicas: ids de Google (web y iOS), *services id*, equipo e id de llave de Apple. `revisar` dice `complete` antes de seguir.
+
+```
+O=(--google=<id web> --ios=<id iOS> --apple=<services id> --app=com.contratacr.app --team=<equipo> --key=<id de la llave>)
+node scripts/cuentas/llaves.mjs revisar $O
+for w in contratacr-preview contratacr-pro-preview contratacr-aux-preview; do node scripts/cuentas/llaves.mjs secreto $O | npx wrangler secret put ACCOUNTS_KEYS --name $w; npx wrangler secret list --name $w | grep -c '"ACCOUNTS_KEYS"'; done
+```
+
+Cada Worker responde `1`. `secret list` da nombres, nunca valores.
+
+**5. Google y Apple** (dueño): en el cliente web de Google y en el *services id* de Apple, agregar `https://test.contratacr.com/api/cuentas/v1/callback`. No quitar la de Supabase.
+
+**6. SQL y código** (quien despliega). Acción "Supabase migrations" con `test`, primero con `dry_run` y leer la lista: tiene que estar la 945. Después sin `dry_run`. Si el proyecto no deja escribir las tablas de cuentas, la 945 se detiene sola y no cambia nada: no seguir. Luego agregar `ACCOUNTS_D1=1` al final de `D1_SWITCHES` (GitHub, *Environments* → `test`), sin quitar lo que ya dice, y desplegar. El registro dice `accounts in D1: bound` tres veces, una por Worker.
+
+Supabase sigue mandando. Probar entrar, registrarse y cerrar sesión, y dejarlo unos días: las pestañas viejas hablan directo con Supabase.
+
+**7. Revisar** (quien despliega), en el editor SQL del proyecto de test. La consulta sale de `node -e 'import("./src/lib/cuentas/traer.ts").then(m=>console.log(m.REVIEW_SQL))'` y solo da cantidades (sección 3). Con todas resueltas, abrir las puertas; `guard` no se toca a mano:
+
+```
+update public.accounts_door set until='infinity' where k='apply';
+update public.accounts_door set until=now()+interval '1 hour' where k='export';
+```
+
+**8. Traer sin cambiar nada** (quien despliega). Esperar dos minutos y mirar `last`: `ok:true`, `different` vacío y las cantidades de cada tabla. `ask` ya no está.
+
+```
+npx wrangler d1 execute contratacr-cuentas-test --remote $C --command "insert or replace into account_state values('ask','bring')"
+estado
+```
+
+**9. Pasar el mando** (quien despliega), a una hora sin gente y con la puerta `export` abierta (repetir su línea del paso 7 si pasó la hora):
+
+```
+npx wrangler d1 execute contratacr-cuentas-test --remote $C --command "insert or replace into account_state values('ask','lead')"
+estado
+```
+
+A los dos minutos: `leads` 1, `guard` 1, `last` con `ok:true` y `leads:true`, y sin `settling`, `busy` ni `ask`. Con `ok:false`, sigue mandando Supabase y `last` dice por qué. Si sale bien, cerrar `export`: `update public.accounts_door set until='-infinity' where k='export';`
+
+**10. Probar** (dueño y equipo): la tabla de la sección 8, en computadora, iPhone y Android, y las líneas de `docs/testing-notes.md`. Mirar los tres días siguientes:
+
+| Qué | Bien |
+|---|---|
+| `select count(*) from person_changes where done<v` en D1 | 0, o baja en unos minutos |
+| `select max(tries) from person_changes where done<v` | menos de 5 |
+| Registros de los Workers, `[cuentas]` | sin `unavailable` ni `cannot be copied` seguidos |
+| Tiempo de procesador al entrar con clave | cerca de 76 ms |
+
+**11. Regresar**, en cualquier momento y sin desplegar:
+
+| Caso | Qué se hace | Qué se revisa |
 |---|---|---|
-| 1 | Supabase, "JWT Keys": importar la ES256 y rotarla, más de una hora antes del paso 7 | dueño |
-| 2 | Crear `contratacr-cuentas-test`, poner su id en `cloudflare/d1/cuentas/wrangler.jsonc` y aplicar 0001 y 0002 | quien despliega |
-| 3 | Secreto `ACCOUNTS_KEYS` en los tres Workers (campos en `secretos.ts`). Guardar una copia: sin él no se leen los segundos factores | dueño |
-| 4 | Google y Apple: agregar `https://<sitio>/api/cuentas/v1/callback`, sin quitar la de Supabase | dueño |
-| 5 | Aplicar el 945 y desplegar con `ACCOUNTS_D1=1` en `D1_SWITCHES`. Supabase sigue mandando. Dejarlo unos días: las pestañas viejas hablan directo con Supabase | quien despliega |
-| 6 | Correr `REVIEW_SQL` (sección 3). Abrir las puertas `apply` y `export` del 945 (`accounts_door`; `export` por una hora). `guard` no se toca a mano | quien despliega |
-| 7 | En D1, `insert or replace into account_state values('ask','bring')`: trae y compara, sin cambiar nada. Después `'ask','lead'` | quien despliega |
-| 8 | Las pruebas de la sección 8 | dueño y equipo |
+| Normal | en D1, `insert or replace into account_state values('ask','back')` | `leads` 0, `guard` 0 y `last` con `ok:true`. Entrar, registrarse y cambiar la clave, ya en Supabase |
+| No termina: sigue en `leads` 1 | mirar `person_changes` con `done<v` y arreglar esas cuentas; `ask` queda puesto y se intenta cada minuto | lo mismo |
+| Emergencia | en D1, `update account_state set v='0' where k='leads'` | al minuto siguiente `guard` 0. Lo que no se había copiado se pierde |
+| D1 no contesta | quitar `ACCOUNTS_D1=1` de `D1_SWITCHES` y desplegar; en Supabase, `select public.accounts_guard(false);` | entrar y registrarse. Lo que no se había copiado se pierde. Antes de volver a poner el interruptor, dejar `leads` en 0 |
+| Dejarlo apagado del todo | después de regresar: quitar `ACCOUNTS_D1=1`, desplegar, y si no se va a repetir, `docs/infra/rollback/945_accounts_from_d1.sql` | la llave de firma puede quedarse como está |
+
+No se borran la base ni el llavero hasta estar seguros.
+
+### Cómo funciona el cambio
 
 `lead` hace todo el cambio en el siguiente minuto: trae, cierra las cuentas de Supabase, trae y compara otra vez, comprueba que siguen cerradas, pone a D1 al mando y vuelve a comparar. Hasta que esa última comparación da igual, D1 no atiende a nadie; si no da igual o no se puede hacer, Supabase vuelve a mandar solo y sin pérdida. El resultado queda en `last`, solo con cantidades: con `ok:false`, corregir y pedir `lead` otra vez.
 
@@ -225,7 +312,7 @@ Solo lo piden entrar con clave, registrarse y cambiar la clave. Renovar o leer l
 
 | Prueba | Qué cubre |
 |---|---|
-| `tests/direct-chat/cuentas-vivas.test.mjs` (45) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
+| `tests/direct-chat/cuentas-vivas.test.mjs` (47) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
 | `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, lo que Supabase rechaza mientras tanto, eliminar una cuenta, regreso e ida otra vez |
 
 ### Lo que sigue en Supabase o tiene límite
@@ -233,7 +320,7 @@ Solo lo piden entrar con clave, registrarse y cambiar la clave. Renovar o leer l
 - El 945 y la copia, hasta que los datos salgan. Las funciones SQL y los guiones de mantenimiento que leen `auth.*` (`verify-native-social-linking`, `seed-cuentas-manuales`, demostración de Pro).
 - Los códigos pedidos antes del cambio dejan de servir: se piden otra vez.
 - Mientras manda D1, los guiones que crean o cambian cuentas directo en Supabase fallan.
-- Una pestaña de antes del cambio que siga abierta renueva en Supabase; al recargar puede tener que entrar otra vez. Por eso el paso 5 espera unos días.
+- Una pestaña de antes del cambio que siga abierta renueva en Supabase; al recargar puede tener que entrar otra vez. Por eso el paso 6 espera unos días.
 - En un navegador nuevo, mientras alguien intenta muchas claves o pide muchos correos de una cuenta, su dueño puede tener que esperar.
 - Si se vacía la base de D1, vaciar también `public.accounts_from_d1`.
 - Sin llave de Resend en `ACCOUNTS_KEYS` no enciende: el otro servicio guarda una copia de lo que envía.
