@@ -3,7 +3,7 @@ import { proTeamInvite as es } from "../../../../messages/es.json";
 import { announce, commands, event, history, nameOf, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, isObject, isRevision, isText, only, revision, size, uuid } from "./input";
-import { ACTIONS, authorize, CAPABILITIES, denies, isRole, matrix, MODULES, roleAllows, type Denies, type Role } from "./permissions";
+import { ACTIONS, authorize, CAPABILITIES, denies, isRole, matrix, MODULES, roleAllows, type Capability, type Denies, type Role } from "./permissions";
 import { iso } from "./store";
 
 // The people of a business: pro_company_team_*, pro_custom_roles_* and pro_module_permissions_* (307, 312, 404, 929 and 930).
@@ -67,6 +67,15 @@ export const team = commands({
     const verdict = authorize(ctx.store, ctx.session, ctx.who?.owner ? null : ctx.who, args.method, args.path, ctx.now);
     if (verdict.allowed && verdict.capability !== "read" && args.note !== false) ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: verdict.role, capability: verdict.capability, method: args.method.toUpperCase(), path: args.path });
     return verdict;
+  } },
+
+  /** One capability, for what the business has outside of /api/pro: its photos, its answers. `path`: where something is about to change, for the activity of the team. */
+  "team.may": { write: false, route: "question", run(ctx, args) {
+    only(args, ["capability", "path"], "Invalid capability"); const { capability, path } = args, { who, owner, session } = ctx;
+    if (!CAPABILITIES.includes(capability as Capability) || (path !== undefined && (typeof path !== "string" || !/^\/api\/[a-z/[\]-]{1,100}$/.test(path)))) return refuse("22023", "Invalid capability");
+    const allowed = !!who && !who.owner && session.owner?.id === owner && who.capabilities.includes(capability as Capability);
+    if (allowed && path !== undefined) ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: who.role, capability: capability as string, method: "POST", path });
+    return { allowed, role: allowed ? who.role : null };
   } },
 
   "team.read": { write: false, route: ["GET", "/api/pro/team-roles"], roles: ["admin"], run(ctx) {

@@ -29,6 +29,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
 | `transfer.ts`, `transfer-store.ts`, `transfer-today.ts` | El pase de un negocio completo: qué fila va a cuál, los dos extremos en el objeto y la lectura de la base (sección 8) |
 | `deliver.ts`, `where-today.ts` | El índice en D1: lo que cada negocio le cuenta y a qué negocio preguntar (sección 9) |
+| `role-today.ts` | El rol de una persona en el negocio de otra, fuera de `/api/pro` |
 | `client.ts`, `switch.ts` | Cómo llega una ruta, y el interruptor `PRO_NEGOCIO_DO` |
 
 ## 2. Reglas
@@ -73,6 +74,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
 | `personas.test.mjs` | Lo que una persona pidió y recibió de varios negocios, por las rutas | 4 + 8 |
+| `fuera.test.mjs` | Fotos, respuestas y página pública: el rol lo dice el objeto | 4 + 11 |
 | `puerta.test.mjs` | El middleware y la sesión reales: cada ruta por rol, leyendo y escribiendo, apagado y encendido; las rutas del equipo; lo que se cierra; una sola nota por cambio | 8 + 12 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
@@ -173,7 +175,7 @@ Lo hecho está apagado; lo demás falta:
 10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Falta borrar los que diga el tema `file` de `outbox`.
 11. **Cotizaciones:** conectadas las del negocio y las de enlace. Quien las recibe con cuenta: hecho (sección 9), con lo que responde. `quotes/own-answer` no toca nada de esto: es de las cotizaciones de fuera de Pro (tabla `quotes`). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
 12. **Cobros y pagos:** conectados. Faltan las notas de crédito y los materiales de un trabajo, que salen de los productos: un negocio que los use espera.
-13. **Fuera de `/api/pro`, el equipo de la base:** fotos (`place-photo-add.ts`), respuestas a reseñas y preguntas, y la página pública (`negocios/[slug]`) revisan el rol con `pro_role_of`. Encendido, quien salió del equipo seguiría ahí: preguntar al objeto antes de encender para un negocio con equipo.
+13. **Fuera de `/api/pro`:** hecho (`role-today.ts`). Fotos, respuestas a reseñas y preguntas, la página pública y el menú preguntan `team.may` al objeto; si no contesta, dicen que no se pudo. Encendido, la base recibe el cambio como del negocio, sin la persona (`p_member`), porque revisaría el rol en la tabla vieja: quién fue queda en la actividad del equipo. Dentro de `/api/pro`, las herramientas del lugar (menú, reservas de mesa, eventos y `review-replies`) sí se la dan: alguien del equipo las usa solo mientras su rol es el mismo en la base y en el objeto; si no, 503. Falta pasarlas.
 14. **Asistente:** hoy dice que se hagan en Administrar mi negocio. Si se quieren ahí, cotizaciones y cobros con el objeto: `crear_factura` y `crear_cotizacion` son los dos lugares.
 
 ## 7. Rutas de `/api/pro`

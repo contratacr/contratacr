@@ -1,6 +1,7 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
+import {roleIsTheSame} from '@/lib/pro/core/role-today';
 import {writeReply} from '@/lib/directory/reply-write';
 import {reviewReplyWriteSchema} from '@/lib/directory/moderation-schemas';
 import {dirDbError,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -20,7 +21,7 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const body=reviewReplyWriteSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise la respuesta.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
- const member=await proWorkspaceMember();
+ const member=await proWorkspaceMember();if(!await roleIsTheSame(a.db,member))return dirFail(503,'unavailable');
  const result=await writeReply(a.db,a.user.id,member&&member.ownerId===a.user.id?member.memberId:null,body.data);
  return result.error?dirDbError(result.error):dirOk(result.data);
 }
