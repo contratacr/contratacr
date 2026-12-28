@@ -6623,7 +6623,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Antes de encender, con el código nuevo desplegado: entrar, registrarse y cerrar sesión, igual que siempre.
 - [ ] Encendido: la tabla de la sección 8 de ese documento, en computadora, iPhone y Android.
 - [ ] Al regresar a Supabase: quien estaba adentro sigue adentro, y la clave cambiada mientras tanto sirve.
-- [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña y otra vez los datos (cliente, profesional y la ventana de registro); no queda nada de lo anterior. En el mismo navegador, no los pide.
+- [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña. Si la cuenta ya tenía teléfono u otra cosa, conserva los datos; si no, los pide otra vez (cliente, profesional y la ventana de registro). En el mismo navegador, no los pide.
 - [ ] Registrar el mismo correo sin confirmar desde un segundo navegador: llega el código, y los datos del primer registro no cambian.
 - [ ] Agregar Google o Apple a la cuenta: aparece al volver, sin cerrar la sesión.
 

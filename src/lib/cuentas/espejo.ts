@@ -11,6 +11,11 @@ const WAIT_MS=4_000;
 
 /** Blocked or deleted: it goes first. */
 const URGENT="(not exists(select 1 from people p where p.id=person_changes.user_id) or exists(select 1 from people p where p.id=person_changes.user_id and p.banned_until is not null))";
+/** An account that begins again: only what whoever confirmed it showed, the e-mail or what the provider says. `onboarding_completed`: the rest is asked. */
+function begun(p:Row,identities:Record<string,unknown>[]){
+ const plain={sub:p.id,email:p.email,email_verified:true,phone_verified:false},data=(i:Record<string,unknown>)=>i.provider==='email'?plain:JSON.parse(i.data as string) as Record<string,unknown>,other=identities.find(i=>i.provider!=='email');
+ return {data,user_meta:other?data(other):{...plain,onboarding_completed:false}};
+}
 /** One account, whole, as it is at this moment. True if Supabase has it, or if there was nothing to send. */
 async function copy(m:Mirror,person:string):Promise<boolean>{
  try{
@@ -23,7 +28,8 @@ async function copy(m:Mirror,person:string):Promise<boolean>{
   const c=change!.results[0] as {v:number;done:number;leads:string}|undefined;
   if(!c||c.leads!=='1'||c.done>=c.v)return true;
   const p=people!.results[0] as unknown as Row|undefined,json=(v:unknown)=>JSON.parse(v as string) as unknown;
-  const body={id:person,v:c.v,new:p?.in_supabase===0,clean:p?.fresh===1,person:p?{email:p.email,password:p.password,confirmed_at:p.confirmed_at,banned_until:p.banned_until,app_meta:json(p.app_meta),user_meta:json(p.user_meta),last_sign_in_at:p.last_sign_in_at,created_at:p.created_at}:null,
+  const again=p?.fresh?begun(p,identities!.results):null;
+  const body={id:person,v:c.v,new:p?.in_supabase===0,...(again?{clean:true,begun:{user_meta:again.user_meta,identities:identities!.results.map(i=>({...i,data:again.data(i)}))}}:{}),person:p?{email:p.email,password:p.password,confirmed_at:p.confirmed_at,banned_until:p.banned_until,app_meta:json(p.app_meta),user_meta:json(p.user_meta),last_sign_in_at:p.last_sign_in_at,created_at:p.created_at}:null,
    identities:identities!.results.map(i=>({...i,data:json(i.data)})),
    factors:await Promise.all(factors!.results.map(async f=>({...f,secret:await m.keys.show(f.id as string,f.secret as string)}))),
    sessions:await Promise.all((sessions!.results as unknown as Session[]).map(async s=>({id:s.id,aal:s.aal,amr:json(s.amr),factor_id:s.factor_id,created_at:s.created_at,not_after:s.not_after,
@@ -32,11 +38,14 @@ async function copy(m:Mirror,person:string):Promise<boolean>{
   const r=await m.fetcher(`${m.url}/rest/v1/rpc/accounts_apply`,{method:'POST',cache:'no-store',signal:AbortSignal.timeout(WAIT_MS),headers:{apikey:m.service,Authorization:`Bearer ${m.service}`,'Content-Type':'application/json'},body:JSON.stringify({p:body})});
   if(!r.ok){console.error('[cuentas] copy to Supabase',r.status);return false;}
   const said=await r.json() as unknown;
-  if(said!=='ok'&&said!=='old'&&said!=='absent')return false;
+  if(said!=='ok'&&said!=='old'&&said!=='again'&&said!=='absent')return false;
   await m.db.batch([
    // Supabase had it and does not any more: the deletion of the account ends there. Never one that it has not received yet.
    ...said==='absent'&&p?.in_supabase===1?[m.db.prepare('delete from people where id=?1').bind(person)]:[],
    m.db.prepare('update people set in_supabase=1 where id=?1 and in_supabase=0').bind(person),
+   // Supabase made it again, or keeps it because it already has something.
+   ...again?[...said==='again'?identities!.results.map(i=>m.db.prepare('update identities set data=?2 where id=?1 and exists(select 1 from people where id=?3 and fresh=1)').bind(i.id,JSON.stringify(again.data(i)),person)):[],
+    m.db.prepare('update people set fresh=0,user_meta=coalesce(?2,user_meta) where id=?1 and fresh=1').bind(person,said==='again'?JSON.stringify(again.user_meta):null)]:[],
    m.db.prepare(`update person_changes set tries=0,next_at=0,done=max(done,${said==='absent'?'v':'?2'}) where user_id=?1`).bind(...said==='absent'?[person]:[person,c.v])]);
   return said!=='absent';
  }catch(e){console.error('[cuentas] copy to Supabase',e instanceof Error?e.name:'failed');return false;}

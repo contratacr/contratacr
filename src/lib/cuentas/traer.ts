@@ -33,6 +33,7 @@ export const REVIEW_SQL=`select json_build_object(
 'cuenta_sin_correo',(select count(*) from auth.users u where ${alive} and coalesce(email,'')=''),
 'correo_repetido',(select count(*) from (select lower(email) from auth.users u where ${alive} and email<>'' group by 1 having count(*)>1) x),
 'cuenta_sin_forma_de_entrar',(select count(*) from auth.users u where ${alive} and coalesce(encrypted_password,'')='' and not exists(select 1 from auth.identities i where i.user_id=u.id)),
+'sin_confirmar',(select count(*) from auth.users u where ${alive} and email_confirmed_at is null),
 'otro_proveedor',(select count(*) from auth.identities where provider not in('email','google','apple')),
 'tabla_que_no_se_puede_cerrar',(select count(*) from unnest(array['users','identities','sessions','refresh_tokens','mfa_factors','mfa_amr_claims']) t where not has_table_privilege('auth.'||t,'trigger')),
 'anonima',(select count(*) from auth.users where is_anonymous),'borrada_a_medias',(select count(*) from auth.users where deleted_at is not null)) j`;
@@ -51,7 +52,7 @@ export async function toKeep(from:Omit<Accounts,'old_keys'>&{old_keys:{token:str
 }
 
 /** What D1 adds to a row while it leads starts again with what Supabase says: the renewal keys are again those of Supabase. */
-const AFRESH:Partial<Record<Table,string>>={people:',in_supabase=1,fresh=0',sessions:',seed=null,n=0,ended_at=null',old_keys:',n=0'};
+const AFRESH:Partial<Record<Table,string>>={people:',in_supabase=1,fresh=0,born_here=0,made_by=null',sessions:',seed=null,n=0,ended_at=null',old_keys:',n=0'};
 const GROUP=200,MAY="(select v from account_state where k='leads')='0'";
 const key=(t:Table)=>t==='old_keys'?'k':'id';
 /** False: D1 already leads, and nothing was written. `complete` is '1' only after a run that reached the end. */

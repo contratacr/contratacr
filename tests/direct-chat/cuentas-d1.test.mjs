@@ -144,9 +144,9 @@ test("with D1 down nobody enters and nothing is left half done", async () => {
 });
 
 test("the review counts what this does not know how to bring", async () => {
-  const review = async () => Object.fromEntries(Object.entries((await pg.query(app.REVIEW_SQL)).rows[0].j).filter(([, n]) => n)), usual = { anonima: 1, borrada_a_medias: 1 }; assert.deepEqual(await review(), usual, "an account with neither a password nor an identity would be here");
+  const review = async () => Object.fromEntries(Object.entries((await pg.query(app.REVIEW_SQL)).rows[0].j).filter(([, n]) => n)), usual = { sin_confirmar: 1, anonima: 1, borrada_a_medias: 1 }; assert.deepEqual(await review(), usual, "an account with neither a password nor an identity would be here");
   await pg.exec(`update auth.users set encrypted_password='$argon2id$x' where id='${ANA}';update auth.users set encrypted_password='',email='ANA@x.invalid' where id='${LUIS}';update auth.mfa_factors set secret='{"key_id":"x"}' where user_id='${ANA}';update auth.sessions set refresh_token_hmac_key='x' where id='${uid(31)}';insert into auth.mfa_factors values('${uid(23)}','${LUIS}','x','webauthn','verified',null);update auth.identities set provider='azure' where id='${uid(14)}';insert into auth.users(id) values('${uid(9)}')`);
-  assert.deepEqual(await review(), { ...usual, hash_que_no_es_bcrypt: 1, secreto_que_no_es_base32: 1, otro_segundo_factor: 1, sesion_con_llave_de_otro_formato: 1, cuenta_sin_correo: 1, correo_repetido: 1, cuenta_sin_forma_de_entrar: 2, otro_proveedor: 1 });
+  assert.deepEqual(await review(), { ...usual, sin_confirmar: 2, hash_que_no_es_bcrypt: 1, secreto_que_no_es_base32: 1, otro_segundo_factor: 1, sesion_con_llave_de_otro_formato: 1, cuenta_sin_correo: 1, correo_repetido: 1, cuenta_sin_forma_de_entrar: 2, otro_proveedor: 1 });
 });
 
 test("the site only knows the door, no deploy knows its database, and the rehearsal only knows this computer", () => {

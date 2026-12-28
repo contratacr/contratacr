@@ -20,7 +20,7 @@ import { cleanId, isValidId } from "@/lib/cedula";
 import { cn } from "@/lib/utils";
 import { CAPA_HOJA } from "@/lib/capas";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
-import { NewPasswordStep, needsPassword } from "@/components/auth/new-password-step";
+import { NewPasswordStep, beginsAgain, needsPassword } from "@/components/auth/new-password-step";
 import { SpamNotice } from "@/components/ui/spam-notice";
 import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
@@ -88,7 +88,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: (again: boo
   const [error, setError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
   const [resending, setResending] = useState(false);
-  const [askPassword, setAskPassword] = useState(false);
+  const [askPassword, setAskPassword] = useState<{ again: boolean } | null>(null);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => { refs.current[0]?.focus(); }, []);
@@ -109,7 +109,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: (again: boo
       setDigits(["", "", "", "", "", ""]);
       setTimeout(() => refs.current[0]?.focus(), 50);
     } else if (needsPassword(data.user)) {
-      setAskPassword(true);
+      setAskPassword({ again: beginsAgain(data.user) });
     } else {
       onVerified(false);
     }
@@ -147,7 +147,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: (again: boo
     setTimeout(() => refs.current[0]?.focus(), 50);
   }
 
-  if (askPassword) return <NewPasswordStep onDone={() => onVerified(true)} />;
+  if (askPassword) return <NewPasswordStep onDone={() => onVerified(askPassword.again)} />;
 
   return (
     <div className="flex flex-col gap-5">
