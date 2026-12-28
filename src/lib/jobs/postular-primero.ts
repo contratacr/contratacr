@@ -13,6 +13,7 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { CIERRE, contarCierreEnEspera } from "./cerrar-primero";
 import { contarPostulacion } from "./contar-postulacion";
 import type { RespuestaFiltro } from "./postulacion";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 // An application to a job, saved first in D1, and Supabase right after (docs/infra/empleos-d1.md, section 11). The same way as the proposals (projects/propuesta-primero.ts).
 //  · D1 takes it only when its recent copy says that it is clearly allowed. Anything else goes the usual way, with the usual answer.
@@ -43,9 +44,9 @@ export async function empleoParaPostularse(admin: SupabaseClient, jobId: string,
       and not exists(select 1 from job_applications a where a.job_id=?1 and a.applicant_id=?2)`, jobId.toLowerCase(), userId.toLowerCase(), crTodayISO());
     if (!j) return null;
     const [table, id] = j.employer_id ? ["professionals", j.employer_id] : ["employer_profiles", j.employer_profile_id];
-    const { data, error } = await admin.from(table as string).select("profile_id").eq("id", id as string).maybeSingle();
+    const { data, error } = await admin.from(table as string).select(j.employer_id ? "profile_id, is_banned, profiles(is_disabled)" : "profile_id, profiles(is_disabled)").eq("id", id as string).maybeSingle();
     const owner = (data as { profile_id?: string | null } | null)?.profile_id;
-    if (error || !owner || owner === userId) return null;
+    if (error || !owner || owner === userId || autorNoDisponible({ professionals: data })) return null;
     const crudas = (j.screening_questions ?? null) as string | null;
     return { id: String(j.id), title: String(j.title ?? ""), preguntas: crudas === null ? null : JSON.parse(crudas), crudas, owner, pro: (j.employer_id as string | null) ?? null };
   } catch (error) {

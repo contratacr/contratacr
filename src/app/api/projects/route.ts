@@ -41,6 +41,7 @@ import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes, solicitudesEnCopia } fr
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { PROJECT_TITLE_MAX_LENGTH, deriveTitle, limitarSinCortarPalabras } from "@/lib/projects/titulo-solicitud";
 import { openAccount, refuseClosed } from "@/lib/session/closed";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 // Una solicitud abierta que nadie tocó en este plazo se cierra sola y se le avisa
@@ -447,9 +448,9 @@ async function crearSolicitudDirecta(
   const admin = createAdminClient();
   const professionalId = String(body.targetProfessionalId);
   if (!/^[0-9a-f-]{36}$/i.test(professionalId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
-  const { data: pro } = await admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name)").eq("id", professionalId).maybeSingle();
+  const { data: pro } = await admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name, is_disabled)").eq("id", professionalId).maybeSingle();
   const proRow = pro as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null } | null;
-  if (!proRow || proRow.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
+  if (!proRow || autorNoDisponible({ professionals: proRow })) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   if (proRow.profile_id === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede pedirse una cotización a usted mismo.", en: "You cannot request a quote from yourself." }) }, { status: 409 });
   if (await contactPaused(proRow.id)) return NextResponse.json({ error: mensajeDeError(req, CONTACT_PAUSED_TEXT), paused: true }, { status: 409 });
 

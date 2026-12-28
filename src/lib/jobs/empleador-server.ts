@@ -17,6 +17,7 @@ export async function empleosDeClientesDisponibles(): Promise<boolean> {
 }
 
 /** «,employer_profiles!…(…)» para añadir a un select de job_posts, o vacío si la migración aún no está. */
-export async function embedEmpleadorCliente(): Promise<string> {
-  return (await empleosDeClientesDisponibles()) ? `,${EMPLEADOR_CLIENTE_EMBED}` : "";
+export async function embedEmpleadorCliente(con?: /** Also whether their account is still open (autorNoDisponible). */ "cuenta"): Promise<string> {
+  if (!(await empleosDeClientesDisponibles())) return "";
+  return `,${con ? EMPLEADOR_CLIENTE_EMBED.replace(/\)$/, ",profiles(is_disabled))") : EMPLEADOR_CLIENTE_EMBED}`;
 }

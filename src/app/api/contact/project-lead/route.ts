@@ -63,7 +63,7 @@ export async function POST(req: Request) {
   // tablero existe, y sin que el cliente haya quitado el permiso.
   const traer = (extra: string) => db
     .from("projects")
-    .select(`id, title, status, client_id, created_at, client_phone_snapshot${extra}`)
+    .select(`id, title, status, client_id, created_at, client_phone_snapshot, profiles:client_id(is_disabled)${extra}`)
     .eq("id", projectId)
     .maybeSingle();
   let hayColumna = true;
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
   const fila = respuesta.data as {
     title?: string; status?: string; client_id?: string; created_at?: string;
     allow_direct_contact?: boolean | null; allow_phone_contact?: boolean | null; client_phone_snapshot?: string | null;
-    contact_mode?: string | null; accepted_professional_id?: string | null;
+    contact_mode?: string | null; accepted_professional_id?: string | null; profiles?: { is_disabled?: boolean | null } | null;
   } | null;
   // SOLICITUD CON PROPUESTAS (migración 650): el teléfono del cliente es privado hasta que elige, y entonces solo lo
   // recibe el profesional elegido. Nadie más lo pide por aquí, ni antes ni después.
@@ -97,7 +97,9 @@ export async function POST(req: Request) {
     ? fila?.allow_direct_contact === true
     : String(fila?.created_at ?? "") >= TABLERO_PUBLICO_DESDE;
   const elegido = fila?.contact_mode === "proposals" && fila.status === "in_progress";
-  if (!fila || (fila.status !== "open" && !elegido) || (!admitido && !elegido)) {
+  // Whoever published it closed their account: it is not on the board. Whoever was already chosen goes on with their job.
+  const clienteCerrado = fila?.profiles?.is_disabled === true;
+  if (!fila || (fila.status !== "open" && !elegido) || (!admitido && !elegido) || (clienteCerrado && !elegido)) {
     return NextResponse.json({ error: "Esta solicitud ya no recibe mensajes.", code: "no_publicado" }, { status: 404 });
   }
   if (channel === "llamada" && fila.allow_phone_contact !== true) {
@@ -123,7 +125,7 @@ export async function POST(req: Request) {
   // Y si la cuenta no guardó teléfono —proyectos viejos, cuentas creadas con
   // Google—, el de su ficha profesional: quien publica un proyecto puede tener
   // también perfil de profesional, y ahí el WhatsApp es obligatorio.
-  if (!guardado?.given && telefono.replace(/\D/g, "").length < 8) {
+  if (!guardado?.given && !clienteCerrado && telefono.replace(/\D/g, "").length < 8) {
     const { data: comoPro } = await db.from("professionals").select("whatsapp").eq("profile_id", fila.client_id ?? "").maybeSingle();
     telefono = (comoPro as { whatsapp?: string | null } | null)?.whatsapp || telefono;
   }

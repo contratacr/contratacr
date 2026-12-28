@@ -71,7 +71,8 @@ export const cuenta={
    const q=db.from(cosa==='empleo'?'job_posts':'professional_offers').select('*').eq('status','published'),rango=clave.prefijo?rangoDePrefijo(clave.prefijo):null;
    const {data}=await (rango?q.gte('id',rango.desde).lte('id',rango.hasta):q.eq('id',clave.id)).limit(1);
    const f=data?.[0];if(!f)return null;
-   const {data:dueno}=await db.from('professionals').select('slug, business_name, profiles(full_name, avatar_url)').eq('id',f.employer_id??f.professional_id).maybeSingle();
+   const {data:dueno}=await db.from('professionals').select('slug, business_name, is_banned, profiles(full_name, avatar_url, is_disabled)').eq('id',f.employer_id??f.professional_id).maybeSingle();
+   if((await import('@/lib/jobs/empleador')).autorNoDisponible({professionals:dueno}))return null;
    const perfil=Array.isArray(dueno?.profiles)?dueno.profiles[0]:dueno?.profiles,quien=dueno?.business_name?.trim()||perfil?.full_name||null;
    id=f.id;nombre=f.title;
    if(cosa==='empleo'){

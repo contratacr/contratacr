@@ -13,6 +13,8 @@ import { getAllCategories } from "@/lib/data/categories";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, priceGuidePath } from "@/lib/price-guides/guides";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
+import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com";
 // El sitio es bilingüe con hreflang: el mapa tiene que decir las dos direcciones
@@ -87,14 +89,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data } = await sinOcultos((excluirOcultos) => {
       const q = supabase
         .from("professionals")
-        .select("slug, updated_at")
+        .select("slug, updated_at, profiles(is_disabled)")
         .eq("is_banned", false)
         .neq("verification_status", "rejected")
         .not("slug", "is", null)
         .limit(5000);
       return excluirOcultos ? q.eq("oculto_del_buscador", false) : q;
     });
-    for (const row of (data ?? []) as { slug: string; updated_at?: string | null }[]) {
+    for (const row of (data ?? []) as { slug: string; updated_at?: string | null; profiles?: unknown }[]) {
+      if (autorNoDisponible({ professionals: row })) continue;
       for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, `/profesionales/${row.slug}` || "/")}`, lastModified: row.updated_at ? new Date(row.updated_at) : ultimoCambio, changeFrequency: "weekly", priority: 0.6 });
     }
   } catch (err) {
@@ -107,16 +110,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = createAdminClient();
     const hoy = new Date().toISOString().slice(0, 10);
     const [{ data: empleos }, { data: ofertas }] = await Promise.all([
-      supabase.from("job_posts").select("id, title, updated_at").eq("status", "published").limit(2000),
-      supabase.from("professional_offers").select("id, title, updated_at").eq("status", "published").or(`valid_until.is.null,valid_until.gte.${hoy}`).limit(2000),
+      supabase.from("job_posts").select(`id, title, updated_at, professionals!job_posts_employer_id_fkey(is_banned,profiles(is_disabled))${await embedEmpleadorCliente("cuenta")}` as "*").eq("status", "published").limit(2000),
+      supabase.from("professional_offers").select("id, title, updated_at, professionals!professional_offers_professional_id_fkey(is_banned,profiles(is_disabled))").eq("status", "published").or(`valid_until.is.null,valid_until.gte.${hoy}`).limit(2000),
     ]);
     // El sitemap publica el MISMO enlace que el canonical y el botón de
     // compartir: título + 8 caracteres. Publicaba el UUID mientras el resto del
     // app repartía la forma corta, y Google veía dos direcciones para lo mismo.
     for (const row of (empleos ?? []) as { id: string; title?: string | null; updated_at?: string | null }[]) {
+      if (autorNoDisponible(row)) continue;
       for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, `/empleos/${tramoFicha(row.title ?? "", row.id)}` || "/")}`, lastModified: row.updated_at ? new Date(row.updated_at) : ultimoCambio, changeFrequency: "weekly", priority: 0.7 });
     }
     for (const row of (ofertas ?? []) as { id: string; title?: string | null; updated_at?: string | null }[]) {
+      if (autorNoDisponible(row)) continue;
       for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, `/promociones/${tramoFicha(row.title ?? "", row.id)}` || "/")}`, lastModified: row.updated_at ? new Date(row.updated_at) : ultimoCambio, changeFrequency: "weekly", priority: 0.6 });
     }
   } catch (err) {

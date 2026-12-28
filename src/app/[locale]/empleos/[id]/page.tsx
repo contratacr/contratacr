@@ -17,7 +17,7 @@ import { JobsPageContent } from "@/components/jobs/jobs-page-content";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readingPerson } from "@/lib/session/gateway";
-import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
+import { autorNoDisponible, cuentaDelAutorCerrada, duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { publicationFromCopy } from "@/lib/marketplace/d1/boards";
 import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
@@ -70,12 +70,15 @@ async function idDelTramo(tramo: string): Promise<string | null> {
   return (candidatos.find((job) => pedido.startsWith(tramoFicha(job.title ?? "", job.id))) ?? candidatos[0])?.id ?? null;
 }
 
+/** Who published it, only to know whether their account is still open. */
+const columnasDelAutor = async () => `professionals!job_posts_employer_id_fkey(is_banned,profiles(is_disabled))${await embedEmpleadorCliente("cuenta")}`;
+
 /** Lo mínimo para la lápida. Nada de contacto: ya no hay a quién escribirle. */
 async function empleoCerrado(id: string) {
-  const embedCliente = await embedEmpleadorCliente();
+  const embedCliente = await embedEmpleadorCliente("cuenta");
   const { data, error } = await createAdminClient()
     .from("job_posts")
-    .select(`id, title, status, location_label, description, professionals!job_posts_employer_id_fkey(business_name,profile_id,profiles(full_name))${embedCliente}` as "*")
+    .select(`id, title, status, location_label, description, professionals!job_posts_employer_id_fkey(business_name,profile_id,profiles(full_name,is_disabled))${embedCliente}` as "*")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -91,11 +94,11 @@ export async function generateMetadata({ params }: Props) {
   if (id === undefined) return {};
   if (!id) return { robots: { index: false, follow: true } };
   const supabase = await createClient();
-  const { data, error } = copia ? { data: copia.row, error: null } : await supabase.from("job_posts").select("id, title, location_label, description").eq("id", id).eq("status", "published").maybeSingle();
+  const { data, error } = copia ? { data: copia.row, error: null } : await supabase.from("job_posts").select(`id, title, location_label, description, ${await columnasDelAutor()}` as "*").eq("id", id).eq("status", "published").maybeSingle();
   if (error) return {};
   // Solo la vacante viva se indexa. La cerrada se marca para que salga del
   // buscador: dejarla indexada manda gente a una puerta que ya está cerrada.
-  if (!data) return { robots: { index: false, follow: true } };
+  if (!data || autorNoDisponible(data)) return { robots: { index: false, follow: true } };
   // Cada vacante con su propio título y descripción: antes todas compartían
   // los del tablero y Google no tenía nada con qué distinguirlas.
   const { locale } = await params;
@@ -126,14 +129,15 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const supabase = await createClient();
   const { data: publicado, error: errorDePublicado } = copia ? { data: { id }, error: null } : await supabase
     .from("job_posts")
-    .select("id")
+    .select(`id, ${await columnasDelAutor()}` as "*")
     .or(`application_deadline.is.null,application_deadline.gte.${crTodayISO()}`)
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();
   // Without this answer a live job would be shown as closed, or as not found.
   if (errorDePublicado) return <LoadFailedScreen />;
-  if (publicado) {
+  // Whoever published it closed their account: the same screen as a closed job. When they sign in again it is back.
+  if (publicado && !cuentaDelAutorCerrada(publicado)) {
     // JobPosting: el esquema que Google for Jobs necesita para listar la vacante.
     const { data: vacante } = copia ? { data: copia.row } : await createAdminClient()
       .from("job_posts")
@@ -172,12 +176,13 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const volverTexto = from ? tSalida(marketplaceReturnLabelKey(volverHref, "/empleos")) : t("backAll");
   const empleador = primero(cerrado.professionals as { business_name?: string | null; profile_id?: string | null; profiles?: { full_name?: string | null } | null } | null);
   const empleadorCliente = primero(cerrado.employer_profiles as unknown as { profile_id?: string | null; display_name?: string | null } | null);
-  const nombre = (empleador ? getProfessionalDisplayName(empleador.profiles?.full_name || "", empleador.business_name || undefined).primaryDesktop : empleadorCliente?.display_name) || null;
+  const sinAutor = cuentaDelAutorCerrada(cerrado);
+  const nombre = sinAutor ? null : (empleador ? getProfessionalDisplayName(empleador.profiles?.full_name || "", empleador.business_name || undefined).primaryDesktop : empleadorCliente?.display_name) || null;
   const profileIdDelDueno = duenoDeEmpleo(cerrado as never).profileId;
   // Quien lo publicó no ve una lápida: ve su empleo con el botón para volver
   // a publicarlo, como en el panel (18-nov-2026). Un borrador no aplica.
   const usuario = await readingPerson(supabase);
-  const esDelDueno = !!usuario && !!profileIdDelDueno && profileIdDelDueno === usuario.id && cerrado.status !== "draft";
+  const esDelDueno = !!usuario && !!profileIdDelDueno && profileIdDelDueno === usuario.id && cerrado.status !== "draft" && !sinAutor;
   // Un empleo de cliente que espera aprobación no se puede «volver a publicar»:
   // se le dice en qué estado está.
   const enRevision = cerrado.status === "pending_review";

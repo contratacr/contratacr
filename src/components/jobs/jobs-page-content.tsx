@@ -11,7 +11,7 @@ import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
 import { profesionalesQueBloqueo } from "@/lib/queries/bloqueos";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
-import { duenoDeEmpleo } from "@/lib/jobs/empleador";
+import { autorNoDisponible, duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { cargarCandidato } from "@/lib/jobs/candidato-server";
 import { JOB_COLUMNS } from "@/lib/marketplace/publication-columns";
@@ -29,7 +29,7 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
   // Visitors without an account have no permission on job_applications (migration 660): asking for the count made the
   // whole query fail and a shared job link opened an empty screen.
   const clientesListos=!copia&&await empleosDeClientesDisponibles();
-  const empleador=copia?"":`professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url))${await embedEmpleadorCliente()}`;
+  const empleador=copia?"":`professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url,is_disabled))${await embedEmpleadorCliente("cuenta")}`;
   // Named columns: the session cannot read the number of a job (publication-columns.ts).
   const columnas=clientesListos?`${JOB_COLUMNS}, employer_profile_id`:JOB_COLUMNS;
   let jobQuery=supabase
@@ -64,7 +64,7 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
     publicationContacts("job_posts", ((data ?? []) as Array<Record<string, unknown>>).map((row) => String(row.id ?? "")))]);
 
   const jobs = ((data ?? []) as Array<Record<string, unknown>>)
-    .filter((row) => !bloqueados.has(String(row.employer_id ?? "")) && !bloqueadosPorMi.has(String(row.employer_id ?? "")))
+    .filter((row) => !autorNoDisponible(row) && !bloqueados.has(String(row.employer_id ?? "")) && !bloqueadosPorMi.has(String(row.employer_id ?? "")))
     .map((row) => {
     const employer = row.professionals as { slug?: string; business_name?: string; verification_status?: string | null; profiles?: { full_name?: string; avatar_url?: string | null } | null } | null;
     const employerClient = row.employer_profiles as { display_name?: string | null } | null;

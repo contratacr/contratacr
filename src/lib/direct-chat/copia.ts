@@ -38,7 +38,7 @@ export async function bandejaDeLaCopia(db: Db, userId: string, archived: boolean
   if (!conversations) return null;
   const ids = [...new Set(conversations.map((c) => c.professional_id as string))];
   const { data, error } = ids.length
-    ? await db.from("professionals").select("id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url)").in("id", ids)
+    ? await db.from("professionals").select("id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url, is_disabled)").in("id", ids)
     : { data: [], error: null };
   if (error) return null;
   const professionals = new Map((data ?? []).map((p) => [p.id as string, p]));

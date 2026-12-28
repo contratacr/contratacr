@@ -1,6 +1,6 @@
 import { crTodayISO } from "@/lib/time-cr";
 import { asentarPostulacionesDe } from "@/lib/jobs/asentar";
-import { duenoDeEmpleo } from "@/lib/jobs/empleador";
+import { autorNoDisponible, duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
@@ -41,8 +41,8 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(ruta)}`);
 
   await asentarPostulacionesDe(user.id);
-  const embedCliente = await embedEmpleadorCliente();
-  const camposDelEmpleo = `id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*";
+  const embedCliente = await embedEmpleadorCliente("cuenta");
+  const camposDelEmpleo = `id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, is_banned, profiles(full_name, is_disabled))${embedCliente}` as "*";
   const [{ data: visible }, { data: docs }, { data: borrador }, { data: enviada }] = await Promise.all([
     supabase.from("job_posts")
       .select(camposDelEmpleo)
@@ -61,7 +61,7 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   const empleadorCliente = (Array.isArray(job.employer_profiles) ? job.employer_profiles[0] : job.employer_profiles) as { profile_id?: string; display_name?: string | null } | null;
   const esPropio = duenoDeEmpleo(job as never).profileId === user.id;
   if (esPropio) redirect(`${prefijoDeIdioma(locale)}${rutaEmpleo({ id: job.id, title: String(job.title) })}`);
-  const cerrado = job.status !== "published" || (!!job.application_deadline && String(job.application_deadline) < crTodayISO());
+  const cerrado = autorNoDisponible(job) || job.status !== "published" || (!!job.application_deadline && String(job.application_deadline) < crTodayISO());
   // Closed or past its last day: the job page explains it, instead of "not found".
   if (cerrado && !enviada) redirect(`${prefijoDeIdioma(locale)}${rutaEmpleo({ id: job.id, title: String(job.title) })}`);
 

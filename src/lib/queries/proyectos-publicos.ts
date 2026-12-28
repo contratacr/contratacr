@@ -32,12 +32,20 @@ export async function cargarProyectosPublicos(limite = 100): Promise<ProyectoPub
 }
 
 /** Server-only ownership metadata; callers must strip client_id before serialization. `shared`: the answer is kept for everybody (sitemap, picture of a link). */
-export async function cargarProyectosPublicosConAutor(limite: number, locale: string, offset = 0, tramo?: string, shared = false): Promise<Array<ProyectoPublico & {client_id:string}>> {
+export async function cargarProyectosPublicosConAutor(limite: number, locale: string, offset = 0, tramo?: string, shared = false): Promise<DelTablero[]> {
+  return (await tableroDeSolicitudes(limite, locale, offset, tramo, shared)).solicitudes;
+}
+type DelTablero = ProyectoPublico & { client_id: string };
+/**
+ * The same, for whoever reads them by parts. The requests of a closed account are left out after reading them: `hayMas` looks at how many were read, and
+ * `cerrada` says that something was left out (docs/infra/tableros-d1.md).
+ */
+export async function tableroDeSolicitudes(limite: number, locale: string, offset = 0, tramo?: string, shared = false): Promise<{ solicitudes: DelTablero[]; hayMas: boolean; cerrada: boolean }> {
   const copied = await requestsFromCopy(limite, offset, tramo, { shared });
-  if (copied) return copied.map((fila) => ({ ...aProyectoPublico(fila, cuentaPublica(fila.account as Record<string, unknown>), locale), client_id: String(fila.client_id ?? "") }));
+  if (copied) return { solicitudes: copied.map((fila) => ({ ...aProyectoPublico(fila, cuentaPublica(fila.account as Record<string, unknown>), locale), client_id: String(fila.client_id ?? "") })), hayMas: copied.length >= limite, cerrada: false };
   const db = createAdminClient();
   const clave=tramo?claveDeTramo(tramo):null;
-  if(tramo&&!clave?.id&&!clave?.prefijo)return [];
+  if(tramo&&!clave?.id&&!clave?.prefijo)return { solicitudes: [], hayMas: false, cerrada: false };
   const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_name_snapshot, client_id, status";
   const consulta = (extra: string, porPermiso: boolean) => {
     const selection: string=columnas+extra;
@@ -70,15 +78,22 @@ export async function cargarProyectosPublicosConAutor(limite: number, locale: st
   // cambia entre entornos. Si falla, el tablero sigue saliendo con el nombre
   // que se guardó al publicar.
   const idsDeClientes = [...new Set(filas.map((fila) => String(fila.client_id ?? "")).filter(Boolean))];
+  const cerradas = new Set<string>();
   const cuentas = new Map<string, { nombre: string | null; foto: string | null; verificada?: boolean }>();
   if (idsDeClientes.length > 0) {
-    const { data: perfiles } = await db.from("profiles").select("id, full_name, avatar_url, client_identity_status").in("id", idsDeClientes);
+    const { data: perfiles } = await db.from("profiles").select("id, full_name, avatar_url, client_identity_status, is_disabled").in("id", idsDeClientes);
     for (const perfil of (perfiles ?? []) as Array<Record<string, unknown>>) {
+      if (perfil.is_disabled) cerradas.add(String(perfil.id));
       cuentas.set(String(perfil.id), cuentaPublica(perfil));
     }
   }
 
-  return filas.map((fila) => ({...aProyectoPublico(fila, cuentas.get(String(fila.client_id ?? "")), locale),client_id:String(fila.client_id??"")}));
+  const visibles = filas.filter((fila) => !cerradas.has(String(fila.client_id ?? "")));
+  return {
+    solicitudes: visibles.map((fila) => ({...aProyectoPublico(fila, cuentas.get(String(fila.client_id ?? "")), locale),client_id:String(fila.client_id??"")})),
+    hayMas: filas.length >= limite,
+    cerrada: visibles.length < filas.length,
+  };
 }
 
 const cuentaPublica = (perfil: Record<string, unknown>) => ({
@@ -89,9 +104,13 @@ const cuentaPublica = (perfil: Record<string, unknown>) => ({
 
 /** A public shared link is resolved directly, never through the first list page. */
 export async function cargarProyectoPublico(tramo:string,userId?:string):Promise<ProyectoPublico|null>{
-  const [rows,blocked]=await Promise.all([cargarProyectosPublicosConAutor(1,await getLocale(),0,tramo),perfilesBloqueadosPor(userId)]);
-  const row=rows[0];if(!row||blocked.has(row.client_id))return null;
-  const {client_id:_author,...item}=row;void _author;return item;
+  return (await buscarProyectoPublico(tramo,userId)).proyecto;
+}
+/** `cerrada`: it is on the board, but whoever published it closed their account. */
+export async function buscarProyectoPublico(tramo:string,userId?:string):Promise<{proyecto:ProyectoPublico|null;cerrada:boolean}>{
+  const [{solicitudes,cerrada},blocked]=await Promise.all([tableroDeSolicitudes(1,await getLocale(),0,tramo),perfilesBloqueadosPor(userId)]);
+  const row=solicitudes[0];if(!row||blocked.has(row.client_id))return {proyecto:null,cerrada};
+  const {client_id:_author,...item}=row;void _author;return {proyecto:item,cerrada:false};
 }
 
 /**

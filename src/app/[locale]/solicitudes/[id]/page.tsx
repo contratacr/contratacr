@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { ProjectsBoard } from "@/components/projects/projects-board";
-import { cargarProyectoDelDueno, cargarProyectoParaProfesional, cargarProyectoPublico } from "@/lib/queries/proyectos-publicos";
+import { cargarProyectoDelDueno, cargarProyectoParaProfesional, buscarProyectoPublico } from "@/lib/queries/proyectos-publicos";
 import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner } from "@/lib/projects/proposals-server";
 import { personaQueMira } from "@/lib/projects/copia";
 import type { SolicitudVista } from "@/lib/projects/solicitud-view";
@@ -12,6 +12,11 @@ import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { claveDeTramo, tramoFicha } from "@/lib/marketplace-url";
+import { marketplaceReturnLabelKey, safeMarketplaceReturnHref } from "@/lib/navigation/marketplace-return";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { cn } from "@/lib/utils";
+import { Link } from "@/i18n/navigation";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +42,7 @@ type Tramo = Promise<{ id: string; locale: string }>;
 
 async function resolverProyecto(tramo: string, userId: string | undefined) {
   const clave = claveDeTramo(tramo);
-  const publico = await cargarProyectoPublico(tramo,userId);
+  const { proyecto: publico, cerrada } = await buscarProyectoPublico(tramo,userId);
   const proyectos = publico ? [publico] : [];
   // El dueño ve el suyo aunque ya no esté en el tablero, con el enlace largo o
   // con el corto: el prefijo se busca solo entre sus propios proyectos.
@@ -46,7 +51,7 @@ async function resolverProyecto(tramo: string, userId: string | undefined) {
   const detalle = publico
     ?? ((clave.id || clave.prefijo) ? await cargarProyectoDelDueno(tramo, userId) : null)
     ?? ((clave.id || clave.prefijo) ? await cargarProyectoParaProfesional(tramo, userId) : null);
-  return { proyectos, detalle };
+  return { proyectos, detalle, cerrada };
 }
 
 export async function generateMetadata({ params }: { params: Tramo }): Promise<Metadata> {
@@ -88,13 +93,38 @@ export default async function ProyectoDetallePage({ params, searchParams }: { pa
   // hay un enlace directo—: antes eso daba «página no encontrada».
   const [resuelto, mios] = await Promise.all([resolverProyecto(id, quien).catch((error) => { console.error("Could not load the request", error); return null; }), idsDeMisProyectos(supabase, quien)]);
   if (!resuelto) return <LoadFailedScreen />;
-  const { proyectos, detalle } = resuelto;
+  const { proyectos, detalle, cerrada } = resuelto;
+  if (!detalle && cerrada) return <SolicitudNoDisponible volverA={from} />;
   if (!detalle) notFound();
   const solicitud = await vistaDeSolicitud(detalle.id, detalle.title, quien ?? null, mios.includes(detalle.id), (await searchParams)?.propuesta === "1");
   if (!mios.includes(detalle.id)) {
     void recordServerInteraction({ type: "project_view", source: "project", viewerUserId: quien ?? null, metadata: { projectId: detalle.id } });
   }
   return <ProjectsBoard proyectos={proyectos} currentUserId={quien ?? null} detalle={detalle} misProyectos={mios} volverA={from} solicitud={solicitud} />;
+}
+
+/** An old link to a request whose author closed their account: it says so, like a closed job, with a way in. Nothing of the request or of the person. */
+async function SolicitudNoDisponible({ volverA }: { volverA: string | null }) {
+  const en = (await getLocale()) === "en";
+  const t = await getTranslations("marketplaceReturn");
+  const href = safeMarketplaceReturnHref(volverA, "/solicitudes");
+  const salida = t(marketplaceReturnLabelKey(href, "/solicitudes", !volverA));
+  return (
+    <main className="min-h-[calc(100vh-72px)] bg-white text-[#162543]">
+      <header className={cn(CABECERA_FILA_FICHA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
+        <Link href={href} data-native-back="closed-request" aria-label={salida} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
+          <ArrowLeft className={CABECERA_GLIFO} />
+        </Link>
+        <p className={CABECERA_TITULO}>{en ? "Request" : "Solicitud"}</p>
+      </header>
+      <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6 sm:pt-8">
+        <div className="rounded-lg border border-[#e5e7eb] bg-white p-6 sm:p-7">
+          <h1 data-closed-request className="text-lg font-bold">{en ? "This request is no longer available." : "Esta solicitud ya no está disponible."}</h1>
+          <Link href={href} className="mt-3 inline-block text-sm font-semibold text-[#005eaa]">{salida}</Link>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 /**

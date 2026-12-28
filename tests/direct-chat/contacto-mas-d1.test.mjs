@@ -160,7 +160,7 @@ test("closed, past its last day or with its author suspended or closed, nobody r
   const en = await tap(CLIENT, { ...client, locale: "en" }); assert.equal(en.status, 200); await closedJob(CLIENT_JOB, "status='closed'"); assert.match((await tap(CLIENT, { ...client, locale: "en" })).body.error, /no longer available/);
 });
 
-test("suspended or closed, the chosen professional does not receive the number of the client; suspended, nobody receives theirs", async () => {
+test("suspended or closed, the chosen professional does not receive the number of the client, and nobody receives theirs", async () => {
   await ready(); const ask = { proposalId: PROPOSAL };
   const as = async (who, body) => { const { off, on } = await both(() => tap(who, body)); assert.deepEqual(on, off); return off; };
   assert.match((await as(PRO, ask)).body.href, /70000001/); for (const who of [CLIENT, null, PRO2]) assert.match((await as(who, ask)).body.href, /60000003/);
@@ -168,10 +168,13 @@ test("suspended or closed, the chosen professional does not receive the number o
   assert.equal(r.status, 403); assert.match(r.body.error, /suspendida/); assert.match((await tap(PRO, { ...ask, locale: "en" })).body.error, /suspended/); assert.doesNotMatch(r.text, /\d{8}/);
   for (const body of [ask, { professionalId: card(3) }, { professionalId: card(5) }]) for (const who of EVERYBODY.filter((x) => x !== PRO)) { r = await as(who, body); assert.equal(r.status, 404); assert.match(r.body.error, NO); assert.doesNotMatch(r.text, /\d{8}/); }
   await pg.query("update professionals set is_banned=false where id=$1", [card(3)]); await pg.query("update profiles set is_disabled=true where id=$1", [PRO]); r = await as(PRO, ask); assert.equal(r.status, 403); assert.match(r.body.error, /desactivada/); assert.doesNotMatch(r.text, /\d{8}/);
+  for (const body of [ask, { professionalId: card(3) }, { professionalId: card(7) }]) for (const who of EVERYBODY.filter((x) => x !== PRO)) { r = await as(who, body); assert.equal(r.status, 404); assert.match(r.body.error, NO); assert.equal(r.body.unavailable, true); assert.doesNotMatch(r.text, /\d{8}/); }
   assert.equal(all("select * from contact_reads").length, notes, "nothing was given, nothing is noted");
   // The same reason in the other two doors.
   globalThis.__who = CLIENT; const reveal = (n) => answer(app.reveal(new Request(`https://x/api/contact/reveal?professionalId=${card(n)}&method=email`)));
-  r = await reveal(5); assert.equal(r.status, 404); assert.match(r.body.error, NO); assert.equal((await reveal(3)).body.email, "negocio@example.com");
+  for (const n of [5, 7, 3]) { r = await reveal(n); assert.equal(r.status, 404); assert.match(r.body.error, NO); assert.doesNotMatch(r.text, /\d{8}|@/); }
+  // Open again, everything is given as before.
+  await pg.query("update profiles set is_disabled=false where id=$1", [PRO]); assert.equal((await reveal(3)).body.email, "negocio@example.com"); assert.match((await as(CLIENT, { professionalId: card(3) })).body.href, /60000003/); assert.match((await as(PRO, ask)).body.href, /70000001/); await pg.query("update profiles set is_disabled=true where id=$1", [PRO]);
   const lead = (who) => { globalThis.__who = who; return answer(app.lead(new NextRequest("https://x/api/contact/project-lead", { method: "POST", body: JSON.stringify({ projectId: REQ }) }))); };
   for (const [who, why] of [[BANNED, /suspendida/], [DISABLED, /desactivada/]]) { r = await lead(who); assert.equal(r.status, 403); assert.match(r.body.error, why); assert.equal(r.body.unavailable, true); } assert.equal((await lead(CLIENT)).body.unavailable, undefined);
 });
@@ -271,12 +274,14 @@ test("only the service asks for the copy; saving does not fail because of a note
   await pg.exec(migration(932)); assert.equal((await waiting()).length, 4); modes("compare"); await copy(); assert.equal((await kept("account", CLIENT)).phone, "72222222");
 });
 
-test("the page to follow a work gives the WhatsApp of the business unless it is suspended; 933 is undone and applied again", async () => {
-  const db = new PGlite(); await db.exec(`create role anon;create role authenticated;create role service_role;create table profiles(id uuid primary key,full_name text,avatar_url text);create table professionals(profile_id uuid,business_name text,whatsapp text,slug text,is_banned boolean);
+test("the page to follow a work gives the WhatsApp of the business unless it is suspended or its account is closed; 933 and 935 are undone and applied again", async () => {
+  const db = new PGlite(); await db.exec(`create role anon;create role authenticated;create role service_role;create table profiles(id uuid primary key,full_name text,avatar_url text,is_disabled boolean);create table professionals(profile_id uuid,business_name text,whatsapp text,slug text,is_banned boolean);
    create table pro_work(user_id uuid,id text,service text,"clientId" text);create table pro_clients(user_id uuid,id text,name text);create table pro_work_tracking(user_id uuid,work_id text,token text,status text,description text,created_at timestamptz default now(),promised_on date,show_balance boolean default false,revoked_at timestamptz);create table pro_work_tracking_events(user_id uuid,work_id text,status text,note text,created_at timestamptz);
-   create function pro_work_tracking_balance(uuid,text) returns bigint language sql as 'select 0::bigint';insert into profiles values('${PRO}','Nombre',null);insert into professionals values('${PRO}','Negocio','60000003','negocio',false);insert into pro_work values('${PRO}','w','Pintura','c');insert into pro_clients values('${PRO}','c','Ana Mora');insert into pro_work_tracking(user_id,work_id,token,status) values('${PRO}','w','${"a".repeat(43)}','recibido');`);
+   create function pro_work_tracking_balance(uuid,text) returns bigint language sql as 'select 0::bigint';insert into profiles values('${PRO}','Nombre',null,false);insert into professionals values('${PRO}','Negocio','60000003','negocio',false);insert into pro_work values('${PRO}','w','Pintura','c');insert into pro_clients values('${PRO}','c','Ana Mora');insert into pro_work_tracking(user_id,work_id,token,status) values('${PRO}','w','${"a".repeat(43)}','recibido');`);
   const page = async () => (await db.query("select pro_work_tracking_public($1) j", ["a".repeat(43)])).rows[0].j, ban = (v) => db.query("update professionals set is_banned=$1", [v]), back = read("docs/infra/rollback/933_tracking_contact.sql");
   await db.exec(back); const as773 = await page(); assert.equal(as773.whatsapp, "60000003");
   for (let i = 0; i < 2; i++) { await db.exec(migration(933)); for (const v of [false, null]) { await ban(v); assert.deepEqual(await page(), as773); } await ban(true); assert.deepEqual(await page(), { ...as773, whatsapp: null }); await db.exec(back); assert.deepEqual(await page(), as773); }
-  await db.exec(migration(933)); for (const [role, may] of [["anon", false], ["authenticated", false], ["service_role", true]]) assert.equal((await db.query("select has_function_privilege($1,'pro_work_tracking_public(text)','execute') x", [role])).rows[0].x, may); await db.close();
+  const shut = (v) => db.query("update profiles set is_disabled=$1", [v]), body = async () => (await db.query("select prosrc from pg_proc where proname='pro_work_tracking_public'")).rows[0].prosrc;
+  await ban(false); await db.exec(migration(933)); const as933 = await body(); for (let i = 0; i < 2; i++) { await db.exec(migration(935)); for (const v of [false, null]) { await shut(v); assert.deepEqual(await page(), as773); } await shut(true); assert.deepEqual(await page(), { ...as773, whatsapp: null }); await shut(false); await ban(true); assert.equal((await page()).whatsapp, null); await ban(false); await db.exec(read("docs/infra/rollback/935_tracking_contact_closed.sql")); assert.equal(await body(), as933); }
+  await db.exec(back); await db.exec(migration(935)); for (const [role, may] of [["anon", false], ["authenticated", false], ["service_role", true]]) assert.equal((await db.query("select has_function_privilege($1,'pro_work_tracking_public(text)','execute') x", [role])).rows[0].x, may); await db.close();
 });

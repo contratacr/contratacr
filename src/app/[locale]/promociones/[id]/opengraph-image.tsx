@@ -8,6 +8,7 @@ import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { formatOfferBeforePrice, formatOfferPrice, offerDiscountPercent, type ProfessionalOffer } from "@/lib/offers";
 import { fotoDeServicio } from "@/lib/seo/foto-de-servicio";
 import { quienPublica } from "@/lib/seo/quien-publica";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 export const size = OG_TAMANO;
 export const contentType = OG_TIPO;
@@ -15,7 +16,7 @@ export const alt = "ContrataCR";
 export const revalidate = 3600;
 
 type Fila = ProfessionalOffer & Record<string, unknown>;
-const COLUMNAS = "id, title, service_category_id, service_label, location_label, image_urls, price_now, price_before, price_unit, currency, valid_until, professionals!professional_offers_professional_id_fkey(business_name,profiles(full_name))";
+const COLUMNAS = "id, title, service_category_id, service_label, location_label, image_urls, price_now, price_before, price_unit, currency, valid_until, professionals!professional_offers_professional_id_fkey(business_name,is_banned,profiles(full_name,is_disabled))";
 
 async function cargar(tramo: string): Promise<Fila | null> {
   const clave = claveDeTramo(tramo);
@@ -26,7 +27,7 @@ async function cargar(tramo: string): Promise<Fila | null> {
   if (clave.id) consulta = consulta.eq("id", clave.id);
   else { const { desde, hasta } = rangoDePrefijo(clave.prefijo!); consulta = consulta.gte("id", desde).lte("id", hasta); }
   const { data } = await consulta.limit(1).maybeSingle();
-  return (data as unknown as Fila | null) ?? null;
+  return autorNoDisponible(data as Fila | null) ? null : (data as unknown as Fila | null) ?? null;
 }
 
 export default async function Image({ params }: { params: Promise<{ locale: string; id: string }> }) {

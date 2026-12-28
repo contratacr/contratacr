@@ -42,6 +42,7 @@ import { despuesDeResponder } from "@/lib/after-response";
 import { areaEncendida } from "@/lib/realtime/areas-server";
 import { avisar, avisarBandeja, avisarMensaje } from "@/lib/realtime/emitir";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 type ConversationRow = {
   id: string;
@@ -198,9 +199,12 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
   const withPush = copiado?.conApp ?? await usersWithFreshPush(db, rows.flatMap((row) => [row.client_id, row.professional_profile_id]));
   return rows.map((row) => {
     const professionalHasApp = withPush.has(row.professional_profile_id);
-    const joined = row.professionals as { whatsapp?: string | null; is_banned?: boolean | null; business_name?: string | null; public_business_name_only?: boolean | null; profiles?: { full_name?: string | null; avatar_url?: string | null } | null } | null | undefined;
-    const { whatsapp, is_banned: suspended, public_business_name_only: _businessOnly, ...professionalPublic } = joined ?? {};
-    void _businessOnly;
+    const joined = row.professionals as { whatsapp?: string | null; is_banned?: boolean | null; business_name?: string | null; public_business_name_only?: boolean | null; profiles?: { full_name?: string | null; avatar_url?: string | null; is_disabled?: boolean | null } | null } | null | undefined;
+    const suspended = autorNoDisponible({ professionals: joined });
+    const { whatsapp, is_banned: _suspended, public_business_name_only: _businessOnly, ...professionalPublic } = joined ?? {};
+    void _businessOnly; void _suspended;
+    // Whether the account is closed stays in the server.
+    if (professionalPublic.profiles) { const { is_disabled: _closed, ...person } = professionalPublic.profiles; void _closed; professionalPublic.profiles = person; }
     // "Show only the business name": the other side of the chat receives that name, not the person's.
     const onlyBusiness = businessNameOnly(joined);
     if (onlyBusiness && professionalPublic.profiles) professionalPublic.profiles = { ...professionalPublic.profiles, full_name: onlyBusiness };
@@ -210,7 +214,7 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
     client_has_app: withPush.has(row.client_id),
     professional_has_app: professionalHasApp,
     // The client can always follow up on WhatsApp (owner 2026-12-23); the web already gives this number to whoever asks.
-    // Never in a blocked conversation, nor the one of a suspended professional (/api/contact/whatsapp-link).
+    // Never in a blocked conversation, nor the one of a professional who is suspended or closed their account (/api/contact/whatsapp-link).
     professional_whatsapp: row.status === "blocked" || suspended ? null : (whatsapp ?? null),
     client_profile: clients.get(row.client_id) ?? null,
     context: row.project_id
@@ -341,7 +345,7 @@ export async function GET(req: Request) {
       }
     }
     const { data } = await db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url))")
+      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url, is_disabled))")
       .eq("id", id).maybeSingle();
     const corta = await cortaPedida;
     const conversation = data ? conversacionConLoQueEspera(data as ConversationRow, espera, user.id) : null;
@@ -466,7 +470,7 @@ export async function GET(req: Request) {
   // persona bloqueada vería una bandeja nueva apareciendo de la nada y sabría
   // que la bloquearon. Para ella la conversación simplemente ya no está.
   if (estado === "blocked") {
-    const COLUMNAS = "*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url))";
+    const COLUMNAS = "*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url, is_disabled))";
     const { data, error } = await db.from("direct_conversations")
       .select(COLUMNAS)
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
@@ -493,7 +497,7 @@ export async function GET(req: Request) {
 
   const buildConversationsQuery = (filterDeleted: boolean, ids?: string[]) => {
     let conversationsQuery = db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url))")
+      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, is_banned, profiles(full_name, avatar_url, is_disabled))")
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
       .neq("status", "blocked");
     if (ids) conversationsQuery = conversationsQuery.in("id", ids);

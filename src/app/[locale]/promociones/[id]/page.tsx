@@ -47,6 +47,7 @@ import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
 import { safeMarketplaceReturnHref, vieneDelPanel } from "@/lib/navigation/marketplace-return";
 import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { cn } from "@/lib/utils";
+import { autorNoDisponible, cuentaDelAutorCerrada } from "@/lib/jobs/empleador";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +111,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const porPrefijo = !clave.id;
   const base = supabase
     .from("professional_offers")
-    .select("id, status, valid_until, title, description");
+    .select("id, status, valid_until, title, description, professionals!professional_offers_professional_id_fkey(is_banned,profiles(is_disabled))");
   const copia = await publicationFromCopy("promociones", id);
   const { data, error } = copia ? { data: copia.row, error: null } : porPrefijo
     ? await (() => {
@@ -119,7 +120,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       })()
     : await base.eq("id", clave.id!).maybeSingle();
   if (error) return {}; // could not read it: no noindex for a passing failure
-  const viva = data && data.status === "published" && !isOfferExpired({ valid_until: (data as { valid_until?: string | null }).valid_until ?? null }, crTodayISO());
+  const viva = data && !autorNoDisponible(data) && data.status === "published" && !isOfferExpired({ valid_until: (data as { valid_until?: string | null }).valid_until ?? null }, crTodayISO());
   if (!viva) return { robots: { index: false, follow: true } };
   // Cada promoción con su propio título y descripción, no los del tablero.
   const { locale: idioma } = await params;
@@ -149,8 +150,8 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   // columna para el invitado y tumbaría la consulta entera. Las banderas salen
   // de contactFlagsFor y el dato, de /api/contact/reveal al tocar el botón.
   const professionalColumns = user
-    ? "slug,business_name,verification_status,profile_id,profiles(full_name,avatar_url)"
-    : "slug,business_name,verification_status,profiles(full_name,avatar_url)";
+    ? "slug,business_name,verification_status,profile_id,profiles(full_name,avatar_url,is_disabled)"
+    : "slug,business_name,verification_status,profiles(full_name,avatar_url,is_disabled)";
   // El enlace corto trae el título y los 8 primeros del id; el largo, el id
   // entero. Los dos abren la misma oferta.
   const clave = claveDeTramo(id);
@@ -212,18 +213,23 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   // búsqueda y no hay a quién escribirle.
   if (!copia && (await profesionalesBloqueados([idProfesional])).has(idProfesional)) notFound();
   const banderas = copia ? { hasWhatsapp: copia.contact.whatsapp, allowPhoneCall: copia.contact.calls } : (await contactFlagsFor([idProfesional]))[String((ofertaVisible as { professional_id?: string }).professional_id ?? "")] ?? { hasWhatsapp: false, allowPhoneCall: false, hasEmail: false };
+  // Whoever published it closed their account: it says that it is no longer available, without their name. When they sign in again it is back.
+  const cuentaCerrada = cuentaDelAutorCerrada(ofertaVisible);
   const enPausa = (await responseStanding()).get(idProfesional) === "paused";
+  // Who published it goes in the fields below; the joined row stays in the server.
+  const { professionals: _professionals, ...publica } = ofertaVisible;
+  void _professionals;
   const offer = {
-    ...ofertaVisible,
+    ...publica,
     title: repairVisibleText(ofertaVisible.title),
     description: repairVisibleText(ofertaVisible.description),
     service_label: ofertaVisible.service_label ? repairVisibleText(ofertaVisible.service_label) : null,
     location_label: ofertaVisible.location_label ? repairVisibleText(ofertaVisible.location_label) : null,
     image_urls: Array.isArray(ofertaVisible.image_urls) ? ofertaVisible.image_urls : [],
-    professional_name: repairVisibleText(getProfessionalDisplayName(professional?.profiles?.full_name || "", professional?.business_name).primaryDesktop || copy.professionalFallback),
-    professional_slug: professional?.slug ?? null,
-    professional_avatar_url: professional?.profiles?.avatar_url ?? null,
-    professional_verified: professional?.verification_status === "verified",
+    professional_name: cuentaCerrada ? copy.professionalFallback : repairVisibleText(getProfessionalDisplayName(professional?.profiles?.full_name || "", professional?.business_name).primaryDesktop || copy.professionalFallback),
+    professional_slug: cuentaCerrada ? null : professional?.slug ?? null,
+    professional_avatar_url: cuentaCerrada ? null : professional?.profiles?.avatar_url ?? null,
+    professional_verified: !cuentaCerrada && professional?.verification_status === "verified",
     // Solo banderas: el número y el correo se piden al tocar el botón.
     professional_has_whatsapp: !enPausa && !!banderas.hasWhatsapp,
     professional_allow_phone_call: !enPausa && !!banderas.allowPhoneCall,
@@ -244,7 +250,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
     href={offer.professional_slug ? `/profesionales/${offer.professional_slug}?from=${encodeURIComponent(rutaPromocion(offer))}` : undefined}
     badge={offer.professional_verified ? <VerificationInfo /> : null} />;
   const discount = offerDiscountPercent(offer);
-  const unavailable = offer.status !== "published" || isOfferExpired(offer, crTodayISO());
+  const unavailable = cuentaCerrada || offer.status !== "published" || isOfferExpired(offer, crTodayISO());
   const serviceOptions = getAllCategories().map((category) => ({ value: category.id, label: getCategoryLabel(category.id, locale) }));
   if (offer.service_category_id && !serviceOptions.some((option) => option.value === offer.service_category_id)) {
     serviceOptions.unshift({ value: offer.service_category_id, label: offer.service_label || getCategoryLabel(offer.service_category_id, locale) });

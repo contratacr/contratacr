@@ -9,6 +9,7 @@ import { formatJobSalary, type JobPost } from "@/lib/jobs";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { fotoDeServicio } from "@/lib/seo/foto-de-servicio";
 import { quienPublica } from "@/lib/seo/quien-publica";
+import { autorNoDisponible } from "@/lib/jobs/empleador";
 
 export const size = OG_TAMANO;
 export const contentType = OG_TIPO;
@@ -16,19 +17,19 @@ export const alt = "ContrataCR";
 export const revalidate = 3600;
 
 type Fila = JobPost & Record<string, unknown>;
-const COLUMNAS = "id, title, service_category_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, employment_type, workplace_type, openings, professionals!job_posts_employer_id_fkey(business_name,profiles(full_name))";
+const COLUMNAS = "id, title, service_category_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, employment_type, workplace_type, openings, professionals!job_posts_employer_id_fkey(business_name,is_banned,profiles(full_name,is_disabled))";
 
 async function cargar(tramo: string): Promise<Fila | null> {
   const clave = claveDeTramo(tramo);
   if (!clave.id && !clave.prefijo) return null;
   const copia = await publicationFromCopy("empleos", tramo, { shared: true });
   if (copia) return copia.row as unknown as Fila;
-  const columnas: string = `${COLUMNAS}${await embedEmpleadorCliente()}`;
+  const columnas: string = `${COLUMNAS}${await embedEmpleadorCliente("cuenta")}`;
   let consulta = createAdminClient().from("job_posts").select(columnas).eq("status", "published");
   if (clave.id) consulta = consulta.eq("id", clave.id);
   else { const { desde, hasta } = rangoDePrefijo(clave.prefijo!); consulta = consulta.gte("id", desde).lte("id", hasta); }
   const { data } = await consulta.limit(1).maybeSingle();
-  return (data as unknown as Fila | null) ?? null;
+  return autorNoDisponible(data as Fila | null) ? null : (data as unknown as Fila | null) ?? null;
 }
 
 export default async function Image({ params }: { params: Promise<{ locale: string; id: string }> }) {

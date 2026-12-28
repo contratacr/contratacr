@@ -88,13 +88,13 @@ La regla no cambia, encendido o apagado. Vale igual para una cuenta de cliente y
 | El mismo, para corregirlo | solo su dueño, cliente o profesional | Mis empleos, Mis promociones, sus formularios y la página de su promoción | la base cifrada; si un empleo no tiene número propio, Supabase |
 | Teléfono del perfil de un cliente | el profesional que eligió, con la cuenta abierta y sin suspender | botón de WhatsApp de la propuesta aceptada | la base cifrada, y queda anotado |
 | Teléfono y correo del perfil de quien se postula | el cliente que publicó ese empleo, mientras la persona no retire la postulación. El formulario lo avisa. Un empleador profesional no los recibe: usa Mensajes | Mis empleos | la base cifrada, y queda anotado |
-| WhatsApp y correo de la ficha | cualquiera que los pida, si el profesional no está suspendido; con sesión, llegan con la ficha | botones de contacto, ficha, la conversación con ese profesional y la respuesta al elegirlo | con sesión, en la ficha: la base cifrada. Lo demás, la misma fila que ya se lee |
+| WhatsApp y correo de la ficha | cualquiera que los pida, si el profesional no está suspendido ni con la cuenta deshabilitada; con sesión, llegan con la ficha | botones de contacto, ficha, la conversación con ese profesional y la respuesta al elegirlo | con sesión, en la ficha: la base cifrada. Lo demás, la misma fila que ya se lee |
 | Teléfono de llamadas de la ficha | si el profesional acepta llamadas, **es público: está escrito en la página** | ficha y `/api/contact/reveal` | sigue en la copia pública (`profesionales-d1.md`) |
 | Todos | el equipo; y cada persona, los suyos | panel; Mi panel, formularios y lo que el asistente propone al publicar | Supabase |
 
 **Correos y PDF:** ningún correo del sitio lleva estos números. Una hoja de vida o una cotización en PDF llevan lo que su dueño escribió en ella, que se guarda en ese documento. **Asistente:** solo usa los de la persona con sesión, para llenar su propio borrador.
 
-**Cuando ya no se puede,** la respuesta lleva `unavailable` y el motivo en el idioma de la persona (`src/lib/contact/unavailable.ts`), y la pantalla lo muestra. Una conversación sigue abierta aunque el profesional quede suspendido; solo deja de ofrecer su WhatsApp. Lo mismo la respuesta al elegirlo, su cotización y la página para seguir un trabajo; esta última necesita el **SQL 933**, que no depende del 931 ni del 932.
+**Cuando ya no se puede,** la respuesta lleva `unavailable` y el motivo en el idioma de la persona (`src/lib/contact/unavailable.ts`), y la pantalla lo muestra. Una conversación sigue abierta aunque el profesional quede suspendido o deshabilite su cuenta; solo deja de ofrecer su WhatsApp. Lo mismo la respuesta al elegirlo, su cotización y la página para seguir un trabajo; esta última necesita el **SQL 933** (suspendido) y el **935** (deshabilitada; incluye lo de la 933), que no dependen del 931 ni del 932. Tampoco se da el teléfono de un cliente que deshabilitó su cuenta a quien quiera responder su solicitud; el profesional ya elegido lo conserva. Al reactivar la cuenta, todo vuelve a entregarse.
 
 ### Qué se dejó como está, y por qué
 
