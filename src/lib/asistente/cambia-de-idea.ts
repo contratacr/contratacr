@@ -1,3 +1,4 @@
+import {conCantidades} from '@/lib/asistente/cantidad-que-cambia';
 /**
  * THEY CHANGE THEIR MIND IN THE MIDDLE OF A QUOTE (27-Dec-2026, round 83). «Mejor cobro 35 mil», «solo va un ayudante», «forget the deck», «no es para
  * don Luis, es para doña Marta» were one more line of the job, or a doubt, and the first figure stayed. What changes is written over what was told, so
@@ -29,7 +30,7 @@ const OTRO_CLIENTE=/^\W*(?:(?:ah|y|and|no|pero|but|sorry|perd[oó]n|oh|wait|actu
 const NOMBRE=/(?:(?:se llama|client[ea]|customer|name)(?:'s name)?(?: (?:es|is|se llama))?|para|for|a nombre de)\s+((?:don|do[nñ]a|mrs?\.?|ms\.?)?\s*\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,2})/u;
 export type Cambios={xs:string[];/** What the last message changed, as it is left; '' when something went out. */ultimo:string|null;/** One of them was read here. */hubo:boolean};
 export function conCambiosDeIdea(dichos:readonly string[]):Cambios{
- const doble=conDobleCambio(dichos),xs=[...doble.xs];let ultimo:string|null=null,hubo=doble.ultimo>=0;if(hubo&&doble.ultimo===dichos.length-1)ultimo=xs[doble.ultimo-1]?.trim()||xs.findLast((y,j)=>y!==dichos[j]&&!!y)||null;
+ const doble=conDobleCambio(dichos),xs=[...doble.xs];let ultimo:string|null=null,hubo=doble.ultimo>=0;if(hubo&&doble.ultimo===dichos.length-1)ultimo=xs.findLast((y,j)=>y!==dichos[j]&&!!y)?.trim()||xs[doble.ultimo-1]?.trim()||null;
  doble.xs.forEach((x,i)=>{
   const t=plano(x);if(!i||!t||t.split(' ').length>14||/\?\s*$/.test(x))return;const antes=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&o.y.trim());
   const pone=(j:number,y:string,queda='')=>{xs[j]=y;xs[i]=queda;hubo=true;if(i===dichos.length-1)ultimo=y.trim();};
@@ -58,12 +59,12 @@ export function conCambiosDeIdea(dichos:readonly string[]):Cambios{
 /** «Perdón, 6 puertas y a 30 mil», «no sorry, 4 rooms at 95»: how many and at what price, both over the line that was told (round 89). */
 const DOBLE=/^(?:(?:no|ah|ay|oh|perdon|sorry|wait|mejor|actually|digo|mentira|espere|i mean) )+(?:(?:son|eran|its|it is|make it|serian) )?(\d{1,3}) ([a-z]{4,})(?: (?:[a-z]+ )?)?(?:y )?(?:a|at|de) ([₡$]?\d[\d.,]*(?: ?(?:mil|k|colones|dolares|dollars?|bucks))?)(?: (?:cada un[oa]|each))?$/;
 export function conDobleCambio(dichos:readonly string[]):{xs:string[];/** The last message of that kind; -1, none. */ultimo:number}{
- const xs=[...dichos];let ultimo=-1;
+ /* «Day 3 is only half a day», «una ventana menos»: how many there are. */const cantidad=conCantidades(dichos),xs=[...cantidad.xs];let ultimo=cantidad.ultimo;
  dichos.forEach((x,i)=>{
   const m=DOBLE.exec(plano(x));if(!m||!i||/^(?:mil|colones|dolares|dollars|bucks)$/.test(m[2]!))return;const raiz=m[2]!.replace(/(?:es|s)$/,'').slice(0,6),c=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&new RegExp(`\\d[\\d.,]* ${raiz}[a-z]*\\b.*\\d`).test(plano(o.y)));if(c.length!==1)return;
   /* The price of that noun: the first after it, whatever other line the message has. */const o=c[0]!,re=new RegExp(`(?<![\\d.,\\p{L}])\\d{1,3} (${raiz}\\p{L}*(?: (?!(?:y|and|más|mas|plus)\\s)\\p{L}+){0,4} )((?:[₡$]\\s?)?\\d[\\d.,]*\\d|(?:[₡$]\\s?)?\\d)((?:\\s?(?:mil|k)\\b)?(?:\\s?(?:colones|d[oó]lares|dollars?|bucks)\\b)?)`,'giu'),ms=[...o.y.matchAll(re)];if(ms.length!==1)return;
   const h=ms[0]!,nuevo=m[3]!.trim(),conUnidad=/[₡$a-z]/.test(nuevo)?nuevo:`${/^[₡$]/.test(h[2]!)?h[2]![0]:''}${nuevo}${h[3]}`;
-  xs[o.j]=`${o.y.slice(0,h.index)}${m[1]} ${h[1]!.replace(/^\p{L}+/u,m[2]!)}${conUnidad}${o.y.slice(h.index+h[0].length)}`;for(let j=o.j+1;j<=i;j++)if(j===i||CANT.test(plano(xs[j]!))&&plano(xs[j]!).includes(raiz))xs[j]='';ultimo=i;
+  xs[o.j]=`${o.y.slice(0,h.index)}${m[1]} ${h[1]!.replace(/^\p{L}+/u,m[2]!)}${conUnidad}${o.y.slice(h.index+h[0].length)}`;for(let j=o.j+1;j<=i;j++)if(j===i||CANT.test(plano(xs[j]!))&&plano(xs[j]!).includes(raiz))xs[j]='';ultimo=Math.max(ultimo,i);
  });
  return {xs,ultimo};
 }

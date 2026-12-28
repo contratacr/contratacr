@@ -98,6 +98,8 @@ import {yaLoTiene,casoPorReglas,cuentaSuCaso,type Caso,leerConsulta,soloApunta,v
 import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuestas-generales';
 import {decirDocumento,esDocLeido,leerDocumento,pideElTexto} from '@/lib/asistente/documento-leido';
 import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
+import {repartoDesigual} from '@/lib/asistente/reparto-desigual';
+import {olorDeDesague} from '@/lib/asistente/olor-de-desague';
 import {cuentaEnElTexto} from '@/lib/asistente/cuenta-en-el-texto';
 import {humoDeTomacorriente,sinDesviar} from '@/lib/asistente/sin-desviar';
 import {loNuevo,sigoCon,sigueLoAbierto} from '@/lib/asistente/sigue-lo-abierto';
@@ -299,7 +301,7 @@ async function conDocumento(r:Response,dicho:Dicho):Promise<Response>{
 }
 const PESTANA:Record<Doc,[string,Record<'es'|'en',string>]>={cv:['/dashboard/profesional?tab=cv&nuevo=1',{es:'Hacer mi currículum',en:'Make my resume'}],carta:['/dashboard/profesional?tab=carta&nuevo=1',{es:'Hacer mi carta',en:'Write my letter'}],cotizacion:['/cotizar',{es:'Ir a Cotizaciones',en:'Open Quotes'}],oferta:['/registro/profesional',{es:'Ofrezco servicios',en:'I offer services'}]};
 function enCursoAReply(d:RespuestaEnCurso,l:'es'|'en'):Response{
- const [ruta,ir]=PESTANA[d.doc];return Response.json({replies:[{kind:'answer',text:d.texto,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir[l],...(d.seguir?{followUps:d.seguir.map(x=>({label:x,text:x}))}:{})}],group:'general'},{headers});
+ const [ruta,ir]=PESTANA[d.doc];return Response.json({replies:[{kind:'answer',text:l==='es'?d.texto.replace(/(?<![\d.,])(\d{1,3})\.5(?= (?:d[ií]as?|horas?)\b)/g,'$1,5'):d.texto,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir[l],...(d.seguir?{followUps:d.seguir.map(x=>({label:x,text:x}))}:{})}],group:'general'},{headers});
 }
 /** Round 87: with a resume, a letter or a quote under way, what goes under an answer is that document, not the general menu, and «is it one of these?» asks
  *  for what they were telling. The last step: nothing else changes the answer after it. */
@@ -565,7 +567,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   function elCaso(dichos:readonly string[]):Response|null{
    const c=casoDeCotizacion(losDeLaCuenta(),locale);if(!c)return null;console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:c.caso}));
    if(c.chips)return Response.json({replies:[{kind:'question',text:c.texto,chips:c.chips.map(x=>({label:x,text:x}))}],group:'general'},{headers});
-   const h=laHerramienta('hacer_cotizacion',ctx);return Response.json({replies:[{kind:'answer',text:h.kind==='answer'&&!dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d))?`${c.texto}\n${copia('montosSuyos')}`:c.texto,...(h.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});
+   const h=laHerramienta('hacer_cotizacion',ctx);return Response.json({replies:[{kind:'answer',text:c.caso!=='cantidad_dudosa'&&h.kind==='answer'&&!dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d))?`${c.texto}\n${copia('montosSuyos')}`:c.texto,...(h.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});
   }
   async function porCuenta(todos:string[]):Promise<Response|null>{
     const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content);
@@ -653,6 +655,13 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo){
    const e=noEspere(String(raw.text??''),anteriores,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale);
    if(e){dicho.sigue=true;dicho.urgente=true;console.log('[asistente] propose',JSON.stringify({path:'no_espere',caso:e.caso}));const que=e.animal?objetivoDe('veterinaria','es')?.etiqueta[locale]??'':locale==='es'?'hospitales':'hospitals',z=lugarEnFrase(String(raw.text??''))?.lugar.etiqueta;return Response.json({replies:[{kind:'answer',text:e.texto,followUps:[{label:copia('buscarOtra',{que}),text:conZona(que,z,locale)}]}],group:'general'},{headers});}
+  }
+  // A drain that smells, and whether it is dangerous (olor-de-desague.ts); and a split that is not equal, said with words (reparto-desigual.ts).
+  if(contexto==='publico'&&!enFlujo&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
+   const crudo=String(raw.text??''),huele=olorDeDesague(crudo,anteriores,locale),que=huele?objetivoDe('plomería','es')?.etiqueta[locale]??'':'';
+   if(huele){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'olor_de_desague'}));return Response.json({replies:[{kind:'answer',text:huele,...(que?{followUps:[{label:copia('buscarOtra',{que}),text:conZona(que,lugarEnFrase(crudo)?.lugar.etiqueta,locale)}]}:{})}],group:'general'},{headers});}
+   const d=riesgoDe(crudo,anteriores)||documentoAbierto(limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content))?null:repartoDesigual([...(dicho.todo??[]),crudo],locale);
+   if(d){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'reparto_desigual',falta:!!d.falta}));return Response.json({replies:[d.chips?{kind:'question',text:d.texto,chips:d.chips.map(x=>({label:x,text:x}))}:{kind:'answer',text:d.texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // An electric shower, a gas cylinder, brakes that fail, acid in a drain (aviso-seguro.ts): the warning is fixed, and never of the model.
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){

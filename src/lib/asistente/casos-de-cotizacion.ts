@@ -3,6 +3,7 @@ import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {CADA,TODO,cadaOTodo,loDelCliente} from '@/lib/asistente/renglon-dudoso';
 import {leCobraron} from '@/lib/asistente/de-quien-la-cotizacion';
 import {conDobleCambio} from '@/lib/asistente/cambia-de-idea';
+import {conCantidades,DUDA_DE_CANTIDAD} from '@/lib/asistente/cantidad-que-cambia';
 import {cuentaCorrida} from '@/lib/asistente/cuenta-corrida';
 import {cuentaDeLaCharla} from '@/lib/asistente/cuenta-de-la-charla';
 /**
@@ -46,6 +47,7 @@ export function casoDeCotizacion(xs0:readonly string[],l:L):CasoDeCotizacion|nul
  const ultimo=xs0.at(-1)??'',pide=PIDE.test(llano(ultimo)),es=l==='es';if(!ultimo||ultimo.length>240)return null;
  const suma=(xs:readonly string[]):string|null=>{const ys=xs.filter(x=>x.trim()).map(x=>/^(?:(?:y|and|con|with|mas|plus) )+(?:(?:el|the) )?(?:iva|vat|tax)$/.test(llano(x).replace(/[.!?¿]+/g,''))?es?'más iva':'plus tax':x),solo=ys.flatMap(y=>numerosDichos(y).filter(n=>!/^(?:una?|an?|one)$/i.test(y.slice(n.index,n.end).trim())).map(n=>({n,y})));/* One amount alone. */if(solo.length===1&&!ys.some(y=>NO_SOLO.test(llano(y)))&&(solo[0]!.n.monto||DOLARES.test(llano(solo[0]!.y))))return `Total: ${enCifras(solo[0]!.n.valores[0]!,DOLARES.test(llano(solo[0]!.y)),l)}.`;const con=PIDE.test(llano(ys.at(-1)??''))?ys:[...ys,TOTAL[l]],r=cuentaDeLaCharla(con,l);return r&&'texto' in r?r.texto:r?null:cuentaCorrida(con,l);};
  const quitados=xs0.map(x=>loDelCliente(x)?.queda??null),hay=quitados.findLastIndex(x=>x!==null),n=xs0.length;let xs=xs0.map((x,i)=>quitados[i]??x);
+ {/* It changed, and it is not known what: no total. */const d=conCantidades(xs).duda;if(d>=0&&(d===n-1||pide))return {caso:'cantidad_dudosa',texto:DUDA_DE_CANTIDAD[l]};}
  const doble=conDobleCambio(xs);xs=doble.xs;
  const h=horasDeTodos(xs);if(h)xs=h.xs;
  const c0=cadaOTodo(xs,l),c=c0?.falta&&!pide?null:c0;
@@ -55,7 +57,7 @@ export function casoDeCotizacion(xs0:readonly string[],l:L):CasoDeCotizacion|nul
  const ahora=hay===n-1||doble.ultimo===n-1||h?.ultimo===n-1||!!c?.respondio;
  if(hay>=0||doble.ultimo>=0||h||c){
   if(!pide&&!ahora&&!/\d|\b(?:iva|vat|tax)\b/.test(llano(ultimo)))return null;
-  const r=suma(xs);return r?{caso:hay>=0?'lo_pone_el_cliente':h?'horas_de_todos':c?'cada_o_todo':'doble_cambio',texto:`${hay===n-1?es?'Eso no lo sumo, porque lo pone el cliente. ':'I do not add that, because the client pays for it. ':''}${h?`${h.dice}\n`:''}${r}`}:null;
+  /* «2 días a 30 mil y 2.5 a 40 mil», in one message: line by line. */const r=suma(xs)??(doble.ultimo>=0?suma(xs.flatMap(x=>x.split(/\s+(?:y|and)\s+(?=\d)/iu))):null);const k=conCantidades(xs0);if(k.ultimo>=0&&(!r||k.nuevos.some(v=>v!==1&&!new RegExp(`(?<![\\d.,])${String(v).replace('.','[.,]')} ×|× ${String(v).replace('.','[.,]')}(?![\\d.,]*\\d)`).test(r))))return {caso:'cantidad_dudosa',texto:DUDA_DE_CANTIDAD[l]};return r?{caso:hay>=0?'lo_pone_el_cliente':h?'horas_de_todos':c?'cada_o_todo':'doble_cambio',texto:`${hay===n-1?es?'Eso no lo sumo, porque lo pone el cliente. ':'I do not add that, because the client pays for it. ':''}${h?`${h.dice}\n`:''}${r}`}:null;
  }
  if(pide&&/\b(?:iva|vat|tax)\b/.test(llano(ultimo))&&xs.some(x=>IVA_DENTRO.test(llano(x)))&&!xs.some(leCobraron)){const r=cuentaCorrida(xs,l);if(r&&/IVA ya va incluido|VAT is already in it/.test(r))return {caso:'iva_dentro',texto:r};}
  /* Not asked: only when the other reader would put the two in one figure. */return pide||/\d|\bmil\b/.test(llano(ultimo))&&cuentaCorrida(xs,l)!==null?dosMonedas(xs,l):null;

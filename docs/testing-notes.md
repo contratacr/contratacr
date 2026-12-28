@@ -269,6 +269,14 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 90, primera parte: repartos, cantidades y desagüe (2026-12-27; `src/lib/asistente/reparto-desigual.ts`, `cantidad-que-cambia.ts`, `olor-de-desague.ts`, `casos-de-cotizacion.ts`, `cambia-de-idea.ts`, `cuenta-en-el-texto.ts`, `src/app/api/asistente/route.ts`)
+- [ ] "Repartimos el costo de un techo entre dos casas", "el techo es de 640 mil, la de ellos es el doble de grande": ₡213.333 y ₡426.667.
+- [ ] "We split a rental car, 4 of us, 212 dollars", "one of us drove it alone two extra days for 60 more": $53 cada uno de los otros tres y $113 esa persona.
+- [ ] "La cena fue 90 mil entre 4", "mi primo pidió un vino de 20 mil": pregunta si va aparte o incluido; cada botón da su resultado.
+- [ ] Cotización: "3 days of tile work at 45000 colones a day", "materials 88000", "day 3 is only half a day": ₡200.500, también en el texto para copiar.
+- [ ] Cotización con dos trabajos por día y "el último día es medio día": pregunta y no da total.
+- [ ] "Huele feo el desagüe del baño" y "es peligroso": sigue con el desagüe, con ventilar, agua y 9-1-1 si hay malestar.
+
 ## Asistente, ronda 89: totales de cotización (2026-12-27; `src/lib/asistente/casos-de-cotizacion.ts`, `renglon-dudoso.ts`, `cambia-de-idea.ts`, `cuenta-corrida.ts`, `documento-en-curso.ts`, `src/app/api/asistente/route.ts`)
 - [ ] En una cotización, "el cemento y la arena los compra el cliente, como 40 mil": no se suma. "El cliente paga 50 de adelanto": sí se resta.
 - [ ] "La bomba vale 220 dólares" y "la instalación 45 mil colones": da los dos montos aparte, sin un solo total.
