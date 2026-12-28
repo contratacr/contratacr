@@ -4,6 +4,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: un fallo de la base ya no tumba la pantalla y queda anotado
+- [ ] Los errores de servidor quedan en `client_errors` (origen `boundary`, mensaje "servidor: ", digest y ruta sin parámetros). En el panel de administración se ven con los demás.
+- [ ] Si no se puede leer el rol, la página abre igual; el área de administración sigue pidiendo el rol.
+- Pruebas: `tests/direct-chat/errores-del-servidor.test.mjs`.
+
 ## 28 dic: estadísticas de mi perfil y de mi negocio separadas
 - [ ] Mi panel, "Estadísticas de mi perfil": solo visitas y contactos, igual con o sin "Mi negocio".
 - [ ] Administrar mi negocio, "Estadísticas de mi negocio" (dentro de Negocio; en "Modo sencillo", dentro de "Más"): dinero y solicitudes por canal, sin las del perfil; la flecha vuelve al grupo.

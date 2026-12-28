@@ -1,7 +1,7 @@
 import { CookiePreferences } from "@/components/privacy/cookie-preferences";
 import { SmartAppBanner } from "@/components/mobile/smart-app-banner";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "@/lib/mobile/smart-app-banner";
-import { getSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
+import { pageSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
 import { barAccount } from "@/lib/session/bar-copy";
 import { clavesGuardadas, favoritosEnCopia } from "@/lib/saved/copia";
 import { SessionMfaGate } from "@/components/auth/session-mfa-gate";
@@ -159,7 +159,7 @@ export default async function LocaleLayout({
   const tieneSesion = hasAuthCookie((await cookies()).getAll());
   const supabase = hasSupabaseServerConfig() && tieneSesion ? await createClient() : null;
   const initialUser = supabase ? await pageUser(supabase, (await cookies()).getAll(), 3_000) : null;
-  const initialMfa = initialUser ? await getSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };
+  const initialMfa = initialUser ? await pageSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };
   let initialAvatarUrl: string | null | undefined;
   // El nombre que va en la barra: si es profesional, el de su negocio. Se pide
   // aquí, junto a la foto, para que la barra se pinte UNA vez con el nombre
