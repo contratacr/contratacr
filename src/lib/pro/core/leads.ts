@@ -3,7 +3,7 @@ import { commands, event, nameOf, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isId, isObject, isPlain, isRevision, only, revision, size, uuid } from "./input";
 import { putJob } from "./jobs";
-import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, shown, stagesOf, stagesRevision, stagesSeen, visible, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
+import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, shown, stagesOf, stagesRevision, stagesSeen, visible, wentTo, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
 import { dayInCostaRica, iso, token } from "./store";
 
 // The opportunities that a business writes down, and what it does with those that arrive from ContrataCR (`kind: "request"`) without changing them: pro_lead_center_*,
@@ -104,8 +104,13 @@ export function convertLead(ctx: Context, leadId: unknown, leadRevision: unknown
   store.insert("lead_jobs", { lead_id: l.id, job_id: workId, action_id: id, lead_revision: l.revision, client_id: l.client_id, snapshot: JSON.stringify(manual(l)), result: JSON.stringify(result), person_name: nameOf(ctx), created_at: now });
   return result;
 }
-/** A version of a quote made from this opportunity that its client has, or answered. */
-const sharedFrom = (ctx: Context, leadId: string) => !!ctx.store.one("select 1 x from quotes q join quote_versions v on v.quote_id = q.id where q.source_kind = 'manual' and q.source_id = ? and q.archived = 0 and v.status in ('awaiting_claim', 'shared', 'changes_requested', 'accepted', 'declined')", leadId);
+/** The stage of one, and why. */
+export function progressOf(ctx: Context, kind: Kind, id: unknown) {
+  const item = itemOf(ctx, kind, id);
+  if (item.kind === "request") { const r = item.request; return { kind, id: item.id, mode: r.state.mode, automaticStageId: r.automaticStageId, effectiveStageId: r.effectiveStageId, conversion: null }; }
+  const { stage: automaticStageId, made } = wentTo(ctx, item.id), { stageMode: mode, stageId } = item.manual;
+  return { kind, id: item.id, mode, automaticStageId, effectiveStageId: shown(stagesOf(ctx), stageId ?? automaticStageId), conversion: made ? { actionId: made.action_id, workId: made.job_id, at: iso(made.created_at) } : null };
+}
 
 /** One that the business writes down for the first time. */
 export function createLead(ctx: Context, args: Args) {
@@ -213,12 +218,12 @@ export const leads = commercial(commands({
     only(args, ["leadId", "leadRevision", "workId"], "Invalid conversion");
     return convertLead(ctx, args.leadId, args.leadRevision, args.workId, ctx.id);
   } },
-  /** Where an opportunity goes by itself: a quote that was shared sends it to "estimate_sent", and the job that came out of it, to "won". */
-  "leads.progress": { write: false, route: ["GET", "/api/pro/lead-commercial-progress"], run(ctx, args) {
-    only(args, ["id", "kind"], "Invalid lead"); const { kind } = kindOf(args), item = itemOf(ctx, kind, args.id);
-    if (item.kind === "request") { const r = item.request; return { kind, id: item.id, mode: r.state.mode, automaticStageId: r.automaticStageId, effectiveStageId: r.effectiveStageId, conversion: null }; }
-    const made = ctx.store.one<{ action_id: string; job_id: string; created_at: number }>("select l.action_id, l.job_id, l.created_at from lead_jobs l join jobs j on j.id = l.job_id where l.lead_id = ? and j.client_id = l.client_id and j.booking_person is null", item.id);
-    const automaticStageId = made ? "won" : sharedFrom(ctx, item.id) ? "estimate_sent" : "new", { stageMode: mode, stageId } = item.manual;
-    return { kind, id: item.id, mode, automaticStageId, effectiveStageId: shown(stagesOf(ctx), stageId ?? automaticStageId), conversion: made ? { actionId: made.action_id, workId: made.job_id, at: iso(made.created_at) } : null };
+  /** Where one goes by itself (opportunity.ts), and the job that came out of it. */
+  "leads.progress": { write: false, route: ["GET", "/api/pro/lead-commercial-progress"], run(ctx, args) { only(args, ["id", "kind"], "Invalid lead"); return progressOf(ctx, kindOf(args).kind, args.id); } },
+  /** Those of one page of the list, each with its day. */
+  "followups.many": { write: false, route: FOLLOW, run(ctx, args) {
+    only(args, ["ids"], "Invalid opportunities"); const { ids } = args;
+    if (!Array.isArray(ids) || ids.length > 20) return refuse("22023", "Invalid opportunities");
+    return { items: ids.map((id) => followupOf(ctx, "manual", uuid(id))).filter((f) => f !== undefined).map((f) => ({ leadId: f.lead_id, dueDate: f.due, note: f.note, status: f.status })) };
   } },
 }));

@@ -1,9 +1,9 @@
 import { commands, event, type Args, type Context } from "./command";
 import { refuse } from "./errors";
-import { btrim, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
-import { createLead } from "./leads";
-import { canAdvance, canWrite, entity, itemOf, kindOf, listLeads, past, within, type Kind } from "./opportunity";
-import { iso, token } from "./store";
+import { btrim, day, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
+import { createLead, progressOf } from "./leads";
+import { canAdvance, canWrite, entity, itemOf, kindOf, listLeads, past, sourcesOf, within, type Kind } from "./opportunity";
+import { dayInCostaRica, iso, token } from "./store";
 
 // Where the opportunities come from: the channels, the ones of the site and the ones that a business adds, and the channel of each one (pro_lead_origin_*).
 
@@ -56,7 +56,32 @@ function setChannel(ctx: Context, args: Args, action: "channel_create" | "channe
   store.run("insert into channels(id, name, archived, revision, created_at, updated_at) values(?, ?, ?, ?, ?, ?) on conflict(id) do update set name = excluded.name, archived = excluded.archived, revision = excluded.revision, updated_at = excluded.updated_at", id, custom ? name : null, action === "channel_archive" ? 1 : 0, revision + 1, now, now);
   return { type: "channel", action, channel: channelOf(ctx, id), before };
 }
-const READ = ["GET", "/api/pro/lead-origins"] as const, WRITE = ["POST", "/api/pro/lead-origins"] as const;
+const rowsOf = (ctx: Context) => new Map(ctx.store.all<Origin & { kind: string; lead_id: string }>("select * from lead_origins order by kind, lead_id").map((o) => [`${o.kind}:${o.lead_id}`, o]));
+/** The opportunities with their channel, or only those of one. */
+function listed(ctx: Context, args: Args, progress: boolean) {
+  within(args, ["status", "stageId", "q", "channelId", "after", "snapshot"]);
+  const { channelId = null, ...rest } = args;
+  if ((rest.after ?? null) === null !== ((rest.snapshot ?? null) === null) || (channelId !== null && channelId !== "unspecified" && !channelOf(ctx, channelId))) refuse("22023", "Invalid attribution filter");
+  const rows = rowsOf(ctx);
+  return listLeads(ctx, rest, (kind, id) => channelId === null || (rows.get(`${kind}:${id}`)?.channel_id ?? "unspecified") === channelId, [channelId, channels(ctx), [...rows.values()]], progress);
+}
+/** How many came from each channel between two days, and how many of them were won. */
+function counted(ctx: Context, args: Args, progress: boolean) {
+  within(args, ["status", "stageId", "q", "from", "to", "after", "snapshot"]);
+  const { status = "active", stageId = null, q = "", after = null, snapshot = null } = args, from = day(args.from ?? null), to = day(args.to ?? null), { all, sources } = sourcesOf(ctx, status, q, stageId, undefined, progress);
+  if ((after === null) !== (snapshot === null) || [from, to].some((d) => d !== null && (d < "1900-01-01" || d > "2100-12-31")) || (from !== null && to !== null && from > to)) refuse("22023", "Invalid metrics query");
+  const rows = rowsOf(ctx), none = () => ({ manual: 0, request: 0, total: 0, won: 0 }), totals = none(), by = new Map([["unspecified", none()]]);
+  const some = sources.filter((s) => (stageId === null || s.stage === stageId) && (from === null || dayInCostaRica(s.at) >= from) && (to === null || dayInCostaRica(s.at) <= to));
+  for (const s of some) {
+    const id = rows.get(`${s.kind}:${s.id}`)?.channel_id ?? "unspecified", n = by.get(id) ?? none(); by.set(id, n);
+    for (const c of [n, totals]) { c[s.kind]++; c.total++; if (s.stage === "won") c.won++; }
+  }
+  const ids = ["unspecified", ...[...by.keys()].filter((id) => id !== "unspecified").sort()], fingerprint = token([status, stageId, q, from, to, all, channels(ctx), [...rows.values()], some]), at = after === null ? -1 : ids.indexOf(after as string);
+  if (after !== null && (snapshot !== fingerprint || at < 0)) refuse("40001", "Metrics changed");
+  const page = ids.slice(at + 1, at + 21);
+  return { fingerprint, items: page.map((id) => ({ channel: id === "unspecified" ? null : channelOf(ctx, id), ...by.get(id)! })), totals, nextCursor: ids.length > at + 21 ? page[19] : null };
+}
+const PROGRESS = ["GET", "/api/pro/lead-commercial-progress"] as const, READ = ["GET", "/api/pro/lead-origins"] as const, WRITE = ["POST", "/api/pro/lead-origins"] as const;
 
 export const origins = commands({
   "origins.channels": { write: false, route: READ, run(ctx, args) {
@@ -80,14 +105,12 @@ export const origins = commands({
     if (!Array.isArray(refs) || refs.length > 20 || refs.some((r) => !isObject(r) || Object.keys(r).sort().join() !== "id,kind") || new Set(refs.map((r) => `${r.kind}:${r.id}`)).size !== refs.length) return refuse("22023", "Invalid references");
     return { items: refs.map((r: Args) => originOf(ctx, kindOf(r).kind, r.id)) };
   } },
-  "origins.list": { write: false, route: READ, run(ctx, args) {
-    within(args, ["status", "stageId", "q", "channelId", "after", "snapshot"]);
-    const { channelId = null, ...rest } = args;
-    if ((rest.after ?? null) === null !== ((rest.snapshot ?? null) === null) || (channelId !== null && channelId !== "unspecified" && !channelOf(ctx, channelId))) refuse("22023", "Invalid attribution filter");
-    const rows = new Map(ctx.store.all<Origin & { kind: string; lead_id: string }>("select * from lead_origins order by kind, lead_id").map((o) => [`${o.kind}:${o.lead_id}`, o]));
-    const page = listLeads(ctx, rest, (kind, id) => channelId === null || (rows.get(`${kind}:${id}`)?.channel_id ?? "unspecified") === channelId, [channelId, channels(ctx), [...rows.values()]]);
-    return { page, context: page.items.map((i) => originOf(ctx, i.kind, i.id)) };
-  } },
+  "origins.channel": { write: false, route: READ, run(ctx, args) { only(args, ["channelId"], "Invalid channel"); return { channel: channelOf(ctx, args.channelId) }; } },
+  "origins.list": { write: false, route: READ, run(ctx, args) { const page = listed(ctx, args, false); return { page, context: page.items.map((i) => originOf(ctx, i.kind, i.id)) }; } },
+  "origins.metrics": { write: false, route: READ, run: (ctx, args) => counted(ctx, args, false) },
+  // The same two, with the stage where the ones of the business go by themselves.
+  "progress.list": { write: false, route: PROGRESS, run(ctx, args) { const page = listed(ctx, args, true); return { page, stages: page.items.map((i) => progressOf(ctx, i.kind, i.id)), context: page.items.map((i) => originOf(ctx, i.kind, i.id)) }; } },
+  "progress.metrics": { write: false, route: PROGRESS, run: (ctx, args) => counted(ctx, args, true) },
   "origins.create_channel": { write: true, route: WRITE, run: (ctx, args) => setChannel(ctx, args, "channel_create") },
   "origins.rename_channel": { write: true, route: WRITE, run: (ctx, args) => setChannel(ctx, args, "channel_rename") },
   "origins.archive_channel": { write: true, route: WRITE, run: (ctx, args) => setChannel(ctx, args, "channel_archive") },
@@ -104,7 +127,8 @@ export const origins = commands({
   } },
   /** The opportunity and where it came from, or neither. */
   "origins.create_lead": { write: true, route: ["POST", "/api/pro/lead-origin-create"], run(ctx, args) {
-    only(args, ["channel", "lead"], "Invalid combined creation");
+    // The screens send a key for the opportunity inside too: it is only kept, for whoever asks what was sent.
+    only(args, "leadActionId" in args ? ["channel", "lead", "leadActionId"] : ["channel", "lead"], "Invalid combined creation"); if ("leadActionId" in args) uuid(args.leadActionId);
     const { lead, channel } = args;
     if (!isObject(lead) || lead.revision !== 0 || (channel !== null && (!isObject(channel) || Object.keys(channel).sort().join() !== "id,revision"))) return refuse("22023", "Invalid combined creation");
     const c = channel === null ? null : chosen(ctx, (channel as Args).id, (channel as Args).revision), made = createLead(ctx, lead);

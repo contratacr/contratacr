@@ -104,7 +104,7 @@ function going(ctx: Context, args: Args, keys: string[], own = false): Charge {
   return c;
 }
 /** A charge is never under what was already paid of it. */
-const fits = (ctx: Context, c: Charge, total: number) => { if (total < coveredOf(ctx, c.id)) refuse("22023", "The total is under what was applied"); };
+const fits = (ctx: Context, c: Charge, total: number) => { if (total < coveredOf(ctx, c.id)) refuse("22023", "Invoice total is below active applications"); };
 
 function whole(ctx: Context, c: Charge) {
   const now = c.kind === "direct" ? null : sourceOf(ctx, c.kind, c.source_id), d = c.detail === null ? null : (JSON.parse(c.detail) as Detail);

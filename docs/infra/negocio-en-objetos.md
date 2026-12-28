@@ -20,6 +20,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `ledger.ts`, `charges.ts` | Lo que debe cada trabajo, sus pagos y recibos; cobros, sus líneas y qué pago cubre cuál. Sin factura electrónica |
 | `notes.ts` | Notas y llamadas de un trabajo |
 | `work-tracking-today.ts`, `assistant-today.ts` | `/api/pro/work-tracking` y el asistente, con el interruptor encendido (sección 5) |
+| `door.ts`, `database.ts`, `database-sales.ts`, `database-tools.ts`, `lead-today.ts`, `routes.ts` | Las rutas de `/api/pro` con el interruptor encendido (sección 7) |
 | `quote-code.ts`, `quote-link.ts`, `quote-link-today.ts` | El enlace de una cotización y de dónde leen su página y su respuesta (sección 5) |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
@@ -63,6 +64,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `cobros.test.mjs` | Saldo, pagos, correcciones, recibos, cobros y sus líneas, qué pago cubre cuál; veinte personas aplicando lo que queda para una | 63 + 218 |
 | `asistente.test.mjs` | Un día de trabajo completo por el asistente y `/api/pro/work-tracking`, apagado y encendido: las mismas palabras, y cada uno solo en lo suyo; ajenos; sin respuesta | 5 + 12 |
 | `rutas.test.mjs` | Un día de trabajo por las rutas de clientes, agenda y trabajos, apagado y encendido: el mismo estado y el mismo texto; lo que no está en el objeto se rechaza; ajenos, equipo, sin respuesta | 4 + 25 |
+| `rutas-ventas.test.mjs` | Lo mismo por las rutas de solicitudes, cotizaciones y cobros, con sus archivos a medias | 5 + 28 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
 | `seguimiento.test.mjs` | La página `/seguimiento`: apagado, trabajo en la base, trabajo en el objeto, enlace retirado, ajeno, sin respuesta, cuenta cerrada | 4 + 4 |
 
@@ -155,14 +157,14 @@ Nada de esto está hecho:
 3. **Índice en D1:** persona a negocios y código de invitación a negocio, llenado desde `outbox`. Sin él no se sabe a qué objeto llevar un código.
 4. **Eliminar cuenta:** llamar `accountDeleted` en su negocio, en cada uno donde trabaja y en cada uno al que le pidió algo.
 5. **Pruebas en el flujo:** sección 3.
-6. **Rutas** (sección 7; hechas las de clientes, agenda y trabajos): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
+6. **Rutas** (sección 7; hechas las de clientes, agenda, trabajos, solicitudes, cotizaciones y cobros): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
 7. **Lista de quien pide citas:** cruza negocios. Se arma en D1 con el tema `request` de `outbox` (cuenta y estado, sin texto), y ahí se cuenta el máximo de cien al día entre todos los negocios.
 8. **Avisos de citas:** tema `notice` de `outbox`. Los recordatorios siguen por hacer.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
-10. **Archivos de solicitudes:** la ruta sube a R2 en `<dueña>/<solicitud>/<id>` antes de `leadfiles.add`, y borra lo que diga el tema `file`.
-11. **Cotizaciones:** `quotes/own-answer`, `pro/private-estimate-links` y las demás rutas de cotizaciones privadas llaman al objeto. La lista de quien recibe cotizaciones con cuenta cruza negocios: se arma en D1 con el tema `quote` de `outbox` (cliente y estado). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
-12. **Cobros y pagos:** conectar `client-operations`, `client-balance`, `client-statement`, `payment-overview`, `payment-metadata`, `payment-receipts`, `invoice-drafts`, `invoice-management`, `invoice-payments` e `invoice-document-settings`. El correo, teléfono y dirección del negocio para un cobro nuevo los completa la ruta desde el perfil.
-13. **Asistente:** cotizaciones y cobros con el objeto. `crear_factura` y `crear_cotizacion` son los dos lugares.
+10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Falta borrar los que diga el tema `file` de `outbox`.
+11. **Cotizaciones:** conectadas las del negocio y las de enlace. Falta la lista de quien las recibe con cuenta: cruza negocios y se arma en D1 con el tema `quote` de `outbox` (cliente y estado); lo mismo `quotes/own-answer`, que no es de `/api/pro`. Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
+12. **Cobros y pagos:** conectados. Faltan las notas de crédito y los materiales de un trabajo, que salen de los productos: un negocio que los use espera.
+13. **Asistente:** hoy dice que se hagan en Administrar mi negocio. Si se quieren ahí, cotizaciones y cobros con el objeto: `crear_factura` y `crear_cotizacion` son los dos lugares.
 
 ## 7. Rutas de `/api/pro`
 
@@ -170,23 +172,27 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 21 | Conectada: pregunta al objeto |
+| `object` | 51 | Conectada: pregunta al objeto |
 | `stays` | 39 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 204 | Sigue en Supabase y se cierra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 174 | Sigue en Supabase y se cierra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
 
 **Cómo se conecta una ruta.** Recibe el mismo cliente de la base de siempre. Encendido, `door.ts` le da en su lugar uno que lleva cada función al objeto (`database.ts`) y contesta en la misma forma: la ruta revisa lo que llega y dice lo que pasó igual que hoy. Una función o una tabla que no esté en ese archivo se rechaza; nunca se lee la fila vieja.
 
-**Conectadas:** `catalog` (clientes; los productos siguen en Supabase, con su propia revisión), `agenda`, `appointment-list`, `appointment-preferences`, `appointment-requests`, `appointment-reschedule`, `visit-preparation`, `projects`, `work-tasks`, `work-schedule`, `work-calendar`, `project-notes`, `time-tracking`, `time-report`, `work-timers`, `work-costs`, `expenses`, `work-files`, `field-flow`, `work-tracking` y `assistant`.
+**Conectadas:** `catalog` (clientes; los productos siguen en Supabase, con su propia revisión), `agenda`, `appointment-list`, `appointment-preferences`, `appointment-requests`, `appointment-reschedule`, `visit-preparation`, `projects`, `work-tasks`, `work-schedule`, `work-calendar`, `project-notes`, `time-tracking`, `time-report`, `work-timers`, `work-costs`, `expenses`, `work-files`, `field-flow`, `work-tracking` y `assistant`. De solicitudes: `lead-center`, `lead-log`, `lead-work`, `lead-files`, `lead-followups`, `lead-origins`, `lead-origin-create`, `lead-commercial-progress`, `lead-delete`, `manual-lead-work` y `request-pipeline`. De cotizaciones: `private-estimates`, `private-estimate-publications`, `private-estimate-links`, `private-estimate-work` y `quote-acceptance`. De dinero: `client-operations`, `client-balance`, `client-statement`, `client-statement-print`, `payment-overview`, `payment-metadata`, `payment-receipts`, `payment-receipt-print`, `invoice-drafts`, `invoice-management`, `invoice-payments`, `invoice-print`, `invoice-document-settings` e `invoice-issuer`.
 
 De esas, todavía se rechaza con 503:
 
 - lo que ve o responde **quien pidió la cita** (lista, detalle, aceptar, cancelar, preparación, archivos): falta el índice en D1 que dice de qué negocio es. Pedir una cita sí funciona;
 - `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
 - categoría, IVA, forma de pago o cobro al cliente de un gasto, su detalle y los pagos a proveedores;
-- el cronómetro anterior de `time-tracking` (el de `work-timers` funciona) y las carpetas de archivos.
+- el cronómetro anterior de `time-tracking` (el de `work-timers` funciona) y las carpetas de archivos;
+- las cotizaciones vistas por **quien las recibió** con su cuenta, compartir con un código (hoy es por enlace) y aceptar solo algunas líneas;
+- los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
+
+Las solicitudes piden un perfil público; las de un negocio sin él (`lead-private-*`) siguen en `waits`.
 
 Encendido, tres cosas se dicen distinto, todas de la sección 4: quién hizo unas horas, la clave de esa persona en el informe, y una llave usada con otros datos (400 en vez de 409).
 

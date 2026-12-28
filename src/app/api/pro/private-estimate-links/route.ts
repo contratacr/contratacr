@@ -8,6 +8,7 @@ import {codigoDeCotizacion} from '@/lib/quotes';
 import {sin950,type AnswerResult} from '@/lib/quote-answers';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {auditUserAction} from '@/lib/audit/user-action';
+import {outside} from '@/lib/pro/core/door';
 
 // A quote of «Mi negocio» shared by its link (migration 950): no e-mail and no code of access; if there is an e-mail, the link is also sent there. And the
 // acceptance that the business writes down itself. The version, its number and what it replaces are those of private-estimate-publications.
@@ -37,7 +38,7 @@ export async function POST(req:Request){
   if(saved.error)return sin950(saved.error)?proFail(503,'Esto todavía no está disponible.'):saved.error.code==='42501'?proFail(403,'Sin acceso.'):proFail(503,'No se pudo guardar. Inténtelo de nuevo.');
   const result=saved.data as AnswerResult;
   if(!result.ok){const [status,text]=ANSWER[result.reason as keyof typeof ANSWER]??ANSWER.answered;return proFail(status,text);}
-  if(!result.repeated)await auditUserAction(a.db,req,{actorUserId:a.user.id,actorRole:'professional',action:`quote.business_${action}`,entityTable:'pro_private_estimate_publications',entityId:publicationId,entityOwnerUserId:a.user.id,afterData:{method}});
+  if(!result.repeated)await auditUserAction(outside(a.db),req,{actorUserId:a.user.id,actorRole:'professional',action:`quote.business_${action}`,entityTable:'pro_private_estimate_publications',entityId:publicationId,entityOwnerUserId:a.user.id,afterData:{method}});
   return Response.json({ok:true},{headers:proRouteHeaders});
  }catch{return proFail(503,'No se pudo guardar. Inténtelo de nuevo.');}
 }

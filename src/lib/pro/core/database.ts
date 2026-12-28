@@ -1,6 +1,6 @@
-import type { createAdminClient } from "@/lib/supabase/admin";
-import { askCore, type CoreResult } from "./client";
-import type { Needs } from "./session";
+import { askCore } from "./client";
+import { SALES, SALES_TABLES } from "./database-sales";
+import { change, given, HOURS, input, no, ofRequest, orNull, prefixed, REVISION, told, yes, type Ask, type Asked, type Db, type Json, type Result, type Rpc, type Table, type Work } from "./database-tools";
 import { sessionToday } from "./session-today";
 
 /**
@@ -8,45 +8,8 @@ import { sessionToday } from "./session-today";
  * route checks what arrives and says what happened exactly as today. Whatever is not here is refused: with the switch on, nobody reads or writes the rows that stayed
  * behind. Which routes come here is in routes.ts.
  */
-type Db = ReturnType<typeof createAdminClient>;
-type Json = Record<string, unknown>;
-type Result = { data: unknown; error: { code: string; message: string; hint?: string } | null };
-type Ask = (command: string, args?: Json, more?: { id?: string; needs?: Needs; owner?: string }) => Promise<CoreResult>;
-type Work = { owner: string; ask: Ask; today: Db };
-
-const no = (message = "Not in the business yet"): Result => ({ data: null, error: { code: "XX000", message } });
-const yes = (data: unknown): Result => ({ data, error: null });
-const HOURS: Needs = { hours: true };
-const HINT: Record<string, string> = { "Storage quota exceeded": "pro_file_quota" };
-/** The object says that an answer is a repeated one; most of the functions do not, and their screens do not expect it. */
-const quiet = (value: unknown) => { if (!value || typeof value !== "object" || Array.isArray(value)) return value; const { replayed: _, ...rest } = value as Json; return rest; };
-function told(r: CoreResult, shape: (v: Json) => unknown = quiet): Result {
-  if (r.ok) return yes(shape(r.value as Json));
-  if (r.code === "signed_out") return { data: null, error: { code: "42501", message: r.message } };
-  return r.code === "unavailable" ? no(r.message) : { data: null, error: { code: r.code, message: r.message, ...(HINT[r.message] ? { hint: HINT[r.message] } : {}) } };
-}
-/** Where the function answers nothing, and the route says that it is not there. */
-const orNull = (r: CoreResult, shape?: (v: Json) => unknown): Result => (!r.ok && r.code === "P0002" ? yes(null) : told(r, shape));
-/** What was not said is not sent. */
-const given = (args: Json) => Object.fromEntries(Object.entries(args).filter(([, v]) => v !== null && v !== undefined));
-const input = (v: unknown) => (v ?? {}) as Json & { action: string; actionId: string };
-
-/** A change whose name is in `action` and whose key is in `actionId`. */
-const change = (names: Record<string, string>, needs?: Needs, shape?: (v: Json) => unknown) => async ({ ask }: Work, p: Json): Promise<Result> => {
-  const { action, actionId, ...args } = input(p.p_input);
-  return Object.hasOwn(names, action) ? told(await ask(names[action], args, { id: actionId, needs }), shape) : no();
-};
-const prefixed = (prefix: string, ...actions: string[]) => Object.fromEntries(actions.map((a) => [a, `${prefix}.${a}`]));
-
-/**
- * What is of a request, by its number. A business finds its own; for whoever asked it, nothing outside says yet of which business it is (docs/infra/negocio-en-objetos.md,
- * section 6): then it is not known, and it is never said that it is not there.
- */
-const ofRequest = (r: CoreResult): Result => (!r.ok && (r.code === "P0002" || r.code === "42501") ? no("It is not known of which business it is") : told(r));
-
-type Rpc = (work: Work, p: Json) => Promise<Result>;
-const REVISION = (v: Json) => v.revision;
 const RPC: Record<string, Rpc> = {
+  ...SALES,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),
@@ -144,9 +107,9 @@ function plainExpense(v: Json): Json | null {
   return billable || paymentMethod || vatRateBps || category ? null : rest;
 }
 
-type Asked = { columns: string; where: Json; order: boolean; row?: Json };
 /** The tables that the routes read by themselves. */
-const TABLES: Record<string, (work: Work, asked: Asked) => Promise<Result>> = {
+const TABLES: Record<string, Table> = {
+  ...SALES_TABLES,
   pro_workspace_core: async ({ ask }) => told(await ask("clients.page"), ({ revision }) => ({ revision })),
   pro_clients: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("clients.read", { id: where.id }), (v) => v.client) : no()),
   pro_work: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("agenda.item", { id: where.id }), (v) => v.work) : no()),
@@ -161,15 +124,15 @@ const TABLES: Record<string, (work: Work, asked: Asked) => Promise<Result>> = {
   },
 };
 /** They are of the account and of the public profile, not of the business: they stay where they are. */
-const ACCOUNT = new Set(["profiles", "professionals", "pro_memberships"]);
+const ACCOUNT = new Set(["profiles", "professionals", "pro_memberships"]), ACCOUNT_RPC = new Set(["pro_document_branding_for_print"]);
 
 /** One row, by equality: no route asks these tables for more. */
 function rows(work: Work, table: string) {
   const asked: Asked = { columns: "*", where: {}, order: false }, go = () => (Object.hasOwn(TABLES, table) ? TABLES[table](work, asked) : Promise.resolve(no(`${table} is not asked any more`)));
   const never = () => { throw new Error(`${table}: the business is not asked this way`); };
   const b: Json = {
-    select: (columns = "*") => { asked.columns = columns; return b; }, eq: (k: string, v: unknown) => { asked.where[k] = v; return b; }, order: () => b, limit: () => b,
-    insert: (row: Json) => { asked.row = row; return b; }, upsert: (row: Json) => { asked.row = row; return b; }, update: never, delete: never, in: never,
+    select: (columns = "*") => { asked.columns = columns; return b; }, eq: (k: string, v: unknown) => { asked.where[k] = v; return b; }, in: (k: string, v: unknown[]) => { asked.where[k] = v; return b; }, is: () => b, order: () => b, limit: () => b,
+    insert: (row: Json) => { asked.row = row; return b; }, upsert: (row: Json) => { asked.row = row; return b; }, update: never, delete: never,
     maybeSingle: go, single: go, then: (ready: (r: Result) => unknown, failed: (e: unknown) => unknown) => go().then(ready, failed),
   };
   return b;
@@ -180,7 +143,7 @@ export function businessDatabase(today: Db, owner: string): Db {
   // What a request brings is only data: neither a Date nor something undefined goes in.
   const ask: Ask = (command, args = {}, { id = crypto.randomUUID(), needs, owner: other = owner } = {}) => askCore(sessionToday, { owner: other, command, id, args: JSON.parse(JSON.stringify(args)) }, needs), work: Work = { owner, ask, today };
   return new Proxy(today, { get(target, name) {
-    if (name === "rpc") return (fn: string, p: Json = {}) => (Object.hasOwn(RPC, fn) ? RPC[fn](work, p) : Promise.resolve(no(`${fn} is not asked any more`)));
+    if (name === "rpc") return (fn: string, p: Json = {}) => (ACCOUNT_RPC.has(fn) ? target.rpc(fn, p) : Object.hasOwn(RPC, fn) ? RPC[fn](work, p) : Promise.resolve(no(`${fn} is not asked any more`)));
     if (name === "from") return (table: string) => (ACCOUNT.has(table) ? target.from(table) : rows(work, table));
     const value = Reflect.get(target, name, target) as unknown;
     return typeof value === "function" ? value.bind(target) : value;
