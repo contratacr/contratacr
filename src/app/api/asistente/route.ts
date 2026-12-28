@@ -99,6 +99,7 @@ import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuesta
 import {pasa,quienEs,saca,termino} from '@/lib/asistente/conserva-lo-dicho';
 import {completarDocumento,conSuEncabezado,decirDocumento,deEsteTurno,esDocLeido,leerDocumento,pideElTexto,type DelDocumento} from '@/lib/asistente/documento-leido';
 import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
+import {noTodavia} from '@/lib/asistente/antes-de-volver';
 import {repartoDesigual} from '@/lib/asistente/reparto-desigual';
 import {preguntaConHilo} from '@/lib/asistente/pregunta-con-hilo';
 import {olorDeDesague} from '@/lib/asistente/olor-de-desague';
@@ -658,6 +659,16 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const e=noEspere(String(raw.text??''),anteriores,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale);
    if(e){dicho.sigue=true;dicho.urgente=true;console.log('[asistente] propose',JSON.stringify({path:'no_espere',caso:e.caso}));const que=e.animal?objetivoDe('veterinaria','es')?.etiqueta[locale]??'':locale==='es'?'hospitales':'hospitals',z=lugarEnFrase(String(raw.text??''))?.lugar.etiqueta;return Response.json({replies:[{kind:'answer',text:e.texto,followUps:[{label:copia('buscarOtra',{que}),text:conZona(que,z,locale)}]}],group:'general'},{headers});}
   }
+  // A house that was just fumigated, and a pool whose bottom is not seen: not yet (antes-de-volver.ts). Fixed texts.
+  if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
+   const crudo=String(raw.text??''),n=noTodavia(crudo,anteriores,locale);
+   if(n){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'no_todavia',caso:n.caso}));const que=n.oficio?objetivoDe(n.oficio,'es')?.etiqueta[locale]??'':'';return Response.json({replies:[{kind:'answer',text:n.texto,...(que?{followUps:[{label:copia('buscarOtra',{que}),text:conZona(que,lugarEnFrase(crudo)?.lugar.etiqueta,locale)}]}:{})}],group:'general'},{headers});}
+  }
+  // With pest control on screen: the baby, the cats, how long to stay out (fumigacion.ts). Before any reading of the model, that answered with the list again.
+  if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
+   const lista=memoriaDe(raw.lista),fumigan=lista?.tool==='buscar_opciones'?trasFumigar(String(raw.text??''),{que:lista.input.que??'',antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),l:locale}):null;
+   if(fumigan){console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:'fumigar'}));return Response.json({replies:[{kind:'answer',text:fumigan,followUps:[{label:copia('comoContacto'),text:copia('comoContacto')}]}],group:'buscar'},{headers});}
+  }
   // A drain that smells, and whether it is dangerous (olor-de-desague.ts); and a split that is not equal, said with words (reparto-desigual.ts).
   if(contexto==='publico'&&!enFlujo&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
    const crudo=String(raw.text??''),huele=olorDeDesague(crudo,anteriores,locale),que=huele?objetivoDe('plomería','es')?.etiqueta[locale]??'':'';
@@ -912,9 +923,6 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
     const hasta=grua?.hasta?copia('viajeHasta',{lugar:grua.hasta}):traslado&&r.kind==='answer'?delViaje(dicho,'transport',r.text,locale):'';
     return Response.json({replies:[hasta&&r.kind==='answer'?{...r,text:`${hasta}\n\n${r.text}`}:r],group:'buscar'},{headers});
    }
-   // With pest control on screen: the baby, the cats, how long to stay out (fumigacion.ts).
-   const fumigan=m?.tool==='buscar_opciones'?trasFumigar(dicho,{que:m.input.que??'',antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),l:locale}):null;
-   if(fumigan){console.log('[asistente] propose',JSON.stringify({path:'del_pedido',parte:'fumigar'}));return Response.json({replies:[{kind:'answer',text:fumigan,followUps:[{label:copia('comoContacto'),text:copia('comoContacto')}]}],group:'buscar'},{headers});}
    // «And at night?», after a price: whether it costs more.
    if(cobraMasDeNoche(dicho,[...anteriores.slice(-2)],limpiarHistorial(raw.history).filter(h=>h.role==='assistant').at(-1)?.content??''))return Response.json({replies:[{kind:'answer',text:copia('masDeNoche')}],group:'buscar'},{headers});
    // «A handyman to hang a mirror»: who installs and hangs, there.

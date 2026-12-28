@@ -16,13 +16,16 @@ const NO_VA=/\b(?:no (?:voy|vamos|trabaj\w*|se trabaja|cuenta|va)|(?:is|will be)
 const MENOS=[new RegExp(`^${ANTES}(${CANT}|medio|media|half (?:an?|of an?)) ([a-z]{3,}) (?:de )?(menos|less|fewer|mas|more|extra)$`),new RegExp(`^${ANTES}(${CANT}|otro|otra|another) (less|fewer|more|extra|mas) ([a-z]{3,})$`),new RegExp(`^${ANTES}(otro|otra|another|an extra) ([a-z]{3,})(?: (?:mas|more))?$`)];
 /** «Al final son 2 días y medio». */
 const SON=new RegExp(`^${ANTES}(?:(?:solo|only|just|fueron|will be) )*(${CANT}) (?:([a-z]{3,}) (?:y medi[oa]|and a half)|(?:y medi[oa]|and a half) ([a-z]{3,}))$`);
+/** «The client wants 20 shirts now», «ahora quiere 18 gorras»: how many there are, and no longer the ones of before. Not «also» nor «3 more». */
+const AHORA_SON=new RegExp(`^${ANTES}(?:(?:el|la|the|my|mi) )?(?:(?:client[ea]?|customer|senora?|she|he|they|we|ella|ellos|now|ahora) )*(?:(?:wants?|needs?|quieren?|ocupan?|necesitan?|piden?|pidio|asked for|changed (?:it |his mind |her mind )?to|cambio a|va a ser|van a ser) |make it )+(?:now |ahora |que sean )?(${CANT}) ((?:[a-z]+ ){0,2}?[a-z]{3,})(?: (?:now|instead|ahora|mejor|en total|in total|en vez de .*|instead of .*|not .*|no .*))*$`);
 const NO_COSA=/^(?:mil|colones|dolares|dollars|bucks|usd|por|cada|each|percent|ciento|menos|mas|less|more|personas?|people|vez|veces|times?|copias?|preguntas?|cosas?|things?|cosita|question|detalles?|favor|poco|dato|minutos?|minutes?|semanas?|weeks?|meses|mes|months?|cotizacion\w*|quotes?|client\w*|customers?)$/;
 const raiz=(w:string)=>w.replace(/(?:es|s)$/,'').slice(0,6);
-type Cambio={mas:number}|{pon:number};
+type Cambio={mas:number}|{pon:number;/** Words may go between: «14 custom t shirts». */con?:true};
 /** What a message changes, and of which thing. `donde`: the day is not named. */
 function cambio(t:string):{que:string;c:Cambio;duda?:boolean}|null{
  if(t.split(' ').length>14)return null;
  {const m=SON.exec(t),que=m?.[2]??m?.[3];if(m&&que&&!NO_COSA.test(que))return {que,c:{pon:num(m[1]!)+.5}};}
+ {const m=/\b(?:also|tambien|ademas|otr[oa]s?|another|more|mas|extra|less|fewer|menos)\b/.test(t)?null:AHORA_SON.exec(t),que=m?.[2]?.split(' ').at(-1);if(m&&que&&!NO_COSA.test(que)&&!/^(?:dias?|days?|horas?|hours?)$/.test(que))return {que,c:{pon:num(m[1]!),con:true}};}
  {const m=VARIOS.exec(t);if(m)return {que:/days/.test(m[0])?'day':'dia',c:{mas:-num(m[1]!)/2}};}
  const que=/\bdays?\b|\bhalf\b/.test(t)?'day':'dia';
  if(MEDIO.test(t)&&!/\b(?:mas|more|extra|menos|less|cobr\w*|charg\w*|precio|price|manana|tomorrow|puedo|can)\b/.test(t)){if(ESE_DIA.test(t))return {que,c:{mas:-.5}};return /^(?:(?:y|and|pero|but|es|its|it is|is|solo|only|just|sera|fue|nada mas|a) )*(?:medio dia|half a day|media jornada|half day)$/.test(t)?{que,c:{mas:-.5},duda:true}:null;}
@@ -38,7 +41,7 @@ export function conCantidades(dichos:readonly string[]):Cantidades{
  const xs=[...dichos];const nuevos=new Map<number,number>();let ultimo=-1,duda=-1;
  dichos.forEach((x,i)=>{
   if(!i||/\?\s*$/.test(x))return;const c=cambio(plano(x));if(!c)return;
-  const re=new RegExp(`(?<![\\d.,\\p{L}])(\\d{1,3}(?:[.,]5)?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|two|three|four|five|six|seven|eight|nine|ten|una?|one)(?= (?:full |whole )?${formas(c.que)}(?!\\p{L})( (?:y medi[oa]|and a half)(?!\\p{L}))?)`,'giu');
+  const re=new RegExp(`(?<![\\d.,\\p{L}])(\\d{1,3}(?:[.,]5)?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|two|three|four|five|six|seven|eight|nine|ten|una?|one)(?= (?:full |whole )?${'con' in c.c&&c.c.con?'(?:(?!(?:at|a|por|for|de|and|y|x|cada|each)\\s)\\p{L}+[ -]){0,3}':''}${formas(c.que)}(?!\\p{L})( (?:y medi[oa]|and a half)(?!\\p{L}))?)`,'giu');
   /* With a price for each one, in that line or alone in the next one. */const lineas=xs.flatMap((y,j)=>{if(j>=i||!y.trim())return [];const ms=[...y.matchAll(re)].filter(m=>!/^(?:una?|one)$/i.test(m[1]!));return ms.map(m=>({j,m,y}));}),conPrecio=lineas.filter(o=>{const t=plano(o.y);return CADA_UNO.test(t)&&PRECIO.test(t)||xs.slice(o.j+1,i).some(z=>{const u=plano(z);return PRECIO.test(u)&&/\b(?:cada|each|por|per|el|la|al|a|an) (?:dia|day|hora|hour|un[oa])\b|\beach\b/.test(u);});});
   /* «3 cuartos por 90 mil», and one less: the price of all of them is another one. */if(!conPrecio.length){if(lineas.some(o=>PRECIO.test(plano(o.y))))duda=i;return;}
   if(conPrecio.length>1||c.duda){duda=i;return;}

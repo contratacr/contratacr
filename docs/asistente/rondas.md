@@ -1612,8 +1612,18 @@ Las 17 conversaciones de la muestra de la noche en que se perdía el hilo o se e
 
 Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 neuronas, más 23 de repetir la carta de rechazo. En las 17, el mensaje que fallaba se contesta en 15; la de rechazar un empleo falló en esa pasada y se corrigió después. La de la propina (n48) queda como estaba: dice que no hay una cifra verificada. Las revisó quien las corrigió, no el lector aparte: falta su nota.
 
+## Ronda 91, seguridad y un monto (2026-12-27)
+
+**Nota del lector aparte sobre una muestra nueva de 50: 9 buenas, 19 a medias y 22 malas.** Las dos anteriores: 17/19/14 de 50 y 33/9/11 de 53. Bajó otra vez: las reglas por frase no se extienden a lo que no han visto. Esta parte corrige solo lo urgente; el método se revisa aparte.
+
+- **Casa recién fumigada** (`antes-de-volver.ts`): nadie entra, y menos un bebé, hasta que se cumpla el plazo que indique quien fumigó. No se dan horas. Antes de quedarse, ventilar y limpiar lo que el bebé toca. Si alguien se siente mal: salir y 9-1-1. Los textos de antes de fumigar decían "hasta que esté seco"; ahora dicen el plazo.
+- **Piscina turbia, verde o sin fondo a la vista**: nadie se mete hasta que el agua esté clara y se vea bien el fondo. Si solo cuentan cómo está, sale la lista de quién limpia piscinas con ese aviso. Recién echado un producto, el tiempo de la etiqueta.
+- Se leen por el riesgo y con lo dicho antes, en los dos idiomas. Fuentes abiertas: CDC y National Pesticide Information Center.
+- **Cantidad nueva en una cotización**: "client wants 20 shirts now" daba $180 y perdía los $25 del diseño. Ahora 20 × $9 + $25 = $205. La lectura "cuántas unidades" ya no contesta cuando nada cubre nada.
+
 ## Abierto
-- De la ronda 90, cuarta parte: "we are planning a baby shower in Escazu" contesta cómo registrarse para ofrecer servicios. "Quote… 120 dollars total" y una pregunta del cliente repiten el monto. Rechazar un empleo solo pone la razón si es el pago, la distancia, el horario u otra oferta.
+- De la ronda 91: cambiada la cantidad con "make it 20 shirts", el total sale bien, pero el texto para copiar deja la línea anterior y avisa que falta confirmar.
+- De la ronda 90, cuarta parte: "Quote… 120 dollars total" y una pregunta del cliente repiten el monto. Rechazar un empleo solo pone la razón si es el pago, la distancia, el horario u otra oferta.
 - De la ronda 90, primera parte: con varios trabajadores y horas en la misma línea, un cambio de horas pide la cuenta de nuevo en vez de calcularla.
 - De los 20 currículums de la noche del 2026-12-27 (`ronda85-curriculums.json`): atendido en la segunda parte de la ronda 90. Queda alguna frase corta del modelo sin verbo ("Photoshop.", "Quinto año.").
 - De la ronda 89: "son 8 a 13 mil", sin decir de qué, pide esa parte de nuevo; "minus 10 percent" después de una suma de horas, también.
