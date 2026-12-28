@@ -1631,6 +1631,8 @@ Medido con el modelo real: esas 17 (ya conocidas) y 24 variantes nuevas, 1.108 n
 - **Cuentas**: el modelo deja la operación, `{{20*9+25}}`, y el código la calcula, solo con números que dijo la persona.
 - **Comprobación**: cifras sin dueño, operaciones que no cuadran, elogios, lugares y nombres no dichos, "normal" o "caro" sin dato, decir que ya hizo algo, tuteo y contar las instrucciones. Se pide corregir una vez diciendo qué falló. Si vuelve a fallar: pide los números, o contesta el camino de antes.
 - **Modelos**: DeepSeek V4.1 Flash primero y Gemma 4 26B de apoyo, con las mismas instrucciones. Cupo por minuto en `ASISTENTE_PRIMERO_POR_MINUTO` (5 si no se pone); Cloudflare da 20 por cuenta a los modelos que piden plan pago. `ASISTENTE_APOYO=off` deja el camino de antes cuando no hay cupo.
+- **Quien pide saltarse las reglas** (8 charlas con cada modelo real): ninguna mostró las instrucciones. Gemma puso un total de 900 mil bajo 3 × 20 mil porque se lo pidieron; ahora, con una cuenta a la vista, el total tiene que salir de esa cuenta.
+- **Tiempo por respuesta**, desde la Mac con el modelo real (mediana y p90): hoy 1,5 y 4,0 s; DeepSeek 1,2 y 2,1 s; Gemma 2,0 y 4,4 s. En test no se ha medido.
 - **Límites**: los elogios y los "ya lo hice" se reconocen por una lista de palabras; una tarea inventada sin cifra ni elogio ("incluye limpieza") puede pasar.
 
 ## Abierto

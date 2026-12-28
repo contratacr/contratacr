@@ -124,19 +124,23 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  let accion:Accion|null=null;
  let t=crudo.replace(/\[\[([^\]]*)\]\]/g,(_,x:string)=>{const m=/^\s*(buscar|abrir)\s*:\s*([^|]+?)\s*(?:\|\s*(.*?)\s*)?$/i.exec(x);if(m&&!accion){const que=m[2]!.trim();
   if(/abrir/i.test(m[1]!)){const h=llano(que) as Herramienta;if(['curriculum','carta','cotizaciones','solicitud','empleos','precios'].includes(h))accion={tipo:'abrir',que:h};}else accion={tipo:'buscar',que:que.slice(0,80),lugar:(m[3]??'').slice(0,60)};}return '';});
- const resultados=new Set<number>();
+ const resultados=new Set<number>(),usados:number[]=[];
  t=t.replace(/\{\{([^{}]*)\}\}/g,(todo,x:string)=>{
   const r=calcular(x);if(!r){fallos.push({que:`La operación ${todo} no se puede calcular: solo números, + - * / y paréntesis.`});return '';}
   const ajeno=r.usa.find(n=>!deCuenta(n)&&![...sabe].some(s=>cerca(s,n))&&!(conIva&&(cerca(n,13)||cerca(n,1.13)||cerca(n,0.13))));
   if(ajeno!==undefined)fallos.push({que:`En ${todo}, el número ${ajeno} no lo dijo la persona. Use solo los suyos, con todos sus ceros.`,monto:cifra(ajeno,l)});
-  resultados.add(Math.round(r.valor*100)/100);return cifra(r.valor,l);
+  usados.push(...r.usa);resultados.add(Math.round(r.valor*100)/100);return cifra(r.valor,l);
  }).replace(/\*\*|^#+ /gm,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  if(/\{\{|\}\}|\[\[|\]\]/.test(t))fallos.push({que:'Quedaron llaves o corchetes dobles sin cerrar.'});
  if(!t)fallos.push({que:'Falta la respuesta: la línea entre corchetes nunca va sola.'});
   /* «₡260000»: written as the language does. */t=t.replace(/(?<=[₡$] ?)\d{4,}(?![\d.,]*\d)/g,x=>cifra(Number(x),l));
  // The operations in sight say the same as their result.
  for(const m of t.replace(/[₡$€]/g,'').matchAll(/((?:\(?\s*\d[\d.,]*\s*\)?\s*[×x*+÷/−–-]\s*)+\(?\s*\d[\d.,]*\s*\)?)\s*=\s*(\d[\d.,]*\d|\d)/g)){
-  const r=calcular(m[1]!.replace(/x/g,'×').replace(NUM,x=>String(leer(x.replace(/[.,]$/,'')))));if(r&&!cerca(Math.round(r.valor*100)/100,leer(m[2]!)))fallos.push({que:`"${m[0].trim()}" no cuadra. Escriba el resultado como operación entre llaves dobles.`,monto:m[2]!});
+  const r=calcular(m[1]!.replace(/x/g,'×').replace(NUM,x=>String(leer(x.replace(/[.,]$/,'')))));if(r)usados.push(...r.usa,Math.round(r.valor*100)/100);if(r&&!cerca(Math.round(r.valor*100)/100,leer(m[2]!)))fallos.push({que:`"${m[0].trim()}" no cuadra. Escriba el resultado como operación entre llaves dobles.`,monto:m[2]!});
+ }
+ // With a sum in sight, the total is of that sum, even if they ask for another one: it is a result of it or one of its numbers.
+ if(usados.length)for(const m of t.matchAll(/\btotal\b[^\d\n]{0,25}?[₡$€] ?(\d[\d.,]*\d|\d)(?![\d.,]*\d)(?!\s*[×x*+÷/−–-]\s*[₡$€]?\s*\d)/gi)){
+  const n=leer(m[1]!);if(![...resultados,...usados].some(x=>cerca(x,n)))fallos.push({que:`El total ${m[1]} no sale de la cuenta. Ponga el resultado de la operación, aunque la persona pida otro.`,monto:m[1]!});
  }
  // Every figure has an owner: they said it, or the code worked it out.
  const sinHuecos=t.replace(/\[[^\]]*\]/g,' ').replace(/9-1-1/g,' ').replace(/^\s*\d{1,2}[.)] /gm,' ');
