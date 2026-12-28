@@ -32,7 +32,7 @@ const target = (r2, bucket) => {
 
 export function openFiles({ site, rows, sql, r2, local }) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  let buckets = []; const set = (write, read) => { process.env.FILES_R2_WRITE = write ? buckets.join() : ""; process.env.FILES_R2_READ = read ? buckets.join() : ""; };
+  let buckets = []; const set = (write, read) => { process.env.FILES_R2_WRITE = write ? "todos" : ""; process.env.FILES_R2_READ = read ? "todos" : ""; };
   const all = async (o = {}) => { const sum = {}; for (const b of buckets) { const r = await syncBucket(supabaseSource(db, b), target(r2, b), o); for (const [k, v] of Object.entries(r)) if (typeof v === "number") sum[k] = (sum[k] ?? 0) + v; } return sum; };
   const equal = async (what) => { const r = await all({ full: true }); assert.deepEqual([r.missing, r.different, r.extra, r.errors], [0, 0, 0, 0], `${what}: missing, different, extra, errors`); assert.equal(r.same, r.files); return r; };
   const supabaseHas = async (b, path) => { const { data } = await db.storage.from(b).download(path); return data && Buffer.from(await data.arrayBuffer()); }, r2Has = async (b, path) => (await target(r2, b).read(path))?.bytes ?? null;

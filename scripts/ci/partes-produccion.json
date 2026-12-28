@@ -1,0 +1,14 @@
+{
+  "hasta": 844,
+  "sueltas": [922, 928, 929, 930, 940],
+  "aplicadas": [],
+  "partes": [
+    { "nombre": "visitas", "sql": [924] },
+    { "nombre": "copias", "sql": [845, 847, 848, 849, 850, 852, 853, 856, 915, 918, 919, 926] },
+    { "nombre": "avisos", "sql": [857, 902, 903, 923] },
+    { "nombre": "mensajes", "sql": [854, 907, 908] },
+    { "nombre": "solicitudes", "sql": [855, 858, 859, 900, 901, 904, 925] },
+    { "nombre": "negocios", "sql": [905, 906, 909, 910, 911, 912, 913, 914, 916, 917, 920, 921] }
+  ],
+  "esperan": { "cuentas": [846], "pro": [851, 892, 927], "contacto": [931] }
+}

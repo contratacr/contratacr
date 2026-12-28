@@ -1,10 +1,13 @@
 // Run: node --test tests/direct-chat/archivos-r2.test.mjs
 // Files in two places (docs/infra/archivos-r2.md): what goes where, what happens when R2 fails, and who may read each file.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync as run } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test, { beforeEach } from "node:test";
 import { build } from "esbuild";
-import { difference, syncBucket } from "../../scripts/storage/copy-files-to-r2.mjs";
+import { BUCKETS, difference, keyFromToken, syncBucket } from "../../scripts/storage/copy-files-to-r2.mjs";
 
 const HOST = "demo.supabase.co";
 process.env.NEXT_PUBLIC_SUPABASE_URL = `https://${HOST}`;
@@ -102,6 +105,9 @@ test("off by default and per bucket: nothing reaches R2", async () => {
   assert.deepEqual(files.switchesOf({ FILES_R2_WRITE: "a, b" }, "b"), { read: false, copy: true });
   assert.deepEqual(files.switchesOf({ FILES_R2_READ: "a" }, "a"), { read: true, copy: true });
   assert.deepEqual(files.switchesOf({ FILES_R2_READ: "professional-cvs-old" }, "professional-cvs"), { read: false, copy: false });
+  // All at once, and one of them back.
+  for (const b of BUCKETS) assert.deepEqual(files.switchesOf({ FILES_R2_WRITE: "todos", FILES_R2_READ: "todos,-pro-lead-files" }, b), { read: b !== "pro-lead-files", copy: true });
+  assert.deepEqual(files.switchesOf({ FILES_R2_READ: "-a, a" }, "a"), { read: false, copy: false }); assert.deepEqual(files.switchesOf({ FILES_R2_READ: "todos-a" }, "a"), { read: false, copy: false });
 });
 
 test("an upload is in both; only copying still reads from Supabase", async () => {
@@ -336,6 +342,8 @@ test("no code goes around the layer", async () => {
   // A bucket that is born later has to be in the list of what is moved.
   const born = new Set(execFileSync("git", ["grep", "-hA6", "insert into storage.buckets", "--", "supabase/migrations"], { encoding: "utf8" }).match(/'[a-z]+(?:-[a-z]+)+'/g).map((x) => x.slice(1, -1))), guide = readFileSync("docs/infra/archivos-r2.md", "utf8");
   assert.ok(born.size >= 19); for (const name of born) assert.ok(guide.includes(`\`${name}\``), name);
+  // The ones that the copy takes with `todos` are the same, plus the logos (made by hand) and without the two that do not move.
+  assert.deepEqual([...BUCKETS].sort(), [...born, "dir-logos"].filter((b, i, a) => a.indexOf(b) === i && !["dir-place-photos", "pro-demo-seed"].includes(b)).sort());
   assert.doesNotMatch(readFileSync("src/lib/support/adjuntos.ts", "utf8"), /@\/lib\/files/, "read by the browser: no server code");
 });
 
@@ -359,4 +367,33 @@ test("the copy: compares, goes on where it stopped, verifies, and does not bring
   assert.deepEqual([r.gone, target.m.has("5")], [1, false]);
   const bad = side([]); bad.write = async (n) => { bad.m.set(n, at("roto")); };
   assert.equal((await syncBucket(side([["1", at("uno")]]), bad, { apply: true })).errors, 1);
+});
+
+test("with reading on, a file that is only in Supabase is answered, and the logs say it without its path", async () => {
+  const said = [], before = console.error; console.error = (...a) => said.push(a.join(" "));
+  try {
+    on("todos"); const b = files.fileBucket(database(), "professional-cvs"), serve = (range) => files.serveFile(database(), "professional-cvs", { path: "a/b.pdf", request: new Request("https://site.test/x", range ? { headers: { range } } : {}), cacheControl: "private" });
+    await b.upload("a/b.pdf", text("hoja"), { contentType: "application/pdf" }); assert.equal(await (await b.download("a/b.pdf")).data.text(), "hoja"); assert.equal(await (await serve()).text(), "hoja"); assert.deepEqual([said, storage.reads], [[], 0]);
+    r2.files.clear(); assert.equal(await (await b.download("a/b.pdf")).data.text(), "hoja"); assert.equal(await (await serve()).text(), "hoja"); assert.equal(await (await serve("bytes=0-1")).text(), "ho"); assert.deepEqual(said, Array(3).fill("[files] professional-cvs read only in Supabase"));
+    // One that does not exist says nothing, and a Worker without its bucket says so.
+    said.length = 0; assert.equal((await b.download("a/no.pdf")).data, null); assert.deepEqual(said, []); r2.unbound = true; assert.equal(await (await serve()).text(), "hoja"); assert.deepEqual(said, ["[files] professional-cvs read R2 binding missing"]);
+  } finally { console.error = before; }
+});
+
+test("the bucket is bound with FILES_R2=1 in D1_SWITCHES, the one of each environment, in the three Workers", () => {
+  const dir = mkdtempSync(join(tmpdir(), "archivos-")), bind = (from, env) => { const f = join(dir, "w.jsonc"); writeFileSync(f, readFileSync(from)); run(process.execPath, ["scripts/cloudflare/files-r2-binding.mjs", f], { env: { PATH: process.env.PATH, ...env }, stdio: "pipe" }); return readFileSync(f, "utf8"); };
+  try {
+    for (const w of ["wrangler.jsonc", "wrangler.pro.jsonc", "wrangler.aux.jsonc"]) {
+      const as = readFileSync(w, "utf8"), test = { EFFECTIVE_TARGET_ENVIRONMENT: "test" }, name = (t) => /"ARCHIVOS","bucket_name":"([^"]+)"/.exec(t)?.[1];
+      for (const env of [{}, { D1_SWITCHES: "" }, { D1_SWITCHES: "FILES_R2=0" }, { D1_SWITCHES: "X_FILES_R2=1 FILES_R2=10" }]) assert.equal(bind(w, { ...test, ...env }), as);
+      assert.equal(name(bind(w, { ...test, D1_SWITCHES: "COMPARE_D1_SYNC=1 FILES_R2=1" })), "contratacr-archivos-test"); assert.equal(name(bind(w, { EFFECTIVE_TARGET_ENVIRONMENT: "production", D1_SWITCHES: "FILES_R2=1" })), "contratacr-archivos");
+      assert.equal(name(bind(w, { ...test, FILES_R2_BUCKET: "contratacr-archivos-test" })), "contratacr-archivos-test"); assert.throws(() => bind(w, { ...test, FILES_R2_BUCKET: "contratacr-archivos" }));
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("in test, the key of the copy comes from the API token, and never without it being active", async () => {
+  const asked = [], account = "a".repeat(32), api = (ok) => async (url, o) => { asked.push([url.replace("https://api.cloudflare.com/client/v4/", ""), o.headers.authorization]); return Response.json({ result: ok(url) ? { id: "llave", status: "active" } : null }, { status: ok(url) ? 200 : 401 }); };
+  const k = await keyFromToken({ token: "abc", account }, api((u) => u.includes("/accounts/"))); assert.deepEqual(k, { R2_ENDPOINT: `https://${account}.r2.cloudflarestorage.com`, R2_ACCESS_KEY_ID: "llave", R2_SECRET_ACCESS_KEY: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", R2_FILES_BUCKET: "contratacr-archivos-test" });
+  assert.deepEqual(asked, [["user/tokens/verify", "Bearer abc"], [`accounts/${account}/tokens/verify`, "Bearer abc"]]); await assert.rejects(keyFromToken({ token: "abc", account }, api(() => false)), /not active/); await assert.rejects(keyFromToken({ token: "abc", account: "../x" }, api(() => true)), /not valid/);
 });

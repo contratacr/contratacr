@@ -15,6 +15,20 @@ on:
         required: true
         type: boolean
         default: true
+      parte:
+        description: "SOLO PRODUCCIÓN: qué parte de scripts/ci/partes-produccion.json se aplica (docs/infra/produccion-por-partes.md). sueltas = lo pendiente que no está en ninguna parte. Con ninguna, se detiene si hay partes pendientes."
+        required: false
+        type: choice
+        options:
+          - ninguna
+          - sueltas
+          - visitas
+          - copias
+          - avisos
+          - mensajes
+          - solicitudes
+          - negocios
+        default: ninguna
       bootstrap:
         description: "Solo para una base VACÍA (proyecto nuevo): permite aplicar el esquema desde la 001."
         required: false
@@ -112,6 +126,10 @@ jobs:
             echo "Missing SUPABASE_DB_URL in the $TARGET_ENV GitHub Environment."
             exit 1
           fi
+          if [ "${{ inputs.parte || 'ninguna' }}" != "ninguna" ] && [ "$TARGET_ENV" != "production" ]; then
+            echo "::error::parte is only for production; test receives everything that is pending."
+            exit 1
+          fi
           if [ "${{ inputs.directory_data }}" = "true" ] && [ "$TARGET_ENV" != "test" ]; then
             echo "::error::directory_data only runs against test."
             exit 1
@@ -196,6 +214,19 @@ jobs:
           set -euo pipefail
           npx supabase@2.109.0 db push --db-url "$SUPABASE_DB_URL" --include-all --dry-run > pending.log 2>&1 || { cat pending.log; exit 1; }
           node scripts/ci/keep-only-migrations.mjs pending.log "$ONLY"
+
+      # Production receives what is pending in parts (docs/infra/produccion-por-partes.md). `db push` applies every pending file,
+      # so the ones that do not go now leave this runner's copy of the repository, before the plan below shows what is left.
+      - name: Only the part that goes now (production)
+        if: ${{ inputs.target == 'production' && inputs.only == '' && inputs.bootstrap == false && inputs.bookkeeping_archive != true && inputs.old_slots_archive != true }}
+        env:
+          PARTE: ${{ inputs.parte }}
+        run: |
+          set -euo pipefail
+          # The CLI writes the list to the error channel.
+          npx supabase@2.109.0 db push --db-url "$SUPABASE_DB_URL" --include-all --dry-run > pending.log 2>&1 || { cat pending.log; exit 1; }
+          if [ "$PARTE" = "ninguna" ]; then PARTE=""; fi
+          node scripts/ci/partes-produccion.mjs --parte="$PARTE" --plan=pending.log
 
       - name: Plan migrations
         if: ${{ inputs.bootstrap == false }}

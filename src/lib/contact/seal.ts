@@ -1,6 +1,5 @@
-import 'server-only';
-
 // What a contact says, encrypted before it is saved (docs/infra/datos-de-contacto.md). The key is a secret of the Worker: whoever has only the database, or a copy of it, reads nothing.
+// Server only; without that marker, like data-d1, because the job of every minute (cloudflare-worker.js) also carries it.
 // CONTACT_KEYS="name:base64 name:base64": 32 bytes each. The last one seals; all of them open, so that a key can be changed without losing anything.
 export type Contact={phone:string|null;email:string|null};
 type Keys={last:string;all:Map<string,Uint8Array<ArrayBuffer>>};

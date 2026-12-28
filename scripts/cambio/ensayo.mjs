@@ -17,7 +17,7 @@ const [DB, REST_NAME, FILES] = ["cambio-ensayo-db", "cambio-ensayo-rest", "cambi
 if (!/^[a-zA-Z0-9_.-]+$/.test(FROM) || FROM === DB || !Number.isInteger(EXTRA)) throw new Error("--from: the container of a local Postgres; --extra: a number");
 refuse();
 const BREAK = arg("break", ""); if (!["", "copia", "buscador", "cuentas", "archivos"].includes(BREAK)) throw new Error("--break: copia, buscador, cuentas or archivos");
-// Nothing else is even loaded before it has refused what it has to refuse.
+// After refusing: the step of CI that checks it has no packages.
 const { build } = await import("esbuild"), { Miniflare, convertV4MiniflareOptions } = await import("miniflare"), { tableComparer } = await import("../data-d1/_tabla.mjs");
 const { compareDirectory, compareProfessionals, readAsEveryone, writeByArea } = await import("./_pruebas.mjs"), { breakable, openFiles } = await import("./_archivos.mjs"), { openSite } = await import("./_sitio.mjs");
 const docker = (args, input) => execFileSync("docker", args, { encoding: "utf8", input, maxBuffer: 2 ** 29, stdio: ["pipe", "pipe", "pipe"] }).trim();

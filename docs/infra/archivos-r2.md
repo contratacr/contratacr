@@ -45,37 +45,37 @@ Cada ambiente tiene su propio depósito **privado**, sin dominio público: `cont
 
 | Nombre | Dónde | Qué hace |
 |---|---|---|
-| `FILES_R2_BUCKET` | variable del ambiente de GitHub, al desplegar | enlaza el depósito como `ARCHIVOS` |
+| `FILES_R2=1` | dentro de `D1_SWITCHES`, al desplegar | enlaza como `ARCHIVOS` el depósito de ese ambiente. En test no caben más variables; `FILES_R2_BUCKET`, su variable propia, sigue sirviendo y gana |
 | `FILES_R2_WRITE` | secreto de los tres Workers, inmediato | depósitos que se escriben y borran en los dos, separados por coma |
 | `FILES_R2_READ` | secreto de los tres Workers, inmediato | depósitos que además se leen de R2 |
 
-Estar en `READ` incluye lo de `WRITE`. Los tres Workers (principal, `-pro`, `-aux`) llevan siempre el mismo valor: si uno no lo tiene, lo que se borra desde él queda en R2.
+`todos` son los 19 depósitos, y un nombre con guion adelante lo deja fuera: `todos,-pro-lead-files`. Estar en `READ` incluye lo de `WRITE`. Si se lee un archivo que no llegó a R2, sale de Supabase y en los registros queda `[files] <depósito> read only in Supabase`, sin la ruta. Los tres Workers (principal, `-pro`, `-aux`) llevan siempre el mismo valor: si uno no lo tiene, lo que se borra desde él queda en R2.
 
 ## 4. Encender (primero test; producción, de noche)
 
 Orden: `dir-logos`, `direct-message-attachments`, `support-attachments`, `professional-cvs`, `dir-claim-documents`, `dir-listing-photos`; Pro al final.
 
-1. Crear el depósito: `npx wrangler r2 bucket create contratacr-archivos-test`. Tiene que existir antes del paso 2: con la variable puesta y sin depósito, el despliegue falla.
-2. Crear `FILES_R2_BUCKET=contratacr-archivos-test` en el ambiente de GitHub y desplegar.
-3. Escribir en los dos, en `contratacr-preview`, `contratacr-pro-preview` y `contratacr-aux-preview` (producción: `contratacr`, `contratacr-pro`, `contratacr-aux`): `npx wrangler secret put FILES_R2_WRITE --name <worker>`, con la lista de depósitos.
-4. Copiar lo que ya existe, con una llave de R2 limitada a ese depósito (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_FILES_BUCKET`):
-   `node scripts/storage/copy-files-to-r2.mjs --project=<ref> --buckets=dir-logos --apply --delete-extra`
+1. Crear el depósito: `npx wrangler r2 bucket create contratacr-archivos-test`. Tiene que existir antes del paso 2: con el interruptor puesto y sin depósito, el despliegue falla.
+2. Agregar `FILES_R2=1` a `D1_SWITCHES` en el ambiente `test` de GitHub y desplegar. Cada Worker debe decir `files in R2: contratacr-archivos-test bound`. Todavía no cambia nada.
+3. Escribir en los dos, en `contratacr-preview`, `contratacr-pro-preview` y `contratacr-aux-preview` (producción: `contratacr`, `contratacr-pro`, `contratacr-aux`): `npx wrangler secret put FILES_R2_WRITE --name <worker>`, con `todos` en test, o con la lista de depósitos.
+4. Copiar lo que ya existe. En test no hace falta crear una llave: basta con `CLOUDFLARE_ACCOUNT_ID` y un `CLOUDFLARE_API_TOKEN` que pueda escribir en R2. En producción, una llave limitada a ese depósito (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_FILES_BUCKET`):
+   `node scripts/storage/copy-files-to-r2.mjs --project=<ref> --buckets=todos --apply --delete-extra`
    Si se corta, el mismo comando sigue donde iba. En producción hay que agregar `--production`.
 5. Comparar: el mismo comando sin `--apply` ni `--delete-extra`. Debe dar `missing`, `different`, `extra` y `errors` en 0. Con `--full` compara el SHA-256 de cada archivo, pero descarga todo dos veces.
-6. Leer de R2: `npx wrangler secret put FILES_R2_READ --name <worker>` en los tres, con los depósitos ya comparados.
+6. Leer de R2: `npx wrangler secret put FILES_R2_READ --name <worker>` en los tres, con los depósitos ya comparados (`todos` si todos dieron 0).
 7. Revisar: abrir una foto (también una HEIC, en iPhone), un PDF y una nota de voz en web y en la app, en Mensajes y en Soporte; con otra cuenta, abrir la dirección copiada de un adjunto: no debe abrir; borrar un mensaje; que en los registros no salga `[files]`.
 
 Los logos los suben scripts, no el sitio: después de cada carga hay que repetir el paso 4 con `dir-logos`. Mientras tanto los nuevos salen de Supabase.
 
 Repetir la comparación cada semana mientras existan los dos lados. `extra` mayor que 0 es algo borrado que quedó en R2: se limpia con `--apply --delete-extra`.
 
-**Lo que falta para encenderlo en test es solo de configuración:** crear el depósito (paso 1), la variable (2), los secretos (3 y 6) y la llave del script (4). No lleva SQL ni D1, y no depende de las demás áreas. Pro, después de sus pruebas con otra cuenta (sección 7).
+**Lo que falta para encenderlo en test es solo de configuración:** crear el depósito (paso 1), el interruptor (2), los secretos (3 y 6) y correr la copia (4 y 5). No lleva SQL ni D1, y no depende de las demás áreas. Pro, después de sus pruebas con otra cuenta (sección 7).
 
 ## 5. Regresar
 
-- **De inmediato, sin perder nada:** quitar el depósito de `FILES_R2_READ` en los tres Workers y **dejarlo en `FILES_R2_WRITE`**. Se vuelve a leer de Supabase, que nunca dejó de estar completo. Las páginas ya abiertas siguen funcionando: sus direcciones propias también leen de Supabase.
+- **De inmediato, sin perder nada:** quitar el depósito de `FILES_R2_READ` en los tres Workers (uno solo: `todos,-<depósito>`; todos: borrar el secreto) y **dejarlo en `FILES_R2_WRITE`**. Se vuelve a leer de Supabase, que nunca dejó de estar completo. Las páginas ya abiertas siguen funcionando: sus direcciones propias también leen de Supabase.
 - **Apagado total:** quitarlo también de `FILES_R2_WRITE` (vacío: `npx wrangler secret delete FILES_R2_WRITE --name <worker>`). Desde ahí lo que se borre queda en R2: correr `--apply --delete-extra` o vaciar el depósito. Para volver a encender, repetir desde el paso 3.
-- **Quitar el enlace:** borrar `FILES_R2_BUCKET` y desplegar, siempre después de vaciar los dos secretos. Si se quita antes, las lecturas siguen por Supabase pero los borrados dan error.
+- **Quitar el enlace:** quitar `FILES_R2=1` (o `FILES_R2_BUCKET`) y desplegar, siempre después de vaciar los dos secretos. Si se quita antes, las lecturas siguen por Supabase pero los borrados dan error.
 
 ## 6. Qué confirmar antes
 

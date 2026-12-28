@@ -45,6 +45,10 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   .filter(([key, value]) => value === "1" || (value && /_WRITE$|^NOTICES_FROM_SITE$/.test(key)));
 // Not of these copies: the workflow reads it there to deploy the push queue, and push-binding.mjs writes it only with its binding (docs/infra/push-do.md).
 known.add("PUSH_COLA_DO");
+// Neither is this one: files-r2-binding.mjs reads it (docs/infra/archivos-r2.md).
+known.add("FILES_R2");
+// Nor this one: contact-d1-binding.mjs (docs/infra/datos-de-contacto.md).
+known.add("CONTACT_D1");
 const unknown = together.filter(([, key]) => !known.has(key)).map(([, key]) => key);
 if (unknown.length) { console.error(`data D1 copy: no such switch in D1_SWITCHES: ${unknown.join(" ")}`); process.exit(1); }
 const text = readFileSync(file, "utf8");

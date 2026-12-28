@@ -53,6 +53,7 @@ test("PUSH_COLA_DO may also go in D1_SWITCHES: its own variable wins, and the si
     [{ D1_SWITCHES: "X_PUSH_COLA_DO=1 PUSH_COLA_DO=10" }, false], [{ D1_SWITCHES: "PUSH_COLA_DO=1", PUSH_COLA_DO: "0" }, false], [{ D1_SWITCHES: "PUSH_COLA_DO=0", PUSH_COLA_DO: "1" }, true]]) assert.equal(corre(vars), si, JSON.stringify(vars));
   assert.equal(corre({ D1_SWITCHES: "PUSH_COLA_DO=1" }, { EFFECTIVE_SPLIT: "false" }), false); assert.equal(corre({ D1_SWITCHES: "PUSH_COLA_DO=1" }, { EFFECTIVE_MODE: "otro" }), false);
   assert.deepEqual(ponerlos({ D1_SWITCHES: "COMPARE_D1_SYNC=1 PUSH_COLA_DO=1" }), ponerlos({ COMPARE_D1_SYNC: "1" }));
+  assert.deepEqual(ponerlos({ D1_SWITCHES: "COMPARE_D1_SYNC=1 FILES_R2=1" }), ponerlos({ COMPARE_D1_SYNC: "1" }), "the bucket of the files has its own script");
   const poner = (env) => { const f = join(mkdtempSync(join(tmpdir(), "push-")), "w.jsonc"); writeFileSync(f, '{"vars": {"OTRA": "x"}}'); execFileSync("node", ["scripts/cloudflare/push-binding.mjs", f], { env: { PATH: process.env.PATH, ...env } }); return readFileSync(f, "utf8"); };
   assert.equal(poner({ D1_SWITCHES: "PUSH_COLA_DO=1" }), '{"vars": {"OTRA": "x"}}', "without the Worker of the queue, the queue of Supabase goes on"); assert.match(poner({ PUSH_COLA_WORKER: "contratacr-push-preview" }), /"PUSH_COLA_DO": "1"/);
 });

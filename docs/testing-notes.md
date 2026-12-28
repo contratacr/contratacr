@@ -48,6 +48,21 @@ Sin el SQL 940 todo sigue como antes y la opción no aparece.
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## Cuando se aplique la primera parte en producción (`docs/infra/produccion-por-partes.md`, sección 3)
+
+- [ ] Abrir la ficha de un negocio propio desde otro teléfono y tocar WhatsApp: a los 15 minutos, Estadísticas suma una visita y un contacto. Repetir ese día no suma más.
+- [ ] El dueño abre su propia ficha con su cuenta: no suma.
+- [ ] Abrir la aplicación varias veces, cerrar sesión, entrar de nuevo y recibir un mensaje: el aviso llega una vez.
+- [ ] Con dos cuentas en el mismo teléfono, los avisos llegan solo a la última que entró.
+
+## 27 dic: archivos desde R2 en test (`docs/infra/archivos-r2.md`, sección 4)
+
+- [ ] Con `FILES_R2_READ` en `todos`: abrir una foto, un PDF y una nota de voz en Mensajes y Soporte, en web y en el app. Se ven igual que antes.
+- [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta y sin cuenta: no abre.
+- [ ] Borrar un mensaje con foto: la dirección deja de abrir.
+- [ ] Un CV, un documento de reclamo y un archivo de un trabajo de Pro: abren para quien corresponde y no para otra cuenta.
+- [ ] En los registros no sale `[files]`. Si sale `read only in Supabase`, falta copiar ese depósito.
+
 ## 27 dic: equipo de la empresa y tope de la carga (`docs/pro/team-roles-local.md`; `docs/infra/directorio-d1.md`, sección 12)
 
 - [ ] Con la 929 en test: una persona del equipo que además tiene invitación a un trabajo de esa empresa. Quitarla con el trabajo abierto en su teléfono: al tocar cualquier cosa ya no entra. Volver a invitarla a la empresa: tiene su rol, y no los trabajos sueltos de antes.
@@ -6354,3 +6369,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## 27 dic: el asistente lee con la voz del teléfono (`LECTURA_CON_SERVIDOR` en `src/lib/voz/texto-para-leer.ts`)
 
 - [ ] iPhone, Android y computadora: tocar "Escuchar" en una respuesta en español y en una en inglés; empieza de inmediato, se detiene al tocar otra vez y al abrir otro mensaje.
+
+## Teléfono de una solicitud, en una base cifrada (2026-12-27, apagado y solo test; `CONTACT_D1`, y `mode` en la base; `docs/infra/datos-de-contacto.md`)
+
+- [ ] Publicar una solicitud y pedir su WhatsApp con una cuenta profesional: abre el chat con el número correcto. Con llamadas permitidas, también el botón de llamar.
+- [ ] Con propuestas: antes de elegir, nadie lo recibe; después, solo el profesional elegido.
+- [ ] Con una cuenta de cliente, sin sesión, y con un profesional suspendido: no lo reciben.
+- [ ] Cambiar el teléfono del perfil: en uno o dos minutos, quien lo pide recibe el nuevo.
+- [ ] Eliminar la solicitud, y en otra prueba la cuenta: su contacto ya no está en la base.
+- [ ] Apagar `mode`: todo igual, enseguida.
