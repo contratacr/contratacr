@@ -62,3 +62,25 @@ test('A section of Mi negocio shows no skeleton when you come back to it',async(
   await expect.soft(editor.getByRole('textbox',{name:'Servicio o proyecto'}),'leads: clean form').toHaveValue('');
  }finally{await f.cleanup();}
 });
+
+// The two screens that open as a window (visit preparation and frequent services) keep their last answer too.
+const OVERLAYS:[string,string][]=[['work','preparation'],['business','services']];
+test('Preparar visitas and Servicios frecuentes show no skeleton when opened again',async({page},info)=>{
+ test.setTimeout(400000);local(info.project.use.baseURL);
+ const f=await ownerFixture(page.context(),'volver'+randomBytes(3).toString('hex'));
+ try{
+  await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools&grupo=work`);
+  for(const [group,key] of OVERLAYS){
+   await go(page,`/es/dashboard/pro?tab=pro_tools&grupo=${group}`);
+   const entry=page.locator(`[data-pro-group-screen="${group}"] [data-pro-hub-entry="${key}"]`).filter({visible:true}),dialog=page.getByRole('dialog').filter({visible:true});
+   await expect(entry).toBeVisible({timeout:90000});await settle(page);
+   await entry.click();await expect(dialog).toBeVisible({timeout:90000});await settle(page);
+   await page.goBack();await expect(dialog).toHaveCount(0);await expect(entry).toBeVisible();await settle(page);
+   await page.evaluate(()=>{const seen=window as unknown as {__skeletons:number};seen.__skeletons=0;
+    new MutationObserver(()=>{if([...document.querySelectorAll('[data-panel-loading],.animate-pulse,[data-skeleton]')].some(e=>e.getClientRects().length))seen.__skeletons++;}).observe(document.body,{subtree:true,childList:true,attributes:true});});
+   await entry.click();await expect(dialog).toBeVisible();await page.waitForTimeout(2500);
+   expect.soft(await page.evaluate(()=>(window as unknown as {__skeletons:number}).__skeletons),`${key}: skeleton on return`).toBe(0);
+   await page.goBack();await expect(dialog).toHaveCount(0);
+  }
+ }finally{await f.cleanup();}
+});
