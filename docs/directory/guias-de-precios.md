@@ -140,6 +140,16 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
+### Ronda 102: 28 de diciembre de 2026, de 8:00 a 8:15
+
+Ningún precio nuevo: lo encontrado no servía y no se forzó. Unas veinte búsquedas trajeron sobre todo sitios de México, Chile y España.
+
+- `psicolegalcr.com`: su `robots.txt` abre, la portada responde 503, igual que el 27. No se insistió, así que sus condiciones siguen sin leer y sigue en pendientes. Es la única de las tres que se intentó hoy.
+- Leídos, sin un precio para nuestros trabajos: `airebienfrio.wixsite.com`, `fontaneroscostarica.com`, `tanquessepticos.com` ("Consulte precio"), `crmovers.cr` (es Arpo Movers, que ya está), `cerrajeriaarrieta24horas.com`, `reparalocr.com`, `informatica506.com`, `crie.cr`.
+- Con precio que no se puede usar: `fumigadoracr.com`, de ₡15.000 a ₡120.000, en una página de 2015; `cerrajeriasega24h.wixsite.com`, "desde ₡10.000", y `reparacioncomputadorascrc.com`, "desde los 16 mil colones", sin decir para qué trabajo.
+- `familycarecr.com` publica cuidado de adultos por semana (₡175.000, 8 horas de lunes a domingo). Es la única fuente de ese trabajo y hacen falta dos para publicarlo.
+- No se leyó `aglegal.com`: su `robots.txt` cierra el paso a uno de los lectores de IA.
+
 ### Ronda 86: páginas propias leídas el 27 de diciembre de 2026, hasta las 16:05
 
 20 precios nuevos, sin tocar ninguno anterior. Solo páginas del propio negocio, con su `robots.txt` y sus condiciones (si las tienen) revisados antes de anotar el precio. Copia previa: `observaciones-servicios.antes-2026-12-27-ronda-86.json`.
