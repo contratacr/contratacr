@@ -26,7 +26,7 @@ import { ElegirDocumento } from "@/components/jobs/elegir-documento";
 import { VerDocumento, type DocumentoAVer } from "@/components/jobs/ver-documento";
 import { enlaceDocumento } from "@/components/jobs/tarjeta-postulacion";
 import {
-  MAX_NOTA, MAX_TEXTO_RESPUESTA, etiquetaDeEstado, rutaGenerador, textoDeRespuesta, textoDeWhatsApp, validarRespuestas,
+  MAX_NOTA, MAX_TEXTO_RESPUESTA, etiquetaDeEstado, rutaGenerador, textoDeRespuesta, textoDePregunta, validarRespuestas,
   type BorradorPostulacion, type PreguntaFiltro, type RespuestaFiltro,
 } from "@/lib/jobs/postulacion";
 
@@ -44,8 +44,8 @@ function fecha(iso: string, en: boolean) {
 /** El más reciente de un tipo (al volver del generador se elige ese). */
 const masReciente = (docs: DocumentoPropio[], tipo: "cv" | "carta") => docs.filter((d) => d.tipo === tipo).sort((a, b) => b.actualizado.localeCompare(a.actualizado))[0];
 
-export function PostularForm({ job, preguntas, documentos, borrador, enviada, enlaceCvPublico }: {
-  job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; enviada: PostulacionEnviada | null; enlaceCvPublico: string | null;
+export function PostularForm({ job, preguntas, documentos, borrador, enviada }: {
+  job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; enviada: PostulacionEnviada | null;
 }) {
   const en = useLocale() === "en";
   const router = useRouter();
@@ -76,7 +76,7 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
         </div>
         {enviada
           ? <Enviada enviada={enviada} en={en} alCambiar={() => router.refresh()} />
-          : <Formulario job={job} preguntas={preguntas} documentos={documentos} borrador={borrador} en={en} enlaceCvPublico={enlaceCvPublico} subirUnPasoRef={subirUnPasoRef} volver={volver} alCambiarPaso={setPaso} alEnviar={() => router.refresh()} />}
+          : <Formulario job={job} preguntas={preguntas} documentos={documentos} borrador={borrador} en={en} subirUnPasoRef={subirUnPasoRef} volver={volver} alCambiarPaso={setPaso} alEnviar={() => router.refresh()} />}
       </div>
     </main>
   );
@@ -99,8 +99,8 @@ const pasoInicial = ({ borrador, cvPerdido }: ReturnType<typeof borradorDe>) => 
 const ESPERA_ENVIO_MS = 600;
 
 /** One thing at a time (owner 2026-12-26): resume, letter, the employer's questions when there are, and the review that sends. */
-function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enlaceCvPublico, subirUnPasoRef, volver, alCambiarPaso, alEnviar }: {
-  job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; en: boolean; enlaceCvPublico: string | null; subirUnPasoRef: React.RefObject<(() => void) | null>; volver: string; alCambiarPaso: (paso: number) => void; alEnviar: () => void;
+function Formulario({ job, preguntas, documentos, borrador: delServidor, en, subirUnPasoRef, volver, alCambiarPaso, alEnviar }: {
+  job: Empleo; preguntas: PreguntaFiltro[]; documentos: DocumentoPropio[]; borrador: BorradorPostulacion; en: boolean; subirUnPasoRef: React.RefObject<(() => void) | null>; volver: string; alCambiarPaso: (paso: number) => void; alEnviar: () => void;
 }) {
   useBarraAccionFija();
   const router = useRouter();
@@ -214,10 +214,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
     soltar(() => router.push(withBar(rutaGenerador(tipo, job.id))));
   };
 
-  const textoWhatsApp = useMemo(() => {
-    const r = preguntas.flatMap((p) => (respuestas[p.id]?.trim() ? [{ id: p.id, pregunta: p.texto, tipo: p.tipo, respuesta: respuestas[p.id].trim() }] : []));
-    return textoDeWhatsApp({ en, saludo: job.employerName, puesto: job.title, respuestas: r, nota, enlaceCv: enlaceCvPublico });
-  }, [en, enlaceCvPublico, job.employerName, job.title, nota, preguntas, respuestas]);
+  const pregunta = textoDePregunta({ en, saludo: job.employerName, puesto: job.title });
 
   /** What is missing in a step, with the same rules as the server. */
   function falta(id: string): { texto: string; campo: string } | null {
@@ -369,7 +366,7 @@ function Formulario({ job, preguntas, documentos, borrador: delServidor, en, enl
       {puedeEscribir && actual === "cv" && (
         <section className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl bg-[#f4f9fc] px-4 py-3" data-testid="postular-whatsapp">
           <p className="text-sm font-semibold text-[#43536b]">{en ? "Questions before applying?" : "¿Tiene preguntas antes de postularse?"}</p>
-          <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={textoWhatsApp} sinWhatsapp={!job.hasWhatsApp} tone="outline" className="h-11 rounded-full px-5 text-sm font-bold" />
+          <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={pregunta} sinWhatsapp={!job.hasWhatsApp} tone="outline" className="h-11 rounded-full px-5 text-sm font-bold" />
         </section>
       )}
       {viendo && <VerDocumento documento={viendo} en={en} alCerrar={() => setViendo(null)} />}

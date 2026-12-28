@@ -44,7 +44,7 @@ import { marketplaceLocale } from "@/lib/marketplace-copy";
 import { type ProyectoPublico } from "@/lib/proyectos";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { MenuProyecto } from "@/components/projects/menu-proyecto";
-import { PublishProjectModal } from "@/components/projects/publish-project-modal";
+import { PublishProjectModal, proyectoParaEditar, type ProyectoParaEditar } from "@/components/projects/publish-project-modal";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { SaveItemButton } from "@/components/saved/save-item-button";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -95,6 +95,7 @@ const COPY = {
     verTodos: "Ver todas las solicitudes",
     sinContacto: "Este cliente no dejó un WhatsApp.",
     noPublicado: "Esta solicitud ya no recibe mensajes.",
+    falloEditar: "No pudimos cargar su solicitud. Intente de nuevo en un momento.",
     fallo: "No pudimos abrir WhatsApp. Intente de nuevo en un momento.",
     necesitaCuenta: "Entre con su cuenta profesional para escribirle por WhatsApp o llamarle.",
     ingresar: "Ingresar",
@@ -145,6 +146,7 @@ const COPY = {
     verTodos: "View all requests",
     sinContacto: "This client did not leave a WhatsApp number.",
     noPublicado: "This request is no longer taking messages.",
+    falloEditar: "We could not load your request. Try again in a moment.",
     fallo: "We could not open WhatsApp. Try again in a moment.",
     necesitaCuenta: "Sign in with your professional account to message or call them.",
     ingresar: "Sign in",
@@ -247,7 +249,7 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta()) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
       >
-        <span className="break-words">{solicitud?.own ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
+        <span className="break-words">{solicitud?.own && solicitud.own.status !== "withdrawn" ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
       </button>
     );
   }
@@ -491,8 +493,24 @@ export function ProjectsBoard({
   const [elegidoId, setElegidoId] = useState<string | null>(detalle?.id ?? null);
   // Editar el proyecto propio, igual que en Empleos y Promociones: el mismo
   // formulario de publicar, con lo escrito puesto.
-  const [editando, setEditando] = useState<ProyectoPublico | null>(null);
+  const [editando, setEditando] = useState<ProyectoParaEditar | null>(null);
   const router = useRouter();
+  // De una solicitud guiada, sus respuestas y sus fotos vienen con la ficha que se abrió; de otra de la lista, se piden.
+  const [abriendoEdicion, setAbriendoEdicion] = useState(false);
+  const { dialogNode: avisoDeEdicion, showMessage: avisarEdicion } = useAppDialog();
+  async function editar(p: ProyectoPublico) {
+    if (p.contact_mode !== "proposals") { setEditando(proyectoParaEditar(p)); return; }
+    if (solicitud?.projectId === p.id && solicitud.editable) {
+      setEditando({ ...proyectoParaEditar({ ...p, contact_mode: null }), guiada: { respuestas: solicitud.editable.answers, fotos: solicitud.photos, servicioFijo: solicitud.editable.fixedService } });
+      return;
+    }
+    setAbriendoEdicion(true);
+    try {
+      const res = await fetch("/api/projects?role=client", { cache: "no-store" });
+      const fila = res.ok ? ((await res.json()).projects as Parameters<typeof proyectoParaEditar>[0][] | undefined)?.find((x) => x.id === p.id) : null;
+      if (fila) setEditando(proyectoParaEditar(fila)); else await avisarEdicion({ title: copy.editar, description: copy.falloEditar });
+    } catch { await avisarEdicion({ title: copy.editar, description: copy.falloEditar }); } finally { setAbriendoEdicion(false); }
+  }
   function elegir(id: string) {
     setElegidoId(id);
     // La dirección sigue a la ficha, para que se pueda compartir o recargar.
@@ -1066,7 +1084,8 @@ export function ProjectsBoard({
                       <div className="grid grid-cols-2 gap-3">
                         <button
                           type="button"
-                          onClick={() => setEditando(ficha)}
+                          onClick={() => void editar(ficha)}
+                          disabled={abriendoEdicion}
                           className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"
                         >
                           <span className="break-words">{copy.editar}</span>
@@ -1091,15 +1110,10 @@ export function ProjectsBoard({
           </div>
         );
       })()}
+      {avisoDeEdicion}
       {editando && (
         <PublishProjectModal
-          editar={{
-            id: editando.id,
-            categoryId: editando.category_id ?? "",
-            description: editando.description ?? "",
-            provinciaId: editando.provincia_id ?? "",
-            cantonId: editando.canton_id ?? "",
-          }}
+          editar={editando}
           onClose={() => setEditando(null)}
           // Recargar del servidor: el título lo vuelve a derivar el API, así
           // que lo que se ve tiene que venir de allá, no adivinarse aquí.

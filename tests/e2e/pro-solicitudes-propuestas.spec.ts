@@ -273,6 +273,8 @@ test("el cliente compara lado a lado y elige; al otro profesional se le avisa", 
   }
   await expectNoHorizontalOverflow(page);
 
+  await expect(list.locator("[data-preguntar-propuesta]").filter({ visible: true })).toHaveCount(2);
+
   await list.nth(0).locator("[data-elegir-propuesta]").click();
   await page.getByRole("dialog").getByRole("button", { name: /^(Elegir|Choose)$/ }).click();
   await page.waitForURL(/\/mensajes\?conversation=/, { timeout: 30_000 });
@@ -307,6 +309,7 @@ test("después de elegir, solo el elegido recibe el WhatsApp del cliente", async
   await signIn(page, baseURL!, proA);
   await page.goto(`/solicitudes/${projectId}`);
   await expect(page.locator("[data-le-eligieron]")).toBeVisible();
+  await expect(page.locator("[data-cotizar-preparar]").filter({ visible: true })).toHaveCount(1);
   const lead = await page.request.post("/api/contact/project-lead", { data: { projectId }, headers: { origin: baseURL! } });
   expect(lead.status()).toBe(200);
   expect((await lead.json()).href).toContain(`wa.me/506${onlyDigits(CLIENT_PHONE).slice(-8)}`);
@@ -354,8 +357,10 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   for (const [who, rows] of [[proB, 0], [proA, 1]] as const) {
     const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     expect((await anon.auth.signInWithPassword({ email: who.email, password: who.password })).error).toBeNull();
-    const { data: seen } = await anon.from("projects").select("id, guided_answers").eq("id", direct.id);
+    const { data: seen } = await anon.from("projects").select("id, contact_mode").eq("id", direct.id);
     expect(seen ?? []).toHaveLength(rows);
+    // Its answers and photos come only from the site (941).
+    expect((await anon.from("projects").select("id, photo_urls, guided_answers").eq("id", direct.id)).data ?? []).toHaveLength(0);
   }
   // Only professional A hears about it: no fan-out to B.
   const { data: fanout } = await db.from("notifications").select("id").eq("user_id", proB.id).eq("type", "new_project").contains("data", { project_id: direct.id });

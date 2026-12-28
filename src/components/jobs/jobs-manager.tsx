@@ -22,6 +22,7 @@ import { PanelEmptyState, PanelFilterEmpty } from "@/components/ui/content-loadi
 import { Modal } from "@/components/ui/modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { JobPostForm } from "@/components/jobs/job-post-form";
+import { duenoDelFormulario } from "@/lib/jobs/empleador";
 import { Postulantes, type Postulante } from "@/components/jobs/postulantes";
 import { cn } from "@/lib/utils";
 import { StatusFilterTabs, PUBLICACION_ESTADO_TABS, publicacionBucket, sinFiltros } from "@/components/dashboard/status-filter-tabs";
@@ -42,7 +43,7 @@ const JOBS_MANAGER_COPY = {
     // trae, se lee como cerrada, que es lo que es: no se ve en público.
     back: "Volver al panel", title: "Mis empleos", subtitle: "Vacantes para cuando necesita contratar.", publish: "Publicar empleo",
     application: "postulación", applications: "postulaciones", view: "Ver empleo", edit: "Editar", more: "Más opciones",
-    close: "Cerrar vacante", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar este empleo?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar", applicationsTitle: "Postulaciones",
+    close: "Cerrar vacante", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar este empleo?", removeBody: (n: number) => `Se borra del todo y no se puede recuperar.${n ? ` También se ${n === 1 ? "borra la postulación que recibió, con su currículum y su carta" : `borran las ${n} postulaciones que recibió, con sus currículums y cartas`}. Les avisaremos a quienes siguen esperando respuesta.` : ""}`, removeCancel: "Cancelar", removeError: "No se pudo eliminar", applicationsTitle: "Postulaciones",
     received: "Postulación recibida", message: "Mensaje", viewCv: "Ver CV", viewPortfolio: "Ver su sitio o portafolio",
     noApplications: "Aún no hay postulaciones.", sinActivas: "No tiene empleos activos", sinCerradas: "No tiene empleos inactivos", emptyTitle: "Todavía no ha publicado empleos", emptyBody: "Publique su primera oportunidad laboral.",
     publishTitle: "Publicar empleo", publishSubtitle: "Describa la oportunidad con información clara y verificable.",
@@ -52,7 +53,7 @@ const JOBS_MANAGER_COPY = {
     applicationStates: { submitted: "Received", reviewing: "In review", shortlisted: "Shortlisted", rejected: "Rejected", hired: "Hired" },
     back: "Back to dashboard", title: "My jobs", subtitle: "Openings for when you need to hire.", publish: "Post job",
     application: "application", applications: "applications", view: "View job", edit: "Edit", more: "More options",
-    close: "Close opening", republish: "Publish again", remove: "Delete", removeTitle: "Delete this job?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete", applicationsTitle: "Applications",
+    close: "Close opening", republish: "Publish again", remove: "Delete", removeTitle: "Delete this job?", removeBody: (n: number) => `It is removed for good and cannot be recovered.${n ? ` The ${n === 1 ? "application you received, with its resume and letter, is" : `${n} applications you received, with their resumes and letters, are`} deleted too. We will notify whoever is still waiting for an answer.` : ""}`, removeCancel: "Cancel", removeError: "Could not delete", applicationsTitle: "Applications",
     received: "Application received", message: "Message", viewCv: "View resume", viewPortfolio: "View their site or portfolio",
     noApplications: "There are no applications yet.", sinActivas: "You have no active jobs", sinCerradas: "You have no inactive jobs", emptyTitle: "You have not posted any jobs yet", emptyBody: "Post your first job opportunity.",
     publishTitle: "Post a job", publishSubtitle: "Describe the opportunity with clear, verifiable information.",
@@ -127,8 +128,10 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
 
   // Solo lo que ya no está publicado se puede eliminar, y se pregunta antes:
   // no hay forma de recuperarlo.
-  async function eliminar(id: string) {
-    const result = await confirm({ title: copy.removeTitle, description: copy.removeBody, confirmLabel: copy.remove, cancelLabel: copy.removeCancel, tone: "danger" });
+  async function eliminar({ id, applications }: ManagedJob) {
+    // An application that was withdrawn no longer has anything to lose.
+    const recibidas = (applications ?? []).filter((a) => a.status !== "withdrawn").length;
+    const result = await confirm({ title: copy.removeTitle, description: copy.removeBody(recibidas), confirmLabel: copy.remove, cancelLabel: copy.removeCancel, tone: "danger" });
     if (!result.confirmed) return;
     let response!: Response;
     await aviso.correr(async () => { response = await fetch(`/api/jobs/posts?id=${encodeURIComponent(id)}`, { method: "DELETE" }); return response.ok; });
@@ -272,11 +275,11 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                             ]
                           : job.status === "pending_review"
                           ? [
-                              { label: copy.remove, destructive: true, onClick: () => void eliminar(job.id) },
+                              { label: copy.remove, destructive: true, onClick: () => void eliminar(job) },
                             ]
                           : [
                               { label: copy.republish, primary: true, onClick: () => updateJobStatus(job.id, "published") },
-                              { label: copy.remove, destructive: true, onClick: () => void eliminar(job.id) },
+                              { label: copy.remove, destructive: true, onClick: () => void eliminar(job) },
                             ]}
                       />
                     </div>
@@ -305,12 +308,12 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
       </div>
       {publishOpen && (professionalId || clientEmployer) && (
         <Modal historial={false} onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
-          <JobPostForm onCancel={() => setPublishOpen(false)} professionalId={professionalId ?? null} clientEmployer={clientEmployer} presentation="modal" backHref={backHref} onSaved={(id, title) => { setPublishOpen(false); onRefresh?.(); router.push(`${rutaEmpleo({ id, title })}?from=panel`); }} />
+          <JobPostForm onCancel={() => setPublishOpen(false)} professionalId={professionalId ?? null} clientEmployer={professionalId ? null : clientEmployer} presentation="modal" backHref={backHref} onSaved={(id, title) => { setPublishOpen(false); onRefresh?.(); router.push(`${rutaEmpleo({ id, title })}?from=panel`); }} />
         </Modal>
       )}
       {editingJob && (professionalId || clientEmployer) && (
         <Modal historial={false} onClose={() => setEditingJob(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
-          <JobPostForm onCancel={() => setEditingJob(null)} key={editingJob.id} professionalId={professionalId ?? null} clientEmployer={clientEmployer} initialJob={editingJob} presentation="modal" backHref={backHref} onSaved={() => { setEditingJob(null); onRefresh?.(); router.refresh(); }} />
+          <JobPostForm onCancel={() => setEditingJob(null)} key={editingJob.id} {...duenoDelFormulario(editingJob, professionalId, clientEmployer)} initialJob={editingJob} presentation="modal" backHref={backHref} onSaved={() => { setEditingJob(null); onRefresh?.(); router.refresh(); }} />
         </Modal>
       )}
       {dialogNode}

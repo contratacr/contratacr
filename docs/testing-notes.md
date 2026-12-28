@@ -91,6 +91,55 @@ Reglas `proposals`, `jobs`, `expired`, `messages`, `stale` y `closing_email`; se
 - [ ] Una solicitud de antes de encender la regla, o una cotización pedida a un solo profesional: nunca hay botón.
 - Pruebas: `tests/direct-chat/respaldo-whatsapp.test.mjs`.
 
+## 27 dic: solicitudes, empleos y promociones de punta a punta (SQL 941 y 942)
+
+Orden: 941, cuando sea. 942, solo con el código nuevo ya publicado en todos los Workers de ese ambiente: antes de eso, publicar una solicitud daría error. Para volver a un código anterior, primero `docs/infra/rollback/942_requests_by_the_site.sql`.
+
+- [ ] Publicar una solicitud con fotos, antes y después de la 942, en la web y en la app: se publica, y el dueño y un profesional ven las respuestas y las fotos.
+- [ ] Editar, cerrar, volver a publicar, archivar y eliminar esa solicitud después de la 942.
+- [ ] Elegir una propuesta y después cerrar la solicitud: el profesional elegido ya no recibe el WhatsApp del cliente.
+- [ ] Elegir la propuesta de un profesional suspendido o con la cuenta cerrada: dice que ya no está disponible y la solicitud sigue abierta.
+- Pruebas: `tests/direct-chat/permisos-de-solicitudes`, `contacto-mas-d1` y `propuestas-primero-d1`.
+
+Empleos con dos dueños, eliminar y fallos de carga:
+
+- [ ] Una cuenta de cliente publica un empleo y después crea su perfil profesional: en "Empleos" de Mi panel y en Mis empleos ve los dos tipos, con sus postulantes, y puede editar, cerrar y eliminar cada uno.
+- [ ] En la ficha de su propio empleo, un cliente toca "Editar" y se abre el formulario con su nombre y su WhatsApp; "Administrar" abre ese empleo en Mis empleos (computadora y teléfono).
+- [ ] Un cliente que abre un enlace viejo a `?tab=jobs` llega a Mis empleos, no a Mis solicitudes.
+- [ ] En el empleo de un cliente, el menú de tres puntos trae "Reportar" y "Bloquear"; al bloquear, sus empleos dejan de verse, también por enlace directo.
+- [ ] Eliminar un empleo con postulaciones: el aviso dice cuántas se borran; quien sigue esperando recibe un aviso una sola vez y los documentos que subió ya no están.
+- [ ] Eliminar la cuenta de un cliente que recibió postulaciones: también se borran los currículums y cartas que le enviaron.
+- [ ] Sin conexión a la base, Mis empleos y Mis promociones (página y panel) dicen que no se pudo cargar y ofrecen reintentar; nunca "Todavía no ha publicado".
+- Pruebas: `tests/direct-chat/empleos-de-dos-duenos`, `empleos-d1`, `contacto-mas-d1` y `resto-de-cuenta-eliminada`.
+
+Recorrido de una solicitud, de publicarla a elegir:
+
+- [ ] Editar una solicitud con preguntas (desde Mis solicitudes y desde su ficha): abre en un resumen con las respuestas, las fotos y el teléfono; cada fila se corrige y vuelve al resumen. Flecha, gesto y Escape: primero al resumen y después preguntan si hay cambios sin guardar.
+- [ ] Sin propuestas, cambiar el servicio pregunta lo del servicio nuevo. Con una propuesta, o si se pidió a un solo profesional, el servicio no trae "Editar" y se explica por qué.
+- [ ] Cambiar el teléfono ahí cambia el de la cuenta, y lo dice. Un número fijo o incompleto no se guarda.
+- [ ] Quien ya mandó propuesta recibe "El cliente cambió la solicitud"; si no cambió nada, o solo el teléfono, no.
+- [ ] Elegir, tocar "Cancelar" en la pregunta: no se elige a nadie.
+- [ ] Ya elegido uno, "Elegir a este en su lugar" en otra propuesta: la solicitud sigue en curso, los dos reciben aviso, y solo el nuevo puede abrir el WhatsApp del cliente.
+- [ ] Cerrar y volver a publicar: quien conserva propuesta recibe "La solicitud está abierta otra vez".
+- [ ] El profesional retira su propuesta: el cliente recibe aviso y ya no la ve; puede enviar otra mientras siga abierta. Con alguien elegido ya no se puede retirar.
+- [ ] "Preguntar" en cada propuesta y "Abrir conversación" (los dos lados) abren la conversación de esas dos personas, no la bandeja.
+- [ ] Sin perfil profesional, "Crear perfil profesional" desde una solicitud: al terminar vuelve a esa solicitud.
+- [ ] Publicar sin cuenta: al volver de entrar, la revisión ofrece agregar fotos.
+- [ ] Con sesión, recargar a mitad de una solicitud, de "Solicitar cotización" o de una propuesta: sigue donde iba. Con otra cuenta en el mismo navegador, vacía.
+- [ ] "¿Tiene preguntas antes de postularse?": el mensaje empieza una pregunta y no lleva respuestas, nota ni currículum.
+- [ ] Textos de publicar solicitud, Solicitudes, Empleos, el panel sin solicitudes y el asistente: no prometen WhatsApp donde hay propuestas (español e inglés).
+- Prueba: `tests/direct-chat/recorrido-de-solicitudes`.
+
+Cotización en PDF desde una solicitud:
+
+- [ ] Un profesional abre una solicitud con preguntas, abierta o en la que lo eligieron: "Preparar cotización en PDF" abre el editor de siempre, con el título, un renglón y las respuestas del cliente en la nota. No pide ni muestra datos de contacto del cliente.
+- [ ] Al crearla no se envía sola: "Enviar por Mensajes" la manda como PDF a la conversación de los dos, una sola vez aunque se toque dos veces o falle la conexión y se reintente. También se puede descargar.
+- [ ] Sin propuesta enviada, después ofrece "Enviar propuesta" con el precio total y un mensaje ya puestos; en dólares, el precio queda vacío.
+- [ ] El cliente la ve en la conversación y en Mis solicitudes. Con la solicitud cerrada, pedida a otro o la cuenta suspendida, el botón no sale.
+- [ ] A medias y recargar: al volver a abrir sigue lo escrito, solo para esa solicitud. 320, 390 y 1280 px, en español y en inglés.
+- [ ] Con la función de Mi negocio apagada (producción) funciona igual.
+- Prueba: `tests/direct-chat/cotizar-una-solicitud`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

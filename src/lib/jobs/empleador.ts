@@ -43,6 +43,15 @@ export function duenoDeEmpleo(fila: FilaConEmpleador | null | undefined): { prof
   return { profileId: null, tipo: null };
 }
 
+/** With which of its two owners an account edits a job: the one that published it (a client that later became a professional has both). */
+export function duenoDelFormulario<C>(job: { employer_profile_id?: string | null }, professionalId: string | null | undefined, clientEmployer: C | null | undefined): { professionalId: string | null; clientEmployer: C | null } {
+  return job.employer_profile_id ? { professionalId: null, clientEmployer: clientEmployer ?? null } : { professionalId: professionalId ?? null, clientEmployer: null };
+}
+
+/** Where whoever published a job administers it: a professional in their panel, which also shows what they published before as a client; a client on their own page. */
+export const rutaAdministrarEmpleo = (jobId: string, professionalId: string | null | undefined) =>
+  professionalId ? `/dashboard/profesional?mode=offer&tab=jobs&job=${jobId}` : `/empleos/mis-empleos?job=${jobId}`;
+
 export const ESTADOS_EMPLEO = ["draft", "published", "paused", "closed", "pending_review"] as const;
 export type EstadoEmpleo = (typeof ESTADOS_EMPLEO)[number];
 

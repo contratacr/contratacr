@@ -15,12 +15,13 @@ import { useAuth } from "@/hooks/use-auth";
  * «Reportar». Al confirmar, la API guarda el bloqueo, cierra la conversación
  * y avisa al equipo; `onBloqueado` quita el contenido de la pantalla al instante.
  */
-export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, projectId, onClose, onBloqueado }: {
+export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, projectId, jobId, onClose, onBloqueado }: {
   nombre: string;
   profileId?: string | null;
   professionalId?: string | null;
   slug?: string | null;
   projectId?: string | null;
+  jobId?: string | null;
   onClose: () => void;
   onBloqueado?: () => void;
 }) {
@@ -48,7 +49,7 @@ export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, 
     }
     setEnviando(true); setError(null);
     try {
-      const res = await fetch("/api/block", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profileId, professionalId, slug, projectId, reason: motivo }) });
+      const res = await fetch("/api/block", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profileId, professionalId, slug, projectId, jobId, reason: motivo }) });
       if (!res.ok) { setError(t("error")); return; }
       setListo(true);
       window.dispatchEvent(new CustomEvent("ccr:usuario-bloqueado"));

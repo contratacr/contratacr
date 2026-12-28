@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const en = locale === "en";
   const title = en ? "Post what you need · ContrataCR" : "Publique lo que necesita · ContrataCR";
-  const description = en ? "Tell us what you need and professionals contact you on WhatsApp. Free." : "Cuente qué necesita y los profesionales le contactan por WhatsApp. Gratis.";
+  const description = en ? "Tell us what you need, get answers from professionals and choose the one that suits you. Free." : "Cuente qué necesita, reciba respuestas de profesionales y elija la que más le convenga. Gratis.";
   return { title, description, ...tarjetaSocial(locale, title, description, "/publicar-solicitud") };
 }
 

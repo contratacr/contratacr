@@ -6,6 +6,8 @@ import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { JOB_CLIENT_EMPLOYER_COLUMNS, JOB_COLUMNS } from "@/lib/marketplace/publication-columns";
 import { withOwnContact } from "@/lib/marketplace/publication-contact-server";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
+import { ownEmployerProfile } from "@/lib/marketplace/own-publications-server";
 import { empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import type { JobPost } from "@/lib/jobs";
 
@@ -20,20 +22,20 @@ export default async function EditJobPage({ params, searchParams }: { params: Pr
   const supabase = await createClient();
   const user = await knownPerson(supabase);
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(editPath)}`);
-  const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
-  if (!professional) {
-    // Un cliente edita sus propios empleos (migración 775).
-    const { data: perfil } = await supabase.rpc("my_employer_profile").maybeSingle<{ id: string; display_name: string; whatsapp: string | null }>();
-    if (!perfil) redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer`);
-    const { data: suyo } = await supabase.from("job_posts").select(`${JOB_COLUMNS}, ${JOB_CLIENT_EMPLOYER_COLUMNS}`).eq("id", id).eq("employer_profile_id", perfil.id).maybeSingle();
-    if (!suyo) notFound();
-    const [propio] = await withOwnContact("job_posts", [suyo as unknown as JobPost], user.id);
-    return <JobPostForm professionalId={null} clientEmployer={{ displayName: perfil.display_name, whatsapp: perfil.whatsapp ?? "" }} initialJob={propio} backHref={fromPanel ? "/empleos/mis-empleos" : `/empleos/${id}`} />;
-  }
+  // Their job as a professional or as a client (migration 775): an account that later created a professional profile keeps both.
+  const [{ data: professional, error: unknown }, clientEmployer] = await Promise.all([
+    supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle(), ownEmployerProfile(supabase).catch(() => undefined),
+  ]);
+  if (unknown || clientEmployer === undefined) return <LoadFailedScreen />;
+  if (!professional && !clientEmployer) redirect(`${prefijoDeIdioma(locale)}/empleos/mis-empleos`);
   const columnas = (await empleosDeClientesDisponibles()) ? `${JOB_COLUMNS}, ${JOB_CLIENT_EMPLOYER_COLUMNS}` : JOB_COLUMNS;
-  const { data: publicado } = await supabase.from("job_posts").select(columnas).eq("id", id).eq("employer_id", professional.id).maybeSingle();
-  if (!publicado) notFound();
+  const { data, error } = await supabase.from("job_posts").select(columnas).eq("id", id).maybeSingle();
+  if (error && error.code !== "22P02") return <LoadFailedScreen />;
+  const publicado = data as unknown as JobPost | null;
+  const comoCliente = !!publicado && !!clientEmployer && publicado.employer_profile_id === clientEmployer.id;
+  if (!publicado || !(comoCliente || (professional && publicado.employer_id === professional.id))) notFound();
   // The job's own WhatsApp is read by the server for its owner (publication-contact-server.ts).
-  const [job] = await withOwnContact("job_posts", [publicado as unknown as JobPost], user.id);
-  return <JobPostForm professionalId={professional.id} initialJob={job} backHref={fromPanel ? "/dashboard/profesional?mode=offer&tab=jobs" : `/empleos/${id}`} />;
+  const [job] = await withOwnContact("job_posts", [publicado], user.id);
+  return <JobPostForm professionalId={comoCliente ? null : professional!.id} clientEmployer={comoCliente ? clientEmployer : null} initialJob={job}
+    backHref={!fromPanel ? `/empleos/${id}` : professional ? "/dashboard/profesional?mode=offer&tab=jobs" : "/empleos/mis-empleos"} />;
 }

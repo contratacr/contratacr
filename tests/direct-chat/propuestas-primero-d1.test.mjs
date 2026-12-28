@@ -56,8 +56,14 @@ test("off, D1 is not touched", async () => {
   await send(BETO); await choose(ANA, (await rows())[0].id); assert.equal(globalThis.__d1.queries, 0); assert.equal((await rows())[0].status, "accepted");
 });
 
-test("chosen while suspended: the conversation is there and their WhatsApp does not come, by both ways", async () => {
-  for (const first of [false, true]) { await start(); if (first) await on(); const { proposalId } = await send(BETO); await sql(`update professionals set is_banned=true where id='${P_BETO}'`); const r = await choose(ANA, proposalId); assert.equal(r.status, 200); assert.ok(r.conversationId); assert.equal(r.whatsappHref, null); }
+test("whoever is suspended or closed their account cannot be chosen, by both ways; nothing changes, and another one can", async () => {
+  const LEFT = [`update professionals set is_banned=true where id='${P_BETO}'`, `update profiles set is_disabled=true where id='${BETO}'`];
+  for (const first of [false, true]) for (const change of LEFT) {
+    await start(); if (first) await on(); const { proposalId } = await send(BETO), other = await send(CARLA); await sql(change); const said = told();
+    const r = await choose(ANA, proposalId); assert.equal(r.status, 409); assert.equal(r.code, "no_disponible"); assert.match(r.error, /ya no está disponible/);
+    assert.deepEqual([(await status()).status, (await rows()).map((x) => x.status), told()], ["open", ["pending", "pending"], said]); assert.deepEqual(globalThis.__limits, []); if (first) assert.deepEqual(tells(), []);
+    assert.equal((await choose(ANA, other.proposalId)).status, 200); assert.equal((await status()).pro, P_CARLA);
+  }
 });
 
 test("another account neither reads nor chooses nor changes a proposal, also while it waits in D1", async () => {
@@ -224,10 +230,10 @@ test("choosing: the same answers, rows, notices, e-mails and audit off, copying 
 
 // With the board copied too (`tableros`), one more in each.
 // The switch of the buttons (936) is asked at most once a minute, whatever is chosen: it is not counted.
-test("choosing asks Supabase four times instead of nine", async () => {
+test("choosing asks Supabase five times instead of ten", async () => {
   const count = async (write) => { await start(); await on({ write }); await send(BETO); await send(CARLA); const { proposalId } = await send(BETO, OPEN, { price: 1 }); s.asked.length = 0; assert.equal((await choose(ANA, proposalId)).status, 200); return s.asked.filter((a) => a !== "admin:publication_rules").filter((a) => a.startsWith("admin:") || !a.includes(":")).slice(0, -1); };
-  assert.deepEqual(await count(false), ["admin:profiles", "admin:proposals", "admin:projects", "admin:update:projects", "area_sync_changes", "admin:update:proposals", "admin:update:proposals", "area_sync_changes", "admin:professionals"]);
-  assert.deepEqual(await count(true), ["admin:profiles", "area_apply", "area_sync_changes", "admin:professionals"]);
+  assert.deepEqual(await count(false), ["admin:profiles", "admin:proposals", "admin:projects", "admin:professionals", "admin:update:projects", "area_sync_changes", "admin:update:proposals", "admin:update:proposals", "area_sync_changes", "admin:professionals"]);
+  assert.deepEqual(await count(true), ["admin:profiles", "admin:professionals", "area_apply", "area_sync_changes", "admin:professionals"]);
 });
 
 test("two choices at once, of two people or twice the same: one is chosen, and each one hears it once", async () => {

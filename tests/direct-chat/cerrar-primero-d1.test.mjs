@@ -145,7 +145,7 @@ async function meanwhile(id, other) {
   const r = await open(ANA, id); globalThis.__db = db; release(); return [r.status, (await o).status];
 }
 test("published again from another tab: neither an edit nor archiving closes it", async () => {
-  await on(); assert.deepEqual(await meanwhile(CLOSED, () => change(ANA, CLOSED, { action: "edit", categoryId: "electricidad", description: "Texto nuevo" })), [200, 200]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); assert.equal((await many(`select description d from projects where id='${CLOSED}'`))[0].d, "Texto nuevo"); wait(); await minute(); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
+  await on(); assert.deepEqual(await meanwhile(CLOSED, () => change(ANA, CLOSED, { action: "edit", categoryId: "plomeria", description: "Texto nuevo" })), [200, 200]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); assert.equal((await many(`select description d from projects where id='${CLOSED}'`))[0].d, "Texto nuevo"); wait(); await minute(); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
   await start(); await on(); assert.deepEqual(await meanwhile(CLOSED, () => archive(ANA, CLOSED)), [200, 409]); assert.deepEqual(await inSource(CLOSED), { status: "open", a: false }); await same(); assert.deepEqual(here(CLOSED), { status: "open", a: false });
 });
 

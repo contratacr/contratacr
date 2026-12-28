@@ -13,8 +13,13 @@ export function anotarPropuesta(projectId: string, propuesta: Pick<ProposalView,
   oyentes.forEach((avisar) => avisar());
 }
 
+/** They withdrew it: what was noted in this visit no longer counts. */
+export function olvidarPropuesta(projectId: string) {
+  if (enviadas.delete(projectId)) oyentes.forEach((avisar) => avisar());
+}
+
 /** What the server says about their proposal wins; the note only fills its absence. */
 export function useVistaConPropuesta<T extends SolicitudVista | null | undefined>(vista: T): T {
   const nota = useSyncExternalStore((avisar) => { oyentes.add(avisar); return () => { oyentes.delete(avisar); }; }, () => (vista ? enviadas.get(vista.projectId) : undefined), () => undefined);
-  return vista && nota && !vista.own && vista.viewer === "pro" ? { ...vista, own: nota } : vista;
+  return vista && nota && (!vista.own || vista.own.status === "withdrawn") && vista.viewer === "pro" ? { ...vista, own: nota } : vista;
 }

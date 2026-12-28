@@ -7,7 +7,7 @@ import {regressionAdminClient} from './seed';
 import {directoryEnabled,expectNoHorizontalOverflow} from './helpers';
 import {expectInstantLoad} from './instant-load';
 import {cartaInicial,prellenar} from '../../src/lib/cv/documento';
-import {normalizarPreguntas,preguntasSugeridas,textoDeWhatsApp,validarRespuestas} from '../../src/lib/jobs/postulacion';
+import {normalizarPreguntas,preguntasSugeridas,textoDePregunta,validarRespuestas} from '../../src/lib/jobs/postulacion';
 
 // Postularse a un empleo con CV y preguntas cortas (30-nov-2026, migración 660). Cubre: el empleador elige preguntas al
 // editar; el candidato se postula con su CV de ContrataCR y con un archivo; el candidato sin CV va al generador (CV y
@@ -18,16 +18,16 @@ const PREGUNTAS=normalizarPreguntas([preguntasSugeridas(false)[0],preguntasSuger
 const PDF=Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
 
 test.describe('@contract postulación: preguntas, respuestas y texto de WhatsApp',()=>{
- test('las respuestas se validan contra las preguntas y el texto de WhatsApp no lleva datos de contacto',()=>{
+ test('las respuestas se validan contra las preguntas y el texto para preguntar no lleva la postulación ni datos de contacto',()=>{
   expect(normalizarPreguntas([...PREGUNTAS,{id:'x',tipo:'texto',texto:'Cuarta',obligatoria:true}])).toHaveLength(3);
   expect(validarRespuestas(PREGUNTAS,{inicio:'De inmediato'}).ok).toBe(false);
   expect(validarRespuestas(PREGUNTAS,{inicio:'Mañana',transporte:'si'}).ok).toBe(false);
   const ok=validarRespuestas(PREGUNTAS,{inicio:'De inmediato',transporte:'si'});
   expect(ok.ok).toBe(true);
-  const texto=textoDeWhatsApp({en:false,saludo:'Ana',puesto:'Cajero',respuestas:ok.ok?ok.respuestas:[],nota:'Tengo experiencia en caja.',enlaceCv:'https://contratacr.com/ana/cv'});
-  expect(texto).toContain('¿Cuándo puede empezar? De inmediato');
-  expect(texto).toContain('¿Tiene transporte propio? Sí');
-  expect(texto).toContain('Mi currículum: https://contratacr.com/ana/cv');
+  const texto=textoDePregunta({en:false,saludo:'Ana',puesto:'Cajero'});
+  expect(texto).toContain('Hola Ana, antes de postularme tengo una pregunta sobre la vacante de "Cajero"');
+  // Es una pregunta, no una postulación: ni respuestas, ni nota, ni el enlace del currículum, ni datos de contacto.
+  expect(texto).not.toMatch(/quiero postular|transporte|curr[ií]culum|https?:/i);
   expect(texto).not.toMatch(/@|\b\d{8}\b|c[eé]dula/i);
  });
 });
@@ -149,13 +149,13 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
 
   // The browser's back goes up one step and nothing is lost.
   await page.goBack();await enPaso(page,'preguntas');await subir(page,'carta');await subir(page,'cv');
-  // WhatsApp: the prefilled text carries the answers, never the candidate's contact data. Nothing is sent.
+  // The question before applying: only which job it is about, never the application or the candidate's contact data. Nothing is sent.
   let whatsappBody:Record<string,unknown>|null=null;
   await page.route('**/api/contact/whatsapp-link',async route=>{whatsappBody=route.request().postDataJSON();await route.fulfill({json:{href:'about:blank'}});});
   await page.getByTestId('postular-whatsapp').getByRole('button').click();
   await expect.poll(()=>whatsappBody).not.toBeNull();
   const wa=String(whatsappBody!.initialMessage);
-  expect(wa).toContain(f.title);expect(wa).toContain('¿Cuándo puede empezar? De inmediato');expect(wa).toContain('¿Tiene transporte propio? Sí');expect(wa).toContain('Puedo empezar el lunes.');
+  expect(wa).toContain(f.title);expect(wa).toContain('tengo una pregunta');expect(wa).not.toMatch(/quiero postular|De inmediato|transporte|Puedo empezar el lunes|https?:/i);
   expect(wa).not.toContain(f.candidate.email);
   await page.unroute('**/api/contact/whatsapp-link');
   for(const p of page.context().pages())if(p!==page)await p.close();
