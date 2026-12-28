@@ -27,7 +27,7 @@ alter table public.accounts_from_d1 enable row level security;
 revoke all on public.accounts_door,public.accounts_from_d1 from public,anon,authenticated,service_role;
 
 create function public.accounts_apply(p jsonb) returns text language plpgsql security definer set search_path='' as $$
-declare who uuid:=(p->>'id')::uuid;ver bigint:=(p->>'v')::bigint;u jsonb:=p->'person';s jsonb;
+declare who uuid:=(p->>'id')::uuid;ver bigint:=(p->>'v')::bigint;u jsonb:=p->'person';s jsonb;again boolean:=false;
 begin
  if not exists(select 1 from public.accounts_door where k='apply' and until>now()) then raise exception 'accounts: closed' using errcode='42501';end if;
  if who is null or ver is null then raise exception 'accounts: incomplete' using errcode='22023';end if;
@@ -35,6 +35,8 @@ begin
  -- What the guard looks for. Only for this transaction, and taken away at the end.
  perform set_config('ccr.accounts','d1',true);
  if exists(select 1 from public.accounts_from_d1 where user_id=who and v>=ver) then return 'old';end if;
+ -- Confirmed by somebody who did not start it: what was written before goes, with everything that hangs from the account, and it is made again. Only while it is unconfirmed here.
+ if (p->>'clean')::boolean and jsonb_typeof(u)='object' then delete from auth.users where id=who and email_confirmed_at is null;again:=found;end if;
  if jsonb_typeof(u) is distinct from 'object' then
   delete from auth.users where id=who;
  elsif exists(select 1 from auth.users where id=who) then
@@ -42,7 +44,7 @@ begin
    raw_app_meta_data=u->'app_meta',raw_user_meta_data=u->'user_meta',last_sign_in_at=(u->>'last_sign_in_at')::timestamptz,updated_at=now()
   where id=who and (email,coalesce(encrypted_password,''),email_confirmed_at,banned_until,raw_app_meta_data,raw_user_meta_data,last_sign_in_at)
    is distinct from (u->>'email',coalesce(u->>'password',''),(u->>'confirmed_at')::timestamptz,(u->>'banned_until')::timestamptz,u->'app_meta',u->'user_meta',(u->>'last_sign_in_at')::timestamptz);
- elsif (p->>'new')::boolean then
+ elsif (p->>'new')::boolean or again then
   insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,banned_until,raw_app_meta_data,raw_user_meta_data,last_sign_in_at,created_at,updated_at,
    confirmation_token,recovery_token,email_change_token_new,email_change,email_change_token_current,phone_change,phone_change_token,reauthentication_token)
   values('00000000-0000-0000-0000-000000000000',who,'authenticated','authenticated',u->>'email',coalesce(u->>'password',''),(u->>'confirmed_at')::timestamptz,(u->>'banned_until')::timestamptz,

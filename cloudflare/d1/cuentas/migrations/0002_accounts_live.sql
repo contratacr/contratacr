@@ -3,6 +3,8 @@
 alter table people add column in_supabase integer not null default 1;
 -- While nobody has confirmed the e-mail: the HMAC of the browser that wrote the password. If another one confirms, the password goes.
 alter table people add column made_by text;
+-- 1: confirmed by somebody who did not start it, so it begins again without what was written before. Supabase must have cleaned its part before anybody enters.
+alter table people add column fresh integer not null default 0;
 -- A renewal key is calculated from `seed`, `n` and a key that only the Worker has: it is written nowhere. `n` 0: still the one that Supabase gave.
 alter table sessions add column seed text;
 alter table sessions add column n integer not null default 0;

@@ -23,7 +23,7 @@ async function copy(m:Mirror,person:string):Promise<boolean>{
   const c=change!.results[0] as {v:number;done:number;leads:string}|undefined;
   if(!c||c.leads!=='1'||c.done>=c.v)return true;
   const p=people!.results[0] as unknown as Row|undefined,json=(v:unknown)=>JSON.parse(v as string) as unknown;
-  const body={id:person,v:c.v,new:p?.in_supabase===0,person:p?{email:p.email,password:p.password,confirmed_at:p.confirmed_at,banned_until:p.banned_until,app_meta:json(p.app_meta),user_meta:json(p.user_meta),last_sign_in_at:p.last_sign_in_at,created_at:p.created_at}:null,
+  const body={id:person,v:c.v,new:p?.in_supabase===0,clean:p?.fresh===1,person:p?{email:p.email,password:p.password,confirmed_at:p.confirmed_at,banned_until:p.banned_until,app_meta:json(p.app_meta),user_meta:json(p.user_meta),last_sign_in_at:p.last_sign_in_at,created_at:p.created_at}:null,
    identities:identities!.results.map(i=>({...i,data:json(i.data)})),
    factors:await Promise.all(factors!.results.map(async f=>({...f,secret:await m.keys.show(f.id as string,f.secret as string)}))),
    sessions:await Promise.all((sessions!.results as unknown as Session[]).map(async s=>({id:s.id,aal:s.aal,amr:json(s.amr),factor_id:s.factor_id,created_at:s.created_at,not_after:s.not_after,

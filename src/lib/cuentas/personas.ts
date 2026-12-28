@@ -52,7 +52,7 @@ export async function link(d:Deps,person:string,email:string|null,i:Identity):Pr
 export async function claim(d:Deps,person:string,email:string,i:Identity):Promise<void>{
  const at=iso(d.now()),mine='?1 in(select id from people where confirmed_at is null)';
  await d.db.batch([...['sessions','factors','identities','codes','devices','mail_changes'].map(t=>d.db.prepare(`delete from ${t} where user_id=?1 and ${mine}`).bind(person)),addIdentity(d,person,email,i),
-  d.db.prepare(`update people set password=null,made_by=null,confirmed_at=?2,updated_at=?2,app_meta=?3,user_meta=?4 where id=?1 and confirmed_at is null`).bind(person,at,JSON.stringify({provider:i.provider,providers:[i.provider]}),merged('{}',i.data))]);
+  d.db.prepare(`update people set password=null,made_by=null,fresh=1,confirmed_at=?2,updated_at=?2,app_meta=?3,user_meta=?4 where id=?1 and confirmed_at is null`).bind(person,at,JSON.stringify({provider:i.provider,providers:[i.provider]}),merged('{}',i.data))]);
 }
 
 export type Change={email?:string;password?:string;confirm?:boolean;ban?:string|null;user_meta?:unknown;app_meta?:unknown};

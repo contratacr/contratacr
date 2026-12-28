@@ -14,7 +14,8 @@ import { irAlInicio } from "@/lib/ir-al-inicio";
 interface OtpVerificationProps {
   email: string;
   /** Called after successful verification. If omitted the component redirects by role automatically. */
-  onVerified?: () => void;
+  /** `again`: somebody else had started this account; its data was dropped and has to be asked again. */
+  onVerified?: (again: boolean) => void;
   /** Re-send once when the user lands here from a later login attempt. */
   autoResendOnMount?: boolean;
 }
@@ -106,9 +107,9 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
     else finish(role);
   }
 
-  function finish(role?: string) {
+  function finish(role?: string, again = false) {
     if (onVerified) {
-      onVerified();
+      onVerified(again);
     } else {
       // Redirect based on role from the newly created session.
       const isProfessional = role === "professional";
@@ -154,7 +155,7 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
     setTimeout(() => inputRefs.current[0]?.focus({ preventScroll: true }), 50);
   }
 
-  if (askPassword) return <NewPasswordStep isEn={isEn} onDone={() => finish(askPassword.role)} />;
+  if (askPassword) return <NewPasswordStep isEn={isEn} onDone={() => finish(askPassword.role, true)} />;
 
   return (
     <div ref={containerRef} className="scroll-mt-24 text-center">

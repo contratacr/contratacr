@@ -18,7 +18,7 @@ async function answer(request: Request): Promise<Response> {
   // Another site cannot use the browser of somebody for this. Apple comes back with a form of its own: its state says whose it is.
   const origin = request.headers.get("origin"), mine = [process.env.NEXT_PUBLIC_APP_URL, url.origin].some((o) => o && new URL(o).origin === origin);
   if (request.method !== "GET" && !comes && origin && !mine) return Response.json({ code: 403, error_code: "validation_failed", msg: "Origin not allowed" }, { status: 403, headers: noStore });
-  const had = new RegExp(`(?:^|;\\s*)${BROWSER}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(request.headers.get("cookie") ?? "")?.[1], enters = request.method === "POST" && /^\/(?:token|signup|verify|factors\/[^/]+\/verify)$/.test(path);
+  const had = new RegExp(`(?:^|;\\s*)${BROWSER}=([A-Za-z0-9_-]{43})(?:;|$)`).exec(request.headers.get("cookie") ?? "")?.[1], enters = request.method === "POST" && /^\/(?:token|signup|otp|verify|factors\/[^/]+\/verify)$/.test(path);
   const device = had ?? (enters ? Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url") : null);
   // Only the address that Cloudflare writes: any other header is of whoever asks.
   const said = await answerHere(request, path, { inside: false, ip: request.headers.get("cf-connecting-ip"), device, session: request.headers.get("x-ccr-session") },

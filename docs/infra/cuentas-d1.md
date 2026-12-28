@@ -170,7 +170,7 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 - **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, paso 1).
 - **Mientras los datos sigan en Supabase**, cada cambio de cuenta se copia allá. Una cuenta nueva y un segundo factor nuevo no se dan por hechos hasta que Supabase los tiene; lo demás espera y se manda cada minuto. Una que falla espera cada vez más y no detiene a las otras; bloqueos y eliminaciones van primero, y desde el quinto intento sale en los registros con su número de cuenta.
 - **Con D1 al mando, Supabase no acepta cambios de cuentas de nadie más:** ni altas, ni claves, correos, segundos factores o sesiones nuevas, ni por su API ni por SQL. Sí deja renovar una sesión abierta y terminar una eliminación pedida.
-- **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se descarta y la pantalla pide una nueva. Registrarse otra vez con ese correo solo cambia los datos desde el navegador que lo empezó; desde otro llega el código y nada más.
+- **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se descarta con el nombre y todo lo escrito antes, también en Supabase, y se pide de nuevo; nadie entra hasta que Supabase lo borró. Lo mismo si entra con Google o Apple. Registrarse otra vez con ese correo solo cambia los datos desde el navegador que lo empezó; desde otro llega el código y nada más.
 - **Un navegador que ya entró** a una cuenta tiene sus propios topes, y lo que otros intenten no lo deja afuera. Con segundo factor, cuenta desde que pasó el código. Se reconoce con una cookie propia que no da acceso a nada (`ccr_navegador`).
 - **Agregar Google o Apple** se completa cuando vuelve el navegador que lo pidió, con esa misma sesión.
 - **Eliminar una cuenta:** primero se bloquea, después sale de D1 y al final de Supabase. Si algo falla, la solicitud queda pendiente y se reintenta.
@@ -204,7 +204,7 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 
 `lead` hace todo el cambio en el siguiente minuto: trae, cierra las cuentas de Supabase, trae y compara otra vez, comprueba que siguen cerradas, pone a D1 al mando y vuelve a comparar. Hasta que esa última comparación da igual, D1 no atiende a nadie; si no da igual o no se puede hacer, Supabase vuelve a mandar solo y sin pérdida. El resultado queda en `last`, solo con cantidades: con `ok:false`, corregir y pedir `lead` otra vez.
 
-Trabaja un solo minuto a la vez: `busy` en `account_state` dice quién y hasta cuándo (2 minutos, y se renueva en cada paso). Otro que llegue contesta `busy` y no toca nada; si uno se corta, el siguiente sigue cuando vence. No se escribe a mano. Dura segundos, y mientras tanto no se puede entrar ni registrarse; mejor a una hora sin gente.
+Trabaja un solo minuto a la vez: `busy` en `account_state` dice quién y hasta cuándo (2 minutos, y se renueva en cada paso). Lo que quedó sin copiar de una vez anterior no cuenta: al traer, D1 queda como Supabase. Otro que llegue contesta `busy` y no toca nada; si uno se corta, el siguiente sigue cuando vence. No se escribe a mano. Dura segundos, y mientras tanto no se puede entrar ni registrarse; mejor a una hora sin gente.
 
 **Regresar:** `insert or replace into account_state values('ask','back')`. En el siguiente minuto, cuando Supabase tiene todo, abre sus cuentas y le devuelve el mando; un navegador abierto tarda hasta 30 segundos.
 
@@ -225,7 +225,7 @@ Solo lo piden entrar con clave, registrarse y cambiar la clave. Renovar o leer l
 
 | Prueba | Qué cubre |
 |---|---|
-| `tests/direct-chat/cuentas-vivas.test.mjs` (43) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
+| `tests/direct-chat/cuentas-vivas.test.mjs` (45) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
 | `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, lo que Supabase rechaza mientras tanto, eliminar una cuenta, regreso e ida otra vez |
 
 ### Lo que sigue en Supabase o tiene límite

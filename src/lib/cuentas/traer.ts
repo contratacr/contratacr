@@ -51,7 +51,7 @@ export async function toKeep(from:Omit<Accounts,'old_keys'>&{old_keys:{token:str
 }
 
 /** What D1 adds to a row while it leads starts again with what Supabase says: the renewal keys are again those of Supabase. */
-const AFRESH:Partial<Record<Table,string>>={people:',in_supabase=1',sessions:',seed=null,n=0,ended_at=null',old_keys:',n=0'};
+const AFRESH:Partial<Record<Table,string>>={people:',in_supabase=1,fresh=0',sessions:',seed=null,n=0,ended_at=null',old_keys:',n=0'};
 const GROUP=200,MAY="(select v from account_state where k='leads')='0'";
 const key=(t:Table)=>t==='old_keys'?'k':'id';
 /** False: D1 already leads, and nothing was written. `complete` is '1' only after a run that reached the end. */
@@ -66,7 +66,8 @@ export async function bring(db:D1Database,all:Accounts,/** Before each step: thr
   const cols=COLUMNS[t],k=key(t);
   for(let i=0;i<all[t].length;i+=GROUP){await still();await db.prepare(`insert into ${t}(${cols.join(',')}) select ${cols.map(c=>`json_extract(j.value,'$.${c}')`).join(',')} from json_each(?1) j where ${MAY} on conflict(${k}) do update set ${cols.filter(c=>c!==k).map(c=>`${c}=excluded.${c}`).join(',')}${AFRESH[t]??''}`).bind(JSON.stringify(all[t].slice(i,i+GROUP))).run();}
  }
- await still();const [done]=await db.batch<{v:string}>([db.prepare(`update account_state set v='1' where k='complete' and ${MAY} returning v`)]);
+ await still();// D1 is now as Supabase: what was waiting to go there from before no longer means anything.
+ const [done]=await db.batch<{v:string}>([db.prepare(`update account_state set v='1' where k='complete' and ${MAY} returning v`),db.prepare(`update person_changes set done=v,tries=0,next_at=0 where done<v and ${MAY}`)]);
  return done!.results.length>0;
 }
 

@@ -92,7 +92,7 @@ export async function runAccountsMinute(env:AccountsEnv,fetcher:typeof fetch=fet
    closed=true;const closing=await guard(true);({all,different}=await whole());
    if(!different.length){
     await stillClosed(closing);
-    const [led]=await db.batch<{v:string}>([db.prepare(`update account_state set v='1' where k='leads' and exists(select 1 from account_state where k='complete' and v='1') and exists(select 1 from account_state where ${HELD}) returning v`).bind(mine,now()),
+    const [led]=await db.batch<{v:string}>([db.prepare(`update account_state set v='1' where k='leads' and exists(select 1 from account_state where k='complete' and v='1') and not exists(select 1 from person_changes where done<v) and exists(select 1 from account_state where ${HELD}) returning v`).bind(mine,now()),
      db.prepare("insert into account_state(k,v) select 'settling',?1 from account_state where k='leads' and v='1' on conflict(k) do update set v=excluded.v").bind(closing)]);
     if(!led!.results.length)throw new Refused('incomplete');
     // Cut from here on, the next minute ends it.

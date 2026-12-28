@@ -64,11 +64,12 @@ export async function takeLink(d:Deps,link:unknown,kinds:readonly Kind[]):Promis
 }
 
 /** Whoever has the e-mail showed it. If nobody had confirmed this account, whoever wrote its password may be somebody else: it only stays if it was written in this same browser
- * (`device`). If not it goes, and the page asks for another (`needs_password`). */
+ * (`device`). If not it goes, with the name and everything else that was written there, and the page asks for all of it again (`needs_password`, `onboarding_completed`). */
 export async function confirm(d:Deps,u:Used,device:string|null):Promise<void>{
- const mine='(made_by is not null and made_by=?3)';
- await d.db.prepare(`update people set password=case when ${mine} then password else null end,app_meta=case when password is null or ${mine} then app_meta else json_set(app_meta,'$.needs_password',json('true')) end,made_by=null,
-  confirmed_at=?2,updated_at=?2,user_meta=json_set(user_meta,'$.email_verified',json('true')) where id=?1 and email=?4 and confirmed_at is null and ${LEADS}`).bind(u.user_id,iso(d.now()),device?await browserKey(d,device):null,u.email).run();
+ const mine='(made_by is not null and made_by=?3)',at=iso(d.now()),begun="'sub',id,'email',email,'email_verified',json('true'),'phone_verified',json('false')";
+ await d.db.batch([d.db.prepare(`update people set password=case when ${mine} then password else null end,app_meta=case when password is null or ${mine} then app_meta else json_set(app_meta,'$.needs_password',json('true')) end,made_by=null,
+  confirmed_at=?2,updated_at=?2,fresh=case when ${mine} then 0 else 1 end,user_meta=case when ${mine} then json_set(user_meta,'$.email_verified',json('true')) else json_object(${begun},'onboarding_completed',json('false')) end where id=?1 and email=?4 and confirmed_at is null and ${LEADS}`).bind(u.user_id,at,device?await browserKey(d,device):null,u.email),
+  d.db.prepare(`update identities set data=(select json_object(${begun}) from people where id=?1) where user_id=?1 and provider='email' and exists(select 1 from people where id=?1 and fresh=1 and confirmed_at=?2)`).bind(u.user_id,at)]);
 }
 export const browserKey=(d:Deps,device:string)=>d.keys.seal(`browser:${device}`);
 /** This browser entered all the way: with the second factor, if there is one. */

@@ -81,7 +81,7 @@ function PasswordChecklist({ password }: { password: string }) {
 
 // ─── Inline OTP ───────────────────────────────────────────────────────────────
 
-function OtpStep({ email, onVerified }: { email: string; onVerified: () => void }) {
+function OtpStep({ email, onVerified }: { email: string; onVerified: (again: boolean) => void }) {
   const t = useTranslations("clientRegModal");
   const locale = useLocale();
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
@@ -112,7 +112,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: () => void 
     } else if (needsPassword(data.user)) {
       setAskPassword(true);
     } else {
-      onVerified();
+      onVerified(false);
     }
   }
 
@@ -148,7 +148,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: () => void 
     setTimeout(() => refs.current[0]?.focus(), 50);
   }
 
-  if (askPassword) return <NewPasswordStep isEn={locale === "en"} onDone={onVerified} />;
+  if (askPassword) return <NewPasswordStep isEn={locale === "en"} onDone={() => onVerified(true)} />;
 
   return (
     <div className="flex flex-col gap-5">
@@ -646,7 +646,17 @@ export function ClientRegistrationModal({
 
                 {/* STEP: otp */}
                 {step === "otp" && (
-                  <OtpStep email={email} onVerified={() => {
+                  <OtpStep email={email} onVerified={async (again) => {
+                    // Somebody else had started this account and its data was dropped: what she wrote here is saved now, with her session.
+                    if (again) {
+                      const saved = await fetch("/api/register/client", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ fullName: resolvedName, phone: telefono.trim(), attribution: readAttribution() }),
+                      }).catch(() => null);
+                      if (!saved?.ok) { window.location.assign(`${prefijoDeIdioma(locale)}/onboarding`); return; }
+                      await createClient().auth.refreshSession();
+                    }
                     // The account is only usable once the code is confirmed, so this is
                     // the client-side conversion Meta optimises campaigns against.
                     trackMetaEvent("CompleteRegistration", { content_name: "client_registration", status: "client" });

@@ -5,7 +5,7 @@ import {LEADS,No,UUID,iso,type Deps,type SigningKey} from './base';
 
 const LIFE=3600,KEPT=20;
 type Text=string|null;
-export type Row={id:string;email:Text;confirmed_at:Text;password:Text;banned_until:Text;app_meta:string;user_meta:string;last_sign_in_at:Text;created_at:string;updated_at:Text;in_supabase:number};
+export type Row={id:string;email:Text;confirmed_at:Text;password:Text;banned_until:Text;app_meta:string;user_meta:string;last_sign_in_at:Text;created_at:string;updated_at:Text;in_supabase:number;fresh:number};
 export type Session={id:string;user_id:string;aal:'aal1'|'aal2';amr:string;factor_id:Text;created_at:string;not_after:Text;ended_at:Text;seed:Text;n:number};
 type Identity={id:string;provider:string;provider_id:string;email:Text;data:string;created_at:Text;last_sign_in_at:Text};
 type Factor={id:string;name:Text;status:string;created_at:string};
@@ -56,6 +56,9 @@ async function give(d:Deps,w:Whole,s:Session):Promise<Record<string,unknown>>{
 
 /** Opens a session. `was`: the password that was right; if it changed meanwhile, or the account was blocked, there is none. */
 export async function open(d:Deps,person:string,method:string,was:string|null=null):Promise<Record<string,unknown>>{
+ // One that begins again: first Supabase forgets what somebody else had written, or nobody enters yet.
+ const {results:[p]}=await d.db.prepare('select fresh from people where id=?1').bind(person).all<Row>();
+ if(p?.fresh){if(!await d.mirror(person))throw new No(503,'unexpected_failure','The account is not ready yet');await d.db.prepare('update people set fresh=0 where id=?1').bind(person).run();}
  const now=d.now(),id=crypto.randomUUID(),seed=d.keys.fresh(),key=await renewalKey(d,{id,seed},1);
  const [made]=await d.db.batch<Session>([
   d.db.prepare(`insert into sessions(id,user_id,aal,amr,created_at,seed,n,refreshed_at) select ?1,p.id,'aal1',json_array(json_object('method',?2,'timestamp',?3)),?4,?5,1,?4 from people p
