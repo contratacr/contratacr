@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { canonicalPrivateEstimatePublicationInput } from "../private-estimate-publications";
+import { answeredQuote, answerQuote, CLOSED, quoteOwner, quotesOf, reach } from "./database-person";
 import { change, given, no, orNull, prefixed, receipt, told, yes, type Json, type Rpc, type Table, type Work } from "./database-tools";
 
 // The opportunities, the quotes and what is charged, as database.ts: what each function of the database answers, from the object.
@@ -18,8 +19,6 @@ function version(work: Work, id: unknown) {
   const asked = all.get(id) ?? work.ask("quotes.version", { publicationId: id }); all.set(id, asked);
   return asked;
 }
-/** What the client of a quote reads and answers is of their account: it is not known yet of which business (docs/infra/negocio-en-objetos.md, section 6). */
-const theirs = () => no("What a person received crosses businesses");
 
 /** Who issues, with what is missing taken from the public profile (pro_company_fiscal_identity). */
 async function identity({ ask, owner, today }: Work) {
@@ -106,13 +105,18 @@ export const SALES: Record<string, Rpc> = {
   pro_private_estimate_action_read: receipt(QUOTES),
   pro_private_estimate_publication_context: async ({ ask }, p) => orNull(await ask("quotes.sharing", { estimateId: p.p_estimate }), ({ byLink: _, ...v }) => v),
   pro_private_estimate_publication_bindings: async ({ ask }, p) => told(await ask("quotes.recipients", given({ estimateId: p.p_estimate, after: p.p_after }))),
-  pro_private_estimate_publication_list: async ({ ask }, p) => (p.p_side === "owner" ? told(await ask("quotes.versions", given({ estimateId: p.p_estimate, after: p.p_after }))) : theirs()),
-  // One that this business does not have may be one that another one gave to whoever asks: it is not said that it is not there.
-  pro_private_estimate_publication_history: async ({ ask }, p) => { const r = await ask("quotes.version_history", given({ publicationId: p.p_publication, after: p.p_after })); return !r.ok && r.code === "P0002" ? theirs() : told(r); },
-  pro_private_estimate_publication_read: async (work, p) => { const r = await version(work, p.p_publication); return !r.ok && r.code === "P0002" ? theirs() : told(r); },
-  // What their client answers is asked of the business of the quote, which is not known here; and the codes that were claimed are not in the object: the link took their place.
-  pro_private_estimate_publication_mutate: async (work, p) => ((p.p_input as { recipient?: Json }).recipient?.kind === "claim" ? no("It is shared by its link") : change(VERSIONS)(work, p)),
-  pro_private_estimate_publication_action_read: receipt(VERSIONS, (input, result) => ({ inputHash: createHash("sha256").update(canonicalPrivateEstimatePublicationInput(input)).digest("hex"), result })),
+  pro_private_estimate_publication_list: async (work, p) => (p.p_side === "owner" ? told(await work.ask("quotes.versions", given({ estimateId: p.p_estimate, after: p.p_after }))) : quotesOf(work, p.p_after as string | null)),
+  // One that this business does not have may be one that another one gave to whoever asks: the index says which.
+  pro_private_estimate_publication_history: async (work, p) => { const args = given({ publicationId: p.p_publication, after: p.p_after }); return reach(work, "quote", p.p_publication as string, CLOSED, await work.ask("quotes.version_history", args), (owner) => work.ask("received.history", args, { owner })); },
+  pro_private_estimate_publication_read: async (work, p) => reach(work, "quote", p.p_publication as string, CLOSED, await version(work, p.p_publication), (owner) => work.ask("received.read", { publicationId: p.p_publication }, { owner })),
+  // What a client answers is asked of the business of the quote. The codes that were claimed are not in the object: the link took their place.
+  pro_private_estimate_publication_mutate: async (work, p) => ((p.p_input as { recipient?: Json }).recipient?.kind === "claim" ? no("It is shared by its link") : (answerQuote(work, p.p_input as Json) ?? change(VERSIONS)(work, p))),
+  pro_private_estimate_publication_action_read: async (work, p) => {
+    const shape = (input: Json, result: Json) => ({ inputHash: createHash("sha256").update(canonicalPrivateEstimatePublicationInput(input)).digest("hex"), result }), own = await receipt(VERSIONS, shape)(work, p);
+    // Whoever has no business is refused by theirs, which is not there; what they answered is in the one of the quote.
+    if (own.error ? own.error.code !== "42501" : (own.data as { receipt: unknown }).receipt) return own;
+    const theirs = await answeredQuote(work, p.p_action as string); return theirs === "lost" ? no("One of the businesses did not answer") : yes({ receipt: theirs && shape(theirs.input, theirs.result) });
+  },
   pro_estimate_link_publish: async ({ ask }, p) => told(await ask("quotes.share", { estimateId: p.p_estimate, estimateRevision: p.p_revision, email: p.p_email })),
   pro_estimate_business_answer: async ({ ask }, p) => told(await (p.p_action === "undo" ? ask("quotes.undo", { publicationId: p.p_publication }) : ask("quotes.answer", given({ publicationId: p.p_publication, method: p.p_method })))),
   pro_private_estimate_work_context: async ({ ask }, p) => told(await ask("quotes.job_context", { publicationId: p.p_publication })),
@@ -165,7 +169,7 @@ export const SALES_TABLES: Record<string, Table> = {
     const [id, ...more] = (where.publication_id ?? []) as string[]; if (!id || more.length) return no();
     return told(await version(work, id), (v) => { const { answer } = (v as Shared).answerable; return answer ? [{ publication_id: id, ...answer }] : []; });
   },
-  pro_private_estimate_publications: async (work, { where }) => orNull(await version(work, where.id), (v) => ({ content: (v as Shared).publication.content })),
+  pro_private_estimate_publications: async (work, { where, columns }) => columns === "owner_id" ? quoteOwner(where.id as string) : orNull(await version(work, where.id), (v) => ({ content: (v as Shared).publication.content })),
   pro_quote_recorded_acceptances: async ({ ask }, { where }) => {
     const a = await ask("quotes.agreement", { publicationId: where.publication_id }); if (!a.ok) return told(a);
     const { agreement } = a.value as { agreement: { estimateId: string; workId: string } | null }; if (!agreement || agreement.workId !== where.work_id) return yes(null);

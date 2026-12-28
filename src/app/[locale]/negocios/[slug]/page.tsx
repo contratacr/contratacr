@@ -32,6 +32,7 @@ import {cookies} from 'next/headers';
 import {PlacePriceReport} from '@/components/directory/place-price-report';
 import {PRICE_REPORT_KINDS} from '@/lib/directory/moderation-schemas';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
+import {mayInBusiness} from '@/lib/pro/core/role-today';
 import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 import {crTodayISO} from '@/lib/time-cr';
 import type {PublicMenu} from '@/lib/directory/menu-schemas';
@@ -90,10 +91,7 @@ async function replyTargets(db:ReturnType<typeof createAdminClient>,userId:strin
  if(!PRO_PUBLIC_ENABLED)return null;
  const owner=(await cookies()).get(PRO_WS_COOKIE)?.value;
  if(!owner||!/^[0-9a-f-]{36}$/i.test(owner)||owner===userId)return null;
- const role=await db.rpc('pro_role_of',{p_actor:userId,p_owner:owner});
- if(role.error||!role.data)return null;
- const allowed=await db.rpc('pro_role_allows',{p_role:role.data,p_capability:'listing.publish'});
- if(allowed.error||allowed.data!==true)return null;
+ if(await mayInBusiness(db,userId,owner,'listing.publish')!=='yes')return null;
  const team=await readReviews(db).rpc('dir_review_reply_targets',{p_actor:owner,p_slug:slug});
  return team.error?null:team.data as ReplyTarget[]|null;
 }

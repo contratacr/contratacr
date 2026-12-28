@@ -632,15 +632,16 @@ jobs:
             echo "::warning::$CHAT_WORKER was not deployed: direct messages stay without their shadow."
           fi
 
-      # "Administrar mi negocio" in Durable Objects (docs/infra/negocio-en-objetos.md): OFF until the GitHub environment has PRO_NEGOCIO_DO=1 (`pase`: only to try the transfer). Before the other three,
+      # "Administrar mi negocio" in Durable Objects (docs/infra/negocio-en-objetos.md): OFF until the GitHub environment has PRO_NEGOCIO_DO=1 (`pase`: only to try the transfer), on its own (it wins) or in D1_SWITCHES (PRO_NEGOCIO_DO=1, or PRO_NEGOCIO_PASE=1), between spaces. Before the other three,
       # which bind to it. Unlike the ones above, if it fails the deploy stops here: the site that is live goes on, and none goes out reading the rows that stayed behind.
       - name: "Business: deploy the Durable Object Worker"
-        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && (vars.PRO_NEGOCIO_DO == '1' || vars.PRO_NEGOCIO_DO == 'pase') }}
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && (vars.PRO_NEGOCIO_DO == '1' || vars.PRO_NEGOCIO_DO == 'pase' || (vars.PRO_NEGOCIO_DO == '' && (contains(format(' {0} ', vars.D1_SWITCHES), ' PRO_NEGOCIO_DO=1 ') || contains(format(' {0} ', vars.D1_SWITCHES), ' PRO_NEGOCIO_PASE=1 ')))) }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           BUSINESS_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-negocio' || 'contratacr-negocio-preview' }}
         run: |
           # Deployed only when its code changed: a deploy restarts the objects. Its code is many files, so what is compared is what comes out of them.
+          node scripts/cloudflare/business-binding.mjs wrangler.negocio.jsonc
           npx wrangler deploy --dry-run -c wrangler.negocio.jsonc --outdir "$RUNNER_TEMP/negocio-build"
           tag="v-$(cat "$RUNNER_TEMP"/negocio-build/*.js wrangler.negocio.jsonc | sha256sum | cut -c1-16)"
           live=$(npx wrangler versions list --name "$BUSINESS_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)

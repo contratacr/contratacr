@@ -1,5 +1,5 @@
 import { PRO_DOC_FORMATS, isProDocMime } from "../file-formats";
-import { commands, event, type Context } from "./command";
+import { announce, commands, event, type Context } from "./command";
 import { refuse } from "./errors";
 import { isId, isPlain, isRevision, only, uuid } from "./input";
 import { jobOf } from "./jobs";
@@ -78,7 +78,7 @@ export const jobfiles = commands({
     if (linked.client !== args.recipientId) refuse("40001", "Recipient changed");
     const r = recipient(ctx, job.id) ?? refuse("42501", "Customer unavailable");
     ctx.store.run("update job_files set client = ?, client_name = ?, service = ?, shared_at = ? where file_id = ?", r.client, r.client_name, job.service, ctx.now, f.id);
-    const file = out(fileOf(ctx, f.id)!); event(ctx, "share", "job_file", f.id, null, file, ctx.id); return { file };
+    announce(ctx, "given", f.id, { client: r.client, made: ctx.now }); const file = out(fileOf(ctx, f.id)!); event(ctx, "share", "job_file", f.id, null, file, ctx.id); return { file };
   } },
 
   // For whoever asked for the job: only what was given to them, and only while the request is theirs.

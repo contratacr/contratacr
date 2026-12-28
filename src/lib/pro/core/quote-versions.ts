@@ -1,6 +1,6 @@
 import { announce, commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
-import { btrim, isPlain, isRevision, omit, only, size, uuid } from "./input";
+import { btrim, ids, isPlain, isRevision, omit, only, size, uuid } from "./input";
 import { jobOf } from "./jobs";
 import { within } from "./opportunity";
 import { entitled } from "./permissions";
@@ -47,7 +47,7 @@ function moved(ctx: Context, v: Version, to: Said): Version {
 /** The list of a person crosses businesses, so the index outside knows which one holds each quote that their account was given, and nothing of what it says. */
 function tell(ctx: Context, v: Version) {
   const account = quoteOf(ctx, v.quote_id)!.recipient;
-  if (account !== null && v.recipient === account) announce(ctx, "quote", v.id, { client: account, status: v.status });
+  if (account !== null && v.recipient === account) announce(ctx, "quote", v.id, { client: account, status: v.status, made: v.created_at });
 }
 const notice = (ctx: Context, to: string, action: string, v: Version) => announce(ctx, "notice", to, { kind: "quote", action, quote: v.id });
 
@@ -123,10 +123,11 @@ const nameIn = (v: unknown) => btrim((typeof v === "string" ? v : "").replace(/[
 
 // ---- Pages
 const ORDER = "order by v.created_at desc, v.id desc";
+const lineOut = (v: Version, side: Side) => { const { title, currency, totalCents } = contentOf(v); return { ...headOut(v, side), title, currency, totalCents }; };
 function listed(ctx: Context, all: Version[], after: unknown, side: Side) {
   const at = after === null ? -1 : all.findIndex((v) => v.id === uuid(after)); if (after !== null && at < 0) refuse("40001", "Cursor changed");
   const { rows, nextCursor } = pageOf(all.slice(at + 1));
-  return { items: rows.map((v) => { const { title, currency, totalCents } = contentOf(v); return { ...headOut(v, side), title, currency, totalCents }; }), nextCursor };
+  return { items: rows.map((v) => lineOut(v, side)), nextCursor };
 }
 function pastOf(ctx: Context, v: Version, after: unknown) {
   const all = ctx.store.all<{ id: string; action: string; revision: number; side: Side; note: string; at: number }>("select id, action, revision, side, note, at from quote_events where version_id = ? order by revision desc", v.id);
@@ -216,6 +217,8 @@ export const quoteVersions = commands({
 
   // What an account of the site was given by this business.
   "received.list": { write: false, route: "client", run(ctx, args) { within(args, ["after"]); return listed(ctx, ctx.store.all<Version>(`select * from quote_versions v where recipient = ? ${ORDER}`, ctx.session.person.id), args.after ?? null, "client"); } },
+  /** Some of them, as `bookings.some`. */
+  "received.some": { write: false, route: "client", run(ctx, args) { only(args, ["ids"], "Invalid publications"); return { items: ids(args.ids).flatMap((id) => { const v = versionOf(ctx, id); return v?.recipient === ctx.session.person.id ? [lineOut(v, "client")] : []; }) }; } },
   "received.read": { write: false, route: "client", run(ctx, args) {
     only(args, ["publicationId"], "Invalid publication"); const v = mine(ctx, args.publicationId);
     return { publication: out(v, "client"), side: "client", canRespond: entitled(ctx.session.owner, ctx.now) && (v.status === "shared" || v.status === "changes_requested") && !expired(ctx, v), canWithdraw: false, canRespondChanges: false, recipient: null };

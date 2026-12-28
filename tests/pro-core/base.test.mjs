@@ -26,7 +26,7 @@ test("a business that nobody opened leaves nothing, and only its owner opens it"
 });
 
 test("the tables go up by versions, and a version that fails leaves the previous one whole", async () => {
-  const before = await worker([["migrations.ts", "= [axis, team, leads, appointments, work, quotes, money, notes, details];", "= [axis];"], ["commands.ts", "...notes }", `...charges, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
+  const before = await worker([["migrations.ts", "= [axis, team, leads, appointments, work, quotes, money, notes, details];", "= [axis];"], ["commands.ts", "...notes, ...lists }", `...charges, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
   try { const of = before.of(uid()), owner = uid(); assert.equal((await before.of(owner).ask(call(owner, "x"))).ok, true); const { tables } = await before.of(owner).left(); assert.ok(tables.includes("jobs") && !tables.includes("members")); assert.deepEqual((await of.left()).tables, []); } finally { await before.stop(); }
   const owner = uid(), of = w.of(owner); await of.ask(call(owner, "team.read"));
   // As it was with the first version, with something of its own.
@@ -72,7 +72,7 @@ test("what is written down of a request has no person, no business and no text",
 test("what the outside has to know leaves with the change, in order, and stays until it is said to have arrived", async () => {
   const owner = uid(), guest = uid(), of = w.of(owner); await of.ask(call(owner, "team.invite", invite(1))); const accept = call(owner, "team.accept", { codeHash: hash(1) }, uid(), guest); accept.session.person.email = "invitada1@example.test";
   const { value } = await of.ask(accept); await of.ask(call(owner, "team.remove", { memberId: value.member.id, revision: 1 }));
-  const out = await of.outbox(); assert.deepEqual(out.map((o) => [o.topic, o.key, JSON.parse(o.value) && (JSON.parse(o.value).role ?? "open")]), [["invite", hash(1), "open"], ["invite", hash(1), null], ["member", guest, "member"], ["member", guest, null]]);
+  const out = await of.outbox(); assert.deepEqual(out.map((o) => [o.topic, o.key, JSON.parse(o.value) && (JSON.parse(o.value).left ? "left" : (JSON.parse(o.value).role ?? "open"))]), [["invite", hash(1), "open"], ["invite", hash(1), null], ["member", guest, "member"], ["member", guest, "left"]]);
   await of.outboxDone(out[1].n); assert.equal((await of.outbox()).length, 2);
 });
 

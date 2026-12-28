@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-async function handleDrain(request: Request, limit: unknown, checkOnly = false, objeto?: unknown, mensajes = false, propuestas = false, avisos = false, postulaciones = false, resenas = false, votos = false, respuestas = false, aportes = false, pushes = false) {
+async function handleDrain(request: Request, limit: unknown, checkOnly = false, objeto?: unknown, mensajes = false, propuestas = false, avisos = false, postulaciones = false, resenas = false, votos = false, respuestas = false, aportes = false, pushes = false, negocios = false) {
   if (!process.env.PUSH_WORKER_SECRET && !process.env.CRON_SECRET) {
     return NextResponse.json({ ok: false, error: "push_worker_not_configured" }, { status: 503 });
   }
@@ -42,6 +42,8 @@ async function handleDrain(request: Request, limit: unknown, checkOnly = false, 
       const admin = (await import("@/lib/supabase/admin")).createAdminClient();
       return NextResponse.json({ ok: true, aportes: await (await import("@/lib/directory/community-write")).tellRefused(admin) + await (await import("@/lib/account/estados-primero")).tellRefusedStates(admin) });
     }
+    // What the businesses in objects left to do (docs/infra/negocio-en-objetos.md, section 9).
+    if (negocios) return NextResponse.json({ ok: true, negocios: await (await import("@/lib/pro/core/tasks-today")).doTasks((await import("@/lib/supabase/admin")).createAdminClient()) });
     // The pushes that D1 gave to their objects and have not reached them (docs/infra/push-directo.md).
     if (pushes) return NextResponse.json({ ok: true, pushes: await (await import("@/lib/push/directo")).atenderDirectos() });
     // The notices that the site gives instead of a trigger and were left for later (docs/infra/avisos-del-sitio.md).
@@ -65,6 +67,6 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => ({})) as { limit?: unknown; checkOnly?: unknown; objeto?: unknown; mensajes?: unknown; propuestas?: unknown; avisos?: unknown; postulaciones?: unknown; resenas?: unknown; votos?: unknown; respuestas?: unknown; aportes?: unknown; pushes?: unknown };
-  return handleDrain(request, body.limit, body.checkOnly === true, body.objeto, body.mensajes === true, body.propuestas === true, body.avisos === true, body.postulaciones === true, body.resenas === true, body.votos === true, body.respuestas === true, body.aportes === true, body.pushes === true);
+  const body = await request.json().catch(() => ({})) as { limit?: unknown; checkOnly?: unknown; objeto?: unknown; mensajes?: unknown; propuestas?: unknown; avisos?: unknown; postulaciones?: unknown; resenas?: unknown; votos?: unknown; respuestas?: unknown; aportes?: unknown; pushes?: unknown; negocios?: unknown };
+  return handleDrain(request, body.limit, body.checkOnly === true, body.objeto, body.mensajes === true, body.propuestas === true, body.avisos === true, body.postulaciones === true, body.resenas === true, body.votos === true, body.respuestas === true, body.aportes === true, body.pushes === true, body.negocios === true);
 }

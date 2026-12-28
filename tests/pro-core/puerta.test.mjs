@@ -7,11 +7,12 @@ import test, { after } from "node:test";
 import { network, proBundle, proRoutes, serve } from "../direct-chat/_pro-permiso.mjs";
 import { comparator, uid, wording } from "./_comparador.mjs";
 import { functions, states } from "./_equipo.mjs";
+import { breakable, make, rows, unmake } from "./_indice.mjs";
 import { part } from "./_partes.mjs";
 import { on } from "./_sitio.mjs";
 import { ROUTES } from "./_trabajos.mjs";
 
-const c = await comparator({ functions, states }); await c.db.exec(ROUTES);
+const c = await comparator({ functions, states, index: true }); await make(c.w.datos); await c.db.exec(ROUTES);
 after(async () => { on(false); await c.stop(); await c.db.close(); });
 const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } }), asked = [], down = { object: false };
 /** The part of PostgREST that these routes use. */
@@ -30,7 +31,7 @@ async function rest(path, url, init) {
 const net = await network({ rest, roleOf: async (id) => c.people.get(id)?.role }), theirs = globalThis.fetch;
 // Each account has its own e-mail, and it is confirmed.
 globalThis.fetch = async (input, init) => { const r = await theirs(input, init); if (!r.ok || !String(input.url ?? input).endsWith("/auth/v1/user")) return r; const user = await r.json(); return json({ ...user, email: c.people.get(user.id)?.email ?? user.email, email_confirmed_at: "2026-01-01T00:00:00Z" }); };
-globalThis[Symbol.for("__cloudflare-context__")] = { env: { NEGOCIO: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { asked.push(`object:${call.command}`); if (down.object) throw new Error("cut"); return c.w.of(n).ask(JSON.parse(JSON.stringify(call))); } }) } } };
+const site = globalThis[Symbol.for("__cloudflare-context__")] = { env: { NEGOCIO: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { asked.push(`object:${call.command}`); if (down.object === true || down.object === call.command) throw new Error("cut"); return c.w.of(n).ask(JSON.parse(JSON.stringify(call))); } }) } } };
 
 const TEAM = ["team-roles", "team-roles/custom", "team-roles/modules"], load = async (change) => (await proBundle([...TEAM, "catalog", "work-tasks"], change)).load({ PRO_ACCESS: "all", PRO_PERMISSION_ONE_QUESTION: "0", PRO_PERMISSION_GATE: "0" });
 const hash = (code) => createHash("sha256").update(code).digest("hex"), totp = [{ factor_type: "totp", status: "verified" }];
@@ -116,6 +117,36 @@ async function unknown(app) {
   const site = await c.account({ role: "admin", name: "Persona del Sitio", email: `s${uid()}@example.test` }); assert.notEqual((await ask(app, site, "catalog", { ws: b.owner, handler: null })).body?.owner, b.owner);
   assert.equal((await ask(app, b.people.admin, "catalog", { ws: b.owner.toUpperCase(), handler: null })).body.owner, b.owner);
 }
+/** The businesses of others where somebody works, and joining one with its code (section 9): the index says where, the business says whether. */
+async function elsewhere(app) {
+  on(true); const { db, state } = breakable(c.w.datos), T = "team-roles", b = await open(true), { owner, stranger, people: { member, manager } } = b; site.env.DATOS_D1 = db;
+  const read = async (person) => { const r = await ask(app, person, T); return r.status === 200 ? r.body.memberships : r.status; }, post = (person, body, ws) => ask(app, person, T, { method: "POST", body: { actionId: uid(), ...body }, ws }), team = async () => (await ask(app, owner, T)).body.members;
+  try {
+    const mine = await read(member); assert.deepEqual(mine.map((m) => [m.ownerId, m.role, m.ownerName]), [[owner, "member", "Negocio de Prueba"]]); assert.deepEqual(Object.keys(mine[0]).sort(), ["memberId", "ownerId", "ownerName", "revision", "role"]); assert.deepEqual(await read(stranger), []); assert.deepEqual(await read(owner), []);
+    // With its code, and only the account whose e-mail was invited.
+    const email = `nueva${uid()}@example.test`, code = `WXYZ${String(uid()).slice(-12)}`, fresh = await c.account({ name: "Persona Nueva", email }); assert.equal((await post(owner, { action: "invite", email, role: "member", code, locale: "es" })).status, 200);
+    assert.equal((await post(stranger, { action: "accept", code })).status, 403); assert.equal((await post(owner, { action: "accept", code })).status, 403); assert.equal((await post(fresh, { action: "accept", code: "ABCDEFGH01234567" })).status, 404); assert.deepEqual(await read(fresh), []);
+    const key = uid(), joined = await post(fresh, { action: "accept", actionId: key, code }); assert.equal(joined.status, 200, JSON.stringify(joined.body)); assert.equal(joined.body.ownerId, owner); assert.deepEqual((await read(fresh)).map((m) => m.ownerId), [owner]); assert.equal((await ask(app, fresh, "catalog", { ws: owner, handler: null })).body.owner, owner);
+    const again = await post(fresh, { action: "accept", actionId: key, code }); assert.equal(again.status, 200); assert.equal(again.body.member.id, joined.body.member.id); assert.equal((await post(fresh, { action: "accept", code })).status, 404, "a code opens once");
+    // Taken out: nothing in the next request, even while the index still says that they work there.
+    const at = await rows(c.w.datos, "select life, n from pro_index where kind = 'member' and key = ?", manager), [m, f] = await team().then((t) => [t.find((x) => x.userId === manager), t.find((x) => x.userId === fresh)]);
+    assert.equal((await post(owner, { action: "remove", memberId: m.id, revision: m.revision })).status, 200); assert.deepEqual(await read(manager), []); await c.w.datos.prepare("update pro_index set live = 1 where key = ?").bind(manager).run(); assert.equal(at.length, 1); assert.deepEqual(await read(manager), [], "the business is the one that knows");
+    assert.equal((await ask(app, manager, "catalog", { ws: owner, handler: null })).body.owner, null); assert.equal((await ask(app, manager, T, { method: "POST", body: { action: "enter", ownerId: owner } })).status, 403);
+    assert.equal((await post(fresh, { action: "leave", ownerId: owner, memberId: f.id, revision: f.revision })).status, 200); assert.deepEqual(await read(fresh), []);
+    // It is not known: it is said, and nothing is read from the database.
+    const next = `VTSR${String(uid()).slice(-12)}`; assert.equal((await post(owner, { action: "invite", email, role: "member", code: next, locale: "es" })).status, 200);
+    down.object = "team.mine"; try { assert.equal(await read(member), 503, "a list with one missing is not a list"); } finally { down.object = false; }
+    await c.account({ id: owner, grant: { status: "active", expires_at: "2020-01-01T00:00:00Z" } }); assert.deepEqual(await read(member), [], "its Pro ended"); await c.account({ id: owner, grant: { status: "active", expires_at: null } });
+    down.object = true; try { assert.equal(await read(member), 503); assert.equal((await post(fresh, { action: "accept", code: next })).status, 503); } finally { down.object = false; }
+    state.down = true; try { assert.equal(await read(member), 503); assert.equal((await post(fresh, { action: "accept", code: next })).status, 503); } finally { state.down = false; }
+    // Nobody made its tables yet: the team goes on, without the list.
+    await unmake(c.w.datos); try { assert.deepEqual(await read(member), []); assert.equal((await post(fresh, { action: "accept", code: next })).status, 503); assert.equal((await ask(app, owner, T)).status, 200); } finally { await make(c.w.datos); }
+    assert.equal((await post(fresh, { action: "accept", code: next })).status, 404, "the index was made again: it does not know it until it is told");
+    await c.w.of(owner).retell({ owner }); assert.equal((await post(fresh, { action: "accept", code: next })).status, 200); assert.deepEqual((await read(member)).map((m) => m.ownerId), [owner]); assert.deepEqual([...asked].filter((a) => /team|role|company/.test(a) && !a.startsWith("object:")), []);
+    // Off, it is not even looked at.
+    on(false); state.asked = 0; await ask(app, member, T); assert.equal(state.asked, 0);
+  } finally { delete site.env.DATOS_D1; on(false); }
+}
 /** With the one question of the middleware on (927), the role still comes from the object. */
 async function oneQuestion(app) {
   Object.assign(process.env, { PRO_PERMISSION_ONE_QUESTION: "1", PRO_PERMISSION_GATE: "1" }); on(true);
@@ -129,7 +160,8 @@ part("mistakes", () => {
     ["the role of the database", gate, door, "coreOn()?await (await import", "false?"+"await (await import"], ["what waits goes on", closed, "core/waits.ts", `=== "waits"`, `=== "none"`], ["closed also when it is off", closed, "core/waits.ts", "coreOn() && ", ""], ["two notes for one change", notes, mine, `note: placeOf(path) !== "object"`, "note: true"], ["no note", notes, mine, `note: placeOf(path) !== "object"`, "note: false"],
     ["without an answer, as nobody's", unknown, mine, `throw new Error("team unavailable")`, `return { allowed: false, reason: "not_member" }`], ["in capitals, another business", unknown, door, "coreOn()?chosen?.toLowerCase():chosen", "chosen"], ["the one question says the role", oneQuestion, "pro/request-gate.ts", "if(owner&&coreOn())return null;", ""],
     ["the team in the database", team, "team-roles/route.ts", "await businessDb(createAdminClient(),user.id)", "createAdminClient()"], ["the roles in the database", team, "custom/route.ts", "await businessDb(createAdminClient(),user.id)", "createAdminClient()"], ["the modules in the database", team, "modules/route.ts", "await businessDb(createAdminClient(),user.id)", "createAdminClient()"],
-    ["always in one's own business", team, db, "{ ...more, owner: of(p) }", "more"], ["whoever leaves, from their own", team, db, `action === "leave" ? ownerId : p.p_actor`, "p.p_actor"], ["a code is lost in silence", team, db, `return no("It is not known of which business it is")`, "return { data: {}, error: null }"], ["the invitation is sent twice", team, db, `change(names, undefined, (v) => v)`, `change(names)`], ["whoever has no business is refused", team, db, `r.code === "42501" && p.p_actor === owner`, "false"],
+    ["always in one's own business", team, db, "{ ...more, owner: of(p) }", "more"], ["whoever leaves, from their own", team, db, `action === "leave" ? ownerId : p.p_actor`, "p.p_actor"], ["a code is lost in silence", team, db, `return no("It is not known of which business it is")`, "return { data: {}, error: null }"], ["the invitation is sent twice", team, db, `change(names, undefined, (v) => v)`, `change(names)`], ["whoever has no business is refused", team, db, `r.code === "42501" && own`, "false"],
+    ["the index is believed", elsewhere, db, "all.some((r) => !r.ok)", "false"], ["without the index, nothing is said", elsewhere, db, `found === "lost") return null`, `found === "lost") return []`], ["a code goes to one's own business", elsewhere, db, "owner: found.rows[0].owner", "owner: work.owner"],
   ]) test(`noticed: ${what}`, async () => { await assert.rejects(async () => scene(await load(change)), (e) => e.code === "ERR_ASSERTION" || e instanceof TypeError); });
 });
 part("scenes", () => {
@@ -137,6 +169,7 @@ part("scenes", () => {
   test("what waits is closed before it runs", () => closed(real));
   test("the team, its roles and its permissions by the routes: the same words off and on", () => team(real));
   test("one note for each change", () => notes(real));
+  test("in which businesses somebody works, joining with a code, and whoever left is out at once", () => elsewhere(real));
   test("without an answer nobody goes on", () => unknown(real));
   test("with the one question of the middleware, the role still comes from the object", () => oneQuestion(real));
 });

@@ -14,7 +14,7 @@ const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, HOUR
 export const wording = (text) => text.replace(/[«»]/g, '"').replace(/›/g, ">").replace("Unirse a una empresa", "Unirse a un negocio");
 
 /** The Worker, with `changes`: [part of the file name, from, to], to see whether the comparator notices. */
-export async function worker(changes = []) {
+export async function worker(changes = [], { index = false } = {}) {
   const used = new Set();
   const out = await build({
     stdin: { resolveDir: process.cwd(), loader: "js", contents: `import worker, { Negocio as Base } from "./cloudflare-worker-negocio.js";
@@ -45,9 +45,9 @@ export async function worker(changes = []) {
     } }],
   });
   assert.equal(used.size, changes.length);
-  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "negocio", modules: true, script: out.outputFiles[0].text, compatibilityDate: "2026-07-29", durableObjects: { NEGOCIO: { className: "Negocio", useSQLite: true } } }] }));
+  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "negocio", modules: true, script: out.outputFiles[0].text, compatibilityDate: "2026-07-29", durableObjects: { NEGOCIO: { className: "Negocio", useSQLite: true } }, ...(index ? { d1Databases: { DATOS_D1: "datos" } } : {}) }] }));
   const all = await mf.getDurableObjectNamespace("NEGOCIO");
-  return { of: (owner) => all.get(all.idFromName(owner)), stop: () => mf.dispose() };
+  return { of: (owner) => all.get(all.idFromName(owner)), stop: () => mf.dispose(), datos: index ? await mf.getD1Database("DATOS_D1") : null };
 }
 
 /** A date or an id that is not one has several codes in the database; the routes answer 400 to all of them. */
@@ -56,9 +56,9 @@ const CODES = { PT409: "40001", "22P02": "22023", "22007": "22023", "22008": "22
  * `functions`: command -> (call) => [sql, values], what the site asks the database today for the same thing; the first column of the first row is the answer.
  * `states`: { postgres(q, owner), object(tables, owner) }, the rows of each side in one shape.
  */
-export async function comparator({ functions, states, changes = [], db }) {
+export async function comparator({ functions, states, changes = [], db, index = false }) {
   db ??= await postgres();
-  const w = await worker(changes), people = new Map(), q = async (text, values = []) => (await db.query(text, values)).rows;
+  const w = await worker(changes, { index }), people = new Map(), q = async (text, values = []) => (await db.query(text, values)).rows;
   /** The accounts of the site: both sides hear the same of them. */
   async function account(patch = {}) {
     const id = patch.id ?? uid(), a = { role: "client", disabled: false, provider: false, banned: false, grant: null, name: "", businessName: "", email: null, hours: null, ...people.get(id), ...patch, id };
@@ -112,7 +112,7 @@ export async function comparator({ functions, states, changes = [], db }) {
   /** What the object calls by an id that it invented, with the id that the database invented for the same thing. */
   const theirIds = (args) => JSON.parse(JSON.stringify(args).replace(ID, (u) => { const name = seen[0].get(u); return (name && [...seen[1]].find(([, n]) => n === name)?.[0]) ?? u; }).replace(/"[A-Za-z0-9_.-]{32,110}"/g, (m) => `"${given.get(m.slice(1, -1)) ?? m.slice(1, -1)}"`));
   /** Where a list goes on is of each side: it says an hour, and the database counts it finer. */
-  const NEXT = { after: "nextCursor", entriesAfter: "nextEntryCursor", candidatesAfter: "nextCandidateCursor" }, MONEY = /^(quotes\.sales$|ledger\.|payments\.|payment_receipts\.|charges\.)/;
+  const NEXT = { after: "nextCursor", entriesAfter: "nextEntryCursor", candidatesAfter: "nextCandidateCursor" }, MONEY = /^(quotes\.sales$|clients\.pending$|ledger\.|payments\.|payment_receipts\.|charges\.)/;
   const routes = await commandRoutes(), cursors = new Map();
 
   /** One command to the two. Gives back the answer of the object, once it is the same as the other. */

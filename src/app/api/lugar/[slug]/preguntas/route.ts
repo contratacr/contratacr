@@ -8,6 +8,8 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {cookies} from 'next/headers';
 import type {z} from 'zod';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
+import {coreOn} from '@/lib/pro/core/switch';
+import {mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {featureReasonText,qaPostSchema} from '@/lib/directory/place-features';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -88,7 +90,12 @@ async function askOrAnswer(db:ReturnType<typeof createAdminClient>,userId:string
  const owner=await memberContext(db,userId,slug);
  let actor=userId,member:string|null=null,name=authorName;
  if(owner){
-  actor=owner;member=userId;
+  actor=owner;member=memberOfDatabase(userId);
+  // The role is looked at by the function of the database, or by the object when the team is there.
+  if(coreOn()){const may=await mayInBusiness(db,userId,owner,'listing.publish','/api/lugar/[slug]/preguntas');if(may!=='yes')return may==='no'?dirDbError({code:'42501',hint:'dir_tool_role'}):dirFail(503,'unavailable',featureReasonText('unavailable',en));
+   // Without them the function does not know who it is: nobody answers their own question.
+   const asked=await db.from('dir_questions').select('author_id').eq('id',a.questionId).maybeSingle();if(asked.error)return dirFail(503,'unavailable',featureReasonText('unavailable',en));
+   if(asked.data?.author_id===userId)return dirDbError({code:'42501',hint:'dir_qa_own_question'});}
   const biz=await db.from('dir_places').select('name').eq('slug',slug).maybeSingle();name=(biz.data?.name as string|undefined)?.slice(0,80)??authorName;
  }else{
   const managed=await db.from('dir_places').select('id,name,dir_place_managers!inner(user_id,status)').eq('slug',slug).eq('dir_place_managers.user_id',userId).eq('dir_place_managers.status','active').maybeSingle();

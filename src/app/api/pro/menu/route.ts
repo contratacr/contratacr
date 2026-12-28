@@ -5,6 +5,7 @@ import {menuOfDatabase,writeMenu} from '@/lib/directory/menu-write';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import {ProBodyError,proActor,proBoundedForm,proBoundedJson,proRouteHeaders,proSameOrigin,sniffImage} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
+import {roleIsTheSame} from '@/lib/pro/core/role-today';
 import {derivedId} from '@/lib/pro/integrations/ids';
 import {MENU_ERROR_HINTS,menuImportReviewSchema,menuMutationSchema} from '@/lib/directory/menu-schemas';
 import {MENU_IMPORT_MAX_BYTES,MockMenuExtractor,menuImportImageTypes,normalizeMenuExtraction} from '@/lib/directory/menu-import';
@@ -41,7 +42,7 @@ function dbError(error:{code?:string;hint?:string;message?:string}){
 }
 async function context(req:Request){
  const a=await proActor(req);if(a.error)return {error:a.error} as const;
- const member=await proWorkspaceMember();
+ const member=await proWorkspaceMember();if(!await roleIsTheSame(a.db,member))return {error:fail(503,'unavailable')} as const;
  return {db:a.db,actor:a.user.id,member:member&&member.ownerId===a.user.id?member.memberId:null,error:null} as const;
 }
 

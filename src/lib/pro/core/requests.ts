@@ -36,7 +36,7 @@ const NOTICE: Record<string, string> = { create: "requested", propose: "proposed
 /** For the notice of the other side: whom, about what and which; the words are of whoever sends it. */
 export const tellOther = (ctx: Context, r: Request, side: Side, action: string) => announce(ctx, "notice", side === "provider" ? r.client : ctx.owner, { kind: "appointment", action, request: r.id });
 /** The list of a person crosses businesses, so the index outside knows which one holds each request, and nothing of what it says. */
-export const tellRequest = (ctx: Context, r: Request) => announce(ctx, "request", r.id, { client: r.client, status: r.status });
+export const tellRequest = (ctx: Context, r: Request) => announce(ctx, "request", r.id, { client: r.client, status: r.status, made: r.created_at });
 export function logEvent(ctx: Context, r: Request, side: Side, action: string, note: string, from: number | null, to: number | null, person = ctx.session.person.id) {
   ctx.store.insert("request_events", { request_id: r.id, person, side, action, note, starts_at: from, ends_at: to, status: r.status, at: ctx.now });
   const notice = action === "create" && r.status === "confirmed" ? "confirmed" : NOTICE[action];

@@ -3,7 +3,7 @@ import { proTeamInvite as es } from "../../../../messages/es.json";
 import { announce, commands, event, history, nameOf, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, isObject, isRevision, isText, only, revision, size, uuid } from "./input";
-import { ACTIONS, authorize, CAPABILITIES, denies, isRole, matrix, MODULES, roleAllows, type Denies, type Role } from "./permissions";
+import { ACTIONS, authorize, CAPABILITIES, denies, isRole, matrix, MODULES, roleAllows, type Capability, type Denies, type Role } from "./permissions";
 import { iso } from "./store";
 
 // The people of a business: pro_company_team_*, pro_custom_roles_* and pro_module_permissions_* (307, 312, 404, 929 and 930).
@@ -23,7 +23,7 @@ const inviteOut = (i: Invite, now: number) => ({ id: i.id, email: i.email, role:
 const member = (ctx: Context, id: string) => ctx.store.one<Member>("select * from members where id = ?", id);
 const invite = (ctx: Context, id: string) => ctx.store.one<Invite>("select * from invites where id = ?", id);
 /** The ones who belong here, and the codes that still open the door, are looked up from outside: see `announce`. */
-const tellMember = (ctx: Context, m: Member) => announce(ctx, "member", m.person, m.active === 1 ? { role: m.role } : null);
+const tellMember = (ctx: Context, m: Member) => announce(ctx, "member", m.person, { made: m.created_at, ...(m.active === 1 ? { role: m.role } : { left: true }) });
 const tellInvite = (ctx: Context, i: Invite) => announce(ctx, "invite", i.code_hash, i.status === "pending" ? { until: i.expires_at } : null);
 
 function closeInvite(ctx: Context, i: Invite, status: "accepted" | "cancelled"): Invite {
@@ -56,12 +56,26 @@ export const team = commands({
     if (!who || who.owner || !session.owner) return null;
     return { ownerId: owner, ownerName: btrim(session.owner.businessName) || [...btrim(session.owner.name)].slice(0, 160).join(""), role: who.role, capabilities: who.capabilities, denied: who.denied };
   } },
+  /** The same, as the list of the businesses where somebody works has it: with what is needed to leave. */
+  "team.mine": { write: false, route: "question", run({ store, who, owner, session }) {
+    const m = who && !who.owner ? store.one<Member>("select * from members where person = ? and active = 1", session.person.id) : undefined; if (!m || !session.owner) return null;
+    return { ownerId: owner, memberId: m.id, revision: m.revision, role: m.role, ownerName: btrim(session.owner.businessName) || [...btrim(session.owner.name)].slice(0, 160).join(""), since: m.created_at };
+  } },
   /** The question of the gate for a route that is not in the object yet (pro_team_route_authorize), with its note; `note: false`, for one that is. */
   "team.authorize": { write: false, route: "question", run(ctx, args) {
     if (typeof args.method !== "string" || typeof args.path !== "string") return refuse("22023", "Invalid route");
     const verdict = authorize(ctx.store, ctx.session, ctx.who?.owner ? null : ctx.who, args.method, args.path, ctx.now);
     if (verdict.allowed && verdict.capability !== "read" && args.note !== false) ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: verdict.role, capability: verdict.capability, method: args.method.toUpperCase(), path: args.path });
     return verdict;
+  } },
+
+  /** One capability, for what the business has outside of /api/pro: its photos, its answers. `path`: where something is about to change, for the activity of the team. */
+  "team.may": { write: false, route: "question", run(ctx, args) {
+    only(args, ["capability", "path"], "Invalid capability"); const { capability, path } = args, { who, owner, session } = ctx;
+    if (!CAPABILITIES.includes(capability as Capability) || (path !== undefined && (typeof path !== "string" || !/^\/api\/[a-z/[\]-]{1,100}$/.test(path)))) return refuse("22023", "Invalid capability");
+    const allowed = !!who && !who.owner && session.owner?.id === owner && who.capabilities.includes(capability as Capability);
+    if (allowed && path !== undefined) ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: who.role, capability: capability as string, method: "POST", path });
+    return { allowed, role: allowed ? who.role : null };
   } },
 
   "team.read": { write: false, route: ["GET", "/api/pro/team-roles"], roles: ["admin"], run(ctx) {

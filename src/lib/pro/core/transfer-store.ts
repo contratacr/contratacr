@@ -1,4 +1,5 @@
 import { settle } from "./charges";
+import { tellEverything } from "./deliver";
 import { MIGRATIONS } from "./migrations";
 import type { Row, Store } from "./store";
 import type { ObjectTables } from "./transfer";
@@ -14,7 +15,7 @@ const PLACED: Record<string, string> = { events: "n", activity: "n", tracking_ev
 export type Received = { ok: true; rows: number } | { ok: false; why: "used" | "newer" | "rows"; message: string };
 const tablesOf = (store: Store) => store.all<{ name: string }>("select name from sqlite_master where type = 'table' and name not like 'sqlite%' and substr(name, 1, 1) <> '_'").map((t) => t.name);
 /** Nobody changed anything here since it arrived, or it never arrived. */
-const untouched = (store: Store) => !store.one("select 1 x from receipts limit 1") && !store.one("select 1 x from outbox limit 1");
+const untouched = (store: Store) => store.meta("used") === null && !store.one("select 1 x from receipts limit 1");
 
 /** The whole business at once. Only where there is nothing, or what came the last time and nobody used. If one row does not fit, none stays. */
 export function receive(store: Store, owner: string, tables: ObjectTables, version: number, now: number): Received {
@@ -31,7 +32,7 @@ export function receive(store: Store, owner: string, tables: ObjectTables, versi
         reseed(store);
       }
       store.migrate(); store.run("pragma defer_foreign_keys = on");
-      store.setMeta("owner", owner); store.setMeta("received", String(now));
+      store.setMeta("owner", owner); store.setMeta("received", String(now)); store.setMeta("life", String(now));
       // Those of the business instead of those of the start.
       if (tables.job_types) store.run("delete from job_types");
       let rows = 0; const put = (t: string, list: Row[]) => { at = t; for (const r of list) { store.insert(t, r); rows++; } }, back = (r: Row) => r.kind === "payment_void";
@@ -39,6 +40,7 @@ export function receive(store: Store, owner: string, tables: ObjectTables, versi
       put("entries", (tables.entries ?? []).filter(back));
       at = "charges"; settle(store, owner, now);
       at = "references"; const lost = store.all<{ table: string; parent: string }>("pragma foreign_key_check"); if (lost.length) throw new Error(`${lost.length} rows without what they stand on, the first of ${lost[0].table} without ${lost[0].parent}`);
+      tellEverything(store, now);
       return { ok: true, rows };
     });
   } catch (error) { return { ok: false, why: "rows", message: `${at}: ${error instanceof Error ? error.message : "failed"}` }; }

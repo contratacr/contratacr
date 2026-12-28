@@ -30,6 +30,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Una carta o constancia no trae lista de profesionales debajo.
 - Pruebas: `scripts/asistente/ronda_98.test.mjs`.
 
+## 28 dic: "Administrar mi negocio" en Cloudflare (apagado; `docs/infra/negocio-en-objetos.md`, sección 8)
+- [ ] Apagado, nada cambia: clientes, tareas, estadísticas, imprimir una cotización y recordatorios igual que antes.
+- [ ] Encendido en test, con la cuenta demo ya pasada: Clientes, Citas, Trabajos, Tareas, Cotizaciones, Cobros y Estadísticas muestran lo mismo que antes del pase.
+- [ ] Una persona del equipo entra con su código y ve el negocio; al sacarla, pierde el acceso en la siguiente pantalla.
+- [ ] Quien pidió una cita la ve en "Mis citas", y el aviso le llega hasta un minuto después.
+- [ ] Todavía dicen que no están disponibles: avisos y mensajes, foto de un gasto y mostrarle un cobro al cliente.
+- Pruebas: `tests/pro-core/`, `tests/ci/rutas-del-negocio.test.mjs`.
+
 ## 28 dic: asistente, ronda 97 (`docs/asistente/rondas.md`)
 - [ ] "Hice un trabajo de 180 mil", "se me fueron 45 en pintura", "y le doy 25 al muchacho": quedan 110.000, sin volver a pedir los números.
 - [ ] Currículum con "2 años de niñera y 1 de cajera", el nombre y "terminado": cada tiempo con su trabajo, el nombre arriba y sin huecos de más.

@@ -1,7 +1,9 @@
 import { askCore } from "./client";
+import { LISTS } from "./database-lists";
+import { CLOSED, filesOf, HIDDEN, mayAsk, reach, requestsOf } from "./database-person";
 import { SALES, SALES_TABLES } from "./database-sales";
 import { TEAM } from "./database-team";
-import { change, given, HOURS, input, no, ofRequest, orNull, prefixed, REVISION, told, yes, type Ask, type Asked, type Db, type Json, type Result, type Rpc, type Table, type Work } from "./database-tools";
+import { change, given, HOURS, input, no, orNull, prefixed, REVISION, told, yes, type Ask, type Asked, type Db, type Json, type Result, type Rpc, type Table, type Work } from "./database-tools";
 import { sessionToday } from "./session-today";
 
 /** The changes of the details of a job, of the types and of the tags: what the screen calls each one. */
@@ -15,6 +17,7 @@ const DETAILS = { save: "jobdetails.save", type_create: "jobtypes.create", type_
 const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
+  ...LISTS,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),
@@ -37,23 +40,35 @@ const RPC: Record<string, Rpc> = {
   // The appointments.
   pro_appointment_inbox: async ({ ask }, p) => told(await ask("appointments.inbox", given({ status: p.p_status, after: p.p_after }))),
   pro_appointment_preferences_record: async ({ ask }, p) => { if (!p.p_input) return told(await ask("appointments.preferences")); const { actionId, ...args } = input(p.p_input); return told(await ask("appointments.save_preferences", args, { id: actionId })); },
-  pro_appointment_page: async ({ ask }, p) => (p.p_side === "provider" ? told(await ask("appointments.list", given({ after: p.p_after, status: p.p_status }))) : no("The list of whoever asks crosses businesses")),
-  pro_appointment_detail: async ({ ask }, p) => ofRequest(await ask("appointments.read", given({ id: p.p_id, after: p.p_after }))),
-  pro_appointment_mutate: async ({ ask, today }, p) => {
+  pro_appointment_page: async (work, p) => (p.p_side === "provider" ? told(await work.ask("appointments.list", given({ after: p.p_after, status: p.p_status }))) : requestsOf(work, p.p_after as number | null, p.p_status as string | null)),
+  pro_appointment_detail: async (work, p) => { const args = given({ id: p.p_id, after: p.p_after }); return reach(work, "request", p.p_id as string, HIDDEN, await work.ask("appointments.read", args), (owner) => work.ask("bookings.read", args, { owner })); },
+  pro_appointment_mutate: async (work, p) => {
+    const { ask, today } = work;
     const { action, actionId: id, ...args } = input(p.p_input);
     if (action === "create") {
       const { professionalId, ...asked } = args, who = await today.from("professionals").select("profile_id").eq("id", professionalId as string).maybeSingle();
       if (who.error) return no();
+      const many = await mayAsk(work, args.id as string); if (many) return many;
       return who.data ? told(await ask("bookings.create", asked, { id, needs: HOURS, owner: who.data.profile_id as string })) : { data: null, error: { code: "42501", message: "Forbidden" } };
     }
-    return ["propose", "confirm", "decline", "cancel"].includes(action) ? ofRequest(await ask(`appointments.${action}`, args, { id, needs: HOURS })) : ofRequest({ ok: false, code: "P0002", message: "" });
+    const ours = ["propose", "confirm", "decline", "cancel"].includes(action) ? await ask(`appointments.${action}`, args, { id, needs: HOURS }) : null;
+    // Whoever asked may accept what was proposed, or cancel.
+    return ["accept", "cancel"].includes(action) ? reach(work, "request", args.id as string, CLOSED, ours, (owner) => ask(`bookings.${action}`, args, { id, needs: HOURS, owner })) : told(ours ?? { ok: false, code: CLOSED, message: "" });
   },
-  pro_appointment_reschedule_slots: async ({ ask }, p) => ofRequest(await ask("appointments.move_slots", { requestId: p.p_request, day: p.p_day, durationMinutes: p.p_duration }, { needs: HOURS })),
-  pro_appointment_reschedule_page: async ({ ask }, p) => ofRequest(await ask("appointments.moves", given({ requestId: p.p_request, after: p.p_after }), { needs: HOURS })),
-  pro_appointment_reschedule_mutate: async ({ ask }, p) => { const { action, actionId: id, ...args } = input(p.p_input), command = { propose: "appointments.propose_move", withdraw: "appointments.withdraw_move" }[action]; return ofRequest(command ? await ask(command, args, { id, needs: HOURS }) : { ok: false, code: "P0002", message: "" }); },
+  pro_appointment_reschedule_slots: async (work, p) => { const args = { requestId: p.p_request, day: p.p_day, durationMinutes: p.p_duration }; return reach(work, "request", p.p_request as string, HIDDEN, await work.ask("appointments.move_slots", args, { needs: HOURS }), (owner) => work.ask("bookings.move_slots", args, { needs: HOURS, owner })); },
+  pro_appointment_reschedule_page: async (work, p) => { const args = given({ requestId: p.p_request, after: p.p_after }); return reach(work, "request", p.p_request as string, HIDDEN, await work.ask("appointments.moves", args, { needs: HOURS }), (owner) => work.ask("bookings.moves", args, { needs: HOURS, owner }), (r) => orNull(r)); },
+  pro_appointment_reschedule_mutate: async (work, p) => {
+    const { ask } = work, { action, actionId: id, ...args } = input(p.p_input), command = { propose: "appointments.propose_move", withdraw: "appointments.withdraw_move" }[action];
+    if (action === "accept" || action === "decline") return reach(work, "request", args.requestId as string, CLOSED, null, (owner) => ask(`bookings.${action}_move`, args, { id, needs: HOURS, owner }));
+    return told(command ? await ask(command, args, { id, needs: HOURS }) : { ok: false, code: CLOSED, message: "" });
+  },
   pro_visit_settings_record: async ({ ask }, p) => { if (!p.p_input) return told(await ask("visits.settings")); const { action: _, actionId: id, ...args } = input(p.p_input); return told(await ask("visits.save_settings", args, { id })); },
   // Whoever asked for the visit is who answers what the business asks.
-  pro_visit_preparation_record: async ({ ask }, p) => ofRequest(p.p_input ? { ok: false, code: "P0002", message: "" } : await ask("visits.read", { requestId: p.p_id })),
+  pro_visit_preparation_record: async (work, p) => {
+    const { ask } = work, request = p.p_id as string;
+    if (!p.p_input) return reach(work, "request", request, CLOSED, await ask("visits.read", { requestId: request }), (owner) => ask("bookings.preparation", { requestId: request }, { owner }));
+    const { action: _, actionId: id, ...args } = input(p.p_input); return reach(work, "request", request, CLOSED, null, (owner) => ask("bookings.answer", args, { id, owner }));
+  },
 
   // The jobs.
   pro_projects_page: async ({ ask }, p) => told(await ask("jobs.list", given({ status: p.p_status, q: p.p_search, after: p.p_after }))),
@@ -115,7 +130,10 @@ const RPC: Record<string, Rpc> = {
 
   // The files of a job; the bytes stay where they are today.
   pro_work_files_read: async ({ ask }, p) => orNull(await (p.p_file ? ask("jobfiles.read", { workId: p.p_work, fileId: p.p_file }) : ask("jobfiles.list", given({ workId: p.p_work, after: p.p_after })))),
-  pro_work_file_download: async ({ ask }, p) => ofRequest(await ask("jobfiles.open", { fileId: p.p_file })),
+  pro_work_file_download: async (work, p) => { const args = { fileId: p.p_file }; return reach(work, "given", p.p_file as string, HIDDEN, await work.ask("jobfiles.open", args), (owner) => work.ask("bookings.file", args, { owner }), (r) => orNull(r)); },
+  pro_work_files_client_read: async (work, p) => filesOf(work, p.p_request as string, p.p_after),
+  // Whoever asked for the job sees what is theirs; the business does not see it in their place yet.
+  pro_client_preview_actor: async (_, p) => yes(p.p_actor),
   pro_work_file_reserve: async ({ ask }, p) => told(await ask("jobfiles.reserve", p.p_input as Json)),
   pro_work_file_ready: async ({ ask }, p) => told(await ask("jobfiles.ready", { fileId: p.p_file, sha256: p.p_sha256 })),
   pro_work_file_publish: change({ publish: "jobfiles.share" }),

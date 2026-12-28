@@ -20,6 +20,7 @@ export async function resolveImportTarget(db:Db,userId:string,kind:unknown,slug:
   const place=await db.from('dir_places').select('id').eq('slug',s.data).maybeSingle();
   if(place.error)return{error:503,reason:'unavailable'};if(!place.data)return{error:404,reason:'not_found'};
   const who=await placePhotoActor(db,userId,place.data.id as string);
+  if(who.unknown)return{error:503,reason:'unavailable'};
   if(!who.manager)return{error:403,reason:'not_manager'};
   return{kind:'place',target:{kind:'place',placeId:place.data.id as string},slug:s.data,actor:who.actor,member:who.member};
  }
