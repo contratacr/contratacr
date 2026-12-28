@@ -8,7 +8,9 @@ const FECHA: Record<string, string> = { es: "es-CR", en: "en-US" };
 type Textos = (clave: string, valores?: Record<string, string>) => string;
 
 async function textosEn(lang: QuoteLang): Promise<Textos> {
-  const messages = lang === "en" ? await import("../../messages/en.json") : await import("../../messages/es.json");
+  // Only the browser makes this PDF. Said in the condition, the bundler leaves these texts out of the server pages, which already carry them once.
+  const messages = typeof window === "undefined" ? null : lang === "en" ? await import("../../messages/en.json") : await import("../../messages/es.json");
+  if (!messages) throw new Error("The quote PDF is made in the browser.");
   return createTranslator({ locale: lang, namespace: "quotes", messages: messages.default as unknown as AbstractIntlMessages }) as unknown as Textos;
 }
 /** El PDF de una cotización, el mismo desde Cotizaciones y desde la conversación. Sale en su idioma; si no lo dice, en el de quien lo pide (`deQuienMira`). */
