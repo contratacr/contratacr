@@ -2,7 +2,7 @@
 // The real gates, middleware and routes of /api/pro in one bundle, an accounts server and keys made here, and a database behind `rest`:
 // an in-memory Postgres for the unit test, or a local Postgres with every migration for scripts/pro/verify-pro-permission-routes-local.mjs.
 // Never a hosted database.
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { build } from "esbuild";
@@ -26,7 +26,8 @@ const FAKE = {
   "@/lib/rate-limit": "export const enforceRateLimit = async () => null, enforceRateLimitKey = async () => null, rateLimitFailsOpen = () => false, rateLimitFallsBackToSql = () => false;",
 };
 /** The code of the gates (and of `routes`, by name) as one text. PRO_ACCESS is read when a module loads: `load` it once per mode. */
-export async function proBundle(routes = []) {
+/** `change`: [end of a file, from, to], a mistake on purpose. */
+export async function proBundle(routes = [], change = null) {
   const { outputFiles } = await build({
     stdin: { resolveDir: process.cwd(), loader: "ts", contents: `
       export { proApiAccess } from "@/lib/pro/api-access"; export { proModuleAccess } from "@/lib/pro/api-access-module"; export { proActor } from "@/lib/pro/route-common";
@@ -38,6 +39,7 @@ export async function proBundle(routes = []) {
     bundle: true, write: false, format: "cjs", platform: "node", logLevel: "error", external: ["next/server"], jsx: "automatic",
     plugins: [{ name: "app", setup(b) {
       b.onResolve({ filter: /.*/ }, ({ path }) => Object.hasOwn(FAKE, path) ? { path, namespace: "fake" } : /server-category-catalog$/.test(path) ? { path: "catalog", namespace: "fake" } : /i18n\/routing$/.test(path) ? { path: "routing", namespace: "fake" } : path.startsWith("@/") ? { path: join(process.cwd(), file(join("src", path.slice(2)))) } : undefined);
+      if (change) b.onLoad({ filter: /\.tsx?$/ }, ({ path }) => { if (!path.endsWith(change[0])) return; const text = readFileSync(path, "utf8"); if (!text.includes(change[1])) throw new Error(`${change[0]}: "${change[1]}" is not there`); return { contents: text.replace(change[1], change[2]), loader: path.endsWith("x") ? "tsx" : "ts" }; });
       b.onLoad({ filter: /.*/, namespace: "fake" }, ({ path }) => ({ resolveDir: process.cwd(), contents: FAKE[path] }));
     } }],
   });

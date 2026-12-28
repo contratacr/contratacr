@@ -5,7 +5,7 @@ import { jobOf } from "./jobs";
 import { accountOf, appliedId, entryOf, FISCAL, lastFirst, markIn, matches, METHODS, MOST_CENTS, owedOf, receivedIn, receiverOf, record, saidOf, say, usedOf, voidOf, type Entry } from "./ledger";
 import { within } from "./opportunity";
 import { issuerNow, type Issuer } from "./quotes";
-import { dayInCostaRica, iso, token } from "./store";
+import { dayInCostaRica, iso, token, type Store } from "./store";
 
 // What a business asks to be paid (pro_invoice_drafts and its writers, pro_invoice_management_*) and which payment covers it (pro_invoice_payment*). It is a charge between
 // the business and its client, never an electronic invoice: exonerations, special taxes and third-party charges are not here, and one that has them is refused.
@@ -104,7 +104,7 @@ function going(ctx: Context, args: Args, keys: string[], own = false): Charge {
   return c;
 }
 /** A charge is never under what was already paid of it. */
-const fits = (ctx: Context, c: Charge, total: number) => { if (total < coveredOf(ctx, c.id)) refuse("22023", "The total is under what was applied"); };
+const fits = (ctx: Context, c: Charge, total: number) => { if (total < coveredOf(ctx, c.id)) refuse("22023", "Invoice total is below active applications"); };
 
 function whole(ctx: Context, c: Charge) {
   const now = c.kind === "direct" ? null : sourceOf(ctx, c.kind, c.source_id), d = c.detail === null ? null : (JSON.parse(c.detail) as Detail);
@@ -216,7 +216,7 @@ export const charges = commands({
       payment = entryOf(ctx, ctx.id)!;
     }
     if (amount > payment.amount_cents - usedOf(ctx, payment.id)) refuse("22023", "The payment does not have that much left");
-    if (details) say(ctx, payment.id, crypto.randomUUID(), 0, details, null);
+    if (details) say(ctx, payment.id, payment.id, 0, details, null);
     ctx.store.insert("allocations", { id: ctx.id, charge_id: c.id, payment_id: payment.id, amount_cents: amount, created_at: ctx.now });
     return applied(ctx, c);
   } },
@@ -234,3 +234,11 @@ export const charges = commands({
     return settingsNow(ctx);
   } },
 });
+/** After a business arrives from the database (transfer-store.ts): the mark of each job is made here. A charge whose job has other money than when it was made keeps the old one, which says so. */
+export function settle(store: Store, owner: string, now: number): void {
+  const ctx = { store, owner, now } as Context;
+  for (const c of store.all<Charge>("select * from charges where kind = 'work'")) {
+    const s = sourceOf(ctx, "work", c.source_id);
+    if (s && s.clientId === c.client_id && s.agreedCents === c.agreed_cents && s.paidCents === c.paid_cents && s.balanceCents === c.balance_cents) store.run("update charges set mark = ? where id = ?", s.fingerprint, c.id);
+  }
+}

@@ -3,6 +3,7 @@ import {proActor,proBoundedJson,proFail,proQuery,proRouteHeaders as headers,proS
 import {leadTaskInputSchema,leadTasksSchema,leadWorkQuerySchema} from '@/lib/pro/lead-work';
 import {leadAnchorExists} from '@/lib/pro/lead-work-server';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {coreOn,leadTasks} from '@/lib/pro/core/lead-today';
 
 /**
  * Leads area: private tasks of a lead (manual opportunity or ContrataCR request). Add is idempotent by the client id;
@@ -15,6 +16,7 @@ export async function GET(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});
  try{
   const a=await proActor(req);if(a.error)return a.error;const raw=proQuery(req),q=raw?leadWorkQuerySchema.safeParse(raw):null;if(!q?.success)return proFail(400,'Consulta inválida.');
+  if(coreOn())return await leadTasks(a.user.id,q.data);
   const access=await leadAnchorExists(a.db,a.user.id,q.data.kind,q.data.leadId);if(access==='forbidden')return proFail(403,'Sin acceso.');if(access==='missing')return proFail(404,'Solicitud no disponible.');
   const r=await a.db.from('pro_lead_tasks').select(cols).eq('owner_id',a.user.id).eq('lead_id',q.data.leadId).order('created_at').order('id').limit(200);if(r.error)throw Error();
   return Response.json(view(q.data.kind,q.data.leadId,r.data as Row[]),{headers});
@@ -26,6 +28,7 @@ export async function POST(req:Request){
  try{
   const a=await proActor(req);if(a.error)return a.error;const limited=await enforceRateLimit(req,'lead-work-'+a.user.id,60,60000);if(limited)return limited;
   let input;try{input=leadTaskInputSchema.parse(await proBoundedJson(req,4096));}catch{return proFail(400,'Revise el título y la fecha de la tarea.');}
+  if(coreOn())return await leadTasks(a.user.id,{kind:input.kind,leadId:input.leadId},input);
   const access=await leadAnchorExists(a.db,a.user.id,input.kind,input.leadId);if(access==='forbidden')return proFail(403,'Sin acceso.');if(access==='missing')return proFail(404,'Solicitud no disponible.');
   const owner=a.user.id;
   if(input.action==='add'){

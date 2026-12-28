@@ -118,16 +118,28 @@ export function pageOf<T extends { kind: Kind; id: string }>(rows: T[], after: u
 export const within = (args: Args, keys: string[]) => { if (Object.keys(args).some((k) => !keys.includes(k))) refuse("22023", "Invalid query"); };
 
 type Source = { kind: Kind; id: string; at: number; stage: string; mark: unknown };
-/** The two together, the last that arrived first. `keep` and `also`: what a list of another module looks at besides. */
-export function listLeads(ctx: Context, args: Args, keep: (kind: Kind, id: string) => boolean = () => true, also: unknown = null) {
-  const { status = "active", stageId = null, q = "", after = null, snapshot = null } = args, { store } = ctx, all = catalog(ctx), stages = stagesOf(ctx);
+/** Where one of its own goes by itself: a quote that was shared sends it to "estimate_sent", and the job that came out of it, to "won". */
+export function wentTo(ctx: Context, id: string): { stage: string; made: { action_id: string; job_id: string; created_at: number } | null; shared: string | null } {
+  const made = ctx.store.one<{ action_id: string; job_id: string; created_at: number }>("select l.action_id, l.job_id, l.created_at from lead_jobs l join jobs j on j.id = l.job_id where l.lead_id = ? and j.client_id = l.client_id and j.booking_person is null", id) ?? null;
+  const shared = made ? null : (ctx.store.one<{ mark: string }>("select v.id || v.status mark from quotes q join quote_versions v on v.quote_id = q.id where q.source_kind = 'manual' and q.source_id = ? and q.archived = 0 and v.status in ('awaiting_claim', 'shared', 'changes_requested', 'accepted', 'declined') order by v.created_at desc, v.id desc limit 1", id)?.mark ?? null);
+  return { stage: made ? "won" : shared !== null ? "estimate_sent" : "new", made, shared };
+}
+/** The two together, the last that arrived first. `keep`: what a list of another module looks at besides. `progress`: with the stage where its own go by themselves. */
+export function sourcesOf(ctx: Context, status: unknown, q: unknown, stageId: unknown, keep: (kind: Kind, id: string) => boolean = () => true, progress = false) {
+  const { store } = ctx, all = catalog(ctx), stages = stagesOf(ctx);
   if ((status !== "active" && status !== "archived") || !isPlain(q, 100) || (stageId !== null && !all.stages.some((s) => s.id === stageId))) return refuse("22023", "Invalid lead query");
-  paging(after, snapshot);
   const text = btrim(q).toLowerCase(), away = status === "archived" ? 1 : 0, has = (v: string) => !text || v.toLowerCase().includes(text);
+  const own = (l: Joined): Source => { const went = progress ? wentTo(ctx, l.id) : null; return { kind: "manual", id: l.id, at: l.created_at, stage: shown(stages, l.stage_id ?? went?.stage ?? "new"), mark: [l.revision, l.client_id, l.client_name, l.client_archived, went] }; };
   const sources: Source[] = [
-    ...store.all<Joined>(`${JOINED} where l.archived = ?`, away).filter((l) => has(`${l.title} ${l.client_name} ${l.source_label}`)).map((l) => ({ kind: "manual" as const, id: l.id, at: l.created_at, stage: shown(stages, l.stage_id ?? "new"), mark: [l.revision, l.client_id, l.client_name, l.client_archived] })),
+    ...store.all<Joined>(`${JOINED} where l.archived = ?`, away).filter((l) => has(`${l.title} ${l.client_name} ${l.source_label}`)).map(own),
     ...store.all<Request>("select r.* from requests r left join request_shelf s on s.request_id = r.id where coalesce(s.archived, 0) = ?", away).filter((r) => has(`${r.service} ${r.client_name}`)).map((r) => { const lead = requestLead(ctx, r); return { kind: "request" as const, id: r.id, at: r.created_at, stage: lead.effectiveStageId, mark: [lead, shelfOf(ctx, r.id)?.revision ?? 0] }; }),
   ].filter((s) => keep(s.kind, s.id)).sort((a, b) => b.at - a.at || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.id < b.id ? 1 : -1));
+  return { all, sources };
+}
+/** `also`: what else changes the list. */
+export function listLeads(ctx: Context, args: Args, keep?: (kind: Kind, id: string) => boolean, also: unknown = null, progress = false) {
+  const { status = "active", stageId = null, q = "", after = null, snapshot = null } = args, { all, sources } = sourcesOf(ctx, status, q, stageId, keep, progress);
+  paging(after, snapshot);
   const snapshotToken = token([status, stageId, q, all, also, sources]), { page, nextCursor } = pageOf(sources.filter((s) => stageId === null || s.stage === stageId), after, snapshot, snapshotToken);
   return { catalog: all, items: page.map((s) => itemOf(ctx, s.kind, s.id)), counts: all.stages.map(({ id }) => ({ stageId: id, count: sources.filter((s) => s.stage === id).length })), nextCursor, snapshotToken };
 }

@@ -218,5 +218,20 @@ const notes = [
   `create index contacts_client on contacts(client_id, created_at)`,
 ];
 
+const details = [
+  // What a business writes down about a job, for itself. The types of the start are rows from the first day; theirs has no name: each language says it.
+  `create table job_types(id text primary key, system_key text unique, name text, position integer not null, archived integer not null default 0 check(archived in (0, 1)), check(name is not null or system_key is not null)) strict, without rowid`,
+  `insert into job_types(id, system_key, position) select lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-8' || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6))), value, key + 1
+     from json_each('["remodel","new_construction","addition","maintenance","repair","design","commercial"]')`,
+  `create table job_tags(id text primary key, name text not null) strict, without rowid`,
+  `create table job_details(job_id text primary key references jobs(id), color text, type_id text references job_types(id), code text, budget_cents integer check(budget_cents between 0 and 10000000000000), address text, billing_address text, shipping_address text, vat_code text, revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create unique index job_details_code on job_details(upper(code))`,
+  `create table job_tag_links(job_id text not null references job_details(job_id), tag_id text not null references job_tags(id), position integer not null, primary key(job_id, position), unique(job_id, tag_id)) strict, without rowid`,
+  `create index job_tag_links_tag on job_tag_links(tag_id)`,
+  // The list of jobs: the words of the business for where each one is, when it was last seen and what is on top.
+  `create table job_statuses(id text primary key, name text not null, color text not null, position integer not null, created_at integer not null) strict, without rowid`,
+  `create table job_hub(job_id text primary key references jobs(id), viewed_at integer, pinned integer not null default 0 check(pinned in (0, 1)), status_id text references job_statuses(id)) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details];

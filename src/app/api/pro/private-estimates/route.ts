@@ -15,6 +15,7 @@ import {
   privateEstimateSalesPageSchema,
 } from '@/lib/pro/private-estimates';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {businessDb} from '@/lib/pro/core/door';
 
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'};
 const local=()=>PRO_ENABLED;
@@ -36,7 +37,7 @@ async function actor(req:Request,writing=false){
   const profile=await proProfile(db,user.id);
   if(profile.error)return{error:fail(503,'unavailable','No se pudo comprobar el acceso.')};
   if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'forbidden','Sin acceso.')};
-  return{user,db};
+  return{user,db:await businessDb(db,user.id)};
 }
 const uuid=z.string().uuid(),client=z.string().min(1).max(160);
 const salesStatus=z.enum(['all','draft','sent','accepted','declined','withdrawn','archived']);

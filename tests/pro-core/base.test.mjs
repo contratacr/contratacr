@@ -26,18 +26,18 @@ test("a business that nobody opened leaves nothing, and only its owner opens it"
 });
 
 test("the tables go up by versions, and a version that fails leaves the previous one whole", async () => {
-  const before = await worker([["migrations.ts", "= [axis, team, leads, appointments, work, quotes, money, notes];", "= [axis];"], ["commands.ts", "...notes }", `...charges, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
+  const before = await worker([["migrations.ts", "= [axis, team, leads, appointments, work, quotes, money, notes, details];", "= [axis];"], ["commands.ts", "...notes }", `...charges, "x": { write: false, route: ["GET", "/api/pro/x"], run: () => 1 } }`]]);
   try { const of = before.of(uid()), owner = uid(); assert.equal((await before.of(owner).ask(call(owner, "x"))).ok, true); const { tables } = await before.of(owner).left(); assert.ok(tables.includes("jobs") && !tables.includes("members")); assert.deepEqual((await of.left()).tables, []); } finally { await before.stop(); }
   const owner = uid(), of = w.of(owner); await of.ask(call(owner, "team.read"));
   // As it was with the first version, with something of its own.
   for (const undo of ["drop view covered", "drop trigger jobs_with_money"]) await of.sqlOf(undo);
-  for (const t of ["contacts", "job_notes", "charge_settings", "allocations", "charges", "payment_receipts", "payment_details", "entries", "quote_jobs", "quote_answers", "quote_events", "quote_versions", "quotes", "issuer", "preferences", "tracking_events", "old_links", "tracking", "job_files", "timers", "time_entries", "activities", "job_costs", "expenses", "suppliers", "work_calendar", "job_milestones", "task_waits", "task_plans", "job_phases", "job_plans", "job_tasks", "lead_origins", "channels", "lead_tasks", "lead_tags", "lead_notes", "stages", "request_shelf", "request_stages", "preparation_events", "preparations", "reschedules", "request_events", "requests", "visit_settings", "booking_settings", "openings", "lead_jobs", "lead_assignments", "lead_followups", "leads", "member_roles", "custom_roles", "members", "invites", "module_denies"]) await of.sqlOf(`drop table ${t}`);
+  for (const t of ["job_hub", "job_statuses", "job_tag_links", "job_details", "job_tags", "job_types", "contacts", "job_notes", "charge_settings", "allocations", "charges", "payment_receipts", "payment_details", "entries", "quote_jobs", "quote_answers", "quote_events", "quote_versions", "quotes", "issuer", "preferences", "tracking_events", "old_links", "tracking", "job_files", "timers", "time_entries", "activities", "job_costs", "expenses", "suppliers", "work_calendar", "job_milestones", "task_waits", "task_plans", "job_phases", "job_plans", "job_tasks", "lead_origins", "channels", "lead_tasks", "lead_tags", "lead_notes", "stages", "request_shelf", "request_stages", "preparation_events", "preparations", "reschedules", "request_events", "requests", "visit_settings", "booking_settings", "openings", "lead_jobs", "lead_assignments", "lead_followups", "leads", "member_roles", "custom_roles", "members", "invites", "module_denies"]) await of.sqlOf(`drop table ${t}`);
   for (const undo of ["drop trigger jobs_with_quote", "drop trigger jobs_with_costs", "drop index clients_identification", "drop index clients_page", "drop trigger jobs_from_lead", "alter table clients drop column search", "drop index jobs_time", "alter table jobs drop column starts_at", "alter table jobs drop column ends_at", "alter table jobs drop column booking_person"]) await of.sqlOf(undo);
   await of.sqlOf("update meta set value = '1' where key = 'version'"); await of.sqlOf("insert into clients(id, position, name, created_at, updated_at) values('uno', 1, 'x', 1, 1)");
   await of.sqlOf("create table custom_roles(estorbo text)"); await of.reopen();
   assert.equal((await of.ask(call(owner, "team.read"))).ok, false); assert.equal((await of.left()).tables.includes("members"), false, "nothing of the version that failed"); assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "1");
   await of.sqlOf("drop table custom_roles"); assert.equal((await of.ask(call(owner, "team.read"))).ok, true);
-  assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "8"); assert.equal((await rows(of, "clients")).length, 1);
+  assert.equal((await of.sqlOf("select value from meta where key = 'version'"))[0].value, "9"); assert.equal((await rows(of, "clients")).length, 1);
 });
 
 test("everything or nothing, and the same key once: repeated, at the same time, and cut in the middle", async () => {
@@ -98,7 +98,8 @@ test("the account of the owner is deleted: nothing is left, and a request from b
 });
 
 test("the way in is off: nobody asks who it is, no object is called; on, a cut is said and the same key does not repeat it", async () => {
-  const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `export * from "./src/lib/pro/core/client";` }, bundle: true, write: false, format: "esm", plugins: [{ name: "fake", setup(b) { b.onResolve({ filter: /^@opennextjs/ }, (a) => ({ path: a.path, namespace: "fake" })); b.onLoad({ filter: /.*/, namespace: "fake" }, () => ({ contents: "export const getCloudflareContext=()=>({env:globalThis.__env})" })); } }] });
+  const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `export * from "./src/lib/pro/core/client";` }, bundle: true, write: false, format: "esm" });
+  globalThis[Symbol.for("__cloudflare-context__")] = { get env() { return globalThis.__env; } };
   const { askCore, coreOn, coreStatus } = await import(`data:text/javascript,${encodeURIComponent(out.outputFiles[0].text)}`), owner = uid(), id = uid(); let asked = 0, cut = true;
   const source = async () => { asked++; return session(owner); }, go = (more = {}) => askCore(source, { owner: null, command: "team.invite", id, args: invite(1), ...more });
   globalThis.__env = { NEGOCIO: { idFromName: (n) => n, get: (n) => ({ ask: async (c) => { const r = await w.of(n).ask(c); if (cut) throw new Error("cut"); return r; } }) } };

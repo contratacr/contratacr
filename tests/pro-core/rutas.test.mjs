@@ -6,6 +6,7 @@ import test, { after } from "node:test";
 import { comparator, uid } from "./_comparador.mjs";
 import { part } from "./_partes.mjs";
 import { on, site } from "./_sitio.mjs";
+import { handsOf, sameDay } from "./_rutas.mjs";
 import { functions, ROUTES, states } from "./_trabajos.mjs";
 
 const c = await comparator({ functions, states });
@@ -14,28 +15,12 @@ after(async () => { await c.stop(); await c.db.close(); on(false); });
 
 const all = site(c), { touched, calls, down, who, files } = all;
 /** The last two are not in the object: one waits, the other goes on as today. */
-const NAMES = ["catalog", "agenda", "appointment-list", "appointment-preferences", "appointment-requests", "appointment-reschedule", "visit-preparation", "projects", "work-tasks", "work-schedule", "work-calendar", "project-notes", "time-tracking", "time-report", "work-timers", "work-costs", "expenses", "work-files", "field-flow", "client-balance", "catalog-kind"];
+const NAMES = ["catalog", "agenda", "appointment-list", "appointment-preferences", "appointment-requests", "appointment-reschedule", "visit-preparation", "projects", "work-tasks", "work-schedule", "work-calendar", "project-notes", "time-tracking", "time-report", "work-timers", "work-costs", "expenses", "work-files", "field-flow", "cash-flow", "catalog-kind"];
 const load = (changes = []) => all.load(NAMES.map((n) => `export * as ${n.replaceAll("-", "_")} from "./src/app/api/pro/${n}/route";`).join(""), { changes });
-const BASE = "https://prueba.example.test", DAY = 86_400_000, day = (n) => new Date(Date.now() - DAY / 4 + n * DAY).toISOString().slice(0, 10), at = (n, time) => `${day(n)}T${time}:00-06:00`;
-const HOUR = /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)/g, ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+const DAY = 86_400_000, day = (n) => new Date(Date.now() - DAY / 4 + n * DAY).toISOString().slice(0, 10), at = (n, time) => `${day(n)}T${time}:00-06:00`;
 const HOURS = { durationMinutes: 60, weekly: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, start: "08:00", end: "16:00" })), closedDates: [], specialHours: [] };
 
-/** Somebody in front of the screens. What each side invents gets a name by the order in which it appears; where a list goes on is of each side. */
-function hands(s, owner) {
-  const said = [], names = new Map();
-  const clean = (v, key = "") => (key === "fingerprint" ? "mark" : key === "position" && v !== 0 ? "place" : (key === "personName" || key === "name") && [null, "Propietario", "Persona Propietaria"].includes(v) ? "the owner" : (key === "key" || key === "personKey") && v === `person:${owner}` ? "owner" : key === "nextCursor" || key === "nextEntryCursor" ? (v ? "next" : null) : Array.isArray(v) ? v.map((x) => clean(x)) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, clean(v[k], k)])) : typeof v !== "string" ? v
-    : v.replaceAll(owner, "owner").replace(HOUR, (t) => (Date.parse(t) % 900_000 === 0 ? new Date(t).toISOString() : "hour")).replace(ID, (u) => names.get(u) ?? names.set(u, `#${names.size}`).get(u)));
-  const go = async (method, route, query, body, as = {}) => {
-    Object.assign(who, { person: owner, owner, role: null, ...as });
-    const r = await s[route.replaceAll("-", "_")][method](new Request(`${BASE}/api/pro/${route}${query ? `?${new URLSearchParams(query)}` : ""}`, { method, ...(body ? { body: JSON.stringify(body) } : {}), headers: { origin: BASE, host: "prueba.example.test", "content-type": "application/json" } }));
-    const type = r.headers.get("content-type") ?? "", v = { status: r.status, body: type.includes("json") ? await r.json() : new TextDecoder().decode(await r.arrayBuffer()) };
-    if (typeof v.body === "string") v.body = v.body.replaceAll("Persona Propietaria", "Propietario");
-    said.push([`${method} ${route} ${JSON.stringify(query ?? {})} ${JSON.stringify(body ?? {}).slice(0, 200)}`, clean(v)]);
-    return v;
-  };
-  return { said, get: (route, query, as) => go("GET", route, query, undefined, as), post: (route, body, as) => go("POST", route, undefined, body, as), patch: (route, body, as) => go("PATCH", route, undefined, body, as) };
-}
-
+const hands = (screens, owner) => handsOf(all, screens, owner);
 const row = (name, patch = {}) => ({ id: uid(), name, email: "", phone: "8888-0000", notes: "", archived: false, ...patch });
 async function people({ get, patch }) {
   const ana = row("Ana Prueba", { email: "ana@example.test", identification: "101110111" }), luis = row("Luis Ejemplo", { tradeName: "Taller", group: "Vecinos", address: "Atenas" });
@@ -111,17 +96,7 @@ async function day1(s, what = {}) {
 const ACCOUNT = new Set(["professionals", "profiles", "pro_memberships"]);
 /** What is said otherwise on purpose (section 4): the same key with something else. The database calls it a conflict; the object, a mistake. */
 const OTHERWISE = (name, v, other) => name.includes('"name":"Otra"') && v.status === 409 && other?.status === 400;
-async function same(s) {
-  touched.length = calls.object = 0; files.clear(); on(false); const today = await day1(s); assert.equal(calls.object, 0, "off, the object is not asked");
-  touched.length = 0; files.clear(); on(true); const what = {}, then = await day1(s, what), wrong = [];
-  for (const [n, [name, v]] of today.entries()) {
-    const other = then[n]?.[1];
-    try { assert.deepEqual(other, v); } catch { if (OTHERWISE(name, v, other)) continue; wrong.push(`${name}\n  off ${JSON.stringify(v).slice(0, 700)}\n  on  ${JSON.stringify(other).slice(0, 700)}`); }
-  }
-  if (process.env.VER) console.log(today.map(([n, v]) => `${v.status} ${n}`).join("\n"));
-  assert.ok(!wrong.length, `${wrong.length} other answers\n${wrong.slice(0, Number(process.env.VER ?? 6)).join("\n")}`); assert.equal(then.length, today.length); assert.ok(today.filter(([, v]) => v.status === 200).length > 100, "most of it is done");
-  assert.ok(calls.object > 100); assert.deepEqual([...new Set(touched)].filter((t) => !ACCOUNT.has(t)), [], "on, nothing of the business is asked of the database");
-}
+const same = (s) => sameDay(all, () => day1(s), { account: ACCOUNT, otherwise: OTHERWISE, least: 100 });
 /** What is not in the object is refused: nobody reads or writes the rows that stayed behind. */
 async function refused(s) {
   on(true); const what = {}; await day1(s, what); const { h: { get, post, patch }, clients: { ana }, made: { a }, person, owner } = what, them = { person, owner: person }; touched.length = 0;
@@ -131,7 +106,7 @@ async function refused(s) {
   await no(post("time-tracking", { action: "start", actionId: uid(), entryId: uid(), workId: a, activityId: null, billable: true, note: "" })); await no(get("work-files", { requestId: uid() })); await no(get("work-files", { requestId: uid(), view: "folders" }));
   // Of whoever asked something of a business, it is not known yet of which one; it is not said that it is not there.
   await no(get("appointment-requests", { view: "client" }, them)); await no(get("appointment-requests", { view: "detail", id: uid() }, them)); await no(post("appointment-requests", { action: "accept", id: uid(), actionId: uid(), revision: 1 }, them)); await no(get("appointment-reschedule", { requestId: uid() }, them)); await no(get("visit-preparation", { requestId: uid() }, them)); await no(post("visit-preparation", { action: "answers", requestId: uid(), actionId: uid(), revision: 0, answers: [] }, them));
-  await no(get("client-balance", { workId: a })); assert.deepEqual([...new Set(touched)].filter((t) => !ACCOUNT.has(t)), []);
+  await no(get("cash-flow", {})); assert.deepEqual([...new Set(touched)].filter((t) => !ACCOUNT.has(t)), []);
   // One that does not need clients or jobs goes on as today, and so do the products of the catalogue.
   await get("catalog-kind", { id: uid() }); assert.ok(touched.some((t) => /kind/.test(t))); touched.length = 0; await no(products({ get, patch }), 200); assert.ok(["pro_products", "pro_mutate_catalog", "pro_catalog_page", "pro_workspace_core"].every((t) => touched.includes(t))); assert.ok(!touched.includes("pro_clients")); void ana; void owner;
 }
@@ -154,13 +129,13 @@ async function strangers(s) {
 
 const real = await load();
 part("mistakes", () => {
-  const db = "core/database.ts", door = "core/door.ts", access = "pro/api-access.ts", common = "pro/route-common.ts";
+  const db = "core/database.ts", tools = "core/database-tools.ts", door = "core/door.ts", access = "pro/api-access.ts", common = "pro/route-common.ts";
   for (const [what, scene, ...change] of [
     ["the door is always open", same, door, "(coreOn() ? (await", "(true ? (await"], ["with the switch on, the database", same, door, "(coreOn() ? (await", "(false ? (await"], ["a route by itself in the database", same, "work-tasks/route.ts", "db:await businessDb(db,user.id)", "db"], ["the way of every route in the database", same, access, "db:mine,isAdmin", "db,isAdmin"], ["and of the others", same, common, "db:mine,error", "db,error"],
-    ["free hours of the database", same, "appointment-requests/route.ts", "if(coreOn()){const free", "if(false){const free"], ["the preference of the database", same, "appointment-requests/route.ts", "if(coreOn())return {enabled", "if(false)return {enabled"], ["what was already done is said", same, db, "const { replayed: _, ...rest } = value as Json; return rest;", "return value;"],
-    ["what is not there is a failure", same, db, `r.code === "P0002" ? yes(null)`, "false ? yes(null)"], ["the answer to another action", same, db, ` && (v.args as Json).workId === p.p_work`, ""], ["without its hours", same, db, "{ id, needs: HOURS, owner:", "{ id, owner:"], ["the request goes to whoever asks", same, db, "owner: who.data.profile_id as string", ""], ["another key each time", same, db, "{ id: v.clientActionId as string }", "{}"],
+    ["free hours of the database", same, "appointment-requests/route.ts", "if(coreOn()){const free", "if(false){const free"], ["the preference of the database", same, "appointment-requests/route.ts", "if(coreOn())return {enabled", "if(false)return {enabled"], ["what was already done is said", same, tools, "const { replayed: _, ...rest } = value as Json; return rest;", "return value;"],
+    ["what is not there is a failure", same, tools, `r.code === "P0002" ? yes(null)`, "false ? yes(null)"], ["the answer to another action", same, db, ` && (v.args as Json).workId === p.p_work`, ""], ["without its hours", same, db, "{ id, needs: HOURS, owner:", "{ id, owner:"], ["the request goes to whoever asks", same, db, "owner: who.data.profile_id as string", ""], ["another key each time", same, db, "{ id: v.clientActionId as string }", "{}"],
     ["no review was asked", same, db, "at === null ? null : { created_at: at }", "null"], ["a route that waits goes on", refused, door, `place === "waits" ? null`, `place === "none" ? null`], ["its category is lost in silence", refused, db, "billable || paymentMethod || vatRateBps || category ? null : rest", "rest"],
-    ["the products too in the object", refused, "catalog/route.ts", "kind==='clients'?access.db:outside(access.db);", "access.db;"], ["it is said that it is not there", refused, db, `? no("It is not known of which business it is") : told(r)`, "? yes(null) : told(r)"], ["without an answer there is nothing", unknown, db, `return r.code === "unavailable" ? no(r.message)`, `return r.code === "unavailable" ? yes(null)`],
+    ["the products too in the object", refused, "catalog/route.ts", "kind==='clients'?access.db:outside(access.db);", "access.db;"], ["it is said that it is not there", refused, tools, `? no("It is not known of which business it is") : told(r)`, "? yes(null) : told(r)"], ["without an answer there is nothing", unknown, tools, `return r.code === "unavailable" ? no(r.message)`, `return r.code === "unavailable" ? yes(null)`],
   ]) test(`noticed: ${what}`, async () => { try { await assert.rejects(scene(await load([change])), (e) => e.code === "ERR_ASSERTION" || e instanceof TypeError); } finally { down.object = false; } });
 });
 part("scenes", () => {

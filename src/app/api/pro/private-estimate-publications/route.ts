@@ -23,6 +23,7 @@ import {proCustomerReader,proRequestOrigin} from '@/lib/pro/route-common';
 import {sendTransactionalEmail,settleTransactionalEmail,transactionalAccount,transactionalEmailLocaleOf,transactionalPublicationOwner,type TransactionalEmailReport} from '@/lib/pro/transactional-email';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {businessDb} from '@/lib/pro/core/door';
 import {answersOf} from '@/lib/quote-answers';
 import {proHiddenDocuments} from '@/lib/pro/client-hidden';
 
@@ -58,7 +59,7 @@ async function actor(req: Request, writing = false) {
   if (!profile.data || profile.data.is_disabled || profile.data.role === 'admin' && !await proAdmin(profile)) {
     return {error: fail(403, 'forbidden', 'Sin acceso.')};
   }
-  return {user, db};
+  return{user,db:await businessDb(db,user.id)};
 }
 
 const querySchema = z.discriminatedUnion('view', [

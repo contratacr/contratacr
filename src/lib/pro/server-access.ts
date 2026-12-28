@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/auth/admin';
 import { cookies } from 'next/headers';
 import { hasProAccess, proBannedFlag, proLaunchGrant } from './access';
 import { PRO_WS_COOKIE } from './workspace-gate';
+import {businessDb} from './core/door';
 import {PRO_ADMINS_ONLY} from './enabled';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 export async function requirePro(options?:{returnTo:string;locale:string}) {
@@ -23,7 +24,7 @@ export async function requirePro(options?:{returnTo:string;locale:string}) {
  // that company's Pro space as the owner's workspace; its role is enforced on every /api/pro request.
  const workspace = (await cookies()).get(PRO_WS_COOKIE)?.value;
  if (workspace && workspace !== user.id) {
-  const { data: ws, error: wsError } = await db.rpc('pro_team_workspace_resolve', { p_member: user.id, p_owner: workspace });
+  const { data: ws, error: wsError } = await (await businessDb(db,user.id)).rpc('pro_team_workspace_resolve', { p_member: user.id, p_owner: workspace });
   if (!wsError && ws && typeof ws === 'object' && (ws as {ownerId?:string}).ownerId === workspace) return { ...user, id: workspace };
  }
  // An account that has not set up its business yet does that first and lands back in Pro.

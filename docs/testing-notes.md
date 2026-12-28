@@ -38,7 +38,9 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] `/seguimiento/<enlace>` de un trabajo: se ve igual que antes; un enlace desactivado o inventado dice que no existe. Con el interruptor apagado hace la misma consulta.
 - [ ] `/cotizacion/<enlace>` de una cotización privada: abre, se acepta y se rechaza sin cuenta igual que antes; un enlace inventado dice que no existe. Con el interruptor apagado hace la misma consulta.
 - [ ] Seguimiento de un trabajo (activar, cambiar estado, desactivar) y el asistente del negocio (cliente, trabajo, cita, tarea, nota, "ya está listo"): igual que antes, porque el interruptor está apagado.
-- Nada más que probar a mano: ninguna otra pantalla lo usa. Documento: `docs/infra/negocio-en-objetos.md`.
+- [ ] Equipo: invitar, unirse, cambiar un rol, sacar a alguien y trabajar en el negocio de otra persona: igual que antes con el interruptor apagado.
+- [ ] Solicitudes (tareas, archivos, eliminar una propia), cotizaciones, cobros y pagos del negocio: igual que antes con el interruptor apagado.
+- Nada más que probar a mano: lo demás está apagado. Documento: `docs/infra/negocio-en-objetos.md`.
 - Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR), citas, trabajos (tareas, plan, horas, costos, gastos, archivos, notas y seguimiento), cotizaciones, cobros, pagos y recibos (sin factura electrónica). Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
 
 ## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
@@ -6687,3 +6689,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] En el teléfono, abrir una sección del panel por su dirección y tocar la flecha de inmediato: vuelve al panel una sola vez.
 - Pruebas: `tests/e2e/early-menu-tap.spec.ts` y "panel tabs navigate" en `tests/e2e/dashboard-surfaces.spec.ts`.
+
+- [ ] Apagado: abrir un trabajo (encabezado, resumen, detalles, tipos y etiquetas) y la lista de proyectos (ordenar, fijar, estados propios), igual que siempre. Prueba: `tests/pro-core/pantallas.test.mjs`.
+- [ ] Publicación en test sin la variable `PRO_NEGOCIO_DO`: el paso "Business: deploy the Durable Object Worker" sale omitido. Prueba: `tests/ci/negocio-en-el-flujo.test.mjs`.
+- [ ] Ensayo del pase de la cuenta demo en test: los cinco pasos de la sección 8. Sin la variable, `/api/admin/negocio-en-objetos` responde 404.
+- Pruebas: `node --test tests/pro-core/pase.test.mjs`, `node --test tests/pro-core/rutas.test.mjs` y `node --test tests/ci/rutas-del-negocio.test.mjs`.

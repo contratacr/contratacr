@@ -196,6 +196,9 @@ jobs:
         run: node --test --test-concurrency=1 scripts/asistente/ronda_41.test.mjs scripts/asistente/modelo-primero.test.mjs
       - name: Direct chat voice notes unit tests (mime, size, R2 keys, access, Range)
         run: node --test tests/direct-chat/*.test.mjs
+      # In memory, no network (docs/infra/negocio-en-objetos.md, section 3). One file at a time: each one brings its own Postgres and its own workerd.
+      - name: Business objects (the same answers as the database, off and on)
+        run: PASE=1 PARTE=scenes node --test --test-concurrency=1 tests/pro-core/*.test.mjs
       - name: Menu icon tones unit tests (cielo / hielo alternate over visible rows, admin included)
         run: node --test tests/iconos/*.test.mjs
       - name: Search unit tests (paint budget of /buscar, a picked suggestion replaces the typed text)

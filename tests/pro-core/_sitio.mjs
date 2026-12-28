@@ -8,7 +8,7 @@ import { build } from "esbuild";
 
 /** `c`: a comparator. `who`: the person who is signed in, and the business in which they work. */
 export function site(c) {
-  const touched = [], down = { object: false }, calls = { object: 0 }, who = { person: null, owner: null, role: null }, files = new Map();
+  const touched = [], mails = [], audits = [], down = { object: false, command: null }, calls = { object: 0 }, who = { person: null, owner: null, role: null }, files = new Map();
   // The conflict arrives with the name that the routes know, as the client of the site gives it (src/lib/supabase/conflict-code.ts).
   const run = async (text, values, one) => { try { const rows = (await c.q(text, values)).map((r) => r.v); return { data: one ? (rows[0] ?? null) : rows, error: null }; } catch (e) { return { data: null, error: { code: e.code === "PT409" ? "40001" : e.code, message: e.message, hint: e.hint } }; } };
   const name = (k) => `"${k.trim()}"`;
@@ -36,29 +36,31 @@ export function site(c) {
   }
   const db = { from, async rpc(fn, args = {}) { touched.push(fn); await new Promise((ready) => setTimeout(ready, 2)); return run(`select ${fn}(${Object.keys(args).map((k, n) => `${k}=>$${n + 1}`)}) v`, Object.values(args), true); } };
   const bucket = {
-    upload: async (path, bytes) => (files.has(path) ? { data: null, error: { statusCode: "409" } } : (files.set(path, new Uint8Array(bytes)), { data: {}, error: null })),
+    upload: async (path, bytes, { upsert } = {}) => (files.has(path) && !upsert ? { data: null, error: { statusCode: "409" } } : (files.set(path, new Uint8Array(bytes)), { data: {}, error: null })),
     download: async (path) => (files.has(path) ? { data: new Blob([files.get(path)]), error: null } : { data: null, error: { statusCode: "404" } }), remove: async (paths) => { for (const p of paths) files.delete(p); return { data: [], error: null }; },
   };
   const asked = {
-    db, bucket, who,
+    db, bucket, who, mails, audits,
     access: () => (who.owner ? { user: { id: who.owner, email: "prueba@example.test" }, db, isAdmin: true } : { error: Response.json({ error: "Inicie sesión" }, { status: 401 }) }),
     user: () => (who.person === null ? null : who.person === who.owner ? { id: who.person, email: "prueba@example.test" } : { id: who.owner }), member: () => (who.role ? { memberId: who.person, ownerId: who.owner, role: who.role } : null),
-    objects: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { calls.object++; if (down.object) throw new Error("cut"); return c.w.of(n).ask(call); } }) },
+    objects: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { calls.object++; if (down.object || (down.command && down.command === call.command)) throw new Error("cut"); return c.w.of(n).ask(call); } }) },
     // As session-today.ts: the hours only when they are asked, and nobody only where nobody has to be signed in.
     source: async (owner, needs = {}) => { if (!who.person && !((needs.anybody || needs.unsigned) && owner)) return null; const { hours, ...session } = c.session(needs.unsigned ? null : who.person, owner ?? who.person); return needs.hours ? { ...session, hours } : session; },
   };
-  const key = `sitio${Math.random()}`; globalThis[key] = asked;
+  const key = `sitio${Math.random()}`; globalThis[key] = asked; globalThis[Symbol.for("__cloudflare-context__")] = { env: { NEGOCIO: asked.objects } };
   const at = `globalThis[${JSON.stringify(key)}]`;
   const FAKE = {
-    "@/lib/supabase/admin": `export const createAdminClient=()=>${at}.db;`, "@/lib/supabase/server": "export const createClient=async()=>({});", "@opennextjs/cloudflare": `export const getCloudflareContext=()=>({env:{NEGOCIO:${at}.objects}});`, "./session-today": `export const sessionToday=(...a)=>${at}.source(...a);`,
+    "@/lib/supabase/admin": `export const createAdminClient=()=>${at}.db;`, "@/lib/supabase/server": "export const createClient=async()=>({});", "./session-today": `export const sessionToday=(...a)=>${at}.source(...a);`,
     "@/lib/pro/workspace-user": `export const safeGetUser=async()=>${at}.user();export const proWorkspaceMember=async()=>${at}.member();`, "@/lib/auth/admin-known": "export const getApiAdminKnown=async()=>true;", "./request-known": "export const permissionOfThisRequest=async()=>null;",
     "@/lib/pro/enabled": "export const PRO_ENABLED=true,PRO_ADMINS_ONLY=false,PRO_PUBLIC_ENABLED=true;", "@/lib/files": `export const fileBucket=()=>${at}.bucket;`,
+    "server-only": "", "@/lib/audit/user-action": `export const auditUserAction=async(db,_,e)=>{${at}.audits.push([db===${at}.db,e.action]);};`,
+    "@/lib/pro/transactional-email": `export const sendTransactionalEmail=async(m)=>{${at}.mails.push(m);return{mode:"mock",status:m.to?"sent":"no_recipient",to:null};};export const settleTransactionalEmail=async(f)=>f(),transactionalEmailLocaleOf=()=>"es",transactionalAccount=async()=>({email:"persona@example.test",name:"Persona"}),transactionalPublicationOwner=async()=>null;`,
     "@/lib/pro/coming-soon-server": "export const proComingSoon=async()=>null;", "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   };
   /** The modules of `contents`, as they are, except the ones of outside. `changes` as in the comparator; `fakes`, more of them. */
   async function load(contents, { changes = [], fakes = {} } = {}) {
     const used = new Set(), all = { ...FAKE, ...fakes };
-    const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents }, bundle: true, write: false, format: "esm", platform: "node", banner: { js: 'import{createRequire as __r}from"node:module";const require=__r("/");' }, plugins: [{ name: "fakes", setup(b) {
+    const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents }, bundle: true, write: false, format: "esm", platform: "node", jsx: "automatic", banner: { js: 'import{createRequire as __r}from"node:module";const require=__r("/");' }, plugins: [{ name: "fakes", setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => (a.path in all ? { path: a.path, namespace: "fake" } : undefined)); b.onLoad({ filter: /.*/, namespace: "fake" }, (a) => ({ contents: all[a.path] }));
       b.onResolve({ filter: /^@\// }, (a) => { const base = resolve("src", a.path.slice(2)); return { path: ["", ".ts", ".tsx", "/index.ts"].map((e) => base + e).find((p) => /\.[a-z]+$/.test(p) && existsSync(p)) }; });
       b.onLoad({ filter: /src\/.*\.ts$/ }, async ({ path }) => { let text = await readFile(path, "utf8"); for (const [file, a, z] of changes) if (path.endsWith(file)) { assert.ok(text.includes(a), `${file}: "${a}" is not there`); text = text.replace(a, z); used.add(a); } return { contents: text, loader: "ts" }; });
