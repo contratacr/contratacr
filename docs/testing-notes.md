@@ -6,8 +6,9 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## 28 dic: "Administrar mi negocio" en objetos de Cloudflare (apagado, sin conectar)
 
-- Nada que probar a mano: ninguna pantalla ni ruta lo usa todavía. Documento: `docs/infra/negocio-en-objetos.md`.
-- Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR) y citas. Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
+- [ ] `/seguimiento/<enlace>` de un trabajo: se ve igual que antes; un enlace desactivado o inventado dice que no existe. Es lo único que cambió de archivo, y con el interruptor apagado hace la misma consulta.
+- Nada más que probar a mano: ninguna otra pantalla ni ruta lo usa. Documento: `docs/infra/negocio-en-objetos.md`.
+- Incluye equipo y permisos, clientes, solicitudes (propias y las que llegan de ContrataCR), citas y trabajos (tareas, plan, horas, costos, gastos, archivos y seguimiento). Pruebas: `node --test tests/pro-core/*.test.mjs`; por partes, sección 3 del documento.
 
 ## 27 dic: "Administrar mi negocio", el recorrido completo (solo administradores)
 

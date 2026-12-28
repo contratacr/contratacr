@@ -2,9 +2,9 @@ import type {Metadata} from 'next';
 import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
-import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {openTracking} from '@/lib/pro/core/tracking-today';
 import {TRACKING_TOKEN_PATTERN,crcAmount,whatsappUrl} from '@/lib/pro/field-flow';
 import './seguimiento.css';
 
@@ -18,7 +18,6 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
  const t=await getTranslations({locale,namespace:'workTracking'});
  return {title:`${t('title')} · ContrataCR`,robots:{index:false,follow:false},referrer:'no-referrer'};
 }
-type Tracking={business:string;logo:string|null;whatsapp:string|null;clientFirstName:string;service:string;status:string;description:string;receivedAt:string;promisedOn:string|null;balanceCents:number|null;events:{status:string;note:string;at:string}[]};
 
 const DATE_TAG:Record<string,string>={es:'es-CR',en:'en-US'};
 const dateTime=(value:string,tag:string)=>new Date(value).toLocaleString(tag,{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'});
@@ -30,9 +29,10 @@ export default async function TrackingPage({params}:Props){
  if(!TRACKING_TOKEN_PATTERN.test(token))notFound();
  const h=await headers(),ip=h.get('cf-connecting-ip')||h.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown';
  if(await enforceRateLimitKey('tracking-page:'+ip,60,60000))return <main className="mx-auto max-w-xl px-4 py-10 text-[#162543]"><p role="alert">{t('busy')}</p></main>;
- const result=await createAdminClient().rpc('pro_work_tracking_public',{p_token:token});
- const data=result.data as Tracking|null;
- if(result.error||!data)notFound();
+ const page=await openTracking(token);
+ if(page==='busy')return <main className="mx-auto max-w-xl px-4 py-10 text-[#162543]"><p role="alert">{t('busy')}</p></main>;
+ const data=page;
+ if(!data)notFound();
  // B6: el avance más reciente es el paso actual (la función los entrega del más nuevo al más viejo; se calcula igual).
  const actual=data.events.reduce((mejor,event,index)=>event.at>(data.events[mejor]?.at??'')?index:mejor,0);
  const wa=whatsappUrl(data.whatsapp,t('message',{name:data.clientFirstName||t('client'),service:data.service}));

@@ -9,8 +9,8 @@ import type { Account, SessionSource } from "./session";
 type Profile = { id: string; role: string | null; is_disabled: boolean | null; is_provider: boolean | null; full_name: string | null };
 
 export const sessionToday: SessionSource = async (asked, needs = {}) => {
-  const user = await safeGetUser(await createClient());
-  if (!user && !(needs.anybody && asked)) return null;
+  const user = needs.unsigned ? null : await safeGetUser(await createClient());
+  if (!user && !((needs.anybody || needs.unsigned) && asked)) return null;
   // Before the questions: the answer is never younger than what it says.
   const readAt = Date.now(), owner = (asked ?? user?.id)!, ids = [...new Set([...(user ? [user.id] : []), owner])], db = createAdminClient();
   const [profiles, professionals, grants, paid, hours] = await Promise.all([

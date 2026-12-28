@@ -1,10 +1,11 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Answer, Call } from "./core";
 import type { CoreCode } from "./errors";
-import type { SessionSource } from "./session";
+import type { Needs, SessionSource } from "./session";
+import { coreOn } from "./switch";
 
-// How a route reaches the business (docs/infra/negocio-en-objetos.md). One switch, off by default: while it is off nothing here is called and each route goes on as today.
-export const coreOn = () => process.env.PRO_NEGOCIO_DO === "1";
+// How a route reaches the business (docs/infra/negocio-en-objetos.md), when the switch is on.
+export { coreOn };
 
 const WAIT_MS = 8_000;
 type Stub = { ask(call: Call): Promise<Answer> };
@@ -18,7 +19,7 @@ export type CoreResult = Answer | { ok: false; code: "signed_out" | "unavailable
  * One command to a business. With the switch on there is no way back to the database for the same thing: when the object does not answer, it says so, and the same
  * `id` may be sent again, because a change that was already made is not made twice.
  */
-export async function askCore(source: SessionSource, ask: { owner: string | null; command: string; id?: string; args?: Record<string, unknown> }, needs?: { hours?: boolean; anybody?: boolean }): Promise<CoreResult> {
+export async function askCore(source: SessionSource, ask: { owner: string | null; command: string; id?: string; args?: Record<string, unknown> }, needs?: Needs): Promise<CoreResult> {
   const lost = { ok: false, code: "unavailable", message: "The business did not answer" } as const;
   if (!coreOn()) return lost;
   let timer: ReturnType<typeof setTimeout> | undefined;

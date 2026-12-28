@@ -82,6 +82,8 @@ export class Core {
       // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) dropLead(this.store, this.host.now(), "request", id);
       this.store.run("delete from requests where client = ?", person);
+      this.store.run("update job_files set client = null, client_name = null where client = ?", person);
+      this.store.run("delete from timers where person = ? and status in ('running', 'stopped')", person);
       this.store.run("update lead_assignments set person = null where person = ?", person);
     });
   }

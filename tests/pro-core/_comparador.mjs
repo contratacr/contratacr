@@ -88,29 +88,31 @@ export async function comparator({ functions, states, changes = [], db }) {
       return { value };
     } catch (e) { return { error: CODES[e.code] ?? e.code, why: e.message }; } finally { await db.exec(keep ? "commit" : "rollback"); }
   }
-  /** The mark of a list, to ask for its next page, is of each side. */
-  const MARK = /^[0-9a-f]{32}$/, marks = new Map(), markOf = (v) => v?.snapshotToken ?? v?.page?.snapshotToken ?? v?.fingerprint;
+  /** The mark of a list, to ask for its next page, and the link of a job are of each side. */
+  const MARK = /^[0-9a-f]{32}$/, LINK = /^[A-Za-z0-9_-]{43}$/, marks = new Map(), links = new Map(), linkOf = (v) => v?.tracking?.token, markOf = (v) => v?.snapshotToken ?? v?.page?.snapshotToken ?? v?.fingerprint;
   const known = new Set(), seen = [new Map(), new Map()];
   /** Ids that each side invents get the same name in the order in which they appear; hours become how far they are from now, except those that somebody chose, which are whole quarters; the place of a row (`position`, and a cursor made of it) is of each side; lists of history go in a fixed order, and who did each thing is compared in the rows. */
-  const place = (o, k) => (typeof o[k] === "number" && ((k === "position" && !("builtin" in o)) || k === "nextCursor") ? "place" : k === "sourceId" && /^\d+$/.test(o[k]) ? "place" : o[k]);
+  const place = (o, k) => (k === "position" && /^\d+$/.test(typeof o[k] === "string" ? o[k] : "") ? "place" : typeof o[k] === "number" && ((k === "position" && !("builtin" in o) && !("title" in o)) || k === "nextCursor") ? "place" : k === "sourceId" && /^\d+$/.test(o[k]) ? "place" : o[k]);
   function plain(value, side, blank = false) {
     if (Array.isArray(value)) return value.map((v) => plain(v, side, blank));
     if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, k === "events" && Array.isArray(value[k]) ? sorted(value[k].map(({ id: _, actorName: __, ...e }) => e), side, blank) : plain(place(value, k), side, blank)]));
     if (typeof value !== "string") return value;
     if (MARK.test(value)) return "mark";
+    if (LINK.test(value)) return "link";
     return wording(value).replace(HOUR, (t) => (Date.parse(t) % 900_000 === 0 ? new Date(t).toISOString() : `now${Math.round((Date.parse(t) - Date.now()) / 3_600_000)}h`)).replace(ID, (u) => { if (known.has(u) || people.has(u) || u.startsWith("00000000-0000-4000-8000-")) return u; if (blank) return "?"; const m = seen[side]; if (!m.has(u)) m.set(u, `#${m.size + 1}`); return m.get(u); });
   }
   const sorted = (rows, side, blank = false) => rows.map((r) => [JSON.stringify(plain(r, side, true)), r]).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, r]) => plain(r, side, blank));
   /** What the object calls by an id that it invented, with the id that the database invented for the same thing. */
-  const theirIds = (args) => JSON.parse(JSON.stringify(args).replace(ID, (u) => { const name = seen[0].get(u); return (name && [...seen[1]].find(([, n]) => n === name)?.[0]) ?? u; }).replace(/"[0-9a-f]{32}"/g, (m) => `"${marks.get(m.slice(1, -1)) ?? m.slice(1, -1)}"`));
+  const theirIds = (args) => JSON.parse(JSON.stringify(args).replace(ID, (u) => { const name = seen[0].get(u); return (name && [...seen[1]].find(([, n]) => n === name)?.[0]) ?? u; }).replace(/"[0-9a-f]{32}"/g, (m) => `"${marks.get(m.slice(1, -1)) ?? m.slice(1, -1)}"`).replace(/[A-Za-z0-9_-]{43}(?=")/g, (l) => links.get(l) ?? l));
   const routes = await commandRoutes(), cursors = new Map();
 
   /** One command to the two. Gives back the answer of the object, once it is the same as the other. */
   async function step(person, owner, command, args = {}, id = uid()) {
-    const asked = call(person, owner, command, args, id), translated = theirIds(args), theirs = await inPostgres({ ...asked, args: typeof args.after === "number" ? { ...translated, after: cursors.get(command + args.after) ?? args.after } : translated }, routes[command]), ours = await w.of(owner).ask(asked), where = `${command} ${JSON.stringify(args)}`;
+    const asked = call(person, owner, command, args, id), translated = theirIds(args), theirs = await inPostgres({ ...asked, args: cursors.has(command + JSON.stringify(args.after)) ? { ...translated, after: cursors.get(command + JSON.stringify(args.after)) } : translated }, routes[command]), ours = await w.of(owner).ask(asked), where = `${command} ${JSON.stringify(args)}`;
     assert.deepEqual(ours.ok ? { value: plain(ours.value, 0) } : { error: ours.code }, theirs.error ? { error: theirs.error } : { value: plain(theirs.value, 1) }, `${where}: another answer (${ours.message ?? "ok"} | ${theirs.why ?? "ok"})`);
     if (markOf(ours.value)) marks.set(markOf(ours.value), markOf(theirs.value));
-    if (typeof ours.value?.nextCursor === "number") cursors.set(command + ours.value.nextCursor, theirs.value.nextCursor);
+    if (linkOf(ours.value)) links.set(linkOf(ours.value), linkOf(theirs.value));
+    if (typeof ours.value?.nextCursor === "number" || ours.value?.nextCursor?.position) cursors.set(command + JSON.stringify(ours.value.nextCursor), theirs.value.nextCursor);
     await same(owner, where);
     return ours.ok ? ours.value : ours.code;
   }

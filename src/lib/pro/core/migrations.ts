@@ -119,5 +119,47 @@ const appointments = [
   `create table lead_origins(${LEAD}, channel_id text, revision integer not null check(revision > 0), updated_at integer not null, primary key(kind, lead_id)) strict, without rowid`,
 ];
 
+const CENTS = (name: string) => `${name} between 0 and 10000000000`;
+const work = [
+  // What there is to do in a job, and when: tasks, the stages of the work, their plan, what waits for what, and the dates that matter. One revision for the plan of each job.
+  `create table job_tasks(id text primary key, job_id text not null references jobs(id), title text not null, details text not null, due text, assignee text not null, status text not null default 'open' check(status in ('open', 'done')), archived integer not null default 0 check(archived in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index job_tasks_job on job_tasks(job_id, id)`,
+  `create table job_plans(job_id text primary key references jobs(id), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table job_phases(id text not null, job_id text not null references jobs(id), title text not null, position integer not null check(position between 0 and 999), archived integer not null default 0 check(archived in (0, 1)), primary key(job_id, id)) strict, without rowid`,
+  `create table task_plans(task_id text primary key references job_tasks(id), job_id text not null, phase_id text, starts text, ends text, foreign key(job_id, phase_id) references job_phases(job_id, id), check((starts is null) = (ends is null)), check(starts is null or starts <= ends)) strict, without rowid`,
+  `create index task_plans_job on task_plans(job_id)`,
+  `create table task_waits(task_id text not null references job_tasks(id), before_id text not null references job_tasks(id), primary key(task_id, before_id), check(task_id <> before_id)) strict, without rowid`,
+  `create table job_milestones(id text not null, job_id text not null references jobs(id), title text not null, day text not null, notes text not null, archived integer not null default 0 check(archived in (0, 1)), primary key(job_id, id)) strict, without rowid`,
+  `create table work_calendar(one integer primary key check(one = 1), revision integer not null check(revision > 0), work_days text not null, exceptions text not null) strict`,
+
+  // What the business buys. \`job_id\`: the job that it is a cost of, by the line \`line_id\`.
+  `create table suppliers(id text primary key, name text not null, identification text not null, email text not null, phone text not null, archived integer not null default 0 check(archived in (0, 1))) strict, without rowid`,
+  `create table expenses(id text primary key, supplier_id text not null references suppliers(id), supplier_name text not null, day text not null, due text check(due is null or due >= day), concept text not null, amount_cents integer not null check(amount_cents between 1 and 10000000000), job_id text references jobs(id), line_id text references job_costs(id), created_at integer not null, check((job_id is null) = (line_id is null))) strict, without rowid`,
+  `create index expenses_job on expenses(job_id)`,
+  // What a job cost: hours and expenses. A line is never changed: another one takes it back (\`reversal_id\`), and a corrected one says which one it replaces.
+  `create table job_costs(position integer primary key autoincrement, id text not null unique, job_id text not null references jobs(id), kind text not null check(kind in ('time', 'time_void', 'expense', 'expense_unlink')), day text not null, minutes integer check(minutes between 1 and 1440), hourly_cents integer check(${CENTS("hourly_cents")}), amount_cents integer check(amount_cents >= 0), note text not null, expense_id text references expenses(id), supplier_name text, reversal_id text unique references job_costs(id), replaces_id text unique references job_costs(id), created_at integer not null, check((kind in ('time', 'time_void')) = (minutes is not null)), check((kind in ('expense', 'expense_unlink')) = (expense_id is not null)), check((kind in ('time', 'expense')) = (reversal_id is null))) strict`,
+  `create index job_costs_job on job_costs(job_id, position)`,
+  `create trigger job_costs_fixed before update on job_costs begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  `create trigger jobs_with_costs before update of client_id on jobs when new.client_id <> old.client_id and exists(select 1 from job_costs where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: a job with costs keeps its client'); end`,
+
+  // The hours. What each hour costs and is charged at is written with it: changing the activity later does not change it.
+  `create table activities(id text primary key, name text not null, rate_cents integer not null check(${CENTS("rate_cents")}), cost_cents integer check(${CENTS("cost_cents")}), billable integer not null check(billable in (0, 1)), archived integer not null default 0 check(archived in (0, 1)), revision integer not null default 1 check(revision > 0)) strict, without rowid`,
+  `create table time_entries(id text primary key, job_id text not null references jobs(id), activity_id text references activities(id), minutes integer not null check(minutes between 1 and 1440), day text not null, billable integer not null check(billable in (0, 1)), rate_cents integer, cost_cents integer, note text not null, line_id text not null unique references job_costs(id), person text not null, person_name text not null, revision integer not null default 1 check(revision > 0), created_at integer not null) strict, without rowid`,
+  `create index time_entries_day on time_entries(day)`,
+  // One open for each person, wherever it is.
+  `create table timers(id text primary key, person text not null, person_name text not null, job_id text not null references jobs(id), activity_id text references activities(id), billable integer not null check(billable in (0, 1)), note text not null, status text not null check(status in ('running', 'stopped', 'saved', 'discarded')), started_at integer not null, stopped_at integer, entry_id text references time_entries(id), revision integer not null default 1 check(revision > 0), check((status = 'running') = (stopped_at is null)), check((status = 'saved') = (entry_id is not null))) strict, without rowid`,
+  `create unique index timers_open on timers(person) where status in ('running', 'stopped')`,
+
+  // What a file of a job has besides the rest: it is there once its bytes are (\`ready\`), and once shared it stays as it was shared.
+  `create table job_files(file_id text primary key references files(id), source_name text not null, raw_sha256 text not null check(length(raw_sha256) = 64), ready integer not null default 0 check(ready in (0, 1)), client text, client_name text, service text, shared_at integer, check(shared_at is null or ready = 1)) strict, without rowid`,
+
+  // The link that a business gives its client to follow a job. The ones from before are kept in \`old_links\`: they open nothing, and nobody goes to look for them elsewhere.
+  `create table tracking(job_id text primary key references jobs(id), token text not null unique check(length(token) = 43), status text not null, description text not null, promised text, show_balance integer not null check(show_balance in (0, 1)), revoked_at integer, created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create table old_links(token text primary key, job_id text not null references jobs(id)) strict, without rowid`,
+  `create table tracking_events(n integer primary key autoincrement, job_id text not null references tracking(job_id), status text not null, note text not null, at integer not null) strict`,
+  `create index tracking_events_job on tracking_events(job_id, n)`,
+  `create table preferences(one integer primary key check(one = 1), simple_mode integer not null check(simple_mode in (0, 1)), templates text not null, statuses text, updated_at integer not null) strict`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work];

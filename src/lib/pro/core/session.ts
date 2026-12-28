@@ -19,11 +19,13 @@ export type CoreSession = {
   /** The paid plans of the site, one switch for everybody. */
   paywall: boolean;
 };
+/** `hours`: with the hours of the business. `anybody`: also when nobody signed in. `unsigned`: whoever it is, it is not looked at (a page that is the same for everybody). */
+export type Needs = { hours?: boolean; anybody?: boolean; unsigned?: boolean };
 /**
  * Who is signed in, for the business that was asked (`null`: their own). `null` back: nobody, or a step is missing. It throws when it is not known.
  * It only reads: whether that person may enter that business is decided by the object.
  */
-export type SessionSource = (owner: string | null, needs?: { hours?: boolean; anybody?: boolean }) => Promise<CoreSession | null>;
+export type SessionSource = (owner: string | null, needs?: Needs) => Promise<CoreSession | null>;
 
 /** With somebody signed in: what every command has, but the ones of a public profile. */
 export type Signed = CoreSession & { person: NonNullable<CoreSession["person"]> };
