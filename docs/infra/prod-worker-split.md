@@ -55,6 +55,17 @@ Medición local, con las banderas del «Production split dry run» y valores inv
 - **`"minify": true` en los tres `wrangler*.jsonc`** (unos 830 KiB menos en el principal). OpenNext ya entregaba el código sin espacios, pero al subirlo wrangler lo volvía a escribir con espacios y saltos de línea. Los nombres de funciones y clases se conservan (`keep_names`, valor de fábrica). En los registros de error, la línea y la columna son las del archivo minificado. Si algo fallara solo en Cloudflare, se quita esa línea y se vuelve a publicar.
 - **`/api/cv/documento/<id>` al aux** (unos 290 KiB menos en el principal). Era la única ruta del principal que cargaba la versión Node de jspdf; el aux ya la tenía por los otros dos PDF.
 
+### Rutas agrupadas (2026-12-28)
+
+Next escribe unos 7 KiB propios por cada `route.ts`, y Turbopack repite los módulos compartidos en los archivos de muchas rutas. Con 289 rutas en `/api/pro` eso llegaba a unos 300 KiB gzip del aux. `scripts/cloudflare/group-api-routes.mjs` corre dentro de `npm run cloudflare:build`, solo en la construcción de un Worker separado (nunca en `next dev`, en el código del repositorio ni en una construcción sin separar):
+
+- cambia el nombre de esos archivos a `ruta.ts`, en la misma carpeta y con el mismo código, y escribe una sola ruta `[...ruta]` que carga la que se pidió, con `import()`: solo se ejecuta esa;
+- direcciones, métodos, 405, `HEAD` y `OPTIONS` contestan igual (`tests/ci/group-api-routes.test.mjs`). Una dirección que no existe devuelve 404 sin cuerpo en vez de la página 404 de Next;
+- la dirección se compara tal como llegó, sin decodificar: es el mismo texto que revisa el middleware;
+- no toca las rutas con `[parámetro]`, con ajustes propios (`dynamic`, `maxDuration`) ni las que otro módulo importa. Una ruta nueva no necesita nada: entra sola.
+
+Las carpetas que se agrupan están en `GROUPS`. En los registros, la ruta de un error es `/api/pro/[...ruta]`; el archivo de origen sigue en la traza.
+
 ### Ver qué ocupa el espacio
 
 Después de `npm run cloudflare:build`, en una **copia desechable** (el script de selección borra archivos):
