@@ -58,7 +58,7 @@ export const base = await (async () => {
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
     create schema auth;create table auth.users(id uuid primary key);create function auth.role() returns text language sql as 'select ''service_role''';grant usage on schema auth to service_role;
     create table profiles(id uuid primary key references auth.users(id) on delete cascade,role text default 'client',is_disabled boolean default false,full_name text,avatar_url text,confirmaciones_de_lectura boolean default true);
-    create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text,public_business_name_only boolean,whatsapp text);
+    create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,slug text,business_name text,public_business_name_only boolean,whatsapp text,is_banned boolean default false);
     create table bookings(id uuid primary key);create table projects(id uuid primary key,client_id uuid,title text,status text);create table proposals(id uuid primary key,status text);
     create table reports(id uuid default gen_random_uuid(),kind text,professional_id uuid,reported_client_id uuid,reporter_professional_id uuid,reporter_email text,reporter_id uuid,conversation_id uuid,message_id uuid,target_type text,target_id uuid,subject_user_id uuid,blocked_profile_id uuid,professional_slug text,professional_name text,priority text,reason text,status text);`);
   const m124 = migration("124_direct_client_professional_chat");
@@ -124,7 +124,7 @@ export function client(who) {
           const plain = joined ? (cols.startsWith("*") ? "*" : null) : cols;
           const rows = (await many(`select to_jsonb(t) j from public.${table} t${w()}${order.length ? ` order by ${order}` : ""}${max === null ? "" : ` limit ${max}`}`, args)).map((r) => r.j);
           const person = async (id) => (await many("select to_jsonb(p) j from (select full_name,avatar_url from profiles where id=$1) p", [id]))[0]?.j ?? null;
-          const professional = async (id) => { const p = (await many("select to_jsonb(p) j from professionals p where id=$1", [id]))[0]?.j; return p ? { id: p.id, ...(cols.includes("profile_id, business") ? { profile_id: p.profile_id } : {}), slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, profiles: await person(p.profile_id) } : null; };
+          const professional = async (id) => { const p = (await many("select to_jsonb(p) j from professionals p where id=$1", [id]))[0]?.j; return p ? { id: p.id, ...(cols.includes("profile_id, business") ? { profile_id: p.profile_id } : {}), slug: p.slug, business_name: p.business_name, public_business_name_only: p.public_business_name_only, whatsapp: p.whatsapp, is_banned: p.is_banned, profiles: await person(p.profile_id) } : null; };
           let data = rows;
           if (table === "professionals" && cols.includes("profiles(")) data = await Promise.all(rows.map((r) => professional(r.id)));
           else if (joined) data = await Promise.all(rows.map(async (r) => ({ ...r, professionals: await professional(r.professional_id) })));

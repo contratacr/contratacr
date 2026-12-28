@@ -26,7 +26,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
 const base = await (async () => {
   const pg = new PGlite();
   await pg.exec(`create role anon;create role authenticated;create role service_role bypassrls;grant usage on schema public to anon,authenticated,service_role;
-   create table profiles(id uuid primary key,role text,is_disabled boolean default false,full_name text);create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,business_name text,whatsapp text);create table job_posts(employer_id uuid,title text);`);
+   create table profiles(id uuid primary key,role text,is_disabled boolean default false,full_name text);create table professionals(id uuid primary key,profile_id uuid references profiles(id) on delete cascade,business_name text,whatsapp text,is_banned boolean default false);create table job_posts(employer_id uuid,title text);`);
   await pg.exec(part(migration("134"), /create table if not exists[\s\S]*?enable row level security;/));
   for (const n of ["137", "168"]) await pg.exec(migration(n));
   await pg.exec(part(migration("234"), /do \$\$[\s\S]*?'no_response'\)\);/)); await pg.exec("grant all on all tables in schema public to service_role;");

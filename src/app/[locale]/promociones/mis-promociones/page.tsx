@@ -23,7 +23,7 @@ export default async function MyOffersPage() {
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) redirect(`${prefijoDeIdioma(locale)}/promociones`);
   // Each promotion with its own WhatsApp, for the owner's editor (own-publications-server.ts).
-  const data = await ownOffers(supabase, professional.id).catch(() => []);
+  const data = await ownOffers(supabase, professional.id, user.id).catch(() => []);
   const offers = (data as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),

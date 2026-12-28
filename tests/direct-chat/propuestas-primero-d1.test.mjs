@@ -56,6 +56,10 @@ test("off, D1 is not touched", async () => {
   await send(BETO); await choose(ANA, (await rows())[0].id); assert.equal(globalThis.__d1.queries, 0); assert.equal((await rows())[0].status, "accepted");
 });
 
+test("chosen while suspended: the conversation is there and their WhatsApp does not come, by both ways", async () => {
+  for (const first of [false, true]) { await start(); if (first) await on(); const { proposalId } = await send(BETO); await sql(`update professionals set is_banned=true where id='${P_BETO}'`); const r = await choose(ANA, proposalId); assert.equal(r.status, 200); assert.ok(r.conversationId); assert.equal(r.whatsappHref, null); }
+});
+
 test("another account neither reads nor chooses nor changes a proposal, also while it waits in D1", async () => {
   await on(); const sent = await send(BETO); s.down = true; const waits = await send(CARLA); s.down = false; assert.equal(pending().length, 1);
   for (const id of [sent.proposalId, waits.proposalId]) for (const who of [LUIS, BETO, CARLA, SUSP, null]) for (const later of [false, true]) { if (later) age(); assert.ok((later ? [401, 403] : [401, 403, 503]).includes((await choose(who, id)).status)); }

@@ -1,4 +1,3 @@
-import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { getTranslations } from "next-intl/server";
@@ -11,6 +10,7 @@ import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { puedeVerSusEmpleos } from "@/lib/jobs/copia";
 import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
+import { contactosDePostulantes, type ContactoPostulante } from "@/lib/jobs/contacto-postulantes";
 import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
@@ -35,23 +35,10 @@ export default async function MyJobsPage({ searchParams }: { searchParams: Promi
   const { data: perfil } = professional ? { data: null } : await supabase.rpc("my_employer_profile").maybeSingle<{ id: string; display_name: string; whatsapp: string | null }>();
   const clientEmployer = perfil ? { displayName: perfil.display_name, whatsapp: perfil.whatsapp ?? "" } : null;
   const data = professional || perfil
-    ? await ownJobsWithApplications(supabase, professional ? { employerId: professional.id } : { employerProfileId: perfil!.id }).catch(() => [])
+    ? await ownJobsWithApplications(supabase, professional ? { employerId: professional.id } : { employerProfileId: perfil!.id }, user.id).catch(() => [])
     : [];
   // A client employer has no Mensajes with the applicant: their e-mail and phone (the form says they are shared), only of these jobs.
-  const contactos = new Map<string, { correo?: string; whatsapp?: string }>();
-  if (perfil && data?.length) {
-    const db = createAdminClient();
-    const { data: envios } = await db.from("job_applications").select("id, applicant_id").in("job_id", (data as Array<{ id: string }>).map((j) => j.id)).neq("status", "withdrawn");
-    const personas = [...new Set((envios ?? []).map((e) => e.applicant_id as string | null).filter((x): x is string => !!x))];
-    const { data: perfiles } = personas.length ? await db.from("profiles").select("id, email, phone").in("id", personas) : { data: [] };
-    const porPersona = new Map((perfiles ?? []).map((p) => [p.id as string, p]));
-    for (const envio of envios ?? []) {
-      const p = porPersona.get(String(envio.applicant_id));
-      if (!p) continue;
-      const digitos = String(p.phone ?? "").replace(/\D/gu, "");
-      contactos.set(envio.id as string, { correo: p.email || undefined, whatsapp: digitos.length === 8 ? `506${digitos}` : digitos.length > 8 ? digitos : undefined });
-    }
-  }
+  const contactos = perfil && data?.length ? await contactosDePostulantes(user.id, (data as Array<{ id: string }>).map((j) => j.id)) : new Map<string, ContactoPostulante>();
   const jobs = ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),

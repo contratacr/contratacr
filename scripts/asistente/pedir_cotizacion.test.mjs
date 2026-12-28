@@ -29,6 +29,10 @@ test('without an account: the message ready for WhatsApp, no sign in',async()=>{
  assert.equal(c.ultima.kind,'confirm');assert.equal(c.ultima.card.pideSesion,undefined);
  const r=await c.confirma(registry);assert.match(r.href,/^https:\/\/wa\.me/);assert.equal(ll.rutas[0].path,'/api/contact/whatsapp-link');assert.match(ll.rutas[0].body.initialMessage,/fuga/i);
 });
+test('a profile that is no longer available: the reason, and the request goes nowhere else',async()=>{
+ for(const quien of [visitante,cliente]){const ll=con({enLaApp:false,ruta:()=>({ok:false,status:404,data:{error:'Este perfil ya no está disponible en ContrataCR.',unavailable:true}})});const c=conversar(motor,flujo,ctxDe(quien));await c.abre(msg,perfil);if(quien===cliente)await c.dice('omitir');
+  const r=await c.confirma(registry);assert.equal(r.ok,false);assert.match(r.error,/ya no está disponible/);assert.deepEqual(ll.rutas.map(x=>x.path),['/api/contact/whatsapp-link']);}
+});
 test('several services are asked; step by step in English; correction and cancel',async()=>{
  con({},ficha(['plomeria','pintura']));const c=conversar(motor,flujo,ctxDe(cliente,{locale:'en'}));await c.abre('get a quote',perfil);
  assert.deepEqual(c.ultima.chips.map(x=>x.label).slice(0,2),['Plumbing','Painting']);

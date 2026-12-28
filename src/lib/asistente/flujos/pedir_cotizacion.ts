@@ -66,7 +66,7 @@ export default definirFlujo({
   const r=await servidor.ruta(async()=>(await import('@/app/api/contact/whatsapp-link/route')).POST,'/api/contact/whatsapp-link',{professionalId:p.id,professionalName:nombre,contextTitle:etiqueta,locale:ctx.locale,
    initialMessage:quoteWhatsAppText({recipientName:nombreDeSaludo(nombre,!!p.business_name),serviceLabel:etiqueta,categoryId:servicio,answers:respuestas,extra:detalle,locale:ctx.locale})},ctx);
   // No WhatsApp on the profile: it goes to Mensajes, which needs an account.
-  if(!r.ok&&r.status===404){
+  if(!r.ok&&r.status===404&&!r.data.unavailable){
    if(ctx.user)return porMensajes();
    const slug=String(datos.profesional);
    return {ok:false,error:l(ctx,`${nombre} no tiene WhatsApp en su perfil. Entre a su cuenta y le envío el pedido por Mensajes.`,`${nombre} has no WhatsApp on their profile. Sign in and I will send the request through Messages.`),href:`${prefijo(ctx)}/login?redirect=${encodeURIComponent(`${prefijo(ctx)}/${slug}`)}`,ctaLabel:l(ctx,'Iniciar sesión','Sign in')};

@@ -101,7 +101,7 @@ export type Eleccion = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function contarEleccion(admin: SupabaseClient<any, any, any>, e: Eleccion): Promise<{ conversationId: string | null; whatsappHref: string | null; contada: boolean }> {
   const { title, proposalId } = e;
-  const { data: pros, error: sinLeer } = await admin.from("professionals").select("id, profile_id, whatsapp, business_name, profiles(full_name)").in("id", [...new Set([e.proId, ...e.otros])]);
+  const { data: pros, error: sinLeer } = await admin.from("professionals").select("id, profile_id, whatsapp, business_name, is_banned, profiles(full_name)").in("id", [...new Set([e.proId, ...e.otros])]);
   const byId = new Map(((pros ?? []) as Row[]).map((p) => [String(p.id), p]));
   const chosen = byId.get(e.proId);
   const link = rutaProyecto({ id: e.projectId, title });
@@ -145,7 +145,8 @@ export async function contarEleccion(admin: SupabaseClient<any, any, any>, e: El
     const conversation = await ensureProjectConversation(admin, { clientId: e.clientId, professionalId: e.proId, professionalProfileId: String(chosen.profile_id), projectId: e.projectId, title, proposalId });
     conversationId = conversation && !conversation.blocked ? conversation.id : null;
   }
-  const phone = String(chosen?.whatsapp ?? "").trim();
+  // Not the one of a suspended professional (/api/contact/whatsapp-link).
+  const phone = String((!chosen?.is_banned && chosen?.whatsapp) || "").trim();
   const chosenProfile = Array.isArray(chosen?.profiles) ? (chosen?.profiles as Row[])[0] : chosen?.profiles as Row | undefined;
   const business = String(chosen?.business_name ?? "").trim();
   const saludo = nombreDeSaludo(business || String(chosenProfile?.full_name ?? ""), !!business);
