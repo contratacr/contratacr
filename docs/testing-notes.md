@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: guías de precios solo con precios estimados
+- [ ] En una guía (es y en): "Precio estimado" con su rango; la primera tarjeta dice "Calculado con precios publicados en Costa Rica, actualizado en <mes> de <año>" y "El precio final lo da quien hace el trabajo".
+- [ ] No sale ningún nombre, enlace ni fecha de quién publicó un precio. Las tarifas oficiales conservan su etiqueta y enlace.
+- [ ] Junto al estimado, "Publicar una solicitud" (lavado de vehículos no la admite: solo "Ver profesionales").
+- [ ] Asistente: "¿cuánto cuesta reparar una fuga de agua?" dice el precio estimado, sin mencionar fuentes en la guía.
+- Pruebas: `scripts/directory/price-guides.test.mjs`, `tests/e2e/price-guides.spec.ts`, `scripts/asistente/ronda_6.test.mjs` y `ronda_31.test.mjs`.
+
 ## 28 dic: seguimiento de una solicitud y "Cotizar" con "Mi negocio" en objetos (apagado)
 - [ ] Encendido: en una solicitud, guardar, cumplir y reabrir el seguimiento; la lista de los que vienen.
 - [ ] Encendido: "Cotizar" desde una oportunidad y desde una solicitud; deja al cliente puesto y propone el producto parecido del catálogo.

@@ -25,7 +25,7 @@ const COPIA:Record<Pantalla,Copia>={
  perfil:{es:'En Mi perfil edita su descripción, su horario y sus zonas.',en:'In My profile you edit your description, your hours and your areas.',cta:{es:'Ir a mi perfil',en:'Open my profile'},ruta:'/dashboard/profesional?tab=profile'},
  servicios:{es:'En "Categorías y servicios" elige sus categorías y agrega lo que hace en cada una, con su precio.',en:'In "Categories and services" you choose your categories and add what you do in each one, with its price.',cta:{es:'Ir a categorías y servicios',en:'Open categories and services'},ruta:'/dashboard/profesional?tab=services'},
  soporte:{es:'Cuéntele al equipo qué pasó y le responden en su caso de soporte.',en:'Tell the team what happened and they will answer in your support case.',cta:{es:'Ir a soporte',en:'Go to support'},ruta:'/soporte'},
- precios:{es:'En la guía de precios hay precios publicados de varios servicios, cada uno con su fuente.',en:'The price guide has published prices for several services, each with its source.',cta:{es:'Ver la guía de precios',en:'See the price guide'},ruta:'/guias-de-precios'},
+ precios:{es:'En la guía de precios hay precios estimados de varios servicios.',en:'The price guide has estimated prices for several services.',cta:{es:'Ver la guía de precios',en:'See the price guide'},ruta:'/guias-de-precios'},
  categorias:{es:'Aquí están todas las categorías.',en:'Here are all the categories.',cta:{es:'Ver categorías',en:'See categories'},ruta:'/servicios'},
 };
 /** Public screens need no account; the rest send the person to sign in first, on their own. */

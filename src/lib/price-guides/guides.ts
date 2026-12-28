@@ -1,4 +1,5 @@
 import raw from "./data.json";
+import summary from "./summary.json";
 import type { NoTypical, PriceUnit } from "./format";
 export { money } from "./format";
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
@@ -8,13 +9,22 @@ import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
 export type PriceSource = { name: string; url: string; type: "negocio" | "anuncio" | "guia" | "prensa"; low: number; high?: number; from?: boolean; tax: "incluido" | "mas_iva" | "no_indica" | "exento"; zone: string; published: string | null; readOn: string };
 type JobBase = { id: string; es: string; en: string; unit: PriceUnit; currency: "CRC" | "USD"; /** Sources that count for the figures. */count: number; /** All the sources, when one area or author had more than half and not all of them count. */total?: number; /** All the sources are from this area. */area?: string; sources: PriceSource[] };
 export type PriceJob = JobBase & ({ level: "range"; low: number; typical: number; high: number } | { level: "reference"; /** With 5 or more sources and no typical price. Absent: fewer than 5. */why?: NoTypical });
-export type OfficialPrice = { es: string; en: string; low: number; unitEs: string; unitEn: string; sourceEs: string; sourceEn: string; url: string; /** Only when the source says since when. */ validFrom?: string };
+/** `kind`: a minimum ("minimo") or a set amount or band ("tarifa"). Always in colones, never part of a range. */
+export type OfficialPrice = {
+  kind: "minimo" | "tarifa"; high?: number; /** What it includes or leaves out. */ noteEs?: string; noteEn?: string; validTo?: string; readOn?: string; es: string; en: string; low: number; unitEs: string; unitEn: string; sourceEs: string; sourceEn: string; url: string; /** Only when the source says since when. */ validFrom?: string };
 export type PriceGuide = { service: string; jobs: PriceJob[]; official: OfficialPrice[] };
 
 const DATA = raw as unknown as { updated: string; guides: PriceGuide[] };
 export const PRICE_GUIDES_UPDATED = DATA.updated;
 export const PRICE_GUIDES = DATA.guides;
 
+// Estimate of a job without a typical price, written by the same build (summarize in guide-rules.mjs).
+const ESTIMATES = new Map(Object.values(summary as unknown as Record<string, { others: { id: string; low: number; high: number }[] }>).flatMap((g) => g.others).map((o) => [o.id, o]));
+/** The two amounts shown as the estimated price of a job. */
+export function estimate(job: PriceJob): { low: number; high: number } {
+  const { low, high } = job.level === "range" ? job : ESTIMATES.get(job.id)!;
+  return { low, high };
+}
 export function priceGuide(service: string): PriceGuide | null {
   return PRICE_GUIDES.find((g) => g.service === service) ?? null;
 }

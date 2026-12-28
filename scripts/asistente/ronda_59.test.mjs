@@ -53,8 +53,8 @@ test('to one person who already works for them: a message, never a job letter no
 // Since round 84 there is no guide of babysitting: its only prices were ads of platforms whose terms forbid it or do not say. «All from one area» is still tried in price-guides.test.mjs.
 test('babysitting has no published price, and it is said without an amount',()=>van([
  ['es',['cuanto cobra una niñera'],/^No tengo un precio publicado/,/[₡$]\d/],
- ['es',['cuanto cobran por cortar el zacate'],/^No tengo un precio publicado solo de cortar el zacate.*₡30\.000 a ₡70\.000/s],
- ['es',['cuanto cuesta el mantenimiento de un jardin'],/₡30\.000 a ₡70\.000/,/No tengo/],
+ ['es',['cuanto cobran por cortar el zacate'],/^No tengo un precio publicado solo de cortar el zacate.*₡16\.000 a ₡70\.000/s],
+ ['es',['cuanto cuesta el mantenimiento de un jardin'],/₡16\.000 a ₡70\.000/,/No tengo/],
  ['es',['cuanto cuesta un corte de pelo'],/Corte de cabello de hombre: .*el típico es.*Corte de cabello de mujer: .*el típico es/s],
  ['en',['how much is a babysitter'],/^I do not have a published price/,/[₡$]\d/],
 ]));

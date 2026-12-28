@@ -27,16 +27,11 @@ export function noTypicalText({ why, area }: { why?: NoTypical; area?: string },
     return en ? `They are all from ${areaName(area, en)}, so there is no typical price; elsewhere they may differ.` : `Todos son de ${areaName(area, en)}, así que no hay un precio típico; en otras zonas pueden ser distintos.`;
   }
   const reason = why === "one_editor"
-    ? en ? "Most of them come from one list or article, so there is no typical price." : "La mayoría sale de una misma lista o nota, así que no hay un precio típico."
+    ? en ? "The prices are not varied enough to speak of a typical price." : "Los precios no son lo bastante variados para hablar de un precio típico."
     : en ? "They are too few to speak of a typical price." : "Son pocos para hablar de un precio típico.";
   if (!area) return reason;
   return `${reason} ${en ? `They are all from ${areaName(area, en)}; elsewhere they may differ.` : `Todos son de ${areaName(area, en)}; en otras zonas pueden ser distintos.`}`;
 }
-/** `n` prices spread evenly along a sorted list, as examples (same rule as `spread` in guide-rules.mjs). */
-export function examples<T>(list: readonly T[], n: number): T[] {
-  return n >= list.length ? [...list] : Array.from({ length: n }, (_, i) => list[Math.floor(((i + 0.5) * list.length) / n)]);
-}
-
 /** Same writing as every other price of the app: "₡15.000" in Spanish, "₡15,000" in English. */
 export function money(n: number, currency: "CRC" | "USD", en: boolean): string {
   return `${currency === "USD" ? "$" : "₡"}${agruparMiles(n, en ? "," : ".")}`;
