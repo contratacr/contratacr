@@ -50,7 +50,7 @@ part("scenes", () => { let s; const real = async () => (s ??= await load());
   test("the notice of an appointment, with the words of the site", async () => tells(await real())); test("what fails is tried again, and once", async () => fails(await real())); test("the files that go", async () => removes(await real())); test("the minute asks only when there is something", async () => minute(await real()));
 });
 part("mistakes", () => { const f = "core/tasks-today.ts";
-  for (const [what, scene, ...change] of [["also where they are off", tells, f, "!on.data?.enabled || ", ""], ["also to a closed account", tells, f, " || person.data.is_disabled", ""], ["what failed is done", fails, f, "if (error) throw new Error(error.message);\n}\n/** The file", "}\n/** The file"], ["two at the same time", fails, f, "if (!mine.results.length) continue;", ""],
+  for (const [what, scene, ...change] of [["also where they are off", tells, f, "!on.data?.enabled || ", ""], ["also to a closed account", tells, f, "!person.data || person.data.is_disabled) return;\n  const provider", "!person.data) return;\n  const provider"], ["what failed is done", fails, f, "if (error) throw new Error(error.message);\n}\n/** Where the files", "}\n/** Where the files"], ["two at the same time", fails, f, "if (!mine.results.length) continue;", ""],
     ["a file in use goes", removes, f, "hasFile({ owner, key })) return;", "hasFile({ owner, key })) void 0;"], ["the file of another business", removes, f, "!all || !key.startsWith(`${owner}/`)", "!all"]])
     test(`noticed: ${what}`, async () => { const s = await load([change]); try { await assert.rejects(scene(s), { code: "ERR_ASSERTION" }); } finally { seen.fail = seen.silent = false; } });
 });

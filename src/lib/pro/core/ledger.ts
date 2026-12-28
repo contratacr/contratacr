@@ -1,4 +1,5 @@
 import { advance, plain, seen, workspaceRevision } from "./clients";
+import { fiscalOf } from "./client-fiscal";
 import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, cents, day, isId, isObject, isPlain, isRevision, isText, omit, only, uuid } from "./input";
@@ -214,7 +215,7 @@ export const ledger = commands({
   /** The receipt of a payment of a job. It is one: asking for it again gives the same. */
   "payment_receipts.prepare": { write: true, route: ["POST", RECEIPTS], run(ctx, args) {
     only(args, ["entryId"], "Invalid receipt"); const e = paymentOf(ctx, args.entryId); if (e.job_id === null) return refuse("P0002", "Payment unavailable");
-    if (!receiptOf(ctx, e.id)) ctx.store.insert("payment_receipts", { payment_id: e.id, client_name: nameOfClient(ctx, e.client_id), job_title: jobOf(ctx, e.job_id)!.service, receiver: JSON.stringify({ ...receiverOf(ctx, e.client_id), ...FISCAL }), issuer: JSON.stringify(issuerNow(ctx).issuer), created_at: ctx.now });
+    if (!receiptOf(ctx, e.id)) ctx.store.insert("payment_receipts", { payment_id: e.id, client_name: nameOfClient(ctx, e.client_id), job_title: jobOf(ctx, e.job_id)!.service, receiver: JSON.stringify({ ...FISCAL, ...(fiscalOf(ctx, e.client_id) ?? receiverOf(ctx, e.client_id)) }), issuer: JSON.stringify(issuerNow(ctx).issuer), created_at: ctx.now });
     return receiptOut(ctx, receiptOf(ctx, e.id)!);
   } },
 });

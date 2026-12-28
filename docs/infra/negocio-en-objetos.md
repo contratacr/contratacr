@@ -33,6 +33,8 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `plans.ts`, `database-plans.ts` | El plan de pagos de un trabajo: cuotas, qué pago las cubre, su cobro, la aceptación del cliente, lo atrasado y sus recordatorios |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
+| `client-fiscal.ts` | Los datos de un cliente para sus cobros y recibos |
+| `reminders.ts`, `reminders-today.ts` | Los recordatorios de citas y quién los manda |
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
 | `transfer.ts`, `transfer-store.ts`, `transfer-today.ts` | El pase de un negocio completo: qué fila va a cuál, los dos extremos en el objeto y la lectura de la base (sección 8) |
 | `deliver.ts`, `where-today.ts` | El índice en D1: lo que cada negocio le cuenta y a qué negocio preguntar (sección 9) |
@@ -90,6 +92,8 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `personas.test.mjs` | Lo que una persona pidió y recibió de varios negocios, por las rutas | 4 + 8 |
 | `fuera.test.mjs` | Fotos, respuestas y página pública: el rol lo dice el objeto | 4 + 11 |
 | `eliminar.test.mjs` | Una cuenta eliminada: su negocio, sus equipos y lo que pidió | 4 + 7 |
+| `datos-de-cliente.test.mjs` | Datos para cobros de un cliente y la consulta de cédula, por comando y por ruta; quién puede | 5 + 0 |
+| `recordatorios.test.mjs` | Recordatorios de citas: los mismos que la base, una sola vez, nunca de una invitación; cambios, pase y regreso | 10 + 0 |
 | `tareas.test.mjs` | Avisos y archivos: una vez, y lo que falla se reintenta | 4 + 6 |
 | `puerta.test.mjs` | El middleware y la sesión reales: cada ruta por rol, leyendo y escribiendo, apagado y encendido; las rutas del equipo; lo que se cierra; una sola nota por cambio | 8 + 12 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
@@ -137,11 +141,12 @@ Queridas, y descritas en el comparador:
 | Código de invitación de un cliente, mucho después de vencido | siempre dice que venció, se usó o se anuló | hasta 90 días después de vencer; luego, que no es válido |
 | Cliente invitado cuya cuenta se suspendió | deja de salir como vinculado y no se le une a otro trabajo | sale vinculado (la cuenta suspendida igual no puede entrar) |
 | Nombre de quien pidió unirse, si el trabajo se hace después | el que tiene ese día | el que tenía al pedirlo; después de un pase, el del cliente del trabajo |
+| Recordatorio de una cita que cambió | dice que cambió en el mismo momento | en la siguiente vuelta, dentro del horario de envíos |
 | Llave del enlace de seguimiento | al azar | la mitad dice de qué negocio es (ya es público en su perfil) y la otra mitad, 128 bits, es al azar |
 
 **Quien sale del equipo:** se cancelan las invitaciones a su correo del equipo y al que tenía su cuenta la última vez que entró. Si después cambia a otro correo, una invitación de antes tampoco la deja entrar.
 
-**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, datos fiscales del cliente, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
+**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, lo que cada persona eligió sobre los recordatorios de citas y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
 
 ## 5. Cómo convive con lo que usa gente de verdad
 
@@ -189,7 +194,7 @@ Lo hecho está apagado; lo demás falta:
 5. **Pruebas en el flujo:** puestas (sección 3).
 6. **Rutas** (sección 7; hechas las de clientes, agenda, trabajos con sus pantallas, solicitudes, cotizaciones, cobros y equipo): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
 7. **Quien pide citas:** hecho (sección 9): su lista, cada solicitud, lo que acepta o cancela, los cambios de día, la preparación y sus archivos. El máximo de cien al día se cuenta entre todos los negocios; sin el índice, solo dentro de cada uno.
-8. **Avisos de citas:** hecho (`tasks-today.ts`): el minuto de `cloudflare-worker.js` los da desde `pro_tasks`, con los mismos textos de hoy, así que llegan hasta un minuto después. Los de cotizaciones no dan aviso en el sitio, como hoy: su correo lo manda la ruta. Los recordatorios siguen por hacer: quien los manda (`appointment-reminders-tick`, 772) busca en la base las citas de los negocios que los tienen permitidos (`pro_appointment_reminder_rollout`, hoy nadie). Falta que cada negocio deje en `pro_tasks` el de cada cita confirmada, a su hora, y lo quite si cambia. El resumen simulado de avisos (`pro_notification_digest_tick`) también lee la base; no manda nada.
+8. **Avisos de citas:** hecho (`tasks-today.ts`): el minuto de `cloudflare-worker.js` los da desde `pro_tasks`, con los mismos textos de hoy, así que llegan hasta un minuto después. Los de cotizaciones no dan aviso en el sitio, como hoy: su correo lo manda la ruta. Los recordatorios: hecho (`reminders.ts`, `reminders-today.ts`). Encendido, `appointment-reminders-tick` pregunta a cada negocio que los tiene permitidos (`pro_appointment_reminder_rollout`, hoy nadie) qué citas pedidas desde el sitio (`origin='booking'`) tocan ahora; el permiso, lo que cada persona eligió y las cuentas se leen en la base, y lo dado queda en el objeto (viaja en el pase). Antes de mandar mira también los recibos de la base. Con el interruptor, el minuto no le pregunta a la base si hay recordatorios. Falta aplicar 952 (reversa en `rollback/`) para que quien pidió una cita que solo está en el objeto pueda activarlos; lo demás funciona sin ella. El resumen simulado de avisos (`pro_notification_digest_tick`) también lee la base; no manda nada.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
 10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Los del tema `file` (también los de mensajes, que dicen en qué lugar están) los borra el mismo minuto, después de preguntar al negocio que nadie los volvió a subir.
 11. **Cotizaciones:** conectadas las del negocio y las de enlace. Quien las recibe con cuenta: hecho (sección 9), con lo que responde. `quotes/own-answer` no toca nada de esto: es de las cotizaciones de fuera de Pro (tabla `quotes`). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
@@ -203,9 +208,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 85 | Conectada: pregunta al objeto |
+| `object` | 87 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 143 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 141 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -214,9 +219,11 @@ Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se
 
 **Conectadas:** `catalog` (clientes; los productos siguen en Supabase, con su propia revisión), `agenda`, `appointment-list`, `appointment-preferences`, `appointment-requests`, `appointment-reschedule`, `visit-preparation`, `projects`, `work-tasks`, `work-schedule`, `work-calendar`, `project-notes`, `time-tracking`, `time-report`, `work-timers`, `work-costs`, `expenses`, `work-files`, `work-header`, `work-overview`, `project-details`, `projects-hub`, `field-flow`, `work-tracking` y `assistant`. De solicitudes: `lead-center`, `lead-log`, `lead-work`, `lead-files`, `lead-followups`, `lead-origins`, `lead-origin-create`, `lead-commercial-progress`, `lead-delete`, `manual-lead-work` y `request-pipeline`. De cotizaciones: `private-estimates`, `private-estimate-publications`, `private-estimate-links`, `private-estimate-work` y `quote-acceptance`. De dinero: `client-operations`, `client-balance`, `client-statement`, `client-statement-print`, `payment-overview`, `payment-metadata`, `payment-receipts`, `payment-receipt-print`, `invoice-drafts`, `invoice-management`, `invoice-payments`, `invoice-print`, `invoice-document-settings` e `invoice-issuer`. Del equipo: `team-roles`, `team-roles/custom` y `team-roles/modules`.
 
-De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center`, `client-pending`, `work-invoices`, `reports`, `getting-started`, `quote-print` y `appointment-reminders`. Los recordatorios salen "Próximamente" y no se pueden encender: quien los manda todavía lee la base.
+De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center`, `client-pending`, `work-invoices`, `reports`, `getting-started`, `quote-print` y `appointment-reminders`. Lo que cada persona eligió sobre los recordatorios sigue en la base (sección 6).
 
 De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-channels`, `notification-extras`, `invoice-delivery` y `client-dashboard`. Los avisos se arman al abrirlos, con lo que está en el objeto, una vez cada uno y para cada persona los suyos; de quién son lo dice la sesión, no lo que llega. Los de selecciones y licitaciones no llegan. Un cobro lo ve el cliente solo si el negocio se lo mostró y encendió "Cobros" en lo que ve del trabajo (por eso `client-dashboard` va junto); la primera vez que lo abre queda anotada. Lo que quien solo mira no puede hoy (marcar un aviso como leído) tampoco lo puede aquí.
+
+De los datos para cobros de un cliente (`client-fiscal.ts`): `client-fiscal`, y `identity-lookup`, que pregunta al negocio si ya tiene esa cédula; la cuenta, el límite de consultas y las cotizaciones de fuera de Pro siguen en la base.
 
 De los contactos (`clientbook.ts`): `client-contacts`, `client-contacts/fields` y `client-contacts/promote-channel`: etiquetas, campos propios, otros teléfonos y correos, traer y sacar la lista, y juntar dos clientes que son la misma persona. Igual que hoy, no se juntan dos si uno tiene dinero, cobros o cotizaciones, ni si solo el que se archiva tiene cédula (la base la toma por repetida).
 
@@ -247,7 +254,6 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
 | Seguimiento de una solicitud, y cotizar desde ella | `request-followups` `appointment-quote-context` `lead-quick-quote` |
 | Cobrar por avance; lo gastado contra lo cotizado | `work-billing` `work-budget` `purchase-orders` |
 | Detalle, listas y plantillas de una tarea; a quién se le asigna | `task-center-detail` `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
@@ -293,6 +299,8 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 
 **Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+
+**Recordatorios al regresar:** los dados en el objeto vuelven como recibos, así no se mandan otra vez. Desde que se publica `PRO_NEGOCIO_PASE=1` hasta que se corre el SQL, la base no sabe de las citas hechas en el objeto: un recordatorio cuyos 15 minutos caigan ahí no sale. Correr `back` enseguida.
 
 **Lo que no viaja o llega distinto:**
 

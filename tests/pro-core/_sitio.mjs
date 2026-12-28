@@ -26,7 +26,7 @@ export function site(c) {
     const b = {
       select(list = "*", options) { columns = list === "*" ? "*" : list.split(",").map(name).join(","); count = !!options?.head; return b; },
       eq(k, v) { where.push(`${name(k)}=${put(v)}`); return b; }, is(k) { where.push(`${name(k)} is null`); return b; }, in(k, all) { where.push(`${name(k)}=any(${put(all)})`); return b; },
-      order(k, o) { order.push(`${name(k)} ${o?.ascending === false ? "desc" : "asc"}`); return b; }, limit(n) { limit = ` limit ${n}`; return b; }, maybeSingle() { one = true; return go(); }, single() { one = true; return go(); },
+      order(k, o) { order.push(`${name(k)} ${o?.ascending === false ? "desc" : "asc"}`); return b; }, limit(n) { limit = ` limit ${n}`; return b; }, range(from, to) { limit = ` limit ${to - from + 1} offset ${from}`; return b; }, maybeSingle() { one = true; return go(); }, single() { one = true; return go(); },
       insert(row, more = "") { const keys = Object.keys(row), at = keys.map((k) => put(row[k])); made = () => `insert into ${table}(${keys.map(name)}) values(${at})${more}`; return b; },
       upsert: (row, o) => b.insert(row, o?.onConflict && !o.ignoreDuplicates ? ` on conflict(${o.onConflict}) do update set ${Object.keys(row).map((k) => `${name(k)}=excluded.${name(k)}`)}` : " on conflict do nothing"),
       update(row) { const set = Object.keys(row).map((k) => `${name(k)}=${put(row[k])}`); made = (only) => `update ${table} set ${set}${only}`; return b; }, delete() { made = (only) => `delete from ${table}${only}`; return b; },
@@ -43,7 +43,7 @@ export function site(c) {
     db, bucket, who, mails, audits,
     access: () => (who.owner ? { user: { id: who.owner, email: "prueba@example.test" }, db, isAdmin: true } : { error: Response.json({ error: "Inicie sesión" }, { status: 401 }) }),
     user: () => (who.person === null ? null : who.person === who.owner ? { id: who.person, email: "prueba@example.test" } : { id: who.owner }), member: () => (who.role ? { memberId: who.person, ownerId: who.owner, role: who.role } : null),
-    objects: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { calls.object++; if (down.object || (down.command && down.command === call.command)) throw new Error("cut"); return c.w.of(n).ask(call); } }) },
+    objects: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { calls.object++; if (down.object || (down.command && down.command === call.command)) throw new Error("cut"); return c.w.of(n).ask(call); }, ...Object.fromEntries(["dueReminders", "reminderGiven", "reminderStale"].map((m) => [m, async (all) => { if (down.object) throw new Error("cut"); return c.w.of(n)[m](all); }])) }) },
     // As session-today.ts: the hours only when they are asked, and nobody only where nobody has to be signed in.
     source: async (owner, needs = {}) => { if (!who.person && !((needs.anybody || needs.unsigned) && owner)) return null; const { hours, ...session } = c.session(needs.unsigned ? null : who.person, owner ?? who.person); return needs.hours ? { ...session, hours } : session; },
   };

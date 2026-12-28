@@ -54,6 +54,12 @@ export function put(ctx: Context, rows: ClientRow[]): number {
 const READ = ["GET", "/api/pro/catalog"] as const, WRITE = ["PATCH", "/api/pro/catalog"] as const;
 
 export const clients = commands({
+  /** Whether a client of this business already has that identification. */
+  "clients.by_identification": { write: false, route: ["POST", "/api/pro/identity-lookup"], run(ctx, args) {
+    only(args, ["identification"], "Invalid customer");
+    if (!isPlain(args.identification, 12) || !args.identification) return refuse("22023", "Invalid customer");
+    return { id: ctx.store.one<{ id: string }>("select id from clients where identification = ? limit 1", args.identification)?.id ?? null };
+  } },
   "clients.read": { write: false, route: READ, run(ctx, args) {
     only(args, ["id"], "Invalid customer");
     const c = isPlain(args.id, 160) ? clientOf(ctx, args.id) : refuse("22023", "Invalid customer");

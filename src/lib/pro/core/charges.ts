@@ -3,6 +3,7 @@ import { refuse } from "./errors";
 import { btrim, cents, day, isObject, isPlain, isRevision, isText, omit, only, uuid } from "./input";
 import { jobOf } from "./jobs";
 import { mayRestore } from "./plans";
+import { fiscalOf } from "./client-fiscal";
 import { accountOf, appliedId, entryOf, FISCAL, lastFirst, markIn, matches, METHODS, MOST_CENTS, owedOf, receivedIn, receiverOf, record, saidOf, say, usedOf, voidOf, type Entry } from "./ledger";
 import { within } from "./opportunity";
 import { issuerNow, type Issuer } from "./quotes";
@@ -108,7 +109,7 @@ function going(ctx: Context, args: Args, keys: string[], own = false): Charge {
 export function direct(ctx: Context, args: Args, job: string | null = null): { id: string } {
   within(args, ["clientId", "title", "notes", "lines", "charges"]); const words = wordsIn(args), c = isPlain(args.clientId, 160) ? ctx.store.one("select 1 x from clients where id = ? and archived = 0", args.clientId) : undefined; if (!c) return refuse("22023", "Choose an active client");
   const preparation = preparationNow(ctx);
-  return insert(ctx, { id: ctx.id, client_id: args.clientId as string, kind: "direct", source_id: ctx.id, job_id: job, ...words, receiver: JSON.stringify(receiverOf(ctx, args.clientId as string)), basis: "manual", lines: "[]", mark: "", source_cents: 0, source_tax_cents: 0, ...detailIn(args), preparation, revision: preparation ? 3 : 2 });
+  return insert(ctx, { id: ctx.id, client_id: args.clientId as string, kind: "direct", source_id: ctx.id, job_id: job, ...words, receiver: JSON.stringify(fiscalOf(ctx, args.clientId as string) ?? receiverOf(ctx, args.clientId as string)), basis: "manual", lines: "[]", mark: "", source_cents: 0, source_tax_cents: 0, ...detailIn(args), preparation, revision: preparation ? 3 : 2 });
 }
 /** A charge is never under what was already paid of it. */
 const fits = (ctx: Context, c: Charge, total: number) => { if (total < coveredOf(ctx, c.id)) refuse("22023", "Invoice total is below active applications"); };
@@ -148,7 +149,7 @@ const applied = (ctx: Context, c: Charge) => { ctx.store.run("update charges set
 const SEE = ["GET", "/api/pro/invoice-drafts"] as const, WRITE = ["POST", "/api/pro/invoice-drafts"] as const, SHELF = "/api/pro/invoice-management", PAYMENTS = "/api/pro/invoice-payments", SETTINGS = "/api/pro/invoice-document-settings";
 export const charges = commands({
   /** A job, to be charged. The charge that it already has, if it has one. */
-  "charges.source": { write: false, route: SEE, run(ctx, args) { only(args, ["kind", "sourceId"], "Invalid source"); const s = sourceOf(ctx, args.kind, args.sourceId) ?? refuse("P0002", "Source unavailable"); return { ...s, receiver: { ...s.receiver, ...FISCAL } }; } },
+  "charges.source": { write: false, route: SEE, run(ctx, args) { only(args, ["kind", "sourceId"], "Invalid source"); const s = sourceOf(ctx, args.kind, args.sourceId) ?? refuse("P0002", "Source unavailable"); return { ...s, receiver: { ...FISCAL, ...(fiscalOf(ctx, s.clientId) ?? s.receiver) } }; } },
   "charges.read": { write: false, route: SEE, run(ctx, args) { only(args, ["id"], "Invalid charge"); return whole(ctx, there(ctx, args.id)); } },
   "charges.search": { write: false, route: SEE, run(ctx, args) { within(args, ["q", "after"]); const p = page(ctx, args.q ?? "", args.after, null); return { ...p, rows: p.rows.map((r) => omit(r, "revision", "managementRevision", "archived")) }; } },
   /** Of a job. A job has one: asking for another gives the one that is there. */
