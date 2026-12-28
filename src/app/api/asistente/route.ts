@@ -100,6 +100,7 @@ import {pasa,quienEs,saca,termino} from '@/lib/asistente/conserva-lo-dicho';
 import {completarDocumento,conSuEncabezado,decirDocumento,deEsteTurno,esDocLeido,leerDocumento,pideElTexto,type DelDocumento} from '@/lib/asistente/documento-leido';
 import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
 import {repartoDesigual} from '@/lib/asistente/reparto-desigual';
+import {preguntaConHilo} from '@/lib/asistente/pregunta-con-hilo';
 import {olorDeDesague} from '@/lib/asistente/olor-de-desague';
 import {cuentaEnElTexto} from '@/lib/asistente/cuenta-en-el-texto';
 import {humoDeTomacorriente,sinDesviar} from '@/lib/asistente/sin-desviar';
@@ -663,6 +664,14 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(huele){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'olor_de_desague'}));return Response.json({replies:[{kind:'answer',text:huele,...(que?{followUps:[{label:copia('buscarOtra',{que}),text:conZona(que,lugarEnFrase(crudo)?.lugar.etiqueta,locale)}]}:{})}],group:'general'},{headers});}
    const d=riesgoDe(crudo,anteriores)||documentoAbierto(limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content))?null:repartoDesigual([...(dicho.todo??[]),crudo],locale);
    if(d){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'reparto_desigual',falta:!!d.falta}));return Response.json({replies:[d.chips?{kind:'question',text:d.texto,chips:d.chips.map(x=>({label:x,text:x}))}:{kind:'answer',text:d.texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
+  }
+  // A plain question that is of what they were talking about: what to ask before hiring, «can I say no» (pregunta-con-hilo.ts).
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
+   const crudo=String(raw.text??''),zona=lugarSolo(crudo,locale)??lugarSolo(crudo.replace(/^(?:(?:yo|i|es|its|it's|it is) )?(?:(?:vivo|estoy|live|am|i'm|im) )?(?=(?:en|in) )/i,''),locale),p=preguntaConHilo(crudo,dicho.todo??anteriores,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale,zona?.etiqueta,lugarEnFrase(crudo)?.lugar.etiqueta);
+   if(p)console.log('[asistente] propose',JSON.stringify({path:'pregunta_con_hilo'}));
+   if(p&&'di' in p)raw={...raw,text:p.di};
+   else if(p){dicho.sigue=true;const que=p.busca?objetivoDe(p.busca,'es')?.etiqueta[locale]:undefined,z=[...anteriores.slice(-4),crudo].map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean);
+    return Response.json({replies:[p.curriculum?{...laHerramienta('hacer_cv',ctx),text:p.texto}:{kind:'answer',text:p.texto,followUps:que?[{label:copia('buscarOtra',{que}),text:conZona(que,z,locale)}]:masOpciones(copia)}],group:'general'},{headers});}
   }
   // An electric shower, a gas cylinder, brakes that fail, acid in a drain (aviso-seguro.ts): the warning is fixed, and never of the model.
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
