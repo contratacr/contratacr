@@ -10,7 +10,7 @@ export function contarRespuesta(db: SupabaseClient, r: Extract<AnswerResult, { o
   const si = answer === "accepted", cual = r.title || (r.number ? `N.º ${String(r.number).padStart(4, "0")}` : ""), quien = name?.trim() || "Su cliente";
   const title = si ? "Aceptaron su cotización" : "Respondieron su cotización";
   const message = si ? `${quien} aceptó la cotización${cual ? ` "${cual}"` : ""}.` : `A su cliente no le interesa la cotización${cual ? ` "${cual}"` : ""}.`;
-  const link = r.kind === "estimate" ? `/dashboard/pro?tab=pro_estimates&estimacionPrivada=${r.estimateId}` : `/dashboard/profesional?tab=quotes&ver=${id}`, llave = `cotizacion:${id}:${answer}:${at}`;
+  const link = r.kind === "estimate" ? `/dashboard/pro?tab=pro_estimates&estimacionCompartida=${r.estimateId}&versionCompartida=${id}` : `/dashboard/profesional?tab=quotes&ver=${id}`, llave = `cotizacion:${id}:${answer}:${at}`;
   despuesDeResponder((async () => {
     const { error } = await avisar(db, { llave, user_id: owner, type: si ? "quote_accepted" : "quote_declined", title, message, data: { link, quote_kind: r.kind, quote_title: cual, client_name: name?.trim() || null } });
     if (error) console.error("[quote-answers] notice", error.message);

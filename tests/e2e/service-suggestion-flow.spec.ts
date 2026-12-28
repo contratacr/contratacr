@@ -93,7 +93,7 @@ test.describe("service requests require an explicit profile save", () => {
       await gotoOK(page, "/dashboard/profesional?tab=services&mode=offer");
       const card = page.getByTestId("service-request-invitations");
       await expect(card).toContainText(renamed);
-      await expect(card).toContainText("El servicio que sugirió ya está disponible");
+      await expect(card).toContainText("La categoría que sugirió ya está disponible");
       await page.screenshot({ path: test.info().outputPath("approved-service-invitation.png"), fullPage: true });
       const documentMarker = randomUUID();
       await page.evaluate((marker) => {

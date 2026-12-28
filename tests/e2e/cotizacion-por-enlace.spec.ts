@@ -59,7 +59,7 @@ test.describe("@seeded cotización por enlace", () => {
         await visita.locator("[data-cotizacion-responder] button").nth(1).click();
         await visita.locator('[data-cotizacion-paso="decline"] button').first().click();
         await expect(visita.locator('[data-cotizacion-respuesta="declined"]')).toBeVisible();
-        expect(errores).toEqual([]);
+        expect(errores()).toEqual([]);
       });
       // Quien la hizo ve quién aceptó, desde el enlace del aviso.
       await gotoOK(page, `/dashboard/profesional?tab=quotes&ver=${si.id}`);
@@ -121,8 +121,10 @@ for (const language of ["es", "en"] as const) test(`Mi negocio: se comparte por 
       await expect(visita.locator('[data-cotizacion-respuesta="accepted"]')).toBeVisible();
     });
     // El aviso abre esa cotización, con quién aceptó y el paso al trabajo.
-    await gotoOK(page, `/${language}/dashboard/pro?tab=pro_estimates&estimacionPrivada=${estimate.id}`);
     const publicacion = (await f.db.from("pro_private_estimate_publications").select("id").eq("estimate_id", estimate.id).single().throwOnError()).data!;
+    const aviso = async () => ((await f.db.from("notifications").select("data").eq("user_id", f.owner.id).eq("type", "quote_accepted")).data ?? [])[0]?.data as { link: string } | undefined;
+    await expect.poll(async () => (await aviso())?.link, { timeout: 30_000 }).toContain(publicacion.id);
+    await gotoOK(page, `${en ? "/en" : ""}${(await aviso())!.link}`);
     const estado = (await f.db.from("pro_private_estimate_publication_states").select("status").eq("publication_id", publicacion.id).single().throwOnError()).data!;
     expect(estado.status).toBe("accepted");
     await expect(page.locator('[data-cotizacion-respuesta-guardada="link"]').filter({ visible: true }).first()).toContainText("Ana Mora", { timeout: 90_000 });
