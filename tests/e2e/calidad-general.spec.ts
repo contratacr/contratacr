@@ -65,14 +65,15 @@ test.describe("textos", () => {
     const en = plano(leer("en"));
     expect(Object.keys(es).filter((k) => !(k in en)), "faltan en inglés").toEqual([]);
     expect(Object.keys(en).filter((k) => !(k in es)), "faltan en español").toEqual([]);
-    expect(Object.keys(es).filter((k) => variables(es[k]) !== variables(en[k])), "variables distintas entre idiomas").toEqual([]);
+    // Only the English one also says the English name of the trade.
+    expect(Object.keys(es).filter((k) => !(k === "asistenteApi.genOficio" && variables(en[k]) === "ingles,palabra") && variables(es[k]) !== variables(en[k])), "variables distintas entre idiomas").toEqual([]);
     // Un texto vacío en un idioma y lleno en el otro es una traducción olvidada.
     expect(Object.keys(es).filter((k) => (es[k] === "") !== (en[k] === "")), "vacío en un solo idioma").toEqual([]);
   });
 
   test("el inglés no arrastra signos ni frases del español", () => {
     const en = plano(leer("en"));
-    expect(Object.keys(en).filter((k) => /[¿¡]/.test(en[k])), "signos de apertura en inglés").toEqual([]);
+    expect(Object.keys(en).filter((k) => k !== "asistenteApi.genEnEspanol" /* a sentence in Spanish for them to copy */ && /[¿¡]/.test(en[k])), "signos de apertura en inglés").toEqual([]);
     const frases = /\b(Publicar|Guardar cambios|Iniciar sesión|Contraseña|Cuéntenos|Reseñas|Proyectos publicados|Notificaciones)\b/;
     expect(Object.keys(en).filter((k) => frases.test(en[k])), "frases en español dentro del inglés").toEqual([]);
   });

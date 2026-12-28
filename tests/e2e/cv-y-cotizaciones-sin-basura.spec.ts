@@ -159,7 +159,7 @@ test.describe("@seeded cotizaciones: copia, nombres completos y WhatsApp con nom
       // Completa, abre en la revisión y se puede ir a cualquier paso.
       const editor = page.getByRole("dialog");
       await expect(editor.locator('[data-resumen-fila="cliente"]')).toContainText("Cliente de la copia");
-      await editor.getByRole("button", { name: "Trabajo y precios" }).click();
+      await editor.locator("[data-resumen-fila]").filter({ hasText: "Trabajos y materiales" }).getByRole("button", { name: "Editar" }).click();
       await expect(page.getByRole("textbox", { name: "Descripción" }).nth(1)).toHaveValue("Tomacorriente doble");
       await editor.locator("[data-pasos-siguiente]").click();
       // From an opened step it goes on through the conditions to the review.

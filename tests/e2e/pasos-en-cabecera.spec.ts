@@ -17,7 +17,7 @@ const medir = (page: Page) => page.evaluate(() => {
     alto: r.height, separacion: partes[1].left - partes[0].right, ancho: r.width, izquierda: r.left, arriba: r.top, abajo: r.bottom,
     hastaLaLinea: cabecera.getBoundingClientRect().bottom - r.bottom, altoDeCabecera: cabecera.getBoundingClientRect().height,
     titulo: { arriba: t.top, abajo: t.bottom, izquierda: t.left, centro: t.left + t.width / 2, lineas: Math.round(t.height / parseFloat(getComputedStyle(titulo).lineHeight)) },
-    ventana: innerWidth, desborde: document.documentElement.scrollWidth - innerWidth,
+    ventana: document.documentElement.clientWidth, desborde: document.documentElement.scrollWidth - innerWidth,
   };
 }) as Promise<Medida>;
 

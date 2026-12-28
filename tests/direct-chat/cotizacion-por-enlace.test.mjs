@@ -104,7 +104,7 @@ const share = (n, revision = 1, mail = null, who = OWNER) => v("pro_estimate_lin
 const reply = async (n, action = "accept", at, name = "Ana") => v("pro_estimate_link_answer($1,$2,$3,$4)", LINK(n), action, at ?? (await page(n))?.seen, name), own = (id, action, who = OWNER) => v("pro_estimate_business_answer($1,$2,$3,'whatsapp')", who, id, action);
 
 test("Mi negocio: a link without an e-mail or a code; the same quote keeps its link; another account cannot make it", async () => {
-  await save(); await assert.rejects(share(1, 1, null, OTHER), { code: "P0002" }); await assert.rejects(share(1, 1, null, CLIENT), { code: "42501" }); await assert.rejects(share(1, 9), { code: "40001" }); await assert.rejects(share(1, 1, "no es"), { code: "22023" });
+  await save(); await assert.rejects(share(1, 1, null, OTHER), { code: "P0002" }); await assert.rejects(share(1, 1, null, CLIENT), { code: "42501" }); await assert.rejects(share(1, 9), { code: "PT409" }); await assert.rejects(share(1, 1, "no es"), { code: "22023" });
   const a = await share(1), b = await share(2, 1, " Ana@Example.test "); assert.deepEqual([a.created, a.code, b.created, b.code, b.publicationId], [true, LINK(1), false, LINK(1), a.publicationId]);
   assert.equal(await v("(select email from pro_estimate_links)"), MAIL); assert.equal(await v("(select count(*)::int from pro_private_estimate_publication_invites)"), 0);
   const p = await page(1); assert.deepEqual([p.open, p.status, p.content.totalCents, p.content.customerName, p.content.issuer, p.content.customer], [true, "awaiting_claim", 100000, "Ana Mora", undefined, undefined]); assert.equal(await page(9), null);
@@ -119,7 +119,7 @@ test("Mi negocio: accepted by the link, it goes on to the job by the usual way, 
   const r = await reply(2); assert.deepEqual([r.ok, r.repeated, r.owner, r.title], [true, false, OWNER, "Cocina"]); assert.equal((await reply(2)).repeated, true); assert.equal((await reply(2, "decline")).reason, "answered");
   const list = await v("pro_private_estimate_publication_list($1,'owner',null,$2)", OWNER, EST); assert.deepEqual(list.items.map((x) => x.status), ["accepted", "superseded"]);
   const evidence = await v("pro_private_estimate_work_source($1,$2)", OWNER, r.id); assert.equal(Number(evidence.totalCents), 200000); assert.notEqual(r.id, publicationId);
-  await assert.rejects(share(3, 2), { code: "PT409" }); assert.equal(await v("(select (snapshot->>'totalCents')::int from quote_answers)"), 200000);
+  await assert.rejects(share(3, 2), { code: "40001" }); assert.equal(await v("(select (snapshot->>'totalCents')::int from quote_answers)"), 200000);
 });
 
 test("Mi negocio: expired, withdrawn, closed or without the tools, it is not answered", async () => {

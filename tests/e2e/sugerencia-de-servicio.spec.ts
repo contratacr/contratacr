@@ -43,10 +43,10 @@ test.describe("sugerencia de servicio al publicar", () => {
     // El caso del 6-oct: con un servicio ya elegido, si el puesto dice otra cosa,
     // se avisa y se ofrece cambiarlo (sin cambiarlo solo).
     await puesto.fill("Plomero con experiencia");
-    await expect(sugerencia).toContainText("Por el puesto, parece de Plomería.");
+    await expect(sugerencia).toContainText("Por el puesto, parece de Fontanería.");
     await expect(elegido).toHaveText("Electricidad");
     await sugerencia.getByRole("button", { name: "Cambiar" }).click();
-    await expect(elegido).toHaveText("Plomería", { timeout: 15_000 });
+    await expect(elegido).toHaveText("Fontanería", { timeout: 15_000 });
     await page.waitForTimeout(500);
     await expect(selector).toBeHidden();
 

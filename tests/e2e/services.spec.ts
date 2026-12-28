@@ -14,7 +14,7 @@ test.describe("@smoke services catalog", () => {
 
     const search = servicesSearch(page, isMobileProject(testInfo));
     await search.fill("Plomer");
-    const result = page.locator("main").getByRole("link", { name: /Plomer[ií]a/i }).filter({ visible: true }).first();
+    const result = page.locator("main").getByRole("link", { name: /Fontaner[ií]a/i }).filter({ visible: true }).first();
     await expect(result).toBeVisible();
     await expect(result).toHaveAttribute("href", /\/profesionales\/plomeria/);
 

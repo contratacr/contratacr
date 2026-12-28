@@ -46,14 +46,14 @@ test.describe("service requests require an explicit profile save", () => {
         await expect(picker).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 20_000 });
       await picker.getByRole("button", { name: "Sugerir categoría", exact: true }).click();
-      await expect(picker).toContainText("Si lo aprobamos, le avisaremos");
+      await expect(picker).toContainText("Si la agregamos, le avisaremos");
       await picker.getByPlaceholder("Nombre de la categoría", { exact: true }).fill(name);
       const [uiRequest] = await Promise.all([
         page.waitForResponse(r => r.url().endsWith("/api/categories/suggest") && r.request().method() === "POST"),
-        picker.getByRole("button", { name: "Solicitar servicio", exact: true }).click(),
+        picker.getByRole("button", { name: "Enviar", exact: true }).click(),
       ]);
       expect(uiRequest.ok()).toBe(true);
-      await expect(picker).toContainText("Enviamos su sugerencia al equipo para revisión");
+      await expect(picker).toContainText("Recibimos su sugerencia y la vamos a revisar");
       const before = (await db.from("professionals").select("professions,services").eq("id", a.professionalId!).single()).data;
       expect((await page.request.patch("/api/admin/categories", { data: { id: "no", status: "approved" } })).status()).toBe(403);
       const submitted = await page.request.post("/api/categories/suggest", { headers, data: { name, userId: b.id } });

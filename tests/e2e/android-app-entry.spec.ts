@@ -79,7 +79,8 @@ test('installed Android action translates and updates when changing language',as
  await page.getByRole('button',{name:'Español',exact:true}).filter({visible:true}).click();
  // The menu stays open through the language change (owner 2026-12-23); the notice is behind it.
  await expect(page).toHaveURL(/(?<!\/en)\/solicitudes$/);
- await page.keyboard.press('Escape');
+ // The new language draws the menu again: the key is pressed until it listens.
+ await expect(async()=>{await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Español',exact:true})).toBeHidden({timeout:1000});await expect(page.locator('#mobile-menu,[data-mobile-menu]').filter({visible:true})).toHaveCount(0,{timeout:1000});await expect(action).toBeVisible({timeout:1000});}).toPass({timeout:15000});
  await expect(action).toHaveText('Abrir app');
 });
 

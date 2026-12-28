@@ -11,7 +11,8 @@ export function withServiceFromText<T extends { categoria?: string; grupo?: stri
   if (params.grupo || (params.categoria && params.categoria !== "todas")) return params;
   const text = normalizeText((params.q ?? "").trim());
   if (text.length < 3) return params;
-  const service = getAllCategories().find((item) => [item.label, getCategoryLabel(item.id, "en")].some((label) => normalizeText(label) === text));
+  // Its id too: it is the name it had before («Plomería» is shown as «Fontanería» since migration 922) and people keep typing it.
+  const service = getAllCategories().find((item) => [item.label, getCategoryLabel(item.id, "en"), item.id.replace(/_/g, " ")].some((label) => normalizeText(label) === text));
   return service ? { ...params, categoria: service.id, q: undefined } : params;
 }
 
