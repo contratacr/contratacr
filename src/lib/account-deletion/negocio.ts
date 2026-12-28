@@ -18,8 +18,9 @@ export async function olvidarNegocioPro(db: ReturnType<typeof createAdminClient>
     // During the transfer (`pase`) nobody writes in them: without the index there is only their own.
     if (found === "lost" || (found === "none" && coreOn())) throw new Error("It is not known in which businesses the account is");
     const own = all.get(all.idFromName(person)), files = await own.filesOf({ owner: person });
-    for (const bucket of ["pro-work-files", "pro-lead-files"]) {
-      const keys = files.filter((f) => (f.entity === "job") === (bucket === "pro-work-files")).map((f) => f.key);
+    const storeOf = (entity: string) => (entity === "job" ? "pro-work-files" : entity === "expense" ? "pro-expense-receipts" : "pro-lead-files");
+    for (const bucket of ["pro-work-files", "pro-lead-files", "pro-expense-receipts"]) {
+      const keys = files.filter((f) => storeOf(f.entity) === bucket).map((f) => f.key);
       for (let n = 0; n < keys.length; n += 100) { const { error } = await fileBucket(db, bucket).remove(keys.slice(n, n + 100), { strict: true }); if (error) throw new Error(`Storage ${bucket}: ${error.message}`); }
     }
     await own.accountDeleted({ owner: person, person });

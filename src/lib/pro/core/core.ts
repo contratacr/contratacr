@@ -81,7 +81,7 @@ export class Core {
   /** Where the bytes of all of its files are, and those that were still to go: for when the business goes. `entity` says in which store. */
   filesOf(owner: string): { entity: string; key: string }[] {
     if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return []; this.store.transaction(() => this.store.migrate());
-    return this.store.all("select entity, object_key key from files where object_key <> '' union select 'lead', key from outbox where topic = 'file'");
+    return this.store.all("select entity, object_key key from files where object_key <> '' union select 'lead', key from outbox where topic = 'file' union select 'expense', object_key from expense_receipts");
   }
   /** What the outside has not heard yet, in order. */
   outbox(limit = 100): { n: number; topic: string; key: string; value: string; at: number }[] { return this.store.opened() ? this.store.all("select n, topic, key, value, at from outbox order by n limit ?", limit) : []; }
@@ -104,7 +104,7 @@ export class Core {
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) tell("request", id);
       for (const { id } of this.store.all<{ id: string }>("select id from quote_versions where recipient = ?", person)) tell("quote", id);
       for (const { file_id } of this.store.all<{ file_id: string }>("select file_id from job_files where client = ?", person)) tell("given", file_id);
-      for (const table of ["members", "receipts"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
+      for (const table of ["members", "receipts", "notices", "notice_settings", "notice_channels", "notice_extras"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
       // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) dropLead(this.store, this.host.now(), "request", id);
       this.store.run("delete from requests where client = ?", person);

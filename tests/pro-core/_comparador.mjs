@@ -94,15 +94,15 @@ export async function comparator({ functions, states, changes = [], db, index = 
   const MARK = /^[0-9a-f]{32}$/, LINK = /^[A-Za-z0-9_-]{43}$/, OWN = { contentHash: [/^[0-9a-f]{64}$/, () => "hash"], code: [/^[a-z0-9]{20}([a-z0-9]{25})?$/, () => "code"], seen: [/^\d+\.[0-9a-f]{64}$/, (v) => `${v.split(".")[0]}.hash`], ...Object.fromEntries(["gross", "discount", "net", "tax", "total", "quantity", "unitPrice", "taxRate"].map((k) => [k, [/^\d+(\.\d+)?$/, (v) => String(Number(v))]])) }, given = new Map();
   const own = (k, v) => typeof v === "string" && k in OWN && OWN[k][0].test(v);
   function pair(a, b, key = "") {
-    if (Array.isArray(a)) { if (key !== "events") a.forEach((v, n) => pair(v, b[n])); } else if (a && typeof a === "object") for (const k of Object.keys(a)) pair(a[k], b[k], k);
+    if (Array.isArray(a)) { if (key !== "events") a.forEach((v, n) => pair(v, b[n])); } else if (a && typeof a === "object") { for (const k of Object.keys(a)) if (k in b) pair(a[k], b[k], k); }
     else if (own(key, a) || MARK.test(a) || LINK.test(a)) given.set(a, b);
   }
   const known = new Set(), seen = [new Map(), new Map()];
-  /** Ids that each side invents get the same name in the order in which they appear; hours become how far they are from now, except those that somebody chose, which are whole quarters; the place of a row (`position`, and a cursor made of it) is of each side; lists of history go in a fixed order, and who did each thing is compared in the rows. */
+  /** Ids that each side invents get the same name in the order in which they appear; hours become how far they are from now, except those that somebody chose, which are whole quarters; the place of a row (`position`, and a cursor made of it) is of each side; lists of history and of notices, where several are of the same instant, go in a fixed order, and who did each thing is compared in the rows. */
   const place = (o, k) => (k === "position" && /^\d+$/.test(typeof o[k] === "string" ? o[k] : "") ? "place" : typeof o[k] === "number" && ((k === "position" && !("builtin" in o) && !("title" in o)) || k === "nextCursor") ? "place" : k === "sourceId" && /^\d+$/.test(o[k]) ? "place" : o[k]);
   function plain(value, side, blank = false) {
     if (Array.isArray(value)) return value.map((v) => plain(v, side, blank));
-    if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [k, k === "events" && Array.isArray(value[k]) ? sorted(value[k].map(({ id: _, actorName: __, ...e }) => e), side, blank) : own(k, value[k]) ? OWN[k][1](value[k]) : plain(place(value, k), side, blank)]));
+    if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map((k) => [plain(k, side, blank), k === "events" && Array.isArray(value[k]) ? sorted(value[k].map(({ id: _, actorName: __, ...e }) => e), side, blank) : k === "items" && value[k][0]?.emailDraft !== undefined ? sorted(value[k], side, blank) : own(k, value[k]) ? OWN[k][1](value[k]) : plain(place(value, k), side, blank)]));
     if (typeof value !== "string") return value;
     if (MARK.test(value)) return "mark";
     if (LINK.test(value)) return "link";
@@ -112,7 +112,7 @@ export async function comparator({ functions, states, changes = [], db, index = 
   /** What the object calls by an id that it invented, with the id that the database invented for the same thing. */
   const theirIds = (args) => JSON.parse(JSON.stringify(args).replace(ID, (u) => { const name = seen[0].get(u); return (name && [...seen[1]].find(([, n]) => n === name)?.[0]) ?? u; }).replace(/"[A-Za-z0-9_.-]{32,110}"/g, (m) => `"${given.get(m.slice(1, -1)) ?? m.slice(1, -1)}"`));
   /** Where a list goes on is of each side: it says an hour, and the database counts it finer. */
-  const NEXT = { after: "nextCursor", entriesAfter: "nextEntryCursor", candidatesAfter: "nextCandidateCursor" }, MONEY = /^(quotes\.sales$|clients\.pending$|ledger\.|payments\.|payment_receipts\.|charges\.)/;
+  const NEXT = { after: "nextCursor", entriesAfter: "nextEntryCursor", candidatesAfter: "nextCandidateCursor" }, nextOf = (command, next) => (command === "notices.page" ? "next" : next), MONEY = /^(quotes\.sales$|clients\.pending$|ledger\.|payments\.|payment_receipts\.|charges\.|notices\.page$)/;
   const routes = await commandRoutes(), cursors = new Map();
 
   /** One command to the two. Gives back the answer of the object, once it is the same as the other. */
@@ -120,7 +120,7 @@ export async function comparator({ functions, states, changes = [], db, index = 
     const asked = call(person, owner, command, args, id), translated = theirIds(args), theirs = await inPostgres({ ...asked, args: { ...translated, ...Object.fromEntries(Object.keys(NEXT).filter((k) => cursors.has(command + k + JSON.stringify(args[k]))).map((k) => [k, cursors.get(command + k + JSON.stringify(args[k]))])) } }, routes[command]), ours = await w.of(owner).ask(asked), where = `${command} ${JSON.stringify(args)}`;
     assert.deepEqual(ours.ok ? { value: plain(ours.value, 0) } : { error: ours.code }, theirs.error ? { error: theirs.error } : { value: plain(theirs.value, 1) }, `${where}: another answer (${ours.message ?? "ok"} | ${theirs.why ?? "ok"})`);
     if (ours.ok) pair(ours.value, theirs.value);
-    for (const [k, next] of Object.entries(NEXT)) { const at = ours.ok ? ours.value?.[next] : null; if (typeof at === "number" || at?.position || (at && MONEY.test(command))) cursors.set(command + k + JSON.stringify(at), theirs.value[next]); }
+    for (const [k, next] of Object.entries(NEXT)) { const at = ours.ok ? ours.value?.[nextOf(command, next)] : null; if (typeof at === "number" || at?.position || (at && MONEY.test(command))) cursors.set(command + k + JSON.stringify(at), theirs.value[nextOf(command, next)]); }
     await same(owner, where);
     return ours.ok ? ours.value : ours.code;
   }

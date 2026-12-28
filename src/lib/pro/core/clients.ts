@@ -6,7 +6,7 @@ import { UUID } from "./session";
 // The clients of a business: pro_client_write_record, pro_mutate_catalog and pro_catalog_page, only for clients.
 
 export type Client = { id: string; name: string; email: string; phone: string; notes: string; archived: number; identification: string | null; trade_name: string | null; grouping: string | null; address: string | null };
-type Input = { id: string; name: string; email: string; phone: string; notes: string; archived: boolean; identification?: string; tradeName?: string; group?: string; address?: string };
+export type ClientRow = { id: string; name: string; email: string; phone: string; notes: string; archived: boolean; identification?: string; tradeName?: string; group?: string; address?: string };
 const PAGE = 20, MOST = 10_000, ROWS = 500;
 export const MOST_NAMES = 1000;
 const COLUMNS = "id, name, email, phone, notes, archived, identification, trade_name, grouping, address";
@@ -18,11 +18,11 @@ const out = (c: Client) => ({ id: c.id, name: c.name, email: c.email, phone: c.p
 export const plain = (v: string) => v.toLowerCase().replace(/[áéíóúüñ]/g, (l) => "aeiouun"["áéíóúüñ".indexOf(l)]);
 const clientOf = (ctx: Context, id: string) => ctx.store.one<Client>(`select ${COLUMNS} from clients where id = ?`, id);
 
-function input(row: unknown): Input {
+function input(row: unknown): ClientRow {
   if (!isObject(row) || typeof row.archived !== "boolean" || Object.keys(row).some((k) => k !== "archived" && !(k in NEEDED) && !(k in OPTIONAL))) return refuse("22023", "Invalid customer row");
   for (const [k, max] of Object.entries(NEEDED)) if (!isPlain(row[k], max)) refuse("22023", "Invalid customer field");
   for (const [k, max] of Object.entries(OPTIONAL)) if (k in row && !isPlain(row[k], max)) refuse("22023", "Invalid customer field");
-  const r = row as Input;
+  const r = row as ClientRow;
   for (const v of [r.id, r.name]) if (!v || btrim(v) !== v) refuse("22023", "Invalid customer identity");
   return r.identification === undefined || /^\d*$/.test(r.identification) ? r : refuse("22023", "Invalid customer identity");
 }
@@ -38,7 +38,8 @@ export function advance(ctx: Context): number {
 export const seen = (ctx: Context, v: unknown) => { if (v !== workspaceRevision(ctx)) refuse("40001", "revision conflict"); };
 const mayAdvance = (v: unknown): v is number => isRevision(v) && v < 2147483647;
 
-function put(ctx: Context, rows: Input[]): number {
+/** They are written, and the number of the clients moves on. */
+export function put(ctx: Context, rows: ClientRow[]): number {
   const { store, now } = ctx, { n, last } = store.one<{ n: number; last: number }>("select count(*) n, coalesce(max(position), 0) last from clients")!;
   let position = last;
   const there = new Set(rows.filter((r) => store.one("select 1 x from clients where id = ?", r.id)).map((r) => r.id));

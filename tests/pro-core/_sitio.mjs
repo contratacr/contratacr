@@ -10,7 +10,7 @@ import { build } from "esbuild";
 export function site(c) {
   const touched = [], mails = [], audits = [], down = { object: false, command: null }, calls = { object: 0 }, who = { person: null, owner: null, role: null }, files = new Map();
   // The conflict arrives with the name that the routes know, as the client of the site gives it (src/lib/supabase/conflict-code.ts).
-  const run = async (text, values, one) => { try { const rows = (await c.q(text, values)).map((r) => r.v); return { data: one ? (rows[0] ?? null) : rows, error: null }; } catch (e) { return { data: null, error: { code: e.code === "PT409" ? "40001" : e.code, message: e.message, hint: e.hint } }; } };
+  const run = async (text, values, one) => { try { const rows = (await c.q(text, values)).map((r) => r.v); return { data: one ? (rows[0] ?? null) : rows, error: null }; } catch (e) { return { data: null, error: { code: e.code === "PT409" ? "40001" : e.code, message: e.message, hint: e.hint, details: e.detail } }; } };
   const name = (k) => `"${k.trim()}"`;
   /** The client of the database that the site uses, over this one: only what this code asks of it. */
   function from(table) {

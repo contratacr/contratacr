@@ -7,6 +7,7 @@ import { btrim, day, isObject, isPlain, isRevision, only, uuid } from "./input";
 import { COLUMNS, type Job } from "./jobs";
 import { within } from "./opportunity";
 import { overview } from "./overview";
+import { CHARGES, lifeOf, type Shown } from "./showing";
 import { dayInCostaRica, iso, token } from "./store";
 import { jobFor, LAST, taskOut, type Task } from "./work";
 
@@ -27,15 +28,6 @@ function tasksOf(ctx: Context): Row[] {
 function planOf(ctx: Context, id: string) {
   const p = ctx.store.one<{ phaseId: string | null; phaseName: string | null; gone: number | null; plannedStart: string | null; plannedEnd: string | null }>("select p.phase_id phaseId, f.title phaseName, f.archived gone, p.starts plannedStart, p.ends plannedEnd from task_plans p left join job_phases f on f.job_id = p.job_id and f.id = p.phase_id where p.task_id = ?", id);
   return { taskId: id, assignment: null, plan: p ? { phaseId: p.phaseId, phaseName: p.phaseName, phaseArchived: p.gone === 1, plannedStart: p.plannedStart, plannedEnd: p.plannedEnd } : null };
-}
-
-/** When a charge is due: the day written in it, plus its days of credit; without one, the day it was made. */
-type Charge = { id: string; title: string; receiver: string; preparation: string | null; total_cents: number; archived: number; created_at: number; covered: number };
-const CHARGES = "select c.id, c.title, c.receiver, c.preparation, c.total_cents, c.archived, c.created_at, (select coalesce(sum(amount_cents), 0) from covered where charge_id = c.id) covered from charges c";
-function dueOf(c: Charge): string | null {
-  const p = c.preparation === null ? null : (JSON.parse(c.preparation) as { plannedDate: string; saleCondition: string; creditDays: number }), made = dayInCostaRica(c.created_at);
-  if (!p) return made;
-  return p.saleCondition === "credit" ? (p.plannedDate ? new Date(Date.parse(p.plannedDate) + p.creditDays * DAY).toISOString().slice(0, 10) : null) : p.plannedDate || made;
 }
 
 type Waiting = { id: string; key: string; kind: "work" | "request"; title: string; reason: string; at: string; legacy: false; priority: number; sourceRevision: number | null; requestStatus: string | null };
@@ -102,20 +94,17 @@ export const lists = commands({
     return { asOf: iso(now), fingerprint: token(all), summary: Object.fromEntries(REASONS.map((r) => [r, all.filter((w) => w.reason === r).length])), items: rest.slice(0, FEW), nextCursor: rest.length > FEW ? { priority: last.priority, at: last.at, key: last.key, asOf: iso(now) } : null };
   } },
 
-  /** The charges of a job. Showing one to the client from here is not in the object yet, so none was sent. */
+  /** The charges of a job, and where each one is. */
   "charges.of_job": { write: false, route: ["GET", "/api/pro/work-invoices"], run(ctx, args) {
     only(args, ["workId"], "Invalid job"); const j = jobFor(ctx, args.workId, "P0002");
-    return { workId: j.id, items: ctx.store.all<Charge>(`${CHARGES} where c.job_id = ? order by c.created_at desc, c.id desc limit 100`, j.id).map((c) => {
-      const left = c.total_cents - c.covered, at = iso(c.created_at);
-      return { draftId: c.id, id: c.id, title: c.title, receiver: (JSON.parse(c.receiver) as { name: string }).name, createdAt: at, updatedAt: at, status: c.archived ? "void" : c.total_cents > 0 && left <= 0 ? "paid" : "draft", totalCents: c.total_cents, balanceCents: Math.max(left, 0), dueDate: dueOf(c), daysOverdue: 0, delivered: false, sentAt: null, viewedAt: null, linkedDocs: 0 };
-    }) };
+    return { workId: j.id, items: ctx.store.all<Shown>(`${CHARGES} where c.job_id = ? order by c.created_at desc, c.id desc limit 100`, j.id).map((c) => ({ ...lifeOf(ctx, c), id: c.id, title: c.title, receiver: (JSON.parse(c.receiver) as { name: string }).name, createdAt: iso(c.created_at), updatedAt: iso(Math.max(c.created_at, c.sent_at ?? 0, c.viewed_at ?? 0)), linkedDocs: 0 })) };
   } },
 
   /** What the business charged, received and is owed, and how each job goes. It says what things cost, so it is only for who may see it (costs.ts). */
   "reports.read": { write: false, route: ["GET", "/api/pro/reports"], run(ctx, args) {
     within(args, ["from", "to"]); if (!internal(ctx)) refuse("42501", "Forbidden");
     const from = period(args.from), to = period(args.to), { store } = ctx, today = dayInCostaRica(ctx.now); if (from !== null && to !== null && from > to) refuse("22023", "Invalid report period");
-    const inside = (d: string) => (from === null || d >= from) && (to === null || d <= to), charged = store.all<Charge>(`${CHARGES} where c.archived = 0`).map((c) => ({ day: dayInCostaRica(c.created_at), total: c.total_cents, left: Math.max(c.total_cents - c.covered, 0) })).filter((c) => inside(c.day));
+    const inside = (d: string) => (from === null || d >= from) && (to === null || d <= to), charged = store.all<Shown>(`${CHARGES} where c.archived = 0`).map((c) => ({ day: dayInCostaRica(c.created_at), total: c.total_cents, left: Math.max(c.total_cents - c.covered, 0) })).filter((c) => inside(c.day));
     const sum = (all: number[]) => all.reduce((a, b) => a + b, 0), old = (least: number, most: number) => sum(charged.filter((c) => { const n = (Date.parse(today) - Date.parse(c.day)) / DAY; return n >= least && n <= most; }).map((c) => c.left));
     // As today: what was written as a payment of a charge, also when it was taken back later.
     const received = store.all<{ amount: number; day: string }>("select e.amount_cents amount, d.received day from entries e join payment_details d on d.payment_id = e.id and d.revision = (select min(revision) from payment_details where payment_id = e.id) where e.kind = 'payment' and (d.revision = 0 or exists(select 1 from allocations a where a.payment_id = e.id))").filter((p) => inside(p.day));
@@ -134,6 +123,6 @@ export const lists = commands({
   /** Which of the first steps are done, of the ones that are of the business; the others are of the account (database.ts). */
   "guide.read": { write: false, route: ["GET", "/api/pro/getting-started"], run(ctx, args) {
     only(args, [], "Invalid query"); const some = (from: string) => !!ctx.store.one(`select 1 x from ${from} limit 1`);
-    return { customer: some("clients where archived = 0"), quote: some("quotes"), job: some("jobs where cancelled = 0"), client_linked: some("requests where job_id is not null and status in ('confirmed', 'completed')"), billing: some("charges"), team: some("members") };
+    return { customer: some("clients where archived = 0"), quote: some("quotes"), job: some("jobs where cancelled = 0"), client_linked: some("requests where job_id is not null and status in ('confirmed', 'completed')"), client_view: some("job_views"), billing: some("charges"), team: some("members") };
   } },
 });

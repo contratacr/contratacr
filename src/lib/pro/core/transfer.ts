@@ -12,8 +12,8 @@ import { canonical, iso, type Row, type Value } from "./store";
 export type Raw = Record<string, unknown>;
 export type Tables = Record<string, Raw[]>;
 export type ObjectTables = Record<string, Row[]>;
-/** `b` yes or no, `j` JSON, `a` a list, `m` an hour, `z` an hour that may not be known, `x` only to compare. Without a letter, as it is. */
-type Kind = "" | "b" | "j" | "a" | "m" | "z" | "x";
+/** `b` yes or no, `j` JSON, `a` a list, `m` an hour, `z` an hour that may not be known, `x` only to compare, `g` written by the database from the others. Without a letter, as it is. */
+type Kind = "" | "b" | "j" | "a" | "m" | "z" | "x" | "g";
 type Col = { ours: string; theirs: string; kind: Kind; key: boolean };
 /** All the rows of one side, while one of them is looked at. */
 type All = { rows(table: string): Raw[]; owner: string; now: number };
@@ -80,28 +80,28 @@ const on = (name: string, key: (r: Raw) => unknown[] | null) => (r: Raw, all: Al
 };
 const of = (name: string, column: string) => on(name, (r) => (r[column] === null || r[column] === undefined ? null : [r[column]]));
 /** A number that only says how many times something changed. None is the same as zero. */
-function counter(key: string, from: string, owner: string, extra: Raw = {}): void {
-  table(from, owner, [], { revision: "" }, { only: (r) => Number(r.revision) > 0 });
+function counter(key: string, from: string, owner: string, extra: Raw = {}, column = "revision"): void {
+  table(from, owner, [], { [column]: "" }, { only: (r) => Number(r[column]) > 0 });
   PIECES.push({
-    go(all) { for (const r of all.rows(from)) all.put("meta", key, { key, value: String(r.revision) }); },
-    back(all) { const m = all.rows("meta").find((r) => r.key === key && r.value !== "0"); if (m) all.send(from, { revision: Number(m.value) }, extra); },
+    go(all) { for (const r of all.rows(from)) all.put("meta", key, { key, value: String(r[column]) }); },
+    back(all) { const m = all.rows("meta").find((r) => r.key === key && r.value !== "0"); if (m) all.send(from, { [column]: Number(m.value) }, extra); },
   });
 }
 /** What happened to something, as the screens show it. The database does not say who did it: neither do they. */
-function past(entity: string, from: string, subject: string, names: { before: string; after: string }, o: { db?: Raw; needs?: Table["needs"]; called?: boolean; into?: (r: Raw) => { before: unknown; after: unknown }; out?: (before: Raw | null, after: Raw) => Raw; action?: string; /** The object keeps the id of the change inside what was left. */ inside?: boolean } = {}): void {
-  const db = o.db ?? {}, columns = [...(o.action ? [] : ["action"]), ...(o.called ? ["before_name", "after_name"] : [])];
+function past(entity: string, from: string, subject: string, names: { before: string; after: string }, o: { db?: Raw; needs?: Table["needs"]; called?: boolean; into?: (r: Raw) => { before: unknown; after: unknown }; out?: (before: Raw | null, after: Raw) => Raw; action?: string; /** The column with the name of who did it, where it is shown. */ who?: string; /** The object keeps the id of the change inside what was left. */ inside?: boolean } = {}): void {
+  const db = o.db ?? {}, columns = [...(o.action ? [] : ["action"]), ...(o.called ? ["before_name", "after_name"] : []), ...(o.who ? [o.who] : [])];
   table(from, OWNER, [...Object.keys(db), subject, "action_id"].sort(), { ...Object.fromEntries([...Object.keys(db), subject, "action_id", ...columns].map((k) => [k, "" as Kind])), ...(o.into ? { [names.before]: "", [names.after]: "", revision: "" } : { [names.before]: "j", [names.after]: "j" }), at: "m" }, { needs: o.needs });
   PIECES.push({
     go(all) {
       for (const r of all.rows(from).filter((x) => Object.entries(db).every(([k, v]) => x[k] === v))) {
         const { before, after } = o.into ? o.into(r) : { before: r[names.before], after: r[names.after] }, at = Date.parse(str(r.at)), called = [r.before_name ?? null, r.after_name ?? null];
-        all.put("events", canonical([entity, r[subject], r.action_id]), { id: str(r.action_id), at, person: all.owner, person_name: "", action: o.action ?? str(r.action), entity, entity_id: str(r[subject]), before: text(before), after: text(o.inside ? { ...(after as Raw), actionId: r.action_id } : after), names: called.some((n) => n !== null) ? JSON.stringify(called) : null }, at + Math.min(Number((after as Raw | null)?.revision ?? 0), 999) / 1000);
+        all.put("events", canonical([entity, r[subject], r.action_id]), { id: str(r.action_id), at, person: all.owner, person_name: o.who ? str(r[o.who] ?? "") : "", action: o.action ?? str(r.action), entity, entity_id: str(r[subject]), before: text(before), after: text(o.inside ? { ...(after as Raw), actionId: r.action_id } : after), names: called.some((n) => n !== null) ? JSON.stringify(called) : null }, at + Math.min(Number((after as Raw | null)?.revision ?? 0), 999) / 1000);
       }
     },
     back(all) {
       for (const e of all.rows("events").filter((r) => r.entity === entity)) {
         const before = parse(e.before) as Raw | null, { actionId, ...rest } = parse(e.after) as Raw, after = (o.inside ? rest : parse(e.after)) as Raw, [a, b] = (parse(e.names) ?? [null, null]) as (string | null)[];
-        all.send(from, { ...db, [subject]: e.entity_id, action_id: o.inside ? actionId : e.id, at: e.at, ...(o.action ? {} : { action: e.action }), ...(o.called ? { before_name: a, after_name: b } : {}), ...(o.out ? o.out(before, after) : { [names.before]: before, [names.after]: after }) });
+        all.send(from, { ...db, [subject]: e.entity_id, action_id: o.inside ? actionId : e.id, at: e.at, ...(o.action ? {} : { action: e.action }), ...(o.called ? { before_name: a, after_name: b } : {}), ...(o.who ? { [o.who]: e.person_name } : {}), ...(o.out ? o.out(before, after) : { [names.before]: before, [names.after]: after }) });
       }
     },
   });
@@ -381,17 +381,50 @@ same("job_statuses", "pro_project_statuses", OWNER, "id* name color position cre
 same("job_hub", "pro_project_hub_state", OWNER, "job_id*=work_id viewed_at=last_viewed_at:m pinned:b status_id", { needs: [of("pro_project_statuses", "status_id")] });
 
 /** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
+// ---- What each one is told, and what the client of a job is shown
+const TOLD = "pro_notifications", SHOWN = "pro_invoice_deliveries";
+same("notices", TOLD, OWNER, "id* person*=person_id event source_key title body link:j created_at:m read_at:m", { more: () => ({ draft: 0 }) });
+same("notices", "pro_notification_email_drafts", OWNER, "id*=notification_id person*=person_id", { needs: [on(TOLD, (r) => [r.notification_id, r.person_id])], more: () => ({ draft: 1 }), where: (r) => r.draft === 1, extra: (r) => ({ subject: [...`ContrataCR Pro: ${r.title}`].slice(0, 200).join(""), body: r.body ? `${r.title}\n${r.body}` : r.title }) });
+same("notice_settings", "pro_notification_settings", OWNER, "person*=person_id prefs:j due_soon_days overdue_grace_days revision updated_at:m");
+past("notice_settings", "pro_notification_settings_history", "person_id", { before: "before_row", after: "after_row" }, { action: "settings" });
+same("notice_channels", "pro_notification_channel_prefs", OWNER, "person*=person_id whatsapp:j revision updated_at:m");
+same("notice_extras", "pro_notification_event_extras", OWNER, "person*=person_id digest:j push:j revision updated_at:m");
+same("charge_deliveries", SHOWN, USER, "charge_id*=draft_id status sent_at:m viewed_at:m revision updated_at:m", { needs: [ofCharge] });
+same("charge_delivery_events", "pro_invoice_delivery_events", USER, "id* charge_id=draft_id action at:m provider_ref", { needs: [ofCharge], at: (r) => Date.parse(str(r.at)) });
+same("job_views", "pro_client_dashboards", OWNER, `job_id*=work_id ${["updates", "daily_logs", "files", "allowances", "selections", "schedule", "punchlist", "contracts", "mood_boards", "finances", "payment_plan"].map((n) => `${n}=show_${n}:b`).join(" ")} welcome=welcome_text revision created_at:m updated_at:m`, { needs: [ofJob] });
+past("job_view", "pro_client_dashboard_history", "work_id", { before: "before_settings", after: "after_settings" }, { needs: [ofJob], action: "save" });
+
+// ---- What is kept of each client besides who they are
+const FIELD = "pro_contact_field_defs", ofClient = of("pro_clients", "client_id");
+same("client_tags", "pro_contact_tags", OWNER, "client_id*=client_id key*=tag_key:g tag", { needs: [ofClient] });
+same("client_merges", "pro_contact_merges", OWNER, "merged_id* kept_id id=action_id merged_name at:m", { needs: [of("pro_clients", "merged_id"), of("pro_clients", "kept_id")] });
+same("client_imports", "pro_contact_imports", OWNER, "id*=action_id file_name format total created skipped created_ids:a at:m");
+counter("client_fields_revision", "pro_contact_field_heads", OWNER);
+same("client_fields", FIELD, OWNER, "id* label kind options:a position archived:b created_at:m updated_at:m");
+same("client_field_values", "pro_contact_field_values", OWNER, "client_id* field_id* value", { needs: [ofClient, of(FIELD, "field_id")] });
+same("client_channels", "pro_contact_channels", OWNER, "client_id* id* kind value value_key label position", { needs: [ofClient] });
+same("client_extras", "pro_contact_extra_heads", OWNER, "client_id* revision updated_at:m", { needs: [ofClient] });
+past("client", "pro_contact_history", "client_id", { before: "before_value", after: "after_value" }, { needs: [ofClient] });
+past("client_fields", "pro_contact_field_history", "subject", { before: "before_value", after: "after_value" }, { who: "actor_name" });
+
+// ---- What is said of an expense besides what it is. What was paid and is not of the day that it was bought is fixed: it is never changed.
+const SPENT = "pro_internal_expenses", ofExpense = of(SPENT, "expense_id");
+counter("expense_refs", "pro_expense_ref_counter", USER, {}, "last_number");
+same("expense_details", "pro_expense_meta", USER, "expense_id* ref=ref_number taxable:b revision", { needs: [ofExpense], more: () => ({ billable: 0, payment_method: null, vat_rate_bps: null, category: null }) });
+same("expense_details", "pro_expense_billing", USER, "expense_id* billable:b payment_method vat_rate_bps category", { needs: [ofExpense], where: (r) => r.billable === 1 || r.payment_method !== null || r.vat_rate_bps !== null || r.category !== null });
+same("expense_payments", "pro_expense_payments", USER, "id* expense_id kind payment_id amount_cents day=paid_on method reference note created_at:m", { needs: [ofExpense] });
+same("expense_receipts", "pro_expense_receipts", USER, "id* expense_id object_key=object_path name mime=mime_type size=size_bytes sha256 archived:b created_at:m", { needs: [ofExpense] });
+
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
-  pro_expense_payments: "what was paid of an expense", pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
+  pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
-  pro_expense_receipts: "receipts of expenses", pro_invoice_deliveries: "charges shown to a client", pro_client_dashboards: "what a client sees of a job",
 };
 
 // ---- Going
 export type Left = { table: string; why: string; rows: number };
-const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n" };
+const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n", charge_delivery_events: "n" };
 
 /** The rows that have a place, and the ones that stay with whatever stands on them. The order of the map is: first what the others stand on. */
 function sieve(rows: Tables, owner: string, now: number): { all: All; stays: Map<string, Set<string>>; left: Left[] } {
@@ -482,7 +515,7 @@ export function backSql(differences: Difference[], object: ObjectTables, owner: 
     if (d.what === "delete") steps.delete.push(`delete from public.${name(t.name)} where ${where};`);
     else if (d.what === "update") steps.update.push(`update public.${name(t.name)} set ${Object.entries(d.after).map(([k, v]) => `${name(k)} = ${literal(kind(k), v)}`).join(", ")} where ${where};`);
     else {
-      const job = JOB_OF[t.name], row = Object.entries({ ...d.extra, ...d.after, ...(job ? { work_id: job(d.after, object) } : {}) }).filter(([k]) => kind(k) !== "x");
+      const job = JOB_OF[t.name], row = Object.entries({ ...d.extra, ...d.after, ...(job ? { work_id: job(d.after, object) } : {}) }).filter(([k]) => kind(k) !== "x" && kind(k) !== "g");
       steps.insert.push(`insert into public.${name(t.name)}(${[...mine.map(([k]) => k), ...row.map(([k]) => k)].map(name).join(", ")}) values(${[...mine.map(([, v]) => v), ...row.map(([k, v]) => literal(kind(k), v))].join(", ")});`);
     }
   }

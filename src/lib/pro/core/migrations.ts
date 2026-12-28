@@ -233,5 +233,47 @@ const details = [
   `create table job_hub(job_id text primary key references jobs(id), viewed_at integer, pinned integer not null default 0 check(pinned in (0, 1)), status_id text references job_statuses(id)) strict, without rowid`,
 ];
 
+const shown = [
+  // What each person that works here was told, once each: `source_key` says about what. `draft`: they also want it by e-mail, which is not sent yet.
+  `create table notices(id text primary key, person text not null, event text not null, source_key text not null, title text not null check(title <> ''), body text not null, link text not null, draft integer not null default 0 check(draft in (0, 1)), created_at integer not null, read_at integer, unique(person, event, source_key)) strict, without rowid`,
+  `create index notices_page on notices(person, created_at)`,
+  // Of what each one wants to hear, and how.
+  `create table notice_settings(person text primary key, prefs text not null, due_soon_days integer not null check(due_soon_days between 0 and 14), overdue_grace_days integer not null check(overdue_grace_days between 0 and 30), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table notice_channels(person text primary key, whatsapp text not null, revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table notice_extras(person text primary key, digest text not null, push text not null, revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+
+  // Which charges the client of a job sees in their account, since when, and what happened with each.
+  `create table charge_deliveries(charge_id text primary key references charges(id), status text not null check(status in ('sent', 'recalled')), sent_at integer not null, viewed_at integer, revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table charge_delivery_events(n integer primary key autoincrement, id text not null unique, charge_id text not null references charges(id), action text not null check(action in ('send', 'resend', 'recall', 'view', 'email_sandbox_sent', 'email_failed')), at integer not null, provider_ref text) strict`,
+  `create index charge_delivery_events_charge on charge_delivery_events(charge_id, at)`,
+  `create trigger charge_delivery_events_fixed before update on charge_delivery_events begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  // Which parts of a job its client sees. Without a row, the first three.
+  `create table job_views(job_id text primary key references jobs(id), ${["updates", "daily_logs", "files", "allowances", "selections", "schedule", "punchlist", "contracts", "mood_boards", "finances", "payment_plan"].map((n) => `${n} integer not null check(${n} in (0, 1))`).join(", ")}, welcome text, revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+];
+
+/** What a business keeps of its clients besides who they are: tags, fields of its own, other phones and e-mails, lists that were brought and two that were the same. */
+const contactbook = [
+  `create table client_tags(client_id text not null references clients(id), key text not null, tag text not null check(length(tag) between 1 and 40), primary key(client_id, key)) strict, without rowid`,
+  `create index client_tags_key on client_tags(key)`,
+  `create table client_merges(merged_id text primary key references clients(id), kept_id text not null references clients(id) check(kept_id <> merged_id), id text not null unique, merged_name text not null, at integer not null) strict, without rowid`,
+  `create table client_imports(id text primary key, file_name text not null, format text not null check(format in ('csv', 'vcard')), total integer not null, created integer not null, skipped integer not null, created_ids text not null, at integer not null) strict, without rowid`,
+  `create table client_fields(id text primary key, label text not null check(length(label) between 1 and 60), kind text not null check(kind in ('text', 'number', 'date', 'select')), options text not null, position integer not null, archived integer not null default 0 check(archived in (0, 1)), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create table client_field_values(client_id text not null references clients(id), field_id text not null references client_fields(id), value text not null check(length(value) between 1 and 500), primary key(client_id, field_id)) strict, without rowid`,
+  `create index client_field_values_field on client_field_values(field_id, value)`,
+  `create table client_channels(client_id text not null references clients(id), id text not null, kind text not null check(kind in ('phone', 'email')), value text not null, value_key text not null, label text not null default '', position integer not null, primary key(client_id, id), unique(client_id, kind, value_key)) strict, without rowid`,
+  `create table client_extras(client_id text primary key references clients(id), revision integer not null check(revision > 0), updated_at integer not null) strict, without rowid`,
+];
+
+/** What is said of an expense besides what it is: its number, its tax, who pays it, its receipt and what was paid of it. */
+const spending = [
+  `create table expense_details(expense_id text primary key references expenses(id), ref text not null unique, taxable integer not null default 0 check(taxable in (0, 1)), revision integer not null default 1 check(revision > 0), billable integer not null default 0 check(billable in (0, 1)), payment_method text, vat_rate_bps integer, category text) strict, without rowid`,
+  `insert into expense_details(expense_id, ref) select id, printf('GA-%05d', row_number() over(order by created_at, id)) from expenses`,
+  `insert into meta(key, value) select 'expense_refs', cast(count(*) as text) from expenses having count(*) > 0`,
+  `create table expense_payments(id text primary key, expense_id text not null references expenses(id), kind text not null check(kind in ('payment', 'reverse')), payment_id text unique references expense_payments(id), amount_cents integer not null check(amount_cents between 1 and 10000000000), day text not null, method text not null check(method in ('cash', 'transfer', 'card', 'other')), reference text not null, note text not null, created_at integer not null, check((kind = 'reverse') = (payment_id is not null))) strict, without rowid`,
+  `create index expense_payments_expense on expense_payments(expense_id, id)`,
+  `create table expense_receipts(id text primary key, expense_id text not null references expenses(id), object_key text not null, name text not null, mime text not null check(mime in ('image/jpeg', 'application/pdf')), size integer not null check(size > 0), sha256 text not null check(length(sha256) = 64), archived integer not null default 0 check(archived in (0, 1)), created_at integer not null) strict, without rowid`,
+  `create unique index expense_receipts_one on expense_receipts(expense_id) where archived = 0`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending];

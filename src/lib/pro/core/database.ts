@@ -1,5 +1,7 @@
 import { askCore } from "./client";
 import { LISTS } from "./database-lists";
+import { CONTACTS } from "./database-contacts";
+import { NOTICES } from "./database-notices";
 import { CLOSED, filesOf, HIDDEN, mayAsk, reach, requestsOf } from "./database-person";
 import { SALES, SALES_TABLES } from "./database-sales";
 import { TEAM } from "./database-team";
@@ -18,6 +20,7 @@ const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
   ...LISTS,
+  ...NOTICES, ...CONTACTS,
   // Clients.
   pro_catalog_page: async ({ ask }, p) => (p.p_kind === "clients" ? told(await ask("clients.page", { q: p.p_search, filter: p.p_filter, after: p.p_after }), ({ revision: _, ...v }) => v) : no()),
   pro_client_history: async ({ ask }, p) => told(await ask("clients.jobs", { id: p.p_client }), (v) => ({ ...v, quotes: [], quoteLinks: [] })),
@@ -116,17 +119,22 @@ const RPC: Record<string, Rpc> = {
   pro_work_timer_mutate: change(prefixed("timers", "start", "stop", "discard", "save"), undefined, (v) => v),
   pro_work_costs_read: async ({ ask }, p) => { const args = given({ clientId: p.p_client, workId: p.p_work, after: p.p_after }); return orNull(await (p.p_kind === "candidates" ? ask("costs.candidates", { ...args, q: p.p_search }) : ask("costs.read", args))); },
   pro_work_costs_mutate: async ({ ask }, p) => { const { action, requestId, ...args } = p.p_input as Json & { action: string; requestId: string }; return ["add_time", "edit_time", "void_time", "link_expense", "unlink_expense", "create_expense"].includes(action) ? told(await ask(`costs.${action}`, args, { id: requestId })) : no(); },
-  pro_work_cost_expense_create: async (work, p) => { const v = plainExpense(p.p_input as Json); return v ? RPC.pro_work_costs_mutate(work, { p_input: v }) : no(); },
+  pro_work_cost_expense_create: (work, p) => RPC.pro_work_costs_mutate(work, p),
   pro_expenses_read: async ({ ask }, p) => {
     const { kind, q, after, id, archived } = p.p_query as Json;
-    if (id) return no();
+    if (id && kind !== "suppliers") return told(await ask("expenses.read", { id, ...(after ? { after } : {}) }));
+    if (id) return told(await ask("suppliers.read", { id }));
     return told(await (kind === "suppliers" ? ask("suppliers.page", { q, archived: archived === "1", ...(after ? { after } : {}) }) : ask("expenses.page", { q, ...(after ? { after } : {}) })));
   },
   pro_expense_meta_save: async ({ ask }, p) => {
-    const v = plainExpense(p.p_input as Json); if (!v) return no();
-    const { action, actionId, currency: _, ...args } = input(v);
-    return action === "supplier" || action === "expense" ? told(await ask(action === "supplier" ? "suppliers.save" : "expenses.save", args, { id: actionId })) : no();
+    const { action, actionId, currency: _, ...args } = input(p.p_input), command = { supplier: "suppliers.save", expense: "expenses.save", payment: "expenses.pay", reverse: "expenses.reverse" }[action];
+    return command ? told(await ask(command, args, { id: actionId })) : no();
   },
+
+  pro_expense_meta_read: async ({ ask }, p) => told(await ask("expenses.details", { ids: p.p_ids })),
+  pro_expense_meta_set: async ({ ask }, p) => told(await ask("expenses.taxable", p.p_input as Json)),
+  pro_expense_receipt_download: async ({ ask }, p) => orNull(await ask("expense_receipts.open", { id: p.p_receipt })),
+  pro_expense_receipt_mutate: async ({ ask }, p) => { const { action, ...args } = p.p_input as Json; return action === "attach" || action === "remove" ? told(await ask(`expense_receipts.${action}`, args)) : no(); },
 
   // The files of a job; the bytes stay where they are today.
   pro_work_files_read: async ({ ask }, p) => orNull(await (p.p_file ? ask("jobfiles.read", { workId: p.p_work, fileId: p.p_file }) : ask("jobfiles.list", given({ workId: p.p_work, after: p.p_after })))),
@@ -138,11 +146,6 @@ const RPC: Record<string, Rpc> = {
   pro_work_file_ready: async ({ ask }, p) => told(await ask("jobfiles.ready", { fileId: p.p_file, sha256: p.p_sha256 })),
   pro_work_file_publish: change({ publish: "jobfiles.share" }),
 };
-/** An expense without what the object does not keep yet: who pays it, how, its tax and its category. When one of them says something, it is not saved without it. */
-function plainExpense(v: Json): Json | null {
-  const { billable, paymentMethod, vatRateBps, category, ...rest } = v;
-  return billable || paymentMethod || vatRateBps || category ? null : rest;
-}
 
 /** The tables that the routes read by themselves. */
 const TABLES: Record<string, Table> = {
@@ -150,6 +153,8 @@ const TABLES: Record<string, Table> = {
   pro_workspace_core: async ({ ask }) => told(await ask("clients.page"), ({ revision }) => ({ revision })),
   pro_clients: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("clients.read", { id: where.id }), (v) => v.client) : no()),
   pro_work: async ({ ask }, { where }) => (typeof where.id === "string" ? orNull(await ask("agenda.item", { id: where.id }), (v) => v.work) : no()),
+  /** Whether a receipt holds these bytes: without an answer, they are not taken away. */
+  pro_expense_receipts: async ({ ask }, { where }) => { const id = /\/([0-9a-f-]{36})\.(?:jpg|pdf)$/.exec(String(where.object_path))?.[1]; return id ? orNull(await ask("expense_receipts.open", { id }), (v) => [v]) : no(); },
   pro_quote_links: async () => yes(null),
   pro_business_prefs: async ({ ask }, { row }) => {
     if (!row) return told(await ask("preferences.read"), (v) => ({ simple_mode: v.simpleMode, whatsapp_templates: v.templates, tracking_statuses: v.trackingStatuses }));
