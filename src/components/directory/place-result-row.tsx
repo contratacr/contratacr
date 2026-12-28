@@ -1,5 +1,6 @@
 import {placeTypeName} from '@/lib/directory/group-tree';
 import {MapPin} from 'lucide-react';
+import type {ReactNode} from 'react';
 import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
 import type {CardExtra} from '@/lib/directory/card-extras';
 import {reviewsOn} from '@/lib/directory/place-verticals';
@@ -30,13 +31,13 @@ export function abbreviateCount(n:number,en:boolean){
 }
 const FOOD=new Set(['restaurant','cafe_bar']);
 
-export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;extra:CardExtra|null;rank:number;locale:string}){
+export function PlaceResultRow({item,extra,rank,locale,chain,branch}:{item:PlaceSearchItem;extra:CardExtra|null;rank:number;locale:string;/** Its «N sucursales» line (chain-line.tsx). */chain?:ReactNode;/** One of several of the same name in this list: its address too. */branch?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const href=`${en?'/en':''}/negocios/${item.slug}`;
  const photos=extra?.photos??[];
  const rated=reviewsOn(item.vertical.id,item.attributes.kind)&&item.rating.count>0&&item.rating.average!=null;
  const price=placePriceLevel(item.attributes);
- const area=item.address.adminArea3??item.address.adminArea2??item.address.adminArea1??null;
+ const area=[branch?item.address.line:null,item.address.adminArea3??item.address.adminArea2??item.address.adminArea1].filter(Boolean).join(', ')||null;
  const distance=formatDistance(item.distanceKm,en);
  const food=FOOD.has(item.vertical.id);
  const independent=!item.attributes.brand&&!item.attributes.chain&&(item.verificationLevel==='claimed'||item.verificationLevel==='verified'||item.verificationLevel==='license_verified');
@@ -74,5 +75,6 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
   {/* No contact and no location on record: the place page is the way on (never a dead button). */}
   <PlaceCardButtons item={item} extra={extra} locale={locale} className="mt-2"
    fallback={<a href={href} data-place-action="contact" className="relative z-10 mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-2 text-center text-[13px] font-bold leading-tight text-[#162543]">{t('Ver el negocio','See the business')}</a>}/>
+  {chain}
  </article>;
 }

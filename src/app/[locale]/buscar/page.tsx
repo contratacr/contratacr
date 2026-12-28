@@ -53,10 +53,12 @@ import { directorySectionHref, directorySectionLabel, directorySectionQuery, wit
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { namedPlace, namedPlaceFilter, namedPlaceInside } from "@/lib/search/named-place";
+import { foldChains, type ChainCounts, type Folded } from "@/lib/directory/chains";
+import { chainNode } from "@/components/directory/chain-line";
 import { mergeSectionEntries, mergeServiceBusinesses, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
-import { reviewsOn } from "@/lib/directory/place-verticals";
+import { placeSectionById, reviewsOn } from "@/lib/directory/place-verticals";
 import { placeCardPhoto, placePrimaryAction } from "@/lib/directory/place-map-points";
 import { PlaceCard } from "@/components/directory/place-card";
 import type { PlaceSearchItem } from "@/lib/directory/search-schemas";
@@ -187,10 +189,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 }
 
 /** A business card in the results list (no kind label: the card never says what kind it is, owner 2026-12-09). */
-function BusinessMixCard({ item, extra, locale, rank, tail }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; rank?: number; /** After the last professional: waits for the list to be complete (globals.css). */ tail?: boolean }) {
+function BusinessMixCard({ item, extra, locale, rank, tail, chain, branch }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; rank?: number; /** Its "N sucursales" line. */ chain?: ReactNode; /** One of several of the same name: its address too. */ branch?: boolean; /** After the last professional: waits for the list to be complete (globals.css). */ tail?: boolean }) {
   return (
     <div data-list-tail={tail ? "" : undefined} id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 lg:max-w-none lg:rounded-2xl">
-      <PlaceCard item={item} locale={locale} extra={extra} rank={rank} />
+      <PlaceCard item={item} locale={locale} extra={extra} rank={rank} chain={chain} branch={branch} />
     </div>
   );
 }
@@ -614,6 +616,14 @@ async function Resultados({ searchParams }: SearchPageProps) {
     const entryReviews = (e: (typeof sectionEntriesRanked)[number]) => e.kind === "place" ? e.item.rating.count : e.pro.reviewCount ?? 0;
     const sectionEntries = placeFilters.orden === "reviews" ? [...sectionEntriesRanked].sort((a, b) => entryReviews(b) - entryReviews(a)) : sectionEntriesRanked;
     const hasSectionList = sectionEntries.length > 0;
+    // One card per chain (chains.ts), in both lists: its other branches open under it. The counts below are of businesses.
+    const chainSearch = { q: params.q };
+    const chainOn = (f: Folded<unknown, PlaceSearchItem>, extras: Record<string, CardExtra>, href: string, counts: ChainCounts, complete: boolean) => ({
+      chain: chainNode(f, { counts, complete, href: rutaConIdioma(locale, href), list: null, locale, extras }), branch: f.asked || f.branches.length > 0,
+    });
+    const sectionCards = foldChains(sectionEntries, (e) => (e.kind === "place" ? e.item : null), chainSearch).rows.map((f) => ({
+      entry: f.row, branches: f.branches, ...chainOn(f, placeResults?.extras ?? {}, placeResults?.sectionHref ?? "", placeResults?.chains, placeResults?.complete ?? true),
+    }));
     // The section's places could not be read (error, or not within DIRECTORY_READ_DEADLINE_MS): with nothing else to list, say that.
     const placesFailed = directoryOn && !!businessSection && currentPage === 1 && (!placeResults || placeResults.failed);
     const nothingLoaded = placesFailed && allResults.length === 0 && !businessMix && !hasSectionList;
@@ -653,18 +663,27 @@ async function Resultados({ searchParams }: SearchPageProps) {
     // carries the same number. First the section list (places and its providers), then this page's professionals with the
     // service's businesses interleaved (one business before every two professionals, the rest after them), then the
     // professionals the infinite list adds.
-    const sectionOffset = hasSectionList ? sectionEntries.length : 0;
+    const sectionOffset = sectionCards.length;
     const mixItems = businessMix?.items ?? [];
-    const pageEntries = merged.entries;
-    const shownMix = pageEntries.filter((e) => e.kind === "biz").length;
+    type MixRow = (typeof merged.entries)[number] & { tail?: boolean };
+    const mixRows: MixRow[] = [...merged.entries, ...merged.tail.map((item) => ({ kind: "biz" as const, item, tail: true }))];
+    // A zone shows a few of its businesses: nobody counted the rest.
+    const mixCards = foldChains(mixRows, (e) => (e.kind === "biz" ? e.item : null), chainSearch).rows.map((f) => ({
+      entry: f.row, branches: f.branches,
+      ...chainOn(f, businessMix?.extras ?? {}, f.row.kind === "biz" ? directorySectionHref(placeSectionById(f.row.item.vertical.id)?.section ?? "", "", businessLocation) : "", null, !!businessMix && businessMix.section !== "zona" && businessMix.total <= mixItems.length),
+    }));
+    const pageEntries = mixCards.filter((c) => !c.entry.tail);
+    const shownMix = pageEntries.filter((c) => c.entry.kind === "biz").length;
     // The businesses nobody manages yet: after every professional, numbered after them.
-    const tailItems = merged.tail;
+    const tailItems = mixCards.flatMap((c) => (c.entry.tail && c.entry.kind === "biz" ? [{ ...c, item: c.entry.item }] : []));
     const tailOffset = sectionOffset + shownMix + orderedResults.length;
-    tailItems.forEach((item, i) => { numbering[`biz-${item.slug}`] = tailOffset + i + 1; });
+    // The pin of a branch carries the number of its chain's card.
+    const numberPlaces = (places: readonly PlaceSearchItem[], n: number) => { for (const p of places) numbering[`biz-${p.slug}`] = n; };
+    tailItems.forEach(({ item, branches }, i) => numberPlaces([item, ...branches], tailOffset + i + 1));
     // Professionals not on this page (the infinite list, other pages): after everything this page shows.
     orderedResults.forEach((pro, index) => { numbering[pro.id] = sectionOffset + shownMix + index + 1; });
-    sectionEntries.forEach((e, i) => { numbering[e.kind === "place" ? `biz-${e.item.slug}` : e.pro.id] = i + 1; });
-    pageEntries.forEach((e, i) => { numbering[e.kind === "pro" ? e.pro.id : `biz-${e.item.slug}`] = sectionOffset + resultOffset + i + 1; });
+    sectionCards.forEach(({ entry: e, branches }, i) => { if (e.kind === "place") numberPlaces([e.item, ...branches], i + 1); else numbering[e.pro.id] = i + 1; });
+    pageEntries.forEach(({ entry: e, branches }, i) => { const n = sectionOffset + resultOffset + i + 1; if (e.kind === "biz") numberPlaces([e.item, ...branches], n); else numbering[e.pro.id] = n; });
     // The header count is the TOTAL of cards this list shows (owner 2026-12-09), computed here on the server so the first
     // paint already carries it: the section list + the professionals of every page/infinite load (blocked ones excluded,
     // the same total the pagination uses) + the businesses mixed into page 1. Phones with the place list
@@ -704,7 +723,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
     const subtitle = headlineFor(listTotal, desktopWhat);
     // Phones and computers say the same sentence (owner 2026-12-24): the bare number looked empty.
     const phoneCountLabel = placeWhat ? headlineFor(sectionTotal, placeWhat) : subtitle;
-    return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, placesFailed, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, tailItems, tailOffset, sectionTotal, listTotal, offerTotal, showProAddCard, subtitle, phoneCountLabel };
+    return { businessMix, placeResults, sectionEntries, sectionCards, hasSectionList, nothingLoaded, placesFailed, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, tailItems, tailOffset, sectionTotal, listTotal, offerTotal, showProAddCard, subtitle, phoneCountLabel };
   };
   type Derived = ReturnType<typeof derive>;
   const filterInitialValues = {
@@ -849,9 +868,9 @@ async function Resultados({ searchParams }: SearchPageProps) {
     return (
       <>
         {addAfter === 0 && addCard}
-        {dc.tailItems.map((item, i) => (
+        {dc.tailItems.map(({ item, chain, branch }, i) => (
           <Fragment key={`biz-${item.slug}`}>
-            <BusinessMixCard tail item={item} extra={mix?.extras[item.slug] ?? null} locale={locale} rank={dc.tailOffset + i + 1} />
+            <BusinessMixCard tail item={item} extra={mix?.extras[item.slug] ?? null} locale={locale} rank={dc.tailOffset + i + 1} chain={chain} branch={branch} />
             {addAfter === i + 1 && addCard}
           </Fragment>
         ))}
@@ -875,7 +894,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
               <div className="lg:hidden" data-app-place-results>
                 <ContactAvailabilityProvider {...initialContacts}>
                   <PlaceResultsMobile results={dc.placeResults} locale={locale} query={sectionText} nearText={typeof areaName === "string" ? areaName : null}
-                    entries={dc.sectionEntries.map((e, i) => e.kind === "place" ? { key: e.key, place: e.item } : { key: e.key, node: proCard(e.pro, i + 1) })} />
+                    entries={dc.sectionCards.map(({ entry: e, chain, branch }, i) => e.kind === "place" ? { key: e.key, place: e.item, chain, branch } : { key: e.key, node: proCard(e.pro, i + 1) })} />
                 </ContactAvailabilityProvider>
               </div>
             )}
@@ -933,8 +952,8 @@ async function Resultados({ searchParams }: SearchPageProps) {
                   <div className="ccr-search-results-list -mx-4 flex min-h-full w-[calc(100%+2rem)] min-w-0 max-w-none flex-col gap-1.5 overflow-x-clip bg-white lg:mx-0 lg:min-h-0 lg:w-full lg:gap-3 lg:bg-transparent lg:overflow-visible">
                     <ContactAvailabilityProvider {...initialContacts}>
                     {/* The business section first, as ONE list: places and the section's providers ranked together. */}
-                    {dc.sectionEntries.map((entry, i) => entry.kind === "place"
-                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={dc.placeResults?.extras[entry.item.slug] ?? null} locale={locale} rank={i + 1} />
+                    {dc.sectionCards.map(({ entry, chain, branch }, i) => entry.kind === "place"
+                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={dc.placeResults?.extras[entry.item.slug] ?? null} locale={locale} rank={i + 1} chain={chain} branch={branch} />
                       : proCard(entry.pro, i + 1))}
                     {dc.hasSectionList && dc.placeResults && dc.placeResults.total > dc.placeResults.items.length && (
                       <p data-section-more={dc.placeResults.section} className="px-4 py-2 text-center lg:px-0">
@@ -943,10 +962,10 @@ async function Resultados({ searchParams }: SearchPageProps) {
                         </Link>
                       </p>
                     )}
-                    {dc.pageEntries.map((entry, i) => (
+                    {dc.pageEntries.map(({ entry, chain, branch }, i) => (
                       <Fragment key={entry.kind === "biz" ? `biz-${entry.item.slug}` : `pro-${entry.pro.id}`}>
                         {entry.kind === "biz"
-                          ? <BusinessMixCard item={entry.item} extra={dc.businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={dc.sectionOffset + resultOffset + i + 1} />
+                          ? <BusinessMixCard item={entry.item} extra={dc.businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={dc.sectionOffset + resultOffset + i + 1} chain={chain} branch={branch} />
                           : proCard(entry.pro, dc.sectionOffset + resultOffset + i + 1)}
                         {/* Professional search (owner 2026-12-09): «¿Ofrece este servicio?» after the 5th result of page 1. */}
                         {dc.showProAddCard && i === 4 && (

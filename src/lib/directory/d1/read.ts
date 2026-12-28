@@ -1,4 +1,5 @@
 import {D1_SCHEMA,MENU_SECTIONS,ORDER_COLUMN,SECTION_OF,SECTION_VERTICALS,costaRicaNow,dirNormalize,fixedSortValues,orderHead,orderTail,type OrderSort,type StoredCard} from './encode';
+import {chainKeyOf,knownNames} from '../chains';
 import type {OptionCounts} from '../search-schemas';
 
 // dir_search, dir_facets and dir_section_filter_stats answered from the copy in Cloudflare D1: same JSON, same order, same
@@ -189,8 +190,15 @@ const bound=(sql:string,b:Params)=>b.values.slice(0,Math.max(0,...[...sql.matchA
 
 /** The options with no count in dir_facets (food, brand, price level, services), with every other filter of this search on.
  * Same places as the count beside it, read in the same round trip and kept with it. */
-function optionQuery(p:Parsed,now:number):{sql:string;params:unknown[]}{
- const b=new Params(),c=common(p,b,now,true),where=[...c.where,...priceOk(p,b)],{province,canton,district}=p.zone;
+const optionQuery=(p:Parsed,now:number)=>countQuery(p,now,true,'p.cuis,p.brand,p.soda,p.atm,p.pub,p.res,p.plv','');
+/** Branches of each chain of the whole list (every filter on): what «N sucursales» says before the later pages load. */
+const chainQuery=(p:Parsed,now:number)=>{
+ // Our own list of names (letters, digits and spaces), written in the statement: they do not fit among its 100 parameters.
+ const names=knownNames(SECTION_VERTICALS[p.section]!).map(n=>`'${n}'`).join(',');
+ return countQuery(p,now,false,"p.v,p.brand,p.nm,p.kind is 'atm' atm",names?`(p.brand is not null or p.nm in(${names}))`:'p.brand is not null');
+};
+function countQuery(p:Parsed,now:number,noOptions:boolean,columns:string,only:string):{sql:string;params:unknown[]}{
+ const b=new Params(),c=common(p,b,now,noOptions),where=[...c.where,...priceOk(p,b)],{province,canton,district}=p.zone;
  if(province)where.push(`p.p1=${b.add(province)}`);
  if(canton)where.push(`p.p2=${b.add(canton)}`);
  if(district)where.push(`p.p3=${b.add(district)}`);
@@ -198,7 +206,8 @@ function optionQuery(p:Parsed,now:number):{sql:string;params:unknown[]}{
  if(p.openNow!=null)where.push(`coalesce(${c.open},0)=${+p.openNow}`);
  if(p.open24h!=null)where.push(`p.is24=${+p.open24h}`);
  const index=p.radius!=null?'geo_s':canton?'rel_sc':province?'rel_sp':'geo_s';
- const sql=`select p.cuis,p.brand,p.soda,p.atm,p.pub,p.res,p.plv,count(*) n from place p indexed by ${index} where ${where.join(' and ')} group by 1,2,3,4,5,6,7`;
+ if(only)where.push(only);
+ const sql=`select ${columns},count(*) n from place p indexed by ${index} where ${where.join(' and ')} group by ${columns.split(',').map((_,i)=>i+1).join(',')}`;
  return {sql,params:bound(sql,b)};
 }
 type OptionRow={cuis:string|null;brand:string|null;soda:number;atm:number;pub:number;res:number;plv:string|null;n:number};
@@ -226,6 +235,13 @@ function optionCounts(p:Parsed,rows:OptionRow[]):OptionCounts{
  return {base,cuisine:top(maps.cuisine),brand:top(maps.brand),priceLevel:top(maps.priceLevel),...count};
 }
 
+type ChainRow={v:string;brand:string|null;nm:string;atm:number;n:number};
+function chainCounts(rows:ChainRow[]):Record<string,number>{
+ const all=new Map<string,number>();
+ for(const r of rows){const k=chainKeyOf(r.v,r.brand,r.nm,r.atm===1);if(k)all.set(k,(all.get(k)??0)+r.n);}
+ return Object.fromEntries([...all].filter(([,n])=>n>1));
+}
+
 export const facetsFromCopy=(db:D1Database,a:SearchArgs,o:ReadOptions)=>guarded(async()=>{
  const now=o.now??Date.now(),p=parse(a),priced=MENU_SECTIONS.has(p.section),b=new Params(),c=common(p,b,now),ok=priceOk(p,b);
  // farmacias, supermercados…: a price mode without a product counts no prices.
@@ -238,7 +254,7 @@ export const facetsFromCopy=(db:D1Database,a:SearchArgs,o:ReadOptions)=>guarded(
   +`${p.zone.district?`coalesce(p.p3=${b.add(p.zone.district)},0)`:'1'} okd,${priced?'p.price':'null'} price from ${source}${where.length?' where '+where.join(' and '):''}) group by 1,2,3,4,5,6,7,8`;
  // The options are only counted for a page of one section (no page lists «lugares» or «agencias» with filters).
  const options=p.sec===p.section&&p.section!=='agencias'?optionQuery(p,now):null;
- const out=await run(db,o,now,[{sql,params:bound(sql,b)},...(options?[options]:[])]);if(!out)return null;
+ const out=await run(db,o,now,[{sql,params:bound(sql,b)},...(options?[options,chainQuery(p,now)]:[])]);if(!out)return null;
  const rows=out[0] as {a1:string|null;a2:string|null;v:string;kind:string|null;op:number;is24:number;okp:number;okd:number;n:number;lo:number|null;hi:number|null;np:number}[];
  const province=new Map<string,number>(),canton=new Map<string,number>(),vertical=new Map<string,number>(),kind=new Map<string,number>();
  const add=(m:Map<string,number>,k:string|null,n:number)=>{if(k!=null)m.set(k,(m.get(k)??0)+n);};
@@ -256,7 +272,7 @@ export const facetsFromCopy=(db:D1Database,a:SearchArgs,o:ReadOptions)=>guarded(
  }
  return {vertical:p.section,total,facets:{province:top(province),canton:top(canton,50),vertical:top(vertical),kind:top(kind),openNow,open24h,
   ...(priced||productMode?{price:{min:lo==null?null:Math.floor(lo/100),max:hi==null?null:Math.ceil(hi/100)},withPrice}:{}),
-  ...(options?{options:optionCounts(p,out[1] as OptionRow[])}:{})}};
+  ...(options?{options:{...optionCounts(p,out[1] as OptionRow[]),chains:chainCounts(out[2] as ChainRow[])}}:{})}};
 });
 
 export const statsFromCopy=(db:D1Database,section:string,o:ReadOptions)=>guarded(async()=>{

@@ -153,7 +153,9 @@ function positionFor(pro: MapProfessional): { lat: number; lng: number } | null 
 // Highlight the matching result CARD (the same look as the mouse over it, globals.css; + scroll into view).
 function highlightCard(proId: string | undefined, on: boolean, scroll: boolean) {
   if (!proId || typeof document === "undefined") return;
-  const el = document.getElementById(`pro-card-${proId}`);
+  // A branch under the line of its chain (chain-line.tsx): the card that holds it.
+  const el = document.getElementById(`pro-card-${proId}`)
+    ?? (proId.startsWith("biz-") ? document.querySelector(`[id^='pro-card-'] [data-branch-slug="${CSS.escape(proId.slice(4))}"]`)?.closest("[id^='pro-card-']") : null);
   if (!el) return;
   if (on) {
     el.classList.add("is-from-map");
@@ -699,6 +701,8 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   // Card → pin: hovering a result card highlights its pin (delegated).
   useEffect(() => {
     const cardId = (t: EventTarget | null): string | null => {
+      const branch = (t as HTMLElement | null)?.closest?.("[data-branch-slug]")?.getAttribute("data-branch-slug");
+      if (branch) return `biz-${branch}`;
       const c = (t as HTMLElement | null)?.closest?.("[id^='pro-card-']") as HTMLElement | null;
       return c ? c.id.slice("pro-card-".length) : null;
     };

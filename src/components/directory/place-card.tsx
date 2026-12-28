@@ -91,11 +91,11 @@ export const DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday
  * the place of «Contactar por llamada». The whole card opens the place page (stretched low-z link); the name link is the
  * one tab stop. Ranking reasons stay machine-readable in `data-ranking-reasons` (/como-ordenamos and the Terms).
  */
-export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSearchItem;locale:string;headingLevel?:2|3;rank?:number;extra?:CardExtra|null}){
+export function PlaceCard({item,locale,headingLevel=3,rank,extra,chain,branch}:{item:PlaceSearchItem;locale:string;headingLevel?:2|3;rank?:number;extra?:CardExtra|null;/** Its «N sucursales» line (chain-line.tsx). */chain?:ReactNode;/** One of several of the same name in this list: its address too. */branch?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const H=headingLevel===2?'h2':'h3';
  const href=`${en?'/en':''}/negocios/${item.slug}`;
- const area=[item.address.adminArea3,item.address.adminArea2,item.address.adminArea1].filter(Boolean).join(', ');
+ const area=[branch?item.address.line:null,item.address.adminArea3,item.address.adminArea2,item.address.adminArea1].filter(Boolean).join(', ');
  const distance=formatDistance(item.distanceKm,en);
  const level=item.verificationLevel as VerificationLevel;
  const brand=typeof item.attributes.brand==='string'?item.attributes.brand:typeof item.attributes.chain==='string'?item.attributes.chain:null;
@@ -169,6 +169,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
     {tags.map((x,i)=><li key={`${i}-${x}`} className={BIZ.chip} {...(i===0&&typeof item.attributes.kind==='string'?{'data-place-kind':String(item.attributes.kind)}:{})}>{x}</li>)}</ul>}
    <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2 lg:ml-auto lg:mt-0 lg:flex lg:justify-end lg:[&>*]:min-h-9 lg:[&>*]:w-auto lg:[&>*]:px-4"/>
   </div>
+  {chain}
   </div>
   {/* Whole card → the place page (stretched low-z overlay); the name link is the focusable one. */}
   <PlaceLink href={href} className="absolute inset-0 z-0" tabIndex={-1} ariaHidden/>
