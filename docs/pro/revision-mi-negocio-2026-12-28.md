@@ -1,0 +1,303 @@
+# Revisión de Mi negocio, 28 de diciembre de 2026
+
+Base local de Pro, una cuenta desechable con un cliente y un proyecto ficticios. Celular (390 px) y escritorio. No se probó en iPhone ni en el test publicado.
+
+- "Probada sí" significa que se ejecutó en pantalla. "Crear" probado es solo abrir el formulario, sin guardar, salvo que se diga otra cosa.
+- "Parpadea" es el esqueleto al volver a una sección ya visitada, medido después del arreglo en 390 px. En filas no probadas se deja "sin medir".
+- "Como Mi panel" es un juicio visual sobre la captura de la pantalla principal de la sección.
+- "Las funciones" de cada sección salen de lo visible en la captura; puede haber más dentro de menús, fichas y ventanas.
+- Errores (fallas de red o del servidor) no se provocaron en ninguna sección.
+
+Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (carpetas `antes` y `despues`; `despues` solo tiene lo que se volvió a recorrer).
+
+| Sección | Función | Probada | Como Mi panel | Parpadea | Qué se arregló | Captura |
+|---|---|---|---|---|---|---|
+| Ventas: Solicitudes | abrir sección | sí | sí (por prueba; captura nueva pendiente) | no | sección montada; "Actualizar" pasó al menú "…"; opciones de entrada como filas | antes/leads-390.png, antes/leads-escritorio.png, despues/leads-390.png |
+| Ventas: Solicitudes | volver atrás | sí | parcial | no | | antes/leads-390.png, antes/leads-escritorio.png, despues/leads-390.png |
+| Ventas: Solicitudes | crear | sí (abrir desde Inicio; guardar lo cubre `pro-lead-center`, ver nota) | parcial | no | "Canal (opcional)" sigue a la vista | antes/leads-crear-390.png, antes/leads-crear-escritorio.png, despues/leads-crear-390.png |
+| Ventas: Solicitudes | buscar | no | sin revisar | sin medir |  |  |
+| Ventas: Solicitudes | filtrar | no | sin revisar | sin medir |  |  |
+| Ventas: Solicitudes | menú «…» | no | sin revisar | sin medir |  |  |
+| Ventas: Solicitudes | vacío | sí | parcial | no |  | antes/leads-390.png, antes/leads-escritorio.png, despues/leads-390.png |
+| Ventas: Solicitudes | errores | no | sin revisar | sin medir | | |
+| Ventas: Solicitudes | confirmar y descartar cambios | sí | sí | no | diálogo sin franja blanca bajo los botones | despues/descartar-solicitud-app-390.png, despues/descartar-solicitud-web-390.png |
+| Ventas: Clientes | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/customers-390.png, antes/customers-escritorio.png, despues/customers-390.png |
+| Ventas: Clientes | volver atrás | sí | sí | no | | antes/customers-390.png, antes/customers-escritorio.png, despues/customers-390.png |
+| Ventas: Clientes | crear | no | sin revisar | sin medir |  |  |
+| Ventas: Clientes | abrir ficha | no | sin revisar | sin medir |  |  |
+| Ventas: Clientes | editar | no | sin revisar | sin medir |  |  |
+| Ventas: Clientes | buscar | no | sin revisar | sin medir |  |  |
+| Ventas: Clientes | filtrar | no | sin revisar | sin medir |  |  |
+| Ventas: Clientes | menú «…» | no | sin revisar | sin medir |  |  |
+| Ventas: Clientes | vacío | no | sin revisar | sin medir |  |  |
+| Ventas: Clientes | errores | no | sin revisar | sin medir | | |
+| Ventas: Clientes | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Citas | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/agenda-390.png, antes/agenda-escritorio.png, despues/agenda-390.png |
+| Ventas: Citas | volver atrás | sí | sí | no | | antes/agenda-390.png, antes/agenda-escritorio.png, despues/agenda-390.png |
+| Ventas: Citas | crear | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | abrir cita | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | editar | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | filtrar | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | confirmar | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | vacío | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | errores | no | sin revisar | sin medir | | |
+| Ventas: Citas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Cotizaciones | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
+| Ventas: Cotizaciones | volver atrás | sí | sí | no | | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
+| Ventas: Cotizaciones | crear | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | abrir | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | editar | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | buscar | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | filtrar | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | menú «…» | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | vacío | sí | sí | no |  | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
+| Ventas: Cotizaciones | errores | no | sin revisar | sin medir | | |
+| Ventas: Cotizaciones | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Cobros | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/billing-390.png, antes/billing-escritorio.png, despues/billing-390.png |
+| Ventas: Cobros | volver atrás | sí | sí | no | | antes/billing-390.png, antes/billing-escritorio.png, despues/billing-390.png |
+| Ventas: Cobros | crear | sí (solo abrir) | sí | no |  | antes/billing-crear-390.png, antes/billing-crear-escritorio.png, despues/billing-crear-390.png |
+| Ventas: Cobros | abrir | no | sin revisar | sin medir |  |  |
+| Ventas: Cobros | editar | no | sin revisar | sin medir |  |  |
+| Ventas: Cobros | buscar | no | sin revisar | sin medir |  |  |
+| Ventas: Cobros | filtrar | no | sin revisar | sin medir |  |  |
+| Ventas: Cobros | menú «…» | no | sin revisar | sin medir |  |  |
+| Ventas: Cobros | vacío | sí | sí | no |  | antes/billing-390.png, antes/billing-escritorio.png, despues/billing-390.png |
+| Ventas: Cobros | errores | no | sin revisar | sin medir | | |
+| Ventas: Cobros | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Pagos | abrir sección | sí | sí | no | sin botón "Actualizar" suelto | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
+| Ventas: Pagos | volver atrás | sí | sí | no | | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
+| Ventas: Pagos | buscar | no | sin revisar | sin medir |  |  |
+| Ventas: Pagos | filtrar | no | sin revisar | sin medir |  |  |
+| Ventas: Pagos | menú «…» | no | sin revisar | sin medir |  |  |
+| Ventas: Pagos | exportar | no | sin revisar | sin medir |  |  |
+| Ventas: Pagos | vacío | sí | sí | no |  | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
+| Ventas: Pagos | errores | no | sin revisar | sin medir | | |
+| Ventas: Pagos | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Mensajes | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/messages-390.png, antes/messages-escritorio.png, despues/messages-390.png |
+| Ventas: Mensajes | volver atrás | sí | sí | no | | antes/messages-390.png, antes/messages-escritorio.png, despues/messages-390.png |
+| Ventas: Mensajes | filtrar | no | sin revisar | sin medir |  |  |
+| Ventas: Mensajes | preferencias | no | sin revisar | sin medir |  |  |
+| Ventas: Mensajes | vacío | sí | sí | no |  | antes/messages-390.png, antes/messages-escritorio.png, despues/messages-390.png |
+| Ventas: Mensajes | errores | no | sin revisar | sin medir | | |
+| Ventas: Mensajes | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Trabajo: Proyectos | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/projects-390.png, antes/projects-escritorio.png, despues/projects-390.png |
+| Trabajo: Proyectos | volver atrás | sí | sí | no | | antes/projects-390.png, antes/projects-escritorio.png, despues/projects-390.png |
+| Trabajo: Proyectos | crear | no | sin revisar | sin medir |  |  |
+| Trabajo: Proyectos | abrir | no | sin revisar | sin medir |  |  |
+| Trabajo: Proyectos | buscar | no | sin revisar | sin medir |  |  |
+| Trabajo: Proyectos | filtrar | no | sin revisar | sin medir |  |  |
+| Trabajo: Proyectos | menú «…» | no | sin revisar | sin medir |  |  |
+| Trabajo: Proyectos | vacío | no | sin revisar | sin medir |  |  |
+| Trabajo: Proyectos | errores | no | sin revisar | sin medir | | |
+| Trabajo: Proyectos | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Trabajo: Tareas | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/tasks-390.png, antes/tasks-escritorio.png, despues/tasks-390.png |
+| Trabajo: Tareas | volver atrás | sí | sí | no | | antes/tasks-390.png, antes/tasks-escritorio.png, despues/tasks-390.png |
+| Trabajo: Tareas | crear | no | sin revisar | sin medir |  |  |
+| Trabajo: Tareas | abrir | no | sin revisar | sin medir |  |  |
+| Trabajo: Tareas | editar | no | sin revisar | sin medir |  |  |
+| Trabajo: Tareas | buscar | no | sin revisar | sin medir |  |  |
+| Trabajo: Tareas | filtrar | no | sin revisar | sin medir |  |  |
+| Trabajo: Tareas | vacío | sí | sí | no |  | antes/tasks-390.png, antes/tasks-escritorio.png, despues/tasks-390.png |
+| Trabajo: Tareas | errores | no | sin revisar | sin medir | | |
+| Trabajo: Tareas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Trabajo: Horas | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/hours-390.png, antes/hours-escritorio.png, despues/hours-390.png |
+| Trabajo: Horas | volver atrás | sí | sí | no | | antes/hours-390.png, antes/hours-escritorio.png, despues/hours-390.png |
+| Trabajo: Horas | cambiar semana | no | sin revisar | sin medir |  |  |
+| Trabajo: Horas | filtrar | no | sin revisar | sin medir |  |  |
+| Trabajo: Horas | vacío | sí | sí | no |  | antes/hours-390.png, antes/hours-escritorio.png, despues/hours-390.png |
+| Trabajo: Horas | errores | no | sin revisar | sin medir | | |
+| Trabajo: Horas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Trabajo: Preparar visitas | abrir sección | sí | sí (abre como ventana) | no | sin esqueleto al reabrir (`pro-volver-sin-esqueleto`, 390 y escritorio) | antes/preparation-390.png, antes/preparation-escritorio.png, despues/preparation-390.png |
+| Trabajo: Preparar visitas | volver atrás | sí | sí | no |  | antes/preparation-390.png, antes/preparation-escritorio.png, despues/preparation-390.png |
+| Trabajo: Preparar visitas | editar | no | sin revisar | sin medir |  |  |
+| Trabajo: Preparar visitas | agregar pregunta | no | sin revisar | sin medir |  |  |
+| Trabajo: Preparar visitas | guardar | no | sin revisar | sin medir |  |  |
+| Trabajo: Preparar visitas | errores | no | sin revisar | sin medir | | |
+| Trabajo: Preparar visitas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Negocio: Productos y servicios | abrir sección | sí | parcial (punto suelto antes del texto en el botón del vacío) | no | sección montada al volver (antes mostraba esqueleto) | antes/catalog-390.png, antes/catalog-escritorio.png, despues/catalog-390.png |
+| Negocio: Productos y servicios | volver atrás | sí | parcial | no | | antes/catalog-390.png, antes/catalog-escritorio.png, despues/catalog-390.png |
+| Negocio: Productos y servicios | crear | no | sin revisar | sin medir |  |  |
+| Negocio: Productos y servicios | abrir | no | sin revisar | sin medir |  |  |
+| Negocio: Productos y servicios | editar | no | sin revisar | sin medir |  |  |
+| Negocio: Productos y servicios | buscar | no | sin revisar | sin medir |  |  |
+| Negocio: Productos y servicios | filtrar | no | sin revisar | sin medir |  |  |
+| Negocio: Productos y servicios | menú «…» | no | sin revisar | sin medir |  |  |
+| Negocio: Productos y servicios | vacío | sí | parcial | no |  | antes/catalog-390.png, antes/catalog-escritorio.png, despues/catalog-390.png |
+| Negocio: Productos y servicios | errores | no | sin revisar | sin medir | | |
+| Negocio: Productos y servicios | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Negocio: Servicios frecuentes | abrir sección | sí | parcial (botón principal sin ícono «+»; abre como ventana) | no | sin esqueleto al reabrir; la lista de atrás ya no se vuelve a cargar | antes/services-390.png, antes/services-escritorio.png, despues/services-390.png |
+| Negocio: Servicios frecuentes | volver atrás | sí | parcial | no |  | antes/services-390.png, antes/services-escritorio.png, despues/services-390.png |
+| Negocio: Servicios frecuentes | crear | no | sin revisar | sin medir |  |  |
+| Negocio: Servicios frecuentes | editar | no | sin revisar | sin medir |  |  |
+| Negocio: Servicios frecuentes | buscar | no | sin revisar | sin medir |  |  |
+| Negocio: Servicios frecuentes | filtrar | no | sin revisar | sin medir |  |  |
+| Negocio: Servicios frecuentes | vacío | sí | parcial | sí |  | antes/services-390.png, antes/services-escritorio.png, despues/services-390.png |
+| Negocio: Servicios frecuentes | errores | no | sin revisar | sin medir | | |
+| Negocio: Servicios frecuentes | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Negocio: Gastos | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/expenses-390.png, antes/expenses-escritorio.png, despues/expenses-390.png |
+| Negocio: Gastos | volver atrás | sí | sí | no | | antes/expenses-390.png, antes/expenses-escritorio.png, despues/expenses-390.png |
+| Negocio: Gastos | crear | sí (solo abrir) | sí | no |  | antes/expenses-crear-390.png, antes/expenses-crear-escritorio.png, despues/expenses-crear-390.png |
+| Negocio: Gastos | abrir | no | sin revisar | sin medir |  |  |
+| Negocio: Gastos | editar | no | sin revisar | sin medir |  |  |
+| Negocio: Gastos | buscar | no | sin revisar | sin medir |  |  |
+| Negocio: Gastos | filtrar | no | sin revisar | sin medir |  |  |
+| Negocio: Gastos | vacío | sí | sí | no |  | antes/expenses-390.png, antes/expenses-escritorio.png, despues/expenses-390.png |
+| Negocio: Gastos | errores | no | sin revisar | sin medir | | |
+| Negocio: Gastos | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Negocio: Proveedores | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/suppliers-390.png, antes/suppliers-escritorio.png, despues/suppliers-390.png |
+| Negocio: Proveedores | volver atrás | sí | sí | no | | antes/suppliers-390.png, antes/suppliers-escritorio.png, despues/suppliers-390.png |
+| Negocio: Proveedores | crear | no | sin revisar | sin medir |  |  |
+| Negocio: Proveedores | abrir | no | sin revisar | sin medir |  |  |
+| Negocio: Proveedores | editar | no | sin revisar | sin medir |  |  |
+| Negocio: Proveedores | buscar | no | sin revisar | sin medir |  |  |
+| Negocio: Proveedores | filtrar | no | sin revisar | sin medir |  |  |
+| Negocio: Proveedores | vacío | sí | sí | no |  | antes/suppliers-390.png, antes/suppliers-escritorio.png, despues/suppliers-390.png |
+| Negocio: Proveedores | errores | no | sin revisar | sin medir | | |
+| Negocio: Proveedores | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Negocio: Archivos | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/files-390.png, antes/files-escritorio.png, despues/files-390.png |
+| Negocio: Archivos | volver atrás | sí | sí | no | | antes/files-390.png, antes/files-escritorio.png, despues/files-390.png |
+| Negocio: Archivos | subir | no | sin revisar | sin medir |  |  |
+| Negocio: Archivos | nueva carpeta | no | sin revisar | sin medir |  |  |
+| Negocio: Archivos | papelera | no | sin revisar | sin medir |  |  |
+| Negocio: Archivos | buscar | no | sin revisar | sin medir |  |  |
+| Negocio: Archivos | filtrar | no | sin revisar | sin medir |  |  |
+| Negocio: Archivos | menú «…» | no | sin revisar | sin medir |  |  |
+| Negocio: Archivos | vacío | sí | sí | no |  | antes/files-390.png, antes/files-escritorio.png, despues/files-390.png |
+| Negocio: Archivos | errores | no | sin revisar | sin medir | | |
+| Negocio: Archivos | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Negocio: Equipo | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/team-390.png, antes/team-escritorio.png, despues/team-390.png |
+| Negocio: Equipo | volver atrás | sí | sí | no | | antes/team-390.png, antes/team-escritorio.png, despues/team-390.png |
+| Negocio: Equipo | invitar | no | sin revisar | sin medir |  |  |
+| Negocio: Equipo | roles | no | sin revisar | sin medir |  |  |
+| Negocio: Equipo | permisos | no | sin revisar | sin medir |  |  |
+| Negocio: Equipo | unirse a otro negocio | no | sin revisar | sin medir |  |  |
+| Negocio: Equipo | errores | no | sin revisar | sin medir | | |
+| Negocio: Equipo | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Negocio: Estadísticas de mi negocio | abrir sección | sí | parcial (tarjetas de cifras propias) | no | sección montada al volver (antes mostraba esqueleto) | antes/reports-390.png, antes/reports-escritorio.png, despues/reports-390.png |
+| Negocio: Estadísticas de mi negocio | volver atrás | sí | parcial | no | | antes/reports-390.png, antes/reports-escritorio.png, despues/reports-390.png |
+| Negocio: Estadísticas de mi negocio | elegir reporte | no | sin revisar | sin medir |  |  |
+| Negocio: Estadísticas de mi negocio | elegir período | no | sin revisar | sin medir |  |  |
+| Negocio: Estadísticas de mi negocio | exportar | no | sin revisar | sin medir |  |  |
+| Negocio: Estadísticas de mi negocio | vacío | sí | parcial | no |  | antes/reports-390.png, antes/reports-escritorio.png, despues/reports-390.png |
+| Negocio: Estadísticas de mi negocio | errores | no | sin revisar | sin medir | | |
+| Negocio: Estadísticas de mi negocio | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Mercadeo: Perfil público | abrir sección | sí | sí | no |  | antes/profile-390.png, antes/profile-escritorio.png, despues/profile-390.png |
+| Mercadeo: Perfil público | volver atrás | sí | sí | no | | antes/profile-390.png, antes/profile-escritorio.png, despues/profile-390.png |
+| Mercadeo: Perfil público | ver perfil | no | sin revisar | sin medir |  |  |
+| Mercadeo: Perfil público | editar perfil | no | sin revisar | sin medir |  |  |
+| Mercadeo: Perfil público | abrir estadísticas | no | sin revisar | sin medir |  |  |
+| Mercadeo: Perfil público | errores | no | sin revisar | sin medir | | |
+| Mercadeo: Perfil público | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Mercadeo: Formulario de contacto | abrir sección | sí | sí | no |  | antes/contact_form-390.png, antes/contact_form-escritorio.png, despues/contact_form-390.png |
+| Mercadeo: Formulario de contacto | volver atrás | sí | sí | no | | antes/contact_form-390.png, antes/contact_form-escritorio.png, despues/contact_form-390.png |
+| Mercadeo: Formulario de contacto | abrir enlaces | no | sin revisar | sin medir |  |  |
+| Mercadeo: Formulario de contacto | errores | no | sin revisar | sin medir | | |
+| Mercadeo: Formulario de contacto | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Mercadeo: Sitio web | abrir sección | sí | no (listas nativas del navegador) | no | sección montada al volver (antes mostraba esqueleto) | antes/website-390.png, antes/website-escritorio.png, despues/website-390.png |
+| Mercadeo: Sitio web | volver atrás | sí | no | no | | antes/website-390.png, antes/website-escritorio.png, despues/website-390.png |
+| Mercadeo: Sitio web | guardar borrador | no | sin revisar | sin medir |  |  |
+| Mercadeo: Sitio web | vista previa | no | sin revisar | sin medir |  |  |
+| Mercadeo: Sitio web | publicar | no | sin revisar | sin medir |  |  |
+| Mercadeo: Sitio web | editar | no | sin revisar | sin medir |  |  |
+| Mercadeo: Sitio web | errores | no | sin revisar | sin medir | | |
+| Mercadeo: Sitio web | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Mercadeo: Trabajos realizados | abrir sección | sí | no (lista nativa del navegador y tarjetas propias) | no | sección montada al volver (antes mostraba esqueleto) | antes/portfolio-390.png, antes/portfolio-escritorio.png, despues/portfolio-390.png |
+| Mercadeo: Trabajos realizados | volver atrás | sí | no | no | | antes/portfolio-390.png, antes/portfolio-escritorio.png, despues/portfolio-390.png |
+| Mercadeo: Trabajos realizados | cambiar período | no | sin revisar | sin medir |  |  |
+| Mercadeo: Trabajos realizados | publicar trabajo | no | sin revisar | sin medir |  |  |
+| Mercadeo: Trabajos realizados | errores | no | sin revisar | sin medir | | |
+| Mercadeo: Trabajos realizados | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Mercadeo: Resultados de marketing | abrir sección | sí | parcial (pestañas en dos filas) | no | sección montada al volver (antes mostraba esqueleto) | antes/insights-390.png, antes/insights-escritorio.png, despues/insights-390.png |
+| Mercadeo: Resultados de marketing | volver atrás | sí | parcial | no | | antes/insights-390.png, antes/insights-escritorio.png, despues/insights-390.png |
+| Mercadeo: Resultados de marketing | cambiar pestaña | no | sin revisar | sin medir |  |  |
+| Mercadeo: Resultados de marketing | completar perfil | no | sin revisar | sin medir |  |  |
+| Mercadeo: Resultados de marketing | errores | no | sin revisar | sin medir | | |
+| Mercadeo: Resultados de marketing | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ajustes: Modo sencillo y módulos | abrir sección | sí | parcial (tarjetas de selección propias) | no |  | antes/editions-390.png, antes/editions-escritorio.png, despues/editions-390.png |
+| Ajustes: Modo sencillo y módulos | volver atrás | sí | parcial | no | | antes/editions-390.png, antes/editions-escritorio.png, despues/editions-390.png |
+| Ajustes: Modo sencillo y módulos | cambiar modo | no | sin revisar | sin medir |  |  |
+| Ajustes: Modo sencillo y módulos | elegir edición | no | sin revisar | sin medir |  |  |
+| Ajustes: Modo sencillo y módulos | errores | no | sin revisar | sin medir | | |
+| Ajustes: Modo sencillo y módulos | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ajustes: Documentos con su marca | abrir sección | sí | parcial (pie con «Descartar cambios» y «Guardar marca» alineado a la derecha, distinto del resto) | no |  | antes/branding-escritorio.png, despues/branding-390.png |
+| Ajustes: Documentos con su marca | volver atrás | sí | parcial | no | | antes/branding-escritorio.png, despues/branding-390.png |
+| Ajustes: Documentos con su marca | editar | no | sin revisar | sin medir |  |  |
+| Ajustes: Documentos con su marca | elegir logo | no | sin revisar | sin medir |  |  |
+| Ajustes: Documentos con su marca | guardar | no | sin revisar | sin medir |  |  |
+| Ajustes: Documentos con su marca | descartar cambios del pie | no | sin revisar | sin medir |  |  |
+| Ajustes: Documentos con su marca | errores | no | sin revisar | sin medir | | |
+| Ajustes: Documentos con su marca | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ajustes: Plantillas | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/templates-390.png, antes/templates-escritorio.png, despues/templates-390.png |
+| Ajustes: Plantillas | volver atrás | sí | sí | no | | antes/templates-390.png, antes/templates-escritorio.png, despues/templates-390.png |
+| Ajustes: Plantillas | abrir mensaje | no | sin revisar | sin medir |  |  |
+| Ajustes: Plantillas | editar | no | sin revisar | sin medir |  |  |
+| Ajustes: Plantillas | crear | no | sin revisar | sin medir |  |  |
+| Ajustes: Plantillas | errores | no | sin revisar | sin medir | | |
+| Ajustes: Plantillas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ajustes: Categorías | abrir sección | sí | parcial (botones dentro de tarjetas en vez de filas) | no | sección montada al volver (antes mostraba esqueleto) | antes/categories-390.png, antes/categories-escritorio.png, despues/categories-390.png |
+| Ajustes: Categorías | volver atrás | sí | parcial | no | | antes/categories-390.png, antes/categories-escritorio.png, despues/categories-390.png |
+| Ajustes: Categorías | administrar | no | sin revisar | sin medir |  |  |
+| Ajustes: Categorías | crear | no | sin revisar | sin medir |  |  |
+| Ajustes: Categorías | editar | no | sin revisar | sin medir |  |  |
+| Ajustes: Categorías | errores | no | sin revisar | sin medir | | |
+| Ajustes: Categorías | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ajustes: Importar listas | abrir sección | sí | parcial (botones dentro de tarjetas en vez de filas) | no |  | antes/imports-390.png, antes/imports-escritorio.png, despues/imports-390.png |
+| Ajustes: Importar listas | volver atrás | sí | parcial | no | | antes/imports-390.png, antes/imports-escritorio.png, despues/imports-390.png |
+| Ajustes: Importar listas | importar | no | sin revisar | sin medir |  |  |
+| Ajustes: Importar listas | errores | no | sin revisar | sin medir | | |
+| Ajustes: Importar listas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ajustes: Reuniones | abrir sección | sí | no (listas y fecha nativas del navegador) | no | sección montada al volver (antes mostraba esqueleto) | antes/meetings-390.png, antes/meetings-escritorio.png, despues/meetings-390.png |
+| Ajustes: Reuniones | volver atrás | sí | no | no | | antes/meetings-390.png, antes/meetings-escritorio.png, despues/meetings-390.png |
+| Ajustes: Reuniones | crear | no | sin revisar | sin medir |  |  |
+| Ajustes: Reuniones | abrir | no | sin revisar | sin medir |  |  |
+| Ajustes: Reuniones | errores | no | sin revisar | sin medir | | |
+| Ajustes: Reuniones | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ajustes: Avisos | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/notifications-390.png, antes/notifications-escritorio.png, despues/notifications-390.png |
+| Ajustes: Avisos | volver atrás | sí | sí | no | | antes/notifications-390.png, antes/notifications-escritorio.png, despues/notifications-390.png |
+| Ajustes: Avisos | filtrar | no | sin revisar | sin medir |  |  |
+| Ajustes: Avisos | preferencias | no | sin revisar | sin medir |  |  |
+| Ajustes: Avisos | vacío | sí | sí | no |  | antes/notifications-390.png, antes/notifications-escritorio.png, despues/notifications-390.png |
+| Ajustes: Avisos | errores | no | sin revisar | sin medir | | |
+| Ajustes: Avisos | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ayuda: Centro de ayuda | abrir sección | sí | sí | no |  | antes/help_center-390.png, antes/help_center-escritorio.png, despues/help_center-390.png |
+| Ayuda: Centro de ayuda | volver atrás | sí | sí | no | | antes/help_center-390.png, antes/help_center-escritorio.png, despues/help_center-390.png |
+| Ayuda: Centro de ayuda | buscar | no | sin revisar | sin medir |  |  |
+| Ayuda: Centro de ayuda | filtrar | no | sin revisar | sin medir |  |  |
+| Ayuda: Centro de ayuda | abrir guía | no | sin revisar | sin medir |  |  |
+| Ayuda: Centro de ayuda | errores | no | sin revisar | sin medir | | |
+| Ayuda: Centro de ayuda | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ayuda: Formación | abrir sección | sí | parcial (tarjetas propias con botón de texto) | no | sección montada al volver (antes mostraba esqueleto) | antes/training-390.png, antes/training-escritorio.png, despues/training-390.png |
+| Ayuda: Formación | volver atrás | sí | parcial | no | | antes/training-390.png, antes/training-escritorio.png, despues/training-390.png |
+| Ayuda: Formación | abrir herramienta | no | sin revisar | sin medir |  |  |
+| Ayuda: Formación | marcar completada | no | sin revisar | sin medir |  |  |
+| Ayuda: Formación | errores | no | sin revisar | sin medir | | |
+| Ayuda: Formación | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ayuda: Soporte Pro | abrir sección | sí | no (lista nativa del navegador) | no | sección montada al volver (antes mostraba esqueleto) | antes/support-390.png, antes/support-escritorio.png, despues/support-390.png |
+| Ayuda: Soporte Pro | volver atrás | sí | no | no | | antes/support-390.png, antes/support-escritorio.png, despues/support-390.png |
+| Ayuda: Soporte Pro | enviar consulta | no | sin revisar | sin medir |  |  |
+| Ayuda: Soporte Pro | abrir consulta | no | sin revisar | sin medir |  |  |
+| Ayuda: Soporte Pro | errores | no | sin revisar | sin medir | | |
+| Ayuda: Soporte Pro | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+
+## Segunda pasada (28 dic, tarde)
+
+| Sección | Función | Probada | Prueba |
+|---|---|---|---|
+| Inicio | dos preguntas la primera vez: omitir, volver, que no salga de nuevo | sí, 390 y escritorio | `pro-first-entry` |
+| Inicio | tres botones grandes abren solicitud, cotización y cita (solo abrir) | sí, 390 y escritorio | `pro-first-entry` |
+| Solicitudes | formulario de contacto, importar, ocultar | sí | `pro-contact-form` |
+| Ventas | cotizaciones, cobros y pagos, enlaces | sí | `pro-sales-workspace` |
+| Modo sencillo | menú e interruptor | sí | `pro-modo-sencillo-menu` |
+
+No pasaron:
+
+- `pro-first-day` (escritorio): se detiene al compartir una cotización ("Enviar cotización" no responde al clic). No se comparó contra el código anterior.
+- `pro-lead-origin-create-journey` pasa 6/6 con el formulario como está; falló 5 al mover "Canal" a "Más datos", por eso no se movió. `pro-lead-center` no se volvió a correr completo al final.
+
+## Para continuar
+
+1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. No se hizo el recorrido función por función. Empezar por Clientes, Cotizaciones, Citas, Trabajos (con el trabajo abierto) y Cobros.
+2. Diseño sin revisar: el trabajo abierto y sus vistas, y las pestañas "Cobros/Pagos" (subrayadas, distintas de los filtros).
+3. Diseño pendiente en los componentes compartidos: listas y fecha nativas (Sitio web, Trabajos realizados, Reuniones, Soporte Pro), tarjetas con botones (Categorías, Importar listas, Formación).
+4. "Solo lo necesario a la vista" en los demás formularios de crear (incluido "Canal" en solicitud).
+5. No medido: primer ingreso a cada sección, saltos y segundo pintado.

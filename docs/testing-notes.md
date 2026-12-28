@@ -30,11 +30,25 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Junto al estimado, "Publicar una solicitud" (lavado de vehículos no la admite: solo "Ver profesionales").
 - [ ] Asistente: "¿cuánto cuesta reparar una fuga de agua?" dice el precio estimado, sin mencionar fuentes en la guía.
 - Pruebas: `scripts/directory/price-guides.test.mjs`, `tests/e2e/price-guides.spec.ts`, `scripts/asistente/ronda_6.test.mjs` y `ronda_31.test.mjs`.
+## 28 dic: primera entrada a Mi negocio y tres botones en Inicio
+- [ ] La primera vez: dos preguntas, una por pantalla, cada una con "Omitir" (la flecha en la segunda vuelve a la primera). No vuelve a salir en esa cuenta, ni en otro teléfono. No sale a un colaborador ni en la demostración.
+- [ ] Las cuentas que ya usaban Mi negocio también la ven una vez.
+- [ ] La segunda pregunta abre el formulario elegido (solicitud, cotización o cita).
+- [ ] Inicio: tres botones grandes (Nueva solicitud, Cotizar, Agendar cita) arriba de las secciones.
+- Pendiente: en "Agregar solicitud", "Canal (opcional)" sigue a la vista (moverlo a "Más datos" rompía el guardado con canal).
+- Prueba: `tests/e2e/pro-first-entry.spec.ts`.
+
+## 28 dic: Mi negocio, detalles de diseño y ventanas sin esqueleto
+- [ ] Solicitudes: ya no hay "Actualizar" suelto; está en el menú "…". "Cómo le llegan las solicitudes" se ve como filas iguales a las del resto, y "Ocultar" sigue funcionando.
+- [ ] Pagos y Recibos: ya no hay botón "Actualizar" (la lista se pone al día al entrar; si falla, sigue "Reintentar").
+- [ ] Formularios con listas de clientes o productos: mientras cargan no aparece "Cargando opciones…" repetido debajo del campo.
+- [ ] "Preparar visitas" y "Servicios frecuentes": al cerrar y volver a abrir se ven de inmediato, y la lista de atrás no se vuelve a cargar.
+- Prueba: `tests/e2e/pro-volver-sin-esqueleto.spec.ts`.
+
 ## 28 dic: Mi negocio sin esqueleto al volver a una sección
 - [ ] Entrar a una sección, volver a la lista y entrar otra vez: se ve de inmediato lo ya cargado (y se actualiza solo).
 - [ ] Cambiar algo en una sección (p. ej. crear un cliente) y abrir otra ya visitada: muestra el dato nuevo.
 - [ ] "Descartar cambios": al volver a la sección no aparece lo descartado.
-- Pendiente: "Preparar visitas" y "Servicios frecuentes" (ventanas) todavía muestran esqueleto al reabrir.
 - Prueba: `tests/e2e/pro-volver-sin-esqueleto.spec.ts`.
 
 ## 28 dic: diálogos centrados sin franja blanca bajo los botones

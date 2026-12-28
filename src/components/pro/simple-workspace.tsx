@@ -14,6 +14,8 @@ import {useLocale,useTranslations} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {VisitPreparationSettings} from './visit-preparation';
 import {ProGettingStarted} from './pro-getting-started';
+import {ProStartButtons} from './pro-start-buttons';
+import {ProWelcome} from './pro-welcome';
 import {navigatePro,currentProPath,closeProStep,PRO_BEFORE_PATH_CHANGE} from '@/lib/pro/navigation';
 import {crTodayISO} from '@/lib/time-cr';
 import type {AppointmentRequest} from '@/lib/pro/appointment-requests';
@@ -42,7 +44,8 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
    :simple===null?<PanelListSkeleton rows={8}/>
    :group?<ProGroupSections group={group} top={top} before={group.key==='settings'||group.key==='more'?<SimpleModeSwitch/>:undefined}/>
-   :<><ProGroupRows groups={groups}/>{simple&&<><ProDay/><LeadFollowupSummary/></>}</>}
+   :<><ProStartButtons/><ProGroupRows groups={groups}/>{simple&&<><ProDay/><LeadFollowupSummary/></>}</>}
+  {taskCenter&&!group&&params.get('prepararVisita')!=='1'&&<ProWelcome/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;
 }

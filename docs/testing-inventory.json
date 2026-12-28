@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1707,
-    "controls": 7172,
+    "files": 1710,
+    "controls": 7174,
     "pages": 164,
     "handlers": 509,
-    "components": 937,
+    "components": 940,
     "hooks": 40,
-    "specs": 799
+    "specs": 800
   },
   "dashboardTabs": [
     "pro_tools",
@@ -59133,7 +59133,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 30,
+          "line": 33,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setHidden(true);try{localStorage.setItem(storeKey,'1');}catch{/* browser storage unavailable */}}}",
@@ -59141,7 +59141,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 31,
+          "line": 34,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{action}",
@@ -60446,14 +60446,6 @@
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void load(page.nextCursor!)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 184,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>void load()}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
@@ -64072,14 +64064,6 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 78,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>setTick(value=>value+1)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
           "line": 81,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
@@ -64238,15 +64222,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 46,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>setTick(value=>value+1)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 49,
+          "line": 48,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setDetailTick(value=>value+1)}",
@@ -64254,7 +64230,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 49,
+          "line": 48,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setDetailTick(value=>value+1)}",
@@ -67343,6 +67319,51 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/pro/pro-start-buttons.tsx",
+      "kind": "Componente",
+      "group": "Otros: clasificación manual pendiente",
+      "route": null,
+      "exports": [
+        "ProStartButtons"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 12,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>startInPro(start)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/pro/pro-start.ts",
+      "kind": "Componente",
+      "group": "Otros: clasificación manual pendiente",
+      "route": null,
+      "exports": [
+        "startInPro"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/pro/pro-support.tsx",
       "kind": "Componente",
       "group": "Soporte",
@@ -67564,6 +67585,57 @@
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P0"
+    },
+    {
+      "file": "src/components/pro/pro-welcome.tsx",
+      "kind": "Componente",
+      "group": "Otros: clasificación manual pendiente",
+      "route": null,
+      "exports": [
+        "ProWelcome"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 40,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>step===1?setStep(2):finish()}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 44,
+          "tag": "OpcionDeInicio",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>chooseTeam(true)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 45,
+          "tag": "OpcionDeInicio",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>chooseTeam(false)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 46,
+          "tag": "OpcionDeInicio",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>finish(start)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
     },
     {
       "file": "src/components/pro/pro-workspace-lazy.tsx",
@@ -72142,7 +72214,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 54,
+          "line": 57,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{id=>{const item=tabs.find(item=>item.view===id);if(item&&view!==item.view)navigatePro(item.tab);}}",
@@ -73484,7 +73556,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 147,
+          "line": 150,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void cancel()}",
@@ -73492,7 +73564,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 147,
+          "line": 150,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -73500,7 +73572,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 149,
+          "line": 152,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void edit()}",
@@ -73508,7 +73580,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 150,
+          "line": 153,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event=>{event.preventDefault();void mutate('save',editing??undefined);}}",
@@ -73516,7 +73588,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 152,
+          "line": 155,
           "tag": "Input",
           "label": "{t('Nombre del servicio frecuente','Frequent service name')}",
           "handler": "{event=>change({name:event.target.value})}",
@@ -73524,7 +73596,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 156,
           "tag": "CatalogSelect",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{item=>{if(!item)return;try{const line=servicePackageCatalogLine(item),replace=draft.lines.length===1&&!draft.lines[0].description&&draft.lines[0].quantity==='1'&&draft.lines[0].unitPrice==='0'&&draft.lines[0].kind==='service'&&!draft.lines[0].sku&&!draft.lines[0].cabys&&draft.lines[0].unit==='Sp';change({lines:replace?[line]:[...draft.lines,line]});setCatalogVersion(value=>value+1);if(!/^\\d+$/.test(line.unitPrice))setNotice(t('El catálogo usa un precio con decimales. Revíselo y escriba el precio en colones enteros antes de guardar este servicio frecuente.','The catalog price has decimals. Review it and enter a whole-colón price before saving this frequent service.'));}catch{setError(t('Este registro no cabe en el servicio frecuente. Agregue una línea manual y revise su descripción, cantidad y precio.','This record does not fit the frequent service. Add a manual line and review its description, quantity and price.'));}}}",
@@ -73532,7 +73604,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 156,
+          "line": 159,
           "tag": "Button",
           "label": "{t('Quitar línea ','Remove line ')+(index+1)}",
           "handler": "{()=>change({lines:draft.lines.filter((_,i)=>i!==index)})}",
@@ -73540,7 +73612,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 157,
+          "line": 160,
           "tag": "Input",
           "label": "{t('Descripción de línea ','Line description ')+(index+1)}",
           "handler": "{event=>changeLine(index,{description:event.target.value})}",
@@ -73548,7 +73620,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 158,
+          "line": 161,
           "tag": "Input",
           "label": "{t('Cantidad de línea ','Line quantity ')+(index+1)}",
           "handler": "{event=>changeLine(index,{quantity:event.target.value})}",
@@ -73556,7 +73628,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 158,
+          "line": 161,
           "tag": "Input",
           "label": "{t('Precio de línea ','Line price ')+(index+1)}",
           "handler": "{event=>changeLine(index,{unitPrice:event.target.value})}",
@@ -73564,7 +73636,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 159,
+          "line": 162,
           "tag": "Desplegable",
           "label": "{t('Tipo de línea ','Line type ')+(index+1)}",
           "handler": "{event=>changeLine(index,{kind:event.target.value as ServicePackageLine['kind']})}",
@@ -73572,7 +73644,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 159,
+          "line": 162,
           "tag": "Input",
           "label": "{t('Unidad de línea ','Line unit ')+(index+1)}",
           "handler": "{event=>changeLine(index,{unit:event.target.value})}",
@@ -73580,7 +73652,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 159,
+          "line": 162,
           "tag": "Input",
           "label": "{'SKU '+(index+1)}",
           "handler": "{event=>changeLine(index,{sku:event.target.value})}",
@@ -73588,7 +73660,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 161,
+          "line": 164,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>change({lines:[...draft.lines,lineBlank()]})}",
@@ -73596,7 +73668,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 162,
+          "line": 165,
           "tag": "Textarea",
           "label": "{t('Nota del servicio frecuente','Frequent service note')}",
           "handler": "{event=>change({notes:event.target.value})}",
@@ -73604,7 +73676,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 165,
+          "line": 168,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{value=>{resetPage();setFilter(value as 'active'|'archived');}}",
@@ -73612,7 +73684,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 166,
+          "line": 169,
           "tag": "ProSearchField",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{value=>{resetPage();setSearch(value);}}",
@@ -73620,7 +73692,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 168,
+          "line": 171,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void edit(row)}",
@@ -73628,7 +73700,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 170,
+          "line": 173,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void load(cursor)}",
@@ -73636,7 +73708,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 172,
+          "line": 175,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{const request=pending.current;if(request)void mutate(request.action,request.targetId);}}",
@@ -73644,7 +73716,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 172,
+          "line": 175,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{if(recoveryBlocked)setRecoveryTick(value=>value+1);else void load();}}",
@@ -73734,7 +73806,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 62,
+          "line": 65,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setAttempt(value=>value+1)}",
@@ -73742,7 +73814,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 62,
+          "line": 65,
           "tag": "FilaDeRegistro",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})}",
@@ -73750,7 +73822,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 64,
+          "line": 67,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_agenda',{dia:day})}",
@@ -73758,7 +73830,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 78,
+          "line": 81,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setAttempt(value=>value+1)}",
@@ -73766,7 +73838,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 79,
+          "line": 82,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_agenda',{estadoCitaSolicitud:'requested'})}",
@@ -76835,7 +76907,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 42,
+          "line": 46,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void remote.load()}",
@@ -76843,7 +76915,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 42,
+          "line": 46,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submit}",
@@ -76851,7 +76923,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 43,
+          "line": 47,
           "tag": "Desplegable",
           "label": "{t('Tiempo entre visitas','Time between visits')}",
           "handler": "{e=>change({...value,bufferMinutes:Number(e.target.value)})}",
@@ -76859,7 +76931,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 44,
+          "line": 48,
           "tag": "Desplegable",
           "label": "{t('Anticipación mínima','Minimum notice')}",
           "handler": "{e=>{if(e.target.value==='custom'){setCustomNotice(true);return;}setCustomNotice(false);change({...value,noticeMinutes:Number(e.target.value)});}}",
@@ -76867,7 +76939,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 45,
+          "line": 49,
           "tag": "Input",
           "label": "{t('Anticipación mínima para reservas (minutos)','Minimum booking notice (minutes)')}",
           "handler": "{e=>change({...value,noticeMinutes:Number(e.target.value)})}",
@@ -76875,7 +76947,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 48,
+          "line": 52,
           "tag": "Input",
           "label": "{t('Pregunta','Question')+' '+(index+1)}",
           "handler": "{e=>change({...value,questions:value.questions.map(q=>q.id===question.id?{...q,label:e.target.value}:q)})}",
@@ -76883,7 +76955,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 48,
+          "line": 52,
           "tag": "Input",
           "label": "{t('Servicio (vacío para todos)','Service (empty for all)')}",
           "handler": "{e=>change({...value,questions:value.questions.map(q=>q.id===question.id?{...q,service:e.target.value}:q)})}",
@@ -76891,7 +76963,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 48,
+          "line": 52,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>change({...value,questions:value.questions.map(q=>q.id===question.id?{...q,required:e.target.checked}:q)})}",
@@ -76899,7 +76971,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 48,
+          "line": 52,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>change({...value,questions:value.questions.filter(q=>q.id!==question.id)})}",
@@ -76907,7 +76979,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 49,
+          "line": 53,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>change({...value,questions:[...value.questions,{id:crypto.randomUUID(),label:'',service:'',required:false}]})}",
@@ -76915,7 +76987,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 51,
+          "line": 55,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setDraft(null);setCustomNotice(false);saved.setError('');void remote.load();}}",
@@ -76923,7 +76995,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 51,
+          "line": 55,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{saved.retry}",
@@ -76931,7 +77003,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 51,
+          "line": 55,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -76939,7 +77011,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 67,
+          "line": 71,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void remote.load()}",
@@ -76947,7 +77019,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 69,
+          "line": 73,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submit}",
@@ -76955,7 +77027,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 69,
+          "line": 73,
           "tag": "Textarea",
           "label": "{question.label+(question.required?' *':'')}",
           "handler": "{e=>{setDraft([...answers.filter(a=>a.id!==question.id),{id:question.id,value:e.target.value}]);setNotice(false);saved.setError('');}}",
@@ -76963,7 +77035,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 71,
+          "line": 75,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setEditing(true);setNotice(false);}}",
@@ -76971,7 +77043,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 71,
+          "line": 75,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setDraft(null);setEditing(false);saved.setError('');}}",
@@ -76979,7 +77051,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 71,
+          "line": 75,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{saved.retry}",
@@ -76987,7 +77059,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 71,
+          "line": 75,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -76995,7 +77067,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 73,
+          "line": 77,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void remote.load()}",
@@ -105040,6 +105112,15 @@
       ]
     },
     {
+      "file": "tests/e2e/pro-first-entry.spec.ts",
+      "cases": [
+        {
+          "line": 9,
+          "title": "'First entry asks once and the three large buttons open their form'"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/pro-fix13.spec.ts",
       "cases": [
         {
@@ -108810,8 +108891,12 @@
       "file": "tests/e2e/pro-volver-sin-esqueleto.spec.ts",
       "cases": [
         {
-          "line": 14,
+          "line": 19,
           "title": "'A section of Mi negocio shows no skeleton when you come back to it'"
+        },
+        {
+          "line": 68,
+          "title": "'Preparar visitas and Servicios frecuentes show no skeleton when opened again'"
         }
       ]
     },

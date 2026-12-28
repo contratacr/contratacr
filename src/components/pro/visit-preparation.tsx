@@ -2,6 +2,7 @@
 import {ClipboardList} from 'lucide-react';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
+import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {Desplegable} from '@/components/ui/desplegable';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
@@ -14,9 +15,12 @@ const noticeOptions=[15,30,60,120,240,1440,2880,10080];
 const etiqueta='mb-1.5 block text-sm font-medium text-[#374151]',ayuda='mt-1 text-[13px] font-normal text-[#52627a]';
 const api='/api/pro/visit-preparation';
 type Mutation=ReturnType<typeof visitPreparationMutationSchema.parse>;
-function useResource<T>(url:string){
- const [value,setValue]=useState<T|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(false),sequence=useRef(0);
+// The last answer of this visit, per account: opening the screen again paints it at once and refreshes behind it.
+const kept=new Map<string,unknown>();
+function useResource<T>(url:string,keep?:string){
+ const [value,setValue]=useState<T|null>(()=>keep?(kept.get(keep) as T|undefined)??null:null),[loading,setLoading]=useState(true),[error,setError]=useState(false),sequence=useRef(0);
  const load=useCallback(async()=>{const current=++sequence.current;setLoading(true);setError(false);try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();const b=await r.json();if(current===sequence.current)setValue(b);}catch{if(current===sequence.current)setError(true);}finally{if(current===sequence.current)setLoading(false);}},[url]);
+ useEffect(()=>{if(keep&&value!==null)kept.set(keep,value);},[keep,value]);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate]);
  // Skeleton only before the first answer: a refresh keeps what is on screen.
@@ -30,7 +34,7 @@ function useLeaveWarning(dirty:boolean){useEffect(()=>{if(!dirty)return;const be
 export function VisitPreparationSettings({embedded=false}:{embedded?:boolean}={}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [customNotice,setCustomNotice]=useState(false);
- const remote=useResource<VisitSettings>(api+'?settings=1'),[draft,setDraft]=useState<VisitSettings|null>(null),[notice,setNotice]=useState(false),[leaveWarning,setLeaveWarning]=useState(false);
+ const {user}=useAuth(),remote=useResource<VisitSettings>(api+'?settings=1',user?.id),[draft,setDraft]=useState<VisitSettings|null>(null),[notice,setNotice]=useState(false),[leaveWarning,setLeaveWarning]=useState(false);
  const saved=useSave<VisitSettings>(value=>{remote.setValue(value);setDraft(null);setNotice(true);}),value=draft||remote.value,dirty=!!draft,blocked=saved.saving||saved.uncertain;
  const warnLeaving=useCallback(()=>setLeaveWarning(true),[]);
  useProChildGuard(dirty||blocked,warnLeaving);
