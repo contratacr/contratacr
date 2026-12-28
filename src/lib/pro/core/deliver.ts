@@ -1,4 +1,5 @@
 import { tellPhotos } from "./handover";
+import { KEPT_MS } from "./jobinvites";
 import type { Request } from "./requests";
 import type { Store } from "./store";
 
@@ -52,6 +53,7 @@ export function tellEverything(store: Store, now: number): void {
   tell("start", "", null);
   for (const m of store.all<{ person: string; role: string; active: number; created_at: number }>("select person, role, active, created_at from members order by created_at, id")) tell("member", m.person, { made: m.created_at, ...(m.active === 1 ? { role: m.role } : { left: true }) });
   for (const i of store.all<{ code_hash: string; expires_at: number }>("select code_hash, expires_at from invites where status = 'pending' and expires_at > ? order by id", now)) tell("invite", i.code_hash, { until: i.expires_at });
+  for (const i of store.all<{ code_hash: string; expires_at: number }>("select code_hash, expires_at from job_invites where expires_at > ? order by id", now - KEPT_MS)) tell("invite", i.code_hash, { until: i.expires_at + KEPT_MS });
   for (const r of store.all<Request>("select * from requests order by position")) tell("request", r.id, { client: r.client, status: r.status, made: r.created_at });
   for (const v of store.all<{ id: string; recipient: string; status: string; created_at: number }>("select v.id, v.recipient, v.status, v.created_at from quote_versions v join quotes q on q.id = v.quote_id where v.recipient = q.recipient order by v.created_at, v.id")) tell("quote", v.id, { client: v.recipient, status: v.status, made: v.created_at });
   for (const f of store.all<{ file_id: string; client: string; shared_at: number }>("select file_id, client, shared_at from job_files where client is not null and shared_at is not null order by shared_at, file_id")) tell("given", f.file_id, { client: f.client, made: f.shared_at });

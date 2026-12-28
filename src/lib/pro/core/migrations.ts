@@ -302,5 +302,15 @@ const handovers = [
   `create trigger handovers_fixed before update on handovers when old.acknowledged_at is not null or new.job_id <> old.job_id or new.version <> old.version or new.client <> old.client or new.content <> old.content or new.service <> old.service or new.completed_at <> old.completed_at or new.published_at <> old.published_at begin select raise(abort, 'CHECK constraint failed: what was given is not changed'); end`,
 ];
 
+/** The account of a customer in a job: the codes that the business gives, by their hash, and who asked to join the job of a quote that they accepted. A request says whether it was asked
+ *  from the site (`booking`) or is the place of an account that was invited (`project_invite`). */
+const invited = [
+  `alter table requests add column origin text not null default 'booking' check(origin in ('booking', 'project_invite'))`,
+  `create table job_invites(id text primary key, job_id text not null references jobs(id), code_hash text not null unique check(length(code_hash) = 64), created_at integer not null, expires_at integer not null check(expires_at > created_at), revoked_at integer, accepted_by text, accepted_at integer, request_id text, check((accepted_by is null) = (accepted_at is null)), check(accepted_at is null or revoked_at is null)) strict`,
+  `create index job_invites_job on job_invites(job_id, created_at)`,
+  `create trigger job_invites_fixed before update on job_invites when new.code_hash <> old.code_hash or new.job_id <> old.job_id or new.expires_at <> old.expires_at or new.created_at <> old.created_at or (old.accepted_at is not null and (new.accepted_at is not old.accepted_at or new.accepted_by is not old.accepted_by)) or (old.revoked_at is not null and new.revoked_at is not old.revoked_at) begin select raise(abort, 'CHECK constraint failed: a code is not changed'); end`,
+  `create table link_consents(version_id text primary key references quote_versions(id), client text not null, client_name text not null default '', at integer not null, request_id text) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited];

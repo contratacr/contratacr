@@ -29,6 +29,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `job-quotes.ts` | Las cotizaciones de un trabajo, y las de su cliente que todavía no son de ninguno (solo para verlas) |
 | `handover.ts` | Lo que se entrega al terminar un trabajo: el informe, sus fotos y cada versión como se dio |
 | `messages.ts`, `database-talks.ts` | Los mensajes de un trabajo entre el negocio y quien lo pidió, con sus archivos |
+| `jobinvites.ts`, `database-invites.ts` | La cuenta del cliente en un trabajo: el código que sirve una vez, aceptarlo, quitarlo, y pedir unirse al trabajo de una cotización aceptada |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
@@ -80,6 +81,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `pantallas.test.mjs` | Encabezado, resumen, detalles y lista de trabajos, por comando y por ruta; el costo no lo ve quien solo trabaja ahí | 9 + 60 |
 | `carpetas.test.mjs` | Carpetas, nombres, favoritos y papelera de los archivos de un trabajo; lo que ve su cliente; por comando y por ruta | 13 + 15 |
 | `entrega.test.mjs` | El informe de entrega, sus fotos y sus versiones, por comando y por ruta; lo que ve su cliente | 15 + 11 |
+| `invitaciones.test.mjs` | Códigos de invitación, lo que ve la cuenta invitada, desvincular, el consentimiento de una cotización, los límites; por comando y por ruta | 33 + 22 |
 | `mensajes.test.mjs` | Mensajes de un trabajo y sus archivos, por comando y por ruta; quién puede; la cuenta de quien pidió, eliminada | 21 + 26 |
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
@@ -130,11 +132,14 @@ Queridas, y descritas en el comparador:
 | Crear, editar, archivar o copiar un cobro | sin llave | con llave |
 | Quién anotó un pago | no se guarda | se guarda |
 | Avance que anota el asistente | hasta cuatro escrituras seguidas | una sola, todo o nada |
+| Código de invitación de un cliente, mucho después de vencido | siempre dice que venció, se usó o se anuló | hasta 90 días después de vencer; luego, que no es válido |
+| Cliente invitado cuya cuenta se suspendió | deja de salir como vinculado y no se le une a otro trabajo | sale vinculado (la cuenta suspendida igual no puede entrar) |
+| Nombre de quien pidió unirse, si el trabajo se hace después | el que tiene ese día | el que tenía al pedirlo; después de un pase, el del cliente del trabajo |
 | Llave del enlace de seguimiento | al azar | la mitad dice de qué negocio es (ya es público en su perfil) y la otra mitad, 128 bits, es al azar |
 
 **Quien sale del equipo:** se cancelan las invitaciones a su correo del equipo y al que tenía su cuenta la última vez que entró. Si después cambia a otro correo, una invitación de antes tampoco la deja entrar.
 
-**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), planes de pago, enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, datos fiscales del cliente, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas, invitaciones de clientes a un trabajo (`work-client-invitations`) y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
+**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), planes de pago, enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, datos fiscales del cliente, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
 
 ## 5. Cómo convive con lo que usa gente de verdad
 
@@ -196,9 +201,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 80 | Conectada: pregunta al objeto |
+| `object` | 82 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 148 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 146 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -221,6 +226,10 @@ De los archivos de un trabajo (`jobfolders.ts`): `work-file-organizer`, y en `wo
 
 De la entrega de un trabajo (`handover.ts`): `work-delivery`. Cada vez que se entrega queda una versión que no cambia, y su cliente dice que la tiene. Las fotos siguen en su lugar (`pro-work-delivery`). Si quien pidió el trabajo elimina su cuenta, las versiones que recibió se borran; el borrador y las fotos son del negocio. El índice guarda de quién es cada foto ahora: si la misma foto se le entregó después a otra cuenta, la primera ya no la abre (hoy sí).
 
+De la cuenta del cliente en un trabajo (`jobinvites.ts`): `work-client-invitations` y `project-invitation`. Quien tiene un código trae solo el código: el índice dice a qué negocio preguntar (su marca, con el tipo `invite`, hasta 90 días después de vencer), y uno que nadie dio no llega a ningún objeto. Sin el índice se dice que no se pudo, nunca que el código no existe. Probar códigos tiene el límite de siempre de la ruta, por cuenta y por dirección, antes de preguntar. Quien queda en el trabajo es una solicitud de origen `project_invite`: no es una cita ni una oportunidad. Como en la base, a quien se desvincula le queda lo que ya se le entregó.
+
+La vista previa del dueño "como su cliente" todavía no está en el objeto (`pro_client_preview_actor` devuelve a quien pregunta): el dueño ve la entrega de un trabajo como su cliente, porque la ruta la pide por el trabajo, pero no las carpetas compartidas (404).
+
 Las cotizaciones de un trabajo (`job-quotes.ts`): `project-planning`, solo para verlas.
 
 De esas, todavía se rechaza con 503:
@@ -234,7 +243,6 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Dentro de un trabajo: invitar al cliente | `work-client-invitations` |
 | Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |
 | Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
 | Seguimiento de una solicitud, y cotizar desde ella | `request-followups` `appointment-quote-context` `lead-quick-quote` |
@@ -248,7 +256,7 @@ De esas, todavía se rechaza con 503:
 
 No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`), lo que está "Próximamente", la factura electrónica (en pausa) ni las cotizaciones de fuera de Pro; el guion dice cuáles son y por qué. De las escondidas, "Más del proyecto" todavía tiene botón para contratos, cambios y actividad: `contracts`, `work-changes` y `work-activity` esperan.
 
-Lo del cliente en su propia cuenta: `client-finances`, `client-project-overview`, `project-invitation`, `work-journal`.
+Lo del cliente en su propia cuenta: `client-finances`, `client-project-overview`, `work-journal`.
 
 Después, solo en el modo completo, en este orden: solicitudes de un negocio sin perfil público (`lead-private-*`, `request-followups`, `lead-inboxes`, `contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quotes`, `quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-budget*`, `work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
 
@@ -256,7 +264,7 @@ Las solicitudes piden un perfil público; las de un negocio sin él (`lead-priva
 
 Encendido, tres cosas se dicen distinto, todas de la sección 4: quién hizo unas horas, la clave de esa persona en el informe, y una llave usada con otros datos (400 en vez de 409). En el equipo, un cambio de quien administra queda a su nombre y no al del dueño; en `catalog`, un cambio de productos hecho por alguien del equipo no deja nota en la actividad.
 
-**El resumen de un trabajo** cuenta como cero lo que el objeto no tiene: contratos, bitácora, avances, cambios de obra, detalles finales, selecciones, asignaciones, plan de pagos, notas de crédito e invitaciones al trabajo. Los encargados de un trabajo salen vacíos y nombrar uno se rechaza: en la base son colaboradores de un solo trabajo (`team`), que siguen en `waits`. Un negocio que use algo de eso espera.
+**El resumen de un trabajo** cuenta como cero lo que el objeto no tiene: contratos, bitácora, avances, cambios de obra, detalles finales, selecciones, asignaciones, plan de pagos y notas de crédito. Los encargados de un trabajo salen vacíos y nombrar uno se rechaza: en la base son colaboradores de un solo trabajo (`team`), que siguen en `waits`. Un negocio que use algo de eso espera.
 
 ## 8. El pase de un negocio completo
 

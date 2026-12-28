@@ -140,7 +140,7 @@ same("jobs", "pro_project_hub_state", OWNER, "id*=work_id created_at:z", { needs
 same("openings", "pro_availability", USER, "starts*=start ends=end", { more: (r) => ({ starts_at: instant(r.start), ends_at: instant(r.end) }) });
 same("booking_settings", "pro_appointment_preferences", OWNER, "enabled:b revision updated_at:m", { is: { one: 1 } });
 same("visit_settings", "pro_visit_settings", OWNER, "revision buffer_minutes notice_minutes questions:j", { is: { one: 1 }, only: (r) => Number(r.revision) > 0 });
-same("requests", "pro_appointment_requests", OWNER, "id* client=client_user_id client_name professional_id professional_name professional_slug service duration=duration_minutes location_kind location_text note preference requested_start:m preferred_day proposed_start:m proposed_duration=proposed_duration_minutes status revision job_id=work_id created_at:m updated_at:m", { order: "position", needs: [ofJob] });
+same("requests", "pro_appointment_requests", OWNER, "id* client=client_user_id client_name professional_id professional_name professional_slug service duration=duration_minutes location_kind location_text note preference requested_start:m preferred_day proposed_start:m proposed_duration=proposed_duration_minutes status revision job_id=work_id origin created_at:m updated_at:m", { order: "position", needs: [ofJob] });
 const ofRequest = of("pro_appointment_requests", "request_id"), asked = { needs: [ofRequest], through: ["request_id", "pro_appointment_requests"] } as const;
 same("request_events", "pro_appointment_events", null, "request_id* person=actor_id side action note starts_at=start_at:m ends_at=end_at:m status at:m", { ...asked, needs: [ofRequest], order: "position", nth: true });
 const requestOf = (r: Raw, all: All) => all.rows("requests").find((q) => q.id === r.request_id);
@@ -436,9 +436,13 @@ same("handover_photos", PHOTO, OWNER, "file_id*=id ready:b", { needs: [ofJob] })
 same("handovers", "pro_work_delivery_versions", OWNER, "job_id*=work_id version* client=client_user_id content:j service completed_at published_at:m acknowledged_at:m", { needs: [ofJob] });
 
 /** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
+// The codes of the accounts that were invited to a job, and who asked to join the job of a quote. The keys of those changes do not travel, as no other.
+same("job_invites", "pro_work_client_invitations", OWNER, "id* job_id=work_id code_hash=token_hash created_at:m expires_at:m revoked_at:m accepted_by accepted_at:m request_id", { needs: [ofJob] });
+same("link_consents", "pro_work_client_link_consents", OWNER, "version_id*=publication_id client=client_user_id at:m request_id", { needs: [ofVersion], more: () => ({ client_name: "" }) });
+
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
-  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
+  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",
   pro_payable_bills: "bills to pay", pro_work_file_versions: "versions of files", pro_work_file_comments: "comments on files", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person",
 };

@@ -111,6 +111,8 @@ export class Core {
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) { dropLead(this.store, this.host.now(), "request", id); dropMessages(this.store, this.host.now(), id); }
       dropHandovers(this.store, this.host.now(), person);
       this.store.run("delete from requests where client = ?", person);
+      this.store.run("delete from job_invites where accepted_by = ?", person);
+      this.store.run("delete from link_consents where client = ?", person);
       this.store.run("update job_files set client = null, client_name = null where client = ?", person);
       this.store.run("delete from timers where person = ? and status in ('running', 'stopped')", person);
       this.store.run("update lead_assignments set person = null where person = ?", person);

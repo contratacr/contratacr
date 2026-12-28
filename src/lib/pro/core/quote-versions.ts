@@ -70,7 +70,7 @@ export function putVersion(ctx: Context, q: Quote, how: { id: string; action: st
 /** Somebody with an account who agreed on something with the business, whose job is of the client of the quote. */
 type Linked = { id: string; client: string; client_name: string };
 function linkedTo(ctx: Context, q: Quote): Linked[] {
-  return ctx.store.all<Linked & { job_id: string }>("select r.id, r.client, r.client_name, r.job_id from requests r join jobs j on j.id = r.job_id where r.status in ('confirmed', 'completed') and j.client_id = ? and j.booking_person = r.client and j.cancelled = 0 order by r.id", q.client_id)
+  return ctx.store.all<Linked & { job_id: string }>("select r.id, r.client, r.client_name, r.job_id from requests r join jobs j on j.id = r.job_id where r.status in ('confirmed', 'completed') and j.client_id = ? and (j.booking_person = r.client or (r.origin = 'project_invite' and j.booking_person is null)) and j.cancelled = 0 order by r.id", q.client_id)
     .filter((r) => q.source_kind !== "work" || q.source_id === r.job_id).map(({ id, client, client_name }) => ({ id, client, client_name }));
 }
 /** The account that a quote is given to is one, for good. */

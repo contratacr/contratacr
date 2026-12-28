@@ -1,6 +1,7 @@
 import { announce, type Context } from "./command";
 import { refuse } from "./errors";
-import { clock, instant, MINUTE } from "./hours";
+import { clock, instant, MINUTE, visitSettings } from "./hours";
+import { btrim } from "./input";
 import { jobOf, type Job, type JobInput } from "./jobs";
 import { iso } from "./store";
 
@@ -10,12 +11,21 @@ export type Status = "requested" | "proposed" | "confirmed" | "declined" | "canc
 export type Request = {
   position: number; id: string; client: string; client_name: string; professional_id: string; professional_name: string; professional_slug: string | null; service: string; duration: number; location_kind: string; location_text: string; note: string; preference: string;
   requested_start: number | null; preferred_day: string | null; proposed_start: number | null; proposed_duration: number | null; status: Status; revision: number; job_id: string | null; created_at: number; updated_at: number;
+  /** `project_invite`: not an appointment, only the place of an invited account in its job (jobinvites.ts). */
+  origin: "booking" | "project_invite";
 };
 export type Side = "provider" | "client";
 export const requestOf = (ctx: Context, id: string) => ctx.store.one<Request>("select * from requests where id = ?", id);
 /** The client that this account is in the business: one per account, made when something is agreed. */
 export const clientIdOf = (r: Pick<Request, "client">) => `reservation-${r.client}`;
 export const openRequest = (r: Request) => r.status === "requested" || r.status === "proposed";
+
+/** What the business wants to know before a visit, as it is when a request is new (pro_visit_snapshot). */
+export function askBefore(ctx: Context, id: string, service: string): { required: boolean }[] {
+  const s = visitSettings(ctx), wanted = btrim(service).toLowerCase(), questions = (JSON.parse(s.questions) as { service: string; required: boolean }[]).filter((q) => !btrim(q.service) || btrim(q.service).toLowerCase() === wanted);
+  ctx.store.insert("preparations", { request_id: id, questions: JSON.stringify(questions), policy_revision: s.revision, updated_at: ctx.now });
+  return questions;
+}
 
 /** From when to when it is now: the job, once there is one; the proposal; or what was asked. */
 export function span(r: Request, job: Job | undefined): [number | null, number | null] {
@@ -28,7 +38,7 @@ export function recordOf(ctx: Context, r: Request, side: Side) {
   return {
     id: r.id, position: r.position, professionalId: r.professional_id, professionalName: r.professional_name, professionalSlug: ctx.session.owner?.professional?.slug || r.professional_slug, clientName: r.client_name, service: r.service, durationMinutes: r.duration,
     locationKind: r.location_kind, locationText: r.location_text, note: r.note, requestedStart: clock(r.requested_start), preferredDay: r.preferred_day, preference: r.preference, proposedStart: clock(r.proposed_start), proposedDurationMinutes: r.proposed_duration,
-    status: r.status, revision: r.revision, workId: r.job_id, start: clock(from), end: clock(to), workStage: job?.stage ?? null, workCancelled: job?.cancelled === 1, origin: "booking", createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), side,
+    status: r.status, revision: r.revision, workId: r.job_id, start: clock(from), end: clock(to), workStage: job?.stage ?? null, workCancelled: job?.cancelled === 1, origin: r.origin, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), side,
   };
 }
 
@@ -48,6 +58,8 @@ export function logEvent(ctx: Context, r: Request, side: Side, action: string, n
 export function jobChanged(ctx: Context, before: Job, j: JobInput): void {
   const r = ctx.store.one<Request>("select * from requests where job_id = ?", j.id);
   if (!r) return;
+  // A job with an invited account keeps its own life; only its customer cannot change while the account is in it.
+  if (r.origin === "project_invite") { if (j.client_id !== before.client_id && (r.status === "confirmed" || r.status === "completed")) refuse("23514", "Unlink the customer account first"); return; }
   if (j.service !== before.service || j.client_id !== before.client_id || j.starts !== before.starts || j.ends !== before.ends) refuse("23514", "Use the appointment agreement workflow");
   if (j.cancelled === before.cancelled && j.stage === before.stage) return;
   if (r.status === "cancelled" || r.status === "completed" || (!j.cancelled && j.stage !== "scheduled" && j.stage !== "completed")) refuse("23514", "Appointment state cannot be reopened");

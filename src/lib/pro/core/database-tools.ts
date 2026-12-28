@@ -14,12 +14,14 @@ export const no = (message = "Not in the business yet"): Result => ({ data: null
 export const yes = (data: unknown): Result => ({ data, error: null });
 export const HOURS: Needs = { hours: true };
 const HINT: Record<string, string> = { "Storage quota exceeded": "pro_file_quota", "File in use": "pro_file_in_use", "Over what is left of the charge": "pro_invoice_balance", "Recipient has an account": "account" };
+/** The ones that say their hint by name. */
+const OWN_HINT = /^pro_(invite|consent)_[a-z_]+$/;
 /** The object says that an answer is a repeated one; most of the functions do not, and their screens do not expect it. */
 const quiet = (value: unknown) => { if (!value || typeof value !== "object" || Array.isArray(value)) return value; const { replayed: _, ...rest } = value as Json; return rest; };
 export function told(r: CoreResult, shape: (v: Json) => unknown = quiet): Result {
   if (r.ok) return yes(shape(r.value as Json));
   if (r.code === "signed_out") return { data: null, error: { code: "42501", message: r.message } };
-  return r.code === "unavailable" ? no(r.message) : { data: null, error: { code: r.code, message: r.message, ...(HINT[r.message] ? { hint: HINT[r.message] } : {}) } };
+  return r.code === "unavailable" ? no(r.message) : { data: null, error: { code: r.code, message: r.message, ...(HINT[r.message] ? { hint: HINT[r.message] } : OWN_HINT.test(r.message) ? { hint: r.message } : {}) } };
 }
 /** Where the function answers nothing, and the route says that it is not there. */
 export const orNull = (r: CoreResult, shape?: (v: Json) => unknown): Result => (!r.ok && r.code === "P0002" ? yes(null) : told(r, shape));
