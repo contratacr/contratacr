@@ -5,7 +5,7 @@ import { businessesThatKnow, forgetInIndex } from "@/lib/pro/core/where-today";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 /** What a file is of, and its store. One that was still to go may say the store itself. */
-const OF: Record<string, string> = { job: "pro-work-files", expense: "pro-expense-receipts", message: "pro-work-message-files", lead: "pro-lead-files", request: "pro-lead-files" }, STORES = [...new Set(Object.values(OF))];
+const OF: Record<string, string> = { job: "pro-work-files", expense: "pro-expense-receipts", message: "pro-work-message-files", handover: "pro-work-delivery", lead: "pro-lead-files", request: "pro-lead-files" }, STORES = [...new Set(Object.values(OF))];
 const storeOf = (entity: string) => { const store = STORES.includes(entity) ? entity : OF[entity]; if (!store) throw new Error(`Files of ${entity}: it is not known where they are`); return store; };
 type Business = { filesOf(all: { owner: string }): Promise<{ entity: string; key: string }[]>; accountDeleted(all: { owner: string; person: string }): Promise<void> };
 /**

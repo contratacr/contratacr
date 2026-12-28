@@ -7,6 +7,7 @@ import { costs } from "./costs";
 import { hub } from "./hub";
 import { jobdetails } from "./jobdetails";
 import { jobfiles } from "./jobfiles";
+import { handover } from "./handover";
 import { jobfolders } from "./jobfolders";
 import { jobs } from "./jobs";
 import { leads } from "./leads";
@@ -30,6 +31,6 @@ import { time } from "./time";
 import { tracking } from "./tracking";
 import { work } from "./work";
 
-const ALL: Record<string, Command> = { ...team, ...clients, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders };
+const ALL: Record<string, Command> = { ...team, ...clients, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders, ...handover };
 /** Everything a business can be asked. A command without its `route` does not compile, and tests/pro-core asks each one as somebody else. */
 export const COMMANDS: Readonly<Record<string, Command>> = Object.freeze({ ...ALL, ...receipts((name) => (Object.hasOwn(ALL, name) ? ALL[name] : undefined)) });

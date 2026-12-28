@@ -6,6 +6,7 @@ import { authorize, demand, standing } from "./permissions";
 import { UUID, validSession, type CoreSession, type Signed } from "./session";
 import { fingerprint, Store, type Host, type Value } from "./store";
 import { nameOf } from "./command";
+import { dropHandovers } from "./handover";
 import { dropMessages } from "./messages";
 import { dropLead } from "./opportunity";
 import type { ObjectTables } from "./transfer";
@@ -108,6 +109,7 @@ export class Core {
       for (const table of ["members", "receipts", "notices", "notice_settings", "notice_channels", "notice_extras"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
       // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) { dropLead(this.store, this.host.now(), "request", id); dropMessages(this.store, this.host.now(), id); }
+      dropHandovers(this.store, this.host.now(), person);
       this.store.run("delete from requests where client = ?", person);
       this.store.run("update job_files set client = null, client_name = null where client = ?", person);
       this.store.run("delete from timers where person = ? and status in ('running', 'stopped')", person);

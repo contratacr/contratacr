@@ -1,3 +1,4 @@
+import { tellPhotos } from "./handover";
 import type { Request } from "./requests";
 import type { Store } from "./store";
 
@@ -55,4 +56,5 @@ export function tellEverything(store: Store, now: number): void {
   for (const v of store.all<{ id: string; recipient: string; status: string; created_at: number }>("select v.id, v.recipient, v.status, v.created_at from quote_versions v join quotes q on q.id = v.quote_id where v.recipient = q.recipient order by v.created_at, v.id")) tell("quote", v.id, { client: v.recipient, status: v.status, made: v.created_at });
   for (const f of store.all<{ file_id: string; client: string; shared_at: number }>("select file_id, client, shared_at from job_files where client is not null and shared_at is not null order by shared_at, file_id")) tell("given", f.file_id, { client: f.client, made: f.shared_at });
   for (const f of store.all<{ id: string; client: string; created_at: number }>("select f.id, r.client, f.created_at from files f join requests r on r.id = f.entity_id where f.entity = 'message' order by f.created_at, f.id")) tell("given", f.id, { client: f.client, made: f.created_at });
+  tellPhotos(store, now);
 }

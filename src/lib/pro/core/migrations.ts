@@ -293,5 +293,14 @@ const folders = [
   `create index job_file_places_folder on job_file_places(folder_id)`,
 ];
 
+/** What a business hands over when it finishes a job: the draft, its photos, and each version as it was given. */
+const handovers = [
+  `create table handover_drafts(job_id text primary key references jobs(id), content text not null, note text not null, revision integer not null default 0 check(revision >= 0), updated_at integer not null) strict, without rowid`,
+  `create table handover_photos(file_id text primary key references files(id), ready integer not null default 0 check(ready in (0, 1))) strict, without rowid`,
+  `create table handovers(job_id text not null references jobs(id), version integer not null check(version > 0), client text not null, content text not null, service text not null, completed_at text not null, published_at integer not null, acknowledged_at integer, primary key(job_id, version)) strict, without rowid`,
+  `create index handovers_client on handovers(client)`,
+  `create trigger handovers_fixed before update on handovers when old.acknowledged_at is not null or new.job_id <> old.job_id or new.version <> old.version or new.client <> old.client or new.content <> old.content or new.service <> old.service or new.completed_at <> old.completed_at or new.published_at <> old.published_at begin select raise(abort, 'CHECK constraint failed: what was given is not changed'); end`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers];
