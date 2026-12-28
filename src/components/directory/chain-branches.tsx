@@ -12,7 +12,7 @@ const opened=new Set<string>();
  * «3 sucursales» on the card of a chain (chains.ts): opens the other branches right there. `loaded` counts the card itself;
  * `total` is null when nobody counted them (the line then says no number). Rows of later pages join in through chain-store.
  */
-export function ChainBranches({id,list,loaded,total,atm,en,href,children}:{id:string;list:string|null;loaded:number;total:number|null;atm:boolean;en:boolean;href:string;children?:ReactNode}){
+export function ChainBranches({id,list,loaded,total,atm,word,en,href,children}:{id:string;list:string|null;loaded:number;total:number|null;atm:boolean;/** Its name, as the link searches it. */word:string;en:boolean;href:string;children?:ReactNode}){
  const panel=useId(),joined=useJoinedBranches(list);
  const [open,setOpen]=useState(()=>regresoPorHistorial()&&opened.has(`${claveDeRuta()}|${id}`));
  const later=joined.rows.filter(x=>x.key===id),now=loaded+later.length;
@@ -27,8 +27,8 @@ export function ChainBranches({id,list,loaded,total,atm,en,href,children}:{id:st
   </button>
   <div id={panel} hidden={!open} data-chain-panel>
    <ul className="divide-y divide-[#eef2f6] border-t border-[#eef2f6]">{children}{later.map((x,i)=><Joined key={i}>{x.row}</Joined>)}</ul>
-   {missing&&<Link href={href} prefetch={false} data-chain-all className="inline-flex min-h-11 items-center gap-1 text-[13px] font-bold text-[#007fae] hover:underline">
-    {en?`See all ${noun(2)}`:`Ver ${atm?'todos los':'todas las'} ${noun(2)}`}<ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true"/></Link>}
+   {missing&&<Link href={href} prefetch={false} data-chain-all className="flex min-h-11 items-center gap-1 text-[13px] font-bold text-[#007fae] hover:underline">
+    <span className="min-w-0 break-words">{en?'Search':'Buscar'} &quot;{word}&quot;</span><ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true"/></Link>}
   </div>
  </div>;
 }

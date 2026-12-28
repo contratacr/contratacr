@@ -6,7 +6,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## 27 dic: una sola tarjeta por cadena en los resultados
 
-Se agrupa por la marca de la ficha, nunca por el parecido del nombre (`src/lib/directory/chains.ts`).
+Se agrupa por la marca de la ficha o, si no la trae, por el nombre exacto de una cadena de la lista cerrada `src/lib/directory/known-chains.ts` (la misma de los logos), dentro de su tipo de negocio. Nunca por parecido del nombre (`src/lib/directory/chains.ts`).
 
 - [ ] Buscar "Pizza" en Santa Ana: una sola tarjeta "Pizza Hut" con "3 sucursales" abajo. Al tocarlo se abren las otras dos ahí mismo, con su dirección o zona, distancia (si hay ubicación) y si está abierta. La tarjeta no se mueve.
 - [ ] Abrir una de esas sucursales y volver atrás: el renglón sigue abierto y la lista a la misma altura.

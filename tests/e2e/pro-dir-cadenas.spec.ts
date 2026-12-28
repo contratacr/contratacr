@@ -53,6 +53,17 @@ test('una cadena ocupa una tarjeta y sus sucursales se abren ahí mismo',async({
  for(const i of [1,2,3,4,5])expect(html).toContain(s.slug(i));
 });
 
+// Así están las fichas en producción: sin marca; cuenta el nombre exacto de la lista (src/lib/directory/known-chains.ts).
+test('dos "Pizza Hut" sin marca en la ficha son una cadena; dos sodas del mismo nombre, no',async({page})=>{
+ test.setTimeout(120_000);
+ const db=dirDb(),id=label(),zone=`Zona${id}`;
+ for(const [i,name] of ['Pizza Hut','Soda La Central','Pizza Hut','Soda La Central'].entries())
+  await seedPlace(db,{slug:`e2e-cad-${id}-${String(i+1).padStart(6,'0')}`,vertical:'restaurant',name,locality:zone,adminArea2:'Santa Ana',addressLine:`Calle ${i+1}`,lat:9.93+i/100,lng:-84.18,attributes:{cuisines:['pizza']}});
+ await gotoOK(page,`${origin}/restaurantes?q=${zone}&vista=lista`);
+ await expect(cards(page)).toHaveCount(3);
+ await expect(line(page)).toHaveText('2 sucursales');
+});
+
 test('al buscar la cadena por su nombre sale cada sucursal con su dirección',async({page})=>{
  test.setTimeout(120_000);
  const s=await seed(4,[1,2,4]);
@@ -72,7 +83,7 @@ test('una sucursal que llega con otra página se junta con su tarjeta: nada se r
  // Con la copia D1 se sabe el total desde el inicio; sin ella no se dice un número hasta tener la lista completa.
  await expect(line(page)).toHaveText(/^(3 sucursales|Más sucursales)$/);
  await line(page).click();
- await expect(page.locator('[data-chain-all]:visible')).toHaveText('Ver todas las sucursales');
+ await expect(page.locator('[data-chain-all]:visible')).toHaveText(`Buscar "${s.brand}"`);
  await expect(async()=>{await cards(page).last().scrollIntoViewIfNeeded();await expect(cards(page)).toHaveCount(24,{timeout:3000});}).toPass({timeout:60_000});
  expect(await numbers(page)).toEqual(Array.from({length:24},(_,i)=>i+1));
  await expect(line(page)).toHaveCount(1);

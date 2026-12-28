@@ -1,39 +1,50 @@
 import {dirNormalize,filterSlug} from './d1/encode';
+import {KNOWN_CHAINS} from './known-chains';
 
 /**
  * ONE CARD PER CHAIN in a list of results (owner 2026-12-27: three equal «Pizza Hut» cards in a row looked like a mistake).
  * The first branch of the list keeps its card and its place; the others go under its «N sucursales» line. Nothing is dropped
  * or reordered: every branch is still counted, is still a pin, and is one tap away.
- * What makes a chain is the brand on record (attributes.brand / chain, the `brand` column of the D1 copy), never the name:
- * two sodas «La Central» without a brand are two businesses. Pure, no I/O: the pages, the D1 reader and the tests load it.
+ * What makes a chain is the brand on record (attributes.brand / chain, the `brand` column of the D1 copy) or, without one (most
+ * places), the exact name of a chain of the closed list (known-chains.ts) in its kind of business. Never a likeness: two sodas
+ * «La Central» are two businesses. Worked out when reading, the same for D1 and the database. Pure, no I/O: the pages, the D1 reader and the tests load it.
  */
 export type ChainPlace={slug:string;name:string;vertical:{id:string};attributes:Record<string,unknown>};
-/** `word`: what lists the whole chain when it is searched by name. */
-export type Chain={key:string;word:string;atm:boolean};
+/** `word`: what lists the chain when it is searched by name; `names`: every way of asking for it. */
+export type Chain={key:string;word:string;names:readonly string[];brand:string|null;atm:boolean};
 
 /** Here the brand is what the place sells or displays (the fuel of a station, the cars of a workshop, a hotel's flag): each one
  * is a business with a name of its own, so only the ones that are also called the same go together. */
 const BRAND_IS_NOT_THE_BUSINESS=new Set(['fuel','auto_services','vehicle_dealer','lodging']);
 const has=(text:string,words:string)=>` ${text} `.includes(` ${words} `);
+/** «kind of business:normalized name» → chain id (known-chains.ts). */
+const KNOWN=new Map(Object.entries(KNOWN_CHAINS).flatMap(([id,[kinds,names]])=>kinds.split(' ').flatMap(v=>names.split('|').map(n=>[`${v}:${n}`,id] as const))));
+/** The exact names known in these kinds of business: what the D1 count looks for besides the places with a brand. */
+export const knownNames=(verticals:readonly string[]):string[]=>[...new Set([...KNOWN.keys()].flatMap(k=>{const [v,n]=k.split(':') as [string,string];return verticals.includes(v)?[n]:[];}))];
 
-/** Same key from a search item and from the columns of the D1 copy (`brand` as a slug, `name` normalized). */
-export function chainKeyOf(vertical:string,brand:string,name:string,atm:boolean):string{
- const named=!BRAND_IS_NOT_THE_BUSINESS.has(vertical)&&has(name,brand.replace(/-/g,' '));
- return `${vertical}:${brand}${atm?':atm':''}${named?'':`:${name.replace(/ /g,'-')}`}`;
+/** Same key from a search item and from the columns of the D1 copy (`brand` as a slug, `name` normalized). The exact name of a
+ * known chain first; else the brand on record. null: not a branch of a chain. */
+export function chainKeyOf(vertical:string,brand:string|null,name:string,atm:boolean):string|null{
+ const words=brand?.replace(/-/g,' '),byName=KNOWN.get(`${vertical}:${name}`),id=byName??(words?KNOWN.get(`${vertical}:${words}`)??brand:null);
+ if(!id)return null;
+ const named=!BRAND_IS_NOT_THE_BUSINESS.has(vertical)&&(!!byName||has(name,words!));
+ // Cash machines are not branches; many say so only in their name.
+ return `${vertical}:${id}${atm||name.startsWith('cajero ')?':atm':''}${named?'':`:${name.replace(/ /g,'-')}`}`;
 }
 export function chainOf(p:ChainPlace):Chain|null{
  const label=[p.attributes.brand,p.attributes.chain].find((x):x is string=>typeof x==='string'),brand=label?filterSlug(label):null;
- if(!label||!brand)return null;
- const name=dirNormalize(p.name),atm=p.attributes.kind==='atm';
- return {key:chainKeyOf(p.vertical.id,brand,name,atm),word:!BRAND_IS_NOT_THE_BUSINESS.has(p.vertical.id)&&has(name,brand.replace(/-/g,' '))?label:p.name,atm};
+ const v=p.vertical.id,name=dirNormalize(p.name),key=chainKeyOf(v,brand,name,p.attributes.kind==='atm');
+ if(!key)return null;
+ const id=key.split(':')[1]!,own=BRAND_IS_NOT_THE_BUSINESS.has(v),word=label&&!own&&!KNOWN.has(`${v}:${name}`)&&has(name,dirNormalize(label))?label:p.name;
+ return {key,word,brand,atm:key.split(':')[2]==='atm',names:[dirNormalize(word),...own?[]:KNOWN_CHAINS[id]?.[1].split('|')??[]]};
 }
 
 export type ChainSearch={/** What the person typed. */q?:string|null;/** The brand filter. */brand?:string|null};
 /** The person asked for this chain, by its name or in the filter: its branches ARE the list, one card each. */
 export function asksForChain(chain:Chain,search:ChainSearch):boolean{
- if(search.brand?.split(',').includes(chain.key.split(':')[1]!))return true;
- const q=dirNormalize(search.q),word=dirNormalize(chain.word);
- return !!q&&!!word&&(has(q,word)||q.replace(/ /g,'')===word.replace(/ /g,''));
+ if(chain.brand&&search.brand?.split(',').includes(chain.brand))return true;
+ const q=dirNormalize(search.q);
+ return !!q&&chain.names.some(n=>!!n&&(has(q,n)||q.replace(/ /g,'')===n.replace(/ /g,'')));
 }
 
 export type Folded<R,P>={row:R;/** Set when this row is a branch of a chain. */chain:Chain|null;/** The chain was asked for: not folded. */asked:boolean;/** The other branches of the list, in its order. */branches:P[]};
@@ -69,7 +80,7 @@ export function chainLine(f:{chain:Chain|null;asked:boolean;branches:readonly un
  return total>1?{total}:null;
 }
 
-/** The list with every branch: the same search (place, filters) with the chain's name as its text. */
+/** The chain by its name, one card per branch: the same search (place, filters) with that name as its text. */
 export function chainHref(href:string,word:string):string{
  const [path,query='']=href.split('?'),params=new URLSearchParams(query);
  params.delete('cursor');params.set('q',word.slice(0,100));params.set('vista','lista');

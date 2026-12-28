@@ -8,7 +8,8 @@ import test from "node:test";
 import { readSource } from "../../scripts/directory/_alias.mjs";
 readSource();
 const { asksForChain, chainHref, chainLine, chainListId, chainOf, foldChains } = await import("../../src/lib/directory/chains.ts");
-const { D1_SCHEMA, encodePlace } = await import("../../src/lib/directory/d1/encode.ts");
+const { KNOWN_CHAINS } = await import("../../src/lib/directory/known-chains.ts");
+const { D1_SCHEMA, dirNormalize, encodePlace } = await import("../../src/lib/directory/d1/encode.ts");
 const { facetsFromCopy, searchFromCopy } = await import("../../src/lib/directory/d1/read.ts");
 
 const place = (slug, name, brand, x = {}) => ({ slug, name, vertical: { id: x.v ?? "restaurant" }, attributes: { ...(brand ? { brand } : {}), ...(x.kind ? { kind: x.kind } : {}), ...(x.chain ? { chain: x.chain } : {}) } });
@@ -32,8 +33,29 @@ test("gasolineras y talleres: la marca es lo que venden; solo se juntan las que 
 });
 
 test("un nombre que no dice la marca (siglas) junta las que se llaman así", () => {
-  const b = (slug, name) => place(slug, name, "Banco de Costa Rica", { v: "banking" });
-  assert.deepEqual(shape(fold([b("a", "BCR"), b("b", "BCR"), b("c", "Banco de Costa Rica")])), [["a", "b"], ["c"]]);
+  const b = (slug, name) => place(slug, name, "Banco del Valle Azul", { v: "banking" });
+  assert.deepEqual(shape(fold([b("a", "BVA"), b("b", "BVA"), b("c", "Banco del Valle Azul")])), [["a", "b"], ["c"]]);
+});
+
+// Así están en producción: sin marca ni cadena en la ficha (27-dic-2026, las tres "Pizza Hut" de Santa Ana).
+test("sin marca en la ficha: solo el nombre exacto de una cadena de la lista, en su tipo de negocio", () => {
+  const p = (slug, name, v) => place(slug, name, null, { v });
+  assert.deepEqual(shape(fold([p("a", "Pizza Hut"), p("b", "PIZZA HUT"), p("c", "Pizza Huts"), p("d", "Pizza Hut del Barrio")])), [["a", "b"], ["c"], ["d"]], "parecido no basta");
+  assert.deepEqual(shape(fold([p("a", "Sucre", "pharmacy"), p("b", "Sucre", "cafe_bar"), p("c", "Farmacia Sucre", "pharmacy")])), [["a", "c"], ["b"]], "otro tipo de negocio no es la cadena");
+  assert.deepEqual(shape(fold([p("a", "La Terraza"), p("b", "La Terraza"), p("c", "Pizza Express"), p("d", "Pizza Express")])), [["a"], ["b"], ["c"], ["d"]]);
+  assert.deepEqual(shape(fold([p("a", "BCR", "banking"), p("b", "Banco de Costa Rica", "banking"), p("c", "Cajero automático BCR", "banking")])), [["a", "b"], ["c"]]);
+  assert.deepEqual(shape(fold([p("a", "Pizza Hut"), place("b", "Pizza Hut Santa Ana", "Pizza Hut"), place("c", "Pizza Hut", null, { chain: "Pizza Hut" })])), [["a", "b", "c"]], "con y sin marca, la misma cadena");
+  const two = [p("a", "McDonald's"), p("b", "McDonald's")];
+  assert.deepEqual(shape(fold(two)), [["a", "b"]]);
+  assert.deepEqual(shape(fold(two, { q: "mcdonalds" })), [["a"], ["b"]]);
+});
+
+test("la lista de cadenas: nombres como los guarda la base, sin repetir en un mismo tipo de negocio", () => {
+  const seen = new Map();
+  for (const [id, [kinds, names]] of Object.entries(KNOWN_CHAINS)) for (const n of names.split("|")) {
+    assert.equal(dirNormalize(n), n, id);
+    for (const v of kinds.split(" ")) { assert.equal(seen.get(`${v}:${n}`), undefined, `${id}: ${v}:${n}`); seen.set(`${v}:${n}`, id); }
+  }
 });
 
 test("al buscar la cadena por su nombre, o con el filtro de marca, salen todas por separado", () => {
@@ -80,7 +102,7 @@ function copy() {
     put("place", { ...e.row, seen: 0 }); put("card", { slug: e.slug, j: e.card });
   };
   for (let i = 0; i < 75; i++) {
-    const [name, brand] = i % 9 === 0 ? ["Pizza Hut", "Pizza Hut"] : i % 11 === 0 ? ["Papa Johns", "Papa John's"] : i === 40 ? ["Solo Una", "Solo Una"] : i % 13 === 0 ? ["Pizza La Central", null] : [`Pizzería ${i}`, null];
+    const [name, brand] = i % 9 === 0 ? ["Pizza Hut", i % 2 ? "Pizza Hut" : null] : i % 11 === 0 ? ["Papa Johns", null] : i === 40 ? ["Solo Una", "Solo Una"] : i % 13 === 0 ? ["Pizza La Central", null] : [`Pizzería ${i}`, null];
     add(i, name, brand, i % 5 ? "Santa Ana" : "Escazú");
   }
   const statement = (sql, params = []) => ({ sql, params, bind: (...v) => statement(sql, v) });

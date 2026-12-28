@@ -33,7 +33,7 @@ export function ChainRow({item,word,extra,locale}:{item:PlaceSearchItem;word:str
 export function chainNode<R>(f:Folded<R,PlaceSearchItem>,o:{counts:ChainCounts;complete:boolean;href:string;list:string|null;locale:string;extras:Record<string,CardExtra>}){
  const line=chainLine(f,o.counts,o.complete),chain=f.chain;
  if(!line||!chain)return undefined;
- return <ChainBranches id={chain.key} list={o.list} loaded={f.branches.length+1} total={line.total} atm={chain.atm} en={o.locale==='en'} href={chainHref(o.href,chain.word)}>
+ return <ChainBranches id={chain.key} list={o.list} loaded={f.branches.length+1} total={line.total} atm={chain.atm} word={chain.word} en={o.locale==='en'} href={chainHref(o.href,chain.word)}>
   {f.branches.map(p=><ChainRow key={p.slug} item={p} word={chain.word} extra={o.extras[p.slug]??null} locale={o.locale}/>)}
  </ChainBranches>;
 }
