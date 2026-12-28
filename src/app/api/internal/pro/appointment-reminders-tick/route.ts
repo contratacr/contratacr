@@ -4,6 +4,9 @@ import {isAuthorizedPushWorkerRequest} from '@/lib/push/worker-auth';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import {inCostaRicaSendWindow} from '@/lib/pro/scheduled-reminders';
 
+import {coreOn} from '@/lib/pro/core/switch';
+import {sendReminders} from '@/lib/pro/core/reminders-today';
+
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 /** 24-hour appointment reminders (migration 772): in-app notice + push through notification_push_outbox. Called by the
@@ -15,7 +18,10 @@ export async function POST(request:Request){
  const now=Date.now();
  if(!inCostaRicaSendWindow(now))return NextResponse.json({ok:true,skipped:'outside_send_window',created:0});
  try{
-  const db=createAdminClient();let created=0,invalidated=0;
+  const db=createAdminClient();
+  // With the businesses in their objects the appointments of the database are old: each business is asked (docs/infra/negocio-en-objetos.md, section 6).
+  if(coreOn()){const r=await sendReminders(db,now);return NextResponse.json({ok:!r.failed,...r},{status:r.failed?500:200});}
+  let created=0,invalidated=0;
   for(let page=0;page<10;page++){
    const r=await db.rpc('pro_appointment_reminders_run',{p_as_of:new Date(now).toISOString(),p_limit:100});
    if(r.error)return NextResponse.json({ok:false,error:'run_failed'},{status:500});

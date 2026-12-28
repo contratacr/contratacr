@@ -331,5 +331,10 @@ const installments = [
   `create index plan_charges_key on plan_charges(source_key)`,
 ];
 
+/** The reminders of appointments that were given (pro_appointment_reminder_receipts): once for each request, hour and person. */
+const reminded = [
+  `create table reminders(request_id text not null references requests(id) on delete cascade, starts_at integer not null, ends_at integer not null, recipient text not null, at integer not null, notice_id text, invalidated_at integer not null default 0, reason text, primary key(request_id, starts_at, recipient), check(ends_at > starts_at)) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded];

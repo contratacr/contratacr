@@ -17,7 +17,7 @@ type Kind = "" | "b" | "j" | "a" | "m" | "z" | "x" | "g";
 type Col = { ours: string; theirs: string; kind: Kind; key: boolean };
 /** All the rows of one side, while one of them is looked at. */
 type All = { rows(table: string): Raw[]; owner: string; now: number };
-type Table = { name: string; owner: string | null; through: readonly [column: string, table: string] | null; order: string | null; key: string[]; kinds: Record<string, Kind>; nth: boolean; fixed: boolean; only: ((r: Raw, all: All) => boolean) | null; needs: ((r: Raw, all: All) => string | null)[]; pick: ((r: Raw) => Raw) | null };
+type Table = { name: string; owner: string | null; through: readonly [column: string, table: string] | null; order: string | null; key: string[]; kinds: Record<string, Kind>; nth: boolean; fixed: boolean; only: ((r: Raw, all: All) => boolean) | null; needs: ((r: Raw, all: All) => string | null)[]; pick: ((r: Raw) => Raw) | null; stays: ((r: Raw, object: ObjectTables) => boolean) | null };
 type Sent = { row: Raw; extra: Raw };
 type Going = All & { put(table: string, key: string, row: Row, at?: number): void };
 type Coming = All & { send(table: string, row: Raw, extra?: Raw): void };
@@ -42,11 +42,13 @@ type Options = {
   /** Columns that only the object has, columns that are made from the others, and columns that only a new row of the database needs. */
   more?: (r: Raw, all: All) => Row; also?: (r: Raw, all: All) => Raw; extra?: (r: Raw, all: All) => Raw;
   where?: (r: Raw, all: All) => boolean; needs?: Table["needs"]; only?: Table["only"]; order?: string; at?: (r: Raw) => number; through?: Table["through"]; nth?: boolean; fixed?: boolean; pick?: Table["pick"];
+  /** A row of the database that the object does not have is left, when this says so: who wrote it was not the object. */
+  stays?: (r: Raw, object: ObjectTables) => boolean;
 };
-function table(name: string, owner: string | null, key: string[], kinds: Record<string, Kind>, o: Pick<Options, "needs" | "only" | "order" | "through" | "nth" | "fixed" | "pick"> = {}): Table {
+function table(name: string, owner: string | null, key: string[], kinds: Record<string, Kind>, o: Pick<Options, "needs" | "only" | "order" | "through" | "nth" | "fixed" | "pick" | "stays"> = {}): Table {
   const before = TABLES.get(name);
   if (before) { if (before.key.join() !== key.join()) throw new Error(`Two keys for ${name}`); Object.assign(before.kinds, kinds); before.needs.push(...(o.needs ?? [])); return before; }
-  const made: Table = { name, owner, through: o.through ?? null, order: o.order ?? null, key, kinds: { ...kinds }, nth: o.nth ?? false, fixed: o.fixed ?? false, only: o.only ?? null, needs: [...(o.needs ?? [])], pick: o.pick ?? null };
+  const made: Table = { name, owner, through: o.through ?? null, order: o.order ?? null, key, kinds: { ...kinds }, nth: o.nth ?? false, fixed: o.fixed ?? false, only: o.only ?? null, needs: [...(o.needs ?? [])], pick: o.pick ?? null, stays: o.stays ?? null };
   TABLES.set(name, made); return made;
 }
 const kindsOf = (list: Col[]) => Object.fromEntries(list.map((c) => [c.theirs, c.kind]));
@@ -457,6 +459,13 @@ same("files", PHOTO, OWNER, "id* entity_id=work_id name size=size_bytes sha256 o
 same("handover_photos", PHOTO, OWNER, "file_id*=id ready:b", { needs: [ofJob] });
 same("handovers", "pro_work_delivery_versions", OWNER, "job_id*=work_id version* client=client_user_id content:j service completed_at published_at:m acknowledged_at:m", { needs: [ofJob] });
 
+// The reminders of appointments that were given. The database wants of each one the event of the agreement and, if it is still there, the notice: looked up when it is run.
+const REMINDERS = "pro_appointment_reminder_receipts";
+same("reminders", REMINDERS, OWNER, "request_id* starts_at*=scheduled_start:m ends_at=scheduled_end:m recipient*=recipient_id at=evaluated_as_of:m invalidated_at:z reason=invalidation_reason", {
+  needs: [ofRequest], more: (r) => ({ notice_id: (r.notification_id ?? null) as string | null }), stays: (r, object) => !!object.requests?.some((q) => q.id === r.request_id),
+  extra: (r, all) => ({ source_event_position: { $agreed: r.request_id, at: r.starts_at }, notification_id: r.notice_id ? { $notice: r.notice_id } : null }),
+});
+
 /** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
 // The codes of the accounts that were invited to a job, and who asked to join the job of a quote. The keys of those changes do not travel, as no other.
 same("job_invites", "pro_work_client_invitations", OWNER, "id* job_id=work_id code_hash=token_hash created_at:m expires_at:m revoked_at:m accepted_by accepted_at:m request_id", { needs: [ofJob] });
@@ -523,7 +532,7 @@ export function compare(rows: Tables, object: ObjectTables, owner: string, now: 
   for (const t of TABLES.values()) {
     if (t.fixed) continue;
     const theirs = new Map(all.rows(t.name).map((r) => [nth(t, identity(t, r), "d"), Object.fromEntries(Object.entries(t.kinds).map(([k, kind]) => [k, normal(kind, r[k])]))])), ours = sent.get(t.name) ?? new Map<string, Sent>(), keyed = (r: Raw) => Object.fromEntries(t.key.map((k) => [k, r[k] ?? null]));
-    for (const [key, r] of theirs) if (!ours.has(key)) differences.push({ table: t.name, what: "delete", key: keyed(r), before: r, after: {}, extra: {} });
+    for (const [key, r] of theirs) if (!ours.has(key) && !t.stays?.(r, object)) differences.push({ table: t.name, what: "delete", key: keyed(r), before: r, after: {}, extra: {} });
     for (const [key, { row, extra }] of ours) {
       // The place of a line of money, once the database has that line.
       for (const [k, v] of Object.entries(row)) if (v && typeof v === "object" && "$position" in v) row[k] = (rows[ENTRIES] ?? []).find((e) => e.id === (v as Raw).$position)?.position ?? v;
@@ -542,6 +551,8 @@ export const counted = (list: Difference[]) => { const all: Record<string, numbe
 const name = (n: string) => `"${n.replace(/"/g, '""')}"`, quoted = (v: string) => `'${v.replace(/'/g, "''")}'`;
 function literal(kind: Kind, v: unknown): string {
   if (v === null || v === undefined) return "null";
+  if (typeof v === "object" && "$notice" in (v as Raw)) return `(select id from public.notifications where id = ${quoted(String((v as Raw).$notice))})`;
+  if (typeof v === "object" && "$agreed" in (v as Raw)) { const e = v as Raw; return `(select position from public.pro_appointment_events where request_id = ${quoted(String(e.$agreed))} order by (status = 'confirmed' and start_at = ${quoted(iso(Number(e.at)))}) desc, position desc limit 1)`; }
   if (typeof v === "object" && "$position" in (v as Raw)) return `coalesce((select position from public.pro_client_entries where user_id = ${quoted(String((v as Raw).owner))} and id = ${quoted(String((v as Raw).$position))}), 0)`;
   if (kind === "a") return quoted(`{${(v as unknown[]).map((x) => (typeof x === "number" ? String(x) : `"${String(x).replace(/["\\]/g, "\\$&")}"`)).join(",")}}`);
   if (kind === "j" || typeof v === "object") return `${quoted(JSON.stringify(v))}::jsonb`;

@@ -70,6 +70,11 @@ export class Negocio extends DurableObject {
     if (closed === undefined) await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Math.max(this.now(), closed + CLOSED_MS));
   }
 
+  /** The reminders of appointments (src/lib/pro/core/reminders-today.ts): what is due now and what was given and no longer is right; and what was done with each. */
+  dueReminders({ owner, now }) { return this.core.dueReminders(owner, now); }
+  reminderGiven({ owner, given }) { this.core.reminderGiven(owner, given); }
+  reminderStale({ owner, stale }) { this.core.reminderStale(owner, stale); }
+
   hasFile({ owner, key }) { return this.core.hasFile(owner, key); }
   filesOf({ owner }) { return this.core.filesOf(owner); }
   /** An account was deleted. The one of the owner takes the whole business with it, now. */

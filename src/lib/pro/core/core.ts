@@ -7,6 +7,7 @@ import { UUID, validSession, type CoreSession, type Signed } from "./session";
 import { fingerprint, Store, type Host, type Value } from "./store";
 import { nameOf } from "./command";
 import { dropHandovers } from "./handover";
+import * as reminders from "./reminders";
 import { dropMessages } from "./messages";
 import { dropLead } from "./opportunity";
 import type { ObjectTables } from "./transfer";
@@ -76,6 +77,17 @@ export class Core {
     note?.();
     store.insert("receipts", { person: session.person.id, id, command: call.command, hash, args: JSON.stringify(args), result: JSON.stringify(value), at: now });
     return { ok: true, value, repeated: false };
+  }
+
+  /** The reminders of appointments, for the site: not of any person, so not a command (reminders-today.ts). */
+  dueReminders(owner: string, now: number): { due: reminders.Due[]; stale: reminders.Stale[] } {
+    if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return { due: [], stale: [] };
+    return this.store.transaction(() => { this.store.migrate(); return { due: reminders.due(this.store, owner, now), stale: reminders.stale(this.store) }; });
+  }
+  reminderGiven(owner: string, given: reminders.Given): void { this.changing(owner, () => reminders.given(this.store, given)); }
+  reminderStale(owner: string, stale: reminders.Stale): void { this.changing(owner, () => reminders.invalidated(this.store, stale, this.host.now())); }
+  private changing(owner: string, work: () => void): void {
+    if (UUID.test(owner) && this.mine(owner) && this.store.opened()) this.store.transaction(() => { this.store.migrate(); this.store.setMeta("used", "1"); work(); });
   }
 
   /** Whether a file that somebody took away was put there again. */
