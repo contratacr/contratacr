@@ -6,9 +6,11 @@ import { useTranslations } from "next-intl";
 import { abrirVentanaDelAsistente } from "@/lib/asistente/eventos";
 import { ESPERA_DEL_GLOBITO_MS, GLOBITO_CERRADO, GLOBITO_VISTO, globitoDescansa, sugerenciaDelRobot } from "@/lib/asistente/sugerencia-del-robot";
 
+// El menú y otras ventanas cerradas siguen en la página, escondidas: solo cuentan las que se ven.
+const seVe = (el: Element) => typeof el.checkVisibility !== "function" || el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
 const ocupada = () => {
   const el = document.activeElement;
-  return !!el?.matches("input, textarea, select, [contenteditable='true']") || !!document.querySelector('[role="dialog"], [aria-modal="true"]');
+  return !!el?.matches("input, textarea, select, [contenteditable='true']") || [...document.querySelectorAll('[role="dialog"], [aria-modal="true"]')].some(seVe);
 };
 
 /** Lo que el robot ofrece en esta página, una vez por visita (reglas en lib/asistente/sugerencia-del-robot.ts). Se monta por página. */

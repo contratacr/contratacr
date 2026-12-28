@@ -23422,7 +23422,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 37,
+          "line": 39,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setVisible(false); abrirVentanaDelAsistente({ texto: t(`${cual}.pregunta`), desde: null }); }}",
@@ -23430,7 +23430,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 41,
+          "line": 43,
           "tag": "button",
           "label": "{t(\"cerrar\")}",
           "handler": "{() => { setVisible(false); try { window.localStorage.setItem(GLOBITO_CERRADO, String(Date.now())); } catch { /* ya no sale en esta visita */ } }}",
@@ -99805,15 +99805,15 @@
       "file": "tests/e2e/globito-del-robot.spec.ts",
       "cases": [
         {
-          "line": 7,
+          "line": 14,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 13,
+          "line": 20,
           "title": "\"waits, shows once per visit and opens the assistant with the question\""
         },
         {
-          "line": 33,
+          "line": 41,
           "title": "\"never while the person writes, and closing it leaves it out of the next visit\""
         }
       ]
