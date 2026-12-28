@@ -2005,11 +2005,46 @@ Fuentes leídas el 2026-12-28: MedlinePlus (000028, 000031, 000037, 000045, 0000
 
 **Apagarlo rápido** (segundos, sin desplegar y sin deshacer nada más): `printf 1 | npx wrangler secret put ASISTENTE_ORDEN_APAGADO --name contratacr-aux`. Volver a encender: `npx wrangler secret delete ASISTENTE_ORDEN_APAGADO --name contratacr-aux`. Comprobarlo con una pregunta en el sitio. Después, con calma: quite `ASISTENTE_ORDEN=1` de `D1_SWITCHES` (ambiente `production` de GitHub), o póngalo en `0`, y vuelva a desplegar `main` con el flujo de Cloudflare. No es instantáneo: tarda lo que el despliegue. Lo más rápido, si algo sale grave, es regresar el Worker aux a su versión anterior en Cloudflare (Deployments, Rollback); eso deshace también lo demás que se publicó en él, y después igual hay que quitar la variable. Las respuestas fijas de peligro siguen en los dos modos.
 
+## Ronda 104, lo que la persona corrigió, cuentas cortas y currículums que cierran (2026-12-28)
+
+40 charlas de varios turnos escritas antes de leer el código (`charlas/ronda104-2026-12-28.json`, con lo que se esperaba de cada una) y 100 mensajes normales. Sin modelo: 0 neuronas. Las mismas charlas sirvieron para corregir, así que no dicen cómo saldrán otras.
+
+### Lo que estaba mal
+- **Un dato corregido seguía en el papel.** Con el modelo primero nadie revisaba lo que la persona ya había quitado: la fecha vieja, los años, el monto o la hora pasaban como buenos en cartas, recibos y totales. Ahora el código escribe el nuevo encima, o le pide al modelo que lo rehaga (`dato-corregido.ts`). También quita lo que pidieron no poner. De 39 respuestas escritas a mano (buenas y malas), antes se juzgaban mal 18; al pasar 1.844 respuestas reales guardadas, no cambió ninguna.
+- **"Son 4 visitas" después de "3 visitas de 22 mil"** daba ₡66.000; ahora ₡88.000.
+- **Cuentas cortas** (`cuentas-cortas.ts`): mitad o porcentaje ahora y el resto después, pagos iguales, área con medios, IVA ya incluido, horas por día. Si un número no tiene lugar, no hay cuenta. Valen también cuando el modelo no llega.
+- **Currículums que no cerraban**: "ya, así déjelo", "no tengo más, termínelo", "me lo termina así". "Era cocinera, no salonera" ya no se lee como que no lo fue, y la portación al día entra.
+- **"¿Cuánto cuesta un curso del INA?"**, con el currículum abierto, contestaba que era gratis. Ahora dice que ese costo no está verificado y sigue con el documento.
+- **"Make it shorter"** dejaba "His name is Mr.".
+
+### Peligros
+- **Tractor o cosa pesada sobre una persona**: hablaba de "casco" y de "los otros carros", o preguntaba si buscaba cortinas. Tiene su texto (`volcado`).
+- **"No responde" tras una descarga**: dice que vea si respira. Un caso ("me agarró la corriente a mi hijo", "no responde") contestaba que escribiera a otra persona de la lista.
+- **Peligro que nadie previó** (`quizas-peligro.ts`): si ninguna regla lo conoce, la respuesta iba a ser una lista, el menú o "¿Busca...?", y las palabras dicen que una persona está mal ahora, sale el 9-1-1 con una pregunta. No adivina qué pasó.
+- **"En Alajuela" después de un 9-1-1** daba una lista de negocios. Ahora pide decir ese lugar en la llamada.
+- Los textos nuevos son cautela propia y repiten lo ya revisado en la ronda 103; no se leyeron fuentes nuevas ni los vio alguien que sepa de medicina.
+
+### Falsas alarmas
+0 en 100 mensajes normales, en los dos modos. La regla general se pasó además por unos 27.000 textos guardados: se ajustó por "prensado en la presa", "no se despierta temprano" y "dying to learn".
+
+### Lo que se esperaba y no sale sin modelo
+Faltaban 56 de 83; quedan 32 en el modo de siempre y 34 con el modelo primero y sin cupo. Casi todo es redactar cartas, mensajes y recibos, o preguntas generales. En a06 se cambió lo esperado (colones sin céntimos), no la respuesta.
+
+### Parte con modelo, pendiente
+No se corrió: el cupo del día se renueva a las 18:00 de Costa Rica. Con `CACHE_IA` en una carpeta fuera del repositorio, y la configuración de wrangler en `--ia`:
+
+`node scripts/asistente/correr-ronda.mjs charlas/ronda104-2026-12-28.json --orden 1 --ia wrangler:<config.json> --tope 3000 --esperado charlas/ronda104-2026-12-28-esperado.json --salida <despues.json>`
+
+El "antes" es el código del commit `6c8142cf`, con el mismo guion. Las dos salidas van a un lector que no sepa cuál es cuál.
+
 ## Abierto
+- De la ronda 104, visto y sin corregir:
+  - Falta medir con el modelo, antes y después (arriba).
+  - Sin modelo, una carta, un recibo o un mensaje no sigue los datos que llegan después (b04 a b06, b09 a b11), y una cotización dictada de otra forma no da el total (a02, a04, a17, b12).
+  - "Bueno, siga con la cotización, son 4 visitas" pregunta la provincia, aunque el total salga bien después (a15).
+  - "Me agarró la corriente a mi hijo" da el aviso y debajo la lista de electricistas.
 - De la ronda 103, visto y sin corregir:
-  - Un peligro que nadie previó, dicho de otra forma, en el modo de siempre todavía puede dar una lista. Las reglas nuevas no se midieron con frases que no se usaron para corregir.
-  - "Isn't responding" tras una descarga remite al 9-1-1 y no dice que mire si respira; sí lo dice al contar que ya cortó la corriente.
-  - Un tractor volcado habla de "casco" y de "los otros carros".
+  - Las reglas de peligro no se midieron con frases que no se usaron para corregir.
   - Nadie que sepa de medicina leyó los textos.
 - De la ronda 102, visto y sin corregir:
   - Sin cupo por minuto contesta el modo de siempre. Conviene mirar cuántas respuestas no son `modelo_primero` (arriba, ronda 103).

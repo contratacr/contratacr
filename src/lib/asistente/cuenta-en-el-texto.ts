@@ -10,7 +10,7 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 type L='es'|'en';
 const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 /** Each number of the message as «#3800», whatever way it was written. */
-const conNumeros=(x:string):string=>{let r='',i=0;for(const n of numerosDichos(x)){r+=`${x.slice(i,n.index)} #${n.valores[0]} `;i=n.end;}return llano(r+x.slice(i)).replace(/[₡$]/g,' ').replace(/\b(?:colon(?:es)?|dolar(?:es)?|dollars?|bucks|usd|crc)\b/g,' ').replace(/\bcada +#1\b/g,'cada uno').replace(/\beach +#1\b/g,'each').replace(/(?<!\b(?:si|if) +)#1 +(?=(?:(?:de (?:ellos|ellas|nosotros)|of (?:us|them)) )?(?:(?:ya|solo|already|only) )*(?:puso|pago|dio|aporto|paid|put|gave|chipped)\b)/g,'uno ').replace(/\buno (?:de (?:ellos|ellas|nosotros)|of (?:us|them)) /g,'uno ').replace(/(#\d+) s\b/g,'$1').replace(/ +/g,' ').replace(/ ([,.;:!?%])/g,'$1').trim();};
+export const conNumeros=(x:string):string=>{let r='',i=0;for(const n of numerosDichos(x)){r+=`${x.slice(i,n.index)} #${n.valores[0]} `;i=n.end;}return llano(r+x.slice(i)).replace(/[₡$]/g,' ').replace(/\b(?:colon(?:es)?|dolar(?:es)?|dollars?|bucks|usd|crc)\b/g,' ').replace(/\bcada +#1\b/g,'cada uno').replace(/\beach +#1\b/g,'each').replace(/(?<!\b(?:si|if) +)#1 +(?=(?:(?:de (?:ellos|ellas|nosotros)|of (?:us|them)) )?(?:(?:ya|solo|already|only) )*(?:puso|pago|dio|aporto|paid|put|gave|chipped)\b)/g,'uno ').replace(/\buno (?:de (?:ellos|ellas|nosotros)|of (?:us|them)) /g,'uno ').replace(/(#\d+) s\b/g,'$1').replace(/ +/g,' ').replace(/ ([,.;:!?%])/g,'$1').trim();};
 const AJENO=/\b(?:busc\w*|ocup\w*|necesit\w*|recomiend\w*|need|looking for|donde|where|iva|vat|tax(?:es)?|impuestos?|descuento|discount|off|rebaj\w*|incluid[oa]|included|adelant\w*|abon\w*|prima|deposit\w*|cuotas?|payments|cotiz\w*|quote|proforma|factura|invoice|por hora|an hour|la hora|metros?|cada noche|noches?|nights?|km)\b/;
 const PIDE=/\b(?:cuant[oa]s?|cual|vuelto|total|how much|whats|what is|what do|change|cada un[oa]|each|per person|por persona|everyone else|los demas|the rest|divid\w*|split|repart\w*)\b/;
 const PAGO=/\b(?:(?:pag(?:o|ue|amos|aron|an|a)|voy a pagar|(?:i |we |ill )?(?:paid|pay)|paying) (?:con|with)|(?:le |les )?(?:di|doy|dimos)|(?:i |we )?(?:gave|handed)(?: (?:him|her|them))?)\b/;
@@ -51,7 +51,7 @@ export function cuentaEnElTexto(dichos:readonly string[],l:L):string|null{
  const suyos:string[]=[];let vacios=0;for(const x of [...dichos].reverse()){if(numerosDichos(x).length){suyos.unshift(x);vacios=0;}else if(++vacios>1)break;if(suyos.length===6)break;}
  if(!suyos.length||!numerosDichos(dichos.at(-1)!).length&&!PIDE.test(ultimo))return null;
  const crudo=llano(suyos.join(' . ')),dolares=/\$|\b(?:dolar\w*|dollars?|bucks|usd)\b/.test(crudo),colones=/₡|\bcolon(?:es)?\b/.test(crudo);
- if(dolares&&colones||AJENO.test(crudo)||AJENO.test(ultimo))return null;
+ if(dolares&&colones||AJENO.test(crudo.replace(/\b(?:need|necesit\w*|ocup\w*) (?:to )?(?=(?:split|share|divid\w*|repart\w*)\b)/g,' '))||AJENO.test(ultimo))return null;
  const M=(n:number)=>dolares||colones||es&&n>=100?enCifras(Math.round(n*100)/100,dolares,l):(Math.round(n*100)/100).toLocaleString(es?'de-DE':'en-US',{maximumFractionDigits:2}),veces=(xs:readonly [number,number][])=>xs.map(([n,v])=>n===1?M(v):`${n} × ${M(v)}`).join(' + '),suma=(xs:readonly [number,number][])=>xs.reduce((a,[n,v])=>a+n*v,0);
  const textos=suyos.map(conNumeros),monto=(v:number)=>dolares||!es&&!colones?v>=1:v>=100;
  // THE CHANGE.

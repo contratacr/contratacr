@@ -1,4 +1,6 @@
 import type {AiRunner} from '@/lib/asistente/router';
+import {cantidadSinUsar,conLoCorregido,conLoQueNoVa,losCorregidos,reglaDeCorregidos,sinSuMedio,sumaConLoViejo} from '@/lib/asistente/dato-corregido';
+import {conJerga} from '@/lib/asistente/cuenta-de-la-charla';
 import {comoLoDijo} from '@/lib/asistente/como-lo-dijo';
 import {EXTRA_POR_MODELO,MODELO_ACCION} from '@/lib/asistente/router';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
@@ -138,6 +140,7 @@ function conocidos(charla:readonly TurnoDeCharla[]):Set<number>{
  const s=new Set<number>();
  for(const c of charla){for(const m of c.content.match(NUM)??[]){const n=leer(m);if(Number.isFinite(n))s.add(n);}if(c.role==='user')for(const n of numerosDichos(c.content))for(const v of n.valores)s.add(v);}
  /* «Me dio 100», after 280 mil: it is 100 000, and the model writes it so (como-lo-dijo.ts). */for(const x of comoLoDijo(charla.filter(c=>c.role==='user').map(c=>c.content)))for(const n of numerosDichos(x))for(const v of n.valores)s.add(v);
+ /* «3 tejas», «2 tucanes»; and «a las 9 y media», written 9:30. */for(const c of charla)if(c.role==='user'){const x=llano(c.content);if(/\b(?:tejas?|tucan\w*|rojos?|rojitos?)\b/.test(x))for(const n of numerosDichos(conJerga(x,[])))for(const v of n.valores)s.add(v);const m=/\b(?:las?|at) \S+ (?:y|and)? ?(media|half|cuarto)\b/.exec(x);if(m)s.add(m[1]==='cuarto'?15:30);}
  return s;
 }
 /** What may be in an operation without having been said: small counts, halves, percentages. */
@@ -297,6 +300,10 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   /* «100 + 2 enteros + 2 medios», of 6: it adds up, and somebody is missing. */const ponen=x&&y&&bien?cuantosPonen(suyo):null,suman=ponen?cuantosSuman(a):null;if(ponen&&suman&&ponen!==suman)fallos.push({que:`En la línea [[suma: ...]] hay ${suman} personas y son ${ponen}. Cuéntelas a todas, también a quien ya puso su parte, y haga el reparto otra vez.`,monto:b.trim()});
   if(!repite&&(x&&y?!bien:DESIGUAL.test(dicho)))fallos.push({que:x&&y?`Lo que pone cada quien no suma el total: ${a.trim()} da ${cifra(x.valor,l)}, no ${b.trim()}. Haga el reparto otra vez y escriba la línea [[suma: ...]].`:'Falta la línea [[suma: lo que pone cada quien = total]] para comprobar el reparto.',monto:b.trim()||'0'});
  }
+ /* What they put right (dato-corregido.ts): a sum with the figure of before is another sum. */const {cs:corregidos}=losCorregidos(suyo),viejo=usados.length?sumaConLoViejo(usados,corregidos):null,medio=usados.length?sinSuMedio(usados,suyo):null,falta=cantidadSinUsar(ops,suyo);
+ if(falta)fallos.push({que:`Son ${falta.n} ${falta.que}: multiplique su precio por ${falta.n}.`,monto:String(falta.n)});
+ if(viejo)fallos.push({que:`La persona corrigió ${cifra(viejo.viejo,l)}: ahora es ${cifra(viejo.nuevo,l)}. Haga la cuenta otra vez con el nuevo.`,monto:cifra(viejo.viejo,l)});
+ if(medio!==null)fallos.push({que:`La persona dijo ${medio} y medio: es ${medio+.5}, no ${medio}. Haga la cuenta otra vez.`,monto:String(medio)});
  // What was spent comes off before it is shared.
  const entera=sinRestarGastos([...ops,...(suma?[(suma as string).split('=')[0]!]:[])],suyo);if(entera)fallos.push({que:`En {{${entera}}} falta restar lo que gastaron: es plata que entró. Reste primero todos los gastos y reparta lo que queda.`,monto:'0'});
  // Every figure has an owner: they said it, or the code worked it out.
@@ -321,6 +328,9 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  const termina=pideElPapel(suyo.at(-1)??'')||marcado||!hojas&&puedeCerrar(suyo.at(-1)??'')&&aLaVista(previa)==='papel'&&loDaPorCerrado(t);
  /* «¿Lista la carta?», and it says that it is, without the letter: the one on screen. */if(!hojas&&previa.length<895&&termina&&aLaVista(previa)==='papel'&&aLaVista(t)!=='papel'&&papelDe(dicho,previa)){t=previa.replace(/\n+[^\n]*\?\s*$/,'').trim();hojas=papelDe(dicho,t,mensaje);}
  /* A message to send now goes with no blanks. */if(corto)t=sinHuecosDeMas(sinSuEntrada(sinHuecoDeMensaje(t),sobraEnMensaje),sobraEnMensaje,false,suyo);
+ /* The old figure, date or hour is written over; and what they asked to leave out goes. */if(hojas||corto||papelSuyo&&t.split('\n').filter(x=>x.trim()).length>=3||/\b(?:recibo (?:por|de pago|a nombre)|receipt for)\b/.test(dicho)){const de=hojas?.texto??t,y=conLoCorregido(de,corregidos,v=>cifra(v,l));if(y.texto!==de){t=t.replace(de,()=>y.texto);hojas=papelDe(dicho,t,mensaje);}
+  for(const c of y.quedan)fallos.push({que:`La persona corrigió ${c.viejo}: ahora es ${c.nuevo}. Ponga solo el nuevo.`,monto:cifra(c.viejo,l)});
+  for(const o of conLoQueNoVa(partes(hojas?.texto??t),suyo))fallos.push({que:`La persona pidió que no diga "${o.que}": quítelo y deje lo demás.`,trozos:o.trozos});}
  /* What the paper is left like (papel-final.ts). */t=sinCuandoSePaga(t,suyo);if(!papelSuyo)t=sinAtento(t,suyo);else t=firmaSuya(sinInstruccion(sinFechaDoble(sinAtento(sinEsmero(sinCojas(sinMeridiano(sinEdadInventada(conSuAno(sinNombreAjeno(t,suyo,esDePila,l),suyo),suyo),suyo)),suyo),suyo))),suyo,previa);
  if(hojas){t=sinRepreguntar(sinCasaInventada(sinCopiaAntes(t),suyo),previa);
   /* A blank of a letter or a message that they already saw and left aside does not come back. */const h=papelDe(dicho,t,mensaje);if(h&&h.papel!=='cv'){const x=sinHuecosDeMas(h.texto,z=>previa.includes(`[${z}]`)&&sobraEn(llano(z)),false,suyo);if(x!==h.texto.trim())t=t.replace(h.texto,()=>orilla(h.texto,x));}
@@ -393,7 +403,7 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
  let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora())):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora());}
