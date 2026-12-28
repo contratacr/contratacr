@@ -159,7 +159,7 @@ test("connected panel lists reveal next twenty, search, translate and retire soc
     await page.getByRole("button",{name:"Save",exact:true}).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.reload();
-    await page.getByLabel("Search records").fill("1234567890123");
+    await page.getByLabel("Search records").fill("GTI-FICTICIO");
     await expect(cards).toContainText("Material ficticio");
     await page.getByRole("button", {name:"New product or service",exact:true}).click();
     await expectNoHorizontalOverflow(page);

@@ -73,7 +73,7 @@ for(const language of ['es','en'] as const)test(`Round 6B: QuickBooks sync and C
   expect((customer.data as {PrimaryEmailAddr:{Address:string}}).PrimaryEmailAddr.Address).toBe('nuevo.'+label+'@example.test');expect(customer.sync_token).toBe(3);
   expect((await post({action:'resolve',entity:'customer',localId:customerLink.localId,choice:'keep_local'})).status()).toBe(409); // already resolved
   // (5) CSV export (Excel Costa Rica): BOM, «;», decimal comma, VAT per rate.
-  const csv=root.locator('[data-accounting-csv]');await elegir(csv.locator('[data-csv-field="scope"]'),'all');
+  const csv=root.locator('[data-accounting-csv]');await expect(csv).toBeVisible();await expect(csv.locator('[data-csv-field="scope"]')).toHaveCount(0);await expect(csv.locator('[data-csv-download]')).toHaveAttribute('href',/scope=all/); // without e-invoicing there is nothing to choose: every charge goes out
   const href=await csv.locator('[data-csv-download]').getAttribute('href');
   const file=await page.request.get(origin+href!);expect(file.status()).toBe(200);expect(file.headers()['content-type']).toContain('text/csv');expect(file.headers()['content-disposition']).toMatch(en?/contratacr-invoices-/:/contratacr-cobros-/);
   const text=await file.text();const rows=text.replace(/^﻿/,'').trim().split('\r\n');
