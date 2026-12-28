@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readSource } from "./_alias.mjs";
+readSource();
 const { detectVertical, matchVerticals, normalizeIntentText, VERTICAL_VOCABULARY } = await import("../../src/lib/directory/vertical-vocabulary.ts");
 
 test("accent and case insensitive", () => {

@@ -2,9 +2,8 @@
 // LOCAL PRO ONLY (multivertical A1/A2): assistant directory tools with a MOCK backend (no model, no network, no DB).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-const root = new URL("../../src/lib/", import.meta.url).href;
-registerHooks({ resolve(s, c, next) { return next(c.parentURL?.startsWith(root) && s.startsWith(".") && !/\.[a-z]+$/i.test(s) ? s + ".ts" : s, c); } });
+import { readSource } from "./_alias.mjs";
+readSource();
 const T = await import("../../src/lib/directory/assistant-tools.ts");
 
 const now = new Date("2026-11-17T15:00:00Z");

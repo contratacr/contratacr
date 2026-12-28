@@ -213,6 +213,7 @@ select (select count(*) from page_todo) n,(select v from state where k='fresh_at
 | Correrla otra vez | nada por cargar, nada cambia |
 | Deshacer la de 1 000, también cortada | 999 ocultos y fuera de D1, con sus fichas; queda uno que ya tenía dueño; la primera tanda sigue igual |
 | Fotos y logos: 1 441 y 190, en un R2 local por la ruta de verdad del Worker (`place-photo-put`), y también en el almacén de Supabase | ocho fallas puestas a propósito: a mitad de una foto, a mitad de un logo, y antes o después de anotar la foto; la mitad, deteniendo el cargador. Al seguir, cada foto está una vez, entera, y no sobra ningún archivo |
+| Tope de R2, con uno pequeño a propósito | se detiene solo, sin pasarlo y sin borradores; otra corrida con el mismo tope tampoco lo pasa |
 | Fotos de lo deshecho | su dirección deja de contestar; las de los demás negocios siguen |
 | Lo más vieja que estuvo la copia | 1,6 minutos |
 
@@ -224,15 +225,17 @@ Con las fotos: un negocio cortado a la mitad no completaba las que le faltaban, 
 
 **Deshacer una tanda:** cargarla con un nombre, `--tanda 2027-01-05`. Después, `--deshacer 2027-01-05` con el mismo `--state` dice qué haría, y con `--apply` lo hace. Los oculta, no borra nada, y salen de D1 en la corrida siguiente. No toca los que ya tienen dueño, reclamo o revisión del equipo. Lo deshecho no vuelve a cargarse solo. Sin `--tanda`, el nombre es la fecha (UTC). Las tandas cargadas antes de este cambio no tienen nombre y no se pueden deshacer así.
 
-**Cuánto pesan las fotos** (`node scripts/directory/d1/photo-size.mjs --base <exporte>`; solo lee el archivo, no escribe nada). Con lo aceptado por el filtro al 2026-12-27, hasta 6 fotos por negocio, y 600 negocios preparados de verdad:
+**Cuántas fotos y hasta dónde.** El cargador sube 4 fotos por negocio (`--max-photos` lo cambia) y cuenta lo que lleva en R2. **Antes de pasar 9 GB se detiene solo** (`--r2-limit-gb`; 1 GB = 1 000 millones de bytes): el negocio al que ya no le caben las fotos se carga sin ninguna y queda en la lista, los que faltan no empiezan, y sale con el código 4. Para seguir, el mismo comando con un tope mayor. La cuenta está junto al `--state`, en un archivo que termina en `.r2.jsonl`: no lo borre, y si corre varios a la vez, dé el mismo `--r2-ledger` a todos. Se anota antes de subir, así que un corte puede contar de más, nunca de menos. **No cuenta** los otros archivos del sitio, los de auditoría, ni lo que sube `import-collected.mjs`.
 
-| | Fotos | Logos | Archivos | Peso |
-|---|---|---|---|---|
-| Por cada 1 000 negocios de la lista | 1 268 | 47 | 3 851 | 280 MB |
-| Por cada 1 000 negocios con imágenes | 3 962 | 147 | 12 033 | 874 MB |
-| Todo: 42 326 negocios, 13 547 con imágenes | 53 671 | 1 993 | 163 006 | 11,6 GB |
+**Cuánto pesan** (`node scripts/directory/d1/photo-size.mjs --base <exporte>`; solo lee el archivo). Con lo aceptado por el filtro al 2026-12-27, 42 326 negocios, 13 547 con imágenes. Cada foto son tres tamaños, unos 231 KB; un 3 % se rechaza por muy pequeña. Las cifras de antes estaban en otra unidad y salían un 7 % más bajas:
 
-Cada foto son tres tamaños, 226 KB en total (320: 15; 800: 63; 1600: 148). Un 3 % se rechaza por ser muy pequeña. **Con 6 fotos por negocio se pasan los 10 GB gratis de R2;** con `--max-photos 4` serían unos 9,1 GB, y con 3, unos 7,3 GB, sin contar los otros archivos del sitio. El control de tamaño del cargador no lo avisa: mide la base y el almacén de Supabase, no R2. Los logos (12 MB) van a Supabase.
+| Fotos por negocio | Peso de todo |
+|---|---|
+| 6 (medido con 600 negocios) | unos 12,4 GB |
+| **4** (calculado con ese mismo peso por foto) | unos 9,8 GB |
+| 3 (calculado) | unos 7,8 GB |
+
+R2 da 10 GB gratis, contando todo el sitio. **Con 4 fotos y el tope de 9 GB, la carga se detendría cerca del 92 %.** El control de tamaño del cargador mide la base y el almacén de Supabase, no R2. Los logos (12 MB) van a Supabase.
 
 **Deshacer no borra archivos:** las fotos dejan de mostrarse y siguen ocupando espacio. La dirección directa de un logo, en su depósito público, sigue abriendo.
 

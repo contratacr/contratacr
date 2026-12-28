@@ -2,6 +2,37 @@
 
 Fecha: 2026-12-22. Conteos leídos del código (`src/`) y de las migraciones, no de la base: el número real de tablas y funciones vivas hay que sacarlo de test antes de empezar. El directorio de negocios se mueve aparte (`directorio-d1.md`). Lo que falta por pantalla, y lo que sigue, está en `lo-que-queda-en-supabase.md`.
 
+## Resumen: qué falta para la noche del cambio (2026-12-27)
+
+Casi todo lo que se puede copiar o guardar primero en Cloudflare está construido y apagado, y el cambio completo se ensayó en local, ida y regreso. **Todavía no se puede apagar Supabase:** faltan tres mudanzas (datos de contacto, cuentas y Pro), y las tres esperan una decisión.
+
+**En orden**
+
+| # | Qué falta | Espera a Isaac | Tamaño |
+|---|---|---|---|
+| 1 | Aplicar en test el SQL y las tablas de D1 que falten, encender lo construido y medirlo (`encender-d1-en-test.md`) | no | S |
+| 2 | Archivos a R2: escribir en los dos lados, copiar, comparar, leer de R2 (`archivos-r2.md`, sección 4) | no | S |
+| 3 | Lo mismo en producción, por partes y de noche | no | S |
+| 4 | Lugar para teléfonos, correos y demás datos de contacto. Sin eso no se mudan publicar, cotizaciones, soporte, reclamos, reservas ni correo | **sí, decisión 1** | M |
+| 5 | Cuentas: conectar lo ensayado y probar cada forma de entrar (`cuentas-d1.md`) | en parte: pasos en sus paneles | L |
+| 6 | Pro a otro Postgres. La pieza de conexión se puede hacer antes | **sí, decisión 2** | M |
+| 7 | Lo que hoy decide la base: panel del equipo, permisos, consentimientos, y los avisos y correos que nacen en SQL | no; va con 4 y 5 | M |
+| 8 | Que D1 mande sola, sin preguntarle a Supabase (sección 10, punto 8) | no; después de 4 a 7 | M |
+| 9 | Restaurar un respaldo de verdad, con sus archivos, y repetir el ensayo con tamaños y tiempos alojados | no | S |
+| 10 | La noche: mantenimiento, última copia, comparar, encender, probar, abrir. Supabase sigue 14 días de respaldo | **sí: la fecha** | S |
+
+Del 1 al 3 se puede avanzar ya. También la conexión de Pro contra un Postgres local y el punto 9 con lo que ya esté encendido.
+
+**Lo que decide Isaac**
+
+1. **Dónde viven los datos de contacto.** Recomendación: una base aparte en Cloudflare, en clave (`datos-de-contacto.md`). Cambia lo decidido el 26 de diciembre.
+2. **Dónde vive Pro.** Recomendación: otro Postgres, gratis mientras no se abra al público (`pro-a-cloudflare.md`, sección 5). Hay que abrir la cuenta.
+3. **Pasos en sus paneles, para las cuentas:** confirmar correo, llave de firma, y la dirección de regreso en Google y Apple (`cuentas-d1.md`, sección 3).
+4. **Fotos de la carga grande.** Con 4 por negocio son unos 9,8 GB y la carga se detiene en 9. Seguir sin pagar es bajar a 3; con 4 se roza lo gratis de R2, que incluye los demás archivos (`directorio-d1.md`, sección 12).
+5. **La noche y las horas de mantenimiento.** Lo local tarda minutos; lo alojado no se ha medido.
+
+**No se hace esa noche si** falta algo de la sección 5: permisos entre cuentas, respaldo restaurado, 0 diferencias y cada forma de entrar probada en un teléfono.
+
 ## 1. Lo que hay que saber primero
 
 - El tamaño no está en los datos, está en las **funciones SQL**: unas 1 990 en migraciones (1 586 de Pro, 259 del directorio, unas 150 del resto) y 878 se llaman desde el código (710 de Pro). D1 es SQLite: no ejecuta plpgsql, no tiene RLS, ni `select … for update`, ni transacciones abiertas (solo lotes). Cada función de esas se reescribe en TypeScript.
@@ -222,7 +253,7 @@ Resultado: **completo, ida y regreso, 0 diferencias, en unos 3 minutos.**
 | Paso | Tiempo | Resultado | A mano esa noche |
 |---|---|---|---|
 | Respaldo completo y restaurarlo en otra base | 42 s (de 24 a 88) | 823 tablas y 99 951 filas, iguales. No aplicó una orden, de una función del proveedor que el sitio no usa | guardar el respaldo fuera de Supabase |
-| Aplicar el SQL que falta, y crear las tablas en D1 | 3 s | 855 a 859 y 900 a 927; 77 archivos de D1 | días antes |
+| Aplicar el SQL que falta, y crear las tablas en D1 | 3 s | 855 a 859 y 900 a 929; 77 archivos de D1 | días antes |
 | **Días antes:** primera copia, con el sitio abierto | 7 s | 39 áreas, 436 llamadas | días antes |
 | **Días antes:** archivos escritos en los dos lados, copiados y comparados | 17 s (hasta 44) | 19 depósitos, 1 791 archivos; cortada y seguida, mismas huellas SHA-256 | `archivos-r2.md`, pasos 1 a 5 |
 | Tres errores puestos en los archivos, encontrados y corregidos | 10 s | uno cambiado, uno perdido, uno de más | no se hace |

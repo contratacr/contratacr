@@ -3,6 +3,8 @@
 // list (place-amenities.ts: only stored typed attributes become rows).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readSource } from "./_alias.mjs";
+readSource();
 const { openStatus, openStatusText, crClock } = await import("../../src/lib/directory/open-status.ts");
 const { placeAmenities, placePriceLevel } = await import("../../src/lib/directory/place-amenities.ts");
 
@@ -23,7 +25,7 @@ test("open now with closing time; closed before opening today", () => {
   const h = week("07:30", "19:30");
   assert.deepEqual(openStatus(h, at("10:00")), { state: "open", closes: "19:30" });
   assert.deepEqual(openStatus(h, at("06:00")), { state: "closed", opens: { time: "07:30", day: "today" } });
-  assert.equal(openStatusText(openStatus(h, at("10:00")), false, days).detail, "cierra a las 19:30");
+  assert.equal(openStatusText(openStatus(h, at("10:00")), false, days).detail, "cierra a las 7:30 pm");
 });
 
 test("after closing: opens tomorrow; skips closed days with the weekday name", () => {
@@ -31,8 +33,8 @@ test("after closing: opens tomorrow; skips closed days with the weekday name", (
   const mondayOnly = [{ weekday: 1, opens: "08:00", closes: "17:00" }];
   const s = openStatus(mondayOnly, at("10:00"));
   assert.deepEqual(s, { state: "closed", opens: { time: "08:00", day: 1 } });
-  assert.equal(openStatusText(s, false, days).detail, "abre el lunes a las 08:00");
-  assert.equal(openStatusText(s, true, ["Sunday", "Monday"]).detail, "opens Monday at 08:00");
+  assert.equal(openStatusText(s, false, days).detail, "abre el lunes a las 8 am");
+  assert.equal(openStatusText(s, true, ["Sunday", "Monday"]).detail, "opens Monday at 8 am");
 });
 
 test("overnight slot (closes after midnight) is open in the small hours", () => {

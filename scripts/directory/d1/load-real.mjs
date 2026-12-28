@@ -63,12 +63,12 @@ function makeUp(count,art){
   out.prov.push({id:i*2,place_id:id,field:'name',source_id:'osm',source_ref:`node/${i}`,observed_at:at});
   if(i%2&&!found){for(let d=1;d<6;d++)out.hours.push({place_id:id,weekday:d,seq:0,opens:'08:00:00',closes:'17:00:00'});out.prov.push({id:i*2+1,place_id:id,field:'hours',source_id:'osm',source_ref:`node/${i}`,observed_at:at});}
   if(found){
-   // From one to four photos. One of every nine has eight different ones (six fit), one repeated and one that the screener did not take: those two are never loaded. Half have a logo.
+   // From one to four photos. One of every nine has eight different ones (four fit), one repeated and one that the screener did not take: those two are never loaded. Half have a logo.
    const folder=join(archive,'collector','img',slug),kept=[],keep={},many=i%9===0,all=many?8:1+i%4,put=(name,bytes,kind)=>{const file=`img/${slug}/${name}`;writeFileSync(join(folder,name),bytes);kept.push({file,origin:'google-maps',kind,sourceUrl:`https://www.google.com/maps/place/inventado-${n}`,author:null});keep[Number.parseInt(name,10)]=kind;return `collector/${file}`;},sha=b=>createHash('sha256').update(b).digest('hex');
    mkdirSync(folder,{recursive:true});for(let k=0;k<all;k++){const b=art.photos[(i+k)%12];accepted[put(`${k+1}-foto.jpg`,b,k===1?'menu':'interior')]=sha(b);}
    if(many){const b=art.photos[(i+1)%12];accepted[put('9-repetida.jpg',b,'menu')]=sha(b);const no=art.photos[(i+9)%12];rejected.files[put('10-rechazada.jpg',no,'menu')]={sha:sha(no),reason:'persona',at};}
    if(i%2===0){const b=art.logos[i%4];accepted[put('11-logo.png',b,'logo')]=sha(b);}
-   if(!shut)out.want.set(slug,{photos:many?[5,6]:[all],logo:i%2===0?1:0});
+   if(!shut)out.want.set(slug,{photos:many?[3,4]:[all],logo:i%2===0?1:0});
    const day=d=>`${d}, De 9 a. m. a 6 p. m.`;writeFileSync(join(archive,'collector','data',`${slug}.json`),JSON.stringify({slug,name:`Negocio Inventado ${n}`,collectedAt:at,priority:1,match:{confidence:'alta',nameScore:1,phoneMatch:false,distanceM:5},google:{placeUrl:`https://www.google.com/maps/place/inventado-${n}`,phone:`2201 ${String(i%10000).padStart(4,'0')}`,website:`https://inventado-${n}.example/`,hours:['lunes','martes','miércoles','jueves','viernes','sábado','domingo'].map(day),kept},web:[],images:[]}));out.decisions[slug]={keep,match:'alta'};}
  }
  for(const [f,l] of [['dir_places',out.places],['dir_place_hours',out.hours],['dir_field_provenance',out.prov],['dir_data_sources',rows('select * from dir_data_sources')]])writeFileSync(join(base,`${f}.jsonl.gz`),gzipSync(l.map(r=>JSON.stringify(r)).join('\n')+'\n'));
@@ -130,13 +130,16 @@ async function run(){
  const same=async()=>{assert.deepEqual(failed,[]);const a=sql("select slug||' '||floor(extract(epoch from updated_at)*1000)::bigint from dir_places where status='published'").split('\n').filter(Boolean).sort(),b=(await db.prepare("select slug||' '||src_ms x from place").all()).results.map(r=>r.x).sort();assert.deepEqual(b,a);const pages=(await db.prepare('select slug from page').all()).results.map(r=>r.slug).sort();assert.deepEqual(pages,b.map(x=>x.split(' ')[0]));return b.length;};
  try{
   let i=0;while(!(await minute()).complete)if(++i>60)throw new Error('the empty copy does not finish');
-  const go=(tag,n,cut,fault)=>load(['--include-unreviewed','--n',String(n),'--apply','--tanda',tag],cut,fault),good=r=>{assert.equal(r.code,0,r.out.slice(-1500));assert.doesNotMatch(r.out,/ ! |DETENIDO/,r.out.slice(-1500));return r;};
+  const go=(tag,n,cut,fault,more=[])=>load(['--include-unreviewed','--n',String(n),'--apply','--tanda',tag,...more],cut,fault),good=r=>{assert.equal(r.code,0,r.out.slice(-1500));assert.doesNotMatch(r.out,/ ! |DETENIDO/,r.out.slice(-1500));return r;};
   // The order of the loader: what was collected goes first.
   const order=[...made.places].sort((a,b)=>(made.decisions[a.slug]?1:99)-(made.decisions[b.slug]?1:99)||a.slug.localeCompare(b.slug)),one=order.slice(0,FIRST),two=order.slice(FIRST);
   let from=Date.now();await behind(async()=>good(await go('primera',FIRST)));assert.deepEqual(wrong(one),[]);assert.deepEqual(await wrongPictures(one),[]);let runs=await catchUp();say(`Tanda de ${FIRST}`,`${((Date.now()-from)/1000).toFixed(0)} s, ${asked} consultas; ${await same()} publicados en D1, ${runs} corridas después de terminar`);
   asked=0;from=Date.now();let stops=0,left=()=>SECOND+FIRST-Number(sql('select count(*) from dir_places'));
   await behind(async()=>{
    const r=await go('segunda',SECOND,{after:3,signal:'SIGINT'});assert.match(r.out,/Parada pedida/);assert.ok(left()>0);say('Pararla a la mitad',`terminó su lote y se detuvo; faltan ${left()}`);
+   // The limit of R2: it stops by itself before passing it, with every business that it started whole except for the photos that did not fit, and goes on with more room.
+   if(STORE==='r2'){const inR2=async()=>[...await stored()].reduce((s,[k,v])=>k.startsWith('r2/')?s+v:s,0),limit=await inR2()+600_000,had=left(),x=await go('segunda',SECOND,null,null,['--r2-limit-gb',String(limit/1e9)]);assert.equal(x.code,4,x.out.slice(-800));assert.match(x.out,/DETENIDO: la siguiente foto/);const now=await inR2();assert.ok(now<=limit&&now>limit-600_000,`${now} of ${limit}`);assert.ok(left()<had&&left()>0);assert.equal(places("status='draft'").length,0);
+    const again=await go('segunda',SECOND,null,null,['--r2-limit-gb',String(limit/1e9)]);assert.equal(again.code,4);assert.ok(await inR2()<=limit);say('Tope de R2',`se detuvo solo con ${had-left()} negocios más y ${limit-now} bytes libres; otra corrida con el mismo tope tampoco lo pasa`);}
    // Cut in the middle of a photo and of a logo, before and after writing one down; and the same without stopping the loader.
    const faults=[['foto','half',7],['registro','half',5],['registro','lose',4],['logo','half',3]].flatMap(([when,how,nth])=>[{when,how,nth,kill:true},{when,how,nth:nth+2}]);let hit=0;
    for(const f of faults){const x=await load(['--include-unreviewed','--n',String(12),'--apply','--tanda','segunda'],null,f);if(f.kill){assert.equal(x.signal,'SIGKILL',`${f.when} ${f.how}: ${x.out.slice(-800)}`);}else assert.equal(x.code,0,x.out.slice(-800));hit++;}

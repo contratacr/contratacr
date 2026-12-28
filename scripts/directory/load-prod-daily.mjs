@@ -13,7 +13,10 @@
 //   node scripts/directory/load-prod-daily.mjs --env-file <.env.test> --base … --n 200 --apply --r2-via https://test.contratacr.com
 //   … --archive /Users/contratacr/contratacr-archivo (collector + collector-web; default) · --slug <slug> · --batch 25
 //   … --concurrency 5 (places at once, max 8) · --offset 300 (skip the first N picks: another run has them; use its own --state)
-//   … --max-photos 6 · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
+//   … --r2-limit-gb 9  stops by itself before the photos of this load pass that (1 GB = 1 000 000 000 bytes). What it has uploaded is written down next to the
+//     state file (.r2.jsonl), each photo once, also across cuts; several runs at the same time share it with --r2-ledger <file>. To go on: the same
+//     command, with a higher limit; or with --max-photos 0, without photos.
+//   … --max-photos 4 · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
 //   … --filtro <dir>  lists of the photo screener (default <archive>/filtro-fotos); an image it did not accept is not loaded
 //   … --tanda <name>  what these places are remembered by in the state file (default: the date). A run that was cut goes on with the
 //     same command: what was left half-way is finished, nothing is created twice.
@@ -21,7 +24,7 @@
 //     Undo: hides the places that batch created (nothing is deleted). One with an owner, a claim or a check by the team is left.
 // Production (kskueodxaksxvjrysouw) is refused unless --prod-ok-from-isaac is given (ask Isaac first, every time); then
 // --r2-via must be https://contratacr.com. Dry run is the default: it reads the target and the archive and writes nothing.
-import {readFileSync,writeFileSync,renameSync,existsSync,readdirSync,createReadStream,mkdirSync} from 'node:fs';
+import {appendFileSync,readFileSync,writeFileSync,renameSync,existsSync,readdirSync,createReadStream,mkdirSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
 import {createGunzip} from 'node:zlib';
 import {createInterface} from 'node:readline';
@@ -101,6 +104,24 @@ export function createInput(row,prov,sources){
   source:{id:src,...(prov?.source_ref?{ref:prov.source_ref}:{}),...(prov?.observed_at?{observedAt:prov.observed_at}:{})}};
 }
 
+/** What this load has put in R2, by photo, and whether something more fits. Each one is written down BEFORE it is uploaded: a cut may count one that did
+ *  not arrive, never the opposite, and repeating it does not count it twice. */
+export function r2Ledger(file,limit){
+ const has=new Map();let used=0,full=false;
+ const read=()=>{has.clear();used=0;if(!existsSync(file))return;const text=readFileSync(file,'utf8');
+  // The last line of a run that was cut may be half written: a new one never goes on from it.
+  if(text&&!text.endsWith('\n'))appendFileSync(file,'\n');
+  for(const line of text.split('\n')){let r;try{r=JSON.parse(line);}catch{continue;}if(typeof r?.id==='string'&&r.bytes>0&&!has.has(r.id)){has.set(r.id,r.bytes);used+=r.bytes;}}};
+ read();
+ return {read,get used(){return used;},get full(){return full;},
+  /** All the photos of a business, or none. After the first that does not fit, nothing else goes in. */
+  take(photos){
+   const more=photos.filter(p=>!has.has(p.id)),bytes=more.reduce((s,p)=>s+p.bytes,0);if(!more.length)return true;
+   if(full||used+bytes>limit){full=true;return false;}
+   mkdirSync(dirname(file),{recursive:true});appendFileSync(file,more.map(p=>JSON.stringify({id:p.id,bytes:p.bytes})+'\n').join(''));for(const p of more)has.set(p.id,p.bytes);used+=bytes;return true;
+  }};
+}
+
 async function* jsonl(file){
  if(!existsSync(file))return;
  for await(const line of createInterface({input:createReadStream(file).pipe(createGunzip()),crlfDelay:Infinity}))if(line)yield JSON.parse(line);
@@ -140,8 +161,8 @@ function parseArgs(argv){
  const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
  return {apply:flag('--apply')&&!flag('--dry-run'),prodOk:flag('--prod-ok-from-isaac'),envFile:val('--env-file'),base:val('--base'),
   archive:val('--archive')??'/Users/contratacr/contratacr-archivo',n:Math.max(1,Number(val('--n')??200)||200),slug:val('--slug'),
-  batch:Number(val('--batch')??25)||25,offset:Math.max(0,Number(val('--offset')??0)||0),concurrency:Math.min(8,Math.max(1,Number(val('--concurrency')??1)||1)),maxPhotos:val('--max-photos')==null?6:Math.max(0,Number(val('--max-photos'))),
-  includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),tanda:val('--tanda')??new Date().toISOString().slice(0,10),undo:val('--deshacer'),screenDir:val('--filtro'),
+  batch:Number(val('--batch')??25)||25,offset:Math.max(0,Number(val('--offset')??0)||0),concurrency:Math.min(8,Math.max(1,Number(val('--concurrency')??1)||1)),maxPhotos:val('--max-photos')==null?4:Math.max(0,Number(val('--max-photos'))),
+  includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),tanda:val('--tanda')??new Date().toISOString().slice(0,10),undo:val('--deshacer'),r2Limit:Number(val('--r2-limit-gb')??9)*1e9,r2Ledger:val('--r2-ledger'),screenDir:val('--filtro'),
   dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024),fullAudit:false,audit:[]};
 }
 
@@ -168,6 +189,7 @@ async function undo(db,args,state,save,host){
 async function main(){
  const args=parseArgs(process.argv.slice(2));
  if(!args.base&&!args.undo){console.error('Indique --base <carpeta del exporte directory_trim> (dir_places.jsonl.gz …).');process.exit(2);}
+ if(!(args.r2Limit>0)||!(args.maxPhotos>=0)){console.error('--r2-limit-gb y --max-photos deben ser números.');process.exit(2);}
  let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(args.envFile){const env=readFileSync(args.envFile,'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];url=get('NEXT_PUBLIC_SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY');}
  if(!url||!key){console.error('Falta NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.');process.exit(2);}
@@ -205,11 +227,14 @@ async function main(){
  const report={host,apply:args.apply,startedAt:new Date().toISOString(),places:[],guard:[]};
  const tally={create:0,finished:0,exists:0,conflict:0,photos:0,logos:0,fields:0,dbBytes:0,storageBytes:0,blocked:{}};
  let usage=usage0.data;
+ const ledger=args.r2Via&&args.apply?r2Ledger(resolve(args.r2Ledger??stateFile.replace(/(\.json)?$/,'.r2.jsonl')),args.r2Limit):null,gb=n=>(n/1e9).toFixed(2)+' GB';
+ if(ledger)console.log(`Fotos en R2 de esta carga: ${gb(ledger.used)} de ${gb(args.r2Limit)}`);
  const logoUrlOf=makeLogoUrlOf(db);
  // Ctrl-C / kill: finish the current batch, save state, audit and report, then stop.
  let stop=false;for(const sig of ['SIGINT','SIGTERM'])process.once(sig,()=>{stop=true;console.log('Parada pedida: termino el lote actual.');});
  for(let i=0;i<picks.length;i+=args.batch){
-  if(stop)break;
+  if(stop||ledger?.full)break;
+  ledger?.read();// another run may be writing in it
   const batch=picks.slice(i,i+args.batch);
   const live=await liveState(db,batch.map(p=>p.slug));
   const byId=new Map();
@@ -231,10 +256,10 @@ async function main(){
    if(g.level==='abort'){console.log('DETENIDO por el control de tamaño (≥90 %).');process.exitCode=4;break;}
   }
   // Before creating them: if this is cut, the next run knows which ones are its own, and finishes them.
-  if(args.apply&&work.some(w=>w.entry.create)){for(const {row,entry} of work)if(entry.create)state[row.slug]={pending:true,id:row.id,tanda:args.tanda,at:new Date().toISOString()};save();}
+  if(args.apply&&work.some(w=>w.entry.create)){for(const w of work)if(w.entry.create){const {row}=w;w.before=state[row.slug];state[row.slug]={pending:true,id:row.id,tanda:args.tanda,at:new Date().toISOString()};}save();}
   // --concurrency: places of a batch are independent (own row, media and provenance); the state is saved per batch.
   let next=0,done=0;
-  const worker=async()=>{for(let w;(w=work[next++]);){
+  const worker=async()=>{for(let w;!ledger?.full&&(w=work[next++]);){
    const {row,rec,review,entry}=w;
    try{
     const h=hours.get(row.id),mark=state[row.slug],left=entry.create?{status:row.status!=='draft',hours:!!h?.length}:unfinished(mark,row,live.get(row.slug),h?.length??0);
@@ -263,6 +288,8 @@ async function main(){
       for(const [k,c] of Object.entries(blocked))tally.blocked[k]=(tally.blocked[k]??0)+c;
       plan.images=await pendingImages(plan.images,lv,args.maxPhotos,row.id,derivedUuid);
       if(args.apply||!args.noImages)await encodeImages(plan,rec._root,codec,sharp,derivedUuid,processListingPhoto,lv.shas);
+      // No room for its photos: the rest of the business is loaded, and it stays in the queue.
+      if(ledger&&!ledger.take(plan.images.filter(x=>x.kind==='photo'&&!x.error).map(x=>({id:x.mediaId,bytes:x.bytes})))){entry.noRoom=true;plan.images=plan.images.filter(x=>x.kind!=='photo');}
       const photos=plan.images.filter(x=>x.kind==='photo'&&!x.error).length,logo=plan.images.some(x=>x.kind==='logo'&&!x.error);
       entry.fields=Object.keys(plan.fields);entry.photos=photos;entry.logo=logo;
       tally.fields+=entry.fields.length;tally.photos+=photos;tally.logos+=logo?1:0;
@@ -272,14 +299,18 @@ async function main(){
      }else entry.skipCollected=plan.skip;
     }
     if(entry.create)tally.dbBytes+=CREATE_ROW_BYTES;
-    if(args.apply)state[row.slug]={fp:w.p.fp,at:new Date().toISOString(),id:row.id,...(mark?.pending||mark?.created?{created:true,tanda:mark.tanda}:{})};
+    if(args.apply&&!entry.noRoom)state[row.slug]={fp:w.p.fp,at:new Date().toISOString(),id:row.id,...(mark?.pending||mark?.created?{created:true,tanda:mark.tanda}:{})};
    }catch(e){entry.error=String(e?.message??e);console.log(`  ! ${row.slug}: ${entry.error}`);}
    report.places.push(entry);done++;
   }};
   await Promise.all(Array.from({length:Math.min(args.concurrency,work.length)},worker));
+  // The ones that were not started are as if they had not been in this batch.
+  for(const {row,entry,before} of work.slice(next))if(entry.create&&args.apply){if(before)state[row.slug]=before;else delete state[row.slug];}
   if(args.apply)console.log(`  avance ${Math.min(i+args.batch,picks.length)}/${picks.length} · lote ${done} · ${new Date().toISOString().slice(11,19)}Z`);
   if(args.apply)save();
  }
+ if(ledger){report.r2={used:ledger.used,limit:args.r2Limit,full:ledger.full};console.log(`Fotos en R2 de esta carga: ${gb(ledger.used)} de ${gb(args.r2Limit)}`);}
+ if(ledger?.full){console.log('DETENIDO: la siguiente foto pasaría el tope de R2 (--r2-limit-gb). Lo cargado queda completo; el mismo comando sigue con un tope mayor.');process.exitCode=4;}
  await saveAudit(args,join(args.archive,'collector'),host,report,LOADER);
  report.tally=tally;report.finishedAt=new Date().toISOString();
  const rf=join(args.archive,'collector',`load-report.${host.split('.')[0]}.json`);

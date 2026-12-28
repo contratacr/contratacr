@@ -132,6 +132,7 @@ const CATEGORY_LINKS: Record<string, CategoryBusinessLink[]> = {
   transmisiones_automaticas: [{ section: "talleres", direct: false, text: "transmisiones" }],
   // Filed under Automotriz, but no business of the sections does them.
   mudanzas: [], fletes: [], mensajeria: [], transporte_privado: [],
+  venta_sistemas_de_sonido: [{ section: "tiendas", direct: false, text: "audio" }],
   hojalateria: [{ section: "ferreterias", direct: false }],
   mecanica_bicicletas: [{ section: "tiendas", direct: false }],
   grua: [{ section: "talleres", direct: false }],
