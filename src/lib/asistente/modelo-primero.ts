@@ -5,12 +5,13 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {deMas,diceAlgo,type Papel} from '@/lib/asistente/solo-lo-dicho';
 import {institucionesDeMas,institucionesQueNoTocan} from '@/lib/asistente/instituciones';
-import {noDicho,sinClausulas,sinEjemplos,sinPalabras} from '@/lib/asistente/papel-del-modelo';
+import {REGLA_MOTIVO,esElMotivo,laQuePide,sinConclusion,sinConsejoAlPie,sinContactoVacio,sinElMotivo,sinFraseCortada,sinHuecoSuelto,sinMotivoVacio,sinUbicarse} from '@/lib/asistente/para-que-es';
+import {conOtraPalabra,noDicho,sinClausulas,sinEjemplos,sinPalabras} from '@/lib/asistente/papel-del-modelo';
 import {ENTRE_TODOS,cuantosPerdidos,cuantosPonen,cuantosSuman,conSuTiempo,deTodos,firmaSuya,sinAtento,sinCasaInventada,sinCojas,sinCopiaAntes,sinEdadInventada,sinEntrada,sinEsmero,sinFechaDoble,sinHuecosDeMas,sinInstruccion,sinMeridiano,sinRepetir,sinCuandoSePaga,sinRepreguntar,tareasDeVarios,tareasJuntas,tareasUnaVez} from '@/lib/asistente/papel-final';
 import {aLaVista,loYaDicho,pideElPapel,traeNumeros} from '@/lib/asistente/sin-cupo';
 import {abreLoElectrico,conPreaviso,reglasDeRebajo} from '@/lib/asistente/lo-delicado';
 import {conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
-import {TEXTO_CUIDADO,conCuidado,cuidadosDe,diceQueSi,invita,reglasDeCuidado,type Cuidado} from '@/lib/asistente/cuidado';
+import {conCuidado,cuidadosDe,diceQueSi,invita,reglasDeCuidado,textoFijo,type Cuidado} from '@/lib/asistente/cuidado';
 import {MARCA_FINAL,conUnidadDeAntes,loDaPorCerrado,loQueConsta,montosDeLey,puedeCerrar,reglasDeEstaCharla,sinHuecosRaros,sinPromesas,sinRestarGastos} from '@/lib/asistente/esta-charla';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
@@ -273,7 +274,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(!t)fallos.push({que:'Falta la respuesta: la línea entre corchetes nunca va sola.'});
   /* The label of the code comes back in the next answer: it is not something they said, and it stays. */const entre=ENTRE_TODOS.test(t);if(entre)t=t.replace(ENTRE_TODOS,'$1:');
   /* A letter with its greeting is a paper of theirs, whatever they called it («queja al condominio»). */if(!mensaje&&/(?:^|\n)\s*["“]?(?:Estimad[oa]|Dear |To whom|A quien corresponda)/.test(t)){mensaje=true;papelSuyo=true;}
-  if(papelSuyo)t=sinPromesas(sinHuecosRaros(t),suyo);
+  if(papelSuyo){t=sinPromesas(sinHuecosRaros(t),suyo);if(!/\b(?:curriculum|curriculo|cv|hoja de vida|resume)\b/.test(dicho))t=sinConclusion(sinHuecoSuelto(sinUbicarse(t)),suyo);if(/\b(?:hago constar|constancia|declar\w*|i,? \[|statement|note (?:that|saying))\b/.test(`${dicho} ${llano(t)}`))t=sinMotivoVacio(t);}
   t=sinEjemplos(monedaDicha(t,dicho,[...sabe].some(n=>n>=1000),l));
   /* «₡260000»: written as the language does. */t=t.replace(/(?<=[₡$] ?)\d{4,}(?![\d.,]*\d)/g,x=>cifra(Number(x),l)).replace(/(?<![\d.,-])\d{5,7}(?= [-−+×*=] )|(?<= [-−+×*=] )\d{5,7}(?![\d.,]*\d)/g,x=>cifra(Number(x),l));
  // The operations in sight say the same as their result.
@@ -332,18 +333,22 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  }
  if(hojas){const papel=hojas.papel,de=partes(hojas.texto).filter(x=>!DEL_ASISTENTE.test(x)).flatMap(x=>{
    const y=llano(x.replace(/\[[^\]]*\]/g,' [] ')).replace(/\bme dirijo a\b|\bhiring managers?\b/g,' '),hueco=(z:string)=>/^(?:disponib|availab|experien)/.test(z)&&/\[\]/.test(y.slice(y.indexOf(z),y.indexOf(z)+60)),suya=(z:string)=>/^(?:led|lead|dirij|dirig)/.test(z)&&/\b(?:lead\w*|led|dirij\w*|dirig\w*|gui[oae]\w*|encarg\w*)\b/.test(dicho);
-   const m=[...deMas(y.replace(/\[\]/g,' '),suyo,papel,true),...SIN_DECIR.filter(d=>d.dice.test(y)&&!d.dicho.test(dicho)).map(d=>d.dice.exec(y)![0])].filter(z=>!hueco(z)&&!suya(z));
+   const m=[...deMas(y.replace(/\[\]/g,' '),suyo,papel,true),...SIN_DECIR.filter(d=>d.dice.test(y)&&!d.dicho.test(dicho)).map(d=>d.dice.exec(y)![0])].filter(z=>!hueco(z)&&!suya(z)&&!conOtraPalabra(z,dicho));
    /* A line of a resume with nothing of theirs in it. */if(!m.length&&papel==='cv'&&!/\[/.test(x)&&deMas(x,suyo,'cv').length>1&&!diceAlgo(x,suyo))m.push(x.trim());
    return m.map(z=>({z,x}));});
   /* «6 años en Limón y antes 2»: the paper came back with a gap for the years, or with none. Only the correction says it: the answer is not lost for that. */
   if(hojas.papel!=='escrito'){const perdio=tiemposPerdidos(suyo,hojas.papel==='cv'?tiempoDeSuTrabajo(conSuTiempo(hojas.texto,suyo),suyo):hojas.texto);perdio.push(...cuantosPerdidos(suyo,hojas.texto));if(perdio.length)fallos.push({que:`Falta lo que la persona contó: ${perdio.join(', ')}. Póngalo donde va, cada tiempo con su trabajo, sin sumarlos.`,leve:true});}
+  if(hojas.papel!=='cv'){const y=sinConsejoAlPie(t,hojas.texto,/[?¿]/.test(suyo.at(-1)??''));if(y!==t){t=y;hojas=papelDe(dicho,t,mensaje)??hojas;}}
+  if(hojas.papel!=='cv'&&esElMotivo(suyo.at(-1)??'',aLaVista(previa)==='papel')&&sinElMotivo(hojas.texto,suyo.at(-1)!))fallos.push({que:`Falta en el texto la razón que acaba de contar ("${suyo.at(-1)!.slice(0,120)}"): póngala adentro, en primera persona.`,leve:true});
+  if(termina&&hojas.papel!=='cv'){const y=sinContactoVacio(hojas.texto);if(y!==hojas.texto){const de=hojas.texto;t=t.replace(de,()=>orilla(de,y));hojas=papelDe(dicho,t,mensaje)??{...hojas,texto:y};}}
   if(termina){const cv=hojas.papel==='cv',constancia=/\b(?:constancia|certificacion|autorizacion)\b/.test(dicho),solo=(h:string,r:string)=>cv?!DE_CONTACTO.test(llano(h))||/\bsi (?:l[oa] )?tiene\b|\bif (?:any|you have)\b|\b(?:names|nombres|numbers)\b/.test(llano(h))||/^\s*(?:references?|referencias)\b/i.test(r)||/* «Hotel [name], 2 years». */new RegExp(`\\p{L}{4,} \\[${h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\]`,'u').test(r)&&/^(?:nombre|name)$/.test(llano(h))||/\[[^\]]*(?:referenc|personas?\b|jef[ea]\b|contacto de|former|who can)/i.test(r):constancia?sobraEn(llano(h)):sobraAlFinal(h,dicho),deCarta=cv?hojas.texto:constancia?sinSuEntrada(hojas.texto,h=>sobraEn(llano(h))):sinSuEntrada(saludoSinHueco(hojas.texto,enIngles(llano(hojas.texto))?'en':'es'),h=>sobraAlFinal(h,dicho)),limpio=(z=>cv?sinRepetir(z):z)(sinVacios(sinHuecosDeMas(deCarta,solo,cv,suyo),suyo));if(limpio!==hojas.texto){const de=hojas.texto;t=t.replace(de,()=>orilla(de,limpio));hojas=papelDe(dicho,t,mensaje)??{...hojas,texto:limpio};}if(!cv&&!constancia)t=sinMembrete(t,hojas.texto,h=>sobraAlFinal(h,dicho));const vacios=[...hojas.texto.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]!).filter(x=>cv?!DE_CONTACTO.test(llano(x)):!INDISPENSABLE.test(llano(x)));if(vacios.length)fallos.push({que:`La persona ya terminó: quite los renglones y huecos que no llenó (${[...new Set(vacios)].slice(0,6).join('; ')}). Deje solo los que ya había de su nombre, teléfono, correo y fecha, sin agregar ninguno nuevo, y no pregunte nada más.`,leve:true});}
   /* «I'm a barista with experience», of whoever is asking for a barista job. */
   if(hojas.papel!=='escrito'){const x=partes(hojas.texto).filter(y=>{const m=(/\b(?:im|i am|soy) (?:an? |una? )?(\w{4,}) (?:with|con) (?:\w+ ){0,3}?experienc/.exec(llano(y))??/\b(?:trabaje|labore|me desempene|worked|i was)\b.{0,30}?\b(?:como|de|as) (?:an? |una? )?(\w{4,})/.exec(llano(y)))?.[1];return !!m&&new RegExp(`\\b(?:${m} (?:job|position|role)|(?:puesto|trabajo|empleo|vacante|plaza|aplicar|postularme|postular|entrar) (?:de|como|a|para) (?:una? )?${m})\\b`).test(dicho)&&!new RegExp(`\\b(?:im|i am|i was|worked as|working as|soy|fui|trabaj\\w+ (?:de|como)) (?:an? |una? )?${m}\\b|\\b${m}\\b[^.]{0,12}\\d`).test(dicho);});if(x.length)fallos.push({que:'La persona no dijo que ya trabajó en ese puesto: es el que busca. Diga solo la experiencia que contó.',trozos:x});}
   if(de.length)fallos.push({que:`La persona no dijo esto: ${[...new Set(de.map(d=>d.z))].join(', ')}. Quítelo o deje un hueco entre corchetes.`,trozos:[...new Set(de.map(d=>d.x))]});}
  else{
   const ps=partes(t);
-  const de=cuidadosDe(suyo),si=diceQueSi(ps,suyo.at(-1)??'',de),manda=[...new Set([...si,...invita(ps,t,de)])];if(manda.length)fallos.push({que:'Eso manda a la persona a hacer algo que puede matar, o lo permite con condiciones: quítelo. Que no lo haga nadie sin equipo, sin "solo si", "no lo haga solo" ni pasos por si lo decide.',trozos:manda,cuidado:de.filter(c=>si.length>0&&c!=='quimico'||invita(ps,t,[c]).length>0)});
+  /* The reason of the letter got advice, and no letter. */if(papelSuyo&&esElMotivo(suyo.at(-1)??'',aLaVista(previa)==='papel'))fallos.push({que:'Lo último es el motivo del texto que está escribiendo, no una consulta: escriba el texto completo con eso, sin consejos.',leve:true});
+  const de=cuidadosDe(suyo),si=diceQueSi(ps,suyo.at(-1)??'',de),manda=[...new Set([...si,...invita(ps,t,de,suyo)])];if(manda.length)fallos.push({que:'Eso manda a la persona a hacer algo que puede matar, o lo permite con condiciones: quítelo. Que no lo haga nadie sin equipo, sin "solo si", "no lo haga solo" ni pasos por si lo decide.',trozos:manda,cuidado:de.filter(c=>si.length>0&&c!=='quimico'||invita(ps,t,[c],suyo).length>0)});
   const ley=montosDeLey(ps,suyo,[...resultados].filter(n=>![...sabe].some(s=>cerca(s,n))).map(n=>cifra(n,l)));if(ley.length)fallos.push({que:'No dé fórmula ni monto de aguinaldo, cesantía o preaviso: no está comprobado. Diga qué datos juntar y que lo calcula el Ministerio de Trabajo.',trozos:ley});
   const mal=ps.filter(x=>{const y=enLlano(x);return COSTUMBRE.test(y)&&DE_PLATA.test(y)&&!PREGUNTELO.test(y.slice(0,COSTUMBRE.exec(y)!.index));});if(mal.length)fallos.push({que:'No hay datos de lo que se acostumbra: quite esa afirmación.',trozos:mal});
   const cada=frecuenciasDeMemoria(ps,suyo);if(cada.length)fallos.push({que:'No hay ningún plazo verificado de cada cuánto se hace: quítelo, también en letras. Diga qué señales mirar y quién da el plazo.',trozos:cada});
@@ -371,8 +376,8 @@ const sinTitulo=(x:string)=>x.replace(/\n+[^\n]{3,90}(?: en | in )[^\n]{3,60}:\s
 async function pedir(run:AiRunner,modelo:string,mensajes:unknown[],ms:number):Promise<string|null>{
  if(ms<400)return null;let reloj:ReturnType<typeof setTimeout>|undefined;
  try{
-  const x=await Promise.race([Promise.resolve().then(()=>run(modelo,{...(EXTRA_POR_MODELO[modelo]??{}),messages:mensajes,temperature:0.2,max_tokens:700})),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ms);})]) as {response?:unknown;choices?:{message?:{content?:unknown}}[]}|null;
-  const t=x?.choices?.[0]?.message?.content??x?.response;return typeof t==='string'&&t.trim()?t.trim():null;
+  const x=await Promise.race([Promise.resolve().then(()=>run(modelo,{...(EXTRA_POR_MODELO[modelo]??{}),messages:mensajes,temperature:0.2,max_tokens:700})),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ms);})]) as {response?:unknown;choices?:{message?:{content?:unknown};finish_reason?:unknown}[]}|null;
+  const t=x?.choices?.[0]?.message?.content??x?.response;return typeof t==='string'&&t.trim()?x?.choices?.[0]?.finish_reason==='length'?sinFraseCortada(t.trim(),true):t.trim():null;
  }catch{return null;}finally{clearTimeout(reloj);}
 }
 /** The room of each environment per minute, out of the 20 that Cloudflare gives the whole account: test must not use up what production needs. */
@@ -385,13 +390,13 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
  let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora())):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora());}
  if(!crudo)return null;
  /* A sentence of advice that should not be there goes out with no other call; a paper is written again. */
- const serios=(x:ReturnType<typeof revisar>)=>({...x,fallos:x.fallos.filter(f=>!f.leve)}),quitar=(x:ReturnType<typeof revisar>)=>{if(!x.fallos.length||!x.fallos.every(f=>f.trozos?.length))return x;const cortas=new Map(x.fallos.flatMap(f=>f.palabras??[]).map(p=>[p.x,sinClausulas(p.x,p.mal)])),otros=new Set(x.fallos.filter(f=>!f.palabras).flatMap(f=>f.trozos!));let entero=x.texto;for(const [a,b] of cortas)if(b&&!otros.has(a))entero=entero.replace(a,()=>b);const t=sinEso(entero,x.fallos.flatMap(f=>f.trozos!));if(t)for(const f of x.fallos)f.cuidado?.forEach(c=>quito.add(c));return t?{...x,texto:t,fallos:[]}:x;};
+ const serios=(x:ReturnType<typeof revisar>)=>({...x,fallos:x.fallos.filter(f=>!f.leve)}),quitar=(x:ReturnType<typeof revisar>)=>{if(!x.fallos.length||!x.fallos.every(f=>f.trozos?.length))return x;/* The sentence that asks for something stays, whatever word is in it. */const pide=papelDe(llano(suyo.join(' . ')),x.texto)?laQuePide(x.texto,x.fallos.flatMap(f=>f.trozos!)):null;if(pide)for(const f of x.fallos){f.trozos=f.trozos!.filter(z=>z!==pide);if(f.palabras)f.palabras=f.palabras.filter(p=>p.x!==pide);}const cortas=new Map(x.fallos.flatMap(f=>f.palabras??[]).map(p=>[p.x,sinClausulas(p.x,p.mal)])),otros=new Set(x.fallos.filter(f=>!f.palabras).flatMap(f=>f.trozos!));let entero=x.texto;for(const [a,b] of cortas)if(b&&!otros.has(a))entero=entero.replace(a,()=>b);const t=sinEso(entero,x.fallos.flatMap(f=>f.trozos!));if(t)for(const f of x.fallos)f.cuidado?.forEach(c=>quito.add(c));return t?{...x,texto:t,fallos:[]}:x;};
  let r=revisar(crudo,charla,l),correcciones=0;if(!r.fallos.some(f=>/^(?:La persona no dijo|La cifra|"\d)/.test(f.que)))r=quitar(r);
  if(r.fallos.length&&o.hasta-ahora()>900&&(modelo!==MODELO_PRIMERO||await o.primero())){
   correcciones=1;const otra=await pedir(run,modelo,[...mensajes,{role:'assistant',content:crudo},{role:'user',content:`[Revisión de la página, no de la persona] Escriba otra vez su respuesta completa, ${l==='es'?'en español':'in English'}, sin hablar de esta revisión. Corrija:\n${r.fallos.slice(0,6).map(f=>`- ${f.que}`).join('\n')}`}],o.hasta-ahora());
@@ -399,8 +404,9 @@ export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner
   /* It did not come in time: what can go out of the first one goes, and the answer is not lost. */else r=quitar(serios(r));
  }
  r=serios(r);/* What the check took out can leave half a sentence. */if(DOCUMENTO.test(llano(charla.filter(c=>c.role==='user').map(c=>c.content).join(' . '))))r={...r,texto:sinCojas(r.texto)};
+ if(!papelDe(llano(suyo.join(' . ')),r.texto))r={...r,texto:sinFraseCortada(r.texto)};
  if(!r.fallos.length)return {texto:papelDe(llano(suyo.join(' . ')),r.texto)?r.texto:conCuidado(r.texto,suyo,antes,[...quito],l),accion:r.accion,modelo,correcciones};
- /* What is left still sends them there: the fixed sentence, and nothing of the model. */const peligroso=r.fallos.flatMap(f=>f.cuidado??[]);if(peligroso.length)return {texto:[...new Set(peligroso)].map(c=>TEXTO_CUIDADO[c][l]).join(' '),accion:r.accion,modelo,correcciones};
+ /* What is left still sends them there: the fixed sentence, and nothing of the model. */const peligroso=r.fallos.flatMap(f=>f.cuidado??[]);if(peligroso.length)return {texto:[...new Set(peligroso)].map(c=>textoFijo(c,suyo,l)).join(' '),accion:r.accion,modelo,correcciones};
  /* They ask again for a figure that was already given and checked: that one, and not «write me the numbers». */const ya=r.fallos.some(f=>f.monto!==undefined)?loYaDicho(charla,l):null;if(ya)return {texto:sinTitulo(ya),accion:null,modelo,correcciones};
  return r.fallos.some(f=>f.monto!==undefined)?{falta:FALTA(l),modelo,correcciones}:null;
 }

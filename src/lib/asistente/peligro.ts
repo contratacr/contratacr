@@ -1,4 +1,5 @@
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {SE_TAPA} from '@/lib/asistente/cuidado';
 import {conLaCorriente,deLaPersona,delHerido,esNoRcp,respiraMal,respiraYa,solasDeHerida} from '@/lib/asistente/herida';
 import {MASAJE,TEXTOS_CORTADA,despiertoTrasLaCorriente,dijoCortada,noEsDeLaCalle,solasCortada,trasCortarla} from '@/lib/asistente/corriente-cortada';
 import {lugarDudoso,lugarEnFrase,yaAclarado} from '@/lib/asistente/tools/buscar/entender';
@@ -238,6 +239,9 @@ const DUDA:Record<Exclude<Peligro,'violencia'>,Partial<Record<Duda,Record<L,stri
  * of that danger again, never a list, a profile or «noted» (enPeligro). Sources in docs/asistente/rondas.md, round 51.
  */
 const T={
+ /* Round 100: a cloth, a mask or no breathing, to go in. */taparse:{es:'No entre: taparse la boca, usar una mascarilla o aguantar la respiración no protege de ese humo ni de ese gas. Que no entre nadie, tampoco un momento, y llame al 9-1-1 desde afuera.',en:'Do not go in: covering your mouth, wearing a mask or holding your breath does not protect you from that smoke or gas. Nobody should go in, not even for a moment. Call 9-1-1 from outside.'},
+ noEntre:{es:'No. No entre, tampoco un momento ni con las ventanas abiertas. Quédense todos afuera, no encienda ni apague nada y llame al 9-1-1 desde ahí.',en:'No. Do not go in, not even for a moment or with the windows open. Everyone stays outside, do not turn anything on or off, and call 9-1-1 from there.'},
+ taparseGas:{es:'No entre ni busque la fuga: taparse la nariz, usar una mascarilla o aguantar la respiración no protege del gas, que además puede explotar. No encienda ni apague nada, que no entre nadie y llame al 9-1-1 desde afuera.',en:'Do not go in or look for the leak: covering your nose, wearing a mask or holding your breath does not protect you from the gas, and it can also explode. Do not turn anything on or off, let nobody in, and call 9-1-1 from outside.'},
  nada:{es:'No. Aléjese y espere a quien lo atienda.',en:'No. Stay away and wait for whoever comes to deal with it.'},
  gasChispa:{es:'No. Con olor a gas no toque timbres, interruptores ni aparatos eléctricos, y no encienda fuego: pueden encender el gas. Salga y llame al 9-1-1 desde afuera.',en:'No. With a smell of gas, do not touch doorbells, switches or electrical appliances, and do not light any flame: they can ignite the gas. Get out and call 9-1-1 from outside.'},
  gasAdentro:{es:'No. Salga primero y llame al 9-1-1 desde afuera, lejos del olor.',en:'No. Get out first and call 9-1-1 from outside, away from the smell.'},
@@ -365,6 +369,7 @@ function puedo(k:Peligro,t:string,grave:boolean,l:L,/** Off the current already,
  const hecho=DUDAS.find(d=>d[0]==='ya')![1].test(t);
  if(P_LLAMO.test(t)&&!A_OTRO.test(t))return grave?BIEN[l]+sinYa(k,l):T.llamo[l];
  if(hecho&&!(grave&&g==='luz'))return null;
+ /* «Abro las ventanas y entro rapidito»: going in is what they ask. */if((k==='gas'||k==='inhalado')&&/\b(?:entro|entramos|me meto|nos metemos|go(?:ing)? (?:back )?in(?:side)?|run (?:back )?in(?:side)?|get in(?:side)?|walk in)\b/.test(t)&&!OTRO.test(t)&&!/\b(?:sac\w*|por (?:el|la|mi)|perr\w*|gat[oa]s?|dogs?|cats?|for|get)\b(?! in)/.test(t))return T.noEntre[l];
  if(k==='gas'){if(P_ADENTRO.test(t))return T.gasAdentro[l];if(P_VENT.test(t))return T.gasVentilar[l];if(P_CHISPA.test(t)&&!NO_CHISPA.test(t))return T.gasChispa[l];}
  if((k==='monoxido'||k==='gas'||k==='inhalado')&&/\b(?:(?:nos )?salimos|(?:me )?salgo|hay que salir\w*|tenemos que salir\w*|(?:should|do) (?:we|i) (?:go outside|get out|leave|go out))\b/.test(t))return T.salgan[l];
  if((k==='monoxido'||k==='gas'||k==='inhalado')&&/\b(?:me devuelvo|nos devolvemos|(?:me )?regreso|vuelvo|volvemos|entro|entramos|go(?:ing)? back|run back|go in)\b.{0,20}\b(?:por|a (?:sacar|traer|buscar|entrar|recoger)|adentro|for|in|inside|to get)\b/.test(t))return T.noVuelva[l];
@@ -425,7 +430,7 @@ export function peligroDicho(dichos:readonly string[]):Peligro|null{
  for(const d of dichos.slice(-2).reverse())for(const [k,ts] of DE_LA_TABLA)if(ts.some(x=>d===x.es||d===x.en||TEXTOS_CORTADA.includes(x)&&(d.endsWith(x.es)||d.endsWith(x.en))))return k;
  return null;
 }
-const DE_LA_TABLA:[Peligro,Record<L,string>[]][]=[['gas',[T.gasChispa,T.gasAdentro,T.gasVentilar]],['monoxido',[T.coVentilar,T.acostarAire,T.despertar,T.salgan,T.noVuelva]],['inhalado',[T.inhVentilar,T.inhVentilarYa,T.darInhalado,T.moverAire]],['electrico',[...TEXTOS_CORTADA,T.fuegoLuz,T.fuegoSigue,T.fuegoConectado,T.fuegoYa,T.aguaFuego,T.separar,T.cortarLuz,T.suelto,T.pasoLuz,T.pasoSi,T.pasoBoca,T.pasoDormir,T.pasoLugar,T.aguaLuz,T.aguaLuzYa,T.echarLuz,T.moverLuz,T.sigueLuz,T.cortadaLuz,T.tocarCortada]],['cable',[T.quitarLinea,T.moverLinea,...Object.values(CARRO)]],['estructura',[T.quitarEscombro,T.quitarEstructura]],['espacio',[T.cuerda]],['otro',[T.espera,T.moverResto,T.dar,T.llamo]]];
+const DE_LA_TABLA:[Peligro,Record<L,string>[]][]=[['gas',[T.taparseGas,T.noEntre,T.gasChispa,T.gasAdentro,T.gasVentilar]],['monoxido',[T.taparse,T.coVentilar,T.acostarAire,T.despertar,T.salgan,T.noVuelva]],['inhalado',[T.inhVentilar,T.inhVentilarYa,T.darInhalado,T.moverAire]],['electrico',[...TEXTOS_CORTADA,T.fuegoLuz,T.fuegoSigue,T.fuegoConectado,T.fuegoYa,T.aguaFuego,T.separar,T.cortarLuz,T.suelto,T.pasoLuz,T.pasoSi,T.pasoBoca,T.pasoDormir,T.pasoLugar,T.aguaLuz,T.aguaLuzYa,T.echarLuz,T.moverLuz,T.sigueLuz,T.cortadaLuz,T.tocarCortada]],['cable',[T.quitarLinea,T.moverLinea,...Object.values(CARRO)]],['estructura',[T.quitarEscombro,T.quitarEstructura]],['espacio',[T.cuerda]],['otro',[T.espera,T.moverResto,T.dar,T.llamo]]];
 /** Whether what the assistant said was the one of somebody already hurt. */
 const SOLO_GRAVE=[...TEXTOS_CORTADA,T.espera,T.separar,T.cortarLuz,T.suelto,T.pasoLuz,T.pasoSi,T.pasoBoca,T.pasoDormir,T.pasoLugar,T.acostarAire,T.moverLuz,T.moverLinea,T.moverAire,T.moverResto,T.quitarEscombro,T.sigueLuz,T.cortadaLuz,T.tocarCortada,T.aguaLuzYa,T.inhVentilarYa];
 export const graveDicho=(dichos:readonly string[]):boolean=>dichos.slice(-5).some(d=>SOLO_GRAVE.some(x=>d===x.es||d===x.en))||dichos.slice(-5).some(d=>![T.fuegoLuz,T.fuegoSigue].some(x=>d===x.es||d===x.en)&&[YA,AUN,BIEN].some(x=>d.startsWith(x.es)||d.startsWith(x.en))&&!d.startsWith(AVISO.intoxicacion.es.slice(0,40))&&!d.startsWith(AVISO.intoxicacion.en.slice(0,40)));
@@ -483,6 +488,7 @@ function leerPeligro(text:string,o:{antes:readonly string[];/** What the assista
  // Somebody in a car under the line: whether to get out, and nothing else until they talk about something else.
  const contados=leido?previas.slice(-3):previas.slice(i),carro=antes==='cable'?enElCarro([...contados,text])??carroDicho(o.dichos??[]):null;
  if(carro&&!CORTESIA.test(t)&&!SITIO.test(t)&&(ESPERA.test(t)||!DUENO.test(t))&&!TRABAJO.test(t))return {texto:ESPERA.test(t)?CARRO.espera[o.l]:delCarro(t,carro==='yo',o.l)??(enElCarro(contados)||carroDicho(o.dichos??[])?AUN:YA)[o.l]+CARRO[carro==='yo'?'yo':'aviso'][o.l],abre:false};
+ /* «Me tapo la nariz y busco la fuga»: «busco» is not of somebody to hire. */if((GRAVE_DE[antes]==='aire'||antes==='espacio')&&SE_TAPA.test(t)&&!/\b(?:compr\w*|vend\w*|buy|sell)\b/.test(t))return {texto:(antes==='gas'?T.taparseGas:T.taparse)[o.l],abre:false};
  const trabajo=TRABAJO.test(t),palabras=t.split(' ').length,pideAlguien=DUENO.test(t)||trabajo||QUIEN.test(t)&&(o.certera()||palabras>3);
  // Somebody hurt, told when it opened or in any message since: from then on nothing of that danger is said with an «if».
  const herido=(x:string,sigue:boolean)=>yaHerido(x,antes)||sigue&&GRAVE_DE[antes]==='aire'&&(SINTOMA.test(fold(x))||/\b(?:duele la cabeza|dolor de cabeza|headaches?|head hurts|confundid[oa]|confused)\b/.test(fold(x)))&&!ANIMAL.test(fold(x));
