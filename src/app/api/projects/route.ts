@@ -1,5 +1,7 @@
 import { areaWrite, refreshAreas, settleArea, writeArea } from "@/lib/data-d1";
 import { cerrarQuietas, sinMovimiento } from "@/lib/projects/cerrar-quietas";
+import { guardarRespaldo } from "@/lib/projects/respaldo-whatsapp";
+import { reglaEncendida } from "@/lib/publications/reglas-server";
 import { contarCierre, type Cierre } from "@/lib/projects/contar-cierre";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
@@ -365,6 +367,8 @@ export async function POST(req: NextRequest) {
     await keepContact(uid, projectId, { phone: telefonoGuardado || telefonoFinal, email: existingProfile?.email || user.email || null });
     // ¿Quedó como solicitud con propuestas? Solo si entró el primer intento (el que lleva las columnas de 650).
     const conPropuestas = Boolean(guiada) && intentoUsado === 0;
+    // The form said, before publishing, that whoever sends a proposal may write by WhatsApp after three days without an answer.
+    if (conPropuestas && body.whatsappBackup === true) await guardarRespaldo(admin, projectId);
 
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -550,10 +554,12 @@ export async function GET(req: NextRequest) {
   // Cuántos profesionales recibirían el aviso (el formulario lo muestra al
   // elegir el servicio). La MISMA regla que el POST de arriba.
   if (role === "destinatarios") {
-    if (!categoryId || categoryId === OTHER_CATEGORY.id || !/^[a-z0-9_-]{1,60}$/.test(categoryId)) return NextResponse.json({ total: 0 });
+    // Whether the form has to say what happens with a proposal without an answer (docs/infra/reglas-de-publicaciones.md).
+    const respaldo = await reglaEncendida("whatsapp_backup") ? { respaldo: true } : {};
+    if (!categoryId || categoryId === OTHER_CATEGORY.id || !/^[a-z0-9_-]{1,60}$/.test(categoryId)) return NextResponse.json({ total: 0, ...respaldo });
     try {
       const recipients = await projectRecipients(categoryId,user?.id,searchParams.get("province"),searchParams.get("canton"));
-      return NextResponse.json({ total: recipients.length });
+      return NextResponse.json({ total: recipients.length, ...respaldo });
     } catch { return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo comprobar a quién corresponde el aviso.", en: "We could not check who the notice is for." }) },{ status: 503 }); }
 
   }

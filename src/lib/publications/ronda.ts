@@ -3,7 +3,7 @@ import { avisar } from "@/lib/notifications/avisar";
 import { avisarPorCorreoSinApp, mandarAviso } from "@/lib/notifications/aviso-por-correo";
 import { AUTO_CLOSE_DAYS, cerrarQuietas } from "@/lib/projects/cerrar-quietas";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { empleosPausados, empleosSinRevisar, mensajesSinContestar, recienVencidas, solicitudesSinContestar } from "./asuntos";
+import { empleosPausados, empleosSinRevisar, mensajesSinContestar, recienVencidas, solicitudesSinContestar, whatsappAbiertos } from "./asuntos";
 import { anotarVia, conCorreoHoy, pendientes, soltar, todas, tomar, type Db } from "./registro";
 import type { Encendidas, Regla } from "./reglas";
 import { reglasEncendidas } from "./reglas-server";
@@ -60,7 +60,7 @@ async function contar(db: Db, asuntos: readonly Asunto[], yaHoy: ReadonlySet<str
 
 type Busca = (db: Db, desde: number, ahora: number) => Promise<Asunto[]>;
 const BUSCAN: Partial<Record<Regla, Busca[]>> = {
-  proposals: [solicitudesSinContestar], jobs: [empleosSinRevisar, (db, _desde, ahora) => empleosPausados(db, ahora)], expired: [recienVencidas], messages: [mensajesSinContestar],
+  proposals: [solicitudesSinContestar], jobs: [empleosSinRevisar, (db, _desde, ahora) => empleosPausados(db, ahora)], expired: [recienVencidas], messages: [mensajesSinContestar], whatsapp_backup: [whatsappAbiertos],
 };
 
 /**

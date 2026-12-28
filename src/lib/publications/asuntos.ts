@@ -2,6 +2,7 @@ import "server-only";
 import { duenoDeEmpleo, autorNoDisponible } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
+import { respaldoDeWhatsapp } from "@/lib/projects/respaldo-whatsapp";
 import { avisoDeRegla, type AvisoDeRegla } from "./avisos-texto";
 import { enPartes, hechos, todas, type Db } from "./registro";
 import { DIA, diaCR, LIMITES, preguntarPorEmpleo, quienDebeContestar, vencioHaceNada, type Asunto, type Mensaje, type Postulacion } from "./ronda-reglas";
@@ -118,6 +119,27 @@ export async function recienVencidas(db: Db, desde: number, ahora: number): Prom
   for (const o of promociones) {
     const persona = uno<{ profile_id?: string }>(o.professionals)?.profile_id;
     if (persona && !autorNoDisponible(o) && vencioHaceNada(o.valid_until, desde, ahora)) poner(o.id, o.valid_until, persona, "promocion_vencida", titulo(o.title, "su promoción"), `/dashboard/profesional?mode=offer&tab=offers&etapa=cerradas&offer=${o.id}`, { offer_id: o.id }, "followed_professional_activity");
+  }
+  return asuntos;
+}
+
+/** Whoever sent a proposal three days ago and may already write by WhatsApp hears it, once. */
+export async function whatsappAbiertos(db: Db, desde: number, ahora: number): Promise<Asunto[]> {
+  const esperan = await propuestasEnEspera(db, Math.max(desde, ahora - 30 * DIA), ahora - LIMITES.whatsapp), asuntos: Asunto[] = [];
+  if (!esperan.length) return asuntos;
+  const nacieron = new Set((await Promise.all(enPartes(esperan.map((p) => p.project_id)).map((ids) => todas<{ project_id: string }>((a, b) => db.from("request_whatsapp_backup").select("project_id").in("project_id", ids).order("project_id").range(a, b))))).flat().map((f) => f.project_id));
+  const suyas = esperan.filter((p) => nacieron.has(p.project_id)), dueno = new Map<string, string>();
+  for (const ids of enPartes(suyas.map((p) => p.professional_id))) {
+    const { data, error } = await db.from("professionals").select("id,profile_id").in("id", ids);
+    if (error) throw error;
+    for (const f of data ?? []) dueno.set(f.id, f.profile_id);
+  }
+  const ya = new Set((await hechos(db, "whatsapp_backup", suyas.map((p) => p.project_id))).map((h) => `${h.ref_id}|${h.person_id}`));
+  for (const p of suyas) {
+    const persona = dueno.get(p.professional_id);
+    if (!persona || ya.has(`${p.project_id}|${persona}`) || await respaldoDeWhatsapp(db, { projectId: p.project_id, proId: p.professional_id, profileId: persona }, ahora) !== "puede") continue;
+    const nombre = titulo(p.projects.title, "su solicitud"), ruta = `/solicitudes/${p.project_id}`, t = avisoDeRegla("whatsapp_abierto", nombre);
+    asuntos.push({ rule: "whatsapp_backup", action: "whatsapp_abierto", ref: p.project_id, episodio: "", persona, frase: t.message, boton: t.boton, ruta, aviso: avisoDe("whatsapp_abierto", nombre, ruta, { project_id: p.project_id, project_title: nombre }, "proposal_received") });
   }
   return asuntos;
 }

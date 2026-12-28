@@ -55,6 +55,8 @@ const COPY = {
     // profesional
     suPropuesta: "Su propuesta",
     esperando: "El cliente todavía no elige. Le avisamos cuando lo haga.",
+    respaldoEspera: "El cliente todavía no elige. Si no le contesta en 3 días, podrá escribirle por WhatsApp.",
+    respaldoPuede: "El cliente no ha contestado su propuesta. Ya puede escribirle por WhatsApp.",
     leEligieron: "El cliente le eligió",
     leEligieronTexto: "Ya puede escribirle. Su WhatsApp queda disponible solo para usted.",
     otroElegido: "El cliente eligió a otro profesional. Gracias por enviar su propuesta.",
@@ -96,6 +98,8 @@ const COPY = {
     cerrada: "This request is already closed.",
     suPropuesta: "Your proposal",
     esperando: "The client has not chosen yet. We will let you know when they do.",
+    respaldoEspera: "The client has not chosen yet. If they don't answer you in 3 days, you can write to them by WhatsApp.",
+    respaldoPuede: "The client has not answered your proposal. You can now write to them by WhatsApp.",
     leEligieron: "The client chose you",
     leEligieronTexto: "You can message them now. Their WhatsApp is available only to you.",
     otroElegido: "The client chose another professional. Thank you for sending your proposal.",
@@ -362,7 +366,8 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
         <p className="mt-2 break-words text-xl font-extrabold text-[#007fae]">{proposalPriceLabel({ price: own.price, price_max: own.priceMax, needs_visit: own.needsVisit }, locale)}</p>
         {own.startWhen && <p className="mt-1 text-sm text-[#43536b]"><span className="font-semibold text-[#162543]">{t.empieza}: </span>{startWhenLabel(own.startWhen, locale)}</p>}
         <p className="ccr-justificado mt-2 whitespace-pre-line break-words text-sm text-[#43536b]">{own.message}</p>
-        <p className="mt-3 text-xs text-[#68778d]">{t.esperando}</p>
+        <p className="mt-3 text-xs text-[#68778d]">{vista.respaldo === "puede" ? t.respaldoPuede : vista.respaldo === "espera" ? t.respaldoEspera : t.esperando}</p>
+        {vista.respaldo === "puede" && <EscribirAlCliente projectId={vista.projectId} t={t} />}
       </div>
     );
   }
@@ -374,7 +379,8 @@ function ParaProfesional({ vista: delServidor, t, locale }: { vista: SolicitudVi
   );
 }
 
-function LeEligieron({ projectId, canal, t }: { projectId: string; canal?: CanalDeElegida; t: Copy }) {
+/** The WhatsApp of the client: the server decides again whether it gives it (/api/contact/project-lead). */
+function useWhatsappDelCliente(projectId: string, t: Copy) {
   const [busy, setBusy] = useState(false);
   const { dialogNode, showMessage } = useAppDialog();
   async function abrir() {
@@ -386,6 +392,22 @@ function LeEligieron({ projectId, canal, t }: { projectId: string; canal?: Canal
       window.open(data.href, "_blank", "noopener,noreferrer");
     } finally { setBusy(false); }
   }
+  return { busy, abrir, dialogNode };
+}
+
+/** Three days without an answer, in a request whose client accepted it when they published. */
+function EscribirAlCliente({ projectId, t }: { projectId: string; t: Copy }) {
+  const { busy, abrir, dialogNode } = useWhatsappDelCliente(projectId, t);
+  return (
+    <>
+      <Button type="button" size="lg" variant="whatsapp" className="mt-3 h-11 w-full sm:w-auto" data-respaldo-whatsapp loading={busy} onClick={() => void abrir()}><WhatsAppLogo />{t.whatsapp}</Button>
+      {dialogNode}
+    </>
+  );
+}
+
+function LeEligieron({ projectId, canal, t }: { projectId: string; canal?: CanalDeElegida; t: Copy }) {
+  const { busy, abrir, dialogNode } = useWhatsappDelCliente(projectId, t);
   const primeroMensajes = canal === "mensajes" || canal === "solo_mensajes", conWhatsapp = canal !== "solo_mensajes";
   return (
     <div className="rounded-2xl border border-[#bfe5d0] bg-[#f1faf5] p-5" data-le-eligieron data-canal={canal}>

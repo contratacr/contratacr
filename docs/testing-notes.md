@@ -28,6 +28,15 @@ Reglas `proposals`, `jobs`, `expired`, `messages`, `stale` y `closing_email`; se
 - [ ] La lista del cliente sigue cerrando lo que lleva 30 días sin movimiento.
 - Pruebas: `ronda-reglas.test.mjs` y `ronda-de-publicaciones.test.mjs`, en `tests/direct-chat`.
 
+## 28 dic: respaldo por WhatsApp en solicitudes nuevas (SQL 936 y 938, regla `whatsapp_backup`, apagada)
+
+- [ ] Apagada: el formulario y las solicitudes siguen igual.
+- [ ] Encendida: el paso de revisar dice que, si no contesta una propuesta en 3 días, ese profesional podrá escribirle por WhatsApp. En español y en inglés, en teléfono y computadora.
+- [ ] Solicitud nueva con una propuesta de hoy: el profesional lee que podrá escribir en 3 días. Con la propuesta de hace 3 días: sale el botón de WhatsApp y abre.
+- [ ] Si el cliente ya le escribió, eligió, cerró la solicitud o lo bloqueó: no hay botón.
+- [ ] Una solicitud de antes de encender la regla, o una cotización pedida a un solo profesional: nunca hay botón.
+- Pruebas: `tests/direct-chat/respaldo-whatsapp.test.mjs`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

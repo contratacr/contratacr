@@ -2387,6 +2387,7 @@
     "guiadoResumenTitulo": "What professionals will see",
     "guiadoFotos": "{count, plural, one {# photo} other {# photos}}",
     "guiadoPrivado": "They answer with a price and when they can start. Your phone stays private until you choose one.",
+    "guiadoRespaldo": "If you don't answer a proposal in 3 days, that professional can write to you on WhatsApp.",
     "guiadoVerSolicitud": "View my request",
     "servicioBuscar": "Search for the service",
     "servicioEjemplo": "For example, electrician, plumber or cleaning.",

@@ -58,3 +58,11 @@ Quien no eligieron, quien tenía una propuesta en una solicitud que se cerró y 
 ## Qué queda registrado
 
 `publication_round_log`: la regla, qué se hizo, la publicación, la persona, por dónde y cuándo. Sin nombres, textos ni correos. La respuesta de la ronda solo trae cantidades.
+
+## `whatsapp_backup`: respaldo por WhatsApp en solicitudes nuevas
+
+Con la regla encendida, el formulario agrega una frase antes de publicar: "Si en 3 días no contesta una propuesta, ese profesional podrá escribirle por WhatsApp". Solo si la frase estuvo en pantalla se guarda, en `request_whatsapp_backup` (SQL 938), que la solicitud nació con esa condición. Las demás conservan lo que se les prometió: el teléfono es privado hasta que el cliente elija.
+
+El permiso lo comprueba el servidor cada vez (`src/lib/projects/respaldo-whatsapp.ts`, desde `/api/contact/project-lead`): la solicitud nació así, sigue abierta y sin elegido; la propuesta es de quien pide el número, espera desde hace 3 días y el cliente no le ha escrito después; ninguna de las dos cuentas está cerrada, la del profesional no está suspendida ni restringida, y ninguno bloqueó al otro. Si algo no se puede comprobar, no se entrega. No permite llamadas. La ronda le avisa al profesional una vez, cuando ya puede escribir.
+
+Al apagar la regla nadie más recibe un número por este camino. **Antes de encenderla** hay que cambiar los textos de ayuda que dicen que el teléfono es privado hasta elegir: `faq6A` y `publishStep1Body` en `messages/`, y las respuestas del asistente (`src/lib/asistente/temas.ts`, `limites.ts`, `sobre-el-sitio.ts`, `respuestas-verificadas.ts`).

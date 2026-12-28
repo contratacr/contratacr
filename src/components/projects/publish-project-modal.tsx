@@ -197,6 +197,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   // que nadie puede contestar.
   // «N profesionales recibirán tu proyecto»: se pide al elegir el servicio.
   const [destinatarios, setDestinatarios] = useState(0);
+  /** Whoever sends a proposal may write by WhatsApp after three days without an answer: it is said before publishing, and only then is it sent. */
+  const [respaldo, setRespaldo] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset before the new count arrives
     setDestinatarios(0);
@@ -204,7 +206,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     let vivo = true;
     fetch(`/api/projects?role=destinatarios&category=${encodeURIComponent(form.categoryId)}&province=${encodeURIComponent(form.provinciaId || "")}&canton=${encodeURIComponent(form.cantonId || "")}`)
       .then((r) => (r.ok ? r.json() : { total: 0 }))
-      .then((d) => { if (vivo) setDestinatarios(Number(d?.total) || 0); })
+      .then((d) => { if (!vivo) return; setDestinatarios(Number(d?.total) || 0); setRespaldo(d?.respaldo === true); })
       .catch(() => {});
     return () => { vivo = false; };
   }, [form.categoryId, form.provinciaId, form.cantonId]);
@@ -428,7 +430,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           cantonId: form.cantonId || null,
           phone: telefono.trim() || null,
           ...(cedula && !cedulaDeLaCuenta ? { cedula } : {}),
-          ...(conPreguntas ? { guided: true, guidedAnswers: respuestas, photoUrls: fotos } : {}),
+          ...(conPreguntas ? { guided: true, guidedAnswers: respuestas, photoUrls: fotos, ...(respaldo ? { whatsappBackup: true } : {}) } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -661,7 +663,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-3 text-[13px] leading-relaxed text-[#52627a]">{t("guiadoPrivado")}</p>
+                  <p className="mt-3 text-[13px] leading-relaxed text-[#52627a]">{t("guiadoPrivado")}{respaldo && <span data-respaldo-whatsapp> {t("guiadoRespaldo")}</span>}</p>
                   </div>
                   <PhoneInput
                     label={t("phoneLabel")}
