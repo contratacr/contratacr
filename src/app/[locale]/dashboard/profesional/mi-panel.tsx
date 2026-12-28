@@ -1,4 +1,5 @@
 "use client";
+import { replayEarlyBackTap } from "@/lib/early-menu-tap";
 import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import {rememberedProAccess,useLocalProAccess} from "@/components/pro/use-local-pro-access";
@@ -1597,6 +1598,8 @@ export default function DashboardPage() {
   const tituloDeBarra = panelCargando ? cabeceraEnEspera.title : mobileSectionHeaderTitle;
   const barraEnRaiz = panelCargando ? cabeceraEnEspera.raiz : activeTab === "home";
   const sectionBackRef = useRef<(() => void) | null>(null);
+  // An arrow tapped while the section is still loading: there is nowhere to go back from yet, so it waits for it.
+  const backWaitingRef = useRef<string | null>(null);
   const stepBackRef = useRef<(() => boolean) | null>(null);
   // EL GESTO DE VOLVER (deslizar en iOS, el botón físico de Android, el atrás
   // del navegador) usa el HISTORIAL, que no sabe nada de los pasos que se abren
@@ -1652,8 +1655,13 @@ export default function DashboardPage() {
   const navbarHeader = useSyncExternalStore(subscribeNavbarHeader, acknowledgedNavbarHeader, emptyExternalSnapshot);
   const navbarOwnsHeader = navbarHeader !== null && navbarHeader === mobileSectionHeaderTitle;
   useLayoutEffect(() => {
-    const onBack = () => sectionBackRef.current?.();
+    const onBack = () => {
+      if (sectionBackRef.current) sectionBackRef.current();
+      else backWaitingRef.current = window.location.href;
+    };
     window.addEventListener("ccr:section-back", onBack);
+    // And one tapped before anything listened.
+    replayEarlyBackTap(onBack);
     return () => {
       window.removeEventListener("ccr:section-back", onBack);
     };
@@ -2306,6 +2314,10 @@ export default function DashboardPage() {
                     onClick={() => requestUnsavedAction(volverDeSeccion)}
                     ref={(node) => {
                       sectionBackRef.current = node ? () => node.click() : null;
+                      const waiting = backWaitingRef.current;
+                      if (!node || !waiting) return;
+                      backWaitingRef.current = null;
+                      window.setTimeout(() => { if (window.location.href === waiting) sectionBackRef.current?.(); }, 0);
                     }}
                     data-native-back="dashboard-section"
                     aria-label={t("backToPanel")}

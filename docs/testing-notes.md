@@ -6665,3 +6665,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Apagado: clientes, agenda, citas, trabajos, horas, costos y archivos, igual que siempre.
 - Pruebas: `node --test tests/pro-core/rutas.test.mjs` y `node --test tests/ci/rutas-del-negocio.test.mjs`.
+
+## Flecha de volver del panel, tocada mientras la sección carga (2026-12-28)
+
+- [ ] En el teléfono, abrir una sección del panel por su dirección y tocar la flecha de inmediato: vuelve al panel una sola vez.
+- Pruebas: `tests/e2e/early-menu-tap.spec.ts` y "panel tabs navigate" en `tests/e2e/dashboard-surfaces.spec.ts`.
