@@ -1784,3 +1784,15 @@ Neuronas: 8.267 (de 12.000 para esta ronda); el día va en unas 51.300 de 60.000
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
 - Solo guía: las pruebas e2e cambiadas no se han corrido en navegador.
+
+### Ronda 93: nota del lector aparte (28 conversaciones de reserva, de 1 a 5, sin saber cuál era cuál)
+| | Antes | Después |
+|---|---|---|
+| Como contesta hoy: las 7 que cambiaron | 2,29 | 3,43 |
+| Modelo primero (`ASISTENTE_ORDEN=1`): las 4 que cambiaron | 3,25 | 4,00 |
+| Las 28, después: como contesta hoy | | 2,82 |
+| Las 28, después: modelo primero | | **4,14** |
+
+Un solo lector y pocas conversaciones. La diferencia grande no está en lo corregido, sino en el orden: con el modelo primero, 6 de 28 quedaron en 3 o menos; hoy, 18.
+Para la siguiente, con el modelo primero: b02 y b03 (un servicio y elogios que nadie dijo), b04 (licencia "vigente"), b18 (manda a la institución equivocada), b24 (no divide lo que falta), b26 (portón eléctrico: falta la liberación manual) y una letra de otro alfabeto en b01.
+Hoy: b05 (deja la edad que pidieron quitar), b11 (40 % de ganancia restado) y b23 (lo que ya le dieron no se resta).
