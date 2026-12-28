@@ -269,6 +269,10 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 90, tercera parte: cuántos son y reparto por días (2026-12-27; `src/lib/asistente/reparto-desigual.ts`)
+- [ ] "Four of us rented a car for 212 dollars, how much each", "one of us used it two extra days and that was 60 dollars more on top": $53 cada uno de los otros tres y $113 esa persona, sin preguntar cuántos son.
+- [ ] "Alquilamos una casa en la playa por 180 mil entre 3", "mi prima solo se quedó la mitad de los días, cuánto paga cada uno": ₡72.000, ₡72.000 y ₡36.000 por días, y ₡60.000 si es por igual.
+
 ## Asistente, ronda 90, segunda parte: currículums y cartas (2026-12-27; `src/lib/asistente/conserva-lo-dicho.ts`, `nombres-de-pila.ts`, `documento-leido.ts`, `documento-en-curso.ts`, `src/app/api/asistente/route.ts`)
 - [ ] Currículum contado de a poco: cada dato sigue en el texto hasta el final.
 - [ ] Cuando pide el nombre, contestar "yendry": queda arriba del texto y no se vuelve a pedir. Contestar "no" o "después": sigue sin tomarlo como nombre.

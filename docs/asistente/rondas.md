@@ -1595,6 +1595,13 @@ Las 20 nuevas (`ronda90-curriculums.json`) no tienen un "antes": el código ante
 
 Cambió lo esperado en cinco pruebas anteriores: en las rondas 56, 67 y 81 el nombre va ahora arriba del texto; en la 72 el dato olvidado se pone en vez de solo avisarlo; en la 85, "Rosa" se toma como nombre sin pedir "me llamo Rosa".
 
+## Ronda 90, tercera parte (2026-12-27): cuántos son, y reparto por días
+
+- **Cuántas personas son se dice una vez**: "four of us rented a car", "somos cuatro", "entre los tres", "mi hermano y yo" y "me, my sister and my cousin" sirven para los mensajes siguientes. $212 entre 4 y $60 más de una persona da $53 y $113 sin volver a preguntar.
+- **Reparto por días**: "mi prima solo se quedó la mitad de los días", con ₡180.000 entre 3, da ₡72.000 a cada uno de los dos y ₡36.000 a ella. Dice que es si reparten por días, y da también el reparto por igual (₡60.000). "2 of the 4 nights" cuenta las noches de cada quien, sin redondear en el camino.
+- **"Ana already gave me 10000"** ya no se toma como otro total: avisa que falta restarlo de la parte de quien lo dio.
+- "10 dollars" y otros montos menores de 20 se leen como dinero si llevan la moneda.
+
 ## Abierto
 - De la ronda 90, primera parte: con varios trabajadores y horas en la misma línea, un cambio de horas pide la cuenta de nuevo en vez de calcularla.
 - De los 20 currículums de la noche del 2026-12-27 (`ronda85-curriculums.json`): atendido en la segunda parte de la ronda 90. Queda alguna frase corta del modelo sin verbo ("Photoshop.", "Quinto año.").
