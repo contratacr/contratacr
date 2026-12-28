@@ -9,6 +9,7 @@ import { personaDelSeguimiento, seguimientoPendiente, seguimientosEnCopia } from
 import { contactosAlDia } from "@/lib/contact/seguimientos-escritura";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { cuentaCerrada } from "@/lib/notifications/copia";
+import { fotosDeResenas } from "@/lib/reviews/fotos-servidor";
 import { despuesDeResponder } from "@/lib/after-response";
 import { contactCookieValue, hashContactToken, setContactCookie, tieneCookieDeContacto } from "@/lib/contact-followup";
 
@@ -213,6 +214,8 @@ export async function PATCH(request: NextRequest) {
       contactId: followUp.id,
       professionalId: followUp.professional_id,
       professionalName: followUp.professional_name,
+      // Whether its review may carry photos (940): known before the form opens, so nothing moves in it.
+      conFotos: (await fotosDeResenas(followUp.professional_id)) !== null,
     },
   });
 }

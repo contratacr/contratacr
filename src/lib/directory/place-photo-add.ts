@@ -6,10 +6,9 @@ import {writeArea} from '@/lib/data-d1';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {dirFail,dirOk} from '@/lib/directory/public-route';
 import {photoDbError} from '@/lib/directory/place-photos-server';
-import {PHOTO_VARIANTS,createClientVariantsCodec,derivedUuid,photoRejectText,processListingPhoto,sha256Hex,type PhotoVariant,type PhotoVariantSize} from '@/lib/directory/photo-pipeline';
-import {NoServerCodecError,pickPhotoCodec} from '@/lib/directory/photo-codec-cf-images';
-import {uploadPlacePhotoStore} from '@/lib/directory/place-photo-store';
-import {PLACE_PHOTO_BUCKET,PLACE_PHOTO_DAILY_LIMIT,PLACE_PHOTO_PREFIX,cleanCaption,placePhotoUrl,type PhotoCategory} from '@/lib/directory/place-photos';
+import {derivedUuid,type PhotoVariant,type PhotoVariantSize} from '@/lib/directory/photo-pipeline';
+import {keepPhoto,readyPhoto} from '@/lib/directory/photo-keep';
+import {PLACE_PHOTO_DAILY_LIMIT,PLACE_PHOTO_PREFIX,cleanCaption,placePhotoUrl,type PhotoCategory} from '@/lib/directory/place-photos';
 
 /**
  * The server half of a place photo upload, shared by /api/lugar/[slug]/fotos (the «Agregar fotos» panel) and the Instagram
@@ -53,39 +52,22 @@ export async function addPlacePhoto(i:PlacePhotoAddInput):Promise<{response:Resp
  // Per person and day (Postgres-backed buckets of src/lib/rate-limit.ts); the SQL enforces the same cap under its lock.
  const limited=await enforceRateLimitKey(`dir-place-photo:${i.userId}`,PLACE_PHOTO_DAILY_LIMIT,86_400_000);if(limited)return out(limited);
 
- // Client variants → validated as-is (no server transformation); otherwise a server codec (sharp locally; in the
- // Worker none is bound since 2026-11-26 → clear 'browser_prep' refusal).
- let codec;
- if(i.clientVariants)codec=createClientVariantsCodec(i.clientVariants);
- else{try{codec=await pickPhotoCodec();}catch(e){return out(e instanceof NoServerCodecError?dirFail(422,'photo_browser_prep',photoRejectText('browser_prep',locale)):dirFail(503,'unavailable','El procesamiento de fotos no está disponible.'));}}
- const processed=await processListingPhoto(i.clientVariants?.[1600]??i.upload,{photoId:mediaId,codec});
- if(!processed.ok)return out(dirFail(processed.reason==='too_large'?413:processed.reason==='codec'||processed.reason==='metadata'?422:400,'photo_'+processed.reason,photoRejectText(processed.reason,locale)));
- const photo=processed.photo;
+ const ready=await readyPhoto(mediaId,i.upload,i.clientVariants,locale);if('refused' in ready)return out(ready.refused);
+ const photo=ready.photo;
  // Dedupe before storing anything (the SQL unique index is the real guard).
  const same=await db.from('dir_place_media').select('id').eq('place_id',place.id).eq('sha256',photo.sha256).in('status',['pending','active']).limit(1);
  if(same.error)return out(dirFail(503,'unavailable'));if(same.data?.length)return out(dirFail(409,'duplicate'));
 
  const path=(v:PhotoVariant)=>v.path.replace(/^dir-listings\//,PLACE_PHOTO_PREFIX+'/');
- const store=await uploadPlacePhotoStore(db.storage.from(PLACE_PHOTO_BUCKET)),created:string[]=[];
- const cleanup=async()=>{if(created.length){try{await store.remove(created);}catch{console.error('[place-photos] orphan objects',store.name,created);}}};
- for(const size of PHOTO_VARIANTS){
-  const v=photo.variants[size],key=path(v);
-  let put:'created'|'exists'|'failed';try{put=await store.put(key,v.bytes,v.contentType);}catch{put='failed';}
-  if(put==='exists'){
-   // A retry after a crash between storing and recording: keep the object only if it is the same image.
-   let stored=null;try{stored=await store.get(key);}catch{}
-   if(!stored||await sha256Hex(stored.bytes)!==await sha256Hex(v.bytes))put='failed';
-  }else if(put==='created')created.push(key);
-  if(put==='failed'){await cleanup();return out(dirFail(503,'unavailable','No se pudo guardar la foto. Reintente.'));}
- }
+ const kept=await keepPhoto(db,photo,path);if(!kept)return out(dirFail(503,'unavailable','No se pudo guardar la foto. Reintente.'));
  const caption=cleanCaption(i.caption);
  const input={actionId,mediaId,slug:place.slug,review:i.review,...(caption?{caption}:{}),sha256:photo.sha256,width:photo.width,height:photo.height,
   path1600:path(photo.variants[1600]),path800:path(photo.variants[800]),path320:path(photo.variants[320]),url:placePhotoUrl(mediaId),
-  ...(store.name==='r2'?{store:'r2'}:{}),...(i.category?{category:i.category}:{})};
+  ...(kept.store==='r2'?{store:'r2'}:{}),...(i.category?{category:i.category}:{})};
  const r=await writeArea(['ficha','negocio'],()=>db.rpc('dir_place_photo_add',{p_actor:i.actor,p_member:i.member,p_input:input}));
  if(r.error){
   const row=await db.from('dir_place_media').select('id').eq('id',mediaId).maybeSingle();
-  if(!row.error&&!row.data)await cleanup();
+  if(!row.error&&!row.data)await kept.undo();
   return out(photoDbError(r.error));
  }
  return out(dirOk(r.data),true);

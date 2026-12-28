@@ -8,6 +8,7 @@ import { forgetWaitingVisits } from "@/lib/counters/server";
 import { olvidarAvisos, olvidarContactos, olvidarEstados, olvidarListas, olvidarNegocios, olvidarPostulaciones, olvidarPropuestas, olvidarVotos } from "@/lib/account-deletion/olvidar";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
+import { PLACE_PHOTO_BUCKET } from "@/lib/directory/place-photos";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { olvidarMensajes } from "@/lib/direct-chat/objeto";
@@ -68,6 +69,16 @@ export async function processAccountDeletion(requestId: string) {
     if (photoError && !["PGRST202", "42883"].includes(photoError.code)) throw new Error(photoError.message);
     const photoPaths = [...new Set(((photoRows ?? []) as { path: string }[]).map((row) => row.path))];
     if (photoPaths.length > 0) await removePlacePhotosFromR2(photoPaths);
+
+    // The photos of its reviews, and those that others left in the reviews of its professional profile, which go away with it (940).
+    const { data: reviewPhotos, error: reviewPhotosError } = await db.rpc("account_deletion_review_photos", { p_request_id: requestId });
+    if (reviewPhotosError && !["PGRST202", "42883"].includes(reviewPhotosError.code)) throw new Error(reviewPhotosError.message);
+    const kept = (reviewPhotos ?? []) as { path: string; store: string }[], inR2 = kept.filter((row) => row.store === "r2").map((row) => row.path);
+    if (inR2.length > 0) await removePlacePhotosFromR2(inR2);
+    for (const batch of chunks(kept.filter((row) => row.store !== "r2").map((row) => row.path), 100)) {
+      const { error } = await fileBucket(db, PLACE_PHOTO_BUCKET).remove(batch, { strict: true });
+      if (error) throw new Error(`Storage ${PLACE_PHOTO_BUCKET}: ${error.message}`);
+    }
 
     const { data: mediaRows, error: mediaError } = await db
       .from("user_media_assets")
