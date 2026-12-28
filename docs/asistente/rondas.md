@@ -1560,6 +1560,7 @@ Veinte cotizaciones nuevas, diez por idioma, con el total escrito a mano antes d
 - "Cotización de un portón" y después "vale 480 mil" es la cotización de quien escribe. La primera respuesta sigue siendo la lista de profesionales.
 
 ## Abierto
+- Medido con el modelo real en la noche del 2026-12-27: 20 currículums y cartas contados de a poco (`ronda85-curriculums.json`), 2.095 neuronas. Los 20 llegan a un texto; en 3 no se entendió el cierre ("done", "thats all", "nothing else"). En 6 el último texto pierde algo ya contado de trabajo, estudios o habilidades. El nombre se pide tres veces o más en 16 de los 20; de 17 que lo dieron, queda en el último texto en 2. Un texto salió en español dentro de una conversación en inglés. Sin corregir todavía.
 - De la ronda 89: "son 8 a 13 mil", sin decir de qué, pide esa parte de nuevo; "minus 10 percent" después de una suma de horas, también.
 - De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos.
 - De la ronda 84: lo que quedó abierto se atendió en la 85.
