@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const APP = "src/app";
-export const GROUPS = { aux: ["api/pro"], main: ["api/admin", "api/negocio"] };
+export const GROUPS = { aux: ["api/pro"], main: ["api"] };
 const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"];
 
 function files(dir, out = []) {
@@ -29,6 +29,8 @@ export function onlyHandlers(source) {
   const names = [];
   for (const [line] of source.matchAll(/^\s*export\b.*$/gm)) {
     if (/^\s*export\s+(type|interface)\b/.test(line)) continue;
+    // What every route has when it does not say it.
+    if (/^\s*export\s+const\s+runtime\s*=\s*["']nodejs["'];?\s*$/.test(line)) continue;
     const m = /^\s*export\s+(?:(?:async\s+)?function|const)\s+(\w+)/.exec(line);
     if (!m || !METHODS.includes(m[1])) return false;
     names.push(m[1]);
@@ -86,7 +88,8 @@ ${METHODS.map((method) => `export const ${method} = answer("${method}");`).join(
 }
 
 export function group(worker) {
-  const all = existsSync("src") ? files("src") : [];
+  // The tests that import a handler are type-checked with the main build.
+  const all = ["src", "tests"].flatMap((dir) => (existsSync(dir) ? files(dir) : []));
   const done = [];
   if (worker === "aux") { const paths = notServed(all); toModules(all, paths); done.push({ base: "", paths }); }
   for (const base of GROUPS[worker] ?? []) {

@@ -19,6 +19,8 @@ test("only route files that export handlers and nothing else are grouped", () =>
   assert.equal(onlyHandlers("export async function GET() {}\nexport type X = 1;"), true);
   assert.equal(onlyHandlers("export const POST=(req:Request)=>x(req);"), true);
   assert.equal(onlyHandlers('export const dynamic = "force-dynamic";\nexport async function GET() {}'), false);
+  assert.equal(onlyHandlers('export const runtime = "nodejs";\nexport async function GET() {}'), true);
+  assert.equal(onlyHandlers('export const runtime = "edge";\nexport async function GET() {}'), false);
   assert.equal(onlyHandlers("export { GET } from './x';"), false);
   assert.equal(onlyHandlers("const a = 1;"), false);
 });
@@ -26,6 +28,7 @@ test("only route files that export handlers and nothing else are grouped", () =>
 for (const worker of Object.keys(GROUPS)) {
   test(`${worker}: every address keeps exactly one file that answers it`, temporary((dir) => {
     cpSync("src", join(dir, "src"), { recursive: true });
+    cpSync("tests/e2e", join(dir, "tests/e2e"), { recursive: true, filter: (f) => !/\.(png|jpe?g|webp|mp4)$/.test(f) });
     cpSync("cloudflare-worker.js", join(dir, "cloudflare-worker.js"));
     const before = GROUPS[worker].flatMap((base) => find(join(dir, "src/app", base), "route.ts"));
     run(dir, worker);
@@ -38,7 +41,7 @@ for (const worker of Object.keys(GROUPS)) {
       assert.ok(listed.length > 10, `only ${listed.length} routes grouped under ${base}`);
     }
     // Whoever imported one of them still finds it.
-    for (const ext of ["ts", "tsx"]) for (const file of findAll(join(dir, "src"), `.${ext}`)) {
+    for (const ext of ["ts", "tsx"]) for (const file of [...findAll(join(dir, "src"), `.${ext}`), ...findAll(join(dir, "tests"), `.${ext}`)]) {
       for (const [, spec] of readFileSync(file, "utf8").matchAll(/['"]((?:@\/app|\.\.?)\/(?:[^'"\n]*\/)?(?:route|ruta))['"]/g)) {
         const path = spec.startsWith("@/") ? join(dir, "src", spec.slice(2)) : join(file, "..", spec);
         assert.ok(existsSync(`${path}.ts`) || existsSync(`${path}.tsx`), `${file} imports ${spec}`);
