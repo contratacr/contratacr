@@ -18,7 +18,14 @@ const serviceIdAliases = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/data/service-id-aliases.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: serviceIdAliases });
-function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
+const transpiled = path => ts.transpileModule(readFileSync(new URL(path, import.meta.url), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+// The real rule of who no longer shows (import-free), and the real read of the contact for a session.
+const employer = {};
+vm.runInNewContext(transpiled('../src/lib/jobs/empleador.ts'), { exports: employer });
+const contactSource = transpiled('../src/lib/queries/contact-for-session.ts');
+function setup({ signedIn = false, oldSchema = false, banned = false, disabled = false } = {}) {
   const queries = [];
   let revision = "test";
   const metadata = { portfolio_items: [{ url: 'https://assets.example/work.jpg' }], allow_phone_call: true, coverage_country: true, certifications: [{ name: 'Certification' }], call_phone: '88888888', social_links: { instagram: 'https://instagram.com/example' } };
@@ -31,7 +38,7 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       select(value) { columns = value; if (client !== 'server') assert.doesNotMatch(value, CONTACT); queries.push({ table, columns }); return builder; },
       eq() { return builder; },
       async maybeSingle() {
-        if (columns.startsWith('is_banned,')) return { data: { ...metadata, is_banned: banned } };
+        if (columns.startsWith('is_banned,')) return { data: { ...metadata, is_banned: banned, profiles: { is_disabled: disabled } } };
         if (columns === 'contact_email, whatsapp, call_phone') {
           assert.ok(signedIn, 'Anonymous readers must never query protected contact data');
           return { data: { contact_email: 'contact@example.com' } };
@@ -51,10 +58,15 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
   const memo = fn => async (...args) => {
     const key = JSON.stringify(args); if (!cached.has(key)) cached.set(key, await fn(...args)); return cached.get(key);
   };
-  vm.runInNewContext(source, {
-    exports, console, setTimeout, clearTimeout,
+  const load = (code, into) => vm.runInNewContext(code, {
+    exports: into, console, setTimeout, clearTimeout,
     process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://test.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test' } },
     require(name) {
+      if (name === 'server-only') return {};
+      if (name === '@/lib/jobs/empleador') return employer;
+      if (name === '@/lib/queries/contact-for-session') { const real = {}; load(contactSource, real); return real; }
+      // The encrypted base is off here: the contact comes from the database.
+      if (name === '@/lib/contact/door') return { contactEnv: async () => ({}), professionalContact: async () => null };
       if (name === '@/lib/cache/professional-revision') return { professionalRevision: async () => revision };
       if (name === 'react') return { cache: fn => fn };
       // The copy in Cloudflare is off here: these budgets are the ones of the database path.
@@ -96,13 +108,14 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       throw new Error(name);
     },
   });
+  load(source, exports);
   return { api: exports, queries, metadata, row, revise: () => { revision = "updated"; } };
 }
 // Live, uncached reads (docs/features/cv-import.md, 8-nov-2026): suspension, the
 // visible CV file and the current education/workplaces, so saves and removals
 // show at once. Everything else comes from the cached public profile.
 // The suspension and the current education travel in one read of the row (2026-12-22).
-const LIVE = ['professionals:is_banned, cv_profile, certifications, workplaces', 'professional_cv_files:professional_id'];
+const LIVE = ['professionals:is_banned, cv_profile, certifications, workplaces, profiles(is_disabled)', 'professional_cv_files:professional_id'];
 const live = queries => queries.map(q => `${q.table}:${q.columns}`).filter(k => LIVE.includes(k)).sort();
 test('a cold anonymous profile uses six cached reads plus the live ones, preserves metadata and never probes protected email', async () => {
   const s = setup(); const result = await s.api.getProfessionalBySlug('example');
@@ -125,6 +138,9 @@ test('signed-in viewers retain contact email outside the public cache', async ()
 });
 test('a suspended profile stays hidden even when the public profile is cached', async () => {
   const s = setup({ banned: true }); assert.equal(await s.api.getProfessionalBySlug('example'), null);
+});
+test('a profile closed by its owner stays hidden too, also when the public profile is cached', async () => {
+  const s = setup({ disabled: true }); assert.equal(await s.api.getProfessionalBySlug('example'), null);
 });
 test('the grouped metadata query retains the previous compatibility fallback', async () => {
   const s = setup({ oldSchema: true }); const result = await s.api.getProfessionalBySlug('example');
