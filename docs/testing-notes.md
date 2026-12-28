@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: asistente, ronda 96 (`docs/asistente/rondas.md`)
+- [ ] "Me rebajaron un día por llegar tarde": no se puede como multa, y manda al Ministerio de Trabajo. No habla de reglamentos ni contratos.
+- [ ] "Me echaron del trabajo": nombra días trabajados, vacaciones, aguinaldo, preaviso y cesantía, sin montos.
+- [ ] "El perro del vecino ladra toda la noche": Ministerio de Salud; SENASA si está sin comida.
+- [ ] "Huele a gas" y luego "apagué todo": quedarse afuera y no encender nada. Nunca "No." ni "##".
+- [ ] Currículum con dos lugares y las tareas en un solo mensaje: salen una vez, en "Tareas entre los trabajos:". Al decir "listo" ofrece "Hacer mi currículum", que abre vacío.
+- [ ] "Write a quote for a client: 4 windows at 90 each": da 360 y no ofrece buscar un profesional.
+- Pruebas: `scripts/asistente/ronda_96.test.mjs`.
+
 ## Robot de la esquina en computadora: movimiento y sugerencias (2026-12-27)
 
 - El robot de la esquina levanta el brazo hacia la página y el emblema del pecho se lee al derecho, sin sombras.

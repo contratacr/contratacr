@@ -1705,13 +1705,40 @@ La primera reserva no mejoró: 6 subieron y 7 bajaron. Tres de esas bajas eran f
 
 Neuronas de la ronda: unas 10.460, de 60.000 por día. El día de Cloudflare cambia a las 18:00 de Costa Rica, así que parte de las rondas 93 y 94 puede contar en el mismo día.
 
+## Ronda 96, lo delicado con fuente, y papeles que no adivinan (2026-12-28)
+
+64 conversaciones nuevas (212 mensajes, español e inglés; `charlas/ronda96-2026-12-28.json`), con lo que se espera escrito antes: h01 a h24 para corregir, i01 a i24 y j01 a j16 de reserva. Todo con el modelo primero (`ASISTENTE_ORDEN=1`).
+
+- **Rebajo por llegar tarde** (`lo-delicado.ts`, `laboral.ts`): se leyó el Código de Trabajo (artículo 68, inciso e, en la copia en PDF de cuc.ac.cr). El salario no se rebaja como multa. Que se puedan no pagar los minutos no trabajados solo se vio en resúmenes de búsqueda: se nombra como "otra cosa" y si procede lo confirma el Ministerio de Trabajo. Las reglas de reglamentos, contratos y avisos se quitan.
+- **Despido**: nombra siempre el preaviso y la cesantía (artículos 28 y 29), sin montos. "Me echaron", "no volviera" y "laid off" son asuntos de trabajo. "How much is my severance" ya no da el precio de un abogado.
+- **Perro del vecino**: ruido y olores, Ministerio de Salud; animal sin comida o maltratado, SENASA; no la municipalidad. Se apoya en resúmenes de búsqueda de un dictamen de la PGR de 2020, no en el texto leído.
+- **Tareas de dos trabajos**: contadas juntas y sin decir de cuál lugar, van una vez, en "Tareas entre los trabajos:". Si dijo oficios ("mensajero y después cocinero"), cada tarea queda con el suyo. "5 años en un condominio y 1 en un banco" pone cada tiempo en su lugar.
+- **Olor a gas**: "cerré la llave y abrí las ventanas" contesta que se queden afuera y no enciendan nada. El "##" lo ponía el guion de medir al unir dos respuestas, no el asistente.
+- **Electricidad**: no se dice cómo abrir un apagador, una ducha ni una caja, tampoco "si tiene experiencia". Un tanque de agua, sin calor ni corriente, no es una ducha.
+- **Cotización para un cliente suyo**: abre Cotizaciones y no busca a quien haga el trabajo.
+- **Papeles**: un nombre solo es la firma, no el destinatario; se van los elogios colgados, la oración que se queda sin su dato y las instrucciones copiadas. "No tengo más, póngalo completo" termina el currículum, y al terminar ofrece la herramienta vacía.
+
+Por qué no mejoró la primera reserva de la 95: bajaron f01, f03, f04, f11, f14, f19 y f20. f01, f11 y f14 ya se habían corregido. Aquí se atendieron f03 (oración cortada en "; si no."), f19 (ducha, "solo si sabe") y f20 (perro). f04, una frase suelta, quedó igual.
+
+### Ronda 96: nota del lector aparte (de 1 a 5, sin saber cuál era cuál)
+| | Antes | Después | Suben / bajan |
+|---|---|---|---|
+| Reserva limpia (j, 16) | 3,53 | **3,91** | 9 / 5 |
+| Ya leída para corregir (i, 24) | 3,46 | 3,92 | 10 / 5 |
+
+Solo j es reserva: i se leyó a media ronda y se corrigió con ella. Un solo lector. Después de la nota se corrigieron j04 (tareas de dos oficios), el nombre del renglón de tareas y j14 (tanque de agua); eso no tiene nota.
+
+Neuronas de la ronda: unas 9.700. Con la 95, unas 20.160 de 60.000. Las 14 pruebas de `ronda_96.test.mjs` escritas antes de la nota fallan con el código anterior (la de velocidad, solo porque esas funciones no existían).
+
 ## Abierto
-- De la ronda 95:
-  - Despido: el modelo no siempre nombra el preaviso y la cesantía. "Mi jefe me quitó días por llegar tarde" habla de reglamento o contrato sin estar comprobado.
-  - Ruido de un perro: manda a la municipalidad y al SENASA, sin confirmar a quién le toca.
-  - Un currículum puede repartir las tareas entre dos trabajos sin que la persona lo dijera, y "Cocinera. 2 años." pierde el lugar si solo estaba dentro del hueco.
-  - Olor a gas: "apagué todo" contesta "No." de entrada, y sale un "##" suelto antes de la lista.
-  - Una cotización en inglés de puertas o ventanas puede ofrecer buscar a un profesional.
+- De la ronda 96:
+  - "Cada cuánto se limpia un tanque de agua" da una frecuencia de memoria ("una vez al año"), escrita en letras: la revisión de cifras no la ve.
+  - "Hice un trabajo en 250 mil, gasté 85 de materiales" y "le pago 30 al ayudante" pide los números otra vez en vez de contestar 135 mil (i12).
+  - Un mueble rayado muestra mueblerías (j16). Un "handyman" y un tomacorriente: que lo vea un electricista ya sale, pero depende del modelo.
+  - Un dato contado puede volver como hueco: "terminé el cole este año" sale "Colegio. Estudios terminados." (i17), y un perfil perdió la guardería (i07).
+  - La versión final de una carta puede quedar con huecos que nunca se preguntaron.
+  - El texto completo del dictamen sobre ruido de animales y la regla de los minutos no trabajados no se leyeron en su fuente.
+- De la ronda 95: atendido en la 96, salvo "Cocinera. 2 años.", que solo se corrigió cuando la persona dijo el lugar.
 - De la ronda 94:
   - Con el modelo primero, 10 de 60 mensajes de la reserva pidieron una corrección (antes 5): más llamadas y más espera en esos.
   - Una frase cierta dicha con palabras muy distintas puede salir más corta en un currículum o una carta.

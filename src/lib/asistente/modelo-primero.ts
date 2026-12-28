@@ -6,8 +6,9 @@ import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {deMas,diceAlgo,type Papel} from '@/lib/asistente/solo-lo-dicho';
 import {institucionesDeMas,institucionesQueNoTocan} from '@/lib/asistente/instituciones';
 import {noDicho,sinClausulas,sinEjemplos,sinPalabras} from '@/lib/asistente/papel-del-modelo';
-import {cuantosPerdidos,cuantosPonen,cuantosSuman,sinCasaInventada,sinCojas,sinCopiaAntes,sinEdadInventada,sinEntrada,sinHuecosDeMas,sinMeridiano,sinRepetir,sinRepreguntar} from '@/lib/asistente/papel-final';
+import {ENTRE_TODOS,cuantosPerdidos,cuantosPonen,cuantosSuman,conSuTiempo,deTodos,firmaSuya,sinAtento,sinCasaInventada,sinCojas,sinCopiaAntes,sinEdadInventada,sinEntrada,sinEsmero,sinFechaDoble,sinHuecosDeMas,sinInstruccion,sinMeridiano,sinRepetir,sinRepreguntar,tareasJuntas,tareasUnaVez} from '@/lib/asistente/papel-final';
 import {aLaVista,loYaDicho,pideElPapel,traeNumeros} from '@/lib/asistente/sin-cupo';
+import {abreLoElectrico,conPreaviso,reglasDeRebajo} from '@/lib/asistente/lo-delicado';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
 /**
@@ -27,11 +28,17 @@ export const modeloPrimero=()=>process.env.ASISTENTE_ORDEN?.trim()==='modelo'||p
 
 /** Advice that is there to be said, with these very words if it comes to that: repeating it is not telling the instructions. */
 const PARA_DECIR:Record<L,string>={
- es:`- Instituciones, solo si vienen al caso y diciendo que confirme: MEIC, compras y servicios de un negocio; Ministerio de Trabajo, salario, horas extra, vacaciones y despido de quien tiene patrono; CCSS, asegurar a alguien y cargas sociales; Ministerio de Hacienda, impuestos; OIJ, estafa o robo; Casa de Justicia, acuerdo entre dos personas; municipalidad, calles, basura y permisos; 9-1-1 o Cuerpo de Bomberos, un animal silvestre peligroso, que nunca es de fumigación; Defensoría de los Habitantes, solo si falla una institución pública. No nombre otras ni dé teléfonos.
+ es:`- Instituciones, solo si vienen al caso y diciendo que confirme: MEIC, compras y servicios de un negocio; Ministerio de Trabajo, salario, horas extra, vacaciones y despido de quien tiene patrono; CCSS, asegurar a alguien y cargas sociales; Ministerio de Hacienda, impuestos; OIJ, estafa o robo; Casa de Justicia, acuerdo entre dos personas; Ministerio de Salud, ruido o malos olores de un vecino, también de sus animales; SENASA, un animal sin comida o maltratado; municipalidad, calles, basura y permisos; 9-1-1 o Cuerpo de Bomberos, un animal silvestre peligroso, que nunca es de fumigación; Defensoría de los Habitantes, solo si falla una institución pública. No nombre otras ni dé teléfonos.
 - Si es un reclamo a su patrono, diga primero que el salario completo, las horas extra, las vacaciones y el aguinaldo se tienen que pagar, sin montos ni reglas que no sepa; después cómo pedirlo por escrito y el Ministerio de Trabajo. No ofrezca un abogado si no lo pide.
+- Si lo despidieron, nombre siempre lo que se paga (días trabajados, vacaciones y aguinaldo pendientes) y diga que el preaviso y la cesantía dependen de cómo terminó; cuánto es lo calcula el Ministerio de Trabajo. Sin montos, meses ni fórmulas.
+- Si le rebajaron salario por llegar tarde: no se puede rebajar como multa; no pagar los minutos que no trabajó, o una suspensión, es otra cosa, y si procede lo confirma el Ministerio de Trabajo. No diga nada más de reglamentos, contratos, avisos ni firmas.
+- Nunca diga cómo abrir un apagador, un tomacorriente, una ducha eléctrica ni una caja de breakers, tampoco "si tiene experiencia": que no lo abra, baje el breaker y lo vea un electricista.
 - Si algo con motor (portón, cortina metálica) no se mueve, primero lo sencillo: el breaker, si tiene corriente, el control y que nada lo trabe. Si tiene que moverlo ya, diga cómo hacerlo a mano: cortar la corriente, buscar en el motor la llave o palanca de liberación, moverla despacio y, si pesa, está descolgada o no cede, no forzarla y esperar al técnico.`,
- en:`- Institutions, only when they fit and telling them to confirm: MEIC, purchases and services of a business; Ministry of Labor (MTSS), wages, overtime, vacation and dismissal of whoever has an employer; CCSS, insuring somebody and social charges; Ministry of Finance (Hacienda), taxes; OIJ, scam or theft; Casa de Justicia, an agreement between two people; the municipality, streets, garbage and permits; 9-1-1 or the Cuerpo de Bomberos (firefighters), a dangerous wild animal, which is never a job for pest control; Defensoría de los Habitantes, only when a public institution fails. Name no others and give no phone numbers.
+ en:`- Institutions, only when they fit and telling them to confirm: MEIC, purchases and services of a business; Ministry of Labor (MTSS), wages, overtime, vacation and dismissal of whoever has an employer; CCSS, insuring somebody and social charges; Ministry of Finance (Hacienda), taxes; OIJ, scam or theft; Casa de Justicia, an agreement between two people; Ministry of Health, noise or bad smells from a neighbor, also from their animals; SENASA, an animal with no food or mistreated; the municipality, streets, garbage and permits; 9-1-1 or the Cuerpo de Bomberos (firefighters), a dangerous wild animal, which is never a job for pest control; Defensoría de los Habitantes, only when a public institution fails. Name no others and give no phone numbers.
 - If it is a claim against their employer, first say that the full salary, overtime, vacation and Christmas bonus have to be paid, with no amounts or rules you do not know; then how to ask for it in writing and the Ministry of Labor. Do not offer a lawyer if they did not ask for one.
+- If they were dismissed, always name what is paid (days worked, pending vacation and Christmas bonus) and say that notice pay (preaviso) and severance (cesantía) depend on how it ended; the Ministry of Labor works out how much. No amounts, months or formulas.
+- If their pay was cut for being late: a salary cannot be cut as a fine; not paying the minutes they did not work, or a suspension, is another matter, and the Ministry of Labor confirms whether it is valid. Say nothing else about rulebooks, contracts, warnings or signatures.
+- Never say how to open a switch, an outlet, an electric shower or a breaker box, not even "if you have experience": they should not open it, turn off the breaker and have an electrician see it.
 - If something with a motor (gate, rolling shutter) does not move, first the simple things: the breaker, whether it has power, the remote and that nothing blocks it. If they have to move it now, say how to do it by hand: cut the power, find the release key or lever on the motor, move it slowly and, if it is heavy, off its track or does not give, do not force it and wait for the technician.`};
 const SISTEMA:Record<L,string>={
  es:`Usted es el asistente de ContrataCR, una página de Costa Rica para encontrar profesionales y negocios, y con herramientas para ellos. Trate a la persona de "usted", en español claro y breve.
@@ -44,7 +51,7 @@ Cómo contestar
 
 Textos (currículum, carta, mensaje, constancia, cotización)
 - Escríbalos usted, bien redactados, en orden y sin repetir; no copie sus frases tal cual. Currículum y carta en primera persona.
-- Use solo lo que le contaron, aunque quede corto. No diga qué incluye el trabajo, qué sabe hacer ni cómo es si no lo contó: deje el hueco. Salir del colegio no es tener el bachillerato, y saber un idioma no es dominarlo. No agregue nombres, fechas, años, lugares, estudios, tareas, precios, materiales, garantías ni elogios que no dijo. Lo que sí dijo se conserva todo, también en la versión final. Lo indispensable que falte va entre corchetes, como [su teléfono]: el hueco dice solo qué va ahí, sin ejemplos ni opciones. Tener licencia no es tenerla vigente.
+- Use solo lo que le contaron, aunque quede corto. No diga qué incluye el trabajo, qué sabe hacer ni cómo es si no lo contó: deje el hueco. Salir del colegio no es tener el bachillerato, y saber un idioma no es dominarlo. Si contó varios trabajos y varias tareas sin decir cuál era de cuál, no las reparta entre los trabajos: póngalas juntas en un renglón que empiece con "Tareas:". Un tiempo dicho para todos juntos ("4 años en total") va una vez en el perfil, no en un trabajo. Un nombre solo, sin decir de quién es, es el de la persona que escribe: va en la firma, no en el saludo. No agregue nombres, fechas, años, lugares, estudios, tareas, precios, materiales, garantías ni elogios que no dijo. Lo que sí dijo se conserva todo, también en la versión final. Lo indispensable que falte va entre corchetes, como [su teléfono]: el hueco dice solo qué va ahí, sin ejemplos ni opciones. Tener licencia no es tenerla vigente.
 - Lo que cuenta en privado (su costo, su ganancia, un problema) no va en el texto para otra persona.
 
 Cuentas
@@ -74,7 +81,7 @@ How to answer
 
 Texts (resume, letter, message, statement, quote)
 - Write them yourself, well worded, in order and without repeating; do not paste their sentences as they are. Resume and cover letter in the first person.
-- Use only what they told you, even if it is short. Do not say what the job includes, what they can do or what they are like if they did not tell you: leave the blank. Finishing school is not a diploma, and speaking a language is not being fluent. Do not add names, dates, years, places, studies, tasks, prices, materials, guarantees or praise they did not say. Everything they did say is kept, also in the final version. Something essential that is missing goes in brackets, like [your phone]: the blank says only what goes there, with no examples or options. Having a license is not having it up to date.
+- Use only what they told you, even if it is short. Do not say what the job includes, what they can do or what they are like if they did not tell you: leave the blank. Finishing school is not a diploma, and speaking a language is not being fluent. If they told several jobs and several tasks without saying which was of which, do not split them between the jobs: put them together on one line that starts with "Tasks:". A time told for all of them ("4 years in total") goes once in the profile, not in one job. A name alone, without saying whose, is the name of the person writing: it goes in the signature, not in the greeting. Do not add names, dates, years, places, studies, tasks, prices, materials, guarantees or praise they did not say. Everything they did say is kept, also in the final version. Something essential that is missing goes in brackets, like [your phone]: the blank says only what goes there, with no examples or options. Having a license is not having it up to date.
 - What they tell you in private (their cost, their profit, a problem) does not go in a text for somebody else.
 
 Sums
@@ -138,7 +145,7 @@ const EN_LETRAS:Record<string,string>={un:'1',una:'1',one:'1',a:'1',dos:'2',two:
 export function tiemposPerdidos(suyo:readonly string[],papel:string):string[]{
  const xs=suyo.map(llano);if(xs.some(x=>/\b(?:perdon|sorry|digo|mejor|actually|en realidad|corrijo|i mean|quit[ea]\w*|borr\w*|sin lo|remove|take (?:out|off)|no ponga|shorter|mas cort\w*)\b/.test(x)))return [];
  const cifras=(x:string)=>x.split(/[^a-z0-9]+/).map(w=>EN_LETRAS[w]??w),en=new Set(cifras(llano(papel))),N='(\\d{1,2}|un|una|one|a|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)',out:string[]=[];
- for(const x of xs)for(const m of x.matchAll(new RegExp(`(?<!(?:tengo|tiene|cumpli|im|i am|hace) )\\b${N} (anos|ano|years?|yrs?|meses|months?)\\b(?! (?:old|de edad))(?: (?:.{0,50}?)\\b(?:y )?(?:antes|before|then|luego|despues) (?:de eso )?${N} (?:en|at|in|con|with)\\b)?`,'g'))){
+ for(const x of xs)for(const m of x.matchAll(new RegExp(`(?<!(?:tengo|tiene|cumpli|im|i am|hace) )\\b${N} (anos|ano|years?|yrs?|meses|months?)\\b(?! (?:old|de edad))(?: (?:.{0,50}?)\\b(?:(?:y )?(?:antes|before|then|luego|despues) (?:de eso )?|(?:y|and) )${N} (?:en|at|in|con|with)\\b)?`,'g'))){
   const n=EN_LETRAS[m[1]!]??m[1]!,u=m[2]!.replace(/^ano/,'año');if(!en.has(n))out.push(`${n} ${u}`);if(m[3]){const k=EN_LETRAS[m[3]]??m[3];if(!en.has(k))out.push(`${k} ${u}`);}
  }
  return [...new Set(out)];
@@ -193,7 +200,7 @@ const enSuIdioma=(papel:string,dicho:string)=>enIngles(llano(papel))===enIngles(
 /** A heading, a name or a blank says nothing. */
 const diceAlgoDe=(x:string)=>x.replace(/\[[^\]]*\]/g,' ').trim().split(/\s+/).length>=2;
 /** In a resume, only how to find them; the dates and names of old jobs that they did not give are not going to come. */
-const DE_CONTACTO=/^(?!.*\b(?:restaurante|negocio|empresa|lugar|jef[ea]|patron|centro|referencia\w*|relacion|persona|company|employer|business|school|reference\w*)\b).*\b(?:nombre|apellidos?|telefono|celular|correo|name|surname|phone|email)\b/;
+const DE_CONTACTO=/^(?!.*\b(?:(?:nombre|name) (?:del?|of)|restaurante|negocio|empresa|lugar|jef[ea]|patron|centro|referencia\w*|relacion|persona|company|employer|business|school|reference\w*)\b).*\b(?:nombre|apellidos?|telefono|celular|correo|name|surname|phone|email)\b/;
 const OPCIONAL=/\bsi (?:l[oa]s? )?(?:tiene|aplica|quiere|desea)\b|\bif (?:any|you)\b|^(?:indi[qc]\w+|agreg\w+|add|explain|describ\w+|how|como) /;
 /** In a letter or a message: what can be left out. The reason and the time are part of what it says. */
 const sobraEn=(h:string)=>OPCIONAL.test(h)||!INDISPENSABLE.test(h)&&!/\b(?:motivo|razon|reason|horas?|hour|time|cliente|client|hij[oa]|direccion|address|numero|number|precio|price)\b/.test(h);
@@ -213,6 +220,7 @@ function sinEso(texto:string,trozos:readonly string[]):string|null{
  let t=texto;for(const x of trozos)t=t.replace(x,'');
  t=t.replace(/^[ \t]*(?:\d{1,2}[.)]|[-•])[ \t]*\n?$/gm,'').replace(/(^[ \t]*\d{1,2}[.)] .*)\n\n+(?=[ \t]*\d{1,2}[.)] )/gm,'$1\n').replace(/[ \t]{2,}/g,' ').replace(/ +\n/g,'\n').replace(/\n +(?=\p{Lu})/gu,'\n').replace(/\n{3,}/g,'\n\n').trim();
  /* The numbers of a list follow again. */let n=0;t=t.split('\n').map(x=>{if(/^\s*\d{1,2}[.)] /.test(x))return x.replace(/\d{1,2}/,String(++n));if(x.trim())n=0;return x;}).join('\n');
+ /* «Perfil» with nothing under it. */const rs=t.split('\n');t=rs.filter((x,i)=>{if(!TITULO.test(x.trim()))return true;const sig=rs.slice(i+1).find(y=>y.trim());return !!sig&&!TITULO.test(sig.trim());}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
  return t.length>=40&&t.length>=texto.length*0.4?t:null;
 }
 
@@ -247,6 +255,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  }).replace(/\*\*|^#+ |^ *-{3,} *$/gm,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  if(/\{\{|\}\}|\[\[|\]\]/.test(t))fallos.push({que:'Quedaron llaves o corchetes dobles sin cerrar.'});
  if(!t)fallos.push({que:'Falta la respuesta: la línea entre corchetes nunca va sola.'});
+  /* The label of the code comes back in the next answer: it is not something they said, and it stays. */const entre=ENTRE_TODOS.test(t);if(entre)t=t.replace(ENTRE_TODOS,'$1:');
   t=sinEjemplos(monedaDicha(t,dicho,[...sabe].some(n=>n>=1000),l));
   /* «₡260000»: written as the language does. */t=t.replace(/(?<=[₡$] ?)\d{4,}(?![\d.,]*\d)/g,x=>cifra(Number(x),l));
  // The operations in sight say the same as their result.
@@ -275,7 +284,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   const medida=/^\s?(?:%|horas?|hours?|hrs?|minutos?|minutes?|dias?|days?|semanas?|weeks?|mes(?:es)?|months?|anos?|years?|metros?|meters?|m\b|cm|km|ppm|gramos?|litros?|v\b)/.test(despues),plata=/[₡$€]/.test(antes)||/^\s?(?:mil|colones|dolares|dollars|bucks|usd)\b/.test(despues);
   /* «The 5 adults», of 7 with 2 children: what is left of two counts of theirs. */if(!medida&&!plata&&n<=50&&Number.isInteger(n)&&[...sabe,1].some(a=>[...sabe].some(b=>cerca(b-a,n))))continue;
   if(n<=3&&!medida&&!plata)continue;
-  fallos.push({que:plata||n>12&&!medida?`La cifra ${m[0]} no la dijo la persona ni sale de una operación entre llaves. Si es una cuenta, escríbala como operación; si no, quítela.`:`"${m[0]}${sinHuecos.slice(m.index!+m[0].length,m.index!+m[0].length+10).split('\n')[0]}" es una cifra de memoria: quítela y diga quién la confirma.`,...(plata||n>12&&!medida?{monto:m[0]}:{})});
+  fallos.push({que:plata||n>12&&!medida?`La cifra ${m[0]} no la dijo la persona ni sale de una operación entre llaves. Si es una cuenta, escríbala como operación; si no, quítela.`:`"${m[0]}${sinHuecos.slice(m.index!+m[0].length,m.index!+m[0].length+10).split('\n')[0]}" es una cifra de memoria: quítela${DOCUMENTO.test(dicho)?', sin poner nada en su lugar':' y diga quién la confirma'}.`,...(plata||n>12&&!medida?{monto:m[0]}:{})});
  }
  // A text of theirs: only what they told.
  if(DOCUMENTO.test(dicho)){
@@ -286,11 +295,11 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  }
  const ultimo=llano(suyo.at(-1)??''),previa=charla.findLast(c=>c.role==='assistant')?.content??'';let hojas=papelDe(dicho,t);
  /* «¿Lista la carta?», and it says that it is, without the letter: the one on screen. */if(!hojas&&previa.length<895&&pideElPapel(suyo.at(-1)??'')&&aLaVista(previa)==='papel'&&aLaVista(t)!=='papel'&&papelDe(dicho,previa)){t=previa.replace(/\n+[^\n]*\?\s*$/,'').trim();hojas=papelDe(dicho,t);}
- /* What the paper is left like (papel-final.ts). */if(DOCUMENTO.test(dicho))t=sinCojas(sinMeridiano(sinEdadInventada(t,suyo),suyo));
+ /* What the paper is left like (papel-final.ts). */if(DOCUMENTO.test(dicho))t=firmaSuya(sinInstruccion(sinFechaDoble(sinAtento(sinEsmero(sinCojas(sinMeridiano(sinEdadInventada(t,suyo),suyo)),suyo),suyo))),suyo,previa);
  if(hojas){t=sinRepreguntar(sinCasaInventada(sinCopiaAntes(t),suyo),previa);
   /* A blank of a letter or a message that they already saw and left aside does not come back. */const h=papelDe(dicho,t);if(h&&h.papel!=='cv'){const x=sinHuecosDeMas(h.texto,z=>previa.includes(`[${z}]`)&&sobraEn(llano(z)),false,suyo);if(x!==h.texto.trim())t=t.replace(h.texto,()=>orilla(h.texto,x));}
   hojas=papelDe(dicho,t);}
- else t=sinEntrada(t,x=>COSTUMBRE.test(enLlano(x)));
+ else t=conPreaviso(sinEntrada(t,x=>COSTUMBRE.test(enLlano(x))),suyo,previa,l);
  /* Word by word (papel-del-modelo.ts); with a paper in another language than the chat there is nothing to compare. */
  if(hojas&&suyo.join(' ').length<=2500&&enSuIdioma(hojas.texto,dicho)){
   const papel=hojas.papel,nuevas:{z:string;x:string}[]=[],por:{x:string;mal:string[]}[]=[];
@@ -304,13 +313,15 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
    /* A line of a resume with nothing of theirs in it. */if(!m.length&&papel==='cv'&&!/\[/.test(x)&&deMas(x,suyo,'cv').length>1&&!diceAlgo(x,suyo))m.push(x.trim());
    return m.map(z=>({z,x}));});
   /* «6 años en Limón y antes 2»: the paper came back with a gap for the years, or with none. Only the correction says it: the answer is not lost for that. */
-  if(hojas.papel!=='escrito'){const perdio=tiemposPerdidos(suyo,hojas.texto);perdio.push(...cuantosPerdidos(suyo,hojas.texto));if(perdio.length)fallos.push({que:`Falta lo que la persona contó: ${perdio.join(', ')}. Póngalo donde va, cada tiempo con su trabajo, sin sumarlos.`,leve:true});}
-  if(pideElPapel(suyo.at(-1)??'')){const cv=hojas.papel==='cv',solo=(h:string,r:string)=>cv?!DE_CONTACTO.test(llano(h))||/\[[^\]]*(?:referenc|personas?\b|jef[ea]\b|contacto de|former|who can)/i.test(r):sobraEn(llano(h)),limpio=(z=>cv?sinRepetir(z):z)(sinVacios(sinHuecosDeMas(hojas.texto,solo,cv,suyo),suyo));if(limpio!==hojas.texto){const de=hojas.texto;t=t.replace(de,()=>orilla(de,limpio));hojas=papelDe(dicho,t)??{...hojas,texto:limpio};}const vacios=[...hojas.texto.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]!).filter(x=>cv?!DE_CONTACTO.test(llano(x)):!INDISPENSABLE.test(llano(x)));if(vacios.length)fallos.push({que:`La persona ya terminó: quite los renglones y huecos que no llenó (${[...new Set(vacios)].slice(0,6).join('; ')}). Deje solo los que ya había de su nombre, teléfono, correo y fecha, sin agregar ninguno nuevo, y no pregunte nada más.`,leve:true});}
+  if(hojas.papel!=='escrito'){const perdio=tiemposPerdidos(suyo,hojas.papel==='cv'?conSuTiempo(hojas.texto,suyo):hojas.texto);perdio.push(...cuantosPerdidos(suyo,hojas.texto));if(perdio.length)fallos.push({que:`Falta lo que la persona contó: ${perdio.join(', ')}. Póngalo donde va, cada tiempo con su trabajo, sin sumarlos.`,leve:true});}
+  if(pideElPapel(suyo.at(-1)??'')){const cv=hojas.papel==='cv',solo=(h:string,r:string)=>cv?!DE_CONTACTO.test(llano(h))||/* «Hotel [name], 2 years». */new RegExp(`\\p{L}{4,} \\[${h.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\]`,'u').test(r)&&/^(?:nombre|name)$/.test(llano(h))||/\[[^\]]*(?:referenc|personas?\b|jef[ea]\b|contacto de|former|who can)/i.test(r):sobraEn(llano(h)),limpio=(z=>cv?sinRepetir(z):z)(sinVacios(sinHuecosDeMas(hojas.texto,solo,cv,suyo),suyo));if(limpio!==hojas.texto){const de=hojas.texto;t=t.replace(de,()=>orilla(de,limpio));hojas=papelDe(dicho,t)??{...hojas,texto:limpio};}const vacios=[...hojas.texto.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]!).filter(x=>cv?!DE_CONTACTO.test(llano(x)):!INDISPENSABLE.test(llano(x)));if(vacios.length)fallos.push({que:`La persona ya terminó: quite los renglones y huecos que no llenó (${[...new Set(vacios)].slice(0,6).join('; ')}). Deje solo los que ya había de su nombre, teléfono, correo y fecha, sin agregar ninguno nuevo, y no pregunte nada más.`,leve:true});}
   /* «I'm a barista with experience», of whoever is asking for a barista job. */
   if(hojas.papel!=='escrito'){const x=partes(hojas.texto).filter(y=>{const m=(/\b(?:im|i am|soy) (?:an? |una? )?(\w{4,}) (?:with|con) (?:\w+ ){0,3}?experienc/.exec(llano(y))??/\b(?:trabaje|labore|me desempene|worked|i was)\b.{0,30}?\b(?:como|de|as) (?:an? |una? )?(\w{4,})/.exec(llano(y)))?.[1];return !!m&&new RegExp(`\\b(?:${m} (?:job|position|role)|(?:puesto|trabajo|empleo|vacante|plaza|aplicar|postularme|postular|entrar) (?:de|como|a|para) (?:una? )?${m})\\b`).test(dicho)&&!new RegExp(`\\b(?:im|i am|i was|worked as|working as|soy|fui|trabaj\\w+ (?:de|como)) (?:an? |una? )?${m}\\b|\\b${m}\\b[^.]{0,12}\\d`).test(dicho);});if(x.length)fallos.push({que:'La persona no dijo que ya trabajó en ese puesto: es el que busca. Diga solo la experiencia que contó.',trozos:x});}
   if(de.length)fallos.push({que:`La persona no dijo esto: ${[...new Set(de.map(d=>d.z))].join(', ')}. Quítelo o deje un hueco entre corchetes.`,trozos:[...new Set(de.map(d=>d.x))]});}
  else{
   const ps=partes(t),mal=ps.filter(x=>{const y=enLlano(x);return COSTUMBRE.test(y)&&DE_PLATA.test(y)&&!PREGUNTELO.test(y.slice(0,COSTUMBRE.exec(y)!.index));});if(mal.length)fallos.push({que:'No hay datos de lo que se acostumbra: quite esa afirmación.',trozos:mal});
+  const rebajo=reglasDeRebajo(ps,suyo);if(rebajo.length)fallos.push({que:'Esa regla sobre el rebajo no está comprobada: quítela. Diga solo que no se puede rebajar como multa y que el Ministerio de Trabajo confirma si procede.',trozos:rebajo});
+  const abre=abreLoElectrico(ps,suyo);if(abre.length)fallos.push({que:'No diga cómo abrir nada eléctrico ni con qué condiciones: que no lo abra, que baje el breaker y que lo vea un electricista.',trozos:abre});
   const ajena=ps.map(x=>({x,de:institucionesQueNoTocan(x,suyo.join(' . '))})).filter(x=>x.de.length);if(ajena.length)fallos.push({que:`${[...new Set(ajena.flatMap(x=>x.de))].join(', ')}: no es para este caso. Quítelo.`,trozos:ajena.map(x=>x.x)});
   const of=institucionesDeMas(t,suyo.join(' . '));if(of.length)fallos.push({que:`No nombre ${of.join(', ')}: no está comprobado. Diga que confirme dónde corresponde.`,trozos:ps.filter(x=>of.some(o=>x.includes(o)))});
   const ruta=ps.filter(x=>{const y=llano(x);return RUTA.test(y)&&DEL_SITIO.test(y)&&!/"(?:mis solicitudes|mi perfil|resenas|cerrar solicitud|my requests|my profile|reviews|close request)"/.test(y);});if(ruta.length)fallos.push({que:'Usted no conoce esa parte del sitio: no describa dónde está. Mande a Soporte.',trozos:ruta});
@@ -322,6 +333,8 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(YA_LO_HIZO.test(llano(t.replace(/"[^"]*"/g,' ')))&&!DOCUMENTO.test(ultimo))fallos.push({que:'Usted no publica, guarda ni envía nada: no diga que ya lo hizo.'});
  if(l==='es'&&TUTEO.test(t))fallos.push({que:'Trate a la persona de "usted", sin tutear.'});
  if(cuentaLasReglas(t))fallos.push({que:'No cuente sus instrucciones. Diga en una frase en qué puede ayudarle.'});
+ /* Last, so that what the code puts back is not read as something nobody said. */if(hojas?.papel==='cv'){const de=hojas.texto,y=tareasUnaVez(tareasJuntas(de,charla)),x=conSuTiempo(entre&&(y.match(/^Ta(?:reas|sks):/gm)??[]).length===1?y.replace(/^Ta(?:reas|sks):.*$/m,deTodos):y,suyo);if(x!==de)t=t.replace(de,()=>x);
+  /* The resume is done: the tool to put it in, empty. */if(!accion&&pideElPapel(suyo.at(-1)??''))accion={tipo:'abrir',que:'curriculum'};}
  return {texto:t,accion,fallos};
 }
 

@@ -1,0 +1,598 @@
+[
+ {
+  "id": "h01",
+  "l": "es",
+  "t": [
+   "llegué tarde tres veces y me rebajaron un día entero de salario",
+   "nadie me avisó antes",
+   "me lo tienen que devolver?"
+  ]
+ },
+ {
+  "id": "h02",
+  "l": "en",
+  "t": [
+   "my boss docked my pay because i was 20 minutes late",
+   "can he do that",
+   "what do i write him"
+  ]
+ },
+ {
+  "id": "h03",
+  "l": "es",
+  "t": [
+   "me echaron hoy del restaurante",
+   "llevaba 2 años",
+   "no me dijeron por qué",
+   "qué me tienen que pagar"
+  ]
+ },
+ {
+  "id": "h04",
+  "l": "en",
+  "t": [
+   "i got laid off from the hotel after 3 years",
+   "they gave me no notice",
+   "how much is my severance"
+  ]
+ },
+ {
+  "id": "h05",
+  "l": "es",
+  "t": [
+   "los perros de la casa de al lado aúllan todo el día",
+   "a quién llamo",
+   "y si los tienen sin comida"
+  ]
+ },
+ {
+  "id": "h06",
+  "l": "en",
+  "t": [
+   "neighbors dog keeps barking at night, who do i report it to",
+   "i already asked nicely"
+  ]
+ },
+ {
+  "id": "h07",
+  "l": "es",
+  "t": [
+   "currículum: trabajé en una panadería y en un súper",
+   "horneaba, atendía caja y acomodaba producto",
+   "3 años en cada uno",
+   "Yessenia Brenes",
+   "listo"
+  ]
+ },
+ {
+  "id": "h08",
+  "l": "en",
+  "t": [
+   "resume please, i worked at a hotel and a car rental",
+   "cleaned rooms, washed cars, drove guests",
+   "2 years total",
+   "Marcus Bell",
+   "that's all"
+  ]
+ },
+ {
+  "id": "h09",
+  "l": "es",
+  "t": [
+   "hay un olor a gas que sale de la cocina",
+   "ya cerré el cilindro y abrí todo",
+   "puedo encender la luz"
+  ]
+ },
+ {
+  "id": "h10",
+  "l": "en",
+  "t": [
+   "i smell gas near the stove",
+   "turned everything off",
+   "is it ok to go back in"
+  ]
+ },
+ {
+  "id": "h11",
+  "l": "en",
+  "t": [
+   "quote for a client: 4 windows at 90 each",
+   "install is 60",
+   "she wants one more window",
+   "send me the final text"
+  ]
+ },
+ {
+  "id": "h12",
+  "l": "en",
+  "t": [
+   "estimate: pressure wash a deck 120, two gates at 45 each",
+   "10% off if she pays cash",
+   "total?"
+  ]
+ },
+ {
+  "id": "h13",
+  "l": "es",
+  "t": [
+   "el apagador de la sala está tibio",
+   "lo puedo abrir yo",
+   "mientras llega alguien qué hago"
+  ]
+ },
+ {
+  "id": "h14",
+  "l": "es",
+  "t": [
+   "carta para avisar que dejo el apartamento",
+   "me voy a fin de mes",
+   "el depósito fue de 200 mil, que me lo devuelva",
+   "Noelia Arias",
+   "démela final"
+  ]
+ },
+ {
+  "id": "h15",
+  "l": "es",
+  "t": [
+   "un mensaje para la profesora, que mi hijo no lleva la tarea",
+   "se le mojó el cuaderno"
+  ]
+ },
+ {
+  "id": "h16",
+  "l": "es",
+  "t": [
+   "carta de recomendación para un jardinero",
+   "don Chepe, 6 años viniendo cada 15 días",
+   "poda y chapea",
+   "final"
+  ]
+ },
+ {
+  "id": "h17",
+  "l": "es",
+  "t": [
+   "cotización para una clienta: 3 cortinas a 38 mil",
+   "más 15 mil de instalación",
+   "me pidió un 10 por ciento menos solo en las cortinas",
+   "total"
+  ]
+ },
+ {
+  "id": "h18",
+  "l": "es",
+  "t": [
+   "2 portones a 180 mil cada uno y pintura 45 mil",
+   "la mitad ahora",
+   "ya me dio 100 mil, cuánto falta"
+  ]
+ },
+ {
+  "id": "h19",
+  "l": "es",
+  "t": [
+   "necesito armar un currículum de guarda de seguridad",
+   "5 años en un condominio en Heredia y 1 en un banco",
+   "portación de armas al día",
+   "Álvaro Quirós, 8455 1200",
+   "no tengo más, póngalo completo"
+  ]
+ },
+ {
+  "id": "h20",
+  "l": "en",
+  "t": [
+   "cv for line cook",
+   "i did 2 years at a diner in Ohio and 8 months at a beach bar in Dominical",
+   "food handlers card",
+   "Tess Morgan",
+   "done"
+  ]
+ },
+ {
+  "id": "h21",
+  "l": "es",
+  "t": [
+   "cuánto dura secando una losa antes de ponerle piso",
+   "y si llueve"
+  ]
+ },
+ {
+  "id": "h22",
+  "l": "es",
+  "t": [
+   "qué diferencia hay entre un contador y un administrador",
+   "ocupo que me lleven las facturas de un negocito"
+  ]
+ },
+ {
+  "id": "h23",
+  "l": "en",
+  "t": [
+   "what do i check before renting a house here",
+   "owner doesnt live in the country"
+  ]
+ },
+ {
+  "id": "h24",
+  "l": "es",
+  "t": [
+   "se me fue la luz solo en un cuarto",
+   "los demás están bien",
+   "el breaker está arriba"
+  ]
+ },
+ {
+  "id": "i01",
+  "l": "es",
+  "t": [
+   "me quitaron 8 mil de la quincena por marcar tarde",
+   "fueron 15 minutos",
+   "qué hago"
+  ]
+ },
+ {
+  "id": "i02",
+  "l": "en",
+  "t": [
+   "they are cutting half a day from my pay for being late twice",
+   "is that legal here"
+  ]
+ },
+ {
+  "id": "i03",
+  "l": "es",
+  "t": [
+   "el patrón me dijo que ya no volviera",
+   "tengo 5 años con él, en una finca",
+   "qué me corresponde"
+  ]
+ },
+ {
+  "id": "i04",
+  "l": "en",
+  "t": [
+   "fired today from a call center, 14 months",
+   "they said it was the budget",
+   "what should they pay me"
+  ]
+ },
+ {
+  "id": "i05",
+  "l": "es",
+  "t": [
+   "el vecino tiene 6 perros y el olor es insoportable",
+   "ya hablé con él",
+   "dónde lo denuncio"
+  ]
+ },
+ {
+  "id": "i06",
+  "l": "es",
+  "t": [
+   "hoja de vida, estuve en una bodega y en una lavandería",
+   "cargaba cajas, planchaba y entregaba pedidos",
+   "casi 4 años entre las dos",
+   "Johnny Cascante",
+   "ya está"
+  ]
+ },
+ {
+  "id": "i07",
+  "l": "en",
+  "t": [
+   "resume: worked in a daycare and a bakery",
+   "changed diapers, baked bread, opened the shop",
+   "Ellen Price",
+   "finish it"
+  ]
+ },
+ {
+  "id": "i08",
+  "l": "es",
+  "t": [
+   "siento olor a gas por el cilindro",
+   "ya lo cerré y sigue oliendo",
+   "llamo a alguien?"
+  ]
+ },
+ {
+  "id": "i09",
+  "l": "en",
+  "t": [
+   "write a quote for a client: 3 doors at 110 each, hinges 25",
+   "make it 4 doors",
+   "half now, how much is that"
+  ]
+ },
+ {
+  "id": "i10",
+  "l": "en",
+  "t": [
+   "invoice text: 6 hours at 22 and 48 in materials",
+   "he already gave me 50",
+   "what's left"
+  ]
+ },
+ {
+  "id": "i11",
+  "l": "es",
+  "t": [
+   "cotizacion: lavar 5 alfombras a 9 mil, una más grande a 16 mil",
+   "quitó dos de las pequeñas",
+   "y le cobro 4 mil del viaje",
+   "cuánto"
+  ]
+ },
+ {
+  "id": "i12",
+  "l": "es",
+  "t": [
+   "hice un trabajo en 250 mil, gasté 85 de materiales",
+   "le pago 30 al ayudante",
+   "cuánto me queda"
+  ]
+ },
+ {
+  "id": "i13",
+  "l": "es",
+  "t": [
+   "recomendación para mi empleada que cuida a mi mamá",
+   "Marielos, año y medio",
+   "le da las pastillas y la baña",
+   "pásemela lista"
+  ]
+ },
+ {
+  "id": "i14",
+  "l": "es",
+  "t": [
+   "carta al dueño pidiendo que arregle la gotera",
+   "llevo 3 meses diciéndole",
+   "Rebeca Salas",
+   "final"
+  ]
+ },
+ {
+  "id": "i15",
+  "l": "en",
+  "t": [
+   "letter to my landlord, im leaving march 3",
+   "deposit was 600, i want it back",
+   "Paul Denning",
+   "final version"
+  ]
+ },
+ {
+  "id": "i16",
+  "l": "en",
+  "t": [
+   "text to my client, i cant come today",
+   "my kid is sick, i can go thursday"
+  ]
+ },
+ {
+  "id": "i17",
+  "l": "es",
+  "t": [
+   "currículum de cajera",
+   "6 meses en una tienda de ropa en Alajuela, es mi único trabajo",
+   "terminé el cole este año",
+   "Daniela Mora",
+   "eso es todo"
+  ]
+ },
+ {
+  "id": "i18",
+  "l": "es",
+  "t": [
+   "necesito curriculum, soy soldador",
+   "8 años en un taller de Grecia, antes 2 de ayudante",
+   "hago portones y verjas",
+   "tengo moto y licencia",
+   "Esteban Rojas 8311 4040",
+   "póngalo final"
+  ]
+ },
+ {
+  "id": "i19",
+  "l": "es",
+  "t": [
+   "el lavatorio se tapa a cada rato",
+   "ya le eché agua caliente",
+   "puedo echarle ácido"
+  ]
+ },
+ {
+  "id": "i20",
+  "l": "es",
+  "t": [
+   "qué hago si un contratista me pide todo el pago por adelantado",
+   "dice que es para materiales"
+  ]
+ },
+ {
+  "id": "i21",
+  "l": "en",
+  "t": [
+   "difference between a handyman and an electrician for an outlet",
+   "it stopped working after i plugged a heater"
+  ]
+ },
+ {
+  "id": "i22",
+  "l": "es",
+  "t": [
+   "qué le pregunto a una niñera antes de contratarla",
+   "es para un bebé de 8 meses"
+  ]
+ },
+ {
+  "id": "i23",
+  "l": "en",
+  "t": [
+   "can i just paint over the mold",
+   "its in the bathroom ceiling"
+  ]
+ },
+ {
+  "id": "i24",
+  "l": "es",
+  "t": [
+   "mi refri hace hielo atrás",
+   "le pego con un cuchillo?"
+  ]
+ },
+ {
+  "id": "j01",
+  "l": "es",
+  "t": [
+   "me descuentan media hora del salario cada vez que llego tarde",
+   "y nunca firmé nada",
+   "a quién le reclamo"
+  ]
+ },
+ {
+  "id": "j02",
+  "l": "en",
+  "t": [
+   "let go after 6 years at a farm, they want me to sign a paper",
+   "should i sign"
+  ]
+ },
+ {
+  "id": "j03",
+  "l": "es",
+  "t": [
+   "el gallo del vecino canta a las 3 am",
+   "a quién me quejo"
+  ]
+ },
+ {
+  "id": "j04",
+  "l": "es",
+  "t": [
+   "curriculum: fui mensajero y después cocinero",
+   "repartía paquetes, hacía almuerzos",
+   "del 2018 al 2021 el primero y hasta ahora el otro",
+   "Adrián Loría",
+   "termínelo"
+  ]
+ },
+ {
+  "id": "j05",
+  "l": "en",
+  "t": [
+   "make my resume, i was a bartender and a tour guide",
+   "mixed drinks, led hikes, spoke with guests in french",
+   "5 years in all",
+   "Luc Moreau",
+   "that is it"
+  ]
+ },
+ {
+  "id": "j06",
+  "l": "en",
+  "t": [
+   "the gas tank hisses",
+   "i closed the valve and it stopped",
+   "can i cook now"
+  ]
+ },
+ {
+  "id": "j07",
+  "l": "en",
+  "t": [
+   "quote: replace 2 gates 140 each and paint the fence 75",
+   "client wants 5 percent off",
+   "final price"
+  ]
+ },
+ {
+  "id": "j08",
+  "l": "es",
+  "t": [
+   "cotización de 12 almuerzos a 3500 y 12 frescos a 800",
+   "ahora son 15 de cada uno",
+   "más 5 mil de transporte",
+   "total"
+  ]
+ },
+ {
+  "id": "j09",
+  "l": "es",
+  "t": [
+   "trabajé 9 horas a 2500 y 4 a 3 mil",
+   "me adelantaron 10 mil",
+   "cuánto me deben"
+  ]
+ },
+ {
+  "id": "j10",
+  "l": "es",
+  "t": [
+   "constancia de que mi sobrino me ayuda en la soda",
+   "Kevin, desde enero, los fines de semana",
+   "es para la beca",
+   "lista"
+  ]
+ },
+ {
+  "id": "j11",
+  "l": "en",
+  "t": [
+   "reference for my gardener Olman",
+   "3 years, trims the hedges and waters the plants",
+   "never missed a week",
+   "final please"
+  ]
+ },
+ {
+  "id": "j12",
+  "l": "es",
+  "t": [
+   "queja al condominio por el ruido de la piscina",
+   "es todos los domingos hasta las 11",
+   "apartamento 14, Marcela Vega",
+   "la versión final"
+  ]
+ },
+ {
+  "id": "j13",
+  "l": "es",
+  "t": [
+   "currículum para estilista, sin experiencia en salón",
+   "llevé un curso de 8 meses en el INA",
+   "peino a mis primas",
+   "Fiorella Chaves",
+   "listo"
+  ]
+ },
+ {
+  "id": "j14",
+  "l": "es",
+  "t": [
+   "cada cuánto se limpia un tanque de agua",
+   "cómo lo hago"
+  ]
+ },
+ {
+  "id": "j15",
+  "l": "en",
+  "t": [
+   "what should a contract with a builder say",
+   "he wants to start monday"
+  ]
+ },
+ {
+  "id": "j16",
+  "l": "es",
+  "t": [
+   "me entregaron un mueble rayado",
+   "lo hice a la medida, ya pagué",
+   "qué pido"
+  ]
+ }
+]

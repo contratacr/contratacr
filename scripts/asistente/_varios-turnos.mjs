@@ -2,7 +2,8 @@
 // «e», per turn: every expression has to be in the answer (texts, addresses, buttons); «!...» must not be; «@2» is the second name of the last list.
 import {conNegocio} from './_negocios.mjs';
 const {memoriaDelChat}=await import('../../src/lib/asistente/memoria-del-chat.ts');
-export const dicho=replies=>replies.map(q=>[q.text,q.ctaLabel,q.href,...(q.items??[]).map(i=>`${i.title}→${i.href}`),...(q.followUps??[]).map(f=>`(${f.label})`),...(q.chips??[]).map(c=>`[${c.label??c}]`)].filter(Boolean).join(' | ')).join(' ## ');
+/* Two answers are two paragraphs. A «##» between them was read as a fault of the assistant by two readers (round 95). */
+export const dicho=replies=>replies.map(q=>[q.text,q.ctaLabel,q.href,...(q.items??[]).map(i=>`${i.title}→${i.href}`),...(q.followUps??[]).map(f=>`(${f.label})`),...(q.chips??[]).map(c=>`[${c.label??c}]`)].filter(Boolean).join(' | ')).join('\n\n');
 /** What the browser sends back each time, turn by turn (as charlaLocal does). */
 export async function charla(ruta,textos,locale='es',quien='visita'){
  const msgs=[],salida=[];

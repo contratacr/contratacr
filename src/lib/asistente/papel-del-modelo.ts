@@ -17,7 +17,7 @@ const FORMULA=lista(`
 `);
 /** Irregular verbs, and what is always true with the other. */
 const TAMBIEN:readonly [RegExp,RegExp][]=[
- [/\b(?:ven(?:ia|ian|ir|go)|vien\w*|vino|came|comes?|coming)\b/,/^(?:ven(?:ia|ir|go|ido)|vien\w*|vino|vinieron|came|comes?|coming|asist\w*|lleg\w*|visit\w*)$/],[/\b(?:vo?y|va|iba|fui|fue|went|goes)\b/,/^(?:iba|iban|fui|fue|asist\w*|went)$/],
+ [/\bal dia\b|\bup to date\b|\bcurrent\b/,/^(?:vigentes?|current|valid)$/],[/\b(?:ven(?:ia|ian|ir|go)|vien\w*|vino|came|comes?|coming)\b/,/^(?:ven(?:ia|ir|go|ido)|vien\w*|vino|vinieron|came|comes?|coming|asist\w*|lleg\w*|visit\w*)$/],[/\b(?:vo?y|va|iba|fui|fue|went|goes)\b/,/^(?:iba|iban|fui|fue|asist\w*|went)$/],
  [/\b(?:empec\w*|empez\w*|empiez\w*|started|began)\b/,/^(?:comenc\w*|comenz\w*|inici\w*|started|began|begun)$/],[/\b(?:cook\w*|chef|cociner\w*|cocin\w*)\b/,/^(?:kitchens?|cocinas?|cook\w*|prepar\w*)$/],[/\b(?:bread|pan|panaderia|bakery|reposteria)\b/,/^(?:bak\w*|horne\w*)$/],[/\b(?:escuela|cole|colegio|school)\b/,/^(?:escolar(?:es)?)$/],
  [/\b(?:cos\w{1,4}|costur\w*|coser|sew\w*)\b/,/^(?:cos\w{1,4}|costur\w*|confec\w*|sew\w*|seamstress)$/],[/\b(?:canin\w*|perr\w*|dogs?)\b/,/^(?:canin\w*|perr\w*|dogs?|canine)$/],[/\bgat[oa]s?\b|\bcats?\b/,/^(?:felin\w*|gat[oa]s?|cats?)$/],
  [/\b(?:nan\w{1,2}|niner\w*|cuid\w*|nanny|babysit\w*|took care|looked after)\b/,/^(?:cuid\w*|cared|caring|care|looked)$/],[/\b(?:maneja|manejo|manejaba|chofer|trailer|drives?|drove|driver)\b/,/^(?:conduc\w*|conductor\w*|chofer\w*|driv\w*|drove)$/],
@@ -59,6 +59,6 @@ export const sinEjemplos=(t:string):string=>t.replace(/\[([^\][:]{3,60}?)(?::[^\
 /** What the correction did not take out: the clauses that hold it go, and the rest of the sentence stays. null = nothing worth reading is left. */
 export function sinClausulas(todo:string,mal:readonly string[]):string|null{
  /* A blank with a comma inside is one piece. */const hs:string[]=[],x=todo.replace(/\[[^\]]*\]/g,h=>`\u0005${hs.push(h)-1}\u0006`);const malas=new Set(mal),fin=/[.!\s]*$/.exec(x)![0],xs=x.slice(0,x.length-fin.length).split(/((?:, | y | e | and |; |: |, y |, and ))/),out:string[]=[];
- for(let i=0;i<xs.length;i+=2){if(llano(xs[i]!).split(/[^a-z0-9ñ]+/).some(w=>malas.has(w)))continue;if(out.length)out.push(xs[i-1]!);out.push(xs[i]!);}
+ for(let i=0;i<xs.length;i+=2){if(llano(xs[i]!).split(/[^a-z0-9ñ]+/).some(w=>malas.has(w))){/* «… y acordar el día y la hora»: what hung from it goes too. */while(/^ (?:y|e|and) $/.test(xs[i+1]??'')&&/^(?:el|la|los|las|su|sus|the|your)(?: \p{L}+){1,2}$/iu.test(xs[i+2]??''))i+=2;continue;}if(out.length)out.push(xs[i-1]!);out.push(xs[i]!);}
  const t=out.join('').trim();return t.split(/\s+/).length>=3&&t!==x?`${t.replace(/^\p{Ll}/u,y=>y.toUpperCase())}${fin}`.replace(/\u0005(\d+)\u0006/g,(_,i:string)=>hs[Number(i)]!):null;
 }

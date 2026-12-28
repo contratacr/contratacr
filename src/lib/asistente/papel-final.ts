@@ -33,19 +33,22 @@ export function sinCasaInventada(t:string,suyo:readonly string[]):string{
 const COJA_ES=/^(?:Cualquier (?:cosa|duda|consulta|pregunta)|Si (?:tiene|necesita|ocupa|hay|desea|quiere)|Para (?:cualquier|mas|m[aá]s))\b/i,COJA_EN=/^(?:If you (?:have|need|want)|Anything|Any (?:questions?|doubts?)|For any)\b/i;
 const SIGUE_ES=/\b(?:me|puede\w*|llam\w*|escrib\w*|avis\w*|qued\w*|estoy|estare|gusto|contact\w*|comuni\w*|dude|ordenes|disposicion|aqui)\b/,SIGUE_EN=/\b(?:let|please|call|feel|contact|i|ill|im|reach|text|just|write|tell|happy|glad|here)\b/;
 const coja=(x:string)=>{const y=x.trim().replace(/["”]$/,'');if(!/[.]$/.test(y)||/[,:;[]/.test(y)||y.split(/\s+/).length>14)return false;const t=llano(y);return COJA_ES.test(y)&&!SIGUE_ES.test(t)||COJA_EN.test(y)&&!SIGUE_EN.test(t);};
-export const sinCojas=(t:string):string=>t.split('\n').map(r=>{const xs=r.split(/(?<=[.!?])\s+(?=["“¿¡]?\p{Lu})/u);if(!xs.some(coja))return r;const cierra=/["”]$/.test(r),y=xs.filter(x=>!coja(x)).join(' ').trim();return y&&cierra&&!/["”]$/.test(y)?`${y}"`:y;}).join('\n');
+/** «Se los tienen que pagar; si no.» */const COLA=/[;,] (?:(?:y|and|o|or) )?(?:si no|if not|otherwise)(?=[.]\s|[.]?$)/gi;
+export const sinCojas=(t:string):string=>t.replace(COLA,'').split('\n').map(r=>{const xs=r.split(/(?<=[.!?])\s+(?=["“¿¡]?\p{Lu})/u);if(!xs.some(coja))return r;const cierra=/["”]$/.test(r),y=xs.filter(x=>!coja(x)).join(' ').trim();return y&&cierra&&!/["”]$/.test(y)?`${y}"`:y;}).join('\n');
 
 const SEPARA=String.raw`(?:\s*(?:[·|—–,:]|-(?= )|\b(?:alrededor de|en|at|in|de|desde|from|por|for|para|como|as|con|with|on|to|hasta|until|offering|including|ofreciendo|incluyendo|incluye|includes)\b))*\s*`;
 /** A blank and what only leads to it. It goes if the sentence can do without: at its end, or before «y», «como», «en»; «[número] años» stays. */
 const CON_SU_ENLACE=new RegExp(`${SEPARA}\\[([^\\][]*)\\](?=\\s*(?:$|["”]|[.,;:·|—–)]|(?:y|e|and|como|as|en|in|at|con|with|por|for|desde|from|donde|where)\\b))`,'giu');
 /** The paper that is finished, with no more blanks than the ones that count. `sobra`: whether that one can go. */
-export function sinHuecosDeMas(t:string,sobra:(hueco:string,renglon:string)=>boolean,cv:boolean,suyo:readonly string[]=[]):string{
- const dicho=new Set(llano(suyo.join(' ')).match(/[a-z0-9ñ]{5,}/g)??[]),antes=t.split('\n'),despues=antes.map(r=>{
+export function sinHuecosDeMas(t0:string,sobra:(hueco:string,renglon:string)=>boolean,cv:boolean,suyo:readonly string[]=[]):string{
+ /* «[nombre del banco]», of who said «en un banco»: the place they told is only in the blank, and it stays. */const contado=llano(suyo.join(' ')),t=!cv?t0:t0.split('\n').map(r=>r.replace(/\[(?:el )?(?:nombre (?:del?|de la|de el)|name of (?:the )?) ?(\p{L}{4,})[^\]]*\]|\[(\p{L}{4,}) name\]/giu,(todo,a:string|undefined,b:string|undefined)=>{const w=(a??b)!;return sobra(todo.slice(1,-1),r)&&new RegExp(`\\b${llano(w)}\\b`).test(contado)&&!new RegExp(`\\b${llano(w)}\\b`).test(llano(r.replace(/\[[^\]]*\]/g,' ')))?w:todo;})).join('\n');
+ const dicho=new Set(llano(suyo.join(' ')).replace(/\bcole\b/g,'colegio').match(/[a-z0-9ñ]{5,}/g)??[]),antes=t.split('\n'),despues=antes.map(r=>{
   if(!/\[/.test(r))return r;let toco=false,fuera=0;
   const y=r.replace(/\[([^\][]*)\] (?:a|al|to|-|–|—|hasta|until) \[([^\][]*)\]/g,(todo,a:string,b:string)=>sobra(a,r)&&sobra(b,r)?`[${a}]`:todo).split(/(?<=[.!?])\s+(?=["“¿¡[]?\p{Lu}|\[)/u).map(s=>{
+   /* «Mi mamá está [cómoda] con ella.»: without the blank it says nothing, unless they told the rest. */const es=/(?:^|\s)(?:est[aá]n?|es|son|era|fue|ha sido|han sido|is|are|was|were|has been|have been) \[([^\][]*)\]/i.exec(s);if(es&&sobra(es[1]!,r)&&!/\d/.test(s)&&!(s.slice(es.index+es[0].length).replace(/\[[^\]]*\]/g,' ').match(/[\p{L}\d]{5,}/gu)??[]).some(w=>dicho.has(llano(w)))){toco=true;return /^["“]/.test(s)?'"':/["”]$/.test(s)?'"':'';}
    fuera=0;const n=s.replace(CON_SU_ENLACE,(todo,h:string)=>sobra(h,r)?(fuera++,''):todo);if(n===s)return s;toco=true;
    /* «Skilled in [tasks].», «Les pido [qué deben hacer].»: nothing is left of it. */const limpia=n.replace(/^\s*(?:[·|—–,:;-]|(?:y|e|and)\b)\s*/i,'').replace(/\s+([.,;:])/g,'$1').replace(/([,;:])(?=[.])/g,'').replace(/[ \t]{2,}/g,' ')/* «Año y medio y.»: the link that led to it. */.replace(/(?:,|\s(?:y|e|and|o|or|con|with|que|para|for))+(?=\s*[.]?\s*$)/i,'').trim();
-   /* «Mis tareas han incluido.», «Ubicación:»: it only announced the blank. */if(/(?:\b(?:han|he|has|have|had) )(?:incluid|included)\w*[.]?$/i.test(limpia)||/^[^:[]{2,30}:\s*\[[^\]]*\][.]?$/.test(s.trim())&&!/\[/.test(limpia)&&!(limpia.match(/[\p{L}\d]{5,}/gu)??[]).some(w=>dicho.has(llano(w))))return '';
+   /* «Mis tareas han incluido.», «Ubicación:»: it only announced the blank. *//* «Colegio, [nombre]. Terminé en [año].» */if(cv&&/^(?:termin[eé]|complet[eé]|conclu[ií]|finished|completed)[.]?$/i.test(limpia))return /^[A-Z]?(?:finished|completed)/i.test(limpia)?'Finished.':'Estudios terminados.';if(/(?:\b(?:han|he|has|have|had) )(?:incluid|included)\w*[.]?$/i.test(limpia)||/^[^:[]{2,30}:\s*\[[^\]]*\][.]?$/.test(s.trim())&&!/\[/.test(limpia)&&!(limpia.match(/[\p{L}\d]{5,}/gu)??[]).some(w=>dicho.has(llano(w))))return '';
    const quedan=(limpia.replace(/\[[^\]]*\]/g,'x').match(/[\p{L}\d]+/gu)??[]).length;return /* «Inglés: [nivel]», «[fechas], 5 años»: they said it. */!/\d/.test(limpia.replace(/\[[^\]]*\]/g,' '))&&!(limpia.replace(/\[[^\]]*\]/g,' ').match(/[\p{L}\d]{5,}/gu)??[]).some(w=>dicho.has(llano(w)))&&quedan<=(/[.!]["”]?$/.test(s)?3+2*(fuera-1):0)&&!/\[/.test(limpia)?'':limpia.replace(/^\p{Ll}/u,c=>c.toUpperCase());}).filter(Boolean).join(' ');
   return toco?y.trim()||null:r;});
  /* Two jobs that were told apart only by their blanks are one line. */if(cv)despues.forEach((r,i)=>{if(r&&r!==antes[i]&&despues.slice(0,i).some(x=>x&&llano(x)===llano(r)))despues[i]=null;});
@@ -90,4 +93,57 @@ export function cuantosSuman(op:string):number|null{
  for(let i=0;i<t.length;i++){const c=t[i];if(c==='(')hondo++;else if(c===')')hondo--;else if((c==='+'||c==='-')&&!hondo&&i){if(c==='-')return null;xs.push(t.slice(desde,i));desde=i+1;}}xs.push(t.slice(desde));
  let n=0;for(const x of xs){const a=/^(\d{1,2})\*(?:\(|\d)/.exec(x)?.[1]??/[)\d]\*(\d{1,2})$/.exec(x)?.[1];if(a){n+=Number(a);continue;}if(/\*/.test(x.replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)/g,'')))return null;n+=1;}
  return n;
+}
+/** «Quedo atento», of who nobody said is a man. */
+export const sinAtento=(t:string,suyo:readonly string[]):string=>/\batent[oa]s?\b/.test(llano(suyo.join(' ')))?t:t.replace(/\b(quedo|quedamos|estar[eé]|estaremos) (?:muy )?atent[oa](s?)(?!\p{L})( al? )?/giu,(_,v:string,s:string,a:string|undefined)=>`${v} pendiente${s}${a?a.trim()==='al'?' del ':' de ':''}`);
+/** «A fin de mes, el [último día del mes]», «el viernes [fecha]»: the day was told, and the blank asks for it again. */
+export const sinFechaDoble=(t:string):string=>t.replace(/\b(a fin(?:es)? de(?: este)? mes|(?:at )?the end of the month|(?:el|este|on|this) (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|ma[nñ]ana|tomorrow)(?:,? (?:el|on))? ?,? ?\[(?:[^\]]*\b(?:fecha|d[ií]a|date|day)\b[^\]]*)\]/giu,'$1');
+const ESMERO='(?:cuidado|esmero|constancia|dedicaci[oó]n|compromiso|entusiasmo|cari[nñ]o|paciencia|responsabilidad|puntualidad|care|dedication|patience|commitment|enthusiasm)';
+/** «A encargarse de la poda, con cuidado y constancia»: praise that hangs from a fact. If they said any of it, it is theirs. */
+export const sinEsmero=(t:string,suyo:readonly string[]):string=>new RegExp(`\\b(?:con|with) (?:\\w+ )?${ESMERO}`,'i').test(suyo.join(' . '))?t:t.replace(new RegExp(`,? (?:(?:y|and) (?:trabaj[oó]|trabaja|works?|worked) )?(?:siempre |always )?(?:con|with) (?:much[oa] |gran |great )?${ESMERO}(?:(?:,|,? (?:y|and)) ${ESMERO})*(?=\\s*(?:[.,;]|$))`,'giu'),'');
+const SOLO_NOMBRE=/^\p{Lu}[\p{Ll}]+(?: \p{Lu}[\p{Ll}]+){1,3}$/u,SALUDO=/^((?:Estimad[oa](?:\(a\))?|Señor(?:a|\(a\))?|Dear|Hola|Hi),? (?:(?:don|doña|señora?|Mr\.|Ms\.) )?)(.+?)([,:])\s*$/mu,FIRMA=/\[(?:su |your |mi |my )?(?:nombre(?: completo)?|(?:full )?name)\](?=[^\n]*(?:\n[^\n]*){0,3}$)/iu;
+/** A name alone, after «who is it for» was never asked, is of whoever writes: it came out as the person the letter is for, with the signature still blank. */
+export function firmaSuya(t:string,suyo:readonly string[],antes:string):string{
+ const s=SALUDO.exec(t);if(!s||!FIRMA.test(t.slice(s.index+s[0].length)))return t;const n=suyo.find(x=>SOLO_NOMBRE.test(x.trim())&&llano(x.trim())===llano(s[2]!));
+ if(!n||/(?:a qui[eé]n|c[oó]mo se llama (?:el|la|su)|who is it for|name of (?:the|your))[^?]*\?\s*$/i.test(antes))return t;
+ const previo=SALUDO.exec(antes)?.[0].trim(),en=/^(?:Dear|Hi)/.test(s[0]),saludo=previo&&!llano(previo).includes(llano(n.trim()))?previo:en?'Dear [name]:':'Estimado(a) [nombre]:',resto=t.slice(s.index+s[0].length).replace(FIRMA,()=>n.trim());
+ return t.slice(0,s.index)+saludo+resto;
+}
+const NUMEROS='(\\d{1,2}|una?|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)';
+/** «5 años en un condominio y 1 en un banco»: each time goes with its place, and the paper left the second one without it. */
+export function conSuTiempo(papel:string,suyo:readonly string[]):string{
+ const rs=papel.split('\n');
+ for(const x of suyo){const t=llano(x),m=new RegExp(`\\b${NUMEROS} (anos?|years?|meses|mes|months?) (?:en|at|in) (?:un|una|el|la|a|an|the) ([a-z]{4,})\\b[^.]{0,40}?\\b(?:y|and) ${NUMEROS} (?:en|at|in) (?:un|una|el|la|a|an|the) ([a-z]{4,})\\b`).exec(t);if(!m)continue;
+  for(const [k,lugar] of [[m[1]!,m[3]!],[m[4]!,m[5]!]] as const){
+   const n=numero(k),mes=/^m/.test(m[2]!),en=/^(?:y|month)/.test(m[2]!),dice=en?`${n} ${mes?'month':'year'}${n===1?'':'s'}`:`${n} ${mes?n===1?'mes':'meses':n===1?'año':'años'}`,suyoYa=new RegExp(`\\b${formas(n)} (?:anos?|years?|mes(?:es)?|months?)\\b`);
+   const i=rs.findIndex(r=>new RegExp(`\\b${lugar}\\b`).test(llano(r))&&/[—–|,\[]/.test(r)&&!/[.]\s*$/.test(r)&&!/^[-•]/.test(r.trim())&&r.split(/\s+/).length<=14);if(i<0||suyoYa.test(llano(rs[i]!))||suyoYa.test(llano(rs[i+1]??'')))continue;
+   /* The row of its dates, still blank, or a new one. */if(/\[/.test(rs[i+1]??'')&&/^[\s,–—-]*(?:(?:de|a|al|to|from|hasta|until|desde)[\s,–—-]*)*$/.test(rs[i+1]!.replace(/\[[^\]]*\]/g,' '))&&/fecha|tiempo|mes|a[nñ]o|date|time|month|year/i.test(rs[i+1]!))rs[i+1]=dice;else if(!/\d/.test((rs[i+1]??'').replace(/\[[^\]]*\]/g,'')))rs.splice(i+1,0,dice);
+  }
+ }
+ return rs.join('\n');
+}
+/** Under the last job, they were read as of that one alone. */export const ENTRE_TODOS=/^(Tareas|Tasks) (?:entre los trabajos|across the jobs):/m,deTodos=(r:string):string=>r.replace(/^\s*(?:[-•] )?(tareas|tasks|funciones|duties)[^:]*:/i,(_,w:string)=>/tasks|duties/i.test(w)?'Tasks across the jobs:':'Tareas entre los trabajos:');
+/** The same tasks under two jobs, of who told them once for both: they are said once, after the last one. */
+export function tareasUnaVez(papel:string):string{
+ const rs=papel.split('\n'),clave=(r:string)=>/^\s*(?:[-•] )?(?:tareas|tasks|funciones|duties)[^:]{0,30}: *(?!\[)\S/i.test(r)?llano(r).replace(/^[^:]*:/,'').replace(/[^a-z0-9ñ ]/g,'').trim():'';
+ const repetidas=new Set(rs.map(clave).filter((k,i,xs)=>k&&xs.indexOf(k)!==i));
+ if(!repetidas.size)return papel;/* Apart, so that it is not read as of the last job alone. */const ultima=(r:string,i:number)=>rs.findLastIndex(x=>clave(x)===clave(r))===i;
+ return rs.filter((r,i)=>!repetidas.has(clave(r))||ultima(r,i)).map(r=>repetidas.has(clave(r))?`\n${deTodos(r)}`:r).join('\n').replace(/\n{3,}/g,'\n\n');
+}
+/** What the model was told, copied into the answer («Al final, una pregunta corta: ¿…?»), and what it says of itself inside a blank («[If you want, I can add…]»). */
+export const sinInstruccion=(t:string):string=>t.replace(/^(?:(?:al final|at the end),? ?)?(?:una pregunta corta|(?:one|a) short question):\s*(\S)/gimu,(_,c:string)=>c==='¿'?c:c.toUpperCase()).replace(/^¿\p{Ll}/gmu,x=>x.toUpperCase()).split('\n').filter(r=>!/^\s*\[[^\]]*\b(?:I can|I['’]ll|I will|puedo|le (?:agrego|completo)|lo completo)\b[^\]]*\]\s*$/i.test(r)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+const TAREAS=/^\s*(?:[-•] )?(?:tareas|tasks|funciones|duties)[^:]{0,30}: *(.+)$/i,COMUN=new Set('para como desde hasta sobre todo todos todas tambien cada with from that them their also'.split(' '));
+const raices=(x:string)=>(llano(x).match(/[a-z0-9ñ]{4,}/g)??[]).filter(w=>!COMUN.has(w)).map(w=>w.slice(0,4));
+/** «Cargaba cajas, planchaba y entregaba pedidos», of who told two jobs and not which was of which: shared out between them it is a guess, so it is said once. */
+export function tareasJuntas(papel:string,charla:readonly {role:string;content:string}[]):string{
+ const rs=papel.split('\n'),filas=rs.map((r,i)=>({i,dice:TAREAS.exec(r)?.[1]??''})).filter(x=>x.dice&&!/\[/.test(x.dice));if(filas.length<2||new Set(filas.map(f=>llano(f.dice))).size<2)return papel;
+ /* Said in one message that names no place, and that does not answer about one. */const lugares=filas.flatMap((f,k)=>raices(rs.slice(k?filas[k-1]!.i+1:0,f.i).filter(r=>/[—–|,]/.test(r)||/^\p{Lu}[\p{L} ]+$/u.test(r)).join(' ').replace(/\[[^\]]*\]/g,' ')));
+ /* «Fui mensajero y después cocinero»: each job is what they did, and it tells whose the task is. */const donde=llano(charla.filter(c=>c.role==='user').map(c=>c.content).join(' . ')),sitio=(w:string)=>new RegExp(`\\b(?:en|at|in|y|and) (?:una?|el|la|a|an|the) (?:[a-zñ]+ )?${w}`).test(donde);
+ const encabezados=filas.map((f,k)=>raices(rs.slice(k?filas[k-1]!.i+1:0,f.i).filter(r=>/[—–|]/.test(r)||/^\p{Lu}[\p{L} ]+$/u.test(r)).join(' ').replace(/\[[^\]]*\]/g,' ')));if(!encabezados.every(ws=>ws.some(sitio)))return papel;
+ const j=charla.findIndex(c=>c.role==='user'&&filas.every(f=>{const de=new Set(raices(c.content)),ws=raices(f.dice);return ws.length>0&&ws.every(w=>de.has(w));}));if(j<0)return papel;
+ const suyo=raices(charla[j]!.content),deTareas=new Set(filas.flatMap(f=>raices(f.dice))),nombra=lugares.some(w=>suyo.includes(w)&&!deTareas.has(w))||/\b(?:en (?:el|la|los|las|un|una) (?:primer|segund|otr)|ambos|los dos|las dos|both|first|second|other)\w*\b/.test(llano(charla[j]!.content));
+ const luego=charla.slice(j+1).some(c=>c.role==='user'&&raices(c.content).some(w=>deTareas.has(w)));if(nombra||luego)return papel;
+ const en=/tasks|duties/i.test(rs[filas[0]!.i]!),xs=filas.map(f=>f.dice.trim().replace(/[.]$/,'')),una=xs.join(', ').replace(/ (?:y|e|and) (?=[^,]*,)/g,', ');
+ const fuera=new Set(filas.slice(0,-1).map(f=>f.i)),junta=/ (?:y|e|and) [^,]*$/.test(una)?una:una.replace(/, ([^,]*)$/,(_,z:string)=>` ${en?'and':/^h?i/i.test(z)?'e':'y'} ${z}`);
+ return rs.map((r,i)=>i===filas.at(-1)!.i?`\n${deTodos(`${en?'Tasks':'Tareas'}: ${junta}.`)}`:r).filter((_,i)=>!fuera.has(i)).join('\n').replace(/\n{3,}/g,'\n\n');
 }
