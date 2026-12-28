@@ -31,6 +31,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] Con la 929 en test: una persona del equipo que además tiene invitación a un trabajo de esa empresa. Quitarla con el trabajo abierto en su teléfono: al tocar cualquier cosa ya no entra. Volver a invitarla a la empresa: tiene su rol, y no los trabajos sueltos de antes.
 - [ ] Igual si sale por su cuenta. Sus trabajos en otras empresas siguen.
+- [ ] Con la 930 en test: invitar otra vez a la empresa a alguien que ya es del equipo, y quitarlo sin que la acepte. El código de esa invitación ya no sirve; una invitación nueva, sí.
 - [ ] Un cliente o subcontratista invitado a un solo trabajo no nota nada.
 - [ ] Buscar un negocio de audio y sonido: su ficha enseña la tienda de audio.
 - [ ] Cargar una tanda con `--r2-limit-gb` pequeño: se detiene sola y dice cuántos faltan; con un tope mayor, sigue.

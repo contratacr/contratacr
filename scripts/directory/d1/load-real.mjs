@@ -63,12 +63,12 @@ function makeUp(count,art){
   out.prov.push({id:i*2,place_id:id,field:'name',source_id:'osm',source_ref:`node/${i}`,observed_at:at});
   if(i%2&&!found){for(let d=1;d<6;d++)out.hours.push({place_id:id,weekday:d,seq:0,opens:'08:00:00',closes:'17:00:00'});out.prov.push({id:i*2+1,place_id:id,field:'hours',source_id:'osm',source_ref:`node/${i}`,observed_at:at});}
   if(found){
-   // From one to four photos. One of every nine has eight different ones (four fit), one repeated and one that the screener did not take: those two are never loaded. Half have a logo.
+   // From one to four photos. One of every nine has eight different ones (three fit, as for the ones with four), one repeated and one that the screener did not take: those two are never loaded. Half have a logo.
    const folder=join(archive,'collector','img',slug),kept=[],keep={},many=i%9===0,all=many?8:1+i%4,put=(name,bytes,kind)=>{const file=`img/${slug}/${name}`;writeFileSync(join(folder,name),bytes);kept.push({file,origin:'google-maps',kind,sourceUrl:`https://www.google.com/maps/place/inventado-${n}`,author:null});keep[Number.parseInt(name,10)]=kind;return `collector/${file}`;},sha=b=>createHash('sha256').update(b).digest('hex');
    mkdirSync(folder,{recursive:true});for(let k=0;k<all;k++){const b=art.photos[(i+k)%12];accepted[put(`${k+1}-foto.jpg`,b,k===1?'menu':'interior')]=sha(b);}
    if(many){const b=art.photos[(i+1)%12];accepted[put('9-repetida.jpg',b,'menu')]=sha(b);const no=art.photos[(i+9)%12];rejected.files[put('10-rechazada.jpg',no,'menu')]={sha:sha(no),reason:'persona',at};}
    if(i%2===0){const b=art.logos[i%4];accepted[put('11-logo.png',b,'logo')]=sha(b);}
-   if(!shut)out.want.set(slug,{photos:many?[3,4]:[all],logo:i%2===0?1:0});
+   if(!shut)out.want.set(slug,{photos:many?[2,3]:[Math.min(all,3)],logo:i%2===0?1:0});
    const day=d=>`${d}, De 9 a. m. a 6 p. m.`;writeFileSync(join(archive,'collector','data',`${slug}.json`),JSON.stringify({slug,name:`Negocio Inventado ${n}`,collectedAt:at,priority:1,match:{confidence:'alta',nameScore:1,phoneMatch:false,distanceM:5},google:{placeUrl:`https://www.google.com/maps/place/inventado-${n}`,phone:`2201 ${String(i%10000).padStart(4,'0')}`,website:`https://inventado-${n}.example/`,hours:['lunes','martes','miércoles','jueves','viernes','sábado','domingo'].map(day),kept},web:[],images:[]}));out.decisions[slug]={keep,match:'alta'};}
  }
  for(const [f,l] of [['dir_places',out.places],['dir_place_hours',out.hours],['dir_field_provenance',out.prov],['dir_data_sources',rows('select * from dir_data_sources')]])writeFileSync(join(base,`${f}.jsonl.gz`),gzipSync(l.map(r=>JSON.stringify(r)).join('\n')+'\n'));
