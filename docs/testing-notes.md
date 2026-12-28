@@ -269,6 +269,15 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 90, segunda parte: currículums y cartas (2026-12-27; `src/lib/asistente/conserva-lo-dicho.ts`, `nombres-de-pila.ts`, `documento-leido.ts`, `documento-en-curso.ts`, `src/app/api/asistente/route.ts`)
+- [ ] Currículum contado de a poco: cada dato sigue en el texto hasta el final.
+- [ ] Cuando pide el nombre, contestar "yendry": queda arriba del texto y no se vuelve a pedir. Contestar "no" o "después": sigue sin tomarlo como nombre.
+- [ ] "Trabajé 3 años en una soda" y "perdón, 2 años": queda solo 2 años.
+- [ ] "Quite lo de la soda": sale del texto y no vuelve.
+- [ ] En inglés, "done" o "thats all": da el texto final, en inglés.
+- [ ] Carta "para un taller de costura": el texto dice para dónde es.
+- [ ] Una respuesta larga del asistente en la conversación (más de 400 caracteres) no pierde el final del texto en el turno siguiente.
+
 ## Asistente, ronda 90, primera parte: repartos, cantidades y desagüe (2026-12-27; `src/lib/asistente/reparto-desigual.ts`, `cantidad-que-cambia.ts`, `olor-de-desague.ts`, `casos-de-cotizacion.ts`, `cambia-de-idea.ts`, `cuenta-en-el-texto.ts`, `src/app/api/asistente/route.ts`)
 - [ ] "Repartimos el costo de un techo entre dos casas", "el techo es de 640 mil, la de ellos es el doble de grande": ₡213.333 y ₡426.667.
 - [ ] "We split a rental car, 4 of us, 212 dollars", "one of us drove it alone two extra days for 60 more": $53 cada uno de los otros tres y $113 esa persona.

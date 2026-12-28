@@ -16,16 +16,16 @@ export type AsistenteReply=
 /** serviceId: el servicio que la respuesta guiada ya entendió en ese turno (lo usa al contestar «¿en qué zona?»). */
 export type Turno={role:'user'|'assistant';content:string;serviceId?:string|null};
 /** Últimos 8 turnos, 400 caracteres cada uno: lo demás no se manda. */
-export function limpiarHistorial(raw:unknown,turnos=8):Turno[]{
+export function limpiarHistorial(raw:unknown,turnos=8,/** A resume does not fit in 400 (round 90). */largo=400):Turno[]{
  if(!Array.isArray(raw))return [];
  return raw.slice(-turnos).flatMap(item=>{
   const role=(item as {role?:unknown})?.role,content=(item as {content?:unknown})?.content,serviceId=(item as {serviceId?:unknown})?.serviceId;
   if((role!=='user'&&role!=='assistant')||typeof content!=='string'||!content.trim())return [];
-  return [{role,content:content.trim().slice(0,400),...(typeof serviceId==='string'&&/^[a-z0-9_-]{1,80}$/.test(serviceId)?{serviceId}:{})}];
+  return [{role,content:content.trim().slice(0,largo),...(typeof serviceId==='string'&&/^[a-z0-9_-]{1,80}$/.test(serviceId)?{serviceId}:{})}];
  });
 }
 /** The whole chat, only for the rules that keep an account or a document of many messages (round 67); the model still gets the last 8. */
-export const CHARLA_MAX=40;
+export const CHARLA_MAX=40,CHARLA_LARGO=900;
 /** Presupuesto de entrada por petición: 1200 caracteres del mensaje y 2400 de historial (se quitan los más viejos). */
 export function presupuestoDeTexto(text:string,history:Turno[]){
  const limpio=text.replace(/\s+/g,' ').trim().slice(0,1200);

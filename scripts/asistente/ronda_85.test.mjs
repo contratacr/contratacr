@@ -55,6 +55,6 @@ test('what goes with the job before, what goes out, and the name',async()=>{
   ['en',/worked at a surf shop\./,/summers/,'help me with my resume','worked at a surf shop','2 summers','skip that','done'],
   ['es',/Hablo un poco de inglés/,/Tampoco/,'curriculum','limpie casas','hablo un poco de ingles','escribalo'],
  ]){const r=await texto(l,...t);assert.match(r,si,t.join(' / '));assert.doesNotMatch(r,no,t.join(' / '));}
- assert.match(await texto('es','curriculum','trabaje en una bodega','Rosa'),/Si "Rosa" es su nombre/);
+ assert.match(await texto('es','curriculum','trabaje en una bodega','Rosa'),/* Round 90: it is the name, and it is not asked back. *//^Ya tengo su nombre/);
  assert.match(await texto('es','curriculum','maneje bus','12 años'),/"Manejé bus, 12 años"/);
 });

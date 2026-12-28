@@ -1572,9 +1572,32 @@ Veinte cotizaciones nuevas, diez por idioma, con el total escrito a mano antes d
 
 Con el modelo real, las cuatro conversaciones de la muestra y seis nuevas: las cuatro bien; de las seis, cinco con el resultado correcto y una ("mi primo se fue un día antes") que pide el dato que falta, sin cifra. 217 neuronas. De 12.053 respuestas guardadas cambian 3.
 
+## Ronda 90, segunda parte (2026-12-27): currículums y cartas que conservan todo lo dicho
+
+- **Nada confirmado se pierde** (`conserva-lo-dicho.ts`): cada texto nuevo se compara con el anterior, y una frase que ya estaba vuelve a su lugar si la persona no la quitó ni la cambió. Es una regla, no una instrucción al modelo. Lo que `solo-lo-dicho.ts` quita por inventado sigue fuera, y una cifra corregida reemplaza a la vieja.
+- **Nombre y teléfono**: si se acaba de pedir el nombre, una o dos palabras son el nombre, también en minúscula (`nombres-de-pila.ts`), salvo "no", "después", un lugar, un oficio o un negocio. Queda como encabezado. Un rango de años o una cédula no es teléfono.
+- **Lo que falta se pide una vez**, una sola cosa por mensaje, y de nuevo solo con el texto final.
+- **Cierres** en los dos idiomas: "done", "thats all", "nothing else", "ya", "eso es todo", "ya estuvo", "páselo a limpio". Dan el texto final sin preguntarle al modelo.
+- **Idioma**: un texto en inglés no pasa a español a la mitad, salvo que lo pidan.
+- **"No puse esto último"** solo nombra algo que de verdad falta. "About 60 trips", "I did payroll from 2018 to 2023" y "excel yes, sap no" entran bien.
+- La carta dice para dónde es, aunque la lectura lo olvide. El chat manda hasta 900 caracteres por mensaje de la conversación, en vez de 400, para no cortar el texto anterior.
+
+Medido con el modelo real y el código final:
+
+| | 20 de hoy, antes | 20 de hoy, después | 20 nuevas, primera pasada | 20 nuevas, código final |
+|---|---|---|---|---|
+| Terminan con el texto final | 17 | 20 | 20 | 20 |
+| Veces que pide el nombre (charlas en que lo repite) | 84 (20) | 26 (5) | 21 (1) | 20 (0) |
+| Nombre en el último texto | 2 de 17 | 17 de 17 | 20 de 20 | 20 de 20 |
+| Datos perdidos | 11 en 6 charlas | 0 | 0 | 0 |
+
+Las 20 nuevas (`ronda90-curriculums.json`) no tienen un "antes": el código anterior ya no estaba en la carpeta. La primera pasada es la medida a ciegas; dejó una cifra vieja en un texto, ya corregida. Una pasada intermedia perdió en una carta para dónde era, también corregido. La última pasada ya conocía esas charlas.
+
+Cambió lo esperado en cinco pruebas anteriores: en las rondas 56, 67 y 81 el nombre va ahora arriba del texto; en la 72 el dato olvidado se pone en vez de solo avisarlo; en la 85, "Rosa" se toma como nombre sin pedir "me llamo Rosa".
+
 ## Abierto
 - De la ronda 90, primera parte: con varios trabajadores y horas en la misma línea, un cambio de horas pide la cuenta de nuevo en vez de calcularla.
-- Medido con el modelo real en la noche del 2026-12-27: 20 currículums y cartas contados de a poco (`ronda85-curriculums.json`), 2.095 neuronas. Los 20 llegan a un texto; en 3 no se entendió el cierre ("done", "thats all", "nothing else"). En 6 el último texto pierde algo ya contado de trabajo, estudios o habilidades. El nombre se pide tres veces o más en 16 de los 20; de 17 que lo dieron, queda en el último texto en 2. Un texto salió en español dentro de una conversación en inglés. Sin corregir todavía.
+- De los 20 currículums de la noche del 2026-12-27 (`ronda85-curriculums.json`): atendido en la segunda parte de la ronda 90. Queda alguna frase corta del modelo sin verbo ("Photoshop.", "Quinto año.").
 - De la ronda 89: "son 8 a 13 mil", sin decir de qué, pide esa parte de nuevo; "minus 10 percent" después de una suma de horas, también.
 - De la ronda 85: con el modelo real, el currículum contado de a poco pasa primero por la lectura del modelo, que hace sus propias preguntas; no se midió. "Mejor 2 pintores", con fontaneros en pantalla, pregunta cuál de los dos.
 - De la ronda 84: lo que quedó abierto se atendió en la 85.

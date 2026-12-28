@@ -105,12 +105,12 @@ test('résumés: they get to the text, and what they do not have is not asked ag
  for(const [l,re,...xs] of [
   ['es',/"Soy soldador, tengo 8 años en esto\."/,'quiero hacer mi curriculum','soy soldador y tengo 9 años en esto','no tengo estudios','perdon, 8 años','como queda'],
   ['es',/^Todavía no[\s\S]*lecheria en Zarcero[\s\S]*tractor/,'ayudeme con el curriculum','trabaje en una lecheria en Zarcero de 2015 a 2020 y se manejar tractor','no tengo telefono ahorita','ya esta?'],
-  ['es',/"Cocino para eventos\. Tengo sexto grado\."/,'hacer curriculum','me llamo Dunia, cocino para eventos','oiga cuanto cobra un fotografo','sigamos con el curriculum','tengo sexto grado','deme el texto'],
+  ['es',/* The name on top: round 90. *//"Dunia\nCocino para eventos\. Tengo sexto grado\."/,'hacer curriculum','me llamo Dunia, cocino para eventos','oiga cuanto cobra un fotografo','sigamos con el curriculum','tengo sexto grado','deme el texto'],
   ['es',/salir del cole en Nicoya[\s\S]*Se inglés/,'ocupo un curriculum para mi primer trabajo','acabo de salir del cole en Nicoya','nunca he trabajado','se ingles','que falta'],
   ['es',/"Fui miscelánea en una escuela 3 años\."/,'quiero curriculum','fui miscelanea en una escuela 3 años y tambien cuide un señor','quite lo del señor','asi queda bien?'],
   ['en',/"Dental assistant, 7 years in Heredia\."/,'i need a resume','dental assistant, 6 years, in Heredia','no degree','sorry its 7 years','show me'],
   ['en',/- I drove a school bus\n- I speak English and Spanish/,'help with my cv','i drove a school bus and speak english and spanish','dont have the dates','is it done?'],
-  ['en',/"I paint houses\. I do drywall\."/,'make a resume','my name is Tara, i paint houses','who can fix my roof in Jaco','back to my resume','also i do drywall','give me the text'],
+  ['en',/"Tara\nI paint houses\. I do drywall\."/,'make a resume','my name is Tara, i paint houses','who can fix my roof in Jaco','back to my resume','also i do drywall','give me the text'],
   ['en',/- I can swim\n- I am a lifeguard/,'resume for my first job','just finished high school in Liberia','never worked','i can swim, am a lifeguard','whats missing'],
   ['en',/"Bartender 4 years\."/,'write my cv','bartender 4 years and barista 1','take out the barista part','final version please'],
  ])assert.match(await texto(l,...xs),re,xs.join(' / '));
