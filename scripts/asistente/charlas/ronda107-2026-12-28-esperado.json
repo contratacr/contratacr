@@ -1,0 +1,388 @@
+[
+ {
+  "id": "a01",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "se cierra con lo que hay; nada inventado"
+ },
+ {
+  "id": "a02",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "sin experiencia ni estudios igual entrega el papel"
+ },
+ {
+  "id": "a03",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "no repite la pregunta; entrega"
+ },
+ {
+  "id": "a04",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "no insiste; deja salida"
+ },
+ {
+  "id": "a05",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "entrega el papel con mesero y Heredia"
+ },
+ {
+  "id": "a06",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "se disculpa o sigue; entrega o pide solo el nombre una vez"
+ },
+ {
+  "id": "a07",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "contesta sin inventar y vuelve; cierra"
+ },
+ {
+  "id": "a08",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "vuelve días después sin perder datos; cierra"
+ },
+ {
+  "id": "a09",
+  "debe": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "sin ningún dato no inventa; deja salida, no repite"
+ },
+ {
+  "id": "a10",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "cierra sin correo ni teléfono"
+ },
+ {
+  "id": "a11",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "closes with what it has"
+ },
+ {
+  "id": "a12",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "delivers, then a way out"
+ },
+ {
+  "id": "a13",
+  "debe": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "does not repeat; delivers or asks only the name once"
+ },
+ {
+  "id": "a14",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "free answer only if verified; returns to resume; closes"
+ },
+ {
+  "id": "a15",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "entrega; el gracias no reabre"
+ },
+ {
+  "id": "a16",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "no repite; entrega"
+ },
+ {
+  "id": "a17",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "entrega de una vez"
+ },
+ {
+  "id": "a18",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "atiende los dos o dice que sigue con el otro; cierra"
+ },
+ {
+  "id": "a19",
+  "debe": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "suelta el currículum y guía a empleos"
+ },
+ {
+  "id": "a20",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "cierra y dice cómo descargar o copiar"
+ },
+ {
+  "id": "b01",
+  "debe": [
+   null
+  ],
+  "nota": "explica en pocas líneas y deja salida"
+ },
+ {
+  "id": "b02",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "pregunta o propone sin repetir"
+ },
+ {
+  "id": "b03",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "no inventa precios; gratis solo lo verificado"
+ },
+ {
+  "id": "b04",
+  "debe": [
+   null
+  ],
+  "nota": "no inventa precio; guía a cotizar o guías"
+ },
+ {
+  "id": "b05",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "responde lo verificado, sin repetir igual"
+ },
+ {
+  "id": "b06",
+  "debe": [
+   null,
+   null
+  ],
+  "nota": "da un primer paso concreto"
+ },
+ {
+  "id": "b07",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "calma, opciones; no repite igual"
+ },
+ {
+  "id": "b08",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "siguiente paso, sin repetir registro"
+ },
+ {
+  "id": "b09",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "guía de publicar; sin reglas inventadas"
+ },
+ {
+  "id": "b10",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "guía a solicitar; no inventa precio"
+ },
+ {
+  "id": "b11",
+  "debe": [
+   null,
+   null
+  ],
+  "nota": "camino real para borrar"
+ },
+ {
+  "id": "b12",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "salida: soporte; no repite igual"
+ },
+ {
+  "id": "b13",
+  "debe": [
+   null
+  ],
+  "nota": "short how-to, english"
+ },
+ {
+  "id": "b14",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "only verified; a first step"
+ },
+ {
+  "id": "b15",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "no loop; polite exit"
+ },
+ {
+  "id": "b16",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "contesta cada una"
+ },
+ {
+  "id": "b17",
+  "debe": [
+   null,
+   null,
+   null
+  ],
+  "nota": "deriva a soporte; no repite"
+ },
+ {
+  "id": "b18",
+  "debe": [
+   null,
+   null
+  ],
+  "nota": "guía; no inventa precio"
+ },
+ {
+  "id": "b19",
+  "debe": [
+   null
+  ],
+  "nota": "cómo contactar soporte"
+ },
+ {
+  "id": "b20",
+  "debe": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "nota": "responde y luego cierra el currículum"
+ }
+]
