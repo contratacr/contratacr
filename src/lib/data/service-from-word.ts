@@ -23,6 +23,17 @@ function vocabulario() {
       mapa.set(clave, previo === undefined || previo === id ? id : null);
     }
   }
+  // Services that only live in the catalogue of the database (oftalmologia): their reviewed words, without taking any from the others.
+  const deAntes = new Set(mapa.keys()), conocidos = new Set(ALL_CATEGORIES.map((c) => c.id));
+  for (const [servicio, textos] of Object.entries(SERVICE_SEARCH_ALIASES)) {
+    if (conocidos.has(servicio)) continue;
+    const id = canonicalServiceId(servicio);
+    for (const clave of textos.map(plana)) {
+      if (clave.length < 4 || deAntes.has(clave)) continue;
+      const previo = mapa.get(clave);
+      mapa.set(clave, previo === undefined || previo === id ? id : null);
+    }
+  }
   return (palabras = mapa);
 }
 

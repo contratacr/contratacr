@@ -12,4 +12,7 @@ test("the services that exist, their trades and all services keep their address 
   const trade = await request.get("/profesionales/electricista/alajuela", { maxRedirects: 0 });
   expect(trade.status()).toBe(308);
   expect(trade.headers().location).toContain("/profesionales/electricidad/alajuela");
+  const doctor = await request.get("/profesionales/oftalmologo", { maxRedirects: 0 });
+  expect(doctor.status()).toBe(308);
+  expect(doctor.headers().location).toContain("/profesionales/oftalmologia");
 });

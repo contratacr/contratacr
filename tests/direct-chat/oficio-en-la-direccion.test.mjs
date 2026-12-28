@@ -13,3 +13,9 @@ test("el oficio en la dirección lleva a su servicio", () => {
 test("un perfil o una palabra desconocida no se tocan", () => {
   for (const palabra of ["juan-perez-k3d9f2a1", "estudio-delta-ae9caa2b1f", "electricista-perez-k3d9f2a1", "perez", "xyzabc", ""]) assert.equal(servicioDeUnaPalabra(palabra), null, palabra);
 });
+
+test("también los servicios que solo están en el catálogo de la base", () => {
+  for (const [palabra, servicio] of Object.entries({ oftalmologo: "oftalmologia", oftalmologos: "oftalmologia", oculista: "oftalmologia", ophthalmologist: "oftalmologia" })) assert.equal(servicioDeUnaPalabra(palabra), servicio, palabra);
+  // What another service already had stays there.
+  assert.equal(servicioDeUnaPalabra("cardiologo"), "medico_especialista");
+});
