@@ -11,6 +11,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - En Empleos, Solicitudes, Promociones, Herramientas y resultados, a los 15 segundos sale un globito con una ayuda de esa página: una vez por visita, nunca mientras se escribe ni con una ventana abierta. Tocarlo abre el asistente con la pregunta; cerrarlo lo guarda 30 días.
 - Pruebas: `tests/direct-chat/globito-del-robot.test.mjs`, `tests/e2e/globito-del-robot.spec.ts`.
 
+## 28 dic: primera cita de un negocio nuevo (migración 951, sin aplicar)
+
+- [ ] Un negocio que nunca guardó un cliente ni un trabajo recibe una solicitud de cita y la confirma: queda en su agenda. Antes daba error. Igual si la persona acepta la hora propuesta o si la reserva queda confirmada de una vez.
+- Prueba: `tests/pro-core/citas.test.mjs`.
+
 ## 28 dic: "Administrar mi negocio" en objetos de Cloudflare (apagado, sin conectar)
 
 - [ ] `/seguimiento/<enlace>` de un trabajo: se ve igual que antes; un enlace desactivado o inventado dice que no existe. Es lo único que cambió de archivo, y con el interruptor apagado hace la misma consulta.

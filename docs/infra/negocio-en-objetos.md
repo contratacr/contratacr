@@ -72,7 +72,6 @@ Queridas, y descritas en el comparador:
 | Llave de un cliente usada con otros datos | `40001` | `22023`, como en lo demás |
 | Quién convirtió una solicitud en trabajo | anota a la dueña | anota a quien lo hizo |
 | Borrar una solicitud ya convertida | lo impide la ruta | lo impide el objeto y también la tabla |
-| Primer trabajo de un negocio que nunca guardó nada, al confirmar o tomar una cita | falla con `23514`: `pro_workspace_core` no admite revisión 0 | se guarda |
 | Invitación anterior a la salida de una persona, para un correo que el negocio nunca le vio | la deja entrar | no: hace falta una invitación nueva |
 | Crear una solicitud con su origen | dos llaves | una |
 | Preferencias de visita mal formadas | `40001` | `22023` |

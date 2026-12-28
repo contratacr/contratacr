@@ -5,8 +5,8 @@ import { PGlite } from "@electric-sql/pglite";
 const root = new URL("../../", import.meta.url), text = (path) => readFile(new URL(path, root), "utf8");
 /** The directory migrations that Pro stands on; the rest of the site is the small foundation below. */
 const directory = /^(269|27\d|28\d|290)_/;
-/** Not called `pro`, but they change its functions: the code of a conflict, what whoever leaves a business loses, the days with other hours, and whose WhatsApp the page of a job gives. */
-const ALSO = new Set([740, 842, 929, 930, 935]);
+/** Not called `pro`, but they change its functions: the code of a conflict, what whoever leaves a business loses, the days with other hours, and whose WhatsApp the page of a job gives, the first appointment of a business. */
+const ALSO = new Set([740, 842, 929, 930, 935, 950, 951]);
 /** About the support of the site, over tables that are not here. */
 const NOT = new Set([431]);
 
