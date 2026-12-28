@@ -53,3 +53,25 @@ test("changing the role takes nothing away, and nobody else may take somebody ou
   for (const x of [Z, GUEST, who]) await assert.rejects(company(x, { action: "remove", memberId: m.id, revision: c.member.revision })); await assert.rejects(company(GUEST, { action: "leave", memberId: m.id, revision: c.member.revision, ownerId: W })); await assert.rejects(company(W, { action: "remove", memberId: m.id, revision: 1 })); assert.equal(await opens(who, g), true);
   for (const r of ["anon", "authenticated", "service_role"]) assert.equal((await q("select has_function_privilege($1,'pro_company_member_jobs_end(uuid,uuid,text,uuid)','execute') y", [r]))[0].y, r === "service_role", r);
 });
+
+test("930: the invitations to that business that were waiting are cancelled, and only those", async () => {
+  const M930 = read("supabase/migrations/930_member_invites_end.sql"), UNDO930 = read("docs/infra/rollback/930_member_invites_end.sql"), now = async () => (await q("select pg_get_functiondef('pro_company_team_mutate(uuid,jsonb,text)'::regprocedure) d"))[0].d, start = await now();
+  const ask = async (owner, email, role = "admin") => { const code = hash(randomUUID()); await company(owner, { action: "invite", codeHash: code, email, locale: "es", role }); return code; }, state = async (code) => (await q("select status s from pro_company_invites where token_sha256=$1", [code]))[0].s, into = (who, code, email = mail(who)) => company(who, { action: "accept", codeHash: code }, email);
+  const early = ROLES.member; await q("update pro_company_members set active=true where owner_id=$1 and member_user_id=$2", [W, early]); const kept = await ask(W, mail(early)); await out(W, early); assert.equal(await state(kept), "pending", "without 930"); await q("update pro_company_invites set status='cancelled' where status='pending'");
+  await pg.exec(M930); const once = await now(); await pg.exec(M930); assert.equal(await now(), once, "twice is once");
+  for (const [role, who] of Object.entries(ROLES)) for (const leave of [false, true]) {
+    const what = `${role} ${leave}`, joined = await ask(W, mail(who), role); await into(who, joined); await join(Z, who, role);
+    // Two here, one of them to the email of the account when it is no longer the one they joined with; one of another business; one of somebody else.
+    const moved = `nuevo${who.slice(-2)}@correo.test`; await q("update profiles set email=$2 where id=$1", [who, moved.toUpperCase()]); const mine = [await ask(W, mail(who)), await ask(W, moved)], others = [await ask(Z, mail(who)), await ask(W, mail(GUEST)), await ask(W, `x${mail(who)}`)];
+    const late = (await q("update pro_company_invites set expires_at=now()-interval '1 day' where token_sha256=$1 returning id", [mine[1]]))[0].id, mark = (await q("select count(*)::int n from pro_company_team_events where action='cancel_invite'"))[0].n;
+    await out(W, who, leave); for (const c of mine) assert.equal(await state(c), "cancelled", what); for (const c of others) assert.equal(await state(c), "pending", what); assert.equal(await state(joined), "accepted", what);
+    const notes = await q("select actor_id a,after_state->>'status' s from pro_company_team_events where owner_id=$1 and action='cancel_invite' and invite_id in(select id from pro_company_invites where token_sha256=any($2))", [W, mine]); assert.deepEqual(notes, [{ a: leave ? who : W, s: "cancelled" }, { a: leave ? who : W, s: "cancelled" }], what); assert.ok(late); assert.equal((await q("select count(*)::int n from pro_company_team_events where action='cancel_invite'"))[0].n, mark + 2);
+    await assert.rejects(into(who, mine[0]), { code: "P0002" }); assert.equal((await q("select pro_role_of($1,$2) r", [who, W]))[0].r, null, what);
+    // A new one, made afterwards, works; and the role may change without losing what waits.
+    const back = (await into(who, await ask(W, mail(who), role))).member; assert.equal(back.active, true); const waits = await ask(W, mail(who)); await company(W, { action: "set_role", memberId: back.id, revision: back.revision, role: "read_only" }); assert.equal(await state(waits), "pending"); await out(W, who); await out(Z, who);
+    await q("update profiles set email=$2 where id=$1", [who, mail(who)]); await q("update pro_company_invites set status='cancelled' where status='pending'");
+  }
+  for (const r of ["anon", "authenticated", "service_role"]) assert.equal((await q("select has_function_privilege($1,'pro_company_member_invites_end(uuid,uuid,text,uuid)','execute') y", [r]))[0].y, r === "service_role", r);
+  // The two undo files, in either order, leave the function as each one found it.
+  await pg.exec(UNDO930); await pg.exec(UNDO930); assert.equal(await now(), start); await pg.exec(M930); await pg.exec(UNDO); assert.match(await now(), /member_invites_end/); assert.doesNotMatch(await now(), /member_jobs_end/); await pg.exec(UNDO930); await pg.exec(M929); assert.equal(await now(), start);
+});
