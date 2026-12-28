@@ -137,6 +137,8 @@ export function seOfrece(text:string,l:'es'|'en'):{tipo:'oficio';servicio:string
  const z=lugarEnFrase(text),sin=(x:string)=>z?` ${x} `.replace(new RegExp(` (?:(?:en|de|in|from|at) )?${z.frase} `),' ').trim():x;
  const mio=MIO.exec(t);if(mio)return !mio[1]||hayNegocio(`una ${mio[1]}`)&&!PIDE.test(sin(mio[1]).replace(/ (?:ahi|aqui|alli|there|here)$/,''))?{tipo:'negocio'}:null;
  const que=YO_SOY.exec(t)?.[1];if(!que)return null;
+ // «We are planning a baby shower», «we are painting our house», «we are moving to Escazu»: what they are doing, not a trade.
+ if(/^[a-z]+ing (?:a|an|the|our|my|his|her|their|to|into|out|from|this|some)\b/.test(que))return null;
  const resto=sin(que).replace(/ (?:myself|tambien|too|de profesion|certificad[oa]|titulad[oa]|ahi|aqui|there|here)$/,'').trim();
  if(resto.split(' ').length>4||PIDE.test(resto)||hayNegocio(resto)||certezaDe(resto,l)!=='segura')return null;
  const o=objetivoDe(resto,l);return o?.servicio?{tipo:'oficio',servicio:o.etiqueta.es}:null;

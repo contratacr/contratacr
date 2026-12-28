@@ -271,6 +271,13 @@ Sin categoría propia, solo en "Todos los tipos" (17 lugares, datos de test del 
 - Si una parte no se guarda, el aviso dice que intente de nuevo; repetir la acción la termina.
 - En administración se listan solo las primeras cinco fotos del profesional.
 
+## Asistente, ronda 91: fumigación, piscina y cantidades (2026-12-27; `src/lib/asistente/antes-de-volver.ts`, `fumigacion.ts`, `cantidad-que-cambia.ts`, `cuantas-unidades.ts`, `correccion.ts`, `src/app/api/asistente/route.ts`)
+- [ ] "Ayer fumigaron el apartamento", "ya puede entrar la bebe?": no todavía, el plazo de quien fumigó, ventilar y limpiar lo que toca. Sin horas.
+- [ ] "Fumigaron hace una hora y me siento mareado": salir y 9-1-1.
+- [ ] "My pool turned cloudy after the rain", "can the kids swim": nadie se mete hasta ver bien el fondo.
+- [ ] "Busco quien fumigue en Heredia" y "pool cleaning in Escazu": la búsqueda, sin el aviso.
+- [ ] "Quote: 14 custom t shirts at 9 dollars each", "plus 25 for the design", "client wants 20 shirts now": $205.
+
 ## Asistente, ronda 90, cuarta parte: seguir el hilo (2026-12-27; `src/lib/asistente/pregunta-con-hilo.ts`, `documento-en-curso.ts`, `src/app/api/asistente/route.ts`)
 - [ ] "La pila de lavar ropa se rajó", "se puede arreglar o hay que cambiarla", "quien hace eso en Turrialba": orienta y termina en Construcción en Turrialba.
 - [ ] "Me mudo a Orotina en febrero", "que tengo que ver antes de contratar el camion": qué preguntar, no la lista de nuevo.

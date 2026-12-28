@@ -2,6 +2,7 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
 import {pideDia} from '@/lib/asistente/dias';
 import {sinElNegocio} from '@/lib/asistente/para-un-negocio';
 import {alFumigar} from '@/lib/asistente/fumigacion';
+import {piscinaTurbia} from '@/lib/asistente/antes-de-volver';
 import {pideConsejo} from '@/lib/asistente/toca';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
@@ -74,6 +75,7 @@ function noEsJusto(text:string,que:string,l:'es'|'en'):string{
 }
 const avisoDe=(text:string,locale:'es'|'en',lugares:boolean,que='',/** What the list already says it cannot filter by. */dicho=''):string=>{const t=(es:string,en:string)=>({es,en})[locale],ya=/No puedo filtrar por eso;|I cannot filter by that;/.test(dicho),otras=ya?[]:[...NO_SE_FILTRA.filter(([r,no])=>r.test(text)&&!no?.test(que)).map(([,,es,en])=>t(es,en)),];return [
  alFumigar(text,que,locale),
+ /piscina|pool/i.test(que)?piscinaTurbia(text,locale):'',
  !ya&&porHora(text)?t('No puedo filtrar la lista por hora: el horario está en la página de cada uno, si lo publicó. Confírmelo antes de ir.','I cannot filter the list by time: the hours are on the page of each one, if they published them. Check before you go.'):!ya&&pideDia(text)&&(lugares||!urge(text))?t('No puedo filtrar la lista por día: el horario está en la página de cada uno, si lo publicó.','I cannot filter the list by day: the hours are on the page of each one, if they published them.'):'',
  otras.length?t(`No puedo filtrar la lista por eso; pregúnteles antes ${otras.join(' y ')}.`,`I cannot filter the list by that; ask them first ${otras.join(' and ')}.`):'',
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',

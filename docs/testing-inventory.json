@@ -95881,10 +95881,6 @@
         {
           "line": 36,
           "title": "`al ${fin === \"change\" ? \"elegir\" : \"cancelar\"} se vuelve a escribir`"
-        },
-        {
-          "line": 59,
-          "title": "\"el menú espera a que el teclado termine de bajar\""
         }
       ]
     },

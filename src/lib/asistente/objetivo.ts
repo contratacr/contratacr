@@ -103,7 +103,7 @@ const DICHOS:Record<string,string[]>={
  catering:['bocas para fiesta','comida para fiesta','comida para evento','bocadillo'],
  decoracion:['decorador','decoradora','decoracion de fiesta','party decorator'],
  dj_sonido:['dj','musica','musica en vivo','musica para fiesta','musico','musicos','live music','discomovil','sonido para fiesta'],
- organizacion_eventos:['salon de eventos','salon para eventos','salon para fiestas','salon de fiestas','alquiler de salon','lugar para eventos','lugar para una fiesta','event venue','party venue','baby shower','organizar una fiesta','organizar una boda','wedding planner','event planner'],
+ organizacion_eventos:['salon de eventos','salon para eventos','salon para fiestas','salon de fiestas','alquiler de salon','lugar para eventos','lugar para una fiesta','event venue','party venue','baby shower','te de canastilla','canastilla','organizar una fiesta','organizar una boda','wedding planner','event planner'],
  alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','sillas y mesas','inflable','party rental'],
  animacion_infantil:['payaso','pintacarita','clown'],
  poda_arboles:['cortar un arbol','podar','tree trimming','tree removal'],
