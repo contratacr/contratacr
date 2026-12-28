@@ -15,11 +15,11 @@ const numbers=async(page:Page)=>(await cards(page).locator('h3').allTextContents
 
 /** `n` restaurants of the same zone; the ones in `branches` are of one chain. The last six characters of the slug set the order. */
 async function seed(n:number,branches:number[]){
- const db=dirDb(),id=label(),zone=`Zona${id}`,brand=`Marca${id}`;
+ const db=dirDb(),id=label(),zone=`Zona${id}`,brand='Ready Pizza';// as in production: a restaurant carries no brand, its name is the one of the list
  for(let i=1;i<=n;i++){
   const own=branches.includes(i);
   await seedPlace(db,{slug:`e2e-cad-${id}-${String(i).padStart(6,'0')}`,vertical:'restaurant',name:own?brand:`Local ${i} ${id.toUpperCase()}`,locality:zone,adminArea2:'Santa Ana',
-   addressLine:`Calle ${i}, contiguo al parque`,lat:9.93+i/200,lng:-84.18,attributes:own?{brand}:{}});
+   addressLine:`Calle ${i}, contiguo al parque`,lat:9.93+i/200,lng:-84.18,attributes:{}});
  }
  return {zone,brand,slug:(i:number)=>`e2e-cad-${id}-${String(i).padStart(6,'0')}`};
 }
@@ -67,7 +67,7 @@ test('dos "Pizza Hut" sin marca en la ficha son una cadena; dos sodas del mismo 
 test('al buscar la cadena por su nombre sale cada sucursal con su dirección',async({page})=>{
  test.setTimeout(120_000);
  const s=await seed(4,[1,2,4]);
- for(const path of [`/restaurantes?q=${s.brand}&vista=lista`,`/buscar?q=${s.brand}`]){
+ for(const path of [`/restaurantes?q=${encodeURIComponent(s.brand)}&vista=lista`,`/buscar?q=${encodeURIComponent(s.brand)}`]){
   await gotoOK(page,`${origin}${path}`);
   await expect(page.locator('[data-business-mix-streaming], [data-results-streaming]')).toHaveCount(0,{timeout:20_000});
   await expect(cards(page),path).toHaveCount(3);
