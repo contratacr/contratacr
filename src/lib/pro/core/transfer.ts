@@ -395,6 +395,28 @@ same("charge_delivery_events", "pro_invoice_delivery_events", USER, "id* charge_
 same("job_views", "pro_client_dashboards", OWNER, `job_id*=work_id ${["updates", "daily_logs", "files", "allowances", "selections", "schedule", "punchlist", "contracts", "mood_boards", "finances", "payment_plan"].map((n) => `${n}=show_${n}:b`).join(" ")} welcome=welcome_text revision created_at:m updated_at:m`, { needs: [ofJob] });
 past("job_view", "pro_client_dashboard_history", "work_id", { before: "before_settings", after: "after_settings" }, { needs: [ofJob], action: "save" });
 
+// ---- The installment plans. Where the money of a plan starts is the place of a line in the database, and the line itself in the object.
+const PLAN = "pro_payment_plans", ofPlan = of(PLAN, "plan_id");
+same("plans", PLAN, OWNER, "id* job_id=work_id status revision base_paid_cents created_at:m updated_at:m cancelled_at:m cancel_reason", {
+  needs: [ofJob],
+  more: (r, all) => ({ base_position: (r.base_position ?? null) as number | null, base_entry: (all.rows(ENTRIES).filter((e) => Number(e.position) <= Number(r.base_position)).sort((a, b) => Number(b.position) - Number(a.position))[0]?.id as string | undefined) ?? null }),
+  // A plan that was written in the object has no place in the database yet: it is asked when it is run, after the line is there.
+  also: (r, all) => ({ base_position: r.base_position ?? (r.base_entry === null ? 0 : { $position: r.base_entry, owner: all.owner }) }),
+});
+Object.assign(TABLES.get(PLAN)!.kinds, { base_position: "" });
+same("plan_revisions", "pro_payment_plan_revisions", OWNER, "plan_id* revision* total_cents down_payment_cents frequency fee_cents late_fee_cents terms content_hash action_id created_at:m", { needs: [ofPlan] });
+same("plan_items", "pro_payment_plan_items", OWNER, "plan_id* revision* seq* kind amount_cents due=due_date milestone_id task_id", { needs: [ofPlan] });
+same("plan_acceptances", "pro_payment_plan_acceptances", OWNER, "plan_id* revision* client=client_user_id request_id content_hash action_id accepted_at:m", { needs: [ofPlan] });
+same("plan_history", "pro_payment_plan_history", OWNER, "action_id* actor*=actor_id plan_id job_id=work_id action revision at:m", { needs: [ofPlan], order: "id", extra: () => ({ after_state: {} }) });
+same("plan_reminders", "pro_payment_plan_reminders", OWNER, "id* plan_id revision seq job_id=work_id kind channel status due=due_date pending_cents days_overdue created_at:m sent_at:m provider_ref", { needs: [ofPlan], at: (r) => finely(str(r.created_at)) });
+same("plan_client_notices", "pro_client_installment_notices", OWNER, "plan_id* revision*=plan_revision seq* due*=due_date action* client*=recipient_id request_id created_at:m", { needs: [ofPlan, ofRequest] });
+/** Which charge is of which installment: the only hours and expenses already charged that the object has. It counts while its charge is not put away. */
+table("pro_invoice_billing_items", USER, ["draft_id", "item_number", "source_type"], { active: "" }, { only: (r) => r.source_type === "installment" });
+same("plan_charges", "pro_invoice_billing_items", USER, "charge_id*=draft_id job_id=work_id source_key amount_cents description", {
+  db: { source_type: "installment", item_number: 1 }, needs: [ofCharge, ofJob], only: (r) => r.source_type === "installment",
+  also: (r, all) => ({ active: all.rows("charges").find((c) => c.id === r.charge_id)?.archived !== 1 }),
+});
+
 // ---- What is kept of each client besides who they are
 const FIELD = "pro_contact_field_defs", ofClient = of("pro_clients", "client_id");
 same("client_tags", "pro_contact_tags", OWNER, "client_id*=client_id key*=tag_key:g tag", { needs: [ofClient] });
@@ -442,14 +464,14 @@ same("link_consents", "pro_work_client_link_consents", OWNER, "version_id*=publi
 
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
-  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",
+  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",
   pro_payable_bills: "bills to pay", pro_work_file_versions: "versions of files", pro_work_file_comments: "comments on files", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person",
 };
 
 // ---- Going
 export type Left = { table: string; why: string; rows: number };
-const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n", charge_delivery_events: "n", messages: "n" };
+const SORTED: Record<string, string> = { clients: "position", jobs: "position", requests: "position", request_events: "position", reschedules: "position", job_costs: "position", entries: "position", tracking_events: "n", events: "n", activity: "n", charge_delivery_events: "n", messages: "n", plan_history: "n", plan_reminders: "n" };
 
 /** The rows that have a place, and the ones that stay with whatever stands on them. The order of the map is: first what the others stand on. */
 function sieve(rows: Tables, owner: string, now: number): { all: All; stays: Map<string, Set<string>>; left: Left[] } {
@@ -503,6 +525,8 @@ export function compare(rows: Tables, object: ObjectTables, owner: string, now: 
     const theirs = new Map(all.rows(t.name).map((r) => [nth(t, identity(t, r), "d"), Object.fromEntries(Object.entries(t.kinds).map(([k, kind]) => [k, normal(kind, r[k])]))])), ours = sent.get(t.name) ?? new Map<string, Sent>(), keyed = (r: Raw) => Object.fromEntries(t.key.map((k) => [k, r[k] ?? null]));
     for (const [key, r] of theirs) if (!ours.has(key)) differences.push({ table: t.name, what: "delete", key: keyed(r), before: r, after: {}, extra: {} });
     for (const [key, { row, extra }] of ours) {
+      // The place of a line of money, once the database has that line.
+      for (const [k, v] of Object.entries(row)) if (v && typeof v === "object" && "$position" in v) row[k] = (rows[ENTRIES] ?? []).find((e) => e.id === (v as Raw).$position)?.position ?? v;
       const before = theirs.get(key);
       if (!before) { if (!stays.get(t.name)!.has(key)) differences.push({ table: t.name, what: "insert", key: keyed(row), before: null, after: row, extra }); continue; }
       const changed = Object.keys(row).filter((k) => canonical(row[k]) !== canonical(before[k]));
@@ -518,6 +542,7 @@ export const counted = (list: Difference[]) => { const all: Record<string, numbe
 const name = (n: string) => `"${n.replace(/"/g, '""')}"`, quoted = (v: string) => `'${v.replace(/'/g, "''")}'`;
 function literal(kind: Kind, v: unknown): string {
   if (v === null || v === undefined) return "null";
+  if (typeof v === "object" && "$position" in (v as Raw)) return `coalesce((select position from public.pro_client_entries where user_id = ${quoted(String((v as Raw).owner))} and id = ${quoted(String((v as Raw).$position))}), 0)`;
   if (kind === "a") return quoted(`{${(v as unknown[]).map((x) => (typeof x === "number" ? String(x) : `"${String(x).replace(/["\\]/g, "\\$&")}"`)).join(",")}}`);
   if (kind === "j" || typeof v === "object") return `${quoted(JSON.stringify(v))}::jsonb`;
   if (kind === "m" || kind === "z") return v === 0 && kind === "z" ? "null" : quoted(iso(Number(v)));

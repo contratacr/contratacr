@@ -1,6 +1,7 @@
 import { commands, event, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { DAY, instant } from "./hours";
+import { open as plansOpen } from "./plans";
 import { btrim, ids as someIds, isId, isObject, isRevision, only } from "./input";
 import { dayInCostaRica, iso } from "./store";
 
@@ -43,6 +44,10 @@ function found(ctx: Context, s: Settings): Found[] {
     all.push({ event: v.status === "accepted" ? "quote_accepted" : "quote_changes", key: `${v.id}:${v.status}:${v.revision}`, title: v.title, body: "", link: { tab: "quotes", estimacionPrivada: v.quote_id }, at: v.created_at });
   for (const a of store.all<{ id: string; amount_cents: number; created_at: number; title: string }>("select a.id, a.amount_cents, a.created_at, c.title from allocations a join charges c on c.id = a.charge_id where a.voided_at is null and a.created_at > ?", now - 30 * DAY))
     all.push({ event: "invoice_paid", key: a.id, title: a.title, body: String(a.amount_cents), link: { tab: "pro_billing", amountCents: a.amount_cents }, at: a.created_at });
+  // The installments of the plans: the late ones, after the days of grace that each one gives; the ones about to be due, only to the owner.
+  const ofPlan = (job: string, due: string, left: number) => ofJob(job, "costs", { due, amountCents: left });
+  for (const { plan, job, state } of plansOpen(ctx, days(-s.overdueGraceDays))) for (const i of state.items) if (i.status === "overdue") all.push({ event: "invoice_overdue", key: `${plan.id}:${i.seq}:${i.dueDate}`, title: short(job.service, 200), body: i.dueDate!, link: ofPlan(job.id, i.dueDate!, i.amountCents - i.appliedCents), at: now });
+  if (mine) for (const { plan, job, state } of plansOpen(ctx)) for (const i of state.items) if ((i.status === "pending" || i.status === "partial") && i.dueDate !== null && i.dueDate >= today && i.dueDate <= days(s.dueSoonDays)) all.push({ event: "payment_plan_due", key: `${plan.id}:${plan.revision}:${i.seq}:${i.dueDate}`, title: short(job.service, 200), body: i.dueDate, link: ofPlan(job.id, i.dueDate, i.amountCents - i.appliedCents), at: now });
   // Work was done yesterday and nobody wrote the day down. The daily logs are not in the object yet: a business that has them waits.
   if (mine) {
     const day = days(-1), from = instant(`${day}T00:00:00-06:00`)!;

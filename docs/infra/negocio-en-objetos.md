@@ -30,6 +30,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `handover.ts` | Lo que se entrega al terminar un trabajo: el informe, sus fotos y cada versión como se dio |
 | `messages.ts`, `database-talks.ts` | Los mensajes de un trabajo entre el negocio y quien lo pidió, con sus archivos |
 | `jobinvites.ts`, `database-invites.ts` | La cuenta del cliente en un trabajo: el código que sirve una vez, aceptarlo, quitarlo, y pedir unirse al trabajo de una cotización aceptada |
+| `plans.ts`, `database-plans.ts` | El plan de pagos de un trabajo: cuotas, qué pago las cubre, su cobro, la aceptación del cliente, lo atrasado y sus recordatorios |
 | `receipts.ts` | Qué respondió un cambio, por su llave |
 | `migrations.ts`, `store.ts` | Tablas por versiones y acceso a ellas |
 | `session.ts`, `session-today.ts`, `accounts-today.ts` | Quién pregunta. **Lo único que se cambia cuando se muden las cuentas** es `session-today.ts`, `accounts-today.ts` y `gate-today.ts` |
@@ -82,6 +83,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `carpetas.test.mjs` | Carpetas, nombres, favoritos y papelera de los archivos de un trabajo; lo que ve su cliente; por comando y por ruta | 13 + 15 |
 | `entrega.test.mjs` | El informe de entrega, sus fotos y sus versiones, por comando y por ruta; lo que ve su cliente | 15 + 11 |
 | `invitaciones.test.mjs` | Códigos de invitación, lo que ve la cuenta invitada, desvincular, el consentimiento de una cotización, los límites; por comando y por ruta | 33 + 22 |
+| `planes.test.mjs` | Plan de pagos, su cobro, lo que ve y acepta el cliente, recordatorios y avisos de cuotas; por comando y por ruta | 6 + 5 |
 | `mensajes.test.mjs` | Mensajes de un trabajo y sus archivos, por comando y por ruta; quién puede; la cuenta de quien pidió, eliminada | 21 + 26 |
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
@@ -139,7 +141,7 @@ Queridas, y descritas en el comparador:
 
 **Quien sale del equipo:** se cancelan las invitaciones a su correo del equipo y al que tenía su cuenta la última vez que entró. Si después cambia a otro correo, una invitación de antes tampoco la deja entrar.
 
-**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), planes de pago, enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, datos fiscales del cliente, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
+**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, datos fiscales del cliente, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, recordatorios de citas y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
 
 ## 5. Cómo convive con lo que usa gente de verdad
 
@@ -201,9 +203,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 82 | Conectada: pregunta al objeto |
+| `object` | 85 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 146 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 143 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -214,7 +216,7 @@ Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se
 
 De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center`, `client-pending`, `work-invoices`, `reports`, `getting-started`, `quote-print` y `appointment-reminders`. Los recordatorios salen "Próximamente" y no se pueden encender: quien los manda todavía lee la base.
 
-De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-channels`, `notification-extras`, `invoice-delivery` y `client-dashboard`. Los avisos se arman al abrirlos, con lo que está en el objeto, una vez cada uno y para cada persona los suyos; de quién son lo dice la sesión, no lo que llega. Los del plan de pagos llegan cuando esa parte se conecte; los de selecciones y licitaciones, no. Un cobro lo ve el cliente solo si el negocio se lo mostró y encendió "Cobros" en lo que ve del trabajo (por eso `client-dashboard` va junto); la primera vez que lo abre queda anotada. Lo que quien solo mira no puede hoy (marcar un aviso como leído) tampoco lo puede aquí.
+De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-channels`, `notification-extras`, `invoice-delivery` y `client-dashboard`. Los avisos se arman al abrirlos, con lo que está en el objeto, una vez cada uno y para cada persona los suyos; de quién son lo dice la sesión, no lo que llega. Los de selecciones y licitaciones no llegan. Un cobro lo ve el cliente solo si el negocio se lo mostró y encendió "Cobros" en lo que ve del trabajo (por eso `client-dashboard` va junto); la primera vez que lo abre queda anotada. Lo que quien solo mira no puede hoy (marcar un aviso como leído) tampoco lo puede aquí.
 
 De los contactos (`clientbook.ts`): `client-contacts`, `client-contacts/fields` y `client-contacts/promote-channel`: etiquetas, campos propios, otros teléfonos y correos, traer y sacar la lista, y juntar dos clientes que son la misma persona. Igual que hoy, no se juntan dos si uno tiene dinero, cobros o cotizaciones, ni si solo el que se archiva tiene cédula (la base la toma por repetida).
 
@@ -230,6 +232,8 @@ De la cuenta del cliente en un trabajo (`jobinvites.ts`): `work-client-invitatio
 
 La vista previa del dueño "como su cliente" todavía no está en el objeto (`pro_client_preview_actor` devuelve a quien pregunta): el dueño ve la entrega de un trabajo como su cliente, porque la ruta la pide por el trabajo, pero no las carpetas compartidas (404).
 
+Del plan de pagos (`plans.ts`): `payment-plan`, `payment-plan-print` y `payment-plan-reminders`, y los avisos de cuotas. Lo que se pagó antes del plan no lo cubre. El cliente lo ve y lo acepta solo si el negocio lo mostró. Los correos y mensajes de texto quedan en la cola de prueba, como en la base; el aviso a la cuenta del cliente sale cuando quien administra abre sus avisos.
+
 Las cotizaciones de un trabajo (`job-quotes.ts`): `project-planning`, solo para verlas.
 
 De esas, todavía se rechaza con 503:
@@ -243,7 +247,6 @@ De esas, todavía se rechaza con 503:
 
 | Qué deja de funcionar | Rutas |
 |---|---|
-| Plan de pagos | `payment-plan` `payment-plan-print` `payment-plan-reminders` |
 | Datos para cobros de un cliente | `client-fiscal` `identity-lookup` |
 | Seguimiento de una solicitud, y cotizar desde ella | `request-followups` `appointment-quote-context` `lead-quick-quote` |
 | Cobrar por avance; lo gastado contra lo cotizado | `work-billing` `work-budget` `purchase-orders` |
@@ -264,7 +267,7 @@ Las solicitudes piden un perfil público; las de un negocio sin él (`lead-priva
 
 Encendido, tres cosas se dicen distinto, todas de la sección 4: quién hizo unas horas, la clave de esa persona en el informe, y una llave usada con otros datos (400 en vez de 409). En el equipo, un cambio de quien administra queda a su nombre y no al del dueño; en `catalog`, un cambio de productos hecho por alguien del equipo no deja nota en la actividad.
 
-**El resumen de un trabajo** cuenta como cero lo que el objeto no tiene: contratos, bitácora, avances, cambios de obra, detalles finales, selecciones, asignaciones, plan de pagos y notas de crédito. Los encargados de un trabajo salen vacíos y nombrar uno se rechaza: en la base son colaboradores de un solo trabajo (`team`), que siguen en `waits`. Un negocio que use algo de eso espera.
+**El resumen de un trabajo** cuenta como cero lo que el objeto no tiene: contratos, bitácora, avances, cambios de obra, detalles finales, selecciones, asignaciones y notas de crédito. Los encargados de un trabajo salen vacíos y nombrar uno se rechaza: en la base son colaboradores de un solo trabajo (`team`), que siguen en `waits`. Un negocio que use algo de eso espera.
 
 ## 8. El pase de un negocio completo
 
@@ -289,7 +292,7 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 
 Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 
-**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, planes de pago, compras y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
 
 **Lo que no viaja o llega distinto:**
 

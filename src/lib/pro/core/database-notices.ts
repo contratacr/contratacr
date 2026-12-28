@@ -1,5 +1,5 @@
 import { CLOSED, HIDDEN, reach } from "./database-person";
-import { change, given, input, orNull, prefixed, told, yes, type Json, type Rpc } from "./database-tools";
+import { change, given, input, orNull, prefixed, told, type Json, type Rpc } from "./database-tools";
 
 /** What each one is told and what the client of a job is shown (notices.ts and showing.ts), as the routes of today ask for them. Whose notices they are is not taken from what arrives: it is whoever is signed in. */
 const toClient = (command: string): Rpc => async (work, p) => reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask(command, { requestId: p.p_request }, { owner }), (r) => orNull(r));
@@ -11,8 +11,6 @@ export const NOTICES: Record<string, Rpc> = {
   pro_notification_channels_save: async ({ ask }, p) => { const { actionId: id, ...args } = input(p.p_input); return told(await ask("notices.save_channels", args, { id })); },
   pro_notification_extras_read: async ({ ask }) => told(await ask("notices.extras")),
   pro_notification_extras_save: async ({ ask }, p) => told(await ask("notices.save_extras", p.p_input as Json)),
-  // They come from the payment plans, which are not in the object: a business that has them waits.
-  pro_client_installment_reminders_run: async () => yes(0),
 
   pro_invoice_delivery_read: async ({ ask }, p) => orNull(await ask("charges.shown", { id: p.p_draft })),
   pro_invoice_delivery_mutate: async ({ ask }, p) => {

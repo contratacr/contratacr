@@ -42,6 +42,6 @@ export function conversation() {
 export const reader=q=>({from(table) {
  assert.match(table,/^[a-z_0-9]+$/); let columns='*', where=[], order=[], end=''; const values=[], put=v=>`$${values.push(v)}`;
  const go=async()=>{ try { return {data:(await q(`select ${columns} from public.${table}${where.length?` where ${where.join(' and ')}`:''}${order.length?` order by ${order.join(',')}`:''}${end}`,values)),error:null}; } catch(e) { return {data:null,error:{code:e.code,message:e.message}}; } };
- const b={select(c){columns=c;return b;},eq(k,v){where.push(`"${k}"=${put(v)}`);return b;},in(k,all){where.push(`"${k}"::text=any(array(select jsonb_array_elements_text(${put(JSON.stringify(all))}::jsonb)))`);return b;},order(k){order.push(`"${k}"`);return b;},limit(n){end=` limit ${Number(n)}`;return go();},range(a,z){end=` limit ${z-a+1} offset ${a}`;return go();}};
+ const b={select(c){columns=c;return b;},eq(k,v){where.push(`"${k}"=${put(v)}`);return b;},neq(k,v){where.push(`"${k}"<>${put(v)}`);return b;},in(k,all){where.push(`"${k}"::text=any(array(select jsonb_array_elements_text(${put(JSON.stringify(all))}::jsonb)))`);return b;},order(k){order.push(`"${k}"`);return b;},limit(n){end=` limit ${Number(n)}`;return go();},range(a,z){end=` limit ${z-a+1} offset ${a}`;return go();}};
  return b;
 }});

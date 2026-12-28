@@ -11,8 +11,8 @@ import { accountOf } from "./ledger";
 import { dayInCostaRica, iso } from "./store";
 import { jobFor } from "./work";
 
-// The head and the summary of a job (pro_work_header, pro_work_overview_read, pro_payment_plan_notices). What is not in the object yet (contracts, daily logs, updates,
-// extra work, final details, choices, allowances, payment plans, credit notes, invitations to a job) counts as none: a business that has them waits for them.
+// The head and the summary of a job (pro_work_header, pro_work_overview_read). What is not in the object yet (contracts, daily logs, updates,
+// extra work, final details, choices, allowances, credit notes, invitations to a job) counts as none: a business that has them waits for them.
 
 const dayOf = (v: string): string | null => { const at = instant(v); return at === null ? null : dayInCostaRica(at); };
 function header(ctx: Context, j: Job) {
