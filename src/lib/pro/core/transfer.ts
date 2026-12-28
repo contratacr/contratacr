@@ -309,7 +309,7 @@ same("charge_settings", "pro_invoice_document_settings", USER, "revision sale_co
 
 const CHARGES = "pro_invoice_drafts", OWN = "pro_invoice_edited_detail", OWN_LINES = "pro_invoice_edited_lines", TAKEN = "pro_invoice_lines", PREPARED = "pro_invoice_preparation", PLACE = "pro_invoice_receiver_fiscal";
 const EXTRAS = ["pro_invoice_line_tax", "pro_invoice_line_special_tax", "pro_invoice_draft_charges"];
-for (const name of EXTRAS) table(name, USER, [], {}, { fixed: true, needs: [() => "taxes and charges of an electronic invoice"] });
+for (const name of EXTRAS) table(name, USER, [], {}, { fixed: true, needs: [() => "taxes and charges of a tax document"] });
 const DRAFT = "id* client_id kind=source_kind source_id job_id=work_id title notes basis total_cents tax_cents agreed_cents paid_cents balance_cents revision created_at:m updated_at:m";
 const RECEIVER = { name: "receiver_name", identification: "receiver_identification", email: "receiver_email", phone: "receiver_phone", address: "receiver_address" };
 const LINE = { kind: "kind", productId: "product_id", sku: "sku", description: "description", unit: "unit", cabys: "cabys", quantity: "quantity", unitPrice: "unit_price", discountType: "discount_type", discount: "discount", discountReason: "discount_reason", taxTreatment: "tax_treatment", taxRate: "tax_rate" };
@@ -318,7 +318,7 @@ const WHERE = { identificationType: "identification_type", activity: "activity",
 const read = (names: Record<string, string>, r: Raw): Raw => Object.fromEntries(Object.entries(names).map(([k, c]) => [k, r[c] ?? null])), write = (names: Record<string, string>, v: Raw): Raw => Object.fromEntries(Object.entries(names).map(([k, c]) => [c, v[k] ?? null]));
 const plainly = (names: string[]) => Object.fromEntries(names.map((n) => [n, "" as Kind])), decimal = (v: unknown) => Number(v).toFixed(5).replace(/\.?0+$/, "");
 same("charges", CHARGES, USER, DRAFT, {
-  needs: [of("pro_clients", "client_id"), ofJob, (r) => (r.source_kind === "work" || r.source_kind === "direct" ? null : "of a quote of the public tool"), (r) => (r.material_count === 0 ? null : "materials"), (r, all) => (EXTRAS.some((t) => all.rows(t).some((x) => x.draft_id === r.id)) ? "taxes and charges of an electronic invoice" : null)],
+  needs: [of("pro_clients", "client_id"), ofJob, (r) => (r.source_kind === "work" || r.source_kind === "direct" ? null : "of a quote of the public tool"), (r) => (r.material_count === 0 ? null : "materials"), (r, all) => (EXTRAS.some((t) => all.rows(t).some((x) => x.draft_id === r.id)) ? "taxes and charges of a tax document" : null)],
   // `mark` is put by the object itself: each side makes its own.
   more: (r) => ({ receiver: JSON.stringify(read(RECEIVER, r)), preparation: null, lines: "[]", detail: null, source_cents: null, source_tax_cents: null, mark: str(r.source_fingerprint), paid_revision: 0, archived: 0, shelf_revision: 0 }),
   also: (r) => write(RECEIVER, parse(r.receiver) as Raw), extra: (r) => ({ material_count: 0, material_cost: 0, source_fingerprint: str(r.mark) }),
@@ -385,7 +385,7 @@ export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_payment_plans: "payment plans", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job", pro_work_client_invitations: "clients invited to a job",
   pro_expense_payments: "what was paid of an expense", pro_payable_bills: "bills to pay", pro_work_file_folders: "folders of files", pro_company_files: "files of the business", pro_work_messages: "messages of a job", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
-  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "electronic invoices", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
+  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_work_delivery_versions: "deliveries", pro_time_activity_members: "rates of a person",
   pro_expense_receipts: "receipts of expenses", pro_invoice_deliveries: "charges shown to a client", pro_client_dashboards: "what a client sees of a job",
 };
 
