@@ -100,6 +100,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 927 | el permiso de Pro en una pregunta desde el middleware (`pro-permiso-una-pregunta.md`, sección 9). Sin D1. Va después de la 404 y la 851. No enciende nada; luego `PRO_PERMISSION_GATE=1` y `scope` en `gate` |
 | 929 | quien sale de una empresa pierde también sus invitaciones a trabajos sueltos de ella (`docs/pro/team-roles-local.md`). Sin D1 ni interruptor: vale al aplicarla. Va después de la 307 y la 842. |
 | 930 | y pierde las invitaciones a la misma empresa que tenía sin aceptar. Sin D1 ni interruptor: vale al aplicarla. Va después de la 307 y la 842 |
+| 931 | qué solicitudes cambiaron de contacto, para la base cifrada (`datos-de-contacto.md`, que trae sus propios pasos: otra base, una llave y `CONTACT_D1=1`). No enciende nada y se quita en cualquier momento, con `mode` en `off` en esa base |
 
 **De la 905 a la 917, en este orden:** código desplegado, D1 de la `0044` a la `0056`, y después el SQL por número. La 913, la 914 y la 915 deberían ir antes de la `0052`, la `0053` y la `0054`, pero wrangler las aplica juntas. Con las `_SYNC` de esas áreas encendidas, `respuestas`, `horarios` y `retenidos` no se copian hasta que llega su SQL (`area_sync_changes 400` en los registros); luego se completan solas y las demás áreas siguen. Mejor aplicar ese SQL el mismo rato.
 

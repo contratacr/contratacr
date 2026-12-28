@@ -47,6 +47,8 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
 known.add("PUSH_COLA_DO");
 // Neither is this one: files-r2-binding.mjs reads it (docs/infra/archivos-r2.md).
 known.add("FILES_R2");
+// Nor this one: contact-d1-binding.mjs (docs/infra/datos-de-contacto.md).
+known.add("CONTACT_D1");
 const unknown = together.filter(([, key]) => !known.has(key)).map(([, key]) => key);
 if (unknown.length) { console.error(`data D1 copy: no such switch in D1_SWITCHES: ${unknown.join(" ")}`); process.exit(1); }
 const text = readFileSync(file, "utf8");

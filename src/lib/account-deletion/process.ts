@@ -11,6 +11,7 @@ import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { olvidarMensajes } from "@/lib/direct-chat/objeto";
+import { contactEnv, forgetPerson } from "@/lib/contact/door";
 import { olvidarPush } from "@/lib/push/cola-enlace";
 import { collectCounterparties, notifyCounterparties } from "@/lib/account-deletion/counterparties";
 
@@ -117,6 +118,9 @@ export async function processAccountDeletion(requestId: string) {
     if (request.user_id) await forgetWaitingEvents(request.user_id);
     if (request.user_id) await forgetWaitingVisits(request.user_id);
     if (request.user_id) await olvidarMensajes(request.user_id, db);
+
+    // Their encrypted contacts, before the account goes: if they cannot be erased, the whole deletion is tried again. From here on nothing of theirs is kept there.
+    if (request.user_id) await forgetPerson(await contactEnv(), request.user_id);
 
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);

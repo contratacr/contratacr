@@ -1,0 +1,17 @@
+// Only to create the tables of the encrypted contacts (docs/infra/datos-de-contacto.md), never to deploy a Worker:
+//   npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc
+// A database of its own, and only the main Worker opens it. scripts/cloudflare/contact-d1-binding.mjs reads the id from here: with the placeholder below nothing is bound.
+// There is none for production.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "contacto-d1-migrations",
+  "compatibility_date": "2026-07-29",
+  "d1_databases": [
+    {
+      "binding": "CONTACTO_D1_TEST",
+      "database_name": "contratacr-contacto-test",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

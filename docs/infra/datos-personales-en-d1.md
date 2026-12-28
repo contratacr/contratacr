@@ -27,7 +27,7 @@ Los interruptores `QUOTES_D1_*`, `SUPPORT_D1_*`, `EMAIL_D1_*` y `AUDIT_D1_*` ya 
 
 El dueño pidió mudar solicitudes, empleos, reseñas, avisos y chat (2026-12-24). El texto que las personas escriben ahí se queda en D1 por ese pedido: mensajes directos, avisos, solicitudes, propuestas, postulaciones y tarjetas guardadas (la tarjeta es la que mandó el navegador, entera). Es la columna "texto de la gente" de las tablas 3 y 4.
 
-**No es permiso para copiar columnas de contacto.** Teléfonos, correos, cédulas, direcciones y nombres de terceros siguen fuera de D1 hasta que él decida dónde van a vivir (`datos-de-contacto.md`, por decidir), también en esas cinco partes. Una columna nueva de contacto no se acepta por estar en una tabla de esta lista.
+**No es permiso para copiar columnas de contacto.** Teléfonos, correos, cédulas, direcciones y nombres de terceros siguen fuera de D1 hasta que tengan su lugar en la base cifrada, la única para ellos (`datos-de-contacto.md`), también en esas cinco partes. Una columna nueva de contacto no se acepta por estar en una tabla de esta lista.
 
 También caen ahí las colas de lo que D1 guarda primero (tabla 4): llevan lo mismo mientras Supabase lo recibe, y se borran solas.
 

@@ -1,4 +1,4 @@
--- The contact details of people, in a database of their own (docs/infra/datos-de-contacto.md). A trial: not created anywhere, and no route uses it. PRIVATE: only src/lib/contact/door.ts opens it.
+-- The contact details of people, in a database of their own (docs/infra/datos-de-contacto.md). PRIVATE: only src/lib/contact opens it, in the main Worker.
 -- `sealed` is the phone and the e-mail, encrypted with a key that is not here. The rest says whose they are, never what they say.
 create table contacts(
  kind text not null check(kind in('request')),
@@ -26,6 +26,8 @@ create index contact_reads_reader on contact_reads(reader,at);
 create index contact_reads_at on contact_reads(at);
 -- Accounts that left: a save that arrives late does not bring them back.
 create table contact_gone(owner text primary key,at integer not null) without rowid;
--- `mode`: `off` (Supabase answers, as today) or `on`. Only a person changes it, and it counts at once.
+-- `mode`: `off` (Supabase answers, as today), `compare` (it is copied and compared, and Supabase answers) or `on`. Only a person changes it, and it counts at once.
+-- The rest is written by the job of every minute (copy.ts): `lease`, who is writing; `fresh`, until when nothing was missing; `trust`, whether the last whole comparison found nothing different;
+-- `pass`, the comparison that is going on, and `done`, the last one: how many, never whose.
 create table contact_state(k text primary key,v text not null) without rowid;
-insert into contact_state(k,v) values('schema','1'),('mode','off');
+insert into contact_state(k,v) values('schema','1'),('mode','off'),('lease',''),('fresh','0'),('trust','0'),('pass',''),('done',''),('tidied','0');

@@ -6188,3 +6188,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Cuenta y perfil en una sola pregunta (2026-12-27; `docs/infra/salida-de-supabase.md`, sección 8)
 
 - [ ] Publicar una solicitud, pedir una cotización a un profesional, enviar y contestar una, reseñar un lugar y cambiar el estado de una postulación: igual que antes.
+
+## Teléfono de una solicitud, en una base cifrada (2026-12-27, apagado y solo test; `CONTACT_D1`, y `mode` en la base; `docs/infra/datos-de-contacto.md`)
+
+- [ ] Publicar una solicitud y pedir su WhatsApp con una cuenta profesional: abre el chat con el número correcto. Con llamadas permitidas, también el botón de llamar.
+- [ ] Con propuestas: antes de elegir, nadie lo recibe; después, solo el profesional elegido.
+- [ ] Con una cuenta de cliente, sin sesión, y con un profesional suspendido: no lo reciben.
+- [ ] Cambiar el teléfono del perfil: en uno o dos minutos, quien lo pide recibe el nuevo.
+- [ ] Eliminar la solicitud, y en otra prueba la cuenta: su contacto ya no está en la base.
+- [ ] Apagar `mode`: todo igual, enseguida.

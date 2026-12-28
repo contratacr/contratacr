@@ -24,6 +24,7 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { avisar } from "@/lib/notifications/avisar";
+import { contactEnv, forgetRequest, saveRequestContact, type Contact } from "@/lib/contact/door";
 import { puedeVolverAAvisar } from "@/lib/notifications/volver-a-avisar";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
@@ -363,6 +364,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo crear la solicitud.", en: "The request could not be created. Try again." }) }, { status: 500 });
     }
     const projectCreatedAt = data?.created_at ?? null;
+    await keepContact(uid, projectId, { phone: telefonoGuardado || telefonoFinal, email: existingProfile?.email || user.email || null });
     // ¿Quedó como solicitud con propuestas? Solo si entró el primer intento (el que lleva las columnas de 650).
     const conPropuestas = Boolean(guiada) && intentoUsado === 0;
 
@@ -493,6 +495,7 @@ async function crearSolicitudDirecta(
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la solicitud. Intente de nuevo.", en: "The request could not be sent. Try again." }) }, { status: 500 });
   }
   const projectId = (data as { id: string }).id;
+  if (!repetida) await keepContact(user.id, projectId, { phone: p?.phone || null, email: p?.email || user.email || null });
   if (!repetida) await auditUserAction(admin, req, {
     actorUserId: user.id, actorRole: "client", action: "project.create_direct", entityTable: "projects", entityId: projectId, entityOwnerUserId: user.id,
     afterData: { title, category_id: categoryId, target_professional_id: proRow.id, status: "open" },
@@ -520,6 +523,15 @@ async function crearSolicitudDirecta(
     after(() => avisarPorCorreo(correoDeCotizacion({ projectId, professionalProfileId: proRow.profile_id, conversationId: conversation.id, label, zona, respuestas: filas, description })));
   }
   return NextResponse.json({ id: projectId, success: true, conversationId: conversation && !conversation.blocked ? conversation.id : null, direct: true });
+}
+
+/** Whoever gets here was already asked whether the account is open, and the middleware asked for the second factor. */
+const openAsker = (id: string) => ({ user: { id }, disabled: false, missing: false, enrolled: false, level: "aal1" as const });
+/** The contact of a request that was just saved, also in the encrypted base (docs/infra/datos-de-contacto.md). Off, or if it fails, nothing happens: the copy of each minute brings it.
+ *  Only a whole number: without one, the site gives another of that person, and the copy knows which. */
+async function keepContact(owner: string, id: string, contact: Contact) {
+  const env = await contactEnv();
+  if (env.CONTACTO_D1 && (contact.phone ?? "").replace(/\D/g, "").length >= 8) await saveRequestContact(env, openAsker(owner), id, contact, Date.now(), owner);
 }
 
 /** What the feed of open requests shows a professional: the public brief (the columns of migration 175) and how to answer it. */
@@ -919,6 +931,8 @@ export async function DELETE(req: NextRequest) {
   await writeArea("solicitudes", () => admin.from("proposals").delete().eq("project_id", id));
   const { error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").delete().eq("id", id));
   if (error) return respuestaDeFallo(req, "projects", error);
+  // Its encrypted contact goes too. If it cannot be erased now, the copy of the next minute does it (931).
+  await forgetRequest(await contactEnv(), openAsker(user.id), id).catch((e) => console.error("[contact] forget", e instanceof Error ? e.name : "failed"));
   await auditUserAction(admin, req, {
     actorUserId: user.id,
     actorRole: "client",

@@ -5,6 +5,7 @@ import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { enforceRateLimit, enforceRateLimitKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { contactEnv, readRequestContact } from "@/lib/contact/door";
 import { knownPerson } from "@/lib/supabase/get-user";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { TABLERO_PUBLICO_DESDE } from "@/lib/queries/proyectos-publicos";
@@ -103,12 +104,21 @@ export async function POST(req: Request) {
   }
   // El proyecto guarda el teléfono del momento de publicarlo; si cambió después,
   // manda el del perfil, que es el que la persona mantiene al día.
-  const { data: perfil } = await db.from("profiles").select("phone").eq("id", fila.client_id ?? "").maybeSingle();
-  let telefono = (perfil as { phone?: string | null } | null)?.phone || fila.client_phone_snapshot || "";
+  // The encrypted base already keeps that same number, and notes who receives it (docs/infra/datos-de-contacto.md). It decides the permission again with
+  // what was just read here; the middleware already asked for the second factor. Null (off, old, or it fails): it comes from Supabase, as always.
+  const guardado = await readRequestContact(await contactEnv(), {
+    user: { id: user.id }, disabled: false, missing: !(pro as { profiles?: unknown }).profiles, enrolled: false, level: "aal1",
+  }, projectId.toLowerCase(), Date.now(), { pro: { id: String((pro as { id?: string }).id), is_banned: (pro as { is_banned?: boolean | null }).is_banned ?? null }, request: {
+    client_id: fila.client_id ?? "", status: fila.status ?? "", contact_mode: fila.contact_mode ?? null, allow_direct_contact: fila.allow_direct_contact ?? null,
+    allow_phone_contact: fila.allow_phone_contact ?? null, accepted_professional_id: fila.accepted_professional_id ?? null } });
+  if (guardado && !guardado.given) return NextResponse.json({ error: "Esta solicitud ya no recibe mensajes.", code: "no_publicado" }, { status: 404 });
+  const { data: cliente } = await db.from("profiles").select(guardado?.given ? "full_name" : "phone, full_name").eq("id", fila.client_id ?? "").maybeSingle();
+  const perfil = cliente as { phone?: string | null; full_name?: string | null } | null;
+  let telefono = guardado?.given ? guardado.phone : perfil?.phone || fila.client_phone_snapshot || "";
   // Y si la cuenta no guardó teléfono —proyectos viejos, cuentas creadas con
   // Google—, el de su ficha profesional: quien publica un proyecto puede tener
   // también perfil de profesional, y ahí el WhatsApp es obligatorio.
-  if (telefono.replace(/\D/g, "").length < 8) {
+  if (!guardado?.given && telefono.replace(/\D/g, "").length < 8) {
     const { data: comoPro } = await db.from("professionals").select("whatsapp").eq("profile_id", fila.client_id ?? "").maybeSingle();
     telefono = (comoPro as { whatsapp?: string | null } | null)?.whatsapp || telefono;
   }
@@ -121,8 +131,7 @@ export async function POST(req: Request) {
   const quien = nombreDeSaludo(negocio || perfilPro.profiles?.full_name, !!negocio) || "un profesional";
   // A quien publicó se le dice por su primer nombre, no por los cuatro del
   // padrón y en mayúsculas.
-  const { data: cliente } = await db.from("profiles").select("full_name").eq("id", fila.client_id ?? "").maybeSingle();
-  const saludo = nombreDeSaludo((cliente as { full_name?: string | null } | null)?.full_name);
+  const saludo = nombreDeSaludo(perfil?.full_name);
   const texto = `Hola${saludo ? ` ${saludo}` : ""}, soy ${quien}. Vi su solicitud "${(fila.title ?? "").slice(0, 60)}" en ContrataCR y puedo ayudarle. ¿Lo conversamos?`;
   // LA ÚNICA MEDIDA DE SI EL TABLERO SIRVE. Se publican proyectos y se
   // notifica a toda la categoría, pero no había forma de saber cuántos
