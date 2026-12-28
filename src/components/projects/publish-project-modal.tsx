@@ -344,7 +344,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const escribio = useRef(false);
   const [deLaLista, setDeLaLista] = useState(false);
   useEffect(() => {
-    if (editar || published || !conPreguntas || !escribio.current) return;
+    // Only on the first step: a late answer must not change the service under the answers already given.
+    if (editar || published || !conPreguntas || paso !== 0 || !escribio.current) return;
     return pedirPropuesta(form.description, idiomaDeRespuestas, (p) => {
       const cambios: Partial<DatosDeSolicitud> = {};
       if ((!form.categoryId || form.servicioDeFrase) && p.categoryId !== form.categoryId) Object.assign(cambios, { categoryId: p.categoryId, servicioDeFrase: !!p.categoryId });
@@ -355,7 +356,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
       setForm((f) => ({ ...f, ...cambios }));
       if (cambios.categoryId !== undefined) { setDeLaLista(false); setRespuestas({}); setFaltan([]); setError(null); setErrorField(null); }
     });
-  }, [form.description, form.categoryId, form.servicioDeFrase, form.provinciaId, form.cantonId, form.zonaAMano, form.zonaDeFrase, editar, published, conPreguntas, idiomaDeRespuestas]);
+  }, [form.description, form.categoryId, form.servicioDeFrase, form.provinciaId, form.cantonId, form.zonaAMano, form.zonaDeFrase, editar, published, conPreguntas, idiomaDeRespuestas, paso]);
 
   function update(field: "categoryId" | "description" | "provinciaId" | "cantonId", value: string) {
     const nextValue = field === "description" ? value.slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : value;

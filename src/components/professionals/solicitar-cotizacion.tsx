@@ -263,13 +263,14 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   // As text: the list is a new one on every render and would restart the pause each time.
   const idsDelPerfil = services.map((x) => x.id).join(",");
   useEffect(() => {
-    if (!escribio.current) return;
+    // Only on the first step: a late answer must not change the service under the answers already given.
+    if (paso !== 0 || !escribio.current) return;
     return pedirPropuesta(extra, locale, (p) => {
       const suyo = idsDelPerfil.split(",").find((id) => id && id === canonicalServiceId(p.categoryId));
       if (suyo && !servicioAMano.current && suyo !== categoryId) { setCategoryId(suyo); setRespuestas({}); }
       if (!zonaAMano.current) setZona((z) => (z.provinciaId === p.provinciaId && z.cantonId === p.cantonId ? z : { provinciaId: p.provinciaId, cantonId: p.cantonId }));
     });
-  }, [extra, categoryId, locale, idsDelPerfil]);
+  }, [extra, categoryId, locale, idsDelPerfil, paso]);
 
   // «Atrás» (del navegador, del gesto o del formulario) sube un paso y desde el primero cierra la ventana: cada paso es una
   // entrada del historial (use-cerrar-con-atras.ts). La equis, Escape y tocar fuera cierran todo de una vez.

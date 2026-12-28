@@ -25,6 +25,8 @@ export default function LoadingProject() {
       </header>
       {/* Step 1: the sentence, the zone and the list of services (question, search and the most requested). */}
       <div className="mx-auto w-full max-w-2xl overflow-hidden px-4 pt-5" aria-hidden="true">
+        {/* «¿Busca contratar personal?», above the question. */}
+        <Skeleton immediate className="mb-5 h-4 w-72 max-w-full rounded-full" />
         <Skeleton immediate className="h-6 w-44 max-w-full rounded-full" />
         <Skeleton immediate className="mt-3 h-[88px] w-full rounded-xl" />
         <Skeleton immediate className="mt-12 h-4 w-28 rounded-full" />
