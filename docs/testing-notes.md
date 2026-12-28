@@ -11,6 +11,13 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes abiertos desde un perfil o una solicitud, y secciones de Mi panel abiertas desde Mensajes o Notificaciones: la flecha vuelve allí una vez, sin ir y venir.
 - [ ] Con un formulario con cambios sin guardar abierto por su enlace, la flecha sigue preguntando antes de salir.
 - Prueba: `tests/e2e/flecha-sin-bucle.spec.ts`.
+## 28 dic: pedir en una frase ("Publicar solicitud" y "Solicitar cotización")
+- [ ] `/publicar-solicitud` son 4 pasos: pedido (frase, servicio y cantón), preguntas del servicio, opcionales y revisar. "Solicitar cotización" en un perfil son 3.
+- [ ] Escribir "Busco quien repare lavadora a domicilio en Grecia": quedan propuestos el servicio y Alajuela, Grecia, y se pueden cambiar. "Cerca del hospital" no elige cantón.
+- [ ] Lo elegido a mano (servicio o cantón) no cambia al seguir escribiendo. Sin frase se elige de la lista como antes.
+- [ ] Opcionales: "a domicilio" donde las preguntas no lo preguntan, barrio o punto conocido y fotos. En la solicitud se ven como renglones de la descripción.
+- [ ] Lo escrito sobrevive a cerrar, recargar e iniciar sesión.
+- Pruebas: `tests/direct-chat/solicitud-de-una-frase.test.mjs`, `tests/e2e/borrador-sin-sesion.spec.ts`, `tests/e2e/formularios-atras.spec.ts`, `tests/e2e/pro-solicitudes-propuestas.spec.ts`.
 
 ## 28 dic: estimado por debajo del mínimo oficial (hoy solo la consulta con un abogado)
 - [ ] `/guias-de-precios/legal` (es y en): solo "Mínimo oficial ₡90.750 por hora" con el enlace al decreto; no sale ₡50.000 ni "Precio estimado" (tarjeta, preguntas frecuentes, índice, búsqueda).

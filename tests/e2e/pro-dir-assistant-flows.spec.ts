@@ -172,7 +172,7 @@ test('no verified ID: the form opens filled with the photo; and applying to a jo
   await panel(page).getByRole('button',{name:'Terminar la solicitud'}).click();await page.waitForURL(/publicar-solicitud/,{timeout:60000});
   await expect(page.locator('[data-publicar-pasos]')).toBeVisible({timeout:60000});await captura(page,'sin-id-formulario',info.project.name);
   for(let i=0;i<8&&!await page.locator('#cedula-del-proyecto').isVisible();i++){const s=page.locator('[data-publicar-siguiente]');if(await s.isVisible()&&await s.isEnabled())await s.click();await page.waitForTimeout(500);}
-  await expect(page.locator('#cedula-del-proyecto')).toBeVisible();await expect(page.locator('body')).toContainText(/· 1 foto|^1 foto/);await captura(page,'sin-id-revisar',info.project.name);
+  await expect(page.locator('#cedula-del-proyecto')).toBeVisible();await expect(page.locator('[data-resumen-fila="opcionales"]')).toContainText(/1 foto/);await captura(page,'sin-id-revisar',info.project.name);
   expect((await db.from('projects').select('id').eq('client_id',otro.id).throwOnError()).data).toHaveLength(0);
 
   const {data:job}=await db.from('job_posts').insert({employer_id:pro.professionalId!,title:'Chofer de reparto',description:'Repartir pedidos en Alajuela de lunes a viernes, con licencia al día.',employment_type:'full_time',experience_level:'any',workplace_type:'onsite',location_label:'Alajuela',currency:'CRC',show_salary:false,openings:1,status:'published',screening_questions:[{id:'licencia',tipo:'si_no',texto:'¿Tiene licencia B1?',obligatoria:true}]}).select('id').single().throwOnError();

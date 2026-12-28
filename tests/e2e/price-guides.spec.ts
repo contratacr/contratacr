@@ -81,7 +81,7 @@ test("price guides: the request form shows a typical price only for a job with 5
     // Before hydration the button does nothing yet; without an answer the next step cannot be skipped by a second click.
     await expect(async () => {
       if (!(await page.locator("[data-guided-question]").count())) await page.getByRole("button", { name: "Siguiente", exact: true }).click();
-      await expect(page.locator("[data-guided-question]")).toBeVisible({ timeout: 1500 });
+      await expect(page.locator("[data-guided-question]").first()).toBeVisible({ timeout: 1500 });
     }).toPass({ timeout: 25000 });
     await expect(page.locator("[data-typical-price]")).toHaveCount(count);
   }

@@ -1700,7 +1700,7 @@ export function quoteWhatsAppText(input: {
   const fixedLength = [...head, t.close].join("\n").length;
   const room = WHATSAPP_MAX - fixedLength - t.extra.length - 1;
   const full = (input.extra ?? "").replace(/\s+/g, " ").trim();
-  const limit = Math.min(240, room);
+  const limit = Math.min(300, room); // the whole request (PEDIDO_MAX): nothing written is cut
   let extra = full.length <= limit ? full : `${full.slice(0, Math.max(0, limit - 1)).replace(/\s+\S*$/, "").trim()}…`;
   if (extra === "…") extra = "";
   return [...head, ...(extra ? [`${t.extra}${extra}`] : []), t.close].join("\n").slice(0, WHATSAPP_MAX);

@@ -87,26 +87,30 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     await gotoOK(page, "/publicar-solicitud?categoria=electricidad");
     await waitForInteractivePage(page);
     await page.locator("#publish-project-title").waitFor();
-    // Por pasos (dic-2026): servicio, sus preguntas, ¿Dónde?, detalles y revisión. Se elige la ÚLTIMA opción de cada
-    // pregunta para que nada de lo que vuelve pueda ser un valor por omisión.
+    // Cuatro pasos: el pedido (frase, servicio y cantón), las preguntas, lo opcional y la revisión. Se elige la ÚLTIMA
+    // opción de cada pregunta para que nada de lo que vuelve pueda ser un valor por omisión.
     const formulario = page.locator("[data-publicar-paso]"), siguiente = page.locator("[data-publicar-siguiente]"), resumen = page.locator("[data-guided-summary]");
-    for (let n = 1; n < 15 && !(await resumen.count()); n++) {
-      await expect(formulario).toHaveAttribute("data-publicar-paso", String(n));
-      if (await page.locator("[data-guided-question]").count()) await formulario.locator("[data-guided-question]").locator("[role=radio], [role=checkbox], input[type=radio], input[type=checkbox]").last().click();
-      else if (await page.locator("#publicar-algo-mas").count()) await escribirFirme(page.locator("#publicar-algo-mas"), `${marca}: instalar tres tomacorrientes en la cocina.`);
-      else if (n > 1) {
-        await formulario.getByRole("button", { name: "Provincia", exact: true }).click();
-        await page.getByRole("option", { name: "Heredia", exact: true }).click();
-        await formulario.getByRole("button", { name: "Cantón", exact: true }).click();
-        await page.getByRole("option", { name: "Barva", exact: true }).click();
-      }
-      await siguiente.click();
-    }
+    await expect(formulario).toHaveAttribute("data-publicar-paso", "1");
+    await escribirFirme(page.locator("#publicar-frase"), `${marca}: instalar tres tomacorrientes en la cocina.`);
+    await formulario.getByRole("button", { name: "Provincia", exact: true }).click();
+    await page.getByRole("option", { name: "Heredia", exact: true }).click();
+    await formulario.getByRole("button", { name: "Cantón", exact: true }).click();
+    await page.getByRole("option", { name: "Barva", exact: true }).click();
+    await siguiente.click();
+    await expect(formulario).toHaveAttribute("data-publicar-paso", "2");
+    const preguntas = formulario.locator("[data-guided-question]");
+    for (let i = 0; i < await preguntas.count(); i++) await preguntas.nth(i).locator("[data-guided-option]").last().click();
+    await siguiente.click();
+    await expect(formulario).toHaveAttribute("data-publicar-paso", "3");
+    await page.locator("[data-pedido-referencia]").fill("cerca del parque");
+    await siguiente.click();
+    await expect(resumen).toBeVisible();
     await page.locator('input[type="tel"]').first().fill(TELEFONO_ESCRITO);
     respondido = await filasDelResumen(page);
     expect(respondido.servicio).toContain("Electricidad");
     expect(respondido.donde).toContain("Barva, Heredia");
     expect(respondido.detalles).toContain(marca);
+    expect(respondido.opcionales).toContain("cerca del parque");
     expect(Object.keys(respondido).length, "con las preguntas del servicio").toBeGreaterThan(3);
     await page.getByRole("button", { name: /^Publicar solicitud$/ }).last().click();
   } else if (tipo === "empleo") {
