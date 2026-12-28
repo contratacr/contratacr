@@ -14,12 +14,12 @@ export type Matches=(plain:string,hash:string)=>Promise<boolean>;
 const NOBODY='$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5vQZ7sQ7Y5vA1zq8J8o4bE8b6m3yK';
 
 /** The person, with the hash that was right: `openSession` only opens while it is still that one. */
-export async function byPassword(db:D1Database,email:string,plain:string,matches:Matches,now=Date.now()):Promise<{person:string;was:string}|{refused:Refused}>{
+export async function byPassword(db:D1Database,email:string,plain:string,matches:Matches,now=Date.now()):Promise<{person:string;was:string}|{refused:Refused;/** The password was right, but the e-mail is not confirmed. */was?:string}>{
  const {results:[p]}=await db.prepare(`select id,password,confirmed_at,${FREE('people','?2')} free from people where email=?1 and ${LEADS}`).bind(email.trim().toLowerCase(),iso(now)).all<{id:string;password:string|null;confirmed_at:string|null;free:number}>();
  const right=await matches(plain,p?.password??NOBODY)&&!!p?.password;
  if(p&&!p.free)return {refused:'user_banned'};
  if(!right)return {refused:'invalid_credentials'};
- return p!.confirmed_at?{person:p!.id,was:p!.password!}:{refused:'email_not_confirmed'};
+ return p!.confirmed_at?{person:p!.id,was:p!.password!}:{refused:'email_not_confirmed',was:p!.password!};
 }
 
 /** The key for the cookie, or null: blocked, deleted, or the password changed while it was being checked. */

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, globSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { DatabaseSync } from "node:sqlite";
 import test, { after, beforeEach } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
@@ -21,7 +22,7 @@ const p8Text = Buffer.from(await crypto.subtle.exportKey("pkcs8", await crypto.s
 const KEYS = { pepper: "p".repeat(40), vault: b64(Buffer.alloc(32, 7)), sign: ours, accept: [open(theirs)], google: { client: "web-google", audiences: ["ios-google"], secret: "s" }, apple: { client: "web-apple", audiences: ["com.app"], team: "T", key: "K", p8: `-----BEGIN PRIVATE KEY-----\n${p8Text}\n-----END PRIVATE KEY-----` }, resend: "r" };
 Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: SUPA, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: SERVICE, NEXT_PUBLIC_APP_URL: SITE, ACCOUNTS_D1: "1", NEXT_PUBLIC_ACCOUNTS_DOOR: "1", ACCOUNTS_KEYS: JSON.stringify(KEYS) });
 
-await build({ stdin: { contents: `export * from './src/lib/cuentas/puerta';export * from './src/lib/cuentas/traer';export * from './src/lib/cuentas/minuto';export {codeAt} from './src/lib/cuentas/entrar';export {letterHtml} from './src/lib/cuentas/correo';
+await build({ stdin: { contents: `export * from './src/lib/cuentas/puerta';export * from './src/lib/cuentas/traer';export * from './src/lib/cuentas/minuto';export {forgetHere} from "./src/lib/cuentas/entorno";export {netOf} from "./src/lib/cuentas/base";export {codeAt} from './src/lib/cuentas/entrar';export {letterHtml} from './src/lib/cuentas/correo';
  export * as route from './src/app/api/cuentas/v1/[...ruta]/route';export {createClient} from '@supabase/supabase-js';export {createServerClient} from '@supabase/ssr';export {verifySessionLocally} from './src/lib/session/local-verify';export * as bcrypt from 'bcryptjs';`, resolveDir: process.cwd(), loader: "ts" },
   bundle: true, format: "esm", platform: "node", outfile: join(folder, "app.mjs"), tsconfig: "tsconfig.json", nodePaths: (process.env.NODE_PATH ?? "").split(":").filter(Boolean), logLevel: "error",
   banner: { js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);" }, plugins: [{ name: "server-only", setup: (b) => { b.onResolve({ filter: /^server-only$/ }, () => ({ path: "x", namespace: "nothing" })); b.onLoad({ filter: /.*/, namespace: "nothing" }, () => ({ contents: "" })); } }] });
@@ -33,19 +34,19 @@ const logs = []; for (const k of ["log", "warn", "error", "info"]) { const real 
 // ── Supabase ──
 const pg = new PGlite(); after(() => pg.close());
 await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create type auth.aal_level as enum('aal1','aal2','aal3');create type auth.factor_type as enum('totp','phone');create type auth.factor_status as enum('unverified','verified');
- create table auth.users(instance_id uuid,id uuid primary key,aud text,role text,email text unique,encrypted_password text,email_confirmed_at timestamptz,banned_until timestamptz,raw_app_meta_data jsonb,raw_user_meta_data jsonb,last_sign_in_at timestamptz,created_at timestamptz default now(),updated_at timestamptz,deleted_at timestamptz,is_anonymous boolean not null default false,
+ create table auth.users(instance_id uuid,id uuid primary key,aud text,role text,email text unique,encrypted_password text,email_confirmed_at timestamptz,confirmed_at timestamptz generated always as (email_confirmed_at) stored,banned_until timestamptz,raw_app_meta_data jsonb,raw_user_meta_data jsonb,last_sign_in_at timestamptz,created_at timestamptz default now(),updated_at timestamptz,deleted_at timestamptz,is_anonymous boolean not null default false,
   confirmation_token text,recovery_token text,email_change_token_new text,email_change text,email_change_token_current text,phone_change text,phone_change_token text,reauthentication_token text);
  create table auth.identities(id uuid primary key,user_id uuid references auth.users on delete cascade,provider text,provider_id text,identity_data jsonb,email text generated always as (lower(identity_data->>'email')) stored,created_at timestamptz,updated_at timestamptz,last_sign_in_at timestamptz,unique(provider_id,provider));
  create table auth.mfa_factors(id uuid primary key,user_id uuid references auth.users on delete cascade,friendly_name text,factor_type auth.factor_type,status auth.factor_status,secret text,created_at timestamptz default now(),updated_at timestamptz);
  create table auth.sessions(id uuid primary key,user_id uuid references auth.users on delete cascade,aal auth.aal_level,factor_id uuid,created_at timestamptz default now(),updated_at timestamptz,not_after timestamptz,refresh_token_hmac_key text);
  create table auth.mfa_amr_claims(id uuid primary key default gen_random_uuid(),session_id uuid references auth.sessions on delete cascade,authentication_method text,created_at timestamptz default now(),updated_at timestamptz default now(),unique(session_id,authentication_method));
  create table auth.refresh_tokens(id bigserial primary key,instance_id uuid,token text unique,user_id text,session_id uuid references auth.sessions on delete cascade,revoked boolean,parent text,created_at timestamptz,updated_at timestamptz);
- create table public.profiles(id uuid primary key references auth.users on delete cascade,email text);
+ create table public.account_deletion_requests(id int,user_id uuid,status text);create table public.profiles(id uuid primary key references auth.users on delete cascade,email text);
  create function public.new_user() returns trigger language plpgsql as $$begin if new.email like 'sinperfil%' then raise exception 'no profile';end if;insert into public.profiles values(new.id,new.email);return new;end$$;create trigger t after insert on auth.users for each row execute function public.new_user();`);
 await pg.exec(readFileSync("supabase/migrations/945_accounts_from_d1.sql", "utf8"));
 const uid = (n) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`, SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", PASS = "Una clave de ñ 1", HASH = app.bcrypt.hashSync(PASS, 4).replace("$2b$", "$2a$");
 const [ANA, LUIS, SOLO, BLOCKED, PENDING, BOSS] = [1, 2, 3, 4, 5, 6].map(uid);
-const SEED = `truncate auth.users cascade;truncate public.accounts_from_d1;update public.accounts_door set until='infinity';insert into auth.users(id,email,encrypted_password,email_confirmed_at,banned_until,raw_app_meta_data,raw_user_meta_data) values
+const SEED = `truncate auth.users cascade;truncate public.accounts_from_d1,public.account_deletion_requests;update public.accounts_door set until=case k when 'guard' then '-infinity' else 'infinity' end::timestamptz;insert into auth.users(id,email,encrypted_password,email_confirmed_at,banned_until,raw_app_meta_data,raw_user_meta_data) values
  ('${ANA}','Ana@x.invalid','${HASH}',now(),null,'{"provider":"email","providers":["email"]}','{"full_name":"Ana","onboarding_completed":true}'),('${LUIS}','luis@x.invalid','${HASH}',now(),null,'{"provider":"email"}','{"full_name":"Luis"}'),('${SOLO}','solo@x.invalid','',now(),null,'{"provider":"google"}','{}'),
  ('${BLOCKED}','fuera@x.invalid','${HASH}',now(),'2999-01-01','{}','{}'),('${PENDING}','falta@x.invalid','${HASH}',null,null,'{}','{}'),('${BOSS}','jefa@x.invalid','${HASH}',now(),null,'{}','{}');
  insert into auth.identities(id,user_id,provider,provider_id,identity_data,created_at,last_sign_in_at) values('${uid(11)}','${ANA}','email','${ANA}','{"email":"ana@x.invalid"}',now(),now()),('${uid(13)}','${SOLO}','google','g-3','{"sub":"g-3","email":"solo@x.invalid"}',now(),now());
@@ -56,7 +57,7 @@ const SEED = `truncate auth.users cascade;truncate public.accounts_from_d1;updat
 // ── D1, as Cloudflare gives it ──
 function d1() {
   const sql = new DatabaseSync(":memory:"); sql.exec("pragma foreign_keys=on"); for (const f of readdirSync("cloudflare/d1/cuentas/migrations").sort()) sql.exec(readFileSync(`cloudflare/d1/cuentas/migrations/${f}`, "utf8"));
-  const db = { sql, down: false }, call = async (f) => { if (db.down) throw new Error("down ana@x.invalid"); return f(); };
+  const db = { sql, down: false, slow: false }, call = async (f) => { if (db.slow) await new Promise(() => {}); if (db.down) throw new Error("down ana@x.invalid"); return f(); };
   db.prepare = (text) => { const make = (v = []) => ({ bind: (...x) => make(x), now: () => ({ results: sql.prepare(text).all(...v) }), all: () => call(() => ({ results: sql.prepare(text).all(...v) })), run: () => call(() => { sql.prepare(text).run(...v); return {}; }) }); return make(); };
   db.batch = (list) => call(() => { sql.exec("begin"); try { const r = list.map((s) => s.now()); sql.exec("commit"); return r; } catch (e) { sql.exec("rollback"); throw e; } });
   return db;
@@ -64,10 +65,12 @@ function d1() {
 
 // ── The network: the site, Supabase, the providers and the mail ──
 let db, mails, supa, going, ip, skew = 0; const realNow = Date.now; Date.now = () => realNow() + skew;
+const jars = new AsyncLocalStorage(); // the cookies of each browser
 const codes = new Map(); // what a provider gives for a code
 globalThis.fetch = async (input, init) => {
   const request = new Request(new URL(typeof input === "string" ? input : input.url ?? input, SITE), init), url = new URL(request.url), json = (v, status = 200) => Response.json(v, { status });
-  if (url.origin === SITE && url.pathname.startsWith("/api/cuentas/v1/")) { const headers = new Headers(request.headers); headers.set("cf-connecting-ip", ip); if (!headers.has("origin")) headers.set("origin", SITE); return app.route[request.method](new Request(request.url, { method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.text(), redirect: "manual" })); }
+  if (url.origin === SITE && url.pathname.startsWith("/api/cuentas/v1/")) { const headers = new Headers(request.headers); headers.set("cf-connecting-ip", ip); if (!headers.has("origin")) headers.set("origin", SITE); const jar = jars.getStore(); if (jar?.cookie && init?.credentials !== "omit") headers.set("cookie", `otra=1; ${jar.cookie}`);
+    const r = await app.route[request.method](new Request(request.url, { method: request.method, headers, body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.text(), redirect: "manual" })), set = r.headers.get("set-cookie"); if (set && jar && init?.credentials !== "omit") { assert.match(set, /HttpOnly; SameSite=Lax; Secure$/); jar.cookie = set.split(";")[0]; } return r; }
   if (url.href === "https://api.resend.com/emails") { const m = await request.json(); mails.push({ to: m.to[0], subject: m.subject, code: />(\d{6})<\/div>/.exec(m.html)?.[1], link: /token_hash=([0-9a-f]+)/.exec(m.html)?.[1] }); return json({ id: "1" }); }
   if (url.href === "https://www.googleapis.com/oauth2/v3/certs") return json({ keys: [open(google)] });
   if (url.href === "https://appleid.apple.com/auth/keys") return json({ keys: [open(apple)] });
@@ -75,7 +78,7 @@ globalThis.fetch = async (input, init) => {
   if (url.origin === SUPA) {
     supa.asked.push(`${request.method} ${url.pathname}`); if (supa.down) return json({}, 503);
     const rpc = /\/rest\/v1\/rpc\/(accounts_\w+)$/.exec(url.pathname)?.[1];
-    if (rpc) { assert.equal(request.headers.get("authorization"), `Bearer ${SERVICE}`); try { const { rows: [r] } = await pg.query(rpc === "accounts_export" ? "select public.accounts_export() j" : "select to_json(public.accounts_apply($1::jsonb)) j", rpc === "accounts_export" ? [] : [JSON.stringify((await request.json()).p)]); return json(r.j); } catch (e) { supa.why = e.message; return json({ message: "x" }, 400); } }
+    if (rpc) { assert.equal(request.headers.get("authorization"), `Bearer ${SERVICE}`); try { const { rows: [r] } = await pg.query(rpc === "accounts_guard" ? "select public.accounts_guard($1) j" : rpc === "accounts_export" ? "select public.accounts_export() j" : "select to_json(public.accounts_apply($1::jsonb)) j", rpc === "accounts_export" ? [] : rpc === "accounts_guard" ? [(await request.json()).p_on] : [JSON.stringify((await request.json()).p)]); return json(r.j); } catch (e) { supa.why = e.message; return json({ message: "x" }, 400); } }
     return json({ from: "supabase", code: 400, error_code: "supabase_said_no", msg: "x" }, 400);
   }
   throw new Error(`nobody at ${url.origin}`);
@@ -85,10 +88,10 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 /** Everything of the browser runs with a window; the rest is the server. */
 const asBrowser = async (f) => { globalThis.window = { location: { origin: SITE, href: `${SITE}/`, assign: (u) => { going.push(u); } } }; try { return await f(); } finally { delete globalThis.window; } };
 /** A browser: what it asks goes through the route of the site. */
-function browser(storage = memory()) {
-  const c = app.createClient(SUPA, "anon", { auth: { storage, autoRefreshToken: false, persistSession: true, detectSessionInUrl: false, flowType: "pkce", storageKey: "sb-demo-auth-token" }, global: { fetch: app.accountsFetch() } });
-  const wrap = (o) => new Proxy(o, { get: (t, k) => typeof t[k] === "function" ? (...a) => asBrowser(() => t[k](...a)) : k === "mfa" ? wrap(t[k]) : t[k] });
-  return Object.assign(wrap(c.auth), { storage, client: c });
+function browser(storage = memory(), jar = {}) {
+  const c = app.withAccountsDoor( app.createClient(SUPA, "anon", { auth: { storage, autoRefreshToken: false, persistSession: true, detectSessionInUrl: false, flowType: "pkce", storageKey: "sb-demo-auth-token" }, global: { fetch: app.accountsFetch() } }));
+  const wrap = (o) => new Proxy(o, { get: (t, k) => typeof t[k] === "function" ? (...a) => jars.run(jar, () => asBrowser(() => t[k](...a))) : k === "mfa" ? wrap(t[k]) : t[k] });
+  return Object.assign(wrap(c.auth), { storage, client: c, jar });
 }
 /** The server, with the cookies of a browser. */
 function server(session) {
@@ -100,7 +103,7 @@ const admin = () => app.createClient(SUPA, SERVICE, { auth: { autoRefreshToken: 
 const ok = ({ data, error }) => { assert.equal(error, null, error && `${error.status} ${error.code} ${error.message}`); return data; }, why = ({ error }) => error?.code ?? error?.name ?? null;
 const enter = async (email = "ana@x.invalid", password = PASS, b = browser()) => { ok(await b.signInWithPassword({ email, password })); return b; };
 const sessionOf = async (b) => (await b.getSession()).data.session, claims = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url")), sql = (q, ...v) => db.sql.prepare(q).all(...v), pgRows = async (q) => (await pg.query(q)).rows, step = () => Math.floor(Date.now() / 30_000), leave = (n) => { skew += n; };
-const lead = (v) => db.sql.exec(`update account_state set v='${v}' where k='leads'`), minute = () => app.runAccountsMinute(globalThis[Symbol.for("__cloudflare-context__")].env), ask = () => db.sql.exec("insert into account_state values('ask','bring')");
+const lead = (v) => db.sql.exec(`update account_state set v='${v}' where k='leads'`), minute = () => app.runAccountsMinute(globalThis[Symbol.for("__cloudflare-context__")].env), ask = (v = "bring") => db.sql.exec(`insert into account_state values('ask','${v}') on conflict(k) do update set v=excluded.v`), last = () => JSON.parse(sql("select v from account_state where k='last'")[0].v);
 const letter = (to) => mails.filter((m) => m.to === to).at(-1);
 /** Straight to the route, as anybody could. */
 const knock = (path, init = {}) => fetch(`${SITE}/api/cuentas/v1${path}`, { ...init, headers: { "content-type": "application/json", ...init.headers }, body: init.body && JSON.stringify(init.body) });
@@ -143,7 +146,7 @@ test("an account is made, confirmed with its code once, and enters", async () =>
   assert.equal(made.session, null); assert.equal(made.user.identities.length, 1); assert.equal(why(await b.signInWithPassword({ email: "nueva@x.invalid", password: "Clave nueva 1" })), "email_not_confirmed");
   const [row] = await pgRows(`select u.id,u.raw_user_meta_data->>'full_name' n,u.email_confirmed_at c,p.email from auth.users u join public.profiles p on p.id=u.id where u.email='nueva@x.invalid'`); assert.deepEqual([row.id, row.n, row.c, row.email], [made.user.id, "Nueva", null, "nueva@x.invalid"], "its profile exists before the code is asked");
   const { code } = letter("nueva@x.invalid"); assert.equal(why(await b.verifyOtp({ email: "nueva@x.invalid", token: code === "000000" ? "111111" : "000000", type: "signup" })), "otp_expired"); assert.equal(why(await b.verifyOtp({ email: "luis@x.invalid", token: code, type: "signup" })), "otp_expired");
-  const both = await Promise.all([1, 2].map(() => browser().verifyOtp({ email: "nueva@x.invalid", token: code, type: "signup" }))); assert.equal(both.filter((r) => !r.error).length, 1, "a code serves once, also twice at the same time");
+  const both = await Promise.all([1, 2].map(() => b.verifyOtp({ email: "nueva@x.invalid", token: code, type: "signup" }))); assert.equal(both.filter((r) => !r.error).length, 1, "a code serves once, also twice at the same time");
   await enter("nueva@x.invalid", "Clave nueva 1"); assert.ok((await pgRows("select email_confirmed_at c from auth.users where email='nueva@x.invalid'"))[0].c);
   // Nobody is told that somebody has an account.
   const again = ok(await browser().signUp({ email: "luis@x.invalid", password: "Clave nueva 1" })); assert.deepEqual([again.user.identities, again.user.id === LUIS, letter("luis@x.invalid")], [[], false, undefined]);
@@ -285,10 +288,10 @@ test("the switch: with Supabase leading nothing is answered here, and with D1 do
 });
 
 test("Supabase has everything to go back: password, sessions and their keys; an old copy never covers a new one; and it can be brought again", async () => {
-  supa.down = true; const b = await enter(); ok(await b.updateUser({ password: "Clave cambiada 1", data: { full_name: "Ana B" } })); supa.down = false; assert.equal(await minute(), "done"); assert.equal(sql("select 1 from person_changes where done<v").length, 0);
+  supa.down = true; const b = await enter(); ok(await b.updateUser({ password: "Clave cambiada 1", data: { full_name: "Ana B" } })); supa.down = false; leave(121_000); assert.equal(await minute(), "done"); assert.equal(sql("select 1 from person_changes where done<v").length, 0);
   const s = ok(await b.refreshSession()).session, [u] = await pgRows(`select encrypted_password p,raw_user_meta_data->>'full_name' n from auth.users where id='${ANA}'`); assert.ok(app.bcrypt.compareSync("Clave cambiada 1", u.p)); assert.equal(u.n, "Ana B");
   assert.deepEqual(await pgRows(`select r.token,r.parent is not null p from auth.refresh_tokens r join auth.sessions s on s.id=r.session_id where s.user_id='${ANA}' and not r.revoked`), [{ token: s.refresh_token, p: true }]);
-  await pg.exec("update auth.users set banned_until=null"); assert.equal((await pg.query("select public.accounts_apply($1::jsonb) a", [JSON.stringify({ id: ANA, v: 1, person: null })])).rows[0].a, "old"); assert.equal(sql("select v from account_state where k='leads'")[0].v, "1"); ask(); assert.equal(await minute(), "done"); assert.equal(sql("select 1 from people where id=?", ANA).length, 1, "while D1 leads nothing is brought");
+  assert.equal((await pg.query("select public.accounts_apply($1::jsonb) a", [JSON.stringify({ id: ANA, v: 1, person: null })])).rows[0].a, "old"); assert.equal(sql("select v from account_state where k='leads'")[0].v, "1"); ask(); assert.equal(await minute(), "done"); assert.equal(sql("select 1 from people where id=?", ANA).length, 1, "while D1 leads nothing is brought");
   // Back to Supabase, and later here again: the same session goes on.
   lead(0); assert.equal(await minute(), "brought"); assert.deepEqual(JSON.parse(sql("select v from account_state where k='last'")[0].v).different, []); lead(1); const again = ok(await browser().refreshSession({ refresh_token: s.refresh_token })).session; assert.equal(claims(again.access_token).session_id, claims(s.access_token).session_id);
 });
@@ -306,6 +309,115 @@ test("what no longer serves is deleted, and what is still waiting for Supabase i
 
 test("the letters say nothing that somebody wrote as if it were the page", () => {
   const { html } = app.letterHtml({ kind: "email_change", code: "123456", link: "ab", from: "<b>x</b>@x.invalid", next: "\"><script>" }, SITE); assert.ok(!html.includes("<script>") && !html.includes("<b>x")); assert.ok(html.includes(`${SITE}/auth/callback?token_hash=ab`)); assert.ok(!html.includes("123456")); assert.ok(!app.letterHtml({ kind: "signup", code: "123456", link: "ab" }, SITE).html.includes("token_hash"));
+});
+
+// ── After the review of 28 December ──
+const direct = (q) => pg.query(q).then(() => "written", (e) => e.message);
+test("while D1 leads Supabase takes no account from anybody else, only what goes on: renewing, and the deletion that was asked for", async () => {
+  lead(0); ask("lead"); assert.equal(await minute(), "leads", JSON.stringify(last())); assert.deepEqual([last().ok, last().leads, sql("select v from account_state where k='leads'")[0].v, sql("select 1 from account_state where k='settling'").length], [true, true, "1", 0]);
+  for (const [name, q] of Object.entries({ "a new account": `insert into auth.users(id,email) values('${uid(50)}','aparte@x.invalid')`, password: `update auth.users set encrypted_password='x' where id='${ANA}'`, "e-mail": `update auth.users set email='otro@x.invalid' where id='${ANA}'`, block: `update auth.users set banned_until=null where id='${BLOCKED}'`, deletion: `delete from auth.users where id='${LUIS}'`,
+    "a way in": `insert into auth.identities(id,user_id,provider,provider_id,identity_data) values('${uid(51)}','${ANA}','google','z','{}')`, "a factor less": `delete from auth.mfa_factors where user_id='${BOSS}'`, "a new session": `insert into auth.sessions(id,user_id,aal) values('${uid(52)}','${ANA}','aal1')`, "more level": `update auth.sessions set aal='aal2' where id='${uid(31)}'`, "a level by hand": `insert into auth.mfa_amr_claims(session_id,authentication_method) values('${uid(31)}','totp')`, "a session closed": `delete from auth.sessions where id='${uid(31)}'` })) assert.match(await direct(q), /changed in D1/, name);
+  // A page from before the change renews there; D1 goes on writing, and its key is again the good one.
+  assert.equal(await direct(`update auth.refresh_tokens set revoked=true where token='luis'`), "written"); assert.equal(await direct(`insert into auth.refresh_tokens(token,session_id,revoked,parent,user_id) values('luis2','${uid(33)}',false,'luis','${LUIS}')`), "written"); assert.equal(await direct(`update auth.sessions set updated_at=now() where id='${uid(33)}'`), "written"); assert.equal(await direct(`update auth.users set last_sign_in_at=now(),updated_at=now() where id='${LUIS}'`), "written");
+  const luis = browser(); ok(await luis.refreshSession({ refresh_token: "luis" })); ok(await luis.updateUser({ password: "Clave cambiada 1" })); assert.equal(await minute(), "done"); const live = async () => (await pgRows(`select token from auth.refresh_tokens where session_id='${uid(33)}' and not revoked`)).map((r) => r.token); assert.deepEqual(await live(), [(await sessionOf(luis)).refresh_token]);
+  await pg.exec(`update auth.refresh_tokens set revoked=true;insert into auth.refresh_tokens(token,session_id,revoked) values('luis3','${uid(33)}',false)`); ok(await luis.updateUser({ data: { y: 1 } })); assert.equal(await minute(), "done"); assert.deepEqual(await live(), [(await sessionOf(luis)).refresh_token]);
+  // The deletion of the site ends in the database: only for whom it was asked, and it takes everything that hangs from it.
+  await pg.exec(`insert into public.account_deletion_requests values(1,'${LUIS}','processing'),(2,'${ANA}','failed')`); assert.match(await direct(`delete from auth.users where id='${ANA}'`), /changed in D1/); assert.equal(await direct(`delete from auth.users where id='${LUIS}'`), "written"); assert.equal((await pgRows(`select 1 from auth.sessions where user_id='${LUIS}'`)).length, 0);
+  // Back: it opens, and only then Supabase leads.
+  const ana = await enter(); ask("back"); assert.equal(await minute(), "back"); assert.equal(sql("select v from account_state where k='leads'")[0].v, "0"); assert.equal(await direct(`update auth.users set last_sign_in_at=now() where id='${ANA}'`), "written"); assert.equal(await direct(`insert into auth.sessions(id,user_id,aal) values('${uid(52)}','${ANA}','aal1')`), "written"); assert.ok((await pgRows(`select 1 from auth.refresh_tokens where token='${(await sessionOf(ana)).refresh_token}' and not revoked`)).length);
+});
+
+test("the change: nothing that moves in the middle is lost, it does not lead with a difference, and a change by hand ends the same", async () => {
+  const real = globalThis.fetch, at = async (n, what) => { let exports = 0; globalThis.fetch = async (i, o) => { if (String(i).endsWith("accounts_export") && ++exports === n) await what(); return real(i, o); }; try { return await minute(); } finally { globalThis.fetch = real; } };
+  // Between the first reading and the closing somebody changes the password there; between the last one and leading, somebody renews.
+  lead(0); ask("lead"); assert.equal(await at(2, () => pg.exec(`set ccr.accounts='d1';update auth.users set raw_user_meta_data='{"full_name":"Tarde"}' where id='${ANA}';reset ccr.accounts`)), "leads", JSON.stringify(last())); assert.match(sql("select user_meta from people where id=?", ANA)[0].user_meta, /Tarde/);
+  lead(0); await minute(); ask("lead"); assert.equal(await at(3, async () => { assert.equal((await browser().refreshSession({ refresh_token: "cuatro" })).error.status, 503, "a key on its way does not sign anybody out"); await pg.exec(`update auth.refresh_tokens set revoked=true where token='tres';update auth.users set last_sign_in_at=now(),updated_at=now() where id='${ANA}';insert into auth.refresh_tokens(token,session_id,revoked,parent) values('cuatro','${uid(31)}',false,'tres')`); }), "leads", JSON.stringify(last())); ok(await browser().refreshSession({ refresh_token: "cuatro" }));
+  // Something that slipped in is seen after leading.
+  lead(0); await minute(); ask("lead"); assert.equal(await at(3, () => pg.exec(`set ccr.accounts='d1';update auth.users set email='colado@x.invalid' where id='${LUIS}';reset ccr.accounts`)), "different"); assert.deepEqual([last().ok, last().different.map((x) => x.table)], [false, ["people"]]);
+  // By hand, without asking: the next minute closes Supabase, and opens it when it leads again.
+  lead(0); assert.equal(await minute(), "rest"); assert.equal(await direct(`update auth.users set email='luis@x.invalid' where id='${LUIS}'`), "written"); ask(); assert.equal(await minute(), "brought"); lead(1); await minute(); assert.match(await direct(`update auth.users set email='q@x.invalid' where id='${LUIS}'`), /changed in D1/); lead(0); await minute(); assert.equal(await direct(`update auth.users set last_sign_in_at=now() where id='${LUIS}'`), "written");
+  // It cannot close: it does not lead.
+  await pg.exec("update public.accounts_door set until='-infinity' where k='apply'"); ask("lead"); assert.equal(await minute(), "failed"); assert.match(last().why, /guard 400/); assert.equal(sql("select v from account_state where k='leads'")[0].v, "0");
+});
+
+test("the limits count a house and not each of its addresses, and there is one for everybody", async () => {
+  for (const [a, b] of [["2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"], ["2001:DB8:1:2::9", "2001:db8:1:2::/64"], ["2001:db8::1", "2001:db8:0:0::/64"], ["2001:0db8:0001:0002::1", "2001:db8:1:2::/64"], ["::ffff:203.0.113.7", "203.0.113.7"], ["203.0.113.7", "203.0.113.7"], [null, null]]) assert.equal(app.netOf(a), b);
+  for (let i = 0; i < 10; i++) { ip = `2001:db8:1:2::${i + 1}`; await browser().signInWithPassword({ email: "ana@x.invalid", password: "mala" }); } ip = "2001:db8:1:2:ffff::1"; assert.equal(why(await browser().signInWithPassword({ email: "ana@x.invalid", password: PASS })), "over_request_rate_limit"); ip = "2001:db8:1:3::1"; await enter();
+  // Everybody together: letters and passwords.
+  db.sql.exec("delete from attempts"); ip = "198.51.100.9"; const only = async () => { const before = new Set(sql("select k from attempts").map((r) => r.k)); return (k) => before.has(k); };
+  await only(); ok(await browser().signInWithOtp({ email: "luis@x.invalid" })); const letters = sql("select k from attempts where n=1").length; assert.ok(letters >= 5); db.sql.exec("update attempts set n=1999"); ip = "198.51.100.10"; db.sql.exec("delete from attempts where until<" + (Date.now() + 86_300_000)); assert.equal(why(await browser().signInWithOtp({ email: "ana@x.invalid" })), null); const sent = mails.length; ip = "198.51.100.11"; assert.deepEqual([why(await browser().signInWithOtp({ email: "solo@x.invalid" })), why(await browser().resetPasswordForEmail("nadie@x.invalid"))], ["over_email_send_rate_limit", "over_email_send_rate_limit"]); assert.equal(mails.length, sent);
+  db.sql.exec("delete from attempts"); await browser().signInWithPassword({ email: "nadie@x.invalid", password: "x" }); db.sql.exec("update attempts set n=6000"); ip = "198.51.100.12"; assert.equal(why(await browser().signInWithPassword({ email: "luis@x.invalid", password: PASS })), "over_request_rate_limit");
+});
+
+test("letters by day, and what only travels as a link has no code to guess", async () => {
+  for (let i = 0; i < 20; i++) { ip = `198.51.100.${i}`; ok(await browser().signInWithOtp({ email: "luis@x.invalid" })); leave(3_600_001); } ip = "198.51.100.99"; assert.equal(why(await browser().signInWithOtp({ email: "luis@x.invalid" })), "over_email_send_rate_limit"); leave(86_400_000); ok(await browser().signInWithOtp({ email: "luis@x.invalid" }));
+  await browser().resetPasswordForEmail("ana@x.invalid"); const b = await enter("solo@x.invalid", PASS).catch(() => null); assert.equal(b, null); const ana = await enter(); ok(await ana.updateUser({ email: "ana2@x.invalid" })); assert.deepEqual(sql("select distinct code_k from codes where kind in('recovery','email_new','email_old')").map((r) => r.code_k), [""]);
+  for (const type of ["recovery", "email_change"]) for (const token of ["000000", "123456"]) assert.equal(why(await browser().verifyOtp({ email: "ana@x.invalid", token, type })), "otp_expired"); assert.equal(ok(await admin().generateLink({ type: "recovery", email: "ana@x.invalid" })).properties.email_otp, undefined);
+});
+
+test("the password only stays if it was written in the browser that confirms; if not, another one is asked for", async () => {
+  const other = browser(), owner = browser(), up = (b, password, full_name) => b.signUp({ email: "duena@x.invalid", password, options: { data: { full_name, role: "client" } } });
+  ok(await up(other, "Clave de otro 1", "Otro")); const first = ok(await owner.verifyOtp({ email: "duena@x.invalid", token: letter("duena@x.invalid").code, type: "signup" })); assert.equal(first.user.app_metadata.needs_password, true); assert.equal(why(await other.signInWithPassword({ email: "duena@x.invalid", password: "Clave de otro 1" })), "invalid_credentials");
+  const { user } = ok(await owner.updateUser({ password: "Clave de ella 1" })); assert.equal(user.app_metadata.needs_password, undefined); await enter("duena@x.invalid", "Clave de ella 1");
+  // Somebody was first and she signs up after: hers. And if somebody writes over hers, neither.
+  ok(await up(browser(), "Clave de otro 1", "Otro").then(() => { leave(61_000); return { data: 1, error: null }; })); const signs = (b, email, password) => b.signUp({ email, password, options: { data: { full_name: "Ella" } } });
+  ok(await signs(browser(), "dos@x.invalid", "Clave de otro 1")); leave(61_000); const she = browser(); ok(await signs(she, "dos@x.invalid", "Clave de ella 1")); const s = ok(await she.verifyOtp({ email: "dos@x.invalid", token: letter("dos@x.invalid").code, type: "signup" })); assert.deepEqual([s.user.app_metadata.needs_password, s.user.user_metadata.full_name], [undefined, "Ella"]); await enter("dos@x.invalid", "Clave de ella 1");
+  const she3 = browser(); ok(await signs(she3, "tres@x.invalid", "Clave de ella 1")); leave(61_000); ok(await signs(browser(), "tres@x.invalid", "Clave de otro 1")); assert.equal(ok(await she3.verifyOtp({ email: "tres@x.invalid", token: letter("tres@x.invalid").code, type: "signup" })).user.app_metadata.needs_password, true); assert.equal(sql("select password from people where email='tres@x.invalid'")[0].password, null);
+  // Confirmed in another device, after writing the password there.
+  ok(await signs(browser(), "cuatro@x.invalid", "Clave de ella 1")); const phone = browser(); assert.equal(why(await phone.signInWithPassword({ email: "cuatro@x.invalid", password: "Clave de ella 1" })), "email_not_confirmed"); ok(await phone.verifyOtp({ email: "cuatro@x.invalid", token: letter("cuatro@x.invalid").code, type: "signup" })); await enter("cuatro@x.invalid", "Clave de ella 1");
+});
+
+test("a queue with forty that fail does not stop the rest: each waits longer, blocks and deletions go first, and the stuck ones are named", async () => {
+  await enter(); await minute(); const bad = Array.from({ length: 45 }, (_, i) => uid(1000 + i)); for (const [i, id] of bad.entries()) db.sql.prepare("insert into people(id,email,app_meta,user_meta,created_at,in_supabase) values(?,?,'{}','{}','2026-01-01T00:00:00.000000Z',0)").run(id, `sinperfil${i}@x.invalid`);
+  supa.down = true; const luis = await enter("luis@x.invalid"); await luis.updateUser({ data: { z: 1 } }); await admin().updateUserById(SOLO, { ban_duration: "1h" }); supa.down = false; leave(61_000 * 5); logs.length = 0;
+  for (let i = 0; i < 3; i++) { await minute(); leave(60_000); } assert.equal(sql("select 1 from person_changes where done<v").length, 45); assert.equal((await pgRows(`select raw_user_meta_data->>'z' z from auth.users where id='${LUIS}'`))[0].z, "1");
+  const asked = supa.asked.length; await minute(); assert.ok(supa.asked.length - asked < 45, "they are not all tried each minute"); for (let i = 0; i < 6; i++) { leave(3_600_000); await minute(); await minute(); } assert.ok(logs.some((l) => /cannot be copied/.test(l) && l.includes(bad[0])));
+  // One that has to leave now passes in front of all of them, and forgetting one also counts.
+  db.sql.exec("update person_changes set next_at=0,last_at=0"); supa.down = true; await admin().updateUserById(ANA, { ban_duration: "1h" }); supa.down = false; leave(300_001); db.sql.exec("update person_changes set next_at=0"); const real = globalThis.fetch, order = []; globalThis.fetch = async (i, o) => { if (String(i).endsWith("accounts_apply")) order.push(JSON.parse(o.body).p.id); return real(i, o); }; try { await minute(); } finally { globalThis.fetch = real; } assert.ok(order.slice(0, 5).includes(ANA), String(order.indexOf(ANA)));
+});
+
+test("a deleted account leaves D1 before it is said to be done, or it is an error and is tried again", async () => {
+  const b = await enter(); assert.equal(ok(await admin().updateUserById(ANA, { ban_duration: "876000h" })).user.id, ANA); db.down = true; await assert.rejects(app.forgetHere(ANA)); db.down = false; assert.equal(sql("select 1 from people where id=?", ANA).length, 1);
+  db.sql.prepare("update people set last_sign_in_at='x' where id=?").run(ANA); supa.down = true; await assert.rejects(app.forgetHere(ANA)); supa.down = false; db.sql.prepare("update people set last_sign_in_at=null where id=?").run(ANA); await app.forgetHere(ANA); assert.equal(sql("select 1 from people where id=?", ANA).length, 0); assert.ok((await b.getUser()).error); assert.equal(await minute(), "done"); assert.equal((await pgRows(`select 1 from auth.users where id='${ANA}'`)).length, 1, "Supabase deletes its own"); await app.forgetHere(ANA);
+  lead(0); await app.forgetHere(LUIS); assert.equal(sql("select 1 from people where id=?", LUIS).length, 0, "the copy too");
+  const code = readFileSync("src/lib/account-deletion/process.ts", "utf8"), where = (x) => { const i = code.indexOf(x); assert.ok(i > 0, x); return i; }; assert.ok(where("ban_duration") < where("account_deletion_storage_objects") && where("await forgetAccount(") < where('rpc("finalize_account_deletion"'));
+});
+
+test("what strangers try does not leave outside whoever already entered with that browser; and knowing the password is not enough where there is a second factor", async () => {
+  const phone = await enter(), pass = (b, password = PASS) => b.signInWithPassword({ email: "ana@x.invalid", password });
+  for (let i = 0; i < 110; i++) { ip = `198.51.100.${i}`; await pass(browser(), "mala"); } ip = "203.0.113.7"; assert.equal(why(await pass(browser())), "over_request_rate_limit"); assert.equal(why(await pass(server())), null, "the site, for whoever is inside and changes the password"); assert.equal(why(await pass(phone)), null); for (let i = 0; i < 10; i++) await pass(phone, "mala"); assert.equal(why(await pass(phone)), "over_request_rate_limit", "it has a limit of its own");
+  for (let i = 0; i < 21; i++) { ip = `192.0.2.${i}`; await browser().resetPasswordForEmail("ana@x.invalid"); } ip = "203.0.113.7"; assert.equal(why(await browser().resetPasswordForEmail("ana@x.invalid")), "over_email_send_rate_limit"); assert.equal(why(await phone.resetPasswordForEmail("ana@x.invalid")), null);
+  // Whoever was inside from before is known when the page renews.
+  const old = browser(); ok(await old.refreshSession({ refresh_token: "luis" })); db.sql.exec("update attempts set n=100000"); assert.equal(why(await old.signInWithPassword({ email: "luis@x.invalid", password: PASS })), null);
+  // An administrator: the browser is known only after the code, and then nobody uses up its tries.
+  db.sql.exec("delete from attempts"); const [mine, thief] = [await enter("jefa@x.invalid"), await enter("jefa@x.invalid")], tries = (x, code) => x.mfa.challengeAndVerify({ factorId: uid(21), code }), now = () => app.codeAt(SECRET, step()); assert.equal(sql("select 1 from devices where user_id=?", BOSS).length, 0); ok(await tries(mine, await now())); assert.equal(sql("select 1 from devices where user_id=?", BOSS).length, 1);
+  for (let i = 0; i < 9; i++) await tries(thief, "000000"); const thief2 = await enter("jefa@x.invalid"); assert.equal(why(await tries(thief2, "000000")), "over_request_rate_limit", "another browser is not another count"); leave(31_000); const again = await enter("jefa@x.invalid", PASS, mine); ok(await tries(again, await now()));
+  // A new password: the browsers that were known are not.
+  ok(await mine.updateUser({ password: "Clave cambiada 1" })); assert.equal(sql("select 1 from devices where user_id=?", BOSS).length, 1); assert.ok(!JSON.stringify(sql("select * from devices")).includes(mine.jar.cookie.split("=")[1]));
+});
+
+test("a change of e-mail: both sides have the same hour, one that ran out does not count as answered, and writing again keeps what was answered", async () => {
+  const b = await enter(), use = (link) => server().verifyOtp({ type: "email_change", token_hash: link }), mail = () => sql("select email from people where id=?", ANA)[0].email; ok(await b.updateUser({ email: "ana2@x.invalid" })); assert.equal(sql("select distinct expires_at from codes").length, 1); const [toOld, toNew] = mails.map((m) => m.link);
+  // The letter of the old side disappears without having been answered.
+  db.sql.exec("delete from codes where kind='email_old'"); assert.equal((await use(toNew)).data.user, null); assert.equal(mail(), "ana@x.invalid"); assert.equal(why(await use(toOld)), "otp_expired");
+  leave(61_000); mails = []; ok(await b.resend({ type: "email_change", email: "ana@x.invalid" })); assert.deepEqual(mails.map((m) => m.to), ["ana@x.invalid"], "only to whoever has not answered"); assert.equal(sql("select distinct c.expires_at from codes c join mail_changes m on m.expires_at=c.expires_at").length, 1); assert.equal(ok(await use(mails[0].link)).user.email, "ana2@x.invalid"); assert.equal(sql("select 1 from mail_changes").length, 0);
+  // Another change: what was answered for the one before does not serve.
+  const c = await enter("luis@x.invalid"); mails = []; ok(await c.updateUser({ email: "l1@x.invalid" })); await use(mails[0].link); leave(61_000); ok(await c.updateUser({ email: "l2@x.invalid" })); assert.equal((await use(letter("l2@x.invalid").link)).data.user, null); assert.equal(sql("select email from people where id=?", LUIS)[0].email, "luis@x.invalid"); leave(3_600_001); await minute(); assert.equal(sql("select 1 from mail_changes").length, 0);
+});
+
+test("a way in is added only when the browser that asked comes back, with the session that asked", async () => {
+  const trip = async (b, sub) => { const o = new URL(ok(await b.linkIdentity({ provider: "google", options: { redirectTo: `${SITE}/auth/callback`, skipBrowserRedirect: true } })).url); codes.set(sub, await said(google, { sub, email: `${sub}@x.invalid` }, o.searchParams.get("nonce"))); return new URL((await fetch(`${SITE}/api/cuentas/v1/callback?code=${sub}&state=${o.searchParams.get("state")}`)).headers.get("location")).searchParams.get("code"); }, has = (sub) => sql("select user_id from identities where provider_id=?", sub).map((r) => r.user_id);
+  const luis = await enter("luis@x.invalid"), code = await trip(luis, "v-1"); assert.deepEqual(has("v-1"), [], "coming back is not enough"); const visitor = browser(); assert.ok(why(await visitor.exchangeCodeForSession(code))); assert.deepEqual(has("v-1"), []);
+  const again = await trip(luis, "v-2"), session = claims((await sessionOf(luis)).access_token).session_id; ok(await luis.exchangeCodeForSession(again)); assert.deepEqual(has("v-2"), [LUIS]); assert.equal(claims((await sessionOf(luis)).access_token).session_id, session, "it goes on with its session");
+  // Another account entered in the same browser meanwhile, or the session was closed.
+  const shared = await enter("luis@x.invalid"), c3 = await trip(shared, "v-3"), key = "sb-demo-auth-token-code-verifier", verifier = shared.storage.getItem(key); await enter("ana@x.invalid", PASS, shared); shared.storage.setItem(key, verifier); assert.ok(["session_not_found", "AuthSessionMissingError"].includes(why(await shared.exchangeCodeForSession(c3)))); assert.deepEqual(has("v-3"), []);
+  const c4 = await trip(luis, "v-4"); await admin().signOut((await sessionOf(luis)).access_token, "global"); assert.ok(["session_not_found", "AuthSessionMissingError"].includes(why(await luis.exchangeCodeForSession(c4)))); assert.deepEqual(has("v-4"), []);
+});
+
+test("without the key of the mail it does not start, and a D1 that does not answer lets nobody in nor out", async () => {
+  const e = globalThis[Symbol.for("__cloudflare-context__")].env, b = await enter(), s = await sessionOf(b), { resend: _r, ...rest } = KEYS; lead(0); e.ACCOUNTS_KEYS = JSON.stringify(rest); ask("lead"); assert.equal(await minute(), "failed"); assert.equal(last().why, "mail key"); assert.equal(sql("select v from account_state where k='leads'")[0].v, "0");
+  lead(1); assert.equal((await knock("/recover", { method: "POST", body: { email: "ana@x.invalid" } })).status, 503); e.ACCOUNTS_KEYS = JSON.stringify(KEYS);
+  supa.asked = []; db.slow = true; const at = performance.now(), [r, k] = await Promise.all([server(s).getUser(), knock("/token?grant_type=password", { method: "POST", body: { email: "ana@x.invalid", password: PASS } })]); db.slow = false; assert.deepEqual([r.error.name, r.error.status, k.status], ["AuthRetryableFetchError", 503, 503]); assert.ok(performance.now() - at < 4_000); assert.deepEqual(supa.asked, [], "Supabase is not asked instead"); assert.equal(ok(await server(s).getUser()).user.id, ANA);
 });
 
 test("every client of Supabase is made with the door, and nobody asks the accounts on their own", () => {

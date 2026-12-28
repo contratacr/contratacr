@@ -43,6 +43,7 @@ Código en `src/lib/cuentas/`: `traer.ts` (traer y comparar), `llaves.ts`, `entr
 |---|---|
 | hash que no es bcrypt; secreto que no es base32 | el proyecto los guarda de otra forma: detenerse |
 | sesión con llave de otro formato | esas personas se aceptan por el camino de respaldo (sección 4, punto 5) |
+| tabla que no se puede cerrar | el 945 no se puede aplicar entero: detenerse |
 | otro segundo factor, otro proveedor, sin correo, correo repetido | caso por caso |
 | cuenta sin forma de entrar | entra pidiendo una clave nueva, como hoy |
 | anónima, borrada a medias | no se traen |
@@ -167,7 +168,22 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 
 - **Sesión:** la misma cookie y el mismo tipo de token, de una hora. En D1 solo queda el HMAC de la llave de renovación. Dos pestañas a la vez siguen adentro; una llave vieja cierra la sesión.
 - **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, paso 1).
-- **Mientras los datos sigan en Supabase**, cada cambio de cuenta se copia allá. Una cuenta nueva y un segundo factor nuevo no se dan por hechos hasta que Supabase los tiene; lo demás espera y se manda cada minuto.
+- **Mientras los datos sigan en Supabase**, cada cambio de cuenta se copia allá. Una cuenta nueva y un segundo factor nuevo no se dan por hechos hasta que Supabase los tiene; lo demás espera y se manda cada minuto. Una que falla espera cada vez más y no detiene a las otras; bloqueos y eliminaciones van primero, y desde el quinto intento sale en los registros con su número de cuenta.
+- **Con D1 al mando, Supabase no acepta cambios de cuentas de nadie más:** ni altas, ni claves, correos, segundos factores o sesiones nuevas, ni por su API ni por SQL. Sí deja renovar una sesión abierta y terminar una eliminación pedida.
+- **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se descarta y la pantalla pide una nueva.
+- **Un navegador que ya entró** a una cuenta tiene sus propios topes, y lo que otros intenten no lo deja afuera. Con segundo factor, cuenta desde que pasó el código. Se reconoce con una cookie propia que no da acceso a nada (`ccr_navegador`).
+- **Agregar Google o Apple** se completa cuando vuelve el navegador que lo pidió, con esa misma sesión.
+- **Eliminar una cuenta:** primero se bloquea, después sale de D1 y al final de Supabase. Si algo falla, la solicitud queda pendiente y se reintenta.
+- **Si D1 tarda** más de 2 segundos en decir quién manda, o 5 en lo demás, la respuesta es "no disponible": nadie entra, a nadie se le cierra la sesión y no se le pregunta a Supabase en su lugar.
+- **Topes**, por navegador o red (IPv6 se cuenta por /64) y para todos juntos:
+
+| Qué | Tope |
+|---|---|
+| Clave | 10 cada 15 min por red y cuenta; 200 cada 15 min por red; 100 por hora por cuenta; 6 000 por hora en total |
+| Correos | 1 por minuto, 5 por hora y 10 por día por red y correo; 60 por hora por red; 20 por día por correo; 2 000 por día en total |
+| Código por correo | 10 intentos y una hora. Recuperar y cambiar de correo, solo por enlace |
+| Segundo factor | 8 cada 5 min y 30 por hora |
+
 - **Más estricto que hoy:** cambiar de correo se confirma desde los dos; un código de segundo factor sirve una vez; hay topes por cuenta además de por IP; Google y Apple exigen PKCE; quien toma una cuenta que nadie confirmó deja sin efecto la clave anterior.
 
 ### Encender en test
@@ -179,13 +195,15 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 | 3 | Secreto `ACCOUNTS_KEYS` en los tres Workers (campos en `secretos.ts`). Guardar una copia: sin él no se leen los segundos factores | dueño |
 | 4 | Google y Apple: agregar `https://<sitio>/api/cuentas/v1/callback`, sin quitar la de Supabase | dueño |
 | 5 | Aplicar el 945 y desplegar con `ACCOUNTS_D1=1` en `D1_SWITCHES`. Supabase sigue mandando. Dejarlo unos días: las pestañas viejas hablan directo con Supabase | quien despliega |
-| 6 | Correr `REVIEW_SQL` (sección 3). Abrir las puertas del 945 (`accounts_door`; `export` por una hora) | quien despliega |
-| 7 | En D1, `ask`=`bring`; esperar que `last` diga `ok:true`. Enseguida, `update account_state set v='1' where k='leads'` | quien despliega |
+| 6 | Correr `REVIEW_SQL` (sección 3). Abrir las puertas `apply` y `export` del 945 (`accounts_door`; `export` por una hora). `guard` no se toca a mano | quien despliega |
+| 7 | En D1, `insert or replace into account_state values('ask','bring')`: trae y compara, sin cambiar nada. Después `'ask','lead'` | quien despliega |
 | 8 | Las pruebas de la sección 8 | dueño y equipo |
 
-Entre traer y `leads` no debe cambiar ninguna cuenta: hacerlo seguido y a una hora sin gente.
+`lead` hace todo el cambio en el siguiente minuto: trae, cierra las cuentas de Supabase, trae y compara otra vez, pone a D1 al mando y vuelve a comparar. Con una diferencia antes de mandar, abre Supabase y no cambia nada. El resultado queda en `last`, solo con cantidades. Si dice `leads:true` y `ok:false`, algo cambió en el medio: revisar esas tablas o regresar. Dura segundos, y mientras tanto no se puede entrar ni registrarse; mejor a una hora sin gente.
 
-**Regresar:** `update account_state set v='0' where k='leads'`. Vale en el siguiente pedido, sin desplegar; un navegador abierto tarda hasta 30 segundos. Antes, esperar que `person_changes` no tenga filas con `done<v`.
+**Regresar:** `insert or replace into account_state values('ask','back')`. En el siguiente minuto, cuando Supabase tiene todo, abre sus cuentas y le devuelve el mando; un navegador abierto tarda hasta 30 segundos.
+
+**De emergencia**, sin esperar la cola: `update account_state set v='0' where k='leads'`. Las sesiones se renuevan enseguida; entrar y registrarse, cuando el minuto siguiente abra Supabase. Lo que no se había copiado se pierde.
 
 ### Cuánto procesador pide una clave
 
@@ -202,16 +220,18 @@ Solo lo piden entrar con clave, registrarse y cambiar la clave. Renovar o leer l
 
 | Prueba | Qué cubre |
 |---|---|
-| `tests/direct-chat/cuentas-vivas.test.mjs` (26) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
-| `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, regreso e ida otra vez |
+| `tests/direct-chat/cuentas-vivas.test.mjs` (37) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
+| `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, lo que Supabase rechaza mientras tanto, eliminar una cuenta, regreso e ida otra vez |
 
 ### Lo que sigue en Supabase o tiene límite
 
 - El 945 y la copia, hasta que los datos salgan. Las funciones SQL y los guiones de mantenimiento que leen `auth.*` (`verify-native-social-linking`, `seed-cuentas-manuales`, demostración de Pro).
 - Los códigos pedidos antes del cambio dejan de servir: se piden otra vez.
-- Un cambio hecho a mano en `auth.*` mientras manda D1 no llega a D1, salvo eliminar.
+- Mientras manda D1, los guiones que crean o cambian cuentas directo en Supabase fallan.
+- Una pestaña de antes del cambio que siga abierta renueva en Supabase; al recargar puede tener que entrar otra vez. Por eso el paso 5 espera unos días.
+- En un navegador nuevo, mientras alguien intenta muchas claves o pide muchos correos de una cuenta, su dueño puede tener que esperar.
 - Si se vacía la base de D1, vaciar también `public.accounts_from_d1`.
-- Sin llave de Resend en `ACCOUNTS_KEYS`, los correos salen por el servicio del resto del sitio, que guarda una copia de lo que envía.
+- Sin llave de Resend en `ACCOUNTS_KEYS` no enciende: el otro servicio guarda una copia de lo que envía.
 - Si D1 no contesta, nadie entra ni sale: las pantallas dicen que se intente otra vez.
 
 ### Sin comprobar

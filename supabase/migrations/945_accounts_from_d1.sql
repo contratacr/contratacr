@@ -2,22 +2,24 @@
 --  * accounts_apply: leaves one account here as D1 has it: its row, ways in, second factors and open sessions. The rules of the data (auth.uid(), the second factor) and
 --    everything that hangs from auth.users go on working, and going back finds each person with the password and the session of that moment.
 --  * accounts_export: everything that D1 must bring, of one moment.
--- Both are closed: they answer only while accounts_door says so, which only SQL can change. Never called from a browser. No account is changed by this file.
+--  * accounts_guard: while D1 leads, nothing else writes accounts here: no new one, password, e-mail, factor or session. What goes on: renewing a session that is open, and the
+--    deletion that the site already asked for (finalize_account_deletion). D1 closes it just before leading and opens it when going back.
+-- Both are closed: they answer only while accounts_door says so, which only SQL can change ('guard' is the exception: accounts_guard moves it). Never called from a browser. No account is changed by this file.
 -- Service role only. Undo: docs/infra/rollback/945_accounts_from_d1.sql.
 begin;
 set local lock_timeout='5s';
 
 do $$ declare t text;begin
  foreach t in array array['auth.users','auth.identities','auth.sessions','auth.refresh_tokens','auth.mfa_factors','auth.mfa_amr_claims'] loop
-  if not has_table_privilege(t,'select,insert,update,delete') then
+  if not (has_table_privilege(t,'select') and has_table_privilege(t,'insert') and has_table_privilege(t,'update') and has_table_privilege(t,'delete') and has_table_privilege(t,'trigger')) then
    raise exception 'This project does not let this role write %: nothing was changed and the accounts stay in Supabase',t using errcode='42501';
   end if;
  end loop;
 end $$;
 
--- `until`: open until then. 'apply' stays open as long as D1 leads ('infinity'); 'export', an hour each time.
-create table public.accounts_door(k text primary key check(k in('apply','export')),until timestamptz not null default '-infinity');
-insert into public.accounts_door(k) values('apply'),('export');
+-- `until`: open until then. 'apply' stays open as long as D1 leads ('infinity'); 'export', an hour each time; 'guard', closed to everybody else until then.
+create table public.accounts_door(k text primary key check(k in('apply','export','guard')),until timestamptz not null default '-infinity');
+insert into public.accounts_door(k) values('apply'),('export'),('guard');
 -- The last copy of each account that arrived: an older one never covers it.
 create table public.accounts_from_d1(user_id uuid primary key,v bigint not null,at timestamptz not null default now());
 alter table public.accounts_door enable row level security;
@@ -30,6 +32,8 @@ begin
  if not exists(select 1 from public.accounts_door where k='apply' and until>now()) then raise exception 'accounts: closed' using errcode='42501';end if;
  if who is null or ver is null then raise exception 'accounts: incomplete' using errcode='22023';end if;
  perform pg_advisory_xact_lock(hashtextextended('accounts:'||who,0));
+ -- What the guard looks for. Only for this transaction, and taken away at the end.
+ perform set_config('ccr.accounts','d1',true);
  if exists(select 1 from public.accounts_from_d1 where user_id=who and v>=ver) then return 'old';end if;
  if jsonb_typeof(u) is distinct from 'object' then
   delete from auth.users where id=who;
@@ -76,10 +80,13 @@ begin
     end if;
     -- `parent`: Supabase also takes the key before the last one, for two tabs that renew at once.
     insert into auth.refresh_tokens(instance_id,token,user_id,revoked,created_at,updated_at,session_id,parent) values('00000000-0000-0000-0000-000000000000',s->>'key',who::text,false,now(),now(),(s->>'id')::uuid,
-     coalesce(s->>'before',(select token from auth.refresh_tokens where session_id=(s->>'id')::uuid order by id desc limit 1)));
+     coalesce(s->>'before',(select token from auth.refresh_tokens where session_id=(s->>'id')::uuid order by id desc limit 1)))
+     -- A page from before the change may have renewed here since: the key of D1 is the good one again.
+     on conflict(token) do update set revoked=false,updated_at=now();
    end if;
   end loop;
  end if;
+ perform set_config('ccr.accounts','',true);
  insert into public.accounts_from_d1(user_id,v) values(who,ver) on conflict(user_id) do update set v=excluded.v,at=now();
  return 'ok';
 end $$;
@@ -96,7 +103,51 @@ begin
   'old_keys',(select coalesce(json_agg(r),'[]') from (select distinct x.token,x.session_id from (select r.token,r.session_id from auth.refresh_tokens r where not r.revoked union select r.parent,r.session_id from auth.refresh_tokens r where not r.revoked and r.parent<>'') x join auth.sessions s on s.id=x.session_id join auth.users u on u.id=s.user_id where u.deleted_at is null and not u.is_anonymous and (s.not_after is null or s.not_after>now())) r)) into j;
  return j;
 end $$;
-revoke all on function public.accounts_apply(jsonb),public.accounts_export() from public,anon,authenticated;
-grant execute on function public.accounts_apply(jsonb),public.accounts_export() to service_role;
+
+create function public.accounts_guard(p_on boolean) returns boolean language plpgsql security definer set search_path='' set lock_timeout='5s' as $$
+begin
+ if p_on is null then raise exception 'accounts: incomplete' using errcode='22023';end if;
+ if p_on and not exists(select 1 from public.accounts_door where k='apply' and until>now()) then raise exception 'accounts: closed' using errcode='42501';end if;
+ -- It waits for the writes that are half way, and those that come after see it: nothing slips in between.
+ lock table auth.users,auth.identities,auth.mfa_factors,auth.sessions,auth.mfa_amr_claims,auth.refresh_tokens in share row exclusive mode;
+ update public.accounts_door set until=(case when p_on then 'infinity' else '-infinity' end)::timestamptz where k='guard';
+ return p_on;
+end $$;
+
+create function public.accounts_only_from_d1() returns trigger language plpgsql security definer set search_path='' as $$
+declare o jsonb;n jsonb;
+begin
+ if not exists(select 1 from public.accounts_door where k='guard' and until>now()) or coalesce(current_setting('ccr.accounts',true),'')='d1' then
+  return case when tg_op='DELETE' then old else new end;
+ end if;
+ if tg_op='DELETE' then
+  o:=to_jsonb(old);
+  -- The deletion that the site asked for, and what goes away with the account or the session.
+  if tg_table_name='users' then
+   if exists(select 1 from public.account_deletion_requests r where r.user_id=(o->>'id')::uuid and r.status='processing') then return old;end if;
+  elsif tg_table_name in('refresh_tokens','mfa_amr_claims') then
+   if not exists(select 1 from auth.sessions s where s.id=(o->>'session_id')::uuid) then return old;end if;
+  elsif not exists(select 1 from auth.users u where u.id=(o->>'user_id')::uuid) then return old;
+  end if;
+ elsif tg_table_name='refresh_tokens' then
+  -- A session that is open goes on, for the pages from before the change and while going back.
+  if exists(select 1 from auth.sessions s where s.id=new.session_id) then return new;end if;
+ elsif tg_table_name='sessions' and tg_op='UPDATE' then
+  o:=to_jsonb(old);n:=to_jsonb(new);
+  if (o->>'id',o->>'user_id',o->>'aal',o->>'factor_id',o->>'not_after',o->>'created_at') is not distinct from (n->>'id',n->>'user_id',n->>'aal',n->>'factor_id',n->>'not_after',n->>'created_at') then return new;end if;
+ elsif tg_op='UPDATE' and tg_table_name='users' then
+  -- Renewing also writes when it was. `confirmed_at` is calculated by the table, and is still empty here.
+  if to_jsonb(old)-array['last_sign_in_at','updated_at','confirmed_at']=to_jsonb(new)-array['last_sign_in_at','updated_at','confirmed_at'] then return new;end if;
+ end if;
+ raise exception 'accounts: they are changed in D1' using errcode='42501';
+end $$;
+do $$ declare t text;begin
+ foreach t in array array['users','identities','sessions','refresh_tokens','mfa_factors','mfa_amr_claims'] loop
+  execute format('create trigger accounts_only_from_d1 before insert or update or delete on auth.%I for each row execute function public.accounts_only_from_d1()',t);
+ end loop;
+end $$;
+
+revoke all on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean),public.accounts_only_from_d1() from public,anon,authenticated;
+grant execute on function public.accounts_apply(jsonb),public.accounts_export(),public.accounts_guard(boolean) to service_role;
 notify pgrst,'reload schema';
 commit;

@@ -63,13 +63,14 @@ async function reactivateAccount(userId: string): Promise<"ok" | "deletion-pendi
   return "ok";
 }
 
-async function serverSupabase() {
+/** `session`: what this browser had when it came back from a provider (src/lib/cuentas/puerta.ts). */
+async function serverSupabase(session?: () => string | null) {
   const cookieStore = await cookies();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
-      global: { fetch: accountsFetch() },
+      global: { fetch: accountsFetch(undefined, session) },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -193,7 +194,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${origin}/${callbackLocale}?auth=unsafe_prod_env_blocked`);
     }
 
-    const supabase = await serverSupabase();
+    let had: string | null = null;
+    const supabase = await serverSupabase(() => had);
 
     // Finalize the session. OAuth + password reset arrive with a PKCE `code`
     // (exchangeCodeForSession). Email-link OTP flows — notably EMAIL CHANGE
@@ -202,6 +204,7 @@ export async function GET(request: NextRequest) {
     // lands on the error page (= the main page). The token_hash flow needs NO PKCE
     // code_verifier (so it works from any browser/device) and NO redirect_to allowlist.
     const hadSessionBeforeVerification = !!(await supabase.auth.getUser()).data.user;
+    if (code && hadSessionBeforeVerification) had = (await supabase.auth.getSession()).data.session?.access_token ?? null;
     const { data, error } = tokenHash
       ? await supabase.auth.verifyOtp({ type: (type ?? "email") as EmailOtpType, token_hash: tokenHash })
       : await supabase.auth.exchangeCodeForSession(code!);

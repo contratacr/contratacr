@@ -6,9 +6,9 @@ import type {SigningKey,Social} from './base';
 //  pepper, vault   the two keys of llaves.ts                      sign     private ES256 JWK, with its kid: the same one that was imported in Supabase
 //  accept          public keys of tokens that are still going around, if any
 //  google          {client, audiences[], secret}                  apple    {client, audiences[], team, key, p8}
-//  resend          key of the service that sends the codes
+//  resend          key of the service that sends the codes. Without it the accounts do not start: any other way of sending keeps a copy of the code
 export type AccountsEnv={ACCOUNTS_D1?:string;CUENTAS_D1?:D1Database;ACCOUNTS_KEYS?:string;NEXT_PUBLIC_SUPABASE_URL?:string;NEXT_PUBLIC_APP_URL?:string;SUPABASE_SERVICE_ROLE_KEY?:string;/** Origins, between spaces, that may also receive whoever signs in. */ACCOUNTS_ORIGINS?:string;/** Where the provider comes back to, if it is not `<site>/api/cuentas/v1`. */ACCOUNTS_HERE?:string};
-type Written={pepper:string;vault:string;sign:SigningKey;accept?:SigningKey[];google?:{client:string;audiences?:string[];secret?:string};apple?:{client:string;audiences?:string[];team?:string;key?:string;p8?:string};resend?:string};
+type Written={pepper:string;vault:string;sign:SigningKey;accept?:SigningKey[];google?:{client:string;audiences?:string[];secret?:string};apple?:{client:string;audiences?:string[];team?:string;key?:string;p8?:string};resend:string};
 export type Secrets={keys:Keys;written:Written};
 
 // Kept once it is ready, never while it is being made: a request of a Worker cannot wait for the work of another.
@@ -18,6 +18,7 @@ export async function secretsOf(env:AccountsEnv):Promise<Secrets>{
  if(kept?.text===text)return kept.secrets;
  const w=JSON.parse(text) as Written;
  if(w.sign?.kty!=='EC'||w.sign.crv!=='P-256'||!w.sign.d||!w.sign.kid)throw new Error('accounts: signing key');
+ if(typeof w.resend!=='string'||!w.resend)throw new Error('accounts: mail key');
  const secrets={keys:await openKeys(w.pepper,w.vault),written:w};
  kept={text,secrets};return secrets;
 }

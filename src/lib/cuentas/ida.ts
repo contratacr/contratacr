@@ -2,6 +2,7 @@ import {base64Url,fromBase64Url} from './llaves';
 import {readIdToken,whoseAccount,type Claims} from './proveedor';
 import {LEADS,No,iso,type Deps,type Social} from './base';
 import {claim,create,link,type Identity} from './personas';
+import type {Me} from './fichas';
 
 // Google and Apple. Two ways: the page or the phone already has what the provider signed (enterWith), or the browser goes there and comes back (start, back, exchange).
 
@@ -46,13 +47,13 @@ export function goodReturn(d:Deps,to:string|null):string{
  return `${d.site}/auth/callback`;
 }
 /** The address of the provider. `mine`: whoever is inside and adds it. */
-export async function start(d:Deps,q:URLSearchParams,mine:string|null):Promise<string>{
+export async function start(d:Deps,q:URLSearchParams,mine:Me|null):Promise<string>{
  const name=q.get('provider')??'',p=await d.social(name),challenge=q.get('code_challenge')??'';
  if(!p)throw new No(400,'validation_failed','Unsupported provider: provider is not enabled');
  // Without it, whoever stole the way back would be inside.
  if(!/^[A-Za-z0-9_-]{43}$/.test(challenge)||q.get('code_challenge_method')?.toLowerCase()!=='s256')throw new No(400,'validation_failed','PKCE with S256 is required');
  const state=d.keys.fresh(),nonce=d.keys.fresh();
- const {results}=await d.db.prepare(`insert into flows(k,provider,redirect_to,challenge,nonce,link_user,expires_at) select ?1,?2,?3,?4,?5,?6,?7 where ${LEADS} returning k`).bind(await d.keys.seal(`state:${state}`),name,goodReturn(d,q.get('redirect_to')),challenge,nonce,mine,d.now()+TRIP_MS).all();
+ const {results}=await d.db.prepare(`insert into flows(k,provider,redirect_to,challenge,nonce,link_user,link_session,expires_at) select ?1,?2,?3,?4,?5,?6,?7,?8 where ${LEADS} returning k`).bind(await d.keys.seal(`state:${state}`),name,goodReturn(d,q.get('redirect_to')),challenge,nonce,mine?.row.id??null,mine?.session.id??null,d.now()+TRIP_MS).all();
  if(!results.length)throw new No(503,'unexpected_failure','Accounts are not here');
  const u=new URL(p.authorize);
  for(const [k,v] of Object.entries({client_id:p.client,redirect_uri:`${d.here}/callback`,response_type:'code',scope:p.scope,state,nonce,...(name==='apple'?{response_mode:'form_post'}:{prompt:'select_account'})}))u.searchParams.set(k,v);
@@ -60,7 +61,7 @@ export async function start(d:Deps,q:URLSearchParams,mine:string|null):Promise<s
 }
 /** The provider sends the person back. Always an address: with a code for the browser that started, or with what went wrong. */
 export async function back(d:Deps,q:URLSearchParams):Promise<string>{
- const {results:[f]}=await d.db.prepare(`delete from flows where k=?1 and expires_at>?2 and ${LEADS} returning provider,redirect_to,challenge,nonce,link_user`).bind(await d.keys.seal(`state:${q.get('state')??''}`),d.now()).all<{provider:string;redirect_to:string;challenge:string;nonce:string;link_user:string|null}>();
+ const {results:[f]}=await d.db.prepare(`delete from flows where k=?1 and expires_at>?2 and ${LEADS} returning provider,redirect_to,challenge,nonce,link_user,link_session`).bind(await d.keys.seal(`state:${q.get('state')??''}`),d.now()).all<{provider:string;redirect_to:string;challenge:string;nonce:string;link_user:string|null;link_session:string|null}>();
  const to=new URL(f?.redirect_to??goodReturn(d,null));
  const no=(why:string,code:string)=>{to.searchParams.set('error',why);to.searchParams.set('error_code',code);to.searchParams.set('error_description',why);return to.href;};
  if(!f)return no('invalid_request','bad_oauth_state');
@@ -71,8 +72,10 @@ export async function back(d:Deps,q:URLSearchParams):Promise<string>{
   const said=JSON.parse(new TextDecoder().decode(fromBase64Url(token!.split('.')[1]!))) as Record<string,unknown>;
   // Apple says the name only the first time, and beside the token.
   try{const n=(JSON.parse(q.get('user')??'{}') as {name?:{firstName?:string;lastName?:string}}).name;if(n)said.full_name=`${n.firstName??''} ${n.lastName??''}`.trim().slice(0,120);}catch{/* nothing said */}
-  const person=await enterWith(d,f.provider,c,said,f.link_user),pass=d.keys.fresh();
-  await d.db.prepare('insert into grants(k,user_id,challenge,expires_at) values(?1,?2,?3,?4)').bind(await d.keys.seal(`grant:${pass}`),person,f.challenge,d.now()+GRANT_MS).run();
+  // Adding it to an account waits for the browser that asked (exchange): whoever is here may be somebody else.
+  const wait:Waiting|null=f.link_user?{provider:f.provider,claims:c,said,session:f.link_session!}:null;
+  const person=f.link_user??await enterWith(d,f.provider,c,said,null),pass=d.keys.fresh();
+  await d.db.prepare('insert into grants(k,user_id,challenge,link,expires_at) values(?1,?2,?3,?4,?5)').bind(await d.keys.seal(`grant:${pass}`),person,f.challenge,wait&&JSON.stringify(wait),d.now()+GRANT_MS).run();
   to.searchParams.set('code',pass);return to.href;
  }catch(e){return no('server_error',e instanceof No?e.why:'unexpected_failure');}
 }
@@ -81,12 +84,19 @@ async function idToken(d:Deps,p:Social,code:string):Promise<string|null>{
   body:new URLSearchParams({grant_type:'authorization_code',code,client_id:p.client,client_secret:await p.secret(d.now()),redirect_uri:`${d.here}/callback`}).toString()});
  const said=r.ok?await r.json() as {id_token?:unknown}:null;return typeof said?.id_token==='string'?said.id_token:null;
 }
-/** Only the browser that started has what the challenge was made from. Whatever happens, the code served once. */
-export async function exchange(d:Deps,body:Record<string,unknown>):Promise<string>{
+type Waiting={provider:string;claims:Claims;said:Record<string,unknown>;session:string};
+/** Only the browser that started has what the challenge was made from. Whatever happens, the code served once.
+ * A way in is added here, and only to the session that asked for it, which must be the one that this browser still has (`me`). */
+export async function exchange(d:Deps,body:Record<string,unknown>,me:()=>Promise<Me>):Promise<{person:string;/** The session goes on: nobody signed in. */session:string|null}>{
  const code=typeof body.auth_code==='string'?body.auth_code:'',proof=typeof body.code_verifier==='string'?body.code_verifier:'';
- const {results:[g]}=await d.db.prepare(`delete from grants where k=?1 and ${LEADS} returning user_id,challenge,expires_at`).bind(await d.keys.seal(`grant:${code}`)).all<{user_id:string;challenge:string;expires_at:number}>();
+ const {results:[g]}=await d.db.prepare(`delete from grants where k=?1 and ${LEADS} returning user_id,challenge,link,expires_at`).bind(await d.keys.seal(`grant:${code}`)).all<{user_id:string;challenge:string;link:string|null;expires_at:number}>();
  if(!g)throw new No(404,'flow_state_not_found','invalid flow state, no valid flow state found');
  if(g.expires_at<=d.now())throw new No(403,'flow_state_expired','invalid flow state, flow state has expired');
  if(base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof))))!==g.challenge)throw new No(403,'bad_code_verifier','code challenge does not match previously saved code verifier');
- return g.user_id;
+ if(!g.link)return {person:g.user_id,session:null};
+ const w=JSON.parse(g.link) as Waiting,who=await me();
+ if(who.row.id!==g.user_id||who.session.id!==w.session)throw new No(403,'session_not_found','The session that asked for this is not the one that came back');
+ if(who.enrolled&&who.level!=='aal2')throw new No(403,'insufficient_aal','AAL2 session is required');
+ await enterWith(d,w.provider,w.claims,w.said,g.user_id);
+ return {person:g.user_id,session:w.session};
 }

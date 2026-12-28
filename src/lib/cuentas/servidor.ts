@@ -1,8 +1,8 @@
 import {byPassword} from './entrar';
-import {LEADS,No,UUID,forgive,iso,limit,mailOf,plainObject,sameText,type Caller,type Deps} from './base';
-import {change,create,goodEmail,goodPassword,remove,taken} from './personas';
-import {close,mustBeSure,open,personJson,publicKey,renew,whoIs,whole,type Me,type Row} from './fichas';
-import {confirm,makeCode,mayWrite,send,takeCode,takeLink,type Kind} from './codigos';
+import {LEADS,No,UUID,forgive,iso,limit,netOf,mailOf,plainObject,sameText,type Caller,type Deps} from './base';
+import {change,create,goodEmail,goodPassword,remove,rewrite,taken} from './personas';
+import {again,close,mustBeSure,open,settled,personJson,publicKey,renew,whoIs,whole,type Me,type Row} from './fichas';
+import {LIFE_MS,browserKey,confirm,knowBrowser,known,makeCode,mayWrite,send,takeCode,takeLink,type Kind} from './codigos';
 import {challenge,enroll,unenroll,verify} from './factores';
 import {back,exchange,fromIdToken,start} from './ida';
 
@@ -16,6 +16,8 @@ const empty=(status=204)=>new Response(null,{status,headers:{'Cache-Control':'pr
 export const refusal=(e:No)=>json({code:e.status,error_code:e.why,msg:e.message},e.status,e.wait?{'Retry-After':String(e.wait)}:{});
 
 const KINDS:Record<string,readonly Kind[]>={signup:['signup','magiclink'],email:['magiclink','signup'],magiclink:['magiclink'],recovery:['recovery'],email_change:['email_new','email_old']};
+/** Passwords that are looked at in an hour for browsers that nobody knows, among everybody. */
+const CHECKS=6_000;
 const bearer=(r:Request)=>/^Bearer (\S+)$/i.exec(r.headers.get('authorization')??'')?.[1]??null;
 /** "876000h", as Go writes it; "none" lets the account in again. */
 function until(v:unknown,now:number):string|null{
@@ -33,7 +35,7 @@ export async function leads(db:Deps['db']):Promise<boolean>{
 
 /** `path`: what follows `/auth/v1`. */
 export async function serve(d:Deps,request:Request,path:string,caller:Caller):Promise<Response>{
- try{return await route(d,request,path.replace(/\/+$/,'')||'/',caller);}
+ try{return await route(d,request,path.replace(/\/+$/,'')||'/',{...caller,ip:netOf(caller.ip)});}
  catch(e){
   if(e instanceof No)return refusal(e);
   // Only the kind of error: a detail could carry an e-mail.
@@ -66,18 +68,18 @@ async function route(d:Deps,r:Request,path:string,caller:Caller):Promise<Respons
   case 'POST /resend':return json(await resend(d,body,caller));
   case 'POST /verify':return json(await proveMail(d,body,caller));
   case 'GET /user':{const w=await me();return json(personJson(w,await waitingMail(d,w.row.id)));}
-  case 'PUT /user':return json(await changeMe(d,await me(),body));
+  case 'PUT /user':return json(await changeMe(d,await me(),body,caller));
   case 'POST /logout':{
    const which=q.get('scope')??'global',who=await me();if(which!=='global'&&which!=='local'&&which!=='others')throw new No(400,'validation_failed','Unsupported logout scope');
    await close(d,who.row.id,who.session.id,which);await d.later(()=>d.mirror(who.row.id));return empty();
   }
-  case 'GET /user/identities/authorize':{const who=await me();sure(who);return json({url:await start(d,q,who.row.id)});}
+  case 'GET /user/identities/authorize':{const who=await me();sure(who);return json({url:await start(d,q,who)});}
   case 'POST /factors':return json(await enroll(d,await me(),body,d.draw));
  }
  const [,,factor,what]=path.split('/');
  if(path.startsWith('/factors/')&&factor){
   if(r.method==='POST'&&what==='challenge')return json(challenge(await me(),factor,d.now()));
-  if(r.method==='POST'&&what==='verify')return json(await verify(d,await me(),factor,body.code));
+  if(r.method==='POST'&&what==='verify')return json(await verify(d,await me(),factor,body.code,caller.device));
   if(r.method==='DELETE'&&!what){const who=await me(),gone=await unenroll(d,who.row.id,factor,who);await d.later(()=>d.mirror(who.row.id));return json(gone);}
  }
  throw new No(404,'not_found','Not found');
@@ -94,37 +96,53 @@ async function token(d:Deps,grant:string,b:Body,c:Caller,me:()=>Promise<Me>):Pro
   case 'password':{
    const email=mailOf(b.email),plain=typeof b.password==='string'?b.password:'',no=()=>new No(400,'invalid_credentials','Invalid login credentials');
    if(!plain)throw new No(400,'validation_failed','missing password');
-   await limit(d,'enter-ip',c.ip,200,QUARTER);if(!email)throw no();
+   if(!email)throw no();
+   const own=await known(d,email,c.device);
    // Of one address against one account, few; against one account from anywhere, more, so that nobody can leave somebody else outside with a handful of tries.
-   const pair=`${c.ip??'?'}:${email}`;await limit(d,'enter',pair,10,QUARTER);await limit(d,'enter-account',email,100,HOUR);
+   // A browser that already entered this account only answers for itself, and so does the site, which asks for whoever is inside (verify-current-password.ts).
+   const pair=`${own??c.ip??'?'}:${email}`;await limit(d,'enter',pair,10,QUARTER);
+   if(!own&&!c.inside){await limit(d,'enter-ip',c.ip,200,QUARTER);await limit(d,'enter-account',email,100,HOUR);await limit(d,'enter-all','',CHECKS,HOUR);}
    const found=await byPassword(d.db,email,plain.length>1000?plain.slice(0,1000):plain,d.matches,d.now());
+   // Whoever knows the password shows that this browser may keep it when the e-mail is confirmed.
+   if('refused' in found&&found.was&&c.device)await d.db.prepare('update people set made_by=?3 where email=?1 and password=?2 and confirmed_at is null').bind(email,found.was,await browserKey(d,c.device)).run();
    if('refused' in found)throw found.refused==='user_banned'?new No(400,'user_banned','User is banned'):found.refused==='email_not_confirmed'?new No(400,'email_not_confirmed','Email not confirmed'):no();
-   const session=await open(d,found.person,'password',found.was);await forgive(d,'enter',pair);return {...session,weak_password:null};
+   const session=await open(d,found.person,'password',found.was);await forgive(d,'enter',pair);return {...await seen(d,session,c),weak_password:null};
   }
-  case 'refresh_token':await limit(d,'renew-ip',c.ip,2_000,HOUR);return renew(d,b.refresh_token);
+  case 'refresh_token':await limit(d,'renew-ip',c.ip,2_000,HOUR);return seen(d,await renew(d,b.refresh_token),c);
   case 'id_token':{
    await limit(d,'trip-ip',c.ip,120,HOUR);let mine:string|null=null;
    if(b.link_identity===true){const who=await me();sure(who);mine=who.row.id;}
-   return open(d,await fromIdToken(d,b,mine),'oauth');
+   return seen(d,await open(d,await fromIdToken(d,b,mine),'oauth'),c);
   }
-  case 'pkce':return open(d,await exchange(d,b),'oauth');
+  case 'pkce':{
+   const to=await exchange(d,b,()=>whoIs(d,c.session??null));if(to.session)await d.later(()=>d.mirror(to.person));
+   return seen(d,to.session?await again(d,to.person,to.session):await open(d,to.person,'oauth'),c);
+  }
  }
  throw new No(400,'validation_failed','unsupported_grant_type');
 }
 
+/** Remembers the browser that has just entered. It is only a help: without it the session is given all the same. */
+async function seen(d:Deps,given:Body,c:Caller):Promise<Body>{
+ const person=c.device?settled(given):null;if(person)await knowBrowser(d,person,c.device).catch(()=>{});return given;
+}
+
 async function signUp(d:Deps,b:Body,c:Caller):Promise<Body>{
  const email=goodEmail(b.email),password=goodPassword(b.password);
- await limit(d,'new-ip',c.ip,60,HOUR);await mayWrite(d,email,c.ip);
- const hash=await d.hash(password),{results:[known]}=await d.db.prepare('select id,confirmed_at from people where email=?1').bind(email).all<Row>();
+ await limit(d,'new-ip',c.ip,60,HOUR);await mayWrite(d,email,c.ip,await known(d,email,c.device));
+ await limit(d,'enter-all','',CHECKS,HOUR);
+ const hash=await d.hash(password),{results:[there]}=await d.db.prepare('select id,confirmed_at from people where email=?1').bind(email).all<Row>();
  // Somebody who already has an account is not told so to whoever asks: it looks like a new one, without ways in, as today.
- if(known?.confirmed_at)return {...personJson({row:{id:crypto.randomUUID(),email,app_meta:'{"provider":"email","providers":["email"]}',user_meta:JSON.stringify(plainObject(b.data)??{}),created_at:iso(d.now())} as Row,identities:[],factors:[]}),confirmation_sent_at:iso(d.now())};
- let w=known?await whole(d,known.id):null;
- if(!w)w=await create(d,{email,password:hash,confirmed:false,user_meta:{...plainObject(b.data),email,email_verified:false,phone_verified:false},identity:{provider:'email',provider_id:'',data:{...plainObject(b.data),email,email_verified:false,phone_verified:false}}});
+ if(there?.confirmed_at)return {...personJson({row:{id:crypto.randomUUID(),email,app_meta:'{"provider":"email","providers":["email"]}',user_meta:JSON.stringify(plainObject(b.data)??{}),created_at:iso(d.now())} as Row,identities:[],factors:[]}),confirmation_sent_at:iso(d.now())};
+ const made_by=c.device?await browserKey(d,c.device):null,user_meta={...plainObject(b.data),email,email_verified:false,phone_verified:false};
+ let w=there&&await rewrite(d,there.id,hash,made_by,user_meta)?await whole(d,there.id):null;
+ if(w)await d.later(()=>d.mirror(there!.id));
+ else w=await create(d,{email,password:hash,confirmed:false,user_meta,made_by,identity:{provider:'email',provider_id:'',data:user_meta}});
  await send(d,w.row.id,'signup',email);
  return personJson(w,{confirmation_sent_at:iso(d.now())});
 }
 async function enterByMail(d:Deps,b:Body,c:Caller):Promise<Body>{
- const email=goodEmail(b.email);await mayWrite(d,email,c.ip);
+ const email=goodEmail(b.email);await mayWrite(d,email,c.ip,await known(d,email,c.device));
  const {results:[p]}=await d.db.prepare(`select id,banned_until from people where email=?1 and ${LEADS}`).bind(email).all<Row>();
  if(p?.banned_until&&p.banned_until>iso(d.now()))throw new No(403,'user_banned','User is banned');
  let id=p?.id;
@@ -137,42 +155,54 @@ async function enterByMail(d:Deps,b:Body,c:Caller):Promise<Body>{
  await send(d,id,'magiclink',email);return {};
 }
 async function recover(d:Deps,b:Body,c:Caller):Promise<Body>{
- const email=goodEmail(b.email);await mayWrite(d,email,c.ip);
+ const email=goodEmail(b.email);await mayWrite(d,email,c.ip,await known(d,email,c.device));
  const {results:[p]}=await d.db.prepare('select id from people where email=?1').bind(email).all<Row>();
  if(p)await send(d,p.id,'recovery',email);
  return {};
 }
 async function resend(d:Deps,b:Body,c:Caller):Promise<Body>{
  if(b.type!=='signup'&&b.type!=='email_change')throw new No(400,'validation_failed','Missing one of these types: signup, email_change');
- const email=goodEmail(b.email);await mayWrite(d,email,c.ip);
+ const email=goodEmail(b.email);await mayWrite(d,email,c.ip,await known(d,email,c.device));
  const {results:[p]}=await d.db.prepare('select id,confirmed_at from people where email=?1').bind(email).all<Row>();
  if(!p)return {};
  if(b.type==='signup'){if(!p.confirmed_at)await send(d,p.id,'signup',email);return {};}
- const {results:[going]}=await d.db.prepare("select email from codes where user_id=?1 and kind='email_new' and expires_at>?2").bind(p.id,d.now()).all<{email:string}>();
- if(going)await askNewMail(d,p.id,email,going.email);
+ // The same change, with the hour it had, to whoever has not answered yet.
+ const {results:[m]}=await d.db.prepare('select before,next,old_ok,new_ok,expires_at from mail_changes where user_id=?1 and expires_at>?2').bind(p.id,d.now()).all<Moving>();
+ if(m)await writeBoth(d,p.id,m);
  return {};
 }
-async function askNewMail(d:Deps,person:string,from:string|null,next:string){
- if(from)await send(d,person,'email_old',next,{from,next});
- await send(d,person,'email_new',next,{from:from??next,next});
+type Moving={before:string|null;next:string;old_ok:number;new_ok:number;expires_at:number};
+async function writeBoth(d:Deps,person:string,m:Moving){
+ const {before,next}=m;
+ if(before&&!m.old_ok)await send(d,person,'email_old',next,{from:before,next},m.expires_at);
+ if(!m.new_ok)await send(d,person,'email_new',next,{from:before??next,next},m.expires_at);
 }
-const waitingMail=async(d:Deps,person:string)=>{const {results:[n]}=await d.db.prepare("select email from codes where user_id=?1 and kind='email_new' and expires_at>?2").bind(person,d.now()).all<{email:string}>();return n?{new_email:n.email}:{};};
+/** A change that starts takes the place of the one before, with what had been answered. */
+async function askNewMail(d:Deps,person:string,before:string|null,next:string){
+ const m:Moving={before,next,old_ok:before?0:1,new_ok:0,expires_at:d.now()+LIFE_MS};
+ await d.db.batch([d.db.prepare("delete from codes where user_id=?1 and kind in('email_new','email_old')").bind(person),
+  d.db.prepare(`insert into mail_changes(user_id,before,next,old_ok,new_ok,expires_at) select ?1,?2,?3,?4,0,?5 where ${LEADS} on conflict(user_id) do update set before=excluded.before,next=excluded.next,old_ok=excluded.old_ok,new_ok=0,expires_at=excluded.expires_at`).bind(person,before,next,m.old_ok,m.expires_at)]);
+ await writeBoth(d,person,m);
+}
+const waitingMail=async(d:Deps,person:string)=>{const {results:[n]}=await d.db.prepare('select next from mail_changes where user_id=?1 and expires_at>?2').bind(person,d.now()).all<{next:string}>();return n?{new_email:n.next}:{};};
 
 async function proveMail(d:Deps,b:Body,c:Caller):Promise<Body>{
  const kinds=typeof b.type==='string'&&Object.hasOwn(KINDS,b.type)?KINDS[b.type]!:null;if(!kinds)throw new No(400,'validation_failed','Verify requires a verification type');
  const used=b.token_hash!==undefined?await takeLink(d,b.token_hash,kinds):await takeCode(d,goodEmail(b.email),b.token,kinds,c.ip);
  if(used.kind==='email_new'||used.kind==='email_old'){
-  // The other half is still waiting: nothing changes until both have answered.
-  const {results}=await d.db.prepare("select 1 from codes where user_id=?1 and kind in('email_new','email_old')").bind(used.user_id).all();
-  if(results.length)return {msg:'Confirmation link accepted. Please proceed to confirm link sent to the other email',code:200};
+  // What counts is what each side answered, not which letters are left.
+  const side=used.kind==='email_new'?'new_ok':'old_ok';
+  const {results:[m]}=await d.db.prepare(`update mail_changes set ${side}=1 where user_id=?1 and next=?2 and expires_at>?3 and before is (select email from people where id=?1) and ${LEADS} returning old_ok,new_ok`).bind(used.user_id,used.email,d.now()).all<Moving>();
+  if(!m)throw new No(403,'otp_expired','Token has expired or is invalid');
+  if(!m.old_ok||!m.new_ok)return {msg:'Confirmation link accepted. Please proceed to confirm link sent to the other email',code:200};
   await change(d,used.user_id,{email:used.email,confirm:true});
-  return open(d,used.user_id,'otp');
+  return seen(d,await open(d,used.user_id,'otp'),c);
  }
- await confirm(d,used);
- return open(d,used.user_id,'otp');
+ await confirm(d,used,c.device??null);
+ return seen(d,await open(d,used.user_id,'otp'),c);
 }
 
-async function changeMe(d:Deps,me:Me,b:Body):Promise<Body>{
+async function changeMe(d:Deps,me:Me,b:Body,caller:Caller):Promise<Body>{
  const id=me.row.id,email=typeof b.email==='string'&&b.email?goodEmail(b.email):null,next=email&&email!==me.row.email?email:null,c:Parameters<typeof change>[2]={};
  if(b.app_metadata!==undefined)throw new No(403,'not_admin','User not allowed');
  if(b.data!==undefined)c.user_meta=plainObject(b.data)??{};
@@ -183,9 +213,10 @@ async function changeMe(d:Deps,me:Me,b:Body):Promise<Body>{
   if(me.row.password&&await d.matches(plain,me.row.password))throw new No(422,'same_password','New password should be different from the old password.');
   c.password=await d.hash(plain);
  }
- if(next){const {results}=await d.db.prepare('select 1 from people where email=?1').bind(next).all();if(results.length)throw taken();await mayWrite(d,next,null);}
+ if(next){const {results}=await d.db.prepare('select 1 from people where email=?1').bind(next).all();if(results.length)throw taken();await mayWrite(d,next,caller.ip,`person:${id}`);}
  if(c.password||c.user_meta)w=await change(d,id,c,me.session.id,c.password?me.row.password:undefined);
- if(next){await d.db.prepare("delete from codes where user_id=?1 and kind in('email_new','email_old')").bind(id).run();await askNewMail(d,id,me.row.email,next);}
+ if(c.password&&(!me.enrolled||me.level==='aal2'))await knowBrowser(d,id,caller.device);
+ if(next)await askNewMail(d,id,me.row.email,next);
  await d.later(()=>d.mirror(id));
  return personJson(w,await waitingMail(d,id));
 }
@@ -208,7 +239,7 @@ async function administer(d:Deps,key:string,q:URLSearchParams,b:Body):Promise<Re
   const email=goodEmail(b.email),kind=b.type;if(kind!=='recovery'&&kind!=='magiclink')throw new No(400,'validation_failed','Unsupported link type');
   const {results:[p]}=await d.db.prepare('select id from people where email=?1').bind(email).all<Row>();if(!p)throw new No(404,'user_not_found','User with this email not found');
   const {code,link}=await makeCode(d,p.id,kind,email),w=(await whole(d,p.id))!;
-  return json({...personJson(w),action_link:`${d.site}/auth/callback?token_hash=${link}&type=${kind}`,email_otp:code,hashed_token:link,redirect_to:d.site,verification_type:kind});
+  return json({...personJson(w),action_link:`${d.site}/auth/callback?token_hash=${link}&type=${kind}`,...(code?{email_otp:code}:{}),hashed_token:link,redirect_to:d.site,verification_type:kind});
  }
  const [method,at]=key.split(' '),[,,users,id,factors,factor]=at!.split('/');
  if(users==='users'&&id&&UUID.test(id)){

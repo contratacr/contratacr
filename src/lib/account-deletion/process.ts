@@ -1,6 +1,7 @@
 import { fileBucket } from "@/lib/files";
 import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { forgetAccount } from "@/lib/cuentas/puerta";
 import { refreshAreas } from "@/lib/data-d1";
 import { olvidarGuardados } from "@/lib/saved/escritura";
 import { forgetWaitingEvents } from "@/lib/analytics/event-store";
@@ -46,6 +47,11 @@ export async function processAccountDeletion(requestId: string) {
       .single();
     if (requestError || !request) throw new Error(requestError?.message || "Deletion request not found");
     if (request.status === "completed") return { status: "completed" as const };
+    // Whoever asks for it (the person, the panel or a retry), nobody enters from here on. With the accounts in D1 (docs/infra/cuentas-d1.md) it is not started without that.
+    if (request.user_id && process.env.ACCOUNTS_D1 === "1") {
+      const { error } = await db.auth.admin.updateUserById(request.user_id, { ban_duration: "876000h" });
+      if (error && error.status !== 404) throw new Error("The account could not be blocked");
+    }
 
     const { data: storageRows, error: storageError } = await db.rpc("account_deletion_storage_objects", {
       p_request_id: requestId,
@@ -133,13 +139,10 @@ export async function processAccountDeletion(requestId: string) {
     // Their encrypted contacts, before the account goes: if they cannot be erased, the whole deletion is tried again. From here on nothing of theirs is kept there.
     if (request.user_id) await forgetPerson(await contactEnv(), request.user_id);
 
+    // In D1 the account goes first, or nothing is said to be done. The database deletes the one of Supabase.
+    if (request.user_id) await forgetAccount(request.user_id);
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
-    // The database deletes the account in Supabase. With the accounts in D1 (docs/infra/cuentas-d1.md) it is deleted there too; until then it is blocked and its e-mail stays taken.
-    if (request.user_id && process.env.ACCOUNTS_D1 === "1") {
-      const { error } = await db.auth.admin.deleteUser(request.user_id);
-      if (error && error.status !== 404) console.error("[account-deletion] account in D1 still to delete", error.status);
-    }
     // A part of the directory that could not be erased with the account (819) is tried again here, and after the next deletion.
     const { data: left } = await db.rpc("dir_account_erase_leftovers", {});
     if (typeof left === "number" && left > 0) console.error("[account-deletion] parts of the directory still to erase", left);

@@ -9,8 +9,10 @@ import {renewalKey,type Row,type Session} from './fichas';
 export type Mirror={db:D1Database;keys:Keys;url:string;service:string;fetcher:typeof fetch;now:()=>number};
 const WAIT_MS=4_000;
 
+/** Blocked or deleted: it goes first. */
+const URGENT="(not exists(select 1 from people p where p.id=person_changes.user_id) or exists(select 1 from people p where p.id=person_changes.user_id and p.banned_until is not null))";
 /** One account, whole, as it is at this moment. True if Supabase has it, or if there was nothing to send. */
-export async function mirror(m:Mirror,person:string):Promise<boolean>{
+async function copy(m:Mirror,person:string):Promise<boolean>{
  try{
   const [change,people,identities,factors,sessions]=await m.db.batch<Record<string,unknown>>([
    m.db.prepare("select v,done,(select v from account_state where k='leads') leads from person_changes where user_id=?1").bind(person),
@@ -35,14 +37,23 @@ export async function mirror(m:Mirror,person:string):Promise<boolean>{
    // Supabase had it and does not any more: the deletion of the account ends there. Never one that it has not received yet.
    ...said==='absent'&&p?.in_supabase===1?[m.db.prepare('delete from people where id=?1').bind(person)]:[],
    m.db.prepare('update people set in_supabase=1 where id=?1 and in_supabase=0').bind(person),
-   m.db.prepare(`update person_changes set done=max(done,${said==='absent'?'v':'?2'}) where user_id=?1`).bind(...said==='absent'?[person]:[person,c.v])]);
+   m.db.prepare(`update person_changes set tries=0,next_at=0,done=max(done,${said==='absent'?'v':'?2'}) where user_id=?1`).bind(...said==='absent'?[person]:[person,c.v])]);
   return said!=='absent';
  }catch(e){console.error('[cuentas] copy to Supabase',e instanceof Error?e.name:'failed');return false;}
 }
+/** One account. One that fails waits longer each time, up to an hour (five minutes if it is a block or a deletion), and from the fifth on it is named in the log: somebody has to look. */
+export async function mirror(m:Mirror,person:string):Promise<boolean>{
+ if(await copy(m,person))return true;
+ try{
+  const now=m.now(),{results:[r]}=await m.db.prepare(`update person_changes set tries=tries+1,last_at=?2,next_at=?2+min(60000*(1<<min(tries,6)),case when ${URGENT} then 300000 else 3600000 end) where user_id=?1 and done<v returning tries`).bind(person,now).all<{tries:number}>();
+  if(r&&(r.tries===5||r.tries>5&&r.tries%12===0))console.error('[cuentas] an account cannot be copied to Supabase',person,r.tries);
+ }catch{/* it is still waiting, and is tried again */}
+ return false;
+}
 
-/** Those that are waiting, the oldest first. Returns how many still are. */
+/** Those that are waiting and whose turn it is: blocks and deletions first, and then the one that was tried longest ago. Returns how many still are. */
 export async function mirrorWaiting(m:Mirror,most=40):Promise<number>{
- const {results}=await m.db.prepare('select user_id from person_changes where done<v limit ?1').bind(most).all<{user_id:string}>();
+ const {results}=await m.db.prepare(`select user_id from person_changes where done<v and next_at<=?2 order by ${URGENT} desc,last_at,user_id limit ?1`).bind(most,m.now()).all<{user_id:string}>();
  for(let i=0;i<results.length;i+=5)await Promise.all(results.slice(i,i+5).map(r=>mirror(m,r.user_id)));
  const {results:[left]}=await m.db.prepare('select count(*) n from person_changes where done<v').all<{n:number}>();return left?.n??0;
 }

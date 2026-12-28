@@ -6488,3 +6488,5 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Antes de encender, con el código nuevo desplegado: entrar, registrarse y cerrar sesión, igual que siempre.
 - [ ] Encendido: la tabla de la sección 8 de ese documento, en computadora, iPhone y Android.
 - [ ] Al regresar a Supabase: quien estaba adentro sigue adentro, y la clave cambiada mientras tanto sirve.
+- [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña y sigue. En el mismo navegador, no la pide.
+- [ ] Agregar Google o Apple a la cuenta: aparece al volver, sin cerrar la sesión.

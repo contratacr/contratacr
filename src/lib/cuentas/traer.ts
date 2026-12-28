@@ -34,6 +34,7 @@ export const REVIEW_SQL=`select json_build_object(
 'correo_repetido',(select count(*) from (select lower(email) from auth.users u where ${alive} and email<>'' group by 1 having count(*)>1) x),
 'cuenta_sin_forma_de_entrar',(select count(*) from auth.users u where ${alive} and coalesce(encrypted_password,'')='' and not exists(select 1 from auth.identities i where i.user_id=u.id)),
 'otro_proveedor',(select count(*) from auth.identities where provider not in('email','google','apple')),
+'tabla_que_no_se_puede_cerrar',(select count(*) from unnest(array['users','identities','sessions','refresh_tokens','mfa_factors','mfa_amr_claims']) t where not has_table_privilege('auth.'||t,'trigger')),
 'anonima',(select count(*) from auth.users where is_anonymous),'borrada_a_medias',(select count(*) from auth.users where deleted_at is not null)) j`;
 
 const text=(v:unknown):unknown=>v===undefined||v===null?null:typeof v==='object'?JSON.stringify(sorted(v)):v;
@@ -71,13 +72,18 @@ export async function bring(db:D1Database,all:Accounts):Promise<boolean>{
 
 export type Difference={table:Table;missing:number;extra:number;/** Columns that are not equal, and in how many rows. Never a value. */different:Record<string,number>};
 /** Compares every row, both ways. The secret is opened to compare it, because each time it is encrypted differently. */
-export async function compare(db:D1Database,all:Accounts,safe:Safe):Promise<Difference[]>{
- const out:Difference[]=[];
+export async function compare(db:D1Database,all:Accounts,safe:Safe,/** Once D1 leads: accounts that already changed here, which are different because they have to be. Asked after reading. */changed?:()=>Promise<Set<string>>):Promise<Difference[]>{
+ const out:Difference[]=[],owners=new Map<unknown,unknown>();
  for(const t of TABLES){
-  const {results}=await db.prepare(`select ${COLUMNS[t].join(',')} from ${t}`).all<Row>(),k=key(t),here=new Map(results.map(r=>[r[k],r])),d:Difference={table:t,missing:0,extra:0,different:{}};
+  const {results}=await db.prepare(`select ${COLUMNS[t].join(',')} from ${t}`).all<Row>(),k=key(t),here=new Map(results.map(r=>[r[k],r])),d:Difference={table:t,missing:0,extra:0,different:{}},not=changed?await changed():null;
+  const skip=(r:Row)=>{const who=t==='people'?r.id:t==='old_keys'?owners.get(r.session_id):r.user_id;if(t==='sessions')owners.set(r.id,r.user_id);return !!not&&(!who||not.has(who as string));};
+  for(const [k,r] of here)if(skip(r))here.delete(k);
   for(const r of all[t]){
+   if(skip(r))continue;
    const mine=here.get(r[k]);if(!mine){d.missing++;continue;}here.delete(r[k]);
    for(const c of COLUMNS[t]){
+    // Renewing in Supabase during the change writes these two there.
+    if(changed&&(c==='last_sign_in_at'||c==='updated_at'))continue;
     const same=c==='secret'?await safe.show(r.id as string,mine[c] as string)===await safe.show(r.id as string,r[c] as string):mine[c]===r[c];
     if(!same)d.different[c]=(d.different[c]??0)+1;
    }
@@ -85,4 +91,15 @@ export async function compare(db:D1Database,all:Accounts,safe:Safe):Promise<Diff
   d.extra=here.size;if(d.missing||d.extra||Object.keys(d.different).length)out.push(d);
  }
  return out;
+}
+
+/** Just after D1 leads: a session that was renewed in Supabase during the change has another key there. Only for sessions that nobody has moved here yet. */
+export async function lateKeys(db:D1Database,all:Accounts):Promise<void>{
+ const still="exists(select 1 from sessions s where s.id=json_extract(j.value,'$.session_id') and s.seed is null and s.ended_at is null)";
+ for(let i=0;i<all.old_keys.length;i+=GROUP){
+  const part=JSON.stringify(all.old_keys.slice(i,i+GROUP));
+  await db.prepare(`insert into old_keys(k,session_id) select json_extract(j.value,'$.k'),json_extract(j.value,'$.session_id') from json_each(?1) j where ${still} on conflict(k) do nothing`).bind(part).run();
+ }
+ // And the ones that Supabase would no longer take.
+ await db.prepare('delete from old_keys where session_id in(select id from sessions where seed is null and ended_at is null) and session_id in(select value from json_each(?2)) and k not in(select value from json_each(?1))').bind(JSON.stringify(all.old_keys.map(r=>r.k)),JSON.stringify([...new Set(all.old_keys.map(r=>r.session_id))])).run();
 }

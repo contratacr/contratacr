@@ -7,8 +7,10 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 // Off, neither asks anything new.
 
 export const DOOR='/api/cuentas/v1';
-const BESIDE_MS=30_000;
+const BESIDE_MS=30_000,WAIT_MS=20_000;
 let supabaseLeadsUntil=0;
+/** Browser: the session of whoever comes back from a provider, while the code is being changed. */
+let comingBack:string|null=null;
 
 const doorOpen=()=>process.env.NEXT_PUBLIC_ACCOUNTS_DOOR==='1';
 /** What follows `/auth/v1` in an address of the accounts of this project; null for the rest (data, files, realtime). */
@@ -20,21 +22,29 @@ function accountsPath(address:string):{path:string;query:string}|null{
  const at=rest.indexOf('?');return at<0?{path:rest||'/',query:''}:{path:rest.slice(0,at)||'/',query:rest.slice(at)};
 }
 
-export function accountsFetch(next:typeof fetch=(i,o)=>fetch(i,o)):typeof fetch{
+/** `session`: in the server, the session that the browser has when it comes back from a provider: adding a way in is only for the one that asked. */
+export function accountsFetch(next:typeof fetch=(i,o)=>fetch(i,o),session?:()=>string|null):typeof fetch{
  return async(input,init)=>{
   const asked=accountsPath(typeof input==='string'?input:input instanceof URL?input.href:input.url);
   if(!asked)return next(input,init);
   if(typeof window==='undefined'){
    if(process.env.ACCOUNTS_D1!=='1')return next(input,init);
    const request=new Request(input,init),{answerHere}=await import('./entorno');
-   return await answerHere(request.clone(),asked.path,{inside:true,ip:null})??next(input,init);
+   return await answerHere(request.clone(),asked.path,{inside:true,ip:null,session:session?.()??null})??next(input,init);
   }
   if(!doorOpen()||Date.now()<supabaseLeadsUntil)return next(input,init);
-  const answer=await fetch(`${DOOR}${asked.path}${asked.query}`,{...init,credentials:'omit',cache:'no-store'});
+  // With the cookie of the route, which only says which browser this is. An answer that does not come is an error that supabase-js tries again.
+  const headers=new Headers(init?.headers);if(comingBack)headers.set('x-ccr-session',comingBack);
+  const answer=await fetch(`${DOOR}${asked.path}${asked.query}`,{...init,headers,credentials:'same-origin',cache:'no-store',signal:init?.signal??AbortSignal.timeout(WAIT_MS)});
   if(answer.status!==421)return answer;
   supabaseLeadsUntil=Date.now()+BESIDE_MS;
   return next(input,init);
  };
+}
+
+/** Server: an account that is being deleted leaves D1. Throws if it could not. */
+export async function forgetAccount(person:string):Promise<void>{
+ if(process.env.ACCOUNTS_D1==='1')await (await import('./entorno')).forgetHere(person);
 }
 
 /** For the client of the browser: going to Google or Apple is an address, not a request, so it is changed here. The site sends it on to Supabase if that is the one that leads. */
@@ -48,6 +58,11 @@ export function withAccountsDoor<C extends Pick<SupabaseClient,'auth'>>(client:C
   const url=`${window.location.origin}${DOOR}${asked.path}${asked.query}`;
   if(!o.options?.skipBrowserRedirect)window.location.assign(url);
   return {...r,data:{...r.data,url}} as typeof r;
+ };
+ const exchange=auth.exchangeCodeForSession.bind(auth);
+ auth.exchangeCodeForSession=async code=>{
+  comingBack=(await auth.getSession()).data.session?.access_token??null;
+  try{return await exchange(code);}finally{comingBack=null;}
  };
  return client;
 }

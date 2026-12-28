@@ -1,4 +1,4 @@
-import type {D1Database} from '../directory/d1/read';
+import type {D1Database,D1Statement} from '../directory/d1/read';
 import type {Keys} from './llaves';
 import type {Matches} from './entrar';
 import type {Provider} from './proveedor';
@@ -25,7 +25,7 @@ export type Deps={
  fetcher:typeof fetch;now:()=>number;
 };
 /** Who asks. `inside`: the code of the server, that is the only one that may administer. `ip`: null where nobody knows it. */
-export type Caller={inside:boolean;ip:string|null};
+export type Caller={inside:boolean;ip:string|null;/** The secret of this browser (route of the site); null from the server. */device?:string|null;/** The session that this browser has, when it comes back from a provider. */session?:string|null};
 
 /** An answer that is a "no", as the accounts server of today says it. */
 export class No extends Error{
@@ -42,11 +42,32 @@ export const mailOf=(v:unknown):string|null=>{
 export const plainObject=(v:unknown):Record<string,unknown>|null=>typeof v==='object'&&v!==null&&!Array.isArray(v)?v as Record<string,unknown>:null;
 export const sameText=(a:string,b:string)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;};
 
+/** One address, for the limits. A house or a phone has a whole /64 of IPv6: counted as one. Something that is not an address is counted as what it is. */
+export function netOf(ip:string|null):string|null{
+ if(ip===null||!ip.includes(':'))return ip;
+ const v4=/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);if(v4)return v4[1]!;
+ const [head='',tail]=ip.toLowerCase().split('%')[0]!.split('::'),a=head?head.split(':'):[],b=tail?tail.split(':'):[];
+ const all=tail===undefined?a:[...a,...Array<string>(Math.max(0,8-a.length-b.length)).fill('0'),...b];
+ return `${all.slice(0,4).map(x=>x.replace(/^0+(?=.)/,'')).join(':')}::/64`;
+}
+
+/** D1 with a limit of time of its own. Past it, it is as if it had failed: the request answers 503, which lets nobody in and signs nobody out. */
+export function patient(db:D1Database,ms:number):D1Database{
+ const raw=new WeakMap<object,D1Statement>();
+ const within=<T>(work:Promise<T>)=>{let t:ReturnType<typeof setTimeout>;return Promise.race([work,new Promise<never>((_,no)=>{t=setTimeout(()=>no(new Error('accounts: D1 is late')),ms);})]).finally(()=>clearTimeout(t));};
+ const wrap=(s:D1Statement):D1Statement=>{const w:D1Statement={bind:(...v)=>wrap(s.bind(...v)),all:<T,>()=>within(s.all<T>()),run:()=>within(s.run())};raw.set(w,s);return w;};
+ return {prepare:q=>wrap(db.prepare(q)),batch:<T,>(l:D1Statement[])=>within(db.batch<T>(l.map(s=>raw.get(s)??s)))};
+}
+
 /** One more of `what` for `who`; past the limit, no. The count is made before the work, so many at once do not slip through. */
 export async function limit(d:Deps,what:string,who:string|null,most:number,windowMs:number):Promise<void>{
  if(who===null)return;
  const now=d.now(),k=await d.keys.seal(`limit:${what}:${who}`);
  const {results:[r]}=await d.db.prepare('insert into attempts(k,until,n) values(?1,?2,1) on conflict(k) do update set n=case when until<=?3 then 1 else n+1 end,until=case when until<=?3 then ?2 else until end returning n,until').bind(k,now+windowMs,now).all<{n:number;until:number}>();
  if(!r||r.n>most)throw new No(429,'over_request_rate_limit','Request rate limit reached',Math.max(1,Math.ceil(((r?.until??now)-now)/1000)));
+}
+/** The limit is already reached: asked without counting, so that the answer is the same for everybody. */
+export async function full(d:Deps,what:string,who:string,most:number):Promise<boolean>{
+ const {results}=await d.db.prepare('select 1 from attempts where k=?1 and until>?2 and n>=?3').bind(await d.keys.seal(`limit:${what}:${who}`),d.now(),most).all();return results.length>0;
 }
 export const forgive=async(d:Deps,what:string,who:string)=>{await d.db.prepare('delete from attempts where k=?1').bind(await d.keys.seal(`limit:${what}:${who}`)).run();};

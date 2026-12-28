@@ -1,6 +1,7 @@
 import {codeAt} from './entrar';
 import {LEADS,No,UUID,forgive,iso,limit,type Deps} from './base';
 import {again,mustBeSure,type Me} from './fichas';
+import {knowBrowser,known} from './codigos';
 
 // The second factor: an authenticator (RFC 6238). A code serves once.
 
@@ -27,10 +28,12 @@ export function challenge(me:Me,factor:string,now:number){
  return {id:crypto.randomUUID(),type:'totp',expires_at:Math.floor(now/1000)+300};
 }
 
-export async function verify(d:Deps,me:Me,factor:string,code:unknown):Promise<Record<string,unknown>>{
+export async function verify(d:Deps,me:Me,factor:string,code:unknown,device:string|null|undefined):Promise<Record<string,unknown>>{
  const who=me.row.id,wrong=()=>new No(422,'mfa_verification_failed','Invalid TOTP code entered');
  if(!UUID.test(factor))throw missing();
- await limit(d,'totp',who,8,300_000);await limit(d,'totp-hour',who,30,3_600_000);
+ // A browser that already passed it has a count of its own: whoever learnt the password cannot use up the tries of its owner.
+ const own=await known(d,me.row.email??'',device),of=own?`${own}:${who}`:who;
+ await limit(d,'totp',of,8,300_000);await limit(d,'totp-hour',of,30,3_600_000);
  const {results:[f]}=await d.db.prepare('select id,status,secret from factors where id=?1 and user_id=?2').bind(factor,who).all<{id:string;status:string;secret:string}>();
  if(!f)throw missing();
  // With one in use, another only starts from a session that passed it.
@@ -53,7 +56,7 @@ export async function verify(d:Deps,me:Me,factor:string,code:unknown):Promise<Re
   await d.db.batch([d.db.prepare("update factors set status='unverified' where id=?1").bind(f.id),d.db.prepare("update sessions set aal='aal1',factor_id=null where factor_id=?1").bind(f.id)]);
   throw new No(500,'unexpected_failure','The factor could not be saved');
  }
- await forgive(d,'totp',who);
+ await forgive(d,'totp',of);await knowBrowser(d,who,device);
  return again(d,who,me.session.id);
 }
 export async function unenroll(d:Deps,person:string,factor:string,me:Me|null):Promise<{id:string}>{
