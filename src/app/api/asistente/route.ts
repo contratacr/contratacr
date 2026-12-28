@@ -67,6 +67,7 @@ import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import {areaDe,avisoDeCaro,cuentaDe,deLaCotizacionAjena,delDocumento,documentoAbierto,esDelDocumento,hayConstancia,leParecioCaro,quiereCobrar} from '@/lib/asistente/documento-y-montos';
 import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concreta';
 import {otraFrase} from '@/lib/asistente/sin-precio';
+import {conLoBienEscrito} from '@/lib/asistente/faltas';
 import {asuntoDe,esDudaDelDocumento,dudaDelUso} from '@/lib/asistente/dudas-del-uso';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {tieneSuCaso,delCaso} from '@/lib/asistente/del-caso';
@@ -520,7 +521,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
  try{
   const text=await req.text();
   if(text.length>65536)return falla(413,'El mensaje es demasiado largo.');
-  raw=JSON.parse(text||'{}');
+  raw=conLoBienEscrito(JSON.parse(text||'{}'));
  }catch{return falla(400,'No entendí la solicitud. Intente de nuevo.');}
  const platform=raw.platform==='native'?'native':'web';
  // En producción (sin directorio) el asistente sigue siendo solo de la app, igual que /api/ai-assistant.

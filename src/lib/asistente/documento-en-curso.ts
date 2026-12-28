@@ -463,10 +463,14 @@ function falta(k:EnCurso,l:L):string[]{
  if(!de(k,'habilidades').length)f.push(es?'idiomas y lo que sabe usar':'languages and what you can use');
  return f;
 }
+/** Only that there are none, and nothing else in the sentence. */
+const SIN_ESTUDIOS=/^(?:(?:yo|y|pero|la verdad|and|but|well) )*(?:no (?:tengo|tuve|hice|cuento con) (?:ningun )?(?:estudios?|titulos?)|no (?:estudie|he estudiado)|nunca (?:estudie|he estudiado)|sin estudios|i (?:have no|dont have(?: any)?|do not have(?: any)?) (?:studies|degree|diploma|education)|no (?:studies|degree|diploma)|i never studied)(?: (?:nada|at all))?[.!]?$/;
 const NOTAS=(k:EnCurso,l:L)=>{const es=l==='es',n:string[]=[];
  if(k.leFalta?.length)n.push(es?`No puse ${citas(k.leFalta)}: el anuncio lo pide y usted me dijo que no lo tiene. Si lo puede sacar, dígalo así, con la fecha.`:`I did not put ${citas(k.leFalta)}: the ad asks for it and you told me you do not have it. If you can get it, say so, with the date.`);
  {const reb=k.dudas.filter(rebajaPedida),ot=k.dudas.filter(d=>!rebajaPedida(d));if(reb.length)n.push(es?'La rebaja que pide el cliente no la puse, porque usted no la ha aceptado.':'I left out the discount the client asks for, because you have not agreed to it.');if(ot.length)n.push(es?`No lo puse, porque falta confirmarlo: ${citas(ot)}.`:`I left this out because it needs confirming: ${citas(ot)}.`);}
- if(k.sinHacer.length&&k.doc!=='cotizacion')n.push(es?`Tampoco lleva ${citas(k.sinHacer)}: si se lo preguntan, dígalo así.`:`It does not say ${citas(k.sinHacer)} either: if they ask, tell them so.`);
+ /* «No tengo estudios» is not quoted back under the text (round 108): the part is left out, and that is said. */const sinEstudios=de(k,'estudios').length?[]:k.sinHacer.filter(x=>SIN_ESTUDIOS.test(plano(x))),resto=k.sinHacer.filter(x=>!sinEstudios.includes(x));
+ if(sinEstudios.length&&k.doc!=='cotizacion')n.push(es?'No puse nada de estudios: esa parte se puede dejar fuera. Si se lo preguntan, diga la verdad.':'I left studies out: that part can be skipped. If they ask, tell them the truth.');
+ if(resto.length&&k.doc!=='cotizacion')n.push(es?`Tampoco lleva ${citas(resto)}: si se lo preguntan, dígalo así.`:`It does not say ${citas(resto)} either: if they ask, tell them so.`);
  if(k.fuera.length)n.push(es?`Dejé fuera ${citas(k.fuera)}: no hace falta en ${k.doc==='cotizacion'?'la cotización':'el documento'}.`:`I left out ${citas(k.fuera)}: it does not need to be in ${k.doc==='cotizacion'?'the quote':'the document'}.`);
  return n;};
 export function textoEnCurso(k:EnCurso,l:L,total:string|null):string{

@@ -1,0 +1,17 @@
+[
+ {"id": "a01", "l": "es", "t": ["ayudeme con el curriculun"]},
+ {"id": "a02", "l": "es", "t": ["necesito un curiculum"]},
+ {"id": "a03", "l": "es", "t": ["kiero mi currilum porfa"]},
+ {"id": "a04", "l": "es", "t": ["como hago un curricullum", "me llamo Josue Vargas", "nunca e trabajado", "no tengo estudios", "nada mas"]},
+ {"id": "a05", "l": "en", "t": ["help me with my curiculum"]},
+ {"id": "b01", "l": "es", "t": ["como me registro", "y después"]},
+ {"id": "b02", "l": "es", "t": ["como me registro como proveedor", "ok y luego qué hago?"]},
+ {"id": "b03", "l": "es", "t": ["quiero registrar mi negocio", "qué sigue"]},
+ {"id": "b04", "l": "en", "t": ["how do i sign up", "and then?"]},
+ {"id": "b05", "l": "es", "t": ["necesito soporte", "ya lo intenté, no sirve"]},
+ {"id": "b06", "l": "es", "t": ["como me registro", "ya probé y no funciona"]},
+ {"id": "b07", "l": "en", "t": ["how do i sign up", "i tried it but it does not work"]},
+ {"id": "c01", "l": "es", "t": ["hágame un currículum", "Me llamo Ana Mora, fui cajera 2 años", "no tengo estudios", "eso es todo"]},
+ {"id": "c02", "l": "es", "t": ["quiero un curriculum", "Soy Luis Rojas, trabajé en construcción 3 años", "no estudié", "escríbalo"]},
+ {"id": "c03", "l": "en", "t": ["make my resume", "My name is Ann Lee, I was a cashier 2 years", "i have no degree", "thats all"]}
+]
