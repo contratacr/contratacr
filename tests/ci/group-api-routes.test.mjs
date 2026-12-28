@@ -12,6 +12,7 @@ import { GROUPS, groupedRoute, onlyHandlers } from "../../scripts/cloudflare/gro
 const SCRIPT = join(process.cwd(), "scripts/cloudflare/group-api-routes.mjs");
 const run = (cwd, worker, allowed = "1") => execFileSync(process.execPath, [SCRIPT], { cwd, env: { ...process.env, CI: "", CCR_ALLOW_ROUTE_PRUNE: allowed, NEXT_PUBLIC_CCR_WORKER: worker }, encoding: "utf8", stdio: "pipe" });
 const find = (dir, name, out = []) => { for (const f of readdirSync(dir)) { const full = join(dir, f); if (statSync(full).isDirectory()) find(full, name, out); else if (f === name) out.push(full); } return out; };
+const findAll = (dir, end) => readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(end)).map((f) => join(dir, f));
 const temporary = (work) => async () => { const dir = mkdtempSync(join(tmpdir(), "ccr-group-")); try { await work(dir); } finally { rmSync(dir, { recursive: true, force: true }); } };
 
 test("only route files that export handlers and nothing else are grouped", () => {
@@ -25,6 +26,7 @@ test("only route files that export handlers and nothing else are grouped", () =>
 for (const worker of Object.keys(GROUPS)) {
   test(`${worker}: every address keeps exactly one file that answers it`, temporary((dir) => {
     cpSync("src", join(dir, "src"), { recursive: true });
+    cpSync("cloudflare-worker.js", join(dir, "cloudflare-worker.js"));
     const before = GROUPS[worker].flatMap((base) => find(join(dir, "src/app", base), "route.ts"));
     run(dir, worker);
     for (const base of GROUPS[worker]) {
@@ -35,8 +37,25 @@ for (const worker of Object.keys(GROUPS)) {
       for (const file of before.filter((f) => f.startsWith(root + "/"))) assert.notEqual(kept.has(file), listed.some(([, address]) => join(dir, "src/app", address, "route.ts") === file), file);
       assert.ok(listed.length > 10, `only ${listed.length} routes grouped under ${base}`);
     }
+    // Whoever imported one of them still finds it.
+    for (const ext of ["ts", "tsx"]) for (const file of findAll(join(dir, "src"), `.${ext}`)) {
+      for (const [, spec] of readFileSync(file, "utf8").matchAll(/['"]((?:@\/app|\.\.?)\/(?:[^'"\n]*\/)?(?:route|ruta))['"]/g)) {
+        const path = spec.startsWith("@/") ? join(dir, "src", spec.slice(2)) : join(file, "..", spec);
+        assert.ok(existsSync(`${path}.ts`) || existsSync(`${path}.tsx`), `${file} imports ${spec}`);
+      }
+    }
   }));
 }
+
+test("aux: the routes that the main Worker does not send to it stop being routes", temporary((dir) => {
+  cpSync("src/app/api", join(dir, "src/app/api"), { recursive: true });
+  cpSync("cloudflare-worker.js", join(dir, "cloudflare-worker.js"));
+  mkdirSync(join(dir, "src/lib")); writeFileSync(join(dir, "src/lib/x.ts"), 'export const x = () => import("@/app/api/projects/route");');
+  run(dir, "aux");
+  assert.equal(readFileSync(join(dir, "src/lib/x.ts"), "utf8"), 'export const x = () => import("@/app/api/projects/ruta");');
+  assert.ok(existsSync(join(dir, "src/app/api/projects/ruta.ts")) && !existsSync(join(dir, "src/app/api/projects/route.ts")));
+  for (const path of ["asistente", "ai-assistant", "tiempo-real", "cv/documento/[id]", "support/guest/[id]/archivo", "jobs/applications/[id]/documento"]) assert.equal(existsSync(join(dir, "src/app/api", path, "route.ts")), existsSync(join("src/app/api", path, "route.ts")), path);
+}));
 
 test("it changes nothing outside a split build and refuses a working tree", temporary((dir) => {
   mkdirSync(join(dir, "src/app/api/pro/a"), { recursive: true });
