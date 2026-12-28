@@ -175,7 +175,7 @@ same("request_stages", "pro_request_pipeline_states", OWNER, "request_id* stage_
 TABLES.get("pro_request_pipeline_states")!.kinds.mode = "";
 past("request_stage", "pro_request_pipeline_history", "request_id", { before: "before_state", after: "after_state" }, { needs: [ofRequest], called: true });
 same("lead_notes", "pro_lead_log", OWNER, "id* kind lead_id entry outcome body revision removed:b created_at:m updated_at:m", { needs: [ofLead()], extra: (r) => ({ ...which(r), action_id: r.id, last_action: r.id, input: {}, last_input: {} }) });
-same("lead_tags", "pro_lead_tags", OWNER, "kind* lead_id* key*=tag_key:g tag", { needs: [ofLead()], extra: which });
+same("lead_tags", "pro_lead_tags", OWNER, "kind* lead_id* key*=tag_key tag", { needs: [ofLead()], extra: which });
 same("lead_tasks", "pro_lead_tasks", OWNER, "id* kind lead_id title due=due_date done:b revision created_at:m updated_at:m", { needs: [ofLead()], extra: which });
 same("files", "pro_lead_files", OWNER, "id* entity_id=lead_id purpose name mime=mime_type size=size_bytes sha256 object_key=object_path created_at:m", {
   needs: [ofLead()], more: (r) => ({ entity: r.kind === "manual" ? "lead" : "request", deleted_at: null }), where: (r) => r.entity !== "job" && r.deleted_at === null,
