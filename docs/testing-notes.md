@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: asistente, ronda 97 (`docs/asistente/rondas.md`)
+- [ ] "Hice un trabajo de 180 mil", "se me fueron 45 en pintura", "y le doy 25 al muchacho": quedan 110.000, sin volver a pedir los números.
+- [ ] Currículum con "2 años de niñera y 1 de cajera", el nombre y "terminado": cada tiempo con su trabajo, el nombre arriba y sin huecos de más.
+- [ ] "Me trajeron la mesa con una pata quebrada": primero el reclamo a quien la vendió. No salen mueblerías.
+- [ ] "Cada cuánto hay que cambiarle el filtro al aire": señales y quién da el plazo, nunca "una vez al año".
+- [ ] "Dígale al del taller que paso por la moto mañana": mensaje listo, sin corchetes y sin lista de talleres.
+- Pruebas: `scripts/asistente/ronda_97.test.mjs`.
+
 ## 28 dic: asistente, ronda 96 (`docs/asistente/rondas.md`)
 - [ ] "Me rebajaron un día por llegar tarde": no se puede como multa, y manda al Ministerio de Trabajo. No habla de reglamentos ni contratos.
 - [ ] "Me echaron del trabajo": nombra días trabajados, vacaciones, aguinaldo, preaviso y cesantía, sin montos.

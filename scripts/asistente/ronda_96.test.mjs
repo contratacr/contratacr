@@ -78,7 +78,7 @@ test('what is left when a blank goes is still a sentence',()=>{
  const ch=suyos('recomendación para mi empleada que cuida a mi mamá','Marielos, año y medio','pásemela lista');
  assert.doesNotMatch(lee('Estimado/a [nombre]:\n\nRecomiendo a Marielos, quien ha cuidado a mi mamá durante año y medio. Mi mamá está [cómoda] con ella.\n\nAtentamente,\n[su nombre]',ch).texto,/está con ella|está \[/);
  const cv=lee('Daniela Mora\n[Su teléfono]\n\nExperiencia\nCajera, tienda de ropa, Alajuela. 6 meses.\n\nFormación\nColegio, [nombre del colegio]. Terminé en [año].',suyos('currículum de cajera','6 meses en una tienda de ropa en Alajuela','terminé el cole este año','Daniela Mora','eso es todo')).texto;
- assert.match(cv,/Colegio\. Estudios terminados\./);assert.doesNotMatch(cv,/Terminé/);
+ /* Since round 97 the year they told goes in. */assert.match(cv,/Colegio\. Terminé este año\./);
 });
 test('what the model was told does not come out in the answer',()=>{
  const t=lee('[Su nombre completo]\n\nPerfil\nSoldador.\n\nAl final, una pregunta corta: ¿cuánto tiempo lleva soldando?',suyos('necesito curriculum, soy soldador')).texto;

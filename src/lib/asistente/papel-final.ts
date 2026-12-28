@@ -113,7 +113,7 @@ const NUMEROS='(\\d{1,2}|una?|one|dos|two|tres|three|cuatro|four|cinco|five|seis
 /** «5 años en un condominio y 1 en un banco»: each time goes with its place, and the paper left the second one without it. */
 export function conSuTiempo(papel:string,suyo:readonly string[]):string{
  const rs=papel.split('\n');
- for(const x of suyo){const t=llano(x),m=new RegExp(`\\b${NUMEROS} (anos?|years?|meses|mes|months?) (?:en|at|in) (?:un|una|el|la|a|an|the) ([a-z]{4,})\\b[^.]{0,40}?\\b(?:y|and) ${NUMEROS} (?:en|at|in) (?:un|una|el|la|a|an|the) ([a-z]{4,})\\b`).exec(t);if(!m)continue;
+ for(const x of suyo){const t=llano(x),m=new RegExp(`\\b${NUMEROS} (anos?|years?|meses|mes|months?) (?:en|at|in) (?:un|una|el|la|a|an|the) ([a-z]{4,})\\b[^.]{0,40}?\\b(?:y|and) ${NUMEROS}(?: (?:anos?|years?|meses|mes|months?))? (?:en|at|in) (?:un|una|el|la|a|an|the) ([a-z]{4,})\\b`).exec(t);if(!m)continue;
   for(const [k,lugar] of [[m[1]!,m[3]!],[m[4]!,m[5]!]] as const){
    const n=numero(k),mes=/^m/.test(m[2]!),en=/^(?:y|month)/.test(m[2]!),dice=en?`${n} ${mes?'month':'year'}${n===1?'':'s'}`:`${n} ${mes?n===1?'mes':'meses':n===1?'año':'años'}`,suyoYa=new RegExp(`\\b${formas(n)} (?:anos?|years?|mes(?:es)?|months?)\\b`);
    const i=rs.findIndex(r=>new RegExp(`\\b${lugar}\\b`).test(llano(r))&&/[—–|,\[]/.test(r)&&!/[.]\s*$/.test(r)&&!/^[-•]/.test(r.trim())&&r.split(/\s+/).length<=14);if(i<0||suyoYa.test(llano(rs[i]!))||suyoYa.test(llano(rs[i+1]??'')))continue;
