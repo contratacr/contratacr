@@ -75,7 +75,7 @@ Producción no se revisó para esta tabla. "En test" es lo confirmado al escribi
 | 8 | inventario y plan; el permiso en una sola pregunta, apagado (851 y 927, `pro-permiso-una-pregunta.md`): de 4 a 5 consultas por lectura a 3, y de 6 a 7 por escritura a 3 más el límite de uso | sin confirmar | encender eso; después, todo Pro a la base nueva: sus tablas siguen en Supabase | L (B: M) |
 | 8b | la puerta, completa; la verificación local y las últimas rutas (`sesion-en-d1.md`, sección 8; 0063 en D1), en código | `sesiones` en `all`; la verificación local, sin confirmar | encender lo que falte | S |
 | 9 | plan y ensayo local | la ficha y el perfil propios (`propia`), en `all` | conectar y probar cada forma de entrar. **Es lo que más pesa** en lo que se repite: sesión. La ficha y el perfil propios no se copian (llevan datos de contacto y no bajaría nada: de 3 pedidos a 3); en su lugar, no se vuelven a pedir si no cambiaron: de 3 a 0 al volver a la pestaña, 918 y 0061 (`ficha-propia-d1.md`) | L |
-| 10 | ensayo local, ida y regreso (sección 9); el comparador por tabla de esa noche, con ids y sumas (sección 9) | — | que D1 mande siempre, y la noche del cambio | M y S |
+| 10 | ensayo local completo, ida y regreso, en un solo guion con reloj, con todas las cuentas y un cambio en cada área (sección 9); los archivos, ida y regreso; el comparador por tabla de esa noche | — | que D1 mande siempre, y la noche del cambio | M y S |
 
 **Cuánto baja la carga:** con las copias encendidas, una visita sin sesión pide casi 0 y una de diez minutos con sesión pasa de unas 35 consultas a unas 4. El piso son las tareas programadas: en un día sin nadie, 1 170 con `more` y `quiet`, ya encendidos en test, y 967 con `hour`, construido y apagado (`tareas-con-una-pregunta.md`, sección 11). Guardar primero en D1 baja propuestas, cierres y correcciones; en reseñas y en cerrar un empleo **no baja**, solo evita perderlas si Supabase falla. Son cuentas en el código, no tráfico medido: `lo-que-queda-en-supabase.md`.
 
@@ -174,44 +174,62 @@ Al pasar `profiles` y `professionals` a D1, la ruta tiene que poner lo que hoy p
 
 La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`).
 
-## 9. Ensayo de la noche del cambio (2026-12-26, solo en local)
+## 9. Ensayo de la noche del cambio (2026-12-27, solo en local)
 
-`node scripts/cambio/ensayo.mjs [--extra=20000] [--detail]`. Lee una vez la Supabase local, con un respaldo de un solo momento, y trabaja en copias propias que borra al final: Postgres, su API y una D1 local. No recibe direcciones ni llaves, así que no puede tocar una base alojada. Se detiene en la primera diferencia. Con `--detail` nombra cada tabla que falta.
+```
+node scripts/cambio/ensayo.mjs [--extra=20000] [--detail] [--break=copia|buscador|cuentas|archivos]
+```
 
-Resultado: **completo, ida y regreso, con 0 diferencias.** 100 000 filas de auditoría agregadas para medir; los negocios de la base local están ocultos y se publicaron solo en la copia.
+Un solo guion, de principio a fin y con reloj. Lee una vez la Supabase local, con un respaldo de un solo momento, y trabaja en copias propias que borra al final: Postgres, su API, el almacén de archivos, y una D1 y un R2 locales. **Se detiene solo en la primera diferencia y dice en qué paso.** Con `--break` se le pone un error a propósito: se detuvo en el paso esperado las cuatro veces.
 
-| Paso | Tiempo | Resultado |
-|---|---|---|
-| Respaldo completo y restaurarlo en otra base | 29 s | 823 tablas y 80 228 filas, iguales. No aplicó una orden, de una función del proveedor que el sitio no usa |
-| Aplicar el SQL que le falta a esa base | 1 s | 855 a 859 y 900 a 906 |
-| Crear las tablas en D1 | menos de 1 s | 48 archivos |
-| **Días antes:** primera copia, con el sitio abierto | 18 s | 36 áreas, 1 113 llamadas |
-| **Esa noche:** colas de D1 vacías | 0 s | 0 pendientes |
-| Última copia, solo lo que cambió | 12 s | 580 llamadas |
-| Comparar por tabla: filas, contenido y sumas | 28 s | 104 tablas, 122 090 filas, 90 sumas, 0 diferencias. Buscador: 599 de 599 negocios |
-| Encender la lectura, área por área, cada una después de las que necesita y `sesiones` de última | menos de 1 s | contestan las 34 de `contratacr-datos` |
-| Encender que D1 guarde primero | menos de 1 s | favoritos, contactos, votos, avisos, solicitudes, empleos y guardados |
-| Escribir con Supabase caída | menos de 1 s | 25 guardadas en D1 y en cola |
-| **Regresar:** vaciar colas y devolver el mando | 1 s | las 25 llegaron a Supabase, 0 en cola |
-| Regresar: apagar la lectura con un valor en D1, sin desplegar | menos de 1 s | contesta Supabase |
-| Comparar otra vez | 80 s, con las copias | 0 diferencias |
+**No corre contra producción ni contra ninguna base alojada.** Se niega antes de empezar si ve su dirección en lo que se le pide o en el entorno, y no recibe llaves. `--production` está reservada: hoy solo contesta que esa noche se hace a mano, con esta lista.
 
-Se puso además un error a propósito en una fila: la comparación lo encontró y la copia lo corrigió.
+Resultado: **completo, ida y regreso, 0 diferencias, en unos 3 minutos.**
 
-**Cuánto tardaría de verdad: no se sabe.** Aquí todo está en la misma computadora. Lo que pesa es la cantidad de llamadas, y cada una a una base alojada tarda bastante más; conviene medirlo en test. La primera copia no ocurre esa noche, y la última crece con lo que cambió, no con el total.
+| Paso | Tiempo | Resultado | A mano esa noche |
+|---|---|---|---|
+| Respaldo completo y restaurarlo en otra base | 42 s (de 24 a 88) | 823 tablas y 99 951 filas, iguales. No aplicó una orden, de una función del proveedor que el sitio no usa | guardar el respaldo fuera de Supabase |
+| Aplicar el SQL que falta, y crear las tablas en D1 | 3 s | 855 a 859 y 900 a 927; 77 archivos de D1 | días antes |
+| **Días antes:** primera copia, con el sitio abierto | 7 s | 39 áreas, 436 llamadas | días antes |
+| **Días antes:** archivos escritos en los dos lados, copiados y comparados | 17 s (hasta 44) | 19 depósitos, 1 791 archivos; cortada y seguida, mismas huellas SHA-256 | `archivos-r2.md`, pasos 1 a 5 |
+| Tres errores puestos en los archivos, encontrados y corregidos | 10 s | uno cambiado, uno perdido, uno de más | no se hace |
+| **Mantenimiento** y colas de D1 vacías | 0 s | nadie entra, el equipo sí; 0 en cola | `MAINTENANCE=1` en los tres Workers, y ver la pantalla en un teléfono |
+| Última copia, solo lo que cambió | 4 s | 190 llamadas | — |
+| Comparador, `--areas=todas` | 3 s | 108 tablas, 24 438 filas, 116 sumas, 0 diferencias | leerlo |
+| Comparar el directorio | 8 s | 868 negocios: cada ficha, sus tarjetas y 598 búsquedas | leerlo |
+| Comparar los profesionales | 1 s | 20 fichas y 20 búsquedas | leerlo |
+| Un error puesto a propósito, encontrado y corregido | 4 s | 1 fila | no se hace |
+| Encender la lectura, área por área | 0 s | contestan las 37 | `D1_SWITCHES` y desplegar |
+| **Pruebas cortas: leer** | 22 s | 3 811 lecturas de 56 cuentas, de lo propio y de lo ajeno: iguales con D1 y sin D1 | las cuentas de prueba, en el teléfono |
+| Encender que D1 guarde primero | 0 s | 12 áreas | `D1_SWITCHES` y desplegar |
+| **Pruebas cortas: cambiar algo** | 12 s | 24 cambios en las 12 áreas, con cliente y con profesional (solicitudes, solo cliente; empleos, solo profesional). Otra cuenta, una cerrada y sin sesión, rechazadas donde corresponde. Todo pasó por D1 y llegó a Supabase | las mismas cuentas |
+| Archivos: comparar otra vez, y leer de R2 con respaldo | 8 s | 0 diferencias | `FILES_R2_READ` en los tres Workers |
+| **Pruebas cortas: archivos** | 10 s | subir, ver, borrar y negar lo ajeno (`archivos-r2.md`, sección 7) | una foto y un PDF en Mensajes y Soporte, un CV |
+| **Abrir** | 0 s | entra todo el mundo | quitar `MAINTENANCE` y desplegar |
+| Escribir con Supabase caída | 0 s | 25 guardadas en D1 y en cola | no se hace |
+| **Regresar:** vaciar colas y devolver el mando | 0 s | las 25 llegaron a Supabase, 0 en cola | variables en `0` y desplegar |
+| Regresar: apagar la lectura con un valor en D1 | 0 s | contesta Supabase | un `update` en D1 |
+| Regresar: archivos de Supabase, y todo apagado | 18 s | las mismas pruebas, 0 diferencias | quitar `FILES_R2_READ`, dejar `FILES_R2_WRITE` |
+| Comparar otra vez, y otra vez las lecturas de todos | 29 s | 0 diferencias; 3 808 lecturas iguales | leerlo |
 
-**Qué falta por área.** De las 36, 28 solo se leen de D1 y en 8 D1 guarda primero **una parte**. En ninguna manda sola: todo termina en Supabase, y sin ella el sitio no podría publicar, reclamar, reservar ni entrar. Las tablas de Supabase, contadas en ese respaldo:
+**Cuánto tardaría de verdad: no se sabe.** Aquí todo está en la misma computadora. Pesan la cantidad de llamadas, el respaldo y, sobre todo, lo que es a mano: cada despliegue de los tres Workers y las pruebas en el teléfono. Conviene medirlo en test. La primera copia no ocurre esa noche, y la última crece con lo que cambió, no con el total.
+
+**Las pruebas cortas son las rutas de verdad**, con los permisos de la base de cada cuenta. Lo que no es real: quién entró lo dice el ensayo, no el servidor de cuentas; no hay cachés, navegador ni topes de uso. En la copia se agregan un negocio y una cotización a dos cuentas, y se publican los negocios, que en la base local están ocultos. La solicitud propia sale de D1 sin presupuesto, plazo ni identidad, a propósito (`solicitudes-d1.md`).
+
+**Lo que encontró:** la copia del directorio se detenía si un negocio cambiaba otra vez antes de copiar su ficha. Corregido con la 0004 del directorio (`directorio-d1.md`, sección 10): **hay que aplicarla donde esa copia esté encendida, antes que nada de esto.**
+
+**Qué falta por área.** De las 39, 27 solo se leen de D1 y en 12 D1 guarda primero **una parte**. En ninguna manda sola: todo termina en Supabase, y sin ella el sitio no podría publicar, reclamar, reservar ni entrar. Las tablas de Supabase, contadas en ese respaldo:
 
 | Grupo | Completas en D1 | En parte | Sin copia | De ellas, con filas |
 |---|---|---|---|---|
-| Cuentas y perfiles | 1 | 6 | 30 | 9 |
-| Pro | 0 | 3 | 622 | 393 |
+| Cuentas y perfiles | 0 | 7 | 30 | 9 |
+| Pro | 0 | 5 | 620 | 400 |
 | Directorio | 3 | 37 | 33 | 23 |
-| Precios | 0 | 2 | 9 | 7 |
-| Panel y moderación | 4 | 2 | 8 | 1 |
-| Avisos y correo | 4 | 2 | 5 | 3 |
-| Mensajes, soporte y cotizaciones | 2 | 3 | 3 | 0 |
-| Otras | 10 | 10 | 18 | 5 |
+| Precios | 0 | 5 | 6 | 5 |
+| Panel y moderación | 2 | 3 | 9 | 2 |
+| Avisos y correo | 2 | 2 | 7 | 3 |
+| Mensajes, soporte y cotizaciones | 2 | 2 | 5 | 1 |
+| Otras | 9 | 11 | 18 | 5 |
 
 "En parte" es a propósito casi siempre: la copia no lleva datos de contacto ni privados. Esas columnas necesitan un lugar antes de apagar Supabase.
 
@@ -229,7 +247,36 @@ node scripts/data-d1/compare.mjs --project=<ref> --areas=todas [--max=50]
 
 Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 filas y 112 sumas, 0 diferencias. Con diferencias puestas a propósito (`--bench --break`): una fila de menos, una de más y dos cambiadas; encontró las cuatro, con su tabla, su id y sus columnas. También `tests/direct-chat/comparar-cambio.test.mjs`.
 
-**No ensayado:** archivos, claves y formas de entrar, el Worker y las pantallas de verdad, tráfico durante el cambio, y tamaños y tiempos alojados. Del buscador se comparó la cantidad; su contenido lo comparan `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+**No ensayado:** archivos de Pro en sus pantallas, claves y formas de entrar, el Worker y las pantallas de verdad, los mensajes en sus objetos, tráfico durante el cambio, y tamaños y tiempos alojados. El directorio y los profesionales se comparan aquí con los datos locales; con datos inventados y muchos más filtros, con `scripts/directory/d1/compare.mjs` y `scripts/professionals/d1/compare.mjs`.
+
+### Qué escritura todavía no manda D1 (2026-12-27)
+
+Leído en el código. "Contacto": la fila lleva teléfono, correo o datos de otra persona, y por decisión no van a D1. "Permiso": quién puede, o el registro de quién lo hizo, se decide dentro de la base. "SQL": la función cuenta topes o cambia varias tablas a la vez. Con todo encendido, lo demás (favoritos, listas sin compartir, avisos, propuestas, postulaciones, votos, preguntas, menú, ofertas, eventos, horario) ya se guarda primero en D1.
+
+| Área | Lo que sigue yendo primero a Supabase | Por qué |
+|---|---|---|
+| Cuentas | entrar, registrarse, perfil, ficha profesional, identidad, eliminar la cuenta | contacto, permiso, archivos |
+| Solicitudes, empleos y promociones | crear, volver a publicar, eliminar; editar empleos y promociones | contacto |
+| Seguimientos | contestar "¿lo contrató?", pasar lo anónimo a la cuenta | SQL: cierra también otros contactos |
+| Reseñas | sin cuenta; sus fotos | contacto, archivos |
+| Mensajes | con `MENSAJES_DO_WRITE`, ninguno común; el reporte de un bloqueo | contacto |
+| Soporte y cotizaciones | crear y escribir (su estado ya va primero a D1) | contacto, archivos |
+| Directorio | reclamos, reservas, mensajes a un negocio, su contacto, crear uno | contacto, permiso |
+| Directorio | fotos; "¿Sabe si este lugar...?"; reportes de reseñas, fotos y preguntas | archivos; SQL; permiso |
+| Guardados | compartir una lista; guardar un vehículo o inmueble | permiso: el enlace muere al instante, y nadie guarda lo propio |
+| Anuncios | todo lo del vendedor | contacto |
+| Precios | cargar, reportar, decidir | permiso, SQL |
+| Servicios sugeridos | sugerir y aprobar | SQL: cambia el catálogo |
+| Teléfonos con la aplicación | anotar y quitar | el código del teléfono identifica a la persona |
+| Privacidad y consentimientos | todo | permiso: es un registro legal |
+| Currículums | todo | contacto, archivos |
+| Correo | cola, cupo y resultados | contacto |
+| Panel del equipo | moderar, sancionar, reportes, identidad, permisos | permiso (`estados-primero-d1.md`, sección 9) |
+| Pro | todo | SQL: necesita otro Postgres |
+
+**No queda ninguna que D1 pueda mandar, sin contacto ni Postgres, y que baje la carga.** Las que se podrían (compartir una lista, sugerir un servicio, el dato de un lugar) son raras, y Supabase recibiría la misma escritura un momento después.
+
+Lo que sí se repetía era una escritura **de más**: la aplicación anotaba su teléfono en cada arranque. Construido y apagado (`push-directo.md`, sección 8; 0073 en D1): una por día y teléfono.
 
 ## 10. Lo que falta para apagar Supabase, sin contar cuentas ni Pro
 

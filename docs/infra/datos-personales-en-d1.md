@@ -150,6 +150,10 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `push_dues` | — | — | `envio` `aviso` `persona` `k` `mode` |
 | `visit_queue` | — | — | `k` `item` `metric` `visitor` `actor` `day` |
 | `visit_state` | — | — | `k` `v` |
+| `phone_seen` | — | — | `t` `u` `s` `day` |
+| `phone_seen_state` | — | — | `k` `v` |
+
+En `phone_seen`, `t`, `u` y `s` son marcas que solo el servidor puede calcular: de ellas no se saca el código del teléfono ni la cuenta. Se borran a los dos días.
 
 ## 5. Aplicar en test
 

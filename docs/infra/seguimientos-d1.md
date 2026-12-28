@@ -86,6 +86,8 @@ Ensayo local (`compare.mjs --bench`, 1 160 contactos): 0 diferencias. La pregunt
 | Estados válidos | `check` | la 837 solo escribe `contacted`, solo sobre uno abierto. Nunca reabre uno contestado, cambia su dueño ni borra |
 | Texto que la base no acepta | error | se manda a Supabase, que da su mismo error |
 
+**El enlace de WhatsApp y una cuenta cerrada.** El número de un profesional se entrega con la misma regla que a una visita sin cuenta: por eso responde 200, también con todo apagado. El número de un cliente no: solo lo recibe el profesional que el cliente eligió y con la cuenta abierta; cerrada, 403.
+
 **Los recordatorios** salen de la fila, no de la cola. El contacto repetido usa la misma fila, y un envío repetido no cambia nada: la pregunta no se duplica. Si Supabase no responde, el contacto espera en la cola y sale después: no se pierde. El correo mira contactos de 7 días o más.
 
 **D1 decide solo con la copia completa y de menos de 10 minutos**, porque Supabase también escribe aquí (`shared` en `tables.ts`). Si no, se envía lo pendiente y guarda Supabase, como siempre.

@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {workSidebarSchema,type WorkSidebar as Data} from '@/lib/pro/round8';
+import {useWorkFacts} from './use-work-facts';
 import {WorkTimerControl} from './work-timer';
 import {ProjectMenu} from './project-menu';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
@@ -20,9 +21,8 @@ const roleEs:Record<string,string>={viewer:'Solo lectura',contributor:'Colaborad
 const roleEn:Record<string,string>={viewer:'Read only',contributor:'Collaborator',subcontractor:'Subcontractor'};
 export function WorkSidebar({workId,disabled,onOpen}:{workId:string;disabled?:boolean;onOpen:(view:'details'|'schedule'|'client'|'subs')=>void}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
- const [data,setData]=useState<Data|null>(null),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0),[plan,setPlan]=useState<{workId:string;start:string|null;end:string|null}|null>(null);
+ const [data,setData]=useState<Data|null>(null),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0),facts=useWorkFacts(workId,String(attempt)).facts,plan=facts&&{workId,start:facts.planStart??null,end:facts.planEnd??null};
  // Fix 14: a job without its own dates still shows the planned period of its schedule (same reader as the header), not «Sin fechas».
- useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/work-header?'+new URLSearchParams({workId}),{cache:'no-store'}).then(r=>r.ok?r.json():null).then((body:{workId?:string;planStart?:string|null;planEnd?:string|null}|null)=>{if(alive&&body?.workId===workId)setPlan({workId,start:body.planStart??null,end:body.planEnd??null});}).catch(()=>{});void load();window.addEventListener('focus',load);window.addEventListener('ccr:pro-schedule-changed',load);return()=>{alive=false;window.removeEventListener('focus',load);window.removeEventListener('ccr:pro-schedule-changed',load);};},[workId,attempt]);
  useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/work-sidebar?'+new URLSearchParams({workId}),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(body=>{const parsed=workSidebarSchema.parse(body);if(alive&&parsed.workId===workId){setData(parsed);setFailed(false);}}).catch(()=>{if(alive)setFailed(true);});
   load();window.addEventListener('focus',load);return()=>{alive=false;window.removeEventListener('focus',load);};},[workId,attempt]);
  const day=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)?new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z')):new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));

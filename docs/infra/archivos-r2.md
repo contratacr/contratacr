@@ -91,4 +91,14 @@ Repetir la comparación cada semana mientras existan los dos lados. `extra` mayo
 
 Ensayo del 2026-12-24 con los archivos de test y una carpeta en lugar de R2: 64 archivos (1,4 MB) de 7 depósitos, detenido a medias y retomado, 0 diferencias por SHA-256. De `dir-logos` solo se leyó la lista: los 922 nombres son huellas y los 922 traen MD5.
 
+**Ensayo completo del 2026-12-27**, dentro de `node scripts/cambio/ensayo.mjs`, con el mismo programa de almacén que usa Supabase, un R2 local y las rutas de verdad:
+
+- **Copiar y comparar:** 19 depósitos y 1 791 archivos, con la copia cortada a los 40 y seguida. Mismas huellas SHA-256. Un archivo cambiado, uno perdido y uno de más, puestos a propósito, salieron en el comparador y el mismo comando los corrigió.
+- **Quien contrata y el profesional:** suben un PDF y una foto a su chat, los ven antes de enviarlos y después, y los borran. En R2 y en Supabase quedan los mismos bytes, y al borrar no queda en ninguno. También Soporte, y los documentos de un reclamo; el CV, solo el profesional: subir, cambiar, ocultar y borrar. Un logo y la foto de un anuncio, sin cuenta.
+- **Se niega:** a otra cuenta, a una cerrada y sin sesión, subir, ver o borrar lo ajeno; a la otra persona del chat, ver lo que aún no se envía y borrar lo que no es suyo; a las cuentas corrientes, abrir un documento de reclamo; la foto de un anuncio en borrador.
+- **De dónde sale:** con la lectura encendida, ningún archivo se pidió a Supabase. Sin su copia, o con R2 caído, sale de Supabase con los mismos bytes.
+- **Regresar:** las mismas pruebas leyendo de Supabase y escribiendo en los dos, 0 diferencias. Con todo apagado, lo que se sube no llega a R2 y el comparador lo cuenta: para volver a encender hay que copiar otra vez.
+
+Logos, casos de soporte, CV y la foto del anuncio son inventados, porque la base local no los tiene.
+
 **Sin comprobar:** R2 de verdad (no existe el depósito), en particular que su MD5 coincida con el de Supabase; las pantallas en un navegador y en la app; el tamaño final de los Workers. En Pro el permiso lo dan las funciones de la base y no cambió, pero no hay prueba con otra cuenta por depósito: hace falta antes de encender Pro.
