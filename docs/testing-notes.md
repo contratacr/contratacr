@@ -23,6 +23,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: archivos desde R2 en test (`docs/infra/archivos-r2.md`, sección 4)
+
+- [ ] Con `FILES_R2_READ` en `todos`: abrir una foto, un PDF y una nota de voz en Mensajes y Soporte, en web y en el app. Se ven igual que antes.
+- [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta y sin cuenta: no abre.
+- [ ] Borrar un mensaje con foto: la dirección deja de abrir.
+- [ ] Un CV, un documento de reclamo y un archivo de un trabajo de Pro: abren para quien corresponde y no para otra cuenta.
+- [ ] En los registros no sale `[files]`. Si sale `read only in Supabase`, falta copiar ese depósito.
+
 ## 27 dic: equipo de la empresa y tope de la carga (`docs/pro/team-roles-local.md`; `docs/infra/directorio-d1.md`, sección 12)
 
 - [ ] Con la 929 en test: una persona del equipo que además tiene invitación a un trabajo de esa empresa. Quitarla con el trabajo abierto en su teléfono: al tocar cualquier cosa ya no entra. Volver a invitarla a la empresa: tiene su rol, y no los trabajos sueltos de antes.

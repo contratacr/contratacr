@@ -2,6 +2,7 @@
 // WITHOUT --apply it only compares: quantity, size and MD5 of every file, from the two listings, downloading nothing.
 //
 //   node scripts/storage/copy-files-to-r2.mjs --project=<ref> --buckets=support-attachments,professional-cvs [options]
+//     --buckets=todos  every bucket that moves (BUCKETS, below)
 //     --apply          copy what is missing or different; each copy is read back and its SHA-256 compared
 //     --delete-extra   with --apply: delete from R2 what Supabase no longer has (asked again file by file)
 //     --full           compare by SHA-256 of the bytes of both sides (downloads everything)
@@ -11,13 +12,17 @@
 //
 // Stopping it at any point is safe: the next run compares again and goes on with what is left.
 // Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and, without --target-dir, R2_ENDPOINT, R2_ACCESS_KEY_ID,
-// R2_SECRET_ACCESS_KEY and R2_FILES_BUCKET. Prints quantities, never file names (they carry ids of people).
+// R2_SECRET_ACCESS_KEY and R2_FILES_BUCKET. In test, without R2_ACCESS_KEY_ID, CLOUDFLARE_ACCOUNT_ID and a CLOUDFLARE_API_TOKEN that may
+// write in R2 are enough: its S3 key comes from it, as Cloudflare documents. Prints quantities, never file names (they carry ids of people).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PRODUCTION = 'kskueodxaksxvjrysouw';
+/** Every bucket that moves, in the order of docs/infra/archivos-r2.md. */
+export const BUCKETS = ['dir-logos', 'direct-message-attachments', 'support-attachments', 'professional-cvs', 'dir-claim-documents', 'dir-listing-photos', 'pro-work-files', 'pro-company-files', 'pro-work-delivery',
+  'pro-team-task-files', 'pro-daily-log-files', 'pro-expense-receipts', 'pro-bid-portal-files', 'pro-catalog-images', 'pro-work-message-files', 'pro-sub-comment-files', 'pro-document-logos', 'pro-selection-catalog-images', 'pro-lead-files'];
 const hash = (algorithm, bytes) => crypto.createHash(algorithm).update(bytes).digest('hex');
 const md5Of = etag => /^"?([a-f0-9]{32})"?$/i.exec(etag ?? '')?.[1].toLowerCase() ?? null;
 
@@ -101,6 +106,16 @@ export function supabaseSource(db, bucket) {
   };
 }
 
+/** The S3 key of an API token: its id, and the SHA-256 of its value (developers.cloudflare.com/r2/api/tokens). Only for test: production uses a key of that bucket alone. */
+export async function keyFromToken({ token, account }, ask = fetch) {
+  if (!/^[a-f0-9]{32}$/.test(account)) throw new Error('CLOUDFLARE_ACCOUNT_ID is not valid');
+  for (const owner of ['user', `accounts/${account}`]) {
+    const r = await ask(`https://api.cloudflare.com/client/v4/${owner}/tokens/verify`, { headers: { authorization: `Bearer ${token}` } }), body = await r.json().catch(() => null);
+    if (r.ok && body?.result?.status === 'active') return { R2_ENDPOINT: `https://${account}.r2.cloudflarestorage.com`, R2_ACCESS_KEY_ID: body.result.id, R2_SECRET_ACCESS_KEY: hash('sha256', token), R2_FILES_BUCKET: 'contratacr-archivos-test' };
+  }
+  throw new Error('CLOUDFLARE_API_TOKEN is not active');
+}
+
 export async function r2Target(host, bucket, env) {
   const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = await import('@aws-sdk/client-s3');
   const s3 = new S3Client({ region: 'auto', endpoint: env('R2_ENDPOINT'), credentials: { accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY') } });
@@ -145,12 +160,14 @@ export function folderTarget(dir, host, bucket) {
 async function main() {
   const flag = name => process.argv.includes(`--${name}`);
   const value = name => process.argv.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-  const env = name => { const v = process.env[name]?.trim(); if (!v) throw new Error(`Missing env ${name}`); return v; };
+  let derived = {};
+  const env = name => { const v = process.env[name]?.trim() || derived[name]; if (!v) throw new Error(`Missing env ${name}`); return v; };
   const url = new URL(env('NEXT_PUBLIC_SUPABASE_URL')), project = url.hostname.split('.')[0];
   if (value('project') !== project) throw new Error(`--project does not match NEXT_PUBLIC_SUPABASE_URL (${project})`);
   if (project === PRODUCTION && !flag('production')) throw new Error('This is the production project: add --production');
-  const buckets = (value('buckets') ?? '').split(',').filter(Boolean);
+  const buckets = value('buckets') === 'todos' ? BUCKETS : (value('buckets') ?? '').split(',').filter(Boolean);
   if (!buckets.length || buckets.some(b => !/^[a-z0-9-]+$/.test(b))) throw new Error('--buckets=a,b is required');
+  if (!value('target-dir') && project !== PRODUCTION && !process.env.R2_ACCESS_KEY_ID?.trim()) derived = await keyFromToken({ token: env('CLOUDFLARE_API_TOKEN'), account: env('CLOUDFLARE_ACCOUNT_ID') });
   const { createClient } = await import('@supabase/supabase-js');
   const db = createClient(url.origin, env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
   let pending = 0;

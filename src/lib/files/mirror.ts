@@ -24,7 +24,11 @@ export type R2Files = {
   delete(keys: string | string[]): Promise<void>;
 };
 
-const has = (list: string | undefined, bucket: string) => (list ?? "").split(",").some((name) => name.trim() === bucket);
+/** Names between commas; `todos` is every bucket, and `-name` leaves one out: "todos,-professional-cvs". */
+const has = (list: string | undefined, bucket: string) => {
+  const names = (list ?? "").split(",").map((name) => name.trim());
+  return !names.includes(`-${bucket}`) && (names.includes(bucket) || names.includes("todos"));
+};
 /** `copy`: uploads and deletions also go to R2. `read`: files come from R2. Reading implies copying. */
 export function switchesOf(env: { FILES_R2_WRITE?: string; FILES_R2_READ?: string }, bucket: string) {
   const read = has(env.FILES_R2_READ, bucket);
@@ -49,6 +53,8 @@ export async function within<T>(work: Promise<T>, ms = R2_TIMEOUT_MS): Promise<T
 const bytesOf = async (body: FileBody) => body instanceof Uint8Array ? body : new Uint8Array(body instanceof Blob ? await body.arrayBuffer() : body);
 type Mirror = { r2: R2Files | null; host: string; bucket: string; read: boolean; warn?: (step: string, error: unknown) => void };
 const missing = new Error("R2 binding missing");
+/** With reading on, this file is only in Supabase: the copy was not made, or did not arrive. It is answered all the same. */
+const onlyThere = new Error("only in Supabase");
 
 /** `strict` (closing an account): Supabase is not touched until R2 is clean, because its list of files drives the retry. */
 export type MirroredBucket = Omit<FileBucket, "download" | "remove"> & {
@@ -79,14 +85,17 @@ export function mirroredBucket(primary: FileBucket, { r2, host, bucket, read, wa
     async download(path) {
       if (read) {
         try {
-          const kept = r2 ? await within((async () => {
+          if (!r2) throw missing;
+          const kept = await within((async () => {
             const found = await r2.get(key(path));
             return found ? { type: found.httpMetadata?.contentType ?? "", bytes: await found.arrayBuffer!() } : null;
-          })()) : null;
+          })());
           if (kept) return { data: new Blob([kept.bytes], { type: kept.type }), error: null };
-        } catch (error) { warn("read", error); }
+        } catch (error) { warn("read", error); return primary.download(path); }
       }
-      return primary.download(path);
+      const there = await primary.download(path);
+      if (read && there.data) warn("read", onlyThere);
+      return there;
     },
     async remove(paths, { strict = false } = {}) {
       if (!paths.length) return { error: null };
@@ -136,8 +145,10 @@ export async function serveStored(primary: Pick<FileBucket, "download">, { r2, h
     return new Response(body, { status: range ? 206 : 200, headers });
   };
   if (!wanted && request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": options.cacheControl } });
-  if (read && r2) {
+  let tried = false;
+  if (read) {
     try {
+      if (!r2) throw missing;
       if (!wanted) {
         const found = await within(r2.get(key));
         if (found?.body) return answer(found.httpMetadata?.contentType ?? "", found.size, null, found.body);
@@ -150,10 +161,12 @@ export async function serveStored(primary: Pick<FileBucket, "download">, { r2, h
           if (found?.body) return answer(type, head.size, range, found.body);
         }
       }
+      tried = true;
     } catch (error) { warn("read", error); }
   }
   const { data } = await primary.download(path);
   if (!data) return null;
+  if (tried) warn("read", onlyThere);
   const range = leerRango(wanted, data.size);
   return answer(data.type, data.size, range, range === "invalido" ? null : range ? data.slice(range.offset, range.offset + range.length) : data);
 }
