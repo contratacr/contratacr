@@ -24,3 +24,37 @@ Las páginas miran el interruptor una vez por minuto. `since` es el momento en q
 - Vale en empleos, promociones y la solicitud ya elegida. En esta, el otro canal queda como segundo botón. El perfil de un profesional y la búsqueda no cambian.
 - La postulación y la propuesta se siguen guardando en ContrataCR, sin importar el canal.
 - La pregunta sobre un empleo publicado por un cliente va por WhatsApp: una conversación exige un profesional en un lado (`direct_conversations.professional_id` es obligatorio) y aquí puede no haberlo. Cambiarlo es cambiar el modelo de conversaciones, sus permisos y sus copias.
+
+## La ronda: `proposals`, `jobs`, `expired`, `messages` y `stale`
+
+Va con la de `avisos-que-faltaron.yml` (8, 12 y 16 horas), después de ella. Necesita la SQL 937, que guarda lo que hizo; sin esa tabla no envía nada.
+
+| Regla | Qué mira | Qué hace |
+|---|---|---|
+| `proposals` | Solicitud abierta con propuestas de hace 48 horas, sin elegir y sin que el cliente le haya escrito a ese profesional | Un recordatorio por solicitud |
+| `jobs` | Empleo publicado con una postulación sin revisar por 7 días y sin que su dueño haya hecho nada con el empleo | Pregunta "¿Sigue disponible?". Siete días después, si la pregunta le llegó y no hubo ninguna actividad suya, lo pone en pausa y avisa a los dos lados |
+| `expired` | Empleo o promoción cuyo último día fue ayer | Un aviso con "Volver a publicar" |
+| `messages` | Conversación de una solicitud, un empleo o una promoción con un mensaje de hace 48 horas sin leer, o leído por alguien que nunca contestó | Un recordatorio por asunto |
+| `stale` | Solicitud abierta con 30 días sin movimiento; una propuesta reciente cuenta como movimiento | La cierra y avisa al cliente y a quienes enviaron propuesta |
+
+Límites, iguales para todas:
+
+- Un correo por persona y por día, con todo lo suyo junto. Los recordatorios que ya existían (postulación a las 48 horas y cotización) cuentan como el correo del día. El primer aviso de algo nuevo no espera.
+- Cada asunto se recuerda una vez. Si el correo no pudo salir, se intenta en la ronda siguiente.
+- De 8 a. m. a 5 p. m. de Costa Rica, aunque GitHub arranque tarde. 60 personas por ronda como máximo; el resto espera.
+- Quien pidió no recibir correos no los recibe. Lo que nadie le había avisado queda en Notificaciones.
+- Solo cuenta lo que llegó después de encender la regla.
+
+La pausa es prudente: si la persona abrió la app, entró, miró algo, escribió, editó el empleo o movió una postulación, no se pausa; si no se puede saber, tampoco. Responder o volver a publicar está en `/empleos/<id>/disponible`, con un toque. Abrir el enlace no cambia nada. Un empleo que se preguntó no se vuelve a preguntar.
+
+**Lo vencido no se toca**: ya sale de los tableros por su fecha. Una publicación sin fecha de una cuenta inactiva tampoco se quita, porque puede seguir vigente; queda en la lista de Analítica.
+
+**Las solicitudes viejas** (las que cumplieron los 30 días antes de encender `stale`) se siguen cerrando cuando el cliente abre su lista.
+
+## `closing_email`
+
+Quien no eligieron, quien tenía una propuesta en una solicitud que se cerró y quien se postuló a un empleo que se cerró ya recibían el aviso en Notificaciones. Con la regla encendida, si no usan la app también les llega por correo.
+
+## Qué queda registrado
+
+`publication_round_log`: la regla, qué se hizo, la publicación, la persona, por dónde y cuándo. Sin nombres, textos ni correos. La respuesta de la ronda solo trae cantidades.

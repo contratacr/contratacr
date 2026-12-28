@@ -25,7 +25,7 @@ import { escaparHtml as escapeHtml } from "@/lib/email/escape";
  */
 
 const NO_ENTREGABLE = /\.(test|invalid|example|localhost|local)$/i;
-const SIMULTANEOS = 5;
+const SIMULTANEOS = 5, NADIE = { enviados: 0, fallaron: 0, yaEstaban: 0 };
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com").replace(/\/$/, "");
 
 export type AvisoPorCorreo = {
@@ -38,6 +38,8 @@ export type AvisoPorCorreo = {
   /** Párrafos en texto plano. */
   parrafos: string[];
   boton: { texto: string; ruta: string };
+  /** Several things in one e-mail (the round of the publications): each one with its own link, before the button. */
+  enlaces?: { frase: string; texto: string; ruta: string }[];
   /** «Te llega porque ofreces Electricidad en ContrataCR.» */
   porQue: string;
   /** Etiqueta para Brevo (aperturas y clics por tipo de aviso). */
@@ -55,6 +57,7 @@ function cuerpoDeAviso(aviso: AvisoPorCorreo, nombre: string, baja: string) {
   return `${saludo}
     ${p(`<strong>${escapeHtml(aviso.titular)}</strong>`)}
     ${aviso.parrafos.filter(Boolean).map((t) => p(escapeHtml(t).replace(/\n/g, "<br>"))).join("")}
+    ${(aviso.enlaces ?? []).map((e) => p(`${escapeHtml(e.frase)}<br><a href="${escapeHtml(APP_URL + e.ruta)}" style="color:#007fae;font-weight:700">${escapeHtml(e.texto)}</a>`)).join("")}
     <p style="margin:22px 0 8px"><a href="${escapeHtml(APP_URL + aviso.boton.ruta)}" style="display:inline-block;background:#009FD9;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;font-size:15px">${escapeHtml(aviso.boton.texto)}</a></p>
     <p style="margin:26px 0 0;border-top:1px solid #eef1f5;padding-top:14px;font-size:12px;line-height:1.6;color:#8b97a6">
       ${escapeHtml(aviso.porQue)} <a href="${escapeHtml(baja)}" style="color:#8b97a6">Dejar de recibir estos correos</a>.
@@ -78,10 +81,13 @@ export async function avisarPorCorreoSinApp(aviso: AvisoPorCorreo): Promise<numb
 }
 
 /** Manda el aviso por correo. Devuelve cuántos salieron. Nunca lanza. */
-export async function avisarPorCorreo(aviso: AvisoPorCorreo): Promise<number> {
+export const avisarPorCorreo = async (aviso: AvisoPorCorreo): Promise<number> => (await mandarAviso(aviso)).enviados;
+
+/** `fallaron`: how many could not go now and may go later. None sent and none failed: these people get no e-mail (they opted out, or have no address). */
+export async function mandarAviso(aviso: AvisoPorCorreo): Promise<{ enviados: number; fallaron: number; yaEstaban: number }> {
   try {
     const ids = [...new Set(aviso.destinatarios)].filter(Boolean);
-    if (!ids.length) return 0;
+    if (!ids.length) return NADIE;
     const db = createAdminClient();
     const { data: perfiles, error: perfilesError } = await db.from("profiles").select("id, email, full_name, is_disabled").in("id", ids);
     // Un profesional bloqueado por el admin no recibe trabajo por correo.
@@ -91,14 +97,14 @@ export async function avisarPorCorreo(aviso: AvisoPorCorreo): Promise<number> {
     const candidatos = (perfiles ?? [])
       .filter((p) => !sinTrabajo.has(p.id) && !p.is_disabled && p.email && p.email.includes("@") && !NO_ENTREGABLE.test(p.email.trim()))
       .map((p) => ({ correo: normalizarCorreo(p.email!), nombre: primerNombre(p.full_name) }));
-    if (!candidatos.length) return 0;
+    if (!candidatos.length) return NADIE;
 
     const { data: bajas, error: bajasError } = await db.from("email_bajas").select("correo").in("correo", candidatos.map((c) => c.correo));
     if (bajasError) throw bajasError;
     const fuera = new Set((bajas ?? []).map((b) => normalizarCorreo(b.correo)));
     const lista = candidatos.filter((c) => !fuera.has(c.correo));
 
-    let enviados = 0;
+    let enviados = 0, yaEstaban = 0;
     for (let i = 0; i < lista.length; i += SIMULTANEOS) {
       const tanda = lista.slice(i, i + SIMULTANEOS);
       const resultados = await Promise.all(tanda.map(({ correo, nombre }) => {
@@ -114,12 +120,13 @@ export async function avisarPorCorreo(aviso: AvisoPorCorreo): Promise<number> {
         });
       }));
       enviados += resultados.filter((r) => r.ok && r.detail !== "already_accepted").length;
+      yaEstaban += resultados.filter((r) => r.ok && r.detail === "already_accepted").length;
       // Sin cupo para este nivel: el resto del día tampoco va a salir.
       if (resultados.some((r) => r.status === "skipped" && /cupo/i.test(r.detail ?? ""))) break;
     }
-    return enviados;
+    return { enviados, yaEstaban, fallaron: lista.length - enviados - yaEstaban };
   } catch (err) {
     console.error("[aviso-por-correo]", err);
-    return 0;
+    return { enviados: 0, yaEstaban: 0, fallaron: aviso.destinatarios.length };
   }
 }

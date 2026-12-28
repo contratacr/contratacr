@@ -14,6 +14,20 @@ Encender: `select publication_rule_set('channel','on')`. Con la regla apagada na
 - [ ] El perfil de un profesional y la búsqueda siguen igual.
 - Pruebas: `tests/direct-chat/canal-de-publicaciones.test.mjs`.
 
+## 28 dic: que nadie se quede sin respuesta (SQL 936 y 937, reglas apagadas)
+
+Reglas `proposals`, `jobs`, `expired`, `messages`, `stale` y `closing_email`; se encienden por separado (`docs/infra/reglas-de-publicaciones.md`). La ronda es "Avisos que faltaron" en Actions.
+
+- [ ] Con todo apagado, la ronda contesta `"reglas":[]` y no sale nada nuevo.
+- [ ] Recién encendida, la primera ronda no le escribe a nadie por algo de antes.
+- [ ] `/empleos/<id>/disponible` con la cuenta que lo publicó: "Sí, sigue disponible", "Ya no, cerrar el empleo" y, en pausa o vencido, "Volver a publicar". Con otra cuenta no existe; sin sesión pide entrar y vuelve. En teléfono y computadora, en español y en inglés.
+- [ ] Empleo de un cliente que un administrador no ha aprobado: dice que está en revisión.
+- [ ] Quien se postuló a un empleo en pausa recibe "El empleo está en pausa", que dice que no es un rechazo, y su postulación sigue guardada.
+- [ ] Una persona con varios asuntos recibe un solo correo, y cada enlace abre lo suyo.
+- [ ] Elegir a un profesional, cerrar una solicitud y cerrar un empleo: con `closing_email`, a los demás sin la app les llega un correo.
+- [ ] La lista del cliente sigue cerrando lo que lleva 30 días sin movimiento.
+- Pruebas: `ronda-reglas.test.mjs` y `ronda-de-publicaciones.test.mjs`, en `tests/direct-chat`.
+
 ## 27 dic: cuenta deshabilitada, lo suyo deja de verse (SQL 934 y 935)
 
 - [ ] Profesional con un empleo y una promoción publicados: deshabilitar su cuenta. No salen en `/empleos`, `/promociones` ni en el asistente, y su ficha da "Página no encontrada".

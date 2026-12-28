@@ -228,7 +228,7 @@ test("the job of an account that is deleted leaves D1, with what was left to tel
 });
 
 test("closing a job asks Supabase the same, one of them for the account", async () => {
-  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); asked.length = 0; assert.equal((await set(EVA, DE_PRO, "closed")).status, 200); return asked; }; assert.equal((await cost(false)).length, 5); assert.deepEqual([...await cost(true)].sort(), ["area_apply", "area_sync_changes", "professionals", "profiles", "profiles"]);
+  const cost = async (first) => { await begin(); await lead(first); await apply(LUIS); asked.length = 0; assert.equal((await set(EVA, DE_PRO, "closed")).status, 200); return asked.filter((a) => a !== "publication_rules"); }; assert.equal((await cost(false)).length, 5); assert.deepEqual([...await cost(true)].sort(), ["area_apply", "area_sync_changes", "professionals", "profiles", "profiles"]);
 });
 
 test("900 by itself, for jobs: only its employer, and only out of sight", async () => {
