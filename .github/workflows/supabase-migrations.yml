@@ -65,6 +65,11 @@ on:
         required: false
         type: boolean
         default: false
+      only:
+        description: "Aplicar SOLO estas migraciones pendientes, por su número y separadas por coma (922,940). Vacío: todas las pendientes. Las demás siguen pendientes para otra corrida."
+        required: false
+        type: string
+        default: ""
       confirm_production:
         description: "Solo en production (desde main): con bookkeeping_archive escribir exactamente ARCHIVAR-BITACORA-PROD; con old_slots_archive, ARCHIVAR-HORARIOS-PROD."
         required: false
@@ -180,6 +185,17 @@ jobs:
             exit 1
           fi
           echo "Base vacía confirmada: se aplicará el esquema completo."
+
+      # Chosen migrations (2026-12-27): the files of the other pending ones leave this checkout, so the plan and the push below only see the chosen ones.
+      # What is applied keeps its file: the CLI refuses a history that it cannot find here. A number that is not pending stops the run.
+      - name: Keep only the chosen migrations
+        if: ${{ inputs.bootstrap == false && inputs.only != '' }}
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -euo pipefail
+          npx supabase@2.109.0 db push --db-url "$SUPABASE_DB_URL" --include-all --dry-run > pending.log 2>&1 || { cat pending.log; exit 1; }
+          node scripts/ci/keep-only-migrations.mjs pending.log "$ONLY"
 
       - name: Plan migrations
         if: ${{ inputs.bootstrap == false }}
