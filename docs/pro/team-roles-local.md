@@ -9,6 +9,7 @@ Registro local; no autoriza despliegues. Módulo SQL: `docs/pro/sql/team-roles-l
 - La invitación por correo se guarda como **borrador** (asunto y cuerpo, ES/EN) para que el dueño lo copie y lo envíe: ContrataCR no envía nada (`delivery = 'draft_not_sent'`).
 - El integrante elige «Trabajar en esta empresa» en Equipo; desde ahí el espacio Pro muestra los datos de la empresa con un aviso («Trabajando en … como …») y «Volver a mi cuenta».
 - Los colaboradores **por trabajo** (Solo lectura/Colaborador de Ronda 1, `team-local.sql`) no cambian.
+- **Quitar a un integrante de la empresa, o que salga, termina también sus invitaciones a trabajos sueltos de esa empresa** (migración 929, 2026-12-27): las aceptadas y las que no había aceptado. Desde la siguiente petición, también en lo que tenga abierto. No toca las de otras empresas ni a quien nunca fue integrante. Volver a la empresa no las devuelve: cada trabajo necesita una invitación nueva. Regreso: `docs/infra/rollback/929_member_jobs_end.sql`.
 
 ## Matriz de permisos (única fuente: `pro_role_allows`)
 

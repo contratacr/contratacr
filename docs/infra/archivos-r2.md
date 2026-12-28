@@ -128,7 +128,7 @@ Los otros siete depósitos (`scripts/cambio/_archivos_pro_mas.mjs`), igual:
 | Adjuntos de un subcontratista | suben y ven | ve | ve | el subcontratista sube y ve por su lado, hasta que se le quita el acceso |
 | Licitaciones | ven | ve | ve | cada invitado sube, ve y quita lo suyo con su enlace |
 
-- Retirado, otra empresa y sin sesión: nada. **La invitación a un trabajo es aparte de la empresa:** quien es retirado de la empresa y tenía una sigue viendo y subiendo archivos en las tareas de ese trabajo, hasta que también se le quite. Es lo que dice `docs/pro/team-roles-local.md`; falta decidir si se quitan juntas.
+- Retirado, otra empresa y sin sesión: nada. Quien es retirado pierde también las invitaciones a trabajos sueltos de esa empresa, y deja de abrir los archivos de sus tareas (migración 929).
 - Bitácora, entregas y adjuntos de subcontratistas no tienen ruta para borrar. En tareas y licitaciones, quitar oculta el archivo y lo conserva.
 
 Logos, casos de soporte, CV y la foto del anuncio son inventados, porque la base local no los tiene.

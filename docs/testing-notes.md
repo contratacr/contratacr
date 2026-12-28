@@ -23,6 +23,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Mensajes, dentro de un chat: "..." trae Seguir en WhatsApp (si hay número), Ver perfil, Archivar, Reportar y bloquear, y Eliminar.
 - [ ] Solicitudes > Mis solicitudes: la tarjeta dice cuántas propuestas hay y "Ver propuesta" lleva a ellas.
 
+## 27 dic: equipo de la empresa y tope de la carga (`docs/pro/team-roles-local.md`; `docs/infra/directorio-d1.md`, sección 12)
+
+- [ ] Con la 929 en test: una persona del equipo que además tiene invitación a un trabajo de esa empresa. Quitarla con el trabajo abierto en su teléfono: al tocar cualquier cosa ya no entra. Volver a invitarla a la empresa: tiene su rol, y no los trabajos sueltos de antes.
+- [ ] Igual si sale por su cuenta. Sus trabajos en otras empresas siguen.
+- [ ] Un cliente o subcontratista invitado a un solo trabajo no nota nada.
+- [ ] Buscar un negocio de audio y sonido: su ficha enseña la tienda de audio.
+- [ ] Cargar una tanda con `--r2-limit-gb` pequeño: se detiene sola y dice cuántos faltan; con un tope mayor, sigue.
+
 ## 27 dic: archivos en el ensayo, carga grande del directorio y número de un cliente (`docs/infra/archivos-r2.md`, sección 7; `docs/infra/directorio-d1.md`, sección 11)
 
 - [ ] Con el arreglo en test: cargar 200 negocios y buscar uno nuevo. Aparece en un minuto o dos, y su ficha abre completa. Repetir con 1 000.
