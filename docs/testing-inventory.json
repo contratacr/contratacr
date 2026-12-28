@@ -106420,7 +106420,7 @@
       "file": "tests/e2e/pro-recorrido-central.spec.ts",
       "cases": [
         {
-          "line": 9,
+          "line": 10,
           "title": "'del trabajo con fecha al recibo, con el siguiente paso siempre a la vista'"
         }
       ]

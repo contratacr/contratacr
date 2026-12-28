@@ -3,6 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {gotoOK} from './helpers';
+import {emptyBusiness} from '../../src/lib/pro/business';
 
 // El recorrido central de «Administrar mi negocio» en modo sencillo (CRM sin factura electrónica, 2026-12-27):
 // trabajo con fecha → recordatorio → terminado → importe → pago registrado → recibo. Un paso a la vez, sin quedarse sin salida.
@@ -16,7 +17,7 @@ test('del trabajo con fecha al recibo, con el siguiente paso siempre a la vista'
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await page.context().addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL!,sameSite:'Lax' as const})));}}});
   expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
   await db.from('pro_business_prefs').upsert({user_id:owner.id,simple_mode:true},{onConflict:'user_id'}).throwOnError();
-  await db.from('pro_clients').insert({user_id:owner.id,id:client,name:'Cliente de prueba',email:'',phone:'80000000',notes:'',archived:false}).throwOnError();
+  await db.from('pro_workspaces').insert({user_id:owner.id,document:{...emptyBusiness(),clients:[{id:client,name:'Cliente de prueba',email:'',phone:'80000000',notes:'',archived:false}]},revision:1}).throwOnError();
   await page.setViewportSize({width:390,height:844});
   await gotoOK(page,'/es/dashboard/pro?tab=pro_agenda');
   const agenda=await (await page.request.get('/api/pro/agenda?day=2030-03-04&month=2030-03&mode=day')).json();
@@ -30,7 +31,8 @@ test('del trabajo con fecha al recibo, con el siguiente paso siempre a la vista'
   await expect(next.locator('[data-pro-whatsapp-template="on_way"]')).toBeVisible();
   // Terminado sin importe: pide el importe, no dice que ya no se debe nada.
   await next.locator('[data-work-next-action="finish"]').click();
-  await next.locator('[data-work-next-action="amount"]').click({timeout:60000});
+  await page.getByRole('button',{name:'Sí, finalizar',exact:true}).click();
+  await next.locator('[data-work-next-action="amount"]').click({timeout:25000});
   let form=page.getByRole('dialog',{name:'Importe acordado'});await form.getByLabel('Monto en colones').fill('50000');await form.getByRole('button',{name:'Guardar'}).click();
   await expect(form).toHaveCount(0,{timeout:30000});
   // Con saldo: enviar el cobro o anotar el pago.
