@@ -44,7 +44,7 @@ test('event keys are stable per kind + business id and reject unsafe ids',()=>{
 });
 
 test('templates escape HTML from names/titles/links, ES and EN, and keep the link',()=>{
- for(const kind of ['quote_shared','quote_accepted','quote_declined','project_invite','team_invite','invoice_issued'])for(const locale of ['es','en']){
+ for(const kind of ['quote_shared','quote_link','quote_accepted','quote_declined','project_invite','team_invite','invoice_issued'])for(const locale of ['es','en']){
   const mail=TX.transactionalEmailContent(kind,locale,{actorName:'<script>alert(1)</script>',subjectName:'"><img src=x onerror=alert(1)>',link:'https://contratacr.com/x?a=1&b="2"'});
   assert.ok(!mail.bodyHtml.includes('<script>'),kind);
   assert.ok(!mail.bodyHtml.includes('<img'),kind);

@@ -4,7 +4,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {workFixture,cleanupWorkFixture,local,post,json,snapshot,state,oldDocuments,estimateRows,assertOnlyWorkAppend,workEndpoint,publicationsEndpoint} from './private-estimate-work-fixture';
 import {estimateInput} from './pro-private-estimate-publications-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,esperarElegido} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,esperarElegido,elegir} from './helpers';
 import {rowButton} from './pro-quote-row-phone';
 async function reloadActual(page:Page){
  const timeOrigin=await page.evaluate(()=>performance.timeOrigin),accept=async(dialog:import('playwright/test').Dialog)=>{expect(dialog.type()).toBe('beforeunload');await dialog.accept();};
@@ -37,6 +37,7 @@ for(const language of ['es','en'] as const){
    const publications=page.locator('[data-estimate-publications]');
    await publications.locator('[data-estimate-share-toggle]').click();
    const share=publications.locator('[data-estimate-share-form]');
+   await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');// by e-mail and code; the first option is now the link (SQL 950)
    await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(f.recipient.email);
    await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();

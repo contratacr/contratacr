@@ -72,7 +72,18 @@ export type Quote = {
   professional_full_name?: string | null;
   /** Foto o logo de quien cotiza: va en el PDF junto a su nombre. */
   professional_photo?: string | null;
+  /** Without an account (migration 950): what was answered by its link or written down by the business. Undefined: it is not known, or this database does not keep it. */
+  answer?: QuoteAnswer | null;
 };
+
+export type QuoteAnswer = { answer: "accepted" | "declined"; source: "link" | "business"; method: "whatsapp" | "phone" | "in_person" | "other" | null; name: string | null; at: string };
+
+/** Alphabet of the code of the link, without letters that look alike. 20 of them: nobody guesses one. */
+const ALFABETO_DEL_ENLACE = "abcdefghjkmnpqrstuvwxyz23456789";
+export function codigoDeCotizacion(bytes: Uint8Array = crypto.getRandomValues(new Uint8Array(20))): string {
+  if (bytes.length !== 20) throw new Error("20 random bytes");
+  return Array.from(bytes, (b) => ALFABETO_DEL_ENLACE[b % ALFABETO_DEL_ENLACE.length]).join("");
+}
 
 /** De "sg-solutions-0003-k7m2xq9a" saca "k7m2xq9a": el código es lo último. */
 export function codigoDeEnlace(tramo: string): string {

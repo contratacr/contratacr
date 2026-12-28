@@ -11,7 +11,7 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 // e-mail was queued to X with subject Y» without any delivery. A signed-in account only sees the e-mails it caused
 // (actor) or the ones addressed to its own e-mail. Nothing exists here in sandbox mode (Brevo keeps nothing).
 const querySchema=z.object({
- kind:z.enum(['quote_shared','quote_accepted','quote_declined','project_invite','team_invite','invoice_issued']).optional(),
+ kind:z.enum(['quote_shared','quote_link','quote_accepted','quote_declined','project_invite','team_invite','invoice_issued']).optional(),
  to:z.string().trim().toLowerCase().email().max(254).optional(),
 }).strict();
 export async function GET(req:Request){

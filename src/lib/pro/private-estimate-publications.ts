@@ -33,12 +33,14 @@ export const privateEstimatePublicationMutationSchema=z.discriminatedUnion('acti
 ]);
 export const privateEstimatePublicationResultSchema=z.object({action:z.enum(['publish','claim','accept','decline','withdraw','request_changes','respond_changes','rotate_code']),publication:privateEstimatePublicationSchema}).strict();
 export const privateEstimatePublicationReceiptSchema=z.object({receipt:z.object({inputHash:hash,result:privateEstimatePublicationResultSchema}).strict().nullable()}).strict();
-export const privateEstimatePublicationDetailSchema=z.object({publication:privateEstimatePublicationSchema,side:z.enum(['owner','client']),canRespond:z.boolean(),canWithdraw:z.boolean(),canRespondChanges:z.boolean(),recipient:z.object({recipientId:id.nullable(),email:z.string().nullable()}).strict().nullable()}).strict();
+/** Without an account (migration 950), for the owner: the code of the link, if it was shared by link, and what was answered. Absent: this database does not keep it. */
+export const privateEstimateAnswerableSchema=z.object({code:z.string().regex(/^[a-z0-9]{20}$/).nullable(),answer:z.object({answer:z.enum(['accepted','declined']),source:z.enum(['link','business']),method:z.enum(['whatsapp','phone','in_person','other']).nullable(),name:z.string().max(120).nullable(),at:stamp}).strict().nullable()}).strict();
+export const privateEstimatePublicationDetailSchema=z.object({publication:privateEstimatePublicationSchema,side:z.enum(['owner','client']),canRespond:z.boolean(),canWithdraw:z.boolean(),canRespondChanges:z.boolean(),recipient:z.object({recipientId:id.nullable(),email:z.string().nullable()}).strict().nullable(),answerable:privateEstimateAnswerableSchema.optional()}).strict();
 export const privateEstimatePublicationSummarySchema=privateEstimatePublicationSchema.omit({content:true}).extend({title:z.string(),currency:z.enum(['CRC','USD']),totalCents:money});
 export const privateEstimatePublicationPageSchema=z.object({items:z.array(privateEstimatePublicationSummarySchema).max(20),nextCursor:id.nullable()}).strict();
-export const privateEstimatePublicationEventSchema=z.object({actionId:id,action:z.enum(['publish','claim','accept','decline','withdraw','request_changes','respond_changes','supersede','rotate_code']),revision:z.number().int().positive(),actorSide:z.enum(['owner','client']),note:safeText(1000),at:stamp}).strict();
+export const privateEstimatePublicationEventSchema=z.object({actionId:id,action:z.enum(['publish','claim','accept','decline','withdraw','request_changes','respond_changes','supersede','rotate_code','undo_accept']),revision:z.number().int().positive(),actorSide:z.enum(['owner','client']),note:safeText(1000),at:stamp}).strict();
 export const privateEstimatePublicationHistorySchema=z.object({items:z.array(privateEstimatePublicationEventSchema).max(20),nextCursor:id.nullable()}).strict();
-export const privateEstimatePublicationContextSchema=z.object({estimateId:id,estimateRevision:z.number().int().positive(),recipientId:id.nullable(),accepted:z.boolean(),canPublish:z.boolean()}).strict();
+export const privateEstimatePublicationContextSchema=z.object({estimateId:id,estimateRevision:z.number().int().positive(),recipientId:id.nullable(),accepted:z.boolean(),canPublish:z.boolean(),byLink:z.boolean().optional()}).strict();
 export function canonicalPrivateEstimatePublicationInput(value:unknown):string{const sorted=(v:unknown):unknown=>Array.isArray(v)?v.map(sorted):v!==null&&typeof v==='object'?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,w])=>[k,sorted(w)])):v;return JSON.stringify(sorted(value));}
 export type PrivateEstimatePublication=z.infer<typeof privateEstimatePublicationSchema>;
 export type PrivateEstimatePublicationMutation=z.infer<typeof privateEstimatePublicationMutationSchema>;
@@ -49,3 +51,10 @@ export const privateEstimatePublicationBindingsSchema=z.object({items:z.array(z.
 /** Round 7A: quotes shared with this customer for one job (customer project page). */
 export const privateEstimateProjectQuotesSchema=z.object({items:z.array(z.object({publicationId:id,title:z.string().max(160),version:z.number().int().positive(),status:z.enum(['shared','changes_requested','accepted','declined']),totalCents:money,currency:z.enum(['CRC','USD']),sharedAt:stamp}).strict()).max(50)}).strict();
 export type PrivateEstimateProjectQuote=z.infer<typeof privateEstimateProjectQuotesSchema>['items'][number];
+
+/** Sharing by link and what the business writes down itself (migration 950). `accept` with an estimate: it was accepted before being shared. */
+export const privateEstimateLinkInputSchema=z.discriminatedUnion('action',[
+ z.object({action:z.literal('share'),estimateId:id,estimateRevision:revision,email:z.string().trim().toLowerCase().email().max(254).nullable()}).strict(),
+ z.object({action:z.literal('accept'),method:z.enum(['whatsapp','phone','in_person','other']),publicationId:id}).strict(),
+ z.object({action:z.literal('undo'),publicationId:id}).strict(),
+]);

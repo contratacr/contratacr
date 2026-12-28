@@ -5,7 +5,6 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {manualLeadQuoteInputSchema,manualLeadQuoteResultSchema,manualLeadQuoteReceiptSchema,manualLeadQuoteContextSchema,manualLeadQuotePageSchema} from '@/lib/pro/manual-lead-quotes';
-import {randomBytes} from 'node:crypto';
 import {directProjectPublicCode} from '@/lib/pro/direct-project-quotes';
 import {writeSourceColumns} from '@/lib/security/write-guard';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -46,6 +45,6 @@ export async function POST(req:Request){
  if(req.headers.get('origin')!==`${new URL(req.url).protocol}//${req.headers.get('host')||new URL(req.url).host}`)return fail(403,'Origen no autorizado.');
  try{const a=await actor(req);if(a.error)return a.error;const limit=await enforceRateLimit(req,'manual-lead-quote-'+a.user.id,30,60000);if(limit)return limit;
   let input;try{input=manualLeadQuoteInputSchema.parse(await bounded(req));}catch(error){return fail(error instanceof RangeError?413:400,'Revise la cotización.');}
-  const r=await a.db.rpc('pro_manual_lead_quote_create',{p_actor:a.user.id,p_input:input,p_source:{...writeSourceColumns(req),public_code:directProjectPublicCode(randomBytes(12))}});if(r.error)return dbError(r.error);return Response.json(manualLeadQuoteResultSchema.parse(r.data),{headers});
+  const r=await a.db.rpc('pro_manual_lead_quote_create',{p_actor:a.user.id,p_input:input,p_source:{...writeSourceColumns(req),public_code:directProjectPublicCode()}});if(r.error)return dbError(r.error);return Response.json(manualLeadQuoteResultSchema.parse(r.data),{headers});
  }catch{return fail(503,'No se pudo comprobar la cotización. Reintente la misma operación.');}
 }

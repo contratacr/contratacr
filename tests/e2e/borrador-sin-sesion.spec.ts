@@ -397,7 +397,7 @@ async function registrarProfesional(page: Page, tipo: Tipo) {
 for (const tipo of ["proyecto", "empleo", "promocion", "cotizacion"] as Tipo[]) {
   test(`${tipo}: sin sesión → entrar con una cuenta existente → vuelve lleno y se publica`, async ({ page }) => {
     test.slow();
-    const cuenta = await createDisposableAccount({ prefix: `borrador-${tipo}`, professional: tipo !== "proyecto" });
+    const cuenta = await createDisposableAccount({ prefix: `borrador-${tipo}`, professional: tipo !== "proyecto", publicDiscoverable: tipo === "empleo" });
     creadas.push(cuenta);
     const marca = await llenarSinSesion(page, tipo);
     await entrar(page, cuenta.email, cuenta.password);

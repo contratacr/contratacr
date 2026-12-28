@@ -40,6 +40,8 @@ const PRO_TYPES = new Set([
   "pro_appointment_provider",
   "pro_appointment_reminder_provider",
   "review_received",
+  "quote_accepted",
+  "quote_declined",
   "new_project",
   "new_job",
 ]);
@@ -265,6 +267,7 @@ export function notificationActionLabel(n: NotificationLinkInput, role?: string,
   if (n.type === "pide_resenas") return label("Pedir reseñas", "Ask for reviews");
   if (n.type === "completa_perfil") return label("Completar mi perfil", "Complete my profile");
   if (n.type === "invita_proyecto") return label("Publicar una solicitud", "Post a request");
+  if (n.type === "quote_accepted" || n.type === "quote_declined") return label("Ver la cotización", "View the quote");
   if (n.type === "review_received") return label("Ver reseña", "View review");
   // Postularse a un empleo (migración 660): el empleador abre al postulante y
   // quien se postuló, su postulación.

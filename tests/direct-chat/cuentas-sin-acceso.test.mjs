@@ -18,7 +18,7 @@ const J = uid(70), HANDLERS = [
   ["lugar/[slug]/resenas/votos", "POST", "", { reviewId: J, helpful: true }], ["marca/[slug]/reclamo", "POST"], ["marca/[slug]/reclamo/documentos", "POST"], ["me/professional", "PATCH"], ["me/profile", "PATCH"],
   ["negocio/crear/codigo", "POST"], ["negocio/crear/verificar", "POST"], ["negocio/solicitud", "POST"], ["offers", "POST"], ["offers", "PATCH", "", { id: J, status: "published" }], ["offers", "DELETE", `?id=${J}`],
   ["projects", "PATCH", "", { id: J, status: "cancelled" }], ["projects", "DELETE", `?id=${J}`], ["projects/proposals", "POST", "", { projectId: J }], ["projects/proposals", "PATCH", "", { action: "choose", proposalId: J }],
-  ["push/register", "POST", "", { token: "token-de-un-telefono" }], ["quotes", "GET"], ["quotes", "POST"], ["quotes", "PATCH", "", { id: J, action: "accept" }],
+  ["push/register", "POST", "", { token: "token-de-un-telefono" }], ["quotes", "GET"], ["quotes", "POST"], ["quotes", "PATCH", "", { id: J, action: "accept" }], ["quotes/own-answer", "POST", "", { id: J, action: "accept", method: "phone" }],
   ["reclamos/[id]/codigo", "POST"], ["reclamos/[id]/verificar", "POST"], ["review-reactions", "POST", "", { kind: "place", reviewId: J, reaction: "gracias", on: true }],
   ["reviews/fotos", "POST"], ["reviews/fotos/[id]", "DELETE"], ["saved", "POST"], ["saved", "DELETE"], ["upload", "POST"], ["upload/media", "DELETE"], ["upload/photo", "POST"], ["verify-identity", "POST"],
 ];

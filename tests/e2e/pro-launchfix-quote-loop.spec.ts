@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,esperarElegido} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir} from './helpers';
 import {rowButton} from './pro-quote-row-phone';
 import {ownerFixture,local,login,headersFor,origin} from './pro-round2-fixture';
 import {proMoney} from '../../src/lib/pro/money';
@@ -46,7 +46,7 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   const owner=page.locator('[data-estimate-publications]');
   await owner.locator('[data-estimate-share-toggle]').click();
   let share=owner.locator('[data-estimate-share-form]');
-  await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual',{timeout:60000});
+  await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'link',{timeout:60000});await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');
   await expect(share.locator('[data-estimate-share-issuer-incomplete]')).toBeVisible();
   await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(client.account.email);
   await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();

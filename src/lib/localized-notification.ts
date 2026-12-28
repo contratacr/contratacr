@@ -22,6 +22,9 @@ export const TRANSLATED_NOTIFICATION_TYPES = new Set([
   "pro_appointment_reminder_client",
   "pro_payment_plan_client",
   "review_received",
+  // The client answered a quote by its link (migration 950, quote-answers.ts).
+  "quote_accepted",
+  "quote_declined",
   "new_project",
   "new_job",
   "project_cancelled",
@@ -67,6 +70,8 @@ type NotificationCopyInput = {
 type NotificationLocale = "es" | "en";
 
 const TITLES: Record<string, Record<NotificationLocale, string>> = {
+  quote_accepted: { es: "Aceptaron su cotización", en: "Your quote was accepted" },
+  quote_declined: { es: "Respondieron su cotización", en: "Your quote was answered" },
   review_received: { es: "Nueva reseña recibida", en: "New review received" },
   new_project: { es: "Nueva solicitud", en: "New request" },
   new_job: { es: "Nueva vacante", en: "New job" },
@@ -293,6 +298,11 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     return { title, message: en
       ? "We emailed you the steps to verify your identity."
       : "Le enviamos al correo los pasos para verificar su identidad." };
+  }
+  if (notification.type === "quote_accepted" || notification.type === "quote_declined") {
+    if (!en) return { title, message: notification.message };
+    const name = stringData(data, "client_name") || "Your client", quote = stringData(data, "quote_title"), which = quote ? ` "${quote}"` : "";
+    return { title, message: notification.type === "quote_accepted" ? `${name} accepted the quote${which}.` : `Your client is not interested in the quote${which}.` };
   }
   if (notification.type === "review_received") {
     const legacy = firstMatch(normalizedMessage, [
