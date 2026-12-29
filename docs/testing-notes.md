@@ -6936,3 +6936,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Otra cuenta profesional no ve ni puede cambiar esa cotización; el cliente la ve igual que antes.
 - [ ] Volver a `off`: la lista queda igual.
 - Pruebas: `node --test tests/direct-chat/contacto-cotizaciones-d1.test.mjs`.
+
+## 29 dic: cuenta de demostración y archivos durante una publicación
+
+- [ ] En test, entrar con la cuenta de demostración y recorrer Mi panel, Mi negocio y la portada: la sesión sigue abierta.
+- [ ] Un archivo de `/_pro/_next/static/` que no existe responde 404 con `no-store`; uno que existe sigue guardándose un año.
+- Pruebas: `node --test tests/ci/worker-routes.test.mjs`.

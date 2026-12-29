@@ -32,6 +32,14 @@ export * from "./.open-next/worker.js";
 // local) nothing is forwarded. Keep both patterns in sync with scripts/cloudflare/select-worker-routes.mjs.
 // Pro Worker: the Pro space pages and their build files under /_pro.
 const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/_pro\//;
+
+// A build file that is not there yet (a deploy in progress) came with the year-long cache of the ones that are: the browser kept the 404.
+function missingIsNotKept(pathname, response) {
+  if (response.ok || response.status === 304 || !pathname.startsWith("/_pro/_next/static/")) return response;
+  const out = new Response(response.body, response);
+  out.headers.set("Cache-Control", "no-store");
+  return out;
+}
 // The social images (…/opengraph-image, …/twitter-image) are drawn by the Pro Worker since 2026-12-24: @vercel/og (about
 // 0.6 MB gzip) no longer fitted in the aux Worker next to the assistant.
 const SOCIAL_IMAGE_PATH = /\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$/;
@@ -106,7 +114,7 @@ const worker = {
       const closed = await outageGate(request, env, ctx, pathname).catch(() => null);
       if (closed) return closed;
     }
-    if (env?.PRO_WORKER && (PRO_PATH.test(pathname) || SOCIAL_IMAGE_PATH.test(pathname))) return env.PRO_WORKER.fetch(request);
+    if (env?.PRO_WORKER && (PRO_PATH.test(pathname) || SOCIAL_IMAGE_PATH.test(pathname))) return missingIsNotKept(pathname, await env.PRO_WORKER.fetch(request));
     // Realtime channel (docs/infra/tiempo-real-do.md): a WebSocket, which a Next route cannot answer. Off: 404. The route that
     // gives the permission is in the aux Worker, so this goes before the forwarding.
     const channel = await abrirCanal(request, env, ctx, env?.AUX_WORKER ? (permission) => env.AUX_WORKER.fetch(permission) : handler.fetch);
