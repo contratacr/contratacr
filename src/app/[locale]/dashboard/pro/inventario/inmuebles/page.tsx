@@ -3,8 +3,7 @@ import {notFound,redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {ListingInventory} from '@/components/pro/listing-inventory';
-import {ArrowLeft} from 'lucide-react';
-import {CABECERA_BOTON,CABECERA_GLIFO} from '@/components/layout/cabecera';
+import {PaginaDeNegocio} from '@/components/pro/en-panel-de-negocio';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 
 // LOCAL PRO ONLY (V2/R2, development only): Pro inventory of property listings. Access and module
@@ -15,5 +14,5 @@ export default async function InventoryRoute({params}:{params:Promise<{locale:st
  if(!DIRECTORY_LISTINGS_ENABLED)notFound();
  const {locale}=await params,prefix=prefijoDeIdioma(locale),user=await safeGetUser(await createClient());
  if(!user)redirect(prefix+'/login?redirect='+encodeURIComponent(prefix+'/dashboard/pro/inventario/inmuebles'));
- return <main id="contenido" className="mx-auto max-w-4xl px-4 py-6 sm:py-10"><a href={prefix+'/dashboard/pro?tab=pro_tools'} data-pro-back aria-label={prefix?'Back to My business':'Volver a Mi negocio'} className={CABECERA_BOTON+' -ml-2 mb-2'}><ArrowLeft className={CABECERA_GLIFO} aria-hidden/></a><ListingInventory vertical="inmuebles"/></main>;
+ return <PaginaDeNegocio volver={{href:prefix+'/dashboard/pro?tab=pro_tools',texto:prefix?'Back to My business':'Volver a Mi negocio'}}><ListingInventory vertical="inmuebles"/></PaginaDeNegocio>;
 }

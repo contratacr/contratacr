@@ -23,14 +23,14 @@ const SalesWorkspace = dynamic(() => reconnectingImport(() => import("./sales-wo
 const DEL_NEGOCIO = { pro_agenda: "Agenda", pro_clients: "Clientes", pro_inventory: "Inventario", pro_expenses: "Gastos" } as const;
 
 /** The body of the panel of «Mi negocio»: the open section, with the ones already visited kept mounted (pro-keep-alive.tsx). */
-export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { tab: string; urlTab: string | null; nombre: string; slug: string | null; profesional: boolean }) {
+export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { /** null: a page with its own address is on screen; the visited sections wait hidden. */ tab: string | null; urlTab: string | null; nombre: string; slug: string | null; profesional: boolean }) {
   const t = useTranslations("proPanel");
   const pc = useTranslations("ProPanelCopy");
   const locale = useLocale();
   const { user, loading } = useAuth();
   const { ready, enabled, error, retry } = useLocalProAccess(user?.id);
   // A project opens in this same frame, as one more screen of the panel: the section it was opened from stays mounted.
-  const job = openJobOf(useProSearchParams());
+  const params = useProSearchParams(), job = tab === null ? null : openJobOf(params);
   useEffect(() => registerProJobHost(), []);
   // The session ended in another tab: sign in and come back here.
   useEffect(() => {
@@ -38,6 +38,8 @@ export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { t
     window.location.replace(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   }, [loading, user, locale]);
 
+  // A page draws its own wait and its own answer about the access.
+  if (tab === null && (!user || !enabled)) return null;
   if (user && error) return <div role="alert" className="space-y-3"><p>{pc("accessCheckFailed")}</p><Button type="button" variant="secondary" onClick={retry}>{pc("retry")}</Button></div>;
   if (user && ready && !enabled) return <p role="alert">{pc("toolsUnavailable")}</p>;
   if (!user || !enabled) return <ProSectionLoading />;

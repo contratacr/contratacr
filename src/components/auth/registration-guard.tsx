@@ -29,7 +29,8 @@ export function RegistrationGuard({ children }: { children: ReactNode }) {
   }, [loading, pending, destination, pathname, router]);
   // The same skeleton the screen behind it shows next (2026-12-10): one drawing, never blank or another shape first.
   // /dashboard/pro was already checked by the server (requirePro): its panel is in the HTML and only the body of the section waits.
-  if (loading && !pending && pathname === "/dashboard/pro") return children;
+  // The same for the pages inside that panel: each one is checked by the server, and the panel stays mounted (layout.tsx).
+  if (loading && !pending && /^\/dashboard\/pro(?:\/|$)/.test(pathname)) return children;
   if (loading || pending) {
     if (pathname === "/dashboard/profesional") return <PanelRouteSkeleton />;
     if (pathname.startsWith("/dashboard/pro/")) return <ProSkeleton label={t("loadingPro")} />;
