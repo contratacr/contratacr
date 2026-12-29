@@ -4,6 +4,7 @@ import {ProFileInput} from './pro-file-input';
 import {useCallback,useEffect,useId,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {storedPhotoNotice,type WorkFile,type SharedWorkFile} from '@/lib/pro/work-files';
 import {WORK_FILE_UPLOAD_LIMIT,createWorkFileUpload,continueWorkFileWrite,type WorkFileStore,type WorkFileWrite} from '@/lib/pro/work-file-recovery';
@@ -156,7 +157,7 @@ function VersionsPanel({accountId,workId,file,candidates,onClose,onChanged,onSta
    <form data-file-version-form onSubmit={event=>void addVersion(event)} className="min-w-0 space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-3">
     <p className="text-sm font-semibold text-[#162543]">{t('Subir nueva versión','Upload new version')}</p>
     <label className="block text-sm font-semibold">{t('Archivo nuevo','New file')}<ProFileInput key={pickerKey} data-file-version-picker aria-label={t('Archivo nuevo','New file')} accept="image/jpeg,image/png,image/webp,application/pdf" disabled={busy||!!existing} onChange={event=>{setPicked(event.target.files?.[0]??null);uploadId.current=null;}} className="mt-1"/>{storedPhotoNotice(picked,en)&&<span data-file-version-converted className="mt-1 block text-xs font-normal text-[#52627a]">{storedPhotoNotice(picked,en)}</span>}</label>
-    {candidates.length>0&&<label className="block text-sm font-semibold">{t('O use un archivo ya subido a este proyecto','Or use a file already uploaded to this job')}<select value={existing} disabled={busy||!!picked} onChange={event=>setExisting(event.target.value)} className={field}><option value="">{t('Ninguno','None')}</option>{candidates.map(other=><option key={other.id} value={other.id}>{other.name}</option>)}</select></label>}
+    {candidates.length>0&&<label className="block text-sm font-semibold">{t('O use un archivo ya subido a este proyecto','Or use a file already uploaded to this job')}<Desplegable className="mt-1" value={existing} disabled={busy||!!picked} onChange={event=>setExisting(event.target.value)}><option value="">{t('Ninguno','None')}</option>{candidates.map(other=><option key={other.id} value={other.id}>{other.name}</option>)}</Desplegable></label>}
     <label className="block text-sm font-semibold">{t('Nota del cambio (opcional)','Change note (optional)')}<textarea value={note} maxLength={FILE_VERSION_NOTE_MAX} rows={2} disabled={busy} onChange={event=>setNote(event.target.value)} className={field}/></label>
     <p className="text-xs text-[#52627a]">{t('Fotos JPG, PNG o WebP (PNG y WebP se guardan como JPG), o PDF de hasta 20 MB. La versión nueva queda privada hasta que la comparta.','JPG, PNG or WebP photos (PNG and WebP are saved as JPG), or PDFs up to 20 MB. The new version stays private until you share it.')}</p>
     <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={busy||!picked&&!existing}>{busy?t('Guardando…','Saving…'):t('Guardar como nueva versión','Save as new version')}</Button>
@@ -175,8 +176,8 @@ function VersionsPanel({accountId,workId,file,candidates,onClose,onChanged,onSta
    {versions.length>1&&<div data-file-version-compare className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
     <p className="text-sm font-semibold">{t('Comparar datos de dos versiones','Compare details of two versions')}</p>
     <div className="grid gap-2 sm:grid-cols-2">{([0,1] as const).map(slot=><label key={slot} className="block text-sm font-semibold">{slot===0?t('Versión A','Version A'):t('Versión B','Version B')}
-     <select value={compare?.[slot]??''} onChange={event=>{const value=Number(event.target.value);const base=compare??[versions[1].versionNo,versions[0].versionNo];setCompare(slot===0?[value,base[1]]:[base[0],value]);}} className={field}>
-      <option value="" disabled>{t('Elija una versión','Choose a version')}</option>{versions.map(version=><option key={version.versionNo} value={version.versionNo}>v{version.versionNo}</option>)}</select></label>)}</div>
+     <Desplegable className="mt-1" value={compare?.[slot]??''} onChange={event=>{const value=Number(event.target.value);const base=compare??[versions[1].versionNo,versions[0].versionNo];setCompare(slot===0?[value,base[1]]:[base[0],value]);}}>
+      <option value="" disabled>{t('Elija una versión','Choose a version')}</option>{versions.map(version=><option key={version.versionNo} value={version.versionNo}>v{version.versionNo}</option>)}</Desplegable></label>)}</div>
     {pair&&<dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
      <dt className="font-semibold">{t('Nombre','Name')}</dt><dd className="break-all">{pair.diff.sameName?t('Igual','Same'):`${pair.left.file.name} → ${pair.right.file.name}`}</dd>
      <dt className="font-semibold">{t('Tipo','Type')}</dt><dd>{pair.diff.sameType?t('Igual','Same'):t('Distinto','Different')}</dd>
@@ -247,8 +248,8 @@ function Discussion({accountId,workId,family,onDirty,onChanged}:{accountId:strin
    {thread==='team'?<MentionTextarea id={boxId} value={text} onChange={setText} chosen={mentioned} onChosenChange={setMentioned} disabled={busy} maxLength={FILE_COMMENT_MAX} describedBy={boxId+'-count'} targets={targets}/>
    :<textarea id={boxId} value={text} rows={3} maxLength={FILE_COMMENT_MAX} disabled={busy} onChange={event=>setText(event.target.value)} className={field} aria-describedby={boxId+'-count'}/>}
    <div className="flex min-w-0 flex-wrap items-end justify-between gap-2"><span id={boxId+'-count'} className="text-xs text-[#52627a]">{text.trim().length}/{FILE_COMMENT_MAX}</span>
-    <label className="block min-w-0 text-sm font-semibold">{t('Sobre la versión','About version')}<select value={thread==='client'?versionNo||String(sharedVersions[0]?.versionNo??''):versionNo} disabled={busy} onChange={event=>setVersionNo(event.target.value)} className={field}>
-     {thread==='team'&&<option value="">{t('Archivo en general','File in general')}</option>}{(thread==='team'?family.versions:sharedVersions).map(version=><option key={version.versionNo} value={version.versionNo}>v{version.versionNo}</option>)}</select></label></div>
+    <label className="block min-w-0 text-sm font-semibold">{t('Sobre la versión','About version')}<Desplegable className="mt-1" value={thread==='client'?versionNo||String(sharedVersions[0]?.versionNo??''):versionNo} disabled={busy} onChange={event=>setVersionNo(event.target.value)}>
+     {thread==='team'&&<option value="">{t('Archivo en general','File in general')}</option>}{(thread==='team'?family.versions:sharedVersions).map(version=><option key={version.versionNo} value={version.versionNo}>v{version.versionNo}</option>)}</Desplegable></label></div>
    <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={busy||!text.trim()}>{t('Publicar comentario','Post comment')}</Button>
   </form>}
   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="min-h-11" aria-pressed={archived} disabled={busy||!!editing} onClick={()=>{setArchived(!archived);setPage(null);setHistory(null);}}>{archived?t('Ver activos','Show active'):t('Ver archivados','Show archived')}</Button></div>

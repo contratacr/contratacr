@@ -1,13 +1,15 @@
 'use client';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {ProSearchField} from './search-field';
+import {ProPhoneFilters} from './pro-phone-filters';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {proCsv} from '@/lib/pro/reports';
 import {globalTrackerSchema,type GlobalRow} from '@/lib/pro/selection-boards';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area E: global selections tracker across all the owner's jobs, with search, job/status filters and CSV export (the "global tracker report"). */
-const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 const states={es:{no_options:'Sin opciones',draft:'Sin publicar',pending_client:'Pendiente del cliente',approved:'Aprobado',changes_requested:'Cambios solicitados'},en:{no_options:'No options',draft:'Not published',pending_client:'Waiting for customer',approved:'Approved',changes_requested:'Changes requested'}} as Record<'es'|'en',Record<string,string>>;
 const orders={es:{not_ordered:'Sin pedir',ordered:'Pedido',delivered:'Entregado',installed:'Instalado'},en:{not_ordered:'Not ordered',ordered:'Ordered',delivered:'Delivered',installed:'Installed'}} as Record<'es'|'en',Record<string,string>>;
 export function SelectionsGlobalTracker({accountId,en}:{accountId:string;en:boolean}){
@@ -27,13 +29,13 @@ export function SelectionsGlobalTracker({accountId,en}:{accountId:string;en:bool
  if(!rows)return <PanelListSkeleton compacto rows={3} />;
  return <div data-selections-global className="min-w-0 space-y-3">
   <p className="text-sm text-[#52627a]">{t('Todos los artículos de selección de todos sus proyectos en una sola tabla.','Every selection item of all your jobs in one table.')}</p>
-  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-   <label className="block text-sm font-semibold">{t('Buscar','Search')}<input type="search" data-global-filter="query" value={query} onChange={e=>setQuery(e.target.value)} className={field}/></label>
-   <label className="block text-sm font-semibold">{t('Proyecto','Job')}<select data-global-filter="job" value={job} onChange={e=>setJob(e.target.value)} className={field}><option value="all">{t('Todos','All')}</option>{jobs.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
-   <label className="block text-sm font-semibold">{t('Estado de aprobación','Approval status')}<select data-global-filter="state" value={state} onChange={e=>setState(e.target.value)} className={field}><option value="all">{t('Todos','All')}</option>{Object.entries(states[l]).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-   <label className="block text-sm font-semibold">{t('Estado del pedido','Order status')}<select data-global-filter="order" value={order} onChange={e=>setOrder(e.target.value)} className={field}><option value="all">{t('Todos','All')}</option>{Object.entries(orders[l]).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-  </div>
-  <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" className="min-h-11" data-global-export disabled={!shown.length} onClick={exportCsv}>{t('Exportar CSV','Export CSV')}</Button><span data-global-count className="text-sm text-[#52627a]">{shown.length} {shown.length===1?t('artículo','item'):t('artículos','items')}</span></div>
+  <ProPhoneFilters siempre active={[job,state,order].filter(value=>value!=='all').length} leading={<ProSearchField label={t('Buscar','Search')} placeholder={t('Buscar artículo','Search item')} atributos={{'data-global-filter':'query'}} value={query} onChange={setQuery}/>}>
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+   <label className="block text-sm font-medium text-[#374151]">{t('Proyecto','Job')}<Desplegable className="mt-1" data-global-filter="job" value={job} onChange={e=>setJob(e.target.value)}><option value="all">{t('Todos','All')}</option>{jobs.map(([id,name])=><option key={id} value={id}>{name}</option>)}</Desplegable></label>
+   <label className="block text-sm font-medium text-[#374151]">{t('Estado de aprobación','Approval status')}<Desplegable className="mt-1" data-global-filter="state" value={state} onChange={e=>setState(e.target.value)}><option value="all">{t('Todos','All')}</option>{Object.entries(states[l]).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Desplegable></label>
+   <label className="block text-sm font-medium text-[#374151]">{t('Estado del pedido','Order status')}<Desplegable className="mt-1" data-global-filter="order" value={order} onChange={e=>setOrder(e.target.value)}><option value="all">{t('Todos','All')}</option>{Object.entries(orders[l]).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Desplegable></label>
+  </div></ProPhoneFilters>
+  <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" className="min-h-11" data-global-export disabled={!shown.length} onClick={exportCsv}>{t('Exportar CSV','Export CSV')}</Button><span data-global-count className="text-sm text-[#52627a]">{shown.length} {shown.length===1?t('artículo','item'):t('artículos','items')}</span></div>
   {truncated&&<p className="text-sm text-[#8a5a00]">{t('Se muestran los primeros 1000 artículos.','Showing the first 1000 items.')}</p>}
   {!shown.length?<p data-global-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center text-sm text-[#52627a]">{rows.length?t('Ningún artículo coincide con los filtros.','No item matches the filters.'):t('Todavía no hay artículos de selección en sus proyectos.','There are no selection items in your jobs yet.')}</p>:<>
    <div className="hidden overflow-x-auto rounded-2xl border border-[#d7e1ea] md:block"><table className="w-full min-w-[44rem] text-left text-sm"><thead className="bg-[#f7f9fc] text-xs font-bold uppercase tracking-wide text-[#52627a]"><tr>{[t('Proyecto','Job'),t('Habitación','Room'),t('Artículo','Item'),t('Estado','Status'),t('Pedido','Order'),t('Total','Total')].map((h,i)=><th key={h} className={`px-3 py-2 ${i===5?'text-right':''}`}>{h}</th>)}</tr></thead>

@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
+import {ChevronRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {proMoney} from '@/lib/pro/money';
 import {proPhone} from '@/lib/pro/phone';
@@ -16,6 +17,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 type View='estimates'|'contracts'|'schedule'|'costs'|'tasks'|'updates'|'changes'|'selections'|'allowances'|'client'|'time';
 const card='flex min-w-0 flex-col gap-3 border-t border-[#e5e9ee] pt-5';
 const muted='text-sm text-[#52627a]';
+const LINK='-ml-2 min-h-11 gap-1 px-2 text-[#0083b0]';
 
 /** One widget = one request: it loads, fails and retries on its own; refreshed on focus and when the job view changes. */
 export function usePart<P extends WorkOverviewPart>(workId:string,part:P){
@@ -55,7 +57,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
  const money=(cents:number)=>proMoney(cents/100,en);
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value.slice(0,10)+'T00:00:00Z'));
  const stampDay=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'America/Costa_Rica'}).format(new Date(value));
- const go=(view:View,label:string)=><Button type="button" variant="outline" className="min-h-11" disabled={disabled} onClick={()=>onOpen(view)}>{label}</Button>;
+ const go=(view:View,label:string)=><Button type="button" variant="ghost" className={LINK} disabled={disabled} onClick={()=>onOpen(view)}>{label}<ChevronRight aria-hidden className="h-4 w-4"/></Button>;
  const facts=header.facts,finished=facts?.phase==='completed'||facts?.phase==='cancelled';
  const planned=dated||!!(facts?.planStart&&facts.planEnd);
  // Launch fix I1: a version shared and waiting for the customer is its own step state.
@@ -82,7 +84,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
   {key:'allowances',count:o.allowancesPending,label:proCount(o.allowancesPending,en,['monto previsto sin definir','montos previstos sin definir'],['allowance not decided','allowances not decided']),view:'allowances'},
  ] satisfies {key:string;count:number;label:string;view:View}[]).filter(item=>item.count>0):[];
  return <div className="space-y-3"><OverviewLayoutBar workId={workId} layout={layout} onChange={setLayout} titles={widgetTitles} disabled={disabled}/>
- <section data-work-overview data-work-summary-blocks aria-label={t('Resumen del proyecto','Project overview')} className="grid min-w-0 gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+ <section data-work-overview data-work-summary-blocks aria-label={t('Resumen del proyecto','Project overview')} className="grid min-w-0 gap-x-8 gap-y-6 md:grid-cols-2">
   <Widget place={placeOf("client")} name="client" title={t('Cliente','Customer')} state={state(client)} footer={go('client',t('Abrir vista del cliente','Open customer view'))}>
    {c&&(c.client?<><p data-work-overview-client-name className="break-words font-semibold">{c.client.name}{c.client.archived?' · '+t('archivado','archived'):''}</p>
     <dl className="divide-y divide-[#eef2f6]">{c.client.phone&&<Row label={t('Teléfono','Phone')} value={<a className="underline" href={'tel:'+c.client.phone.replace(/[^\d+]/g,'')}>{proPhone(c.client.phone)}</a>}/>}{c.client.email&&<Row stack label={t('Correo','Email')} value={<span title={c.client.email} className="[overflow-wrap:anywhere]">{c.client.email.includes("@")?<>{c.client.email.slice(0,c.client.email.lastIndexOf("@"))}<wbr/>{c.client.email.slice(c.client.email.lastIndexOf("@"))}</>:c.client.email}</span>}/>}{c.client.address&&<Row stack label={t('Dirección','Address')} value={<span className="break-words">{c.client.address}</span>}/>}</dl>
@@ -91,7 +93,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
   </Widget>
   <Widget place={placeOf("next")} name="next" legacy="next" title={t('Próximos pasos','Next steps')} state={{loading:!facts,failed:header.failed,retry:header.retry,en}}>
    {facts&&(finished?<p className={muted}>{facts.phase==='completed'?t('Este proyecto está finalizado.','This job is completed.'):t('Este proyecto está cancelado.','This job is cancelled.')}</p>:
-    <ul className="space-y-2">{steps.map(step=><li key={step.key} data-work-summary-step={step.key} data-done={step.done?'true':'false'} className="text-sm"><span aria-hidden className={'mr-2 inline-block h-2.5 w-2.5 rounded-full '+(step.done?'bg-[#1d8a52]':'bg-[#d7e1ea]')}/>{step.label}{step.action&&<Button type="button" variant="outline" className="mt-1 block min-h-11" disabled={disabled} onClick={()=>onOpen(step.action!.view)}>{step.action.label}</Button>}</li>)}</ul>)}
+    <ul className="space-y-2">{steps.map(step=><li key={step.key} data-work-summary-step={step.key} data-done={step.done?'true':'false'} className="text-sm"><span aria-hidden className={'mr-2 inline-block h-2.5 w-2.5 rounded-full '+(step.done?'bg-[#1d8a52]':'bg-[#d7e1ea]')}/>{step.label}{step.action&&<Button type="button" variant="ghost" className={LINK+" flex"} disabled={disabled} onClick={()=>onOpen(step.action!.view)}>{step.action.label}<ChevronRight aria-hidden className="h-4 w-4"/></Button>}</li>)}</ul>)}
   </Widget>
   <Widget place={placeOf("schedule")} name="schedule" legacy="schedule" title={t('Cronograma y tareas','Schedule and tasks')} state={state(schedule)} footer={<>{go('schedule',t('Abrir cronograma','Open schedule'))}{go('tasks',t('Abrir tareas','Open tasks'))}</>}>
    {s&&<><p className="text-sm">{dated?period:s.planStart&&s.planEnd?`${t('Plan','Plan')}: ${day(s.planStart)} – ${day(s.planEnd)}`:t('Todavía sin programar.','Not scheduled yet.')}</p>

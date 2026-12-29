@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {accentTokens,presentationAccents,presentationClientSchema,presentationOwnerSchema,presentationResultSchema,weatherCities,weatherCityKeys,weatherLabel,weatherSchema,
  PRESENTATION_VIDEO_PATTERN,type PresentationAccent,type PresentationClient,type PresentationOwner,type Weather,type WeatherCity} from '@/lib/pro/client-presentation';
 
@@ -105,8 +106,8 @@ function EditorSession({accountId,workId}:{accountId:string;workId:string}){
    <label className="block min-w-0 text-sm font-semibold text-[#162543]">{c.videoUrl}<input data-presentation-video aria-invalid={bad==='video'} className={field+(bad==='video'?' border-red-500':'')} type="url" inputMode="url" maxLength={300} value={video} disabled={busy} onChange={e=>{setVideo(e.target.value);if(bad==='video')setBad('');}}/>
     <span className="mt-1 block text-xs font-normal text-[#52627a]">{bad==='video'?c.videoInvalid:c.videoHelp}</span></label>
    <div className="space-y-2"><label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#162543]"><input data-presentation-weather type="checkbox" className="h-5 w-5" checked={showWeather} disabled={busy} onChange={e=>{setShowWeather(e.target.checked);setBad('');}}/>{c.showWeather}</label>
-    {showWeather&&<label className="block max-w-xs text-sm font-semibold text-[#162543]">{c.city}<select data-presentation-city aria-invalid={bad==='city'} className={field+(bad==='city'?' border-red-500':'')} value={city} disabled={busy} onChange={e=>{setCity(e.target.value as WeatherCity);setBad('');}}>
-     <option value="">{c.choose}</option>{weatherCityKeys.map(k=><option key={k} value={k}>{weatherCities[k][locale==='en-US'?'en':'es']}</option>)}</select></label>}</div>
+    {showWeather&&<label className="block max-w-xs text-sm font-semibold text-[#162543]">{c.city}<Desplegable className="mt-1" data-presentation-city aria-invalid={bad==='city'} value={city} disabled={busy} onChange={e=>{setCity(e.target.value as WeatherCity);setBad('');}}>
+     <option value="">{c.choose}</option>{weatherCityKeys.map(k=><option key={k} value={k}>{weatherCities[k][locale==='en-US'?'en':'es']}</option>)}</Desplegable></label>}</div>
    <Button type="button" data-pro-write="work.write" data-presentation-save disabled={busy} onClick={()=>void save()}>{c.save}</Button>
    <div><h4 className="text-sm font-bold text-[#162543]">{c.docs}</h4>
     {data.documents.length===0?<p className="mt-1 text-sm text-[#52627a]">{data.linked?c.docsEmpty:c.notLinked}</p>

@@ -4,6 +4,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {centsToInput,colonesToCents} from '@/lib/pro/allowances';
 import {bpsToPercent,percentToBps} from '@/lib/pro/time-activity-defaults';
 import {timeActivitySchema,type TimeActivity} from '@/lib/pro/time-tracking';
@@ -65,7 +66,7 @@ export function ProjectActivityRates({workId,accountId}:{workId:string;accountId
   {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] px-3 py-2 text-sm text-[#18573a]">{notice}</p>}
   {error&&<p role="alert" className="rounded-xl bg-[#fdf0f0] px-3 py-2 text-sm text-[#9b2c2c]">{error}</p>}
   {activities.length===0?<div data-project-activity-empty className="rounded-xl border border-dashed border-[#d7e1ea] p-4 text-sm"><p className="font-semibold text-[#162543]">{c.empty}</p><p className="mt-1 text-[#52627a]">{c.emptyText}</p></div>:<>
-   <label className="block max-w-sm text-sm font-semibold text-[#162543]">{c.filter}<select data-activity-filter value={filter} onChange={e=>setFilter(e.target.value)} className={field+' mt-1'}><option value="all">{c.all}</option>{activities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+   <label className="block max-w-sm text-sm font-semibold text-[#162543]">{c.filter}<Desplegable className="mt-1" data-activity-filter value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">{c.all}</option>{activities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
    <ul className="space-y-3">{shown.map(a=>{const row=rows[a.id],base=saved[a.id],dirty=!!row&&!!base&&!same(row,base);return <li key={a.id} data-activity-row={a.id} className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] p-3">
     <p className="break-words text-sm font-semibold text-[#162543]">{a.name}<span className="ml-2 text-xs font-normal text-[#52627a]">{c.company}{(a.costCents===null?'—':centsToInput(a.costCents))+' / '+centsToInput(a.rateCents)}</span></p>
     <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">

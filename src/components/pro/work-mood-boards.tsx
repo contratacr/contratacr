@@ -6,6 +6,8 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {WORK_FILE_MAX_BYTES,workFilesPageSchema,type WorkFile} from '@/lib/pro/work-files';
 import {
@@ -234,7 +236,7 @@ function BoardsSession({accountId,workId,onStateChange,onOpenClientView}:{accoun
  return <section data-mood-boards className="space-y-5 text-[#162543]">
   {dialogNode}
   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-   <div className="min-w-0"><h3 className="text-lg font-bold">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+   <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
    <Button type="button" className="min-h-11 shrink-0" disabled={locked||!!form||list.counts.active>=MOOD_MAX_BOARDS} onClick={()=>{const initial={name:'',room:'',pageFormat:'wide' as const};setForm({board:null,draft:initial,initial});setError('');setNotice('');}}>{c.newBoard}</Button>
   </div>
   <div data-mood-client-visibility className="flex flex-col gap-2 rounded-xl bg-[#f7f9fc] p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -279,8 +281,8 @@ function BoardFormView({c,form,busy,saving,onChange,onSubmit,onCancel}:{c:Copy;f
   <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-semibold sm:col-span-2">{c.name}<input data-mood-field="name" required maxLength={MOOD_NAME_MAX} value={d.name} onChange={e=>onChange({...d,name:e.target.value})} className={field}/></label>
    <label className="block text-sm font-semibold">{c.room}<input data-mood-field="room" maxLength={MOOD_NAME_MAX} value={d.room} onChange={e=>onChange({...d,room:e.target.value})} className={field}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.roomHint}</span></label>
-   {!form.board&&<label className="block text-sm font-semibold sm:col-span-2">{en?'Start with':'Empezar con'}<select data-mood-field="template" value={d.template??'none'} onChange={e=>onChange({...d,template:e.target.value as MoodTemplate|'none'})} className={field}>{(['none',...moodTemplates] as const).map(k=><option key={k} value={k}>{moodTemplateLabel(k,en)}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'A template adds a title, color swatches and notes you can edit or delete.':'Una plantilla agrega título, muestras de color y notas que puede editar o eliminar.'}</span></label>}
-   <label className="block text-sm font-semibold">{c.format}<select data-mood-field="format" value={d.pageFormat} onChange={e=>onChange({...d,pageFormat:(moodPageFormats.find(v=>v===e.target.value)??'wide')})} className={field}><option value="wide">{c.formatWide}</option><option value="standard">{c.formatStandard}</option><option value="a4">{c.formatA4}</option><option value="a3">{c.formatA3}</option><option value="letter">{c.formatLetter}</option><option value="tabloid">{c.formatTabloid}</option></select></label>
+   {!form.board&&<label className="block text-sm font-semibold sm:col-span-2">{en?'Start with':'Empezar con'}<Desplegable className="mt-1" data-mood-field="template" value={d.template??'none'} onChange={e=>onChange({...d,template:e.target.value as MoodTemplate|'none'})}>{(['none',...moodTemplates] as const).map(k=><option key={k} value={k}>{moodTemplateLabel(k,en)}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'A template adds a title, color swatches and notes you can edit or delete.':'Una plantilla agrega título, muestras de color y notas que puede editar o eliminar.'}</span></label>}
+   <label className="block text-sm font-semibold">{c.format}<Desplegable className="mt-1" data-mood-field="format" value={d.pageFormat} onChange={e=>onChange({...d,pageFormat:(moodPageFormats.find(v=>v===e.target.value)??'wide')})}><option value="wide">{c.formatWide}</option><option value="standard">{c.formatStandard}</option><option value="a4">{c.formatA4}</option><option value="a3">{c.formatA3}</option><option value="letter">{c.formatLetter}</option><option value="tabloid">{c.formatTabloid}</option></Desplegable></label>
   </fieldset>
   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" className="min-h-11" disabled={saving} onClick={onCancel}>{c.cancel}</Button><Button type="submit" className="min-h-11" disabled={busy}>{saving?c.saving:form.board?c.saveBoard:c.create}</Button></div>
  </form>;
@@ -493,9 +495,9 @@ function BoardEditor({accountId,workId,boardId,c,en,clientVisible,onOpenClientVi
   </div>
 
   <CommentsPanel c={c} en={en} comments={detail.comments} published={!!board.publishedVersion} reply={reply} disabled={busy||readOnly} onReply={setReply} onSubmit={sendReply}/>
-  {detail.history.length>0&&<details className="rounded-xl border border-[#d7e1ea] bg-white p-3 text-sm"><summary className="min-h-11 cursor-pointer content-center font-semibold">{c.history}</summary>
+  {detail.history.length>0&&<FilaPlegable montada titulo={c.history}>
    <ol className="mt-2 space-y-1">{detail.history.map(entry=><li key={entry.actionId} className="flex flex-wrap justify-between gap-2"><span>{c.historyAction[entry.action]}{entry.side==='client'?` · ${c.customer}`:''}</span><span className="text-[#52627a]">{stamp(entry.at,en)}</span></li>)}</ol>
-  </details>}
+  </FilaPlegable>}
  </section>;
 }
 

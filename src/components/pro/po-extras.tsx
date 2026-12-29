@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {poPortalUrl,poVendorOwnerResultSchema,poVendorOwnerSchema,type PoVendorOwner} from '@/lib/pro/po-portal';
 import {poExportCsv,purchaseOrderExportSchema,purchaseOrderSelectionSyncSchema,purchaseOrderTermsSchema,parsePoQuantity,type PurchaseOrder,type PurchaseOrderSelectionSync,type PurchaseOrderSummary,type PurchaseOrderTerms} from '@/lib/pro/purchase-orders';
@@ -150,7 +151,7 @@ function VendorLinkPanel({accountId,workId,order,en,canWrite}:{accountId:string;
    {fresh&&<div className="space-y-2 rounded-xl bg-[#f3f8fb] p-3"><label className={label}>{c.linkLabel}<input data-po-vendor-url className={field+' text-sm'} readOnly value={fresh} onFocus={event=>event.currentTarget.select()}/></label>
     <Button type="button" className="min-h-11" data-po-vendor-copy onClick={()=>void copyLink()}>{c.copyLink}</Button><p className="text-xs text-[#52627a]">{c.once}</p></div>}
    {writable?<div className="flex flex-wrap items-end gap-2">
-    <label className={label}>{c.days}<select data-po-vendor-days className={field+' w-32'} value={days} disabled={saving} onChange={event=>setDays(Number(event.target.value))}>{[1,3,7,14,30].map(n=><option key={n} value={n}>{c.dayOptions(n)}</option>)}</select></label>
+    <label className={label}>{c.days}<Desplegable className="mt-1" data-po-vendor-days value={days} disabled={saving} onChange={event=>setDays(Number(event.target.value))}>{[1,3,7,14,30].map(n=><option key={n} value={n}>{c.dayOptions(n)}</option>)}</Desplegable></label>
     <Button type="button" variant={live?'secondary':'default'} className="min-h-11" data-po-vendor-create disabled={saving} onClick={()=>void create()}>{live?c.replaceLink:c.createLink}</Button>
     {live&&<Button type="button" variant="ghost" className="min-h-11" data-po-vendor-revoke disabled={saving} onClick={()=>void revoke()}>{c.revoke}</Button>}
    </div>:canWrite&&<p className="text-xs text-[#52627a]">{order.status==='draft'?c.vendorDraft:c.vendorClosed}</p>}
@@ -197,10 +198,10 @@ function AdjustPanel({accountId,workId,order,en,canWrite,today,onChanged}:{accou
    {!reversible.length&&<p className="w-full text-xs text-[#52627a]">{c.noReceiptToReverse}</p>}{!returnable.length&&<p className="w-full text-xs text-[#52627a]">{c.noReturnable}</p>}
   </div>
   :<form data-po-adjust-form={mode.kind} onSubmit={submit} noValidate className="space-y-3">
-   {mode.kind==='reverse'?<label className={label}>{c.kinds.receipt}<select data-po-adjust-field="receipt" className={field} value={mode.receiptId} disabled={saving} onChange={event=>setMode({...mode,receiptId:event.target.value})}>
-     {reversible.map(r=><option key={r.id} value={r.id}>{day(r.receivedOn,en)} · {order.lines.find(l=>l.id===r.lineId)?.description??''}: {qty(r.quantity,en)}</option>)}</select></label>
+   {mode.kind==='reverse'?<label className={label}>{c.kinds.receipt}<Desplegable className="mt-1" data-po-adjust-field="receipt" value={mode.receiptId} disabled={saving} onChange={event=>setMode({...mode,receiptId:event.target.value})}>
+     {reversible.map(r=><option key={r.id} value={r.id}>{day(r.receivedOn,en)} · {order.lines.find(l=>l.id===r.lineId)?.description??''}: {qty(r.quantity,en)}</option>)}</Desplegable></label>
    :<div className="grid gap-3 sm:grid-cols-3">
-    <label className={label}>{c.line}<select data-po-adjust-field="line" className={field} value={mode.lineId} disabled={saving} onChange={event=>setMode({...mode,lineId:event.target.value})}>{returnable.map(l=><option key={l.id} value={l.id}>{l.description} ({qty(l.receivedQuantity,en)})</option>)}</select></label>
+    <label className={label}>{c.line}<Desplegable className="mt-1" data-po-adjust-field="line" value={mode.lineId} disabled={saving} onChange={event=>setMode({...mode,lineId:event.target.value})}>{returnable.map(l=><option key={l.id} value={l.id}>{l.description} ({qty(l.receivedQuantity,en)})</option>)}</Desplegable></label>
     <label className={label}>{c.quantity}<input data-po-adjust-field="quantity" inputMode="decimal" className={field} value={mode.quantity} disabled={saving} onChange={event=>setMode({...mode,quantity:event.target.value})}/></label>
     <label className={label}>{c.returnedOn}<input data-po-adjust-field="date" type="date" className={field} min={order.issueDate} max={today} value={mode.returnedOn} disabled={saving} onChange={event=>setMode({...mode,returnedOn:event.target.value})}/></label>
    </div>}

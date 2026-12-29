@@ -2,6 +2,7 @@
 import {useRef,useState} from 'react';
 import {ComingSoonGate} from './coming-soon-gate';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import type {AiSuggestion,AiTakeoffOutput} from '@/lib/pro/ai/features';
 import {AiLabel,ConsentHint,aiPost,reviewSuggestion,useAiCopy} from './ai-assistant';
 import {reviewQuantity,type TakeoffReview} from '@/lib/pro/takeoff-review';
@@ -57,7 +58,7 @@ function AiTakeoffSuggestionsTool({workId,planId,pageNumber,unit,disabled,onAdd}
     <input type="checkbox" aria-label={t('Incluir','Include')} data-ai-takeoff-include className="mt-3 h-5 w-5 accent-[#0089bb]" checked={item.include} onChange={event=>patch(item.key,{include:event.target.checked})}/>
     <div className="min-w-0 space-y-2">
      <input aria-label={t('Nombre','Name')} data-ai-takeoff-name className={field} maxLength={120} value={item.name} onChange={event=>patch(item.key,{name:event.target.value})}/>
-     <div className="grid grid-cols-2 gap-2"><select aria-label={t('Tipo','Type')} className={field} value={item.kind} onChange={event=>patch(item.key,{kind:event.target.value as TakeoffDraftItem['kind']})}><option value="area">{t('Área','Area')}</option><option value="length">{t('Longitud','Length')}</option><option value="count">{t('Conteo','Count')}</option></select>
+     <div className="grid grid-cols-2 gap-2"><Desplegable className="mt-1" aria-label={t('Tipo','Type')} value={item.kind} onChange={event=>patch(item.key,{kind:event.target.value as TakeoffDraftItem['kind']})}><option value="area">{t('Área','Area')}</option><option value="length">{t('Longitud','Length')}</option><option value="count">{t('Conteo','Count')}</option></Desplegable>
       <label className="flex min-w-0 items-center gap-1"><input aria-label={t('Cantidad','Quantity')} data-ai-takeoff-quantity inputMode="decimal" className={field} value={item.quantity} onChange={event=>patch(item.key,{quantity:event.target.value.slice(0,14)})}/><span className="text-sm text-[#52627a]">{unitLabel(item.kind)}</span></label></div>
      <p className="text-xs text-[#52627a]">{t('Confianza: ','Confidence: ')}{({low:t('baja','low'),medium:t('media','medium'),high:t('alta','high')})[item.confidence]}{item.note?' · '+item.note:''}</p>
      {!valid(item)&&item.include&&<p className="text-xs text-red-700">{t('Revise el nombre y la cantidad.','Check the name and quantity.')}</p>}

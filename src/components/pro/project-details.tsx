@@ -6,6 +6,8 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {centsToInput} from '@/lib/pro/allowances';
 import {VAT_OPTIONS,vatOptionLabel} from '@/lib/pro/invoice-tax';
@@ -151,7 +153,7 @@ function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workI
  const typeName=(type:ProjectType)=>projectTypeLabel(type,en)??'—';
  return <section data-project-details className="min-w-0 space-y-4">
   {dialogNode}
-  <div><h3 className="text-lg font-semibold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+  <div><h3 className="sr-only">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p></div>
   {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] px-3 py-2 text-sm text-[#18573a]">{notice}</p>}
   {error&&<div role="alert" className="space-y-2 rounded-xl bg-[#fdf0f0] px-3 py-2 text-sm text-[#9b2c2c]"><p>{error}</p>{uncertain&&<Button className="min-h-11" type="button" variant="secondary" disabled={saving} onClick={retrySame}>{c.retrySame}</Button>}{conflict&&<Button className="min-h-11" type="button" variant="secondary" onClick={()=>{setError('');void load();}}>{c.reload}</Button>}</div>}
   <form onSubmit={submit} className="min-w-0 space-y-4" data-project-details-form>
@@ -165,7 +167,7 @@ function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workI
      </div>
     </fieldset>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-     <label className={label}>{c.type}<select value={draft.typeId} onChange={event=>patch({typeId:event.target.value})} className={field}><option value="">{c.noType}</option>{types.map(type=><option key={type.id} value={type.id}>{typeName(type)}{type.archived?` (${c.archived})`:''}</option>)}</select></label>
+     <label className={label}>{c.type}<Desplegable className="mt-1" value={draft.typeId} onChange={event=>patch({typeId:event.target.value})}><option value="">{c.noType}</option>{types.map(type=><option key={type.id} value={type.id}>{typeName(type)}{type.archived?` (${c.archived})`:''}</option>)}</Desplegable></label>
      <div className="min-w-0"><label className={label}>{c.code}<input value={draft.code} maxLength={24} autoCapitalize="characters" aria-invalid={!!codeError} aria-describedby={uid+'-code'} onChange={event=>{patch({code:event.target.value});setCodeError('');}} className={field}/></label>
       <p id={uid+'-code'} role={codeError?'alert':undefined} className={`mt-1 text-xs ${codeError?'text-[#9b2c2c]':'text-[#52627a]'}`}>{codeError||c.codeHelp}</p></div>
      <div className="min-w-0"><label className={label}>{c.budget}<input inputMode="decimal" aria-describedby={uid+'-budget'} value={draft.budget} onChange={event=>patch({budget:event.target.value})} className={field}/></label>
@@ -189,30 +191,30 @@ function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workI
     </div>)}
    </fieldset>
    <fieldset className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4"><legend className="px-1 text-base font-semibold text-[#162543]">{c.settings}</legend>
-    <div className="min-w-0"><label className={label}>{c.vat}<select aria-describedby={uid+'-vat'} value={draft.vat} onChange={event=>patch({vat:event.target.value as ProjectVatCode|''})} className={field}><option value="">{c.noVat}</option>{VAT_OPTIONS.map(option=><option key={option.code} value={option.code}>{option.code} · {vatOptionLabel(option.code,en)}</option>)}</select></label>
+    <div className="min-w-0"><label className={label}>{c.vat}<Desplegable className="mt-1" aria-describedby={uid+'-vat'} value={draft.vat} onChange={event=>patch({vat:event.target.value as ProjectVatCode|''})}><option value="">{c.noVat}</option>{VAT_OPTIONS.map(option=><option key={option.code} value={option.code}>{option.code} · {vatOptionLabel(option.code,en)}</option>)}</Desplegable></label>
      <p id={uid+'-vat'} className="mt-1 text-xs text-[#52627a]">{c.vatHelp}</p></div>
    </fieldset>
    <div className="flex flex-wrap gap-2"><Button className="min-h-11" type="submit" disabled={busy||conflict||!dirty}>{saving?c.saving:c.save}</Button>{dirty&&<Button className="min-h-11" type="button" variant="secondary" disabled={saving} onClick={()=>{setDraft(initial);setError('');setCodeError('');}}>{c.reset}</Button>}</div>
   </form>
   <ProjectActivityRates workId={workId} accountId={accountId}/>
   <CatalogManager catalog={catalog} c={c} en={en} disabled={busy||dirty} onType={catalogAction} onSimple={simpleCatalog}/>
-  <details className="rounded-2xl border border-[#d7e1ea] bg-white p-4"><summary className="min-h-11 cursor-pointer text-sm font-semibold text-[#162543]">{c.history}</summary>
+  <FilaPlegable montada titulo={c.history}>
    {read.history.length===0?<p className="mt-2 text-sm text-[#52627a]">{c.historyEmpty}</p>:<ol className="mt-2 space-y-1">{read.history.map(item=><li key={item.actionId+item.at} className="text-sm text-[#52627a]"><span className="font-semibold text-[#162543]">{c.actions[item.action]}</span> · {stamp(item.at,en)}</li>)}</ol>}
-  </details>
+  </FilaPlegable>
  </section>;
 }
 
 function CatalogManager({catalog,c,en,disabled,onType,onSimple}:{catalog:ProjectCatalog;c:Copy;en:boolean;disabled:boolean;onType:(kind:'type_create'|'type_rename'|'tag_rename',target?:{id:string;name:string})=>void;onSimple:(action:'type_archive'|'type_restore'|'tag_delete',id:string,name:string)=>void}){
  const row='flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-[#eef1f5] py-2 first:border-t-0';
  return <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-  <details className="min-w-0 rounded-2xl border border-[#d7e1ea] bg-white p-4" data-project-types-manager><summary className="min-h-11 cursor-pointer text-sm font-semibold text-[#162543]">{c.manageTypes}</summary>
+  <FilaPlegable montada titulo={c.manageTypes} atributos={{'data-project-types-manager':''}}>
    <ul className="mt-2">{catalog.types.map(type=>{const name=projectTypeLabel(type,en)??'—';return <li key={type.id} className={row}><span className="min-w-0 break-words text-sm text-[#162543]">{name}<span className="block text-xs text-[#52627a]">{type.archived?c.archived+' · ':''}{c.inUse(type.projectCount)}</span></span>
     <span className="flex flex-wrap gap-2"><Button className="min-h-11" type="button" variant="secondary" disabled={disabled} onClick={()=>onType('type_rename',{id:type.id,name})}>{c.rename}</Button><Button className="min-h-11" type="button" variant="secondary" disabled={disabled} onClick={()=>onSimple(type.archived?'type_restore':'type_archive',type.id,name)}>{type.archived?c.restore:c.archive}</Button></span></li>;})}</ul>
    <Button type="button" className="min-h-11 mt-2" disabled={disabled||catalog.types.length>=50} onClick={()=>onType('type_create')}>{c.addType}</Button>
-  </details>
-  <details className="min-w-0 rounded-2xl border border-[#d7e1ea] bg-white p-4" data-project-tags-manager><summary className="min-h-11 cursor-pointer text-sm font-semibold text-[#162543]">{c.manageTags}</summary>
+  </FilaPlegable>
+  <FilaPlegable montada titulo={c.manageTags} atributos={{'data-project-tags-manager':''}}>
    {catalog.tags.length===0?<p className="mt-2 text-sm text-[#52627a]">—</p>:<ul className="mt-2">{catalog.tags.map(tag=><li key={tag.id} className={row}><span className="min-w-0 break-words text-sm text-[#162543]">{tag.name}<span className="block text-xs text-[#52627a]">{c.inUse(tag.projectCount)}</span></span>
     <span className="flex flex-wrap gap-2"><Button className="min-h-11" type="button" variant="secondary" disabled={disabled} onClick={()=>onType('tag_rename',{id:tag.id,name:tag.name})}>{c.rename}</Button><Button className="min-h-11" type="button" variant="secondary" disabled={disabled} onClick={()=>onSimple('tag_delete',tag.id,tag.name)}>{c.delete}</Button></span></li>)}</ul>}
-  </details>
+  </FilaPlegable>
  </div>;
 }

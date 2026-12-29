@@ -1,18 +1,19 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {centsToInput,colonesToCents} from '@/lib/pro/allowances';
 import {boardTemplatesSchema,budgetUse,roomMetaListSchema,roomMetaSchema,type RoomMeta} from '@/lib/pro/selection-boards';
 import type {SelectionArea,SelectionItem} from '@/lib/pro/selections';
 import {AssigneeSelect} from './selection-boards-toolbar';
 import {selectionsDeepLink} from '@/lib/pro/selection-boards';
+const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 
 /**
  * Area E: budget bar and assignee per room, board templates (save a room as a template, create a room from one) and
  * the copy-link button. Budget and assignee live in a side table; templates only keep a name and the item names.
  */
-const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 const headers=(accountId:string)=>({'Content-Type':'application/json','X-Pro-Expected-Actor':accountId});
 
 export function useRoomMeta(accountId:string,workId:string,version:unknown){
@@ -84,12 +85,12 @@ export function BoardTemplatesPanel({accountId,workId,en,areas,items,onCreated,l
   {notice&&<p role="status" data-board-template-notice className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
   {open&&<div className="grid gap-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 md:grid-cols-2">
    <div className="min-w-0 space-y-2"><p className="text-sm font-bold">{t('Guardar una habitación como plantilla','Save a room as a template')}</p>
-    <label className="block text-sm font-semibold">{t('Habitación','Room')}<select data-template-area value={saveArea} onChange={e=>setSaveArea(e.target.value)} className={field}><option value="">{t('Elegir…','Choose…')}</option>{areas.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+    <label className="block text-sm font-semibold">{t('Habitación','Room')}<Desplegable className="mt-1" data-template-area value={saveArea} onChange={e=>setSaveArea(e.target.value)}><option value="">{t('Elegir…','Choose…')}</option>{areas.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
     <label className="block text-sm font-semibold">{t('Nombre de la plantilla (opcional)','Template name (optional)')}<input data-template-name maxLength={80} value={saveName} onChange={e=>setSaveName(e.target.value)} className={field}/></label>
     <Button type="button" className="min-h-11" data-template-save disabled={busy||locked||!saveArea} onClick={()=>void saveTemplate()}>{t('Guardar plantilla','Save template')}</Button></div>
    <div className="min-w-0 space-y-2"><p className="text-sm font-bold">{t('Crear una habitación desde una plantilla','Create a room from a template')}</p>
     {loaded&&!templates.length?<p data-template-empty className="text-sm text-[#52627a]">{t('Todavía no hay plantillas.','There are no templates yet.')}</p>:<>
-    <label className="block text-sm font-semibold">{t('Plantilla','Template')}<select data-template-use value={useId} onChange={e=>setUseId(e.target.value)} className={field}><option value="">{t('Elegir…','Choose…')}</option>{templates.map(x=><option key={x.id} value={x.id}>{x.name} ({x.items.length})</option>)}</select></label>
+    <label className="block text-sm font-semibold">{t('Plantilla','Template')}<Desplegable className="mt-1" data-template-use value={useId} onChange={e=>setUseId(e.target.value)}><option value="">{t('Elegir…','Choose…')}</option>{templates.map(x=><option key={x.id} value={x.id}>{x.name} ({x.items.length})</option>)}</Desplegable></label>
     <label className="block text-sm font-semibold">{t('Nombre de la habitación','Room name')}<input data-template-room-name maxLength={80} value={roomName} onChange={e=>setRoomName(e.target.value)} className={field}/></label>
     <label className="block text-sm font-semibold">{t('Responsable (opcional)','Assignee (optional)')}<AssigneeSelect en={en} value={roomAssignee} names={names} onChange={setRoomAssignee} inputProps={{'data-template-room-assignee':''}}/></label>
     <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" data-template-create disabled={busy||locked||!useId} onClick={()=>void createFrom()}>{t('Crear habitación','Create room')}</Button>

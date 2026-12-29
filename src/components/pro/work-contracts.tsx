@@ -7,6 +7,7 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {
  CONTRACT_REASON_MAX,CONTRACT_TITLE_MAX,contractDetailSchema,contractFieldHelp,contractFieldLabels,contractLibrarySchema,contractListSchema,contractMoney,contractResultSchema,shortHash,
  type ContractDetail,type ContractList,type ContractMutation,type ContractStatus,type ContractSummary,type LibraryClause,
@@ -110,9 +111,8 @@ function ContractsSession({accountId,workId,onStateChange,onOpenClientView}:{acc
  const blocked=dirty||busy;
  return <section data-work-contracts aria-labelledby="work-contracts-title" className="min-w-0 space-y-4">
   {dialogNode}
+  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><h2 id="work-contracts-title" className="sr-only">{c.title}</h2><p className="text-sm text-[#52627a]">{c.intro}</p></div>{!selected&&!creating&&<Button type="button" className="min-h-11 shrink-0" onClick={()=>setCreating(true)}>{c.newContract}</Button>}</div>
   <div className={card}>
-   <h2 id="work-contracts-title" className="text-lg font-bold text-[#162543]">{c.title}</h2>
-   <p className="text-sm text-[#52627a]">{c.intro}</p>
    <p data-contracts-legal className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{c.legal}</p>
    <div data-contracts-client-visibility className="flex flex-wrap items-center gap-2 text-sm text-[#52627a]">
     <span>{list.clientVisible?c.visible:c.hidden}</span>
@@ -126,7 +126,6 @@ function ContractsSession({accountId,workId,onStateChange,onOpenClientView}:{acc
    :creating
     ?<CreateContract accountId={accountId} workId={workId} list={list} initialEstimate={fromQuote} onCancel={endCreate} onStateChange={setCreateState} onCreated={id=>{endCreate();setSelected(id);void load();}}/>
     :<div className="space-y-3">
-      <Button type="button" className="min-h-11" onClick={()=>setCreating(true)}>{c.newContract}</Button>
       {list.items.length?<ul data-contracts-list className="grid min-w-0 gap-3 md:grid-cols-2">{list.items.map(item=><ContractCard key={item.id} item={item} en={en} onOpen={()=>setSelected(item.id)}/>)}</ul>
        :<p data-contracts-empty className="rounded-xl border border-dashed border-[#d7e1ea] p-4 text-sm text-[#52627a]">{c.empty}</p>}
      </div>}
@@ -179,14 +178,14 @@ function CreateContract({accountId,workId,list,initialEstimate,onCancel,onCreate
  return <section data-contract-create className={card} aria-labelledby={id+'-h'}>
   <h3 id={id+'-h'} className="font-bold text-[#162543]">{c.createTitle}</h3>
   <div className="grid min-w-0 gap-3 md:grid-cols-2">
-   <label className={label}>{c.template}<select data-contract-field="template" className={field} value={template} disabled={saving||uncertain} onChange={event=>{setTemplate(event.target.value);const t=list.templates.find(x=>x.id===event.target.value);if(t&&!deposit&&t.depositPercent!==null)setDeposit(percentText(t.depositPercent,en));}}>
+   <label className={label}>{c.template}<Desplegable className="mt-1" data-contract-field="template" value={template} disabled={saving||uncertain} onChange={event=>{setTemplate(event.target.value);const t=list.templates.find(x=>x.id===event.target.value);if(t&&!deposit&&t.depositPercent!==null)setDeposit(percentText(t.depositPercent,en));}}>
     <option value="">{c.blank}</option>
     <optgroup label={c.starters}>{contractStarterKeys.map(key=><option key={key} value={'starter:'+key}>{c.starterNames[key]}</option>)}</optgroup>
     {list.templates.length>0&&<optgroup label={c.accountTemplates}>{list.templates.map(t=><option key={t.id} value={t.id}>{t.title} ({c.clauses(t.clauseCount)})</option>)}</optgroup>}
-   </select>{starter&&<span data-contract-starter-help className="mt-1 block text-xs font-normal text-[#52627a]">{c.starterHelp}</span>}</label>
+   </Desplegable>{starter&&<span data-contract-starter-help className="mt-1 block text-xs font-normal text-[#52627a]">{c.starterHelp}</span>}</label>
    <label className={label}>{c.contractTitle}<input data-contract-field="title" className={field} value={starter?'':title} maxLength={CONTRACT_TITLE_MAX} placeholder={starter?c.starterNames[starter]:chosen?.title??''} disabled={saving||uncertain||!!starter} onChange={event=>setTitle(event.target.value)}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.titleHelp}</span></label>
-   <label className={label}>{c.language}<select data-contract-field="language" className={field} value={language} disabled={saving||uncertain} onChange={event=>setLanguage(event.target.value as 'es'|'en')}><option value="es">{c.es}</option><option value="en">{c.en}</option></select></label>
-   <label className={label}>{c.estimate}<select data-contract-field="estimate" className={field} value={estimate} disabled={saving||uncertain} onChange={event=>setEstimate(event.target.value)}><option value="">{c.noEstimate}</option><EstimateOptions list={list} en={en}/></select><span className="mt-1 block text-xs font-normal text-[#52627a]">{list.estimates.length?c.estimateHelp:c.noEstimates}</span></label>
+   <label className={label}>{c.language}<Desplegable className="mt-1" data-contract-field="language" value={language} disabled={saving||uncertain} onChange={event=>setLanguage(event.target.value as 'es'|'en')}><option value="es">{c.es}</option><option value="en">{c.en}</option></Desplegable></label>
+   <label className={label}>{c.estimate}<Desplegable className="mt-1" data-contract-field="estimate" value={estimate} disabled={saving||uncertain} onChange={event=>setEstimate(event.target.value)}><option value="">{c.noEstimate}</option><EstimateOptions list={list} en={en}/></Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{list.estimates.length?c.estimateHelp:c.noEstimates}</span></label>
    <label className={label}>{c.deposit}<input data-contract-field="deposit" inputMode="decimal" className={field} value={starter?'':deposit} disabled={saving||uncertain||!!starter} onChange={event=>setDeposit(event.target.value)}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.depositHelp}</span></label>
   </div>
   {error&&<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{error}</span>{uncertain&&<Button type="button" variant="secondary" className="min-h-11" onClick={()=>{if(pending.current)void run(pending.current);}}>{c.retrySame}</Button>}</div>}
@@ -276,10 +275,10 @@ function ContractEditor({accountId,workId,contractId,list,confirm,onBack,onState
    <h3 id={id+'-details'} className="font-bold text-[#162543]">{c.details}</h3>
    <div className="grid min-w-0 gap-3 md:grid-cols-2">
     <label className={label}>{c.contractTitle}<input data-contract-field="title" className={field} value={form.title} maxLength={CONTRACT_TITLE_MAX} disabled={locked} onChange={event=>setForm({...form,title:event.target.value})}/></label>
-    <label className={label}>{c.language}<select data-contract-field="language" className={field} value={form.language} disabled={locked} onChange={event=>setForm({...form,language:event.target.value as 'es'|'en'})}><option value="es">{c.es}</option><option value="en">{c.en}</option></select></label>
-    <label className={label}>{c.estimate}<select data-contract-field="estimate" className={field} value={form.estimate} disabled={locked} onChange={event=>setForm({...form,estimate:event.target.value})}>
+    <label className={label}>{c.language}<Desplegable className="mt-1" data-contract-field="language" value={form.language} disabled={locked} onChange={event=>setForm({...form,language:event.target.value as 'es'|'en'})}><option value="es">{c.es}</option><option value="en">{c.en}</option></Desplegable></label>
+    <label className={label}>{c.estimate}<Desplegable className="mt-1" data-contract-field="estimate" value={form.estimate} disabled={locked} onChange={event=>setForm({...form,estimate:event.target.value})}>
      <option value="">{c.noEstimate}</option>{detail.estimate&&!list.estimates.some(e=>e.id===detail.estimate!.id)&&<option value={detail.estimate.id}>{detail.estimate.code} · {detail.estimate.title} ({c.estimateStatus[detail.estimate.status]})</option>}<EstimateOptions list={list} en={en}/>
-    </select>{!list.estimates.length&&!detail.estimate&&<span className="mt-1 block text-xs font-normal text-[#52627a]">{c.noEstimates}</span>}</label>
+    </Desplegable>{!list.estimates.length&&!detail.estimate&&<span className="mt-1 block text-xs font-normal text-[#52627a]">{c.noEstimates}</span>}</label>
     <label className={label}>{c.deposit}<input data-contract-field="deposit" inputMode="decimal" className={field} value={form.deposit} disabled={locked} onChange={event=>setForm({...form,deposit:event.target.value})}/></label>
    </div>
    <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" disabled={locked||!formDirty} onClick={saveDetails}>{saving?c.saving:c.saveDetails}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={locked||!formDirty} onClick={()=>setForm(toForm(detail))}>{c.discard}</Button></div>
