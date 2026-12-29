@@ -77,8 +77,8 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
    await expect(entradas(page,'more'),grupo).toHaveText(SENCILLO.more,{timeout:60000});await expect(proSpaceTitle(page),grupo).toHaveText('Más');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),grupo+': desborda').toBe(false);
   }
-  // Un trabajo sube a la pantalla de entrada, donde está su fila; una tarea, a «Más».
-  for(const [tab,titulo,grupo] of [['pro_projects','Trabajos',null],['pro_tasks','Tareas','more']] as const){
+  // Abiertas por su dirección, las dos suben al inicio de Mi negocio (2026-12-29); desde su grupo, al grupo (más abajo).
+  for(const [tab,titulo,grupo] of [['pro_projects','Trabajos',null],['pro_tasks','Tareas',null]] as const){
    await gotoOK(page,'/es/dashboard/pro?tab='+tab);await expect(proSpaceTitle(page)).toHaveText(titulo,{timeout:60000});
    const antes=page.url(),volver=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();
    await expect(async()=>{if(page.url()===antes)await volver.click({timeout:5000});await expect.poll(()=>page.url(),{timeout:4000}).not.toBe(antes);}).toPass({timeout:30000});
@@ -100,15 +100,16 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
    for(const [name,value] of new URLSearchParams(query))expect(url.searchParams.get(name),query).toBe(value);
    await expect(page.getByText('Página no encontrada')).toHaveCount(0);
   }
-  // «←» de una sección oculta sube a «Más»; un grupo oculto abierto por su dirección muestra todas sus entradas.
+  // «←» de una sección oculta sube al inicio de Mi negocio; un grupo oculto abierto por su dirección muestra todas sus entradas.
   await gotoOK(page,'/es/dashboard/pro?tab=pro_hours');
   await expect(proSpaceTitle(page)).toHaveText('Horas',{timeout:60000});
   // Un toque que cae antes de la hidratación no hace nada: se repite hasta que la dirección cambie (igual que `backOnce` en helpers).
   const horas=page.url(),flecha=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();
   await expect(async()=>{if(page.url()===horas)await flecha.click({timeout:5000});await expect.poll(()=>page.url(),{timeout:4000}).not.toBe(horas);}).toPass({timeout:30000});
-  expect(new URL(page.url()).searchParams.get('grupo')).toBe('more');
+  const enInicio=()=>{const url=new URL(page.url());expect(url.pathname).toMatch(/\/dashboard\/pro$/);expect(url.searchParams.get('tab')).toBe('pro_tools');expect(url.searchParams.get('grupo')).toBeNull();};
+  enInicio();await page.waitForTimeout(1500);enInicio();
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=more');
   await expect(entradas(page,'more')).toHaveText(SENCILLO.more,{timeout:30000});
-  await page.waitForTimeout(1500);expect(new URL(page.url()).searchParams.get('grupo')).toBe('more');
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=marketing');
   await expect(entradas(page,'marketing')).toHaveText(['Perfil público','Formulario de contacto','Sitio web','Trabajos realizados','Resultados de marketing'],{timeout:60000});
 
@@ -131,14 +132,15 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
   await expect(grupos(page)).toHaveCount(7,{timeout:60000});
 
-  // «←» de «Estadísticas de mi negocio»: dentro de Mi negocio sube al grupo Negocio, entrando por su
-  // dirección o tocando desde el grupo, y ahí se queda (auditoría 2026-12-25, sección 3).
+  // «←» de «Estadísticas de mi negocio»: abierta por su dirección sube al inicio de Mi negocio; tocada
+  // desde el grupo Negocio, vuelve a ese grupo, y ahí se queda (auditoría 2026-12-25, sección 3; panel aparte 2026-12-29).
   const flechaDe=async(desde:string)=>{const boton=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();
    await expect(async()=>{if(page.url()===desde)await boton.click({timeout:5000});await expect.poll(()=>page.url(),{timeout:4000}).not.toBe(desde);}).toPass({timeout:30000});};
   const enNegocio=async()=>{const url=new URL(page.url());expect(url.pathname).toMatch(/\/dashboard\/pro$/);expect(url.searchParams.get('tab')).toBe('pro_tools');expect(url.searchParams.get('grupo')).toBe('business');};
   await gotoOK(page,'/es/dashboard/pro?tab=pro_reports');
   await expect(proSpaceTitle(page)).toHaveText('Estadísticas de mi negocio',{timeout:60000});
-  await flechaDe(page.url());await enNegocio();await page.waitForTimeout(1500);await enNegocio();
+  await flechaDe(page.url());enInicio();await page.waitForTimeout(1500);enInicio();
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=business');
   await expect(page.locator('[data-pro-group-screen="business"]')).toBeVisible({timeout:30000});
   await page.locator('[data-pro-group-screen="business"] [data-pro-hub-entry="reports"]').click();
   await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('pro_reports');

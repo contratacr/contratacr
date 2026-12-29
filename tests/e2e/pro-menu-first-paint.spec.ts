@@ -30,19 +30,19 @@ test('Only an account with access receives the menu in the page',async({page,bro
  test.setTimeout(90000);const allowed=await account(page,baseURL!,true),other=await browser.newContext({baseURL:baseURL!}),otherPage=await other.newPage();let denied:Awaited<ReturnType<typeof account>>|undefined;
  try{
   const mine=await page.request.get(address);expect(mine.status()).toBe(200);expect(await mine.text()).toMatch(menuInHtml);
-  // Any other section of the business keeps its own wait.
-  expect(await (await page.request.get('/dashboard/pro?tab=pro_clients')).text()).not.toMatch(menuInHtml);
-  const signedOut=await otherPage.request.get(address);expect(signedOut.url()).toContain('/login');expect(await signedOut.text()).not.toContain('data-pro-hub-group');
+  // Any other section brings the frame with its menu, and none of the rows of the home (2026-12-29).
+  const section=await (await page.request.get('/dashboard/pro?tab=pro_clients')).text();expect(section).not.toMatch(menuInHtml);expect(section).toContain('data-pro-menu-group="sales"');
+  const signedOut=await otherPage.request.get(address);expect(signedOut.url()).toContain('/login');expect(await signedOut.text()).not.toMatch(/data-pro-hub-group|data-pro-menu-group|data-negocio-panel/);
   denied=await account(otherPage,baseURL!,false);
-  expect(await (await otherPage.request.get(address)).text()).not.toContain('data-pro-hub-group');
+  expect(await (await otherPage.request.get(address)).text()).not.toMatch(/data-pro-hub-group|data-pro-menu-group|data-negocio-panel/);
   // In a browser too: it lands on Mi panel and no row of the business is painted on the way.
-  await otherPage.addInitScript(()=>{new MutationObserver(()=>{if(document.querySelector('[data-pro-hub-group],[data-pro-tools]'))sessionStorage.setItem('business-seen','1');}).observe(document,{childList:true,subtree:true});});
+  await otherPage.addInitScript(()=>{new MutationObserver(()=>{if(document.querySelector('[data-pro-hub-group],[data-pro-tools],[data-negocio-panel]'))sessionStorage.setItem('business-seen','1');}).observe(document,{childList:true,subtree:true});});
   await otherPage.goto(address);await expect(otherPage).toHaveURL(/\/dashboard\/profesional/);await otherPage.waitForTimeout(1500);expect(await otherPage.evaluate(()=>sessionStorage.getItem('business-seen'))).toBeNull();
  }finally{await other.close();if(denied)await cleanupDisposableAccount(denied);await cleanupDisposableAccount(allowed);}
 });
 
 test('The menu is there before any answer, works at once and does not move or blink when the panel arrives',async({page,baseURL})=>{
- test.skip((page.viewportSize()?.width??0)>=1024,'On a computer the rows wait for the account card above them.');
+ test.skip((page.viewportSize()?.width??0)>=1024,'On a computer the menu is the column (pro-panel-aparte.spec.ts).');
  test.setTimeout(90000);const owner=await account(page,baseURL!,true),held:Route[]=[];let open=false;
  const release=async()=>{open=true;for(const route of held.splice(0))await route.continue().catch(()=>{});};
  try{
@@ -61,7 +61,7 @@ test('The menu is there before any answer, works at once and does not move or bl
 });
 
 test('A row tapped before the panel arrives opens its screen',async({page,baseURL})=>{
- test.skip((page.viewportSize()?.width??0)>=1024,'On a computer the rows wait for the account card above them.');
+ test.skip((page.viewportSize()?.width??0)>=1024,'On a computer the menu is the column (pro-panel-aparte.spec.ts).');
  test.setTimeout(90000);const owner=await account(page,baseURL!,true),held:Route[]=[];let open=false;
  const release=async()=>{open=true;for(const route of held.splice(0))await route.continue().catch(()=>{});};
  try{

@@ -31,6 +31,7 @@ import { useLocale } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { OPEN_IN_BUSINESS, businessAddress } from "@/lib/pro/business-tab";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
@@ -840,6 +841,16 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
         window.dispatchEvent(new Event(PEDIR_COTIZACION));
         return;
       }
+    }
+    // «Mi negocio» es un panel aparte (dueño 2026-12-29): con él abierto detrás, su sección cambia sin cargar la página; desde otra pantalla se
+    // abre directo, sin pasar por Mi panel.
+    const enNegocio = sinPrefijoDeIdioma(window.location.pathname) === "/dashboard/pro";
+    const negocio = businessAddress(destination, enNegocio);
+    if (negocio) {
+      if (!embedded) writeOpen(false);
+      if (enNegocio && !window.dispatchEvent(new CustomEvent(OPEN_IN_BUSINESS, { cancelable: true, detail: { ruta: negocio } }))) { if (!embedded) setOpen(false); return; }
+      window.location.assign(negocio);
+      return;
     }
     if (!embedded) writeOpen(false);
     // SIN RECARGAR LA APP. `location.assign` bajaba la página entera otra vez

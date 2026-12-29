@@ -1,0 +1,307 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import dynamic from "next/dynamic";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowLeft, Menu, Sparkles, X } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { cerrarYAbrir, useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
+import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { PANEL_LATERAL, centrarEnElRiel } from "@/components/layout/panel-lateral";
+import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
+import { useSiteFeatures } from "@/components/site-features";
+import { PanelBodyReady } from "@/components/ui/section-skeletons";
+import { cabeceraLlevaAsistente } from "@/lib/asistente/donde-se-muestra";
+import { documentoRecienAbierto, iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { useDarkStatusBar } from "@/lib/native-status-bar";
+import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
+import { OPEN_IN_BUSINESS } from "@/lib/pro/business-tab";
+import { proHubItemActive } from "@/lib/pro/hub-sections";
+import { backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
+import { useProPlaceHub } from "@/lib/pro/place-hub-client";
+import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
+import type { NegocioInicial } from "@/lib/pro/pro-space-profile";
+import { storeSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
+import { cn } from "@/lib/utils";
+import { irArriba, regresoPorHistorial } from "@/lib/volver-por-historial";
+import { openProMenuItem } from "./management-shell";
+import { ProSectionLoading } from "./pro-section-loading";
+import { ProGroupRows } from "./pro-panel-nav";
+import { ProStartButtons } from "./pro-start-buttons";
+import { ProAccessConfirmed } from "./use-local-pro-access";
+import { useIsProPhone } from "./use-is-pro-phone";
+import { useProSearchParams } from "./use-pro-search-params";
+
+// The sections are drawn in the browser only, so the server bundle of the Pro Worker does not carry them (size budget,
+// docs/infra/pro-worker-split.md). The frame, the menu, the title and the home are in the server's HTML.
+const NegocioSecciones = dynamic(() => import("./negocio-secciones").then((m) => m.NegocioSecciones), { ssr: false, loading: () => <ProSectionLoading /> });
+
+/** The sections of this panel; any other `tab` that belongs to the business (old ones) opens its home. */
+const SECCIONES = new Set(["pro_tools", "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports", "pro_agenda", "pro_clients", "pro_inventory", "pro_expenses", "pro_payments", "pro_billing"]);
+/** The header slot some sections fill with their own «+» or «…». Only one per id: the header shown at this width has it. */
+const HUECOS: Record<string, string> = { pro_files: "pro-company-file-actions", pro_leads: "pro-lead-actions", pro_estimates: "pro-estimate-actions" };
+
+/** A plain click is ours; with a key or the middle button it is the browser's (another tab). */
+const esToqueNormal = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/**
+ * «Mi negocio», a panel of its own (owner 2026-12-29: «un panel aparte, como el de administración», computer and phone). It draws only
+ * the frame, once: moving to another section changes the title, the row that is marked and the body, never the frame. Who may enter is
+ * decided by the server (requirePro) and by each route; nothing here grants anything.
+ * `cuenta`: the account the server let in; without it (a member of a company) the sections wait for their own check.
+ */
+export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: NegocioInicial }) {
+  const t = useTranslations("NegocioPanel");
+  const tCabecera = useTranslations("header");
+  const locale = useLocale();
+  const en = locale === "en";
+  const base = `${prefijoDeIdioma(locale)}/dashboard`;
+  const params = useProSearchParams();
+  const pedida = panelProTab(params.get("tab") ?? "pro_tools");
+  const tab = SECCIONES.has(pedida) ? pedida : "pro_tools";
+  const grupo = params.get("grupo");
+  const preparando = params.get("prepararVisita") === "1";
+  const enInicio = tab === "pro_tools" && !preparando;
+  const inicio = enInicio && !grupo;
+
+  // The server's answer is painted at once and stored for the sections; the request of this page keeps it current.
+  useLayoutEffect(() => { if (inicial.sencillo !== undefined) storeSimpleMode(inicial.sencillo); }, [inicial.sencillo]);
+  const sencillo = (useProSimpleModeState() ?? inicial.sencillo) === true;
+  const lugar = useProPlaceHub(true) ?? inicial.lugar;
+  const grupos = useMemo(() => proMenuGroups(en, lugar, sencillo), [en, lugar, sencillo]);
+  const items = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
+  const pestanaDelMenu = tab === "pro_estimates" ? "quotes" : tab;
+  const activo = (item: ProMenuItem) => proHubItemActive(item, items, pestanaDelMenu, params);
+  const titulo = panelProTitle(en, lugar, tab, params, sencillo) ?? proMenuHomeLabel(en);
+
+  const { user } = useAuth();
+  const actor = user?.id ?? cuenta ?? null;
+  useEffect(() => { setProNavigationAccount(actor); return () => setProNavigationAccount(null); }, [actor]);
+  useDarkStatusBar(true, true);
+  const telefono = useIsProPhone();
+  const hueco = HUECOS[tab] ?? null;
+  const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
+
+  // Every section opens at its top; coming back through the history keeps the place.
+  const pantalla = `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}`;
+  const primera = useRef(true);
+  useEffect(() => {
+    const alAbrir = primera.current;
+    primera.current = false;
+    if (alAbrir && documentoRecienAbierto() || regresoPorHistorial()) return;
+    iniciarSeccionArriba();
+  }, [pantalla]);
+
+  // The assistant, open over the panel, asks for one of its screens: no page load.
+  useEffect(() => {
+    const abrir = (evento: Event) => {
+      const ruta = (evento as CustomEvent<{ ruta?: string }>).detail?.ruta;
+      if (!ruta) return;
+      evento.preventDefault();
+      pushProPath(ruta);
+    };
+    window.addEventListener(OPEN_IN_BUSINESS, abrir);
+    return () => window.removeEventListener(OPEN_IN_BUSINESS, abrir);
+  }, []);
+
+  const [menu, setMenu] = useState(false);
+  const cerrarMenu = useCallback(() => setMenu(false), []);
+
+  const miPanel = `${base}/profesional`;
+  const irAMiPanel = useCallback((enSuLugar: boolean) => {
+    if (!proMayLeave(miPanel)) return;
+    irArriba(miPanel, () => {
+      window.dispatchEvent(new Event("ccr:navigating"));
+      if (enSuLugar) window.location.replace(miPanel); else window.location.assign(miPanel);
+    });
+  }, [miPanel]);
+
+  /** «←»: a step open inside the section → the section's origin (its group, when it was opened there) → the home → Mi panel. */
+  function volver() {
+    if (inicio) { irAMiPanel(true); return; }
+    if (enInicio) { proUp(null); return; }
+    const delGrupo = panelProGroup(en, lugar, tab, params, sencillo) || null;
+    // An editor with unsaved changes keeps the screen: it shows its own notice.
+    if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(delGrupo ? { tab: "pro_tools", grupo: delGrupo } : { tab: "pro_tools" })}`)) return;
+    const paso = [...params.keys()].some((clave) => !["tab", "mode", "empresa", "pestana"].includes(clave));
+    if (paso && backPro()) return;
+    proUpFromSection(delGrupo);
+  }
+
+  const direccion = (item: ProMenuItem) => item.href ?? `${base}/pro?${new URLSearchParams({ tab: item.team ? "pro_team" : panelProTab(item.tab), ...item.extra })}`;
+  const abrir = (item: ProMenuItem | null) => {
+    if (!item) { if (!inicio) navigatePro("pro_tools"); return; }
+    // The row of the section that is open, with nothing else open inside, stays where it is.
+    if (!item.href && currentProPath() === direccion(item)) return;
+    openProMenuItem(item, en);
+  };
+  const alTocar = (item: ProMenuItem | null) => (e: MouseEvent) => {
+    if (!esToqueNormal(e)) return;
+    e.preventDefault();
+    if (menu) cerrarYAbrir(cerrarMenu, () => abrir(item))();
+    else abrir(item);
+  };
+  const lista = <ListaDelPanel etiqueta={t("menu")} grupos={grupos} inicio={enInicio} rutaInicio={`${base}/pro?tab=pro_tools`} textoInicio={proMenuHomeLabel(en)} activo={activo} direccion={direccion} alTocar={alTocar} />;
+
+  const riel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { centrarEnElRiel(riel.current, riel.current?.querySelector<HTMLElement>("[aria-current='page']")); }, [pantalla, sencillo]);
+  const pestana = (clave: string, texto: string, Icono: ProMenuItem["icon"], href: string, actual: boolean, item: ProMenuItem | null) => (
+    <a key={clave} href={href} data-pro-rail-entry={clave} aria-current={actual ? "page" : undefined} onClick={alTocar(item)} className={cn(PANEL_LATERAL.pestana, actual ? PANEL_LATERAL.pestanaActiva : PANEL_LATERAL.pestanaInactiva)}>
+      <Icono aria-hidden className={cn("h-4 w-4 shrink-0", actual && PANEL_LATERAL.iconoActivo)} />
+      <span>{texto}</span>
+    </a>
+  );
+  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><ProStartButtons /><ProGroupRows groups={grupos} /></section> : null), [inicio, grupos]);
+
+  return (
+    <div data-independent-pro data-negocio-panel className="min-h-screen bg-white text-[#162543] lg:flex">
+      <aside data-negocio-lateral className={cn(PANEL_LATERAL.columna, "lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:self-start")}>
+        <div className={PANEL_LATERAL.cabeza}>
+          <a href={`${base}/pro?tab=pro_tools`} onClick={alTocar(null)} className="block break-words text-[19px] font-extrabold leading-6">{proMenuHomeLabel(en)}</a>
+          <a href={miPanel} data-negocio-salir onClick={(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); irAMiPanel(false); }} className={PANEL_LATERAL.volver}>
+            <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
+            {t("backToPanel")}
+          </a>
+        </div>
+        {lista}
+        {inicial.nombre && (
+          <div className={PANEL_LATERAL.pie}>
+            <p className="break-words text-sm font-semibold leading-tight">{inicial.nombre}</p>
+            <p className="text-[11px] text-white/50">{t("business")}</p>
+          </div>
+        )}
+      </aside>
+
+      <header data-negocio-cabecera className={cn(PANEL_LATERAL.cabecera, "sticky top-0 z-40")}>
+        <div className="flex min-h-16 items-center gap-1 px-1.5">
+          <button type="button" data-native-back="dashboard-section" aria-label={inicio ? t("backToPanel") : t("backToHome")} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+            <ArrowLeft className={CABECERA_GLIFO} />
+          </button>
+          <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1 text-white")}>{titulo}</h1>
+          {/* The section's own «…» is drawn for a white header. */}
+          <div className="flex shrink-0 items-center [&_[aria-haspopup]]:!bg-transparent [&_[aria-haspopup]]:!text-white">
+            {hueco && telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
+            <div data-pro-section-actions-slot className="flex shrink-0" />
+          </div>
+          {conAsistente && (
+            <button type="button" data-asistente-cabecera aria-label={tCabecera("assistant")} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+              <Sparkles aria-hidden className="h-5 w-5" />
+            </button>
+          )}
+          <button type="button" data-negocio-menu aria-label={t("openMenu")} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+            <Menu aria-hidden className="h-6 w-6" />
+          </button>
+        </div>
+        <nav ref={riel} aria-label={t("menu")} data-negocio-riel className={cn(PANEL_LATERAL.riel, "relative")}>
+          {pestana("home", proMenuHomeLabel(en), PRO_MENU_HOME_ICON, `${base}/pro?tab=pro_tools`, enInicio, null)}
+          {items.map((item) => pestana(item.key, item.label, item.icon, direccion(item), activo(item), item))}
+        </nav>
+      </header>
+      {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("backToPanel")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, () => irAMiPanel(false))} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
+
+      <main id="contenido" className="min-w-0 flex-1">
+        <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
+          <div className="mb-5 hidden min-h-11 items-center gap-2 lg:flex">
+            {!inicio && (
+              <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={t("backToHome")} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
+                <ArrowLeft className={CABECERA_GLIFO} />
+              </button>
+            )}
+            <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{titulo}</h1>
+            {hueco && !telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
+            <div data-pro-section-actions-slot className="flex shrink-0 items-center" />
+          </div>
+          <SaveStatusProvider>
+            <div data-dashboard-current={tab} className="dashboard-section-content min-w-0">
+              <ProAccessConfirmed.Provider value={cuenta}>
+                <PanelBodyReady.Provider value={accesoAlInicio}>
+                  <NegocioSecciones tab={tab} urlTab={params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} />
+                </PanelBodyReady.Provider>
+              </ProAccessConfirmed.Provider>
+            </div>
+          </SaveStatusProvider>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** The groups of the menu, the same in the column of a computer and in the menu of a phone. */
+function ListaDelPanel({ etiqueta, grupos, inicio, rutaInicio, textoInicio, activo, direccion, alTocar }: {
+  etiqueta: string; grupos: ProMenuGroup[]; inicio: boolean; rutaInicio: string; textoInicio: string;
+  activo: (item: ProMenuItem) => boolean; direccion: (item: ProMenuItem) => string; alTocar: (item: ProMenuItem | null) => (e: MouseEvent) => void;
+}) {
+  const nav = useRef<HTMLElement>(null);
+  const actual = inicio ? "home" : grupos.flatMap((g) => g.items).find(activo)?.key ?? "";
+  // A section deep in the list shows its row without scrolling by hand.
+  useLayoutEffect(() => {
+    const caja = nav.current, fila = caja?.querySelector<HTMLElement>("[aria-current='page']");
+    if (!caja || !fila) return;
+    const alto = fila.getBoundingClientRect().top - caja.getBoundingClientRect().top + caja.scrollTop;
+    if (alto < caja.scrollTop || alto + fila.offsetHeight > caja.scrollTop + caja.clientHeight) caja.scrollTop = Math.max(0, alto - caja.clientHeight / 3);
+  }, [actual]);
+  const fila = (clave: string, texto: string, Icono: ProMenuItem["icon"], href: string, esActual: boolean, item: ProMenuItem | null) => (
+    <a key={clave} href={href} data-pro-hub-entry={clave} aria-current={esActual ? "page" : undefined} onClick={alTocar(item)} className={cn(PANEL_LATERAL.fila, "max-lg:min-h-11", esActual ? PANEL_LATERAL.filaActiva : PANEL_LATERAL.filaInactiva)}>
+      {esActual && <span className={PANEL_LATERAL.marca} aria-hidden />}
+      <Icono aria-hidden className={cn("h-4 w-4 shrink-0", esActual && PANEL_LATERAL.iconoActivo)} />
+      <span className="min-w-0 break-words">{texto}</span>
+    </a>
+  );
+  return (
+    <nav ref={nav} aria-label={etiqueta} data-pro-menu="sidebar" className={PANEL_LATERAL.lista}>
+      {fila("home", textoInicio, PRO_MENU_HOME_ICON, rutaInicio, inicio, null)}
+      {grupos.map((grupo) => (
+        <div key={grupo.key} data-pro-menu-group={grupo.key} className={PANEL_LATERAL.separador}>
+          <p className={PANEL_LATERAL.grupo}>{grupo.label}</p>
+          <div className="space-y-0.5">{grupo.items.map((item) => fila(item.key, item.label, item.icon, direccion(item), activo(item), item))}</div>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** The whole menu on a phone: the same column as on a computer, over the section. Back, Escape and the shade close it. */
+function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSalir, nombre, children }: {
+  titulo: string; cerrar: () => void; textoCerrar: string; salir: string; rutaSalir: string; alSalir: () => void; nombre: string; children: React.ReactNode;
+}) {
+  useCerrarConAtras(true, cerrar);
+  useCandadoDeFondo(true, "(max-width: 1023px)");
+  const boton = useRef<HTMLButtonElement>(null);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null;
+    boton.current?.focus({ preventScroll: true });
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { cerrar(); return; }
+      if (e.key !== "Tab") return;
+      const enfocables = caja.current?.querySelectorAll<HTMLElement>("a[href], button");
+      if (!enfocables?.length) return;
+      const primero = enfocables[0], ultimo = enfocables[enfocables.length - 1];
+      if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+    };
+    // On a computer the column is always there: a window that grows closes this one.
+    const ancho = window.matchMedia("(min-width: 1024px)");
+    const alCrecer = () => { if (ancho.matches) cerrar(); };
+    document.addEventListener("keydown", alTeclear);
+    ancho.addEventListener("change", alCrecer);
+    return () => { document.removeEventListener("keydown", alTeclear); ancho.removeEventListener("change", alCrecer); antes?.focus?.({ preventScroll: true }); };
+  }, [cerrar]);
+  return (
+    <div className="fixed inset-0 z-[120] lg:hidden">
+      <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
+      <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
+        <div className="shrink-0 px-5 py-3">
+          <div className="flex items-center gap-2">
+            <p className={cn(CABECERA_TITULO, "flex-1 text-white")}>{titulo}</p>
+            <button ref={boton} type="button" data-native-back="menu" aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "-mr-2 text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
+          </div>
+          <a href={rutaSalir} onClick={(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); alSalir(); }} className={cn(PANEL_LATERAL.volver, "mt-1 min-h-11 text-sm")}><ArrowLeft aria-hidden className="h-4 w-4" />{salir}</a>
+        </div>
+        {children}
+        {nombre && <div className={PANEL_LATERAL.pie}><p className="break-words px-2 text-sm font-semibold leading-tight">{nombre}</p></div>}
+      </div>
+    </div>
+  );
+}

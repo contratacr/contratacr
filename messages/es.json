@@ -4249,6 +4249,14 @@
     "retry": "Reintentar cambio",
     "refresh": "Actualizar"
   },
+  "NegocioPanel": {
+    "backToPanel": "Volver a Mi panel",
+    "backToHome": "Volver al inicio de Mi negocio",
+    "openMenu": "Abrir el menú de Mi negocio",
+    "closeMenu": "Cerrar el menú",
+    "menu": "Secciones de Mi negocio",
+    "business": "Negocio"
+  },
   "ProRouteCopy": {
     "estimatesTitle": "Cotizaciones | ContrataCR",
     "myProjectTitle": "Mi proyecto | ContrataCR",
