@@ -2,9 +2,9 @@ import { expect, test } from "playwright/test";
 import { gotoOK } from "./helpers";
 
 // REQUEST_SENTENCE_ENABLED (server side): on, «Publicar solicitud» starts from one sentence; off (production until the
-// owner sees it), it is the previous flow. The suites run it on; run the off state with REQUEST_SENTENCE_ENABLED=false in
-// both the server and Playwright.
-const on = process.env.REQUEST_SENTENCE_ENABLED !== "false";
+// owner sees it), it is the previous flow. The suites run it on: run it with REQUEST_SENTENCE_ENABLED=true in both the
+// server and Playwright, as the workflows do; without it, both check the previous flow.
+const on = process.env.REQUEST_SENTENCE_ENABLED === "true";
 
 test(`publicar solicitud: ${on ? "starts from one sentence" : "is the previous flow"}`, async ({ page }) => {
   await gotoOK(page, "/publicar-solicitud");

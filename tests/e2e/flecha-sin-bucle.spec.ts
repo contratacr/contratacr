@@ -96,7 +96,8 @@ for (const prefix of ["", "/en"] as const) {
       ["/como-funciona", ""],
       ["/mis-reservas", ""],
       ["/herramientas?vista=pro", "/herramientas"],
-      ["/ayuda", "/yo"],
+      // «Yo» asks for a session: without one the arrow of Help lands on its sign-in, as the bar's own «Yo» does.
+      ["/ayuda", `/login?redirect=${encodeURIComponent(`${prefix}/yo`)}`],
       ["/empleos/publicar", "/empleos"],
       ["/promociones/publicar", "/promociones"],
       ["/publicar-solicitud", "/solicitudes"],

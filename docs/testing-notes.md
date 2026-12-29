@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: «Publicar solicitud» y «Cotizar» en pocos pasos, detrás de un interruptor (`REQUEST_SENTENCE_ENABLED`)
+- Encendido solo en test y en las pruebas; en producción está apagado hasta que el dueño lo vea.
+- [ ] En test (es y en): `/publicar-solicitud` empieza por "¿Qué necesita?" (frase y cantón); "Cotizar" de un perfil también.
+- [ ] Con el interruptor apagado todo es como antes: servicio, preguntas una a una, dónde, detalles y revisar; "Cotizar" sin la frase; la cotización de una ficha pregunta "¿Algo más?" al final.
+- Las categorías, la flecha "atrás" y el resto del 28 dic no dependen del interruptor.
+- Pruebas: `tests/e2e/publicar-solicitud-interruptor.spec.ts` (encendido: `REQUEST_SENTENCE_ENABLED=true`, como los workflows; sin la variable comprueba el flujo anterior). En local las pruebas del flujo nuevo necesitan esa variable y `tests/direct-chat/publicar-en-una-frase-interruptor.test.mjs`.
+
+## 28 dic: un solo esqueleto en Estadísticas
+- [ ] Mi panel → "Estadísticas de mi perfil" en el teléfono: las cifras no dan un salto al aparecer.
+
 ## 28 dic: categorías en turnos (una de servicios y una de negocios)
 - [ ] `/servicios` (teléfono, computadora y app; es y en) empieza: Servicios para el hogar, Restaurantes, Reparaciones, Supermercados, Salud y medicina, Compras, Servicios profesionales, Hoteles y viajes, Mudanzas y envíos, Bares y cervecerías, Tecnología, Deporte y paseos.
 - [ ] El menú "Categorías" de la computadora muestra el mismo orden.
