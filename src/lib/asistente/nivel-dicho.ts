@@ -9,6 +9,8 @@ const IDIOMAS:readonly {re:RegExp;es:string;en:string}[]=[
  {re:/\b(?:aleman|german)\b/,es:'alemán',en:'German'},{re:/\b(?:portugues|portuguese)\b/,es:'portugués',en:'Portuguese'}];
 const POCO=/\b(?:poco|poquito|basic[oa]?|algo de|mas o menos|apenas|a little|little|basic|some|a bit)\b/,ALTO=/\b(?:fluid[oa]|fluidez|avanzad[oa]|bilingue|perfect[oa]|nativ[oa]|fluent\w*|advanced|bilingual|native)\b/;
 const PIDE=/\b(?:pong\w*|ponle|diga\w*|escriba\w*|agreg\w*|incluya\w*|put|say|write|add|mention|mejor|make it)\b/,NO_PIDE=/\b(?:no (?:le )?(?:pong\w*|diga|escriba|agregue)|dont (?:put|say|write|add))\b/,LO_AFIRMA=/\b(?:hablo|domino|soy|mi \w+ es|i speak|i am|im|my \w+ is)\b/;
+/** «De idiomas ponga inglés básico»: the level, without the order to write it. */
+const SIN_EL_PEDIDO=/^(?:(?:mejor|y|de idiomas|en idiomas)\s+)*(?:(?:pon\w*|escriba\w*|agregue\w*|put|add|say)\s+(?:que |that )?)?/i;
 type Nivel={dicho:string;idioma:{re:RegExp;es:string;en:string}};
 /** The modest levels that still stand, in the words of the person. */
 export function nivelDicho(dichos:readonly string[]):Nivel[]{
@@ -16,7 +18,7 @@ export function nivelDicho(dichos:readonly string[]):Nivel[]{
  for(const m of dichos){const pide=PIDE.test(llano(m));
   for(const trozo of m.split(/[,.;:\n¿?!]+|\s(?:pero|but)\s|\s(?:y|and)\s(?=(?:i|hablo|tengo|entiendo|manejo|speak)\b)/i)){const t=llano(trozo);
    if(ALTO.test(t)){if(!pide&&LO_AFIRMA.test(t))for(const i of IDIOMAS)if(i.re.test(t)||/\b(?:bilingue|bilingual)\b/.test(t))xs.delete(i.re);continue;}
-   if(POCO.test(t))for(const i of IDIOMAS)if(i.re.test(t))xs.set(i.re,{idioma:i,dicho:trozo.trim()});
+   if(POCO.test(t))for(const i of IDIOMAS)if(i.re.test(t))xs.set(i.re,{idioma:i,dicho:trozo.trim().replace(SIN_EL_PEDIDO,'')});
   }}
  return [...xs.values()];
 }

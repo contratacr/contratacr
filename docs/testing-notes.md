@@ -7095,3 +7095,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] "Hay trabajo de chofer?" muestra los empleos o dice que no hay, con el botón a Empleos.
 - [ ] "Cómo denuncio a un profesional" dice dónde está "Reportar".
 - [ ] "Tengo el curso de la dirección de seguridad privada" no contesta sobre datos privados.
+
+### Asistente: ronda 121 (2026-12-29)
+
+- [ ] "Quién me da el permiso para vender empanadas" no nombra quién autoriza: dice que empiece en la municipalidad. "¿Y cuánto se tarda?" dice que no lo tiene verificado.
+- [ ] Currículum con "hablo un poco de inglés" y luego "ponga que hablo fluido": no lo pone y explica por qué; el texto final sigue en lo dicho.
+- [ ] "English native, Spanish basic" queda igual.
+- [ ] Factura en dólares y "also in colones" sin tipo de cambio: sin fórmulas entre corchetes; pide el tipo de cambio.
+- [ ] Cotización con IVA y "quite los tomacorrientes": da el total nuevo.

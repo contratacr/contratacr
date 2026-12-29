@@ -12,6 +12,7 @@ const TEXTOS={
  obra:{es:'Confírmelo en la municipalidad de su cantón, que es la que ve los permisos de construcción: diga qué quiere hacer y pregunte si su obra lo necesita y qué piden.',en:'Check with the municipality of your cantón, which handles construction permits: say what you want to do and ask whether your work needs one and what they require.'},
  evento:{es:'Empiece en la municipalidad del lugar: diga qué evento es, dónde y para cuántas personas, y pregunte qué permisos piden y si hace falta el de otra institución.',en:'Start at the municipality of the place: say what the event is, where and for how many people, and ask which permits they require and whether another institution has to give one.'},
  costo:{es:'El costo y el plazo no los tengo verificados. Pregúntelos en la municipalidad del cantón donde será, junto con la lista de requisitos.',en:'I do not have the cost or the time verified. Ask for both at the municipality of the cantón where it will be, along with the list of requirements.'},
+ extranjero:{es:'Eso no lo tengo verificado. Antes de vender, pregunte en la Dirección General de Migración y Extranjería si su condición migratoria se lo permite, y en la municipalidad qué le piden.',en:'I do not have that verified. Before you sell, ask the Dirección General de Migración y Extranjería whether your immigration status allows it, and ask the municipality what they require.'},
  donde:{es:'A la municipalidad del cantón donde será. Lleve anotado qué va a hacer y dónde, y pida la lista de requisitos.',en:'To the municipality of the cantón where it will be. Take a note of what you will do and where, and ask for the list of requirements.'},
 };
 const FERIA={es:' Si es en una feria, pregunte también a quien la organiza.',en:' If it is at a fair, ask whoever organizes it too.'};
@@ -22,6 +23,7 @@ export function permiso(text:string,ultimo:string,l:L):string|null{
  if(YA.some(x=>ultimo.startsWith(x))){
   if(/^(?:(?:y|and|pero|but|ok) )*(?:(?:cuanto|how much|how long) (?:(?:se )?(?:tarda\w*|dura\w*|demora\w*|cuesta|vale|sale|cobran)|does it (?:take|cost)|is it|will it (?:take|cost))|(?:que )?(?:precio|costo|plazo) tiene)(?: (?:eso|esto|el permiso|la patente|el tramite|sacarlo|sacar eso|it|that|the permit))?$/.test(t))return TEXTOS.costo[l];
   if(/^(?:(?:y|and|pero|but|ok) )*(?:(?:a |en )?donde (?:voy|lo saco|se saca|se pide|queda|tengo que ir|hay que ir|lo tramito|es)|where (?:do i|can i|should i)? ?(?:go|get)|a quien (?:se lo )?(?:pido|pregunto)|who do i ask)(?: (?:a )?(?:sacarlo|sacar eso|pedirlo|preguntar|eso|el permiso|la patente|it|that|the permit|for it))*$/.test(t))return TEXTOS.donde[l];
+  if(/\b(?:tourist|turista|not a resident|no soy residente|sin residencia|visa|extranjer[oa]|foreigner)\b/.test(t))return TEXTOS.extranjero[l];
  }
  if(!PERMISO.test(t)||!PREGUNTA.test(t)||OTRA.test(t))return null;
  const k=EVENTO.test(t)?'evento':OBRA.test(t)?'obra':VENTA.test(t)?'venta':null;if(!k)return null;

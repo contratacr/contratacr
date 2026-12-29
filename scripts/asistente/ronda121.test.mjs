@@ -57,3 +57,8 @@ test('a quote of the model whose total does not add up is added by the code, not
  const con=await rutaLocal({guiada:true,ia}),r=await charlaLocal(con,['cotizacion: instalar 6 luces a 4500 cada una y el cableado 25 mil, cuánto es el total']);
  const dijo=r.at(-1);assert.doesNotMatch(JSON.stringify(dijo),/No le quiero dar un total equivocado|99\.999/);assert.match(JSON.stringify(dijo),/52\.000/);
 });
+test('seen in the reserve: the level without the order to write it, and a visitor who asks about selling',()=>{
+ assert.match(pideSubirNivel(['de idiomas ponga ingles basico, entiendo algo'],'mejor pongale intermedio avanzado','es'),/antes me dijo "Inglés básico"/);
+ const antes=permiso('who do i need to get a permit from to sell cookies?','','en');
+ assert.match(permiso('im not a resident yet, just on a tourist stamp. does that matter?',antes,'en'),/I do not have that verified[\s\S]*Migración/);
+});
