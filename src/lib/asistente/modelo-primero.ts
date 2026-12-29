@@ -204,6 +204,7 @@ const DEL_ASISTENTE=/\?["”»]?\s*$|^\s*(?:#+ *)?(?:perfil|resumen|experiencia|
 /** The paper that is in the answer, without what the assistant says around it. null = it is not one. */
 function papelDe(dicho:string,t:string,mensaje=false):{papel:Papel;texto:string}|null{
  const cv=/\b(?:curriculum|curriculo|cv|hoja de vida|resume)\b/.test(dicho),carta=/\b(?:cartas?|letter)\b/.test(dicho)&&/\b(?:trabajo|empleo|puesto|vacante|aplicar|job|position|apply|hiring|cover)\b/.test(dicho);
+ /* A quote asked in the middle of a resume is not the resume: its price line was taken out. */if(/^\s*(?:#+ *|\*\*)?(?:cotizaci[oó]n|proforma|quote|estimate)\b/i.test(t))return null;
  const saluda=/(?:^|\n|["“«:] ?)(?:Estimad|Hola|Buen[oa]s|Dear|Hi\b|Hello|Good (?:morning|afternoon)|To whom|A quien|Señor)/.exec(t);
  if(saluda&&(DOCUMENTO.test(dicho)||carta||mensaje))return {papel:cv&&!carta?'cv':carta?'carta':'escrito',texto:(x=>/^\s*["“«]/.test(x)?x.replace(/^\s*["“«]([\s\S]*?)["”»](?=\s|$)[\s\S]*$/,'$1'):x)(t.slice(saluda.index))};
  /* A statement has no greeting (esta-charla.ts). */if(!cv&&DOCUMENTO.test(dicho)){const consta=loQueConsta(t);if(consta)return {papel:'escrito',texto:consta};}

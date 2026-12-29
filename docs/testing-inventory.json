@@ -29049,7 +29049,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 96,
+          "line": 105,
           "tag": "select",
           "label": "{t(\"period\")}",
           "handler": "{event => { const days = Number(event.target.value) as 0 | 7 | 30 | 90; const guardado = getDashboardCache<AccountActivity>(clave(days)); if (guardado) setActivity(guardado); setLoading(true); setError(false); setPeriod(days); }}",
@@ -29057,7 +29057,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 103,
+          "line": 112,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{id => { if (sections.includes(id as Section)) setSection(id as Section); }}",
@@ -29065,7 +29065,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 133,
+          "line": 131,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{rememberFilters}",
@@ -29075,7 +29075,8 @@
       ],
       "testIds": [
         "statistics-panel",
-        "statistics-in-app"
+        "statistics-profile",
+        "statistics-profile-empty"
       ],
       "relatedSpecs": [
         "tests/e2e/statistics-dashboard.spec.ts",
@@ -111716,11 +111717,15 @@
           "title": "\"shows only the profile when the account has no publications\""
         },
         {
-          "line": 30,
+          "line": 28,
+          "title": "\"a figure at zero is not shown, and with none it says what to do\""
+        },
+        {
+          "line": 46,
           "title": "\"filters only categories with publications and changes period\""
         },
         {
-          "line": 73,
+          "line": 89,
           "title": "\"activity endpoint requires an account and returns only owned publication groups\""
         }
       ]

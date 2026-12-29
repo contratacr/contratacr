@@ -26,7 +26,6 @@
   },
   "panelStatistics": {
     "proposals": "Proposals",
-    "reviewsTotal": "Total reviews",
     "conversations": "New conversations in Messages",
     "requestsReceived": "Quote requests received",
     "profileEmpty": "There is no activity in this period yet. Share your profile so more people see it.",

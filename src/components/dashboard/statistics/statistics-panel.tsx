@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { ClipboardList, Eye, FileText, MessageSquareText, Phone, Star, ChevronDown, ChevronRight } from "lucide-react";
+import { ClipboardList, Eye, FileText, MessageSquareText, Phone, ChevronDown, ChevronRight } from "lucide-react";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { PANEL_SECTION_SURFACE } from "@/components/dashboard/profile-section-layout";
@@ -75,14 +75,13 @@ export function StatisticsPanel({ professional, callsEnabled }: { professional: 
   const publicationRows = activeSection && activeSection !== "profile" ? activity?.[activeSection] ?? [] : [];
 
   // What other people did with the profile, and only what there is (owner 2026-12-29): a column of zeros told nobody anything.
-  // What the person did (proposals sent) and what the account has (success stories) are not statistics of the profile.
+  // What the person did (proposals sent) and what the account has (success stories) are not statistics of the profile; the reviews are already in the header of Mi panel.
   const cifras = activity ? ([
     { id: "profileViews", icono: Eye, valor: activity.profile.views },
     { id: "whatsapp", icono: WhatsAppLogo, valor: activity.profile.whatsapp },
     { id: "calls", icono: Phone, valor: callsEnabled ? activity.profile.calls : 0 },
     { id: "requestsReceived", icono: ClipboardList, valor: activity.app?.requests ?? 0 },
     { id: "conversations", icono: MessageSquareText, valor: activity.app?.conversations ?? 0 },
-    { id: "reviewsTotal", icono: Star, valor: activity.app?.reviews ?? 0 },
   ] as const).filter(({ valor }) => valor > 0) : [];
 
   // Proposals arrive in the app, so a request also says how many it got.

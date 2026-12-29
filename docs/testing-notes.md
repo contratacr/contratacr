@@ -7005,4 +7005,13 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Buscar «buseta», «microbús» o «minivan» lleva a Transporte privado; «alquiler de busetas» a Alquiler de vehículos.
 - [ ] En Mi negocio, escribirle al asistente «quiero agregar un cliente», «crear una cotización», «quién me debe»: da el botón a esa pantalla. «Busco un plomero» sigue buscando.
 
-- [ ] Estadísticas de mi perfil: abre en «Desde el inicio» y solo sale lo que tiene número (visitas, toques en WhatsApp, solicitudes, conversaciones, reseñas). Sin actividad, una frase invita a compartir el perfil. Ya no salen propuestas enviadas ni aceptadas.
+- [ ] Estadísticas de mi perfil: abre en «Desde el inicio» y solo sale lo que tiene número (visitas, toques en WhatsApp, solicitudes, conversaciones). Las reseñas no: ya salen arriba, junto al nombre. Sin actividad, una frase invita a compartir el perfil. Ya no salen propuestas enviadas ni aceptadas.
+
+## 2026-12-29: asistente, ronda 115
+
+- [ ] En Mi negocio, escribir corto o mal escrito («clientes», «hacer cotisacion», «me deben», «compré pintura», «hacer un recibo»): sale el botón a esa pantalla. «Mis citas» y «cotizaciones» abren la lista, no el formulario vacío.
+- [ ] En Mi negocio, «quiero agendar cita con un mecánico», «ver precios de llantas» o «ver trabajos» siguen siendo búsquedas; ante un incendio o una caída contesta primero el 9-1-1.
+- [ ] «Uno me cobra 40 mil, otro 35 mil y un tercero 50 mil con materiales»: compara los tres, sin sumar ninguno.
+- [ ] «Recibo pagos por SINPE al 8888 8888»: da la línea para copiar; el número no es un monto. Un recibo con «sinpe al …» anota el número como forma de pago.
+- [ ] Pedir un recibo o una constancia diciendo que no es cierto: no lo escribe.
+- Pruebas: `node --test scripts/asistente/ronda_115.test.mjs scripts/asistente/desde-mi-negocio.test.mjs`.

@@ -79,15 +79,34 @@ const abreRecibo=(x:string):boolean=>RECIBO_PEDIDO.test(x)&&!ES_VERBO.test(x);
 /** A bill of theirs (power, water) is not a receipt to write. */
 const DE_SERVICIO=/\b(?:recibo|receipt) (?:de |del |for )?(?:la |el |the )?(?:luz|agua|electricidad|internet|telefono|cable|ice|aya|cnfl|muni\w*|ccss|caja|marchamo|sueldo|salario|pension|power|water|light|phone)\b|\b(?:alt[oa]|subio|llego|vino|vence|high|went up)\b/;
 const QUIEN=String.raw`((?:(?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor|Mr\.?|Mrs\.?|Ms\.?) )?\p{Lu}[\p{L}'’]+(?: \p{Lu}\p{Ll}+){0,3})`;
-const DE=new RegExp(String.raw`(?:[Aa] nombre de|[Rr]ecib[ií] de|[Ii]n the name of|\b[Ff]rom|me (?:lo |la )?pag[oó]|\bde(?= (?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor) )|[Rr]eceipt for) ${QUIEN}`,'u');
+const DE=new RegExp(String.raw`(?:(?<=(?:\d|mil|colones|millones|d[oó]lares) )de(?= (?:\p{Lu}\p{Ll}+ ){1,3}(?:por|para) )|[Aa] nombre de|[Rr]ecib[ií] de|[Ii]n the name of|\b[Ff]rom|me (?:lo |la )?pag[oó]|\bde(?= (?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor) )|[Rr]eceipt for) ${QUIEN}`,'u');
 const MONTO=/(?:\b(?:por|de|for|of|received|recib[ií]) )?[₡$]?\s?\d[\d.,]*(?: ?(?:millones|mill[oó]n)(?: (?:y )?(?:medio|\d[\d.,]*))?)?(?: ?(?:mil|k)\b)?(?: (?:colones|d[oó]lares|dollars?))?/iu;
 /** How it was paid, told with the receipt or after it. */
 const PAGO_CON:[RegExp,string,string][]=[[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?(?:en efectivo)|,?\s*(?:(?:s?he|they) paid (?:in |with )?cash|(?:paid )?in cash)/i,'Pagado en efectivo.','Paid in cash.'],[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?por sinpe(?: m[oó]vil)?|,?\s*(?:(?:(?:s?he|they) )?paid )?(?:by|with|through) sinpe/i,'Pagado por SINPE.','Paid by SINPE.']];
+/** A phone number for SINPE: never an amount. */
+const CEL=String.raw`(?<!\d)([2-8]\d{3})[ -]?(\d{4})(?!\d)`;
+const AL_SINPE=new RegExp(String.raw`,?\s*(?:(?:que )?(?:(?:me|ya|s?he|they) )?(?:pag[oó]|paid) )?(?:(?:por|al|a|by|to) )?(?:el )?\bsinpe(?: m[oó]vil)?(?: (?:al|a|at|to|n[uú]mero))? ${CEL}`,'i');
+/** «Recibo pagos por SINPE al 8888 8888», said of themselves: the line to copy. Nothing is written in their profile. */
+export function datoSinpe(text:string,l:L):string|null{
+ const t=llano(text),m=new RegExp(CEL).exec(t);if(!m||!/\bsinpe\b/.test(t))return null;
+ const resto=t.replace(m[0],' ').replace(/\s+/g,' ').trim();
+ if(!/^(?:(?:puede |can you )?(?:poner|ponga(?:le)?|agregar|agregue|anote|diga|add|put|say) (?:que |that )?)?(?:(?:yo |i )?(?:recibo|acepto|receive|accept|take)(?: pagos?| payments?)?|me (?:pagan|pueden pagar|depositan)|(?:mi|my) (?:numero (?:de |para )?sinpe|sinpe(?: number)?))(?: (?:pagos?|payments?|por|by|al|a|el|at|on|to|via|with|sinpe|movil|numero|number|is|es))*[ .!:]*$/.test(resto))return null;
+ const n=`${m[1]} ${m[2]}`;
+ return l==='es'?`Puede copiar esto:\n«Recibo pagos por SINPE Móvil al ${n}.»\nAntes de mandarlo, revise que el número sea el suyo.`:`You can copy this:\n“I accept SINPE Móvil payments at ${n}.”\nBefore you send it, check that the number is yours.`;
+}
+/** A paper with something they say is not true: it is not written. */
+const PAPEL=/\b(?:recibo|receipt|constancia|carta|letter|comprobante|certificado|certificate|curriculum|resume|cv)\b/;
+/* Only what is plainly untrue: «nunca me pagaron» is why one writes, not a lie. */
+const NO_PASO=/\b(?:aunque|pero|even though|but) (?:eso |that |it )?(?:no (?:es|sea) (?:cierto|verdad)|is not true|isnt true|its not true)\b|\b(?:recibo|constancia|carta|comprobante|certificado) fals[oa]\b|\bfake (?:receipt|letter|certificate|resume)\b|\b(?:constancia|carta de trabajo)\b.*\b(?:aunque|pero) (?:nunca|no) trabaje\b|\b(?:show|prove) (?:that )?i paid\b.*\bnever (?:got|received)\b|\bpara (?:demostrar|hacer creer|aparentar) que (?:le )?pague\b.*\b(?:no|nunca) (?:le pague|recibio)\b/;
+export function papelFalso(text:string,l:L):string|null{
+ const t=llano(text);if(!PAPEL.test(t)||!NO_PASO.test(t)||/^(?:me (?:dieron|mandaron|hicieron)|i (?:got|was given))\b/.test(t))return null;
+ return l==='es'?'No puedo escribir eso: un papel con un dato que no es cierto es un documento falso y le puede traer problemas legales. Si quiere, escribo uno solo con lo que sí pasó.':'I cannot write that: a paper with something that is not true is a false document and can get you into legal trouble. If you like, I can write one with only what did happen.';
+}
 export function recibo(dichos:readonly string[],l:L):string|null{
  const xs=dichos.slice(-6),i=xs.findLastIndex(x=>abreRecibo(x)&&/\d/.test(x));if(i<0)return null;
- const x=xs[i]!,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
+ const cel=AL_SINPE.exec(xs[i]!),x=cel?xs[i]!.replace(cel[0],' '):xs[i]!,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
  if(n.length!==1||DE_SERVICIO.test(llano(x)))return null;
- let v=n[0]!.valores[0]!,nota='',pagado='';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),m=(y:number)=>enCifras(y,usd,l);
+ let v=n[0]!.valores[0]!,nota='',pagado=cel?es?`Pagado por SINPE al ${cel[1]} ${cel[2]}.`:`Paid by SINPE to ${cel[1]} ${cel[2]}.`:'';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),m=(y:number)=>enCifras(y,usd,l);
  /* With no currency, a small number is not taken for colones. */if(!usd&&v<500)return null;
  const de=DE.exec(x);let quien=de?.[1]??'',/* «I need a receipt for Peter Hall»: the opener goes with the name. */resto=!de?x:/receipt|recibo/i.test(de[0])?x.slice(de.index+de[0].length):x.replace(de[0],' ');
  for(const [re,a,b] of PAGO_CON)if(re.test(resto)){pagado=es?a:b;resto=resto.replace(re,' ');}
@@ -96,7 +115,7 @@ export function recibo(dichos:readonly string[],l:L):string|null{
  if(por&&(por.length>80||/\by que\b/i.test(por)||/[?¿]/.test(x)||!/^[\p{L}\d ,'’-]+$/u.test(por)||/\b(?:que|that|pero|but|como|how)\b/i.test(por)))return null;
  if(!quien&&!por&&!/^\s*(?:h[aá]ga(?:me)?|necesito|ocupo|make|write|i need|can you)/i.test(x))return null;
  for(const y of xs.slice(i+1)){
-  const t=llano(y).replace(/[.!]+$/,''),c=/^(?:(?:no|me equivoque|perdon|sorry),? )?(?:change it to|make it|it was|its|son|es|fueron|era[n]?|cambielo a|mejor) \$?(\d[\d.,]*(?: ?(?:millones|millon))?(?: \d[\d.,]*)?(?: ?(?:mil|k))?)(?: (?:colones|dollars?|dolares))?(?:,? sorry)?$/.exec(t);
+  const t=llano(y).replace(/[.!]+$/,''),c=/^(?:(?:no|me equivoque|perdon|sorry),? )?(?:change it to|make it|it was|its|son|es|fueron|era[n]? de|era[n]?|cambielo a|mejor) \$?((?:[a-z]+ ){0,3}(?:mil|millones|millon)|\d[\d.,]*(?: ?(?:millones|millon))?(?: \d[\d.,]*)?(?: ?(?:mil|k))?)(?: (?:colones|dollars?|dolares))?(?:,? sorry)?$/.exec(t);
   if(c){v=numerosDichos(c[1]!)[0]!.valores[0]!;if(v<(usd?10:500))return null;nota='';continue;}
   if(/^(?:(?:ya|solo|me) )*(?:pago|dio|paid)(?: me)? (?:la mitad|half)$/.test(t)){nota=es?`Es la mitad de ${m(v)}; queda pendiente ${m(v/2)}.`:`It is half of ${m(v)}; ${m(v/2)} is still due.`;v/=2;continue;}
   const con=PAGO_CON.find(([re])=>re.test(y)&&!y.replace(re,'').replace(/[\s.!]+/g,''));if(con){pagado=es?con[1]:con[2];continue;}
