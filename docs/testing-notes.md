@@ -7096,3 +7096,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Integrante del equipo: solo lo que su rol permite; "Solo lectura" no ve pasos ni sugerencias. Otra cuenta no ve nada.
 - [ ] Al cargar, los tres botones no se mueven.
 - [ ] Teléfono: un solo acceso al menú, "Menú" en la barra de abajo. El ☰ de la cabecera sale únicamente donde la barra se quita (un chat abierto o un formulario con su botón fijo abajo).
+
+### Asistente: ronda 120 (2026-12-29)
+
+- [ ] Pida una carta de vacaciones y luego "póngalo más corto": no escribe su pedido dentro de la carta.
+- [ ] Carta de renuncia, "me voy el 15": la fecha queda en la carta.
+- [ ] "Aguinaldo si entré en junio y gano 450 mil" da ₡225.000 con la cuenta.
+- [ ] "Hay trabajo de chofer?" muestra los empleos o dice que no hay, con el botón a Empleos.
+- [ ] "Cómo denuncio a un profesional" dice dónde está "Reportar".
+- [ ] "Tengo el curso de la dirección de seguridad privada" no contesta sobre datos privados.

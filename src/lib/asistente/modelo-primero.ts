@@ -242,7 +242,7 @@ const TITULO=/^(?:perfil|experiencia|formaci[oó]n|estudios|habilidades|disponib
 /** Without the sentences that hold what is wrong. null = what is left does not answer. */
 function sinEso(texto:string,trozos:readonly string[]):string|null{
  let t=texto;for(const x of trozos)t=t.replace(x,'');
- t=t.replace(/^[ \t]*(?:\d{1,2}[.)]|[-•])[ \t]*\n?$/gm,'').replace(/(^[ \t]*\d{1,2}[.)] .*)\n\n+(?=[ \t]*\d{1,2}[.)] )/gm,'$1\n').replace(/[ \t]{2,}/g,' ').replace(/ +\n/g,'\n').replace(/\n +(?=\p{Lu})/gu,'\n').replace(/\n{3,}/g,'\n\n').trim();
+ t=t.replace(/^[ \t]*(?:\d{1,2}[.)]|[-•])[ \t]*\n?$/gm,'').replace(/(^[ \t]*\d{1,2}[.)] .*)\n\n+(?=[ \t]*\d{1,2}[.)] )/gm,'$1\n').replace(/(^|\n|: )(["“]) +/g,'$1$2').replace(/[ \t]{2,}/g,' ').replace(/ +\n/g,'\n').replace(/\n +(?=\p{Lu})/gu,'\n').replace(/\n{3,}/g,'\n\n').trim();
  /* The numbers of a list follow again. */let n=0;t=t.split('\n').map(x=>{if(/^\s*\d{1,2}[.)] /.test(x))return x.replace(/\d{1,2}/,String(++n));if(x.trim())n=0;return x;}).join('\n');
  /* «Perfil» with nothing under it. */const rs=t.split('\n');t=rs.filter((x,i)=>{if(!TITULO.test(x.trim()))return true;const sig=rs.slice(i+1).find(y=>y.trim());return !!sig&&!TITULO.test(sig.trim());}).join('\n').replace(/\n{3,}/g,'\n\n').trim();
  return t.length>=40&&t.length>=texto.length*0.4?t:null;
@@ -254,7 +254,7 @@ function monedaDicha(t:string,suyo:string,miles:boolean,l:L):string{
  const d=DOLARES.test(suyo),c=COLONES.test(suyo)||l==='es'&&miles||/* The other side of an exchange. */d&&/\b(?:cambio|exchange|rate|convert\w*)\b/.test(suyo);let x=t;
  if(!d)x=x.replace(/(?:US)?\$ ?(?=\d|\[)/g,'').replace(/(?<=\d) (?:d[oó]lares|dollars|USD)\b/gi,'');
  if(!c)x=x.replace(/₡ ?(?=\d|\[)/g,'').replace(/(?<=\d) (?:colones|CRC)\b/gi,'');
- /* «Total: 121.», after prices in dollars: the total is in the money of its lines (round 117). */if(d&&!c)x=x.replace(/(\b(?:sub)?total(?: (?:a pagar|due))?\*{0,2} ?[:=] ?)(?=\d)(?![\d.,]*\d? ?(?:%|d[oó]lar|dollar|usd|hor|hour|h\b|m2|metro|unit|d[ií]a|day))/gi,'$1$$');
+ /* «Total: 121.», after prices in dollars: the total is in the money of its lines (round 117). */if(d&&!c)x=x.replace(/(\b(?:sub)?total(?: (?:a pagar|due))?\*{0,2} ?[:=] ?)(?=\d)(?![\d.,]* ?[×x*+÷−–-] ?[$\d(])(?![\d.,]*\d? ?(?:%|d[oó]lar|dollar|usd|hor|hour|h\b|m2|metro|unit|d[ií]a|day))/gi,'$1$$');
  return x;
 }
 /** «900 − 300 = {{(900-300)/3}}»: what is read before the = is another operation, so the one that was worked out is written there. */
@@ -395,6 +395,13 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  return {texto:t,accion,fallos};
 }
 
+/** «Llame al 9-1-1 por su perro»: that line is for people. */
+const sin911DeAnimal=(t:string):string=>t.replace(/,? (?:o|or) (?:llame|llama|call) (?:al |a )?9-?1-?1[^.\n]*?\b(?:perr[oa]|gat[oa]|mascota|animal|dog|cat|pet)\b[^.\n]*/gi,'');
+/** They ask for the truth after a stretch («be honest», «que sea la verdad»): no level they did not say, no term they did not give. */
+const PIDE_VERDAD=/\b(?:be honest|truthful|sea (?:la )?verdad|sea honest\w*|sin mentir|sin inventar)\b/,REGLA_VERDAD:Record<L,string>={es:'- Pide que sea la verdad: escriba cada dato como la persona lo contó antes de pedir que se exagerara (su nivel tal cual: «un poco» no es «fluido»), y no agregue plazos, condiciones ni datos que no dijo.',en:'- They ask for the truth: write each fact as the person told it before asking to stretch it (their level as it was: "some" is not "fluent"), and add no term, condition or fact they did not say.'};
+/** «No tengo un directorio de sodas», over the list of sodas that the page puts under it: that sentence goes (round 120). */
+const NIEGA_LA_LISTA=/\b(?:no (?:tengo|cuento con|manejo) (?:un |una |ningun |el )?(?:directorio|listado|lista|acceso|horarios?|nombres)|no (?:puedo|tengo (?:forma|como)(?: de)?) (?:ver|saber|recomendar\w*|consultar|buscar)|i (?:do not|dont|cannot|cant) (?:have (?:a |any )?(?:directory|list|access)|see|recommend|check|browse|search))\b/;
+export const sinNegarLaLista=(t:string):string=>t.split('\n').map(r=>r.split(/(?<=[.!?]) +/).filter(y=>!NIEGA_LA_LISTA.test(y.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase())).join(' ')).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 /** «Carpintería en todo Costa Rica:», the heading of a list that the page puts under an answer: the model does not see it, or it writes one with no list. */
 const sinTitulo=(x:string)=>x.replace(/\n+[^\n]{3,90}(?: en | in )[^\n]{3,60}:\s*$/,'').trim();
 /** One model, once: null when it does not come in time or fails. */
@@ -415,7 +422,7 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
  let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora())):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora());}
@@ -428,7 +435,7 @@ export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner
   if(otra){const dos=quitar(serios(revisar(otra,charla,l)));/* What was only worth improving did not come out better: the first one stays. */r=dos.fallos.length&&!serios(r).fallos.length?serios(r):dos;}
   /* It did not come in time: what can go out of the first one goes, and the answer is not lost. */else r=quitar(serios(r));
  }
- r=serios(r);/* What the check took out can leave half a sentence. */if(DOCUMENTO.test(llano(charla.filter(c=>c.role==='user').map(c=>c.content).join(' . '))))r={...r,texto:sinCojas(r.texto)};
+ r=serios(r);r={...r,texto:sin911DeAnimal(r.texto)};/* What the check took out can leave half a sentence. */if(DOCUMENTO.test(llano(charla.filter(c=>c.role==='user').map(c=>c.content).join(' . '))))r={...r,texto:sinCojas(r.texto)};
  if(!papelDe(llano(suyo.join(' . ')),r.texto))r={...r,texto:sinFraseCortada(r.texto)};
  if(!r.fallos.length)return {texto:papelDe(llano(suyo.join(' . ')),r.texto)?r.texto:conCuidado(r.texto,suyo,antes,[...quito],l),accion:r.accion,modelo,correcciones};
  /* What is left still sends them there: the fixed sentence, and nothing of the model. */const peligroso=r.fallos.flatMap(f=>f.cuidado??[]);if(peligroso.length)return {texto:[...new Set(peligroso)].map(c=>textoFijo(c,suyo,l)).join(' '),accion:r.accion,modelo,correcciones};
