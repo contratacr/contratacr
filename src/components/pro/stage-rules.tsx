@@ -1,4 +1,5 @@
 'use client';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -41,8 +42,8 @@ export function StageRules({actor,settings,disabled}:{actor:string;settings:Stag
    delete pending.current[id];setMsg(clear?c.cleared(name(id)):c.saved(name(id)));await load();}
   catch{setMsg(c.failed);}finally{setBusy('');}}
  const fmt=(day:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
- return <section data-stage-rules aria-label={c.title} className="min-w-0 rounded-2xl border border-[#d7e1ea] bg-white p-4">
-  <h3 className="text-base font-bold text-[#162543]">{c.title}</h3><p className="mt-0.5 max-w-prose text-xs text-[#52627a]">{c.intro}</p>
+ return <FilaPlegable titulo={c.title} atributos={{'data-stage-rules-fold':''}}><section data-stage-rules aria-label={c.title} className="min-w-0">
+  <p className="max-w-prose text-xs text-[#52627a]">{c.intro}</p>
   {error&&<p role="alert" className="mt-3 text-sm">{c.loadFailed} <Button variant="outline" size="sm" onClick={()=>void load()}>{c.retry}</Button></p>}
   {!data&&!error&&<p role="status" className="mt-3 text-sm text-[#52627a]">{c.loading}</p>}
   {msg&&<p role="status" data-stage-rules-notice className="mt-2 text-sm text-[#1f6f43]">{msg}</p>}
@@ -51,7 +52,7 @@ export function StageRules({actor,settings,disabled}:{actor:string;settings:Stag
     <p className="text-sm font-semibold text-[#162543]">{name(s.id)}</p>
     <div className="mt-2 flex flex-wrap items-end gap-2"><label className="block min-w-0 text-xs font-semibold text-[#52627a]">{c.days}
      <input data-stage-rule-days={s.id} aria-invalid={bad===s.id} inputMode="numeric" maxLength={2} placeholder={c.none} value={draft} disabled={disabled||busy===s.id}
-      onChange={e=>{setDrafts({...drafts,[s.id]:e.target.value});if(bad===s.id)setBad('');}} className={'mt-1 min-h-11 w-24 rounded-xl border bg-white px-3 text-base text-[#162543] '+(bad===s.id?'border-red-500':'border-[#d7e1ea]')}/></label>
+      onChange={e=>{setDrafts({...drafts,[s.id]:e.target.value});if(bad===s.id)setBad('');}} className={'mt-1 block min-h-11 w-24 rounded-xl border bg-white px-3 text-base text-[#162543] '+(bad===s.id?'border-red-500':'border-[#d7e1ea]')}/></label>
      <Button type="button" size="sm" data-pro-write="lead.write" data-stage-rule-save={s.id} disabled={disabled||!!busy||draft.trim()===(cur?String(cur):'')||!draft.trim()} onClick={()=>void save(s.id)}>{c.save}</Button>
      {cur!==undefined&&<Button type="button" size="sm" variant="outline" data-pro-write="lead.write" data-stage-rule-clear={s.id} disabled={disabled||!!busy} onClick={()=>void save(s.id,true)}>{c.clear}</Button>}</div>
     {bad===s.id&&<p role="alert" className="mt-1 text-xs text-red-700">{c.invalid}</p>}</li>;})}</ul>}
@@ -59,5 +60,5 @@ export function StageRules({actor,settings,disabled}:{actor:string;settings:Stag
    {data.due.length===0?<p data-stage-rules-due-empty className="mt-1 text-sm text-[#52627a]">{c.dueEmpty}</p>
     :<ul className="mt-2 space-y-2">{data.due.map(d=><li key={d.kind+d.id} data-stage-rule-due={d.id} className="min-w-0 rounded-xl bg-[#f7f9fc] px-3 py-2 text-sm"><p className="break-words font-semibold text-[#162543]">{d.title||(d.kind==='request'?c.request:c.manual)}</p>
      <p className="text-xs text-[#52627a]">{name(d.stageId)} · {c.inStage(d.daysIn)} · {c.since} {fmt(d.dueOn)}</p></li>)}</ul>}</div>}
- </section>;
+ </section></FilaPlegable>;
 }

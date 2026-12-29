@@ -67,10 +67,9 @@ function AiSettingsPanelTool(){
 }
 
 export function AiDraftAssist(props:Parameters<typeof AiDraftAssistTool>[0]){
- const en=useLocale()==='en',tester=useProInternalTester();
- if(tester===null)return null;
- if(tester)return <AiDraftAssistTool {...props}/>;
- return <p data-pro-coming-soon="ai-draft" className="text-sm text-[#52627a]">{en?'AI suggestions · Coming soon':'Sugerencias con IA · Próximamente'}</p>;
+ const tester=useProInternalTester();
+ // Not available yet for businesses: nothing is announced under every field of a form.
+ return tester?<AiDraftAssistTool {...props}/>:null;
 }
 /** «Sugerir con IA» for one text field. getInput() is read at click time (current, unsaved editor values). */
 function AiDraftAssistTool({feature,workId=null,getInput,onUse,disabled=false,label}:{feature:AiDraftFeature;workId?:string|null;getInput:()=>{title?:string;current?:string;notes?:string;lines?:string[]};onUse:(text:string)=>void;disabled?:boolean;label?:string}){

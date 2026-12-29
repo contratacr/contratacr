@@ -4288,6 +4288,8 @@
     "customerNotSaved": "No se guardó el cliente. Revise los datos y reintente.",
     "customerSavedNewer": "Cliente guardado. Se muestra una versión más reciente.",
     "customerSaved": "Cliente guardado.",
+    "customerArchived": "Cliente archivado.",
+    "customerRestored": "Cliente restaurado.",
     "checkBeforeContinuing": "Compruebe el guardado antes de continuar.",
     "inventoryNotSaved": "No se guardó el inventario. Revise los datos y reintente.",
     "itemSavedNewer": "Artículo guardado. Se muestra una versión más reciente.",

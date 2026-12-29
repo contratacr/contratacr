@@ -72,7 +72,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   // (3) One invoice draft editor per address, also after a reload (bug 6).
   const invoicePath=`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,factura:'nueva',facturaOrigen:'work:'+f.workId});
   await openPro(page,invoicePath,en);
-  const drafts=page.getByRole('dialog',{name:tr('Cobro','Invoice draft'),exact:true});
+  const drafts=page.getByRole('dialog',{name:tr('Cobro','Invoice'),exact:true});
   await expect(drafts.first()).toBeVisible({timeout:90000});await expect(page.getByText(tr('Preparando datos…','Preparing details…'))).toHaveCount(0,{timeout:60000});
   await expect(drafts).toHaveCount(1);
   await page.reload();await expect(drafts.first()).toBeVisible({timeout:90000});await page.waitForTimeout(1500);await expect(drafts).toHaveCount(1);

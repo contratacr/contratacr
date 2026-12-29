@@ -1,4 +1,5 @@
 'use client';
+import {crDayLabel} from '@/lib/pro/cr-stamp';
 import {FechaDeFiltro} from './fecha-de-filtro';
 import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -59,7 +60,7 @@ export function LeadPlanTemplates({actor,leadId,disabled=false}:{actor:string;le
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {!!items.length&&<ul className="space-y-2" data-lead-plan-list>{items.map(item=><li key={item.id} data-lead-plan-item={item.status} className="min-w-0 rounded-xl border border-[#eef2f6] p-3 text-sm">
    <p className="break-words font-semibold">{kindLabel(item.kind)}: {item.templateName}</p>
-   <p className="text-[#52627a]">{t('Inicio','Start')} {item.startDate}{item.calendar?' · '+t('respeta el calendario laboral','respects the work calendar'):''}</p>
+   <p className="text-[#52627a]">{t('Inicio','Start')} {crDayLabel(item.startDate,en)}{item.calendar?' · '+t('respeta el calendario laboral','respects the work calendar'):''}</p>
    <p data-lead-plan-status className={item.status==='skipped'?'text-red-700':'text-[#175b42]'}>{statusLabel(item.status)}{item.status==='pending'&&!item.available?' · '+t('la plantilla ya no está disponible','the template is no longer available'):''}</p>
    {item.status==='skipped'&&<p className="text-xs text-[#52627a]">{t('Puede aplicarla manualmente desde Plantillas dentro del proyecto.','You can apply it manually from Templates inside the job.')}</p>}
    {item.status==='pending'&&!closed&&<Button type="button" size="sm" variant="ghost" data-pro-write="sales.write" data-lead-plan-remove={item.id} disabled={busy} onClick={()=>void send({action:'remove',leadId,id:item.id,revision:item.revision},'remove:'+item.id+':'+item.revision)}>{t('Quitar','Remove')}</Button>}
@@ -67,8 +68,8 @@ export function LeadPlanTemplates({actor,leadId,disabled=false}:{actor:string;le
   {!closed&&<div className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-medium text-[#374151]">{t('Tipo','Type')}<span className="mt-1 block font-normal"><Desplegable data-lead-plan-kind value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'tasks'|'schedule')}><option value="tasks">{t('Plantilla de tareas','Task template')}</option><option value="schedule">{t('Plantilla de cronograma','Schedule template')}</option></Desplegable></span></label>
    <label className="block text-sm font-medium text-[#374151]">{t('Plantilla','Template')}<span className="mt-1 block font-normal"><Desplegable data-lead-plan-template value={templateId} disabled={busy} onChange={e=>setTemplateId(e.target.value)}><option value="">{options.length?t('Elija una plantilla','Choose a template'):t('Sin plantillas activas','No active templates')}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</Desplegable></span></label>
-   <div data-lead-plan-start="" className="min-w-0"><FechaDeFiltro label={t('Fecha de inicio prevista','Planned start date')} yearsBack={1} yearsAhead={3} value={startDate} disabled={busy} onChange={next=>setStartDate(next)}/></div>
-   <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input data-lead-plan-calendar type="checkbox" checked={calendar} disabled={busy} onChange={e=>setCalendar(e.target.checked)}/>{t('Mover a días laborables (calendario del negocio)','Move to working days (company calendar)')}</label>
+   <div data-lead-plan-start="" className="min-w-0 sm:col-span-2"><FechaDeFiltro label={t('Fecha de inicio prevista','Planned start date')} yearsBack={1} yearsAhead={3} value={startDate} disabled={busy} onChange={next=>setStartDate(next)}/></div>
+   <label className="flex min-h-11 items-center gap-2 text-sm font-semibold sm:col-span-2"><input data-lead-plan-calendar type="checkbox" checked={calendar} disabled={busy} onChange={e=>setCalendar(e.target.checked)}/>{t('Mover a días laborables (calendario del negocio)','Move to working days (business calendar)')}</label>
    <div className="sm:col-span-2"><Button type="button" data-pro-write="sales.write" data-lead-plan-attach disabled={busy||!templateId} onClick={()=>void attach()}>{t('Guardar plan pendiente','Save pending plan')}</Button></div>
   </div>}
   {!closed&&<p className="text-xs text-[#52627a]">{t('Si la fecha de inicio ya pasó al convertir, se usa la fecha de ese día.','If the start date has passed when you convert, that day\'s date is used.')}</p>}

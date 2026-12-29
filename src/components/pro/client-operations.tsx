@@ -195,7 +195,7 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
     <div><dt className="text-xs text-[#52627a]">{t('Abonos registrados','Recorded payments')}</dt><dd className="break-words text-lg font-bold">{money(data.summary.paidCents)}</dd></div>
    </dl>
    <p className="text-xs text-[#68778d]">{t('Saldo del cliente: importes acordados menos abonos (los anticipos recibidos son abonos) y notas de crédito aplicadas. Es la misma cifra del estado de cuenta.','Customer balance: agreed amounts minus payments (retainers received are payments) and applied credit notes. It is the same figure as the statement.')}{(data.summary.creditNotesCents??0)>0&&t(` Notas de crédito aplicadas: ${money(data.summary.creditNotesCents??0)}.`,` Applied credit notes: ${money(data.summary.creditNotesCents??0)}.`)}</p>
-   {data.summary.unpriced>0&&<p className="text-sm text-[#52627a]">{t(`${data.summary.unpriced} ${data.summary.unpriced===1?'trabajo sin importe acordado.':'proyectos sin importe acordado.'}`,`${data.summary.unpriced} ${data.summary.unpriced===1?'job':'jobs'} without an agreed amount.`)}</p>}
+   {data.summary.unpriced>0&&<p className="text-sm text-[#52627a]">{t(`${data.summary.unpriced} ${data.summary.unpriced===1?'proyecto sin importe acordado.':'proyectos sin importe acordado.'}`,`${data.summary.unpriced} ${data.summary.unpriced===1?'job':'jobs'} without an agreed amount.`)}</p>}
   </>}
   {loading&&!data&&<PanelListSkeleton compacto rows={3} />}
   {data&&!data.items.length&&!error&&<p className="text-sm text-[#68778d]">{t('Agende una cita para llevar aquí sus materiales y abonos.','Schedule an appointment to track its materials and payments here.')}</p>}

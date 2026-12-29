@@ -11,7 +11,7 @@ export function FechaDeFiltro({label,value,onChange,yearsBack=5,yearsAhead=0,dis
  const [draft,setDraft]=useState(value),[seen,setSeen]=useState(value);
  // The filter changed from outside (cleared, or loaded from the address): the picker follows it.
  if(seen!==value){setSeen(value);setDraft(value);}
- return <fieldset disabled={disabled} className="m-0 min-w-0 space-y-1.5 border-0 p-0"><legend className="text-sm font-medium text-[#374151]">{label}</legend>
+ return <fieldset disabled={disabled} className="min-w-0 space-y-1.5 border-0 p-0 max-sm:[&_button[aria-haspopup]]:pl-2.5 max-sm:[&_button[aria-haspopup]]:pr-7 max-sm:[&_button[aria-haspopup]>svg]:right-2"><legend className="text-sm font-medium text-[#374151]">{label}</legend>
   <FutureDatePicker label={label} clearable={clearable} yearsBack={yearsBack} yearsAhead={yearsAhead} value={draft} onChange={next=>{setDraft(next);if(next===''||/^\d{4}-\d{2}-\d{2}$/.test(next))onChange(next);}}/>
  </fieldset>;
 }

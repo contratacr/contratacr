@@ -7029,3 +7029,26 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Al buscar y navegar se dice «Servicios» y «Ver todos los servicios» en vez de «Categorías» (dueño 2026-12-29; cambia lo del 11-dic): menú, Explorar, portada, pie, barra de abajo, filtros, asistente y guías. También en el registro, el editor del perfil («Agregar servicio», «Qué incluye»), promociones y filtros. En empleos es «Área» y al registrar un negocio, «Tipo de negocio». «Categoría» se queda solo en gastos y productos.
 - [ ] Mi negocio > Soporte: «Necesito ayuda» o «Tengo una sugerencia». La sugerencia no pide prioridad y llega a Soporte del admin con el asunto «Sugerencia: …».
 - [ ] Una reseña ya no muestra barras «\\» antes de un punto o un signo.
+
+## 2026-12-29: Mi negocio, Clientes y ventas
+
+- [ ] La palabra «Pro» ya no sale en las pantallas, avisos, correos e impresos de Mi negocio (rutas y claves no cambian).
+- [ ] Cobros en línea y factura electrónica no se ofrecen en ninguna pantalla. Interruptores: `PRO_ONLINE_PAYMENTS_ENABLED` y `PRO_EINVOICE_ENABLED`, apagados. Cobros, pagos y recibos siguen igual. «Código de actividad económica» sale solo si ya estaba guardado.
+- [ ] Mensajes muestra solo lo que escriben los clientes, sin las pestañas de los demás avisos. Cobros y Pagos ya no repiten sus pestañas dentro de la sección (sí en modo sencillo).
+- [ ] Imprimir un cobro o un recibo con el app en inglés: sale en inglés. No salen filas vacías («Sin indicar», «Por completar») salvo el nombre.
+- [ ] Clientes: al archivar dice «Cliente archivado.» y al restaurar «Cliente restaurado.» (antes, «Cliente guardado.»).
+- [ ] Nueva cita para hoy: si ya pasaron las 9, propone la próxima hora en punto.
+- [ ] Citas pedidas por un cliente: «En el domicilio o negocio del cliente» y «Nota del cliente», no «En mi domicilio» ni «Nota para el profesional».
+- [ ] Nueva cotización: sin «Sugerencias con IA · Próximamente» ni el nombre del cliente repetido; «Quitar línea» sale desde la segunda línea.
+- [ ] Abrir un cobro desde la lista hace una sola comprobación antes de cargarlo (antes, dos seguidas).
+- [ ] En inglés, un cobro es «invoice» en todo Mi negocio (antes decía «draft» o «invoice draft»); «draft» queda solo para las cotizaciones.
+- [ ] Tablero de solicitudes: primero las etapas con sus tarjetas; «Previsión por fecha de cierre» y «Reglas por etapa» quedan plegadas debajo.
+- [ ] Detalle de una solicitud: «Archivar solicitud» queda de último, después del historial.
+- [ ] Fechas de día, mes y año en columnas angostas (métricas, conversión, plan de trabajo): el año baja a otra línea y el mes no se parte.
+- [ ] Administrar canales: buscador y filtro «Activos / Archivados» iguales a los de las demás listas.
+- [ ] Citas: si la hora choca con otra, dice «Ya tiene una cita en ese horario. Elija otra hora.»; en inglés las horas salen con AM y PM.
+- [ ] Pagos de un cobro: «Importe», «Guardar pago», «Pagado» y «Pendiente», y «Quitar del cobro». «Registrar pago recibido» sale solo si hay abonos guardados para elegir (antes era un botón que no hacía nada).
+- [ ] Un cobro hecho sin cotización ni proyecto no marca esos pasos como listos en «Solicitud, Cotización, Trabajo, Cobro, Pagado».
+- [ ] Mensajes ya no anuncia «Resumen por correo, WhatsApp y push · Próximamente».
+- [ ] Solicitud de cita confirmada: el botón dice «Ver proyecto» y abre la página del proyecto; la flecha vuelve a la solicitud.
+- [ ] Cotizaciones: al duplicar, archivar o restaurar, el aviso dice lo que pasó.

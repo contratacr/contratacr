@@ -127,7 +127,7 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   await page.locator('[data-work-billing-open]').first().click({timeout:90000});
   await expect(page.locator('[data-work-billing-agreed]')).toHaveText(money(175150000,en),{timeout:90000});
   const billing=page.locator('[data-work-billing-lines]');await billing.locator('[data-work-billing-line] input[type="checkbox"]').first().check();
-  await page.getByRole('button',{name:en?'Create invoice draft':'Crear cobro',exact:true}).click();
+  await page.getByRole('button',{name:en?'Create invoice':'Crear cobro',exact:true}).click();
   const warning=page.locator('[data-invoice-issuer-incomplete]').first();
   await expect(warning).toBeVisible({timeout:90000});await expect(warning).toContainText(en?'Your business details are missing.':'Faltan datos de su negocio.');
   await expectNoHorizontalOverflow(page);await warning.scrollIntoViewIfNeeded();await shot(page,`lf-invoice-issuer-warning-${language}`,project);

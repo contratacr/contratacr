@@ -70,11 +70,13 @@ export function FlowSteps({step,pending,finished=false}:{step:FlowStep;/** The c
   </li>)}
  </ol>;
 }
+/** An invoice made directly: nothing came before it. */
+export const DIRECT_INVOICE_PENDING:readonly FlowStep[]=['request','quote','job'];
 /** The flow indicator with one «Siguiente paso» block. */
-export function FlowNext({step,hint,children}:{step:FlowStep;hint?:string;children?:ReactNode}){
+export function FlowNext({step,pending,hint,children}:{step:FlowStep;pending?:readonly FlowStep[];hint?:string;children?:ReactNode}){
  const en=useLocale()==='en';
  return <section data-flow-next className="space-y-3 rounded-xl bg-[#f3f8fb] p-4">
-  <FlowSteps step={step}/>
+  <FlowSteps step={step} pending={pending}/>
   {(hint||children)&&<div className="space-y-2"><h3 className="text-sm font-semibold">{en?'Next step':'Siguiente paso'}</h3>{hint&&<p className="text-sm text-[#52627a]">{hint}</p>}{children&&<div className="flex flex-wrap gap-2">{children}</div>}</div>}
  </section>;
 }

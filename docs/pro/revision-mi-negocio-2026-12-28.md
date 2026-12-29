@@ -328,6 +328,20 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/detalles/`, una c
 | Abrir y volver | Probado a 390 px con un proyecto en curso con tareas y un cobro, desde la lista filtrada, Citas, la ficha del cliente y Tareas. Falta en WebKit, en la app, y con los filtros de tipo, etiqueta y responsable |
 | Pruebas `pro-*` | `pro-round9-suite`, `pro-round8-suite` y `pro-navigation` esperan el diseño anterior (el proyecto en una ventana, su nombre como título dentro de una parte). Las que usan el menú lateral, el resumen, la barra "Editar proyecto" o los `<select>` del proyecto hay que ajustarlas al recorrido nuevo, sin quitar comprobaciones |
 
+## Segunda ronda: Clientes y ventas (29 de diciembre de 2026)
+
+Base local, una cuenta con datos y una vacía, 390 y 1280 px, español e inglés. «Guardó» quiere decir que se comprobó la fila en la base.
+
+| Sección | Funciones recorridas | Arreglado | Queda |
+| --- | --- | --- | --- |
+| Solicitudes | Agregar con más datos, buscar, filtros, abrir, editar, posponer, archivar, importar (ventana), métricas, formulario, tablero, conversión, etapas, canales | Tablero primero y sus ajustes plegados; «Archivar» de último en el detalle; canales con el buscador y el filtro de las demás listas; fechas angostas sin partir palabras | En el teléfono, el «…» de una fila abre otra con un segundo «…» |
+| Clientes | Agregar, buscar, ficha, editar, descartar, archivar, restaurar, menú de la sección | Avisos «Cliente archivado.» y «Cliente restaurado.» | |
+| Citas | Agregar, filtrar, disponibilidad, solicitud de un cliente, proponer horario | Choque de horario con su propio mensaje, AM y PM en inglés, hora propuesta que no haya pasado, textos del lado del profesional | |
+| Cotizaciones | Agregar con una línea, descartar, buscar, vista previa, duplicar, archivar, archivadas, filtros, compartir con código (prueba automática) | Avisos por acción, formulario más corto | En la computadora la vista previa destaca «Descargar PDF» y no «Enviar al cliente» |
+| Cobros | Agregar con una línea, abrir, duplicar, archivar, archivados, emisor, documentos, recurrentes, recibos | En inglés se llama «invoice»; pasos que no ocurrieron sin marcar; sin cobro en línea ni factura electrónica | «Pagos recibidos» del menú repite la sección Pagos |
+| Pagos | Anotar un pago, detalle, filtros, buscar, menú | Palabras sencillas en el formulario y sin el botón que no hacía nada | Un pago de un cobro sin proyecto no tiene recibo para imprimir |
+| Mensajes | Lista vacía, sin leer y todos | Solo mensajes de clientes; sin el aviso «Próximamente» | Falta verla con conversaciones |
+
 ## Para continuar
 
 1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. Clientes, Citas, Cotizaciones, Proyectos y Cobros recorridos en parte (ver tabla). Faltan: ficha del cliente como filas; en Cotizaciones editar y buscar; en Cobros guardar y abrir; y la tabla "Para la ronda final de pruebas".
