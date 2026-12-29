@@ -76,6 +76,8 @@ Next escribe unos 7 KiB propios por cada `route.ts`, y Turbopack repite los mód
 
 Las carpetas que se agrupan están en `GROUPS`. En los registros, la ruta de un error es `/api/pro/[...ruta]` o `/api/[...ruta]`; el archivo de origen sigue en la traza.
 
+**El asistente (2026-12-29).** `/api/asistente` y lo que cuelga de ella (`frase`, `voz`, `lectura`) son otra ruta única del aux (`TOGETHER`), que carga con `require()` dentro del manejador y no con `import()`: Turbopack escribe cada `import()`, o cada ruta, con su propia copia de lo que usa, y `/api/asistente/frase` sola llevaba una segunda copia de los reconocedores del asistente. El aux bajó de 4 805 a 4 535 KiB. Solo se ejecuta la ruta que se pidió. Una ruta nueva de esa carpeta con `[parámetro]` o ajustes propios detiene la construcción con un aviso.
+
 ### Ver qué ocupa el espacio
 
 Después de `npm run cloudflare:build`, en una **copia desechable** (el script de selección borra archivos):

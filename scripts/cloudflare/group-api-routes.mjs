@@ -13,6 +13,10 @@ import { pathToFileURL } from "node:url";
 
 const APP = "src/app";
 export const GROUPS = { aux: ["api/pro"], main: ["api"] };
+// Routes that share most of their code, with the address of the folder itself among them. They are loaded with require() inside the
+// handler, not with import(): Turbopack writes an import() (or another route) with its own copy of what it needs, and /api/asistente/frase
+// alone carried a second copy of the recognizers of the assistant (more than 200 KiB gzip). As before, only the one that was asked runs.
+export const TOGETHER = { aux: ["api/asistente"] };
 const METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE", "PATCH"];
 
 function files(dir, out = []) {
@@ -63,12 +67,13 @@ function notServed(all) {
     .filter((path) => !served.test(`/${path.replace(/\[+[^\]]+\]+/g, "x1")}`));
 }
 
-export function groupedRoute(paths, base) {
+export function groupedRoute(paths, base, together = false) {
+  const load = (path) => { const file = JSON.stringify(`../${path ? `${path}/` : ""}ruta`); return together ? `async () => require(${file})` : `() => import(${file})`; };
   return `// Written by scripts/cloudflare/group-api-routes.mjs: one route for ${paths.length} addresses under /${base}.
 type Handler = (request: Request, context: { params: Promise<object> }) => Response | Promise<Response>;
 type Handlers = Partial<Record<string, Handler>>;
 const ROUTES = new Map<string, () => Promise<unknown>>([
-${paths.map((path) => `  [${JSON.stringify(`/${base}/${path}`)}, () => import(${JSON.stringify(`../${path}/ruta`)})],`).join("\n")}
+${paths.map((path) => `  [${JSON.stringify(path ? `/${base}/${path}` : `/${base}`)}, ${load(path)}],`).join("\n")}
 ]);
 const answer = (method: string): Handler => async (request) => {
   // The address as it was written, not decoded: the same text that the middleware judged.
@@ -107,6 +112,17 @@ export function group(worker) {
     toModules(all, paths.map((path) => `${base}/${path}`));
     mkdirSync(`${root}[...ruta]`);
     writeFileSync(`${root}[...ruta]/route.ts`, groupedRoute(paths.sort(), base));
+    done.push({ base, paths });
+  }
+  for (const base of TOGETHER[worker] ?? []) {
+    const root = `${APP}/${base}/`, own = `${APP}/${base}/route.ts`;
+    const mine = all.filter((file) => file.startsWith(root) && file.endsWith("/route.ts"));
+    if (!mine.includes(own)) continue;
+    for (const file of mine) if (file.includes("[") || !onlyHandlers(readFileSync(file, "utf8"))) throw new Error(`${file}: a route of /${base} with [parameters] or settings of its own cannot be grouped.`);
+    const paths = mine.map((file) => file.slice(root.length, -"route.ts".length).replace(/\/$/, "")).sort();
+    toModules(all, paths.map((path) => (path ? `${base}/${path}` : base)));
+    mkdirSync(`${root}[[...ruta]]`);
+    writeFileSync(`${root}[[...ruta]]/route.ts`, groupedRoute(paths, base, true));
     done.push({ base, paths });
   }
   return done;

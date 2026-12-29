@@ -57,7 +57,19 @@ test("aux: the routes that the main Worker does not send to it stop being routes
   run(dir, "aux");
   assert.equal(readFileSync(join(dir, "src/lib/x.ts"), "utf8"), 'export const x = () => import("@/app/api/projects/ruta");');
   assert.ok(existsSync(join(dir, "src/app/api/projects/ruta.ts")) && !existsSync(join(dir, "src/app/api/projects/route.ts")));
-  for (const path of ["asistente", "ai-assistant", "tiempo-real", "cv/documento/[id]", "support/guest/[id]/archivo", "jobs/applications/[id]/documento"]) assert.equal(existsSync(join(dir, "src/app/api", path, "route.ts")), existsSync(join("src/app/api", path, "route.ts")), path);
+  for (const path of ["asistente", "ai-assistant", "tiempo-real", "cv/documento/[id]", "support/guest/[id]/archivo", "jobs/applications/[id]/documento"]) assert.equal(existsSync(join(dir, "src/app/api", path, path === "asistente" ? "[[...ruta]]" : "", "route.ts")), existsSync(join("src/app/api", path, "route.ts")), path);
+}));
+
+test("aux: the routes of the assistant are one route that loads only the one that was asked, without a second copy", temporary((dir) => {
+  cpSync("src/app/api", join(dir, "src/app/api"), { recursive: true });
+  cpSync("cloudflare-worker.js", join(dir, "cloudflare-worker.js"));
+  const root = join(dir, "src/app/api/asistente"), before = find(root, "route.ts").map((f) => f.slice(root.length, -"/route.ts".length)).sort();
+  assert.ok(before.includes("") && before.includes("/frase"));
+  run(dir, "aux");
+  assert.deepEqual(find(root, "route.ts"), [join(root, "[[...ruta]]/route.ts")]);
+  const listed = [...readFileSync(join(root, "[[...ruta]]/route.ts"), "utf8").matchAll(/^ {2}\["([^"]+)", async \(\) => require\("([^"]+)"\)\],$/gm)];
+  assert.deepEqual(listed.map(([, address]) => address.slice("/api/asistente".length)), before);
+  for (const [, , module] of listed) assert.ok(existsSync(join(root, "[[...ruta]]", `${module}.ts`)), module);
 }));
 
 test("it changes nothing outside a split build and refuses a working tree", temporary((dir) => {
