@@ -133,7 +133,7 @@ test('el asistente de Mi negocio: cada pantalla, cada herramienta y cada frase q
 });
 
 /** Written in the code and not offered by the public assistant: what each one is. */
-const NO_SE_OFRECE=new Map([['/asistente','el asistente mismo'],['/admin','la pantalla, no una respuesta'],['/dashboard/pro','la pantalla, no una respuesta'],['/trabajo/*','tarjetas de Mi negocio, apagadas (ASISTENTE_FLUJOS)'],['/dashboard/profesional?tab=pro_company&empresa=integraciones','solo la autorización de Mi negocio'],
+const NO_SE_OFRECE=new Map([['/asistente','el asistente mismo'],['/admin','la pantalla, no una respuesta'],['/dashboard/pro','la pantalla, no una respuesta'],['/trabajo/*','tarjetas de Mi negocio, apagadas (ASISTENTE_FLUJOS)'],['/preguntar-a-negocios?rubro=**','con su rubro y cantón, solo encendida: se comprueba en donde_consigo_preguntar'],['/dashboard/profesional?tab=pro_company&empresa=integraciones','solo la autorización de Mi negocio'],
  ...['/dashboard/profesional?mode=use&tab=sent_projects&project=*','/dashboard/profesional?tab=*','/login?redirect=*','/mensajes?conversation=*','/publicar-solicitud?borrador=1','/empleos/mis-empleos'].map(x=>[x,'formularios del chat, apagados (ASISTENTE_FLUJOS)'])]);
 test('un destino nuevo en el código del asistente no pasa sin su comprobación',()=>{
  const raiz=new URL('../../',import.meta.url),mal=[],hay=new Set();

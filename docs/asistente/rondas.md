@@ -2294,3 +2294,14 @@ Sin modelo: 0 neuronas. Charlas en `charlas/ronda108-2026-12-28.json`, escritas 
 Un solo lector y pocas conversaciones. La diferencia grande no está en lo corregido, sino en el orden: con el modelo primero, 6 de 28 quedaron en 3 o menos; hoy, 18.
 Para la siguiente, con el modelo primero: b02 y b03 (un servicio y elogios que nadie dijo), b04 (licencia "vigente"), b18 (manda a la institución equivocada), b24 (no divide lo que falta), b26 (portón eléctrico: falta la liberación manual) y una letra de otro alfabeto en b01.
 Hoy: b05 (deja la edad que pidieron quitar), b11 (40 % de ganancia restado) y b23 (lo que ya le dieron no se resta).
+
+## Ronda 109, «dónde consigo X» (2026-12-28)
+13 conversaciones nuevas en español e inglés (`charlas/ronda109-2026-12-28.json`): aceite Liqui Moly en Poás, repuestos, ferretería, mascotas, farmacia, llantas.
+
+- **Con el modelo, casi todas salían sin lista** («no tengo un directorio»), y la pintura para piso mandaba a pintores. Ahora, lo que vende un tipo de comercio lo contesta la aplicación y al modelo no se le pregunta (`donde-consigo.ts`, `esDeTienda`).
+- **Aceite, repuestos, pastillas y batería** iban al mecánico o preguntaban «¿Busca...?»: van a tiendas de repuestos. Cambiarlos sigue siendo del taller. Alimento de conejo: tienda de mascotas.
+- **Toda lista a esa pregunta** dice primero que no se sabe si lo tienen y que conviene preguntar antes de ir. «¿Ellos sí tienen?» se contesta igual, no «No le entendí».
+- **«Preguntar a los negocios»** (solo con `ASK_BUSINESSES_ENABLED`): enlace con rubro y cantón, solo ferreterías y repuestos. Apagada no se menciona.
+
+Modelo: unas 900 neuronas en total. Sin lector ciego: no se compararon respuestas del modelo. Los nombres de las listas en la prueba son inventados.
+Abierto: el filtro de una refrigeradora sigue contestándolo el modelo, con quien repara electrodomésticos. `ronda_109.test.mjs` es de otro cambio anterior; las pruebas de esta ronda son `donde_consigo*.test.mjs`.

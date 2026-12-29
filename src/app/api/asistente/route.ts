@@ -53,6 +53,7 @@ import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAnte
 import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
+import {conPreguntarAntes,esDeTienda,siLoTienen} from '@/lib/asistente/donde-consigo';
 import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
 import {aviso as avisoDePide,loQuePide,puestoSolo,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
@@ -472,7 +473,7 @@ function oficioDelCatalogo(oficio:string,l:'es'|'en'):string{
 }
 const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|want|a|an|un|una|algun|looking for|el|the) )*(?:tecnicos?|reparador|technicians?|repair(?:man| guy| person)|tech)(?: (?:por favor|please|en|in|urgente?) ?.*)?$/;
 export async function POST(req:Request){
- const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await conLoYaDicho(await enUrgencia(await conSuDocumento(await conEnCurso(await conDocumento(await conOpciones(await conSentido(await conEnCurso(await conVerificada(req,await conCuentaSegura(req,atendida,dicho),dicho),dicho),dicho),dicho),dicho),dicho,true),dicho),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
+ const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await conDondeConsigo(await conLoYaDicho(await enUrgencia(await conSuDocumento(await conEnCurso(await conDocumento(await conOpciones(await conSentido(await conEnCurso(await conVerificada(req,await conCuentaSegura(req,atendida,dicho),dicho),dicho),dicho),dicho),dicho),dicho,true),dicho),dicho),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
  const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoPara(riesgo,dicho.texto,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
  /* It already says to go now: «take it today» on top would say less. */if(dicho.urgente&&(dicho.completa||!riesgo||/^animal/.test(riesgo)))return r;
@@ -484,6 +485,12 @@ export async function POST(req:Request){
  if(!riesgo)return r;
  const cuerpo=await r.json() as {replies?:AsistenteReply[]};
  return Response.json({...cuerpo,replies:[{kind:'answer',text:aviso},...(cuerpo.replies??[]).filter(x=>x.kind!=='answer'||x.text!==fija&&x.text!==aviso)]},{headers});
+}
+async function conDondeConsigo(r:Response,dicho:Dicho):Promise<Response>{
+ // «¿Dónde consigo X?» (donde-consigo.ts): nobody here knows who has it.
+ if(!r.ok||!dicho.publico||dicho.urgente||dicho.seguro)return r;
+ const c=await r.json() as {replies?:AsistenteReply[]},si=siLoTienen(dicho.texto,dicho.todo??dicho.antes,dicho.locale);
+ return Response.json({...c,...(c.replies?{replies:si??conPreguntarAntes(c.replies,dicho.texto,dicho.locale)}:{})},{headers});
 }
 /** Letters of another alphabet go out (letras-ajenas.ts); and an answer of the way of before does not go against what the first model said (sin-cupo.ts). */
 async function conLoYaDicho(r:Response,dicho:Dicho):Promise<Response>{
@@ -756,7 +763,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const crudo=String(raw.text??''),leDeben=loQueLeDeben(crudo,anteriores),t=fold(crudo),m=memoriaDe(raw.lista),pregunta=esPregunta(crudo),fijo=temaFijo(crudo),sigue=!!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),ap=contextoDeApertura(raw.context),d=decidir(crudo,{pagina:locale,user,slug:ap.slug,path:ap.path});
    /* What they do with the list on screen: a name, the phone, others, nearer. A remark is not that. */const deLaLista=(a:ReturnType<typeof accionPorReglas>)=>!!a&&!['dato','no_claro','pregunta_a_todos','consejo'].includes(a.a)&&!(a.a==='detalle'&&!a.n&&t.split(' ').length>2);
    /* «Listo», «so how much is it all», with a text or a sum of the model in sight: of that one (round 93). «Gracias» alone is the goodbye. */const loUltimo=larga.findLast(h=>h.role==='assistant')?.content??'',tema=d.via==='fija'?d.tema:null,conHilo=tema==='gracias'?!/\b(?:gracias|thanks?|thx)\b/.test(t)&&(termino(crudo,false)||/* «Me voy el 30 de enero», in a letter: a fact, not a goodbye. */t.split(' ').length>=4)&&(loUltimo.split('\n').filter(x=>x.trim()).length>=4||/\[[^\]]{3,}\]/.test(loUltimo)):(tema==='precios'||/* «Cuánto me deben», with that sum on screen. */tema==='limite-legal')&&(/ = [₡$]?\d|\btotal\b[^\n]{0,20}\d/i.test(loUltimo)||aLaVista(loUltimo)==='cuenta'&&larga.some(h=>h.role==='user'&&/\d/.test(h.content)))&&pideCifra(crudo)||/* A claim of their job is told, not sent to a lawyer (laboral.ts). */tema==='limite-legal'&&esLaboral(crudo)||leDeben||/* «Recomendación para una niñera»: a paper of theirs, not a search. */PAPEL_PARA.test(t);
-   const deLaApp=!conHilo&&(!!ap.slug||!!seOfrece(crudo,locale)&&/* «Soy Greivin, de la cocina», under a letter: it is for the letter. */aLaVista(loUltimo)!=='papel'||pideCerrarSolicitud(crudo)||BOTONES.some(k=>copia(k)===crudo)||!sigue&&preguntaDelSitio(crudo)||!!sobreContratacr(crudo)||!!temaDeCuenta(crudo)||!!fijo&&fijo!=='limite-legal'||!sigue&&(d.via==='fija'||d.via==='guiada'&&(delSitio(crudo,anteriores.slice(-4)).temas.length>0||/\b(?:mi|la|my|the) (?:cuenta|perfil|foto|clave|contrasena|account|profile|photo|picture|password)\b/.test(t)))
+   const deLaApp=!conHilo&&(/* «Dónde consigo cemento»: the shops of the site, not «I have no directory». */!sigue&&esDeTienda(crudo,locale)||!!ap.slug||!!seOfrece(crudo,locale)&&/* «Soy Greivin, de la cocina», under a letter: it is for the letter. */aLaVista(loUltimo)!=='papel'||pideCerrarSolicitud(crudo)||BOTONES.some(k=>copia(k)===crudo)||!sigue&&preguntaDelSitio(crudo)||!!sobreContratacr(crudo)||!!temaDeCuenta(crudo)||!!fijo&&fijo!=='limite-legal'||!sigue&&(d.via==='fija'||d.via==='guiada'&&(delSitio(crudo,anteriores.slice(-4)).temas.length>0||/\b(?:mi|la|my|the) (?:cuenta|perfil|foto|clave|contrasena|account|profile|photo|picture|password)\b/.test(t)))
     ||!sigue&&(!!m&&(!!lugarSolo(crudo,locale)||!pregunta&&deLaLista(accionPorReglas(crudo,m)))||d.via==='herramienta'&&(d.tool==='ver_precios'?!!d.input.servicio:!pregunta&&d.confianza==='alta'&&certezaDe(crudo,locale)==='segura'&&(PIDE_A_ALGUIEN.test(t)||crudo.trim().split(/\s+/).length<=4&&(!anteriores.length||!!lugarEnFrase(crudo))))));
    const run=deLaApp?null:await modeloDeFlujo(req,true)();
    const charla:TurnoDeCharla[]=[...larga.map(h=>({role:h.role,content:h.content})),{role:'user',content:crudo}],x=run?await delModelo(charla,locale,run,{hasta:plazoDe(req),apoyo:process.env.ASISTENTE_APOYO?.trim()==='on',primero:async()=>CUPO_POR_MINUTO()>0&&!await enforceRateLimitKey('asistente-primero',CUPO_POR_MINUTO(),60000)}):null;
