@@ -35,7 +35,8 @@ function cambia(cuerpo:string,x:string):string|null{
  m=/^(?:also )?add (?:that )?((?:i|we|the|my|you|it)\b.+)$/i.exec(t);if(m){const y=aElla(m[1]!);return y?`${punto(cuerpo)} ${punto(may(y))}`:null;}
  return null;
 }
-export function recadoEnIngles(dichos:readonly string[]):string|null{
+export function recadoEnIngles(dichos:readonly string[],l:L):string|null{
+ if(l!=='en')return null;
  const xs=dichos.slice(-8),i=xs.findLastIndex(x=>ABRE_MSJ.test(x)||RESPONDE.test(x));if(i<0)return null;
  const a=ABRE_MSJ.exec(xs[i]!),r=a?null:RESPONDE.exec(xs[i]!),dicho=a?aElla(a[2]!):r![2]?`${r![1]}. Could we do it ${r![2]} instead?`:r![1]!;if(!dicho)return null;
  let cuerpo=punto(may(dicho.trim()).replace(/\bi\b/g,'I'));
