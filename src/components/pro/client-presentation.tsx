@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {accentTokens,presentationAccents,presentationClientSchema,presentationOwnerSchema,presentationResultSchema,weatherCities,weatherCityKeys,weatherLabel,weatherSchema,
@@ -93,7 +94,7 @@ function EditorSession({accountId,workId}:{accountId:string;workId:string}){
  return <section data-client-presentation-editor aria-label={c.title} className="mt-4 min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   <div><h3 className="text-base font-bold text-[#162543]">{c.title}</h3><p className="mt-0.5 max-w-prose text-xs text-[#52627a]">{c.intro}</p></div>
   {error&&<p role="alert" className="text-sm">{c.loadFailed} <Button size="sm" variant="outline" onClick={()=>void load()}>{c.retry}</Button></p>}
-  {!data&&!error&&<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>}
+  {!data&&!error&&<div role="status" aria-label={c.loading}><PanelListSkeleton compacto rows={2}/></div>}
   {msg&&<p role="status" data-client-presentation-notice className="text-sm text-[#1f6f43]">{msg}</p>}
   {data&&<>
    <div className="grid gap-3 sm:grid-cols-2">

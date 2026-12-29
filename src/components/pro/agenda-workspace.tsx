@@ -5,6 +5,7 @@ import {useProSearchParams} from './use-pro-search-params';
 import {replaceProParams} from '@/lib/pro/navigation';
 import {useTranslations} from 'next-intl';
 import { BusinessPanel } from './business-panel';
+import {Button} from '@/components/ui/button';
 import {AppointmentInbox} from './appointment-inbox';
 import {AgendaCalendar} from './agenda-calendar';
 import {AppointmentPreferences} from './appointment-preferences';
@@ -66,7 +67,7 @@ export function AgendaWorkspace(){
  }catch(e){setError((e as Error).message);return false;}finally{lock.current=false;setSaving(false);}
  }
  async function exportRows(){const result=emptyBusiness();let after='',expected:number|undefined;do{const r=await fetch(query(after),{cache:'no-store'}),b=await r.json();if(!r.ok)throw Error(b.error);if(expected!==undefined&&expected!==b.revision)throw Error('Los datos cambiaron.');expected=b.revision;result.work.push(...businessSchema.shape.work.parse(b.work));after=b.nextCursor||'';}while(after);return result;}
- return <div data-pro-workspace="" className="space-y-6"><div hidden={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")} inert={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")}><AppointmentInbox ready={ready}/>
+ return <div data-pro-workspace="" className="space-y-6"><div hidden={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")} inert={!!params.get("cita")||!!params.get("nueva")||!!params.get("editar")}>{/* A failed first load says so and offers the retry; the list would otherwise wait on its skeleton for good. */}{error&&!ready?<div role="alert" data-agenda-load-error className="space-y-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"><p className="break-words">{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>:<AppointmentInbox ready={ready}/>}
   {/* The list comes first (contrato visual, section 3). What is set once lives below it, under its own title: receiving
       requests, the public availability (a row that unfolds, not a native fold) and the reminders. */}
   <section data-appointment-settings aria-label={en?"Appointment settings":"Configuración de citas"} className="mt-8 space-y-2">

@@ -6859,3 +6859,23 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Al enviar, cada negocio la ve en "Mensajes" y responde ahí; otro negocio no ve la conversación. No sale correo ni WhatsApp. En test sí se crea el aviso de mensaje (campana y teléfono).
 - [ ] En inglés, `/en/preguntar-a-negocios`.
 - Pruebas: `node --test tests/direct-chat/preguntar-a-negocios.test.mjs`.
+## Recorrido del primer día: compartir una cotización (28 dic)
+
+- La cotización de un cliente sin cuenta vinculada abre en "Con el enlace"; la prueba `tests/e2e/pro-first-day.spec.ts` ahora elige "Correo del cliente y código de acceso" antes de enviar. No cambió la app.
+
+## Clientes: espera y falla de carga (28 dic)
+
+- [ ] Editar un cliente con la red lenta: mientras llega se ve el esqueleto, no un texto de carga.
+- [ ] Si la lista no carga, sale el aviso con "Recargar datos" y no el mensaje de que no hay registros.
+
+## Citas: falla al cargar y borradores (28 dic)
+
+- [ ] Si la lista de citas no carga, sale el aviso con "Reintentar" (antes quedaba cargando).
+- [ ] Guardar una cita nueva y entrar a las horas del trabajo: no se abre "Nueva cita".
+- Prueba al día: `tests/e2e/pro-appointment-schedule.spec.ts`.
+
+## Cotizaciones y proyecto abierto (28 dic)
+
+- [ ] Nueva cotización en escritorio, "Más opciones": "Válida hasta" se lee bien.
+- [ ] Si las cotizaciones no cargan, sale el aviso con "Reintentar".
+- [ ] En un proyecto, "Vista del cliente": mientras carga se ven esqueletos, sin texto "Cargando".

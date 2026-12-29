@@ -96,7 +96,7 @@ function EditorSession({accountId,workId,onStateChange,renderPreview}:{accountId
  }
  function change(next:Partial<Draft>){setDraft(old=>old?{...old,...next}:old);setNotice('');if(!uncertain)setError('');}
 
- if(loading&&!detail)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!detail)return <div role="status" aria-label={c.loading}><PanelListSkeleton compacto rows={2}/></div>;
  if(!detail||!draft)return <div role="alert" className="space-y-2"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  const visibleSections=sectionKeys.filter(key=>draft[key]),welcome=normalizeWelcomeText(draft.welcome);
  return <section data-client-dashboard-editor className="space-y-5">

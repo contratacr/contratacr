@@ -23,36 +23,36 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ventas: Solicitudes | confirmar y descartar cambios | sí | sí | no | diálogo sin franja blanca bajo los botones | despues/descartar-solicitud-app-390.png, despues/descartar-solicitud-web-390.png |
 | Ventas: Clientes | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/customers-390.png, antes/customers-escritorio.png, despues/customers-390.png |
 | Ventas: Clientes | volver atrás | sí | sí | no | | antes/customers-390.png, antes/customers-escritorio.png, despues/customers-390.png |
-| Ventas: Clientes | crear | no | sin revisar | sin medir |  |  |
-| Ventas: Clientes | abrir ficha | no | sin revisar | sin medir |  |  |
-| Ventas: Clientes | editar | no | sin revisar | sin medir |  |  |
-| Ventas: Clientes | buscar | no | sin revisar | sin medir |  |  |
-| Ventas: Clientes | filtrar | no | sin revisar | sin medir |  |  |
-| Ventas: Clientes | menú «…» | no | sin revisar | sin medir |  |  |
-| Ventas: Clientes | vacío | no | sin revisar | sin medir |  |  |
-| Ventas: Clientes | errores | no | sin revisar | sin medir | | |
-| Ventas: Clientes | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Clientes | crear | sí, guardado y recargado (390 y escritorio) | sí | sin medir |  | tercera/clients-* |
+| Ventas: Clientes | abrir ficha | sí | parcial (botones sueltos en vez de filas: pendiente) | sin medir |  | tercera/clients-* |
+| Ventas: Clientes | editar | sí, guardado | sí | sin medir | la espera del formulario muestra esqueleto, no "Cargando registro…" | tercera/clients-* |
+| Ventas: Clientes | buscar | sí | sí | sin medir |  | tercera/clients-* |
+| Ventas: Clientes | filtrar | sí (Activos y Archivados) | sí | sin medir |  | tercera/clients-* |
+| Ventas: Clientes | menú «…» | sí (editar y archivar; importar y organizar no) | sí | sin medir |  | tercera/clients-* |
+| Ventas: Clientes | vacío | solo de filtro y búsqueda; negocio sin clientes no | sí | sin medir |  | tercera/clients-* |
+| Ventas: Clientes | errores | sí, falla al cargar; al guardar no | sí | sin medir | una carga fallida ya no dice además que no hay registros (compartido con Productos y Citas; visto solo en Clientes) | tercera/clients-* |
+| Ventas: Clientes | confirmar y descartar | sí | sí | sin medir |  | tercera/clients-* |
 | Ventas: Citas | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/agenda-390.png, antes/agenda-escritorio.png, despues/agenda-390.png |
 | Ventas: Citas | volver atrás | sí | sí | no | | antes/agenda-390.png, antes/agenda-escritorio.png, despues/agenda-390.png |
-| Ventas: Citas | crear | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | abrir cita | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | editar | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | filtrar | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | confirmar | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | crear | sí, guardado (390 y escritorio) | sí | sin medir | abrir el formulario ya no deja un borrador sin haber tocado nada (se veía en el servidor de desarrollo) | tercera/agenda-* |
+| Ventas: Citas | abrir cita | sí | parcial (la página del proyecto tiene botones sueltos) | sin medir |  | tercera/agenda-* |
+| Ventas: Citas | editar | sí, solo abrir; guardar no | sí | sin medir |  | tercera/agenda-* |
+| Ventas: Citas | filtrar | sí (Pendientes, Confirmadas, Finalizadas) | sí | sin medir |  | tercera/agenda-* |
+| Ventas: Citas | confirmar | no | sin revisar | sin medir |  | tercera/agenda-* |
 | Ventas: Citas | vacío | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | errores | no | sin revisar | sin medir | | |
-| Ventas: Citas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Citas | errores | sí, falla al cargar; al guardar no | sí | sin medir | antes quedaba cargando para siempre; ahora avisa y ofrece reintentar | tercera/agenda-* |
+| Ventas: Citas | confirmar y descartar | sí (descartar) | sí | sin medir |  | tercera/agenda-* |
 | Ventas: Cotizaciones | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
 | Ventas: Cotizaciones | volver atrás | sí | sí | no | | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
-| Ventas: Cotizaciones | crear | no | sin revisar | sin medir |  |  |
-| Ventas: Cotizaciones | abrir | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | crear | sí, guardado (390 y escritorio) | sí | sin medir | la fecha "Válida hasta" ya no se parte letra por letra en escritorio | tercera/quotes-* |
+| Ventas: Cotizaciones | abrir | sí (vista previa) | sí | sin medir |  | tercera/quotes-* |
 | Ventas: Cotizaciones | editar | no | sin revisar | sin medir |  |  |
 | Ventas: Cotizaciones | buscar | no | sin revisar | sin medir |  |  |
-| Ventas: Cotizaciones | filtrar | no | sin revisar | sin medir |  |  |
-| Ventas: Cotizaciones | menú «…» | no | sin revisar | sin medir |  |  |
+| Ventas: Cotizaciones | filtrar | sí (Aceptadas) | sí | sin medir |  | tercera/quotes-* |
+| Ventas: Cotizaciones | menú «…» | sí, solo abrir (sección y fila) | sí | sin medir |  | tercera/quotes-* |
 | Ventas: Cotizaciones | vacío | sí | sí | no |  | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
-| Ventas: Cotizaciones | errores | no | sin revisar | sin medir | | |
-| Ventas: Cotizaciones | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Cotizaciones | errores | sí, falla al cargar; al guardar no | sí | sin medir | aviso y "Reintentar" como en las otras secciones | tercera/quotes-* |
+| Ventas: Cotizaciones | confirmar y descartar | sí (descartar) | sí | sin medir |  | tercera/quotes-* |
 | Ventas: Cobros | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/billing-390.png, antes/billing-escritorio.png, despues/billing-390.png |
 | Ventas: Cobros | volver atrás | sí | sí | no | | antes/billing-390.png, antes/billing-escritorio.png, despues/billing-390.png |
 | Ventas: Cobros | crear | sí (solo abrir) | sí | no |  | antes/billing-crear-390.png, antes/billing-crear-escritorio.png, despues/billing-crear-390.png |
@@ -60,9 +60,9 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ventas: Cobros | editar | no | sin revisar | sin medir |  |  |
 | Ventas: Cobros | buscar | no | sin revisar | sin medir |  |  |
 | Ventas: Cobros | filtrar | no | sin revisar | sin medir |  |  |
-| Ventas: Cobros | menú «…» | no | sin revisar | sin medir |  |  |
+| Ventas: Cobros | menú «…» | sí, solo abrir | sí | sin medir |  | tercera/billing-* |
 | Ventas: Cobros | vacío | sí | sí | no |  | antes/billing-390.png, antes/billing-escritorio.png, despues/billing-390.png |
-| Ventas: Cobros | errores | no | sin revisar | sin medir | | |
+| Ventas: Cobros | errores | sí, falla al cargar; al guardar no | sí | sin medir |  | tercera/billing-* |
 | Ventas: Cobros | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
 | Ventas: Pagos | abrir sección | sí | sí | no | sin botón "Actualizar" suelto | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
 | Ventas: Pagos | volver atrás | sí | sí | no | | antes/payments-390.png, antes/payments-escritorio.png, despues/payments-390.png |
@@ -82,8 +82,8 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ventas: Mensajes | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
 | Trabajo: Proyectos | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/projects-390.png, antes/projects-escritorio.png, despues/projects-390.png |
 | Trabajo: Proyectos | volver atrás | sí | sí | no | | antes/projects-390.png, antes/projects-escritorio.png, despues/projects-390.png |
-| Trabajo: Proyectos | crear | no | sin revisar | sin medir |  |  |
-| Trabajo: Proyectos | abrir | no | sin revisar | sin medir |  |  |
+| Trabajo: Proyectos | crear | sí, guardado (390 y escritorio) | sí | sin medir |  | tercera/projects-* |
+| Trabajo: Proyectos | abrir | sí, con sus vistas | parcial (Resumen y Costos tienen botones sueltos en vez de filas: pendiente) | sin medir | la vista del cliente muestra esqueletos en vez de "Cargando..." | tercera/projects-* |
 | Trabajo: Proyectos | buscar | no | sin revisar | sin medir |  |  |
 | Trabajo: Proyectos | filtrar | no | sin revisar | sin medir |  |  |
 | Trabajo: Proyectos | menú «…» | no | sin revisar | sin medir |  |  |
@@ -289,15 +289,19 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ventas | cotizaciones, cobros y pagos, enlaces | sí | `pro-sales-workspace` |
 | Modo sencillo | menú e interruptor | sí | `pro-modo-sencillo-menu` |
 
-No pasaron:
+## Tercera pasada (28 dic, noche)
 
-- `pro-first-day` (escritorio): se detiene al compartir una cotización ("Enviar cotización" no responde al clic). No se comparó contra el código anterior.
-- `pro-lead-origin-create-journey` pasa 6/6 con el formulario como está; falló 5 al mover "Canal" a "Más datos", por eso no se movió. `pro-lead-center` no se volvió a correr completo al final.
+Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/walk/` (`clients-*`, `agenda-*`, `quotes-*`, `projects-*` y `billing-*`, terminadas en `-390.png` y `-pc.png`). Servidor de desarrollo local; otra carga de la máquina lo volvía inestable.
+
+- `pro-first-day` se detenía al compartir porque la prueba no elegía "Correo del cliente y código de acceso" (la opción por enlace es la primera a propósito). Corregida la prueba. No ha corrido completa de principio a fin: compartir, aceptar, proyecto, tarea, horas, gasto y cobro directo pasaron en una corrida; importe acordado, abono, estadísticas, equipo y plan de pagos quedan sin ver.
+- En una corrida, al abrir las horas de un trabajo se abrió "Nueva cita" vacía: los campos de fecha guardaban un borrador al montarse (en desarrollo, donde los efectos corren dos veces). Corregido; guardar una cita ya no deja borrador.
+- Sin resolver: en `pro-private-estimates-journey`, el caso de solicitud no enviada con origen archivado espera que el editor se cierre y sigue abierto, igual que sin los cambios de Cotizaciones y proyecto (comparado contra el commit de Citas, no contra el inicio de la rama). Sus otros casos y `pro-before-after` quedan sin conclusión (esperas agotadas).
+- `pro-appointment-schedule` buscaba un desplegable que ya no existe; actualizado y pasa (es y en).
 
 ## Para continuar
 
-1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. No se hizo el recorrido función por función. Empezar por Clientes, Cotizaciones, Citas, Trabajos (con el trabajo abierto) y Cobros.
-2. Diseño sin revisar: el trabajo abierto y sus vistas, y las pestañas "Cobros/Pagos" (subrayadas, distintas de los filtros).
+1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. Clientes, Citas, Cotizaciones, Proyectos y Cobros recorridos en parte (ver tabla). Faltan: ficha del cliente y trabajo abierto como filas; en Cotizaciones editar y buscar; en Cobros guardar y abrir; en Proyectos buscar, filtrar, menús, vacío y errores.
+2. Diseño: el trabajo abierto tiene botones sueltos; sin revisar las pestañas "Cobros/Pagos" (subrayadas, distintas de los filtros).
 3. Diseño pendiente en los componentes compartidos: listas y fecha nativas (Sitio web, Trabajos realizados, Reuniones, Soporte Pro), tarjetas con botones (Categorías, Importar listas, Formación).
 4. "Solo lo necesario a la vista" en los demás formularios de crear (incluido "Canal" en solicitud).
 5. No medido: primer ingreso a cada sección, saltos y segundo pintado.
