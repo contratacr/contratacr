@@ -2139,6 +2139,17 @@ Tocaba de fuentes. Se hizo a las 5 de la mañana, fuera del horario de lectura: 
 
 Falta, entre 8:00 y 17:00: la tarifa 2027 del colegio de psicólogos (SINALEVI o La Gaceta; sin ella, desde el 1 de enero la guía queda sin referencia oficial), la de consulta veterinaria vigente y fuentes nuevas. Vigilar: `o452` cumple tres años el 5 de febrero y `o604` el 13.
 
+## Ronda 114, guías de precios: tarifas oficiales (2026-12-29)
+
+Tocaba de fuentes; lectura de 9:55 a 10:05. Modelo: 0 neuronas. Detalle en `docs/directory/guias-de-precios.md`.
+
+- La tarifa 2027 de psicología no está en SINALEVI y no se copia la anterior: desde el 1 de enero esa guía queda sin referencia oficial. Volver a buscar a mediados de enero.
+- Las dos del Registro Nacional de 2027 ya estaban. De consulta veterinaria no hay una 2026 o 2027 que se pueda leer.
+- Entran las tarifas mínimas de odontología (2024): ocho trabajos de dentista y ortodoncia pasan a mostrar solo el mínimo oficial, en la guía y en el asistente.
+- En el asistente, cuando lo que se contesta es solo un mínimo oficial, ahora también se nombran los otros trabajos de la guía (los frenillos).
+- Pruebas: 1 816 del asistente y de precios, bien. En `tests/ci` falla una de `section-impact`: el árbol que usa de muestra no está en este clon.
+- Falta: ver las dos guías en pantalla, y que alguien que sepa de odontología confirme que cada trabajo es el procedimiento de la norma con que se comparó.
+
 ## Abierto
 - De la ronda 105, visto y sin corregir:
   - Las charlas de la 105 siguen sin medir con el modelo (el tope de las 18:00 no llegó a ellas): si rehace bien lo que el código ya no escribe, y cuántas llamadas más cuesta.

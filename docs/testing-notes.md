@@ -36,6 +36,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] "Just make it already", "suficiente, ya" e "imprímalo así" cierran el currículum.
 - [ ] Una carta de recomendación sin tiempo no queda en "durante.".
 
+## 29 dic: guías de precios, tarifas mínimas de odontología (asistente, ronda 114)
+
+- [ ] `/guias-de-precios/odontologia`: resina, consulta, blanqueamiento, cordal con cirugía, corona, nervio y extracción de una pieza muestran solo "Mínimo oficial" con su enlace; limpieza y cordal sin cirugía siguen con "Precio estimado". Abajo, "Referencia oficial" lista ocho.
+- [ ] `/guias-de-precios/ortodoncia`: la consulta muestra ₡36.000 como mínimo oficial; los frenillos siguen con estimado.
+- [ ] Asistente, "cuánto cuesta una calza" y "how much is a root canal": dice el mínimo oficial y abre la norma en SINALEVI.
+
 ## 29 dic: guías de precios, fechas de las tarifas oficiales (asistente, ronda 110)
 
 - [ ] `/guias-de-precios/psicologia`: hasta el 31 de diciembre muestra cuatro tarifas oficiales; desde el 1 de enero no muestra ninguna (hasta que se agregue la de 2027).

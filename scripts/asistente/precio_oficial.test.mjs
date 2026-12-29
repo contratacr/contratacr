@@ -20,9 +20,23 @@ test('the rule: below the lowest minimum of the same unit, or of the same work',
  const g={service:'s',official:[m(100,'por sesión')],jobs:[{...job,level:'range',low:90,typical:95,es:'a'}]};
  assert.deepEqual(lightList({guides:[g]}),{s:[]});
 });
-test('today only the consultation with a lawyer is below its minimum, and no published guide shows an estimate below one',()=>{
- assert.deepEqual(PRICE_GUIDES.flatMap(g=>g.jobs.filter(officialInstead).map(j=>`${g.service}/${j.id}`)),['legal/consulta-legal']);
+test('the jobs that are below their minimum today, and no published guide shows an estimate below one',()=>{
+ assert.deepEqual(PRICE_GUIDES.flatMap(g=>g.jobs.filter(officialInstead).map(j=>`${g.service}/${j.id} ${officialInstead(j).low}`)).sort(),[
+  'legal/consulta-legal 90750','odontologia/blanqueamiento-dental 134000','odontologia/consulta-dental 36000','odontologia/cordal-cirugia 112000','odontologia/corona-zirconio 229000',
+  'odontologia/extraccion-dental 40000','odontologia/nervio-muela 180000','odontologia/resina-dental 43000','ortodoncia/consulta-ortodoncia 36000']);
  for(const g of PRICE_GUIDES)for(const j of g.jobs)if(!officialInstead(j))assert.equal(officialMinimumOver(g.official,j,estimate(j).low),undefined,j.id);
+});
+test('a dental job is compared with the minimum of its own procedure, never with the cheapest of the schedule',()=>{
+ const tarifa=PRICE_GUIDES.find(g=>g.service==='odontologia').official,min=(id,unit,low)=>officialMinimumOver(tarifa,{id,unit,currency:'CRC'},low)?.low;
+ // A cleaning of ₡37,500 is above its ₡37,000: the ₡36,000 of a visit, of the same unit, is not asked of it, and the other way around.
+ assert.equal(min('limpieza-dental','visita',37500),undefined);assert.equal(min('limpieza-dental','visita',36500),37000);
+ assert.equal(min('cordal-simple','trabajo',40000),undefined);assert.equal(min('nervio-muela','trabajo',150000),180000);
+});
+test('the assistant: beside an estimate, a minimum is not spoken of as published prices',async()=>{
+ for(const [locale,dicho] of [['es',/En los estimados, la mitad de los precios publicados/],['en',/In the estimates, half of the published prices/]]){
+  const {text}=await ver.propose({servicio:'odontologia',lugar:'',trabajo:''},{locale});
+  assert.match(text,dicho);assert.match(text,locale==='en'?/official minimum ₡43,000/:/mínimo oficial ₡43\.000/);
+ }
 });
 test('common questions: the official figure and its link, nothing of the estimate',()=>{
  for(const en of [false,true]){

@@ -4220,12 +4220,63 @@
      "high": 300000
     },
     {
+     "id": "extraccion-dental",
+     "es": "Extracción de una pieza dental, sin contar cordales",
+     "en": "Tooth extraction, not counting wisdom teeth",
+     "unit": "unidad",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Admira Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Heredia, cantón central y Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Grupo Dental CIMA (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/oscar-arango-pietersz",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
+    },
+    {
      "id": "nervio-muela",
      "es": "Tratamiento de nervio de una muela, sin la restauración final",
      "en": "Molar root canal, without the final restoration",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
       {
        "name": "Dr. Esteban Cubero (HuliHealth)",
@@ -4266,87 +4317,125 @@
        "zone": "Tibás",
        "published": null,
        "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Lorena León (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/lorena-leon-bratti",
-       "type": "negocio",
-       "low": 180000,
-       "tax": "no_indica",
-       "zone": "Escazú y San José, cantón central",
-       "published": null,
-       "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 150000,
-     "typical": 150000,
-     "high": 150000
-    },
-    {
-     "id": "extraccion-dental",
-     "es": "Extracción de una pieza dental, sin contar cordales",
-     "en": "Tooth extraction, not counting wisdom teeth",
-     "unit": "unidad",
-     "currency": "CRC",
-     "count": 5,
-     "sources": [
-      {
-       "name": "Dra. Karen Solano",
-       "url": "https://www.drakarensolano.com/servicios-y-precios",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Admira Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
-       "type": "negocio",
-       "low": 35000,
-       "tax": "no_indica",
-       "zone": "Heredia, cantón central y Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Navas Dental (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
-       "type": "negocio",
-       "low": 40000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
-       "type": "negocio",
-       "low": 45000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Grupo Dental CIMA (HuliHealth)",
-       "url": "https://www.hulihealth.com/en/doctor/oscar-arango-pietersz",
-       "type": "negocio",
-       "low": 70000,
-       "tax": "no_indica",
-       "zone": "Escazú",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference",
-     "why": "one_area"
+     "level": "reference"
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "minimo",
+     "es": "Limpieza profiláctica con flúor",
+     "en": "Prophylactic cleaning with fluoride",
+     "low": 37000,
+     "unitEs": "por limpieza",
+     "unitEn": "per cleaning",
+     "noteEs": "Sin raspado; con raspado el mínimo es ₡50.000.",
+     "noteEn": "Without scaling; with scaling the minimum is ₡50,000.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    },
+    {
+     "kind": "minimo",
+     "es": "Resina simple",
+     "en": "Simple composite filling",
+     "low": 43000,
+     "unitEs": "por resina",
+     "unitEn": "per filling",
+     "noteEs": "Una resina compleja tiene un mínimo de ₡61.000.",
+     "noteEn": "A complex filling has a minimum of ₡61,000.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    },
+    {
+     "kind": "minimo",
+     "es": "Consulta odontológica específica",
+     "en": "Specific dental visit",
+     "low": 36000,
+     "unitEs": "por consulta",
+     "unitEn": "per visit",
+     "noteEs": "La consulta diagnóstica, con cuatro radiografías, modelos y odontograma, tiene un mínimo de ₡48.000.",
+     "noteEn": "A diagnostic visit, with four X-rays, models and a dental chart, has a minimum of ₡48,000.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    },
+    {
+     "kind": "minimo",
+     "es": "Blanqueamiento en sillón dental",
+     "en": "In-office teeth whitening",
+     "low": 134000,
+     "unitEs": "por tratamiento",
+     "unitEn": "per treatment",
+     "noteEs": "El blanqueamiento mixto tiene un mínimo de ₡178.000.",
+     "noteEn": "Combined in-office and at-home whitening has a minimum of ₡178,000.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    },
+    {
+     "kind": "minimo",
+     "es": "Cirugía de cordal impactada o mal ubicada",
+     "en": "Surgery on an impacted or misplaced wisdom tooth",
+     "low": 112000,
+     "unitEs": "por cirugía",
+     "unitEn": "per surgery",
+     "noteEs": "Incluye las que salieron solo en parte.",
+     "noteEn": "It includes partly erupted ones.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    },
+    {
+     "kind": "minimo",
+     "es": "Extracción simple",
+     "en": "Simple extraction",
+     "low": 40000,
+     "unitEs": "por pieza",
+     "unitEn": "per tooth",
+     "noteEs": "Una extracción compleja tiene un mínimo de ₡57.000.",
+     "noteEn": "A complex extraction has a minimum of ₡57,000.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    },
+    {
+     "kind": "minimo",
+     "es": "Corona de zirconio o porcelana",
+     "en": "Zirconia or porcelain crown",
+     "low": 229000,
+     "unitEs": "por corona",
+     "unitEn": "per crown",
+     "noteEs": "Las coronas sobre implante tienen otros mínimos.",
+     "noteEn": "Crowns on implants have other minimums.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    },
+    {
+     "kind": "minimo",
+     "es": "Endodoncia simple de una molar",
+     "en": "Simple root canal on a molar",
+     "low": 180000,
+     "unitEs": "por pieza",
+     "unitEn": "per tooth",
+     "noteEs": "Repetir un tratamiento anterior tiene un mínimo de ₡182.000.",
+     "noteEn": "Redoing an earlier treatment has a minimum of ₡182,000.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    }
+   ]
   },
   {
    "service": "grua",
@@ -6972,7 +7061,22 @@
      "level": "reference"
     }
    ],
-   "official": []
+   "official": [
+    {
+     "kind": "minimo",
+     "es": "Consulta odontológica específica",
+     "en": "Specific dental visit",
+     "low": 36000,
+     "unitEs": "por consulta",
+     "unitEn": "per visit",
+     "noteEs": "La consulta diagnóstica, con cuatro radiografías, modelos y odontograma, tiene un mínimo de ₡48.000.",
+     "noteEn": "A diagnostic visit, with four X-rays, models and a dental chart, has a minimum of ₡48,000.",
+     "sourceEs": "Colegio de Cirujanos Dentistas, tarifas mínimas, La Gaceta 232 de 2024",
+     "sourceEn": "Dental Surgeons association, minimum fees, La Gaceta 232 of 2024",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1",
+     "readOn": "2026-12-29"
+    }
+   ]
   },
   {
    "service": "terapia_lenguaje",
