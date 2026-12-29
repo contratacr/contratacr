@@ -71,21 +71,60 @@ export function cartaDeReferencia(dichos:readonly string[],l:L):string|null{
   es?'A quien corresponda:':'To whom it may concern:',`${es?'Recomiendo a':'I recommend'} ${nombre}. ${cuerpo}`,es?'[Su nombre]\n[Su teléfono]\n[Fecha]':'[Your name]\n[Your phone]\n[Date]'].join('\n');
 }
 
-// ---- A receipt.
-const ABRE_RECIBO=/^\s*(?:(?:h[aá]game|hacer|necesito|ocupo|make|write|i need)(?: me)? )?(?:un |a )?(?:recibo|receipt) (?:de|por|for) .*?\d/i;
-const DE=/(?:a nombre de|recib[ií] de|\bfrom) (\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,3})/u;
+// ---- A receipt. It is written by code, model or not (round 113): who signs is the person, so it stays in brackets and nothing is refused.
+const RECIBO_PEDIDO=/^\s*(?:(?:[Hh][aá]ga(?:me)?|[Hh]acer|[Hh]azme|[Nn]ecesito|[Oo]cupo|[Mm]ake|[Ww]rite|I need|i need|[Cc]an you (?:do|make|write))(?: me)? )?(?:[Uu]n |[Aa] )?(?:[Rr]ecibo|[Rr]eceipt)\b(?! (?:from (?:the|my)|del? (?:el |la )?(?:mec[aá]nico|t[eé]cnico))\b)(?!.*\b(?:says|dice)\b)/u;
+/** «Recibo 400 mil al mes» is what they earn: bare, the paper has to be «recibo de, por, para, a nombre…». */
+const ES_VERBO=/^\s*(?:[Rr]ecibo)\b(?! (?:de|por|para|a nombre)\b)/u;
+const abreRecibo=(x:string):boolean=>RECIBO_PEDIDO.test(x)&&!ES_VERBO.test(x);
+/** A bill of theirs (power, water) is not a receipt to write. */
+const DE_SERVICIO=/\b(?:recibo|receipt) (?:de |del |for )?(?:la |el |the )?(?:luz|agua|electricidad|internet|telefono|cable|ice|aya|cnfl|muni\w*|ccss|caja|marchamo|sueldo|salario|pension|power|water|light|phone)\b|\b(?:alt[oa]|subio|llego|vino|vence|high|went up)\b/;
+const QUIEN=String.raw`((?:(?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor|Mr\.?|Mrs\.?|Ms\.?) )?\p{Lu}[\p{L}'’]+(?: \p{Lu}\p{Ll}+){0,3})`;
+const DE=new RegExp(String.raw`(?:[Aa] nombre de|[Rr]ecib[ií] de|[Ii]n the name of|\b[Ff]rom|me (?:lo |la )?pag[oó]|\bde(?= (?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor) )|[Rr]eceipt for) ${QUIEN}`,'u');
+const MONTO=/(?:\b(?:por|de|for|of|received|recib[ií]) )?[₡$]?\s?\d[\d.,]*(?: ?(?:millones|mill[oó]n)(?: (?:y )?(?:medio|\d[\d.,]*))?)?(?: ?(?:mil|k)\b)?(?: (?:colones|d[oó]lares|dollars?))?/iu;
+/** How it was paid, told with the receipt or after it. */
+const PAGO_CON:[RegExp,string,string][]=[[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?(?:en efectivo)|,?\s*(?:(?:s?he|they) paid (?:in |with )?cash|(?:paid )?in cash)/i,'Pagado en efectivo.','Paid in cash.'],[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?por sinpe(?: m[oó]vil)?|,?\s*(?:(?:(?:s?he|they) )?paid )?(?:by|with|through) sinpe/i,'Pagado por SINPE.','Paid by SINPE.']];
 export function recibo(dichos:readonly string[],l:L):string|null{
- const xs=dichos.slice(-6),i=xs.findLastIndex(x=>ABRE_RECIBO.test(x));if(i<0)return null;
- const x=xs[i]!,n=numerosDichos(x),de=DE.exec(x),por=/(?:\bpor|\bfor) ([\p{L}][\p{L} ]{2,60}?)[.!]?\s*$/u.exec(x.replace(de?.[0]??'\0',''))?.[1];
- if(n.length!==1||!de||!por)return null;
- let v=n[0]!.valores[0]!,nota='';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),es=l==='es',m=(y:number)=>enCifras(y,usd,l);
+ const xs=dichos.slice(-6),i=xs.findLastIndex(x=>abreRecibo(x)&&/\d/.test(x));if(i<0)return null;
+ const x=xs[i]!,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
+ if(n.length!==1||DE_SERVICIO.test(llano(x)))return null;
+ let v=n[0]!.valores[0]!,nota='',pagado='';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),m=(y:number)=>enCifras(y,usd,l);
  /* With no currency, a small number is not taken for colones. */if(!usd&&v<500)return null;
+ const de=DE.exec(x);let quien=de?.[1]??'',/* «I need a receipt for Peter Hall»: the opener goes with the name. */resto=!de?x:/receipt|recibo/i.test(de[0])?x.slice(de.index+de[0].length):x.replace(de[0],' ');
+ for(const [re,a,b] of PAGO_CON)if(re.test(resto)){pagado=es?a:b;resto=resto.replace(re,' ');}
+ let por=resto.replace(/^.*?\b(?:recibo|receipt)\b:?/i,' ').replace(MONTO,' ').replace(/\b(?:(?:s?he|they) paid me|me pag(?:[oó]|aron)|received|recib[ií]|me acaban de pagar)\b/gi,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/^(?:[\s,.:]|\b(?:por|de|for|para)\b)+/i,'').replace(/(?:[\s,.!:]|\b(?:por|de|for|a)\b)+$/i,'');
+ /* What is left has to be plainly the reason; an order or a question is not. */
+ if(por&&(por.length>80||/\by que\b/i.test(por)||/[?¿]/.test(x)||!/^[\p{L}\d ,'’-]+$/u.test(por)||/\b(?:que|that|pero|but|como|how)\b/i.test(por)))return null;
+ if(!quien&&!por&&!/^\s*(?:h[aá]ga(?:me)?|necesito|ocupo|make|write|i need|can you)/i.test(x))return null;
  for(const y of xs.slice(i+1)){
-  const t=llano(y).replace(/[.!]+$/,''),c=/^(?:no,? )?(?:change it to|make it|it was|fueron|era[n]?|cambielo a|mejor) (\d[\d.,]*(?: ?(?:mil|k))?)(?: (?:colones|dollars?|d[oó]lares))?$/.exec(t);
+  const t=llano(y).replace(/[.!]+$/,''),c=/^(?:(?:no|me equivoque|perdon|sorry),? )?(?:change it to|make it|it was|its|son|es|fueron|era[n]?|cambielo a|mejor) \$?(\d[\d.,]*(?: ?(?:millones|millon))?(?: \d[\d.,]*)?(?: ?(?:mil|k))?)(?: (?:colones|dollars?|dolares))?(?:,? sorry)?$/.exec(t);
   if(c){v=numerosDichos(c[1]!)[0]!.valores[0]!;if(v<(usd?10:500))return null;nota='';continue;}
   if(/^(?:(?:ya|solo|me) )*(?:pago|dio|paid)(?: me)? (?:la mitad|half)$/.test(t)){nota=es?`Es la mitad de ${m(v)}; queda pendiente ${m(v/2)}.`:`It is half of ${m(v)}; ${m(v/2)} is still due.`;v/=2;continue;}
+  const con=PAGO_CON.find(([re])=>re.test(y)&&!y.replace(re,'').replace(/[\s.!]+/g,''));if(con){pagado=es?con[1]:con[2];continue;}
+  /* «El cliente es Gerardo Vindas», «pagó un señor Mauricio, en efectivo»: who paid. */
+  const paga=new RegExp(String.raw`^\s*(?:[Ee]l cliente es|[Pp]ag[oó]|[Mm]e pag[oó]|[Tt]he client is) (?:un |el )?((?:[Ss]eñora? )?${QUIEN.slice(1,-1)})(,? (?:en efectivo|por sinpe|in cash))?[.!]?\s*$`,'u').exec(y);
+  if(paga&&!quien){quien=paga[1]!;const c2=paga[2]&&PAGO_CON.find(([re])=>re.test(paga[2]!));if(c2)pagado=es?c2[1]:c2[2];continue;}
+  /* «Fue doña Flor, por arreglar la llave»: what was missing. */
+  const f=new RegExp(String.raw`^\s*(?:[Ff]ue|[Ee]ra|[Ee]s|[Ii]t was|[Ff]rom) ${QUIEN}(?:,? (?:por|for) (.+?))?[.!]?\s*$`,'u').exec(y);
+  if(f&&(!quien||!por)){quien=f[1]!;if(f[2])por=f[2];continue;}
   return null;
  }
  return [es?'Puede copiar este recibo. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'You can copy this receipt. It has only what you told me; change what is in brackets:',
-  es?`Recibí de ${de[1]} la suma de ${m(v)} por ${por}.`:`Received from ${de[1]} the sum of ${m(v)} for ${por}.`,...(nota?[nota]:[]),es?'Fecha: [fecha]\nFirma: [su nombre]':'Date: [date]\nSigned: [your name]'].join('\n');
+  es?`Recibí de ${quien||'[nombre de quien paga]'} la suma de ${m(v)} por ${por||'[concepto del pago]'}.`:`Received from ${quien||'[name of who pays]'} the sum of ${m(v)} for ${por||'[what the payment is for]'}.`,...(nota?[nota]:[]),...(pagado?[pagado]:[]),es?'Fecha: [fecha]\nFirma: [su nombre]':'Date: [date]\nSigned: [your name]'].join('\n');
+}
+
+// ---- A message in Spanish, when what goes in it can be said to them as it is (round 113).
+const MSJ_ES=/^\s*(?:por favor )?(?:[Ee]scr[ií]bale|[Mm][aá]ndele|[Dd][ií]gale|[Aa]v[ií]sele)(?: un mensaje(?:ito)?)? a ((?:(?:[Dd]on|[Dd]oña) )?\p{Lu}\p{Ll}+),? (preguntando(?:le)? si|diciendo(?:le)? que|que) (.+?)[.?!]*\s*$/u;
+export function recadoEnEspanol(dichos:readonly string[],l:L):string|null{
+ const m=l==='es'?MSJ_ES.exec(dichos.at(-1)??''):null;if(!m)return null;
+ const [,quien,como,dicho]=m,t=llano(dicho!);
+ /* Of somebody else («que le», «su») or an order («que me avise»): the words would have to change. */
+ if(/\by que\b/.test(t)||/\b(?:le|les|el|ella|su|sus)\b/.test(t.replace(/\bel (?=[a-z]+ (?:llego|esta|quedo))/g,''))||!/^(?:ya|no puedo|no voy|voy|llego|puedo|podemos|hoy|manana|estoy|tengo|la |las |los )/.test(t))return null;
+ return `Puede copiar este mensaje:\n${may(quien!)}, ${/^preguntando/.test(como!)?`¿${dicho}?`:punto(dicho!)}`;
+}
+
+// ---- «Write a text to Mr. Lee asking if I can…».
+const PREGUNTA=new RegExp(String.raw`^\s*(?:[Pp]lease )?(?:(?:[Ww]rite|[Ss]end)(?: me)? (?:a )?(?:short )?(?:message|text|note) (?:to|for)|[Tt]ext|[Aa]sk|[Mm]essage) ${NOMBRE},? (?:asking )?if I can (.+?)[.?!]*\s*$`,'u');
+export function preguntaEnIngles(dichos:readonly string[],l:L):string|null{
+ const m=l==='en'?PREGUNTA.exec(dichos.at(-1)??''):null;
+ return m?`Here is your message, ready to copy:\nHi ${m[1]},\nCould I ${m[2]}?`:null;
 }

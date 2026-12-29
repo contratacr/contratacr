@@ -38,8 +38,13 @@ const SHOPS=/^(?:ferreterias|farmacias|supermercados|tiendas|mercados-y-carnicer
 /** Of the workshops, only the ones that sell: not the mechanic nor the car wash. */
 const laVende=(seccion:string,kind:string)=>SHOPS.test(seccion)||seccion==='talleres'&&/^(?:parts|tyres)$/.test(kind);
 
+/** A cylinder of cooking gas is brought by the service that sells it: «gas para la cocina en Jacó», «quién me trae» (round 113). */
+const PIDE_GAS=/\b(?:donde|where|quien|who|necesito|ocupo|i need|acabo|ran out|cilindros?|cylinders?|propane|cooking gas|gas (?:para|de) (?:(?:la|mi) )?cocin\w*|gas for (?:my|the) (?:stove|kitchen))\b/,NO_ES_PEDIRLO=/\b(?:cuant[oa]s?|how (?:much|many|do|to|can)|como|precio|price|fug\w*|leak\w*|huele|smell\w*|instal\w*|revis\w*|guard\w*|vendo|reparto|ofrezco|i sell|i deliver)\b/;
+const pideGas=(text:string,l:Idioma):boolean=>{const t=llano(text);return PIDE_GAS.test(t)&&!NO_ES_PEDIRLO.test(t)&&objetivoDe(text,l)?.servicio==='servicio_gas';};
+
 /** A thing that a kind of shop sells: the app answers with that list, and the model, which has no directory, is not asked. */
 export function esDeTienda(text:string,l:Idioma):boolean{
+ if(pideGas(text,l))return true;
  if(!pideCosa(text))return false;
  const o=objetivoDe(text,l),v=o?.vistas[0] as {section:string;texto?:string;filtro?:{kind?:string|string[]}}|undefined,k=v?.filtro?.kind;
  // Tires are a service with its own list. A view by `texto` is a trade looked up among the places, not a shop.
@@ -62,7 +67,7 @@ export function conPreguntarAntes(replies:AsistenteReply[],text:string,l:Idioma)
  if(!x||x.kind!=='answer'||!x.href)return replies;
  const u=new URL(x.href,'http://x'),[seccion='',categoria='']=u.pathname.replace(/^\/en(?=\/)/,'').slice(1).split('/');
  // Professionals: only where what they ask for is a thing they may sell (tires, a filter, a part).
- const vende=seccion==='profesionales'&&(categoria==='cambio-llantas'||/\b(?:filtros?|repuestos?|piezas?|filters?|parts?)\b/.test(llano(text)));
+ const vende=seccion==='profesionales'&&(categoria==='cambio-llantas'||categoria==='servicio-gas'||/\b(?:filtros?|repuestos?|piezas?|filters?|parts?)\b/.test(llano(text)));
  if(!laVende(seccion,u.searchParams.get('kind')??'')&&!vende)return replies;
  const rubro=ASK_BUSINESSES_ENABLED?rubroDe(seccion,u.searchParams.get('kind')??''):null,nombre=u.searchParams.get('canton');
  const canton=nombre?PROVINCES.flatMap(p=>p.cantons).find(c=>c.name===nombre)?.id:undefined;

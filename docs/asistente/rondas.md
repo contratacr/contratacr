@@ -2376,3 +2376,34 @@ Nota de quien corrigió: no hubo lector aparte.
 - Con el modelo: un recibo «a nombre de» se negó a escribirlo sin saber quién firma, y una carta de trabajo quedó dirigida a la persona recomendada. «Gas para la cocina en Jacó» no muestra lista.
 - Sin modelo: «add a note that it is valid 15 days» y «he wants it to include paint» quedan citados tal cual; «sell ice» ofrece impermeabilización; «write a text to Mr. Lee asking if...» no se escribe.
 - Dos ofertas para escoger («first guy…», «second one…») todavía se suman sin modelo (ya pasaba).
+
+## Ronda 113, recibos, gas y dos ofertas para escoger (2026-12-29)
+
+30 conversaciones nuevas en español e inglés (`charlas/ronda113-2026-12-29.json`), 10 de reserva (`-reserva`) y 8 escritas después de corregir (`-nueva`). Antes `e4cf5e32`, con el modelo primero y sin modelo.
+
+### Lo que estaba mal
+- **Con el modelo, un recibo se negaba** («sin saber quién firma») o contestaba que ContrataCR no da facturas. Ahora el recibo con su monto lo escribe el código, haya modelo o no: firma entre corchetes, y se le puede cambiar el monto, decir cómo pagó o quién pagó. Un recibo de luz o de agua, o uno que les dieron, no se toca.
+- **Gas para la cocina** no mostraba lista al pedirlo («quién me trae», «gas for my stove»): ahora la saca la aplicación, sin preguntar al modelo.
+- **Aguinaldo de quien limpia:** el modelo decía que no calcula; contesta la regla (lo ganado entre 12).
+- «La cocina de gas no prende» preguntaba por un chef.
+- Sin modelo: dos ofertas para escoger terminaban en «¿de quién es la cotización?» o «No le entendí» (`comparar-ofertas.ts`); un mensaje a don Luis o a Mr. Lee no se escribía; «me pagaron 30 mil, fue doña Flor» mostraba floristerías; «quite las fechas» no las quitaba; «add a note that...» quedaba citada con la orden; «tengo noveno año» iba a Experiencia.
+
+### Medición
+Nota de quien corrigió: no hubo lector aparte.
+
+| Conversaciones bien | Antes | Después |
+|---|---|---|
+| 40 (principales y reserva), con el modelo | 30 | 39 |
+| 40, sin modelo | 13 | 30 |
+| 8 nuevas, con el modelo, primer intento | 4 | 6 |
+| 8 nuevas, con el modelo, tras corregir con ellas | | 7 |
+
+- La reserva se escribió antes de leer el código, pero se miró al corregir: no sirve como reserva. La medida de frases no vistas es el primer intento de las 8 nuevas.
+- Sin modelo, contra el código de antes, en las charlas anteriores (2 374 conversaciones) cambiaron respuestas en recibos (ahora se escriben y se corrigen), en gas (lista y nota), y en una nota de cotización.
+- Pruebas: falla una de `tests/ci` (`section-impact`), porque el commit que usa de muestra no está en este clon.
+- Neuronas: unas 1 300 en la ronda; en el día de Cloudflare van unas 10 550 de 60 000 según lo anotado en la bitácora.
+
+### Abierto
+- Con el modelo: «260 plus tax» contra 300 no lo calcula (dice no saber la tasa); «uno de 130 mil y otro de 110 mil sin IVA» se lee como los dos sin IVA.
+- «Recibo pagos por sinpe al 8888 8888» explica cómo escribir un recibo y toma el número como monto (ya pasaba).
+- Sin modelo: tres ofertas no se comparan; currículums dictados siguen citando la frase tal cual («trabajé en...»); «he wants it to include paint» y «sell ice» siguen como en la 112; «era de noviembre, no de diciembre» no cambia el recibo.

@@ -381,6 +381,7 @@ const HECHOS:[RegExp,string][]=[
  // for whoever has no other one (the first list, without the services that were approved later).
  [DE_TECNICO_DE_GAS,'instalacion_y_certificacion_de_red_de_gl'],[DE_TECNICO_DE_GAS,'servicio_gas'],
  // «Gas para la cocina» is the cylinder, not a chef.
+ [/\b(?:cocina|plantilla) de gas (?:no (?:prende|enciende|funciona)|se apaga)\b|\bgas stove (?:wont|will not|does not|doesnt) (?:light|turn on|work)\b/,'reparacion_electrodomesticos'],
  [/\b(?:gas (?:para|de) (?:(?:la|mi) )?cocin(?:a|ar)|cooking gas|gas for (?:my|the) (?:stove|kitchen))\b/,'servicio_gas'],
  // Bars to hold on to in the bathroom: whoever drills and fits them.
  [/\b(?:agarraderas?|agarradores|barras? (?:de (?:apoyo|seguridad|sujecion)|para (?:sostenerse|agarrarse))|pasamanos (?:para|en|de) (?:el |un )?(?:bano|ducha)|grab ?(?:bars?|rails?)|handrails? (?:in|for) (?:the |a |my )?(?:bath\w*|shower|toilet))\b(?!.{0,24}\b(?:puertas?|gavetas?|cajones|muebles?|bus|carro|doors?|drawers?|cabinets?|car)\b)/,'remodelacion'],
