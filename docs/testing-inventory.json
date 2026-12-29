@@ -100882,62 +100882,66 @@
         },
         {
           "line": 56,
+          "title": "\"the categories are shown in turns: services, then businesses (owner 2026-12-28)\""
+        },
+        {
+          "line": 65,
           "title": "\"every live service id has its place exactly once; duplicates resolve to their live id\""
         },
         {
-          "line": 66,
+          "line": 75,
           "title": "\"every section, place subcategory and kind has its place; every address resolves and is listed once\""
         },
         {
-          "line": 81,
+          "line": 90,
           "title": "\"everything is reachable from the menu: every visible service, every section that is on\""
         },
         {
-          "line": 98,
+          "line": 107,
           "title": "\"one row per intent: no two rows are the same Yelp category\""
         },
         {
-          "line": 103,
+          "line": 112,
           "title": "\"a merged row keeps every service reachable: its page lists the professionals of each one next to the businesses\""
         },
         {
-          "line": 124,
+          "line": 133,
           "title": "\"a child takes its parent's level when the parent is hidden\""
         },
         {
-          "line": 130,
+          "line": 139,
           "title": "\"Yelp parents: a sample of each kind\""
         },
         {
-          "line": 135,
+          "line": 144,
           "title": "\"an admin category outside the tree is never lost: the heading of its database group\""
         },
         {
-          "line": 145,
+          "line": 154,
           "title": "\"service pickers: the same headings, names and order, nothing dropped\""
         },
         {
-          "line": 158,
+          "line": 167,
           "title": "\"names: one per section, none repeated, both languages\""
         },
         {
-          "line": 169,
+          "line": 178,
           "title": "\"the drawn menu, the page titles and the suggestions use the same names and addresses\""
         },
         {
-          "line": 184,
+          "line": 193,
           "title": "\"«Ver todo» of a heading searches its services only\""
         },
         {
-          "line": 194,
+          "line": 203,
           "title": "\"docs/categorias.md is the current tree (node scripts/directory/categorias-doc.mjs)\""
         },
         {
-          "line": 206,
+          "line": 215,
           "title": "\"a search alone never opens with a filter on, in any category\""
         },
         {
-          "line": 223,
+          "line": 232,
           "title": "\"a filter that is chosen does count, and clearing keeps the category and the place\""
         }
       ]

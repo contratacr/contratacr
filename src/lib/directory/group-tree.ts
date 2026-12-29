@@ -1,4 +1,4 @@
-import { CATEGORY_TREE, type TreeHeading, type TreeRow } from "./category-tree";
+import { CATEGORY_TREE, HEADING_ORDER, type TreeHeading, type TreeRow } from "./category-tree";
 import { activeSubcategory, subcategoryByKey, subcategoryHref } from "./place-subcategories";
 import { kindLabel, placeSection, placeSectionById } from "./place-verticals";
 import { isBusinessServiceId } from "./service-business-sections";
@@ -79,7 +79,7 @@ for (const [duplicate, live] of Object.entries(DUPLICATE_SERVICE_IDS)) {
 }
 
 /** Heading ids in the order shown. */
-export const TREE_GROUP_IDS: readonly string[] = CATEGORY_TREE.map((h) => h.id);
+export const TREE_GROUP_IDS: readonly string[] = HEADING_ORDER;
 /** Position of a service in the tree (the unlisted ones last). */
 export const treeServiceOrder = (id: string): number => SERVICE_ORDER.get(id) ?? SERVICE_ORDER.size;
 
@@ -187,7 +187,7 @@ export function categoryMenu(catalogue: readonly CatalogueItem[], enabled: reado
   });
   const extra = [...visible].filter((id) => !SERVICE_PLACE.has(id)).sort();
   const groupOf = new Map(catalogue.map((x) => [x.id, x.groupId]));
-  return CATEGORY_TREE.map((h) => ({
+  return TREE_GROUP_IDS.map((id) => HEADING_BY_ID.get(id)!).map((h) => ({
     id: h.id,
     label: { es: h.es, en: h.en },
     rows: [

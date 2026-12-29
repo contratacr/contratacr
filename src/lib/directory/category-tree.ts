@@ -19,7 +19,7 @@
  * - A type that the data does not tell apart yet, but its name does (a barber shop filed as a hair salon), is a row by `q`:
  *   the word its businesses carry in their name.
  * - Ids and URLs never change. A kind with fewer than MIN_VALUE_PLACES places in the country is not listed (KINDS_NOT_LISTED).
- * - Order of the headings: the one people know from Yelp's «All Categories» (owner's screenshots, 2026-12-22). Never payment.
+ * - The headings are written here in the order of Yelp's «All Categories»; the order people SEE is HEADING_ORDER. Never payment.
  */
 export type TreeRow = {
   key: string;
@@ -452,6 +452,26 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
 
 /** Short lists over the headings in «Más categorías», like Yelp's «More Categories» (owner's screenshots, 2026-12-22): rows
  * of the tree by key, in this order («Popular» = the three services most searched on ContrataCR, the head of DEMANDA_DE_SERVICIOS, not Yelp's). A row that is off (its section is closed) is left out. */
+
+/**
+ * ORDER IN WHICH THE HEADINGS ARE SHOWN (owner 2026-12-28: the first ones were almost all businesses): a heading of
+ * services, then one of businesses, and so on. The only origin of that order (menus, /servicios, home tabs, pickers); the
+ * order of CATEGORY_TREE above decides other things (which row a service belongs to) and is not what people see.
+ * Services go by measured demand (DEMANDA_DE_SERVICIOS, people who searched in production, 2 Aug to 1 Oct 2026). There is
+ * no measure of searches for businesses in the repository: their turn is a short curated list, not a measurement.
+ */
+export const HEADING_ORDER: readonly string[] = [
+  "hogar", "restaurantes",
+  "servicios-locales", "comer",
+  "salud", "comercios",
+  "profesional", "turismo",
+  "mudanzas-y-envios", "vida-nocturna",
+  "tecnologia", "vida-activa",
+  // The rest: still in turns where there is one of each.
+  "belleza", "automotriz", "eventos", "educacion", "mascotas", "dinero", "arte", "servicios-publicos",
+  "sabor-local", "medios", "organizaciones-religiosas",
+];
+
 export const CATEGORY_SHORTCUTS: readonly { id: string; es: string; en: string; rows: readonly string[] }[] = [
   { id: "popular", es: "Popular", en: "Popular", rows: ["electricidad", "reparacion_electrodomesticos", "pintura"] },
   { id: "bebidas", es: "Bebidas y antojos", en: "Snacks & drinks", rows: ["p-cafes:cafeterias", "p-cafes:bares", "p-cafes-bakery"] },

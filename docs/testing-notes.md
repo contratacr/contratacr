@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: categorías en turnos (una de servicios y una de negocios)
+- [ ] `/servicios` (teléfono, computadora y app; es y en) empieza: Servicios para el hogar, Restaurantes, Reparaciones, Supermercados, Salud y medicina, Compras, Servicios profesionales, Hoteles y viajes, Mudanzas y envíos, Bares y cervecerías, Tecnología, Deporte y paseos.
+- [ ] El menú "Categorías" de la computadora muestra el mismo orden.
+- [ ] Inicio: las pestañas de servicios y negocios siguen en turnos, en ese mismo orden (salen solo las que tienen cuatro fotos).
+- [ ] No cambian direcciones, buscador, fotos ni iconos. Producción sin directorio queda igual.
+- El orden de los de negocios es una lista curada, no una medición. Prueba: `tests/e2e/group-tree-unit.spec.ts`.
+
 ## 28 dic: la flecha "atrás" ya no entra en bucle (guías de precios y demás pantallas)
 - [ ] En el teléfono, abrir una guía por su enlace (es y en): flecha → índice de guías; flecha → inicio.
 - [ ] Índice → guía → "Guías relacionadas" dos veces → flecha: deshace el camino guía por guía, luego el índice y el inicio.
