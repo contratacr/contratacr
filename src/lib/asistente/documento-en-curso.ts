@@ -251,7 +251,12 @@ function leeTodo(doc:Doc,ys:readonly string[],l:L,pidio?:readonly (Pide|null)[])
 }
 /** The first word that opens the document: «cover letter for a hotel, front desk». */
 const ABRE=V('curricul\\w*','cv','hoja de vida','carta','resume','cover letter','cotizacion','proforma','quote','estimate','cotizar(?:le)?','bid');
+/** «Haga mi currículum: chofer, 10 años» (round 117): what follows the request is told; with the request in front, its piece was thrown away. */
+const PEDIDO_CV=/^\W*(?:(?:hola|buenas|bueno|ok|y|por favor|porfa|please|hi|hello)[\s,.]+)*(?:(?:ocupo|necesito|quiero|quisiera|h[aá]ga(?:me)?|hacer(?:me)?|hazme|deme|make(?: me)?|write(?: me)?|i need|i want|can you (?:make|do|write)(?: me)?|help me (?:with|make|do))(?: hacer| que me hagan?)?\s+)?(?:(?:un|una|mi|el|la|a|an|my)\s+)?(?:curr[ií]cul(?:um|o)?|cv|hoja de vida|resume|r[eé]sum[eé])(?:\s+(?:por favor|porfa|please))?(?:\s*[:,.;\-–—]+\s*|\s+(?=(?:soy|tengo|i am|i'm|im)\b|(?!(?:para|de|del|como|en|for|of|as|to|at|in|with|con)\b)\S.*\d))(?=\p{L}|\d)/iu;
+/** «…, 10 años»: how long, told apart from what. */
+const SOLO_TIEMPO=/^(?:(?:con|hace|como|unos|y|and|for|about|like) )*\d{1,2} (?:anos?|meses|years?|months?)(?: (?:de experiencia|of experience|experience))?$/;
 function deLaPersona(k:EnCurso,x:string,l:L):void{
+ x=x.replace(PEDIDO_CV,'');
  const T=l==='en'?TRABAJO_EN:TRABAJO_ES;
  const antes=k.datos.length;let sueltos:string[]=[],seccion:Parte|null=null;
  // «No 2, fueron 3 años», «wait no, more like 14 lol typo»: the figure, said plainly.
@@ -301,6 +306,12 @@ function deLaPersona(k:EnCurso,x:string,l:L):void{
   {const p=/^(?:(?:no|mejor|actually|better) )*(?:de|como|as an?) ([a-z ]{4,40})$/.exec(t)?.[1];if(p&&p.split(' ').length<=6&&T.test(p)&&!/\b(?:trabaj|fui|era|years|anos)\w*/.test(p)&&k.datos.length===antes){k.puesto=conTildes(p,l).toLowerCase();continue;}}
   {const e=/^(?:la empresa|el lugar|el negocio|the company|company)(?: (?:se llama|es|is))? (.+)$/i.exec(c.trim())?.[1];if(e&&k.doc==='carta'){k.empresa=e.trim();continue;}}
   if(/^(?:es|seria|its|it is) (?:para|for) /.test(t)&&PUESTO.test(t)&&k.puesto)continue;
+  // «Chofer, licencia B3, 10 años»: the time goes to the job that has none, or to the trade just told; alone, it is experience.
+  if(k.doc!=='cotizacion'&&k.doc!=='oferta'&&SOLO_TIEMPO.test(t)&&(+/\d+/.exec(t)![0]<18||/experien|^(?:con|hace) /.test(t))){
+   const de=k.datos.findLast(d=>d.parte==='experiencia'),dura=conTildes(c.replace(RELLENO_FIN,'').replace(/[\s.]+$/,'').trim(),l);
+   if(de&&!/\b(?:anos?|meses|years?|months?)\b/.test(plano(de.texto))&&!sueltos.length){de.texto+=`, ${dura}`;de.completo=true;continue;}
+   if(!de||sueltos.length){const que=sueltos.join(', ');sueltos=[];k.datos.push({parte:'experiencia',texto:M(que?`${que}, ${dura}`:/experien/.test(t)?dura:`${dura} ${l==='es'?'de experiencia':'of experience'}`),completo:false});continue;}
+  }
   if(EDAD.test(t)||k.puesto&&t.replace(/^(?:(?:es|seria|its|it is|para|for|de|un|una|an?|as|puesto) )+/,'')===plano(k.puesto))continue;
   // «Ponga que…»: what comes after is told, unless they had said it is not so (`niegaLoDicho`).
   const PON=/^(?:(?:mejor|actually|just|si|y|ah) )*(?:pong(?:a|ame|ale)|diga(?:le)?|put|say|write|escriba|agregue(?:le)?|add|incluya|include)(?: down)?(?: (?:que|that))? /.exec(t);
@@ -334,6 +345,7 @@ function deLaPersona(k:EnCurso,x:string,l:L):void{
   if(/^(?:mi|my) (?:hij|chiquit|bebe|espos|marid|mama|papa|son|daughter|kid|husband|wife|mom|dad)/.test(t)){const d=/\b(?:tengo|i have|puedo) .*(?:mananas|tardes|noches|mornings|afternoons|evenings|dias?).*$/.exec(llano(c));if(d)k.datos.push({parte:'disponibilidad',texto:enLimpio(c.slice(d.index),l)});continue;}
   const con=sueltos.length&&(parte==='experiencia'||parte==='estudios')?`${sueltos.join(', ')}, `:'';sueltos=[];const y=enLimpio(con+(PON?c.replace(/^(?:\S+\s+){1,4}?(?=(?:tengo|soy|s[eé]|hablo|trabaj|fui|estudi|he|i\s|i'|that\s|que\s))/i,'').replace(/^(?:que|that)\s+/i,''):sinNombre(c)),l);
   if(y.length<3||y.length>220)continue;
+  /* «Cocinera, 4 años en una soda»: the trade and how long and where are one job. */const antesDe=k.datos.at(-1);if(parte==='experiencia'&&antesDe?.parte==='experiencia'&&/^\p{L}+$/u.test(antesDe.texto)&&/^\d{1,2} (?:anos?|meses|years?|months?) \S/.test(plano(y))){antesDe.texto+=`, ${y}`;antesDe.completo=LUGAR_O_FECHA.test(plano(y));continue;}
   k.datos.push({parte,texto:y,completo:LUGAR_O_FECHA.test(plano(y))});
  }
 }
@@ -370,6 +382,9 @@ function edita(k:EnCurso,x:string,l:L):boolean{
 }
 /** «Mentira, fueron 2», «it was 4 summers, not 5», «make it 200»: the figure told before is not that one. When it is not clear which, it is asked. */
 function corrige(k:EnCurso,x:string):boolean{
+ /* «Son 8 años, me confundí»: the confession is the mark of a correction, wherever it goes (round 117). */const confiesa=/[\s,.;]*\b(?:(?:yo )?me (?:equivoqu[eé]|confund[ií])|my mistake|i got (?:it|that) wrong|i was wrong)(?![\p{L}])[\s,.;]*/iu;if(k.doc!=='cotizacion'&&/(?<!\d)\d{1,2} (?:años?|anos?|meses|mes|years?|months?)(?![\p{L}])/iu.test(x)&&confiesa.test(x))x=`${/\b(?:years?|months?|wrong|mistake)\b/i.test(x)?'sorry':'perdón'}, ${x.replace(confiesa,' ').trim()}`;
+ /* «Also say I have 2 years of college» adds; it puts nothing right. */if(/\b(?:also (?:say|put|add)|college|university|universidad)\b/i.test(x))return false;
+ /* «My brother has 9 years, I have 5»: with somebody else's figure in it, it is asked. */if(/\d/.test(x)&&/\b(?:my|mi) (?:brother|sister|friend|wife|husband|cousin|herman[oa]|amig[oa]|espos[oa]|marido|prim[oa]) (?:has|did|tiene|lleva|fueron) \d/i.test(x)){k.dudas.push(x.replace(/["“”]/g,'').trim());return true;}
  // «Then 2 years as team lead, actually it was 1 and a half»: it corrects itself, and nothing that was told before.
  if(/\d[^.;]{0,60}\b(?:actually|no perdon|perdon|mejor dicho|digo|no no|i mean|sorry|no wait)\b[^.;]*\d/.test(plano(x))){k.dudas.push(x.replace(/["“”]/g,'').trim());return true;}
  // «No fue Metalco, fue Extralum»: one name for the other; if the first is not found, it is asked.

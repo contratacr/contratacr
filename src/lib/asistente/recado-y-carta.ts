@@ -176,3 +176,39 @@ export function constancia(dichos:readonly string[],l:L):string|null{
  for(const y of xs.slice(i+1)){const f=FIRMA.exec(y);if(!f||!/^\p{Lu}/u.test(f[1]!))return null;firma=f[1]!;}
  return ['Puede copiar esta constancia. Lleva solo lo que me contó; cambie lo que va entre corchetes:','Constancia de trabajo',`Hago constar que ${quien} ${punto(hizo!)}`,`Firma: ______________________\n${firma||'[su nombre]'}\nCédula: [número de cédula]\nTeléfono: [su teléfono]\nFecha: [fecha]`].join('\n');
 }
+
+// ---- A resignation letter (round 117): with no model it was an empty form, and the name told after it was «not understood».
+const RENUNCIA=/\b(?:carta de renuncia|resignation letter|letter of resignation)\b/i;
+const ULTIMO_DIA=/\b(?:(?:trabajo|laboro|estoy|me quedo|voy) (?:solo )?hasta|(?:mi|el) (?:[uú]ltimo d[ií]a|salida) (?:es|ser[aá]|ser[ií]a)|(?:ultimo|último) d[ií]a:?|(?:my )?last day (?:is|will be|would be)|(?:i )?(?:work|working) (?:until|through))\s+(?:el )?([^,.;]+?)\s*(?=[,.;]|$)/iu;
+export function renuncia(dichos:readonly string[],l:L):string|null{
+ const xs=dichos.slice(-4),i=xs.findLastIndex(x=>RENUNCIA.test(x));if(i<0||/[?¿]/.test(xs[i]!))return null;
+ const es=l==='es';let nombre='',dia='',lugar='',puesto='';
+ for(const [j,x] of xs.slice(i).entries()){
+  const f=FIRMA.exec(x)??/^\s*(?:[Ii] am|[Ii]'m|[Mm]y name is) (\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){0,3})[.!]?\s*$/u.exec(x);if(j&&f){nombre=f[1]!;continue;}
+  const d=ULTIMO_DIA.exec(x);if(d)dia=d[1]!.trim();
+  let resto=d?x.replace(d[0],' '):x;
+  if(!j){
+   resto=resto.replace(/^.*?(?:carta de renuncia|resignation letter|letter of resignation)\b/i,' ');
+   const p=/\b(?:(?:mi )?puesto de|de mi puesto como|my (?:job|position) as(?: an?)?|as an?)\s+([^,.;]+?)\s*(?=[,.;]|$| (?:en|at) )/iu.exec(resto);if(p){puesto=p[1]!;resto=resto.replace(p[0],' ');}
+   const g=/^\s*(?:para|a|en|at|to|for)\s+((?:(?:el|la|the) )?[^,.;]{3,40}?)\s*(?=[,.;]|$)/iu.exec(resto);if(g&&!/^(?:mi |my )?(?:jef[ea]|boss)$/i.test(g[1]!)){lugar=g[1]!;resto=resto.replace(g[0],' ');}
+  }else if(!d)return null;
+  /* Anything else told is not dropped in silence: the model or the short form take it. */if(resto.replace(/\b(?:y|and|por favor|please|porfa)\b/gi,'').replace(/[^\p{L}\p{N}]+/gu,''))return null;
+ }
+ /* With no day and no name it is the empty form. */if(!dia&&!nombre)return null;if(/^(?:mi|my) /i.test(lugar))lugar='';
+ return [es?'Aquí no hay herramienta para eso, pero puede copiar esta carta. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'There is no tool here for that, but you can copy this letter. It has only what you told me; change what is in brackets:',
+  '[Lugar y fecha]'.replace('Lugar y fecha',es?'Lugar y fecha':'Place and date'),es?`A quien corresponda${lugar?` en ${lugar}`:''}:`:`To whom it may concern${lugar?` at ${lugar}`:''}:`,
+  es?`Por este medio presento mi renuncia${puesto?` al puesto de ${puesto}`:' a mi puesto'}. Mi último día de trabajo será el ${dia||'[fecha de su último día]'}.`:`I hereby resign from my position${puesto?` as ${puesto}`:''}. My last day of work will be ${dia||'[your last day]'}.`,
+  `${es?'Atentamente':'Sincerely'},\n${nombre||(es?'[su nombre]':'[your name]')}`].join('\n');
+}
+
+// ---- A blank of the paper on screen, told afterwards (round 117): «me llamo Daniela Quirós» after a text with [su nombre] was «not understood».
+const DICE_NOMBRE=/^\s*(?:(?:es |ah,? |ok,? )?(?:[Mm]e llamo|[Mm]i nombre es|[Mm]y name is)\s+(\p{L}{2,}(?: \p{L}{2,}){0,3})|(?:(?:[Yy]o )?[Ss]oy|I am|I'm)\s+(\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){1,3}))\s*[.!]?\s*$/u;
+const DICE_CEDULA=/^\s*(?:(?:y )?(?:mi c[eé]dula (?:es|:)?|c[eé]dula:?|my id(?: number)? is)\s*)(\d[\d -]{7,14}\d)\s*[.!]?\s*$/iu;
+const HUECO_NOMBRE=/\[(?:[Ss]u nombre|[Yy]our name)\]/g,HUECO_CEDULA=/\[(?:n[uú]mero de c[eé]dula|su c[eé]dula|[Yy]our ID(?: number)?)\]/g;
+/** `ultimo`: the last answer. The same paper with the blank filled, or null. */
+export function llenarHueco(ultimo:string,text:string):string|null{
+ if(!ultimo.includes('['))return null;
+ const n=DICE_NOMBRE.exec(text),c=DICE_CEDULA.exec(text);
+ if(n){const x=(n[1]??n[2]!).replace(/(^| )(\p{Ll})(?=\p{L}{2})(?!(?:de|del|la)\b)/gu,(_,a:string,b:string)=>a+b.toUpperCase());return HUECO_NOMBRE.test(ultimo)?ultimo.replace(HUECO_NOMBRE,x):null;}
+ return c&&ultimo.match(HUECO_CEDULA)?ultimo.replace(HUECO_CEDULA,c[1]!.trim()):null;
+}

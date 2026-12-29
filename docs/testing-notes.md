@@ -5,6 +5,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Asistente: ronda 117 (2026-12-29)
+
+- [ ] "Haga mi currículum: chofer, licencia B3, 10 años" y "ya": el texto trae el puesto, el tiempo y la licencia. "Con eso" y "that's enough" también lo cierran.
+- [ ] "Me equivoqué, son 12 años" corrige la cifra del currículum.
+- [ ] "Carta de renuncia para el supermercado, trabajo hasta el 15 de enero" y después "me llamo ...": sale la carta, también sin modelo, y el nombre queda puesto.
+- [ ] Constancia o recibo, y después el nombre o la cédula: el mismo papel con el hueco lleno.
+- [ ] "Cóbrele a Pablo los 35 mil que me debe": el mensaje lleva nombre y monto.
+- [ ] "Cuánto cuesta la licencia de moto", el pasaporte, la residencia o la hoja de delincuencia: dice quién fija el monto, sin cifra.
+- [ ] Cotización: "quite el portón" y "agregue lavado 20 mil" vuelven a mostrar la lista completa con el total. Con precios en dólares, el total lleva el signo.
+
 ## Mi negocio: abrir un proyecto sin parpadeo (2026-12-29)
 
 - [ ] Desde Proyectos, tocar una fila: la cabecera y el menú no se mueven; nombre, cliente y fechas salen de una vez y hay un solo esqueleto hasta que todo está listo. El estado aparece una vez y no cambia.
