@@ -2523,3 +2523,34 @@ Con el currículum abierto, «yo hacía las cotizaciones en una ferretería» se
 - Sin modelo, en la reserva: «Cartago» agregado al currículum no queda; una pregunta de licencia en inglés seguida de «soy extranjero» no se sigue bien.
 - El cobro dice «pago del trabajo de [qué hizo]» aunque sea un préstamo; «text Sara to collect...» ofrece redactar en vez de escribir.
 - Los currículums dictados sin modelo siguen siendo frases sueltas.
+
+## Ronda 118, fuentes para las guías de precios y pendientes de la 117 (2026-12-29)
+
+Antes `4ad48e18`. Sin modelo: 0 neuronas en la ronda; en el día siguen unas 18 800 de 60 000. Fuentes, montos y sitios descartados: `docs/directory/guias-de-precios.md`, "Ronda 118".
+
+### Precios
+- 12 precios nuevos publicados en 10 trabajos. Pasan de 94 a 96 trabajos y de 50 a 51 con precio típico (perro pequeño). Nuevos: "Fontanero por hora" y la visita de diagnóstico de un electricista.
+- El asistente ya no toma "cuánto cobra por venir a ver" ni "find a hidden leak" por otro trabajo de la guía.
+
+### Pendientes de la 117
+- "Cartago" o "agregue Cartago" en un currículum es dónde vive, no el nombre, y queda en el texto final. "Vivo en..." también se perdía al final.
+- Un préstamo se cobra como préstamo. "Text Sara to collect..." y "cóbrele a Pablo..." dan el mensaje escrito, con el motivo si lo dijeron.
+- Licencia de conducir: "soy extranjero" sigue el hilo, y preguntar qué piden dice quién lo define y qué preguntar. No se afirma ningún requisito.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5; sin modelo)
+| Conversaciones que cambiaron | Antes | Después |
+|---|---|---|
+| Precios (14) | 3,00 | 3,50 |
+| Pendientes (18) | 1,50 | 4,33 |
+| Reserva, escrita antes de medir y corrida una vez (11 de 17) | 2,27 | 3,91 |
+
+- Ninguna bajó. Las conversaciones y la reserva las escribió quien corrigió: no son una muestra independiente.
+- Cinco respuestas de la reserva se corrigieron después de esa lectura (visita con monto, tres cobros y la licencia de "I'm American"); esa versión no se volvió a calificar.
+- Charlas anteriores sin modelo (5 317 conversaciones, 15 837 turnos): cambian 51 turnos. Dos eran un error de esta ronda ("in Grecia", después de pedir un fontanero, se iba al currículum); corregido con prueba. "En San Carlos", después de contar un trabajo, es de ese trabajo.
+- Pruebas: 1 888 bien (asistente y guías); `tsc`, `text:check` y `lint:i18n` bien. Cinco esperaban cifras o respuestas de antes y se pasaron a las nuevas.
+
+### Abierto
+- No se corrió con modelo. Sin él, "¿y por hora?" o "¿y por arreglar una fuga?" después de un precio no se contestan.
+- "A cómo cobra la hora un fontanero en Heredia" lista fontaneros y no dice el precio; "cortarle el pelo a mi french poodle" se lee como comida francesa.
+- Con palabras de más ("fumigar una casa de tres cuartos") la guía dice cuántos precios hay y no el monto.
+- "Currículum de mesera, 3 años" pierde el puesto en el texto sin modelo.

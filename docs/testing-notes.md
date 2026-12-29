@@ -5,6 +5,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Asistente y guías de precios: ronda 118 (2026-12-29)
+
+- [ ] Guía de Fontanería: aparece "Fontanero por hora", y grifo, fuga y detección de fuga con más precios. "Cuánto cuesta un plomero" sigue diciendo el destaqueo con su típico.
+- [ ] Guía de Electricidad: aparece la visita de diagnóstico. "Cuánto cobra un electricista por ir a revisar" y "just to come look" dicen de ₡20.000 a ₡30.000.
+- [ ] Guía de Peluquería canina: el perro pequeño ya tiene precio típico, en la guía y en el asistente, en español y en inglés.
+- [ ] Currículum: "Cartago" o "agregue Cartago" queda como "Vivo en Cartago" en el texto final, no como nombre.
+- [ ] "Cóbrele a Pablo los 35 mil que le presté": el mensaje habla del préstamo, no de un trabajo.
+- [ ] "Text Sara to collect the $40 she owes me for the cleaning": sale el mensaje escrito, con nombre, monto y motivo.
+- [ ] "How much does it cost to get a drivers license" y después "I'm a foreigner": dice qué preguntar y dónde; no afirma requisitos.
+
 ## Asistente: ronda 117 (2026-12-29)
 
 - [ ] "Haga mi currículum: chofer, licencia B3, 10 años" y "ya": el texto trae el puesto, el tiempo y la licencia. "Con eso" y "that's enough" también lo cierran.
