@@ -3118,12 +3118,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "My business" : "Mi negocio"}</span>
                   </Link>
                 )}
-                {!user && (
-                  <Link href="/registro/profesional" prefetch={false} data-menu-offer onClick={cerrarCajon} className={mobileDrawerItemClass}>
-                    <DrawerIcon><UserRoundPlus /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{t("offerServices")}</span>
-                  </Link>
-                )}
                 <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
 
                 <div>

@@ -8,7 +8,7 @@ import { useEsqueletoInmediato } from "@/components/ui/skeleton-continuity";
 import { cn } from "@/lib/utils";
 
 /** What arrives: profile rows (icon, name and number) or publication rows (title, link and two figures). */
-export function FilasDeEstadisticas({ professional, rows = 4 }: { professional: boolean; rows?: number }) {
+export function FilasDeEstadisticas({ professional, rows = 3 }: { professional: boolean; rows?: number }) {
   const t = useTranslations("panelStatistics");
   const inmediato = useEsqueletoInmediato();
   return <div className={cn(!inmediato && "ccr-delayed-loading", "px-4 pb-4 pt-3 sm:px-5 lg:px-0")} role="status" aria-label={t("loading")}>
@@ -37,7 +37,7 @@ export function EstadisticasCargando({ professional }: { professional: boolean }
       {/* The same select as the panel, so it is as wide as its longest option: narrower, the heading fit on one line here and on
           two when the section arrived, and the figures jumped. */}
       <div aria-hidden className="pointer-events-none relative shrink-0">
-        <select tabIndex={-1} defaultValue={0} className="min-h-10 appearance-none rounded-lg border-0 bg-white py-2 pl-3 pr-8 text-[12px] font-semibold">
+        <select tabIndex={-1} defaultValue={30} className="min-h-10 appearance-none rounded-lg border-0 bg-white py-2 pl-3 pr-8 text-[12px] font-semibold">
           {([7, 30, 90] as const).map((days) => <option key={days} value={days}>{t("days", { days })}</option>)}
           <option value={0}>{t("sinceStart")}</option>
         </select><ChevronDown className="absolute right-3 top-3 h-4 w-4 text-[#68778d]" />

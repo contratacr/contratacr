@@ -7057,6 +7057,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 ### Menú del teléfono más corto (2026-12-29)
 
-- [ ] Sin sesión: Inicio, Servicios, Solicitudes, Empleos, Promociones, Herramientas, Ofrecer mis servicios, Descargar app, Ayuda y soporte. No salen «Buscar» ni «Asistente».
+- [ ] Sin sesión: Inicio, Servicios, Solicitudes, Empleos, Promociones, Herramientas, Descargar app, Ayuda y soporte. No salen «Buscar» ni «Asistente».
 - [ ] Con sesión: el nombre de primero y Mensajes después de Herramientas.
 - [ ] En Mensajes el menú sí trae «Asistente», y abre.
+
+### Estadísticas como antes (2026-12-29)
+
+- [ ] Mi panel, «Estadísticas»: visitas al perfil, clics en WhatsApp y llamadas (si están activas), y las pestañas de publicaciones. No salen solicitudes recibidas, conversaciones, propuestas ni reseñas. El periodo abre en 30 días.

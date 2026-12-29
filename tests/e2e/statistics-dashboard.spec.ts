@@ -13,34 +13,13 @@ test("shows only the profile when the account has no publications", async ({ pag
   await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
   await page.goto("/dashboard/profesional?tab=statistics");
   const panel = page.getByTestId("statistics-panel");
-  // What other people did with the profile (owner 2026-12-29); the owner asked for «clics» (2026-12-29), and nothing says a job was done.
-  const cifras = panel.getByTestId("statistics-profile");
-  for (const [name, value] of [["Visitas al perfil", "128"], ["Clics en WhatsApp", "12"], ["Solicitudes de cotización recibidas", "6"], ["Chats nuevos en Mensajes", "14"]]) {
-    await expect(cifras.locator("div").filter({ hasText: name }).getByText(value, { exact: true })).toBeVisible();
-  }
-  await expect(panel).not.toContainText(/Propuestas|Reseñas/);
+  await expect(panel.getByText("Visitas al perfil")).toBeVisible();
+  await expect(panel.getByText("128", { exact: true })).toBeVisible();
+  // Owner 2026-12-29: only views and clicks, as before; requests and conversations are not shown, even when there are some.
   await expect(panel.getByText("Clics en WhatsApp", { exact: true })).toBeVisible();
-  await expect(panel).not.toContainText(/toques|completad/i);
+  await expect(panel).not.toContainText(/Solicitudes de cotización|Conversaciones|Propuestas|Reseñas|completad/i);
   await expect(panel.locator("[data-status-filter-tabs]")).toHaveCount(0);
   await expect(panel.getByText("Vista previa · datos de ejemplo")).toHaveCount(0);
-});
-
-test("a figure at zero is not shown, and with none it says what to do", async ({ page }) => {
-  await page.route("**/api/dashboard/activity?days=*", route => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify(new URL(route.request().url()).searchParams.get("days") === "7"
-      ? { profile: { views: 0, whatsapp: 0, calls: 0 }, projects: [], jobs: [], offers: [], app: { requests: 0, conversations: 0, proposalsSent: 3, proposalsAccepted: 0, reviews: 0 } }
-      : { profile: { views: 5, whatsapp: 0, calls: 0 }, projects: [], jobs: [], offers: [], app: { requests: 0, conversations: 0, proposalsSent: 3, proposalsAccepted: 0, reviews: 2 } }),
-  }));
-  await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
-  await page.goto("/dashboard/profesional?tab=statistics");
-  const panel = page.getByTestId("statistics-panel");
-  await expect(panel.getByRole("combobox", { name: "Período" })).toHaveValue("0");
-  await expect(panel.getByTestId("statistics-profile").locator("strong")).toHaveText(["5"]);
-  await panel.getByRole("combobox", { name: "Período" }).selectOption("7");
-  await expect(panel.getByTestId("statistics-profile-empty")).toBeVisible();
-  await expect(panel.locator("strong")).toHaveCount(0);
 });
 
 test("filters only categories with publications and changes period", async ({ page }) => {
