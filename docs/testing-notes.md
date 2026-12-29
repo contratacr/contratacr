@@ -533,6 +533,7 @@ Sin interruptor: publicar, 926 en Supabase y enseguida 0071 en D1. Todo debe ver
 ## 27 dic: "Visto" cuando no se sabe, y estado de cotizaciones y casos primero en D1 (lo segundo, apagado; `STATES_D1_*` en `D1_SWITCHES`, `quotes` y `cases` de `estados`; `docs/infra/estados-primero-d1.md`)
 
 "Visto" no lleva interruptor (`docs/infra/mensajes-do.md`, sección 24). Lo otro: 925, después 0070, los dos en `compare`, y en `1`. Regresar: los dos en `0`, sin desplegar.
+Desde el 29 dic, `quotes` y `cases` están encendidos en test: las pruebas de cotizaciones y soporte de abajo ya van contra D1.
 - [ ] Mensajes, las dos cuentas con confirmación de lectura: sale "Visto". Una la apaga: ninguna de las dos lo ve. La vuelve a encender: aparece otra vez.
 - [ ] Como profesional: retirar una cotización, quitar otra de una solicitud y eliminar una suelta. Cada cambio se ve al momento, sin perder el nombre del cliente ni las líneas, y sigue igual al recargar.
 - [ ] Como cliente: aceptar una cotización y rechazar otra. El profesional lo ve al recargar.
