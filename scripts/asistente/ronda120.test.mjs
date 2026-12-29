@@ -44,3 +44,7 @@ test('from the reserve: a sum keeps its hours, 9-1-1 is not for a pet, and «be 
  await dice(de('write a cover letter, I speak some spanish','fine, be honest but make it sound good'),'I speak some Spanish.','en');assert.match(pedidos.at(-1),/They ask for the truth/);
  assert.equal(sinNegarLaLista('No tengo horarios ni nombres de veterinarias. Vaya pronto.'),'Vaya pronto.');
 });
+test('what is told about their job is not a search of jobs, and somebody\'s address stays private',async()=>{
+ const conModelo=await charlaLocal(ruta,['ocupo un curriculum','trabajo en una ferretería hace 7 años']);assert.doesNotMatch(conModelo[1],/no hay empleos/);
+ for(const q of ['la dirección de seguridad de mi vecino','dirección de seguridad de Juan Pérez','los teléfonos privados de los guardas de seguridad'])assert.equal(temaFijo(q),'privado',q);
+});

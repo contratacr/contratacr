@@ -2608,12 +2608,17 @@ Antes `88b222a5`. 49 conversaciones nuevas (`charlas/ronda120-2026-12-29.json`) 
 - "Hay trabajo de chofer?" decía que no podía ver las ofertas; ahora busca.
 - "No tengo un directorio" encima de la lista del directorio.
 - Denunciar un perfil, "pueden borrar mi reseña" y "cuánto cuesta" o "quién la ve" después de cómo publicar van a su respuesta comprobada.
-- De la reserva: "Total: $14 × $12" (horas con signo de dólar), 9-1-1 para un perro, y "que sea la verdad" mantenía el nivel exagerado y un plazo que nadie dijo. Corregidas después de la nota del lector: se repitieron las cuatro y salen bien, sin volver a calificar.
+- De la reserva: "Total: $14 × $12" (horas con signo de dólar), 9-1-1 para un perro, y "que sea la verdad" mantenía el nivel exagerado y un plazo que nadie dijo. Corregidas después de la nota del lector: se repitieron esas cuatro charlas, sin volver a calificar; en la factura, la línea en colones todavía muestra la fórmula entre corchetes.
+- Cambio en la regla de datos privados: "dirección de seguridad privada" ya no cuenta como la dirección de alguien. La de un vecino o una persona sigue sin darse.
+
+### Charlas anteriores, sin modelo
+67 archivos, 2 777 conversaciones y 6 644 turnos, antes contra después. La primera pasada halló un error de esta ronda ("trabajo en una ferretería hace 7 años" buscaba empleos) y se corrigió; al final, con el orden apagado cambian 3 turnos (el curso de seguridad y el aguinaldo) y encendido 5 (esos, reportar y la reseña), todos de las charlas de esta ronda.
 
 ### Abierto
 - Con el encendido el modelo todavía puede afirmar de más: quién da un permiso de venta de comida, a qué se debe la diferencia entre dos cotizaciones, el puesto en un currículum que no dijeron.
 - "Ponga que hablo fluido" después de "hablo un poco" se escribe tal cual hasta que piden la verdad.
 - El modelo primero atiende 5 mensajes por minuto en cada ambiente (`ASISTENTE_PRIMERO_POR_MINUTO`); los demás van como con el orden apagado. No se cambió.
+- La lista de oficios puede salir debajo de un texto que no es factura, recibo ni carta.
 - Sin navegador ni cuenta iniciada.
 
 **Recomendación:** encender `ASISTENTE_ORDEN=1` en producción, publicando estas correcciones con él y vigilando como dice la ronda 103.
