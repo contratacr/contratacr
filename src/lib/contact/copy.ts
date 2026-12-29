@@ -2,14 +2,14 @@ import type {D1Database,D1Statement} from '../directory/d1/read';
 import {supabaseRpc,type SourceRpc} from '../directory/d1/sync';
 import {keysOf,open,seal,stateKey,type Contact,type Kind} from './seal';
 
-// Brings to the encrypted base what changes in Supabase, every minute, in the main Worker (docs/infra/datos-de-contacto.md). Supabase leads and only says what changed (931 for requests, 932 for the rest);
+// Brings to the encrypted base what changes in Supabase, every minute, in the main Worker (docs/infra/datos-de-contacto.md). Supabase leads and only says what changed (931 for requests, 932 and 953 for the rest);
 // here each one is sealed before it is saved. Then, from time to time, everything of each kind is compared with its copy: it counts, never says whose, and leaves the copy as Supabase has it.
 // Only the job writes, one at a time: each write looks at the lease, so that a run that was left behind cannot put back an old phone.
 export type ContactCopyEnv={CONTACTO_D1?:D1Database;CONTACT_KEYS?:string;NEXT_PUBLIC_SUPABASE_URL?:string;SUPABASE_SERVICE_ROLE_KEY?:string};
 type Row={kind:Kind;id:string;owner:string|null;phone:string|null;email:string|null;call?:string|null};
 type Kept={item:string;owner:string;key_name:string;sealed:string;at:number};
 type Pass={after:string|null;same:number;/** Something else, another owner, or it does not open. */other:number;/** Supabase has it, the copy not. */missing:number;/** Only the copy has it. */extra:number;/** Sealed again with the last key. */resealed:number};
-const KINDS:Kind[]=['request','job','offer','account','professional'],TAKE=100,PAGE=200,RUN_MS=20_000,LEASE_MS=90_000,DAY_MS=86_400_000,/** While it is tried, or after a difference. */SOON_MS=10*60_000,/** How long it is kept who read what. */KEPT_MS=180*DAY_MS;
+const KINDS:Kind[]=['request','job','offer','account','professional','quote'],TAKE=100,PAGE=200,RUN_MS=20_000,LEASE_MS=90_000,DAY_MS=86_400_000,/** While it is tried, or after a difference. */SOON_MS=10*60_000,/** How long it is kept who read what. */KEPT_MS=180*DAY_MS;
 const LEASED="exists(select 1 from contact_state where k='lease' and v=?1)",START:Pass={after:null,same:0,other:0,missing:0,extra:0,resealed:0};
 const put=(db:D1Database,lease:string,k:string,v:string)=>db.prepare(`update contact_state set v=?3 where k=?2 and ${LEASED}`).bind(lease,k,v);
 const empty=(c:Contact)=>!c.phone&&!c.email&&!c.call,same=(a:Contact,b:Contact)=>a.phone===b.phone&&a.email===b.email&&(a.call??null)===(b.call??null);

@@ -2,8 +2,8 @@
 // Server only; without that marker, like data-d1, because the job of every minute (cloudflare-worker.js) also carries it.
 // CONTACT_KEYS="name:base64 name:base64": 32 bytes each. The last one seals; all of them open, so that a key can be changed without losing anything.
 export type Contact={phone:string|null;email:string|null;/** Only of a professional profile: the number for calls, when it is another one. */call?:string|null};
-/** What a contact is of. `request`, `job` and `offer`: a publication. `account`: a person. `professional`: a professional profile. */
-export type Kind='request'|'job'|'offer'|'account'|'professional';
+/** What a contact is of. `request`, `job` and `offer`: a publication. `account`: a person. `professional`: a professional profile. `quote`: what a professional wrote of their client in one. */
+export type Kind='request'|'job'|'offer'|'account'|'professional'|'quote';
 /** The row of contact_state of each kind: those of requests came first and have no kind in their name. */
 export const stateKey=(kind:Kind,name:'mode'|'fresh'|'trust'|'pass'|'done')=>kind==='request'?name:`${name}:${kind}`;
 type Keys={last:string;all:Map<string,Uint8Array<ArrayBuffer>>};

@@ -44,7 +44,7 @@ Cada paso se compara y se enciende por separado, y ninguno quita nada de Supabas
 |---|---|---|
 | 1 | El contacto de una solicitud. **Construido**; falta crear la base y la llave en test, y encender | S |
 | 2 | WhatsApp de empleos y promociones; teléfono y correo del perfil; teléfonos y correo de la ficha profesional. **Construido** (sección "Empleos, promociones, perfil y ficha"); falta encender | M |
-| 3 | Cotizaciones, soporte, reservas y reseñas sin cuenta, con lo que el panel necesita buscar | M |
+| 3 | Cotizaciones, soporte, reservas y reseñas sin cuenta, con lo que el panel necesita buscar. **Cotizaciones: construido** (sección "Cotizaciones"); falta el resto | M |
 | 4 | Con eso, publicar primero en D1 | M |
 
 ## Lo construido: el contacto de una solicitud
@@ -185,6 +185,27 @@ npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/conta
 
 4. **Encender:** lo mismo con `v='on'`. Revisar Mis empleos, Mis promociones y el botón de WhatsApp.
 5. Repetir 3 y 4 con `'mode:account'`, y al final con `'mode:professional'`. Con `account` encendido, al pedir el WhatsApp del cliente que eligió aparece una nota en `contact_reads`.
+
+## Cotizaciones
+
+Mismo diseño (2026-12-29): la clase `quote`, apagada. SQL `953`, tablas `0003`. Guarda el **teléfono y el correo del cliente** que el profesional escribió en su cotización. La cédula, el nombre y lo demás no van.
+
+**Quién lo recibe desde aquí:** solo quien hizo la cotización, con la cuenta abierta y el segundo factor cumplido, en la lista de `/api/quotes`, y queda anotado. El cliente que la recibe, la página del enlace, el asistente y Pro siguen leyendo Supabase. El dueño de la fila cifrada es la cuenta del profesional.
+
+**Contesta Supabase** con la clase en `off` o `compare`, la copia vieja o que no comparó bien, sin base o sin llave, o si esa cotización todavía no está. Lo que su dueño guarda o borra desde `/api/quotes` llega al momento; lo que cambie por otro camino, en un minuto (y en ese minuto la lista puede mostrar el dato anterior). Una cotización borrada sale de la copia.
+
+Todavía no ahorra pedidos a Supabase ni suma ninguno: la lista lee la misma fila. Para que la lista pueda pasar a D1 (`cuenta-d1.md`) resuelve solo el teléfono y el correo: el nombre del cliente, la cédula y el texto libre la siguen dejando fuera (`datos-personales-en-d1.md`).
+
+**Encender en test,** con los pasos de las solicitudes hechos:
+
+1. **SQL 953**, después de la 932, y el código. Nada cambia: la clase empieza en `off`.
+2. **Tablas 0003**: `npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`.
+3. **Comparar:** `update contact_state set v='compare' where k='mode:quote'`. En `done:quote`, `other`, `missing` y `extra` en 0, y `trust:quote` en 1. No antes de la 953.
+4. **Encender:** lo mismo con `v='on'`. Abrir Cotizaciones con una cuenta profesional: en `contact_reads` aparecen las notas.
+
+**Regresar, de inmediato y sin desplegar:** `update contact_state set v='off' where k='mode:quote'`. Para quitar el SQL, con la clase en `off`, `docs/infra/rollback/953_contact_copies_quotes.sql` (antes que la de la 932). Para vaciar lo copiado: `delete from contacts where kind='quote'`.
+
+Pruebas: `node --test tests/direct-chat/contacto-cotizaciones-d1.test.mjs` (8). **Sin comprobar:** nada alojado.
 
 ## Regresar
 
