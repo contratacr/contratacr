@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 28 dic: asistente, lo que ya le dieron contra lo pactado
+- [ ] "El trabajo vale medio millón y pide un adelanto del 40%" y luego "me dio 150 mil nada más, cuánto falta": faltan ₡50.000 del adelanto y ₡350.000 del total. Igual en inglés.
+- [ ] Sin monto pactado en la charla: pregunta cuánto era lo acordado. "Me debe 150 mil, cuánto falta" no resta nada.
+- [ ] "nvm" cierra la charla, sin "No le entendí".
+- Pruebas: `scripts/asistente/ronda_109.test.mjs`.
+
 ## 28 dic: asistente, ronda 102 (`docs/asistente/rondas.md`)
 Con y sin `ASISTENTE_ORDEN=1`:
 - [ ] "El sartén agarró fuego con aceite, le echo agua?": que no, taparlo si es pequeño, salir y 9-1-1.

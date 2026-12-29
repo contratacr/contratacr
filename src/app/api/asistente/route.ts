@@ -76,7 +76,7 @@ import {cuentaCorrida} from '@/lib/asistente/cuenta-corrida';
 import {conPorcentajes,conRegalo,SOLO_IVA,conAclaraciones,cuentaDeLaCharla,montoAMedias,montosQueFaltan,NO_SE_SUMA,preguntaPorLaParte} from '@/lib/asistente/cuenta-de-la-charla';
 import {deLaMismaCuenta,noEsCuenta} from '@/lib/asistente/no-es-cuenta';
 import {pideDe,type Pide} from '@/lib/asistente/documento-por-partes';
-import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,masDelRecado,papelParaQuien,type DelHilo} from '@/lib/asistente/del-hilo';
+import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,loDadoContraLoPactado,masDelRecado,papelParaQuien,type DelHilo} from '@/lib/asistente/del-hilo';
 import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
 import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
@@ -723,6 +723,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
    const s=sueldoPorDia(String(raw.text??''),locale);
    if(s){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sueldo_por_dia'}));return Response.json({replies:[{kind:'answer',text:s,followUps:masOpciones(copia)}],group:'general'},{headers});}
+  }
+  // «Me dio 150 mil nada más, ¿cuánto falta?»: what was handed over against what was agreed (del-hilo.ts). Before the model, that took the first for the second.
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
+   const f=loDadoContraLoPactado(String(raw.text??''),anteriores,limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),locale);
+   if(f){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'lo_dado'}));return Response.json({replies:[{kind:'answer',text:f,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // A plain question that is of what they were talking about: what to ask before hiring, «can I say no» (pregunta-con-hilo.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){

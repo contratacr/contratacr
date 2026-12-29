@@ -308,6 +308,8 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(medio!==null)fallos.push({que:`La persona dijo ${medio} y medio: es ${medio+.5}, no ${medio}. Haga la cuenta otra vez.`,monto:String(medio)});
  // What was spent comes off before it is shared.
  const entera=sinRestarGastos([...ops,...(suma?[(suma as string).split('=')[0]!]:[])],suyo);if(entera)fallos.push({que:`En {{${entera}}} falta restar lo que gastaron: es plata que entró. Reste primero todos los gastos y reparta lo que queda.`,monto:'0'});
+ /* «Faltan ₡150.000 … menos ₡150.000 = ₡50.000»: what they handed over, told as what is missing. */{const u=suyo.at(-1)??'';for(const x of t.matchAll(/(?:\bfaltan?|\bquedan? (?:debiendo|pendientes?)|\bdeben?|\bstill owes?) (?:(?:todav[ií]a|a[uú]n|solo) )?[₡$] ?(\d[\d.,]*\d|\d)/gi)){const n=leer(x[1]!),resta=[...t.matchAll(/(?:menos|minus|[−-]) [₡$] ?(\d[\d.,]*\d|\d) = [₡$] ?(\d[\d.,]*\d|\d)/gi)].find(y=>cerca(leer(y[1]!),n)&&!cerca(leer(y[2]!),n));
+  if(resta&&numerosDichos(u).some(y=>y.valores.some(v=>cerca(v,n))))fallos.push({que:`${x[1]} es lo que ya le dieron, no lo que falta: falta ${resta[2]}. Empiece la respuesta con lo que falta.`,monto:x[1]!});}}
  // Every figure has an owner: they said it, or the code worked it out.
  const sinHuecos=t.replace(/\[[^\]]*\]/g,' ').replace(/9-1-1/g,' ').replace(/^\s*\d{1,2}[.)] /gm,' ');
  for(const m of sinHuecos.matchAll(new RegExp(NUM.source,'g'))){
