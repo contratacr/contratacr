@@ -6835,3 +6835,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Apagado: en un trabajo, el presupuesto por códigos, el margen y el IVA, compartir el resumen con su cliente y traer la cotización aceptada, igual que siempre.
 - Pruebas: `node --test tests/pro-core/presupuesto.test.mjs`.
+
+## Recorrido del primer día: compartir una cotización (28 dic)
+
+- La cotización de un cliente sin cuenta vinculada abre en "Con el enlace"; la prueba `tests/e2e/pro-first-day.spec.ts` ahora elige "Correo del cliente y código de acceso" antes de enviar. No cambió la app.
