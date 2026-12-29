@@ -217,13 +217,18 @@ La segunda dice qué `_SYNC`, `_READ` y `_WRITE` hay, porque D1 no las conoce. L
 
 | Interruptor | Encender si | Con qué se enciende |
 |---|---|---|
-| `estados.cases` y `estados.quotes` | `cases_db_no` y `quotes_db_no` en 0, y `_d1_no` pocas. Iban 11 iguales y 0 distintas | `v='1'`, primero `cases`; `quotes`, un día después de desplegar (`estados-primero-d1.md`, sección 7) |
 | `avisos.push` | `push_other` en 0, y `push_only_db` y `push_only_d1` muy pocas frente a `push_same` | `v='1'`, y un aviso a un teléfono: suena una vez (`push-directo.md`, sección 5) |
 
 **`comparador.scope`: encendido en test (`all`) el 2026-12-29.** Antes del cambio: 195 respuestas iguales y ninguna `dif_comparador…` en sus siete partes, del 27 al 29; las mismas líneas y los productos en el mismo orden en seis pantallas de `/precios` antes y después (solo cambia de lugar el bloque de filtros en el HTML). No se corrió `compare.mjs`, que el paso 5 pide antes de encender: `CLOUDFLARE_API_TOKEN` no está en el `.env.test` revisado. Apagar al instante, sin desplegar (`compare` en vez de `off` para volver a comparar):
 
 ```
 npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "update copy_state set v='off' where area='comparador' and k='scope'"
+```
+
+**`estados`: `cases` y `quotes` encendidos en test (`1`); `quotes`, el 2026-12-29.** Antes: `quotes_same` 14 y `cases_same` 4, ninguna `_db_no` ni `_d1_no`, cola en 0 y, en el conteo diario, 8 cotizaciones y 13 casos iguales en las dos bases; el código llevaba más de un día desplegado. No se corrió `compare.mjs` (falta `CLOUDFLARE_API_TOKEN`). Apagar al instante, sin desplegar (`compare` en vez de `0` para volver a comparar):
+
+```
+npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "update copy_state set v='0' where area='estados' and k='quotes'"
 ```
 
 **Apagados**
