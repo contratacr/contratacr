@@ -6850,3 +6850,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Si la lista de citas no carga, sale el aviso con "Reintentar" (antes quedaba cargando).
 - [ ] Guardar una cita nueva y entrar a las horas del trabajo: no se abre "Nueva cita".
 - Prueba al día: `tests/e2e/pro-appointment-schedule.spec.ts`.
+
+## Cotizaciones y proyecto abierto (28 dic)
+
+- [ ] Nueva cotización en escritorio, "Más opciones": "Válida hasta" se lee bien.
+- [ ] Si las cotizaciones no cargan, sale el aviso con "Reintentar".
+- [ ] En un proyecto, "Vista del cliente": mientras carga se ven esqueletos, sin texto "Cargando".
