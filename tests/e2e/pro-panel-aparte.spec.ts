@@ -3,6 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {ownerFixture,local,login,origin,shot} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
+import {completeAdminMfa} from './admin-mfa-helper';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {expectInstantLoad} from './instant-load';
 
@@ -131,4 +132,24 @@ test('In the iPhone app nothing of the panel is under the clock, and the bar of 
   await page.evaluate(()=>window.scrollTo(0,0));await page.locator('[data-negocio-menu]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);
   expect((await menu.locator('button').first().boundingBox())!.y).toBeGreaterThanOrEqual(47);await shot(page,'reloj-menu','390');
  }finally{await f.cleanup();}
+});
+
+// Run against a server with PRO_ACCESS=admins (production's mode): the shared frame opens none of its pages to anyone else.
+test('With access only for administrators, no page of the panel answers to a professional with Pro, and an administrator gets the frame',async({page,browser})=>{
+ test.skip(process.env.PRO_ACCESS!=='admins','Needs a server with PRO_ACCESS=admins.');
+ const db=regressionAdminClient(),pro=await createDisposableAccount({prefix:'panel-pro'}),admin=await createDisposableAccount({prefix:'panel-admin',admin:true}),context=await browser.newContext({baseURL:origin}),other=await context.newPage();
+ const pages=['?tab=pro_tools','/equipo','/menu','/lugar','/reservas-mesa','/asistente','/trabajo/'+crypto.randomUUID()];
+ try{
+  await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',pro.id).throwOnError();await db.from('pro_memberships').insert({user_id:pro.id,status:'active'}).throwOnError();await login(page.context(),pro);
+  for(const prefix of ['','/en'])for(const path of pages){
+   const html=await (await page.request.get(`${origin}${prefix}/dashboard/pro${path}`,{timeout:180000})).text();expect(html,prefix+path).not.toContain('data-negocio-panel');
+   await page.goto(`${origin}${prefix}/dashboard/pro${path}`,{timeout:180000});await page.waitForTimeout(800);await expect(frame(page),prefix+path).toHaveCount(0);
+  }
+  await login(context,admin);await other.goto('/admin',{timeout:180000});await completeAdminMfa(other,admin.email);
+  for(const width of [1280,390]){
+   await other.setViewportSize({width,height:width===390?844:900});await other.goto('/admin',{timeout:180000});await other.waitForTimeout(3000);await shot(other,'admin',String(width));
+   await other.goto(`${origin}/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(frame(other)).toHaveCount(1,{timeout:90000});await expect(other.locator('[data-pro-kept="pro_tools"]')).toHaveCount(1,{timeout:90000});await shot(other,'admin-en-mi-negocio',String(width));
+  }
+  for(const path of ['/lugar','/asistente']){await other.goto(`${origin}/dashboard/pro${path}`,{timeout:180000});await expect(frame(other),path).toHaveCount(1,{timeout:90000});}
+ }finally{await context.close();await cleanupDisposableAccount(pro);await cleanupDisposableAccount(admin);}
 });

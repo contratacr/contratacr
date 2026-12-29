@@ -16,6 +16,8 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Asistente: con Mi negocio abierto, "Abrir Clientes" cambia la sección sin cargar la página.
 - [ ] Modo sencillo, reservas y menú del restaurante, y miembro de un equipo: el menú muestra solo lo que corresponde.
 - [ ] En la app de iPhone y Android: la barra de abajo no aparece en Mi negocio y nada queda bajo la muesca ni bajo la barra de gestos.
+- [ ] "Volver a Mi panel" sale de Mi negocio desde cualquier pantalla: una sección abierta por el menú, varias secciones seguidas, el inicio, el menú y la flecha del teléfono, y después de abrir un proyecto. Ya en Mi panel, "atrás" no vuelve a Mi negocio. Con un formulario sin guardar avisa y no sale.
+- [ ] El proyecto abierto, Equipo, Asistente, Reservas, Menú, Lugar e Inventario van dentro del mismo panel: el menú y la cabecera no se vuelven a cargar. Equipo abre sin plan Pro, y solo abrirlo no inicia la membresía gratis.
 
 ## Mi negocio: lista de Proyectos y crear proyecto (2026-12-29)
 
