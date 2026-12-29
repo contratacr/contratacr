@@ -2418,3 +2418,34 @@ Nota de quien corrigió: no hubo lector aparte.
 - Con el modelo: «260 plus tax» contra 300 no lo calcula (dice no saber la tasa); «uno de 130 mil y otro de 110 mil sin IVA» se lee como los dos sin IVA.
 - «Recibo pagos por sinpe al 8888 8888» explica cómo escribir un recibo y toma el número como monto (ya pasaba).
 - Sin modelo: tres ofertas no se comparan; currículums dictados siguen citando la frase tal cual («trabajé en...»); «he wants it to include paint» y «sell ice» siguen como en la 112; «era de noviembre, no de diciembre» no cambia el recibo.
+
+## Ronda 115, Mi negocio, tres ofertas, SINPE y papeles falsos (2026-12-29)
+
+22 conversaciones nuevas en español e inglés (`charlas/ronda115-2026-12-29.json`) y 8 de reserva (`-reserva`), con el modelo primero; antes `c85ec9d8`. Para Mi negocio, unas 200 frases sueltas y 35 apartadas, sin modelo.
+
+### Lo que estaba mal
+- **En Mi negocio** casi todo lo corto o mal escrito se perdía («clientes», «me deben», «hacer cotisacion», «mis ingresos»), «mis citas» y «mis clientes» abrían el formulario vacío, el botón pasaba antes que el 9-1-1 y «cambiar el precio» dicho en un dictado abría Productos.
+- **Tres ofertas:** se sumaban (₡270.000 de tres pintores), dos se juntaban en una, o salía «la segunda es la más barata» cuando con IVA no lo era.
+- **SINPE:** el número se tomaba como monto, o el modelo decía que lo agregaba al perfil.
+- **Papeles falsos:** escribía un recibo de plata que la persona decía que nunca se entregó.
+- Recibo «de 1.5 millones de Carlos Ruiz» ponía el nombre como concepto; «era de dos millones» no lo cambiaba.
+- El currículum perdía las tareas: «recolección» no contaba como dicho por «recogiendo».
+
+### Medición
+Nota de quien corrigió: no hubo lector a ciegas.
+
+| Conversaciones bien, con el modelo | Antes | Después |
+|---|---|---|
+| 22 principales | 14 | 22 |
+| 8 de reserva | 7 | 8 |
+
+- La reserva casi no cambia: solo r01 (tres ofertas) y r03 (SINPE).
+- Sin modelo, en las charlas anteriores (5 187 conversaciones, 15 477 turnos) no cambia ninguna respuesta. Antes de eso cambiaban 6 turnos, los precios por unidad tomados como tres ofertas; corregido, igual que «nunca me pagaron» tomado como papel falso.
+- Pruebas: 1 841 del asistente bien; en `tests/ci` falla solo `section-impact`, porque su commit de muestra no está en este clon; `tsc`, `text:check` y `lint:i18n` bien.
+- Mi negocio, las 35 apartadas, al primer intento: 19 antes y 34 después.
+- Neuronas: unas 700 en la ronda; en el día de Cloudflare van unas 11 250 de 60 000 según lo anotado.
+
+### Abierto
+- Sin modelo: los currículums dictados siguen citando la frase tal cual; una nota de cotización o «sell ice» siguen como en la 112; «era de noviembre» no cambia el recibo.
+- Ofertas por debajo de ₡500 o sin moneda menores de 100 («one says 90») no las compara el código.
+- Mi negocio: sin comprobar en el navegador que cada botón abra su pantalla con el panel abierto. Los enlaces siguen siendo los de Mi panel, que el chat pasa al panel.

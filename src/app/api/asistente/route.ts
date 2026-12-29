@@ -54,8 +54,8 @@ import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqu
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
 import {conPreguntarAntes,esDeTienda,siLoTienen} from '@/lib/asistente/donde-consigo';
-import {cartaDeReferencia,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo} from '@/lib/asistente/recado-y-carta';
-import {compararOfertas} from '@/lib/asistente/comparar-ofertas';
+import {cartaDeReferencia,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo,datoSinpe,papelFalso} from '@/lib/asistente/recado-y-carta';
+import {compararOfertas,NO_SOLO_PRECIO} from '@/lib/asistente/comparar-ofertas';
 import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
 import {aviso as avisoDePide,loQuePide,puestoSolo,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
@@ -765,8 +765,14 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(tema&&!(/* A quote or a CV being dictated: «cambie el precio» is of the document. */esDelDictado(crudo,tema)&&documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio))){console.log('[asistente] propose',JSON.stringify({path:'desde_mi_negocio',tema}));return Response.json({replies:[respuestaPro(tema,locale)],group:'general'},{headers});}
   }
   // A receipt with its amount is written by code, model or not (recado-y-carta.ts): who signs is the person, and nothing is refused.
-  const hayRecibo=contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)?recibo([...anteriores.slice(-5),String(raw.text??'')],locale):null;
-  if(hayRecibo){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'recibo'}));return Response.json({replies:[{kind:'answer',text:hayRecibo,followUps:masOpciones(copia)}],group:'general'},{headers});}
+  // Also by code: a paper with something untrue is not written, a SINPE number is not an amount, and offers are compared with their arithmetic.
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)){
+   const crudo=String(raw.text??''),todo=[...anteriores.slice(-5),crudo];
+   const falso=papelFalso(crudo,locale),suyo=falso?null:datoSinpe(crudo,locale),hayRecibo=falso||suyo?null:recibo(todo,locale);
+   const comparadas=falso||suyo||hayRecibo||todo.slice(-4).some(x=>NO_SOLO_PRECIO.test(x))?null:compararOfertas(todo,locale);
+   const hecho=falso??(suyo&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)?suyo:null)??hayRecibo??comparadas;
+   if(hecho){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:falso?'papel_falso':hayRecibo?'recibo':comparadas?'ofertas':'sinpe'}));return Response.json({replies:[{kind:'answer',text:hecho,followUps:masOpciones(copia)}],group:'general'},{headers});}
+  }
   // «¿Tengo que pagar algo?», of who offers their work here: what it costs is known.
   if(contexto==='publico'&&!enFlujo&&anteriores.slice(-3).some(x=>!!seOfrece(x,locale))&&/^(?:(?:y|and|pero|but|ok) )*(?:(?:tengo|hay|habria|do i|is there|hay que) (?:que |have to |anything to )?(?:pagar?|pay)\w*\b.{0,20}|(?:es|sale|is it|its) (?:gratis|free)|cuanto (?:cuesta|vale|cobran)|(?:me )?cobran(?: algo| comision)?|how much (?:is it|does it cost)|(?:is there|do you (?:charge|take)) (?:a |any )?(?:fee|cost|commission))$/.test(fold(String(raw.text??''))))return Response.json({replies:[respuestaFija('ccr_costo',locale)],group:'general'},{headers});
   // The model answers, with the whole chat, and the code checks it (modelo-primero.ts). Off unless ASISTENTE_ORDEN=modelo. Danger went before; what the app
