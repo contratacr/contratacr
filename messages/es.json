@@ -3896,11 +3896,11 @@
   },
   "verificationBadge": {
     "requestMine": "Solicitar mi verificación",
-    "clientScope": "Esta insignia confirma únicamente la verificación de los datos de identificación. No garantiza pagos ni contrataciones.",
+    "clientScope": "El sello confirma la identificación. No garantiza pagos ni contrataciones.",
     "title": "Identidad verificada",
     "action": "Identidad verificada: ver qué se comprobó",
     "description": "Verificamos los datos de identificación de esta cuenta.",
-    "scope": "El distintivo no garantiza la calidad del trabajo ni acredita certificaciones profesionales. Revise también el perfil, las reseñas y los detalles del servicio.",
+    "scope": "El sello no garantiza la calidad del trabajo. Revise también las reseñas.",
     "close": "Cerrar",
     "understood": "Entendido",
     "help": "Cuando su identidad esté verificada, el check aparecerá junto a su nombre en las tarjetas.",

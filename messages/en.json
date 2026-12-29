@@ -3896,11 +3896,11 @@
   },
   "verificationBadge": {
     "requestMine": "Request my verification",
-    "clientScope": "This badge only confirms that identification details were checked. It does not guarantee payments or hiring.",
+    "clientScope": "The seal confirms identification. It does not guarantee payments or hiring.",
     "title": "Identity verified",
     "action": "Identity verified: see what was checked",
     "description": "We checked this account’s identification details.",
-    "scope": "The badge does not guarantee work quality or certify professional qualifications. Also review the profile, reviews, and service details.",
+    "scope": "The seal does not guarantee work quality. Check the reviews too.",
     "close": "Close",
     "understood": "Got it",
     "help": "Once your identity is verified, the check will appear next to your name on cards.",

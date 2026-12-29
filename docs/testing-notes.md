@@ -7016,3 +7016,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Pedir un recibo o una constancia diciendo que no es cierto: no lo escribe.
 - Pruebas: `node --test scripts/asistente/ronda_115.test.mjs scripts/asistente/desde-mi-negocio.test.mjs`.
 - [ ] En el celular las descripciones ya no salen justificadas (sin huecos entre palabras); en computadora siguen parejas.
+- [ ] Al tocar el sello de verificado sale una ventana corta: el sello, «Verificamos los datos de identificación de esta cuenta» y una línea de lo que no garantiza.
