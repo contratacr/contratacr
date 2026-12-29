@@ -10,7 +10,7 @@ const SRC = join(process.cwd(), "src");
 const archivos = readdirSync(SRC, { recursive: true }).filter((f) => f.endsWith(".tsx")).map((f) => join(SRC, f));
 const CANDADO = /<CandadoDeFondo|useCandadoDeFondo\(|lockBodyScroll\(|<AlCuerpo|<Modal\b|<DialogContent|<SheetContent|DialogPrimitive/;
 // They only look for an open window; none of them draws one.
-const SOLO_BUSCAN = new Set(["components/asistente/globito.tsx", "components/landing/app-download.tsx", "components/mobile/mobile-app-bridge.tsx", "components/reviews/whatsapp-review-followup.tsx", "components/pro/assistant/pro-assistant-fab.tsx"]);
+const SOLO_BUSCAN = new Set(["components/asistente/globito.tsx", "components/landing/app-download.tsx", "components/mobile/mobile-app-bridge.tsx", "components/reviews/whatsapp-review-followup.tsx",]);
 
 test("every window locks what is behind it", () => {
   const faltan = archivos.filter((f) => {

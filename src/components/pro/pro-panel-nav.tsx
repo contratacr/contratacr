@@ -11,7 +11,7 @@ import {rowIconTono} from '@/lib/visuals/row-icon';
 import {type TonoIcono} from '@/lib/iconos-tonos';
 import {openProMenuItem} from './management-shell';
 import {AssistantMark} from './assistant/assistant-mark';
-import {PRO_ASSISTANT_OPEN_EVENT} from '@/lib/pro/assistant/section-context';
+import {abrirVentanaDelAsistente} from '@/lib/asistente/eventos';
 
 /**
  * Pro navigation as «Mi panel» (owner 2026-12-11: «visiones grandes que pasen a visiones más pequeñas»): Inicio lists only
@@ -37,18 +37,12 @@ function EntryRow({item}:{item:ProMenuItem}){
  return <Row icon={item.icon} label={item.label} onClick={()=>openProMenuItem(item,en)} data={{'data-pro-hub-card':item.key,'data-pro-hub-entry':item.key}} morph={!item.href&&!item.team}/>;
 }
 
-/** The rows can be on screen before the rest of the panel (mi-panel-en-pro.tsx): a tap waits for the assistant, it is not lost. */
-function askAssistant(){
- const until=Date.now()+8000,ask=()=>{if(window.dispatchEvent(new Event(PRO_ASSISTANT_OPEN_EVENT,{cancelable:true}))&&Date.now()<until)window.setTimeout(ask,150);};
- ask();
-}
-
 /** Pro Inicio: one row per group, with a one-line hint of what is inside; in «Modo sencillo», the sections of the daily flow and «Más». */
 export function ProGroupRows({groups}:{groups:ProMenuGroup[]}){
  const en=useLocale()==='en';
  return <nav aria-label={en?'Pro sections':'Secciones de Pro'} data-pro-groups className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
   {/* The assistant is the main help of the business (owner 2026-12-14): first row, same pattern as the others. */}
-  <div className="lg:col-span-2"><Row icon={AssistantMark as ProMenuItem['icon']} label={en?'Ask the assistant':'Pregúntele al asistente'} hint={en?'Create a quote, an appointment, a customer or a task, find things, or have a screen explained.':'Cree una cotización, una cita, un cliente o una tarea, encuentre lo que busca o pídale que le explique una pantalla.'} onClick={askAssistant} data={{'data-pro-hub-assistant':'1'}} morph={false}/></div>
+  <div className="lg:col-span-2"><Row icon={AssistantMark as ProMenuItem['icon']} label={en?'Ask the assistant':'Pregúntele al asistente'} hint={en?'Create a quote, an appointment, a customer or a task, find things, or have a screen explained.':'Cree una cotización, una cita, un cliente o una tarea, encuentre lo que busca o pídale que le explique una pantalla.'} onClick={()=>abrirVentanaDelAsistente(null)} data={{'data-pro-hub-assistant':'1'}} morph={false}/></div>
   {groups.map(group=>group.directo?group.items.map(item=><EntryRow key={item.key} item={item}/>):<Row key={group.key} icon={group.icon} label={group.label} hint={group.hint} onClick={()=>openProGroup(group.key)} data={{'data-pro-hub-group':group.key}}/>)}
  </nav>;
 }

@@ -60,5 +60,3 @@ export function proAssistantContext(tab:string,en:boolean):AssistantSectionConte
  const key=TAB_KEY[tab]??'home',spec=SPECS[key]!,i=en?1:0;
  return {key,title:spec.title[i],explain:spec.explain[i],actions:spec.actions.map(([label,go,params])=>({label:label[i],tab:go,...(params?{params}:{})})),prompts:spec.prompts.map(p=>p[i])};
 }
-export const PRO_ASSISTANT_OPEN_EVENT='ccr:pro-assistant-open';
-export const PRO_ASSISTANT_SEEN_KEY='ccr:pro:assistant-fab-seen:v1';

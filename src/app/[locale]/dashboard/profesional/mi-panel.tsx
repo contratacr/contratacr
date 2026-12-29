@@ -94,7 +94,6 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { isBusinessTab } from "@/lib/pro/business-tab";
 import { openInNewTabOnDesktop } from "@/lib/desktop-new-tab";
 import { useAuth } from "@/hooks/use-auth";
-import { ProAssistantFab } from "@/components/pro/assistant/pro-assistant-fab";
 import { scheduleVisibleIdlePrefetch } from "@/lib/visible-idle-prefetch";
 import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
@@ -116,7 +115,6 @@ import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/displ
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
-import { MenuFicha } from "@/components/ui/menu-ficha";
 import { rowIcon, rowIconTono } from "@/lib/visuals/row-icon";
 import { TONO_ENFASIS } from "@/lib/iconos-tonos";
 import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
@@ -294,9 +292,10 @@ function agruparPestanas(tabs: Tab[]): Tab[][] {
 
 const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = ETIQUETAS_DE_SECCION;
 
-// Computadora (dueño 2026-12-24): un solo botón claro, «Ver perfil», y lo demás en el «···» de toda la app (MenuFicha). Dos
-// pastillas iguales una junto a otra no decían cuál era la principal.
+// Computadora (dueño 2026-12-29): «Ver perfil» y «Compartir» a la vista, como en el teléfono y sin «···»; editar es el lápiz de
+// la foto. Solo el primero va lleno, para que se note cuál es el principal.
 const BOTON_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
+const BOTON_SEGUNDO_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-bold text-[#162543] transition-colors hover:bg-[#f6f9fb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
 
 // The navbar already publishes its acknowledgement on this external contract.
 // Subscribe instead of mirroring/resetting it in a layout effect.
@@ -2180,7 +2179,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="hidden min-w-0 max-w-full flex-nowrap items-center gap-0 sm:flex">
                   <ProfileIdentityName name={compactHeaderName} title={displayName} className="flex-1" badge={identityBadge()} />
-                  <div className="ml-auto flex shrink-0 items-center gap-1 pl-4">
+                  <div className="ml-auto flex shrink-0 items-center gap-2 pl-4">
                     {publicProfileHref && (
                       <Link
                         href={`${publicProfileHref}?from=${encodeURIComponent("/dashboard/profesional")}`}
@@ -2194,10 +2193,10 @@ export default function DashboardPage() {
                       </Link>
                     )}
                     {publicProfileHref && (
-                      <MenuFicha opciones={[
-                        { id: "compartir", icono: <Share2 className="h-[18px] w-[18px]" />, texto: pc("share"), onSelect: () => setShareKitTab(activeTab) },
-                        { id: "editar", icono: <Pencil className="h-[18px] w-[18px]" />, texto: pc("editProfile"), onSelect: () => openPanelDestination("profile") },
-                      ]} />
+                      <button type="button" data-testid="panel-compartir-perfil" onClick={() => setShareKitTab(activeTab)} className={BOTON_SEGUNDO_DE_CABECERA}>
+                        <Share2 className="h-4 w-4 shrink-0" aria-hidden />
+                        {pc("share")}
+                      </button>
                     )}
                   </div>
                 </div>
@@ -2721,8 +2720,6 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
-      {/* Floating assistant in every Pro section of Mi panel (owner 2026-12-14); its panel loads only when opened. */}
-      {esProfesional&&proPanelTab&&<ProAssistantFab tab={activeTab}/>}
 
       {avisoDelPanel.dialogNode}
     </div>

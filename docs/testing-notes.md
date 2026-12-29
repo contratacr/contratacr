@@ -6942,3 +6942,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En test, entrar con la cuenta de demostración y recorrer Mi panel, Mi negocio y la portada: la sesión sigue abierta.
 - [ ] Un archivo de `/_pro/_next/static/` que no existe responde 404 con `no-store`; uno que existe sigue guardándose un año.
 - Pruebas: `node --test tests/ci/worker-routes.test.mjs`.
+
+## 2026-12-29: Mi panel en computadora y asistente de Mi negocio
+
+- [ ] Mi panel en computadora: arriba a la derecha salen «Ver perfil» y «Compartir», sin «···». Compartir abre la misma ventana que en el teléfono.
+- [ ] Mi negocio usa el robot de siempre: en la esquina en computadora, en la cabecera en el teléfono. Ya no existe la hoja «Asistente de Mi negocio · Próximamente».
+- [ ] En el inicio de Mi negocio, «Pregúntele al asistente» abre esa misma ventana.
+- [ ] Buscar «buseta», «microbús» o «minivan» lleva a Transporte privado; «alquiler de busetas» a Alquiler de vehículos.
