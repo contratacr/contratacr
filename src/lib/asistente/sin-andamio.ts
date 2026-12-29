@@ -1,0 +1,18 @@
+/**
+ * WHAT IS SAID TO WHOEVER TAKES THE DICTATION IS NOT OF THE DOCUMENT (round 122). «Primero:», «de idiomas ponga», «ármelo»: they come off, and
+ * the part they named keeps what follows. Words that are theirs («primero fui mensajero y después chofer», «mi primer trabajo») stay. Pure.
+ */
+export type Dictado={texto:string;parte?:'experiencia'|'estudios'|'habilidades'};
+const ORDINAL=/(?<=^\W*|[?.!]\s+)(?:(?:bueno|ok|listo|entonces|so|well)[\s,]+)?(?:(?:lo )?primero|de primero|primera cosa|first(?: of all| thing)?|para empezar|to start)\s*[:,;.-]\s*(?=\S)/i;
+const PARTE='idiomas?|estudios|educaci[oó]n|habilidades|destrezas|experiencia';
+const EN_PARTE=new RegExp(`^\\W*(?:(?:y|ah|ahora|luego|despu[eé]s|tambi[eé]n)[\\s,]+)*(?:(?:de|en|para|como) )?(?:(?:la|el|las|los) )?(?:parte de |secci[oó]n de )?(${PARTE})\\s*[,:]?\\s*(?:p[oó]ng\\w*|pon\\w*|agregu?\\w*|agr[eé]gue\\w*|escrib\\w*|incluy\\w*|an[oó]te\\w*|meta\\w*)(?:le|me)?\\s+(?:que )?(?=\\S)`,'i');
+const IN_PART=/^\W*(?:(?:and|also|now|then)[\s,]+)*(?:under|for|in|on) (?:the )?(languages?|education|studies|skills|experience)(?: (?:part|section))?\s*[,:]?\s*(?:you (?:can )?)?(?:put|add|write|list|include|say)\s+(?:that )?(?=\S)/i;
+/** «Ya estuvo, eso es todo, ármelo»: the order to put it together, after what they said. */
+const ARMELO=/[\s,.;]+(?:(?:y|and) )?(?:ya )?(?:[aá]rmel[oa]|[aá]rmemel[oa]|arm[ea] (?:eso|todo))(?: ya| as[ií]| pues| porfa| por favor)?\s*[.!]*$/i;
+const nombre=(p:string):Dictado['parte']=>/^(?:estudio|educa|educat|stud)/i.test(p)?'estudios':/^experi/i.test(p)?'experiencia':'habilidades';
+export function sinAndamio(x:string):Dictado{
+ if(/^\W*[aá]rm(?:e|a)(?:me)?l[oa](?: ya| as[ií]| porfa| por favor)?\W*$/i.test(x))return {texto:'hágalo'};
+ if(/^\W*nada m[aá]s,? con eso\W*$/i.test(x))return {texto:'con eso'};
+ const y=x.replace(ORDINAL,'').replace(ARMELO,', hágalo'),m=EN_PARTE.exec(y)??IN_PART.exec(y);
+ return m?{texto:y.slice(m[0].length),parte:nombre(m[1]!)}:{texto:y};
+}

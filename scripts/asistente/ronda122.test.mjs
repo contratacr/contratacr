@@ -1,0 +1,52 @@
+// Round 122: dollars to colones by code, what is said to whoever takes the dictation, a line taken out, and a second job. No model is asked.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_PRIMERO_POR_MINUTO:'20'});
+delete process.env.ASISTENTE_ORDEN;
+const {cargar}=await import('./_carga.mjs'),raiz=new URL('../../',import.meta.url),c=f=>cargar(raiz,{})(`lib/asistente/${f}`);
+const {aColones}=await c('a-colones.ts'),{sinAndamio}=await c('sin-andamio.ts'),{sinOficioPrestado}=await c('oficio-prestado.ts'),{comprobarLectura,hacerCuenta}=await c('cuenta-leida.ts');
+const {rutaSinModelo,charlaLocal}=await import('./_charla-local.mjs'),ruta=await rutaSinModelo();
+
+test('colones after a quote: the rate is asked, then used, then the tax',async()=>{
+ const r=await charlaLocal(ruta,['cotizacion: pintar fachada $320 y materiales $85','pasemela a colones','a 505','y sumele el iva']);
+ assert.match(r[1],/¿A cuánto quiere el tipo de cambio\?[\s\S]*\$405/);
+ assert.match(r[2],/\$405 × 505 = ₡204\.525/);
+ assert.match(r[3],/₡26\.588\): ₡231\.113/);
+});
+test('the rate in the same message, after an answer with no total, and in English',async()=>{
+ assert.match((await charlaLocal(ruta,['haga una factura: 12 horas de trabajo a $15 la hora','pasela a colones a 510']))[1],/\$180 × 510 = ₡91\.800/);
+ const r=await charlaLocal(ruta,['quote: 4 windows at $60 each plus $40 transport','show me that in colones','use 500'],'en');
+ assert.match(r[1],/What exchange rate/);assert.match(r[2],/\$280 × 500 = ₡140,000/);
+});
+test('no rate of our own, no total out of doubt, and nothing where there are no dollars',()=>{
+ const suma=()=>null,h=[{role:'user',content:'tiles $640, labor $500'},{role:'user',content:'take out the tiles'}];
+ assert.match(aColones('and in colones? use 498',h,'en',suma),/I need the total in dollars/);
+ assert.match(aColones('1,101',[...h,{role:'assistant',content:'To put it in colones at ₡498, I need the total in dollars, because'}],'en',suma),/\$1,101 × 498 = ₡548,298/);
+ assert.equal(aColones('pasemela a colones',[{role:'user',content:'pintar 40000 colones'}],'es',suma),null);
+ assert.equal(aColones('me pueden pagar en colones?',[{role:'user',content:'son $50'}],'es',suma),null);
+ assert.equal(aColones('ocupo un pintor a 505 metros',[],'es',suma),null);
+});
+test('the words of the dictation come off, and the part they named keeps what follows',async()=>{
+ assert.deepEqual(sinAndamio('de idiomas ponga ingles basico'),{texto:'ingles basico',parte:'habilidades'});
+ assert.equal(sinAndamio('primero fui mensajero').texto,'primero fui mensajero');
+ assert.equal(sinAndamio('mi primer trabajo fue en una soda').texto,'mi primer trabajo fue en una soda');
+ const r=await charlaLocal(ruta,['quiero hacer un curriculum','primero: fui mesero 2 años en una pizzeria','de estudios ponga sexto grado','de idiomas ponga ingles basico','listo, ármelo']);
+ assert.match(r[4],/"Fui mesero 2 años en una pizzeria\. Sexto grado\. Inglés basico\."/);assert.doesNotMatch(r[4],/ármelo|ponga|Primero|No puse/);
+ const e=await charlaLocal(ruta,['help me with my resume','first of all: 5 years as a gardener','under languages put some Spanish',"that's all, put it together"],'en');
+ assert.match(e[3],/"5 years as a gardener\. Some Spanish\."/);assert.doesNotMatch(e[3],/did not put/);
+ assert.match((await charlaLocal(ruta,['ayudeme con la hoja de vida','lo primero, trabaje 4 años en una panaderia','en habilidades agregue manejo de caja']))[2],/"Habilidades e idiomas": "Manejo de caja"/);
+});
+test('a line they took out is not asked about; another loose amount still is',()=>{
+ const crudo={clase:'suma',renglones:[{que:'luces',veces:[6],precio:4500}],sin_usar:[12000],pide:'total'};
+ const t=hacerCuenta(comprobarLectura(crudo,['6 luces a 4500 cada una y el cableado 12000','quite el cableado'],false,'es'),'es');
+ assert.doesNotMatch(t,/No conté/);assert.match(t,/₡27\.000/);
+ assert.match(hacerCuenta(comprobarLectura(crudo,['6 luces a 4500 cada una','y 12000'],false,'es'),'es'),/No conté ₡12\.000/);
+});
+test('a second job does not take the years and the place of the first',()=>{
+ const d=['cook at a beach restaurant for 3 years','I also did bartending',"that's it"];
+ const t=sinOficioPrestado('Profile\nCook and bartender with 3 years of experience at a beach restaurant.\n\nCook and bartender, [restaurant name]',d);
+ assert.equal(t,'Profile\nCook with 3 years of experience at a beach restaurant.\nI also did bartending.\n\nCook, [restaurant name]');
+ const lista='Cajera con 3 años. Sé usar Excel y manejo caja.';
+ assert.equal(sinOficioPrestado(lista,['cajera 3 años','tambien se usar excel y manejo caja']),lista);
+ assert.equal(sinOficioPrestado('Cook and bartender with 3 years.',['cook 3 years','I also did bartending for 2 years']),'Cook and bartender with 3 years.');
+});

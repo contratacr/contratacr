@@ -5,6 +5,7 @@ import {soloCuanto} from '@/lib/asistente/conserva-lo-dicho';
 import {sinLoQueNoEra} from '@/lib/asistente/dato-corregido';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {ANTES_EN,CIERRELO,COMPLETA,HECHO,PALABRA_SOLA,PREGUNTA_DE,QUITA,SALTA,TERMINO,loQueQuiere,type Pide} from '@/lib/asistente/documento-por-partes';
+import {sinAndamio,type Dictado} from '@/lib/asistente/sin-andamio';
 import {conCambiosDeIdea} from '@/lib/asistente/cambia-de-idea';
 import {pctDe,rebajaPedida,rebajaResuelta} from '@/lib/asistente/rebaja';
 import {plano} from '@/lib/asistente/del-hilo';
@@ -127,7 +128,7 @@ const COTIZAR_ERA_SU_TRABAJO=/\b(?:(?:yo )?(?:hacia|preparaba)\b.*\bcotizaciones
 /** The document that is open and all they told of it, oldest first. null = none. */
 export function documentoEnCurso(dichos:readonly string[],texto:string,l:L,/** The tool that was opened after each of `dichos`. */abrio?:readonly (Doc|null)[],/** What was asked just before each of `dichos`, and before `texto`. */pidio?:readonly (Pide|null)[]):EnCurso|null{
  if(!NOMBRA.test(texto)&&!dichos.some(x=>NOMBRA.test(x))&&!abrio?.some(Boolean)&&!cobraACliente(texto)&&!dichos.some(x=>cobraACliente(x)))return null;
- const xs=[...dichos,texto].map(x=>sinLoQueNoEra(x).replace(/^\W*(?:(?:bueno|ok|listo|ya)[\s,]+)*(?:sigamos|seguimos|continuemos|sigo)\s*[:,.]\s*(?=\S+ \S+ \S+)/iu,'').replace(/^\W*(?:(?:ya )?no (?:tengo|hay) (?:nada )?m[aá]s|nothing else|nada m[aá]s)[\s,.;]+(?=\S)/iu,y=>CIERRELO.test(plano(x))?'':y)),ts=xs.map(plano),/* What was said of another matter in between is not of the document. */aparte=new Set<number>();let doc:Doc|null=null,desde=-1,previo:{doc:Doc;desde:number;hasta:number}|null=null;const cierra=(i:number)=>{if(doc)previo={doc,desde,hasta:i};doc=null;desde=-1;};
+ const dictados=[...dichos,texto].map(sinAndamio),xs=dictados.map(x=>sinLoQueNoEra(x.texto).replace(/^\W*(?:(?:bueno|ok|listo|ya)[\s,]+)*(?:sigamos|seguimos|continuemos|sigo)\s*[:,.]\s*(?=\S+ \S+ \S+)/iu,'').replace(/^\W*(?:(?:ya )?no (?:tengo|hay) (?:nada )?m[aá]s|nothing else|nada m[aá]s)[\s,.;]+(?=\S)/iu,y=>CIERRELO.test(plano(x))?'':y)),ts=xs.map(plano),/* What was said of another matter in between is not of the document. */aparte=new Set<number>();let doc:Doc|null=null,desde=-1,previo:{doc:Doc;desde:number;hasta:number}|null=null;const cierra=(i:number)=>{if(doc)previo={doc,desde,hasta:i};doc=null;desde=-1;};
  for(let i=0;i<xs.length;i++){
   const t=ts[i]!,cv=CV.test(t),carta=CARTA.test(t)&&!OTRA_CARTA.test(t),cobra=cobraACliente(xs[i]!),cot=cobra?.como==='abre'||/* «¿Cuánto le cobro…?», and then their own price. */cobra?.como==='pregunta'&&numerosDichos(xs[i+1]??'').some(n=>n.monto||enDolares(xs[i+1]!,n))&&!/\?/.test(xs[i+1]!)&&!/\b(?:me|nos) (?:cobr|pid|cotiz)\w*|\b(?:busco|ocupo|necesito|looking for|i need)\b/.test(ts[i+1]!)||COTIZA.test(t)||VUELVE_A_COTIZAR.test(t)||COTIZA_HACER.test(t)&&/^(?:(?:y|and) )?(?:son|es|serian?|sale en|cobro|le cobro|its|it is|that is) (?:[a-z]+ ){0,2}\d/.test(ts[i+1]??'')||/* «Cotización de un portón», «vale 480 mil»: who says the price is who does it. */COTIZA_COSA.test(t)&&/^(?:(?:y|and) )?(?:(?:lo |la |se )?(?:son|vale|cuesta|cobro|le cobro|sale en|dejo en)|its|it is|that is) (?:[a-z]+ ){0,2}\d[\d.,]* ?(?:mil|colones|dolares|dollars|bucks|usd)?\b/.test(ts[i+1]??'')||COTIZA_TAL.test(t)&&ts.slice(i,i+4).some(y=>ES_DE_CLIENTE.test(y))||/^(?:(?:hi|hello|hey|i need a|need a|a) )*(?:quote|estimate) for\b/.test(t)&&ts.slice(i,i+4).some(y=>/\b(?:client|customer)(?:s name)? (?:is|name)\b/.test(y))||/\b(?:need|want|ocupo|necesito|quiero)(?: \w+){0,2} (?:quote|estimate|cotizacion)\b/.test(t)&&/\b(?:for|para) (?:an?|una?|mi|my|the|la|el) (?:lady|client\w*|customer|guy|neighbou{0,1}r|senora?|vecin[oa])\b/.test(t);
   // «Olvide el cv, mejor busco trabajo»: it names the document to leave it.
@@ -150,7 +151,12 @@ export function documentoEnCurso(dichos:readonly string[],texto:string,l:L,/** T
  if(!doc&&pideTexto(t)&&/\b(?:resumen\w*|summary)\b/.test(t)&&xs.slice(0,-1).filter(y=>trozoDe(y,l)).length>1&&ts.some(y=>/\b(?:(?:ocupo|necesito|busco|need|looking for) (?:un |a )?(?:trabajo|brete|empleo|job|work))\b/.test(y))){doc='cv';desde=0;}
  if(!doc)return null;
  const suyos=<T,>(ys:readonly T[])=>ys.slice(desde).filter((_,i)=>!aparte.has(i+desde));
- return {...leeTodo(doc,suyos(xs),l,pidio?suyos(pidio):undefined),abre:desde===xs.length-1,pedidas:new Set((pidio??[]).slice(desde).filter((x):x is Pide=>!!x))};
+ return {...enSuParte(leeTodo(doc,suyos(xs),l,pidio?suyos(pidio):undefined),suyos(dictados),l),abre:desde===xs.length-1,pedidas:new Set((pidio??[]).slice(desde).filter((x):x is Pide=>!!x))};
+}
+/** What they asked to put under a part goes under it, and not where its words would take it. */
+function enSuParte(k:EnCurso,dictados:readonly Dictado[],l:L):EnCurso{
+ for(const d of dictados){if(!d.parte)continue;const suyo=plano(enLimpio(d.texto,l));for(const x of k.datos){const y=plano(x.texto);if(y.length>3&&(suyo.includes(y)||y.includes(suyo)))x.parte=d.parte;}}
+ return k;
 }
 /** Something of the person's work or studies is told in it. */
 export const trozoDe=(x:string,l:L)=>{const t=plano(x).replace(/^(?:(?:bueno|pues|y|ah|well|and|so) )+/,'');return !preguntaDelDocumento(x)&&(!!condicionPropia(x)||(l==='en'?TRABAJO_EN:TRABAJO_ES).test(t)||COTIZAR_ERA_SU_TRABAJO.test(t)||ESTUDIO.test(t)||IDIOMA.test(t)||PERSONA.test(t)||PUESTO.test(t)&&/\b(?:aplicar|apply\w*|puesto|position|vacante|postul\w+)\b/.test(t)||/^(?:no|nunca|me falt|tengo|ando|i have|ive|that was|eso fue)\b/.test(t));};
@@ -589,7 +595,7 @@ function costo(k:EnCurso,t:string,l:L):RespuestaEnCurso|null{
 }
 /** Before the other readers: the text, how it is going, and what they had said it is not so. */
 export function sigueElDocumentoEnCurso(k:EnCurso,texto:string,o:{dichos:readonly string[];/** The total of the amounts told, only when every one has its place. */total:(mas?:string)=>string|null;l:L}):RespuestaEnCurso|null{
- const l=o.l,es=l==='es',t=plano(texto),hay=k.datos.length>0||!!k.nombre||!!k.puesto||!!k.lugar,ultimo=o.dichos.at(-1)??'';
+ const l=o.l,es=l==='es',t=plano(sinAndamio(texto).texto),hay=k.datos.length>0||!!k.nombre||!!k.puesto||!!k.lugar,ultimo=o.dichos.at(-1)??'';
  if(k.rebajaAhora)return null;
  /* «Cómo le pongo la descripción»: with the jobs they told, and nothing added. */if(k.doc==='cotizacion'&&/\b(?:descripcion|description|describ\w*)\b/.test(t)&&/\b(?:como|que|how|what)\b/.test(t)){const xs=k.datos.filter(d=>d.parte==='trabajo').map(d=>d.texto.replace(/[.\s]+$/,'')),nota=es?'Diga qué trabajo es, qué incluye y qué no incluye. El precio va en su propio espacio.':'Say what the job is, what it includes and what it does not. The price goes in its own field.';return {caso:'curso_descripcion',doc:k.doc,texto:xs.length?`${es?'Puede poner':'You can put'}: "${xs.join('. ')}."\n${nota}`:nota};}
  /* Something went out of a quote: what is left is added up again, and that is the answer. */if(k.cambiaAhora&&k.doc==='cotizacion'&&/fuera\.$|stays out\.$/.test(k.quito??''))return null;
@@ -640,6 +646,7 @@ const PARTE:Record<Parte,Record<L,string>>={experiencia:{es:'"Experiencia"',en:'
 /** When nobody else had an answer for it: a list, the menu or «in which province?» is not what they are telling. */
 const DE_OTRO=/^\W*(?:(?:wait|hold on|hey|sorry|espere\w*|oiga|perd[oó]n|una pregunta)[\s,]+)+/i;
 export function anotaEnCurso(k:EnCurso,texto:string,o:{antes:EnCurso|null;dichos:readonly string[];l:L}):RespuestaEnCurso|null{
+ texto=sinAndamio(texto).texto;
  const l=o.l,es=l==='es',t=plano(texto),cual=NOMBRE_DE[k.doc][l],f=falta(k,l),dicho=!k.datos.length||o.dichos.slice(-3).some(d=>/"(?:escríbalo|write it)"/.test(d)),sigue=`${siguiente(k,l)}${dicho?'':es?' Cuando quiera el texto para copiar, dígame "escríbalo".':' When you want the text to copy, tell me "write it".'}`,seguir=k.datos.length?[PIDE_BOTON[l]]:undefined;
  const n=o.antes?.datos.length??0,nuevos=k.datos.slice(n),duda=k.dudas.slice(o.antes?.dudas.length??0),fuera=k.fuera.slice(o.antes?.fuera.length??0),no=k.sinHacer.slice(o.antes?.sinHacer.length??0),nombre=k.nombre&&k.nombre!==o.antes?.nombre?k.nombre:null,puesto=k.puesto&&k.puesto!==o.antes?.puesto?k.puesto:null;
  if(APARTE.test(t)&&/* «Wait, what's the capital of France» is not a pause. */!(DE_OTRO.test(texto)&&/^(?:what|whats|who|how|when|where|why|que|cual|cuando|quien|como|por que|donde) /.test(plano(texto.replace(DE_OTRO,'')))&&t.split(' ').length>4)&&!duda.length&&!nuevos.length&&!(CV.test(t)||CARTA.test(t)||COTIZA.test(t)))return {caso:'curso_pausa',doc:k.doc,seguir,texto:es?`Con gusto, aquí seguimos. En ${cual} le falta ${f.join('; ')}.`:`Sure, we go on from here. In ${cual} you still need ${f.join('; ')}.`};
