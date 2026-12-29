@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
 import {Desplegable} from '@/components/ui/desplegable';
@@ -203,7 +204,7 @@ function AdjustPanel({accountId,workId,order,en,canWrite,today,onChanged}:{accou
    :<div className="grid gap-3 sm:grid-cols-3">
     <label className={label}>{c.line}<Desplegable className="mt-1" data-po-adjust-field="line" value={mode.lineId} disabled={saving} onChange={event=>setMode({...mode,lineId:event.target.value})}>{returnable.map(l=><option key={l.id} value={l.id}>{l.description} ({qty(l.receivedQuantity,en)})</option>)}</Desplegable></label>
     <label className={label}>{c.quantity}<input data-po-adjust-field="quantity" inputMode="decimal" className={field} value={mode.quantity} disabled={saving} onChange={event=>setMode({...mode,quantity:event.target.value})}/></label>
-    <label className={label}>{c.returnedOn}<input data-po-adjust-field="date" type="date" className={field} min={order.issueDate} max={today} value={mode.returnedOn} disabled={saving} onChange={event=>setMode({...mode,returnedOn:event.target.value})}/></label>
+    <label className={label}>{c.returnedOn}<CampoFecha data-po-adjust-field="date" min={order.issueDate} max={today} value={mode.returnedOn} disabled={saving} onChange={event=>setMode({...mode,returnedOn:event.target.value})}/></label>
    </div>}
    <label className={label}>{c.reverseReason}<input data-po-adjust-field="reason" className={field} maxLength={300} value={mode.reason} disabled={saving} onChange={event=>setMode({...mode,reason:event.target.value})}/></label>
    <div className="flex flex-wrap gap-2"><Button type="submit" className="min-h-11" disabled={saving}>{saving?c.saving:mode.kind==='reverse'?c.saveReverse:c.saveReturn}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={saving} onClick={()=>{setMode(null);setError('');pending.current=null;}}>{c.cancel}</Button></div>

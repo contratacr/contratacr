@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -73,7 +74,7 @@ export function ScheduleActions({data,workId,accountId,disabled,onChanged,canEdi
   </div>
   {open&&first&&<div data-schedule-move-panel className="space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
    <p className="text-sm text-[#52627a]">{t('Mueve todos los elementos abiertos y las fechas clave el mismo número de días; las dependencias no cambian.','Moves every open item and key date by the same number of days; dependencies do not change.')}</p>
-   <label className="block text-sm font-semibold">{t('Nueva fecha de inicio','New start date')}<input type="date" data-schedule-move-date value={start} min="1900-01-01" max="2100-12-31" onChange={e=>setStart(e.target.value)} className={field}/></label>
+   <label className="block text-sm font-semibold">{t('Nueva fecha de inicio','New start date')}<CampoFecha data-schedule-move-date value={start} min="1900-01-01" max="2100-12-31" onChange={e=>setStart(e.target.value)}/></label>
    {delta!==0&&<p data-schedule-move-preview className="text-sm">{t(`${moving.length} elementos se moverán ${Math.abs(delta)} días ${delta>0?'hacia adelante':'hacia atrás'}.`,`${moving.length} items will move ${Math.abs(delta)} days ${delta>0?'later':'earlier'}.`)}</p>}
    <div className="flex flex-wrap gap-2"><Button type="button" data-schedule-move-apply disabled={busy||!start||!delta} onClick={()=>void move()}>{busy?t('Moviendo…','Moving…'):t('Mover','Move')}</Button><Button type="button" variant="outline" disabled={busy} onClick={()=>setOpen(false)}>{t('Cancelar','Cancel')}</Button></div></div>}
   {panel==='template'&&<div data-schedule-template-panel className="space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">

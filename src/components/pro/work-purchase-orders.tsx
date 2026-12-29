@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {projectVatInput} from '@/lib/pro/project-default-vat';
 import {useProjectDefaultVat} from './use-project-default-vat';
@@ -272,8 +273,8 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
   <div data-purchase-order-filters className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    <label className={label}>{c.status}<Desplegable className="mt-1" data-po-filter="status" value={filters.status} disabled={busy} onChange={event=>setFilter({status:event.target.value})}>{['all','open',...['draft','issued','partial','received','cancelled']].map(value=><option key={value} value={value}>{c.statuses[value]}</option>)}</Desplegable></label>
    <label className={label}>{c.supplier}<Desplegable className="mt-1" data-po-filter="supplier" value={filters.supplier} disabled={busy} onChange={event=>setFilter({supplier:event.target.value})}><option value="">{c.allSuppliers}</option>{list.supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</Desplegable></label>
-   <label className={label}>{c.from}<input data-po-filter="from" type="date" className={field} value={filters.from} max={filters.to||undefined} disabled={busy} onChange={event=>setFilter({from:event.target.value})}/></label>
-   <label className={label}>{c.to}<input data-po-filter="to" type="date" className={field} value={filters.to} min={filters.from||undefined} disabled={busy} onChange={event=>setFilter({to:event.target.value})}/></label>
+   <label className={label}>{c.from}<CampoFecha data-po-filter="from" value={filters.from} max={filters.to||undefined} disabled={busy} onChange={event=>setFilter({from:event.target.value})}/></label>
+   <label className={label}>{c.to}<CampoFecha data-po-filter="to" value={filters.to} min={filters.from||undefined} disabled={busy} onChange={event=>setFilter({to:event.target.value})}/></label>
    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#162543]"><input data-po-filter="overdue" type="checkbox" className="h-5 w-5" checked={filters.overdue} disabled={busy} onChange={event=>setFilter({overdue:event.target.checked})}/>{c.onlyOverdue}</label>
    {filtered&&<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>{setFilters(noFilters);setCursors([null]);}}>{c.clear}</Button>}
   </div></ProPhoneFilters>
@@ -348,8 +349,8 @@ function OrderForm({c,defaultTax='',form,refs,busy,saving,onChange,onSubmit,onCa
    {!d.supplierId&&<label className={label}>{c.supplierName}<input data-po-field="supplierName" className={field} maxLength={160} value={d.supplierName} disabled={busy} onChange={event=>onChange({...d,supplierName:event.target.value})}/></label>}
    <label className={label}>{c.contact}<input data-po-field="contact" className={field} maxLength={200} value={d.supplierContact} disabled={busy} onChange={event=>onChange({...d,supplierContact:event.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.contactHelp}</span></label>
    <label className={label}>{c.orderTitle}<input data-po-field="title" className={field} maxLength={160} placeholder={c.titlePlaceholder} value={d.title} disabled={busy} onChange={event=>onChange({...d,title:event.target.value})}/></label>
-   <label className={label}>{c.issueDate}<input data-po-field="issueDate" type="date" className={field} value={d.issueDate} disabled={busy} onChange={event=>onChange({...d,issueDate:event.target.value})}/></label>
-   <label className={label}>{c.expectedDate}<input data-po-field="expectedDate" type="date" className={field} min={d.issueDate||undefined} value={d.expectedDate} disabled={busy} onChange={event=>onChange({...d,expectedDate:event.target.value})}/></label>
+   <label className={label}>{c.issueDate}<CampoFecha data-po-field="issueDate" value={d.issueDate} disabled={busy} onChange={event=>onChange({...d,issueDate:event.target.value})}/></label>
+   <label className={label}>{c.expectedDate}<CampoFecha data-po-field="expectedDate" min={d.issueDate||undefined} value={d.expectedDate} disabled={busy} onChange={event=>onChange({...d,expectedDate:event.target.value})}/></label>
   </div>
   <ol className="space-y-3">{d.lines.map((line,index)=>{const fig=figures[index];return <li key={line.id} data-po-line={index} className="space-y-3 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3">
    <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-[#162543]">{c.line(index+1)}</strong>{d.lines.length>1&&<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>onChange({...d,lines:d.lines.filter((_,i)=>i!==index)})}>{c.removeLine}</Button>}</div>
@@ -415,7 +416,7 @@ function OrderDetail({accountId,c,en,order,history,error,onRetry,onBack,workId,c
     <label className={label}>{c.received}<input data-po-receive-line={line.position} aria-label={`${c.received}: ${line.description}`} inputMode="decimal" className={field} disabled={saving||left<=0} value={form.draft.quantities[line.id]??'0'} onChange={event=>onFormChange({...form,draft:{...form.draft,quantities:{...form.draft.quantities,[line.id]:event.target.value}}})}/></label>
    </li>;})}</ul>
    <div className="grid gap-3 sm:grid-cols-2">
-    <label className={label}>{c.receivedOn}<input data-po-receive-field="date" type="date" className={field} min={order.issueDate} max={today} value={form.draft.receivedOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,receivedOn:event.target.value}})}/></label>
+    <label className={label}>{c.receivedOn}<CampoFecha data-po-receive-field="date" min={order.issueDate} max={today} value={form.draft.receivedOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,receivedOn:event.target.value}})}/></label>
     <label className={label}>{c.receiveNote}<input data-po-receive-field="note" className={field} maxLength={300} value={form.draft.note} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,note:event.target.value}})}/></label>
    </div>
    <div className="flex flex-wrap gap-2"><Button type="submit" className="min-h-11" disabled={saving}>{saving?c.saving:c.saveReceipt}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={saving} onClick={onFormCancel}>{c.cancel}</Button></div>
@@ -424,7 +425,7 @@ function OrderDetail({accountId,c,en,order,history,error,onRetry,onBack,workId,c
    <p className="text-sm text-[#52627a]">{c.payHelp}</p>
    <div className="grid gap-3 sm:grid-cols-2">
     <label className={label}>{c.amount}<input data-po-pay-field="amount" inputMode="decimal" className={field} value={form.draft.amount} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,amount:event.target.value}})}/></label>
-    <label className={label}>{c.paidOn}<input data-po-pay-field="date" type="date" className={field} min={order.issueDate} max={today} value={form.draft.paidOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,paidOn:event.target.value}})}/></label>
+    <label className={label}>{c.paidOn}<CampoFecha data-po-pay-field="date" min={order.issueDate} max={today} value={form.draft.paidOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,paidOn:event.target.value}})}/></label>
     <label className={label}>{c.method}<Desplegable className="mt-1" data-po-pay-field="method" value={form.draft.method} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,method:event.target.value as Method}})}>{poMethods.map(method=><option key={method} value={method}>{c.methods[method]}</option>)}</Desplegable></label>
     <label className={label}>{c.reference}<input data-po-pay-field="reference" className={field} maxLength={160} value={form.draft.reference} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,reference:event.target.value}})}/></label>
    </div>

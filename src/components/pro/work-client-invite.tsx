@@ -109,7 +109,7 @@ export function ClientWorkAccess({clientId}:{clientId:string}){
  const load=useCallback(async()=>{if(!user)return;setFailed(false);try{const response=await fetch(api+'?'+new URLSearchParams({clientId}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}});if(!response.ok)throw Error();const body=await response.json() as {clientId:string;items:ClientJob[]};if(body.clientId===clientId)setItems(body.items);}catch{setFailed(true);}},[clientId,user]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);const refresh=()=>void load();window.addEventListener(changedEvent,refresh);return()=>{clearTimeout(timer);window.removeEventListener(changedEvent,refresh);};},[load]);
  if(!user)return null;
- return <section data-client-work-access className="space-y-3 rounded-xl border border-[#d7e1ea] p-4"><h3 className="font-semibold">{en?'Customer access to jobs':'Acceso del cliente a sus proyectos'}</h3>
+ return <section data-client-work-access className="space-y-3"><h3 className="sr-only">{en?'Customer access to jobs':'Acceso del cliente a sus proyectos'}</h3>
   <p className="text-sm text-[#52627a]">{en?'Invite this customer to a job so they can follow it from their account.':'Invite a este cliente a un proyecto para que lo siga desde su cuenta.'}</p>
   {failed&&<div role="alert" className="space-y-2"><p className="text-sm">{en?'Could not load the jobs.':'No se pudieron cargar los proyectos.'}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>}
   {items&&items.length===0&&<p className="text-sm text-[#68778d]">{en?'This customer has no jobs yet.':'Este cliente todavía no tiene trabajos.'}</p>}

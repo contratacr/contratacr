@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
@@ -381,7 +382,7 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
   return <form data-bid-form={form.mode} onSubmit={onSubmit} noValidate className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4">
    <label className={label}>{c.packageTitle}<input className={field} value={d.title} maxLength={160} placeholder={c.titlePlaceholder} required onChange={e=>set({...d,title:e.target.value})}/></label>
    <label className={label}>{c.scope}<textarea className={field+' min-h-24 py-2'} value={d.scope} maxLength={4000} onChange={e=>set({...d,scope:e.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.scopeHelp}</span></label>
-   <label className={label}>{c.dueDate}<input type="date" className={field} value={d.dueDate} min={today||undefined} onChange={e=>set({...d,dueDate:e.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.dueHelp}</span></label>
+   <label className={label}>{c.dueDate}<CampoFecha value={d.dueDate} min={today||undefined} onChange={e=>set({...d,dueDate:e.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.dueHelp}</span></label>
    <fieldset className="min-w-0 space-y-3"><legend className="text-base font-semibold">{c.items}</legend>
     {sourcesNote}
     {sources&&<div className="grid min-w-0 gap-3 md:grid-cols-2">
@@ -412,9 +413,9 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
  if(form.mode==='response'){
   const d=form.draft,set=(draft:ResponseDraft)=>setForm({...form,draft}),vendor=form.pkg.vendors.find(v=>v.supplierId===d.supplierId);
   return <form data-bid-form="response" onSubmit={onSubmit} noValidate className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4"><h4 className="text-base font-semibold">{c.responseTitle(vendor?.name??'')}</h4>
-   <div className="grid min-w-0 gap-3 md:grid-cols-3"><label className={label}>{c.receivedOn}<input type="date" className={field} value={d.receivedOn} max={today||undefined} onChange={e=>set({...d,receivedOn:e.target.value})}/></label>
+   <div className="grid min-w-0 gap-3 md:grid-cols-2"><label className={label}>{c.receivedOn}<CampoFecha value={d.receivedOn} max={today||undefined} onChange={e=>set({...d,receivedOn:e.target.value})}/></label>
     <label className={label}>{c.leadInput}<input className={field} inputMode="numeric" value={d.leadDays} maxLength={4} onChange={e=>set({...d,leadDays:e.target.value})}/></label>
-    <label className={label}>{c.validInput}<input type="date" className={field} value={d.validUntil} min={d.receivedOn||undefined} onChange={e=>set({...d,validUntil:e.target.value})}/></label></div>
+    <label className={label}>{c.validInput}<CampoFecha value={d.validUntil} min={d.receivedOn||undefined} onChange={e=>set({...d,validUntil:e.target.value})}/></label></div>
    <fieldset className="min-w-0 space-y-2"><legend className="text-sm font-semibold">{c.unitPrice}</legend><p className="text-sm text-[#52627a]">{c.priceHelp}</p>
     {form.pkg.lines.map(line=><label key={line.id} className="grid min-w-0 gap-1 rounded-xl border border-[#d7e1ea] p-3 md:grid-cols-[1fr_12rem] md:items-center"><span className="min-w-0 break-words text-sm"><span className="font-semibold">{line.description}</span> <span className="text-[#52627a]">· {formatQuantity(line.quantity,en)} {line.unit}</span></span>
      <input className={field+' mt-0'} inputMode="decimal" aria-label={`${c.unitPrice} · ${line.description}`} value={d.prices[line.id]??''} onChange={e=>set({...d,prices:{...d.prices,[line.id]:e.target.value}})}/></label>)}</fieldset>
@@ -433,5 +434,5 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
    {actions(c.saveAward)}</form>;
  }
  if(form.mode!=='reopen')return null;
- return <form data-bid-form="reopen" onSubmit={onSubmit} className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4"><label className={label}>{c.newDue}<input type="date" className={field} value={form.draft.dueDate} min={today||undefined} required onChange={e=>setForm({...form,draft:{dueDate:e.target.value}})}/></label>{actions(c.saveReopen)}</form>;
+ return <form data-bid-form="reopen" onSubmit={onSubmit} className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4"><label className={label}>{c.newDue}<CampoFecha value={form.draft.dueDate} min={today||undefined} required onChange={e=>setForm({...form,draft:{dueDate:e.target.value}})}/></label>{actions(c.saveReopen)}</form>;
 }

@@ -307,6 +307,8 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/detalles/`, una c
 - Proyecto abierto, en una sola columna: siguiente paso con un botón, "Seguimiento e invitación para el cliente" plegado y las partes del proyecto en filas. Al abrir una parte se ve solo esa, con su nombre arriba y la flecha de volver al proyecto. Sin segundo menú, tercera columna ni barra de "Editar proyecto".
 - Lo demás está en el "…" del proyecto: editar proyecto, editar detalles, ver cliente, ver cotización, crear cobro, marcar como terminado, cronómetro, fijar, estado personalizado y plantillas. Los datos de la columna derecha están en "Resumen".
 - Las partes usan los desplegables del sitio y las filas plegables compartidas. Selecciones (tablero, seguimiento y todos los proyectos): buscador y un botón de filtros, con Responsables adentro. Órdenes de compra: un botón de filtros.
+- Ficha del cliente en filas, con Editar y Crear cotización abajo. "Más datos" en cliente, producto, cita, solicitud, cotización, tarea y gasto. La captura del gasto por foto o voz quedó dentro de "Más datos" también en computadora.
+- Selecciones: plantillas y enlace en el "…" de la cabecera, y sin contadores cuando no hay artículos.
 
 ### Para la ronda final de pruebas
 
@@ -316,7 +318,10 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/detalles/`, una c
 | Proyecto abierto, menú "…" | Solo se abrió el menú y la ventana de estado. Falta cada acción: fijar, crear y aplicar estado, guardar y usar plantilla, cronómetro, crear cobro, ver cotización, marcar como terminado |
 | Proyecto abierto, estados | Terminado, cancelado, con cotización aceptada, con cita del cliente, modo sencillo, inglés, y salir de una parte con cambios sin guardar |
 | Partes del proyecto | Se miraron vacías. Falta con datos y sus formularios: cada desplegable cambiado, en especial planos, mediciones, órdenes de compra, contratos, cronograma y horas. A 390 px solo se vieron Resumen, Selecciones, Contratos, Cotizaciones, Tareas, Órdenes y Cronograma. |
-| Fechas dentro de las partes | Siguen con el campo de fecha del navegador |
+| Fechas dentro de las partes | Con el selector del sitio. Se eligió y validó en Montos previstos y Órdenes de compra; en Horas, Cronograma y Notas solo se miró. Falta guardar en cada una y las que solo salen con datos (planos de pago, pedidos, recepciones, créditos) |
+| Ficha del cliente | Se miró con un proyecto y sin saldos. Falta con teléfono, saldos, datos para cobros llenos, invitación y cada fila abierta |
+| "Más datos" al crear | Se miraron cerrados Cliente, Producto, Cita, Solicitud y Gasto. Falta guardar con datos adentro y ver que un error abra el pliegue. La tarea no se llegó a ver |
+| Selecciones, "…" | Se abrió el menú y la ventana de plantillas. Falta copiar el enlace, guardar y usar una plantilla |
 | Pruebas `pro-*` | Las que usan el menú lateral, el resumen, la barra "Editar proyecto" o los `<select>` del proyecto hay que ajustarlas al recorrido nuevo, sin quitar comprobaciones |
 
 ## Para continuar

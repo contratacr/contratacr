@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type FormEvent,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
@@ -350,11 +351,11 @@ function CreateForm({draft,data,c,busy,saving,members,error,onChange,onSubmit,on
  const predecessors=data.tasks.filter(t=>t.plannedStart&&t.plannedEnd);
  return <form ref={ref} data-gantt-create={draft.kind} data-pro-write="work.write" aria-label={task?c.createTask:c.createPhase} onSubmit={onSubmit} className="space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
   <h4 className="font-semibold text-[#162543]">{task?c.createTask:c.createPhase}</h4>
-  <fieldset disabled={busy} className={`grid min-w-0 gap-3 ${task?'sm:grid-cols-2 lg:grid-cols-3':''}`}>
+  <fieldset disabled={busy} className={`grid min-w-0 gap-3 ${task?'sm:grid-cols-2':''}`}>
    <label className="block min-w-0 text-sm font-semibold">{task?c.taskName:c.phaseName}<input data-gantt-create-field="title" required maxLength={160} value={draft.title} onChange={e=>onChange({...draft,title:e.target.value})} className={field}/></label>
    {task&&<>
-    <label className="block min-w-0 text-sm font-semibold">{c.start}<input data-gantt-create-field="start" type="date" required min="1900-01-01" max="2100-12-31" value={draft.start} onChange={e=>onChange({...draft,start:e.target.value,end:draft.end&&draft.end<e.target.value?e.target.value:draft.end})} className={field}/></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.end}<input data-gantt-create-field="end" type="date" required min={draft.start||'1900-01-01'} max="2100-12-31" value={draft.end} onChange={e=>onChange({...draft,end:e.target.value})} className={field}/></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.start}<CampoFecha data-gantt-create-field="start" required min="1900-01-01" max="2100-12-31" value={draft.start} onChange={e=>onChange({...draft,start:e.target.value,end:draft.end&&draft.end<e.target.value?e.target.value:draft.end})}/></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.end}<CampoFecha data-gantt-create-field="end" required min={draft.start||'1900-01-01'} max="2100-12-31" value={draft.end} onChange={e=>onChange({...draft,end:e.target.value})}/></label>
     <label className="block min-w-0 text-sm font-semibold">{c.phase}<Desplegable className="mt-1" data-gantt-create-field="phase" value={draft.phaseId} onChange={e=>onChange({...draft,phaseId:e.target.value})}><option value="">{c.noPhase}</option>{data.phases.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</Desplegable></label>
     <label className="block min-w-0 text-sm font-semibold">{c.assignee}<Desplegable className="mt-1" data-gantt-create-field="assignee" value={draft.assignee} onChange={e=>onChange({...draft,assignee:e.target.value})}><option value="">{c.noAssignee}</option>{members.filter(m=>m.canAssign).map(m=><option key={m.grantId} value={m.grantId}>{m.name||c.teamMember}</option>)}</Desplegable></label>
     <label className="block min-w-0 text-sm font-semibold">{c.dependsOn}<Desplegable className="mt-1" data-gantt-create-field="dependency" value={draft.dependsOn} onChange={e=>onChange({...draft,dependsOn:e.target.value})}><option value="">{c.noDependency}</option>{predecessors.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</Desplegable></label>
@@ -374,9 +375,9 @@ function EditorForm({editor,data,c,en,calendar,busy,saving,titles,onChange,onSub
   const valid=!!editor.start&&!!editor.end&&editor.end>=editor.start,t=editor.task;
   return <form ref={ref} data-schedule-editor="task" aria-label={c.taskForm(t.title)} onSubmit={onSubmit} className="space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
    <h4 className="break-words font-semibold text-[#162543]">{c.taskForm(t.title)}</h4>
-   <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-3">
-    <label className="block min-w-0 text-sm font-semibold">{c.start}<input data-schedule-field="start" type="date" required min="1900-01-01" max="2100-12-31" value={editor.start} onChange={e=>onChange({...editor,start:e.target.value})} className={field}/></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.end}<input data-schedule-field="end" type="date" required min="1900-01-01" max="2100-12-31" value={editor.end} onChange={e=>onChange({...editor,end:e.target.value})} className={field}/></label>
+   <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
+    <label className="block min-w-0 text-sm font-semibold">{c.start}<CampoFecha data-schedule-field="start" required min="1900-01-01" max="2100-12-31" value={editor.start} onChange={e=>onChange({...editor,start:e.target.value})}/></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.end}<CampoFecha data-schedule-field="end" required min="1900-01-01" max="2100-12-31" value={editor.end} onChange={e=>onChange({...editor,end:e.target.value})}/></label>
     <label className="block min-w-0 text-sm font-semibold">{c.phase}<Desplegable className="mt-1" data-schedule-field="phase" value={editor.phaseId} onChange={e=>onChange({...editor,phaseId:e.target.value})}><option value="">{c.noPhase}</option>{data.phases.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</Desplegable></label>
    </fieldset>
    {valid&&calendar&&(()=>{const working=workingDaysBetween(calendar,editor.start,editor.end),off=!isWorkingDay(calendar,editor.start)||!isWorkingDay(calendar,editor.end),adjusted=adjustPeriodToWorkingDays(calendar,editor.start,editor.end);
@@ -393,7 +394,7 @@ function EditorForm({editor,data,c,en,calendar,busy,saving,titles,onChange,onSub
   <h4 className="break-words font-semibold text-[#162543]">{c.milestoneForm(m.title)}</h4>
   <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
    <label className="block min-w-0 text-sm font-semibold">{c.name}<input required maxLength={160} value={editor.title} onChange={e=>onChange({...editor,title:e.target.value})} className={field}/></label>
-   <label className="block min-w-0 text-sm font-semibold">{c.date}<input data-schedule-field="date" type="date" required min="1900-01-01" max="2100-12-31" value={editor.date} onChange={e=>onChange({...editor,date:e.target.value})} className={field}/></label>
+   <label className="block min-w-0 text-sm font-semibold">{c.date}<CampoFecha data-schedule-field="date" required min="1900-01-01" max="2100-12-31" value={editor.date} onChange={e=>onChange({...editor,date:e.target.value})}/></label>
   </fieldset>
   {m.baselineDate&&<p className="text-sm text-[#52627a]">{c.baselineDay(fmt(m.baselineDate,en))}{editor.date&&<> · <VarianceBadge days={dayDiff(m.baselineDate,editor.date)} c={c}/></>}</p>}
   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>{c.cancel}</Button><Button type="submit" disabled={busy||!editor.title.trim()||!editor.date||!isEditorDirty(editor)}>{saving?c.saving:c.saveDates}</Button></div>

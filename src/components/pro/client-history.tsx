@@ -46,7 +46,7 @@ export function ClientHistory({clientId,onQuote,onWork}:{clientId:string;onQuote
  const status=(value:string)=>copy.status[value as keyof typeof copy.status]??value;
  const undated=(row:Pick<HistoryRow,'kind'|'start'|'end'>)=>row.kind==='work'&&!row.start&&!row.end;
  return <section className="space-y-3" aria-label={copy.heading} data-client-history="">
-  <h3 className="font-bold">{copy.heading}</h3>
+  <h3 className="text-[17px] font-extrabold text-[#162543]">{copy.heading}</h3>
   {loading&&!rows.length?<PanelListSkeleton rows={3} compacto/>:!error&&!rows.length?<p className="rounded-2xl border border-[#e5e7eb] bg-white p-4 text-sm text-[#52627a]">{copy.empty}</p>:null}
   {rows.map(row=><div key={row.key} data-client-work={row.kind==='work'?row.id:undefined}><ProRecordCard icon={row.kind==='quote'?FileText:CalendarDays} title={row.title} subtitle={<>{row.kind==='quote'?copy.quote:undated(row)?copy.job:copy.work} · {undated(row)&&row.status==='new'?copy.jobNew:status(row.status)}{row.total!==null?' · '+proMoney(row.total):''}</>} meta={undated(row)?copy.unscheduled:row.at?date(row.at):undefined} openLabel={copy.open} disabled={loading||changed||error} onOpen={()=>void open(row)}/></div>)}
   {error&&<p role="alert" className="text-sm text-red-700">{copy.failed}</p>}

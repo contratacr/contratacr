@@ -75,8 +75,8 @@ function ContactExtrasPanel({actor,clientId,disabled}:{actor:string;clientId:str
  const archivedWithValue=(fields?.fields.filter(f=>f.archived&&valueOf(f.id))??[]);
  const phones=extras?.channels.filter(x=>x.kind==='phone')??[],emails=extras?.channels.filter(x=>x.kind==='email')??[];
  const nothing=extras&&!extras.values.length&&!extras.channels.length;
- return <section data-contact-extras aria-label={c.title} className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
-  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-[#162543]">{c.title}</h3>
+ return <section data-contact-extras aria-label={c.title} className="min-w-0 space-y-3">
+  <div><h3 className="sr-only">{c.title}</h3>
    <div className="flex flex-wrap gap-2">{!editing&&extras&&<Button type="button" size="sm" variant="secondary" data-pro-write="sales.write" data-contact-extras-edit disabled={disabled} onClick={startEdit}>{c.edit}</Button>}
     <Button type="button" size="sm" variant="ghost" data-contact-fields-manage onClick={()=>setManage(true)}>{c.manage}</Button></div></div>
   {loadError&&<p role="alert" className="text-sm text-red-700">{c.loadError} <Button size="sm" variant="outline" onClick={()=>void load()}>{c.retry}</Button></p>}

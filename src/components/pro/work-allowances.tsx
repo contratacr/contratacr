@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
@@ -319,7 +320,7 @@ function DetailsForm({c,form,busy,saving,onChange,onSubmit,onCancel}:{c:Copy;for
    <label className="block text-sm font-semibold sm:col-span-2">{c.name}<input data-allowance-field="name" required maxLength={160} value={d.name} placeholder={c.namePlaceholder} onChange={e=>set({name:e.target.value})} className={field}/></label>
    <label className="block text-sm font-semibold">{c.category}<input data-allowance-field="category" maxLength={80} value={d.category} placeholder={c.categoryPlaceholder} onChange={e=>set({category:e.target.value})} className={field}/></label>
    <label className="block text-sm font-semibold">{c.amount}<input data-allowance-field="planned" required inputMode="decimal" value={d.planned} onChange={e=>set({planned:e.target.value})} className={field}/></label>
-   <label className="block text-sm font-semibold">{c.due}<input data-allowance-field="due" type="date" value={d.dueDate} onChange={e=>set({dueDate:e.target.value})} className={field}/></label>
+   <label className="block text-sm font-semibold">{c.due}<CampoFecha data-allowance-field="due" value={d.dueDate} onChange={e=>set({dueDate:e.target.value})}/></label>
    <label className="block text-sm font-semibold sm:col-span-2">{c.notes}<textarea data-allowance-field="notes" rows={3} maxLength={ALLOWANCE_NOTES_MAX} value={d.notes} onChange={e=>set({notes:e.target.value})} className={field+' py-2'}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.notesHelp}</span></label>
   </fieldset>
   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={saving} onClick={onCancel}>{c.cancel}</Button><Button type="submit" disabled={busy}>{saving?c.saving:form.mode==='create'?c.create:c.saveEdit}</Button></div>
