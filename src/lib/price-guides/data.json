@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-29",
  "guides": [
   {
    "service": "plomeria",
@@ -10,7 +10,7 @@
      "en": "Unclogging one pipe (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 6,
+     "count": 7,
      "sources": [
       {
        "name": "Destaqueos Rayo",
@@ -57,6 +57,17 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "PuraObra, fregadero o ducha, precio inicial (hasta ₡55.000)",
+       "url": "https://puraobra.com/servicios/plomeria-fontaneria/cuanto-cuesta-plomero-costa-rica",
+       "type": "guia",
+       "low": 30000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-29"
+      },
+      {
        "name": "Técnicos a Domicilio CR",
        "url": "https://tecnicosadomiciliocr.com/destaqueos",
        "type": "negocio",
@@ -90,8 +101,8 @@
      ],
      "level": "range",
      "low": 25000,
-     "typical": 27500,
-     "high": 37500
+     "typical": 30000,
+     "high": 35000
     },
     {
      "id": "tanque-pequeno",
@@ -163,7 +174,7 @@
      "en": "Replacing a faucet",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 3,
+     "count": 4,
      "sources": [
       {
        "name": "Camarón",
@@ -196,6 +207,17 @@
        "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "PuraObra, sin materiales",
+       "url": "https://puraobra.com/servicios/plomeria-fontaneria/cuanto-cuesta-plomero-costa-rica",
+       "type": "guia",
+       "low": 30000,
+       "high": 55000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-29"
       }
      ],
      "level": "reference"
@@ -206,7 +228,7 @@
      "en": "Repairing a water leak",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Fontaneros 506",
@@ -228,6 +250,17 @@
        "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "PuraObra, fuga visible, sin materiales",
+       "url": "https://puraobra.com/servicios/plomeria-fontaneria/cuanto-cuesta-plomero-costa-rica",
+       "type": "guia",
+       "low": 35000,
+       "high": 65000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-29"
       }
      ],
      "level": "reference"
@@ -238,7 +271,7 @@
      "en": "Leak detection: finding where it is",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Clean Live Costa Rica",
@@ -261,6 +294,50 @@
        "zone": "Costa Rica",
        "published": "2026-11-30",
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "PuraObra, con geófono",
+       "url": "https://puraobra.com/servicios/plomeria-fontaneria/cuanto-cuesta-plomero-costa-rica",
+       "type": "guia",
+       "low": 85000,
+       "high": 175000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-29"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "plomero-hora",
+     "es": "Fontanero por hora",
+     "en": "Plumber by the hour",
+     "unit": "hora",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Santa Teresa Home Care, mínimo de 2 horas por visita",
+       "url": "https://santateresahomecare.com/pricing",
+       "type": "negocio",
+       "low": 16000,
+       "high": 20500,
+       "tax": "no_indica",
+       "zone": "Cóbano",
+       "published": "2026-10",
+       "readOn": "2026-12-29"
+      },
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/cuanto-cobra-un-plomero-en-costa-rica-en-2026",
+       "type": "guia",
+       "low": 15000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-05-31",
+       "readOn": "2026-12-29"
       }
      ],
      "level": "reference"
@@ -626,8 +703,19 @@
      "en": "Fumigating a house for common insects (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 3,
+     "count": 4,
      "sources": [
+      {
+       "name": "Fumiplag CR, insectos",
+       "url": "https://fumiplagcr.com/blog/cuanto-cuesta-fumigacion-costa-rica/",
+       "type": "negocio",
+       "low": 30000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-29"
+      },
       {
        "name": "Pink Poodle CR",
        "url": "https://pinkpoodlecr.com/product/fumigacion-completa-premium/",
@@ -2209,8 +2297,19 @@
      "en": "Grooming for a small dog",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 3,
+     "count": 5,
      "sources": [
+      {
+       "name": "Amor de Perro, hasta 9 kg, según el pelo",
+       "url": "https://www.amordeperro.cr/",
+       "type": "negocio",
+       "low": 12500,
+       "high": 15000,
+       "tax": "no_indica",
+       "zone": "Moravia",
+       "published": null,
+       "readOn": "2026-12-29"
+      },
       {
        "name": "Croquetos CR, solo baño",
        "url": "https://www.croquetoscr.com/book-online",
@@ -2234,6 +2333,17 @@
        "readOn": "2026-12-26"
       },
       {
+       "name": "Grooming CR, baño y corte completo, hasta 10 kg",
+       "url": "https://groomingcr.com/precios-grooming-costa-rica/",
+       "type": "guia",
+       "low": 12000,
+       "high": 18000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-11",
+       "readOn": "2026-12-29"
+      },
+      {
        "name": "Perro Tico, hasta 10 kg",
        "url": "https://www.perrotico.com/service-page/grooming-entre-1-de-10kg",
        "type": "negocio",
@@ -2244,7 +2354,10 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 14000,
+     "typical": 14000,
+     "high": 15000
     }
    ],
    "official": []
@@ -3342,13 +3455,57 @@
    "service": "electricidad",
    "jobs": [
     {
+     "id": "electricista-visita",
+     "es": "Visita de diagnóstico de un electricista",
+     "en": "Diagnostic visit by an electrician",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "PuraObra, visita de diagnóstico",
+       "url": "https://puraobra.com/servicios/electricidad",
+       "type": "guia",
+       "low": 20000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": "2026-09-30",
+       "readOn": "2026-12-29"
+      },
+      {
+       "name": "Control Eléctrico CR",
+       "url": "https://www.controlelectricocr.com/",
+       "type": "negocio",
+       "low": 30000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-26"
+      }
+     ],
+     "level": "reference"
+    },
+    {
      "id": "electricista-hora",
      "es": "Electricista por hora",
      "en": "Electrician by the hour",
      "unit": "hora",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
+      {
+       "name": "Santa Teresa Home Care, mínimo de 2 horas por visita",
+       "url": "https://santateresahomecare.com/pricing",
+       "type": "negocio",
+       "low": 16000,
+       "high": 20500,
+       "tax": "no_indica",
+       "zone": "Cóbano",
+       "published": "2026-10",
+       "readOn": "2026-12-29"
+      },
       {
        "name": "Camarón",
        "url": "https://camaron.app/blog/cuanto-cobra-un-electricista-en-costa-rica-en-2026",
@@ -4555,7 +4712,7 @@
      "en": "Session with a personal trainer",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Sport Lab",
@@ -4576,6 +4733,16 @@
        "zone": "Valle Central",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Zenit, precio regular de una sesión",
+       "url": "https://zenitcr.com/",
+       "type": "negocio",
+       "low": 29500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-29"
       }
      ],
      "level": "reference"

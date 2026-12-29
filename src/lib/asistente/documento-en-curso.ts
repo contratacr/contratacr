@@ -212,12 +212,24 @@ function comoSeLee(x:string,doc:Doc):string{
  if(anio)y=y.replace(/\bsince then\b/i,`since ${anio}`).replace(/\bdesde entonces\b/i,`desde ${anio}`);
  return y;
 }
+/** Round 118: «Cartago», «agregue Cartago», «vivo en Cartago», in a resume: where they live, and not their name. `suyo`: they said that they live there. */
+const RESIDE=/^(?:Vivo en|I live in) /;
+function dondeVive(x:string):{lugar:string;suyo:boolean;en:boolean}|null{
+ const m=/^\s*(?:(?:y|and|tambi[eé]n|also|por favor|please)\s+)*(?:(?:agr[eé]gu?[ea](?:le)?|agr[eé]guele|p[oó]nga(?:le)?|a[nñ]ada(?:le)?|incluya|add|put|include)\s+)?(?:que\s+|that\s+)?((?:yo\s+)?(?:vivo|resido)\s+en\s+|i\s+live\s+in\s+|(?:en|in)\s+)?(\p{L}[\p{L} ,]{2,40}?)[\s.!]*$/iu.exec(x);if(!m)return null;
+ const dicho=m[2]!.trim(),z=lugarDe(dicho),suyo=/viv|resid|live/i.test(m[1]??'')||/^\W*(?:agr|p[oó]n|a[nñ]ad|incl|add|put)/i.test(x),n=(y:string)=>plano(y).replace(/[^a-z0-9]+/g,' ').trim();
+ // Only its exact name: a typo or a word that is also something else is not read as a place.
+ return z&&n(z.etiqueta).split(/ (?=en )/)[0]!.startsWith(n(dicho).split(' ')[0]!)&&` ${n(z.etiqueta)} `.includes(` ${n(dicho.split(',')[0]!)} `)?{lugar:dicho.split(/\s+/).map(w=>/^(?:de|del|la|el|los|las|y)$/i.test(w)?w.toLowerCase():M(w)).join(' ').replace(/^(?:la|el|los|las) /,M),suyo,en:/^(?:en|in)\b/i.test(m[1]??'')}:null;
+}
 function leeTodo(doc:Doc,ys:readonly string[],l:L,pidio?:readonly (Pide|null)[]):EnCurso{
  const idea=doc==='cotizacion'?conCambiosDeIdea(conCadaUna(ys,l)):null,xs:readonly string[]=idea?.xs??(doc==='cv'||doc==='carta'?ys.map(y=>comoSeLee(y,doc)):ys);
  const k:EnCurso={doc,datos:[],nombre:null,puesto:null,lugar:null,empresa:null,dudas:[],fuera:[],sinHacer:[],deOtro:false};
  const dePersona=doc==='cv'||doc==='carta',v={antes:[] as EnCurso['datos'],recien:false,nombre:false};let foto:EnCurso['datos']=[];
  for(const [i,y0] of xs.entries()){v.recien=JSON.stringify(foto)!==JSON.stringify(k.datos);v.antes=foto;foto=k.datos.map(d=>({...d}));v.nombre||=pidio?.[i]==='nombre';k.parte=undefined;const /* «Cotización: lavar un velero, 140 mil»: the job is after it. */x0=doc==='cotizacion'?y0.replace(/^\W*(?:cotizaci[oó]n|proforma|presupuesto|quote|estimate)\s*:\s*(?=\p{L}{3})/iu,''):y0;let x=sinContacto(x0.replace(VOLVI,''));if(!/[\p{L}\d]/u.test(x))continue;
   k.quito=undefined;if(x.length>900)continue;
+  if(doc==='cv'&&i>0&&pidio?.[i]!=='nombre'){const vive=dondeVive(x),ult=k.datos.at(-1);if(vive&&(vive.suyo||/* «In Grecia», after asking for a plumber: it is of that. */!pidio||pidio[i]!=null)){
+   /* Asked where the job was, or «en San Carlos» after telling one: it is of the job. */if((pidio?.[i]==='fechas'||vive.en)&&!vive.suyo&&ult?.parte==='experiencia'){ult.texto+=`${l==='es'?' en':' in'} ${vive.lugar}`;ult.completo=true;}
+   else{const texto=`${l==='es'?'Vivo en':'I live in'} ${vive.lugar}`;k.datos=k.datos.filter(d=>!RESIDE.test(d.texto));k.datos.push({parte:'persona',texto});}
+   continue;}}
   if(dePersona&&i>0&&porPartes(k,x,l,pidio?.[i]??null,v)){k.parte=true;if(i<xs.length-1)k.cambiaAhora=undefined;continue;}
   if((doc==='cv'||doc==='carta')&&i>0){const c=cambiaPersona(k,x,l);if(c){k.quito=c;if(i===xs.length-1)k.cambiaAhora=true;continue;}}
   // «The ad asks for first aid, I don't have that»: what they want, not what the person has.
@@ -534,7 +546,7 @@ export function textoEnCurso(k:EnCurso,l:L,total:string|null):string{
  }else if(k.doc==='carta'){
   const q=[...exp,...est,...hab,...dis].join(' ');
   c=es?`Estimado equipo de ${k.empresa??'[nombre de la empresa]'}: Me interesa ${k.puesto||!k.lugar?`el puesto de ${k.puesto??'[puesto]'}${k.lugar?` en ${k.lugar}`:''}`:`trabajar en ${k.lugar}`}. ${q||'[Algo que haya hecho y que sirva para ese puesto].'} Me gustaría conversar con ustedes. Gracias por su tiempo. ${k.nombre??'[Su nombre]'}, [teléfono].`:`Dear ${k.empresa??'[company name]'} team: I am interested in ${k.puesto||!k.lugar?`the ${k.puesto??'[job]'} position${k.lugar?` at ${k.lugar}`:''}`:`working at ${k.lugar}`}. ${q||'[Something you have done that helps in that job].'} I would like to talk with you. Thank you for your time. ${k.nombre??'[Your name]'}, [phone].`;
- }else c=`${[...exp,...est,...hab,...dis].join(' ')||(es?'[Qué ha trabajado o hecho].':'[What work you have done].')}${k.puesto?es?` Busco trabajo de ${k.puesto}.`:` I am looking for work: ${k.puesto}.`:''}`;
+ }else c=`${[...exp,...est,...hab,...dis,...de(k,'persona').filter(x=>RESIDE.test(x)).map(punto)].join(' ')||(es?'[Qué ha trabajado o hecho].':'[What work you have done].')}${k.puesto?es?` Busco trabajo de ${k.puesto}.`:` I am looking for work: ${k.puesto}.`:''}`;
  const otra=k.deOtro&&k.doc!=='cotizacion'?es?'Está con las palabras que usted me dio: páselo a "yo" para que lo diga la persona.':'It is in the words you gave me: change it to "I", so that the person says it.':'';
  return [`${c.includes('[')?COPIE[k.doc][l]:`${sinCorchetes(COPIE[k.doc][l])}:`}\n"${c.replace(/ {2,}/g,' ').replace(/\.\./g,'.')}"`,otra,...NOTAS(k,l)].filter(Boolean).join('\n');
 }

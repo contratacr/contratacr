@@ -28,7 +28,7 @@ Las guías no dicen quién publicó cada precio. Ni la página, ni sus preguntas
 Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más independientes):
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
-- Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
+- Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
 - A una fuente del precio típico (tienen 4): construir en colones, mantenimiento de un mini split, curso de manejo, formateo de computadora, frenillos metálicos, consulta de terapia de lenguaje, tanque séptico pequeño, mudanza pequeña, mantenimiento de computadora, podología y lifting de pestañas.
 - Fuente que se debe confirmar: Camarón es la guía de otra plataforma, no la lista de un negocio. Se usa como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
@@ -149,6 +149,43 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | vivero.cr | "Queda prohibida su reproducción, distribución o modificación sin autorización previa por escrito de los titulares de los derechos." https://vivero.cr/terminos-y-condiciones/ |
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
+
+### Ronda 118: 29 de diciembre de 2026, de 14:05 a 14:13
+
+Copia previa: `observaciones-servicios.antes-2026-12-29-ronda-118.json`. 14 precios anotados (`o739` a `o752`), 12 publicados. Ninguno dice si lleva IVA.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Grooming de un perro pequeño | 3 fuentes, sin típico | ₡14.000 / ₡14.000 / ₡15.000, 5 fuentes |
+| Destaqueo de una tubería (precio inicial) | ₡27.500, 6 fuentes | ₡30.000, 7 fuentes |
+| Cambio de un grifo | 3 fuentes | 4, sin típico |
+| Reparación de una fuga | 2 | 3, sin típico |
+| Detección de una fuga oculta | 2 | 3, sin típico |
+| Fontanero por hora | no existía | 2, sin típico |
+| Visita de diagnóstico de un electricista | sin publicar | 2, sin típico |
+| Electricista por hora | 2 | 3, sin típico |
+| Fumigación de una casa (precio inicial) | 3 | 4, sin típico |
+| Sesión con un entrenador personal | 2 | 3, sin típico |
+
+| Fuente | Fecha de la página | Lo publicado |
+|---|---|---|
+| [PuraObra, fontanería](https://puraobra.com/servicios/plomeria-fontaneria/cuanto-cuesta-plomero-costa-rica) (guía de otra plataforma, GAM, solo mano de obra) | no dice | Grifería y destape de fregadero o ducha ₡30.000 a ₡55.000; fuga visible ₡35.000 a ₡65.000; detección con geófono ₡85.000 a ₡175.000 |
+| [PuraObra, electricidad](https://puraobra.com/servicios/electricidad) (guía, GAM, solo mano de obra) | 2026-09-30 | Visita ₡20.000 a ₡30.000; tomacorriente o apagador ₡5.000 a ₡9.000 por punto |
+| [Santa Teresa Home Care](https://santateresahomecare.com/pricing) (Cóbano) | 2026-10 | Hora de electricista y de fontanero ₡16.000 a ₡20.500, mínimo de 2 horas por visita |
+| [Camarón](https://camaron.app/blog/cuanto-cobra-un-plomero-en-costa-rica-en-2026) (guía de otra plataforma) | 2026-05-31 | Hora de fontanero ₡15.000 a ₡30.000 |
+| [Fumiplag CR](https://fumiplagcr.com/blog/cuanto-cuesta-fumigacion-costa-rica/) | no dice | Insectos, desde ₡30.000 |
+| [Grooming CR](https://groomingcr.com/precios-grooming-costa-rica/) (directorio) | 2026-11 | Hasta 10 kg, baño y corte ₡12.000 a ₡18.000 |
+| [Amor de Perro](https://www.amordeperro.cr/) (Moravia) | no dice | Hasta 9 kg, ₡12.500 pelo corto y ₡15.000 pelo largo |
+| [Zenit](https://zenitcr.com/) | no dice | Sesión de entrenamiento personal, precio regular ₡29.500 |
+| [Metro Wireless](https://metrowirelesscr.com/tecnico-en-camaras-de-seguridad/) (GAM) | 2026-10-28 | Instalar una cámara ₡20.000 a ₡45.000 por punto, sin equipo |
+
+- **Siguen sin fuente suficiente** (no se rellenan): instalación de una cámara y cambio de un tomacorriente (una fuente comparable cada uno), pintar una casa, limpieza de canoas, consulta veterinaria, cambio de aceite, frenos, maquillaje, topografía, tutoría, niñera, cucaracha alemana, pulgas y avispas.
+- El precio por punto de PuraObra para un tomacorriente no se publica: no incluye la visita y el otro precio sí. De Santa Teresa no se usan los arreglos sueltos, porque el mínimo de 2 horas cuesta más que el monto inicial.
+- **Excluidos por `robots.txt`** (cierran a los lectores de IA): elcontacr.com, shanisgcc.com, dabelleza.com, lubricentro78.com, intelec.co.cr, goldencisc.com, tecnoredcr.com. **Por condiciones:** petme.social, docapets.shop, crtramites.com. En estos tres, y en algunos que no se usaron, la portada o la página de precios se abrió antes de leer las condiciones; ninguna cifra suya se usa.
+- `techoscr.com` agregó una señal: no permite entrenar modelos, pero sí que lo citen, y deja pasar a los lectores de IA. Sigue como fuente.
+- No abrieron `robots.txt` y se dejaron: proclimascr.com, gruaseconomicascr.com, legalcentercr.com, fontanerossanjosecr.com.
+- Mismo dueño que una fuente ya contada: cerrajeros-cr.net, cerrajeros24cr.com, gruas24cr.com, 800fumigar.com, sanitariosticos.com.
+- Viejos, de otro país u otra moneda: manejofacilyrapido.com, vanidososcr.com, petsbaq.com, egutz.com, climaticocr.com, ortodonciadelacruz.com.
 
 ### Ronda 114: 29 de diciembre de 2026, de 9:55 a 10:05
 
