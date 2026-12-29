@@ -3,6 +3,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {bidPortalOwnerFilesSchema,bidPortalOwnerResultSchema,bidPortalOwnerSchema,bidPortalUrl,type BidPortalLink,type BidPortalOwner,type BidPortalOwnerFiles,type BidPortalOwnerMutation} from '@/lib/pro/bid-portal';
 import type {BidPackage} from '@/lib/pro/bids';
@@ -111,7 +112,7 @@ export function BidPortalLinks({accountId,workId,pkg,en,readOnly,onSubmissions}:
     {shown&&<div className="space-y-2 rounded-xl bg-[#f3f8fb] p-3"><label className="block min-w-0 text-sm font-semibold">{c.linkLabel(vendor.name)}<input data-bid-portal-url className={field+' text-sm'} readOnly value={shown.url} onFocus={event=>event.currentTarget.select()}/></label>
      <Button type="button" className="min-h-11" onClick={()=>void copyLink(shown.url)}>{c.copyLink}</Button><p className="text-xs text-[#52627a]">{c.once}</p></div>}
     {writable&&<div className="flex flex-wrap items-end gap-2">
-     <label className="block text-sm font-semibold">{c.days}<select className={field+' w-32'} value={days[vendor.supplierId]??14} disabled={saving} onChange={event=>setDays({...days,[vendor.supplierId]:Number(event.target.value)})}>{[1,3,7,14,30].map(n=><option key={n} value={n}>{c.dayOptions(n)}</option>)}</select></label>
+     <label className="block text-sm font-semibold">{c.days}<Desplegable className="mt-1" value={days[vendor.supplierId]??14} disabled={saving} onChange={event=>setDays({...days,[vendor.supplierId]:Number(event.target.value)})}>{[1,3,7,14,30].map(n=><option key={n} value={n}>{c.dayOptions(n)}</option>)}</Desplegable></label>
      <Button type="button" variant={link&&link.status!=='revoked'&&link.status!=='expired'?'secondary':'default'} className="min-h-11" disabled={saving} onClick={()=>void create(vendor.supplierId,link)}>{link&&link.status!=='revoked'&&link.status!=='expired'?c.replace:c.create}</Button>
      {link&&(link.status==='active'||link.status==='claimed')&&<Button type="button" variant="ghost" className="min-h-11" disabled={saving} onClick={()=>void revoke(link)}>{c.revoke}</Button>}
     </div>}

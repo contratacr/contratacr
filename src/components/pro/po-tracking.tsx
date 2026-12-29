@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
 
@@ -79,9 +80,9 @@ export function PurchaseOrderTracking({accountId,workId,orderId,lines,en,canWrit
    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <label className={label}>{c.carrier}<input data-po-tracking-field="carrier" className={field} maxLength={80} value={draft.carrier} disabled={saving} onChange={e=>setDraft({...draft,carrier:e.target.value})}/></label>
     <label className={label}>{c.guide}<input data-po-tracking-field="trackingNumber" className={field} maxLength={80} value={draft.trackingNumber} disabled={saving} onChange={e=>setDraft({...draft,trackingNumber:e.target.value})}/></label>
-    <label className={label}>{c.shipped}<input type="date" data-po-tracking-field="shippedOn" className={field} value={draft.shippedOn} disabled={saving} onChange={e=>setDraft({...draft,shippedOn:e.target.value})}/></label>
-    <label className={label}>{c.eta}<input type="date" data-po-tracking-field="etaOn" className={field} value={draft.etaOn} disabled={saving} onChange={e=>setDraft({...draft,etaOn:e.target.value})}/></label>
-    <label className={label}>{c.install}<input type="date" data-po-tracking-field="installOn" className={field} value={draft.installOn} disabled={saving} onChange={e=>setDraft({...draft,installOn:e.target.value})}/></label>
+    <label className={label}>{c.shipped}<CampoFecha data-po-tracking-field="shippedOn" value={draft.shippedOn} disabled={saving} onChange={e=>setDraft({...draft,shippedOn:e.target.value})}/></label>
+    <label className={label}>{c.eta}<CampoFecha data-po-tracking-field="etaOn" value={draft.etaOn} disabled={saving} onChange={e=>setDraft({...draft,etaOn:e.target.value})}/></label>
+    <label className={label}>{c.install}<CampoFecha data-po-tracking-field="installOn" value={draft.installOn} disabled={saving} onChange={e=>setDraft({...draft,installOn:e.target.value})}/></label>
    </div>
    <p className="text-xs text-[#52627a]">{c.datesHint}</p>
    <label className={label}>{c.note}<input data-po-tracking-field="note" className={field} maxLength={300} value={draft.note} disabled={saving} onChange={e=>setDraft({...draft,note:e.target.value})}/></label>

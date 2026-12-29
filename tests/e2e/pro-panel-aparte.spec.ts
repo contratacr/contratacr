@@ -72,16 +72,16 @@ for(const width of [390,1280])for(const en of [false,true])test(`The project and
   if(!phone)await expect(page.locator('[data-pro-day-rows]')).toContainText('Visita de hoy',{timeout:60000});await shot(page,'inicio-con-trabajo-'+(en?'en':'es'),String(width));
   // An open project: one frame, one <main>, one way back on screen, «Proyectos» marked.
   await page.goto(`${origin}${prefix}/dashboard/pro/trabajo/${f.workId}`,{timeout:180000});
-  const job=page.locator('[data-negocio-pagina] [data-job-route]');await expect(job).toBeVisible({timeout:120000});await settled(page);
+  const job=page.locator('[data-negocio-panel] [data-job-route]');await expect(job).toBeVisible({timeout:120000});await settled(page);
   await expect(page.locator('main')).toHaveCount(1);await expect(page.locator('[data-independent-pro]')).toHaveCount(1);await expect(page.locator('.ccr-app-header')).toHaveCount(0);
-  await expect(page.locator('[data-negocio-panel] [data-native-back]').filter({visible:true})).toHaveCount(1);await expect(current()).toHaveText(en?'Projects':'Proyectos');
+  await expect(page.locator('[data-negocio-panel] [data-native-back], [data-panel-desktop-back]').filter({visible:true})).toHaveCount(1);await expect(current()).toHaveText(en?'Projects':'Proyectos');
   await fits('project');await shot(page,'proyecto-'+(en?'en':'es'),String(width));
   await mark();await go('customers');await expect(title(page)).toHaveText(en?'Customers':'Clientes');await same();await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_clients$/);await settled(page);await expect(page.locator('[data-dashboard-current="pro_clients"]')).toContainText('Cliente ronda');
   // The browser's back and forward: the project and the list again, in the same frame; the list comes back without a skeleton.
   await page.goBack();await expect(job).toBeVisible({timeout:60000});await same();await expect(current()).toHaveText(en?'Projects':'Proyectos');
   await page.goForward();await expect(title(page)).toHaveText(en?'Customers':'Clientes');await expect(page.locator('[data-pro-kept="pro_clients"]')).toContainText('Cliente ronda',{timeout:1500});await same();
   await page.goBack();await expect(job).toBeVisible({timeout:60000});
-  if(phone)await back(page).click();else await job.locator('> header [data-native-back]').click();
+  await back(page).click();
   await expect(job).toHaveCount(0,{timeout:60000});await expect(page).toHaveURL(/\/dashboard\/pro\?/);
   // The rest of the pages.
   for(const [path,name] of [['asistente',en?'Assistant':'Asistente'],['reservas-mesa',en?'Table reservations':'Reservas de mesa'],['menu',en?'Menu':'Menú'],['lugar',en?'My place':'Mi lugar']] as const){
@@ -107,7 +107,7 @@ test('«Equipo» opens without Pro, outside the frame, and starts no membership;
   await context.addCookies([{name:'ccr_pro_ws',value:f.owner.id,url:origin,httpOnly:true,sameSite:'Lax'}]);
   await other.setViewportSize({width:1280,height:900});await other.goto(`${origin}/es/dashboard/pro?tab=pro_projects`,{timeout:180000});await expect(frame(other)).toBeVisible({timeout:90000});
   await expect(other.locator('[data-negocio-lateral]')).toContainText('Remodelaciones equipo');await expect(other.locator('[data-dashboard-current="pro_projects"]')).toContainText('Cliente ronda',{timeout:90000});await shot(other,'miembro','1280');
-  await other.goto(`${origin}/es/dashboard/pro/trabajo/${f.workId}`,{timeout:180000});await expect(other.locator('[data-negocio-pagina] [data-job-route]')).toBeVisible({timeout:120000});await expect(frame(other)).toHaveCount(1);
+  await other.goto(`${origin}/es/dashboard/pro/trabajo/${f.workId}`,{timeout:180000});await expect(other.locator('[data-negocio-panel] [data-job-route]')).toBeVisible({timeout:120000});await expect(frame(other)).toHaveCount(1);
   // The first visit of a professional to the home starts the membership as before, and already draws the panel.
   await context.clearCookies({name:'ccr_pro_ws'});await db.from('pro_company_members').delete().eq('member_user_id',person.id).throwOnError();
   await other.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(frame(other)).toHaveCount(1,{timeout:90000});

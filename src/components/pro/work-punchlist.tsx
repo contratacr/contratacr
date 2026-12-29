@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
@@ -6,6 +7,7 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {pushProParams} from '@/lib/pro/navigation';
 import {crTodayISO} from '@/lib/time-cr';
 import {workFilesPageSchema,type WorkFile} from '@/lib/pro/work-files';
@@ -96,16 +98,16 @@ function PunchSession({accountId,workId,onStateChange}:{accountId:string;workId:
   {notice&&<p role="status" className="text-sm text-[#175b42]">{notice}</p>}
   {error&&<div role="alert" className="space-y-2 rounded-xl border border-[#f1c9bd] bg-[#fff7f4] p-3 text-sm text-[#7a2e16]"><p>{error}</p>{uncertain&&<Button type="button" disabled={saving} onClick={()=>void send()}>{c.retrySame}</Button>}{conflict&&<Button type="button" variant="secondary" onClick={()=>{setConflict(false);setError('');setEditor(null);void load();}}>{c.reload}</Button>}</div>}
   {moving!==null&&<form data-punchlist-move onSubmit={event=>{event.preventDefault();if(moving)void send({action:'mark',actionId:crypto.randomUUID(),workId,taskId:moving});}} className="space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
-   {data.candidates.length?<label className="block text-sm font-semibold">{c.moveLabel}<select value={moving} disabled={busy} onChange={e=>setMoving(e.target.value)} className={field}>{data.candidates.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>:<p className="text-sm text-[#52627a]">{c.noCandidates}</p>}
+   {data.candidates.length?<label className="block text-sm font-semibold">{c.moveLabel}<Desplegable className="mt-1" value={moving} disabled={busy} onChange={e=>setMoving(e.target.value)}>{data.candidates.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</Desplegable></label>:<p className="text-sm text-[#52627a]">{c.noCandidates}</p>}
    <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>void cancel()}>{c.cancel}</Button>{!!data.candidates.length&&<Button type="submit" disabled={busy||!moving}>{saving?c.saving:c.moveButton}</Button>}</div>
   </form>}
   {editor&&<form data-punchlist-form aria-label={editor.item?c.formEdit:c.formNew} onSubmit={submit} className="space-y-4 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
    <h4 className="font-semibold">{editor.item?c.formEdit:c.formNew}</h4>
    <fieldset disabled={busy} className="min-w-0 space-y-4">
     <label className="block text-sm font-semibold">{c.item}<input data-punchlist-field="title" autoFocus required maxLength={160} value={editor.values.title} onChange={e=>change('title',e.target.value)} className={field}/></label>
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2"><label className="block min-w-0 text-sm font-semibold">{c.due}<input type="date" min="1900-01-01" max="2100-12-31" value={editor.values.dueDate} onChange={e=>change('dueDate',e.target.value)} className={field}/></label><label className="block min-w-0 text-sm font-semibold">{c.assignee}<input maxLength={160} value={editor.values.assignee} onChange={e=>change('assignee',e.target.value)} className={field}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.assigneeHelp}</span></label></div>
+    <div className="grid min-w-0 gap-4 sm:grid-cols-2"><label className="block min-w-0 text-sm font-semibold">{c.due}<CampoFecha min="1900-01-01" max="2100-12-31" value={editor.values.dueDate} onChange={e=>change('dueDate',e.target.value)}/></label><label className="block min-w-0 text-sm font-semibold">{c.assignee}<input maxLength={160} value={editor.values.assignee} onChange={e=>change('assignee',e.target.value)} className={field}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.assigneeHelp}</span></label></div>
     <label className="block text-sm font-semibold">{c.notes}<textarea maxLength={2000} value={editor.values.details} onChange={e=>change('details',e.target.value)} className={field}/></label>
-    <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><label className="block min-w-0 text-sm font-semibold">{c.photo}<select data-punchlist-field="photo" value={editor.values.photoFileId} onChange={e=>change('photoFileId',e.target.value)} className={field}><option value="">{c.noPhoto}</option>{editor.item?.photoFileId&&!files?.some(f=>f.id===editor.item!.photoFileId)&&<option value={editor.item.photoFileId}>{editor.item.photoName??c.photo}</option>}{files?.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.photoHelp}</span></label>
+    <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><label className="block min-w-0 text-sm font-semibold">{c.photo}<Desplegable className="mt-1" data-punchlist-field="photo" value={editor.values.photoFileId} onChange={e=>change('photoFileId',e.target.value)}><option value="">{c.noPhoto}</option>{editor.item?.photoFileId&&!files?.some(f=>f.id===editor.item!.photoFileId)&&<option value={editor.item.photoFileId}>{editor.item.photoName??c.photo}</option>}{files?.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.photoHelp}</span></label>
      {/* eslint-disable-next-line @next/next/no-img-element -- private job file preview, reauthorized by the work-files route */}
      {editor.values.photoFileId&&<img data-punchlist-photo-preview src={'/api/pro/work-files?'+new URLSearchParams({fileId:editor.values.photoFileId})} alt="" className="aspect-[4/3] w-32 rounded-xl border border-[#d7e1ea] object-cover"/>}</div>
     <label className="flex min-h-11 items-center gap-3 text-sm font-semibold"><input data-punchlist-field="photoRequired" type="checkbox" checked={editor.values.photoRequired} onChange={e=>change('photoRequired',e.target.checked)} className="h-5 w-5 shrink-0 accent-[#0089bb]"/>{c.photoRequired}</label>

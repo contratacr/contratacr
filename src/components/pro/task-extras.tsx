@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {parseTags,taskExtrasSchema} from '@/lib/pro/project-extras';
 import {ExtrasConflict,readExtras,saveExtras,type ExtrasRow} from './use-project-extras';
 
@@ -20,7 +21,7 @@ export function useTaskExtras(workId:string,taskIds:string[]){
 }
 export function TaskTagFilter({tags,value,onChange}:{tags:string[];value:string;onChange:(tag:string)=>void}){
  const en=useLocale()==='en';
- return <label className="block text-sm font-semibold">{en?'Tags':'Etiquetas'}<select data-task-tag-filter value={value} onChange={e=>onChange(e.target.value)} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal"><option value="">{en?'All tags':'Todas las etiquetas'}</option>{tags.map(tag=><option key={tag} value={tag}>{tag}</option>)}</select></label>;
+ return <label className="block text-sm font-semibold">{en?'Tags':'Etiquetas'}<Desplegable className="mt-1" data-task-tag-filter value={value} onChange={e=>onChange(e.target.value)}><option value="">{en?'All tags':'Todas las etiquetas'}</option>{tags.map(tag=><option key={tag} value={tag}>{tag}</option>)}</Desplegable></label>;
 }
 export function TaskExtrasRow({workId,taskId,extras,disabled}:{workId:string;taskId:string;extras:ReturnType<typeof useTaskExtras>;disabled?:boolean}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;

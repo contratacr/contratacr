@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -39,7 +40,7 @@ export function PersonWorkdaysPanel({accountId,canEdit}:{accountId:string;canEdi
      <p className="text-sm font-semibold">{t('Días libres','Days off')}</p>
      {p.daysOff.length?<ul className="flex flex-wrap gap-2">{p.daysOff.map(d=><li key={d} data-person-day-off={d} className="flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-[#d7e1ea] px-3 text-sm"><span className="break-words">{civil(d,en)}</span>{canEdit&&<Button type="button" variant="outline" size="sm" disabled={!!busy} aria-label={t('Quitar el día libre ','Remove the day off ')+civil(d,en)} onClick={()=>void send({action:'days_off',personId:p.personId,revision:p.daysOffRevision,daysOff:p.daysOff.filter(x=>x!==d)},p.personId,t('Día libre quitado.','Day off removed.'))}>{t('Quitar','Remove')}</Button>}</li>)}</ul>
       :<p className="text-sm text-[#52627a]">{t('No tiene días libres registrados.','No days off recorded.')}</p>}
-     {canEdit&&<div className="flex flex-wrap items-end gap-2"><label className="block min-w-0 text-sm font-semibold">{t('Fecha del día libre','Date of the day off')}<input type="date" min="2000-01-01" max="2100-12-31" data-person-day-off-input className="block min-h-11 w-full min-w-0 max-w-full appearance-none rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal" disabled={!!busy} value={dayDrafts[p.personId]??''} onChange={e=>setDayDrafts(old=>({...old,[p.personId]:e.target.value}))}/></label>
+     {canEdit&&<div className="flex flex-wrap items-end gap-2"><label className="block min-w-0 text-sm font-semibold">{t('Fecha del día libre','Date of the day off')}<CampoFecha min="2000-01-01" max="2100-12-31" data-person-day-off-input disabled={!!busy} value={dayDrafts[p.personId]??''} onChange={e=>setDayDrafts(old=>({...old,[p.personId]:e.target.value}))}/></label>
       <Button type="button" variant="secondary" data-person-day-off-add disabled={!!busy||!dayDrafts[p.personId]||p.daysOff.includes(dayDrafts[p.personId])||p.daysOff.length>=60} onClick={()=>{const d=dayDrafts[p.personId];void send({action:'days_off',personId:p.personId,revision:p.daysOffRevision,daysOff:[...p.daysOff,d].sort()},p.personId,t('Día libre agregado.','Day off added.')).then(()=>setDayDrafts(old=>({...old,[p.personId]:''})));}}>{t('Agregar día libre','Add day off')}</Button></div>}
      <p className="text-xs text-[#68778d]">{t('Un día libre nunca cuenta como laborable para las tareas asignadas a esta persona.','A day off never counts as a working day for the tasks assigned to this person.')}</p>
     </div>

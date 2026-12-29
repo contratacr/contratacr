@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
@@ -6,6 +7,7 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {centsToInput,colonesToCents,formatQuantity,quantityToInput} from '@/lib/pro/allowances';
 import {
@@ -359,7 +361,7 @@ function InlineVendor({en,accountId,disabled,onCreated,onBusyChange}:{en:boolean
   <p className="text-sm font-semibold">{en?'New supplier or subcontractor':'Nuevo proveedor o subcontratista'}</p>
   <div className="grid min-w-0 gap-3 md:grid-cols-3">
    <label className={label}>{en?'Name or company name':'Nombre o razón social'}<input className={field} value={name} maxLength={160} disabled={busy} onChange={e=>{setName(e.target.value);setError('');}}/></label>
-   <label className={label}>{en?'Type':'Tipo'}<select className={field} value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'supplier'|'subcontractor')}><option value="subcontractor">{en?'Subcontractor':'Subcontratista'}</option><option value="supplier">{en?'Supplier':'Proveedor'}</option></select></label>
+   <label className={label}>{en?'Type':'Tipo'}<Desplegable className="mt-1" value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'supplier'|'subcontractor')}><option value="subcontractor">{en?'Subcontractor':'Subcontratista'}</option><option value="supplier">{en?'Supplier':'Proveedor'}</option></Desplegable></label>
    <label className={label}>{en?'Email (optional)':'Correo (opcional)'}<input type="email" inputMode="email" className={field} value={email} maxLength={254} disabled={busy} onChange={e=>{setEmail(e.target.value);setError('');}}/></label>
   </div>
   {error&&<p ref={errorRef} role="alert" className="text-sm text-[#9b2c2c]">{error}</p>}
@@ -380,18 +382,18 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
   return <form data-bid-form={form.mode} onSubmit={onSubmit} noValidate className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4">
    <label className={label}>{c.packageTitle}<input className={field} value={d.title} maxLength={160} placeholder={c.titlePlaceholder} required onChange={e=>set({...d,title:e.target.value})}/></label>
    <label className={label}>{c.scope}<textarea className={field+' min-h-24 py-2'} value={d.scope} maxLength={4000} onChange={e=>set({...d,scope:e.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.scopeHelp}</span></label>
-   <label className={label}>{c.dueDate}<input type="date" className={field} value={d.dueDate} min={today||undefined} onChange={e=>set({...d,dueDate:e.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.dueHelp}</span></label>
+   <label className={label}>{c.dueDate}<CampoFecha value={d.dueDate} min={today||undefined} onChange={e=>set({...d,dueDate:e.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.dueHelp}</span></label>
    <fieldset className="min-w-0 space-y-3"><legend className="text-base font-semibold">{c.items}</legend>
     {sourcesNote}
     {sources&&<div className="grid min-w-0 gap-3 md:grid-cols-2">
-     {sources.budgetItems.length>0&&<label className={label}>{c.fromBudget}<select className={field} value="" onChange={e=>{const item=sources.budgetItems.find(b=>b.id===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.title,quantity:'1',unit:c.defaultUnit,budgetCodeId:item.id});}}><option value="">{c.choose}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</select></label>}
-     {sources.estimateLines.length>0&&<label className={label}>{c.fromEstimate}<select className={field} value="" onChange={e=>{const item=sources.estimateLines.find(x=>x.estimateId+':'+x.lineId===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.description,quantity:quantityToInput(item.quantity,en),unit:item.unit,budgetCodeId:''});}}><option value="">{c.choose}</option>{sources.estimateLines.map(x=><option key={x.estimateId+':'+x.lineId} value={x.estimateId+':'+x.lineId}>{x.estimateTitle} · {x.description}</option>)}</select></label>}
+     {sources.budgetItems.length>0&&<label className={label}>{c.fromBudget}<Desplegable className="mt-1" value="" onChange={e=>{const item=sources.budgetItems.find(b=>b.id===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.title,quantity:'1',unit:c.defaultUnit,budgetCodeId:item.id});}}><option value="">{c.choose}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</Desplegable></label>}
+     {sources.estimateLines.length>0&&<label className={label}>{c.fromEstimate}<Desplegable className="mt-1" value="" onChange={e=>{const item=sources.estimateLines.find(x=>x.estimateId+':'+x.lineId===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.description,quantity:quantityToInput(item.quantity,en),unit:item.unit,budgetCodeId:''});}}><option value="">{c.choose}</option>{sources.estimateLines.map(x=><option key={x.estimateId+':'+x.lineId} value={x.estimateId+':'+x.lineId}>{x.estimateTitle} · {x.description}</option>)}</Desplegable></label>}
     </div>}
     {d.lines.map((line,i)=><div key={line.id} className="min-w-0 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3"><p className="text-sm font-semibold">{c.line(i+1)}</p>
      <label className={label+' mt-2'}>{c.description}<input className={field} value={line.description} maxLength={300} onChange={e=>setLine(i,{description:e.target.value})}/></label>
      <div className="mt-2 grid min-w-0 grid-cols-2 gap-3 md:grid-cols-3"><label className={label}>{c.quantity}<input className={field} inputMode="decimal" value={line.quantity} onChange={e=>setLine(i,{quantity:e.target.value})}/></label>
       <label className={label}>{c.unit}<input className={field} value={line.unit} maxLength={20} placeholder={c.unitPlaceholder} onChange={e=>setLine(i,{unit:e.target.value})}/></label>
-      {sources&&sources.budgetItems.length>0&&<label className={label+' col-span-2 md:col-span-1'}>{c.budgetItem}<select className={field} value={line.budgetCodeId} onChange={e=>setLine(i,{budgetCodeId:e.target.value})}><option value="">{c.noBudget}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</select></label>}</div>
+      {sources&&sources.budgetItems.length>0&&<label className={label+' col-span-2 md:col-span-1'}>{c.budgetItem}<Desplegable className="mt-1" value={line.budgetCodeId} onChange={e=>setLine(i,{budgetCodeId:e.target.value})}><option value="">{c.noBudget}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</Desplegable></label>}</div>
      {d.lines.length>1&&<Button type="button" variant="ghost" className="mt-2 min-h-11" onClick={()=>set({...d,lines:d.lines.filter((_,j)=>j!==i)})}>{c.removeLine}</Button>}
     </div>)}
     {d.lines.length<100&&<Button type="button" variant="secondary" className="min-h-11" onClick={()=>set({...d,lines:[...d.lines,newLine()]})}>{c.addLine}</Button>}
@@ -411,9 +413,9 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
  if(form.mode==='response'){
   const d=form.draft,set=(draft:ResponseDraft)=>setForm({...form,draft}),vendor=form.pkg.vendors.find(v=>v.supplierId===d.supplierId);
   return <form data-bid-form="response" onSubmit={onSubmit} noValidate className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4"><h4 className="text-base font-semibold">{c.responseTitle(vendor?.name??'')}</h4>
-   <div className="grid min-w-0 gap-3 md:grid-cols-3"><label className={label}>{c.receivedOn}<input type="date" className={field} value={d.receivedOn} max={today||undefined} onChange={e=>set({...d,receivedOn:e.target.value})}/></label>
+   <div className="grid min-w-0 gap-3 md:grid-cols-2"><label className={label}>{c.receivedOn}<CampoFecha value={d.receivedOn} max={today||undefined} onChange={e=>set({...d,receivedOn:e.target.value})}/></label>
     <label className={label}>{c.leadInput}<input className={field} inputMode="numeric" value={d.leadDays} maxLength={4} onChange={e=>set({...d,leadDays:e.target.value})}/></label>
-    <label className={label}>{c.validInput}<input type="date" className={field} value={d.validUntil} min={d.receivedOn||undefined} onChange={e=>set({...d,validUntil:e.target.value})}/></label></div>
+    <label className={label}>{c.validInput}<CampoFecha value={d.validUntil} min={d.receivedOn||undefined} onChange={e=>set({...d,validUntil:e.target.value})}/></label></div>
    <fieldset className="min-w-0 space-y-2"><legend className="text-sm font-semibold">{c.unitPrice}</legend><p className="text-sm text-[#52627a]">{c.priceHelp}</p>
     {form.pkg.lines.map(line=><label key={line.id} className="grid min-w-0 gap-1 rounded-xl border border-[#d7e1ea] p-3 md:grid-cols-[1fr_12rem] md:items-center"><span className="min-w-0 break-words text-sm"><span className="font-semibold">{line.description}</span> <span className="text-[#52627a]">· {formatQuantity(line.quantity,en)} {line.unit}</span></span>
      <input className={field+' mt-0'} inputMode="decimal" aria-label={`${c.unitPrice} · ${line.description}`} value={d.prices[line.id]??''} onChange={e=>set({...d,prices:{...d.prices,[line.id]:e.target.value}})}/></label>)}</fieldset>
@@ -427,10 +429,10 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
    <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={()=>pick(Object.fromEntries(form.pkg.lines.map(line=>[line.id,line.lowestSupplierIds.find(id=>!vendors.find(v=>v.supplierId===id)?.archived)??''])))}>{c.awardLowest}</Button>
     {full.map(v=><Button key={v.supplierId} type="button" variant="secondary" className="min-h-11" onClick={()=>pick(Object.fromEntries(form.pkg.lines.map(line=>[line.id,v.supplierId])))}>{c.awardAll(v.name)}</Button>)}</div>
    {form.pkg.lines.map(line=><label key={line.id} className={label+' rounded-xl border border-[#d7e1ea] p-3'}><span className="block break-words">{line.description} <span className="font-normal text-[#52627a]">· {formatQuantity(line.quantity,en)} {line.unit}</span></span>
-    <select className={field} value={d.choice[line.id]??''} onChange={e=>pick({...d.choice,[line.id]:e.target.value})}><option value="">{c.nobody}</option>
-     {line.offers.map(o=>{const v=vendors.find(x=>x.supplierId===o.supplierId);return v&&!v.archived?<option key={o.supplierId} value={o.supplierId}>{v.name} · {money(o.totalCents)}{line.lowestSupplierIds.includes(o.supplierId)?' · '+c.lowest:''}</option>:null;})}</select></label>)}
+    <Desplegable className="mt-1" value={d.choice[line.id]??''} onChange={e=>pick({...d.choice,[line.id]:e.target.value})}><option value="">{c.nobody}</option>
+     {line.offers.map(o=>{const v=vendors.find(x=>x.supplierId===o.supplierId);return v&&!v.archived?<option key={o.supplierId} value={o.supplierId}>{v.name} · {money(o.totalCents)}{line.lowestSupplierIds.includes(o.supplierId)?' · '+c.lowest:''}</option>:null;})}</Desplegable></label>)}
    {actions(c.saveAward)}</form>;
  }
  if(form.mode!=='reopen')return null;
- return <form data-bid-form="reopen" onSubmit={onSubmit} className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4"><label className={label}>{c.newDue}<input type="date" className={field} value={form.draft.dueDate} min={today||undefined} required onChange={e=>setForm({...form,draft:{dueDate:e.target.value}})}/></label>{actions(c.saveReopen)}</form>;
+ return <form data-bid-form="reopen" onSubmit={onSubmit} className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4"><label className={label}>{c.newDue}<CampoFecha value={form.draft.dueDate} min={today||undefined} required onChange={e=>setForm({...form,draft:{dueDate:e.target.value}})}/></label>{actions(c.saveReopen)}</form>;
 }

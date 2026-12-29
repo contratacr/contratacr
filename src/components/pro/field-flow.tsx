@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {History} from 'lucide-react';
 import {Textarea} from '@/components/ui/textarea';
@@ -9,6 +10,7 @@ import {storeSimpleMode,useProSimpleModeState} from '@/lib/pro/simple-mode-clien
 import {useLocale} from 'next-intl';
 import {MessageCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
 import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading';
 import {CifraQueCambia} from '@/components/dashboard/movimiento-panel';
 import {ProQuickContact} from './pro-phone-kit';
@@ -26,6 +28,8 @@ type Info={simpleMode:boolean;templates:WhatsAppTemplates;trackingStatuses:strin
 const cache=new Map<string,Promise<Info>>();
 function fetchInfo(clientId?:string,fresh=false):Promise<Info>{
  const key=clientId??'';
+ // The texts and the settings of the business come with any customer's answer: they are not asked again on their own.
+ if(!clientId&&!fresh&&!cache.has('')){const known=cache.values().next().value;if(known)return known.then(info=>({...info,client:null}));}
  if(fresh||!cache.has(key)){const request=fetch('/api/pro/field-flow'+(clientId?'?'+new URLSearchParams({client:clientId}):''),{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();return await response.json() as Info;});request.catch(()=>cache.delete(key));cache.set(key,request);}
  return cache.get(key)!;
 }
@@ -43,12 +47,12 @@ export function useProSimpleMode():boolean{return useProSimpleModeState()===true
 
 /** Opens wa.me with the template already filled (synchronously, so no pop-up blocker) and logs it on the client's history. */
 export function WhatsAppSend({clientId,phone,template,vars,workId,label,primary=false,onSent}:{clientId?:string|null;phone?:string|null;template:WhatsAppTemplateKey;vars?:TemplateVars;workId?:string|null;label?:string;primary?:boolean;onSent?:()=>void}){
- const en=useLocale()==='en',t=tr(en),{info}=useInfo(clientId??undefined);
+ const en=useLocale()==='en',t=tr(en),{info,error}=useInfo(clientId??undefined);
  const text=info?fillTemplate(info.templates[template],{negocio:info.business.name,cliente:firstName(info.client?.name),...vars}):'';
  const url=info?whatsappUrl(phone||info.client?.phone,text):null;
  const name=label??(en?'WhatsApp: '+template.replace('_',' '):WHATSAPP_TEMPLATE_LABELS[template]);
  const look='inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-center text-sm font-semibold whitespace-normal break-words '+(primary?'border-[#1f8f4e] bg-[#1f8f4e] text-white':'border-[#d7e1ea] bg-white text-[#162543]');
- if(!info)return <span aria-hidden className={look+' opacity-50'}><MessageCircle className="h-4 w-4 shrink-0"/>{name}</span>;
+ if(!info)return <span aria-hidden data-job-pending={error?undefined:''} className={look+' opacity-50'}><MessageCircle className="h-4 w-4 shrink-0"/>{name}</span>;
  if(!url)return <span data-pro-whatsapp-missing className="text-sm text-[#52627a]">{t('Para enviar por WhatsApp, agregue al cliente un teléfono de Costa Rica (8 dígitos).','To send by WhatsApp, add a Costa Rican phone (8 digits) to the customer.')}</span>;
  const log=()=>{if(!clientId)return;void fetch('/api/pro/field-flow',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'log',clientId,template,body:whatsappLogLine(text).slice(0,3900),...(workId?{workId}:{})})}).then(()=>{cache.delete(clientId);onSent?.();},()=>undefined);};
  return <a href={url} target="_blank" rel="noopener noreferrer" data-pro-whatsapp-template={template} onClick={log} className={look}><MessageCircle aria-hidden className="h-4 w-4 shrink-0"/>{name}</a>;
@@ -77,7 +81,8 @@ export function FlowNext({step,hint,children}:{step:FlowStep;hint?:string;childr
 
 /** «Pedir reseña»: WhatsApp with the business's ContrataCR review link, at most once every 6 months per client. */
 export function ReviewRequest({clientId,workId}:{clientId:string;workId?:string|null}){
- const en=useLocale()==='en',t=tr(en),{info,reload}=useInfo(clientId);
+ const en=useLocale()==='en',t=tr(en),{info,error,reload}=useInfo(clientId);
+ if(!info&&!error)return <span aria-hidden data-job-pending className="absolute h-px w-px"/>;
  if(!info?.business.reviewUrl||!info.client)return null;
  if(!info.client.reviewAllowed){const next=nextReviewDate(info.client.lastReviewAt);return <p data-review-request-throttled className="text-sm text-[#52627a]">{t('Ya se pidió una reseña a este cliente. Podrá pedir otra desde el ','A review was already requested. You can ask again from ')}{next?next.toLocaleDateString(en?'en-US':'es-CR',{dateStyle:'long',timeZone:'America/Costa_Rica'}):''}.</p>;}
  return <span data-review-request><WhatsAppSend clientId={clientId} workId={workId} template="review" vars={{enlace:info.business.reviewUrl}} label={t('Pedir reseña','Ask for a review')} onSent={reload}/></span>;
@@ -88,7 +93,7 @@ const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appoin
 export function ClientTimeline({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=tr(en),[open,setOpen]=useState(false);
  // Mounted on demand: the record keeps its first screen (and its texts) as before; the feed loads when asked.
- if(!open)return <section data-client-timeline data-client-timeline-closed aria-label={t('Historial del cliente','Customer timeline')}><Button variant="secondary" data-client-timeline-open onClick={()=>setOpen(true)}>{t('Ver historial completo','View full timeline')}</Button></section>;
+ if(!open)return <section data-client-timeline data-client-timeline-closed aria-label={t('Historial del cliente','Customer timeline')}><FilaDeRegistro atributos={{'data-client-timeline-open':''}} icono={History} titulo={t('Ver historial completo','View full timeline')} onClick={()=>setOpen(true)}/></section>;
  return <ClientTimelineFeed clientId={clientId}/>;
 }
 function ClientTimelineFeed({clientId}:{clientId:string}){
@@ -162,7 +167,7 @@ export function WorkTracking({workId,disabled=false}:{workId:string;disabled?:bo
    <p className="break-all text-xs text-[#52627a]">{state.tracking.url}</p>
    {form&&<FilaPlegable montada titulo={t('Datos que ve el cliente','What the customer sees')}><div className="mt-3 space-y-3">
     <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Diagnóstico o descripción','Diagnosis or description')}<span className="mt-1 block font-normal"><Textarea rows={3} maxLength={1000} value={form.description} onChange={event=>setForm({...form,description:event.target.value})}/></span></label>
-    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Fecha prometida','Promised date')}<span className="mt-1 block font-normal"><Input type="date" value={form.promisedOn} onChange={event=>setForm({...form,promisedOn:event.target.value})}/></span></label>
+    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Fecha prometida','Promised date')}<span className="mt-1 block font-normal"><CampoFecha value={form.promisedOn} onChange={event=>setForm({...form,promisedOn:event.target.value})}/></span></label>
     <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={form.showBalance} onChange={event=>setForm({...form,showBalance:event.target.checked})}/>{t('Mostrar el saldo pendiente','Show the pending balance')}</label>
     <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={disabled||busy} onClick={()=>void send({action:'settings',description:form.description,promisedOn:form.promisedOn||null,showBalance:form.showBalance})}>{t('Guardar datos','Save details')}</Button><Button variant="secondary" disabled={disabled||busy} onClick={()=>void send({action:'revoke'})}>{t('Desactivar enlace','Turn off link')}</Button></div>
    </div></FilaPlegable>}

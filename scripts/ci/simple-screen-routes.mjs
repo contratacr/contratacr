@@ -29,6 +29,7 @@ export const HIDDEN = {
     work-subcontractors/WorkSubcontractors work-purchase-orders/WorkPurchaseOrders work-budget-forecast/WorkBudgetForecast work-credits/WorkCredits project-schedule/ProjectSchedule work-contracts/WorkContracts work-changes/WorkChanges time-tracking/TimeTracking
     work-updates/WorkUpdates work-activity/WorkActivity`),
   ...hidden("the summary of a job in the whole mode; the simple one has its own (simple-job-summary.tsx)", "work-sidebar/WorkSidebar work-overview/WorkOverview work-updates/WorkUpdatesSummary work-activity/WorkActivitySummary job-checklist-summary/JobChecklistSummary work-upcoming/WorkUpcoming"),
+  ...hidden("the menu of an open job in the whole mode (status, templates, timer); the simple one shows only the options of the page (`simpleMode` in business-panel.tsx)", "project-menu/ProjectMenu"),
   ...hidden("inside a section of a job that the simple mode hides", "round10-selections/SelectionTrackingPanel round11-selections/SelectionVisibilityPanel round10-jobsite/ScheduleLinksPanel"),
   ...hidden("an option of the requests that the simple mode takes away (`simple` in leads-workspace.tsx)", "sales-pipeline/SalesPipelineBoard round10-sales/LeadConversionDialog"),
   ...hidden("what the client of a business sees in their own account: its routes are of the client (section 7, what the client sees)", "client-work-sections/ClientWorkSections quote-choices/AppointmentQuoteChoices"),

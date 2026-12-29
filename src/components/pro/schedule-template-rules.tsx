@@ -1,6 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {scheduleTemplateDetailSchema,scheduleTemplateResultSchema,type ScheduleTemplateSummary} from '@/lib/pro/schedule-templates';
 
 /**
@@ -55,8 +56,8 @@ export function ScheduleTemplateRules({template,actor,en,disabled,onSaved}:{temp
    ?<p className="text-sm text-[#52627a]">{en?'This template has no tasks that wait for another. Add "After" links in the editor first.':'Esta plantilla no tiene tareas que dependan de otra. Primero agregue vínculos "Después de" en el editor.'}</p>
    :<div className="space-y-3">{rows.map((row,index)=><fieldset key={row.taskId+row.predecessorId} data-schedule-template-rule className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] p-3">
      <legend className="px-1 text-sm font-semibold break-words">{row.task} <span className="font-normal text-[#52627a]">{en?'after':'después de'}</span> {row.predecessor}</legend>
-     <label className="block text-sm font-semibold">{en?'Rule':'Regla'}<select aria-label={(en?'Rule: ':'Regla: ')+row.task} className={field} disabled={disabled||busy} value={row.kind} onChange={event=>update(index,{kind:event.target.value as 'fs'|'ss'})}>
-      <option value="fs">{en?'Starts when the other finishes':'Empieza cuando termina la otra'}</option><option value="ss">{en?'Starts when the other starts':'Empieza cuando empieza la otra'}</option></select></label>
+     <label className="block text-sm font-semibold">{en?'Rule':'Regla'}<Desplegable className="mt-1" aria-label={(en?'Rule: ':'Regla: ')+row.task} disabled={disabled||busy} value={row.kind} onChange={event=>update(index,{kind:event.target.value as 'fs'|'ss'})}>
+      <option value="fs">{en?'Starts when the other finishes':'Empieza cuando termina la otra'}</option><option value="ss">{en?'Starts when the other starts':'Empieza cuando empieza la otra'}</option></Desplegable></label>
      <label className="block text-sm font-semibold">{en?'Lag (days)':'Desfase (días)'}<input aria-label={(en?'Lag in days: ':'Desfase en días: ')+row.task} type="number" step={1} min={-60} max={365} className={field} disabled={disabled||busy} value={row.lag} onChange={event=>update(index,{lag:event.target.value})}/></label>
     </fieldset>)}
     <Button type="button" disabled={disabled||busy} onClick={()=>void save()}>{en?'Save rules':'Guardar reglas'}</Button></div>)}

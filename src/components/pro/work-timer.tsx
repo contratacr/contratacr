@@ -1,7 +1,9 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {Modal} from '@/components/ui/modal';
 import {proCount} from '@/lib/pro/plural';
 import {PRO_TIMER_CHANGED,timerPageSchema,type WorkTimer} from '@/lib/pro/round8';
@@ -49,8 +51,8 @@ function ReviewForm({timer,activities,onDone,onClose}:{timer:WorkTimer;activitie
   <form data-work-timer-review className="space-y-3" onSubmit={event=>{event.preventDefault();void save('save');}}>
    <p className="text-sm text-[#52627a]">{timer.service??''} · {t('Puede corregir los datos antes de guardar. Se registra una sola vez en Horas y en Costos.','You can correct the details before saving. It is recorded once in Time and in Costs.')}</p>
    <label className="block text-sm font-semibold">{t('Minutos','Minutes')}<input aria-label={t('Minutos','Minutes')} type="number" inputMode="numeric" min={1} max={1440} value={minutes} onChange={e=>setMinutes(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3"/></label>
-   <label className="block text-sm font-semibold">{t('Fecha','Date')}<input aria-label={t('Fecha','Date')} type="date" max={crToday()} value={date} onChange={e=>setDate(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3"/></label>
-   <label className="block text-sm font-semibold">{t('Actividad','Activity')}<select aria-label={t('Actividad','Activity')} value={activity} onChange={e=>setActivity(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3"><option value="">{t('Sin actividad','No activity')}</option>{activities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+   <label className="block text-sm font-semibold">{t('Fecha','Date')}<CampoFecha aria-label={t('Fecha','Date')} max={crToday()} value={date} onChange={e=>setDate(e.target.value)}/></label>
+   <label className="block text-sm font-semibold">{t('Actividad','Activity')}<Desplegable className="mt-1" aria-label={t('Actividad','Activity')} value={activity} onChange={e=>setActivity(e.target.value)}><option value="">{t('Sin actividad','No activity')}</option>{activities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={billable} onChange={e=>setBillable(e.target.checked)} className="h-5 w-5"/>{t('Se cobra al cliente','Billable')}</label>
    <label className="block text-sm font-semibold">{t('Nota (opcional)','Note (optional)')}<input aria-label={t('Nota (opcional)','Note (optional)')} maxLength={300} value={note} onChange={e=>setNote(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3"/></label>
    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -84,8 +86,8 @@ export function WorkTimerControl({workId,disabled}:{workId:string;disabled?:bool
     {timer.status==='stopped'&&<Button type="button" disabled={busy||disabled} onClick={()=>setReview(true)}>{t('Revisar y guardar','Review and save')}</Button>}</div>
   </div>}
   {!timer&&<form className="space-y-2" onSubmit={event=>{event.preventDefault();void clockIn();}}>
-   {!!options?.tasks.length&&<label className="block text-sm font-semibold">{t('Tarea (opcional)','Task (optional)')}<select aria-label={t('Tarea del cronómetro','Timer task')} data-work-timer-task value={task} disabled={busy||disabled} onChange={e=>setTask(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3"><option value="">{t('Sin tarea','No task')}</option>{options.tasks.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
-   <label className="block text-sm font-semibold">{t('Actividad','Activity')}<select aria-label={t('Actividad del cronómetro','Timer activity')} value={activity} disabled={busy||disabled} onChange={e=>{setActivity(e.target.value);const found=page.activities.find(a=>a.id===e.target.value);if(found)setBillable(found.billable);}} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3"><option value="">{t('Sin actividad','No activity')}</option>{page.activities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+   {!!options?.tasks.length&&<label className="block text-sm font-semibold">{t('Tarea (opcional)','Task (optional)')}<Desplegable className="mt-1" aria-label={t('Tarea del cronómetro','Timer task')} data-work-timer-task value={task} disabled={busy||disabled} onChange={e=>setTask(e.target.value)}><option value="">{t('Sin tarea','No task')}</option>{options.tasks.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</Desplegable></label>}
+   <label className="block text-sm font-semibold">{t('Actividad','Activity')}<Desplegable className="mt-1" aria-label={t('Actividad del cronómetro','Timer activity')} value={activity} disabled={busy||disabled} onChange={e=>{setActivity(e.target.value);const found=page.activities.find(a=>a.id===e.target.value);if(found)setBillable(found.billable);}}><option value="">{t('Sin actividad','No activity')}</option>{page.activities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={billable} disabled={busy||disabled} onChange={e=>setBillable(e.target.checked)} className="h-5 w-5"/>{t('Se cobra al cliente','Billable')}</label>
    <input aria-label={t('Nota del cronómetro (opcional)','Timer note (optional)')} placeholder={t('Nota (opcional)','Note (optional)')} maxLength={300} value={note} disabled={busy||disabled} onChange={e=>setNote(e.target.value)} className="min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3 text-sm"/>
    {options?.gpsEnabled&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" data-work-timer-location checked={locate} disabled={busy||disabled} onChange={e=>setLocate(e.target.checked)} className="h-5 w-5"/>{t('Registrar mi ubicación al fichar','Record my location when clocking in')}</label>}

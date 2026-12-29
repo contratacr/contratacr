@@ -1,6 +1,6 @@
 import {prefijoDeIdioma} from "@/lib/prefijo-de-idioma";
 /** Round 9: server-side form of the job route (mirrors proRoutedPath in navigation.ts, which is client-only). */
-export const JOB_SECTIONS=new Set(['summary','activity','contracts','estimates','allowances','selections','moodboards','takeoffs','bids','schedule','tasks','updates','files','subs','messages','costs','budget','time','orders','invoices','credits','changes','delivery','client','notes','details']);
+export const JOB_SECTIONS=new Set(['summary','overview','activity','contracts','estimates','allowances','selections','moodboards','takeoffs','bids','schedule','tasks','updates','files','subs','messages','costs','budget','time','orders','invoices','credits','changes','delivery','client','notes','details']);
 export function validJobId(id:string){return !!id&&id.length<=160&&!/[\u0000-\u001f]/.test(id);}
 /** Canonical address for /trabajo/<rawId>[/<section>]?query when it differs (an explicit «summary» or a section
  * passed as ?vistaTrabajo=), else null. Shared by the middleware (a real 307 before loading.tsx streams) and the page. */

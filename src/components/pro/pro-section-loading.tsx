@@ -2,7 +2,8 @@
 import {useContext} from 'react';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {PanelBodyReady} from '@/components/ui/section-skeletons';
-import {useProSearchParams} from './use-pro-search-params';
+import {JobOpening} from './job-opening';
+import {openJobOf,useProSearchParams} from './use-pro-search-params';
 
 /**
  * The loading shape of a business section while its code arrives (owner 2026-12-12: «los esqueletos no coinciden con
@@ -22,6 +23,7 @@ export function proSectionLoadingShape(tab:string,params:{get:(key:string)=>stri
 
 export function ProSectionLoading(){
  const params=useProSearchParams(),ready=useContext(PanelBodyReady);
+ if(openJobOf(params))return <JobOpening/>;
  if(ready)return ready;
  return <PanelListSkeleton compacto rows={3} {...proSectionLoadingShape(params.get('tab')??'',params)}/>;
 }

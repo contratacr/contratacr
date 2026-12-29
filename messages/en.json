@@ -4250,6 +4250,8 @@
     "refresh": "Refresh"
   },
   "NegocioPanel": {
+    "backToProject": "Back to project",
+    "backToList": "Back",
     "backToPanel": "Back to My panel",
     "backToHome": "Back to My business home",
     "openMenu": "Open the My business menu",

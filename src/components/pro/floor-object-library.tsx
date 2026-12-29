@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {floorLibraryItemSchema,type FloorLibraryItem} from '@/lib/pro/floor-library';
 import {parseDimensionsText} from '@/lib/pro/floor-walk';
 import {measureVertices,parseObjVertices,scanUnitScale,type ScanUnit,type ScanUpAxis} from '@/lib/pro/room-scan';
@@ -64,8 +65,8 @@ export function FloorObjectLibrary({items,onItems}:{items:FloorLibraryItem[];onI
    <label className="block text-sm font-medium">{t('Alto (m)','Height (m)')}<input data-floor-library-field="h" inputMode="decimal" className={field} value={draft.h} onChange={e=>setDraft({...draft,h:e.target.value})}/></label>
    <label className="block text-sm font-medium">{t('Color','Colour')}<input data-floor-library-field="color" type="color" className={field+' p-1'} value={draft.color} onChange={e=>setDraft({...draft,color:e.target.value})}/></label>
    <div className="min-w-0 sm:col-span-2"><span className="block text-sm font-medium">{t('Desde un modelo OBJ','From an OBJ model')}</span>
-    <div className="mt-1 flex flex-wrap items-center gap-2"><select aria-label={t('Unidad del modelo','Model unit')} data-floor-library-unit className="min-h-11 rounded-xl border border-[#d7e1ea] px-2" value={unit} onChange={e=>setUnit(e.target.value as ScanUnit)}>{(Object.keys(scanUnitScale) as ScanUnit[]).map(u=><option key={u} value={u}>{u}</option>)}</select>
-     <select aria-label={t('Eje vertical','Up axis')} data-floor-library-up className="min-h-11 rounded-xl border border-[#d7e1ea] px-2" value={up} onChange={e=>setUp(e.target.value as ScanUpAxis)}><option value="y">{t('Y arriba','Y up')}</option><option value="z">{t('Z arriba','Z up')}</option></select>
+    <div className="mt-1 flex flex-wrap items-center gap-2"><Desplegable className="mt-1" aria-label={t('Unidad del modelo','Model unit')} data-floor-library-unit value={unit} onChange={e=>setUnit(e.target.value as ScanUnit)}>{(Object.keys(scanUnitScale) as ScanUnit[]).map(u=><option key={u} value={u}>{u}</option>)}</Desplegable>
+     <Desplegable className="mt-1" aria-label={t('Eje vertical','Up axis')} data-floor-library-up value={up} onChange={e=>setUp(e.target.value as ScanUpAxis)}><option value="y">{t('Y arriba','Y up')}</option><option value="z">{t('Z arriba','Z up')}</option></Desplegable>
      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-semibold">{t('Elegir OBJ','Choose OBJ')}<input type="file" data-floor-library-obj accept=".obj,model/obj" className="sr-only" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void readObj(f);}}/></label></div></div>
    <div className="min-w-0 sm:col-span-3"><CatalogSelect kind="products" label={t('Desde un artículo del catálogo','From a catalog item')} value={product?.id??''} selected={product} onChange={row=>{setProduct(row);if(row){setOrigin({source:'catalog',productId:row.id});setDraft(d=>({...d,name:d.name||row.name.slice(0,60)}));}else setOrigin({source:'manual'});}}/>
     {product&&!spec?.dimensions&&<p className="mt-1 text-xs text-[#52627a]">{t('Este artículo no tiene "Medidas" en sus especificaciones: escriba el tamaño a mano.','This item has no "Dimensions" in its specifications: enter the size by hand.')}</p>}</div>

@@ -1,6 +1,10 @@
 import {notFound,redirect} from 'next/navigation';
-import {ProSpace} from '@/components/pro/pro-space';
-import {proSpaceProfile} from '@/lib/pro/pro-space-profile';
+import {cookies} from 'next/headers';
+import {NegocioPanel} from '@/components/pro/negocio-panel';
+import {negocioInicial} from '@/lib/pro/pro-space-profile';
+import {requirePro} from '@/lib/pro/server-access';
+import {entradaPro} from '@/lib/pro/entrada-pro';
+import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {JOB_SECTIONS,proJobCanonicalPath,validJobId} from '@/lib/pro/job-route';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -23,5 +27,8 @@ export default async function JobPage({params,searchParams}:{params:Promise<{loc
  // already answers these with a 307; this is only the fallback (here the redirect lands after loading.tsx streamed).
  const canonical=proJobCanonicalPath(locale,id,section,search);if(canonical)redirect(canonical);
  const returnTo=base+(section?'/'+section:'')+(search.size?'?'+search:'');
- return <ProSpace profile={await proSpaceProfile(returnTo,locale)}/>;
+ // The project is one more screen of the panel, which layout.tsx draws; this page draws it only on the visit that starts the membership.
+ if(await entradaPro(locale))return null;
+ const user=await requirePro({returnTo,locale}),miembro=!!(await cookies()).get(PRO_WS_COOKIE)?.value;
+ return <NegocioPanel suelto cuenta={miembro?undefined:user.id} inicial={await negocioInicial(user,miembro)}/>;
 }

@@ -11,13 +11,18 @@ import {inventoryWriteInputSchema} from "@/lib/pro/inventory-write-recovery";
 import {proPhone} from '@/lib/pro/phone';
 import {clientWriteInputSchema} from "@/lib/pro/client-write-recovery";
 import {ProRecordCard} from "./record-card";
-import {ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
+import {ProMoreOptions,ProQuickContact} from "./pro-phone-kit";
 import {ProSectionActions} from "./section-actions";
-import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave} from "@/lib/pro/navigation";
+import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave,proEntryParent} from "@/lib/pro/navigation";
+import {jobDateSpan} from "@/lib/pro/job-open";
+import {PRO_JOB_SECTION,ProSectionTabContext} from "./use-pro-search-params";
 import {proJobRoutePath} from "@/lib/pro/job-route";
 import {AppointmentReschedule} from "./appointment-reschedule";
 import {WorkAcceptedEstimate} from "./work-accepted-estimate";
 import {JobWorkspace} from "./job-workspace";
+import {jobSectionLabel} from "@/lib/pro/job-sections";
+import {ProjectMenu} from "./project-menu";
+import {MenuFicha,type OpcionFicha} from "@/components/ui/menu-ficha";
 import {JobPageFrame} from "./job-page-frame";
 import {ProjectEstimates} from "./project-estimates";
 import {WorkTasks} from "./work-tasks";
@@ -81,7 +86,7 @@ import { ContactsOrganizerDialog } from "./round10-sales";
 import { ClientContactExtras } from "./client-contact-extras";
 import { AgendaCalendar } from "./agenda-calendar";
 import { proMoney } from "@/lib/pro/money";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale,useTranslations } from "next-intl";
 import {usePathname} from "next/navigation";
 import {useProSearchParams} from "./use-pro-search-params";
@@ -106,7 +111,7 @@ import { PistaDeCarril } from "@/components/ui/pista-de-carril";
 import { CampoDeLista } from "./campo-de-lista";
 import { PRODUCT_CLIPPER_OPEN } from "./product-clipper";
 import { Textarea } from "@/components/ui/textarea";
-import { ChevronRight, FileSignature, Repeat } from "lucide-react";
+import { CheckCircle2, ChevronRight, FilePenLine, FileSignature, FileText, Pencil, Receipt, Repeat, UserRound } from "lucide-react";
 import { FilaDeRegistro } from "@/components/ui/fila-de-registro";
 import { TOOLS_ROW } from "@/lib/pro/tools-catalog";
 import { rowIconTono } from "@/lib/visuals/row-icon";
@@ -180,14 +185,14 @@ export function BusinessPanel({
 }) {
   const journey=useTranslations('ProJourney'),{confirm:confirmJourney,dialogNode:journeyDialog}=useAppDialog();
   const [finishError,setFinishError]=useState(''),[finishing,setFinishing]=useState(false);
-  const smallPhone = useIsSmallPhone();
   const locale = useLocale(),
     en = locale === "en";
   const tr = (es: string, english: string) => (en ? english : es);
   const agendaText=useTranslations("ProAgendaUX"),ux=useTranslations("ProUsability"),simple=useTranslations("ProSimple");
   // Project estimates live only in the independent Pro space (same rule as ProjectEstimates).
   // Round 9: the job's own route (/dashboard/pro/trabajo/<id>/<section>) is part of the Pro space.
-  const pathname=usePathname()??"",jobRoute=!!proJobRoute(pathname),proSpace=/\/dashboard\/pro$/.test(pathname)||jobRoute;
+  // In the panel of «Mi negocio» the section it is in decides, not the address: a hidden section must not change shape while a project is open.
+  const pathname=usePathname()??"",panelItem=useContext(ProSectionTabContext),jobRoute=panelItem===undefined?!!proJobRoute(pathname):panelItem===PRO_JOB_SECTION,proSpace=panelItem!==undefined||/\/dashboard\/pro$/.test(pathname)||jobRoute;
   const DetailFrame=jobRoute?JobPageFrame:Modal;
   const simpleMode=useProSimpleMode();
   const params = useProSearchParams();
@@ -292,6 +297,11 @@ export function BusinessPanel({
     if(['volverCitaSolicitud','volverDia','volverSolicitudManual','volverProyectos'].some(name=>params.get(name))){closeDetail();return;}
     // Round 9: the job is its own document. Opened from another Pro screen (task center, hours, avisos…),
     // «Volver» returns there: browser Back when still on the job's first entry, else that screen anew.
+    if(jobRoute&&panelItem===PRO_JOB_SECTION){
+      // Opened from a screen of this panel: that screen is still there, behind this one.
+      const from=proEntryParent();if(from&&!proJobRoute(new URL(from,window.location.origin).pathname)&&backPro(from))return;
+      navigatePro("pro_projects");return;
+    }
     if(jobRoute){
       let origin:string|null=null;try{const ref=document.referrer?new URL(document.referrer):null;origin=ref&&ref.origin===window.location.origin?proDashboardPath(ref.pathname+ref.search):null;}catch{origin=null;}
       if(origin&&!proJobRoute(new URL(origin,window.location.origin).pathname)&&new URL(origin,window.location.origin).searchParams.get('tab')!=='pro_agenda'){
@@ -307,7 +317,11 @@ export function BusinessPanel({
   // The address decides which record is open. It runs as an effect of `params`, always with this render's functions.
   const followAddress=()=>{
     const id=params.get(detailParam);
-    if(params.get("editar")||params.get("nueva")==="1"||params.get("movimiento")){setDetail(null);return;}
+    if(params.get("editar")||params.get("nueva")==="1"||params.get("movimiento")){
+      // The form of a project opens over it, also from a reloaded address: its record is what the form is filled with.
+      if(!jobRoute)setDetail(null);else if(id&&detail!==id)void openDetail(id,false);
+      return;
+    }
     if(id)void openDetail(id,false);
     else{detailRequest.current++;setDetail(null);setDetailBusy(false);setDetailFailed(false);}
   };
@@ -712,9 +726,7 @@ export function BusinessPanel({
     }).format(new Date(at));
   };
   // Same day: the date once and both times.
-  const dateSpan=(start:string,end:string)=>{const from=date(start),to=date(end);if(!start.trim()||!end.trim())return start.trim()?from:to;
-    const sameDay=Number.isFinite(Date.parse(end))&&agendaWallTime(start).slice(0,10)===agendaWallTime(end).slice(0,10);
-    return from+" – "+(sameDay?new Intl.DateTimeFormat(en?"en-US":"es-CR",{timeZone:"America/Costa_Rica",timeStyle:"short"}).format(new Date(end)):to);};
+  const dateSpan=(start:string,end:string)=>jobDateSpan(start,end,en);
   const workStatus=(work:Pick<Business["work"][number],"stage"|"cancelled">)=>work.cancelled?tr("Cancelada","Cancelled"):work.stage==='new'?tr("Nuevo","New"):work.stage==='quoting'?tr("En cotización","Quoting"):work.stage==='completed'?tr("Finalizada","Completed"):tr("Agendada","Scheduled");
   const workStarted=(work:Pick<Business["work"][number],"stage"|"cancelled"|"start"|"end">)=>!!(work.start||work.end||work.cancelled||work.stage==="completed");
   const money = proMoney;
@@ -794,7 +806,20 @@ export function BusinessPanel({
     product = data.products.find((p) => p.id === detail),
     appointment = data.work.find((w) => w.id === detail);
   const firstRecord=section!=="Agenda"&&!search&&filter==="all"&&ready;
-  const simpleJob=!!agenda&&proSpace&&simpleMode&&!!appointment;
+  // One column (2026-12-29): the project shows its sections as rows; an open section has its own name and its arrow goes back to the project.
+  const jobSection=agenda?jobSectionLabel(params.get("vistaTrabajo"),en):null;
+  const leaveJobSection=()=>{if(nestedBlocked||finishing){warnNested();window.dispatchEvent(new Event(PRO_NAVIGATION_BLOCKED));return;}closeProStep("vistaTrabajo");};
+  // The «…» of the project: everything that is neither its next step nor one of its sections.
+  const jobOptions:OpcionFicha[]=[];
+  if(appointment&&agenda&&proSpace){
+    const add=(id:string,Icon:typeof Pencil,texto:string,run:()=>void)=>jobOptions.push({id,icono:<Icon className="h-5 w-5"/>,texto,onSelect:()=>{if(nestedBlocked||saving||finishing||editing){warnNested();return;}run();}});
+    add("edit",Pencil,tr("Editar proyecto","Edit job"),()=>{if(!jobRoute)setDetail(null);openEdit(appointment.id);});
+    add("details",FilePenLine,tr("Editar detalles","Edit details"),()=>pushProParams({vistaTrabajo:"details"}));
+    if(appointment.clientId)add("client",UserRound,tr("Ver cliente","View customer"),()=>navigate("pro_clients",{cliente:appointment.clientId}));
+    if(appointment.quoteId||appointment.externalQuoteId)add("quote",FileText,tr("Ver cotización","View quote"),()=>navigate("quotes",{cotizacion:appointment.externalQuoteId||appointment.quoteId!,...(!appointment.externalQuoteId&&appointment.quoteId?{legacy:"1"}:{})}));
+    if(!appointment.cancelled)add("invoice",Receipt,tr("Crear cobro","Create invoice"),()=>pushProParams({factura:"nueva",facturaOrigen:"work:"+appointment.id}));
+    if(!appointment.cancelled&&appointment.stage!=="completed"&&!appointment.start&&!appointment.end)add("finish",CheckCircle2,journey("finish"),()=>void finishWork(appointment));
+  }
   const clientQuotes = (id: string) =>
     quotes.filter((q) =>
       data.quoteLinks.some((l) => l.quoteId === q.id && l.clientId === id),
@@ -1065,18 +1090,20 @@ export function BusinessPanel({
         <ProFormFooterProvider scope={{actorId:accountId,workId:appointment?.id??detail,view:params.get("vistaTrabajo")??"summary"}} enabled={!!appointment&&params.get("vistaTrabajo")==="updates"&&!filesState.dirty&&!filesState.busy}>
         <DetailFrame
           manageFocus={!!appointment}
-          title={customer?.name || product?.name || appointment?.service || (jobRoute?tr("Proyecto","Job"):ux("recordTitle"))}
+          title={jobSection || customer?.name || product?.name || appointment?.service || (jobRoute?tr("Proyecto","Job"):ux("recordTitle"))}
           ariaLabel={customer?.name || product?.name || appointment?.service || ux("recordTitle")}
           onClose={closeDetail}
           size={appointment?(agenda&&proSpace?"page":"xl"):"md"}
-          backLabel={appointment&&agenda&&proSpace?tr("Volver","Back"):undefined}
-          onBack={appointment&&agenda&&proSpace?leaveJobPage:undefined}
+          backLabel={appointment&&jobSection?tr("Volver al proyecto","Back to project"):appointment&&agenda&&proSpace?tr("Volver","Back"):undefined}
+          onBack={appointment&&jobSection?leaveJobSection:appointment&&agenda&&proSpace?leaveJobPage:undefined}
+          cabeceraCentrada={!!appointment&&agenda&&proSpace}
+          footerClassName={appointment?"has-[[data-pro-form-footer-fallback]:empty]:hidden":undefined}
+          accionCabecera={appointment&&agenda&&proSpace?<div className="relative min-h-11 min-w-11"><div data-job-menu className={jobSection?"invisible":undefined}>{simpleMode?<MenuFicha grande opciones={jobOptions}/>:<ProjectMenu key={"menu:"+appointment.id} workId={appointment.id} disabled={nestedBlocked} opciones={jobOptions}/>}</div><div data-job-section-menu className="absolute right-0 top-0"/></div>:undefined}
           mobilePresentation="fullscreen"
           closeLabel={tr("Cerrar", "Close")}
           footer={
-            <ProFormFooterSlot fallback={<>{smallPhone&&customer&&!customer.archived&&<Button className="order-last ml-2 min-w-0 flex-1" disabled={nestedBlocked||detailBusy||detailFailed} onClick={()=>navigate("quotes",{nueva:"1",cliente:customer.id})}>{tr("Crear cotización","Create quote")}</Button>}{/* Modo sencillo: dentro de una sección del proyecto manda la acción de esa sección; "Editar proyecto" queda en el resumen. */}{!(simpleJob&&params.get("vistaTrabajo"))&&<Button
-              variant={simpleJob||smallPhone&&customer&&!customer.archived?"secondary":undefined}
-              className={simpleJob?"w-full sm:w-auto":undefined}
+            <ProFormFooterSlot fallback={<>{customer&&!customer.archived&&<Button className="order-last ml-2 max-sm:min-w-0 max-sm:flex-1" disabled={nestedBlocked||detailBusy||detailFailed} onClick={()=>navigate("quotes",{nueva:"1",cliente:customer.id})}>{tr("Crear cotización","Create quote")}</Button>}{/* The project has no bar of its own: "Editar proyecto" is in its "…", and an open section brings its own actions. */}{!(appointment&&agenda&&proSpace)&&!(appointment&&jobSection)&&<Button
+              variant={customer&&!customer.archived?"secondary":undefined}
               disabled={nestedBlocked||finishing||detailBusy||detailFailed||!(customer||product||appointment)}
               onClick={() => {
                 setDetail(null);
@@ -1088,8 +1115,8 @@ export function BusinessPanel({
             </Button>}</>}/>
           }
         >
-          {/* Carga inmediata (2026-11-29): the record waits with the prod skeleton. */}{detailBusy&&<PanelListSkeleton compacto rows={2} className="pt-1" />}
-          {!detailBusy&&(detailFailed||!(customer||product||appointment))&&<div className="space-y-3"><p role="alert">{ux("recordUnavailable")}</p><Button variant="secondary" onClick={()=>void openDetail(detail)}>{ux("retry")}</Button></div>}
+          {/* Carga inmediata (2026-11-29): the record waits with the prod skeleton. */}{detailBusy&&!jobRoute&&<PanelListSkeleton compacto rows={2} className="pt-1" />}
+          {!detailBusy&&(detailFailed||!(customer||product||appointment))&&<div data-job-unavailable className="space-y-3"><p role="alert">{ux("recordUnavailable")}</p><Button variant="secondary" onClick={()=>void openDetail(detail)}>{ux("retry")}</Button></div>}
           {customer && !detailFailed && (
             <div className="space-y-5">
               <ProQuickContact phone={customer.phone} email={customer.email}/>
@@ -1102,32 +1129,13 @@ export function BusinessPanel({
                   {customer.notes}
                 </p>
               )}
-              {catalog && <ClientContactExtras key={"extras:"+customer.id} clientId={customer.id} disabled={customer.archived||writeBlocked}/>}
-              {!customer.archived && (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    className="max-sm:hidden"
-                    onClick={() =>
-                      navigate("quotes", { nueva: "1", cliente: customer.id })
-                    }
-                  >
-                    {tr("Crear cotización", "Create quote")}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      navigate("pro_agenda", {
-                        nueva: "1",
-                        cliente: customer.id,
-                      })
-                    }
-                  >
-                    {tr("Agendar cita", "Schedule appointment")}
-                  </Button>
-                </div>
-              )}
-              {catalog && <><ClientAccountStatement key={"statement:"+customer.id} clientId={customer.id}/><FilaPlegable montada titulo={simple("invoiceOptional")} atributos={{"data-client-fiscal-options":""}}><div className="mt-3"><Button type="button" variant="secondary" onClick={()=>pushProParams({fiscalCliente:customer.id})}>{tr("Datos para cobros","Invoice details")}</Button></div></FilaPlegable></>}
-              {catalog && proSpace && !customer.archived && <ClientWorkAccess key={"access:"+customer.id} clientId={customer.id}/>}
+              <div data-client-actions className="space-y-2">
+                {!customer.archived&&<FilaDeRegistro icono={CalendarDays} titulo={tr("Agendar cita","Schedule appointment")} onClick={()=>navigate("pro_agenda",{nueva:"1",cliente:customer.id})}/>}
+                {catalog&&<ClientAccountStatement key={"statement:"+customer.id} clientId={customer.id}/>}
+                {catalog&&<FilaDeRegistro atributos={{"data-client-fiscal-options":""}} icono={Receipt} titulo={tr("Datos para cobros","Invoice details")} onClick={()=>pushProParams({fiscalCliente:customer.id})}/>}
+                {catalog&&<FilaPlegable montada titulo={tr("Más datos del cliente","More customer details")} atributos={{"data-client-more":""}}><div className="mt-3"><ClientContactExtras key={"extras:"+customer.id} clientId={customer.id} disabled={customer.archived||writeBlocked}/></div></FilaPlegable>}
+                {catalog&&proSpace&&!customer.archived&&<FilaPlegable montada titulo={tr("Acceso del cliente a sus proyectos","Customer access to jobs")} atributos={{"data-client-access":""}}><div className="mt-3"><ClientWorkAccess key={"access:"+customer.id} clientId={customer.id}/></div></FilaPlegable>}
+              </div>
               {catalog && <ClientPending key={"pending:"+customer.id} clientId={customer.id} onRequest={id=>navigate("pro_agenda",{citaSolicitud:id})} onWork={id=>navigate("pro_agenda",{cita:id})} onQuote={(id,legacy)=>navigate("quotes",{cotizacion:id,volverCliente:currentProPath(),...(legacy?{legacy:"1"}:{})})}/>}
               {/* B6 (2026-11-12) + Ronda 4B: «Trabajos y saldos» is visible while the account-scoped
                   list loads, but ClientOperations (job costs, recovery) mounts only with the account. */}
@@ -1216,16 +1224,16 @@ export function BusinessPanel({
             </div>
           )}
           {appointment && !detailFailed && (
-            <div data-job-page={agenda&&proSpace?"":undefined} className={"space-y-4"+(agenda&&proSpace?" mx-auto w-full max-w-[90rem]":"")}>
+            <div data-job-page={agenda&&proSpace?"":undefined} className={"space-y-4"+(agenda&&proSpace?" mx-auto w-full max-w-5xl":"")}>
               {nestedWarning&&nestedBlocked&&<p role="alert">{tr("Guarde o cancele los cambios del proyecto antes de salir.","Save or cancel job changes before leaving.")}</p>}
               {/* Round 9: in the Pro space the customer, phase and dates share one line (they were three lines above the menu). */}
-              {agenda&&proSpace?<div data-job-header-line className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#52627a]"><span data-job-client className="min-w-0 break-words font-semibold text-[#162543]">{appointment.client}</span><WorkHeader compact key={"header:"+appointment.id} workId={appointment.id} fallbackStage={workStatus(appointment)} period={{start:appointment.start,end:appointment.end,span:dateSpan}}/></div>:<>
+              {agenda&&proSpace?<div data-job-header-line className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#52627a]">{jobSection&&<span data-job-name className="min-w-0 break-words font-semibold text-[#162543]">{appointment.service} ·</span>}<span data-job-client className="min-w-0 break-words font-semibold text-[#162543]">{appointment.client}</span><WorkHeader compact key={"header:"+appointment.id} workId={appointment.id} fallbackStage={workStatus(appointment)} period={{start:appointment.start,end:appointment.end,span:dateSpan}}/></div>:<>
               <p>{appointment.client}</p>
               <p data-work-stage>{workStatus(appointment)}</p>
               <p data-work-period>
                 {!appointment.start&&!appointment.end?tr("Sin programar","Not scheduled"):dateSpan(appointment.start,appointment.end)}
               </p></>}
-              {simpleJob&&!params.get("vistaTrabajo")&&<InvoiceDraftAction editorOnly kind="work" sourceId={appointment.id}/>}
+              {agenda&&proSpace&&!jobSection&&<InvoiceDraftAction editorOnly kind="work" sourceId={appointment.id}/>}
               <JobWorkspace key={appointment.id} workId={agenda?appointment.id:undefined} hiddenViews={simpleMode?SIMPLE_HIDDEN_JOB_VIEWS:undefined} blocked={nestedBlocked} simple={!!agenda&&proSpace&&simpleMode} aside={agenda&&proSpace&&!simpleMode?<WorkSidebar key={"sidebar:"+appointment.id} workId={appointment.id} disabled={nestedBlocked} onOpen={view=>pushProParams({vistaTrabajo:view})}/>:null} files={agenda&&proSpace?<WorkFileOrganizer key={"organizer:"+appointment.id} workId={appointment.id}/>:null} subs={agenda&&proSpace?<WorkSubcontractors key={"subs:"+appointment.id} workId={appointment.id}/>:null} overview={agenda&&proSpace?<WorkOverview key={"overview:"+appointment.id} workId={appointment.id} dated={!!(appointment.start||appointment.end)} period={appointment.start||appointment.end?`${date(appointment.start)} – ${date(appointment.end)}`:""} disabled={nestedBlocked} onOpen={view=>pushProParams({vistaTrabajo:view})}/>:null} contracts={agenda&&proSpace?<WorkContracts key={"contracts:"+appointment.id} workId={appointment.id} onStateChange={setContractsState} onOpenClientView={()=>pushProParams({vistaTrabajo:"client"})}/>:null} estimates={agenda&&proSpace&&accountId&&appointment.clientId?<ProjectEstimates key={"estimates:"+appointment.id} actor={accountId} workId={appointment.id} clientId={appointment.clientId} cancelled={appointment.cancelled} blocked={nestedBlocked||saving||finishing||!!editing}/>:null} allowances={agenda&&proSpace?<WorkAllowances key={"allowances:"+appointment.id} workId={appointment.id} onStateChange={setAllowancesState} onOpenChanges={()=>pushProParams({vistaTrabajo:"changes"})}/>:null} selections={agenda&&proSpace?<><WorkSelections key={"selections:"+appointment.id} workId={appointment.id} onStateChange={setSelectionsState} onOpenClientView={()=>pushProParams({vistaTrabajo:"client"})}/><SelectionTrackingPanel key={"tracking:"+appointment.id} workId={appointment.id}/><SelectionVisibilityPanel key={"visibility:"+appointment.id} workId={appointment.id}/></>:null} moodboards={agenda&&proSpace?<WorkMoodBoards key={"moodboards:"+appointment.id} workId={appointment.id} onStateChange={setMoodBoardsState} onOpenClientView={()=>pushProParams({vistaTrabajo:"client"})}/>:null} takeoffs={agenda&&proSpace?<div className="space-y-6"><WorkTakeoffs key={"takeoffs:"+appointment.id} workId={appointment.id} onStateChange={setTakeoffsState}/><WorkFloorPlans key={"floorplans:"+appointment.id} workId={appointment.id}/></div>:null} budget={agenda&&proSpace?<WorkBudgetForecast key={"budget:"+appointment.id} workId={appointment.id} blocked={nestedBlocked}/>:null} orders={agenda&&proSpace?<WorkPurchaseOrders key={"orders:"+appointment.id} workId={appointment.id} onStateChange={setOrdersState}/>:null} invoices={agenda&&proSpace?<WorkInvoices key={"invoices:"+appointment.id} workId={appointment.id}/>:null} credits={agenda&&proSpace?<WorkCredits key={"credits:"+appointment.id} workId={appointment.id} onStateChange={setCreditsState}/>:null} bids={agenda&&proSpace?<WorkBids key={"bids:"+appointment.id} workId={appointment.id} onStateChange={setBidsState}/>:null} schedule={agenda&&proSpace?<><ProjectSchedule key={"schedule:"+appointment.id} workId={appointment.id} onStateChange={setScheduleState}/><ScheduleLinksPanel key={"links:"+appointment.id} workId={appointment.id}/></>:null} time={agenda&&proSpace&&appointment.clientId?<TimeTracking key={"time:"+appointment.id} workId={appointment.id} onStateChange={setTimeState}/>:null} client={agenda?<ClientDashboardEditor key={"client:"+appointment.id} workId={appointment.id} onStateChange={setClientViewState} renderPreview={requestId=><ClientWorkSections key={"preview:"+requestId} requestId={requestId}/>}/>:null} messages={agenda&&proSpace?<WorkMessages key={"messages:"+appointment.id} workId={appointment.id}/>:null} updates={agenda?<div className="space-y-6"><WorkUpdates key={"updates:"+appointment.id} workId={appointment.id} onStateChange={setUpdatesState}/><WorkFiles key={"files:"+appointment.id} workId={appointment.id} onStateChange={setFilesState}/></div>:null} tasks={agenda?<WorkTasks key={"tasks:"+appointment.id} initialStatus={params.get("workTaskStatus")==="done"?"done":"open"} workId={appointment.id} onStateChange={setTaskState}/>:null} summary={agenda&&proSpace&&simpleMode?<SimpleJobSummary key={"simple:"+appointment.id} workId={appointment.id} clientId={appointment.clientId} dated={!!(appointment.start||appointment.end)} startLabel={appointment.start?date(appointment.start):undefined} cancelled={!!appointment.cancelled} completed={appointment.stage==="completed"} disabled={nestedBlocked||saving||finishing||!!editing} problem={finishError} onOpen={view=>pushProParams({vistaTrabajo:view})} onDates={()=>{setDetail(null);openEdit(appointment.id);}} onFinish={()=>void finishWork(appointment)} onAgreement={()=>{/* Two steps: closing the form lands on the money of the job, where the receipt is. */pushProParams({vistaTrabajo:"costs"});pushProParams({registro:"agreement"});}} onPayment={()=>{pushProParams({vistaTrabajo:"costs"});pushProParams({registro:"payment"});}}>
                 <div className="grid grid-cols-2 gap-2 [&>button]:w-full">{([["client",tr("Vista del cliente","Customer view")],["contracts",tr("Contratos","Contracts")],["changes",tr("Extras y cambios","Extras and changes")],["delivery",tr("Constancia","Completion report")],["activity",tr("Actividad","Activity")],["details",tr("Detalles del proyecto","Project details")]] as const).map(([view,label])=><Button key={view} type="button" variant="secondary" disabled={nestedBlocked} onClick={()=>pushProParams({vistaTrabajo:view})}>{label}</Button>)}
                   {!!appointment.clientId&&<Button type="button" variant="secondary" disabled={nestedBlocked} onClick={()=>navigate("pro_clients",{cliente:appointment.clientId})}>{tr("Ver cliente","View customer")}</Button>}
@@ -1235,11 +1243,12 @@ export function BusinessPanel({
                 {accountId&&<WorkAcceptedEstimate key={accountId+":"+appointment.id} actor={accountId} workId={appointment.id} blocked={baseNestedBlocked||saving||finishing||!!editing} onStateChange={setAcceptedEstimateState}/>}
                 {appointment.bookingClientId&&/^[0-9a-f-]{36}$/i.test(appointment.id)&&<AppointmentReschedule key={"reschedule:"+appointment.id} requestId={appointment.id} optional readOnly={appointment.cancelled||appointment.stage==="completed"} onStateChange={setRescheduleState}/>}
               </SimpleJobSummary>:<>
-              {agenda&&<section data-work-next-step className="rounded-xl bg-[#f3f8fb] p-4"><div className="mb-3">{proSpace?<WorkFlowSteps workId={appointment.id} started={workStarted(appointment)}/>:<FlowSteps step={workStarted(appointment)?"job":"quote"}/>}</div><h3 className="font-semibold">{simple("nextStep")}</h3><p className="mt-1 text-sm text-[#52627a]">{!appointment.start&&!appointment.end&&!appointment.cancelled&&appointment.stage!=="completed"?(proSpace?<WorkQuoteNextStep workId={appointment.id} fallback={tr("Prepare y comparta la cotización con su cliente; después planifique las fechas.","Prepare and share the quote with your customer, then plan the dates.")}/>:tr("Prepare y comparta la cotización con su cliente; después planifique las fechas.","Prepare and share the quote with your customer, then plan the dates.")):simple(appointment.cancelled?"cancelledJob":appointment.stage==="completed"?(appointment.clientId?"afterVisit":"completedAction"):"beforeVisit")}</p>{/* Round 7A: a new job without dates never offers «Finish job» as its next step. */}{!appointment.start&&!appointment.end&&!appointment.cancelled&&appointment.stage!=="completed"&&proSpace&&<Button type="button" data-work-next-action="estimates" className="mt-3" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>pushProParams({vistaTrabajo:"estimates"})}>{tr("Abrir cotizaciones","Open quotes")}</Button>}{!appointment.cancelled&&appointment.stage!=="completed"&&(appointment.start||appointment.end)&&<Button type="button" data-work-finish className="mt-3" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>void finishWork(appointment)}>{journey("finish")}</Button>}{!appointment.cancelled&&appointment.stage==="completed"&&!!appointment.clientId&&<Button type="button" variant="secondary" className="mt-3" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>pushProParams({vistaTrabajo:"costs"})}>{simple("balancePayments")}</Button>}{!appointment.cancelled&&appointment.stage==="completed"&&!!appointment.clientId&&<Button type="button" data-flow-next-invoice className="mt-3 ml-2" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>pushProParams({factura:"nueva",facturaOrigen:"work:"+appointment.id})}>{tr("Crear cobro","Create invoice")}</Button>}{!appointment.cancelled&&!!appointment.clientId&&<div data-flow-whatsapp className="mt-3 flex flex-wrap gap-2">{appointment.stage!=="completed"&&(appointment.start||appointment.end)&&<><WhatsAppSend clientId={appointment.clientId} workId={appointment.id} template="reminder" vars={{fecha:date(appointment.start)}}/><WhatsAppSend clientId={appointment.clientId} workId={appointment.id} template="on_way"/></>}{appointment.stage==="completed"&&<ReviewRequest clientId={appointment.clientId} workId={appointment.id}/>}</div>}{finishError&&<p role="alert" className="mt-2 text-sm text-red-700">{finishError}</p>}</section>}{agenda&&proSpace&&!appointment.cancelled&&<WorkTracking key={"tracking:"+appointment.id} workId={appointment.id} disabled={nestedBlocked}/>}
-
-              {agenda&&proSpace&&<WorkClientInvite key={"invite:"+appointment.id} workId={appointment.id}/>}
-              {agenda&&!appointment.cancelled&&appointment.stage!=="completed"&&!appointment.start&&!appointment.end&&<div className="flex flex-wrap items-center gap-2 text-sm text-[#52627a]"><span>{tr("¿Ya terminó este proyecto?","Already done with this job?")}</span><Button type="button" data-work-finish variant="secondary" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>void finishWork(appointment)}>{journey("finish")}</Button></div>}
-              <div className="flex flex-wrap gap-2">
+              {agenda&&<section data-work-next-step className="rounded-xl bg-[#f3f8fb] p-4"><div className="mb-3">{proSpace?<WorkFlowSteps workId={appointment.id} started={workStarted(appointment)}/>:<FlowSteps step={workStarted(appointment)?"job":"quote"}/>}</div><h3 className="font-semibold">{simple("nextStep")}</h3><p className="mt-1 text-sm text-[#52627a]">{!appointment.start&&!appointment.end&&!appointment.cancelled&&appointment.stage!=="completed"?(proSpace?<WorkQuoteNextStep workId={appointment.id} fallback={tr("Prepare y comparta la cotización con su cliente; después planifique las fechas.","Prepare and share the quote with your customer, then plan the dates.")}/>:tr("Prepare y comparta la cotización con su cliente; después planifique las fechas.","Prepare and share the quote with your customer, then plan the dates.")):simple(appointment.cancelled?"cancelledJob":appointment.stage==="completed"?(appointment.clientId?"afterVisit":"completedAction"):"beforeVisit")}</p>{/* Round 7A: a new job without dates never offers «Finish job» as its next step. */}{!appointment.start&&!appointment.end&&!appointment.cancelled&&appointment.stage!=="completed"&&proSpace&&<Button type="button" data-work-next-action="estimates" className="mt-3" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>pushProParams({vistaTrabajo:"estimates"})}>{tr("Abrir cotizaciones","Open quotes")}</Button>}{!appointment.cancelled&&appointment.stage!=="completed"&&(appointment.start||appointment.end)&&<Button type="button" data-work-finish className="mt-3" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>void finishWork(appointment)}>{journey("finish")}</Button>}{!appointment.cancelled&&appointment.stage==="completed"&&!!appointment.clientId&&<Button type="button" variant="secondary" className="mt-3" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>pushProParams({vistaTrabajo:"costs"})}>{simple("balancePayments")}</Button>}{!appointment.cancelled&&appointment.stage==="completed"&&!!appointment.clientId&&<Button type="button" data-flow-next-invoice className="mt-3 ml-2" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>pushProParams({factura:"nueva",facturaOrigen:"work:"+appointment.id})}>{tr("Crear cobro","Create invoice")}</Button>}{!appointment.cancelled&&!!appointment.clientId&&<div data-flow-whatsapp className="mt-3 flex flex-wrap gap-2 [&_[data-pro-whatsapp-missing]~[data-pro-whatsapp-missing]]:hidden">{appointment.stage!=="completed"&&(appointment.start||appointment.end)&&<><WhatsAppSend clientId={appointment.clientId} workId={appointment.id} template="reminder" vars={{fecha:date(appointment.start)}}/><WhatsAppSend clientId={appointment.clientId} workId={appointment.id} template="on_way"/></>}{appointment.stage==="completed"&&<ReviewRequest clientId={appointment.clientId} workId={appointment.id}/>}</div>}{finishError&&<p role="alert" className="mt-2 text-sm text-red-700">{finishError}</p>}</section>}
+              {agenda&&!proSpace&&!appointment.cancelled&&appointment.stage!=="completed"&&!appointment.start&&!appointment.end&&<div className="flex flex-wrap items-center gap-2 text-sm text-[#52627a]"><span>{tr("¿Ya terminó este proyecto?","Already done with this job?")}</span><Button type="button" data-work-finish variant="secondary" disabled={nestedBlocked||saving||finishing||!!editing} onClick={()=>void finishWork(appointment)}>{journey("finish")}</Button></div>}
+              {agenda&&accountId&&<WorkAcceptedEstimate key={accountId+":"+appointment.id} actor={accountId} workId={appointment.id} blocked={baseNestedBlocked||saving||finishing||!!editing} onStateChange={setAcceptedEstimateState}/>}
+              {agenda&&appointment.bookingClientId&&/^[0-9a-f-]{36}$/i.test(appointment.id)&&<AppointmentReschedule key={"reschedule:"+appointment.id} requestId={appointment.id} optional readOnly={appointment.cancelled||appointment.stage==="completed"} onStateChange={setRescheduleState}/>}
+              {agenda&&proSpace&&<FilaPlegable montada titulo={tr("Seguimiento e invitación para el cliente","Customer tracking and invitation")} atributos={{"data-job-client-access":""}}><div className="mt-3 space-y-4">{!appointment.cancelled&&<WorkTracking key={"tracking:"+appointment.id} workId={appointment.id} disabled={nestedBlocked}/>}<WorkClientInvite key={"invite:"+appointment.id} workId={appointment.id}/></div></FilaPlegable>}
+              {!(agenda&&proSpace)&&<><div className="flex flex-wrap gap-2">
               <Button variant="secondary" disabled={nestedBlocked} onClick={()=>navigate("pro_clients",{cliente:appointment.clientId})}>{tr("Ver cliente","View customer")}</Button>
               {/* Round 8: from Mi panel the job also opens as its own page in the Pro space. */}
               {agenda&&!proSpace&&<Button variant="secondary" data-open-job-page disabled={nestedBlocked} onClick={()=>{/* Its own page (2026-12-14): openProSection only changed Mi panel's query and nothing opened. */const target=proJobRoutePath(en?"en":"es",new URLSearchParams({tab:"pro_agenda",cita:appointment.id}));if(target&&proMayLeave(target))window.location.assign(target);}}>{tr("Abrir página del proyecto","Open job page")}</Button>}
@@ -1261,8 +1270,7 @@ export function BusinessPanel({
               </div>
               {agenda&&<FilaPlegable montada titulo={simple("moreJobTools")} atributos={{"data-job-tools":""}}><div className="mt-3 flex flex-wrap gap-2"><InvoiceDraftAction kind="work" sourceId={appointment.id} secondary={false} disabled={nestedBlocked||appointment.cancelled}/>
               {agenda&&<Button variant="secondary" disabled={nestedBlocked} onClick={()=>pushProParams({vistaTrabajo:"costs"})}>{tr("Ver costos y resultado","View costs and result")}</Button>}</div></FilaPlegable>}
-              {agenda&&accountId&&<WorkAcceptedEstimate key={accountId+":"+appointment.id} actor={accountId} workId={appointment.id} blocked={baseNestedBlocked||saving||finishing||!!editing} onStateChange={setAcceptedEstimateState}/>}
-              {agenda&&appointment.bookingClientId&&/^[0-9a-f-]{36}$/i.test(appointment.id)&&<AppointmentReschedule key={"reschedule:"+appointment.id} requestId={appointment.id} optional readOnly={appointment.cancelled||appointment.stage==="completed"} onStateChange={setRescheduleState}/>}
+              </>}
               </>} costs={agenda&&accountId&&appointment.clientId?<ClientOperations key={"work-account:"+appointment.id} accountId={accountId} clientId={appointment.clientId} embeddedWorkId={appointment.id} archived={false} onBlockedChange={setOperationsBlocked} onChanged={reload} onQuote={(id,legacy)=>navigate("quotes",{cotizacion:id,volverCliente:currentProPath(),...(legacy?{legacy:"1"}:{})})}/>:null}
               changes={agenda?<WorkChanges key={"changes:"+appointment.id} workId={appointment.id} onStateChange={setChangeState} onSetAgreement={()=>pushProParams({vistaTrabajo:"costs",registro:"agreement"})}/>:null}
               notes={agenda&&proSpace?<div className="space-y-6"><ProjectNotes key={"notes:"+appointment.id} workId={appointment.id} clientName={appointment.client} onStateChange={setNotesState}/><WorkMeetings key={"meetings:"+appointment.id} workId={appointment.id}/><WorkProjectEmail key={"email:"+appointment.id} workId={appointment.id}/></div>:null} details={agenda&&proSpace?<ProjectDetails key={"details:"+appointment.id} workId={appointment.id} onStateChange={setDetailsState}/>:null}
@@ -1316,8 +1324,7 @@ export function BusinessPanel({
             <fieldset disabled={saving||writeBlocked} className="min-w-0 space-y-4">
             {section === "Clientes" && (
               <>
-                {!smallPhone&&clientIdentificationField}
-                {input("name", tr("Nombre", "Name"))}
+                                {input("name", tr("Nombre", "Name"))}
                 {input("email", tr("Correo", "Email"), "email", false)}
                 <PhoneInput
                   id="pro-client-phone"
@@ -1327,8 +1334,8 @@ export function BusinessPanel({
                   value={phone}
                   onChange={setPhone}
                 />
-                <ProMoreOptions>
-                {smallPhone&&clientIdentificationField}
+                <ProMoreOptions siempre>
+                {clientIdentificationField}
                 <FilaPlegable montada titulo={tr("Datos del negocio (opcionales)","Business details (optional)")}><div className="mt-4 grid gap-4">{input("tradeName",tr("Nombre comercial","Trading name"),"text",false)}<OrganizationSelect kind="client_group" name="group" value={value("group")} label={tr("Grupo de clientes","Customer group")} disabled={saving} onChange={next=>changeOrganization("group",next)}/>{input("address",tr("Dirección","Address"),"text",false)}</div></FilaPlegable>
                 <label className="block text-[13px] font-bold">
                   {tr("Notas", "Notes")}
@@ -1353,6 +1360,7 @@ export function BusinessPanel({
                   "number",
                 )}
                 {catalogItemType==="service"&&<p className="text-sm text-[#68778d]">{tr("Se reutiliza en cotizaciones. No lleva control de existencias.","Reuse in quotes. No stock tracking is needed.")}</p>}
+                <ProMoreOptions siempre defaultOpen={editing!=="new"}>
                 {editing === "new" && catalogItemType!=="service" &&
                   input(
                     "stock",
@@ -1362,6 +1370,7 @@ export function BusinessPanel({
                 {catalogItemType!=="service"&&input("minimum", tr("Mínimo", "Minimum"), "number", false)}
                 {input("cost", tr("Costo unitario ₡", "Unit cost ₡"), "number", false)}
                 <FilaPlegable montada titulo={tr("Datos del catálogo (opcionales)","Catalog details (optional)")}><div className="mt-4 grid gap-4">{input("sku",tr("Código","Code"),"text",false)}<OrganizationSelect kind="product_category" name="category" value={value("category")} label={tr("Categoría","Category")} disabled={saving} onChange={next=>changeOrganization("category",next)}/>{input("unit",tr("Unidad de medida","Unit of measure"),"text",false)}</div></FilaPlegable>{!PRO_EINVOICE_VISIBLE&&!value("cabys")?null:<FilaPlegable montada titulo={tr("Código del catálogo de bienes y servicios (opcional)","Tax reference (optional)")} atributos={{"data-product-fiscal-reference":""}}><div className="mt-4">{input("cabys",tr("Código CABYS","CABYS code"),"text",false)}</div><p className="mt-3 text-xs text-[#68778d]">{tr("CABYS se guarda como referencia; no valida la clasificación.","CABYS is saved for reference; this does not validate the classification.")}</p></FilaPlegable>}
+                </ProMoreOptions>
               </>
             )}
             {section === "Agenda" && (
@@ -1386,7 +1395,7 @@ export function BusinessPanel({
                 {dateField("start",tr("Empieza", "Starts"),!allowEmptyWorkDates)}
                 {dateField("end",tr("Termina", "Ends"),!allowEmptyWorkDates)}
                 {allowEmptyWorkDates&&<p className="text-sm text-[#68778d]">{row?.stage==='new'||row?.stage==='quoting'?tr("Puede dejar ambas fechas vacías para programarlo después. Si define un nuevo horario, el proyecto quedará agendado.","Leave both dates blank to schedule later. Setting a new time schedules the job."):tr("Puede conservar el proyecto sin fechas registradas.","You can keep this job without recorded dates.")}</p>}
-                <ProMoreOptions>
+                <ProMoreOptions siempre>
                 <div role="group" aria-label={forms("duration")} className="space-y-2"><p className="text-sm text-[#68778d]">{forms("duration")}</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map(minutes=><Button key={minutes} type="button" variant="secondary" onClick={event=>{const form=event.currentTarget.closest('form');if(!form)return;const start=form.elements.namedItem('start') as HTMLInputElement,end=form.elements.namedItem('end') as HTMLInputElement;const at=Date.parse(start.value+'-06:00');if(!Number.isFinite(at)){start.focus();start.reportValidity();return;}end.dispatchEvent(new CustomEvent(CR_DATETIME_SET,{detail:agendaWallTime(new Date(at+minutes*60000).toISOString())}));}}>{forms("minutes",{count:minutes})}</Button>)}</div></div>
                 <input type="hidden" name="quoteId" value={legacyQuote} />
                 <input

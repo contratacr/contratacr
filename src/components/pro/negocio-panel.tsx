@@ -23,7 +23,7 @@ import { PRO_PATH_CHANGED, backPro, currentProPath, navigatePro, panelProTab, pr
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
 import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
 import type { NegocioInicial } from "@/lib/pro/pro-space-profile";
-import { storeSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
+import { serverSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
 import { cn } from "@/lib/utils";
 import { regresoPorHistorial, salirDelPanel } from "@/lib/volver-por-historial";
 import { EnPanelDeNegocio } from "./en-panel-de-negocio";
@@ -33,7 +33,10 @@ import { ProGroupRows } from "./pro-panel-nav";
 import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { useIsProPhone } from "./use-is-pro-phone";
-import { useProSearchParams } from "./use-pro-search-params";
+import { useJobSeed } from "./job-opening";
+import { openJobOf, useProSearchParams } from "./use-pro-search-params";
+import { PRO_JOB_BACK } from "@/lib/pro/job-open";
+import { jobSectionLabel } from "@/lib/pro/job-sections";
 
 // The sections are drawn in the browser only, so the server bundle of the Pro Worker does not carry them (size budget,
 // docs/infra/pro-worker-split.md). The frame, the menu, the title and the home are in the server's HTML.
@@ -44,9 +47,10 @@ const SECCIONES = new Set(["pro_tools", "pro_company", "pro_projects", "pro_file
 /** The header slot some sections fill with their own «+» or «…». Only one per id: the header shown at this width has it. */
 const HUECOS: Record<string, string> = { pro_files: "pro-company-file-actions", pro_leads: "pro-lead-actions", pro_estimates: "pro-estimate-actions" };
 
-/** A page of the panel with its own address (an open project, the team, the restaurant, the inventory): what follows /dashboard/pro/. */
-const paginaDe = (ruta: string) => /\/dashboard\/pro\/(.+?)\/?$/.exec(ruta)?.[1] ?? null;
-/** The title of each page; an open project brings its own, and the team is a section of the menu. */
+/** A page of the panel with its own address (the team, the restaurant, the inventory): what follows /dashboard/pro/. An open project is
+ * not one of them: it is drawn with the sections (negocio-secciones.tsx). */
+const paginaDe = (ruta: string) => /\/dashboard\/pro\/(?!trabajo(?:\/|$))(.+?)\/?$/.exec(ruta)?.[1] ?? null;
+/** The title of each page; the team is a section of the menu. */
 const TITULOS = { asistente: "asistente", "reservas-mesa": "reservas-mesa", menu: "menu", lugar: "lugar", "inventario/vehiculos": "vehiculos", "inventario/inmuebles": "inmuebles" } as const;
 
 /** A plain click is ours; with a key or the middle button it is the browser's (another tab). */
@@ -69,7 +73,7 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
   const params = useProSearchParams();
   const router = useRouter();
   const ruta = usePathname() ?? "", busqueda = useSearchParams()?.toString() ?? "";
-  const pagina = paginaDe(ruta), proyecto = !!pagina?.startsWith("trabajo/");
+  const pagina = paginaDe(ruta);
   // The router commits an address without telling the screens that read it from the browser: they are told before the paint.
   useLayoutEffect(() => { window.dispatchEvent(new Event(PRO_PATH_CHANGED)); }, [ruta, busqueda]);
   const pedida = panelProTab(params.get("tab") ?? "pro_tools");
@@ -79,18 +83,22 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
   const enInicio = !pagina && tab === "pro_tools" && !preparando;
   const inicio = enInicio && !grupo;
 
-  // The server's answer is painted at once and stored for the sections; the request of this page keeps it current.
-  useLayoutEffect(() => { if (inicial.sencillo !== undefined) storeSimpleMode(inicial.sencillo); }, [inicial.sencillo]);
+  // The server's answer is painted at once and stored for the sections.
+  useLayoutEffect(() => { if (inicial.sencillo !== undefined) serverSimpleMode(inicial.sencillo); }, [inicial.sencillo]);
   const sencillo = (useProSimpleModeState() ?? inicial.sencillo) === true;
   const lugar = useProPlaceHub(true) ?? inicial.lugar;
   const grupos = useMemo(() => proMenuGroups(en, lugar, sencillo), [en, lugar, sencillo]);
   const items = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
-  const pestanaDelMenu = tab === "pro_estimates" ? "quotes" : tab;
+  // A project is one more screen of this panel: its name (or its open section) in this header, and «Proyectos» marked in the menu.
+  const proyecto = pagina ? null : openJobOf(params);
+  const semilla = useJobSeed(proyecto);
+  const pestanaDelMenu = proyecto ? "pro_projects" : tab === "pro_estimates" ? "quotes" : tab;
   const activo = (item: ProMenuItem) => pagina
-    ? proyecto ? item.tab === "pro_projects" : pagina === "equipo" ? item.tab === "pro_team" : !!item.href?.endsWith(`/dashboard/pro/${pagina}`)
+    ? pagina === "equipo" ? item.tab === "pro_team" : !!item.href?.endsWith(`/dashboard/pro/${pagina}`)
     : proHubItemActive(item, items, pestanaDelMenu, params);
-  const titulo = (pagina && (pagina in TITULOS ? t(`pages.${TITULOS[pagina as keyof typeof TITULOS]}`) : panelProTitle(en, lugar, proyecto ? "pro_projects" : "pro_team", new URLSearchParams(), sencillo))
-    || !pagina && panelProTitle(en, lugar, tab, params, sencillo)) || proMenuHomeLabel(en);
+  const titulo = proyecto ? jobSectionLabel(params.get("vistaTrabajo"), en) ?? semilla?.name ?? <span aria-label={en ? "Project" : "Proyecto"} className="ccr-skeleton-shimmer inline-block h-5 w-44 max-w-full rounded-full align-middle" />
+    : (pagina ? pagina in TITULOS ? t(`pages.${TITULOS[pagina as keyof typeof TITULOS]}`) : panelProTitle(en, lugar, "pro_team", new URLSearchParams(), sencillo) : panelProTitle(en, lugar, tab, params, sencillo)) ?? proMenuHomeLabel(en);
+  const volverA = proyecto ? (params.get("vistaTrabajo") ? t("backToProject") : t("backToList")) : t("backToHome");
 
   const { user } = useAuth();
   const actor = user?.id ?? cuenta ?? null;
@@ -101,7 +109,7 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
   const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
 
   // Every section opens at its top; coming back through the history keeps the place.
-  const pantalla = pagina ? proyecto ? pagina.split("/").slice(0, 2).join("/") : pagina : `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}`;
+  const pantalla = pagina ?? `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}|${proyecto ?? ""}`;
   const primera = useRef(true);
   useEffect(() => {
     const alAbrir = primera.current;
@@ -154,13 +162,12 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
 
   /** «←»: a step open inside the section → the section's origin (its group, when it was opened there) → the home → Mi panel. */
   function volver() {
-    if (inicio) { irAMiPanel(); return; }
-    // An open project has its own steps: its arrow is the one that knows them (hidden on a phone, where this one is in its place).
     if (proyecto) {
-      const suya = document.querySelector<HTMLElement>("[data-negocio-pagina] [data-job-route] > header [data-native-back]");
-      if (suya) suya.click(); else irDentro(`${base}/pro?tab=pro_projects`, true);
+      // The open project answers; while it is still loading, the arrow goes back to where it was opened from.
+      if (window.dispatchEvent(new Event(PRO_JOB_BACK, { cancelable: true }))) backPro(`${base}/pro?tab=pro_projects`);
       return;
     }
+    if (inicio) { irAMiPanel(); return; }
     if (pagina) { irDentro(`${base}/pro?tab=pro_tools`, true); return; }
     if (enInicio) { proUp(null); return; }
     const delGrupo = panelProGroup(en, lugar, tab, params, sencillo) || null;
@@ -222,14 +229,14 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
 
       <header data-negocio-cabecera className={cn(PANEL_LATERAL.cabecera, "sticky top-0 z-40")}>
         <div className="flex min-h-16 items-center gap-1 px-1.5">
-          <button type="button" data-native-back="dashboard-section" aria-label={inicio ? t("backToPanel") : t("backToHome")} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+          <button type="button" data-native-back="dashboard-section" aria-label={inicio ? t("backToPanel") : volverA} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
             <ArrowLeft className={CABECERA_GLIFO} />
           </button>
           <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1 text-white")}>{titulo}</h1>
           {/* The section's own «…» is drawn for a white header. */}
           <div className="flex shrink-0 items-center [&_[aria-haspopup]]:!bg-transparent [&_[aria-haspopup]]:!text-white">
             {hueco && telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
-            <div data-pro-section-actions-slot className="flex shrink-0" />
+            <div data-pro-section-actions-slot className={cn("flex shrink-0", proyecto && "min-h-11 min-w-11")} />
           </div>
           {conAsistente && (
             <button type="button" data-asistente-cabecera aria-label={tCabecera("assistant")} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
@@ -249,15 +256,15 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
 
       <main id="contenido" className="min-w-0 flex-1">
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
-          <div className={cn("mb-5 hidden min-h-11 items-center gap-2", !proyecto && "lg:flex")}>
+          <div className={"mb-5 hidden min-h-11 items-center gap-2 lg:flex"}>
             {!inicio && (
-              <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={t("backToHome")} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
+              <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={volverA} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
                 <ArrowLeft className={CABECERA_GLIFO} />
               </button>
             )}
             <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{titulo}</h1>
             {hueco && !telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
-            <div data-pro-section-actions-slot className="flex shrink-0 items-center" />
+            <div data-pro-section-actions-slot className={cn("flex shrink-0 items-center", proyecto && "min-h-11 min-w-11")} />
           </div>
           <SaveStatusProvider>
             <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
@@ -266,8 +273,8 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
                   <NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} />
                 </PanelBodyReady.Provider>
                 <EnPanelDeNegocio.Provider value={true}>
-                  {/* On a phone the header above has the arrow of an open project, and the restaurant's links have the menu. */}
-                  <div data-negocio-pagina={pagina ?? undefined} onClick={alTocarEnlace} className="min-w-0 max-lg:[&_[data-job-route]>header>[data-native-back]]:hidden [&_[data-place-module-link='pro']]:hidden">{pagina || suelto ? children : null}</div>
+                  {/* The restaurant's own links are in the menu. */}
+                  <div data-negocio-pagina={pagina ?? undefined} onClick={alTocarEnlace} className="min-w-0 [&_[data-place-module-link='pro']]:hidden">{pagina || suelto ? children : null}</div>
                 </EnPanelDeNegocio.Provider>
               </ProAccessConfirmed.Provider>
             </div>

@@ -4,6 +4,32 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+
+## Mi negocio: abrir un proyecto sin parpadeo (2026-12-29)
+
+- [ ] Desde Proyectos, tocar una fila: la cabecera y el menú no se mueven; nombre, cliente y fechas salen de una vez y hay un solo esqueleto hasta que todo está listo. El estado aparece una vez y no cambia.
+- [ ] Volver (flecha, atrás del navegador o gesto): la lista está en la misma altura, con sus filtros, sin esqueleto. Atrás y adelante entre lista, proyecto y sus partes no recargan la página.
+- [ ] Enlace directo o recargar un proyecto, una de sus partes o su formulario de edición: se abre en el panel. La flecha lleva a Proyectos.
+- [ ] Abrir el proyecto desde Citas, la ficha del cliente, Tareas y Solicitudes: la flecha vuelve a donde se abrió.
+- [ ] Si el proyecto no carga, lo dice con "Reintentar" y la flecha funciona.
+
+## Mi negocio: ficha del cliente, "Más datos" y fechas (2026-12-29)
+
+- [ ] Ficha del cliente: Agendar cita, Estado de cuenta y Datos para cobros en filas; "Más datos del cliente" y "Acceso del cliente a sus proyectos" plegados; proyectos, recibos e historial en filas. Abajo, Editar y Crear cotización.
+- [ ] Crear cliente, producto, cita, solicitud, cotización, tarea y gasto: a la vista solo lo necesario; el resto en "Más datos", con el Canal de la solicitud y la captura del gasto por foto o voz adentro. Al editar un producto sale abierto.
+- [ ] Dentro del proyecto las fechas se eligen con día, mes y año del sitio. Una fecha fuera del rango permitido se avisa debajo y no deja guardar.
+- [ ] Selecciones: "Plantillas de tablero" y "Copiar enlace de las selecciones" en el "…" de arriba. Sin artículos no salen contadores en 0.
+
+## Mi negocio: proyecto abierto en una columna (2026-12-29)
+
+- [ ] Al abrir un proyecto: nombre arriba, cliente, estado y fechas, el siguiente paso con un botón principal, y las partes del proyecto en filas. No hay segundo menú, tercera columna ni barra de "Editar proyecto" abajo.
+- [ ] Al tocar una fila (Contratos, Selecciones, Cronograma...) se ve solo esa parte, con su nombre arriba. La flecha y el atrás del navegador vuelven al proyecto. Los enlaces directos a una parte siguen abriendo.
+- [ ] Con cambios sin guardar en una parte, la flecha avisa y no los pierde.
+- [ ] El "…" del proyecto tiene: Editar proyecto, Editar detalles, Ver cliente, Ver cotización, Crear cobro, Cronómetro, Fijar, Estado personalizado, Guardar como plantilla y Usar plantilla. Sin fechas también "Finalizar proyecto".
+- [ ] "Resumen" reúne ubicación, cliente, citas, etiquetas, finanzas, próximos eventos, tareas y actividad.
+- [ ] Selecciones: buscador y un solo botón de filtros en Tablero, Seguimiento y Todos los proyectos; Responsables se marca adentro y aplica al momento.
+- [ ] Los desplegables de todas las partes son los del sitio y guardan el valor elegido.
+
 ## Mi negocio: panel aparte, como el de administración (2026-12-29)
 
 - [ ] Mi panel queda igual. Su fila "Mi negocio" (y la de Herramientas) abre otra página: `/dashboard/pro?tab=pro_tools`.

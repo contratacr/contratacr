@@ -3,6 +3,7 @@ import {SubCommentAttach,SubCommentFileLink,useSubCommentFiles} from './sub-comm
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {navigatePro} from '@/lib/pro/navigation';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
@@ -31,7 +32,7 @@ export function WorkSubcontractors({workId}:{workId:string}){
  if(!page)return failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar los subcontratistas.','Could not load the subcontractors.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3} />;
  const statusLabel=(a:Access)=>a.status==='active'?t('Con acceso','Has access'):a.status==='pending'?t('Invitación pendiente','Invitation pending'):a.status==='expired'?t('Código vencido','Code expired'):t('Acceso revocado','Access revoked');
  return <section data-work-subcontractors aria-label={t('Subcontratistas','Subcontractors')} className="min-w-0 space-y-5">
-  <div><h3 className="text-lg font-bold">{t('Subcontratistas','Subcontractors')}</h3>
+  <div><h3 className="sr-only">{t('Subcontratistas','Subcontractors')}</h3>
    <p className="text-sm text-[#52627a]">{t('Solo ven las tareas que les asigne, los archivos que comparta y el cronograma de los proyectos donde participan. Pueden comentar y marcar sus tareas como hechas. No ven finanzas ni datos de contacto del cliente (solo su nombre).','They only see the tasks you assign, the files you share and the schedule of the jobs they work on. They can comment and mark their tasks done. They never see finances or customer contact details (only the name).')}</p></div>
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -43,12 +44,12 @@ export function WorkSubcontractors({workId}:{workId:string}){
   <form data-subcontractor-invite className="space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-4" onSubmit={async event=>{event.preventDefault();const v=page.vendors.find(x=>x.id===vendor);const data=await mutate({action:'invite',workId,supplierId:vendor,email:email.trim()});if(data?.code&&v){setCode({code:data.code,email:email.trim(),vendor:v.name});setEmail('');setVendor('');}}}>
    <h4 className="font-semibold">{t('Invitar subcontratista','Invite subcontractor')}</h4>
    {page.vendors.length===0?<div className="space-y-2"><p className="text-sm text-[#52627a]">{t('Agregue primero el subcontratista en Negocio › Proveedores.','First add the subcontractor in Business › Suppliers.')}</p><Button type="button" variant="secondary" onClick={()=>navigatePro('pro_company',{empresa:'proveedores'})}>{t('Abrir Proveedores','Open Suppliers')}</Button></div>:<>
-    <label className="block text-sm font-semibold">{t('Proveedor o subcontratista','Vendor or subcontractor')}<select aria-label={t('Proveedor o subcontratista','Vendor or subcontractor')} required value={vendor} disabled={busy} onChange={e=>setVendor(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3"><option value="">{t('Elegir…','Choose…')}</option>{page.vendors.map(v=><option key={v.id} value={v.id}>{v.name}{v.kind==='subcontractor'?t(' · subcontratista',' · subcontractor'):''}{v.trade?' · '+v.trade:''}</option>)}</select></label>
+    <label className="block text-sm font-semibold">{t('Proveedor o subcontratista','Vendor or subcontractor')}<Desplegable className="mt-1" aria-label={t('Proveedor o subcontratista','Vendor or subcontractor')} required value={vendor} disabled={busy} onChange={e=>setVendor(e.target.value)}><option value="">{t('Elegir…','Choose…')}</option>{page.vendors.map(v=><option key={v.id} value={v.id}>{v.name}{v.kind==='subcontractor'?t(' · subcontratista',' · subcontractor'):''}{v.trade?' · '+v.trade:''}</option>)}</Desplegable></label>
     <label className="block text-sm font-semibold">{t('Correo de la persona','Person’s email')}<input aria-label={t('Correo de la persona','Person’s email')} type="email" required maxLength={254} value={email} disabled={busy} onChange={e=>setEmail(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3"/></label>
     <Button type="submit" disabled={busy||!vendor||!email.trim()}>{t('Crear invitación','Create invitation')}</Button></>}
   </form>
   {page.available.length>0&&<div className="flex flex-wrap items-end gap-2 rounded-xl border border-[#d7e1ea] bg-white p-4">
-   <label className="min-w-0 flex-1 text-sm font-semibold">{t('Agregar a este proyecto','Add to this job')}<select aria-label={t('Agregar a este proyecto','Add to this job')} value={addId} disabled={busy} onChange={e=>setAddId(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3"><option value="">{t('Elegir…','Choose…')}</option>{page.available.map(a=><option key={a.id} value={a.id}>{a.vendorName} · {a.email}</option>)}</select></label>
+   <label className="min-w-0 flex-1 text-sm font-semibold">{t('Agregar a este proyecto','Add to this job')}<Desplegable className="mt-1" aria-label={t('Agregar a este proyecto','Add to this job')} value={addId} disabled={busy} onChange={e=>setAddId(e.target.value)}><option value="">{t('Elegir…','Choose…')}</option>{page.available.map(a=><option key={a.id} value={a.id}>{a.vendorName} · {a.email}</option>)}</Desplegable></label>
    <Button type="button" variant="secondary" disabled={busy||!addId} onClick={async()=>{if(await mutate({action:'add_job',workId,accessId:addId},t('Agregado a este proyecto.','Added to this job.')))setAddId('');}}>{t('Agregar','Add')}</Button></div>}
   {page.linked.length===0?<p className="rounded-xl bg-[#f3f8fb] p-4 text-sm text-[#52627a]">{t('Este proyecto no tiene subcontratistas.','This job has no subcontractors.')}</p>:
    <ul className="space-y-3">{page.linked.map(a=><li key={a.id} data-subcontractor={a.id} className="space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-4">

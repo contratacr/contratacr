@@ -3,6 +3,7 @@
 import {useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {
  CONTRACT_BODY_MAX,CONTRACT_CLAUSE_MAX,CONTRACT_CLAUSES_MAX,CONTRACT_FIELD_KEYS,CONTRACT_TITLE_MAX,contractBytes,contractFieldLabels,contractTextParts,unknownContractTokens,
  type ContractClause,type ContractMutation,type LibraryClause,
@@ -82,9 +83,9 @@ export function ClauseForm({initial,disabled,saving,submitLabel,onSubmit,onCance
   <AiDraftAssist feature="contract_clause" workId={aiWorkId} disabled={disabled||saving} getInput={()=>({title,current:body})} onUse={text=>setBody(text.slice(0,CONTRACT_CLAUSE_MAX))}/>
   {otherClauses.length>0&&<AiDraftAssist feature="contract_draft" workId={aiWorkId} disabled={disabled||saving} label={en?'Draft from the other clauses':'Redactar a partir de las otras cláusulas'} getInput={()=>({title,current:body,lines:otherClauses})} onUse={text=>setBody(text.slice(0,CONTRACT_CLAUSE_MAX))}/>}
   <label className={label}>{c.insertField}
-   <select data-contract-field="insert-field" className={field} value="" disabled={disabled||saving} onChange={event=>{if(event.target.value)insertField(event.target.value);}}>
+   <Desplegable className="mt-1" data-contract-field="insert-field" value="" disabled={disabled||saving} onChange={event=>{if(event.target.value)insertField(event.target.value);}}>
     <option value="">{c.chooseField}</option>{CONTRACT_FIELD_KEYS.map(key=><option key={key} value={key}>{labels[key]} — {`{{${key}}}`}</option>)}
-   </select>
+   </Desplegable>
   </label>
   {message&&<p role="alert" data-contract-clause-error className="text-sm text-red-700">{message}</p>}
   <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" disabled={disabled||saving} onClick={submit}>{saving?c.saving:submitLabel??c.save}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={saving} onClick={onCancel}>{c.cancel}</Button></div>
@@ -151,9 +152,9 @@ export function ClauseListEditor({accountId,scope,targetId,revision,clauses,libr
    {activeLibrary.length
     ?<div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
       <label className={label+' min-w-0 flex-1'} htmlFor={pickId}>{c.libraryPick}
-       <select id={pickId} data-contract-field="library-pick" className={field} value={libraryPick} disabled={locked||full} onChange={event=>setLibraryPick(event.target.value)}>
+       <Desplegable className="mt-1" id={pickId} data-contract-field="library-pick" value={libraryPick} disabled={locked||full} onChange={event=>setLibraryPick(event.target.value)}>
         <option value="">{c.chooseClause}</option>{activeLibrary.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
-       </select>
+       </Desplegable>
       </label>
       <Button type="button" variant="secondary" className="min-h-11" disabled={locked||full||!libraryPick} onClick={()=>void run({...base('clause_insert_library'),libraryClauseId:libraryPick,clauseId:crypto.randomUUID(),position:clauses.length+1} as ContractMutation)}>{c.fromLibrary}</Button>
      </div>

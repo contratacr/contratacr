@@ -19,6 +19,8 @@ export function useStoredSimpleMode():boolean|null{
 }
 
 let asked:Promise<void>|null=null;
+/** The server has just said it with the page: painted at once, stored, and not asked again. */
+export function serverSimpleMode(value:boolean){storeSimpleMode(value);asked??=Promise.resolve();}
 // It can now leave together with the access probe, so it follows the same rule: one 401 while the session settles is asked once more.
 const askServer=async()=>{const ask=()=>fetch('/api/pro/field-flow',{cache:'no-store'}),first=await ask();if(first.status!==401)return first;await new Promise(resolve=>setTimeout(resolve,800));return ask();};
 /** The stored value, and one request per page load for the server's. `ask` false: only the stored value (Mi panel passes

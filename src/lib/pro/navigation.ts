@@ -68,8 +68,16 @@ export function proRoutedPath(path:string){
 }
 /** The current address in query form (what Pro screens read). */
 export function currentCanonicalProPath(){return proCanonicalPath(window.location.pathname+window.location.search);}
+/** The panel of «Mi negocio» draws a project inside its own frame (owner 2026-12-29), so between its sections and a project there is no
+ * document load: the frame does not move and the list stays mounted. Only while that panel is on screen. */
+let jobHosts=0;
+export function registerProJobHost(){jobHosts++;return()=>{jobHosts--;};}
 /** Same document: a job route keeps its document across its sections. */
-function documentKey(pathname:string){const job=proJobRoute(pathname);return job?'job:'+job.prefix+':'+job.id:pathname;}
+function documentKey(pathname:string){
+ const job=proJobRoute(pathname);
+ if(jobHosts>0){const panel=proSpacePattern.exec(pathname);if(job||panel)return 'negocio:'+(job?job.prefix:panel![1]==='en'?'/en':panel![1]==='es'?'/es':'');}
+ return job?'job:'+job.prefix+':'+job.id:pathname;
+}
 /** `origin` is the address the person was on when this SECTION (tab + grupo) was first opened; `depth` counts the
  * entries pushed inside it since (sub-views, steps). «←» to the section's group goes back depth+1 entries, always. */
 export type ProNavigationEntry = {account:string;parent:string;id:string;origin?:string;depth?:number};
@@ -164,6 +172,8 @@ export function proDashboardPath(value:unknown):string|null{
  if(typeof value!=='string'||value.length>12000||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return null;
  try{const url=new URL(value,window.location.origin);if(url.origin!==window.location.origin||!/^\/(?:es\/|en\/)?dashboard\/(?:profesional|pro)$/.test(url.pathname)&&!proJobRoute(url.pathname)||url.username||url.password)return null;return url.pathname+url.search;}catch{return null;}
 }
+/** The screen of this panel the current entry was opened from, or null (a direct link). */
+export function proEntryParent():string|null{const entry=window.history.state?.[key] as Entry|undefined;return account&&entry?.account===account?proDashboardPath(entry.parent):null;}
 /** Asks the open editors (unsaved changes) before Mi panel's «←» leaves a business section; false when one blocks. */
 export function proMayLeave(path:string){return permitPath(path);}
 export function currentProPath(){return window.location.pathname+window.location.search;}

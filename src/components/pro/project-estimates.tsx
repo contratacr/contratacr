@@ -118,10 +118,10 @@ function Estimates({actor,workId,clientId,cancelled,blocked=false}:Props){
   </section>;
  };
  return <section data-project-estimates className="space-y-4">
-  <div className="space-y-2">
-   <h3 className="text-lg font-bold text-[#162543]">{c.title}</h3>
-   <p className="text-sm text-[#52627a]">{c.intro}</p>
-   {cancelled?<p className="text-sm text-[#52627a]">{c.cancelled}</p>:<div data-project-estimate-create><PrivateEstimateAction actor={actor} clientId={clientId} workId={workId} disabled={blocked} label={c.create}/></div>}
+  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+   <h3 className="sr-only">{c.title}</h3>
+   <p className="min-w-0 text-sm text-[#52627a]">{c.intro}</p>
+   {cancelled?<p className="text-sm text-[#52627a]">{c.cancelled}</p>:<div data-project-estimate-create className="shrink-0 [&_button]:w-full sm:[&_button]:w-auto"><PrivateEstimateAction actor={actor} clientId={clientId} workId={workId} disabled={blocked} label={c.create}/></div>}
   </div>
   {section('project',project)}
   {section('client',client)}
