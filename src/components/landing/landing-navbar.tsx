@@ -641,7 +641,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // Directory on: group names come from the group tree (lib/directory/group-tree.ts).
   const { directorySections } = useSiteFeatures();
   // Phone web (owner 2026-12-22): the loose robot went unnoticed; it lives in the header, next to the menu.
-  const conAsistenteEnCabecera = directorySections.length > 0;
   const arbol = directorySections.length > 0;
   // En /buscar el campo de la barra nace YA con lo que dice la dirección. Antes
   // nacía vacío y un efecto lo llenaba tras el primer pintado: se veía el texto
@@ -3033,46 +3032,21 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     )}
                   </>
                 ) : null}
-                {/* El orden lo dice el recorrido, no la jerarquía del código:
-                   mi panel, buscar, los tres tableros, y al final las
-                   herramientas. Cotizaciones va de último porque es un extra
-                   del profesional, no una puerta del mercado. */}
-                {/* Buscar profesionales ABRE EL BUSCADOR, no la página de
-                    resultados: la hoja de servicio y lugar se monta encima de
-                    donde estés y /buscar solo se carga cuando ya hay algo que
-                    buscar. Entrar a /buscar «por si acaso» traía todas las
-                    fichas y el mapa en cada visita, que es lo caro. */}
-                {/* EL CAJÓN NO REPITE LA BARRA.
-                    En la app, Buscar, Promociones y Empleos ya están fijos
-                    abajo: tenerlos también aquí hacía una lista larga donde
-                    cuatro de seis renglones no llevaban a ningún lado nuevo.
-                    En la web móvil no hay barra de abajo, así que ahí el cajón
-                    sigue siendo la única puerta y se muestran todos. */}
-                {/* 1-oct-2026: Buscar profesionales va SIEMPRE, también en la app,
-                    aunque la lupa de abajo lleve a lo mismo: es lo principal de
-                    ContrataCR y el menú es donde alguien nuevo mira qué puede hacer. */}
-                {/* Directory on (owner decision 2026-11-21): Servicios and Lugares are the first two rows, as accordions
-                    with the same weight; then Promociones, Solicitudes, Empleos and the business entry. */}
                 {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
                 <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
                   <DrawerIcon><Home /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
                 </Link>
-                {/* «Buscar», general (owner 2026-12-11): professionals, businesses and categories in one search — the same
-                    search sheet as the header's magnifier. Then Categorías. */}
-                <button
-                  type="button"
-                  data-menu-search
-                  onClick={() => { if (onWelcomeNavigate) { onWelcomeNavigate("/profesionales"); return; } cerrarCajon(); openNativeSearch(); }}
-                  className={mobileDrawerItemClass}
-                >
-                  <DrawerIcon><Search /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Search" : "Buscar"}</span>
-                </button>
+                {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
+                    assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
                   <DrawerIcon><LayoutGrid /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{t("categories")}</span>
                 </Link>
+                <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
+                    <DrawerIcon><ClipboardList /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
+                  </Link>
                 {/* Desde el menú flotante (30-sep-2026) Proyectos, Promociones y
                     Empleos viven aquí también en la app: abajo quedan buscar,
                     el asistente, crear, notificaciones y el panel. */}
@@ -3086,10 +3060,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
                 </Link>
-                <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
-                    <DrawerIcon><ClipboardList /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
-                  </Link>
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
                 {/* Pro on (test, owner 2026-12-10, «que se abra como Servicios»): Herramientas opens its own page, where the free
                     tools and «ContrataCR Pro» are shown together with the same rows. Production keeps the unfolding list. */}
@@ -3129,14 +3099,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   )}
                 </div>
                 )}
-                {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). En el
-                    teléfono también está en la cabecera (web) o en la barra de abajo (app). */}
-                {(nativeHeaderShell || conAsistenteEnCabecera) && (
-                  <button
-                    type="button"
-                    onClick={() => { cerrarCajon(); window.dispatchEvent(new Event("contratacr:open-ai")); }}
-                    className={mobileDrawerItemClass}
-                  >
+                {/* Messages has neither the header assistant nor the floating one: there the row stays. */}
+                {pathname?.includes("/mensajes") && (
+                  <button type="button" onClick={() => { cerrarCajon(); window.dispatchEvent(new Event("contratacr:open-ai")); }} className={mobileDrawerItemClass}>
                     <DrawerIcon><Sparkles /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{t("assistant")}</span>
                   </button>
@@ -3153,10 +3118,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "My business" : "Mi negocio"}</span>
                   </Link>
                 )}
-                {/* El Asistente es lo único que el cajón aporta de nuevo en la
-                    app: una ayuda que se abre encima y se cierra, no un destino.
-                    Va para todos, con sesión o sin ella. */}
-
+                {!user && (
+                  <Link href="/registro/profesional" prefetch={false} data-menu-offer onClick={cerrarCajon} className={mobileDrawerItemClass}>
+                    <DrawerIcon><UserRoundPlus /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{t("offerServices")}</span>
+                  </Link>
+                )}
                 <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
 
                 <div>

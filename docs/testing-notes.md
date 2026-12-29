@@ -7054,3 +7054,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] «Cómo agrego un servicio a mi perfil», «cuántos servicios puedo poner», «cómo cambio mi horario» y «how do I post a job» dicen dónde se hace y dan el botón; no mandan a Soporte.
 - [ ] «Cómo subo mis precios sin perder clientes» sigue siendo un consejo.
+
+### Menú del teléfono más corto (2026-12-29)
+
+- [ ] Sin sesión: Inicio, Servicios, Solicitudes, Empleos, Promociones, Herramientas, Ofrecer mis servicios, Descargar app, Ayuda y soporte. No salen «Buscar» ni «Asistente».
+- [ ] Con sesión: el nombre de primero y Mensajes después de Herramientas.
+- [ ] En Mensajes el menú sí trae «Asistente», y abre.
