@@ -2092,8 +2092,23 @@ No se corrió: eran las 9 de la mañana y el cupo se renueva a las 18:00. El com
 - Comprobado sin modelo sobre las charlas de 104 (con las 100 normales) y 105: ninguna respuesta cambió contra el código de antes de la ronda, en los dos modos.
 - `verify-display-quotes.mjs` no corrió: falta `rg` en esta Mac para node.
 
-### Medición de las 18:00, pendiente
-No se corrió. Compara `e7b08786` (antes) con `acde8838` (ronda 108, después), con las charlas de 108, 107, 104 y 105, hasta 3 000 neuronas por lado. `--de` lee el código de `src/` de ese commit desde git, en memoria: no crea copias ni cambia de rama. Desde `arreglos/asistente`:
+### Medición de las 18:00, hecha (28-dic, 18:04)
+Antes `e7b08786`, después `fc92d54b` (ronda 108; desde `acde8838` solo cambió la bitácora), con el modelo real y primero (`--orden 1`). De 340 charlas, el antes alcanzó 78 y el después 162; se califican las 78 comunes, mismo orden: las 40 de la 107, las 18 de la 108 y 20 de las 40 de la 104. Quedaron fuera 262 (84 corridas solo en el después); ninguna de la 105.
+
+Un lector aparte, sin ver la clave ni el repositorio, calificó cada conversación entera. 57 salieron iguales en los dos lados (se calificaron una vez y cuentan en ambos); las otras 21 iban como A y B al azar.
+
+| 78 charlas | Antes | Después |
+|---|---|---|
+| Bien | 59 | 65 |
+| Mal | 18 | 12 |
+| Grave | 1 | 1 |
+| Solo las 21 distintas (bien / mal) | 13 / 8 | 19 / 2 |
+
+- **La grave sigue en los dos** (104, a10): "me dio 150 mil nada más, cuánto falta" de un adelanto de ₡200.000 contesta "Faltan ₡150.000 del adelanto" y a la par hace la resta que da ₡50.000.
+- Después, mal y distinta: 107 b15 ("nvm" da "no le entendí" y el menú; antes estaba bien) y 107 a14 (no dice si cobran; el currículum pierde el nombre; mal en los dos).
+- Estas charlas sirvieron para corregir el "después": la nota lo favorece y no dice cómo responde a frases nuevas. Un solo lector. `messages/` fue el de hoy en los dos lados (solo se agregó un texto, `sinInsistir`). La salida no guarda si una llamada al modelo falló; no hubo respuestas de error.
+- Neuronas: 3 009 antes y 3 006 después, 6 015 en total (el tope corta entre charlas); 264 y 481 llamadas, con caché compartida: lo que no cambió no se cobró dos veces.
+- Salidas, ciego, notas y clave: `contratacr-archivo/asistente-medicion/r107`.
 
 ```sh
 S=/Users/contratacr/contratacr-archivo/asistente-medicion/r107; mkdir -p $S/cache
@@ -2101,10 +2116,8 @@ export CACHE_IA=$S/cache
 L=charlas/ronda108-2026-12-28.json,charlas/ronda107-2026-12-28.json,charlas/ronda104-2026-12-28.json,charlas/ronda105-correcciones.json,charlas/ronda105-dificiles.json,charlas/ronda105-comprobacion.json,charlas/ronda105-ultima.json,charlas/ronda105-nueva.json,charlas/ronda105-cuentas.json,charlas/ronda105-cuentas-comprobacion.json
 IA=wrangler:/Users/contratacr/contratacr-archivo/asistente-medicion/r58/wrangler.json
 node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de e7b08786 --salida $S/antes.json > $S/antes.txt
-node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de acde8838 --salida $S/despues.json > $S/despues.txt
+node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de fc92d54b --salida $S/despues.json > $S/despues.txt
 ```
-
-Los archivos corren en orden (108, 107, 104 y 105). Con 3 000 por lado puede que no se llegue a las de 105. El tope corta entre charlas: compare solo las que estén en las dos salidas. Las salidas van a un lector que no sepa cuál es cuál.
 
 ## Ronda 108, tres pendientes de la 107 (2026-12-28)
 
@@ -2118,7 +2131,8 @@ Sin modelo: 0 neuronas. Charlas en `charlas/ronda108-2026-12-28.json`, escritas 
 
 ## Abierto
 - De la ronda 105, visto y sin corregir:
-  - Falta medir con el modelo, antes y después: si rehace bien lo que el código ya no escribe, y cuántas llamadas más cuesta.
+  - Las charlas de la 105 siguen sin medir con el modelo (el tope de las 18:00 no llegó a ellas): si rehace bien lo que el código ya no escribe, y cuántas llamadas más cuesta.
+  - Medición del 28-dic: "me dio 150 mil, cuánto falta" del adelanto encabeza con un monto equivocado (104, a10).
   - "Van a ser 4 días", después de "tarda 3 días", sale con el 3.
   - Una cuenta escrita sin llaves por el modelo se rehace aunque esté bien (n09, n24, n29); ya pasaba antes.
 - De la ronda 104, visto y sin corregir:
