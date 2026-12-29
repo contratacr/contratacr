@@ -2321,7 +2321,7 @@ Abierto: el filtro de una refrigeradora sigue contestándolo el modelo, con quie
 40 conversaciones nuevas en español e inglés (`charlas/ronda111-2026-12-29.json` y `-reserva`), más 8 escritas después de corregir (`-nueva`). Con el modelo primero; antes `4e8682bf`.
 
 ### Lo que estaba mal
-- **Sin cupo del modelo, saldos sumados.** "Son 325 mil y el adelanto es de 200 mil" daba ₡525.000; "$240, pagó 100, mandó 60 más" daba $300. Ahora la cuenta la hace el código (`saldoDeLaCharla`), solo si cada parte tiene un monto y se sabe qué es.
+- **Sin cupo del modelo, saldos sumados** (con el modelo ya salían bien; ahí solo cambia quién hace la cuenta). "Son 325 mil y el adelanto es de 200 mil" daba ₡525.000; "$240, pagó 100, mandó 60 más" daba $300. Ahora la cuenta la hace el código (`saldoDeLaCharla`), solo si cada parte tiene un monto y se sabe qué es.
 - "The deposit was 300 and she only gave me 180" contestaba que no hay precio publicado.
 - **El nombre desaparecía del currículum** terminado cuando el modelo lo escribía entre corchetes.
 - El currículum agregaba "Busco trabajo de ..." sin que lo dijeran.
@@ -2336,6 +2336,9 @@ Nota de quien corrigió: no hubo lector aparte.
 | 32 principales | 24 | 30 |
 | 8 de reserva (3 se miraron para corregir) | 7 | 8 |
 | 8 nuevas, escritas después | 8 | 8 |
+
+- Mal antes, de las principales: m06, m07, c01, c02, c04, c05, d01, t05; después: m07 y t05. De reserva: r05 antes.
+- Las 8 nuevas no muestran mejora con frases que no se habían visto.
 
 - Sin modelo, contra el código de antes, en las charlas anteriores (4 870 conversaciones) cambiaron 2 respuestas, con el mismo saldo.
 - Neuronas: unas 1 500 en la ronda; en el día de Cloudflare van unas 8 400 de 60 000 (con la medición de las 18:04 y la ronda 109).
