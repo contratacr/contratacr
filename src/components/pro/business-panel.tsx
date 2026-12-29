@@ -1095,7 +1095,7 @@ export function BusinessPanel({
           onClose={closeDetail}
           size={appointment?(agenda&&proSpace?"page":"xl"):"md"}
           backLabel={appointment&&jobSection?tr("Volver al proyecto","Back to project"):appointment&&agenda&&proSpace?tr("Volver","Back"):undefined}
-          onBack={appointment&&jobSection?leaveJobSection:appointment&&agenda&&proSpace?leaveJobPage:undefined}
+          onBack={(appointment||jobRoute)&&jobSection?leaveJobSection:jobRoute||appointment&&agenda&&proSpace?leaveJobPage:undefined}
           cabeceraCentrada={!!appointment&&agenda&&proSpace}
           footerClassName={appointment?"has-[[data-pro-form-footer-fallback]:empty]:hidden":undefined}
           accionCabecera={appointment&&agenda&&proSpace?<div className="relative min-h-11 min-w-11"><div data-job-menu className={jobSection?"invisible":undefined}>{simpleMode?<MenuFicha grande opciones={jobOptions}/>:<ProjectMenu key={"menu:"+appointment.id} workId={appointment.id} disabled={nestedBlocked} opciones={jobOptions}/>}</div><div data-job-section-menu className="absolute right-0 top-0"/></div>:undefined}

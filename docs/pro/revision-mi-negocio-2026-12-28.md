@@ -310,6 +310,8 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/detalles/`, una c
 - Ficha del cliente en filas, con Editar y Crear cotización abajo. "Más datos" en cliente, producto, cita, solicitud, cotización, tarea y gasto. La captura del gasto por foto o voz quedó dentro de "Más datos" también en computadora.
 - Selecciones: plantillas y enlace en el "…" de la cabecera, y sin contadores cuando no hay artículos.
 - Abrir un proyecto parpadeaba: recargaba el documento, dibujaba tres esqueletos distintos y pintaba "Agendada" antes del estado real. Ahora es una pantalla más del panel (`job-page-frame.tsx`, `job-opening.tsx`): la lista sigue montada, los datos de la fila se pintan de una vez y un solo esqueleto se cambia por el contenido completo. `/api/pro/agenda` se pide una vez y `/api/pro/field-flow` una. Lo mide cuadro por cuadro `tests/e2e/pro-project-open-stable.spec.ts` (390 y 1280 px, enlace directo, atrás y adelante, formulario y error).
+- Tocar la flecha de una parte del proyecto antes de que cargara (enlace directo) sacaba a Citas. Ahora va al proyecto y luego a Proyectos.
+- "Crear cobro" desde el proyecto no se quedaba cargando: las capturas eran de antes de la respuesta. Con respuestas de 5 s y con un error a la mitad carga, se guarda y se abre desde Cobros (`pro-work-invoice-open.spec.ts`).
 
 ### Para la ronda final de pruebas
 
@@ -323,7 +325,7 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/detalles/`, una c
 | Ficha del cliente | Se miró con un proyecto y sin saldos. Falta con teléfono, saldos, datos para cobros llenos, invitación y cada fila abierta |
 | "Más datos" al crear | Se miraron cerrados Cliente, Producto, Cita, Solicitud y Gasto. Falta guardar con datos adentro y ver que un error abra el pliegue. La tarea no se llegó a ver |
 | Selecciones, "…" | Se abrió el menú y la ventana de plantillas. Falta copiar el enlace, guardar y usar una plantilla |
-| Abrir y volver | Falta con un proyecto lleno de datos, desde Citas, la ficha del cliente y Tareas, en inglés, en WebKit y en la app |
+| Abrir y volver | Probado a 390 px con un proyecto en curso con tareas y un cobro, desde la lista filtrada, Citas, la ficha del cliente y Tareas. Falta en WebKit, en la app, y con los filtros de tipo, etiqueta y responsable |
 | Pruebas `pro-*` | `pro-round9-suite`, `pro-round8-suite` y `pro-navigation` esperan el diseño anterior (el proyecto en una ventana, su nombre como título dentro de una parte). Las que usan el menú lateral, el resumen, la barra "Editar proyecto" o los `<select>` del proyecto hay que ajustarlas al recorrido nuevo, sin quitar comprobaciones |
 
 ## Para continuar

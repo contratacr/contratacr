@@ -10,6 +10,8 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Volver (flecha, atrás del navegador o gesto): la lista está en la misma altura, con sus filtros, sin esqueleto. Atrás y adelante entre lista, proyecto y sus partes no recargan la página.
 - [ ] Enlace directo o recargar un proyecto, una de sus partes o su formulario de edición: se abre en el panel. La flecha lleva a Proyectos.
 - [ ] Abrir el proyecto desde Citas, la ficha del cliente, Tareas y Solicitudes: la flecha vuelve a donde se abrió.
+- [ ] Con internet lento, tocar la flecha de una parte del proyecto antes de que cargue: va al proyecto, no a Citas.
+- [ ] "Crear cobro" desde el proyecto con internet lento: un esqueleto, luego el formulario; se guarda y se abre desde Cobros.
 - [ ] Si el proyecto no carga, lo dice con "Reintentar" y la flecha funciona.
 
 ## Mi negocio: ficha del cliente, "Más datos" y fechas (2026-12-29)

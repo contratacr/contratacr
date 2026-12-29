@@ -18,9 +18,9 @@ const Row=()=><div className="flex min-h-[60px] items-center gap-3 rounded-2xl b
 export function JobOpening(){
  const en=useLocale()==='en',params=useProSearchParams(),seed=useJobSeed(openJobOf(params)),section=jobSectionLabel(params.get('vistaTrabajo'),en);
  return <div data-job-opening aria-busy="true" role="status" aria-label={en?'Loading project':'Cargando proyecto'} className="mx-auto w-full max-w-5xl space-y-4">
-  <div data-job-header-line className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#52627a]">
+  <div data-job-opening-line className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[#52627a]">
    {seed?.client?<>{section&&<span data-job-name className="min-w-0 break-words font-semibold text-[#162543]">{seed.name} ·</span>}<span data-job-client className="min-w-0 break-words font-semibold text-[#162543]">{seed.client}</span></>:<Bone className="h-5 w-40 rounded-full"/>}
-   {seed&&(seed.start||seed.end)?<span data-work-period>{jobDateSpan(seed.start,seed.end,en)}</span>:<Bone className="h-5 w-28 rounded-full"/>}
+   {seed&&(seed.start||seed.end)?<span data-job-opening-period>{jobDateSpan(seed.start,seed.end,en)}</span>:<Bone className="h-5 w-28 rounded-full"/>}
    <Bone className="h-5 w-20 rounded-full"/>
   </div>
   {section?<div className="space-y-3"><Bone className="h-4 w-2/3 rounded-full"/><Row/><Row/><Row/></div>:<div className="space-y-5">

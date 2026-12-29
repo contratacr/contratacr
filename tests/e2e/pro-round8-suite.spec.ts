@@ -39,16 +39,18 @@ for(const language of ['es','en'] as const)test(`Round 8: job page, overview lay
   // Round 9 (intentional change, QA «Ronda 9»): the job is its own route and page (no full-screen dialog).
   await expect(page).toHaveURL(/\/trabajo\/[^/?]+\/tasks$/,{timeout:90000});
   const jobPage=page.locator('[data-job-page]');await expect(jobPage).toBeVisible({timeout:90000});
-  await expect(page.getByRole('heading',{level:1,name:'Remodelación de cocina '+id,exact:true})).toBeVisible();await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('[data-job-workspace] [aria-current="page"]').first()).toHaveText(tr('Tareas','Tasks'));
+  // 2026-12-29: the open section is named in the header of the panel, the project in its line.
+  await expect(page.getByRole('heading',{level:1,name:tr('Tareas','Tasks'),exact:true})).toBeVisible();await expect(page.locator('[data-job-header-line]')).toContainText('Remodelación de cocina '+id);await expect(page.getByRole('dialog')).toHaveCount(0);
+  const arrow=page.locator('[data-panel-desktop-back],[data-native-back="dashboard-section"]').filter({visible:true});
   // (2) Section change is a history step: Back returns to the previous section.
+  await arrow.click();await expect(page).toHaveURL(/\/trabajo\/[^/?]+$/);
   await page.locator('[data-job-workspace] nav').getByRole('button',{name:tr('Resumen','Overview'),exact:true}).click();
-  await expect(page).toHaveURL(/\/trabajo\/[^/?]+$/);
+  await expect(page).toHaveURL(/\/trabajo\/[^/?]+\/overview$/);
   const sidebar=page.locator('[data-work-sidebar]');await expect(sidebar.locator('[data-work-sidebar-section="status"]')).toBeVisible({timeout:60000});
-  for(const section of ['location','people','meetings','tags','timer'])await expect(sidebar.locator(`[data-work-sidebar-section="${section}"]`)).toBeVisible();
+  for(const section of ['location','people','meetings','tags'])await expect(sidebar.locator(`[data-work-sidebar-section="${section}"]`)).toBeVisible();
   await expect(sidebar).toContainText('Cliente ronda '+id);
-  await page.goBack();await expect(page).toHaveURL(/\/trabajo\/[^/?]+\/tasks$/,{timeout:30000});await expect(jobPage).toBeVisible();
-  await page.goForward();await expect(page).toHaveURL(/\/trabajo\/[^/?]+$/,{timeout:30000});
+  await page.goBack();await expect(page).toHaveURL(/\/trabajo\/[^/?]+$/,{timeout:30000});await expect(jobPage).toBeVisible();
+  await page.goForward();await expect(page).toHaveURL(/\/trabajo\/[^/?]+\/overview$/,{timeout:30000});
   await expectNoHorizontalOverflow(page);await shot(page,`r8-job-page-${language}`,project);
   // (3) Overview layout: hide «Recent activity», move «Finances» to the top, saved for this person.
   const overview=page.locator('[data-work-overview]');await expect(overview.locator('[data-work-overview-widget="finance"]')).toBeVisible({timeout:60000});
@@ -69,7 +71,9 @@ for(const language of ['es','en'] as const)test(`Round 8: job page, overview lay
   await page.locator('[data-overview-layout-editor]').getByRole('button',{name:tr('Restablecer predeterminado','Reset to default'),exact:true}).click();
   await expect.poll(order,{timeout:30000}).toEqual(['client','next','schedule','finance','activity','open']);
   // (4) Timer: start in the right column, stop, review (edit minutes, not billable), save once.
-  const timer=sidebar.locator('[data-work-timer]');await timer.scrollIntoViewIfNeeded();
+  // 2026-12-29: the timer is in the «…» of the project.
+  await arrow.click();await expect(page).toHaveURL(/\/trabajo\/[^/?]+$/);await page.locator('[data-job-menu]').getByRole('button').filter({visible:true}).first().click();await page.getByRole('menuitem',{name:tr('Cronómetro','Timer'),exact:true}).filter({visible:true}).click();
+  const timer=page.getByRole('dialog',{name:tr('Cronómetro','Timer'),exact:true}).locator('[data-work-timer]');await expect(timer).toBeVisible({timeout:30000});
   await timer.getByLabel(tr('Nota del cronómetro (opcional)','Timer note (optional)'),{exact:true}).fill('Visita '+id);
   await timer.getByRole('button',{name:tr('Iniciar cronómetro','Start timer'),exact:true}).click();
   await expect(timer.locator('[data-work-timer-open="running"]')).toBeVisible({timeout:30000});await expect(timer.locator('[data-work-timer-clock]')).toHaveText(/^0:00:0[1-9]|^0:00:[1-5]\d/,{timeout:15000});
@@ -85,7 +89,7 @@ for(const language of ['es','en'] as const)test(`Round 8: job page, overview lay
   expect((await f.db.from('pro_work_cost_entries').select('id').eq('user_id',f.owner.id).eq('work_id',f.workId)).data?.length).toBe(1);
   // Running indicator outside the job page (header of the Pro space).
   await timer.getByRole('button',{name:tr('Iniciar cronómetro','Start timer'),exact:true}).click();await expect(timer.locator('[data-work-timer-open="running"]')).toBeVisible({timeout:30000});
-  await page.locator('[data-job-route]').getByRole('button',{name:tr('Volver','Back'),exact:true}).first().click();await expect(jobPage).toHaveCount(0,{timeout:60000});await expect(page).not.toHaveURL(/cita=|\/trabajo\//);
+  await page.getByRole('dialog',{name:tr('Cronómetro','Timer'),exact:true}).getByRole('button',{name:tr('Cerrar diálogo','Close dialog'),exact:true}).click();await arrow.click();await expect(jobPage).toHaveCount(0,{timeout:60000});await expect(page).not.toHaveURL(/cita=|\/trabajo\//);
   const indicator=page.locator('[data-running-timer="running"]');await expect(indicator).toBeVisible({timeout:30000});await expect(indicator).toContainText('Remodelación de cocina '+id);
   await expectNoHorizontalOverflow(page);await shot(page,`r8-timer-indicator-${language}`,project);
   await indicator.getByRole('button',{name:tr('Detener','Stop'),exact:true}).click();
@@ -94,7 +98,7 @@ for(const language of ['es','en'] as const)test(`Round 8: job page, overview lay
   expect((await f.db.from('pro_time_entries').select('id').eq('owner_id',f.owner.id).eq('work_id',f.workId)).data?.length).toBe(1);
   // (5) Mi panel entry point opens the job page in the Pro space.
   await gotoOK(page,`${prefix}/dashboard/profesional?tab=pro_agenda&cita=${encodeURIComponent(f.workId)}`);
-  const open=page.locator('[data-open-job-page]');await expect(open).toBeVisible({timeout:90000});await open.click();
+  // 2026-12-29: «Mi negocio» is its own page; an old Mi panel address goes straight to the project.
   await expect(page).toHaveURL(/\/dashboard\/pro\/trabajo\/[^/?]+$/,{timeout:90000});await expect(page.locator('[data-job-page]')).toBeVisible({timeout:90000});
  }finally{await f.cleanup();}
 });
