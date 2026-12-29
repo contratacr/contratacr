@@ -416,7 +416,7 @@ function AccountMenu({
             {abreMiNegocio && (
               <Link href="/dashboard/pro" prefetch={false} data-account-pro onClick={() => setOpen(false)} className={menuItemClass}>
                 <DrawerIcon><BriefcaseBusiness /></DrawerIcon>
-                {locale === "en" ? "My business" : "Mi negocio"}
+                {rotuloDeSuFicha(locale, false)}
               </Link>
             )}
             {/* Ni «Mis proyectos» ni «Publicar proyecto» viven aquí: las
@@ -3033,7 +3033,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     {abreMiNegocio && (
                       <Link href="/dashboard/pro" prefetch={false} data-drawer-pro onClick={cerrarCajon} className={claseCajon("/dashboard/pro")}>
                         <DrawerIcon><BriefcaseBusiness /></DrawerIcon>
-                        <span className={mobileDrawerTextClass}>{locale === "en" ? "My business" : "Mi negocio"}</span>
+                        <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, false)}</span>
                       </Link>
                     )}
                     {mostrarOfrecerServicios && (
