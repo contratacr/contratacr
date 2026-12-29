@@ -17,9 +17,10 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
  const en=useLocale()==='en',loc=en?'en-US':'es-CR';
  const [value,setValue]=useState(valid(defaultValue)?defaultValue:'');
  const hidden=useRef<HTMLInputElement>(null);
- const first=useRef(true);
+ // Only a change counts: mounting must not write a draft (the development server runs effects twice).
+ const committed=useRef(value);
  useEffect(()=>{const el=hidden.current;if(!el)return;const on=(e:Event)=>{const v=String((e as CustomEvent<string>).detail??'');setValue(valid(v)?v:'');};el.addEventListener(CR_DATETIME_SET,on);return()=>el.removeEventListener(CR_DATETIME_SET,on);},[]);
- useEffect(()=>{if(first.current){first.current=false;return;}onCommit?.();},[value]); // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(committed.current===value)return;committed.current=value;onCommit?.();},[value]); // eslint-disable-line react-hooks/exhaustive-deps
  const [date='',time='']=value.split('T');
  const [y,m,d]=date.split('-'),[hh,mm]=time.split(':');
  const hour24=hh?Number(hh):NaN;

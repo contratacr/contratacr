@@ -34,14 +34,14 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ventas: Clientes | confirmar y descartar | sí | sí | sin medir |  | tercera/clients-* |
 | Ventas: Citas | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/agenda-390.png, antes/agenda-escritorio.png, despues/agenda-390.png |
 | Ventas: Citas | volver atrás | sí | sí | no | | antes/agenda-390.png, antes/agenda-escritorio.png, despues/agenda-390.png |
-| Ventas: Citas | crear | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | abrir cita | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | editar | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | filtrar | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | confirmar | no | sin revisar | sin medir |  |  |
+| Ventas: Citas | crear | sí, guardado (390 y escritorio) | sí | sin medir | abrir el formulario ya no deja un borrador sin haber tocado nada (se veía en el servidor de desarrollo) | tercera/agenda-* |
+| Ventas: Citas | abrir cita | sí | parcial (la página del proyecto tiene botones sueltos) | sin medir |  | tercera/agenda-* |
+| Ventas: Citas | editar | sí, solo abrir; guardar no | sí | sin medir |  | tercera/agenda-* |
+| Ventas: Citas | filtrar | sí (Pendientes, Confirmadas, Finalizadas) | sí | sin medir |  | tercera/agenda-* |
+| Ventas: Citas | confirmar | no | sin revisar | sin medir |  | tercera/agenda-* |
 | Ventas: Citas | vacío | no | sin revisar | sin medir |  |  |
-| Ventas: Citas | errores | no | sin revisar | sin medir | | |
-| Ventas: Citas | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
+| Ventas: Citas | errores | sí, falla al cargar; al guardar no | sí | sin medir | antes quedaba cargando para siempre; ahora avisa y ofrece reintentar | tercera/agenda-* |
+| Ventas: Citas | confirmar y descartar | sí (descartar) | sí | sin medir |  | tercera/agenda-* |
 | Ventas: Cotizaciones | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
 | Ventas: Cotizaciones | volver atrás | sí | sí | no | | antes/quotes-390.png, antes/quotes-escritorio.png, despues/quotes-390.png |
 | Ventas: Cotizaciones | crear | no | sin revisar | sin medir |  |  |
@@ -291,15 +291,15 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 
 ## Tercera pasada (28 dic, noche)
 
-Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/walk/` (`clients-*-390.png` y `clients-*-pc.png`). Servidor de desarrollo local; otra carga de la máquina lo volvía inestable.
+Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/walk/` (`clients-*` y `agenda-*`, terminadas en `-390.png` y `-pc.png`). Servidor de desarrollo local; otra carga de la máquina lo volvía inestable.
 
 - `pro-first-day` se detenía al compartir porque la prueba no elegía "Correo del cliente y código de acceso" (la opción por enlace es la primera a propósito). Corregida la prueba. No ha corrido completa de principio a fin: compartir, aceptar, proyecto, tarea, horas, gasto y cobro directo pasaron en una corrida; importe acordado, abono, estadísticas, equipo y plan de pagos quedan sin ver.
-- Sin confirmar: en una corrida, al abrir las horas de un trabajo se abrió "Nueva cita" vacía (borrador que quedó guardado). Puede ser propio del servidor de desarrollo.
-- Citas: solo se vio que el recorrido no es fiable con la máquina cargada; sus filas siguen como estaban.
+- En una corrida, al abrir las horas de un trabajo se abrió "Nueva cita" vacía: los campos de fecha guardaban un borrador al montarse (en desarrollo, donde los efectos corren dos veces). Corregido; guardar una cita ya no deja borrador.
+- `pro-appointment-schedule` buscaba un desplegable que ya no existe; actualizado y pasa (es y en).
 
 ## Para continuar
 
-1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. Clientes ya recorrido (ver tabla; falta su ficha como filas). Siguen Cotizaciones, Citas, Trabajos (con el trabajo abierto) y Cobros.
+1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. Clientes y Citas ya recorridos (ver tabla; falta la ficha del cliente como filas). Siguen Cotizaciones, Trabajos (con el trabajo abierto) y Cobros.
 2. Diseño sin revisar: el trabajo abierto y sus vistas, y las pestañas "Cobros/Pagos" (subrayadas, distintas de los filtros).
 3. Diseño pendiente en los componentes compartidos: listas y fecha nativas (Sitio web, Trabajos realizados, Reuniones, Soporte Pro), tarjetas con botones (Categorías, Importar listas, Formación).
 4. "Solo lo necesario a la vista" en los demás formularios de crear (incluido "Canal" en solicitud).

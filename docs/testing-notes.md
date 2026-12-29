@@ -6844,3 +6844,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Editar un cliente con la red lenta: mientras llega se ve el esqueleto, no un texto de carga.
 - [ ] Si la lista no carga, sale el aviso con "Recargar datos" y no el mensaje de que no hay registros.
+
+## Citas: falla al cargar y borradores (28 dic)
+
+- [ ] Si la lista de citas no carga, sale el aviso con "Reintentar" (antes quedaba cargando).
+- [ ] Guardar una cita nueva y entrar a las horas del trabajo: no se abre "Nueva cita".
+- Prueba al día: `tests/e2e/pro-appointment-schedule.spec.ts`.
