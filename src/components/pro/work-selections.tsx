@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {ClientBulkApprove} from './round10-selections';
 import {SelectionsTrackerPro} from './selections-tracker-pro';
@@ -253,10 +254,10 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
    <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p></div>
    <Button type="button" className="min-h-11 shrink-0" disabled={locked} onClick={()=>open({kind:'area',area:null,draft:{name:''},initial:{name:''}})}>{c.newArea}</Button>
   </div>
-  <dl data-selection-summary className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+  {items.length>0&&<dl data-selection-summary className="grid grid-cols-2 gap-2 sm:grid-cols-5">
    {(['total','pending','approved','changes','overdue'] as const).map(key=><div key={key} data-selection-count={key} className={`flex min-w-0 flex-col justify-between rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3 ${key==='total'?'col-span-2 sm:col-span-1':''}`}>
     <dt className="text-xs font-semibold text-[#52627a]">{c.summary[key]}</dt><dd className={`mt-1 text-base font-bold tabular-nums ${key==='overdue'&&counts.overdue>0?'text-[#a03c1f]':'text-[#162543]'}`}>{counts[key]}</dd></div>)}
-  </dl>
+  </dl>}
   {!detail.clientVisible&&items.some(item=>item.published)&&<div data-selections-client-off className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a4b00]"><p className="min-w-0">{c.clientOff}</p>{onOpenClientView&&<Button type="button" variant="secondary" disabled={locked} onClick={onOpenClientView}>{c.openClientView}</Button>}</div>}
   {/* Segmented view switch (not ARIA tabs: there is no tabpanel/arrow-key model). */}
   <div role="group" aria-label={c.title} className="flex w-full rounded-xl bg-[#e9eff5] p-1 sm:inline-flex sm:w-auto">
@@ -267,8 +268,8 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
   {error&&<div role="alert" data-selection-error className="space-y-2 rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]"><p>{error}</p>
    {uncertain&&<Button type="button" variant="secondary" disabled={saving} onClick={()=>pending.current&&void post(pending.current.url,pending.current.body,pending.current.notice)}>{c.retrySame}</Button>}
    {conflict&&<Button type="button" variant="secondary" disabled={loading||saving} onClick={()=>{setForm(null);setError('');void load();}}>{c.reload}</Button>}</div>}
+  <BoardTemplatesPanel accountId={accountId} workId={workId} en={en} areas={areas} items={items} locked={locked} names={team.names} onCreated={()=>void load()}/>
   {mode==='global'?<SelectionsGlobalTracker accountId={accountId} en={en}/>:mode==='tracker'?<SelectionsTrackerPro accountId={accountId} workId={workId} en={en} areas={detail.areas} items={items} stateBadge={(state,wrap)=><StateBadge state={state} c={c} wrap={wrap}/>} onOpenBoard={()=>setMode('board')}/>:<div data-selections-board className="space-y-5">
-   <BoardTemplatesPanel accountId={accountId} workId={workId} en={en} areas={areas} items={items} locked={locked} names={team.names} onCreated={()=>void load()}/>
    {areas.length>1&&<BoardsToolbar en={en} filter={boardFilter} onChange={setBoardFilter} names={team.names} extraAssignees={[...rooms.meta.values()].map(m=>m.assignee?.trim()||'').filter(Boolean)}/>}
    {formNode('area',null)}
    {!areas.length&&!(form?.kind==='area')&&<div data-selections-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center"><p className="font-semibold text-[#162543]">{c.emptyAreas}</p><p className="mt-1 text-sm text-[#52627a]">{c.emptyAreasHelp}</p></div>}
@@ -391,7 +392,7 @@ function ItemForm({c,form,areas,allowances,busy,saving,onChange,onSubmit,onCance
   <fieldset disabled={busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    <label className="block text-sm font-semibold sm:col-span-2">{c.itemName}<input data-selection-field="itemName" required maxLength={160} value={d.name} placeholder={c.itemPlaceholder} onChange={e=>set({name:e.target.value})} className={field}/></label>
    <label className="block text-sm font-semibold">{c.area}<Desplegable className="mt-1" data-selection-field="area" value={d.areaId} onChange={e=>set({areaId:e.target.value})}>{areas.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}</Desplegable></label>
-   <label className="block text-sm font-semibold">{c.due}<input data-selection-field="due" type="date" value={d.dueDate} onChange={e=>set({dueDate:e.target.value})} className={field}/></label>
+   <label className="block text-sm font-semibold">{c.due}<CampoFecha data-selection-field="due" value={d.dueDate} onChange={e=>set({dueDate:e.target.value})}/></label>
    <label className="block text-sm font-semibold sm:col-span-2">{c.allowance}<Desplegable className="mt-1" data-selection-field="allowance" value={d.allowanceId} onChange={e=>set({allowanceId:e.target.value})}><option value="">{c.noAllowance}</option>{allowances.map(row=><option key={row.id} value={row.id}>{row.name} · {money(row.plannedCents)}</option>)}</Desplegable>{!allowances.length&&<span className="mt-1 block text-xs font-normal text-[#52627a]">{c.noAllowances}</span>}</label>
    <label className="block text-sm font-semibold sm:col-span-2">{c.notes}<textarea data-selection-field="notes" rows={3} maxLength={SELECTION_NOTES_MAX} value={d.notes} onChange={e=>set({notes:e.target.value})} className={field+' py-2'}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.notesHelp}</span></label>
   </fieldset>

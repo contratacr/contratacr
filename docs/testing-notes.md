@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio: ficha del cliente, "Más datos" y fechas (2026-12-29)
+
+- [ ] Ficha del cliente: Agendar cita, Estado de cuenta y Datos para cobros en filas; "Más datos del cliente" y "Acceso del cliente a sus proyectos" plegados; proyectos, recibos e historial en filas. Abajo, Editar y Crear cotización.
+- [ ] Crear cliente, producto, cita, solicitud, cotización, tarea y gasto: a la vista solo lo necesario; el resto en "Más datos", con el Canal de la solicitud y la captura del gasto por foto o voz adentro. Al editar un producto sale abierto.
+- [ ] Dentro del proyecto las fechas se eligen con día, mes y año del sitio. Una fecha fuera del rango permitido se avisa debajo y no deja guardar.
+- [ ] Selecciones: "Plantillas de tablero" y "Copiar enlace de las selecciones" en el "…" de arriba. Sin artículos no salen contadores en 0.
+
 ## Mi negocio: proyecto abierto en una columna (2026-12-29)
 
 - [ ] Al abrir un proyecto: nombre arriba, cliente, estado y fechas, el siguiente paso con un botón principal, y las partes del proyecto en filas. No hay segundo menú, tercera columna ni barra de "Editar proyecto" abajo.

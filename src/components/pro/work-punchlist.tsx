@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
@@ -104,7 +105,7 @@ function PunchSession({accountId,workId,onStateChange}:{accountId:string;workId:
    <h4 className="font-semibold">{editor.item?c.formEdit:c.formNew}</h4>
    <fieldset disabled={busy} className="min-w-0 space-y-4">
     <label className="block text-sm font-semibold">{c.item}<input data-punchlist-field="title" autoFocus required maxLength={160} value={editor.values.title} onChange={e=>change('title',e.target.value)} className={field}/></label>
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2"><label className="block min-w-0 text-sm font-semibold">{c.due}<input type="date" min="1900-01-01" max="2100-12-31" value={editor.values.dueDate} onChange={e=>change('dueDate',e.target.value)} className={field}/></label><label className="block min-w-0 text-sm font-semibold">{c.assignee}<input maxLength={160} value={editor.values.assignee} onChange={e=>change('assignee',e.target.value)} className={field}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.assigneeHelp}</span></label></div>
+    <div className="grid min-w-0 gap-4 sm:grid-cols-2"><label className="block min-w-0 text-sm font-semibold">{c.due}<CampoFecha min="1900-01-01" max="2100-12-31" value={editor.values.dueDate} onChange={e=>change('dueDate',e.target.value)}/></label><label className="block min-w-0 text-sm font-semibold">{c.assignee}<input maxLength={160} value={editor.values.assignee} onChange={e=>change('assignee',e.target.value)} className={field}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.assigneeHelp}</span></label></div>
     <label className="block text-sm font-semibold">{c.notes}<textarea maxLength={2000} value={editor.values.details} onChange={e=>change('details',e.target.value)} className={field}/></label>
     <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><label className="block min-w-0 text-sm font-semibold">{c.photo}<Desplegable className="mt-1" data-punchlist-field="photo" value={editor.values.photoFileId} onChange={e=>change('photoFileId',e.target.value)}><option value="">{c.noPhoto}</option>{editor.item?.photoFileId&&!files?.some(f=>f.id===editor.item!.photoFileId)&&<option value={editor.item.photoFileId}>{editor.item.photoName??c.photo}</option>}{files?.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.photoHelp}</span></label>
      {/* eslint-disable-next-line @next/next/no-img-element -- private job file preview, reauthorized by the work-files route */}

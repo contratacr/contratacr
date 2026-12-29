@@ -3,6 +3,8 @@ import {PRO_UI_GATED} from '@/lib/pro/enabled-client';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ComponentProps} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
+import {CalendarDays,Receipt} from 'lucide-react';
 import {ProModal as Modal} from '@/components/pro/modal';
 import {InvoiceDraftAction} from './invoice-draft';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
@@ -184,9 +186,8 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
 
   {storageFailed&&<div role="alert" className="space-y-2"><p>{storageMessage}</p><Button variant="secondary" disabled={saving} onClick={restore}>{t('Reintentar recuperación','Retry recovery')}</Button></div>}
   {retained&&!recoveryHere&&<div role="status" className="space-y-2"><p>{t('Tiene un registro pendiente de confirmar. No se enviará automáticamente.','An entry needs confirmation. It will not be sent automatically.')}</p><Button onClick={resumeRecovery}>{t('Revisar registro pendiente','Review pending entry')}</Button></div>}
-  <div hidden={!!embeddedWorkId}><h3 className="font-bold">{t('Proyectos y saldos','Jobs and balances')}</h3>
-  {!embeddedWorkId&&<PrivateEstimateAction actor={accountId} clientId={clientId} disabled={archived||blocked||loading||!!error}/>}
-  <Button variant="secondary" disabled={blocked} onClick={()=>pushProParams({recibos:'1'})}>{t('Ver recibos de pagos','View payment receipts')}</Button>
+  <div hidden={!!embeddedWorkId} className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[17px] font-extrabold text-[#162543]">{t('Proyectos y saldos','Jobs and balances')}</h3>
+  {!embeddedWorkId&&<PrivateEstimateAction actor={accountId} clientId={clientId} disabled={archived||blocked||loading||!!error}/>}</div>
   {receiptError&&!workId&&<p role="alert">{receiptError}</p>}
   {data&&<>
    <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-[#f3f8fb] p-4">
@@ -198,12 +199,9 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
   </>}
   {loading&&!data&&<PanelListSkeleton compacto rows={3} />}
   {data&&!data.items.length&&!error&&<p className="text-sm text-[#68778d]">{t('Agende una cita para llevar aquí sus materiales y abonos.','Schedule an appointment to track its materials and payments here.')}</p>}
-  {data?.items.map(item=><button key={item.id} type="button" disabled={loading||blocked||!!error} onClick={()=>{setSaved('');pushProParams({cuenta:item.id,registro:null,asiento:null});}} className="block min-h-11 w-full rounded-2xl border border-[#e5e7eb] p-4 text-left text-sm">
-   <span className="block font-semibold break-words">{item.service}</span>
-   <span className="block text-[#52627a]">{date(item.start)}{item.cancelled?' · '+t('Cancelada','Cancelled'):''}</span>
-   <span className="block text-[#52627a]">{item.agreedCents===null?t('Sin importe acordado','No agreed amount'):t('Pendiente: ','Outstanding: ')+money(item.balanceCents)} · {t('Materiales','Materials')}: {item.materialCount}</span>
-   <span className="mt-1 block font-semibold text-[#008bb5]">{t('Gestionar proyecto','Manage job')}</span>
-  </button>)}
+  {data?.items.map(item=><FilaDeRegistro key={item.id} icono={CalendarDays} titulo={item.service} disabled={loading||blocked||!!error} onClick={()=>{setSaved('');pushProParams({cuenta:item.id,registro:null,asiento:null});}}
+   nombreAccesible={t('Gestionar proyecto','Manage job')+': '+item.service} detalle={<>{date(item.start)}{item.cancelled?' · '+t('Cancelada','Cancelled'):''}<span className="block">{item.agreedCents===null?t('Sin importe acordado','No agreed amount'):t('Pendiente: ','Outstanding: ')+money(item.balanceCents)} · {t('Materiales','Materials')}: {item.materialCount}</span></>}/>)}
+  <FilaDeRegistro icono={Receipt} titulo={t('Ver recibos de pagos','View payment receipts')} disabled={blocked} onClick={()=>pushProParams({recibos:'1'})}/>
   {error&&<div><p role="alert" className="text-sm text-red-700">{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void (pendingRead?recoverRead():load())}>{t('Actualizar proyectos','Refresh jobs')}</Button></div>}
   {data?.nextCursor&&!error&&<Button variant="secondary" disabled={loading} onClick={()=>void load(data.nextCursor!)}>{t('Ver más proyectos','Show more jobs')}</Button>}
   {!embeddedWorkId&&<PrivateEstimateRelated actor={accountId} clientId={clientId} blocked={blocked}/>}

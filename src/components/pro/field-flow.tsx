@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {History} from 'lucide-react';
 import {Textarea} from '@/components/ui/textarea';
@@ -9,6 +10,7 @@ import {storeSimpleMode,useProSimpleModeState} from '@/lib/pro/simple-mode-clien
 import {useLocale} from 'next-intl';
 import {MessageCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
 import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading';
 import {CifraQueCambia} from '@/components/dashboard/movimiento-panel';
 import {ProQuickContact} from './pro-phone-kit';
@@ -88,7 +90,7 @@ const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appoin
 export function ClientTimeline({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=tr(en),[open,setOpen]=useState(false);
  // Mounted on demand: the record keeps its first screen (and its texts) as before; the feed loads when asked.
- if(!open)return <section data-client-timeline data-client-timeline-closed aria-label={t('Historial del cliente','Customer timeline')}><Button variant="secondary" data-client-timeline-open onClick={()=>setOpen(true)}>{t('Ver historial completo','View full timeline')}</Button></section>;
+ if(!open)return <section data-client-timeline data-client-timeline-closed aria-label={t('Historial del cliente','Customer timeline')}><FilaDeRegistro atributos={{'data-client-timeline-open':''}} icono={History} titulo={t('Ver historial completo','View full timeline')} onClick={()=>setOpen(true)}/></section>;
  return <ClientTimelineFeed clientId={clientId}/>;
 }
 function ClientTimelineFeed({clientId}:{clientId:string}){
@@ -162,7 +164,7 @@ export function WorkTracking({workId,disabled=false}:{workId:string;disabled?:bo
    <p className="break-all text-xs text-[#52627a]">{state.tracking.url}</p>
    {form&&<FilaPlegable montada titulo={t('Datos que ve el cliente','What the customer sees')}><div className="mt-3 space-y-3">
     <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Diagnóstico o descripción','Diagnosis or description')}<span className="mt-1 block font-normal"><Textarea rows={3} maxLength={1000} value={form.description} onChange={event=>setForm({...form,description:event.target.value})}/></span></label>
-    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Fecha prometida','Promised date')}<span className="mt-1 block font-normal"><Input type="date" value={form.promisedOn} onChange={event=>setForm({...form,promisedOn:event.target.value})}/></span></label>
+    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Fecha prometida','Promised date')}<span className="mt-1 block font-normal"><CampoFecha value={form.promisedOn} onChange={event=>setForm({...form,promisedOn:event.target.value})}/></span></label>
     <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={form.showBalance} onChange={event=>setForm({...form,showBalance:event.target.checked})}/>{t('Mostrar el saldo pendiente','Show the pending balance')}</label>
     <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={disabled||busy} onClick={()=>void send({action:'settings',description:form.description,promisedOn:form.promisedOn||null,showBalance:form.showBalance})}>{t('Guardar datos','Save details')}</Button><Button variant="secondary" disabled={disabled||busy} onClick={()=>void send({action:'revoke'})}>{t('Desactivar enlace','Turn off link')}</Button></div>
    </div></FilaPlegable>}

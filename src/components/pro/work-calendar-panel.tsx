@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {X} from 'lucide-react';
@@ -58,8 +59,8 @@ export function WorkCalendarPanel({accountId,canEdit,onLoaded}:{accountId:string
      {canEdit&&<button type="button" aria-label={t('Quitar ','Remove ')+e.day} disabled={busy} onClick={()=>remove(e.day)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#68778d] hover:text-[#9b1c1c]"><X aria-hidden="true" className="h-4 w-4"/></button>}</li>)}</ul>
     :<p className="mt-1 text-sm text-[#68778d]">{t('Todavía no hay excepciones.','No exceptions yet.')}</p>}
    </div>
-   {canEdit&&<form onSubmit={addException} className="grid min-w-0 gap-2 sm:grid-cols-[10rem_11rem_minmax(0,1fr)_auto] sm:items-end">
-    <label className="block text-sm font-semibold">{t('Fecha','Date')}<input type="date" required min="1900-01-01" max="2100-12-31" value={form.day} onChange={e=>setForm({...form,day:e.target.value})} className={input}/></label>
+   {canEdit&&<form onSubmit={addException} className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_17rem_minmax(0,1fr)_auto] sm:items-end">
+    <label className="block text-sm font-semibold">{t('Fecha','Date')}<CampoFecha required min="1900-01-01" max="2100-12-31" value={form.day} onChange={e=>setForm({...form,day:e.target.value})}/></label>
     <label className="block text-sm font-semibold">{t('Tipo','Type')}<Desplegable className="mt-1" value={form.kind} onChange={e=>setForm({...form,kind:e.target.value as 'holiday'|'workday'})}><option value="holiday">{t('Feriado (no laborable)','Holiday (non-working)')}</option><option value="workday">{t('Día laborable extra','Extra working day')}</option></Desplegable></label>
     <label className="block text-sm font-semibold">{t('Nombre','Name')}<input required maxLength={80} value={form.label} onChange={e=>setForm({...form,label:e.target.value})} className={input}/></label>
     <Button type="submit" variant="secondary" className="min-h-11" disabled={busy}>{t('Agregar','Add')}</Button></form>}

@@ -2,6 +2,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
+import {ScrollText} from 'lucide-react';
 import {ProModal as Modal} from '@/components/pro/modal';
 import {closeProStep,pushProParams} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
@@ -42,7 +44,7 @@ export function ClientAccountStatement({clientId}:{clientId:string}){
  const label=(entry:ClientStatementEntry)=>entry.kind==='credit_note'?t('Nota de crédito aplicada','Credit note applied'):entry.kind==='credit_note_reversal'?t('Nota de crédito revertida','Credit note reversed'):entry.kind==='agreement'?t('Importe acordado','Agreed amount'):entry.kind==='payment_void'?t('Anulación de abono','Payment reversal'):entry.kind==='direct_payment'?t('Pago directo','Direct payment'):t('Abono al proyecto','Job payment');
  const method=(value:string|null)=>({cash:t('Efectivo','Cash'),card:t('Tarjeta','Card'),transfer:t('Transferencia','Transfer'),sinpe:'SINPE',other:t('Otro','Other')} as Record<string,string>)[value??'']??t('Medio sin indicar','Method not specified');
  return <>
-  <Button variant="secondary" onClick={()=>pushProParams({estadoCuenta:'1'})}>{t('Estado de cuenta','Account statement')}</Button>
+  <FilaDeRegistro icono={ScrollText} titulo={t('Estado de cuenta','Account statement')} onClick={()=>pushProParams({estadoCuenta:'1'})}/>
   {open&&!workOpen&&<Modal title={t('Estado de cuenta','Account statement')} ariaLabel={t('Estado de cuenta','Account statement')} closeLabel={t('Cerrar','Close')} mobilePresentation="fullscreen" onClose={()=>closeProStep('estadoCuenta')}>
    <div className="space-y-4" data-client-statement="">
     {data&&<>

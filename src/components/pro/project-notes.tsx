@@ -1,5 +1,6 @@
 'use client';
 
+import {CampoFechaHora} from './campo-fecha';
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
@@ -151,7 +152,7 @@ function NotesSession({accountId,workId,clientName,onStateChange}:{accountId:str
  const editor=form&&<form onSubmit={submit} data-project-note-form className="min-w-0 space-y-3 rounded-2xl border border-[#b8e4f2] bg-white p-4" aria-label={form.mode==='edit'?c.editTitle:form.draft.kind==='call'?c.createCall:c.createNote}>
   <h4 className="text-base font-semibold text-[#162543]">{form.mode==='edit'?c.editTitle:form.draft.kind==='call'?c.createCall:c.createNote}</h4>
   <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-   <div className="min-w-0"><label className={label}>{c.when}<input type="datetime-local" required={form.draft.kind==='call'} max={crNowMinute()} aria-describedby={formId+'-when'} value={form.draft.occurredAt} onChange={event=>patch({occurredAt:event.target.value})} className={field}/></label><p id={formId+'-when'} className="mt-1 text-xs text-[#52627a]">{c.whenHelp}</p></div>
+   <div className="min-w-0"><label className={label}>{c.when}<CampoFechaHora required={form.draft.kind==='call'} max={crNowMinute()} aria-describedby={formId+'-when'} value={form.draft.occurredAt} onChange={event=>patch({occurredAt:event.target.value})}/></label><p id={formId+'-when'} className="mt-1 text-xs text-[#52627a]">{c.whenHelp}</p></div>
    {form.draft.kind==='call'&&<label className={label}>{c.duration}<input type="number" inputMode="numeric" min={0} max={1440} step={1} required value={form.draft.duration} onChange={event=>patch({duration:event.target.value})} className={field}/></label>}
   </div>
   {form.draft.kind==='call'&&<div className="grid min-w-0 gap-3 sm:grid-cols-2">

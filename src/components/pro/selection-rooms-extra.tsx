@@ -1,6 +1,9 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {LayoutTemplate,Link2} from 'lucide-react';
+import {ProModal} from './modal';
+import {JobSectionMenu} from './job-section-menu';
 import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {centsToInput,colonesToCents} from '@/lib/pro/allowances';
@@ -78,12 +81,14 @@ export function BoardTemplatesPanel({accountId,workId,en,areas,items,onCreated,l
   }catch{setError(t('No se pudo crear la habitación.','Could not create the room.'));}finally{setBusy(false);}
  }
  async function copyLink(){try{await navigator.clipboard.writeText(selectionsDeepLink(window.location.origin,en?'en':'es',workId));setNotice(t('Enlace copiado.','Link copied.'));}catch{setError(t('No se pudo copiar el enlace.','Could not copy the link.'));}}
- return <div data-board-templates className="space-y-2">
-  <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="min-h-11" data-board-templates-toggle aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{t('Plantillas de tablero','Board templates')}</Button>
-   <Button type="button" variant="outline" className="min-h-11" data-board-copy-link onClick={()=>void copyLink()}>{t('Copiar enlace de las selecciones','Copy selections link')}</Button></div>
-  {error&&<p role="alert" className="rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]">{error}</p>}
-  {notice&&<p role="status" data-board-template-notice className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
-  {open&&<div className="grid gap-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 md:grid-cols-2">
+ return <div data-board-templates className="space-y-2 empty:hidden">
+  <JobSectionMenu view="selections" opciones={[
+   {id:'templates',icono:<LayoutTemplate className="h-5 w-5"/>,texto:t('Plantillas de tablero','Board templates'),onSelect:()=>setOpen(true)},
+   {id:'link',icono:<Link2 className="h-5 w-5"/>,texto:t('Copiar enlace de las selecciones','Copy selections link'),onSelect:()=>void copyLink()},
+  ]}/>
+  {!open&&error&&<p role="alert" className="rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]">{error}</p>}
+  {!open&&notice&&<p role="status" data-board-template-notice className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
+  {open&&<ProModal title={t('Plantillas de tablero','Board templates')} onClose={()=>{if(!busy)setOpen(false);}} mobilePresentation="fullscreen" size="lg"><div data-board-templates-panel className="space-y-4">{error&&<p role="alert" className="rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]">{error}</p>}{notice&&<p role="status" data-board-template-notice className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}<div className="grid gap-5 md:grid-cols-2">
    <div className="min-w-0 space-y-2"><p className="text-sm font-bold">{t('Guardar una habitación como plantilla','Save a room as a template')}</p>
     <label className="block text-sm font-semibold">{t('Habitación','Room')}<Desplegable className="mt-1" data-template-area value={saveArea} onChange={e=>setSaveArea(e.target.value)}><option value="">{t('Elegir…','Choose…')}</option>{areas.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
     <label className="block text-sm font-semibold">{t('Nombre de la plantilla (opcional)','Template name (optional)')}<input data-template-name maxLength={80} value={saveName} onChange={e=>setSaveName(e.target.value)} className={field}/></label>
@@ -95,6 +100,6 @@ export function BoardTemplatesPanel({accountId,workId,en,areas,items,onCreated,l
     <label className="block text-sm font-semibold">{t('Responsable (opcional)','Assignee (optional)')}<AssigneeSelect en={en} value={roomAssignee} names={names} onChange={setRoomAssignee} inputProps={{'data-template-room-assignee':''}}/></label>
     <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" data-template-create disabled={busy||locked||!useId} onClick={()=>void createFrom()}>{t('Crear habitación','Create room')}</Button>
      {useId&&<Button type="button" variant="ghost" className="min-h-11" data-template-delete disabled={busy} onClick={()=>{const id=useId;setUseId('');void removeTemplate(id);}}>{t('Eliminar plantilla','Delete template')}</Button>}</div></>}
-   </div></div>}
+   </div></div></div></ProModal>}
  </div>;
 }

@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -86,7 +87,7 @@ function EstimateScheduleDialog({workId,accountId,onClose,onApplied}:{workId:str
    {source&&estimate&&<>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
      {estimates.length>1&&<label className="block min-w-0 text-sm font-semibold">{c.quote}<Desplegable className="mt-1" data-estimate-schedule-quote value={estimateId} disabled={busy} onChange={e=>{const next=estimates.find(x=>x.id===e.target.value);if(next){setEstimateId(next.id);setPhases(phasesOf(next,c.general));action.current=null;}}}>{estimates.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</Desplegable></label>}
-     <label className="block min-w-0 text-sm font-semibold">{c.start}<input type="date" data-estimate-schedule-start className={field} value={start} disabled={busy} onChange={e=>setStart(e.target.value)}/></label>
+     <label className="block min-w-0 text-sm font-semibold">{c.start}<CampoFecha data-estimate-schedule-start value={start} disabled={busy} onChange={e=>setStart(e.target.value)}/></label>
     </div>
     {source.existingTasks>0&&<p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#3d5068]">{c.existing(source.existingTasks)}</p>}
     {plan&&count>0&&<p data-estimate-schedule-summary className="text-sm font-semibold text-[#162543]">{c.summary(count,fmt(flat[0].start),fmt(flat[flat.length-1].end))}</p>}

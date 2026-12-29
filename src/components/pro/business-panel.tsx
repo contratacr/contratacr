@@ -11,7 +11,7 @@ import {inventoryWriteInputSchema} from "@/lib/pro/inventory-write-recovery";
 import {proPhone} from '@/lib/pro/phone';
 import {clientWriteInputSchema} from "@/lib/pro/client-write-recovery";
 import {ProRecordCard} from "./record-card";
-import {ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
+import {ProMoreOptions,ProQuickContact} from "./pro-phone-kit";
 import {ProSectionActions} from "./section-actions";
 import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave} from "@/lib/pro/navigation";
 import {proJobRoutePath} from "@/lib/pro/job-route";
@@ -182,7 +182,6 @@ export function BusinessPanel({
 }) {
   const journey=useTranslations('ProJourney'),{confirm:confirmJourney,dialogNode:journeyDialog}=useAppDialog();
   const [finishError,setFinishError]=useState(''),[finishing,setFinishing]=useState(false);
-  const smallPhone = useIsSmallPhone();
   const locale = useLocale(),
     en = locale === "en";
   const tr = (es: string, english: string) => (en ? english : es);
@@ -1088,12 +1087,12 @@ export function BusinessPanel({
           onBack={appointment&&jobSection?leaveJobSection:appointment&&agenda&&proSpace?leaveJobPage:undefined}
           cabeceraCentrada={!!appointment&&agenda&&proSpace}
           footerClassName={appointment?"has-[[data-pro-form-footer-fallback]:empty]:hidden":undefined}
-          accionCabecera={appointment&&agenda&&proSpace?<div data-job-menu className={jobSection?"invisible":undefined}>{simpleMode?<MenuFicha grande opciones={jobOptions}/>:<ProjectMenu key={"menu:"+appointment.id} workId={appointment.id} disabled={nestedBlocked} opciones={jobOptions}/>}</div>:undefined}
+          accionCabecera={appointment&&agenda&&proSpace?<div className="relative min-h-11 min-w-11"><div data-job-menu className={jobSection?"invisible":undefined}>{simpleMode?<MenuFicha grande opciones={jobOptions}/>:<ProjectMenu key={"menu:"+appointment.id} workId={appointment.id} disabled={nestedBlocked} opciones={jobOptions}/>}</div><div data-job-section-menu className="absolute right-0 top-0"/></div>:undefined}
           mobilePresentation="fullscreen"
           closeLabel={tr("Cerrar", "Close")}
           footer={
-            <ProFormFooterSlot fallback={<>{smallPhone&&customer&&!customer.archived&&<Button className="order-last ml-2 min-w-0 flex-1" disabled={nestedBlocked||detailBusy||detailFailed} onClick={()=>navigate("quotes",{nueva:"1",cliente:customer.id})}>{tr("Crear cotización","Create quote")}</Button>}{/* The project has no bar of its own: "Editar proyecto" is in its "…", and an open section brings its own actions. */}{!(appointment&&agenda&&proSpace)&&!(appointment&&jobSection)&&<Button
-              variant={smallPhone&&customer&&!customer.archived?"secondary":undefined}
+            <ProFormFooterSlot fallback={<>{customer&&!customer.archived&&<Button className="order-last ml-2 max-sm:min-w-0 max-sm:flex-1" disabled={nestedBlocked||detailBusy||detailFailed} onClick={()=>navigate("quotes",{nueva:"1",cliente:customer.id})}>{tr("Crear cotización","Create quote")}</Button>}{/* The project has no bar of its own: "Editar proyecto" is in its "…", and an open section brings its own actions. */}{!(appointment&&agenda&&proSpace)&&!(appointment&&jobSection)&&<Button
+              variant={customer&&!customer.archived?"secondary":undefined}
               disabled={nestedBlocked||finishing||detailBusy||detailFailed||!(customer||product||appointment)}
               onClick={() => {
                 setDetail(null);
@@ -1119,32 +1118,13 @@ export function BusinessPanel({
                   {customer.notes}
                 </p>
               )}
-              {catalog && <ClientContactExtras key={"extras:"+customer.id} clientId={customer.id} disabled={customer.archived||writeBlocked}/>}
-              {!customer.archived && (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    className="max-sm:hidden"
-                    onClick={() =>
-                      navigate("quotes", { nueva: "1", cliente: customer.id })
-                    }
-                  >
-                    {tr("Crear cotización", "Create quote")}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      navigate("pro_agenda", {
-                        nueva: "1",
-                        cliente: customer.id,
-                      })
-                    }
-                  >
-                    {tr("Agendar cita", "Schedule appointment")}
-                  </Button>
-                </div>
-              )}
-              {catalog && <><ClientAccountStatement key={"statement:"+customer.id} clientId={customer.id}/><FilaPlegable montada titulo={simple("invoiceOptional")} atributos={{"data-client-fiscal-options":""}}><div className="mt-3"><Button type="button" variant="secondary" onClick={()=>pushProParams({fiscalCliente:customer.id})}>{tr("Datos para cobros","Invoice details")}</Button></div></FilaPlegable></>}
-              {catalog && proSpace && !customer.archived && <ClientWorkAccess key={"access:"+customer.id} clientId={customer.id}/>}
+              <div data-client-actions className="space-y-2">
+                {!customer.archived&&<FilaDeRegistro icono={CalendarDays} titulo={tr("Agendar cita","Schedule appointment")} onClick={()=>navigate("pro_agenda",{nueva:"1",cliente:customer.id})}/>}
+                {catalog&&<ClientAccountStatement key={"statement:"+customer.id} clientId={customer.id}/>}
+                {catalog&&<FilaDeRegistro atributos={{"data-client-fiscal-options":""}} icono={Receipt} titulo={tr("Datos para cobros","Invoice details")} onClick={()=>pushProParams({fiscalCliente:customer.id})}/>}
+                {catalog&&<FilaPlegable montada titulo={tr("Más datos del cliente","More customer details")} atributos={{"data-client-more":""}}><div className="mt-3"><ClientContactExtras key={"extras:"+customer.id} clientId={customer.id} disabled={customer.archived||writeBlocked}/></div></FilaPlegable>}
+                {catalog&&proSpace&&!customer.archived&&<FilaPlegable montada titulo={tr("Acceso del cliente a sus proyectos","Customer access to jobs")} atributos={{"data-client-access":""}}><div className="mt-3"><ClientWorkAccess key={"access:"+customer.id} clientId={customer.id}/></div></FilaPlegable>}
+              </div>
               {catalog && <ClientPending key={"pending:"+customer.id} clientId={customer.id} onRequest={id=>navigate("pro_agenda",{citaSolicitud:id})} onWork={id=>navigate("pro_agenda",{cita:id})} onQuote={(id,legacy)=>navigate("quotes",{cotizacion:id,volverCliente:currentProPath(),...(legacy?{legacy:"1"}:{})})}/>}
               {/* B6 (2026-11-12) + Ronda 4B: «Trabajos y saldos» is visible while the account-scoped
                   list loads, but ClientOperations (job costs, recovery) mounts only with the account. */}
@@ -1333,8 +1313,7 @@ export function BusinessPanel({
             <fieldset disabled={saving||writeBlocked} className="min-w-0 space-y-4">
             {section === "Clientes" && (
               <>
-                {!smallPhone&&clientIdentificationField}
-                {input("name", tr("Nombre", "Name"))}
+                                {input("name", tr("Nombre", "Name"))}
                 {input("email", tr("Correo", "Email"), "email", false)}
                 <PhoneInput
                   id="pro-client-phone"
@@ -1344,8 +1323,8 @@ export function BusinessPanel({
                   value={phone}
                   onChange={setPhone}
                 />
-                <ProMoreOptions>
-                {smallPhone&&clientIdentificationField}
+                <ProMoreOptions siempre>
+                {clientIdentificationField}
                 <FilaPlegable montada titulo={tr("Datos del negocio (opcionales)","Business details (optional)")}><div className="mt-4 grid gap-4">{input("tradeName",tr("Nombre comercial","Trading name"),"text",false)}<OrganizationSelect kind="client_group" name="group" value={value("group")} label={tr("Grupo de clientes","Customer group")} disabled={saving} onChange={next=>changeOrganization("group",next)}/>{input("address",tr("Dirección","Address"),"text",false)}</div></FilaPlegable>
                 <label className="block text-[13px] font-bold">
                   {tr("Notas", "Notes")}
@@ -1370,6 +1349,7 @@ export function BusinessPanel({
                   "number",
                 )}
                 {catalogItemType==="service"&&<p className="text-sm text-[#68778d]">{tr("Se reutiliza en cotizaciones. No lleva control de existencias.","Reuse in quotes. No stock tracking is needed.")}</p>}
+                <ProMoreOptions siempre defaultOpen={editing!=="new"}>
                 {editing === "new" && catalogItemType!=="service" &&
                   input(
                     "stock",
@@ -1379,6 +1359,7 @@ export function BusinessPanel({
                 {catalogItemType!=="service"&&input("minimum", tr("Mínimo", "Minimum"), "number", false)}
                 {input("cost", tr("Costo unitario ₡", "Unit cost ₡"), "number", false)}
                 <FilaPlegable montada titulo={tr("Datos del catálogo (opcionales)","Catalog details (optional)")}><div className="mt-4 grid gap-4">{input("sku",tr("Código","Code"),"text",false)}<OrganizationSelect kind="product_category" name="category" value={value("category")} label={tr("Categoría","Category")} disabled={saving} onChange={next=>changeOrganization("category",next)}/>{input("unit",tr("Unidad de medida","Unit of measure"),"text",false)}</div></FilaPlegable>{!PRO_EINVOICE_VISIBLE&&!value("cabys")?null:<FilaPlegable montada titulo={tr("Código del catálogo de bienes y servicios (opcional)","Tax reference (optional)")} atributos={{"data-product-fiscal-reference":""}}><div className="mt-4">{input("cabys",tr("Código CABYS","CABYS code"),"text",false)}</div><p className="mt-3 text-xs text-[#68778d]">{tr("CABYS se guarda como referencia; no valida la clasificación.","CABYS is saved for reference; this does not validate the classification.")}</p></FilaPlegable>}
+                </ProMoreOptions>
               </>
             )}
             {section === "Agenda" && (
@@ -1403,7 +1384,7 @@ export function BusinessPanel({
                 {dateField("start",tr("Empieza", "Starts"),!allowEmptyWorkDates)}
                 {dateField("end",tr("Termina", "Ends"),!allowEmptyWorkDates)}
                 {allowEmptyWorkDates&&<p className="text-sm text-[#68778d]">{row?.stage==='new'||row?.stage==='quoting'?tr("Puede dejar ambas fechas vacías para programarlo después. Si define un nuevo horario, el proyecto quedará agendado.","Leave both dates blank to schedule later. Setting a new time schedules the job."):tr("Puede conservar el proyecto sin fechas registradas.","You can keep this job without recorded dates.")}</p>}
-                <ProMoreOptions>
+                <ProMoreOptions siempre>
                 <div role="group" aria-label={forms("duration")} className="space-y-2"><p className="text-sm text-[#68778d]">{forms("duration")}</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map(minutes=><Button key={minutes} type="button" variant="secondary" onClick={event=>{const form=event.currentTarget.closest('form');if(!form)return;const start=form.elements.namedItem('start') as HTMLInputElement,end=form.elements.namedItem('end') as HTMLInputElement;const at=Date.parse(start.value+'-06:00');if(!Number.isFinite(at)){start.focus();start.reportValidity();return;}end.dispatchEvent(new CustomEvent(CR_DATETIME_SET,{detail:agendaWallTime(new Date(at+minutes*60000).toISOString())}));}}>{forms("minutes",{count:minutes})}</Button>)}</div></div>
                 <input type="hidden" name="quoteId" value={legacyQuote} />
                 <input

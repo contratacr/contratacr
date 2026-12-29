@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {WorkCreditLedger} from './work-credit-ledger';
@@ -369,7 +370,7 @@ function PaymentFields({c,en,list,entryId,draft,saving,onChange}:{c:Copy;en:bool
 }
 function ManualFields({c,list,draft,saving,onChange,dateLabel}:{c:Copy;list:CreditList;draft:{receivedOn:string;method:CreditMethod;reference:string};saving:boolean;onChange:(next:Partial<{receivedOn:string;method:CreditMethod;reference:string}>)=>void;dateLabel?:string}){
  return <>
-  <label className={label}>{dateLabel??c.receivedOn}<input data-credit-field="receivedOn" type="date" className={field} max={list.today} value={draft.receivedOn} disabled={saving} onChange={event=>onChange({receivedOn:event.target.value})}/></label>
+  <label className={label}>{dateLabel??c.receivedOn}<CampoFecha data-credit-field="receivedOn" max={list.today} value={draft.receivedOn} disabled={saving} onChange={event=>onChange({receivedOn:event.target.value})}/></label>
   <label className={label}>{c.method}<Desplegable className="mt-1" data-credit-field="method" value={draft.method} disabled={saving} onChange={event=>onChange({method:event.target.value as CreditMethod})}>{creditMethods.map(method=><option key={method} value={method}>{c.methods[method]}</option>)}</Desplegable></label>
   <label className={label+' sm:col-span-2'}>{c.reference}<input data-credit-field="reference" className={field} maxLength={160} value={draft.reference} disabled={saving} onChange={event=>onChange({reference:event.target.value})}/></label>
  </>;
@@ -385,7 +386,7 @@ function CreateForm({c,en,form,list,busy,saving,onChange,onSubmit,onCancel}:{c:C
   <div className="grid gap-3 sm:grid-cols-2">
    <label className={label+' sm:col-span-2'}>{c.creditTitle}<input data-credit-field="title" className={field} maxLength={160} placeholder={c.titlePlaceholder[form.kind]} value={d.title} disabled={busy} onChange={event=>set({title:event.target.value})}/></label>
    <label className={label}>{c.amount}<input data-credit-field="amount" inputMode="decimal" className={field} value={d.amount} disabled={busy} onChange={event=>set({amount:event.target.value})}/></label>
-   {form.kind==='retainer'&&<label className={label}>{c.requestedOn}<input data-credit-field="requestedOn" type="date" className={field} value={d.requestedOn} disabled={busy} onChange={event=>set({requestedOn:event.target.value})}/></label>}
+   {form.kind==='retainer'&&<label className={label}>{c.requestedOn}<CampoFecha data-credit-field="requestedOn" value={d.requestedOn} disabled={busy} onChange={event=>set({requestedOn:event.target.value})}/></label>}
    {form.kind==='credit_note'&&<label className={label+' sm:col-span-2'}>{c.reason}<input data-credit-field="reason" className={field} maxLength={300} value={d.reason} disabled={busy} onChange={event=>set({reason:event.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.reasonHelp}</span></label>}
    {form.kind==='overpayment'&&<PaymentFields c={c} en={en} list={list} entryId={d.entryId} draft={d} saving={busy} onChange={next=>set(next)}/>}
    <label className={label+' sm:col-span-2'}>{c.note}<textarea data-credit-field="note" className={field+' min-h-24 py-2'} maxLength={2000} value={d.note} disabled={busy} onChange={event=>set({note:event.target.value})}/></label>
