@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, Menu, Sparkles, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,13 +19,14 @@ import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { OPEN_IN_BUSINESS } from "@/lib/pro/business-tab";
 import { proHubItemActive } from "@/lib/pro/hub-sections";
-import { backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
+import { PRO_PATH_CHANGED, backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
 import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
 import type { NegocioInicial } from "@/lib/pro/pro-space-profile";
 import { storeSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
 import { cn } from "@/lib/utils";
 import { irArriba, regresoPorHistorial } from "@/lib/volver-por-historial";
+import { EnPanelDeNegocio } from "./en-panel-de-negocio";
 import { openProMenuItem } from "./management-shell";
 import { ProSectionLoading } from "./pro-section-loading";
 import { ProGroupRows } from "./pro-panel-nav";
@@ -42,6 +44,11 @@ const SECCIONES = new Set(["pro_tools", "pro_company", "pro_projects", "pro_file
 /** The header slot some sections fill with their own «+» or «…». Only one per id: the header shown at this width has it. */
 const HUECOS: Record<string, string> = { pro_files: "pro-company-file-actions", pro_leads: "pro-lead-actions", pro_estimates: "pro-estimate-actions" };
 
+/** A page of the panel with its own address (an open project, the team, the restaurant, the inventory): what follows /dashboard/pro/. */
+const paginaDe = (ruta: string) => /\/dashboard\/pro\/(.+?)\/?$/.exec(ruta)?.[1] ?? null;
+/** The title of each page; an open project brings its own, and the team is a section of the menu. */
+const TITULOS = { asistente: "asistente", "reservas-mesa": "reservas-mesa", menu: "menu", lugar: "lugar", "inventario/vehiculos": "vehiculos", "inventario/inmuebles": "inmuebles" } as const;
+
 /** A plain click is ours; with a key or the middle button it is the browser's (another tab). */
 const esToqueNormal = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
@@ -50,19 +57,26 @@ const esToqueNormal = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrl
  * the frame, once: moving to another section changes the title, the row that is marked and the body, never the frame. Who may enter is
  * decided by the server (requirePro) and by each route; nothing here grants anything.
  * `cuenta`: the account the server let in; without it (a member of a company) the sections wait for their own check.
+ * `suelto`: drawn by the page and not by the layout (first visit): another address loads the document, which brings the shared frame.
+ * `children`: the page of this address (dashboard/pro/layout.tsx); empty for the sections, which are drawn here and stay mounted while a page is open.
  */
-export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: NegocioInicial }) {
+export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cuenta?: string; inicial: NegocioInicial; suelto?: boolean; children?: ReactNode }) {
   const t = useTranslations("NegocioPanel");
   const tCabecera = useTranslations("header");
   const locale = useLocale();
   const en = locale === "en";
   const base = `${prefijoDeIdioma(locale)}/dashboard`;
   const params = useProSearchParams();
+  const router = useRouter();
+  const ruta = usePathname() ?? "", busqueda = useSearchParams()?.toString() ?? "";
+  const pagina = paginaDe(ruta), proyecto = !!pagina?.startsWith("trabajo/");
+  // The router commits an address without telling the screens that read it from the browser: they are told before the paint.
+  useLayoutEffect(() => { window.dispatchEvent(new Event(PRO_PATH_CHANGED)); }, [ruta, busqueda]);
   const pedida = panelProTab(params.get("tab") ?? "pro_tools");
   const tab = SECCIONES.has(pedida) ? pedida : "pro_tools";
   const grupo = params.get("grupo");
   const preparando = params.get("prepararVisita") === "1";
-  const enInicio = tab === "pro_tools" && !preparando;
+  const enInicio = !pagina && tab === "pro_tools" && !preparando;
   const inicio = enInicio && !grupo;
 
   // The server's answer is painted at once and stored for the sections; the request of this page keeps it current.
@@ -72,19 +86,22 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
   const grupos = useMemo(() => proMenuGroups(en, lugar, sencillo), [en, lugar, sencillo]);
   const items = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
   const pestanaDelMenu = tab === "pro_estimates" ? "quotes" : tab;
-  const activo = (item: ProMenuItem) => proHubItemActive(item, items, pestanaDelMenu, params);
-  const titulo = panelProTitle(en, lugar, tab, params, sencillo) ?? proMenuHomeLabel(en);
+  const activo = (item: ProMenuItem) => pagina
+    ? proyecto ? item.tab === "pro_projects" : pagina === "equipo" ? item.tab === "pro_team" : !!item.href?.endsWith(`/dashboard/pro/${pagina}`)
+    : proHubItemActive(item, items, pestanaDelMenu, params);
+  const titulo = (pagina && (pagina in TITULOS ? t(`pages.${TITULOS[pagina as keyof typeof TITULOS]}`) : panelProTitle(en, lugar, proyecto ? "pro_projects" : "pro_team", new URLSearchParams(), sencillo))
+    || !pagina && panelProTitle(en, lugar, tab, params, sencillo)) || proMenuHomeLabel(en);
 
   const { user } = useAuth();
   const actor = user?.id ?? cuenta ?? null;
   useEffect(() => { setProNavigationAccount(actor); return () => setProNavigationAccount(null); }, [actor]);
   useDarkStatusBar(true, true);
   const telefono = useIsProPhone();
-  const hueco = HUECOS[tab] ?? null;
+  const hueco = pagina ? null : HUECOS[tab] ?? null;
   const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
 
   // Every section opens at its top; coming back through the history keeps the place.
-  const pantalla = `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}`;
+  const pantalla = pagina ? proyecto ? pagina.split("/").slice(0, 2).join("/") : pagina : `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}`;
   const primera = useRef(true);
   useEffect(() => {
     const alAbrir = primera.current;
@@ -93,17 +110,32 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
     iniciarSeccionArriba();
   }, [pantalla]);
 
+  /** Another address of this panel: the frame stays and only the content changes. The open editor is asked first. */
+  const irDentro = useCallback((destino: string, enSuLugar = false) => {
+    if (!proMayLeave(destino)) return;
+    if (suelto) window.location[enSuLugar ? "replace" : "assign"](destino);
+    else if (enSuLugar) router.replace(destino, { scroll: false }); else router.push(destino, { scroll: false });
+  }, [router, suelto]);
+  /** A link of a page to another address of the panel does not load the document again. */
+  const alTocarEnlace = (e: MouseEvent<HTMLElement>) => {
+    const enlace = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+    if (!enlace || e.defaultPrevented || !esToqueNormal(e) || enlace.target && enlace.target !== "_self" || enlace.hasAttribute("download") || enlace.origin !== window.location.origin) return;
+    if (!enlace.pathname.startsWith(`${base}/pro/`) && enlace.pathname !== `${base}/pro` || enlace.pathname === window.location.pathname && enlace.hash) return;
+    e.preventDefault();
+    irDentro(enlace.pathname + enlace.search);
+  };
+
   // The assistant, open over the panel, asks for one of its screens: no page load.
   useEffect(() => {
     const abrir = (evento: Event) => {
       const ruta = (evento as CustomEvent<{ ruta?: string }>).detail?.ruta;
       if (!ruta) return;
       evento.preventDefault();
-      pushProPath(ruta);
+      if (paginaDe(window.location.pathname)) irDentro(ruta); else pushProPath(ruta);
     };
     window.addEventListener(OPEN_IN_BUSINESS, abrir);
     return () => window.removeEventListener(OPEN_IN_BUSINESS, abrir);
-  }, []);
+  }, [irDentro]);
 
   const [menu, setMenu] = useState(false);
   const cerrarMenu = useCallback(() => setMenu(false), []);
@@ -120,6 +152,13 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
   /** «←»: a step open inside the section → the section's origin (its group, when it was opened there) → the home → Mi panel. */
   function volver() {
     if (inicio) { irAMiPanel(true); return; }
+    // An open project has its own steps: its arrow is the one that knows them (hidden on a phone, where this one is in its place).
+    if (proyecto) {
+      const suya = document.querySelector<HTMLElement>("[data-negocio-pagina] [data-job-route] > header [data-native-back]");
+      if (suya) suya.click(); else irDentro(`${base}/pro?tab=pro_projects`, true);
+      return;
+    }
+    if (pagina) { irDentro(`${base}/pro?tab=pro_tools`, true); return; }
     if (enInicio) { proUp(null); return; }
     const delGrupo = panelProGroup(en, lugar, tab, params, sencillo) || null;
     // An editor with unsaved changes keeps the screen: it shows its own notice.
@@ -131,9 +170,14 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
 
   const direccion = (item: ProMenuItem) => item.href ?? `${base}/pro?${new URLSearchParams({ tab: item.team ? "pro_team" : panelProTab(item.tab), ...item.extra })}`;
   const abrir = (item: ProMenuItem | null) => {
+    if (pagina || item?.href) {
+      const destino = item ? direccion(item) : `${base}/pro?tab=pro_tools`;
+      if (destino !== currentProPath()) irDentro(destino);
+      return;
+    }
     if (!item) { if (!inicio) navigatePro("pro_tools"); return; }
     // The row of the section that is open, with nothing else open inside, stays where it is.
-    if (!item.href && currentProPath() === direccion(item)) return;
+    if (currentProPath() === direccion(item)) return;
     openProMenuItem(item, en);
   };
   const alTocar = (item: ProMenuItem | null) => (e: MouseEvent) => {
@@ -202,7 +246,7 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
 
       <main id="contenido" className="min-w-0 flex-1">
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
-          <div className="mb-5 hidden min-h-11 items-center gap-2 lg:flex">
+          <div className={cn("mb-5 hidden min-h-11 items-center gap-2", !proyecto && "lg:flex")}>
             {!inicio && (
               <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={t("backToHome")} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
                 <ArrowLeft className={CABECERA_GLIFO} />
@@ -213,11 +257,15 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
             <div data-pro-section-actions-slot className="flex shrink-0 items-center" />
           </div>
           <SaveStatusProvider>
-            <div data-dashboard-current={tab} className="dashboard-section-content min-w-0">
+            <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
               <ProAccessConfirmed.Provider value={cuenta}>
-                <PanelBodyReady.Provider value={accesoAlInicio}>
-                  <NegocioSecciones tab={tab} urlTab={params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} />
+                <PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
+                  <NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} />
                 </PanelBodyReady.Provider>
+                <EnPanelDeNegocio.Provider value={true}>
+                  {/* On a phone the header above has the arrow of an open project, and the restaurant's links have the menu. */}
+                  <div data-negocio-pagina={pagina ?? undefined} onClick={alTocarEnlace} className="min-w-0 max-lg:[&_[data-job-route]>header>[data-native-back]]:hidden [&_[data-place-module-link='pro']]:hidden">{children}</div>
+                </EnPanelDeNegocio.Provider>
               </ProAccessConfirmed.Provider>
             </div>
           </SaveStatusProvider>

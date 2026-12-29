@@ -4255,7 +4255,15 @@
     "openMenu": "Open the My business menu",
     "closeMenu": "Close the menu",
     "menu": "My business sections",
-    "business": "Business"
+    "business": "Business",
+    "pages": {
+      "asistente": "Assistant",
+      "reservas-mesa": "Table reservations",
+      "menu": "Menu",
+      "lugar": "My place",
+      "vehiculos": "Vehicles",
+      "inmuebles": "Properties"
+    }
   },
   "ProRouteCopy": {
     "estimatesTitle": "Estimates | ContrataCR",

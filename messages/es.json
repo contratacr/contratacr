@@ -4255,7 +4255,15 @@
     "openMenu": "Abrir el menú de Mi negocio",
     "closeMenu": "Cerrar el menú",
     "menu": "Secciones de Mi negocio",
-    "business": "Negocio"
+    "business": "Negocio",
+    "pages": {
+      "asistente": "Asistente",
+      "reservas-mesa": "Reservas de mesa",
+      "menu": "Menú",
+      "lugar": "Mi lugar",
+      "vehiculos": "Vehículos",
+      "inmuebles": "Inmuebles"
+    }
   },
   "ProRouteCopy": {
     "estimatesTitle": "Cotizaciones | ContrataCR",

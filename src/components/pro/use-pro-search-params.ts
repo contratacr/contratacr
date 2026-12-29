@@ -1,7 +1,7 @@
 'use client';
 import {createContext,useContext,useMemo,useState,useSyncExternalStore} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
-import {PRO_PATH_CHANGED,proCanonicalPath} from '@/lib/pro/navigation';
+import {PRO_PATH_CHANGED,proCanonicalPath,proJobRoute} from '@/lib/pro/navigation';
 import {onPopstateFirst} from '@/lib/popstate-first';
 let traversalGuard:((event:PopStateEvent)=>boolean)|null=null;
 // External-store updates can synchronously replace the active modal guard. A
@@ -22,16 +22,21 @@ function subscribe(update:()=>void){const notify=(event:Event)=>{if(event.type==
 // Round 9: a job route (/dashboard/pro/trabajo/<id>/<section>) reads as its query form
 // (tab=pro_agenda&cita=<id>&vistaTrabajo=<section>), so every Pro screen keeps one address model.
 const canonicalSearch=(path:string)=>{const canonical=proCanonicalPath(path),index=canonical.indexOf('?');return index<0?'':canonical.slice(index);};
+/** The page of an address: a project is one page in all its sections, and the prefix of the default language does not count. */
+const pageKey=(path:string)=>{const job=proJobRoute(path);return job?'job:'+job.id:path.replace(/^\/es(?=\/|$)/,'').replace(/\/$/,'');};
 const snapshot=()=>canonicalSearch(window.location.pathname+window.location.search);
 /** A section kept mounted while hidden (pro-keep-alive.tsx) belongs to one `tab`: an address of another section
- * never reaches it, so its open record, filters and view are still there when it is shown again. */
+ * never reaches it (nor does an open project, whose address reads as tab=pro_agenda), so its open record, filters and view are still there when it is shown again. */
 export const ProSectionTabContext=createContext<string|null|undefined>(undefined);
 // Pro uses query-only screens. After a history traversal Next can retain the
 // rendered search of its cached tree; the browser URL remains authoritative.
 export function useProSearchParams(enabled=true,additionalTabs:readonly string[]=[]){
  const next=useSearchParams(),pathname=usePathname()??'';
- const live=useSyncExternalStore(subscribe,snapshot,()=>canonicalSearch(pathname+'?'+next.toString()));
- const section=useContext(ProSectionTabContext),mine=section===undefined||new URLSearchParams(live).get('tab')===section;
+ const stored=useSyncExternalStore(subscribe,snapshot,()=>canonicalSearch(pathname+'?'+next.toString()));
+ // While the router opens another page of the panel (a section ↔ an open project) it renders before the browser has the new address:
+ // the address of that render is the router's, or a section would read for a moment the address that is being left.
+ const live=typeof window!=='undefined'&&pageKey(window.location.pathname)!==pageKey(pathname)?canonicalSearch(pathname+'?'+next.toString()):stored;
+ const section=useContext(ProSectionTabContext),mine=section===undefined||!proJobRoute(pathname)&&new URLSearchParams(live).get('tab')===section;
  const [own,setOwn]=useState(live);
  if(mine&&section!==undefined&&own!==live)setOwn(live);
  const search=mine?live:own;

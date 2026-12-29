@@ -9,7 +9,7 @@ import { PRO_WS_COOKIE } from './workspace-gate';
 import {businessDb} from './core/door';
 import {PRO_ADMINS_ONLY} from './enabled';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
-export async function requirePro(options?:{returnTo:string;locale:string}) {
+export async function requirePro(options?:{returnTo:string;locale:string;/** Only looks: the first visit of a professional does not start its free membership (entrada-pro.ts). */sinEstrenar?:boolean}) {
  const user = await safeGetUser(await createClient());
  if (!user) redirect(options?prefijoDeIdioma(options.locale)+'/login?redirect='+encodeURIComponent(options.returnTo):'/login');
  const deniedTarget=options?prefijoDeIdioma(options.locale)+'/dashboard/profesional?tab=home':'/dashboard';
@@ -29,7 +29,7 @@ export async function requirePro(options?:{returnTo:string;locale:string}) {
  }
  // An account that has not set up its business yet does that first and lands back in Pro.
  if (options && !profile.is_provider && profile.role !== 'professional') redirect(prefijoDeIdioma(options.locale)+'/registro/profesional?redirect='+encodeURIComponent(options.returnTo));
- const { grant, error: grantError } = await proLaunchGrant(db, user.id, profile);
+ const { grant, error: grantError } = await proLaunchGrant(db, user.id, options?.sinEstrenar ? null : profile);
  if (grantError || !hasProAccess(profile, grant, banned)) redirect(deniedTarget);
  return user;
 }
