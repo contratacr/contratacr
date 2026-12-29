@@ -819,8 +819,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(agreg|anad|sum|add).{0,12}(un |otro |mas |another |a )?(servicio|servicios|service|services)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "Para agregar un servicio abra su panel, entre a \"Servicios\" y toque \"Agregar servicio\": elija el servicio, describa qué incluye y ponga su precio de referencia. Aparece en su perfil y en las búsquedas de esa categoría.",
-      en: "To add a service open your panel, go to \"Services\" and tap \"Add service\": pick the service, describe what it includes and set a reference price. It shows on your profile and in searches for that category.",
+      es: "Para agregar un servicio abra su panel, entre a \"Servicios\" y toque \"Agregar servicio\": elija el servicio, describa qué incluye y ponga su precio de referencia. Aparece en su perfil y en las búsquedas.",
+      en: "To add a service open your panel, go to \"Services\" and tap \"Add service\": pick the service, describe what it includes and set a reference price. It shows on your profile and in searches.",
     },
     cta: { es: "Ir a Servicios", en: "Open Services" },
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=services`,

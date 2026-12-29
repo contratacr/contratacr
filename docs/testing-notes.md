@@ -7039,3 +7039,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Al buscar y navegar se dice «Servicios» y «Ver todos los servicios» en vez de «Categorías» (dueño 2026-12-29; cambia lo del 11-dic): menú, Explorar, portada, pie, barra de abajo, filtros, asistente y guías. También en el registro, el editor del perfil («Agregar servicio», «Qué incluye»), promociones y filtros. En empleos es «Área» y al registrar un negocio, «Tipo de negocio». El asistente también dice «servicio» («Agregar servicio», «No encontré un servicio…»). «Categoría» se queda solo en gastos y productos.
 - [ ] Mi negocio > Soporte: «Necesito ayuda» o «Tengo una sugerencia». La sugerencia no pide prioridad y llega a Soporte del admin con el asunto «Sugerencia: …».
 - [ ] Una reseña ya no muestra barras «\\» antes de un punto o un signo.
+
+### Asistente: cómo se hace algo en la app (2026-12-29)
+
+- [ ] «Cómo agrego un servicio a mi perfil», «cuántos servicios puedo poner», «cómo cambio mi horario» y «how do I post a job» dicen dónde se hace y dan el botón; no mandan a Soporte.
+- [ ] «Cómo subo mis precios sin perder clientes» sigue siendo un consejo.
