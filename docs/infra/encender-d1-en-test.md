@@ -219,7 +219,12 @@ La segunda dice qué `_SYNC`, `_READ` y `_WRITE` hay, porque D1 no las conoce. L
 |---|---|---|
 | `estados.cases` y `estados.quotes` | `cases_db_no` y `quotes_db_no` en 0, y `_d1_no` pocas. Iban 11 iguales y 0 distintas | `v='1'`, primero `cases`; `quotes`, un día después de desplegar (`estados-primero-d1.md`, sección 7) |
 | `avisos.push` | `push_other` en 0, y `push_only_db` y `push_only_d1` muy pocas frente a `push_same` | `v='1'`, y un aviso a un teléfono: suena una vez (`push-directo.md`, sección 5) |
-| `comparador.scope` | ninguna `sombra.dif_comparador…` en un día de uso | `v='all'` (`comparador-d1.md`, sección 6) |
+
+**`comparador.scope`: encendido en test (`all`) el 2026-12-29.** Antes del cambio: 195 respuestas iguales y ninguna `dif_comparador…` en sus siete partes, del 27 al 29; las mismas líneas y los productos en el mismo orden en seis pantallas de `/precios` antes y después (solo cambia de lugar el bloque de filtros en el HTML). No se corrió `compare.mjs`, que el paso 5 pide antes de encender: `CLOUDFLARE_API_TOKEN` no está en el `.env.test` revisado. Apagar al instante, sin desplegar (`compare` en vez de `off` para volver a comparar):
+
+```
+npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "update copy_state set v='off' where area='comparador' and k='scope'"
+```
 
 **Apagados**
 
@@ -242,4 +247,4 @@ La segunda dice qué `_SYNC`, `_READ` y `_WRITE` hay, porque D1 no las conoce. L
 | Permiso de Pro en una pregunta | sin confirmar | 851, 927, `PRO_PERMISSION_ONE_QUESTION=1` y `PRO_PERMISSION_GATE=1` | es de Supabase: `select k,v from public.pro_permission_state` (`pro-permiso-una-pregunta.md`, sección 9) |
 | Archivos en R2 | sin confirmar | el depósito, `FILES_R2=1` y dos secretos | `archivos-r2.md`, sección 4 |
 
-**Orden sugerido:** los tres que comparan; `votos.scope`; el menú y lo del dueño; `asks`, `visits`, `hour` y `doors` en `compare`; archivos; mensajes al final y de uno en uno. No encender dos el mismo rato: si algo sale distinto, no se sabe cuál fue. Cada uno se devuelve con el mismo `update` y su valor de antes, sin desplegar.
+**Orden sugerido:** los que comparan; `votos.scope`; el menú y lo del dueño; `asks`, `visits`, `hour` y `doors` en `compare`; archivos; mensajes al final y de uno en uno. No encender dos el mismo rato: si algo sale distinto, no se sabe cuál fue. Cada uno se devuelve con el mismo `update` y su valor de antes, sin desplegar.
