@@ -21,3 +21,23 @@ export function officialMinimumOver(official, job, low) {
   const minimum = official.filter((o) => o.kind === 'minimo' && (work ? o.es === work : unit?.test(o.unitEs))).sort((a, b) => a.low - b.low)[0];
   return minimum && low < minimum.low ? minimum : undefined;
 }
+
+// Dates of an official figure. data.json is static, so they are checked again when it is read, not only when it is built.
+/** The date in Costa Rica (UTC-6 all year), YYYY-MM-DD. */
+export const crDay = (now = Date.now()) => new Date(now - 6 * 3600_000).toISOString().slice(0, 10);
+/**
+ * The official figures that have not expired on `today`, including those approved that start later (the guide says from when).
+ * @template {{ validTo?: string }} T
+ * @param {readonly T[]} official
+ * @param {string} [today] YYYY-MM-DD
+ * @returns {T[]}
+ */
+export const notExpired = (official, today = crDay()) => official.filter((o) => !(o.validTo && o.validTo < today));
+/**
+ * The ones that apply on `today`: not expired and already started.
+ * @template {{ validFrom?: string, validTo?: string }} T
+ * @param {readonly T[]} official
+ * @param {string} [today] YYYY-MM-DD
+ * @returns {T[]}
+ */
+export const inForceOn = (official, today = crDay()) => notExpired(official, today).filter((o) => !(o.validFrom && o.validFrom > today));

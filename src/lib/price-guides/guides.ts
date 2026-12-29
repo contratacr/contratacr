@@ -1,6 +1,6 @@
 import raw from "./data.json";
 import summary from "./summary.json";
-import { officialMinimumOver } from "./official-minimum.mjs";
+import { inForceOn, officialMinimumOver } from "./official-minimum.mjs";
 import type { NoTypical, PriceUnit } from "./format";
 import { money } from "./format";
 export { money };
@@ -27,10 +27,15 @@ export function estimate(job: PriceJob): { low: number; high: number } {
   const { low, high } = job.level === "range" ? job : ESTIMATES.get(job.id)!;
   return { low, high };
 }
-// Jobs whose estimate starts below the official minimum: only the official figure is shown for them.
-const OVER = new Map(PRICE_GUIDES.flatMap((g) => g.jobs.flatMap((j) => { const o = officialMinimumOver(g.official, j, estimate(j).low); return o ? [[j.id, o] as const] : []; })));
-/** The official minimum to show in place of the estimated price of a job, or undefined when the estimate is shown. */
-export const officialInstead = (job: PriceJob): OfficialPrice | undefined => OVER.get(job.id);
+const GUIDE_OF = new Map(PRICE_GUIDES.flatMap((g) => g.jobs.map((j) => [j.id, g] as const)));
+/**
+ * The official minimum to show in place of the estimated price of a job, or undefined when the estimate is shown. Only a
+ * figure that applies today counts.
+ */
+export function officialInstead(job: PriceJob): OfficialPrice | undefined {
+  const guide = GUIDE_OF.get(job.id);
+  return guide && officialMinimumOver(inForceOn(guide.official), job, estimate(job).low);
+}
 /** The same, for who has the job by its name (the assistant). */
 export function officialInsteadOf(service: string, jobName: string): OfficialPrice | undefined {
   const job = priceGuide(service)?.jobs.find((j) => j.es === jobName);

@@ -14,6 +14,7 @@ import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { guideFactors, guideQuestion } from "@/lib/price-guides/copy";
 import { dateLabel } from "@/lib/price-guides/format";
+import { crDay, notExpired } from "@/lib/price-guides/official-minimum.mjs";
 import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuideId, priceGuidePath, officialInstead, RETIRED_GUIDES } from "@/lib/price-guides/guides";
 import { guideQuestions } from "@/lib/price-guides/questions";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
@@ -24,7 +25,7 @@ const COPY = {
   es: {
     index: "Guías de precios", jobs: "Más precios por trabajo",
     referencesNote: "Cuando hay pocos precios publicados, o la mayoría es de una misma zona, damos el precio estimado sin un precio típico.",
-    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", minimo: "Mínimo oficial", tarifa: "Tarifa oficial", validFrom: "rige desde", validTo: "hasta",
+    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", minimo: "Mínimo oficial", tarifa: "Tarifa oficial", validFrom: "rige desde", startsOn: "regirá desde", validTo: "hasta",
     factors: "Qué cambia el precio", how: "Cómo obtuvimos estos precios",
     howBody: [
       "Usamos precios publicados en Costa Rica. No son precios de ContrataCR.",
@@ -40,7 +41,7 @@ const COPY = {
   en: {
     index: "Price guides", jobs: "More prices by job",
     referencesNote: "When few prices are published, or most are from one area, we give the estimated price without a typical one.",
-    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", minimo: "Official minimum", tarifa: "Official fee", validFrom: "in force since", validTo: "until",
+    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", minimo: "Official minimum", tarifa: "Official fee", validFrom: "in force since", startsOn: "takes effect", validTo: "until",
     factors: "What changes the price", how: "How we got these prices",
     howBody: [
       "We use prices published in Costa Rica. They are not prices of ContrataCR.",
@@ -79,6 +80,7 @@ export default async function PriceGuidePage({ params }: Params) {
   const [first, ...rest] = guide.jobs;
   const estimated = guide.jobs.filter((j) => !officialInstead(j));
   const hasReference = estimated.some((j) => j.level === "reference");
+  const today = crDay(), officialList = notExpired(guide.official, today);
   const factors = guideFactors(guide.service, locale);
   const group = getCategoryGroupId(guide.service);
   const others = PRICE_GUIDES.filter((g) => g.service !== guide.service && getCategoryGroupId(g.service) === group);
@@ -121,14 +123,14 @@ export default async function PriceGuidePage({ params }: Params) {
             <div className="space-y-3">{rest.map((job) => <PriceJobCard key={job.id} job={job} en={en} />)}</div>
           </section>
         )}
-        {guide.official.length > 0 && (
+        {officialList.length > 0 && (
           <section aria-labelledby="guia-oficial" data-price-official>
             <h2 id="guia-oficial" className="text-xl font-extrabold">{c.official}</h2>
             <p className="mb-3 mt-1 text-[15px] leading-6 text-[#52627a]">{c.officialNote}</p>
             <ul className="space-y-3">
-              {guide.official.map((o) => (
+              {officialList.map((o) => (
                 <li key={`${o.es} ${o.validFrom ?? ""}`} className="text-[15px] leading-6">
-                  <span className="font-semibold">{o[en ? "en" : "es"]}.</span> {c[o.kind]}: <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}{o.high ? ` ${en ? "to" : "a"} ${money(o.high, "CRC", en)}` : ""}</span> {o[en ? "unitEn" : "unitEs"]}. {o.noteEs ? `${o[en ? "noteEn" : "noteEs"]} ` : ""}<a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>{o.validFrom ? `, ${c.validFrom} ${dateLabel(o.validFrom, en)}` : ""}{o.validTo ? ` ${c.validTo} ${dateLabel(o.validTo, en)}` : ""}.
+                  <span className="font-semibold">{o[en ? "en" : "es"]}.</span> {c[o.kind]}: <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}{o.high ? ` ${en ? "to" : "a"} ${money(o.high, "CRC", en)}` : ""}</span> {o[en ? "unitEn" : "unitEs"]}. {o.noteEs ? `${o[en ? "noteEn" : "noteEs"]} ` : ""}<a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>{o.validFrom ? `, ${o.validFrom > today ? c.startsOn : c.validFrom} ${dateLabel(o.validFrom, en)}` : ""}{o.validTo ? ` ${c.validTo} ${dateLabel(o.validTo, en)}` : ""}.
                 </li>
               ))}
             </ul>

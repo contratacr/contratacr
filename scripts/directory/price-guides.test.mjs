@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildGuides, checkOfficial, checkTerms, lightList, PENDING_LIMIT, sourceKey, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
+import { crDay, inForceOn, notExpired } from '../../src/lib/price-guides/official-minimum.mjs';
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
@@ -167,4 +168,23 @@ test('what goes to the screens has one estimate per job, with VAT, and never who
   }
   // Neither the page nor its cards reads the sources' names or addresses.
   for (const f of ['../../src/components/price-guides/price-table.tsx', '../../src/app/[locale]/guias-de-precios/[servicio]/page.tsx']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /\.sources\b|PriceSource|s\.url/, f);
+});
+
+// data.json is static: what expires between two builds has to stop showing by itself (round 110).
+const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
+test('an official figure leaves on its date even if the guides are not built again', () => {
+  const { official } = guides.find((g) => g.service === 'psicologia');
+  assert.ok(official.length && official.every((o) => o.validTo === '2026-12-31'));
+  assert.equal(notExpired(official, '2026-12-31').length, official.length);
+  assert.equal(notExpired(official, '2027-01-01').length, 0);
+});
+test('a figure approved for later is listed with its date and does not count yet', () => {
+  const cert = guides.find((g) => g.service === 'notaria').official.filter((o) => o.es.startsWith('Certificación literal'));
+  assert.deepEqual(notExpired(cert, '2026-12-29').map((o) => o.low), [2930, 2820]);
+  assert.deepEqual(inForceOn(cert, '2026-12-29').map((o) => o.low), [2930]);
+  assert.deepEqual(inForceOn(cert, '2027-01-01').map((o) => o.low), [2820]);
+});
+test('the day changes at midnight in Costa Rica, not in UTC', () => {
+  assert.equal(crDay(Date.parse('2027-01-01T05:59:00Z')), '2026-12-31');
+  assert.equal(crDay(Date.parse('2027-01-01T06:00:00Z')), '2027-01-01');
 });
