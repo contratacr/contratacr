@@ -1,6 +1,7 @@
 'use client';
 
-import {useEffect,useRef,type ReactNode} from 'react';
+import {useContext,useEffect,useRef,type ReactNode} from 'react';
+import {EnPanelDeNegocio} from './en-panel-de-negocio';
 import {ProAppSupport} from './pro-app-support';
 import dynamic from 'next/dynamic';
 import {reconnectingImport} from '@/lib/reconnecting-import';
@@ -60,15 +61,16 @@ export function ProSpace({profile}:{profile:ProSpaceProfile}){
  const requested=params.get('tab')||'pro_tools',tab=Object.hasOwn(baseLabels,requested)?requested:'pro_tools';
 
  // Round 9: on the job's own route the job page brings its own title and back arrow.
- const jobRoute=!!proJobRoute(usePathname()??'');
- useEffect(()=>{setProNavigationAccount(user?.id??null);return()=>setProNavigationAccount(null);},[user?.id]);
+ const dentro=useContext(EnPanelDeNegocio),jobRoute=!!proJobRoute(usePathname()??'');
+ // Inside the panel the account of the history belongs to the panel, which outlives this page.
+ useEffect(()=>{if(dentro)return;setProNavigationAccount(user?.id??null);return()=>setProNavigationAccount(null);},[dentro,user?.id]);
  const navigating=useProSectionNavigation(user?.id);
  // The section a fresh document opens on already starts at the top (see documentoRecienAbierto).
  const firstSection=useRef(true);
  useEffect(()=>{const first=firstSection.current;firstSection.current=false;if(first&&documentoRecienAbierto())return;iniciarSeccionArriba();},[tab]);
 
  // It always takes over from the route skeleton (loading.tsx), so it shows at once: one skeleton, not skeleton, blank, skeleton.
- if(loading||sameAccount&&!access.ready&&!access.error)return <main aria-busy="true"><ProSkeleton inmediato/></main>;
+ if(loading||sameAccount&&!access.ready&&!access.error)return dentro?<ProSkeleton inmediato/>:<main aria-busy="true"><ProSkeleton inmediato/></main>;
  if(!sameAccount||!access.enabled)return <main className="space-y-4 p-6"><p role="alert">{access.error?(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.'):(en?'Pro access is unavailable for this session.':'Pro no está disponible para esta sesión.')}</p>{access.error&&<Button onClick={access.retry}>{en?'Retry':'Reintentar'}</Button>}<Button variant="secondary" onClick={()=>window.location.assign((en?'/en':'')+'/dashboard/profesional')}>{en?'Back to My panel':'Volver a Inicio'}</Button></main>;
  return <ProFrame tab={tab} labels={labels} subtitle={profile.name} slug={profile.slug} navigating={navigating} jobRoute={jobRoute}>
     {/* The «Solicitudes | Clientes» switch is gone (owner 2026-12-11): both are rows of «Clientes y ventas», as in Mi panel. */}
@@ -90,7 +92,9 @@ export function ProSpace({profile}:{profile:ProSpaceProfile}){
  * 2026-12-12: ContrataCR Pro is part of Mi panel, so the header is the site's own (as in Mi panel) and there is no Pro
  * badge, Pro home, «Volver a ContrataCR» or Pro bottom bar; the job page brings its own title and back arrow. */
 export function ProFrame({navigating,children}:{tab?:string;labels?:Record<string,string>;subtitle?:string;slug?:string|null;navigating:boolean;jobRoute?:boolean;children:ReactNode}){
- const phone=useIsProPhone();
+ const phone=useIsProPhone(),dentro=useContext(EnPanelDeNegocio);
+ // Inside the panel of «Mi negocio» (dashboard/pro/layout.tsx) the header, the menu, the notices and <main> are the panel's.
+ if(dentro)return <div data-pro-section-content inert={navigating} aria-busy={navigating}>{children}</div>;
  return <div data-independent-pro className="flex min-h-screen flex-col bg-white text-[#162543]">
   {phone?<div style={{paddingTop:"var(--ccr-safe-top, env(safe-area-inset-top))"}} className="bg-white"><div className="px-4 py-1 empty:hidden"><RunningTimerIndicator/></div><ProBlockedNavigationNotice/></div>:<><Navbar mobileSearch={false}/><div className="mx-auto w-full max-w-7xl px-4 empty:hidden sm:px-6 lg:px-8"><RunningTimerIndicator/></div><ProBlockedNavigationNotice/></>}
   <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6 max-lg:pt-0 lg:px-8"><ProWorkspaceBanner/><ProAppSupport/><ProStackTables/><div data-pro-section-content inert={navigating} aria-busy={navigating}>{children}</div></main>

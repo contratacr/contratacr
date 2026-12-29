@@ -3,7 +3,7 @@ import {Input} from '@/components/ui/input';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {ProModal as Modal} from './modal';
@@ -15,7 +15,7 @@ import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading
 const draftSchema=z.object({channel:leadOriginChannelSchema.nullable(),id:z.string().uuid().or(z.string()),name:z.string().max(80)}).strict();
 type Draft=z.infer<typeof draftSchema>;
 export type LeadOriginChannelsProps={open:boolean;onClose:()=>void;parentBlocked?:boolean;onStateChange?:(state:LeadOriginUiState)=>void;onChanged?:()=>void};
-export function LeadOriginChannels(props:LeadOriginChannelsProps){const {user}=useAuth();return user?<Channels key={user.id} actor={user.id} {...props}/>:null;}
+export function LeadOriginChannels(props:LeadOriginChannelsProps){const {user}=useCuentaDelNegocio();return user?<Channels key={user.id} actor={user.id} {...props}/>:null;}
 function Channels({actor,open,onClose,parentBlocked=false,onStateChange,onChanged}:LeadOriginChannelsProps&{actor:string}){const en=useLocale()==='en',[status,setStatus]=useState<'active'|'archived'>('active'),[q,setQ]=useState(''),[draft,setDraft]=useState<Draft|null>(null),[draftError,setDraftError]=useState(false),[notice,setNotice]=useState(''),[ready,setReady]=useState(false),writer=useLeadOriginWriteController(actor,'channels',parentBlocked),catalog=useLeadOriginChannels(actor,status,q,open),memory=useRef<Draft|null>(null),active=useRef(true),key='ccr:pro:lead-origin-channel-draft:v1:'+actor,{confirm,dialogNode}=useAppDialog(),dirty=!!draft,blocked=parentBlocked||writer.busy||!!writer.pending||writer.storageError||draftError||!ready||!writer.ready;
  useLayoutEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);useLayoutEffect(()=>{onStateChange?.({dirty:open&&!writer.escaped&&(dirty||!!writer.pending||draftError||writer.storageError),busy:open&&(writer.busy||!ready||!writer.ready)});return()=>onStateChange?.({dirty:false,busy:false});},[open,writer.escaped,dirty,writer.pending,draftError,writer.storageError,writer.busy,ready,writer.ready,onStateChange]);
  const restoreWriter=writer.restore;

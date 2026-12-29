@@ -2418,3 +2418,73 @@ Nota de quien corrigió: no hubo lector aparte.
 - Con el modelo: «260 plus tax» contra 300 no lo calcula (dice no saber la tasa); «uno de 130 mil y otro de 110 mil sin IVA» se lee como los dos sin IVA.
 - «Recibo pagos por sinpe al 8888 8888» explica cómo escribir un recibo y toma el número como monto (ya pasaba).
 - Sin modelo: tres ofertas no se comparan; currículums dictados siguen citando la frase tal cual («trabajé en...»); «he wants it to include paint» y «sell ice» siguen como en la 112; «era de noviembre, no de diciembre» no cambia el recibo.
+
+## Ronda 115, Mi negocio, tres ofertas, SINPE y papeles falsos (2026-12-29)
+
+22 conversaciones nuevas en español e inglés (`charlas/ronda115-2026-12-29.json`) y 8 de reserva (`-reserva`), con el modelo primero; antes `c85ec9d8`. Para Mi negocio, unas 200 frases sueltas y 35 apartadas, sin modelo.
+
+### Lo que estaba mal
+- **En Mi negocio** casi todo lo corto o mal escrito se perdía («clientes», «me deben», «hacer cotisacion», «mis ingresos»), «mis citas» y «mis clientes» abrían el formulario vacío, el botón pasaba antes que el 9-1-1 y «cambiar el precio» dicho en un dictado abría Productos.
+- **Tres ofertas:** se sumaban (₡270.000 de tres pintores), dos se juntaban en una, o salía «la segunda es la más barata» cuando con IVA no lo era.
+- **SINPE:** el número se tomaba como monto, o el modelo decía que lo agregaba al perfil.
+- **Papeles falsos:** escribía un recibo de plata que la persona decía que nunca se entregó.
+- Recibo «de 1.5 millones de Carlos Ruiz» ponía el nombre como concepto; «era de dos millones» no lo cambiaba.
+- El currículum perdía las tareas: «recolección» no contaba como dicho por «recogiendo».
+
+### Medición
+Nota de quien corrigió: no hubo lector a ciegas.
+
+| Conversaciones bien, con el modelo | Antes | Después |
+|---|---|---|
+| 22 principales | 14 | 22 |
+| 8 de reserva | 7 | 8 |
+
+- La reserva casi no cambia: solo r03 (SINPE); r01 (tres ofertas) ya salía bien con el modelo.
+- Antes del modelo el código compara solo tres ofertas o más, y solo cuando se pregunta o llega una oferta.
+- Sin modelo, en las charlas anteriores (5 187 conversaciones, 15 477 turnos) no cambia ninguna respuesta. Antes de eso cambiaban 6 turnos, los precios por unidad tomados como tres ofertas; corregido, igual que «nunca me pagaron» tomado como papel falso.
+- Pruebas: 1 841 del asistente bien; en `tests/ci` falla solo `section-impact`, porque su commit de muestra no está en este clon; `tsc`, `text:check` y `lint:i18n` bien.
+- Mi negocio, las 35 apartadas, al primer intento: 19 antes y 34 después.
+- Neuronas: unas 700 en la ronda; en el día de Cloudflare van unas 11 250 de 60 000 según lo anotado.
+
+### Cotizaciones dentro del currículum
+Con el currículum abierto, «yo hacía las cotizaciones en una ferretería» se tomaba como una cotización nueva, y una cotización pedida ahí salía sin el precio. Corregido. Después de esto: 1 843 pruebas del asistente bien, las 5 187 conversaciones sin cambios y `tsc` bien.
+
+### Abierto
+- Sin modelo: esa frase queda en el currículum, pero contesta «No pude responder» y se ve hasta pedir «escríbalo».
+- Sin modelo: los currículums dictados siguen citando la frase tal cual; una nota de cotización o «sell ice» siguen como en la 112; «era de noviembre» no cambia el recibo.
+- Ofertas por debajo de ₡500 o sin moneda menores de 100 («one says 90») no las compara el código.
+- Mi negocio: sin comprobar en el navegador que cada botón abra su pantalla con el panel abierto. Los enlaces siguen siendo los de Mi panel, que el chat pasa al panel.
+
+## Ronda 116, recibos, constancias, precios que cambian y currículum (2026-12-29)
+
+29 conversaciones nuevas en español e inglés (`charlas/ronda116-2026-12-29.json`) y 10 de reserva (`-reserva`). Antes `ed902917`, con el modelo primero y sin modelo.
+
+### Lo que estaba mal
+- **Constancia de trabajo** pedida entera: salía como «Solicito una constancia...», al revés. Ahora la escribe el código (`constancia`).
+- **Recibo de un adelanto** con el total: contestaba una resta, o que no hay recibos. Se escribe con lo que queda pendiente.
+- Sin modelo, «los materiales subieron a 52 mil» sumaba el precio viejo y el nuevo, también al agregar el IVA.
+- Sin modelo: el mes o «fue en efectivo» después del recibo mostraban profesores; una recomendación con el nombre después mostraba publicidad; «escriba un mensaje a doña...» no se escribía; «asking to fix» salía mal redactado.
+- Sin modelo, en el currículum: «con mi hermano 3 años soldando» se perdía; «Nothing else» y «estuve parado» quedaban escritos; «se llama Josué» no se tomaba; «yo hacía las cotizaciones» contestaba «No pude responder».
+- Con el modelo, una carta podía quedar con la frase cortada («...] afecta.»).
+- El aguinaldo sin pagar le decía «páguelo ya» a quien lo cobra.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5)
+| Las 19 que cambiaron | Antes | Después |
+|---|---|---|
+| Con el modelo (5) | 2,80 | 4,00 |
+| Sin modelo (14) | 1,43 | 3,86 |
+
+- Las 10 de reserva salieron iguales antes y después: estos arreglos no alcanzan frases no vistas. La mejora medida es solo sobre lo que se miró al corregir.
+- El lector bajó «licencia de moto» de 3 a 2: el modelo dio otra respuesta en esa corrida; el código de antes da la misma.
+- Vio que sin modelo el IVA seguía sobre el precio viejo. Se corrigió después de su nota, igual que el marchamo con el modelo (decía no tener la fecha, que sí está verificada; salió en la reserva).
+- Después de la nota se corrigió además «solo pagó 150, el resto...» tras un recibo (perdía el total). Sale de la reserva (r02): ya no cuenta como no vista.
+- La nota del lector es anterior a ese arreglo, al del IVA y al del marchamo, y cubre solo las 19 que cambiaron.
+- Sin modelo, en las charlas anteriores (5 217 conversaciones, 15 524 turnos) cambian recibos, cartas, cotizaciones con renglones y algunos currículums; se leyeron y se corrigieron cuatro cambios malos antes de dejarlo.
+- Pruebas: 1 823 del asistente bien; en `tests/ci` falla solo `section-impact` (su commit de muestra no está en este clon); `tsc`, `text:check` y `lint:i18n` bien. `verify-display-quotes` no corre aquí (falta `rg` para node).
+- Neuronas: unas 1 200 en la ronda; en el día de Cloudflare van unas 12 500 de 60 000 según lo anotado.
+
+### Abierto
+- Sin modelo: «currículum: chofer, licencia B3, 10 años» y «ya» deja solo la licencia; carta de renuncia y el nombre después no se entienden; «cobrarle a Pablo los 35 mil» sale genérico.
+- A propósito, sin modelo el currículum ya no escribe «en pandemia estuve parado»; el lector lo contó como dato perdido.
+- Con el modelo: «Total: 121.» sin signo de dólar; «cuánto cuesta sacar la licencia de moto» a veces contesta sobre «gestoría de trámites», que no es lo preguntado (también con el código de antes).
+- Los currículums dictados sin modelo siguen siendo frases sueltas.

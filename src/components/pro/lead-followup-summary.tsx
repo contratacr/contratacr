@@ -2,13 +2,13 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {Button} from '@/components/ui/button';
 import {leadFollowupUpcomingPageSchema} from '@/lib/pro/lead-followups';
 import {crTodayISO} from '@/lib/time-cr';
 import {navigatePro} from '@/lib/pro/navigation';
 export const LEAD_FOLLOWUP_CHANGED='contratacr:lead-followup-changed';
-export function LeadFollowupSummary(){const {user,loading}=useAuth();if(loading||!user)return null;return <SummarySession key={user.id} actor={user.id}/>;}
+export function LeadFollowupSummary(){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <SummarySession key={user.id} actor={user.id}/>;}
 function SummarySession({actor}:{actor:string}){
  const [all,setAll]=useState(false);
  const en=useLocale()==='en',[page,setPage]=useState<z.infer<typeof leadFollowupUpcomingPageSchema>|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(false),[changed,setChanged]=useState(false),pageRef=useRef<z.infer<typeof leadFollowupUpcomingPageSchema>|null>(null),active=useRef(true),sequence=useRef(0);

@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { cabeceraDelPanelEnEspera } from "@/lib/panel-tab-labels";
 import { Navbar } from "@/components/layout/navbar";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
+import { EnPanelDeNegocio } from "@/components/pro/en-panel-de-negocio";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { cn } from "@/lib/utils";
 import { PanelListSkeleton } from "./content-loading";
@@ -219,6 +220,8 @@ export function ProSkeleton({ label, inmediato }: { label?: string; /** It takes
   const pathname = usePathname() ?? "";
   const tab = useSearchParams()?.get("tab");
   const inicio = /\/dashboard\/pro\/?$/.test(pathname) && (!tab || tab === "pro_tools");
+  // Inside the panel of «Mi negocio» the header and the menu are already there: only the shape of the content.
+  if (useContext(EnPanelDeNegocio)) return <div data-pro-skeleton data-panel-loading=""><PanelListSkeleton withSearch /></div>;
   return (
     <div data-pro-skeleton data-panel-loading="" className={cn("min-h-screen bg-white", espera)} aria-busy="true" role="status" aria-label={label}>
       <div className="flex min-h-[57px] items-center gap-3 border-b border-[#e5e7eb] px-5">

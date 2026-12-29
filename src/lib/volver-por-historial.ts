@@ -430,30 +430,49 @@ export function volverDeLosResultados(esResultados: (ruta: string) => boolean, a
 }
 
 /** Back through the history to the depth `k`, across full-page loads too (seguirSaliendo goes on in the next document). */
-function volverAProfundidad(k: number): void {
-  if (soltarCapas(() => volverAProfundidad(k))) return;
+function volverAProfundidad(k: number, abrirAhi?: string): void {
+  if (soltarCapas(() => volverAProfundidad(k, abrirAhi))) return;
   saliendo?.();
   const soltar = () => { window.removeEventListener("popstate", alVolver); window.removeEventListener("pagehide", soltar); saliendo = null; };
   const fin = () => { soltar(); try { sessionStorage.removeItem(CLAVE_SALIENDO); } catch { /* sin almacenamiento */ } };
   let pasos = 0;
   function alVolver() {
     const n = nDeEstaEntrada();
-    if (n === null || n <= k || ++pasos > 40) { fin(); return; }
+    if (n === null || n <= k || ++pasos > 40) { fin(); if (abrirAhi) window.location.replace(abrirAhi); return; }
     window.history.back();
   }
-  try { sessionStorage.setItem(CLAVE_SALIENDO, JSON.stringify({ k, en: Date.now() })); } catch { /* sin almacenamiento */ }
+  try { sessionStorage.setItem(CLAVE_SALIENDO, JSON.stringify({ k, en: Date.now(), ...(abrirAhi ? { abrirAhi } : {}) })); } catch { /* sin almacenamiento */ }
   window.addEventListener("popstate", alVolver);
   window.addEventListener("pagehide", soltar);
   saliendo = fin;
-  window.history.back();
+  // In one jump, without painting the screens in between. Each depth is at least one entry, so it never goes too far.
+  window.history.go(Math.min(-1, k - (nDeEstaEntrada() ?? k + 1)));
+}
+/**
+ * Leaves a panel that has its own entries («Mi negocio») for the screen above it, `href`, and leaves none of them behind: back
+ * to that screen when the panel was opened from it; otherwise it takes the place of the first entry of the panel. So the arrow
+ * of the screen above never returns into the panel. `esDentro`: whether a path (without language) belongs to the panel.
+ */
+export function salirDelPanel(href: string, esDentro: (ruta: string) => boolean): void {
+  const ruta = (r: string) => sinIdiomaNiBarra(claveDeRuta(r).split("?")[0]);
+  const abrir = () => { window.dispatchEvent(new Event("ccr:navigating")); window.location.replace(href); };
+  const n = nDeEstaEntrada(), rutas = leerRutasPorN();
+  if (n === null) { abrir(); return; }
+  let k = n - 1;
+  while (k >= 0 && rutas[k] && esDentro(ruta(rutas[k]))) k--;
+  if (k >= 0 && rutas[k] && ruta(rutas[k]) === ruta(href)) volverAProfundidad(k);
+  else if (k + 1 < n) volverAProfundidad(k + 1, href);
+  else abrir();
 }
 function seguirSaliendo(): void {
   try {
-    const pendiente = JSON.parse(sessionStorage.getItem(CLAVE_SALIENDO) || "null") as { k: number; en: number } | null;
+    const pendiente = JSON.parse(sessionStorage.getItem(CLAVE_SALIENDO) || "null") as { k: number; en: number; abrirAhi?: string } | null;
     if (!pendiente) return;
     sessionStorage.removeItem(CLAVE_SALIENDO);
     const n = nDeEstaEntrada();
-    if (n !== null && n > pendiente.k && Date.now() - pendiente.en < 8000) volverAProfundidad(pendiente.k);
+    if (Date.now() - pendiente.en >= 8000) return;
+    if (n !== null && n > pendiente.k) volverAProfundidad(pendiente.k, pendiente.abrirAhi);
+    else if (pendiente.abrirAhi) window.location.replace(pendiente.abrirAhi);
   } catch { /* sin almacenamiento */ }
 }
 

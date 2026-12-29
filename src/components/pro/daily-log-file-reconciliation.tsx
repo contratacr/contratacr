@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {dailyLogFilesPageSchema,type DailyLogFile} from '@/lib/pro/daily-log-files';
@@ -15,7 +15,7 @@ type HistoryPage=ReturnType<typeof dailyLogFileReconciliationHistorySchema.parse
 type DailyLogFileReconciliationReason=NonNullable<HistoryPage['items'][number]['reason']>;
 function reasonText(reason:DailyLogFileReconciliationReason,en:boolean){return reason==='missing_object'?(en?'The received file is not available yet. The upload remains pending. Retry when it becomes available.':'El archivo recibido aún no está disponible. La subida sigue pendiente. Reintente cuando esté disponible.'):reason==='mismatch'?(en?'The received file does not match this upload. It remains pending and was not replaced.':'El archivo recibido no coincide con esta subida. Sigue pendiente y no se reemplazó.'):(en?'The received file could not be checked. The upload remains pending; retry explicitly.':'No se pudo comprobar el archivo recibido. La subida sigue pendiente; reintente de forma explícita.');}
 function at(value:string,en:boolean){return new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));}
-export function DailyLogFileReconciliation(props:Props){const {user,loading}=useAuth();if(loading||!user)return null;return <ReconciliationSession key={user.id+':'+props.workId+':'+props.logId} actor={user.id} {...props}/>;}
+export function DailyLogFileReconciliation(props:Props){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <ReconciliationSession key={user.id+':'+props.workId+':'+props.logId} actor={user.id} {...props}/>;}
 function ReconciliationSession({actor,workId,logId,parentBlocked=false,writeBlocked=false,onStateChange,onChanged,onKeepClose}:Props&{actor:string}){
  const en=useLocale()==='en',scopeKey=JSON.stringify({actor,workId,logId}),[open,setOpen]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[pendingFiles,setPendingFiles]=useState<{page:ReturnType<typeof dailyLogFilesPageSchema.parse>|null;loading:boolean;error:boolean}>({page:null,loading:true,error:false}),[history,setHistory]=useState<{page:HistoryPage|null;loading:boolean;error:boolean}>({page:null,loading:false,error:false}),[pending,setPending]=useState<DailyLogFileReconciliationWrite|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[storageError,setStorageError]=useState(false),[accessDenied,setAccessDenied]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[checked,setChecked]=useState(false),[denial,setDenial]=useState<DailyLogFileReconciliationFailure|null>(null),current=useRef({active:true,actor,scopeKey,writeBlocked}),attempt=useRef<DailyLogFileReconciliationWrite|null>(null),pendingSequence=useRef(0),historySequence=useRef(0),mutex=useRef(false),{confirm,dialogNode}=useAppDialog();
  const input=pending?JSON.parse(pending.body)as DailyLogFileReconciliationMutation:null,sameScope=!input||input.workId===workId&&input.logId===logId,blocked=parentBlocked||busy||!!pending||storageError||!ready||accessDenied||writeBlocked;

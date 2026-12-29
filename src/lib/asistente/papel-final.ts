@@ -36,7 +36,9 @@ const coja=(x:string)=>{const y=x.trim().replace(/["”]$/,'');if(!/[.]$/.test(y
 /** «Se los tienen que pagar; si no.» */const COLA=/[;,] (?:(?:y|and|o|or) )?(?:si no|if not|otherwise)(?=[.]\s|[.]?$)/gi;
 /** «Quedé sin trabajo, por lo.», «a solicitud de la, en…»: what led to something that went out. */
 const SUELTA=/(?:[,;]? (?:por lo(?: que| cual| tanto)?|de modo que|de manera que|as[ií] que|lo que|para que|so that|which|so))(?=\s*[.](?:\s|$|["”]))|(?<=\p{L})(?: (?:del?|al?|la|el|los|las|una?|en|por|para|con|seg[uú]n|y|the|an|and))+(?=\s*[.,;](?:\s|$|["”]))/gu;
-export const sinCojas=(t:string):string=>t.replace(COLA,'').replace(SUELTA,'').split('\n').map(r=>{const xs=r.split(/(?<=[.!?])\s+(?=["“¿¡]?\p{Lu})/u);if(!xs.some(coja))return r;const cierra=/["”]$/.test(r),y=xs.filter(x=>!coja(x)).join(' ').trim();return y&&cierra&&!/["”]$/.test(y)?`${y}"`:y;}).join('\n');
+/** «El hueco [dónde está] afecta.»: whom it affects went out, and it is left to fill in. */
+const SIN_A_QUIEN=/(\][^.!?\n[\]]*?)\b(?:(afecta|perjudica)(?: a)?|(affects))(?=\.(?:\s|$))/g;
+export const sinCojas=(t:string):string=>t.replace(COLA,'').replace(SUELTA,'').replace(SIN_A_QUIEN,(_,antes:string,es?:string,en?:string)=>es?`${antes}${es} a [indique a quiénes]`:`${antes}${en} [say who]`).split('\n').map(r=>{const xs=r.split(/(?<=[.!?])\s+(?=["“¿¡]?\p{Lu})/u);if(!xs.some(coja))return r;const cierra=/["”]$/.test(r),y=xs.filter(x=>!coja(x)).join(' ').trim();return y&&cierra&&!/["”]$/.test(y)?`${y}"`:y;}).join('\n');
 
 const SEPARA=String.raw`(?:\s*(?:[·|—–,:]|-(?= )|\b(?:alrededor de|en|at|in|de|desde|from|por|for|para|durante|during|como|as|con|with|on|to|hasta|until|offering|including|ofreciendo|incluyendo|incluye|includes)\b))*\s*`;
 /** A blank and what only leads to it. It goes if the sentence can do without: at its end, or before «y», «como», «en»; «[número] años» stays. */

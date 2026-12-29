@@ -7,7 +7,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {crTodayISO} from '@/lib/time-cr';
 import {proCount} from '@/lib/pro/plural';
 import {CalendarDays} from 'lucide-react';
@@ -28,7 +28,7 @@ const fmt=(d:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{day
 const addDays=(d:string,n:number)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
 
 // ===================== Dependencies, shift, undo, critical path =====================
-export function ScheduleLinksPanel({workId}:{workId:string}){const {user,loading}=useAuth();if(loading||!user)return null;return <LinksSession key={user.id+':'+workId} actor={user.id} workId={workId}/>;}
+export function ScheduleLinksPanel({workId}:{workId:string}){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <LinksSession key={user.id+':'+workId} actor={user.id} workId={workId}/>;}
 function LinksSession({actor,workId}:{actor:string;workId:string}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [data,setData]=useState<ScheduleLinks|null>(null),[loadError,setLoadError]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -121,7 +121,7 @@ export function MultiJobSchedule({actor}:{actor:string}){
 // ===================== Daily log autofill =====================
 const weatherLabel=(c:string,en:boolean)=>({clear:en?'clear':'despejado',cloudy:en?'cloudy':'nublado',rain:en?'rain':'lluvia'} as Record<string,string>)[c]??(en?'other':'otro');
 export function DailyLogAutofillButton({workId,date,disabled,onApply,onUseWeather}:{workId:string;date:string;disabled:boolean;onApply:(a:Autofill)=>void;onUseWeather?:(w:Autofill['weather'])=>void}){
- const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,{user}=useAuth(),[busy,setBusy]=useState(false),[result,setResult]=useState<Autofill|null>(null),[error,setError]=useState(''),[weatherUsed,setWeatherUsed]=useState(false),tester=useProInternalTester();
+ const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,{user}=useCuentaDelNegocio(),[busy,setBusy]=useState(false),[result,setResult]=useState<Autofill|null>(null),[error,setError]=useState(''),[weatherUsed,setWeatherUsed]=useState(false),tester=useProInternalTester();
  async function run(){if(!user||busy||!date)return;setBusy(true);setError('');try{const r=await fetch('/api/pro/daily-log-autofill?'+new URLSearchParams({workId,date,lang:en?'en':'es'}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}});if(!r.ok)throw Error();const a=autofillSchema.parse(await r.json());setResult(a);setWeatherUsed(false);onApply(a);}catch{setError(t('No se pudieron cargar los datos del día.','Could not load the day\'s details.'));}finally{setBusy(false);}}
  return <div data-daily-log-autofill className="space-y-2 rounded-xl border border-dashed border-[#c9d6e2] bg-[#f7f9fc] p-3 text-sm"><Button type="button" variant="secondary" data-daily-log-autofill-button disabled={disabled||busy||!date} onClick={()=>void run()}>{busy?t('Preparando…','Preparing…'):t('Completar con datos del día','Fill in from the day\'s data')}</Button>
   <p className="text-xs text-[#52627a]">{!tester?t('Agrega el personal y las horas registradas, y las tareas completadas y en curso. Revise antes de guardar.','Adds the crew and logged hours, and the tasks completed and in progress. Review before saving.'):t('Agrega el personal y las horas registradas, y las tareas completadas y en curso. El clima no se agrega: solo se sugiere un clima de ejemplo (no real) que usted puede copiar. Revise antes de guardar.','Adds the crew and logged hours, and the tasks completed and in progress. Weather is not added: only a sample weather (not real) is suggested, which you can copy. Review before saving.')}</p>

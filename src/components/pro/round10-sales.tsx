@@ -12,7 +12,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {Modal} from '@/components/ui/modal';
 import {useAppDialog} from '@/hooks/use-app-dialog';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {crTodayISO} from '@/lib/time-cr';
 import {proMoney} from '@/lib/pro/money';
 import {proPhone} from '@/lib/pro/phone';
@@ -249,4 +249,4 @@ export function LeadConversionDialog({actor,onClose}:{actor:string;onClose:()=>v
  </Modal>;
 }
 /** Customers section entry point (uses the signed-in account as the expected actor). */
-export function ContactsOrganizerDialog({onClose,onChanged}:{onClose:()=>void;onChanged:()=>void}){const {user,loading}=useAuth();if(loading||!user)return null;return <ContactsOrganizer actor={user.id} onClose={onClose} onChanged={onChanged}/>;}
+export function ContactsOrganizerDialog({onClose,onChanged}:{onClose:()=>void;onChanged:()=>void}){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <ContactsOrganizer actor={user.id} onClose={onClose} onChanged={onChanged}/>;}

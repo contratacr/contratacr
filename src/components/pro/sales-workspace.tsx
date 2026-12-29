@@ -11,7 +11,7 @@ import {PaymentOverview} from './payment-overview';
 import {PaymentReceiptsWorkspace} from './payment-receipts';
 import {useProSearchParams} from './use-pro-search-params';
 import {useEffect,useRef,useState} from 'react';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {privateEstimateDetailSchema,type PrivateEstimate} from '@/lib/pro/private-estimates';
 import {createPrivateEstimatePdf} from '@/lib/pro/private-estimate-export';
 import {PrivateEstimatesWorkspace,type PrivateEstimateSalesRow} from './private-estimates-workspace';
@@ -19,7 +19,7 @@ import {PrivateEstimatesWorkspace,type PrivateEstimateSalesRow} from './private-
 const detailParams=['nueva','cotizacion','factura','pago','pagos','recibos','recibo','recurrencias','recurrente','emisor','configDocumento','plantillaServicios','descuentoCatalogo'];
 export function SalesWorkspace({proName,proSlug,puedeCrear=true,privateEstimates=false,disabled=false}:{proName:string;proSlug?:string|null;puedeCrear?:boolean;privateEstimates?:boolean;disabled?:boolean}){
  const en=useLocale()==='en',params=useProSearchParams(),tab=params.get('tab');
- const {user}=useAuth(),current=useRef({actor:user?.id,live:true}),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState(''),exportMutex=useRef(false);
+ const {user}=useCuentaDelNegocio(),current=useRef({actor:user?.id,live:true}),[exporting,setExporting]=useState(false),[exportError,setExportError]=useState(''),exportMutex=useRef(false);
  useEffect(()=>{current.current={actor:user?.id,live:true};return()=>{current.current.live=false;};},[user?.id]);
  const view=tab==='pro_billing'?'invoices':tab==='pro_payments'?'payments':'quotes';
  const detailOpen=detailParams.some(key=>!!params.get(key));

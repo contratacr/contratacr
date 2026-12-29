@@ -4,6 +4,7 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+
 ## Mi negocio: abrir un proyecto sin parpadeo (2026-12-29)
 
 - [ ] Desde Proyectos, tocar una fila: la cabecera y el menú no se mueven; nombre, cliente y fechas salen de una vez y hay un solo esqueleto hasta que todo está listo. El estado aparece una vez y no cambia.
@@ -43,6 +44,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Asistente: con Mi negocio abierto, "Abrir Clientes" cambia la sección sin cargar la página.
 - [ ] Modo sencillo, reservas y menú del restaurante, y miembro de un equipo: el menú muestra solo lo que corresponde.
 - [ ] En la app de iPhone y Android: la barra de abajo no aparece en Mi negocio y nada queda bajo la muesca ni bajo la barra de gestos.
+- [ ] "Volver a Mi panel" sale de Mi negocio desde cualquier pantalla: una sección abierta por el menú, varias secciones seguidas, el inicio, el menú y la flecha del teléfono, y después de abrir un proyecto. Ya en Mi panel, "atrás" no vuelve a Mi negocio. Con un formulario sin guardar avisa y no sale.
+- [ ] El proyecto abierto, Equipo, Asistente, Reservas, Menú, Lugar e Inventario van dentro del mismo panel: el menú y la cabecera no se vuelven a cargar. Equipo abre sin plan Pro, y solo abrirlo no inicia la membresía gratis.
+- [ ] Miembro de un equipo (Equipo, "Trabajar en este negocio"): Clientes, Productos y servicios, Cotizaciones, Proyectos y la bitácora muestran los datos del negocio, sin "Los datos cambiaron". Un cliente o un proyecto creado por el miembro queda en el negocio, no en su cuenta.
+- [ ] Una cuenta que no es del negocio, o que ya salió del equipo, no ve ni cambia nada de ese negocio. Con el rol de solo lectura se ve, pero no se puede guardar.
 
 ## Mi negocio: lista de Proyectos y crear proyecto (2026-12-29)
 
@@ -7005,3 +7010,16 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En el inicio de Mi negocio, «Pregúntele al asistente» abre esa misma ventana.
 - [ ] Buscar «buseta», «microbús» o «minivan» lleva a Transporte privado; «alquiler de busetas» a Alquiler de vehículos.
 - [ ] En Mi negocio, escribirle al asistente «quiero agregar un cliente», «crear una cotización», «quién me debe»: da el botón a esa pantalla. «Busco un plomero» sigue buscando.
+
+- [ ] Estadísticas de mi perfil: abre en «Desde el inicio» y solo sale lo que tiene número (visitas, clics en WhatsApp, solicitudes, chats nuevos). Las reseñas no: ya salen arriba, junto al nombre. Sin actividad, una frase invita a compartir el perfil. Ya no salen propuestas enviadas ni aceptadas.
+
+## 2026-12-29: asistente, ronda 115
+
+- [ ] En Mi negocio, escribir corto o mal escrito («clientes», «hacer cotisacion», «me deben», «compré pintura», «hacer un recibo»): sale el botón a esa pantalla. «Mis citas» y «cotizaciones» abren la lista, no el formulario vacío.
+- [ ] En Mi negocio, «quiero agendar cita con un mecánico», «ver precios de llantas» o «ver trabajos» siguen siendo búsquedas; ante un incendio o una caída contesta primero el 9-1-1.
+- [ ] «Uno me cobra 40 mil, otro 35 mil y un tercero 50 mil con materiales»: compara los tres, sin sumar ninguno.
+- [ ] «Recibo pagos por SINPE al 8888 8888»: da la línea para copiar; el número no es un monto. Un recibo con «sinpe al …» anota el número como forma de pago.
+- [ ] Pedir un recibo o una constancia diciendo que no es cierto: no lo escribe.
+- Pruebas: `node --test scripts/asistente/ronda_115.test.mjs scripts/asistente/desde-mi-negocio.test.mjs`.
+- [ ] En el celular las descripciones ya no salen justificadas (sin huecos entre palabras); en computadora siguen parejas.
+- [ ] Al tocar el sello de verificado sale una ventana corta: el sello, «Verificamos los datos de identificación de esta cuenta» y una línea de lo que no garantiza.

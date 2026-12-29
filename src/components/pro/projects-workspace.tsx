@@ -11,7 +11,7 @@ import {ProPhoneFilters} from './pro-phone-filters';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {Button} from '@/components/ui/button';
 import {currentProPath,navigatePro,pushProParams} from '@/lib/pro/navigation';
 import {useProSearchParams} from './use-pro-search-params';
@@ -53,7 +53,7 @@ function ProjectSwatch({project,en}:{project:ProjectHubRow;en:boolean}){
  if(!project.color)return null;const name=projectColorNames[en?'en':'es'][project.color];
  return <><span aria-hidden title={name} className="mr-0.5 inline-block h-3 w-3 shrink-0 rounded-full align-middle" style={{background:projectColorHex[project.color]}}/><span className="sr-only">{name}. </span></>;
 }
-export function ProjectsWorkspace({disabled=false}:{disabled?:boolean}){const {user,loading}=useAuth();if(loading||!user)return null;return <ProjectsSession key={user.id} accountId={user.id} disabled={disabled}/>;}
+export function ProjectsWorkspace({disabled=false}:{disabled?:boolean}){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <ProjectsSession key={user.id} accountId={user.id} disabled={disabled}/>;}
 
 const defaultStatuses:ProjectStatus[]=['open','in_progress'];
 const sortable:{key:HubSortKey;label:'project'|'customer'|'status'|'location'|'created'|'viewed'}[]=[{key:'name',label:'project'},{key:'client',label:'customer'},{key:'status',label:'status'},{key:'location',label:'location'},{key:'created',label:'created'},{key:'viewed',label:'viewed'}];
