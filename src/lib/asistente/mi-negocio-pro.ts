@@ -62,6 +62,14 @@ export function temaPro(text:string):TemaPro|null{
  const tema=TEMAS.find(([re])=>re.test(t))?.[1]??null;
  return tema&&BUSCA.test(t)&&!['cotizacion','cliente','cita','factura'].includes(tema)?null:tema;
 }
+/** The public assistant, opened on a screen of Mi negocio (owner 2026-12-29): the person wants to do or see something of their own business.
+ * Only with words of doing it; a price or somebody to hire is still the search of always. */
+const HACE=/^(?:(?:hola|buenas|ok|y|and|hi|hello|por favor|please) )*(?:(?:quiero|quisiera|necesito|ocupo|puedo|deseo|como|donde|where|how|can i|i want to|i need to|i would like to|want to|do i|to|puedo|hago para|le hago para|me ayuda a|ayudeme a|help me) )*(?:agreg\w*|anad\w*|cre(?:o|ar|e|emos)\b|registr\w*|anot\w*|apunt\w*|agend\w*|program\w*|hago|hacer|haga|cotizar|cotizo|facturar|facturo|cobrar|cobro|abr\w*|veo|ver|reviso|revisar|estan?|editar|edito|cambiar|cambio|subir|subo|add|create|make|record|register|schedule|book|open|see|view|edit|change|upload|invoice|quote|are|is|new|nuev[oa])\b|\b(?:mis?|my) (?:client|cita|cotiz|proyect|trabajo|pago|cobro|gasto|tarea|factura|venta|equipo|horas|archivo|producto|solicitud|customer|appointment|quote|project|job|payment|expense|task|invoice|sale|team|file|lead)|\b(?:quien(?:es)? me deben?|cuanto me deben|who owes me|vendi|me pago|me pagaron)\b/;
+export function temaDesdeMiNegocio(text:string,path:string):TemaPro|null{
+ if(!/^(?:\/(?:es|en))?\/dashboard\/pro(?:[/?]|$)/.test(path)||text.length>160)return null;
+ const t=fold(text).replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+ return HACE.test(t)&&!/\b(?:cuanto (?:cuesta|vale|cobra|cobran|sale)|how much (?:is|does|do)|curriculum|cv|resume|empleo|vacante|promocion\w*|contratar|hire)\b/.test(t)?temaPro(text):null;
+}
 export function respuestaPro(tema:TemaPro,l:L):ToolResult&{kind:'answer'}{
  const d:Destino=PANTALLAS_PRO[tema];
  return {kind:'answer',text:d[l],href:prefijoDeIdioma(l)+d.ruta,ctaLabel:d.cta[l==='en'?1:0]};

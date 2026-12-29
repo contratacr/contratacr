@@ -8,7 +8,7 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {getTranslations} from 'next-intl/server';
 import {routing} from '@/i18n/routing';
-import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {PRO_ADMINS_ONLY,PRO_ENABLED} from '@/lib/pro/enabled';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {createClient} from '@/lib/supabase/server';
 import {knownPerson} from '@/lib/supabase/get-user';
@@ -60,7 +60,7 @@ import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
 import {aviso as avisoDePide,loQuePide,puestoSolo,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
 import {esUnServicioPara,sinElNegocio} from '@/lib/asistente/para-un-negocio';
-import {opcionesPro,respuestaPro,temaPro} from '@/lib/asistente/mi-negocio-pro';
+import {opcionesPro,respuestaPro,temaDesdeMiNegocio,temaPro} from '@/lib/asistente/mi-negocio-pro';
 import {dosPedidos,tareasDeTodero} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {parteDelPedido,pideGrua,pideTraslado} from '@/lib/asistente/del-pedido';
@@ -685,6 +685,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo){
    const humo=humoDeTomacorriente(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),l:locale});
    if(humo){console.log('[asistente] propose',JSON.stringify({path:'peligro',abre:'humo'}));return Response.json({replies:[{kind:'answer',text:humo}],group:'general'},{headers});}
+  }
+  // Opened on a screen of Mi negocio: what they want to do there is the button to its screen. Every screen checks the access again.
+  if(contexto==='publico'&&!enFlujo&&PRO_ENABLED&&user&&(!PRO_ADMINS_ONLY||cuenta?.isAdminPro)){
+   const crudo=String(raw.text??''),tema=riesgoDe(crudo,anteriores)||temaFijo(crudo)==='emergencia'?null:temaDesdeMiNegocio(crudo,contextoDeApertura(raw.context).path);
+   if(tema){console.log('[asistente] propose',JSON.stringify({path:'desde_mi_negocio',tema}));return Response.json({replies:[respuestaPro(tema,locale)],group:'general'},{headers});}
   }
   // What the rules and the model answered badly and cannot wait (sin-esperar.ts, round 101). Fixed texts.
   if(contexto==='publico'&&!enFlujo){

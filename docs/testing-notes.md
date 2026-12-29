@@ -6964,3 +6964,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Mi negocio usa el robot de siempre: en la esquina en computadora, en la cabecera en el teléfono. Ya no existe la hoja «Asistente de Mi negocio · Próximamente».
 - [ ] En el inicio de Mi negocio, «Pregúntele al asistente» abre esa misma ventana.
 - [ ] Buscar «buseta», «microbús» o «minivan» lleva a Transporte privado; «alquiler de busetas» a Alquiler de vehículos.
+- [ ] En Mi negocio, escribirle al asistente «quiero agregar un cliente», «crear una cotización», «quién me debe»: da el botón a esa pantalla. «Busco un plomero» sigue buscando.
