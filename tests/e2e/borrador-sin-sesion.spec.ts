@@ -237,8 +237,8 @@ async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRev
   // Un empleo de cliente no sale publicado: queda en revisión hasta que un administrador lo apruebe.
   if (opciones.enRevision) expect((await r.json().catch(() => ({}))).enRevision, `${tipo}: debe quedar en revisión`).toBe(true);
   // El borrador se borra al publicar: no vuelve a aparecer.
-  const quedo = await page.evaluate((t) => window.localStorage.getItem(`ccr:borrador:${t}`), tipo);
-  expect(quedo).toBeNull();
+  // Polled: the form deletes it after reading the answer, which can be a moment after the answer arrives.
+  await expect.poll(() => page.evaluate((t) => window.localStorage.getItem(`ccr:borrador:${t}`), tipo)).toBeNull();
   if (tipo === "promocion") {
     const { data } = await regressionAdminClient().from("professional_offers").select("title, price_now, image_urls, status").ilike("title", `${marca}%`).single().throwOnError();
     expect(data).toMatchObject({ price_now: 45000, image_urls: [foto], status: "published" });
@@ -253,7 +253,9 @@ async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRev
     const fila = data as { category_id: string; description: string; guided_answers: Record<string, string>; contact_mode: string; provincia_id: string; canton_id: string };
     expect(fila.category_id).toBe("electricidad");
     expect(fila.contact_mode).toBe("proposals");
-    expect(Object.keys(fila.guided_answers).sort()).toEqual(Object.keys(respondido).filter((id) => !["servicio", "donde", "detalles"].includes(id)).sort());
+    expect(Object.keys(fila.guided_answers).sort()).toEqual(Object.keys(respondido).filter((id) => !["servicio", "donde", "detalles", "opcionales"].includes(id)).sort());
+    // «Opcionales» is a row of the review, not an answer: what was written there goes in the request itself.
+    expect(fila.description).toContain("cerca del parque");
     const antes = (JSON.parse(guardado!) as { datos: { respuestas: Record<string, string>; form: { provinciaId: string; cantonId: string } } }).datos;
     expect(fila.guided_answers).toEqual(antes.respuestas);
     expect([fila.provincia_id, fila.canton_id]).toEqual([antes.form.provinciaId, antes.form.cantonId]);

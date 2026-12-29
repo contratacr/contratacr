@@ -34,7 +34,14 @@ export function EstadisticasCargando({ professional }: { professional: boolean }
   return <div className={cn(PANEL_SECTION_SURFACE, "text-[#162543] lg:rounded-none lg:border-0 lg:shadow-none")} aria-busy="true">
     <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-5 lg:px-0">
       <h2 className="text-[15px] font-bold">{t("overview")}</h2>
-      <span aria-hidden className="relative flex min-h-10 shrink-0 items-center py-2 pl-3 pr-8 text-[12px] font-semibold">{t("days", { days: 30 })}<ChevronDown className="absolute right-3 top-3 h-4 w-4 text-[#68778d]" /></span>
+      {/* The same select as the panel, so it is as wide as its longest option: narrower, the heading fit on one line here and on
+          two when the section arrived, and the figures jumped. */}
+      <div aria-hidden className="pointer-events-none relative shrink-0">
+        <select tabIndex={-1} defaultValue={30} className="min-h-10 appearance-none rounded-lg border-0 bg-white py-2 pl-3 pr-8 text-[12px] font-semibold">
+          {([7, 30, 90] as const).map((days) => <option key={days} value={days}>{t("days", { days })}</option>)}
+          <option value={0}>{t("sinceStart")}</option>
+        </select><ChevronDown className="absolute right-3 top-3 h-4 w-4 text-[#68778d]" />
+      </div>
     </div>
     <FilasDeEstadisticas professional={professional} />
   </div>;

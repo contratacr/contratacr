@@ -90,6 +90,8 @@ for (const prefix of ["", "/en"] as const) {
 
   test(`other screens opened by their address: up once, never back down [${idioma}]`, async ({ page }) => {
     test.setTimeout(300_000);
+    // Without ContrataCR Pro there are no tools: /herramientas answers 404 and has no arrow to try.
+    const conHerramientas = (await page.request.get(`${prefix}/herramientas`)).ok();
     for (const [hija, padre] of [
       ["/como-funciona", ""],
       ["/mis-reservas", ""],
@@ -98,7 +100,7 @@ for (const prefix of ["", "/en"] as const) {
       ["/empleos/publicar", "/empleos"],
       ["/promociones/publicar", "/promociones"],
       ["/publicar-solicitud", "/solicitudes"],
-    ]) {
+    ].filter(([hija]) => conHerramientas || !hija.startsWith("/herramientas"))) {
       await test.step(hija, async () => {
         await abrir(page, prefix + hija);
         await atras(page, padre ? prefix + padre : inicio);
