@@ -171,18 +171,15 @@ test('what goes to the screens has one estimate per job, with VAT, and never who
 });
 
 // data.json is static: what expires between two builds has to stop showing by itself (round 110).
-const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
+const dated = [{ low: 1, validFrom: '2026-01-01', validTo: '2026-12-31' }, { low: 2, validFrom: '2027-01-01' }, { low: 3 }];
+const lows = (list) => list.map((o) => o.low);
 test('an official figure leaves on its date even if the guides are not built again', () => {
-  const { official } = guides.find((g) => g.service === 'psicologia');
-  assert.ok(official.length && official.every((o) => o.validTo === '2026-12-31'));
-  assert.equal(notExpired(official, '2026-12-31').length, official.length);
-  assert.equal(notExpired(official, '2027-01-01').length, 0);
+  assert.deepEqual(lows(notExpired(dated, '2026-12-31')), [1, 2, 3]);
+  assert.deepEqual(lows(notExpired(dated, '2027-01-01')), [2, 3]);
 });
 test('a figure approved for later is listed with its date and does not count yet', () => {
-  const cert = guides.find((g) => g.service === 'notaria').official.filter((o) => o.es.startsWith('Certificación literal'));
-  assert.deepEqual(notExpired(cert, '2026-12-29').map((o) => o.low), [2930, 2820]);
-  assert.deepEqual(inForceOn(cert, '2026-12-29').map((o) => o.low), [2930]);
-  assert.deepEqual(inForceOn(cert, '2027-01-01').map((o) => o.low), [2820]);
+  assert.deepEqual(lows(inForceOn(dated, '2026-12-29')), [1, 3]);
+  assert.deepEqual(lows(inForceOn(dated, '2027-01-01')), [2, 3]);
 });
 test('the day changes at midnight in Costa Rica, not in UTC', () => {
   assert.equal(crDay(Date.parse('2027-01-01T05:59:00Z')), '2026-12-31');
