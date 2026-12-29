@@ -32,9 +32,9 @@ test.describe("@smoke services catalog", () => {
     const search = servicesSearch(page, isMobileProject(testInfo));
     await search.fill(`Servicio inexistente ${Date.now()}`);
 
-    await expect(page.locator("main").getByText("¿No ve su categoría?", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.locator("main").getByText("¿No ve su servicio?", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(page.locator("main").getByText("Cuéntenos cuál falta. La revisamos antes de agregarla.", { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(Sugerir categoría|Suggest a category)$/ }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Sugerir servicio|Suggest a service)$/ }).first()).toBeVisible();
   });
 
   // Many suggestions were of something that already existed (owner 2026-12-26).
@@ -44,10 +44,10 @@ test.describe("@smoke services catalog", () => {
     await gotoOK(page, "/servicios");
     await waitForInteractivePage(page);
     await servicesSearch(page, isMobileProject(testInfo)).fill("zzqqx");
-    const open = page.getByRole("button", { name: "Sugerir categoría", exact: true }).filter({ visible: true });
+    const open = page.getByRole("button", { name: "Sugerir servicio", exact: true }).filter({ visible: true });
     await expect(open).toHaveCount(1);
     await open.click();
-    const name = page.getByRole("textbox", { name: "Nombre de la categoría", exact: true }).filter({ visible: true });
+    const name = page.getByRole("textbox", { name: "Nombre del servicio", exact: true }).filter({ visible: true });
     await expect(name).toHaveValue("zzqqx");
     const similar = page.locator("[data-suggestion-similar]").filter({ visible: true });
     await expect(similar).toHaveCount(0);

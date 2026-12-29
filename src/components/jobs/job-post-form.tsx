@@ -269,8 +269,8 @@ type JobPostCopy = (typeof JOB_POST_COPY)[keyof typeof JOB_POST_COPY];
 
 // Con el directorio encendido (test), lo que clasifica una vacante se llama «Categoría», no «Servicio» (10-dic-2026).
 const CATEGORY_COPY = {
-  es: { step: "Puesto y categoría", service: "Categoría del empleo", filaServicio: "Categoría", serviceError: "Elija la categoría de la vacante." },
-  en: { step: "Job title and category", service: "Job category", filaServicio: "Category", serviceError: "Choose the category for this job." },
+  es: { step: "Puesto y área", service: "Área del empleo", filaServicio: "Área", serviceError: "Elija el área de la vacante." },
+  en: { step: "Job title and field", service: "Job field", filaServicio: "Field", serviceError: "Choose the field for this job." },
 } as const;
 
 function initialLocation(locationLabel?: string | null) {
