@@ -150,6 +150,17 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
+### Ronda 114: 29 de diciembre de 2026, de 9:55 a 10:05
+
+Copia previa: `observaciones-servicios.antes-2026-12-29-ronda-114.json`. Todo se leyó en SINALEVI (sin `robots.txt`, responde 404).
+
+- **Psicología 2027: no está en SINALEVI.** La de 2026 se publicó el 14 de enero de 2026 (la de 2025, el 11 de diciembre de 2024). No se copia la de 2026: desde el 1 de enero la guía queda sin referencia oficial hasta que salga. Volver a buscar a mediados de enero. La Gaceta y el sitio del colegio no se leen (`robots.txt` y condiciones).
+- **Registro Nacional 2027:** las dos ya estaban desde la ronda 106.
+- **Consulta veterinaria 2026 o 2027:** nada en SINALEVI y el sitio del colegio corta la lectura. Sigue sin referencia publicada.
+- **Odontología, nueva:** [tarifas mínimas del Colegio de Cirujanos Dentistas](https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1), La Gaceta 232 del 10 de diciembre de 2024, con fe de erratas en endodoncia (La Gaceta 19 de 2025). Ocho referencias en odontología y una en ortodoncia (consulta, ₡36.000). Cada trabajo se compara solo con el mínimo de su procedimiento (`official-minimum.mjs`).
+- **Efecto:** el estimado empieza por debajo del mínimo en resina, consulta, blanqueamiento, cordal con cirugía, corona, nervio, extracción de una pieza y consulta de ortodoncia: ahí se ve solo el mínimo con su enlace. Limpieza y cordal sin cirugía conservan el estimado. La norma no dice si el monto lleva IVA.
+- Salieron dos precios que son exactamente el mínimo de su procedimiento (`o263`, `o601`).
+
 ### Ronda 110: 29 de diciembre de 2026, sin leer páginas
 
 Una referencia oficial deja de mostrarse al pasar su fecha `validTo` aunque no se reconstruyan los datos, y una con `validFrom` futuro dice desde cuándo regirá (y no tapa ningún estimado antes). La fecha es la de Costa Rica. Pendiente de leer: tarifa de psicología 2027 y de consulta veterinaria.
