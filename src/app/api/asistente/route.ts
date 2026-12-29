@@ -770,7 +770,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // A blank of the text on screen, told afterwards, and what an official paper costs: by code, model or not (round 117).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)){
-   const crudo=String(raw.text??''),abierto=!!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),/* A resume or a letter being told keeps the name itself. */lleno=abierto?null:llenarHueco(limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',crudo),/* With a resume open it is answered there. */tasa=lleno||abierto?null:arancel(crudo,locale);
+   const crudo=String(raw.text??''),abierto=!!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),/* A resume or a letter being told keeps the name itself. */lleno=abierto?null:llenarHueco(/* Whole, as the browser sends it: the history read by the model is cut at 400, and a letter rewritten from that came back cut. */limpiarHistorial(raw.history,8,6000).findLast(h=>h.role==='assistant')?.content??'',crudo),/* With a resume open it is answered there. */tasa=lleno||abierto?null:arancel(crudo,locale);
    if(lleno||tasa){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:lleno?'hueco':'arancel'}));return Response.json({replies:[{kind:'answer',text:lleno??tasa!.texto,...(tasa?.manejo?{href:`${prefijoDeIdioma(locale)}/guias-de-precios/clases-manejo`,ctaLabel:copia('irAPrecios')}:{followUps:masOpciones(copia)})}],group:'general'},{headers});}
   }
   // A receipt with its amount is written by code, model or not (recado-y-carta.ts): who signs is the person, and nothing is refused.

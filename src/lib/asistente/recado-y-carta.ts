@@ -206,9 +206,11 @@ const DICE_NOMBRE=/^\s*(?:(?:es |ah,? |ok,? )?(?:[Mm]e llamo|[Mm]i nombre es|[Mm
 const DICE_CEDULA=/^\s*(?:(?:y )?(?:mi c[eé]dula (?:es|:)?|c[eé]dula:?|my id(?: number)? is)\s*)(\d[\d -]{7,14}\d)\s*[.!]?\s*$/iu;
 const HUECO_NOMBRE=/\[(?:[Ss]u nombre|[Yy]our name)\]/g,HUECO_CEDULA=/\[(?:n[uú]mero de c[eé]dula|su c[eé]dula|[Yy]our ID(?: number)?)\]/g;
 /** `ultimo`: the last answer. The same paper with the blank filled, or null. */
+/** The closing question that asked for what was just told goes: the blank left shows what else is missing. */
+const sinPedirlo=(texto:string,dato:RegExp):string=>texto.replace(/\n+[^\n]*\?\s*$/,q=>dato.test(q)?'':q);
 export function llenarHueco(ultimo:string,text:string):string|null{
  if(!ultimo.includes('['))return null;
  const n=DICE_NOMBRE.exec(text),c=DICE_CEDULA.exec(text);
- if(n){const x=(n[1]??n[2]!).replace(/(^| )(\p{Ll})(?=\p{L}{2})(?!(?:de|del|la)\b)/gu,(_,a:string,b:string)=>a+b.toUpperCase());return HUECO_NOMBRE.test(ultimo)?ultimo.replace(HUECO_NOMBRE,x):null;}
- return c&&ultimo.match(HUECO_CEDULA)?ultimo.replace(HUECO_CEDULA,c[1]!.trim()):null;
+ if(n){const x=(n[1]??n[2]!).replace(/(^| )(\p{Ll})(?=\p{L}{2})(?!(?:de|del|la)\b)/gu,(_,a:string,b:string)=>a+b.toUpperCase());return ultimo.match(HUECO_NOMBRE)?sinPedirlo(ultimo.replace(HUECO_NOMBRE,x),/\b(?:su nombre|your name)\b/i):null;}
+ return c&&ultimo.match(HUECO_CEDULA)?sinPedirlo(ultimo.replace(HUECO_CEDULA,c[1]!.trim()),/c[eé]dula/i):null;
 }

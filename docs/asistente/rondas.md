@@ -2488,3 +2488,38 @@ Con el currículum abierto, «yo hacía las cotizaciones en una ferretería» se
 - A propósito, sin modelo el currículum ya no escribe «en pandemia estuve parado»; el lector lo contó como dato perdido.
 - Con el modelo: «Total: 121.» sin signo de dólar; «cuánto cuesta sacar la licencia de moto» a veces contesta sobre «gestoría de trámites», que no es lo preguntado (también con el código de antes).
 - Los currículums dictados sin modelo siguen siendo frases sueltas.
+
+## Ronda 117, datos dichos con el pedido, huecos, renuncia, cobros y aranceles (2026-12-29)
+
+20 conversaciones nuevas (`charlas/ronda117-2026-12-29.json`) y 36 de reserva (`-reserva`, 182 mensajes), escritas por otro agente y guardadas antes de corregir. Antes `7b378f0d`.
+
+### Lo que estaba mal
+- Lo dicho en el mismo mensaje que pide el currículum se botaba («chofer, licencia B3, 10 años» dejaba solo la licencia).
+- El nombre o la cédula dichos después no llenaban el hueco; la carta de renuncia sin modelo no salía.
+- Un cobro con «los 35 mil que me debe» salía sin monto ni nombre.
+- Aranceles oficiales (licencia, pasaporte, residencia, delincuencia) contestaban con la guía de precios o gestorías; «cédula de residencia» se tomaba por dato privado.
+- «Quite el portón» y «agregue...» no rehacían la lista; total en dólares sin signo; «con eso» no cerraba el currículum.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5)
+| Conversaciones que cambiaron | Antes | Después |
+|---|---|---|
+| Nuevas, con modelo (9) | 3,00 | 3,56 |
+| Nuevas, sin modelo (16) | 2,00 | 3,94 |
+| Reserva, con modelo (11) | 2,82 | 4,00 |
+| Reserva, sin modelo (3) | 1,33 | 2,00 |
+
+- Esa tabla mezcla variación entre corridas. Se repitió el código de antes con las mismas respuestas del modelo ya guardadas, sin volver a puntuar:
+  - Nuevas con modelo: las 9 diferencias son del código (3,00 a 3,56).
+  - Reserva con modelo: solo 3 de 11 son del código (pasaporte, renuncia, licencia en inglés), y quedan igual en promedio (3,00 a 3,00). Las otras 8 eran fallos del modelo en una de las dos corridas.
+  - Reserva sin modelo: 3 conversaciones, 1,33 a 2,00.
+- Conclusión: como en la 116, la reserva casi no mejora. La mejora medida es en lo que se miró al corregir.
+- El pasaporte de la reserva contesta bien la primera pregunta; en esa corrida falló la segunda por el modelo (repetida, contesta bien).
+- El lector halló un defecto propio: la carta con el hueco lleno salía cortada a 400 caracteres. Corregido después de su nota, con prueba; la nota es anterior.
+- Sin modelo, en las charlas anteriores (5 261 conversaciones, 15 619 turnos) cambian 59 turnos; se leyeron.
+- Pruebas: 1 866 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien.
+- Neuronas: unas 6 300 en la ronda; en el día van unas 18 800 de 60 000.
+
+### Abierto
+- Sin modelo, en la reserva: «Cartago» agregado al currículum no queda; una pregunta de licencia en inglés seguida de «soy extranjero» no se sigue bien.
+- El cobro dice «pago del trabajo de [qué hizo]» aunque sea un préstamo; «text Sara to collect...» ofrece redactar en vez de escribir.
+- Los currículums dictados sin modelo siguen siendo frases sueltas.

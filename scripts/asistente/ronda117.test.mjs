@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cargar} from './_carga.mjs';
+// As production runs: the assistant only guides.
+Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const carga=cargar(new URL('../../',import.meta.url));
 const {documentoEnCurso}=await carga('lib/asistente/documento-en-curso.ts');
 const {renuncia,llenarHueco}=await carga('lib/asistente/recado-y-carta.ts');
@@ -44,4 +46,10 @@ test('a line taken out of a quote leaves the rest listed, and one more goes in t
 test('a total after prices in dollars says dollars',()=>{
  const charla=[{role:'user',content:'quote for Sam: 12 hours at 8 dollars an hour plus 25 for materials'}];
  assert.match(revisar('Quote for Sam: 12 hours at $8 per hour plus $25 for materials. Total: 121.',charla,'en').texto,/Total: \$121/);
+});
+const {rutaSinModelo}=await import('./_charla-local.mjs');
+test('a long letter filled afterwards comes back whole',async()=>{
+ const ruta=await rutaSinModelo(),carta=`${'Por medio de la presente comunico mi renuncia. '.repeat(14)}\n\nAtentamente,\n[Su nombre]\n[Su firma]`;
+ const j=await (await ruta.pedir({action:'propose',text:'soy Andrés Mena Cruz',locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[{role:'user',content:'carta de renuncia para la pizzería'},{role:'assistant',content:`${carta}\n\n¿Me confirma su nombre y el de la pizzería?`}]})).json();
+ assert.equal(j.replies?.[0]?.text,carta.replace('[Su nombre]','Andrés Mena Cruz'));
 });
