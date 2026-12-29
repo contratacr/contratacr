@@ -22,6 +22,13 @@ test('the parts of one offer are not three offers',()=>{
  assert.equal(compara(['uno me cobra 35000 por el sillón grande','el otro 12000 por cada sillón y 10000 el tanque, son 3 sillones','cuánto es el total'],'es'),null);
  assert.match(compara(['uno me cobra 65 mil, el otro 52 mil','pero ese cobra aparte 8 mil de transporte','cuál sale mejor'],'es'),/Segunda: ₡60\.000/);
 });
+test('the comparison is said when it is asked, not on every message after it',()=>{
+ const antes='tengo tres proformas: la primera 120 mil, la segunda 110 mil más IVA, la tercera 130 mil. cuál sale más barata';
+ for(const t of ['gracias','escríbale a don Javier que acepto','le voy a ofrecer 80 mil'])assert.equal(compara([antes,t],'es'),null,t);
+ assert.ok(compara([antes,'cuál me conviene'],'es'));
+ // Two offers are of the model, when there is one.
+ assert.equal(compara(['uno me cobra 90 mil y el otro 80 mil, cuál conviene'],'es',true),null);
+});
 test('a SINPE number is not an amount',()=>{
  for(const [t,l] of [['recibo pagos por sinpe al 8888 8888','es'],['puede poner que recibo sinpe al 6123 4567','es'],['I receive payments by sinpe at 8888 8888','en'],['me pagan por sinpe al 8999-1111','es']])assert.match(datoSinpe(t,l),/\d{4} \d{4}/,t);
  assert.equal(datoSinpe('mi número para sinpe es 8333-4444, cuánto es la mitad de 60 mil','es'),null);
@@ -39,4 +46,11 @@ test('a paper with something they say is not true is not written',()=>{
 });
 test('«recogiendo basura» may be written «recolección de basura»',()=>{
  assert.deepEqual(deMas('Recolección de basura',['estuve en la municipalidad recogiendo basura del 2019 al 2022'],'cv'),[]);
+});
+
+test('with a resume open, the quotes they used to make are a job and not a quote',async()=>{
+ const {documentoEnCurso}=await src('documento-en-curso.ts'),abrio=['cv'];
+ for(const t of ['yo hacía las cotizaciones en una ferretería, cotizaba materiales a los clientes por tres años','trabajé en una ferretería y cotizaba materiales'])
+  assert.equal(documentoEnCurso(['quiero hacer mi currículum'],t,'es',abrio)?.doc,'cv',t);
+ assert.equal(documentoEnCurso(['quiero hacer mi currículum'],'cotización para don Luis: pintar la sala 80 mil','es',abrio)?.doc,'cotizacion');
 });

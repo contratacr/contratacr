@@ -2439,13 +2439,18 @@ Nota de quien corrigió: no hubo lector a ciegas.
 | 22 principales | 14 | 22 |
 | 8 de reserva | 7 | 8 |
 
-- La reserva casi no cambia: solo r01 (tres ofertas) y r03 (SINPE).
+- La reserva casi no cambia: solo r03 (SINPE); r01 (tres ofertas) ya salía bien con el modelo.
+- Antes del modelo el código compara solo tres ofertas o más, y solo cuando se pregunta o llega una oferta.
 - Sin modelo, en las charlas anteriores (5 187 conversaciones, 15 477 turnos) no cambia ninguna respuesta. Antes de eso cambiaban 6 turnos, los precios por unidad tomados como tres ofertas; corregido, igual que «nunca me pagaron» tomado como papel falso.
 - Pruebas: 1 841 del asistente bien; en `tests/ci` falla solo `section-impact`, porque su commit de muestra no está en este clon; `tsc`, `text:check` y `lint:i18n` bien.
 - Mi negocio, las 35 apartadas, al primer intento: 19 antes y 34 después.
 - Neuronas: unas 700 en la ronda; en el día de Cloudflare van unas 11 250 de 60 000 según lo anotado.
 
+### Cotizaciones dentro del currículum
+Con el currículum abierto, «yo hacía las cotizaciones en una ferretería» se tomaba como una cotización nueva, y una cotización pedida ahí salía sin el precio. Corregido. Después de esto: 1 843 pruebas del asistente bien, las 5 187 conversaciones sin cambios y `tsc` bien.
+
 ### Abierto
+- Sin modelo: esa frase queda en el currículum, pero contesta «No pude responder» y se ve hasta pedir «escríbalo».
 - Sin modelo: los currículums dictados siguen citando la frase tal cual; una nota de cotización o «sell ice» siguen como en la 112; «era de noviembre» no cambia el recibo.
 - Ofertas por debajo de ₡500 o sin moneda menores de 100 («one says 90») no las compara el código.
 - Mi negocio: sin comprobar en el navegador que cada botón abra su pantalla con el panel abierto. Los enlaces siguen siendo los de Mi panel, que el chat pasa al panel.

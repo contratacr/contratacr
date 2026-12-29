@@ -46,13 +46,14 @@ const may=(x:string)=>x.charAt(0).toUpperCase()+x.slice(1);
 const DE_UNA_SOLA=/\b(?:adelanto|saldo|resto|anticipo|prima|mano de obra|labou?r|deposit|down payment|balance|tengo (?:solo )?\d+|falta|pague|pagaron|me pago|i paid|i have \$?\d+|total|suma|sum)\b/;
 const POR_PARTES=/\b(?:por cada|cada un[oa]|each|el metro|por metro|per \w+|aparte|transporte|transport|delivery)\b/,DE_QUIEN=/\b(?:otr[oa]|segund[oa]|tercer[oa]?|cuart[oa]|primer[oa]?|uno|one|another|second|third|first|other|don|dona|option|opcion)\b/;
 const SOLO_MONTO=/^(?:(?:y|and|o|or|\$|₡|\d[\d.,]*|k|mil|millon(?:es)?|colones|dolares|dollars|usd|mas|plus|sin|before|without|el|iva|vat|tax|con (?:los )?materiales|with materials)(?: |\b|$)|\+ ?)+$/;
-export function compararOfertas(dichos:readonly string[],l:L):string|null{
+export function compararOfertas(dichos:readonly string[],l:L,/** Before the model only three or more: two of them it answers. */soloVarias=false):string|null{
  const xs=dichos.slice(-4),desde=xs.findIndex(x=>{const t=llano(x);return UNA.test(t)||VARIAS.test(t)||NOMBRADA.test(t)&&OTRA.test(t);});if(desde<0)return null;
  const suyos=xs.slice(desde),todo=llano(suyos.join(' . ')),a=UNA.exec(todo),crudo=suyos.join(' ');
  if(!DE_OFERTA.test(todo)&&!VARIAS.test(todo)||PROPIA.test(todo))return null;
  const usd=/\$|\b(?:dollars?|dolares|usd)\b/i.test(llano(crudo));if(usd&&/₡|\bcolones\b|\bmil\b/i.test(crudo))return null;
  const partes=todo.replace(/(?:\. |, |\? |¿)?(?:(?:y|so|and) )?(?:cual|which|who|que me conviene|con cual)\b[^.]*/g,' ').split(PARTE).map(x=>x.trim()).filter(Boolean);
- /* Three or more are never folded into two: «un tercero» stops the way of two below. */if(partes.filter(montos).length>=3&&!DE_UNA_SOLA.test(todo)&&(CUAL.test(todo)||(!!a||NOMBRADA.test(todo))&&OTRA.test(todo.replace(/\b(?:el )?otro dia\b|\bthe other day\b/g,' ')))){const tres=varias(partes,crudo,usd,l);if(tres)return tres;}
+ /* Three or more are never folded into two: «un tercero» stops the way of two below. */if(partes.filter(montos).length>=3&&!DE_UNA_SOLA.test(todo)&&(CUAL.test(todo)||(!!a||NOMBRADA.test(todo))&&OTRA.test(todo.replace(/\b(?:el )?otro dia\b|\bthe other day\b/g,' ')))){/* Said once: «gracias» after it is not asking again. */const u=llano(suyos.at(-1)!),ahora=CUAL.test(u)||montos(u)>0&&(OTRA.test(u)||UNA.test(u)||VARIAS.test(u)||NOMBRADA.test(u));const tres=ahora?varias(partes,crudo,usd,l):null;if(tres)return tres;if(!ahora&&varias(partes,crudo,usd,l))return null;}
+ if(soloVarias)return null;
  if(!a||/\b(?:third|tercer[oa]?)\b/.test(todo))return null;
  const resto=todo.slice(a.index+a[0].length),b=OTRA.exec(resto);if(!b)return null;
  const corte=a.index+a[0].length+b.index,pregunta=/(?:\. |, |\? |¿)?(?:(?:y|so|and) )?(?:cual|which|who|que me conviene)\b.*$/;
