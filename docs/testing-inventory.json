@@ -8,7 +8,7 @@
     "handlers": 510,
     "components": 948,
     "hooks": 40,
-    "specs": 806
+    "specs": 808
   },
   "dashboardTabs": [
     "pro_tools",
@@ -104248,6 +104248,15 @@
       ]
     },
     {
+      "file": "tests/e2e/pro-create-forms-saved-data.spec.ts",
+      "cases": [
+        {
+          "line": 33,
+          "title": "`customer, product, appointment, request, quote, task and expense keep what is hidden (${width})`"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/pro-credit-notes-statement.spec.ts",
       "cases": [
         {
@@ -106868,7 +106877,7 @@
           "title": "'Pro paths: preserve Next state, validate dashboard origins, retain history through reload and reject another account'"
         },
         {
-          "line": 23,
+          "line": 24,
           "title": "'Pro back paths: agenda to customer to quote, reload, browser back/forward and inventory actions restore the exact source'"
         }
       ]
@@ -107731,16 +107740,20 @@
       "file": "tests/e2e/pro-project-open-stable.spec.ts",
       "cases": [
         {
-          "line": 33,
+          "line": 34,
           "title": "`a project opens over its list and comes back without a reload or a jump (${width})`"
         },
         {
-          "line": 88,
+          "line": 89,
           "title": "'a direct link to a project draws one skeleton in the frame of the panel, and its arrow opens the list without a reload'"
         },
         {
-          "line": 101,
+          "line": 102,
           "title": "'back, forward, the form and a project that does not load keep the panel in the same document'"
+        },
+        {
+          "line": 130,
+          "title": "'a full project in progress opens with its own state, from a filtered list, Citas, the customer and Tareas'"
         }
       ]
     },
@@ -108583,11 +108596,11 @@
           "title": "`Round 8: job page, overview layout and timer [${language}]`"
         },
         {
-          "line": 102,
+          "line": 106,
           "title": "`Round 8: job files organizer and message attachments [${language}]`"
         },
         {
-          "line": 160,
+          "line": 164,
           "title": "`Round 8: subcontractor access limited to assigned tasks, shared files and schedule [${language}]`"
         }
       ]
@@ -109829,6 +109842,15 @@
         {
           "line": 216,
           "title": "lateNight()"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-work-invoice-open.spec.ts",
+      "cases": [
+        {
+          "line": 6,
+          "title": "`an invoice created from a project with slow answers is saved and opens again (${width})`"
         }
       ]
     },
