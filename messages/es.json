@@ -1203,7 +1203,7 @@
     "tabs": {
       "home": "Panel",
       "profile": "Mi perfil",
-      "services": "Categorías y servicios",
+      "services": "Servicios",
       "photos": "Casos de éxito",
       "chat": "Mensajes",
       "assistant": "Asistente",
@@ -1290,7 +1290,7 @@
       }
     },
     "panelHeading": "Mi panel",
-    "servicesHeading": "Categorías y servicios",
+    "servicesHeading": "Servicios",
     "guides": {
       "noteBody": "¿Qué quiere hacer? Elija un tema y le mostramos los pasos.",
       "searchPlaceholder": "Escriba qué quiere hacer",
@@ -1644,7 +1644,7 @@
   },
   "photoGallery": {
     "intro": "Máximo {max} fotos en total.",
-    "noServices": "Primero agregue sus <strong>categorías</strong> en <strong>Categorías y servicios</strong>. Luego podrá subir casos de éxito en cada una.",
+    "noServices": "Primero agregue sus <strong>categorías</strong> en <strong>Servicios</strong>. Luego podrá subir casos de éxito en cada una.",
     "otherWorks": "Otros casos de éxito",
     "addPhoto": "Agregar foto",
     "remove": "Eliminar",
@@ -4160,7 +4160,7 @@
     "publicProfile": "Mi perfil y servicios",
     "jobs": "Empleos",
     "offers": "Promociones",
-    "statistics": "Estadísticas de mi perfil",
+    "statistics": "Estadísticas",
     "invoiceOptional": "Cobro (opcional)",
     "moreJobTools": "Más herramientas",
     "nextStep": "Siguiente paso",

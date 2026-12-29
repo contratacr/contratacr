@@ -1203,7 +1203,7 @@
     "tabs": {
       "home": "Panel",
       "profile": "My profile",
-      "services": "Categories and services",
+      "services": "Services",
       "photos": "Success stories",
       "chat": "Messages",
       "assistant": "Assistant",
@@ -1290,7 +1290,7 @@
       }
     },
     "panelHeading": "My panel",
-    "servicesHeading": "Categories and services",
+    "servicesHeading": "Services",
     "subtitles": {
       "proposals": "Jobs clients posted that you can apply to.",
       "quotes": "The prices you sent a client.",
@@ -1644,7 +1644,7 @@
   },
   "photoGallery": {
     "intro": "Up to {max} photos total.",
-    "noServices": "First add your <strong>categories</strong> in <strong>Categories and services</strong>. Then you can upload success stories for each one.",
+    "noServices": "First add your <strong>categories</strong> in <strong>Services</strong>. Then you can upload success stories for each one.",
     "otherWorks": "Other success stories",
     "addPhoto": "Add photo",
     "remove": "Remove",
@@ -4160,7 +4160,7 @@
     "publicProfile": "My profile and services",
     "jobs": "Jobs",
     "offers": "Promotions",
-    "statistics": "My profile statistics",
+    "statistics": "Statistics",
     "invoiceOptional": "Invoicing (optional)",
     "moreJobTools": "More tools",
     "nextStep": "Next step",

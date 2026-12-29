@@ -51,7 +51,7 @@ async function guardar(d:Datos,ctx:ToolContext){
  const ok=await cuenta.guardarFicha(f.id,{professions,category_id:professions[0]??null,services:previo?f.services.map(s=>s===previo?info:s):[...f.services,info]},ctx);
  return ok?{ok:true as const,previo}:{ok:false as const,error:NO_GUARDO(ctx)};
 }
-const enlace=(ctx:ToolContext)=>({href:`${prefijo(ctx)}/dashboard/profesional?tab=services`,ctaLabel:l(ctx,'Ver categorías y servicios','See categories and services')});
+const enlace=(ctx:ToolContext)=>({href:`${prefijo(ctx)}/dashboard/profesional?tab=services`,ctaLabel:l(ctx,'Ver Servicios','See Services')});
 
 export const agregar_servicio=definirFlujo({
  id:'agregar_servicio',interrumpe:false,
