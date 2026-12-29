@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { CircleCheck, ClipboardList, Eye, FileText, MessageSquareText, Phone, Star, ChevronDown, ChevronRight } from "lucide-react";
+import { ClipboardList, Eye, FileText, MessageSquareText, Phone, Star, ChevronDown, ChevronRight } from "lucide-react";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { PANEL_SECTION_SURFACE } from "@/components/dashboard/profile-section-layout";
@@ -32,7 +32,6 @@ function Cifra({ icono: Icono, nombre, valor }: { icono: ComponentType<{ classNa
     <strong className="shrink-0 text-[22px] font-bold leading-none tabular-nums text-[#162543]">{valor}</strong>
   </div>;
 }
-const GRUPO = "pt-4 text-[13px] font-extrabold text-[#162543]";
 const PUBLICATION_SECTIONS = ["projects", "jobs", "offers"] as const;
 
 export function StatisticsPanel({ professional, callsEnabled }: { professional: boolean; callsEnabled: boolean }) {
@@ -40,8 +39,8 @@ export function StatisticsPanel({ professional, callsEnabled }: { professional: 
   const pathname = usePathname();
   const params = useSearchParams();
   const [period, setPeriod] = useState<0 | 7 | 30 | 90>(() => {
-    const days = Number(params.get("statsDays") ?? 30);
-    return [0,7,30,90].includes(days) ? days as 0|7|30|90 : 30;
+    const days = Number(params.get("statsDays") ?? 0);
+    return [0,7,30,90].includes(days) ? days as 0|7|30|90 : 0;
   });
   const [section, setSection] = useState<Section>(() => {
     const value = params.get("statsSection");
@@ -75,6 +74,17 @@ export function StatisticsPanel({ professional, callsEnabled }: { professional: 
   const activeSection = sections.includes(section) ? section : sections[0];
   const publicationRows = activeSection && activeSection !== "profile" ? activity?.[activeSection] ?? [] : [];
 
+  // What other people did with the profile, and only what there is (owner 2026-12-29): a column of zeros told nobody anything.
+  // What the person did (proposals sent) and what the account has (success stories) are not statistics of the profile.
+  const cifras = activity ? ([
+    { id: "profileViews", icono: Eye, valor: activity.profile.views },
+    { id: "whatsapp", icono: WhatsAppLogo, valor: activity.profile.whatsapp },
+    { id: "calls", icono: Phone, valor: callsEnabled ? activity.profile.calls : 0 },
+    { id: "requestsReceived", icono: ClipboardList, valor: activity.app?.requests ?? 0 },
+    { id: "conversations", icono: MessageSquareText, valor: activity.app?.conversations ?? 0 },
+    { id: "reviewsTotal", icono: Star, valor: activity.app?.reviews ?? 0 },
+  ] as const).filter(({ valor }) => valor > 0) : [];
+
   // Proposals arrive in the app, so a request also says how many it got.
   const conPropuestas = activeSection === "projects" && publicationRows.some(row => typeof row.proposals === "number");
 
@@ -107,26 +117,15 @@ export function StatisticsPanel({ professional, callsEnabled }: { professional: 
     {!activity && error && <p className="px-4 pb-6 pt-5 text-[13px] text-[#68778d] sm:px-5 lg:px-0" role="alert">{t("loadError")}</p>}
     {/* Mientras llega el dato, la forma del panel: filas de perfil (ícono, etiqueta
         y número) o filas de publicaciones (título, enlace y dos cifras). */}
-    {!activity && !error && <FilasDeEstadisticas professional={professional} rows={callsEnabled ? 8 : 7} />}
+    {!activity && !error && <FilasDeEstadisticas professional={professional} />}
     {activity && !activeSection && <p className="px-4 pb-6 pt-5 text-[13px] text-[#68778d] sm:px-5 lg:px-0">{t("empty")}</p>}
-    {activity && activeSection === "profile" && <section className="px-4 pt-3 sm:px-5 lg:px-0" aria-label={t("overview")}>
-      {activity.app && <>
-        <h3 className={GRUPO}>{t("inApp")}</h3>
-        <div className="divide-y divide-[#eef2f6]" data-testid="statistics-in-app">
-          <Cifra icono={ClipboardList} nombre={t("requestsReceived")} valor={activity.app.requests} />
-          <Cifra icono={MessageSquareText} nombre={t("conversations")} valor={activity.app.conversations} />
-          <Cifra icono={FileText} nombre={t("proposalsSent")} valor={activity.app.proposalsSent} />
-          <Cifra icono={CircleCheck} nombre={t("proposalsAccepted")} valor={activity.app.proposalsAccepted} />
-          <Cifra icono={Star} nombre={t("reviewsTotal")} valor={activity.app.reviews} />
-        </div>
-      </>}
-      <h3 className={GRUPO}>{t("profile")}</h3>
-      <div className="divide-y divide-[#eef2f6]">
-        <Cifra icono={Eye} nombre={t("profileViews")} valor={activity.profile.views} />
-        <Cifra icono={WhatsAppLogo} nombre={t("whatsapp")} valor={activity.profile.whatsapp} />
-        {callsEnabled && <Cifra icono={Phone} nombre={t("calls")} valor={activity.profile.calls} />}
-      </div>
-    </section>}
+    {activity && activeSection === "profile" && (cifras.length > 0
+      ? <section className="px-4 pt-3 sm:px-5 lg:px-0" aria-label={t("overview")}>
+          <div className="divide-y divide-[#eef2f6]" data-testid="statistics-profile">
+            {cifras.map(({ id, icono, valor }) => <Cifra key={id} icono={icono} nombre={t(id)} valor={valor} />)}
+          </div>
+        </section>
+      : <p className="px-4 pb-6 pt-5 text-[14px] leading-6 text-[#526277] sm:px-5 lg:px-0" data-testid="statistics-profile-empty">{t("profileEmpty")}</p>)}
     {activity && activeSection !== "profile" && activeSection && <section className="px-4 pb-4 pt-5 sm:px-5 lg:px-0" aria-label={t(activeSection)}>
       <div className={cn("hidden gap-4 border-b border-[#e5e7eb] py-3 text-right text-xs font-medium text-[#68778d] sm:grid", conPropuestas ? "grid-cols-[1fr_70px_85px_110px]" : "grid-cols-[1fr_70px_110px]")}><span className="text-left">{t("post")}</span><span>{t("views")}</span>{conPropuestas && <span>{t("proposals")}</span>}<span>{t("whatsapp")}</span></div>
       {publicationRows.map(row => <div key={row.id} className={cn("grid gap-x-3 gap-y-2 border-b border-[#eef2f6] py-4 last:border-b-0 sm:items-center sm:gap-4", conPropuestas ? "grid-cols-3 sm:grid-cols-[1fr_70px_85px_110px]" : "grid-cols-2 sm:grid-cols-[1fr_70px_110px]")}>
@@ -136,6 +135,6 @@ export function StatisticsPanel({ professional, callsEnabled }: { professional: 
         <div className="flex items-center gap-1.5 text-[11px] text-[#526277] sm:justify-end sm:text-[13px]"><WhatsAppLogo className="h-4 w-4 text-[#009FD9]" aria-hidden /><strong className="text-[#162543]">{row.whatsapp}</strong><span className="sm:hidden">{t("clickShort")}</span></div>
       </div>)}
     </section>}
-    {activity && activeSection && <p className="px-4 pb-4 pt-1 text-[12px] leading-[18px] text-[#68778d] sm:px-5 lg:px-0">{t(activeSection === "profile" ? callsEnabled ? "profileNote" : "profileNoteWithoutCalls" : "note")}</p>}
+    {activity && activeSection && (activeSection !== "profile" || activity.profile.whatsapp > 0 || (callsEnabled && activity.profile.calls > 0)) && <p className="px-4 pb-4 pt-1 text-[12px] leading-[18px] text-[#68778d] sm:px-5 lg:px-0">{t(activeSection === "profile" ? callsEnabled ? "profileNote" : "profileNoteWithoutCalls" : "note")}</p>}
   </div>;
 }

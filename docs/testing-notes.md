@@ -7004,3 +7004,5 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En el inicio de Mi negocio, «Pregúntele al asistente» abre esa misma ventana.
 - [ ] Buscar «buseta», «microbús» o «minivan» lleva a Transporte privado; «alquiler de busetas» a Alquiler de vehículos.
 - [ ] En Mi negocio, escribirle al asistente «quiero agregar un cliente», «crear una cotización», «quién me debe»: da el botón a esa pantalla. «Busco un plomero» sigue buscando.
+
+- [ ] Estadísticas de mi perfil: abre en «Desde el inicio» y solo sale lo que tiene número (visitas, toques en WhatsApp, solicitudes, conversaciones, reseñas). Sin actividad, una frase invita a compartir el perfil. Ya no salen propuestas enviadas ni aceptadas.
