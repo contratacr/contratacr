@@ -399,6 +399,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/pro\/person-workdays$/, owner: "pro-person-workdays.spec.ts" },
   { match: /^\/api\/pro\/schedule-templates-apply$/, owner: "pro-schedule-template-assignees.spec.ts" },
   { match: /^\/api\/pro\/(?:client-project-overview|getting-started)$/, owner: "pro-round12-features.spec.ts" },
+  { match: /^\/api\/pro\/home-guide$/, owner: "pro-home-guide.spec.ts" },
   // Round 13 (rows 68 and 74): portfolio publication and profile metrics; training progress and Pro support.
   { match: /^\/api\/pro\/company-portfolio$/, owner: "pro-round13-portfolio.spec.ts" },
   { match: /^\/api\/pro\/(?:company-training|company-support)$/, owner: "pro-round13-help-support.spec.ts" },

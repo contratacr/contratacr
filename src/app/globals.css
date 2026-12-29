@@ -2821,6 +2821,10 @@ body.ccr-native-app main.ccr-authentication-screen[data-authentication-screen]:h
  body.contratacr-chat-thread-open [data-barra-negocio] { display: none; }
  html[data-keyboard-visible] body:has([data-barra-negocio]) { --ccr-barra-negocio: 0px; }
 }
+/* One way to the menu (owner 2026-12-29): «Menú» of the bar. The ☰ of the header is only for a screen where the bar steps aside (an open
+   chat, a form with its button fixed at the foot); the keyboard does not count, so nothing moves while writing. */
+@media (max-width: 639px) { body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
+@media (min-width: 640px) and (max-width: 1023px) { body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
 /* A form with its button fixed at the foot (only below 640 px) owns that edge. */
 @media (max-width: 639px) {
  body.ccr-con-barra-accion [data-barra-negocio] { display: none; }

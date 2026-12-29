@@ -274,7 +274,7 @@ for(const group of ['panel','negocio','trabajo']){
 console.log('\n### páginas\n\n| Página | Consultas al dibujarla | Luego, en el navegador: pedidos | consultas | Funciones y tablas |\n|---|---|---|---|---|');
 for(const p of pages)console.log(`| ${p.page} | ${p.min} a ${p.max} | ${p.open.length} | ${sum(p.open,'min')} a ${sum(p.open,'max')} | ${[...p.rpc,...p.tables].slice(0,8).join(', ')} |`);
 // Modules, by the name of the route (approximate: the name decides).
-const MODULES=[['Resumen y preferencias',/^(overview-layout|getting-started|editions|access|app-manifest|brand-info|demo|saved-reports|task-views|selection-tracker-views|expense-meta|discount-presets|document-branding|cost-codes|service-packages)$/],
+const MODULES=[['Resumen y preferencias',/^(overview-layout|getting-started|home-guide|editions|access|app-manifest|brand-info|demo|saved-reports|task-views|selection-tracker-views|expense-meta|discount-presets|document-branding|cost-codes|service-packages)$/],
  ['Avisos',/^notification/],['Asistente e IA',/^(ai|assistant|visit-preparation)/],['Equipo y permisos',/^(team|team-roles|workspace|company-folder-access)$/],
  ['Tareas',/^(task-|team-task-|work-tasks|work-punchlist)/],['Horas',/^(time-|person-workdays|work-timers)/],['Agenda y citas',/^(appointment-|agenda|meeting-types|company-meetings|schedule-|estimate-schedule|work-calendar|work-schedule|project-schedule)/],
  ['Catálogo e inventario',/^catalog/],['Clientes',/^(client-|identity-lookup)/],['Solicitudes',/^(lead-|request-|manual-lead-)/],

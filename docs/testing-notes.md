@@ -7086,3 +7086,13 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ### Estadísticas como antes (2026-12-29)
 
 - [ ] Mi panel, «Estadísticas»: visitas al perfil, clics en WhatsApp y llamadas (si están activas), y las pestañas de publicaciones. No salen solicitudes recibidas, conversaciones, propuestas ni reseñas. El periodo abre en 30 días.
+
+### Mi negocio: pasos y sugerencias en el inicio (2026-12-29)
+
+- [ ] Arriba de los tres botones: "Le faltan N pasos" con el siguiente paso. Al tocarla abre la lista; cada paso lleva a su formulario y "atrás" vuelve a la lista. Los listos salen abajo con un check.
+- [ ] Se marcan solos: datos (nombre y teléfono o WhatsApp) y logo, producto, cliente, cotización, cita, proyecto o cobro. Al hacer el último sale "Completó los primeros pasos" una vez, y no vuelve.
+- [ ] "Sugerencias", después de lo de hoy, tres como máximo: cobro vencido, cita de mañana sin confirmar, cotización aceptada sin proyecto, cotización enviada hace 3 días o más sin respuesta, proyecto terminado sin cobro, cliente sin teléfono ni correo, producto sin precio, gasto sin comprobante y equipo sin invitar. Cada una abre su registro.
+- [ ] La "x" quita esa sugerencia y entra otra al final. Quitar dos del mismo tipo lo descansa un mes; cuatro, medio año. Las que se usan salen primero.
+- [ ] Integrante del equipo: solo lo que su rol permite; "Solo lectura" no ve pasos ni sugerencias. Otra cuenta no ve nada.
+- [ ] Al cargar, los tres botones no se mueven.
+- [ ] Teléfono: un solo acceso al menú, "Menú" en la barra de abajo. El ☰ de la cabecera sale únicamente donde la barra se quita (un chat abierto o un formulario con su botón fijo abajo).

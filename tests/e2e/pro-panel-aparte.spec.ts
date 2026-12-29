@@ -37,13 +37,13 @@ for(const width of [390,1280,1440])test(`«Mi negocio» is its own panel at ${wi
   await expect(page.locator('[data-pro-kept="pro_tools"]')).toHaveCount(1,{timeout:90000});
   await frame(page).evaluate(node=>{(node as HTMLElement).dataset.sameFrame='1';});
   if(phone){
-   await page.locator('[data-negocio-menu]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);await shot(page,'menu',String(width));
+   await page.locator('[data-barra-negocio-opcion="menu"]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);await shot(page,'menu',String(width));
    await page.goBack();await expect(menu).toHaveCount(0);await expect(page).toHaveURL(/tab=pro_tools$/);
-   await page.locator('[data-negocio-menu]').click();await menu.locator('[data-pro-hub-entry="customers"]').click();
+   await page.locator('[data-barra-negocio-opcion="menu"]').click();await menu.locator('[data-pro-hub-entry="customers"]').click();
   }else await page.locator('[data-negocio-lateral] [data-pro-hub-entry="customers"]').click();
   await expect(title(page)).toHaveText('Clientes');await expect(page.locator('[data-same-frame]')).toHaveCount(1);await settled(page);
   await back(page).click();await expect(title(page)).toHaveText('Mi negocio');await expect(page).toHaveURL(/tab=pro_tools$/);
-  if(phone)await page.locator('[data-negocio-menu]').click();await page.locator('[data-negocio-salir]').filter({visible:true}).click();
+  if(phone)await page.locator('[data-barra-negocio-opcion="menu"]').click();await page.locator('[data-negocio-salir]').filter({visible:true}).click();
   await expect(page).toHaveURL(/\/dashboard\/profesional/,{timeout:90000});await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible({timeout:90000});
   // The old addresses open the section in the new panel, without a stop in the history.
   await page.goto(`${origin}/es/dashboard/profesional?tab=pro_clients`,{timeout:180000});
@@ -64,9 +64,9 @@ for(const width of [390,1280])for(const en of [false,true])test(`The project and
  const mismatches:string[]=[];page.on('console',message=>{if(message.type()!=='error'||!/hydrat/i.test(message.text()))return;/* The picture of the test hides the caret with an inline style, and React lists its own advice with «- ». */const differences=message.text().split('\n').filter(line=>/^\s*[+-] {3,}\S/.test(line)&&!line.includes('caret-color'));if(differences.length)mismatches.push(differences.join('\n').slice(0,1500));});
  const mark=()=>frame(page).evaluate(node=>{(node as HTMLElement).dataset.sameFrame='1';}),same=()=>expect(page.locator('[data-same-frame]')).toHaveCount(1);
  const fits=async(name:string)=>expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),name+': sideways scroll').toBeLessThanOrEqual(0);
- const go=async(key:string)=>{if(phone){await page.locator('[data-negocio-menu]').click();await page.locator(`[data-negocio-menu-abierto] [data-pro-hub-entry="${key}"]`).click();}else await page.locator(`[data-negocio-lateral] [data-pro-hub-entry="${key}"]`).click();};
+ const go=async(key:string)=>{if(phone){await page.locator('[data-barra-negocio-opcion="menu"]').click();await page.locator(`[data-negocio-menu-abierto] [data-pro-hub-entry="${key}"]`).click();}else await page.locator(`[data-negocio-lateral] [data-pro-hub-entry="${key}"]`).click();};
  /** The section marked in the menu: always in the page on a computer, behind the ☰ on a phone. */
- const current=async(text:string)=>{if(!phone)return expect(page.locator('[data-negocio-lateral] nav [aria-current="page"]')).toHaveText(text);await page.locator('[data-negocio-menu]').click();await expect(page.locator('[data-negocio-menu-abierto] nav [aria-current="page"]')).toHaveText(text);await page.keyboard.press('Escape');await expect(page.locator('[data-negocio-menu-abierto]')).toHaveCount(0);};
+ const current=async(text:string)=>{if(!phone)return expect(page.locator('[data-negocio-lateral] nav [aria-current="page"]')).toHaveText(text);await page.locator('[data-barra-negocio-opcion="menu"]').click();await expect(page.locator('[data-negocio-menu-abierto] nav [aria-current="page"]')).toHaveText(text);await page.keyboard.press('Escape');await expect(page.locator('[data-negocio-menu-abierto]')).toHaveCount(0);};
  try{
   // The home shows today's work, which the panel already had.
   await page.goto(`${origin}${prefix}/dashboard/pro?tab=pro_tools`,{timeout:180000});await settled(page);
@@ -87,7 +87,7 @@ for(const width of [390,1280])for(const en of [false,true])test(`The project and
   // The rest of the pages.
   for(const [path,name] of [['asistente',en?'Assistant':'Asistente'],['reservas-mesa',en?'Table reservations':'Reservas de mesa'],['menu',en?'Menu':'Menú'],['lugar',en?'My place':'Mi lugar']] as const){
    await page.goto(`${origin}${prefix}/dashboard/pro/${path}`,{timeout:180000});await expect(title(page)).toHaveText(name,{timeout:90000});await expect(page.locator('main')).toHaveCount(1);await expect(page.locator('h1').filter({visible:true})).toHaveCount(1);
-   await expect(page.locator('[data-negocio-menu], [data-panel-desktop-back]').filter({visible:true})).toHaveCount(1);await page.waitForTimeout(1500);await fits(path);await shot(page,path+'-'+(en?'en':'es'),String(width));
+   await expect(page.locator('[data-barra-negocio-opcion="menu"], [data-negocio-menu], [data-panel-desktop-back]').filter({visible:true})).toHaveCount(1);await page.waitForTimeout(1500);await fits(path);await shot(page,path+'-'+(en?'en':'es'),String(width));
   }
   await mark();await back(page).click();await expect(title(page)).toHaveText(en?'My business':'Mi negocio');await same();
   // «Equipo» of an account with Pro is the section of the menu.
@@ -123,14 +123,14 @@ test('In the iPhone app nothing of the panel is under the clock, and the bar of 
   await page.addInitScript(()=>{const put=()=>{const html=document.documentElement;if(!html)return;html.classList.add('ccr-native-app','ccr-ios-app');html.style.setProperty('--ccr-app-safe-top','47px');document.body?.classList.add('ccr-native-app');};put();document.addEventListener('DOMContentLoaded',put);});
   for(const path of ['?tab=pro_tools','?tab=pro_clients','/trabajo/'+f.workId]){
    await page.goto(`${origin}/es/dashboard/pro${path}`,{timeout:180000});await expect(title(page)).toBeVisible({timeout:90000});if(path.startsWith('/'))await expect(page.locator('[data-job-route]')).toBeVisible({timeout:120000});await settled(page);await page.evaluate(()=>document.documentElement.style.setProperty('--ccr-app-safe-top','47px'));await page.waitForTimeout(500);
-   for(const part of [title(page),path==='?tab=pro_tools'?page.locator('[data-negocio-cabecera] [data-negocio-marca]'):back(page),page.locator('[data-negocio-menu]')])expect((await part.boundingBox())!.y,path).toBeGreaterThanOrEqual(47);
+   for(const part of [title(page),path==='?tab=pro_tools'?page.locator('[data-negocio-cabecera] [data-negocio-marca]'):back(page)])expect((await part.boundingBox())!.y,path).toBeGreaterThanOrEqual(47);
    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(400);
    const header=(await page.locator('[data-negocio-cabecera]').boundingBox())!;expect(Math.abs(header.y),path+': the header stays').toBeLessThanOrEqual(1);
    // At the end of the page nothing is painted over the last thing of it: what is at the bottom belongs to the panel.
    expect(await page.evaluate(()=>!!document.elementFromPoint(195,836)?.closest('[data-negocio-panel]')),path+': covered at the bottom').toBe(true);
    await shot(page,'reloj-'+(path.startsWith('/')?'proyecto':path.slice(9)),'390');
   }
-  await page.evaluate(()=>window.scrollTo(0,0));await page.locator('[data-negocio-menu]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);
+  await page.evaluate(()=>window.scrollTo(0,0));await page.locator('[data-barra-negocio-opcion="menu"]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);
   expect((await menu.locator('button').first().boundingBox())!.y).toBeGreaterThanOrEqual(47);await shot(page,'reloj-menu','390');
  }finally{await f.cleanup();}
 });

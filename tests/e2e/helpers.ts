@@ -659,13 +659,13 @@ export function proTabBar(page: Page) {
 export async function proOpenPhoneMenu(page: Page) {
   const menu = page.locator("[data-negocio-menu-abierto]");
   await expect(async () => {
-    if (!(await menu.count())) await page.locator("[data-negocio-menu]").click({ timeout: 5_000 });
+    if (!(await menu.count())) await page.locator('[data-barra-negocio-opcion="menu"], [data-negocio-menu]').filter({ visible: true }).first().click({ timeout: 5_000 });
     await expect(menu).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
   return menu;
 }
 
-/** Opens a section from any screen of the panel, by the menu: the column of a computer or the ☰ of a phone (the only full list, 2026-12-29). */
+/** Opens a section from any screen of the panel, by the menu: the column of a computer or «Menú» in the bar of a phone (the only full list, 2026-12-29). */
 export async function proOpenFromHome(page: Page, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
   const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
   if (!(await proSpace(page).count())) await openProGroupsScreen(page);
@@ -710,8 +710,8 @@ export async function warmLocalRoutes(page: Page, paths: string[], timeout = 90_
   }
 }
 
-/** Phones keep Pro's list filters, a project's section menu and «Primeros pasos» closed (2026-12-10). */
-export async function openIfCollapsed(page: Page, selector: "[data-pro-filters-toggle]" | "[data-job-sections-toggle]" | "[data-getting-started-toggle]") {
+/** Phones keep Pro's list filters and a project's section menu closed (2026-12-10). */
+export async function openIfCollapsed(page: Page, selector: "[data-pro-filters-toggle]" | "[data-job-sections-toggle]") {
   const toggle = page.locator(selector);
   if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
 }

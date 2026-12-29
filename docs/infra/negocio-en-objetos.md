@@ -212,7 +212,7 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 |---|---|---|
 | `object` | 93 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 135 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 136 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -264,6 +264,7 @@ De esas, todavía se rechaza con 503:
 | Cobros que se repiten; copiar una cotización a otro lugar; un trabajo de una cotización anterior; grabaciones; tarifas de un trabajo | `invoice-recurrence` `private-estimate-destination-copy` `quotes` `ai-meetings` `project-extras` |
 | La presentación de un trabajo para su cliente | `client-presentation` |
 | Informes de dinero de Estadísticas | `finance-reports` `saved-reports` `payables` `cash-flow` `income-statement` `selections-global` |
+| Los pasos que faltan y las sugerencias del inicio (no salen) | `home-guide` |
 | Solicitudes de un negocio sin perfil público | `lead-private-core` `lead-private-quotes` `lead-private-stages` `lead-private-work` `lead-pipeline` `lead-inboxes` `contact-form` |
 
 No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`), lo que está "Próximamente", la factura electrónica (en pausa) ni las cotizaciones de fuera de Pro; el guion dice cuáles son y por qué. De las escondidas, "Más del proyecto" todavía tiene botón para contratos, cambios y actividad: `contracts`, `work-changes` y `work-activity` esperan.
