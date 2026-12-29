@@ -54,7 +54,7 @@ import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqu
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
 import {conPreguntarAntes,esDeTienda,siLoTienen} from '@/lib/asistente/donde-consigo';
-import {cartaDeReferencia,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo,constancia,datoSinpe,papelFalso} from '@/lib/asistente/recado-y-carta';
+import {cartaDeReferencia,renuncia,llenarHueco,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo,constancia,datoSinpe,papelFalso} from '@/lib/asistente/recado-y-carta';
 import {compararOfertas,NO_SOLO_PRECIO} from '@/lib/asistente/comparar-ofertas';
 import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
@@ -90,6 +90,7 @@ import {conCambiosDeIdea,conDobleCambio} from '@/lib/asistente/cambia-de-idea';
 import {conRebajaAcordada,conRebajaResuelta,rebajaPedida} from '@/lib/asistente/rebaja';
 import {PIDE_CUENTA,abreElDocumento,anotaEnCurso,avisoDeRebaja,vuelveALaCotizacion,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
 import {DE_VARIOS,numerosDeLaCuenta,RESULTADO,cifraLeida,comprobarLectura,daUnTotal,hacerComparacion,hacerCuenta,leerCuenta,pideLoQueFalta,SIN_TOTAL,valeLeerla} from '@/lib/asistente/cuenta-leida';
+import {arancel} from '@/lib/asistente/arancel';
 import {textoFinal,pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
 import {aTiempo,PLAZO_MS} from '@/lib/asistente/a-tiempo';
 import {avisoSinPoner,conLoDeAntes,esDeAntes,sinPoner,textoDado} from '@/lib/asistente/lo-ultimo';
@@ -767,6 +768,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const crudo=String(raw.text??''),tema=riesgoDe(crudo,anteriores)||temaFijo(crudo)==='emergencia'?null:temaDesdeMiNegocio(crudo,contextoDeApertura(raw.context).path);
    if(tema&&!(/* A quote or a CV being dictated: «cambie el precio» is of the document. */esDelDictado(crudo,tema)&&documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio))){console.log('[asistente] propose',JSON.stringify({path:'desde_mi_negocio',tema}));return Response.json({replies:[respuestaPro(tema,locale)],group:'general'},{headers});}
   }
+  // A blank of the text on screen, told afterwards, and what an official paper costs: by code, model or not (round 117).
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)){
+   const crudo=String(raw.text??''),abierto=!!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),/* A resume or a letter being told keeps the name itself. */lleno=abierto?null:llenarHueco(/* Whole, as the browser sends it: the history read by the model is cut at 400, and a letter rewritten from that came back cut. */limpiarHistorial(raw.history,8,6000).findLast(h=>h.role==='assistant')?.content??'',crudo),/* With a resume open it is answered there. */tasa=lleno||abierto?null:arancel(crudo,locale);
+   if(lleno||tasa){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:lleno?'hueco':'arancel'}));return Response.json({replies:[{kind:'answer',text:lleno??tasa!.texto,...(tasa?.manejo?{href:`${prefijoDeIdioma(locale)}/guias-de-precios/clases-manejo`,ctaLabel:copia('irAPrecios')}:{followUps:masOpciones(copia)})}],group:'general'},{headers});}
+  }
   // A receipt with its amount is written by code, model or not (recado-y-carta.ts): who signs is the person, and nothing is refused.
   // Also by code: a paper with something untrue is not written, a SINPE number is not an amount, and offers are compared with their arithmetic.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)){
@@ -825,9 +831,9 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_OTRA_CARTA?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
    const crudo=String(raw.text??''),todo=[...(dicho.todo??[]).slice(-11),crudo],ultima=larga.findLast(h=>h.role==='assistant')?.content??'',sigue=esOtroEscrito(ultima)||esDeAntes(ultima)&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio);
    /* With no model: a message told in English, a reference letter or a receipt, in pieces (recado-y-carta.ts). */
-   const aMano=recadoEnIngles(todo,locale)??cartaDeReferencia(todo,locale)??constancia(todo,locale)??recibo(todo,locale);
+   const aMano=recadoEnIngles(todo,locale)??cartaDeReferencia(todo,locale)??renuncia(todo,locale)??constancia(todo,locale)??recibo(todo,locale);
    if(aMano||valeLeerEscrito(todo,sigue)&&!(pideCifra(crudo)&&valeLeerla(todo))){dicho.leyoCarta=true;
-    const run=await modeloDeFlujo(req)(),x=run?await escritoDe(todo,locale,run,modelEnv,sigue,enPalabras(ctx.today.date),sigue?textoDado(ultima)??'':''):null,texto=x?.tipo==='otro'?decirEscrito(x,locale,!nombraPapel(todo)||larga.slice(-7).some(h=>h.role==='assistant'&&esOtroEscrito(h.content))):null;if(!x)dicho.sinCarta=escritoSinModelo(todo,locale,sigue);
+    const run=await modeloDeFlujo(req)(),x=run?await escritoDe(todo,locale,run,modelEnv,sigue,enPalabras(ctx.today.date),sigue?textoDado(ultima)??'':''):null,texto=x?.tipo==='otro'?decirEscrito(x,locale,!nombraPapel(todo)||larga.slice(-7).some(h=>h.role==='assistant'&&esOtroEscrito(h.content))):null;/* What was written by code is not replaced by the empty form. */if(!x&&!aMano)dicho.sinCarta=escritoSinModelo(todo,locale,sigue);
     /* No model, or it did not answer: what can be put together from their words. All of it is rebuilt, so a name put right is not something lost. */if(!x&&aMano){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano'}));return Response.json({replies:[{kind:'answer',text:aMano,followUps:masOpciones(copia)}],group:'general'},{headers});}
     // The reading did not come and there was a text: that one, with what is missing from it (lo-ultimo.ts).
     const deAntes=!x&&sigue?conLoDeAntes(ultimoDicho(raw.history),crudo,locale):null;if(deAntes){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'otro_escrito',modelo:false,clave:'de_antes'}));return Response.json({replies:[{kind:'answer',text:deAntes,followUps:masOpciones(copia)}],group:'general'},{headers});}

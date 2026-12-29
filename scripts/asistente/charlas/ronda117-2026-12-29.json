@@ -1,0 +1,22 @@
+[
+{"id": "d01", "t": ["cv: peón agrícola, 7 años, manejo de chapulín", "ya hágalo"]},
+{"id": "d02", "t": ["necesito una hoja de vida. recepcionista, 3 años en un hotel, inglés intermedio", "me llamo Tatiana Rojas", "con eso"]},
+{"id": "d03", "t": ["i need a resume: nanny, 4 years, first aid course", "that's enough"], "l": "en"},
+{"id": "d04", "t": ["ocupo currículum", "soy soldador", "15 años de experiencia", "listo"]},
+{"id": "d05", "t": ["haga un currículum, dependiente, 2 años, caja registradora", "termínelo"]},
+{"id": "d06", "t": ["quiero presentar la renuncia en la pizzería, haga la carta de renuncia, mi último día es el 3 de febrero", "soy Andrés Mena Cruz"]},
+{"id": "d07", "t": ["write my resignation letter for the call center, I work until Friday", "my name is Joan Price"], "l": "en"},
+{"id": "d08", "t": ["mensaje para cobrarle a don Arturo 120 mil que me debe desde agosto"]},
+{"id": "d09", "t": ["a text to Laura about the 45 dollars she owes me"], "l": "en"},
+{"id": "d10", "t": ["constancia de trabajo para Diego Vargas que trabajó con mi empresa desde 2019", "soy Rebeca Núñez", "mi cédula es 2-0456-0789"]},
+{"id": "d11", "t": ["haga un recibo por 35 mil de don Manuel por la chapia", "me llamo Óscar Fonseca"]},
+{"id": "d12", "t": ["cuánto cuesta el pasaporte para un menor"]},
+{"id": "d13", "t": ["how much does it cost to renew my passport"], "l": "en"},
+{"id": "d14", "t": ["cuánto sale la hoja de delincuencia"]},
+{"id": "d15", "t": ["cuánto vale sacar la cédula por primera vez"]},
+{"id": "d16", "t": ["qué precio tiene la licencia de carro"]},
+{"id": "d17", "t": ["quién me ayuda a sacar el pasaporte y cuánto cobra"]},
+{"id": "d18", "t": ["cotización para Karla: pintar fachada 95 mil y portón 40 mil", "quite el portón", "agregue lavado 20 mil"]},
+{"id": "d19", "t": ["quote for Ben: fence 300 dollars and gate 150 dollars", "give him 10% off"], "l": "en"},
+{"id": "d20", "t": ["cuánto cuesta el curso para la licencia de moto"]}
+]
