@@ -4,6 +4,19 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 113: recibos, gas, dos ofertas y textos sin modelo (2026-12-29)
+
+- [ ] "recibo de 45 mil a nombre de Marielos Fonseca por limpieza de casa": sale el recibo, con la firma entre corchetes, sin preguntar quién firma. "que diga que pagó en efectivo" y "son 55 mil" lo cambian.
+- [ ] "recibo de luz de 80 mil" no escribe ningún recibo.
+- [ ] "se me acabó el gas de la cocina, estoy en Quepos, quién me trae" y "where can I get gas for my stove in Uvita": sale la lista de cilindros de gas.
+- [ ] "cuánto se le paga de aguinaldo a la muchacha que limpia...": explica que es lo ganado entre 12.
+- [ ] "la cocina de gas no prende, estoy en Jacó": reparación de electrodomésticos, no chef.
+- Sin modelo (cupo agotado):
+  - [ ] "uno me cobra 90 mil y el otro 75 mil más IVA..., cuál me sale mejor": compara, no suma.
+  - [ ] "escríbale a don Luis preguntando si puedo llegar mañana a las 8" y "write a text to Mr. Lee asking if I can come by on Friday": escribe el mensaje.
+  - [ ] Currículum con años y luego "quite las fechas": los quita.
+  - [ ] Cotización y "add a note that it is valid 15 days": la nota va sin la orden.
+
 ## Asistente, ronda 112: distritos, montos y textos sin modelo (2026-12-29)
 
 - [ ] "dónde hay una ferretería en Jacó" y "where can i get propane in Sámara": la lista es de esa zona, no de todo el país.

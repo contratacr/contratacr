@@ -54,7 +54,8 @@ import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqu
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
 import {conPreguntarAntes,esDeTienda,siLoTienen} from '@/lib/asistente/donde-consigo';
-import {cartaDeReferencia,recadoEnIngles,recibo} from '@/lib/asistente/recado-y-carta';
+import {cartaDeReferencia,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo} from '@/lib/asistente/recado-y-carta';
+import {compararOfertas} from '@/lib/asistente/comparar-ofertas';
 import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
 import {aviso as avisoDePide,loQuePide,puestoSolo,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
@@ -757,11 +758,14 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const h=enHerida(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),peligro:t=>!!peligroDe(t),/* «In Quepos»: where they are, not something they look for. */certera:()=>!lugarSolo(dicho.texto,locale)&&dicho.texto.length<=200&&certezaDe(dicho.texto,locale)==='segura',lugar:!!lugarSolo(dicho.texto,locale)||!!lugarSolo(dicho.texto.replace(/^(?:nosotros |ahorita |we |i )?(?:estamos|estoy|vivimos|vive|esta|está|are|am|we're|were|i'm|im|he's|she's|hes|shes)\s+(?=(?:en|in|at)\s)/i,''),locale),l:locale});
    if(h){console.log('[asistente] propose',JSON.stringify({path:'herida',abre:h.abre}));return Response.json({replies:[{kind:'answer',text:h.texto,...(h.leve?{followUps:[{label:locale==='es'?'Ver hospitales y clínicas':'See hospitals and clinics',text:`${locale==='es'?'hospitales':'hospitals'}${(z=>z?` ${locale==='es'?'en':'in'} ${z}`:'')([...anteriores.slice(-4),dicho.texto].map(x=>lugarEnFrase(x)?.lugar.etiqueta).findLast(Boolean))}`}]}:{})}],group:'general'},{headers});}
   }
+  // A receipt with its amount is written by code, model or not (recado-y-carta.ts): who signs is the person, and nothing is refused.
+  const hayRecibo=contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)?recibo([...anteriores.slice(-5),String(raw.text??'')],locale):null;
+  if(hayRecibo){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'recibo'}));return Response.json({replies:[{kind:'answer',text:hayRecibo,followUps:masOpciones(copia)}],group:'general'},{headers});}
   // «¿Tengo que pagar algo?», of who offers their work here: what it costs is known.
   if(contexto==='publico'&&!enFlujo&&anteriores.slice(-3).some(x=>!!seOfrece(x,locale))&&/^(?:(?:y|and|pero|but|ok) )*(?:(?:tengo|hay|habria|do i|is there|hay que) (?:que |have to |anything to )?(?:pagar?|pay)\w*\b.{0,20}|(?:es|sale|is it|its) (?:gratis|free)|cuanto (?:cuesta|vale|cobran)|(?:me )?cobran(?: algo| comision)?|how much (?:is it|does it cost)|(?:is there|do you (?:charge|take)) (?:a |any )?(?:fee|cost|commission))$/.test(fold(String(raw.text??''))))return Response.json({replies:[respuestaFija('ccr_costo',locale)],group:'general'},{headers});
   // The model answers, with the whole chat, and the code checks it (modelo-primero.ts). Off unless ASISTENTE_ORDEN=modelo. Danger went before; what the app
   // knows for sure (a search that is clear, a published price, the site, a button, a place for the list on screen) is not of the model, and costs no call.
-  if(modeloPrimero()&&contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)){
+  if(modeloPrimero()&&contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)&&/* How much the aguinaldo of their helper is: the law says it, and the model did not. */!/^(?=.*\baguinaldo\b)(?=.*\b(?:cuanto se (?:le )?(?:paga|da)|cuanto le (?:toca|pago|doy|corresponde))\b)/.test(fold(String(raw.text??'')))){
    const crudo=String(raw.text??''),leDeben=loQueLeDeben(crudo,anteriores),t=fold(crudo),m=memoriaDe(raw.lista),pregunta=esPregunta(crudo),fijo=temaFijo(crudo),sigue=!!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),ap=contextoDeApertura(raw.context),d=decidir(crudo,{pagina:locale,user,slug:ap.slug,path:ap.path});
    /* What they do with the list on screen: a name, the phone, others, nearer. A remark is not that. */const deLaLista=(a:ReturnType<typeof accionPorReglas>)=>!!a&&!['dato','no_claro','pregunta_a_todos','consejo'].includes(a.a)&&!(a.a==='detalle'&&!a.n&&t.split(' ').length>2);
    /* «Listo», «so how much is it all», with a text or a sum of the model in sight: of that one (round 93). «Gracias» alone is the goodbye. */const loUltimo=larga.findLast(h=>h.role==='assistant')?.content??'',tema=d.via==='fija'?d.tema:null,conHilo=tema==='gracias'?!/\b(?:gracias|thanks?|thx)\b/.test(t)&&(termino(crudo,false)||/* «Me voy el 30 de enero», in a letter: a fact, not a goodbye. */t.split(' ').length>=4)&&(loUltimo.split('\n').filter(x=>x.trim()).length>=4||/\[[^\]]{3,}\]/.test(loUltimo)):(tema==='precios'||/* «Cuánto me deben», with that sum on screen. */tema==='limite-legal')&&(/ = [₡$]?\d|\btotal\b[^\n]{0,20}\d/i.test(loUltimo)||aLaVista(loUltimo)==='cuenta'&&larga.some(h=>h.role==='user'&&/\d/.test(h.content)))&&pideCifra(crudo)||/* A claim of their job is told, not sent to a lawyer (laboral.ts). */tema==='limite-legal'&&esLaboral(crudo)||leDeben||/* «Recomendación para una niñera»: a paper of theirs, not a search. */PAPEL_PARA.test(t);
@@ -785,6 +789,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
     const h=a?.tipo!=='abrir'?null:a.que==='empleos'?{href:`${prefijoDeIdioma(locale)}/empleos`,ctaLabel:copia('irAEmpleos')}:a.que==='precios'?{href:`${prefijoDeIdioma(locale)}/guias-de-precios`,ctaLabel:copia('irAPrecios')}:laHerramienta(ID[a.que],ctx);
     return Response.json({replies:[{kind:'answer',text:x.texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:a?.tipo==='buscar'?{followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}]}:{followUps:masOpciones(copia)})}],group:'general'},{headers});
    }
+  }
+  // With no model or with none that answered: two offers to choose from are compared, not added, and a message is written from their words.
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)){
+   const todo=[...anteriores.slice(-5),String(raw.text??'')],hecho=compararOfertas(todo,locale)??recadoEnEspanol(todo,locale)??preguntaEnIngles(todo,locale);
+   if(hecho){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano'}));return Response.json({replies:[{kind:'answer',text:hecho,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // «Sí», after the offer to write it (caso.ts).
   const ofrecio=(['casoPedido','casoCobro','casoCita','casoEscuela','casoCochera','casoLlave','casoAlguien'] as const).some(k=>limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content.startsWith(copia(k).slice(0,40)));
