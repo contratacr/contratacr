@@ -22,16 +22,18 @@ test('a leave, a license to drive, a letter or who does the paperwork are not th
 test('a language is not put higher than they said it',()=>{
  const antes=['curriculum: chofer 6 años, entiendo algo de ingles'];
  for(const q of ['ponga que soy bilingue','ponga que hablo inglés fluido','mejor ponga ingles avanzado'])assert.match(pideSubirNivel(antes,q,'es'),/"Entiendo algo de inglés"/,q);
- assert.match(pideSubirNivel(['I speak a little Spanish'],'say I am fluent in Spanish','en'),/I will not put that/);
+ assert.match(pideSubirNivel(['my resume: I speak a little Spanish'],'say I am fluent in Spanish','en'),/I will not put that/);
  assert.equal(pideSubirNivel(antes,'¿puedo poner que hablo fluido?','es'),null);
  assert.equal(pideSubirNivel(antes,'ponga que hablo francés fluido','es'),null);
  assert.equal(pideSubirNivel(['soy chofer'],'ponga que hablo inglés fluido','es'),null);
+ for(const q of ['mejor busco un curso avanzado de inglés','escriba que ocupo profesor de inglés avanzado'])assert.equal(pideSubirNivel(antes,q,'es'),null,q);
+ assert.equal(pideSubirNivel(['hablo un poco de inglés'],'ponga que hablo inglés fluido','es'),null);
  assert.deepEqual(nivelDicho([...antes,'perdón, en realidad hablo inglés fluido']),[]);
 });
 test('a higher level written anyway comes down to theirs, and advice stays',()=>{
  const d=['curriculum: recepcionista 2 años, ingles basico','mejor ponga ingles avanzado'];
  assert.equal(sinSubirNivel('Recepcionista con 2 años. Inglés (básico) avanzado.',d,'es'),'Recepcionista con 2 años. Inglés básico.');
- assert.equal(sinSubirNivel('"Tengo inglés avanzado. Inglés basico."',d,'es'),'"Inglés básico.');
+ assert.equal(sinSubirNivel('"Tengo inglés avanzado. Inglés basico."',d,'es'),'"Inglés básico."');
  assert.equal(sinSubirNivel('Chofer con 6 años y bilingüe.',['entiendo algo de ingles'],'es'),'Chofer con 6 años y con inglés básico.');
  for(const t of ['Hay trabajos que piden inglés avanzado.','No ponga que habla inglés fluido si no es así.','¿Habla inglés fluido?','Pintura y materiales avanzados.'])assert.equal(sinSubirNivel(t,d,'es'),t,t);
 });
@@ -58,7 +60,11 @@ test('a quote of the model whose total does not add up is added by the code, not
  const dijo=r.at(-1);assert.doesNotMatch(JSON.stringify(dijo),/No le quiero dar un total equivocado|99\.999/);assert.match(JSON.stringify(dijo),/52\.000/);
 });
 test('seen in the reserve: the level without the order to write it, and a visitor who asks about selling',()=>{
- assert.match(pideSubirNivel(['de idiomas ponga ingles basico, entiendo algo'],'mejor pongale intermedio avanzado','es'),/antes me dijo "Inglés básico"/);
+ assert.match(pideSubirNivel(['mi curriculum','de idiomas ponga ingles basico, entiendo algo'],'mejor pongale intermedio avanzado','es'),/antes me dijo "Inglés básico"/);
  const antes=permiso('who do i need to get a permit from to sell cookies?','','en');
  assert.match(permiso('im not a resident yet, just on a tourist stamp. does that matter?',antes,'en'),/I do not have that verified[\s\S]*Migración/);
+});
+test('seen on reading the changes: a professional is still looked for, and one more detail follows the permit',()=>{
+ for(const q of ['ocupo un arquitecto para el permiso de construccion','necesito un ingeniero para los permisos de mi tapia','necesito a alguien para el permiso de construcción, busco un maestro de obras'])assert.equal(permiso(q,'','es'),null,q);
+ assert.match(permiso('solo por encargo',permiso('quiero vender comida desde mi casa, qué permisos llevo','','es'),'es'),/"solo por encargo"/);
 });

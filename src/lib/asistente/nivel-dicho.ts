@@ -23,9 +23,10 @@ export function nivelDicho(dichos:readonly string[]):Nivel[]{
  return [...xs.values()];
 }
 const enLimpio=(x:string)=>{const y=x.replace(/^(?:y|and|que|that)\s+/i,'').replace(/\bingles\b/gi,'inglés').replace(/\bbasico\b/gi,'básico').replace(/\bfrances\b/gi,'francés').replace(/\baleman\b/gi,'alemán').replace(/\bportugues\b/gi,'portugués').replace(/\bespanol\b/gi,'español').replace(/\benglish\b/gi,'English').replace(/\bspanish\b/gi,'Spanish').replace(/\bi\b/g,'I');return y.charAt(0).toUpperCase()+y.slice(1);};
+const DE_PAPEL=/\b(?:curriculum|curriculo|cv|hoja de vida|resume|carta|letter)\b/,OTRA_COSA=/\b(?:curso|clases?|profesor\w*|maestr[oa]|busco|buscar|ocupo|necesito|teacher|course|lessons?|looking for|i need)\b/;
 /** «Ponga que hablo inglés fluido», after a modest level: it is not put, and why. */
 export function pideSubirNivel(antes:readonly string[],ahora:string,l:L):string|null{
- const t=llano(ahora);if(!ALTO.test(t)||!PIDE.test(t)||NO_PIDE.test(t)||/\b(?:puedo|podria|debo|can i|should i|could i)\b/.test(t))return null;
+ const t=llano(ahora);/* Only of a paper of theirs, and not when they look for a course or a teacher. */if(!DE_PAPEL.test(llano(antes.join(' . ')))||OTRA_COSA.test(t)||!ALTO.test(t)||!PIDE.test(t)||NO_PIDE.test(t)||/\b(?:puedo|podria|debo|can i|should i|could i)\b/.test(t))return null;
  const xs=nivelDicho(antes),nombra=IDIOMAS.filter(i=>i.re.test(t)),n=nombra.length?xs.find(x=>x.idioma===nombra[0]):xs[0];if(!n)return null;
  return l==='es'?`Eso no lo pongo, porque antes me dijo "${enLimpio(n.dicho)}", y el idioma se lo pueden comprobar en la entrevista. Lo dejo como me lo contó. Si en realidad habla más que eso, dígamelo.`
   :`I will not put that, because you told me "${enLimpio(n.dicho)}", and they can check a language in the interview. I leave it as you told me. If you actually speak more than that, tell me.`;
@@ -49,12 +50,12 @@ function bajar(o:string,xs:readonly Nivel[],es:boolean,entera:boolean):string{
 export function sinSubirNivel(texto:string,dichos:readonly string[],l:L):string{
  const xs=nivelDicho(dichos);if(!xs.length||!ALTO.test(llano(texto)))return texto;
  return texto.split('\n').map(linea=>{
-  const vistas=new Set<string>();
+  const vistas=new Set<string>();let cierre='';
   return linea.split(/(?<=[.!?]["”]?)\s+/).map(o=>{
    const t=llano(o);if(!ALTO.test(t)||NO_AFIRMA.test(t))return o;
    const trozos=o.split(/(,\s*|\s+(?:y|e|and)\s+)/);
    return trozos.map((y,i)=>i%2?y:bajar(y,xs,l==='es',trozos.length===1)).join('');
-  }).filter(y=>{const k=llano(y).replace(/[^a-z0-9]+/g,' ').trim();if(!k||!xs.some(x=>x.idioma.re.test(k)))return true;const ya=vistas.has(k);vistas.add(k);return !ya;}).join(' ');
+  }).filter(y=>{const k=llano(y).replace(/[^a-z0-9]+/g,' ').trim();if(!k||!xs.some(x=>x.idioma.re.test(k)))return true;const ya=vistas.has(k);vistas.add(k);/* The quote it closed stays. */if(ya&&/["”]$/.test(y))cierre=y.slice(-1);return !ya;}).join(' ')+cierre;
  }).join('\n');
 }
 /** «Balance [(14*12+35-80)*exchange rate] colones»: a formula is not an answer. The line goes, and the rate is asked. */

@@ -2649,12 +2649,16 @@ Antes `b0ef2377` (mismo código que `382bacdd`). 22 conversaciones nuevas (`char
 
 - Las otras 12 de la reserva salieron iguales en cada orden. Con el encendido la reserva no mejora en promedio.
 - Bajaron cuatro: dos negativas o repeticiones con menos consejo, una cuenta correcta con avisos confusos ("No conté ₡12.000" tras quitar ese renglón) y un currículum por partes igual de malo en ambas.
-- Después de la nota se corrigió, sin volver a calificar: el nivel citado ya no arrastra "De idiomas ponga", y "soy turista" después de un permiso no afirma nada.
-- Charlas anteriores sin modelo (5 542 conversaciones, 16 244 turnos): con el encendido cambian 11 turnos (permisos e idioma), leídos. La primera pasada cambió 18 y mostró dos errores de esta ronda (bajaba el nivel de otro idioma; tomaba por permiso a quien ya lo tenía), corregidos con prueba.
-- Pruebas: 1 872 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien. El tamaño del Worker aux no se midió (dos módulos pequeños).
+- Después de la nota se corrigió, sin volver a calificar: el nivel citado ya no arrastra "De idiomas ponga", y "soy turista" después de un permiso no afirma nada. Esos dos salieron de la reserva (r03 y r12), que ya no cuentan como no vistas.
+- También después: el nivel solo se frena si hay un currículum o carta (no "busco un curso avanzado"), quien busca un arquitecto o ingeniero para un permiso sigue buscando, un detalle como "solo por encargo" sigue el permiso y la comilla final ya no se pierde.
+- "¿Y ahora?" tras un currículum bajó de 3 a 2 en una conversación apagada: con la misma caché, el código de antes y el de ahora contestan igual (variación del modelo).
+- Charlas anteriores sin modelo (5 542 conversaciones, 16 244 turnos): en cada orden cambian 10 turnos (permisos e idioma), leídos. La primera pasada cambió 18 y mostró dos errores de esta ronda (bajaba el nivel de otro idioma; tomaba por permiso a quien ya lo tenía), corregidos con prueba.
+- Pruebas: 1 873 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien. El tamaño del Worker aux no se midió (dos módulos pequeños).
 
 ### Abierto
 - La diferencia entre dos cotizaciones ya salió con "puede ser" y "no lo sé" en las tres pruebas: no se cambió nada.
 - En un seguimiento de permisos el modelo todavía puede afirmar de más.
+- Currículums que no terminan: en estas pruebas todos cerraron; no se cambió nada propio de eso.
+- Cotización tras quitar un renglón sumada por código: el total es correcto, pero avisa "No conté ₡12.000. ¿De qué es?".
 - El currículum del modelo atribuye un segundo oficio ("también hice bartending") al mismo lugar y años.
-- Sin modelo: pasar a colones tras una cotización o factura sigue contestando "no le entendí"; el currículum dictado copia pedidos ("De idiomas ponga...", "Primero:").
+- Sin modelo: pasar a colones tras una cotización o factura sigue contestando "no le entendí"; el currículum dictado copia pedidos ("De idiomas ponga...", "Primero:", "armelo").

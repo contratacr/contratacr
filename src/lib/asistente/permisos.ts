@@ -5,7 +5,7 @@
 type L='es'|'en';
 const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const PERMISO=/\b(?:permisos?|patente|permits?|business licen[sc]e)\b/,PREGUNTA=/\b(?:quien|donde|necesit\w*|ocup[oa]|hay que|debo|tengo que|requiere|piden|como|que|cual|who|where|need|how|what|do i|which)\b/;
-const OTRA=/\b(?:jefe|patron|faltar|vacaciones|boss|day off|conducir|manejo|manejar|driving|armas?|portacion|carta|letter|escrib\w*|redact\w*|haga\w*|curriculum|gestor\w*|tramitador\w*|abogad\w*|lawyer|publicar|app|perfil|profile|trabajo|work permit|licor\w*|liquor|renov\w*|renuev\w*|renew\w*|me (?:saquen|hagan|ayud\w*|tramit\w*)|i have|i got|tengo (?:el |un |mi |ya )*(?:permiso|patente)|store|sells|supplies|tienda|venden)\b/;
+const OTRA=/\b(?:jefe|patron|faltar|vacaciones|boss|day off|conducir|manejo|manejar|driving|armas?|portacion|carta|letter|escrib\w*|redact\w*|haga\w*|curriculum|gestor\w*|tramitador\w*|abogad\w*|lawyer|publicar|app|perfil|profile|trabajo|work permit|licor\w*|liquor|renov\w*|renuev\w*|renew\w*|me (?:saquen|hagan|ayud\w*|tramit\w*)|i have|i got|tengo (?:el |un |mi |ya )*(?:permiso|patente)|store|sells|supplies|tienda|venden|arquitect\w*|ingenier\w*|contratista|maestro de obras|architect|engineer|contractor)\b/,BUSCA=/\b(?:ocupo|necesito|busco|need|looking for) (?:a |an |un |una )(?!permiso|patente|permit|business)/;
 const VENTA=/\b(?:vend\w*|venta\w*|puesto|comida|ferias?|ambulante|sell\w*|food|stall|stand|soda|negocio|business)\b/,OBRA=/\b(?:ampli\w*|construi\w*|construccion|remodel\w*|tapia|segunda planta|obra|build\w*|addition|renovat\w*|extend\w*)\b/,EVENTO=/\b(?:eventos?|events?|fiesta publica|concierto|concert)\b/;
 const TEXTOS={
  venta:{es:'No puedo asegurarle qué permiso le toca en su caso. Empiece en la municipalidad de su cantón: diga qué va a hacer y dónde, y pregunte qué permiso o patente necesita y si además piden algo del Ministerio de Salud, por ejemplo para alimentos.',en:'I cannot tell you for certain which permit applies to you. Start at the municipality of your cantón: say what you will do and where, and ask which permit or business license you need and whether the Ministry of Health also requires something, for food for example.'},
@@ -24,8 +24,9 @@ export function permiso(text:string,ultimo:string,l:L):string|null{
   if(/^(?:(?:y|and|pero|but|ok) )*(?:(?:cuanto|how much|how long) (?:(?:se )?(?:tarda\w*|dura\w*|demora\w*|cuesta|vale|sale|cobran)|does it (?:take|cost)|is it|will it (?:take|cost))|(?:que )?(?:precio|costo|plazo) tiene)(?: (?:eso|esto|el permiso|la patente|el tramite|sacarlo|sacar eso|it|that|the permit))?$/.test(t))return TEXTOS.costo[l];
   if(/^(?:(?:y|and|pero|but|ok) )*(?:(?:a |en )?donde (?:voy|lo saco|se saca|se pide|queda|tengo que ir|hay que ir|lo tramito|es)|where (?:do i|can i|should i)? ?(?:go|get)|a quien (?:se lo )?(?:pido|pregunto)|who do i ask)(?: (?:a )?(?:sacarlo|sacar eso|pedirlo|preguntar|eso|el permiso|la patente|it|that|the permit|for it))*$/.test(t))return TEXTOS.donde[l];
   if(/\b(?:tourist|turista|not a resident|no soy residente|sin residencia|visa|extranjer[oa]|foreigner)\b/.test(t))return TEXTOS.extranjero[l];
+  /* «Solo por encargo»: one more detail of what they will do. */if(/^(?:solo|solamente|seria|only|just) (?!gracias|thanks)/.test(t)&&t.split(' ').length<=6)return l==='es'?`Dígalo así en la municipalidad, "${text.trim().slice(0,80)}", y pregunte si cambia el permiso que necesita.`:`Tell the municipality exactly that, "${text.trim().slice(0,80)}", and ask whether it changes which permit you need.`;
  }
- if(!PERMISO.test(t)||!PREGUNTA.test(t)||OTRA.test(t))return null;
+ if(!PERMISO.test(t)||!PREGUNTA.test(t)||OTRA.test(t)||BUSCA.test(t))return null;
  const k=EVENTO.test(t)?'evento':OBRA.test(t)?'obra':VENTA.test(t)?'venta':null;if(!k)return null;
  return TEXTOS[k][l]+(k==='venta'&&/\bferias?\b|\bfair\b/.test(t)?FERIA[l]:'');
 }

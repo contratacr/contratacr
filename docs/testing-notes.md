@@ -7102,4 +7102,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Currículum con "hablo un poco de inglés" y luego "ponga que hablo fluido": no lo pone y explica por qué; el texto final sigue en lo dicho.
 - [ ] "English native, Spanish basic" queda igual.
 - [ ] Factura en dólares y "also in colones" sin tipo de cambio: sin fórmulas entre corchetes; pide el tipo de cambio.
-- [ ] Cotización con IVA y "quite los tomacorrientes": da el total nuevo.
+- [ ] Cotización con IVA y "quite los tomacorrientes": da el total nuevo (puede avisar que no contó el monto quitado).
