@@ -7086,3 +7086,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ### Estadísticas como antes (2026-12-29)
 
 - [ ] Mi panel, «Estadísticas»: visitas al perfil, clics en WhatsApp y llamadas (si están activas), y las pestañas de publicaciones. No salen solicitudes recibidas, conversaciones, propuestas ni reseñas. El periodo abre en 30 días.
+
+### Asistente: ronda 120 (2026-12-29)
+
+- [ ] Pida una carta de vacaciones y luego "póngalo más corto": no escribe su pedido dentro de la carta.
+- [ ] Carta de renuncia, "me voy el 15": la fecha queda en la carta.
+- [ ] "Aguinaldo si entré en junio y gano 450 mil" da ₡225.000 con la cuenta.
+- [ ] "Hay trabajo de chofer?" muestra los empleos o dice que no hay, con el botón a Empleos.
+- [ ] "Cómo denuncio a un profesional" dice dónde está "Reportar".
+- [ ] "Tengo el curso de la dirección de seguridad privada" no contesta sobre datos privados.

@@ -34,12 +34,14 @@ function cuentaDeAguinaldo(dichos:readonly string[],l:L):{texto:string}|{falta:(
  const entro=ENTRO(t),cuantos=ns.findLast(n=>/^ ?(?:meses|months)\b/.test(n.tras))?.v??null,entero=/\b(?:todo el ano|el ano (?:entero|completo)|all year|(?:the )?(?:whole|full|entire) year|(?:hace|tengo|llevo|for|over|mas de) (?:\w+ ){0,2}(?:anos?|years?))\b/.test(t);
  /* December is the first of the twelve, and what is after November is of the next one. */const meses=entero?12:cuantos!==null?Math.min(12,cuantos):entro>=0?entro===11?12:11-entro:null;
  /* «Once a week for 20 bucks»: that is what the visit is. */const dia=ns.findLast(n=>POR_DIA.test(n.tras))??(semana===1&&montos.length===1&&!mes?montos[0]:undefined);
+ const sueldo=!mes&&!dia&&!porSemana&&!usd&&montos.length===1&&plata(montos[0]!.v)>=150000&&/\b(?:gano|me pagan|mi (?:salario|sueldo)(?: es)?(?: de)?|i (?:make|earn)|my salary is) (?:como |unos |about )?$/.test(montos[0]!.antes)&&!/\b(?:quincen\w*|biweekly|fortnight\w*|two weeks)\b/.test(t)?montos[0]:undefined;
  const cierra=(gano:number,op:string)=>({texto:`${op} = ${m(gano)}\n${m(gano)} ÷ 12 = ${m(gano/12)}`});
  if(todo&&!dia&&!mes)return {texto:`${m(plata(todo.v))} ÷ 12 = ${m(plata(todo.v)/12)}`};
- if(mes&&meses)return cierra(plata(mes.v)*meses,`${m(plata(mes.v))} × ${n1(meses)} ${l==='es'?'meses':'months'}`);
+ const delMes=mes??sueldo;
+ if(delMes&&meses)return cierra(plata(delMes.v)*meses,`${m(plata(delMes.v))} × ${n1(meses)} ${l==='es'?'meses':'months'}`);
  if(porSemana&&!dia&&meses){const sem=Math.round(meses*52/12);return cierra(plata(porSemana.v)*sem,`${m(plata(porSemana.v))} × ${sem} ${l==='es'?'semanas':'weeks'}`);}
  if(dia&&semana&&semana<=7&&meses){const sem=Math.round(meses*52/12);return cierra(plata(dia.v)*semana*sem,`${m(plata(dia.v))} × ${n1(semana)} ${l==='es'?semana===1?'día':'días':semana===1?'day':'days'} × ${sem} ${l==='es'?'semanas':'weeks'}`);}
- return {falta:[...(dia||mes||porSemana?[]:['monto' as const]),...(mes||semana||porSemana?[]:['dias' as const]),...(meses?[]:['desde' as const])]};
+ return {falta:[...(dia||delMes||porSemana?[]:['monto' as const]),...(delMes||semana||porSemana?[]:['dias' as const]),...(meses?[]:['desde' as const])]};
 }
 /** Said in Costa Rica: what somebody who writes in English has to ask for. */
 const EN_ESPANOL:readonly (readonly [RegExp,string])[]=[[/\bgutters?\b/,'canoas'],[/\bdownspouts?\b/,'bajantes'],[/\bdry ?wall|sheet ?rock\b/,'gypsum'],[/\bsepti[ck]\b/,'tanque séptico'],[/\b(?:faucet|tap)\b/,'llave de agua'],[/\b(?:breakers?|electrical panel|fuse box)\b/,'caja de breakers'],[/\b(?:lawn|grass|yard)\b/,'zacate'],[/\bgates?\b/,'portón'],[/\b(?:screens?|bug screens?)\b/,'cedazo'],[/\bsinks?\b/,'fregadero'],[/\btoilets?\b/,'servicio sanitario'],[/\btiles?\b/,'cerámica'],[/\blocks?(?:mith)?\b/,'cerrajero'],[/\bweld\w*\b/,'soldador'],[/\b(?:mason|bricklayer|concrete|masonry)\b/,'albañil'],[/\b(?:carpenter|cabinets?|woodwork\w*)\b/,'ebanista'],[/\bplumb\w*\b/,'fontanero'],[/\belectric\w*\b/,'electricista'],[/\b(?:nanny|babysit\w*)\b/,'niñera'],[/\bfumigat\w*|exterminator|pest control\b/,'fumigador'],[/\btow\w*\b/,'grúa'],[/\b(?:upholster\w*)\b/,'tapicero'],[/\b(?:seamstress|tailor|alterations?)\b/,'costurera'],[/\broof\w*\b/,'techo'],[/\bhandy ?m[ae]n\b/,'todero']];

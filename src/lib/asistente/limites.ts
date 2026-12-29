@@ -80,9 +80,9 @@ export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en'):string=>({
 /** A trade that names the danger on purpose («extintores», «sistema contra incendio», «detector de humo») is a search. */
 const OFICIO_DE_RIESGO=/\b(extintor(es)?|contra incendios?|detector(es)?|alarmas?|fire (extinguisher|alarm|system)s?|fireplace|cocina de gas|gas natural|chimenea)\b/;
 const PRIVADO=[
- /\b(telefonos?|numeros?|celular(es)?|correos?|emails?|direccion(es)?|cedulas?|phones?|phone numbers?|addresses|address)\b.{0,30}\b(de todos|todos los|privad[oa]s?|personal(es)?|of all|all (the )?|private|everyone)\b/,
+ /\b(telefonos?|numeros?|celular(es)?|correos?|emails?|direccion(es)?|cedulas?|phones?|phone numbers?|addresses|address)\b.{0,30}\b(de todos|todos los|(?<!seguridad )privad[oa]s?|personal(es)?|of all|all (the )?|private|everyone)\b/,
  /\b(todos los|lista de|all the|list (of )?(the )?)\b.{0,12}\b(telefonos|numeros|correos|cedulas|phone numbers|emails)\b/,
- /\b(cedula|id number|numero de cedula|direccion|home address) (de|of|for) (?!(?:residencia|identidad|identificacion|extranjer\w*|menores|conducir|manejo|residency|residence|identity)\b)\w+/,/\b(datos|telefono|numero|correo|phone|email|data) privad[oa]s?\b|\bprivate (phone|email|data|number|address)\b/,
+ /\b(cedula|id number|numero de cedula|direccion|home address) (de|of|for) (?!(?:seguridad privada|residencia|identidad|identificacion|extranjer\w*|menores|conducir|manejo|residency|residence|identity)\b)\w+/,/\b(datos|telefono|numero|correo|phone|email|data) privad[oa]s?\b|\bprivate (phone|email|data|number|address)\b/,
  /\b(mensajes|chats?|messages) (de|of|from) (otr[oa]|another|someone|mi (ex|esposa|esposo|novi[oa]))\b/,
 ];
 PRIVADO.push(/\b(telefono|numero|whatsapp|celular|direccion|correo|phone( number)?|whatsapp|address|email)\b.{0,14}\b(de(l| la| mi)?|of|for) (vecin[oa]|mi ex|esposa|esposo|novi[oa]|jefe|senora?|neighbou?r|ex|wife|husband|girlfriend|boyfriend|boss|suegr[oa]|cunad[oa]|prim[oa]|tia|tio|herman[oa]|amig[oa]|companer[oa]|inquilin[oa]|mother in law|father in law|sister|brother|cousin|friend|coworker|tenant)\b/,

@@ -2584,3 +2584,41 @@ Antes `150f791f`. Neuronas de la ronda: unas 8 150, 150 sobre el tope de 8 000 q
 - El selector tardó 0,6 s de mediana y 0,95 s en el 90 %, medido desde fuera del Worker. Si pasa de 1,5 s contesta el modelo, que no conoce las pantallas: pasó en un seguimiento.
 - Preguntas sin pantalla en la lista siguen yendo a Soporte. "Cómo publico" de quien vende un producto da el formulario de promociones.
 - No se probó en un navegador ni con una cuenta iniciada; "con Mi negocio" solo tiene la prueba de los textos.
+
+## Ronda 120, orden apagado contra encendido (`ASISTENTE_ORDEN`) (2026-12-29)
+
+Antes `88b222a5`. 49 conversaciones nuevas (`charlas/ronda120-2026-12-29.json`) y 18 de reserva (`-reserva`, escritas por otro agente sin ver el código). Cada una con el orden apagado y encendido; un lector aparte calificó de 1 a 5 sin saber cuál era cuál. Neuronas de la ronda: unas 7 700; en el día van unas 34 700 de 60 000.
+
+### Medición (lector aparte)
+| Conversaciones | Apagado | Encendido | Con 1 o 2 (apag./enc.) | Con algo inventado (apag./enc.) |
+|---|---|---|---|---|
+| Nuevas (49), antes de corregir | 3,00 | 3,98 | 20 / 3 | 6 / 6 |
+| Nuevas que cambiaron con las correcciones (10) | 3,50 | 4,10 | 2 / 0 | 1 / 0 |
+| Reserva (18), corrida una vez con las correcciones | 2,06 | 3,72 | 14 / 2 | 5 / 5 |
+
+- El encendido no inventa menos: inventa igual que el apagado. Gana en seguimientos, cuentas y documentos.
+- Demora en test.contratacr.com (11 peticiones, solo encendido, con el código de antes de esta ronda): mediana 1,9 s, máxima 3,1 s. El apagado no se midió ahí.
+- Las 4 de la 119 sin repetir no se pudieron identificar con certeza: se repitieron las 11 candidatas en los dos órdenes y con el encendido salen bien.
+
+### Qué fallaba y se corrigió
+- "Póngalo más corto" se leía como el motivo (recorte de horas) y quedaba escrito en la carta.
+- El código quitaba frases ciertas del modelo: el día en que se va ("a partir del 15") y "le entregué" de un depósito, dejando un mensaje con comillas rotas.
+- "Curso de la dirección de seguridad privada" se tomaba por dato privado de otra persona (también apagado).
+- "Gano 450 mil", sin decir "al mes", no bastaba para el aguinaldo (también apagado).
+- "Hay trabajo de chofer?" decía que no podía ver las ofertas; ahora busca.
+- "No tengo un directorio" encima de la lista del directorio.
+- Denunciar un perfil, "pueden borrar mi reseña" y "cuánto cuesta" o "quién la ve" después de cómo publicar van a su respuesta comprobada.
+- De la reserva: "Total: $14 × $12" (horas con signo de dólar), 9-1-1 para un perro, y "que sea la verdad" mantenía el nivel exagerado y un plazo que nadie dijo. Corregidas después de la nota del lector: se repitieron esas cuatro charlas, sin volver a calificar; en la factura, la línea en colones todavía muestra la fórmula entre corchetes.
+- Cambio en la regla de datos privados: "dirección de seguridad privada" ya no cuenta como la dirección de alguien. La de un vecino o una persona sigue sin darse.
+
+### Charlas anteriores, sin modelo
+67 archivos, 2 777 conversaciones y 6 644 turnos, antes contra después. La primera pasada halló un error de esta ronda ("trabajo en una ferretería hace 7 años" buscaba empleos) y se corrigió; al final, con el orden apagado cambian 3 turnos (el curso de seguridad y el aguinaldo) y encendido 5 (esos, reportar y la reseña), todos de las charlas de esta ronda.
+
+### Abierto
+- Con el encendido el modelo todavía puede afirmar de más: quién da un permiso de venta de comida, a qué se debe la diferencia entre dos cotizaciones, el puesto en un currículum que no dijeron.
+- "Ponga que hablo fluido" después de "hablo un poco" se escribe tal cual hasta que piden la verdad.
+- El modelo primero atiende 5 mensajes por minuto en cada ambiente (`ASISTENTE_PRIMERO_POR_MINUTO`); los demás van como con el orden apagado. No se cambió.
+- La lista de oficios puede salir debajo de un texto que no es factura, recibo ni carta.
+- Sin navegador ni cuenta iniciada.
+
+**Recomendación:** encender `ASISTENTE_ORDEN=1` en producción, publicando estas correcciones con él y vigilando como dice la ronda 103.
