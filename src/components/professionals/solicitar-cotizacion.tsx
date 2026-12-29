@@ -12,11 +12,13 @@ import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useSiteFeatures } from "@/components/site-features";
+import { SolicitarCotizacion as SolicitarCotizacionAnterior } from "@/components/professionals/solicitar-cotizacion-anterior";
 import { caminoDePasos, cerrarYAbrir, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { GuidedQuestionsField, OptionRows, RequestPhotosField } from "@/components/projects/guided-request-fields";
 import { CampoDeReferencia, CasillaADomicilio } from "@/components/projects/campos-opcionales-del-pedido";
 import { pedirPropuesta } from "@/lib/solicitudes/pedir-propuesta";
-import { CONJUNTOS_CON_CASILLA_DE_DOMICILIO, diceADomicilio, espacioParaFrase, unirPedido } from "@/lib/solicitudes/texto-del-pedido";
+import { CONJUNTOS_CON_CASILLA_DE_DOMICILIO, diceADomicilio, espacioParaFrase, unirPedido , PEDIDO_MAX } from "@/lib/solicitudes/texto-del-pedido";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { Skeleton } from "@/components/ui/content-loading";
@@ -117,7 +119,12 @@ type EnCurso = {
 const PASOS = 3;
 const enCurso = new Map<string, EnCurso>();
 
-export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, servicioBuscado, isOwn = false, onSelfAction, className, corto = false }: {
+/** With REQUEST_SENTENCE_ENABLED off, «Cotizar» is the previous one (solicitar-cotizacion-anterior.tsx). */
+export function SolicitarCotizacion(props: Parameters<typeof CotizarDeUnaFrase>[0]) {
+  return useSiteFeatures().requestSentence ? <CotizarDeUnaFrase {...props} /> : <SolicitarCotizacionAnterior {...props} />;
+}
+
+function CotizarDeUnaFrase({ professionalId, professionalName, saludo, categoryId, categoryName, services, servicioBuscado, isOwn = false, onSelfAction, className, corto = false }: {
   professionalId: string;
   professionalName: string;
   /** Nombre para saludar en WhatsApp (de pila, o el del negocio). */
@@ -333,7 +340,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         return;
       }
       // WhatsApp: el mensaje prellenado. La persona lo envía desde WhatsApp.
-      const texto = quoteWhatsAppText({ recipientName: saludo, serviceLabel: categoryName, categoryId, answers: respuestas, extra: pedido.replace(/\n/g, " · "), zone: zonaElegida, locale });
+      const texto = quoteWhatsAppText({ recipientName: saludo, serviceLabel: categoryName, categoryId, answers: respuestas, extra: pedido.replace(/\n/g, " · "), max: PEDIDO_MAX, zone: zonaElegida, locale });
       const res = await fetch("/api/contact/whatsapp-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

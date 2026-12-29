@@ -318,6 +318,8 @@ jobs:
           DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.ASSISTANT_TOOLS_VAR || env.EFFECTIVE_LISTINGS_ENABLED }}
           # "Preguntar a los negocios": test Worker only, same condition as the listings.
           ASK_BUSINESSES_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
+          # «Publicar solicitud» and «Cotizar» from one sentence: test Worker only until the owner sees it.
+          REQUEST_SENTENCE_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
         run: npm run cloudflare:build
 
       - name: Smoke public pages in the Worker runtime
@@ -752,7 +754,7 @@ jobs:
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/contact-d1-binding.mjs wrangler.jsonc; fi
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/accounts-d1-binding.mjs wrangler.jsonc; fi
-          bash scripts/cloudflare/con-reintento.sh npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "ASK_BUSINESSES_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
+          bash scripts/cloudflare/con-reintento.sh npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "ASK_BUSINESSES_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "REQUEST_SENTENCE_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
 
       - name: Sync Worker runtime secrets
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
@@ -765,7 +767,7 @@ jobs:
           # desplegar deja la última versión en línea y el segundo intento pasa.
           if ! npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"; then
             echo "Los secretos no entraron; se vuelve a desplegar la última versión y se reintenta."
-            bash scripts/cloudflare/con-reintento.sh npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "ASK_BUSINESSES_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
+            bash scripts/cloudflare/con-reintento.sh npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "NO_RESPONSE_RULES:${NO_RESPONSE_RULES:-0}" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "ASK_BUSINESSES_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "REQUEST_SENTENCE_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
             npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"
           fi
 

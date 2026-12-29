@@ -44,6 +44,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
 import { canOffer } from "@/lib/auth/capabilities";
 import { useSiteFeatures } from "@/components/site-features";
+import { PublishProjectModal as PublishProjectModalAnterior } from "@/components/projects/publish-project-modal-anterior";
 import { GuidedQuestionsField, RequestPhotosField } from "@/components/projects/guided-request-fields";
 import { CampoDeReferencia, CasillaADomicilio } from "@/components/projects/campos-opcionales-del-pedido";
 import { pedirPropuesta } from "@/lib/solicitudes/pedir-propuesta";
@@ -141,7 +142,12 @@ const recordar = (solicitud: AMedias | null) => {
   if (solicitud) guardarAMedias("solicitud", solicitud.cuenta, solicitud); else olvidarAMedias("solicitud");
 };
 
-export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado: guiadoPedido, pagina = false }: {
+/** With REQUEST_SENTENCE_ENABLED off, the form is the previous one (publish-project-modal-anterior.tsx). */
+export function PublishProjectModal(props: Parameters<typeof PublicarEnPocosPasos>[0]) {
+  return useSiteFeatures().requestSentence ? <PublicarEnPocosPasos {...props} /> : <PublishProjectModalAnterior {...props} />;
+}
+
+function PublicarEnPocosPasos({ onClose: cerrar, onSuccess, editar, guiado: guiadoPedido, pagina = false }: {
   onClose: () => void;
   /** El formulario es la propia ruta (/publicar-solicitud): «atrás» desde el primer paso sale de la página. */
   pagina?: boolean;

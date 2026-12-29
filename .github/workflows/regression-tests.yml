@@ -121,6 +121,8 @@ jobs:
             # The directory is ON in production and on test («vars» in wrangler.jsonc): without it this build had no
             # «Categorías» menu and no assistant button on the web, and the checks of both looked at another site.
             echo "DIR_ENABLED=true"
+            # «Publicar solicitud» and «Cotizar» from one sentence: on in the suites (off in production).
+            echo "REQUEST_SENTENCE_ENABLED=true"
             echo "E2E_FIXTURES_READY=1"
             echo "E2E_LEGACY_SEED=0"
             echo "E2E_ALLOW_NON_TEST_SUPABASE=1"

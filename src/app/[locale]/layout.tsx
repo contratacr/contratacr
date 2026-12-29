@@ -43,6 +43,7 @@ import { NativeFirstRunOnboarding } from "@/components/mobile/native-first-run-o
 import { AppIntlProvider } from "@/components/app-intl-provider";
 import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
+import { REQUEST_SENTENCE_ENABLED } from "@/lib/directory/feature-flags";
 import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { areasParaElNavegador } from "@/lib/realtime/areas-server";
 import { MARCA_DE_REPASO, repasoDeRespaldoEnServidor } from "@/lib/direct-chat/repaso-de-respaldo";
@@ -252,7 +253,7 @@ export default async function LocaleLayout({
   return (
     <AppIntlProvider messages={messages} locale={locale}>
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
-      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}) }}>
+      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}), ...(REQUEST_SENTENCE_ENABLED ? { requestSentence: true } : {}) }}>
       {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
       {repasoDeRespaldoEnServidor() && <meta name={MARCA_DE_REPASO} content="1" />}
       {/* Sessions in D1 (docs/infra/sesion-en-d1.md): closing a session tells the server first. Also without a person:

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { REQUEST_SENTENCE_ENABLED } from "@/lib/directory/feature-flags";
 import { leerFrase } from "@/lib/solicitudes/de-una-frase";
 import { PEDIDO_MAX } from "@/lib/solicitudes/texto-del-pedido";
 
@@ -8,6 +9,7 @@ import { PEDIDO_MAX } from "@/lib/solicitudes/texto-del-pedido";
  * reconocedores del asistente viven en su mismo Worker, por eso la ruta está aquí.
  */
 export async function POST(req: NextRequest) {
+  if (!REQUEST_SENTENCE_ENABLED) return new NextResponse(null, { status: 404 });
   const limited = await enforceRateLimit(req, "frase-de-solicitud", 120, 60_000);
   if (limited) return limited;
   const body = (await req.json().catch(() => null)) as { texto?: unknown; locale?: unknown } | null;

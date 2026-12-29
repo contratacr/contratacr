@@ -39,6 +39,10 @@ function currentEnvWith(overrides: Record<string, string>) {
 const loadedTestEnv = !process.env.CI && loadLocalEnvFile(".env.test");
 if (loadedTestEnv && !process.env.E2E_FIXTURES_READY) process.env.E2E_FIXTURES_READY = "1";
 
+// «Publicar solicitud» and «Cotizar» from one sentence: on in the suites (off in production).
+// REQUEST_SENTENCE_ENABLED=false runs the previous flow (publicar-solicitud-interruptor.spec.ts).
+process.env.REQUEST_SENTENCE_ENABLED ??= "true";
+
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3000);
 const localBaseURL = `http://localhost:${port}`;
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || localBaseURL;
