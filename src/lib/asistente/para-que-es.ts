@@ -10,7 +10,7 @@ type L='es'|'en';
 const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 
 /** Something that happened to them, of their job, their money or their home. */
-const LE_PASO=/\b(?:rebaj\w*|baj(?:o|aron|e)|reduj\w*|recort\w*|cort(?:o|aron)|despid\w*|despedi\w*|sin (?:trabajo|empleo|brete)|jornada|salario|sueldo|horas|incapacita\w*|enferm\w*|operaron|accident\w*|naci\w*|murio|fallecio|cut|lost|laid off|fired|hours|shifts?|wages?|salary|sick|surgery|born|passed away)\b/;
+const LE_PASO=/\b(?:rebaj\w*|baj(?:o|aron|e)|reduj\w*|recort\w*|(?<!\b(?:mas|muy|poco|algo|lo|bien) )cort(?:o|aron)|despid\w*|despedi\w*|sin (?:trabajo|empleo|brete)|jornada|salario|sueldo|horas|incapacita\w*|enferm\w*|operaron|accident\w*|naci\w*|murio|fallecio|cut|lost|laid off|fired|hours|shifts?|wages?|salary|sick|surgery|born|passed away)\b/;
 /** With a paper on screen: the reason of it, and not a question. */
 export const esElMotivo=(ultimo:string,hayPapel:boolean):boolean=>hayPapel&&!/[?¿]/.test(ultimo)&&ultimo.trim().split(/\s+/).length>=2&&LE_PASO.test(llano(ultimo))&&!/\b(?:que hago|puedo|pueden|es legal|what (?:do|can|should) i|can they|is it legal)\b/.test(llano(ultimo));
 export const REGLA_MOTIVO:Record<L,string>={

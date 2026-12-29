@@ -68,6 +68,8 @@ const CUANDO:Record<string,string>={msj_contestar:'cómo contesta un MENSAJE del
 const LISTA=[...PANTALLAS.filter(p=>p.id!=='app_perfil_editar').map(p=>({id:p.id,cuando:p.cuando})),...YA.map(id=>({id:id as string,cuando:CUANDO[id]??VERIFICADAS.find(v=>v.id===id)!.cuando}))];
 /** The plain ones in the checked list, by rule: the same with no model. */
 const REGLAS_YA:[string,RegExp][]=[
+ ['res_responde',/\b(?:puede|pueden|can)\b.{0,30}\b(?:borr|elimin|quit|delet|remov)\w*\b.{0,12}\b(?:mi resena|my review)\b/],
+ ['reportar',/^(?!.*\b(?:oij|policia|police|meic|ccss|ministerio|municipalidad)\b)(?=.*\b(?:profesional|negocio|perfil|professional|business|profile)\b).*\b(?:como|how) (?:l[oa] |le |do i |can i )?(?:denunc\w*|report\w*)/],
  ['per_categorias',/^(?:(?:y|and|pero) )*(?:cuant[oa]s servicios (?:puedo|se pueden?|me dejan)\b|(?:hay|is there) (?:un |a )?(?:limite|maximo|limit)\b.{0,20}\b(?:servicios|services)\b|how many services can i\b)/],
  ['per_casos',/^(?:(?:y|and|pero) )*(?:cuantas fotos (?:puedo|se pueden?)|how many (?:photos|pictures) can i)\b(?!.*\b(?:solicitud|negocio|request|business|shop|message|mensaje)\b)|^(?:como|donde|how|where) (?:do i |can i |puedo )?(?:sub|agreg|pong|pon|add|upload|put)\w* (?:las |mis |unas |the |my )*(?:fotos|photos|pictures) (?:de (?:mis |los )?trabajos?|of my (?:work|jobs))\b/],
  ['per_visitas',/\b(?:cuant[oa]s? (?:gente|personas|visitas)|how many (?:people|visits|views))\b.{0,30}\b(?:mi perfil|my profile)\b/],
@@ -81,6 +83,9 @@ export const DE_MI_NEGOCIO_PRO={pro_cliente:'cliente',pro_cita:'cita',pro_cobro:
 const SIGUE:[string,RegExp][]=[['per_casos',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:las |mis |the |my )?(?:fotos|photos|pictures)$/],['app_precio',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:el |los |mis |the |my )?(?:precios?|prices?)$/],['app_horario',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:el |mi |the |my )?(?:horario|hours)$/],['app_zonas',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:las |mis |the |my )?(?:zonas|areas)$/]];
 /** The usual ones right after a screen, by the last two answers: choosing them takes a model that may be late. */
 const TRAS:[string,string,RegExp][]=[
+ ['app_publicar_solicitud','sit_gratis',/^(?:(?:y|and) )?(?:cuanto (?:cuesta|vale|cobran|es)(?: (?:eso|publicarla))?|es gratis|how much (?:is it|does it cost)|is it free)$/],
+ ['app_publicar_solicitud','sol_quien_ve',/^(?:(?:y|and) )?(?:quien (?:la )?ve|quienes la ven|who (?:can )?(?:sees?|views?) (?:it|my request))$/],
+ ['resena_dejar','res_responde',/^(?:(?:y|and) )?(?:(?:can|does) the (?:business|professional) (?:delete|remove) (?:it|my review)|(?:el )?(?:negocio|profesional) (?:la )?puede (?:borrar|quitar|eliminar)(?:la)?)$/],
  ['app_servicio_agregar','per_categorias',/^(?:(?:y|and) )?(?:cuantos (?:puedo|se pueden?)(?: (?:poner|tener|agregar))?|how many can i (?:add|have|list|put))$/],
  ['app_empleo_publicar','emp_cerrar',/^(?:(?:y|and) )?(?:(?:como|donde) l[oa] (?:quito|borro|elimino|cierro)|how (?:do|can) i (?:remove|delete|close) it)(?: (?:despues|luego|later|after))?$/],
  ['app_empleo_publicar','app_empleo_editar',/^(?:(?:y|and) )?(?:(?:como|donde) l[oa] (?:edito|cambio|corrijo)|how (?:do|can) i (?:edit|change) it)(?: (?:despues|luego|later|after))?$/],
