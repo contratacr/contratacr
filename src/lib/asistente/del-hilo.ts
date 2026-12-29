@@ -281,13 +281,16 @@ const ANTICIPO=/\b(?:adelant\w*|anticipo|up ?front|deposit|down payment|in advan
 /** A sum that was handed over: «me dio», «solo abonó», «me han pagado», «they only paid». */
 const ENTREGADO=/\b(?:(?:me|le|nos) (?:(?:solo|solamente|apenas|nada mas|ya|ha|han|a) )*(?:dio|dieron|dado|di|pago|pagaron|pagado|pague|abono|abonaron|abonado|deposito|depositaron|depositado|deposite|adelanto|adelantaron|adelantado|adelante|paso|pasaron|pasado|pase|transfirio|transfirieron|transferido|entrego|entregaron|entregado)|(?:solo|solamente|apenas|nada mas|ya) (?:abono|abonaron|dio|dieron|pago|pagaron|deposito|depositaron)|(?:he|she|they|client)(?:ve|s)? (?:(?:has|have|only|just|already) )*(?:paid|gave|sent|deposited|transferred)|i(?:ve)? (?:(?:only|just|already) )*(?:got|received|paid|gave|sent)|(?:paid|gave|sent) (?:(?:me|us) )?(?:only|just)|(?:only|just) (?:paid|gave|sent|got))\b/;
 const CIFRA_DESPUES='(?: \\w+){0,2} (?:[₡$] ?)?(?:\\d|medio\\b|mil\\b|un millon)';
+/** With no «me» and no subject: «pagó 150 mil», «el cliente abonó». Read with its accents: «el pago», «cuánto pago» are not it. */
+const EN_PASADO=/(?<![a-záéíóúñ])(?:pagó|abonó|depositó|transfirió|entregó|pagaron|abonaron|depositaron|transfirieron)(?![a-záéíóúñ])|^\s*(?:(?:el|la) (?:cliente|clienta|señora?|senora?|don|doña) )?(?:(?:solo|ya) )?(?:abono|deposito) [₡$]?\d/i;
+const entregado=(x:string)=>ENTREGADO.test(plano(x))||EN_PASADO.test(x);
 /** The sum they say is what is missing, or what went back, and not what was handed over: «me dio todo menos 150», «me debe 150». */
 const NO_ES_LO_DADO=new RegExp(`\\b(?:de menos|de mas|menos|sin pagar|short|less|except|all but|descuento|rebaj\\w*|discount|vuelto|de vuelta|back|devolv\\w*|devolvi\\w*|(?:falt\\w*|debe\\w*|deben|debiendo|owes?)${CIFRA_DESPUES})\\b`);
 /** «Piden la mitad de adelanto», «ya les di 150», «¿cuánto falta del adelanto y cuánto en total?»: two subtractions, both in sight. */
 export function delAdelanto(texto:string,antes:readonly string[],l:L):string|null{
- const todos=[...antes.slice(-5),texto],p=todos.map(plano),t=p.at(-1)!,es=l==='es',dado=p.findLastIndex(x=>(LE_DI.test(x)||ENTREGADO.test(x))&&/\d|\bmil\b|\bmill/.test(x)&&!PCT.test(x));
+ const todos=[...antes.slice(-5),texto],p=todos.map(plano),t=p.at(-1)!,es=l==='es',dado=p.findLastIndex((x,i)=>(LE_DI.test(x)||entregado(todos[i]!))&&/\d|\bmil\b|\bmill/.test(x)&&!PCT.test(x));
  if(dado<1||!(dado===p.length-1||FALTA.test(t)&&dado>=p.length-3)||NO_ES_LO_DADO.test(p[dado]!))return null;
- /* A payment before this one: neither of the two is all that was paid. */if(p.slice(0,dado).some(x=>(LE_DI.test(x)||ENTREGADO.test(x))&&/\d/.test(x)&&!ANTICIPO.test(x)))return null;
+ /* A payment before this one: neither of the two is all that was paid. */if(p.slice(0,dado).some((x,i)=>(LE_DI.test(x)||entregado(todos[i]!))&&/\d/.test(x)&&!ANTICIPO.test(x)))return null;
  const pide=p.slice(0,dado).findLastIndex(x=>ANTICIPO.test(x)&&(PCT.test(x)||/\b(?:mitad|half)\b/.test(x)));if(pide<0||p.slice(pide+1,dado).some(x=>/\d/.test(x)))return null;
  const dol=todos.some(x=>/\$|\b(?:dolares|dollars|usd|bucks)\b/i.test(x));let T=0;
  for(const x of todos.slice(0,pide+1)){const ns=numerosDichos(x).filter(n=>(n.monto||dol&&!/^(?:un[oa]?|an?|one)$/i.test(x.slice(n.index,n.end).trim()))&&!/^\s*(?:%|por ?ciento|percent)/i.test(x.slice(n.end)));if(!ns.length)continue;if(T||ns.length!==1||ns[0]!.valores.length!==1||/\b(?:iva|tax|vat)\b/.test(plano(x)))return null;T=ns[0]!.valores[0]!;}
@@ -305,7 +308,7 @@ const HAY_OTRA_CUENTA=/\b(?:somos|entre \d+|cada|each|split|por (?:metro|hora|di
 export function loDadoContraLoPactado(texto:string,antes:readonly string[],dichos:readonly string[],l:L):string|null{
  const t=plano(texto),es=l==='es',p=antes.map(plano);
  if(!FALTA.test(t)&&!/\b(?:pendiente|saldo|balance|how much more)\b/.test(t))return null;
- const enEste=ENTREGADO.test(t),dado=enEste?texto:!/\d/.test(t)&&ENTREGADO.test(p.at(-1)??'')?antes.at(-1)!:null;
+ const enEste=entregado(texto),dado=enEste?texto:!/\d/.test(t)&&entregado(antes.at(-1)??'')?antes.at(-1)!:null;
  if(!dado||!/\d|\bmil|\bmill/.test(plano(dado))||NO_ES_LO_DADO.test(plano(dado))||PCT.test(dado)||/\b(?:somos|entre \d+|split)\b/.test([...p,t].join(' . '))||dichos.some(d=>d.includes('÷')))return null;
  const adelanto=delAdelanto(texto,antes,l);if(adelanto)return adelanto;
  const previos=enEste?antes:antes.slice(0,-1),montos=(x:string)=>numerosDichos(x).filter(n=>!/^(?:un[oa]?|an?|one)$/i.test(x.slice(n.index,n.end).trim())&&!/^\s*(?:%|por ?ciento|percent|dias?\b|days?\b|metros?\b)/i.test(x.slice(n.end)));
@@ -316,7 +319,7 @@ export function loDadoContraLoPactado(texto:string,antes:readonly string[],dicho
   return es?`¿Cuánto era lo acordado en total (o de adelanto)? A eso le resto los ${m(v)} ya pagados y le digo cuánto falta.`:`What was the agreed amount (the total or the deposit)? I will take off the ${m(v)} already paid and tell you what is left.`;
  }
  if(con.length!==1)return null;
- const de=montos(con[0]!),q=plano(con[0]!);if(de.length!==1||de[0]!.valores.length!==1||PCT.test(con[0]!)||HAY_OTRA_CUENTA.test(q)||ENTREGADO.test(q))return null;
+ const de=montos(con[0]!),q=plano(con[0]!);if(de.length!==1||de[0]!.valores.length!==1||PCT.test(con[0]!)||HAY_OTRA_CUENTA.test(q)||entregado(con[0]!))return null;
  const P=de[0]!.valores[0]!,g=montoDe(dado,dol,P),anticipo=ANTICIPO.test(q);if(!g||g.v>P||!anticipo&&!PRECIO_DICHO.test(q))return null;
  const nota=g.tomado?es?`\nTomé ${g.v/1000} como ${m(g.v)}.`:`\nI took ${g.v/1000} as ${m(g.v)}.`:'',que=anticipo?es?'Del adelanto':'Of the advance':es?'Del total':'Of the total';
  if(g.v===P)return `${es?`${que}: ${m(P)}, ya está cubierto.`:`${que}: ${m(P)}, already covered.`}${nota}`;

@@ -29,6 +29,11 @@ test('lo entregado se resta de lo pactado, con modelo primero y sin él',async()
  }
  assert.match(await ultima([TRATO,'me dio 150 mil nada mas','y cuanto falta']),/= ₡50\.000/);
 });
+test('sin «me»: «pagó», «el cliente abonó»; «el pago» y «cuánto pago» no son plata entregada',async()=>{
+ const {loDadoContraLoPactado:f}=await import('../../src/lib/asistente/del-hilo.ts');
+ for(const t of ['el cliente abonó 150 mil, cuánto debe','pagó 150 mil, cuánto falta','depositó 150 mil, cuánto queda','el cliente abono 150 mil, cuanto debe'])assert.match(f(t,[TRATO],[],'es')??'',/= ₡50\.000/,t);
+ for(const t of ['el pago es de 150 mil, cuanto queda','si pago 150 mil, cuanto queda','cuánto pago si son 150 mil, falta algo'])assert.equal(f(t,[TRATO],[],'es'),null,t);
+});
 test('con solo el total, o solo el adelanto, se resta de eso',async()=>{
  assert.match(await ultima(['el trabajo vale 500 mil','me dio 150 mil nada mas, cuanto falta']),/₡500\.000 − ₡150\.000 = ₡350\.000/);
  assert.match(await ultima(['quedamos en 200 mil de adelanto','solo me dio 150 mil, cuanto falta']),/adelanto: ₡200\.000 − ₡150\.000 = ₡50\.000/);
