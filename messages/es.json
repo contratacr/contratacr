@@ -101,7 +101,7 @@
   },
   "nav": {
     "search": "Buscar",
-    "categories": "Categorías",
+    "categories": "Servicios",
     "howItWorks": "Cómo usar",
     "login": "Iniciar sesión",
     "register": "Registrarse",
@@ -117,11 +117,11 @@
     "createCoverLetter": "Crear carta de presentación",
     "priceGuides": "Guías de precios",
     "coverLetter": "Carta de presentación",
-    "categories": "Categorías",
-    "categoriesMenu": "Categorías",
+    "categories": "Servicios",
+    "categoriesMenu": "Servicios",
     "howItWorks": "Cómo usar",
     "resources": "Sobre ContrataCR",
-    "viewAllCategories": "Ver todas las categorías",
+    "viewAllCategories": "Ver todos los servicios",
     "searchServicePlaceholder": "Busque un servicio…",
     "searchServiceAria": "Buscar un servicio",
     "offerServices": "Ofrecer mis servicios",
@@ -196,7 +196,7 @@
     "helpProTips": "Consejos para su perfil",
     "helpContact": "Escribir a soporte",
     "goToPanel": "Ir a mi panel",
-    "places": "Categorías",
+    "places": "Servicios",
     "more": "Más",
     "forBusiness": "Para negocios y profesionales",
     "promotions": "Promociones",
@@ -237,7 +237,7 @@
     },
     "categories": {
       "title": "¿Qué servicio necesita?",
-      "subtitle": "Explore todas las categorías disponibles"
+      "subtitle": "Explore todos los servicios disponibles"
     },
     "featured": {
       "title": "Servicios destacados",
@@ -249,7 +249,7 @@
       "subtitle": "Simple, rápido y sin complicaciones",
       "step1": {
         "title": "Busque el servicio",
-        "desc": "Filtre por categoría y cantón para encontrar al profesional más cercano a usted."
+        "desc": "Filtre por servicio y cantón para encontrar al profesional más cercano a usted."
       },
       "step2": {
         "title": "Revise perfiles",
@@ -321,8 +321,8 @@
       "title": "Filtros",
       "clear": "Limpiar",
       "clearAll": "Limpiar filtros",
-      "category": "Categoría",
-      "allCategories": "Todas las categorías",
+      "category": "Servicio",
+      "allCategories": "Todos los servicios",
       "location": "Ubicación",
       "locationPlaceholder": "Busque una ubicación",
       "clearLocation": "Limpiar ubicación",
@@ -583,11 +583,11 @@
     "noResults": "No encontramos ese servicio",
     "noResultsHint": "Pruebe con otro nombre o búsquelo desde el inicio.",
     "suggestThanks": "Gracias. Recibimos su sugerencia y la vamos a revisar.",
-    "suggestNamePlaceholder": "Nombre de la categoría",
+    "suggestNamePlaceholder": "Nombre del servicio",
     "sending": "Enviando…",
     "send": "Enviar",
     "cancel": "Cancelar",
-    "notListed": "Sugerir categoría",
+    "notListed": "Sugerir servicio",
     "back": "Volver a servicios",
     "optionsCount": "{count, plural, one {# opción} other {# opciones}}",
     "sheetTitle": "Elija el servicio",
@@ -1042,7 +1042,7 @@
     "clients": {
       "title": "Buscar",
       "search": "Profesionales",
-      "categories": "Categorías",
+      "categories": "Servicios",
       "howItWorks": "Cómo funciona ContrataCR",
       "publish": "Publicar solicitud",
       "offers": "Promociones"
@@ -1067,7 +1067,7 @@
     "privacy": "Política de Privacidad",
     "howWeRank": "Cómo ordenamos",
     "places": {
-      "title": "Categorías"
+      "title": "Servicios"
     },
     "dir": {
       "tagline": "Servicios, negocios y reseñas de Costa Rica. Busque, compare y contacte con confianza.",
@@ -1241,7 +1241,7 @@
         },
         "search": {
           "title": "Buscar servicios",
-          "body": "Encuentre servicios por categoría, ubicación o nombre."
+          "body": "Encuentre servicios por nombre o ubicación."
         },
         "myRequests": {
           "title": "Mis citas",
@@ -2108,7 +2108,7 @@
   "savedPros": {
     "profilesTab": "Perfiles",
     "emptyProfiles": "Todavía no ha guardado profesionales ni negocios.",
-    "allCategories": "Todas las categorías",
+    "allCategories": "Todos los servicios",
     "myLists": "Mis listas",
     "placesError": "No pudimos cargar sus negocios guardados. Recargue la página.",
     "viewProfile": "Ver perfil",
@@ -2622,11 +2622,11 @@
   "quickNav": {
     "label": "Accesos rápidos",
     "menu": "Abrir menú",
-    "professionals": "Categorías",
+    "professionals": "Servicios",
     "more": "Más"
   },
   "categoriesPage": {
-    "emptyHeading": "Todavía no hay negocios ni servicios en esta categoría.",
+    "emptyHeading": "Todavía no hay negocios ni profesionales en este servicio.",
     "placesTitle": "Negocios",
     "prosTitle": "Servicios",
     "placesMatchTitle": "Resultados",
@@ -2642,10 +2642,10 @@
     "noResultsHint": "Pruebe con otro nombre o búsquelo desde el inicio.",
     "viewAll": "Ver todos los servicios",
     "ctaTitle": "¿No encuentra su servicio?",
-    "notListed": "¿No ve su categoría?",
+    "notListed": "¿No ve su servicio?",
     "suggestDescription": "Cuéntenos cuál falta. La revisamos antes de agregarla.",
-    "suggestCta": "Sugerir categoría",
-    "suggestPlaceholder": "Nombre de la categoría",
+    "suggestCta": "Sugerir servicio",
+    "suggestPlaceholder": "Nombre del servicio",
     "suggestSend": "Enviar",
     "suggestSending": "Enviando…",
     "cancel": "Cancelar",
@@ -2657,8 +2657,8 @@
     "prosTileAll": "Todos los servicios",
     "prosTileCount": "{count, plural, =1 {# profesional} other {# profesionales}}",
     "servicesCount": "{count, plural, =1 {# servicio} other {# servicios}}",
-    "backToCategories": "Categorías",
-    "pageTitleDirectory": "Categorías",
+    "backToCategories": "Servicios",
+    "pageTitleDirectory": "Servicios",
     "tabsAria": "¿Qué busca?"
   },
   "installGuide": {
@@ -2685,20 +2685,20 @@
   },
   "comoFunciona": {
     "metaTitle": "Cómo funciona ContrataCR | Guía rápida",
-    "metaDesc": "Cómo buscar por categoría y zona, publicar solicitudes y recibir propuestas, encontrar empleos y promociones, y dar a conocer su negocio en Costa Rica.",
+    "metaDesc": "Cómo buscar por servicio y zona, publicar solicitudes y recibir propuestas, encontrar empleos y promociones, y dar a conocer su negocio en Costa Rica.",
     "eyebrow": "Guía rápida",
     "title": "Cómo funciona ContrataCR",
-    "subtitle": "Busque por categoría y zona, publique lo que necesita o dé a conocer su negocio. Es gratis.",
+    "subtitle": "Busque por servicio y zona, publique lo que necesita o dé a conocer su negocio. Es gratis.",
     "clientPathBadge": "Buscar",
     "clientPathTitle": "Encuentre lo que necesita",
     "clientPathDesc": "Electricistas, restaurantes, farmacias, talleres y mucho más, en una lista y en el mapa.",
-    "clientStep0Title": "Busque o elija una categoría",
+    "clientStep0Title": "Busque o elija un servicio",
     "clientStep0Body": "Escriba qué necesita y elija la zona. También puede pedírselo al asistente, en español o en inglés.",
     "clientStep1Title": "Compare opciones",
     "clientStep1Body": "Use los filtros y revise fotos, reseñas, horarios y precios cuando estén disponibles.",
     "clientStep2Title": "Contacte o visite",
     "clientStep2Body": "Llame, escriba, pida una cotización o vea cómo llegar. El precio y los detalles se acuerdan directamente.",
-    "clientPathCta": "Ver categorías",
+    "clientPathCta": "Ver servicios",
     "publishPathBadge": "Solicitudes",
     "publishPathTitle": "Publique lo que necesita",
     "publishPathDesc": "Cuente qué trabajo necesita una sola vez y reciba propuestas para comparar.",
@@ -2778,7 +2778,7 @@
     "faq2Q": "¿Cómo verifico mi identidad?",
     "faq2A": "En Mi perfil, abra Verificación de identidad y escriba su identificación. Comparamos el número y el nombre con la consulta pública de Hacienda; si no aparecen, puede pedir una revisión manual. El sello confirma esos datos, no la calidad del servicio.",
     "faq3Q": "¿Cómo busco lo que necesito?",
-    "faq3A": "Escriba en el buscador lo que necesita, por ejemplo fontanería, restaurantes o farmacias, y elija la ubicación. También puede entrar por Categorías. Use los filtros y el mapa para ver los mejor calificados o los más cercanos, y abra cada resultado para ver sus fotos, sus reseñas y cómo contactarlo.",
+    "faq3A": "Escriba en el buscador lo que necesita, por ejemplo fontanería, restaurantes o farmacias, y elija la ubicación. También puede entrar por Servicios. Use los filtros y el mapa para ver los mejor calificados o los más cercanos, y abra cada resultado para ver sus fotos, sus reseñas y cómo contactarlo.",
     "faq4Q": "¿Cómo contacto y coordino?",
     "faq4A": "Abra el resultado que le interesa y use el contacto que tenga disponible: WhatsApp, llamada, mensaje o cotización. Si publicó una solicitud, compare las propuestas y elija una para seguir la conversación. El precio, la fecha y el pago se acuerdan directamente.",
     "faq5Q": "¿Cómo dejo una reseña?",
@@ -2808,7 +2808,7 @@
     "faq19Q": "¿Cómo hago mi currículum o mi carta de presentación?",
     "faq19A": "En Herramientas, elija Crear CV o Crear carta de presentación. Llénelo paso a paso o suba uno que ya tenga. Revíselo y corríjalo antes de usarlo. Queda en su cuenta para descargarlo en PDF o usarlo al postularse a un empleo.",
     "faq20Q": "¿Qué puede hacer el asistente?",
-    "faq20A": "Escríbale lo que necesita en español o en inglés, por ejemplo \"electricista en Heredia\". Busca por categoría y zona, y le abre la pantalla para publicar, cotizar o hacer su currículum. No guarda ni publica nada sin que usted lo confirme. Puede equivocarse, así que revise los datos importantes.",
+    "faq20A": "Escríbale lo que necesita en español o en inglés, por ejemplo \"electricista en Heredia\". Busca por servicio y zona, y le abre la pantalla para publicar, cotizar o hacer su currículum. No guarda ni publica nada sin que usted lo confirme. Puede equivocarse, así que revise los datos importantes.",
     "faq21Q": "¿Quién puede publicar empleos y promociones?",
     "faq21A": "Publicar es gratis. Un empleo se puede publicar con cualquier cuenta; si esa cuenta no ofrece servicios, lo revisamos antes de mostrarlo. Para publicar promociones necesita un perfil donde ofrezca sus servicios.",
     "faq22Q": "¿Cómo le hago una cotización a un cliente?",
@@ -2978,9 +2978,9 @@
       "titularPc": "Encuentre profesionales y *negocios*|en Costa Rica.",
       "puertasAria": "Qué desea hacer",
       "puertaServicio": "Contratar un servicio",
-      "puertaLugar": "Explorar categorías",
+      "puertaLugar": "Explorar servicios",
       "intentServicio": "Contratar un servicio",
-      "intentLugar": "Explorar categorías",
+      "intentLugar": "Explorar servicios",
       "botonBuscar": "Buscar",
       "botonPublicar": "Publicar solicitud",
       "slides": {
@@ -2999,10 +2999,10 @@
       }
     },
     "inicio": {
-      "lugaresTitulo": "Categorías populares",
+      "lugaresTitulo": "Servicios populares",
       "lugaresSub": "Restaurantes, farmacias, fontanería, mecánica y más, con horarios y datos de contacto.",
-      "verTodos": "Ver todas las categorías",
-      "verCategorias": "Ver todas las categorías",
+      "verTodos": "Ver todos los servicios",
+      "verCategorias": "Ver todos los servicios",
       "guiasDePrecios": "Guías de precios",
       "eventos": "Eventos",
       "destacadosTitulo": "Populares en Costa Rica",
@@ -3016,10 +3016,10 @@
       "titleHighlight": "más buscados",
       "viewAll": "Ver todos los servicios",
       "moreSections": "Más secciones",
-      "titleDirectoryPre": "Explore nuestras",
-      "titleDirectoryHighlight": "categorías",
+      "titleDirectoryPre": "Explore nuestros",
+      "titleDirectoryHighlight": "servicios",
       "companiesTab": "Negocios",
-      "viewAllCategories": "Ver todas las categorías"
+      "viewAllCategories": "Ver todos los servicios"
     },
     "howItWorks": {
       "eyebrow": "Cómo funciona",
@@ -3070,7 +3070,7 @@
     },
     "explore": {
       "heading": "Explore más servicios.",
-      "subtitle": "Servicios en cada categoría, en su cantón."
+      "subtitle": "Profesionales y negocios de cada servicio, en su cantón."
     },
     "marquee": {
       "heading": "Impulsando servicios en toda Costa Rica."
@@ -3149,7 +3149,7 @@
     },
     "homeCategories": {
       "title": "Lo más buscado",
-      "all": "Ver todas las categorías",
+      "all": "Ver todos los servicios",
       "allShort": "Ver todas"
     }
   },
@@ -3273,7 +3273,7 @@
   "bottomNav": {
     "tabHome": "Inicio",
     "tabServices": "Servicios",
-    "tabPlaces": "Categorías",
+    "tabPlaces": "Servicios",
     "tabAccount": "Cuenta",
     "search": "Servicios",
     "deals": "Promociones",
@@ -3797,7 +3797,7 @@
         "detalle": "Cuánto cuesta en Costa Rica"
       },
       "categorias": {
-        "titulo": "Categorías",
+        "titulo": "Servicios",
         "detalle": "Todos los servicios y negocios"
       },
       "asistente": {
@@ -4523,8 +4523,8 @@
     "empleoDeEn": "busco empleo de {puesto} en {lugar}",
     "ofrecerServicios": "Ofrecer mis servicios",
     "textoOfrecerServicios": "Quiero ofrecer mis servicios",
-    "negocioSinCategoria": "No encontré una categoría para eso en ContrataCR. Puede publicar una solicitud gratis para que le responda quien lo haga, o ver todas las categorías.",
-    "negocioVerCategorias": "Ver categorías",
+    "negocioSinCategoria": "No encontré un servicio para eso en ContrataCR. Puede publicar una solicitud gratis para que le responda quien lo haga, o ver todos los servicios.",
+    "negocioVerCategorias": "Ver servicios",
     "deQuienCotizacion": "¿La cotización es para un cliente suyo, o quiere que le coticen un trabajo a usted?",
     "esParaCliente": "Es para un cliente mío",
     "quieroQueCoticen": "Quiero que me coticen",

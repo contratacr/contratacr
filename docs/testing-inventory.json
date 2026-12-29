@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1720,
-    "controls": 7217,
+    "controls": 7218,
     "pages": 165,
     "handlers": 510,
     "components": 948,
@@ -6259,7 +6259,7 @@
         {
           "line": 364,
           "tag": "button",
-          "label": "{locale === \"en\" ? \"Back to categories\" : \"Volver a categorías\"}",
+          "label": "{locale === \"en\" ? \"Back to services\" : \"Volver a servicios\"}",
           "handler": "{volverDelGrupo}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
@@ -67628,7 +67628,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 48,
+          "line": 51,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>{setSugerencia(valor);setError('');setNotice('');}}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 53,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>void send(e)}",
@@ -67636,7 +67644,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 49,
+          "line": 54,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>setForm({...form,subject:e.target.value})}",
@@ -67644,7 +67652,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 50,
+          "line": 55,
           "tag": "select",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>setForm({...form,priority:e.target.value as 'normal'|'urgent'})}",
@@ -67652,7 +67660,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 51,
+          "line": 56,
           "tag": "textarea",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>setForm({...form,message:e.target.value})}",
@@ -67660,7 +67668,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 52,
+          "line": 57,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -67668,7 +67676,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 56,
+          "line": 61,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void load()}",
@@ -67676,7 +67684,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 60,
+          "line": 65,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void openThread(x.id)}",
@@ -67684,7 +67692,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 64,
+          "line": 69,
           "tag": "textarea",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>setReply(e.target.value)}",
@@ -67692,7 +67700,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 64,
+          "line": 69,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void sendReply(x.id)}",
@@ -110020,19 +110028,19 @@
           "title": "\"known legacy replacement characters are repaired at display boundaries\""
         },
         {
-          "line": 124,
+          "line": 125,
           "title": "\"structured notification metadata localizes categories, ratings, and legacy verification\""
         },
         {
-          "line": 178,
+          "line": 179,
           "title": "\"guest write boundaries reject protected account actions\""
         },
         {
-          "line": 200,
+          "line": 201,
           "title": "\"password reset keeps account discovery private and validates malformed requests\""
         },
         {
-          "line": 220,
+          "line": 221,
           "title": "\"guest API inventory keeps protected and disabled product surfaces closed\""
         }
       ]

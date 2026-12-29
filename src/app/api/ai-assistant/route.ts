@@ -1734,7 +1734,7 @@ function normalizePayload(
       ...payload,
       action: "suggest_service",
       searchQuery: payload.searchQuery || message,
-      ctaLabel: locale === "en" ? "Suggest a category" : "Sugerir categoría",
+      ctaLabel: locale === "en" ? "Suggest a service" : "Sugerir servicio",
     };
   }
   if (includesAny(normalized, ["editar mis servicios", "administrar mis servicios", "servicios que ofrezco", "agregar otro servicio", "agregar un servicio", "agrego otro servicio", "agrego un servicio", "anadir otro servicio", "anadir un servicio", "anado otro servicio", "anado un servicio", "edit my services", "manage my services", "add another service", "add a service"])) {
@@ -2268,7 +2268,7 @@ export async function POST(req: Request) {
       payload.searchQuery = missingServiceName;
       payload.serviceId = null;
       payload.locationText = null;
-      payload.ctaLabel = locale === "en" ? "Suggest a category" : "Sugerir categoría";
+      payload.ctaLabel = locale === "en" ? "Suggest a service" : "Sugerir servicio";
     }
     if (!documented && !resolvedCategory.id && !explicitPublishIntent && genericUnclearRequest(rawMessage)) {
       payload.action = "answer";

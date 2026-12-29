@@ -230,7 +230,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
             <div className="flex shrink-0 items-center border-t border-[#eef2f6] px-4 py-2.5">
               <Link href="/servicios" onClick={() => close()} data-mega-all="" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2 text-sm font-bold text-[#009FD9] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40">
                 <Compass className="h-4 w-4" aria-hidden />
-                {en ? "See all categories" : "Ver todas las categorías"}
+                {en ? "See all services" : "Ver todos los servicios"}
               </Link>
             </div>
           </div>

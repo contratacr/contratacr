@@ -117,6 +117,7 @@ test.describe("@contract product safety contracts", () => {
   test("known legacy replacement characters are repaired at display boundaries", () => {
     expect(repairVisibleText("Maria Monserrat Naranjo Ure?a")).toBe("Maria Monserrat Naranjo Ureña");
     expect(repairVisibleText("Dise?o, jardiner?a y rese?as")).toBe("Diseño, jardinería y reseñas");
+    expect(repairVisibleText("Súper recomendada\\. ¡Gracias\\!")).toBe("Súper recomendada. ¡Gracias!");
   });
 
   // Las citas salieron del producto: su aviso ya no se traduce, asi que el

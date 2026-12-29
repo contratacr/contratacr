@@ -101,7 +101,7 @@
   },
   "nav": {
     "search": "Search",
-    "categories": "Categories",
+    "categories": "Services",
     "howItWorks": "How it works",
     "login": "Log in",
     "register": "Sign up",
@@ -117,11 +117,11 @@
     "createCoverLetter": "Create a cover letter",
     "priceGuides": "Price guides",
     "coverLetter": "Cover letter",
-    "categories": "Categories",
-    "categoriesMenu": "Categories",
+    "categories": "Services",
+    "categoriesMenu": "Services",
     "howItWorks": "How it works",
     "resources": "About ContrataCR",
-    "viewAllCategories": "View all categories",
+    "viewAllCategories": "View all services",
     "searchServicePlaceholder": "Search for a service…",
     "searchServiceAria": "Search for a service",
     "offerServices": "Offer my services",
@@ -237,7 +237,7 @@
     },
     "categories": {
       "title": "What service do you need?",
-      "subtitle": "Browse all available categories"
+      "subtitle": "Browse all available services"
     },
     "featured": {
       "title": "Featured services",
@@ -249,7 +249,7 @@
       "subtitle": "Simple, fast, and hassle-free",
       "step1": {
         "title": "Search for a service",
-        "desc": "Filter by category and canton to find the closest professional to you."
+        "desc": "Filter by service and canton to find the closest professional to you."
       },
       "step2": {
         "title": "Review profiles",
@@ -321,8 +321,8 @@
       "title": "Filters",
       "clear": "Clear",
       "clearAll": "Clear filters",
-      "category": "Category",
-      "allCategories": "All categories",
+      "category": "Service",
+      "allCategories": "All services",
       "location": "Location",
       "locationPlaceholder": "Search a location",
       "clearLocation": "Clear location",
@@ -583,11 +583,11 @@
     "noResults": "We couldn't find that service",
     "noResultsHint": "Try another name or search from the home page.",
     "suggestThanks": "Thanks. We received your suggestion and will review it.",
-    "suggestNamePlaceholder": "Category name",
+    "suggestNamePlaceholder": "Service name",
     "sending": "Sending…",
     "send": "Send",
     "cancel": "Cancel",
-    "notListed": "Suggest a category",
+    "notListed": "Suggest a service",
     "back": "Back to services",
     "optionsCount": "{count, plural, one {# option} other {# options}}",
     "sheetTitle": "Choose the service",
@@ -1042,7 +1042,7 @@
     "clients": {
       "title": "Find",
       "search": "Professionals",
-      "categories": "Categories",
+      "categories": "Services",
       "howItWorks": "How ContrataCR works",
       "publish": "Post a request",
       "offers": "Promotions"
@@ -1067,7 +1067,7 @@
     "privacy": "Privacy Policy",
     "howWeRank": "How we rank",
     "places": {
-      "title": "Categories"
+      "title": "Services"
     },
     "dir": {
       "tagline": "Services, businesses and reviews in Costa Rica. Search, compare and get in touch with confidence.",
@@ -1241,7 +1241,7 @@
         },
         "search": {
           "title": "Find services",
-          "body": "Find services by category, location or name."
+          "body": "Find services by name or location."
         },
         "myRequests": {
           "title": "My appointments",
@@ -2108,7 +2108,7 @@
   "savedPros": {
     "profilesTab": "Profiles",
     "emptyProfiles": "You have not saved any professionals or businesses yet.",
-    "allCategories": "All categories",
+    "allCategories": "All services",
     "myLists": "My lists",
     "placesError": "We could not load your saved businesses. Reload the page.",
     "viewProfile": "View profile",
@@ -2622,11 +2622,11 @@
   "quickNav": {
     "label": "Quick links",
     "menu": "Open menu",
-    "professionals": "Categories",
+    "professionals": "Services",
     "more": "More"
   },
   "categoriesPage": {
-    "emptyHeading": "There are no businesses or services in this category yet.",
+    "emptyHeading": "There are no businesses or professionals in this service yet.",
     "placesTitle": "Businesses",
     "prosTitle": "Services",
     "placesMatchTitle": "Results",
@@ -2642,10 +2642,10 @@
     "noResultsHint": "Try another name or search from the home page.",
     "viewAll": "View all services",
     "ctaTitle": "Can't find your service?",
-    "notListed": "Don't see your category?",
+    "notListed": "Don't see your service?",
     "suggestDescription": "Tell us which one is missing. We review it before adding it.",
-    "suggestCta": "Suggest a category",
-    "suggestPlaceholder": "Category name",
+    "suggestCta": "Suggest a service",
+    "suggestPlaceholder": "Service name",
     "suggestSend": "Send",
     "suggestSending": "Sending…",
     "cancel": "Cancel",
@@ -2657,8 +2657,8 @@
     "prosTileAll": "All services",
     "prosTileCount": "{count, plural, =1 {# professional} other {# professionals}}",
     "servicesCount": "{count, plural, =1 {# service} other {# services}}",
-    "backToCategories": "Categories",
-    "pageTitleDirectory": "Categories",
+    "backToCategories": "Services",
+    "pageTitleDirectory": "Services",
     "tabsAria": "What are you looking for?"
   },
   "installGuide": {
@@ -2685,20 +2685,20 @@
   },
   "comoFunciona": {
     "metaTitle": "How ContrataCR works | Quick guide",
-    "metaDesc": "How to search by category and area, post requests and get proposals, find jobs and promotions, and promote your business in Costa Rica.",
+    "metaDesc": "How to search by service and area, post requests and get proposals, find jobs and promotions, and promote your business in Costa Rica.",
     "eyebrow": "Quick guide",
     "title": "How ContrataCR works",
-    "subtitle": "Search by category and area, post what you need or promote your business. It is free.",
+    "subtitle": "Search by service and area, post what you need or promote your business. It is free.",
     "clientPathBadge": "Search",
     "clientPathTitle": "Find what you need",
     "clientPathDesc": "Electricians, restaurants, pharmacies, repair shops and much more, in a list and on the map.",
-    "clientStep0Title": "Search or choose a category",
+    "clientStep0Title": "Search or choose a service",
     "clientStep0Body": "Type what you need and choose the area. You can also ask the assistant, in Spanish or English.",
     "clientStep1Title": "Compare your options",
     "clientStep1Body": "Use the filters and check photos, reviews, hours and prices when available.",
     "clientStep2Title": "Get in touch or visit",
     "clientStep2Body": "Call, write, ask for a quote or get directions. The price and details are agreed directly.",
-    "clientPathCta": "See categories",
+    "clientPathCta": "See services",
     "publishPathBadge": "Requests",
     "publishPathTitle": "Post what you need",
     "publishPathDesc": "Describe the work you need once and get proposals to compare.",
@@ -2778,7 +2778,7 @@
     "faq2Q": "How do I verify my identity?",
     "faq2A": "In My profile, open Identity verification and enter your ID. We compare the number and name with the public lookup of Hacienda, the tax authority; if they are not found, you can ask for a manual review. The badge confirms those details, not the quality of the service.",
     "faq3Q": "How do I find what I need?",
-    "faq3A": "Type what you need in the search bar, for example plumbing, restaurants or pharmacies, and choose the location. You can also start from Categories. Use the filters and the map to see the top rated or the closest, and open each result for its photos, reviews and ways to get in touch.",
+    "faq3A": "Type what you need in the search bar, for example plumbing, restaurants or pharmacies, and choose the location. You can also start from Services. Use the filters and the map to see the top rated or the closest, and open each result for its photos, reviews and ways to get in touch.",
     "faq4Q": "How do I get in touch and arrange the work?",
     "faq4A": "Open the result you like and use the contact it has available: WhatsApp, a call, a message or a quote request. If you posted a request, compare the proposals and choose one to continue the conversation. The price, date and payment are agreed directly.",
     "faq5Q": "How do I leave a review?",
@@ -2808,7 +2808,7 @@
     "faq19Q": "How do I make my resume or cover letter?",
     "faq19A": "In Tools, choose Create a resume or Create a cover letter. Fill it in step by step or upload one you already have. Review and correct it before using it. It stays in your account so you can download it as a PDF or use it to apply for a job.",
     "faq20Q": "What can the assistant do?",
-    "faq20A": "Tell it what you need in Spanish or English, for example \"electrician in Heredia\". It searches by category and area, and opens the screen to post, quote or make your resume. It does not save or publish anything until you confirm. It can make mistakes, so check important details.",
+    "faq20A": "Tell it what you need in Spanish or English, for example \"electrician in Heredia\". It searches by service and area, and opens the screen to post, quote or make your resume. It does not save or publish anything until you confirm. It can make mistakes, so check important details.",
     "faq21Q": "Who can post jobs and promotions?",
     "faq21A": "Posting is free. Any account can post a job; if that account does not offer services, we review the job before showing it. To post promotions you need a profile that offers services.",
     "faq22Q": "How do I make a quote for a client?",
@@ -2978,9 +2978,9 @@
       "titularPc": "Find professionals and *businesses*|in Costa Rica.",
       "puertasAria": "What would you like to do",
       "puertaServicio": "Hire a service",
-      "puertaLugar": "Explore categories",
+      "puertaLugar": "Explore services",
       "intentServicio": "Hire a service",
-      "intentLugar": "Explore categories",
+      "intentLugar": "Explore services",
       "botonBuscar": "Search",
       "botonPublicar": "Post a request",
       "slides": {
@@ -2999,10 +2999,10 @@
       }
     },
     "inicio": {
-      "lugaresTitulo": "Popular categories",
+      "lugaresTitulo": "Popular services",
       "lugaresSub": "Restaurants, pharmacies, plumbing, auto repair and more, with hours and contact details.",
-      "verTodos": "View all categories",
-      "verCategorias": "View all categories",
+      "verTodos": "View all services",
+      "verCategorias": "View all services",
       "guiasDePrecios": "Price guides",
       "eventos": "Events",
       "destacadosTitulo": "Popular in Costa Rica",
@@ -3017,9 +3017,9 @@
       "viewAll": "View all services",
       "moreSections": "More sections",
       "titleDirectoryPre": "Explore our",
-      "titleDirectoryHighlight": "categories",
+      "titleDirectoryHighlight": "services",
       "companiesTab": "Businesses",
-      "viewAllCategories": "View all categories"
+      "viewAllCategories": "View all services"
     },
     "howItWorks": {
       "eyebrow": "How it works",
@@ -3070,7 +3070,7 @@
     },
     "explore": {
       "heading": "Explore more services.",
-      "subtitle": "Pros in every category, in your area."
+      "subtitle": "Pros in every service, in your area."
     },
     "marquee": {
       "heading": "Powering services across Costa Rica."
@@ -3149,7 +3149,7 @@
     },
     "homeCategories": {
       "title": "Most searched",
-      "all": "View all categories",
+      "all": "View all services",
       "allShort": "View all"
     }
   },
@@ -3273,7 +3273,7 @@
   "bottomNav": {
     "tabHome": "Home",
     "tabServices": "Services",
-    "tabPlaces": "Categories",
+    "tabPlaces": "Services",
     "tabAccount": "Account",
     "search": "Services",
     "deals": "Promotions",
@@ -3797,7 +3797,7 @@
         "detalle": "What it costs in Costa Rica"
       },
       "categorias": {
-        "titulo": "Categories",
+        "titulo": "Services",
         "detalle": "Every service and business"
       },
       "asistente": {
@@ -4523,8 +4523,8 @@
     "empleoDeEn": "looking for a job as a {puesto} in {lugar}",
     "ofrecerServicios": "Offer my services",
     "textoOfrecerServicios": "I want to offer my services",
-    "negocioSinCategoria": "I did not find a category for that on ContrataCR. You can post a free request so whoever does it can answer you, or see all the categories.",
-    "negocioVerCategorias": "See categories",
+    "negocioSinCategoria": "I did not find a service for that on ContrataCR. You can post a free request so whoever does it can answer you, or see all the services.",
+    "negocioVerCategorias": "See services",
     "deQuienCotizacion": "Is the quote for a client of yours, or do you want someone to quote a job for you?",
     "esParaCliente": "It is for my client",
     "quieroQueCoticen": "I want to get quotes",

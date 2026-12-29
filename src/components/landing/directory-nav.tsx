@@ -33,11 +33,11 @@ function useSections() {
 }
 
 const TXT = {
-  allCategories: { es: "Ver todas las categorías", en: "See all categories" },
+  allCategories: { es: "Ver todos los servicios", en: "See all services" },
   priceGuides: { es: "Guías de precios", en: "Price guides" },
   events: { es: "Eventos", en: "Events" },
   places: { es: "Negocios", en: "Businesses" },
-  categories: { es: "Categorías", en: "Categories" },
+  categories: { es: "Servicios", en: "Services" },
   options: { es: "{n} opciones", en: "{n} options" },
 };
 const FOOT_LINK = "inline-flex items-center rounded-xl px-2.5 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]";

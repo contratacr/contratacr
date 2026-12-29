@@ -42,7 +42,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   })).filter((s) => s.rows.length > 0);
   const groups = [
     ...shortcuts,
-    { id: "categorias", label: t("Todas las categorías", "All categories"), rows: menu.map((g) => ({ key: g.id, label: g.label, icon: g.Icon, href: headingHref(g.id) })) },
+    { id: "categorias", label: t("Todos los servicios", "All services"), rows: menu.map((g) => ({ key: g.id, label: g.label, icon: g.Icon, href: headingHref(g.id) })) },
     { id: "mas", label: t("Más en ContrataCR", "More on ContrataCR"), rows: [
       { key: "empleos", label: t("Empleos", "Jobs"), icon: Briefcase, href: "/empleos" },
       { key: "promociones", label: t("Promociones", "Promotions"), icon: Megaphone, href: "/promociones" },
@@ -62,7 +62,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
             <ArrowLeft className={CABECERA_GLIFO} aria-hidden />
           </Link>
         )}
-        <h1 className={CABECERA_TITULO}>{t("Más categorías", "More categories")}</h1>
+        <h1 className={CABECERA_TITULO}>{t("Más servicios", "More services")}</h1>
       </header>
       <div className="mx-auto w-full max-w-xl flex-1 space-y-5 px-4 pb-28 pt-4">
         {groups.map((g) => (
@@ -88,5 +88,5 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   );
 
   if (variant === "page") return <main>{body}</main>;
-  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]"><CandadoDeFondo />{body}</div>;
+  return <div role="dialog" aria-modal="true" aria-label={t("Más servicios", "More services")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]"><CandadoDeFondo />{body}</div>;
 }
