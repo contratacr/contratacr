@@ -11,7 +11,7 @@ const PRO = uid(3), PRO2 = uid(4), CLIENT = uid(1), card = (n) => uid(100 + n), 
 const app = await bundler({
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:globalThis.__env??{},ctx:{waitUntil(){}}});",
   "@/lib/supabase/server": "export const createClient=async()=>({});", "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who?{id:globalThis.__who}:null;",
-  "@/lib/session/closed": "export const refuseClosed=async(u)=>globalThis.__closed===u.id?new Response('{}',{status:403}):null,openAccount=async()=>({refused:null});",
+  "@/lib/session/closed": "export const refuseClosed=async(u)=>globalThis.__closed === u.id ? new Response('{}',{status:403}) : null,openAccount=async()=>({refused:null});",
   "@/lib/account/copia": "export const cuentaQueNoLee=async()=>null;",
   "@/lib/quote-answers": "export const answersOf=async()=>new Map();", "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>null;",
   "@/lib/pro/api-access": "export const proApiAccess=async()=>({});", "@/lib/audit/user-action": "export const auditUserAction=async()=>{};",
