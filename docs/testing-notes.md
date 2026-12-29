@@ -5,6 +5,19 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Asistente: ronda 119, cómo se usa la app (2026-12-29)
+
+Solo con `ASISTENTE_ORDEN=1`, salvo la última.
+
+- [ ] "Cuántos servicios puedo poner" (hasta 5), "cómo comparto mi perfil", "quiero quitar un servicio", "dónde pongo cuánto cobro por hora": dice el botón y abre esa pantalla, en español y en inglés.
+- [ ] "Cómo agrego un servicio", "¿y cuántos puedo poner?", "¿y las fotos?": sigue el hilo.
+- [ ] "Cómo registro mi negocio" y después "qué sigue": da el paso siguiente, no repite.
+- [ ] "Dónde agrego un cliente": sin Mi negocio no lo ofrece; un administrador sí ve su sección.
+- [ ] "Cómo contesto una reseña mala" es un consejo; "cómo cambio el horario con mi jefe" no abre una pantalla.
+- [ ] Con una cotización a la vista, "agregue otro servicio" cambia la cotización.
+- [ ] "Cuántas promociones puedo tener": varias; en la página de un negocio, hasta 5 vigentes.
+- [ ] Con el orden apagado también: nadie dice que un perfil profesional puede responder una reseña, ni "toque el corazón".
+
 ## Asistente y guías de precios: ronda 118 (2026-12-29)
 
 - [ ] Guía de Fontanería: aparece "Fontanero por hora", y grifo, fuga y detección de fuga con más precios. "Cuánto cuesta un plomero" sigue diciendo el destaqueo con su típico.

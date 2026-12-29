@@ -2554,3 +2554,33 @@ Antes `4ad48e18`. Sin modelo: 0 neuronas en la ronda; en el día siguen unas 18 
 - "A cómo cobra la hora un fontanero en Heredia" lista fontaneros y no dice el precio; "cortarle el pelo a mi french poodle" se lee como comida francesa.
 - Con palabras de más ("fumigar una casa de tres cuartos") la guía dice cuántos precios hay y no el monto.
 - "Currículum de mesera, 3 años" pierde el puesto en el texto sin modelo.
+
+## Ronda 119, cómo se usa la app, con `ASISTENTE_ORDEN=1` (2026-12-29)
+
+Antes `150f791f`. Neuronas de la ronda: unas 8 150, 150 sobre el tope de 8 000 que tenía. Con el orden apagado solo cambian los textos de reseñas, fotos y favoritos que se corrigen abajo; las pantallas nuevas no se usan.
+
+### Qué fallaba
+- Con el orden encendido, el modelo contesta primero y no conoce las pantallas: mandaba a Soporte o inventaba. Lo poco que un filtro dejaba pasar iba a lectores viejos que tomaban la pregunta por otra ("quitar un servicio" se leía como cerrar una solicitud; "cuántas promociones puedo tener" las buscaba).
+- Textos que no eran ciertos: que un profesional puede responder una reseña (solo la página de un negocio), que se guarda con "el corazón" (es "Guardar") y que hay una "sección Fotos" (es "Casos de éxito").
+
+### Qué se hizo
+- `pantallas-de-la-app.ts`: lista cerrada de pantallas, cada texto comprobado contra el código de la pantalla. Las preguntas claras salen por regla, sin modelo. Las demás las ELIGE el modelo chico (un número o 0, no escribe; 1,5 s como máximo). Si el primer modelo manda a Soporte, se consulta esa lista antes.
+- No se mira con una suma o un papel a la vista, un documento en curso, un peligro o desde la página de un perfil.
+- Mi negocio se ofrece solo a quien lo tiene; a los demás se les dice qué hay hoy.
+- Lo que ya tenía respuesta propia la conserva ("qué sigue" después de registrarse, "cómo subo fotos").
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5; con modelo)
+| Conversaciones | Antes | Después |
+|---|---|---|
+| Vistas (64) | 3,00 | 4,89 |
+| Reserva, escrita por otro agente y corrida una vez por versión (36) | 3,64 | 4,58 |
+
+- De las 100, una bajó (r36, de 4 a 3). Después de la nota no queda ninguna en 1 o 2; antes eran 29 de las vistas y 7 de la reserva.
+- Después de esa lectura se corrigieron los seguimientos cortos y no se volvió a calificar. Repetidas con las respuestas guardadas del modelo, las vistas quedan iguales y en la reserva cambia solo el último turno de r36.
+- Charlas anteriores sin modelo (2 610 conversaciones, 6 333 turnos): 0 cambios con el orden apagado y 6 encendido, los 6 de registro o de editar el perfil.
+- Con modelo, 52 conversaciones anteriores escogidas donde más podía estorbar: aparecieron retrocesos reales ("qué sigue", "no me sale", "¿seguro?", "quiero postularme para..."). Se corrigieron y se repitieron 13 de las 17 afectadas; las otras 4 no, por el tope.
+
+### Abierto
+- El selector tardó 0,6 s de mediana y 0,95 s en el 90 %, medido desde fuera del Worker. Si pasa de 1,5 s contesta el modelo, que no conoce las pantallas: pasó en un seguimiento.
+- Preguntas sin pantalla en la lista siguen yendo a Soporte. "Cómo publico" de quien vende un producto da el formulario de promociones.
+- No se probó en un navegador ni con una cuenta iniciada; "con Mi negocio" solo tiene la prueba de los textos.

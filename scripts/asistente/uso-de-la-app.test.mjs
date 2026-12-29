@@ -12,5 +12,5 @@ test('advice, a text to write and a search are not',()=>{
  for(const q of ['cómo subo mis precios sin perder clientes','cómo contesto una reseña mala','busco un plomero en Heredia','necesito cambiar el horario con mi jefe','cómo quito una mancha de la pared','dónde encuentro servicios de limpieza','dónde veo precios de plomería','cómo hago crecer mi negocio','quiero poner un negocio de comida','cómo pongo un precio justo','where can I find cleaning services','how do I price my work','ayúdeme con una cotización para un cliente'])assert.equal(usoDeLaApp(q),false,q);
 });
 test('the route asks before the model, and never over a paper on screen',()=>{
- assert.match(readFileSync(new URL('src/app/api/asistente/route.ts',raiz),'utf8'),/!sigue&&!aLaVista\(loUltimo\)&&usoDeLaApp\(crudo\)/);
+ assert.match(readFileSync(new URL('src/app/api/asistente/route.ts',raiz),'utf8'),/!sigue&&!aLaVista\(loUltimo\)&&\(usoDeLaApp\(crudo\)/);
 });
