@@ -32,3 +32,9 @@ test('the model has no directory: it is not asked for a thing that a kind of sho
  for(const x of ['dónde consigo aceite Liqui Moly en Poás','dónde venden pintura para piso en Naranjo','dónde consigo alimento para conejo en Cartago','dónde consigo cemento en Poás'])assert.ok(esDeTienda(x,'es'),x);
  for(const x of ['dónde consigo un plomero','dónde hay un lavacar en Heredia','dónde me cambian el aceite del carro','cómo pinto una pared'])assert.ok(!esDeTienda(x,'es'),x);
 });
+test('already bought, their own shop or a second question is not a shopping question',async()=>{
+ const {esDeTienda,pideCosa}=await import('../../src/lib/asistente/donde-consigo.ts');
+ for(const x of ['la ferretería donde compré el cemento no me quiere devolver la plata','where I bought the paint they won\'t refund me','dónde consigo cemento y cuánto ocupo para una acera de 3 por 2','en mi ferretería venden poco, qué hago','la batería del carro que compré donde Juan me salió mala','los repuestos que compré donde Juan salieron malos']){
+  assert.ok(!pideCosa(x)&&!esDeTienda(x,'es'),x);for(const r of await pide(x))assert.doesNotMatch(r.text??'',/si lo tienen/,x);}
+ for(const x of ['dónde compro cemento en Poás','venden tornillos en Grecia?'])assert.ok(esDeTienda(x,'es'),x);
+});

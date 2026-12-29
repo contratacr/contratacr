@@ -16,7 +16,9 @@ const llano=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().
 const DONDE=/\b(?:(?:donde|where|quien(?:es)?|who|que (?:ferreteria|tienda))\b(?: \w+){0,4}? (?:consig\w*|consegu\w*|compr\w*|vend\w*|encuentr\w*|hay|buy|sells?|get|find|has)|venden)\b/;
 /** What is looked for is the shop itself, a job or clients: not a thing that the shop may or may not have. */
 const NO_ES_COSA=/\b(?:consig\w*|consegu\w*|encuentr\w*|hay|find|get|is|are) (?:(?:un|una|unas|unos|el|la|las|los|a|an|the|some) )?(?:ferreterias?|farmacias?|supermercados?|veterinarias?|pulperias?|tiendas?(?! de repuest)|talleres|taller|pharmac\w*|hardware stores?|stores?|shops?|supermarkets?|vets?|trabajos?|empleos?|brete|clientes?|jobs?|work|clients?)\b/;
-export const pideCosa=(text:string):boolean=>{const t=llano(text);return DONDE.test(t)&&!NO_ES_COSA.test(t);};
+/** Already bought, their own business, or a second question (how much is needed, how it is done): not a shopping question alone. */
+const OTRA_COSA=/\b(?:compre|compramos|compraron|bought|devolv\w*|devuelv\w*|reembols\w*|refund\w*|warranty|garantia|sal(?:io|ieron) mal\w*|(?:mi|my|nuestra|our) (?:ferreteria|farmacia|tienda|negocio|local|pulperia|veterinaria|store|shop|business)|cuant[oa]s? (?:ocupo|ocupa|necesito|lleva|se (?:ocupa|necesita|lleva))|how (?:much|many) (?:do|will|would) i|como (?:se )?(?:hago|hace|pongo|pone|instalo|instala)|how (?:do|can) i (?:install|put|make|fix)|que hago|what (?:do|can|should) i do)\b/;
+export const pideCosa=(text:string):boolean=>{const t=llano(text);return DONDE.test(t)&&!NO_ES_COSA.test(t)&&!OTRA_COSA.test(t);};
 
 const SI_HAY=/^(?:(?:y|pero|ok|bueno|and|but|so) )*(?:(?:(?:ellos|ellas|alguno|alguna|ahi|estos|esos) )?(?:si )?(?:(?:lo|la|los|las) )?(?:tienen?|venden?)(?: (?:eso|ahi|disponible|en existencia))?|(?:cual|quien)(?: de (?:ellos|esos|esas))? (?:(?:lo|la|los|las) )?(?:tiene|vende)|(?:do|does) (?:they|any(?: of them)?|one of them|it) (?:have|sell|carry)(?: (?:it|them|that|one))?|(?:which(?: one)?|who)(?: of them)? (?:has|sells|carries) (?:it|them|that|one))$/;
 
