@@ -141,7 +141,12 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_projects`);
   const projects=page.locator('[data-projects-workspace]');await expect(projects).toBeVisible({timeout:60000});
   const entry=(id:string)=>projects.locator(`[data-project-card="${id}"]`);
-  await expect(entry('p-two')).toContainText('PIN-7');await expect(entry('p-two')).toContainText(en?'Repair':'Reparación');await expect(entry('p-one')).toContainText('Urgente');
+  await expect(entry('p-two')).toBeVisible();await expect(entry('p-one')).toBeVisible();
+  // The row stays short (2026-12-29): type and tag are filters, the code is on the board card.
+  const type=projects.locator('[data-projects-type]');await elegir(type,{label:en?'Repair':'Reparación'});await expect(entry('p-two')).toBeVisible();await expect(entry('p-one')).toHaveCount(0);
+  await elegir(type,{label:en?'All types':'Todos los tipos'});await expect(entry('p-one')).toBeVisible();
+  const view=projects.locator('[data-projects-view-toggle]');await view.getByRole('button',{name:en?'Board view':'Vista de tablero',exact:true}).click();
+  await expect(projects.locator('[data-project-board-card="p-two"]')).toContainText('PIN-7');await view.getByRole('button',{name:en?'List view':'Vista de lista',exact:true}).click();
   await elegir(projects.locator('[data-projects-tag]'),{label:'Urgente'});await expect(entry('p-one')).toBeVisible();await expect(entry('p-two')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`hub-${language}.png`),fullPage:true});
   expect(runtime()).toEqual([]);

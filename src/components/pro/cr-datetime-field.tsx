@@ -31,8 +31,8 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
  const months=Array.from({length:12},(_,i)=>({value:pad(i+1),label:new Intl.DateTimeFormat(loc,{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2026,i,1)))}));
  const dim=y&&m?new Date(Number(y),Number(m),0).getDate():31;
  function set(next:{y?:string;m?:string;d?:string;h12?:string;min?:string;pm?:boolean}){
-  const Y=next.y??y??String(now),M=next.m??m??pad(new Date().getMonth()+1);
-  let D=Number(next.d??d??1)||1;D=Math.min(D,new Date(Number(Y),Number(M),0).getDate());
+  /* With no date yet the year is '' (not undefined): the first part chosen fills the rest. */const Y=next.y||y||String(now),M=next.m||m||pad(new Date().getMonth()+1);
+  let D=Number(next.d||d||1)||1;D=Math.min(D,new Date(Number(Y),Number(M),0).getDate());
   const h12=Number(next.h12??(Number.isFinite(hour12)?hour12:9)),isPm=next.pm??(Number.isFinite(hour24)?pm:false);
   const H=(h12%12)+(isPm?12:0);
   setValue(`${Y}-${M}-${pad(D)}T${pad(H)}:${next.min??mm??'00'}`);

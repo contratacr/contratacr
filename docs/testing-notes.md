@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio: lista de Proyectos y crear proyecto (2026-12-29)
+
+- [ ] Mi negocio, Proyectos: arriba "Crear proyecto", debajo el buscador y un solo botón de filtros. Adentro están Estado, Ordenar por, Tipo, Etiqueta, Responsable y la vista de lista o tablero. El número del botón dice cuántos filtros hay puestos.
+- [ ] Cada fila dice nombre, cliente, estado y fechas. Tipo, etiquetas, código y lugar se ven al abrir el proyecto.
+- [ ] El "…" de la fila sigue teniendo anclar, cambiar responsables y seleccionar.
+- [ ] Si la lista no carga, sale el aviso con "Reintentar" y ya no dice además que no hay proyectos.
+- [ ] "Crear proyecto": a la vista solo cliente y nombre; las fechas están en "Más datos" con el selector del sitio, también en computadora. Al elegir solo el día se completan mes, año y hora.
+- [ ] Un horario que choca con otro proyecto se avisa junto a los botones.
+
 ## Asistente, ronda 113: recibos, gas, dos ofertas y textos sin modelo (2026-12-29)
 
 - [ ] "recibo de 45 mil a nombre de Marielos Fonseca por limpieza de casa": sale el recibo, con la firma entre corchetes, sin preguntar quién firma. "que diga que pagó en efectivo" y "son 55 mil" lo cambian.

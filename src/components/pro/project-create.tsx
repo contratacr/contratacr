@@ -11,6 +11,7 @@ import {agendaWallTime} from '@/lib/pro/agenda-time';
 import {closeProStep,currentProPath,navigatePro,replaceProParams} from '@/lib/pro/navigation';
 import {createWork} from '@/lib/pro/create-work';
 import {InlineCustomerCreate} from './inline-customer-create';
+import {CrDateTimeField} from './cr-datetime-field';
 import {CatalogSelect} from './catalog-select';
 
 /** Houzz "Create project": a job is created through the existing agenda writer
@@ -58,6 +59,8 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  const update=(patch:Partial<Draft>)=>{if(!retryable)setError('');change(patch);};
  const change=(patch:Partial<Draft>)=>setDraft(old=>{const next={...old,...patch};writeDraft(accountId,next);return next;});
+ // The site's date picker keeps its value in a field of the form.
+ const written=(name:string)=>{const field=form.current?.elements.namedItem(name);return field instanceof HTMLInputElement?field.value:'';};
  function close(){if(busy)return;writeDraft(accountId,null);closeProStep('crearProyecto');}
  function opened(id:string){
   writeDraft(accountId,null);window.dispatchEvent(new Event('contratacr:appointments-changed'));
@@ -73,10 +76,10 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
   const start=draft.start?costaRicaDate(draft.start):'',end=draft.end?costaRicaDate(draft.end):'';
   if(!!start!==!!end||start&&(!Number.isFinite(Date.parse(start))||!Number.isFinite(Date.parse(end))||Date.parse(end)<=Date.parse(start)||agendaWallTime(start)!==draft.start||agendaWallTime(end)!==draft.end)){setError(c.dates);return;}
   // One identity per attempt: a retry after a lost answer finds the saved job instead of creating another.
-  const id=draft.workId??crypto.randomUUID();if(!draft.workId)change({workId:id});
+  const retry=!!draft.workId,id=draft.workId??crypto.randomUUID();if(!retry)change({workId:id});
   lock.current=true;setBusy(true);
   try{
-   const result=await createWork(accountId,{id,clientId:draft.client.id,clientName:draft.client.name,service,start,end});
+   const result=await createWork(accountId,{id,clientId:draft.client.id,clientName:draft.client.name,service,start,end,retry});
    if(!active.current)return;
    if(result==='saved'){opened(id);return;}
    if(result==='invalid'){change({workId:null});setError(c.invalid);return;}
@@ -84,7 +87,7 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
   }
   finally{lock.current=false;if(active.current)setBusy(false);}
  }
- return <Modal title={c.title} onClose={close} closeLabel={c.close} size="md" mobilePresentation="fullscreen" footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={close}>{c.cancel}</Button><Button type="button" data-project-create-submit disabled={busy||customerBusy} onClick={()=>form.current?.requestSubmit()}>{busy?c.saving:c.submit}</Button></div>}>
+ return <Modal title={c.title} onClose={close} closeLabel={c.close} size="md" mobilePresentation="fullscreen" footerNotice={error?<div role="alert" data-project-create-error className="space-y-2 rounded-xl border border-[#f3c2c2] bg-[#fff5f5] p-3"><p className="text-sm text-red-700">{error}</p>{retryable&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>void create()}>{c.retry}</Button>}</div>:undefined} footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={close}>{c.cancel}</Button><Button type="button" data-project-create-submit disabled={busy||customerBusy} onClick={()=>form.current?.requestSubmit()}>{busy?c.saving:c.submit}</Button></div>}>
   <form ref={form} data-project-create noValidate className="space-y-4" onSubmit={event=>{event.preventDefault();void create();}}>
    <p className="text-sm text-[#52627a] max-sm:hidden">{c.intro}</p>
    <div className="space-y-2">
@@ -92,12 +95,12 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
     <InlineCustomerCreate actor={accountId} disabled={busy} onBusy={setCustomerBusy} onCreated={client=>update({client})}/>
    </div>
    <label className="block text-sm font-medium text-[#374151]">{c.service}<span className="mt-1 block font-normal"><Input name="service" required maxLength={160} disabled={busy} value={draft.service} onChange={event=>update({service:event.target.value})}/></span></label>
-   <ProMoreOptions defaultOpen={!!draft.start||!!draft.end}><div className="grid gap-4 sm:grid-cols-2">
-    <label className="block min-w-0 text-sm font-medium text-[#374151]">{c.start}<span className="mt-1 block font-normal"><Input name="start" type="datetime-local" disabled={busy} value={draft.start} onChange={event=>update({start:event.target.value})}/></span></label>
-    <label className="block min-w-0 text-sm font-medium text-[#374151]">{c.end}<span className="mt-1 block font-normal"><Input name="end" type="datetime-local" disabled={busy} value={draft.end} onChange={event=>update({end:event.target.value})}/></span></label>
-   </div>
+   <ProMoreOptions siempre defaultOpen={!!draft.start||!!draft.end}>
+    <fieldset disabled={busy} className="m-0 min-w-0 space-y-4 border-0 p-0">
+     <CrDateTimeField name="start" label={c.start} defaultValue={draft.start} onCommit={()=>update({start:written('start')})}/>
+     <CrDateTimeField name="end" label={c.end} defaultValue={draft.end} onCommit={()=>update({end:written('end')})}/>
+    </fieldset>
    <p className="text-sm text-[#68778d]">{c.datesHint}</p></ProMoreOptions>
-   {error&&<div role="alert" data-project-create-error className="space-y-2 rounded-xl border border-[#f3c2c2] bg-[#fff5f5] p-3"><p className="text-sm text-red-700">{error}</p>{retryable&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>void create()}>{c.retry}</Button>}</div>}
   </form>
  </Modal>;
 }
