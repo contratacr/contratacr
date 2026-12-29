@@ -10,8 +10,7 @@ import {pushProParams} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
 import {proCount} from '@/lib/pro/plural';
 import {PaymentLinkPanel} from './payment-link-panel';
-import {useProInternalTester} from './coming-soon-gate';
-import {PRO_ONLINE_PAYMENTS_VISIBLE} from '@/lib/pro/online-payments-switch';
+import {useProModuleShown} from './coming-soon-gate';
 import {PaymentPlanMora} from './payment-plan-mora';
 import {centsToColones,colonesToCents,paymentPlanDue,paymentPlanLabels,paymentPlanReadSchema,paymentPlanSplit,type PaymentPlanFrequency,type PaymentPlanItem,type PaymentPlanRead,type PaymentPlanState} from '@/lib/pro/payment-plan';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
@@ -29,8 +28,9 @@ const isoDay=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-C
 const stampDay=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));
 
 export function WorkPaymentPlan({accountId,workId,disabled=false}:{accountId:string;workId:string;disabled?:boolean}){
- const en=useLocale()==='en',t:Copy=(es,english)=>en?english:es,money=(cents:number)=>proMoney(cents/100,en),labels=paymentPlanLabels(t),tester=useProInternalTester();
+ const en=useLocale()==='en',t:Copy=(es,english)=>en?english:es,money=(cents:number)=>proMoney(cents/100,en),labels=paymentPlanLabels(t);
  const [data,setData]=useState<PaymentPlanRead|null>(null),[failed,setFailed]=useState(false),[editing,setEditing]=useState(false),[cancelling,setCancelling]=useState(false);
+ const linksShown=useProModuleShown('online_payments');
  const [linkItem,setLinkItem]=useState<PaymentPlanItem|null>(null);
  const [notice,setNotice]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState<number|null>(null),sequence=useRef(0),invoiceRequest=useRef<{key:string;id:string}|null>(null);
  const load=useCallback(async()=>{const n=++sequence.current;setFailed(false);
@@ -84,7 +84,7 @@ export function WorkPaymentPlan({accountId,workId,disabled=false}:{accountId:str
     <span data-payment-plan-status className={'rounded-full px-2.5 py-1 text-xs font-semibold '+statusStyle[item.status]}>{labels.status[item.status]}</span>
     {item.invoiceDraftId?<Button type="button" variant="outline" className="min-h-11" data-payment-plan-open-draft onClick={()=>pushProParams({factura:item.invoiceDraftId!})}>{t('Abrir cobro','Open invoice')}</Button>
      :item.status!=='paid'&&<Button type="button" variant="outline" className="min-h-11" data-payment-plan-invoice={item.seq} disabled={disabled||inactive||busy!==null} onClick={()=>void invoice(plan,item)}>{busy===item.seq?t('Creando…','Creating…'):t('Crear cobro','Create invoice')}</Button>}
-    {(PRO_ONLINE_PAYMENTS_VISIBLE||tester)&&item.status!=='paid'&&<Button type="button" variant="outline" className="min-h-11" data-payment-plan-link={item.seq} disabled={disabled||inactive} onClick={()=>setLinkItem(item)}>{t('Enlace de pago','Payment link')}</Button>}
+    {linksShown&&item.status!=='paid'&&<Button type="button" variant="outline" className="min-h-11" data-payment-plan-link={item.seq} disabled={disabled||inactive} onClick={()=>setLinkItem(item)}>{t('Enlace de pago','Payment link')}</Button>}
    </li>)}</ol>
    {plan.terms&&<p className="whitespace-pre-wrap break-words text-sm"><span className="font-semibold">{t('Condiciones: ','Terms: ')}</span>{plan.terms}</p>}
    <div className="flex flex-wrap gap-2">

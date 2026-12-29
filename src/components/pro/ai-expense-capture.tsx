@@ -20,7 +20,7 @@ const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1e
 type Draft={id:string;transcript:string|null;values:ExpensePrefill;confidence:string;photo:File|null};
 const RECEIPT_MAX_BYTES=3*1024*1024;
 export function AiExpenseCapture(props:Parameters<typeof AiExpenseCaptureTool>[0]){
- return <ComingSoonGate feature="ai-expense" title={{es:'Leer comprobantes con IA',en:'Read receipts with AI'}} text={{es:'Mientras tanto escriba los datos del gasto y adjunte la foto del comprobante.',en:'Meanwhile type the expense details and attach the receipt photo.'}}><AiExpenseCaptureTool {...props}/></ComingSoonGate>;
+ return <ComingSoonGate feature="ai-expense"><AiExpenseCaptureTool {...props}/></ComingSoonGate>;
 }
 function AiExpenseCaptureTool({onApply,disabled=false}:{onApply:(values:ExpensePrefill)=>void;disabled?:boolean}){
  const {en,t,errorText}=useAiCopy();

@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
-import {useProInternalTester} from './coming-soon-gate';
+import {ComingSoonGate} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {Desplegable} from '@/components/ui/desplegable';
@@ -11,8 +11,7 @@ import {scheduleSchema,type NotifyChannel,type NotifySchedule} from '@/lib/pro/n
 /** Row 24: quiet hours, digest frequency and the sandbox outbox. Nothing is delivered outside the app. */
 const hours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
 export function NotificationSchedule(){
- // Not offered yet (owner 2026-12-29: no «Próximamente» blocks): only internal test accounts see it.
- return useProInternalTester()?<NotificationScheduleTool/>:null;
+ return <ComingSoonGate feature="digest"><NotificationScheduleTool/></ComingSoonGate>;
 }
 function NotificationScheduleTool(){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;

@@ -141,7 +141,7 @@ function AdminShellContent({
     { id: "empleos", label: "Empleos", icon: Briefcase, href: "/admin/empleos", badge: 0 },
     { id: "promociones", label: "Promociones", icon: BadgePercent, href: "/admin/promociones", badge: 0 },
     { id: "cobertura", label: "Cobertura", icon: MapPinned, href: "/admin/cobertura", badge: 0 },
-    ...(features.pro ? [{ id: "pro" as const, label: "ContrataCR Pro", icon: Star, href: "/admin/pro", badge: 0 }] : []),
+    ...(features.pro ? [{ id: "pro" as const, label: "ContrataCR", icon: Star, href: "/admin/pro", badge: 0 }] : []),
     { id: "costos", label: "Costos", icon: Wallet, href: "/admin/costos", badge: 0 },
     { id: "contactos", label: "Contactos a profesionales", icon: MessageCircle, href: "/admin/contactos", badge: 0 },
     { id: "conversaciones", label: "Conversaciones por responder", icon: MessageCircle, href: "/admin/conversaciones", badge: 0 },

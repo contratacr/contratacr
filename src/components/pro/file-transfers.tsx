@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {ProComingSoon,useProInternalTester} from './coming-soon-gate';
+import {useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {FolderOpen} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -17,11 +17,7 @@ import {PanelFilterEmpty,PanelListSkeleton} from '@/components/ui/content-loadin
  *  - FileConvertButton: "Convert to PDF" for Word, Excel and PowerPoint. In simulated mode it says plainly that the PDF is a placeholder.
  */
 export function FileImportModal(props:Parameters<typeof FileImportModalTool>[0]){
- const en=useLocale()==='en',tester=useProInternalTester();
- if(tester===null)return null;
- if(tester)return <FileImportModalTool {...props}/>;
- const title=en?'Import from Drive':'Importar desde Drive';
- return <Modal title={title} ariaLabel={title} onClose={props.onClose} closeLabel={en?'Close':'Cerrar'}><ProComingSoon feature="drive-import" title={{es:'Importar desde Drive',en:'Import from Drive'}} text={{es:'Mientras tanto descargue el archivo a su dispositivo y súbalo con "Subir archivo".',en:'Meanwhile download the file to your device and upload it with "Upload file".'}}/></Modal>;
+ return useProInternalTester()?<FileImportModalTool {...props}/>:null;
 }
 function FileImportModalTool({actor,folderId,folderName,onClose,onDone}:{actor?:string;folderId:string|null;folderName:string;onClose:()=>void;onDone:()=>void}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
@@ -66,7 +62,7 @@ export function FileConvertButton({scope,workId,fileId,mimeType,actor,disabled,o
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),pending=useRef<{actionId:string;targetFileId:string}|null>(null),tester=useProInternalTester();
  if(!isOfficeMime(mimeType))return null;
- if(!tester)return <Button type="button" variant="secondary" data-pro-coming-soon="file-convert" disabled>{t('Convertir a PDF · Próximamente','Convert to PDF · Coming soon')}</Button>;
+ if(!tester)return null;
  async function run(){
   if(busy)return;pending.current??={actionId:crypto.randomUUID(),targetFileId:crypto.randomUUID()};setBusy(true);setError('');setNotice('');
   try{const r=await fetch('/api/pro/file-convert',{method:'POST',headers:{'Content-Type':'application/json',...actor?{'X-Pro-Expected-Actor':actor}:{}},body:JSON.stringify({action:'convert',scope,...scope==='work'?{workId}:{},fileId,...pending.current})});

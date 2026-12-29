@@ -36,7 +36,7 @@ export function proHelpGroups(en:boolean):QuickGroup[]{
    {key:'training',label:l('Formación','Training'),tab:'pro_company',extra:{empresa:'formacion'}},
   ]},
   {key:'connect',label:l('Contacto','Connect'),items:[
-   {key:'support',label:l('Soporte Pro','Pro support'),tab:'pro_company',extra:{empresa:'soporte'}},
+   {key:'support',label:l('Soporte','Support'),tab:'pro_company',extra:{empresa:'soporte'}},
   ]},
  ];
 }
@@ -52,7 +52,6 @@ export function proSettingsGroups(en:boolean):QuickGroup[]{
   ]},
   {key:'integrations',label:l('Integraciones','Integrations'),items:[
    {key:'clipper',label:l('Capturador de productos','Product clipper'),tab:'pro_inventory'},
-   {key:'drive',label:l('Google Drive','Google Drive'),tab:'pro_company',extra:{empresa:'conectores'}},
   ]},
  ];
 }

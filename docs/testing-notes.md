@@ -5,6 +5,48 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi negocio: menú, inicio, cabecera y barra del teléfono (2026-12-29)
+
+- [ ] El menú (columna en computadora, ☰ en teléfono) es el único lugar con todas las secciones: Inicio, Clientes y ventas, Trabajo, Finanzas, Negocio, Marketing, Configuración y Ayuda. "Volver a Mi panel" está fijo al pie, junto al nombre del negocio, y sale de una vez.
+- [ ] El inicio muestra tres botones y lo de hoy: citas y solicitudes de cita, seguimientos, cobros pendientes y órdenes abiertas. Todo aparece junto, sin brincos. Sin pendientes dice "Hoy no tiene pendientes". Las direcciones viejas de grupos (?grupo=...) siguen abriendo algo útil.
+- [ ] Teléfono: en el inicio, el símbolo de ContrataCR y "Mi negocio"; dentro de una sección, la flecha y su nombre. El símbolo lleva a la portada; con cambios sin guardar, avisa. Ya no hay fila de pestañas deslizable.
+- [ ] Teléfono: barra de abajo con Inicio, Clientes, Citas, Cobros y Menú. No tapa el final de la página ni los botones fijos; se quita con el teclado abierto. Revisar en iPhone y Android, en la app y en el navegador.
+- [ ] Integrante sin permiso de finanzas: ni en la barra ni en el menú salen Cobros, Pagos, Gastos ni Contabilidad.
+- [ ] Menú de la cuenta (computadora) y menú lateral (teléfono) de ContrataCR: "Mi negocio" debajo de Mi panel, solo para quien tiene acceso. En producción, solo administradores.
+- [ ] Nada dice "Pro" ni "Próximamente", en español e inglés. Ocultos hasta que funcionen: Cobros en línea, Correo masivo, Anuncios, Correo y calendario, Integraciones, Automatización y factura electrónica (`PRO_MODULES`, `PRO_EINVOICE_ENABLED`).
+## Asistente: ronda 119, cómo se usa la app (2026-12-29)
+
+Solo con `ASISTENTE_ORDEN=1`, salvo la última.
+
+- [ ] "Cuántos servicios puedo poner" (hasta 5), "cómo comparto mi perfil", "quiero quitar un servicio", "dónde pongo cuánto cobro por hora": dice el botón y abre esa pantalla, en español y en inglés.
+- [ ] "Cómo agrego un servicio", "¿y cuántos puedo poner?", "¿y las fotos?": sigue el hilo.
+- [ ] "Cómo registro mi negocio" y después "qué sigue": da el paso siguiente, no repite.
+- [ ] "Dónde agrego un cliente": sin Mi negocio no lo ofrece; un administrador sí ve su sección.
+- [ ] "Cómo contesto una reseña mala" es un consejo; "cómo cambio el horario con mi jefe" no abre una pantalla.
+- [ ] Con una cotización a la vista, "agregue otro servicio" cambia la cotización.
+- [ ] "Cuántas promociones puedo tener": varias; en la página de un negocio, hasta 5 vigentes.
+- [ ] Con el orden apagado también: nadie dice que un perfil profesional puede responder una reseña, ni "toque el corazón".
+
+## Asistente y guías de precios: ronda 118 (2026-12-29)
+
+- [ ] Guía de Fontanería: aparece "Fontanero por hora", y grifo, fuga y detección de fuga con más precios. "Cuánto cuesta un plomero" sigue diciendo el destaqueo con su típico.
+- [ ] Guía de Electricidad: aparece la visita de diagnóstico. "Cuánto cobra un electricista por ir a revisar" y "just to come look" dicen de ₡20.000 a ₡30.000.
+- [ ] Guía de Peluquería canina: el perro pequeño ya tiene precio típico, en la guía y en el asistente, en español y en inglés.
+- [ ] Currículum: "Cartago" o "agregue Cartago" queda como "Vivo en Cartago" en el texto final, no como nombre.
+- [ ] "Cóbrele a Pablo los 35 mil que le presté": el mensaje habla del préstamo, no de un trabajo.
+- [ ] "Text Sara to collect the $40 she owes me for the cleaning": sale el mensaje escrito, con nombre, monto y motivo.
+- [ ] "How much does it cost to get a drivers license" y después "I'm a foreigner": dice qué preguntar y dónde; no afirma requisitos.
+
+## Asistente: ronda 117 (2026-12-29)
+
+- [ ] "Haga mi currículum: chofer, licencia B3, 10 años" y "ya": el texto trae el puesto, el tiempo y la licencia. "Con eso" y "that's enough" también lo cierran.
+- [ ] "Me equivoqué, son 12 años" corrige la cifra del currículum.
+- [ ] "Carta de renuncia para el supermercado, trabajo hasta el 15 de enero" y después "me llamo ...": sale la carta, también sin modelo, y el nombre queda puesto.
+- [ ] Constancia o recibo, y después el nombre o la cédula: el mismo papel con el hueco lleno.
+- [ ] "Cóbrele a Pablo los 35 mil que me debe": el mensaje lleva nombre y monto.
+- [ ] "Cuánto cuesta la licencia de moto", el pasaporte, la residencia o la hoja de delincuencia: dice quién fija el monto, sin cifra.
+- [ ] Cotización: "quite el portón" y "agregue lavado 20 mil" vuelven a mostrar la lista completa con el total. Con precios en dólares, el total lleva el signo.
+
 ## Mi negocio: abrir un proyecto sin parpadeo (2026-12-29)
 
 - [ ] Desde Proyectos, tocar una fila: la cabecera y el menú no se mueven; nombre, cliente y fechas salen de una vez y hay un solo esqueleto hasta que todo está listo. El estado aparece una vez y no cambia.
@@ -7026,14 +7068,14 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Mi negocio: al bajar hasta el final de cualquier lista, el robot del asistente no tapa el «…» de la última fila.
 - [ ] Asistente abierto en Mi negocio: «¿En qué le ayudo con su negocio?» y cuatro opciones del negocio (cotización, cita, cliente, quién me debe); cada una da el botón a su pantalla. Fuera de Mi negocio siguen las de siempre. El robot es el mismo cerrado y abierto.
 - [ ] Mi panel: la sección se llama «Estadísticas» y la de categorías «Servicios» (menú, título, enlaces y asistente). En Mi negocio sigue «Estadísticas de mi negocio».
-- [ ] Al buscar y navegar se dice «Servicios» y «Ver todos los servicios» en vez de «Categorías» (dueño 2026-12-29; cambia lo del 11-dic): menú, Explorar, portada, pie, barra de abajo, filtros, asistente y guías. También en el registro, el editor del perfil («Agregar servicio», «Qué incluye»), promociones y filtros. En empleos es «Área» y al registrar un negocio, «Tipo de negocio». «Categoría» se queda solo en gastos y productos.
+- [ ] Al buscar y navegar se dice «Servicios» y «Ver todos los servicios» en vez de «Categorías» (dueño 2026-12-29; cambia lo del 11-dic): menú, Explorar, portada, pie, barra de abajo, filtros, asistente y guías. También en el registro, el editor del perfil («Agregar servicio», «Qué incluye»), promociones y filtros. En empleos es «Área» y al registrar un negocio, «Tipo de negocio». El asistente también dice «servicio» («Agregar servicio», «No encontré un servicio…»). «Categoría» se queda solo en gastos y productos.
 - [ ] Mi negocio > Soporte: «Necesito ayuda» o «Tengo una sugerencia». La sugerencia no pide prioridad y llega a Soporte del admin con el asunto «Sugerencia: …».
 - [ ] Una reseña ya no muestra barras «\\» antes de un punto o un signo.
 
 ## 2026-12-29: Mi negocio, Clientes y ventas
 
 - [ ] La palabra «Pro» ya no sale en las pantallas, avisos, correos e impresos de Mi negocio (rutas y claves no cambian).
-- [ ] Cobros en línea y factura electrónica no se ofrecen en ninguna pantalla. Interruptores: `PRO_ONLINE_PAYMENTS_ENABLED` y `PRO_EINVOICE_ENABLED`, apagados. Cobros, pagos y recibos siguen igual. «Código de actividad económica» sale solo si ya estaba guardado.
+- [ ] Cobros en línea y factura electrónica no se ofrecen en ninguna pantalla. Interruptores: `PRO_MODULES` (parte `online_payments`) y `PRO_EINVOICE_ENABLED`, apagados. Cobros, pagos y recibos siguen igual. «Código de actividad económica» sale solo si ya estaba guardado.
 - [ ] Mensajes muestra solo lo que escriben los clientes, sin las pestañas de los demás avisos. Cobros y Pagos ya no repiten sus pestañas dentro de la sección (sí en modo sencillo).
 - [ ] Imprimir un cobro o un recibo con el app en inglés: sale en inglés. No salen filas vacías («Sin indicar», «Por completar») salvo el nombre.
 - [ ] Clientes: al archivar dice «Cliente archivado.» y al restaurar «Cliente restaurado.» (antes, «Cliente guardado.»).
@@ -7052,3 +7094,18 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Mensajes ya no anuncia «Resumen por correo, WhatsApp y push · Próximamente».
 - [ ] Solicitud de cita confirmada: el botón dice «Ver proyecto» y abre la página del proyecto; la flecha vuelve a la solicitud.
 - [ ] Cotizaciones: al duplicar, archivar o restaurar, el aviso dice lo que pasó.
+
+### Asistente: cómo se hace algo en la app (2026-12-29)
+
+- [ ] «Cómo agrego un servicio a mi perfil», «cuántos servicios puedo poner», «cómo cambio mi horario» y «how do I post a job» dicen dónde se hace y dan el botón; no mandan a Soporte.
+- [ ] «Cómo subo mis precios sin perder clientes» sigue siendo un consejo.
+
+### Menú del teléfono más corto (2026-12-29)
+
+- [ ] Sin sesión: Inicio, Servicios, Solicitudes, Empleos, Promociones, Herramientas, Descargar app, Ayuda y soporte. No salen «Buscar» ni «Asistente».
+- [ ] Con sesión: el nombre de primero y Mensajes después de Herramientas.
+- [ ] En Mensajes el menú sí trae «Asistente», y abre.
+
+### Estadísticas como antes (2026-12-29)
+
+- [ ] Mi panel, «Estadísticas»: visitas al perfil, clics en WhatsApp y llamadas (si están activas), y las pestañas de publicaciones. No salen solicitudes recibidas, conversaciones, propuestas ni reseñas. El periodo abre en 30 días.

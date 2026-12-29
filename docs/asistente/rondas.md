@@ -2488,3 +2488,99 @@ Con el currículum abierto, «yo hacía las cotizaciones en una ferretería» se
 - A propósito, sin modelo el currículum ya no escribe «en pandemia estuve parado»; el lector lo contó como dato perdido.
 - Con el modelo: «Total: 121.» sin signo de dólar; «cuánto cuesta sacar la licencia de moto» a veces contesta sobre «gestoría de trámites», que no es lo preguntado (también con el código de antes).
 - Los currículums dictados sin modelo siguen siendo frases sueltas.
+
+## Ronda 117, datos dichos con el pedido, huecos, renuncia, cobros y aranceles (2026-12-29)
+
+20 conversaciones nuevas (`charlas/ronda117-2026-12-29.json`) y 36 de reserva (`-reserva`, 182 mensajes), escritas por otro agente y guardadas antes de corregir. Antes `7b378f0d`.
+
+### Lo que estaba mal
+- Lo dicho en el mismo mensaje que pide el currículum se botaba («chofer, licencia B3, 10 años» dejaba solo la licencia).
+- El nombre o la cédula dichos después no llenaban el hueco; la carta de renuncia sin modelo no salía.
+- Un cobro con «los 35 mil que me debe» salía sin monto ni nombre.
+- Aranceles oficiales (licencia, pasaporte, residencia, delincuencia) contestaban con la guía de precios o gestorías; «cédula de residencia» se tomaba por dato privado.
+- «Quite el portón» y «agregue...» no rehacían la lista; total en dólares sin signo; «con eso» no cerraba el currículum.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5)
+| Conversaciones que cambiaron | Antes | Después |
+|---|---|---|
+| Nuevas, con modelo (9) | 3,00 | 3,56 |
+| Nuevas, sin modelo (16) | 2,00 | 3,94 |
+| Reserva, con modelo (11) | 2,82 | 4,00 |
+| Reserva, sin modelo (3) | 1,33 | 2,00 |
+
+- Esa tabla mezcla variación entre corridas. Se repitió el código de antes con las mismas respuestas del modelo ya guardadas, sin volver a puntuar:
+  - Nuevas con modelo: las 9 diferencias son del código (3,00 a 3,56).
+  - Reserva con modelo: solo 3 de 11 son del código (pasaporte, renuncia, licencia en inglés), y quedan igual en promedio (3,00 a 3,00). Las otras 8 eran fallos del modelo en una de las dos corridas.
+  - Reserva sin modelo: 3 conversaciones, 1,33 a 2,00.
+- Conclusión: como en la 116, la reserva casi no mejora. La mejora medida es en lo que se miró al corregir.
+- El pasaporte de la reserva contesta bien la primera pregunta; en esa corrida falló la segunda por el modelo (repetida, contesta bien).
+- El lector halló un defecto propio: la carta con el hueco lleno salía cortada a 400 caracteres. Corregido después de su nota, con prueba; la nota es anterior.
+- Sin modelo, en las charlas anteriores (5 261 conversaciones, 15 619 turnos) cambian 59 turnos; se leyeron.
+- Pruebas: 1 866 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien.
+- Neuronas: unas 6 300 en la ronda; en el día van unas 18 800 de 60 000.
+
+### Abierto
+- Sin modelo, en la reserva: «Cartago» agregado al currículum no queda; una pregunta de licencia en inglés seguida de «soy extranjero» no se sigue bien.
+- El cobro dice «pago del trabajo de [qué hizo]» aunque sea un préstamo; «text Sara to collect...» ofrece redactar en vez de escribir.
+- Los currículums dictados sin modelo siguen siendo frases sueltas.
+
+## Ronda 118, fuentes para las guías de precios y pendientes de la 117 (2026-12-29)
+
+Antes `4ad48e18`. Sin modelo: 0 neuronas en la ronda; en el día siguen unas 18 800 de 60 000. Fuentes, montos y sitios descartados: `docs/directory/guias-de-precios.md`, "Ronda 118".
+
+### Precios
+- 12 precios nuevos publicados en 10 trabajos. Pasan de 94 a 96 trabajos y de 50 a 51 con precio típico (perro pequeño). Nuevos: "Fontanero por hora" y la visita de diagnóstico de un electricista.
+- El asistente ya no toma "cuánto cobra por venir a ver" ni "find a hidden leak" por otro trabajo de la guía.
+
+### Pendientes de la 117
+- "Cartago" o "agregue Cartago" en un currículum es dónde vive, no el nombre, y queda en el texto final. "Vivo en..." también se perdía al final.
+- Un préstamo se cobra como préstamo. "Text Sara to collect..." y "cóbrele a Pablo..." dan el mensaje escrito, con el motivo si lo dijeron.
+- Licencia de conducir: "soy extranjero" sigue el hilo, y preguntar qué piden dice quién lo define y qué preguntar. No se afirma ningún requisito.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5; sin modelo)
+| Conversaciones que cambiaron | Antes | Después |
+|---|---|---|
+| Precios (14) | 3,00 | 3,50 |
+| Pendientes (18) | 1,50 | 4,33 |
+| Reserva, escrita antes de medir y corrida una vez (11 de 17) | 2,27 | 3,91 |
+
+- Ninguna bajó. Las conversaciones y la reserva las escribió quien corrigió: no son una muestra independiente.
+- Cinco respuestas de la reserva se corrigieron después de esa lectura (visita con monto, tres cobros y la licencia de "I'm American"); esa versión no se volvió a calificar.
+- Charlas anteriores sin modelo (5 317 conversaciones, 15 837 turnos): cambian 51 turnos. Dos eran un error de esta ronda ("in Grecia", después de pedir un fontanero, se iba al currículum); corregido con prueba. "En San Carlos", después de contar un trabajo, es de ese trabajo.
+- Pruebas: 1 888 bien (asistente y guías); `tsc`, `text:check` y `lint:i18n` bien. Cinco esperaban cifras o respuestas de antes y se pasaron a las nuevas.
+
+### Abierto
+- No se corrió con modelo. Sin él, "¿y por hora?" o "¿y por arreglar una fuga?" después de un precio no se contestan.
+- "A cómo cobra la hora un fontanero en Heredia" lista fontaneros y no dice el precio; "cortarle el pelo a mi french poodle" se lee como comida francesa.
+- Con palabras de más ("fumigar una casa de tres cuartos") la guía dice cuántos precios hay y no el monto.
+- "Currículum de mesera, 3 años" pierde el puesto en el texto sin modelo.
+
+## Ronda 119, cómo se usa la app, con `ASISTENTE_ORDEN=1` (2026-12-29)
+
+Antes `150f791f`. Neuronas de la ronda: unas 8 150, 150 sobre el tope de 8 000 que tenía. Con el orden apagado solo cambian los textos de reseñas, fotos y favoritos que se corrigen abajo; las pantallas nuevas no se usan.
+
+### Qué fallaba
+- Con el orden encendido, el modelo contesta primero y no conoce las pantallas: mandaba a Soporte o inventaba. Lo poco que un filtro dejaba pasar iba a lectores viejos que tomaban la pregunta por otra ("quitar un servicio" se leía como cerrar una solicitud; "cuántas promociones puedo tener" las buscaba).
+- Textos que no eran ciertos: que un profesional puede responder una reseña (solo la página de un negocio), que se guarda con "el corazón" (es "Guardar") y que hay una "sección Fotos" (es "Casos de éxito").
+
+### Qué se hizo
+- `pantallas-de-la-app.ts`: lista cerrada de pantallas, cada texto comprobado contra el código de la pantalla. Las preguntas claras salen por regla, sin modelo. Las demás las ELIGE el modelo chico (un número o 0, no escribe; 1,5 s como máximo). Si el primer modelo manda a Soporte, se consulta esa lista antes.
+- No se mira con una suma o un papel a la vista, un documento en curso, un peligro o desde la página de un perfil.
+- Mi negocio se ofrece solo a quien lo tiene; a los demás se les dice qué hay hoy.
+- Lo que ya tenía respuesta propia la conserva ("qué sigue" después de registrarse, "cómo subo fotos").
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5; con modelo)
+| Conversaciones | Antes | Después |
+|---|---|---|
+| Vistas (64) | 3,00 | 4,89 |
+| Reserva, escrita por otro agente y corrida una vez por versión (36) | 3,64 | 4,58 |
+
+- De las 100, una bajó (r36, de 4 a 3). Después de la nota no queda ninguna en 1 o 2; antes eran 29 de las vistas y 7 de la reserva.
+- Después de esa lectura se corrigieron los seguimientos cortos y no se volvió a calificar. Repetidas con las respuestas guardadas del modelo, las vistas quedan iguales y en la reserva cambia solo el último turno de r36.
+- Charlas anteriores sin modelo (2 610 conversaciones, 6 333 turnos): 0 cambios con el orden apagado y 6 encendido, los 6 de registro o de editar el perfil.
+- Con modelo, 52 conversaciones anteriores escogidas donde más podía estorbar: aparecieron retrocesos reales ("qué sigue", "no me sale", "¿seguro?", "quiero postularme para..."). Se corrigieron y se repitieron 13 de las 17 afectadas; las otras 4 no, por el tope.
+
+### Abierto
+- El selector tardó 0,6 s de mediana y 0,95 s en el 90 %, medido desde fuera del Worker. Si pasa de 1,5 s contesta el modelo, que no conoce las pantallas: pasó en un seguimiento.
+- Preguntas sin pantalla en la lista siguen yendo a Soporte. "Cómo publico" de quien vende un producto da el formulario de promociones.
+- No se probó en un navegador ni con una cuenta iniciada; "con Mi negocio" solo tiene la prueba de los textos.

@@ -43,7 +43,7 @@ for(const width of [390,1280,1440])test(`«Mi negocio» is its own panel at ${wi
   }else await page.locator('[data-negocio-lateral] [data-pro-hub-entry="customers"]').click();
   await expect(title(page)).toHaveText('Clientes');await expect(page.locator('[data-same-frame]')).toHaveCount(1);await settled(page);
   await back(page).click();await expect(title(page)).toHaveText('Mi negocio');await expect(page).toHaveURL(/tab=pro_tools$/);
-  if(phone)await back(page).click();else await page.locator('[data-negocio-salir]').click();
+  if(phone)await page.locator('[data-negocio-menu]').click();await page.locator('[data-negocio-salir]').filter({visible:true}).click();
   await expect(page).toHaveURL(/\/dashboard\/profesional/,{timeout:90000});await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible({timeout:90000});
   // The old addresses open the section in the new panel, without a stop in the history.
   await page.goto(`${origin}/es/dashboard/profesional?tab=pro_clients`,{timeout:180000});
@@ -65,20 +65,21 @@ for(const width of [390,1280])for(const en of [false,true])test(`The project and
  const mark=()=>frame(page).evaluate(node=>{(node as HTMLElement).dataset.sameFrame='1';}),same=()=>expect(page.locator('[data-same-frame]')).toHaveCount(1);
  const fits=async(name:string)=>expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),name+': sideways scroll').toBeLessThanOrEqual(0);
  const go=async(key:string)=>{if(phone){await page.locator('[data-negocio-menu]').click();await page.locator(`[data-negocio-menu-abierto] [data-pro-hub-entry="${key}"]`).click();}else await page.locator(`[data-negocio-lateral] [data-pro-hub-entry="${key}"]`).click();};
- const current=()=>page.locator(phone?'[data-negocio-riel] [aria-current="page"]':'[data-negocio-lateral] nav [aria-current="page"]');
+ /** The section marked in the menu: always in the page on a computer, behind the ☰ on a phone. */
+ const current=async(text:string)=>{if(!phone)return expect(page.locator('[data-negocio-lateral] nav [aria-current="page"]')).toHaveText(text);await page.locator('[data-negocio-menu]').click();await expect(page.locator('[data-negocio-menu-abierto] nav [aria-current="page"]')).toHaveText(text);await page.keyboard.press('Escape');await expect(page.locator('[data-negocio-menu-abierto]')).toHaveCount(0);};
  try{
   // The home shows today's work, which the panel already had.
   await page.goto(`${origin}${prefix}/dashboard/pro?tab=pro_tools`,{timeout:180000});await settled(page);
-  if(!phone)await expect(page.locator('[data-pro-day-rows]')).toContainText('Visita de hoy',{timeout:60000});await shot(page,'inicio-con-trabajo-'+(en?'en':'es'),String(width));
+  await expect(page.locator('[data-pro-day-rows]')).toContainText('Visita de hoy',{timeout:60000});await shot(page,'inicio-con-trabajo-'+(en?'en':'es'),String(width));
   // An open project: one frame, one <main>, one way back on screen, «Proyectos» marked.
   await page.goto(`${origin}${prefix}/dashboard/pro/trabajo/${f.workId}`,{timeout:180000});
   const job=page.locator('[data-negocio-panel] [data-job-route]');await expect(job).toBeVisible({timeout:120000});await settled(page);
   await expect(page.locator('main')).toHaveCount(1);await expect(page.locator('[data-independent-pro]')).toHaveCount(1);await expect(page.locator('.ccr-app-header')).toHaveCount(0);
-  await expect(page.locator('[data-negocio-panel] [data-native-back], [data-panel-desktop-back]').filter({visible:true})).toHaveCount(1);await expect(current()).toHaveText(en?'Projects':'Proyectos');
+  await expect(page.locator('[data-negocio-panel] [data-native-back], [data-panel-desktop-back]').filter({visible:true})).toHaveCount(1);await current(en?'Projects':'Proyectos');
   await fits('project');await shot(page,'proyecto-'+(en?'en':'es'),String(width));
   await mark();await go('customers');await expect(title(page)).toHaveText(en?'Customers':'Clientes');await same();await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_clients$/);await settled(page);await expect(page.locator('[data-dashboard-current="pro_clients"]')).toContainText('Cliente ronda');
   // The browser's back and forward: the project and the list again, in the same frame; the list comes back without a skeleton.
-  await page.goBack();await expect(job).toBeVisible({timeout:60000});await same();await expect(current()).toHaveText(en?'Projects':'Proyectos');
+  await page.goBack();await expect(job).toBeVisible({timeout:60000});await same();/* Opening the menu of a phone adds a step to the history and would end the way forward. */if(!phone)await current(en?'Projects':'Proyectos');
   await page.goForward();await expect(title(page)).toHaveText(en?'Customers':'Clientes');await expect(page.locator('[data-pro-kept="pro_clients"]')).toContainText('Cliente ronda',{timeout:1500});await same();
   await page.goBack();await expect(job).toBeVisible({timeout:60000});
   await back(page).click();
@@ -122,7 +123,7 @@ test('In the iPhone app nothing of the panel is under the clock, and the bar of 
   await page.addInitScript(()=>{const put=()=>{const html=document.documentElement;if(!html)return;html.classList.add('ccr-native-app','ccr-ios-app');html.style.setProperty('--ccr-app-safe-top','47px');document.body?.classList.add('ccr-native-app');};put();document.addEventListener('DOMContentLoaded',put);});
   for(const path of ['?tab=pro_tools','?tab=pro_clients','/trabajo/'+f.workId]){
    await page.goto(`${origin}/es/dashboard/pro${path}`,{timeout:180000});await expect(title(page)).toBeVisible({timeout:90000});if(path.startsWith('/'))await expect(page.locator('[data-job-route]')).toBeVisible({timeout:120000});await settled(page);await page.evaluate(()=>document.documentElement.style.setProperty('--ccr-app-safe-top','47px'));await page.waitForTimeout(500);
-   for(const part of [title(page),back(page),page.locator('[data-negocio-menu]')])expect((await part.boundingBox())!.y,path).toBeGreaterThanOrEqual(47);
+   for(const part of [title(page),path==='?tab=pro_tools'?page.locator('[data-negocio-cabecera] [data-negocio-marca]'):back(page),page.locator('[data-negocio-menu]')])expect((await part.boundingBox())!.y,path).toBeGreaterThanOrEqual(47);
    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(400);
    const header=(await page.locator('[data-negocio-cabecera]').boundingBox())!;expect(Math.abs(header.y),path+': the header stays').toBeLessThanOrEqual(1);
    // At the end of the page nothing is painted over the last thing of it: what is at the bottom belongs to the panel.

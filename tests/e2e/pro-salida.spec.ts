@@ -24,9 +24,9 @@ for(const phone of [false,true])test(`Mi negocio is left from every screen, with
   await enter();await open('customers','pro_clients');await open('agenda','pro_agenda');await open('projects','pro_projects');await link();await outside(page,'three sections');await noLoop('three sections',/\/empleos/);
   await enter();await link();await outside(page,'home');await noLoop('home',/\/empleos/);
   if(phone){
-   await enter();await open('customers','pro_clients');await home();await arrow();await outside(page,'arrow of the home after the menu');
+   await enter();await open('customers','pro_clients');await home();await link();await outside(page,'the home after a section');
    const up=page.locator('[data-native-back], [data-ccr-section-back]').filter({visible:true});if(await up.count()){await up.first().click();await page.waitForTimeout(2000);}await expect(frame(page),'the arrow of Mi panel').toHaveCount(0);
-   await enter();await open('customers','pro_clients');await arrow();await expect(page).toHaveURL(/tab=pro_tools$/);await arrow();await outside(page,'arrow, arrow');await noLoop('arrow, arrow',/\/empleos/);
+   await enter();await open('customers','pro_clients');await arrow();await expect(page).toHaveURL(/tab=pro_tools$/);/* The home has the logo in place of the arrow. */await expect(page.locator('[data-negocio-cabecera] [data-native-back]')).toHaveCount(0);await link();await outside(page,'arrow, menu');await noLoop('arrow, menu',/\/empleos/);
   }
   // After a project opened by its address (another document), and one opened from the list.
   await enter();await open('projects','pro_projects');await page.goto(`${origin}/dashboard/pro/trabajo/${f.workId}`,{timeout:180000});await expect(page.locator('[data-job-route]')).toBeVisible({timeout:120000});await open('customers','pro_clients');await link();await outside(page,'after a project');

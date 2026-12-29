@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {ComingSoonGate,useProInternalTester} from './coming-soon-gate';
-import {PRO_ONLINE_PAYMENTS_VISIBLE} from '@/lib/pro/online-payments-switch';
+import {ComingSoonGate,ProNotAvailable} from './coming-soon-gate';
+import {proModuleVisible} from '@/lib/pro/hidden-modules';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {ProModal as Modal} from '@/components/pro/modal';
@@ -32,10 +32,7 @@ function PaymentLinkQr({url}:{url:string}){
 export type PaymentLinkTarget={target:'invoice';draftId:string}|{target:'installment';planId:string;planRevision:number;seq:number;amountCents:number};
 const statusStyle:Record<string,string>={active:'bg-[#eaf7fb] text-[#00668a]',paid:'bg-[#e7f5ec] text-[#1d5b33]',cancelled:'bg-[#eef2f6] text-[#38485f]',expired:'bg-[#fff6e0] text-[#7a4b00]'};
 export function PaymentLinkPanel(props:Parameters<typeof PaymentLinkPanelTool>[0]){
- const en=useLocale()==='en',tester=useProInternalTester();
- // Off (`PRO_ONLINE_PAYMENTS_ENABLED`): an old address says what does work here, without naming online payments.
- if(!PRO_ONLINE_PAYMENTS_VISIBLE&&tester!==true)return tester===null?null:<p data-online-payments-off className="text-[15px] leading-6 text-[#52627a]">{en?'Get paid as usual (SINPE, transfer or cash) and record what you receive in "Payments".':'Cobre como siempre (SINPE, transferencia o efectivo) y anote lo que reciba en "Pagos".'}</p>;
- return <ComingSoonGate feature="payment-link" title={{es:'Cobro en línea',en:'Online payment'}} text={{es:'Todavía no se puede cobrar con tarjeta ni confirmar un SINPE desde aquí. Cobre como siempre (SINPE, transferencia o efectivo) y anote el pago recibido en "Pagos".',en:'Card payments and SINPE confirmation are not available yet. Get paid as usual (SINPE, transfer or cash) and record the payment in "Payments".'}}><PaymentLinkPanelTool {...props}/></ComingSoonGate>;
+ return <ComingSoonGate feature="payment-link" fallback={<ProNotAvailable text={{es:'Cobre por SINPE, transferencia o efectivo y anote el pago recibido en "Pagos".',en:'Get paid by SINPE, transfer or cash and record the payment in "Payments".'}}/>}><PaymentLinkPanelTool {...props}/></ComingSoonGate>;
 }
 function PaymentLinkPanelTool({scope,disabled=false}:{scope:PaymentLinkTarget;disabled?:boolean}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog();
@@ -111,6 +108,6 @@ function PaymentLinkPanelTool({scope,disabled=false}:{scope:PaymentLinkTarget;di
 export function InvoicePaymentLinkStep({id}:{id:string}){
  const en=useLocale()==='en',params=useProSearchParams();
  if(params.get('cobroFactura')!==id)return null;
- const title=PRO_ONLINE_PAYMENTS_VISIBLE?en?'Online payment':'Cobro en línea':en?'Get paid':'Cobrar';
+ const title=proModuleVisible('online_payments')?en?'Online payment':'Cobro en línea':en?'Get paid':'Cobrar';
  return <Modal title={title} ariaLabel={title} closeLabel={en?'Close':'Cerrar'} mobilePresentation="fullscreen" onClose={()=>closeProStep('cobroFactura')}><PaymentLinkPanel scope={{target:'invoice',draftId:id}}/></Modal>;
 }

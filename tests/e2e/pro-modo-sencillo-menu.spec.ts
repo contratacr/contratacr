@@ -2,14 +2,14 @@ import {test,expect,type Page} from 'playwright/test';
 import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {gotoOK,proSpaceTitle} from './helpers';
+import {gotoOK,proOpenPhoneMenu,proSpaceTitle} from './helpers';
 import {proMenuGroups} from '../../src/lib/pro/pro-menu';
 
 // «Modo sencillo» del menú de «Administrar mi negocio» (primera versión que se ofrece, 2026-12-27): el recorrido central
-// (solicitud → cliente → cotización → cita → trabajo → cobro) son las filas de la pantalla de entrada y lo demás está en «Más».
+// (solicitud → cliente → cita → cotización → trabajo → cobro) va primero en el menú y lo demás está en «Más».
 // Nada se borra: las direcciones de lo que se oculta siguen abriendo su pantalla, con su título y su «←».
 const SENCILLO:Record<string,string[]>={
- sales:['Solicitudes','Clientes','Cotizaciones','Citas','Trabajos','Cobros y pagos'],
+ sales:['Solicitudes','Clientes','Citas','Cotizaciones','Trabajos','Cobros y pagos'],
  more:['Tareas','Gastos','Productos y servicios','Estadísticas de mi negocio','Documentos con su marca','Avisos y mensajes','Modo sencillo y módulos','Ayuda'],
 };
 
@@ -21,8 +21,8 @@ test('el menú sencillo tiene el recorrido central y «Más», y ninguna lleva a
  // En inglés, lo mismo: mismos grupos y la misma cantidad de entradas.
  expect(proMenuGroups(true,null,true).map(group=>group.items.length)).toEqual([6,8]);
  const completo=proMenuGroups(false,null,false);
- expect(completo.map(group=>group.key)).toEqual(['sales','work','business','marketing','settings','help','soon']);
- // Nada se borra: todo lo del menú sencillo abre lo mismo en el completo (misma pestaña y parámetros), salvo «Ayuda», que allá es un grupo.
+ expect(completo.map(group=>group.key)).toEqual(['sales','work','money','business','marketing','settings','help']);
+ // Nada se borra: todo lo del menú sencillo abre lo mismo en el completo (misma pestaña y parámetros).
  const destino=(item:{tab:string;extra?:Record<string,string>})=>item.tab+'?'+new URLSearchParams(item.extra??{});
  const todos=new Set(completo.flatMap(group=>group.items).map(destino));
  for(const item of sencillo.flatMap(group=>group.items))expect(todos.has(destino(item)),item.label).toBe(true);
@@ -31,8 +31,14 @@ test('el menú sencillo tiene el recorrido central y «Más», y ninguna lleva a
  }
 });
 
-const grupos=(page:Page)=>page.locator('[data-pro-tools] [data-pro-hub-group]');
-const recorrido=(page:Page)=>page.locator('[data-pro-tools] [data-pro-groups] [data-pro-hub-entry]');
+/** El menú del teléfono (☰) con sus grupos y las entradas de uno; se cierra al terminar. */
+async function menu(page:Page,grupos:string[],entradasDe?:Record<string,string[]>){
+ const abierto=await proOpenPhoneMenu(page);
+ await expect.poll(()=>abierto.locator('[data-pro-menu-group]').evaluateAll(nodos=>nodos.map(nodo=>nodo.getAttribute('data-pro-menu-group'))),{timeout:60000}).toEqual(grupos);
+ for(const [grupo,nombres] of Object.entries(entradasDe??{}))await expect(abierto.locator(`[data-pro-menu-group="${grupo}"] [data-pro-hub-entry]`)).toHaveText(nombres);
+ await page.keyboard.press('Escape');await expect(abierto).toHaveCount(0);
+}
+const COMPLETO=['sales','work','money','business','marketing','settings','help'];
 const entradas=(page:Page,grupo:string)=>page.locator(`[data-pro-group-screen="${grupo}"] [data-pro-hub-entry]`);
 
 test('el interruptor de Configuración cambia el menú, se guarda y lo oculto sigue abriendo por su dirección',async({page,baseURL})=>{
@@ -49,7 +55,7 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
 
   // Una cuenta interna de pruebas empieza con todo el menú (los negocios nuevos de verdad empiezan en sencillo: field-flow.test.mjs).
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
-  await expect(grupos(page)).toHaveCount(7,{timeout:90000});
+  await expect(page.locator('[data-pro-start-button]')).toHaveCount(3,{timeout:90000});await menu(page,COMPLETO);
   await expect(page.locator('[data-pro-hub-entry="assistant"]')).toHaveCount(0);
 
   // Configuración: el interruptor es lo primero que se ve, encendido (todo el menú).
@@ -68,11 +74,10 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   await expect.poll(modo).toBe(true);
   await expect(entradas(page,'more')).toHaveText(SENCILLO.more);
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
-  await expect(grupos(page)).toHaveCount(1,{timeout:60000});await expect(grupos(page)).toHaveAttribute('data-pro-hub-group','more');
-  await expect(recorrido(page)).toHaveText(SENCILLO.sales);
+  await menu(page,['sales','more'],SENCILLO);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),'inicio: desborda').toBe(false);
   // Las direcciones de los grupos que ahora están en «Más» abren «Más».
-  for(const grupo of ['more','work','business','settings']){
+  for(const grupo of ['more','work','money','business','settings','help']){
    await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo='+grupo);
    await expect(entradas(page,'more'),grupo).toHaveText(SENCILLO.more,{timeout:60000});await expect(proSpaceTitle(page),grupo).toHaveText('Más');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),grupo+': desborda').toBe(false);
@@ -91,7 +96,7 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   }
 
   // Nada se borra: la dirección de una sección oculta abre su pantalla dentro de Mi panel, con su nombre, sin 404 ni rebote.
-  for(const [query,titulo] of [['tab=pro_team','Equipo'],['tab=pro_hours','Horas'],['tab=pro_files','Archivos'],['tab=pro_payments','Cobros y pagos'],['tab=pro_company&empresa=proveedores','Proveedores'],['tab=pro_company&empresa=sitio','Sitio web'],['tab=pro_company&empresa=plantillas','Plantillas'],['tab=pro_tools&grupo=marketing','Marketing'],['tab=pro_tools&grupo=soon','Próximamente']] as const){
+  for(const [query,titulo] of [['tab=pro_team','Equipo'],['tab=pro_hours','Horas'],['tab=pro_files','Archivos'],['tab=pro_payments','Cobros y pagos'],['tab=pro_company&empresa=proveedores','Proveedores'],['tab=pro_company&empresa=sitio','Sitio web'],['tab=pro_company&empresa=plantillas','Plantillas'],['tab=pro_tools&grupo=marketing','Marketing'],/* Un grupo que ya no existe abre el inicio. */['tab=pro_tools&grupo=soon','Mi negocio']] as const){
    await gotoOK(page,'/es/dashboard/pro?'+query);
    await expect(page.locator('[data-dashboard-current]'),query).toBeVisible({timeout:60000});
    await expect(proSpaceTitle(page),query).toHaveText(titulo,{timeout:60000});
@@ -120,7 +125,7 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   await expect(proSpaceTitle(page)).toHaveText('Cobros y pagos',{timeout:60000});
   await page.evaluate(()=>localStorage.removeItem('pro-simple-mode'));
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
-  await expect(grupos(page)).toHaveCount(1,{timeout:60000});
+  await menu(page,['sales','more'],SENCILLO);
 
   // Encenderlo de nuevo devuelve todo el menú.
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=settings');
@@ -128,21 +133,21 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
   await interruptor.click();
   await expect(interruptor).toHaveAttribute('aria-checked','true',{timeout:30000});
   await expect.poll(modo).toBe(false);
-  await expect(entradas(page,'settings')).toHaveCount(7);
+  await expect(entradas(page,'settings')).toHaveCount(8);
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
-  await expect(grupos(page)).toHaveCount(7,{timeout:60000});
+  await menu(page,COMPLETO);
 
   // «←» de «Estadísticas de mi negocio»: abierta por su dirección sube al inicio de Mi negocio; tocada
-  // desde el grupo Negocio, vuelve a ese grupo, y ahí se queda (auditoría 2026-12-25, sección 3; panel aparte 2026-12-29).
+  // desde la pantalla del grupo Finanzas, vuelve a ese grupo, y ahí se queda (auditoría 2026-12-25, sección 3; panel aparte 2026-12-29).
   const flechaDe=async(desde:string)=>{const boton=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();
    await expect(async()=>{if(page.url()===desde)await boton.click({timeout:5000});await expect.poll(()=>page.url(),{timeout:4000}).not.toBe(desde);}).toPass({timeout:30000});};
-  const enNegocio=async()=>{const url=new URL(page.url());expect(url.pathname).toMatch(/\/dashboard\/pro$/);expect(url.searchParams.get('tab')).toBe('pro_tools');expect(url.searchParams.get('grupo')).toBe('business');};
+  const enNegocio=async()=>{const url=new URL(page.url());expect(url.pathname).toMatch(/\/dashboard\/pro$/);expect(url.searchParams.get('tab')).toBe('pro_tools');expect(url.searchParams.get('grupo')).toBe('money');};
   await gotoOK(page,'/es/dashboard/pro?tab=pro_reports');
   await expect(proSpaceTitle(page)).toHaveText('Estadísticas de mi negocio',{timeout:60000});
   await flechaDe(page.url());enInicio();await page.waitForTimeout(1500);enInicio();
-  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=business');
-  await expect(page.locator('[data-pro-group-screen="business"]')).toBeVisible({timeout:30000});
-  await page.locator('[data-pro-group-screen="business"] [data-pro-hub-entry="reports"]').click();
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=money');
+  await expect(page.locator('[data-pro-group-screen="money"]')).toBeVisible({timeout:30000});
+  await page.locator('[data-pro-group-screen="money"] [data-pro-hub-entry="reports"]').click();
   await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('pro_reports');
   await expect(proSpaceTitle(page)).toHaveText('Estadísticas de mi negocio',{timeout:60000});
   await flechaDe(page.url());await enNegocio();await page.waitForTimeout(1500);await enNegocio();

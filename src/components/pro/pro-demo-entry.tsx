@@ -5,8 +5,8 @@ export function ProDemoEntry({ en, error = false }: { en: boolean; error?: boole
     <section data-pro-demo-entry className="mb-4 rounded-2xl border border-[#d6e4f0] bg-white p-4">
       <p className="break-words text-[15px] leading-6 text-[#162543]">
         {en
-          ? "Explore every ContrataCR Pro tool with a sample business: projects, estimates, invoices, clients, calendar and more. No account needed."
-          : "Recorra todas las herramientas de ContrataCR Pro con un negocio de ejemplo: proyectos, presupuestos, cobros, clientes, agenda y más. No necesita cuenta."}
+          ? "Explore every ContrataCR tool with a sample business: projects, estimates, invoices, clients, calendar and more. No account needed."
+          : "Recorra todas las herramientas de ContrataCR con un negocio de ejemplo: proyectos, presupuestos, cobros, clientes, agenda y más. No necesita cuenta."}
       </p>
       {error ? (
         <p role="alert" className="mt-2 break-words text-[14px] leading-5 text-[#b42318]">
@@ -17,7 +17,7 @@ export function ProDemoEntry({ en, error = false }: { en: boolean; error?: boole
         <input type="hidden" name="accion" value="entrar" />
         <input type="hidden" name="idioma" value={en ? "en" : "es"} />
         <button type="submit" data-pro-demo-enter className="min-h-11 w-full rounded-full bg-[#0083b0] px-4 py-2 text-[15px] font-bold leading-5 text-white">
-          {en ? "View the Pro demo" : "Ver demo"}
+          {en ? "View demo" : "Ver demo"}
         </button>
       </form>
     </section>

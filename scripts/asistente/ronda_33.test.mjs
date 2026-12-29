@@ -53,7 +53,7 @@ test('more of the same story is not a second request',()=>{
 test('a category nobody else supports is offered as a guess, with a request as the way out',async()=>{
  for(const [t,cat,l] of [['my kayak has a crack, who does fiberglass repair','Soldadura','en'],['my drone stopped turning on after a little splash','Reparación de computadoras','en']]){
   const [[r]]=await charla([[t,{accion:'buscar',servicio:'fiberglass repair'},{categorias:[cat],segura:false}]],l);
-  assert.equal(r.kind,'question',t);assert.match(r.text,/did not find a category that says exactly that/);assert.ok(r.chips.some(c=>c.label==='Post a request'));assert.ok(!r.items);
+  assert.equal(r.kind,'question',t);assert.match(r.text,/did not find a service that says exactly that/);assert.ok(r.chips.some(c=>c.label==='Post a request'));assert.ok(!r.items);
  }
  const [[ok]]=await charla([['whatever, just find me a mechanic for my old truck in santa ana',{accion:'buscar',servicio:'mechanic',zona:'santa ana'},{categorias:['Mecánica automotriz'],segura:false}]],'en');assert.match(ok.text,/Auto mechanics in Santa Ana/);
 });

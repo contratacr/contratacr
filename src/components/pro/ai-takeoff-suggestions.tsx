@@ -16,7 +16,7 @@ import {AlertTriangle} from 'lucide-react';
 export type TakeoffDraftItem={key:string;include:boolean;name:string;kind:'area'|'length'|'count';quantity:string;confidence:'low'|'medium'|'high';note:string;proposed:{name:string;kind:'area'|'length'|'count';quantity:string}};
 const field='block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base';
 export function AiTakeoffSuggestions(props:Parameters<typeof AiTakeoffSuggestionsTool>[0]){
- return <ComingSoonGate feature="ai-takeoff" title={{es:'Lectura de planos con IA',en:'Plan reading with AI'}} text={{es:'Mientras tanto mida sobre el plano y anote las cantidades a mano.',en:'Meanwhile measure on the plan and enter the quantities by hand.'}}><AiTakeoffSuggestionsTool {...props}/></ComingSoonGate>;
+ return <ComingSoonGate feature="ai-takeoff"><AiTakeoffSuggestionsTool {...props}/></ComingSoonGate>;
 }
 function AiTakeoffSuggestionsTool({workId,planId,pageNumber,unit,disabled,onAdd}:{workId:string;planId:string;pageNumber:number;unit:'m'|'ft';disabled:boolean;onAdd:(items:TakeoffDraftItem[])=>Promise<boolean>}){
  const {en,t,errorText}=useAiCopy();

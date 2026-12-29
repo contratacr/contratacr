@@ -23,10 +23,10 @@ const COPIA:Record<Pantalla,Copia>={
  mensajes:{es:'Sus conversaciones están en Mensajes.',en:'Your conversations are in Messages.',cta:{es:'Abrir mensajes',en:'Open messages'},ruta:'/mensajes'},
  cuenta:{es:'En Cuenta y seguridad cambia su correo y su contraseña, ve con qué entra, y puede deshabilitar o eliminar la cuenta.',en:'In Account & security you change your email and your password, see how you sign in, and can disable or delete the account.',cta:{es:'Ir a mi cuenta',en:'Open my account'},ruta:'/dashboard/profesional?tab=cuenta'},
  perfil:{es:'En Mi perfil edita su descripción, su horario y sus zonas.',en:'In My profile you edit your description, your hours and your areas.',cta:{es:'Ir a mi perfil',en:'Open my profile'},ruta:'/dashboard/profesional?tab=profile'},
- servicios:{es:'En "Servicios" elige sus categorías y agrega lo que hace en cada una, con su precio.',en:'In "Services" you choose your categories and add what you do in each one, with its price.',cta:{es:'Ir a Servicios',en:'Open Services'},ruta:'/dashboard/profesional?tab=services'},
+ servicios:{es:'En "Servicios" agrega lo que ofrece, con qué incluye y su precio.',en:'In "Services" you add what you offer, with what it includes and its price.',cta:{es:'Ir a Servicios',en:'Open Services'},ruta:'/dashboard/profesional?tab=services'},
  soporte:{es:'Cuéntele al equipo qué pasó y le responden en su caso de soporte.',en:'Tell the team what happened and they will answer in your support case.',cta:{es:'Ir a soporte',en:'Go to support'},ruta:'/soporte'},
  precios:{es:'En la guía de precios hay precios estimados de varios servicios.',en:'The price guide has estimated prices for several services.',cta:{es:'Ver la guía de precios',en:'See the price guide'},ruta:'/guias-de-precios'},
- categorias:{es:'Aquí están todas las categorías.',en:'Here are all the categories.',cta:{es:'Ver categorías',en:'See categories'},ruta:'/servicios'},
+ categorias:{es:'Aquí están todos los servicios.',en:'Here are all the services.',cta:{es:'Ver servicios',en:'See services'},ruta:'/servicios'},
 };
 /** Public screens need no account; the rest send the person to sign in first, on their own. */
 const CON_CUENTA=new Set<Pantalla>(['cv','carta','favoritos','mis_solicitudes','mensajes','cuenta','perfil','servicios']);

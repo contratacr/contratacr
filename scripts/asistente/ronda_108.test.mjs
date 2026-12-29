@@ -33,9 +33,9 @@ test('a slip in «currículum» is read as the word, and other words stay',async
  await cada(['a04'],(r,m)=>{assert.match(r[0],/Currículum/,m);assert.doesNotMatch(r[0],NADA,m);});
 });
 test('«y después» after how to register gives the next step',async()=>{
- await cada(['b01','b02'],(r,m)=>assert.match(r[1],/categoría.*publique una solicitud/s,m));
+ await cada(['b01','b02'],(r,m)=>assert.match(r[1],/elija su servicio.*publique una solicitud/s,m));
  await cada(['b03'],(r,m)=>assert.match(r[1],/Mi negocio/,m));
- await cada(['b04'],(r,m)=>assert.match(r[1],/pick your category.*post a request/s,m));
+ await cada(['b04'],(r,m)=>assert.match(r[1],/pick your service.*post a request/s,m));
 });
 test('«ya lo intenté, no sirve» gives a way out, with nothing made up',async()=>{
  await cada(['b05','b06'],(r,m)=>{assert.match(r[1],/soporte/,m);assert.doesNotMatch(r[1],NADA,m);assert.doesNotMatch(r[1],/₡|\d/,m);});

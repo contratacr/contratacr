@@ -5,13 +5,15 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, Menu, Sparkles, X } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { ContrataCRMark } from "@/components/brand/brand-logo";
 import { cerrarYAbrir, useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
-import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
-import { PANEL_LATERAL, centrarEnElRiel } from "@/components/layout/panel-lateral";
+import { PANEL_LATERAL } from "@/components/layout/panel-lateral";
 import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
 import { useSiteFeatures } from "@/components/site-features";
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { PanelBodyReady } from "@/components/ui/section-skeletons";
 import { cabeceraLlevaAsistente } from "@/lib/asistente/donde-se-muestra";
 import { documentoRecienAbierto, iniciarSeccionArriba } from "@/lib/ir-al-inicio";
@@ -21,7 +23,7 @@ import { OPEN_IN_BUSINESS } from "@/lib/pro/business-tab";
 import { proHubItemActive } from "@/lib/pro/hub-sections";
 import { PRO_PATH_CHANGED, backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
-import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
+import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, proMenuItemModule, proMenuStartLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
 import type { NegocioInicial } from "@/lib/pro/pro-space-profile";
 import { serverSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
 import { cn } from "@/lib/utils";
@@ -29,7 +31,7 @@ import { regresoPorHistorial, salirDelPanel } from "@/lib/volver-por-historial";
 import { EnPanelDeNegocio } from "./en-panel-de-negocio";
 import { openProMenuItem } from "./management-shell";
 import { ProSectionLoading } from "./pro-section-loading";
-import { ProGroupRows } from "./pro-panel-nav";
+import { BarraDelNegocio } from "./barra-del-negocio";
 import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
@@ -162,7 +164,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
     if (proMayLeave(miPanel)) salirDelPanel(miPanel, (ruta) => /^\/dashboard\/pro(?:\/|$)/.test(ruta));
   }, [miPanel]);
 
-  /** «←»: a step open inside the section → the section's origin (its group, when it was opened there) → the home → Mi panel. */
+  /** «←»: a step open inside the section → the home (or the screen of a group, when it was opened there) → Mi panel. */
   function volver() {
     if (proyecto) {
       // The open project answers; while it is still loading, the arrow goes back to where it was opened from.
@@ -198,42 +200,31 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
     if (menu) cerrarYAbrir(cerrarMenu, () => abrir(item))();
     else abrir(item);
   };
-  const lista = <ListaDelPanel etiqueta={t("menu")} grupos={grupos} inicio={enInicio} rutaInicio={`${base}/pro?tab=pro_tools`} textoInicio={proMenuHomeLabel(en)} activo={activo} direccion={direccion} alTocar={alTocar} />;
+  const lista = <ListaDelPanel etiqueta={t("menu")} grupos={grupos} inicio={enInicio} rutaInicio={`${base}/pro?tab=pro_tools`} textoInicio={proMenuStartLabel(en)} activo={activo} direccion={direccion} alTocar={alTocar} />;
 
-  const riel = useRef<HTMLElement>(null);
-  useLayoutEffect(() => { centrarEnElRiel(riel.current, riel.current?.querySelector<HTMLElement>("[aria-current='page']")); }, [pantalla, sencillo]);
-  const pestana = (clave: string, texto: string, Icono: ProMenuItem["icon"], href: string, actual: boolean, item: ProMenuItem | null) => (
-    <a key={clave} href={href} data-pro-rail-entry={clave} aria-current={actual ? "page" : undefined} onClick={alTocar(item)} className={cn(PANEL_LATERAL.pestana, actual ? PANEL_LATERAL.pestanaActiva : PANEL_LATERAL.pestanaInactiva)}>
-      <Icono aria-hidden className={cn("h-4 w-4 shrink-0", actual && PANEL_LATERAL.iconoActivo)} />
-      <span>{texto}</span>
-    </a>
-  );
-  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><ProStartButtons /><ProGroupRows groups={grupos} /></section> : null), [inicio, grupos]);
+  // The home paints its first actions with the page; what there is for today comes after (simple-workspace.tsx).
+  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><ProStartButtons /></section> : null), [inicio]);
 
   return (
     <div data-independent-pro data-negocio-panel className="min-h-screen bg-white text-[#162543] lg:flex">
       <aside data-negocio-lateral className={cn(PANEL_LATERAL.columna, "lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:self-start")}>
         <div className={PANEL_LATERAL.cabeza}>
-          <a href={`${base}/pro?tab=pro_tools`} onClick={alTocar(null)} className="block break-words text-[19px] font-extrabold leading-6">{proMenuHomeLabel(en)}</a>
-          <a href={miPanel} data-negocio-salir data-volver-directo onClick={(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); irAMiPanel(); }} className={PANEL_LATERAL.volver}>
-            <ArrowLeft aria-hidden className="h-3.5 w-3.5" />
-            {t("backToPanel")}
-          </a>
+          <div className="flex min-w-0 items-center gap-0">
+            <Marca />
+            <a href={`${base}/pro?tab=pro_tools`} onClick={alTocar(null)} className={cn(CABECERA_TITULO, "text-white")}>{proMenuHomeLabel(en)}</a>
+          </div>
         </div>
         {lista}
-        {inicial.nombre && (
-          <div className={PANEL_LATERAL.pie}>
-            <p className="break-words text-sm font-semibold leading-tight">{inicial.nombre}</p>
-            <p className="text-[11px] text-white/50">{t("business")}</p>
-          </div>
-        )}
+        <PieDelMenu nombre={inicial.nombre} salir={t("backToPanel")} rutaSalir={miPanel} alSalir={irAMiPanel} />
       </aside>
 
       <header data-negocio-cabecera className={cn(PANEL_LATERAL.cabecera, "sticky top-0 z-40")}>
-        <div className="flex min-h-16 items-center gap-1 px-1.5">
-          <button type="button" data-native-back="dashboard-section" aria-label={inicio ? t("backToPanel") : volverA} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
-            <ArrowLeft className={CABECERA_GLIFO} />
-          </button>
+        <div className={cn("flex min-h-16 items-center px-1.5", !inicio && "gap-1")}>
+          {inicio ? <Marca className="ml-1.5" /> : (
+            <button type="button" data-native-back="dashboard-section" aria-label={volverA} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+              <ArrowLeft className={CABECERA_GLIFO} />
+            </button>
+          )}
           <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1 text-white")}>{titulo}</h1>
           {/* The section's own «…» is drawn for a white header. */}
           <div className="flex shrink-0 items-center [&_[aria-haspopup]]:!bg-transparent [&_[aria-haspopup]]:!text-white">
@@ -249,12 +240,10 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <Menu aria-hidden className="h-6 w-6" />
           </button>
         </div>
-        <nav ref={riel} aria-label={t("menu")} data-negocio-riel className={cn(PANEL_LATERAL.riel, "relative")}>
-          {pestana("home", proMenuHomeLabel(en), PRO_MENU_HOME_ICON, `${base}/pro?tab=pro_tools`, enInicio, null)}
-          {items.map((item) => pestana(item.key, item.label, item.icon, direccion(item), activo(item), item))}
-        </nav>
       </header>
       {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("backToPanel")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, irAMiPanel)} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
+
+      <BarraDelNegocio miembro={!!negocio} items={items} activo={activo} enInicio={enInicio} menuAbierto={menu} rutaInicio={`${base}/pro?tab=pro_tools`} direccion={direccion} alTocar={alTocar} abrirMenu={() => setMenu(true)} />
 
       <main id="contenido" className="min-w-0 flex-1 pb-24">
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
@@ -287,6 +276,27 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   );
 }
 
+/** The symbol of ContrataCR, in the version for a dark background: it leads to its home, and the title beside it to the home of the panel. */
+function Marca({ className }: { className?: string }) {
+  return (
+    <Link href="/" prefetch={false} data-negocio-marca onClick={(e) => { if (esToqueNormal(e) && !proMayLeave("/")) e.preventDefault(); }} className={cn("flex min-h-11 shrink-0 items-center", className)}>
+      <ContrataCRMark tone="dark" />
+    </Link>
+  );
+}
+
+/** The foot of the menu, always in view: whose business it is and the way back to Mi panel. */
+function PieDelMenu({ nombre, salir, rutaSalir, alSalir }: { nombre: string; salir: string; rutaSalir: string; alSalir: () => void }) {
+  return (
+    <div className={cn(PANEL_LATERAL.pie, "shrink-0")}>
+      {nombre && <p className="break-words px-3 pb-1 text-sm font-semibold leading-tight">{nombre}</p>}
+      <a href={rutaSalir} data-negocio-salir data-volver-directo onClick={(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); alSalir(); }} className={cn(PANEL_LATERAL.fila, "max-lg:min-h-11", PANEL_LATERAL.filaInactiva)}>
+        <ArrowLeft aria-hidden className="h-4 w-4 shrink-0" />{salir}
+      </a>
+    </div>
+  );
+}
+
 /** The groups of the menu, the same in the column of a computer and in the menu of a phone. */
 function ListaDelPanel({ etiqueta, grupos, inicio, rutaInicio, textoInicio, activo, direccion, alTocar }: {
   etiqueta: string; grupos: ProMenuGroup[]; inicio: boolean; rutaInicio: string; textoInicio: string;
@@ -302,7 +312,7 @@ function ListaDelPanel({ etiqueta, grupos, inicio, rutaInicio, textoInicio, acti
     if (alto < caja.scrollTop || alto + fila.offsetHeight > caja.scrollTop + caja.clientHeight) caja.scrollTop = Math.max(0, alto - caja.clientHeight / 3);
   }, [actual]);
   const fila = (clave: string, texto: string, Icono: ProMenuItem["icon"], href: string, esActual: boolean, item: ProMenuItem | null) => (
-    <a key={clave} href={href} data-pro-hub-entry={clave} aria-current={esActual ? "page" : undefined} onClick={alTocar(item)} className={cn(PANEL_LATERAL.fila, "max-lg:min-h-11", esActual ? PANEL_LATERAL.filaActiva : PANEL_LATERAL.filaInactiva)}>
+    <a key={clave} href={href} data-pro-hub-entry={clave} data-pro-view={item ? proMenuItemModule(item) : undefined} aria-current={esActual ? "page" : undefined} onClick={alTocar(item)} className={cn(PANEL_LATERAL.fila, "max-lg:min-h-11", esActual ? PANEL_LATERAL.filaActiva : PANEL_LATERAL.filaInactiva)}>
       {esActual && <span className={PANEL_LATERAL.marca} aria-hidden />}
       <Icono aria-hidden className={cn("h-4 w-4 shrink-0", esActual && PANEL_LATERAL.iconoActivo)} />
       <span className="min-w-0 break-words">{texto}</span>
@@ -326,7 +336,6 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
   titulo: string; cerrar: () => void; textoCerrar: string; salir: string; rutaSalir: string; alSalir: () => void; nombre: string; children: React.ReactNode;
 }) {
   useCerrarConAtras(true, cerrar);
-  useCandadoDeFondo(true, "(max-width: 1023px)");
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -349,19 +358,20 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
     return () => { document.removeEventListener("keydown", alTeclear); ancho.removeEventListener("change", alCrecer); antes?.focus?.({ preventScroll: true }); };
   }, [cerrar]);
   return (
-    <div className="fixed inset-0 z-[120] lg:hidden">
-      <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
-      <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
-        <div className="shrink-0 px-5 py-3">
-          <div className="flex items-center gap-2">
-            <p className={cn(CABECERA_TITULO, "flex-1 text-white")}>{titulo}</p>
-            <button ref={boton} type="button" data-native-back="menu" aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "-mr-2 text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
+    <AlCuerpo>
+      <div className="fixed inset-0 z-[120] lg:hidden">
+        <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
+        <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
+          <div className="shrink-0 px-5 py-3">
+            <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-0"><Marca /><p className={cn(CABECERA_TITULO, "text-white")}>{titulo}</p></div>
+              <button ref={boton} type="button" data-native-back="menu" aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "-mr-2 text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
+            </div>
           </div>
-          <a href={rutaSalir} data-negocio-salir data-volver-directo onClick={(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); alSalir(); }} className={cn(PANEL_LATERAL.volver, "mt-1 min-h-11 text-sm")}><ArrowLeft aria-hidden className="h-4 w-4" />{salir}</a>
+          {children}
+          <PieDelMenu nombre={nombre} salir={salir} rutaSalir={rutaSalir} alSalir={alSalir} />
         </div>
-        {children}
-        {nombre && <div className={PANEL_LATERAL.pie}><p className="break-words px-2 text-sm font-semibold leading-tight">{nombre}</p></div>}
       </div>
-    </div>
+    </AlCuerpo>
   );
 }

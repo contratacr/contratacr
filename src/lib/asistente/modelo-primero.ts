@@ -254,6 +254,7 @@ function monedaDicha(t:string,suyo:string,miles:boolean,l:L):string{
  const d=DOLARES.test(suyo),c=COLONES.test(suyo)||l==='es'&&miles||/* The other side of an exchange. */d&&/\b(?:cambio|exchange|rate|convert\w*)\b/.test(suyo);let x=t;
  if(!d)x=x.replace(/(?:US)?\$ ?(?=\d|\[)/g,'').replace(/(?<=\d) (?:d[oó]lares|dollars|USD)\b/gi,'');
  if(!c)x=x.replace(/₡ ?(?=\d|\[)/g,'').replace(/(?<=\d) (?:colones|CRC)\b/gi,'');
+ /* «Total: 121.», after prices in dollars: the total is in the money of its lines (round 117). */if(d&&!c)x=x.replace(/(\b(?:sub)?total(?: (?:a pagar|due))?\*{0,2} ?[:=] ?)(?=\d)(?![\d.,]*\d? ?(?:%|d[oó]lar|dollar|usd|hor|hour|h\b|m2|metro|unit|d[ií]a|day))/gi,'$1$$');
  return x;
 }
 /** «900 − 300 = {{(900-300)/3}}»: what is read before the = is another operation, so the one that was worked out is written there. */

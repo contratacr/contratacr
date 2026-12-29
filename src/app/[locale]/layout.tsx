@@ -1,6 +1,7 @@
 import { CookiePreferences } from "@/components/privacy/cookie-preferences";
 import { SmartAppBanner } from "@/components/mobile/smart-app-banner";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "@/lib/mobile/smart-app-banner";
+import { puedeAbrirMiNegocio } from "@/lib/pro/puede-abrir-mi-negocio";
 import { pageSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
 import { barAccount } from "@/lib/session/bar-copy";
 import { clavesGuardadas, favoritosEnCopia } from "@/lib/saved/copia";
@@ -266,7 +267,7 @@ export default async function LocaleLayout({
       <GlobalDataRefresh />
       <RouteScrollReset />
       <EnlacesSinRecarga />
-      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread} initialAccountRead={initialAccountRead} initialIsAdmin={initialMfa.isAdmin}>
+      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread} initialAccountRead={initialAccountRead} initialIsAdmin={initialMfa.isAdmin} initialAbreMiNegocio={puedeAbrirMiNegocio(initialMfa, initialHasProfessionalProfile)}>
         <DocumentLocale locale={locale} />
         <ProApiErrorLocalizer locale={locale} />
         <OptionalChoiceRecorder />

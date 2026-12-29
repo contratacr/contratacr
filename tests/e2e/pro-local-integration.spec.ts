@@ -74,7 +74,7 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
       page.getByRole("heading", { name: "Resumen", exact: true }),
     ).toBeVisible({ timeout: 30000 });
     await page
-      .getByRole("link", { name: "ContrataCR Pro", exact: true })
+      .getByRole("link", { name: "Mi negocio", exact: true })
       .filter({ visible: true })
       .first()
       .click();

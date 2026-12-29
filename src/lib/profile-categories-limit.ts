@@ -7,8 +7,8 @@
 export const MAX_PROFILE_CATEGORIES = 5;
 
 export const CATEGORY_LIMIT_MESSAGE = {
-  es: `Puede tener hasta ${MAX_PROFILE_CATEGORIES} categorías. Quite una para agregar otra.`,
-  en: `You can have up to ${MAX_PROFILE_CATEGORIES} categories. Remove one to add another.`,
+  es: `Puede tener hasta ${MAX_PROFILE_CATEGORIES} servicios. Quite uno para agregar otro.`,
+  en: `You can have up to ${MAX_PROFILE_CATEGORIES} services. Remove one to add another.`,
 } as const;
 
 function distinct(ids: readonly unknown[] | null | undefined): Set<string> {

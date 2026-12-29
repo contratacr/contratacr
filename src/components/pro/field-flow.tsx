@@ -181,10 +181,10 @@ export function WorkTracking({workId,disabled=false}:{workId:string;disabled?:bo
 
 type OpenOrders={statuses:string[];orders:{workId:string;service:string;client:string;status:string;ready:boolean;balanceCents:number|null}[];pendingCents:number;readyCount:number};
 /** «Órdenes abiertas»: what is pending to collect, what is ready to deliver, and each open order with its status. */
-export function OpenOrdersCard(){
+export function OpenOrdersCard({onEstado}:{onEstado?:(estado:'algo'|'nada')=>void}={}){
  const en=useLocale()==='en',t=tr(en);
  const [data,setData]=useState<OpenOrders|null>(null),[filter,setFilter]=useState<string|null>(null);
- useEffect(()=>{let active=true;fetch('/api/pro/work-tracking?open=1',{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();const body=await response.json() as OpenOrders;if(active)setData(body);}).catch(()=>undefined);return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;fetch('/api/pro/work-tracking?open=1',{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();const body=await response.json() as OpenOrders;if(active){setData(body);onEstado?.(body.orders.length?'algo':'nada');}}).catch(()=>{if(active)onEstado?.('nada');});return()=>{active=false;};},[onEstado]);
  if(!data?.orders.length)return null;
  const shown=data.orders.filter(order=>!filter||order.status===filter),used=data.statuses.filter(status=>data.orders.some(order=>order.status===status));
  return <section data-open-orders className="space-y-3">

@@ -129,7 +129,7 @@ test('Hacienda credentials: status only for the owner, strict writes, and «Pró
   expect((await req.get(origin+HACIENDA,{headers:{'X-Pro-Expected-Actor':real.id},timeout:45000})).status()).toBe(200);
   const soon=await bodyOf(await req.post(origin+HACIENDA,{headers:h,data:saveBody(),timeout:45000}));
   expect([soon.status,soon.body?.reason]).toEqual([409,'coming_soon']);
-  expect(String(soon.body?.error)).toContain('Próximamente');
+  expect(String(soon.body?.error)).toContain('no está disponible');
   const removed=await bodyOf(await req.post(origin+HACIENDA,{headers:h,data:{action:'delete',actionId:uid(),environment:'production'},timeout:45000}));
   expect([removed.status,removed.body?.credentials]).toEqual([200,{sandbox:null,production:null}]);
  }finally{await cleanupDisposableAccount(real);await realContext.close();}

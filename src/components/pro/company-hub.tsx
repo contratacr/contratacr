@@ -2,7 +2,7 @@
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {FieldFlowSettings} from './field-flow';
 import {templatePartCount} from '@/lib/pro/template-parts';
-import {ComingSoonGate,useProInternalTester} from './coming-soon-gate';
+import {ComingSoonGate,ProNotAvailable,useProInternalTester} from './coming-soon-gate';
 import {DocumentBrandingSettings} from './document-branding';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {EinvoiceGate} from './einvoice-gate';
@@ -70,18 +70,18 @@ const views:Record<CompanyView,{label:Copy;title:Copy;description:Copy}>={
  conectores:{label:{es:'Correo y calendario',en:'Email and calendar'},title:{es:'Correo, calendario y archivos',en:'Email, calendar and files'},description:{es:'Conecte Google o Microsoft para enviar correos de proyecto desde su buzón, sincronizar la agenda y adjuntar archivos de Drive u OneDrive.',en:'Connect Google or Microsoft to send project emails from your mailbox, sync your agenda and attach Drive or OneDrive files.'}},
  automatizacion:{label:{es:'Automatización',en:'Automation'},title:{es:'Automatización con otras herramientas',en:'Automation with other tools'},description:{es:'Eventos firmados (webhooks) hacia Zapier, Make, n8n o su propio sistema, con registro de entregas.',en:'Signed events (webhooks) to Zapier, Make, n8n or your own system, with a delivery log.'}},
  reuniones:{label:{es:'Reuniones',en:'Meetings'},title:{es:'Reuniones por video',en:'Video meetings'},description:{es:'',en:''}},
- contabilidad:{label:{es:'Contabilidad',en:'Accounting'},title:{es:'Contabilidad',en:'Accounting'},description:{es:'Sincronice clientes, cobros y pagos con QuickBooks o exporte un CSV para cualquier sistema contable.',en:'Sync customers, invoices and payments with QuickBooks or export a CSV for any accounting system.'}},
+ contabilidad:{label:{es:'Contabilidad',en:'Accounting'},title:{es:'Contabilidad',en:'Accounting'},description:{es:'Descargue sus cobros, pagos y clientes para su contador.',en:'Download your invoices, payments and customers for your accountant.'}},
  documentos:{label:{es:'Documentos con su marca',en:'Branded documents'},title:{es:'Documentos con su marca',en:'Branded documents'},description:{es:'Su logo y colores en los documentos que imprime.',en:'Your logo and colors on the documents you print.'}},
  casos:{label:{es:'Trabajos realizados y métricas',en:'Completed work and metrics'},title:{es:'Trabajos realizados y métricas del perfil',en:'Completed work and profile metrics'},description:{es:'Publique un proyecto terminado en su perfil, con el consentimiento de su cliente, y vea cuántas visitas se vuelven solicitudes y proyectos.',en:'Publish a finished project on your profile, with your customer\'s consent, and see how many visits turn into requests and projects.'}},
  ayuda:{label:{es:'Centro de ayuda',en:'Help center'},title:{es:'Centro de ayuda',en:'Help center'},description:{es:'',en:''}},
  formacion:{label:{es:'Formación',en:'Training'},title:{es:'Formación',en:'Training'},description:{es:'',en:''}},
- soporte:{label:{es:'Soporte Pro',en:'Pro support'},title:{es:'Soporte Pro',en:'Pro support'},description:{es:'',en:''}},
+ soporte:{label:{es:'Soporte',en:'Support'},title:{es:'Soporte',en:'Support'},description:{es:'',en:''}},
  // Ronda F2-A: electronic invoicing (provider, mode, emisor, branch/terminal, received documents).
  facturacion:{label:{es:'Facturación electrónica',en:'Electronic invoicing'},title:{es:'Facturación electrónica',en:'Electronic invoicing'},description:{es:'Proveedor y modo de la factura electrónica, datos del emisor, sucursal, terminal y actividad, y respuestas a los comprobantes que le envían sus proveedores.',en:'Electronic invoice provider and mode, issuer details, branch, terminal and activity, and answers to the documents your suppliers send you.'}},
  cobros:{label:{es:'Cobros en línea',en:'Online payments'},title:{es:'Cobros en línea',en:'Online payments'},description:{es:'Conciliación de los pagos recibidos por enlace con los estados de cuenta.',en:'Reconciliation of payments received by link against the customer ledgers.'}},
 };
-/** Views closed as «Próximamente»: their description would promise what is not there yet. */
-const comingSoonViews:CompanyView[]=['correo','anuncios','integraciones','conectores','automatizacion','contabilidad','cobros'];
+/** Views that only the internal test accounts open (hidden-modules.ts): their description would promise what is not there yet. */
+const comingSoonViews:CompanyView[]=['correo','anuncios','integraciones','conectores','automatizacion','cobros'];
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5';
 const linkButton='inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-semibold text-[#007aa0] hover:bg-[#f3f8fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008bb5]';
 
@@ -97,7 +97,7 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
  const title=proCompanyViewTitle(en,view)??l(meta.title);
  useEffect(()=>{if(pendingImport!==view)return;pendingImport=null;pushProParams({importar:'1'});},[view]);
  return <div data-company-hub={view} className="min-w-0 space-y-5">
-  {/* Owner 2026-12-11: every view is an entry of the Pro menu (Negocio, Marketing, Configuración, Ayuda, Próximamente),
+  {/* Owner 2026-12-11: every view is an entry of the Pro menu (Negocio, Marketing, Configuración, Ayuda),
       so the hub no longer has a menu of its own; the header carries the view's name. */}
   <section aria-label={title} className="min-w-0 space-y-4">
    <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 className="sr-only">{title}</h2>{view!=='contactos'&&view!=='articulos'&&(view!=='facturacion'||PRO_EINVOICE_VISIBLE)&&(tester||!comingSoonViews.includes(view))&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
@@ -111,15 +111,15 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='perfil'&&<CompanyProfile slug={profileSlug}/>}
    {view==='formulario'&&<CompanyContactForm slug={profileSlug}/>}
    {view==='sitio'&&user&&<CompanySite key={user.id}/>}
-   {view==='correo'&&user&&<ComingSoonGate feature="campaigns" title={{es:'Correo masivo',en:'Email campaigns'}} text={{es:'Mientras tanto puede compartir sus promociones y el enlace de su perfil por WhatsApp.',en:'Meanwhile you can share your offers and your profile link on WhatsApp.'}}><CompanyMarketing key={user.id}/></ComingSoonGate>}
+   {view==='correo'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="campaigns"><CompanyMarketing key={user.id}/></ComingSoonGate>}
    {view==='insights'&&user&&<CompanyInsights key={user.id}/>}
-   {view==='anuncios'&&user&&<ComingSoonGate feature="ad-builder" title={{es:'Anuncios en Meta y Google',en:'Meta and Google ads'}} text={{es:'Mientras tanto cree sus anuncios directamente en Meta o Google y mida los resultados en «Resultados de marketing».',en:'Meanwhile create your ads directly in Meta or Google and measure them in “Marketing insights”.'}}><CompanyAdBuilder key={user.id}/></ComingSoonGate>}
-   {view==='integraciones'&&user&&<ComingSoonGate feature="integrations" title={{es:'Integraciones',en:'Integrations'}} text={{es:'Todavía no se conectan cobros en línea, firma electrónica ni inteligencia artificial. Puede preparar e imprimir cobros y anotar los pagos que reciba.',en:'Online payments, e-signature and AI are not connected yet. You can create and print invoices and record the payments you receive.'}}><CompanyIntegrations key={user.id}/></ComingSoonGate>}
-   {view==='conectores'&&user&&<ComingSoonGate feature="connectors" title={{es:'Correo y calendario',en:'Email and calendar'}} text={{es:'Pronto podrá conectar su correo, calendario y archivos. Mientras tanto sus citas y archivos se manejan aquí en Pro.',en:'Soon you will connect your email, calendar and files. Meanwhile your appointments and files are managed here in Pro.'}}><CompanyConnectors key={user.id}/></ComingSoonGate>}
-   {view==='automatizacion'&&user&&<ComingSoonGate feature="automation" title={{es:'Automatización',en:'Automation'}} text={{es:'Mientras tanto puede exportar su información en CSV.',en:'Meanwhile you can export your information as CSV.'}}><CompanyAutomation key={user.id}/></ComingSoonGate>}
-   {view==='reuniones'&&user&&<div className="space-y-5"><ComingSoonGate feature="video-meetings" title={{es:'Reuniones',en:'Meetings'}} text={{es:'Mientras tanto cree la reunión en Zoom, Meet o WhatsApp y envíe el enlace a su cliente.',en:'Meanwhile create the meeting in Zoom, Meet or WhatsApp and send the link to your customer.'}}><CompanyMeetings key={user.id}/></ComingSoonGate><MeetingTypes key={user.id+':types'}/></div>}
+   {view==='anuncios'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="ad-builder"><CompanyAdBuilder key={user.id}/></ComingSoonGate>}
+   {view==='integraciones'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="integrations"><CompanyIntegrations key={user.id}/></ComingSoonGate>}
+   {view==='conectores'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="connectors"><CompanyConnectors key={user.id}/></ComingSoonGate>}
+   {view==='automatizacion'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="automation"><CompanyAutomation key={user.id}/></ComingSoonGate>}
+   {view==='reuniones'&&user&&<div className="space-y-5"><ComingSoonGate feature="video-meetings"><CompanyMeetings key={user.id}/></ComingSoonGate><MeetingTypes key={user.id+':types'}/></div>}
    {view==='contabilidad'&&user&&<CompanyAccounting key={user.id}/>}
-   {view==='cobros'&&user&&<ComingSoonGate feature="online-payments" title={{es:'Cobros en línea',en:'Online payments'}} text={{es:'Mientras tanto anote en «Pagos» lo que reciba por SINPE, transferencia o efectivo.',en:'Meanwhile record in “Payments” what you receive by SINPE, transfer or cash.'}}><PaymentReconciliation key={user.id}/></ComingSoonGate>}
+   {view==='cobros'&&user&&<ComingSoonGate fallback={<ProNotAvailable text={{es:'Anote en "Pagos" lo que reciba por SINPE, transferencia o efectivo.',en:'Record in "Payments" what you receive by SINPE, transfer or cash.'}}/>} feature="online-payments"><PaymentReconciliation key={user.id}/></ComingSoonGate>}
    {view==='documentos'&&user&&<DocumentBrandingSettings key={user.id}/>}
    {view==='facturacion'&&user&&<EinvoiceGate><CompanyEinvoice key={user.id}/></EinvoiceGate>}
    {view==='casos'&&user&&<CompanyPortfolio key={user.id}/>}
@@ -223,7 +223,7 @@ function CompanyProfile({slug}:{slug:string|null}){
  const en=useLocale()==='en';
  return <div data-company-profile className="grid min-w-0 gap-4 lg:grid-cols-2">
   <section className={card} aria-labelledby="company-public-profile"><h3 id="company-public-profile" className="font-bold">{en?'Your profile on ContrataCR':'Su perfil en ContrataCR'}</h3>
-   {slug?<p className="text-sm text-[#52627a]">{en?'Customers see your services, photos, reviews and contact options there.':'Ahí los clientes ven sus servicios, fotos, reseñas y formas de contacto.'}</p>:<p className="text-sm text-[#52627a]">{en?'You do not have a public profile yet. Pro tools work the same without one.':'Todavía no tiene perfil público. Las herramientas de Pro funcionan igual sin él.'}</p>}
+   {slug?<p className="text-sm text-[#52627a]">{en?'Customers see your services, photos, reviews and contact options there.':'Ahí los clientes ven sus servicios, fotos, reseñas y formas de contacto.'}</p>:<p className="text-sm text-[#52627a]">{en?'You do not have a public profile yet. Your tools work the same without one.':'Todavía no tiene perfil público. Las herramientas de Pro funcionan igual sin él.'}</p>}
    <div className={'grid gap-2 sm:flex sm:flex-wrap [&>*]:text-center [&>*]:justify-center'+(slug?' grid-cols-2':'')}>{slug&&<a href={publicPath(en,slug)} target="_blank" rel="noopener" className={linkButton}>{en?'View my profile':'Ver mi perfil'}<span className="sr-only">{en?' (opens in a new tab)':' (se abre en otra pestaña)'}</span></a>}<button type="button" className={linkButton} onClick={()=>pushProPath((en?'/en':'')+'/dashboard/profesional?tab=profile')}>{en?'Edit profile':'Editar perfil'}</button></div>
   </section>
   <section className={card} aria-labelledby="company-profile-metrics"><h3 id="company-profile-metrics" className="font-bold">{en?'Visits and contacts':'Visitas y contactos'}</h3><p className="text-sm text-[#52627a]">{en?'Profile views and clicks are in My profile statistics.':'Las visitas al perfil y los clics están en Estadísticas de mi perfil.'}</p><Button type="button" variant="secondary" onClick={()=>navigatePro('statistics')}>{en?'Open My profile statistics':'Abrir Estadísticas de mi perfil'}</Button></section>

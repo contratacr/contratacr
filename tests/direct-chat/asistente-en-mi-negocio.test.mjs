@@ -9,7 +9,7 @@ test("Mi negocio lleva el mismo asistente que el resto de la app", () => {
   assert.equal(cabeceraLlevaAsistente("/dashboard/pro", "pro_clients"), true);
   assert.equal(llevaBotonDelAsistente("/dashboard/pro/asistente"), false);
   assert.equal(existsSync("src/components/pro/assistant/pro-assistant-fab.tsx"), false);
-  assert.match(readFileSync("src/components/pro/pro-panel-nav.tsx", "utf8"), /abrirVentanaDelAsistente\(null\)/);
+  assert.match(readFileSync("src/components/pro/negocio-panel.tsx", "utf8"), /contratacr:open-ai/);
 });
 
 test("buseta, microbús y minivan tienen categoría", () => {

@@ -106,7 +106,7 @@ export function WorkMeetings({workId}:{workId:string}){
   {data.recordings.length>0&&<ul data-meeting-recordings className="space-y-2">{data.recordings.map(rec=><li key={rec.id} data-meeting-recording={rec.id} className="min-w-0 space-y-2 rounded-xl border border-[#e5e7eb] p-3 text-sm">
    <div className="flex min-w-0 flex-wrap justify-between gap-2"><strong className="min-w-0 break-words">{rec.title}</strong><span className="text-xs text-[#52627a]">{when(rec.createdAt)} · {Math.max(1,Math.round(rec.sizeBytes/1024))} KB · {t('consentimiento confirmado','consent confirmed')}</span></div>
    <audio controls preload="none" className="w-full max-w-full" src={api+'?'+new URLSearchParams({audio:rec.id})}/>
-   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" data-meeting-transcribe disabled={!tester||!!busy||!!editor} onClick={()=>void transcribe(rec)}>{!tester?t('Transcribir y resumir · Próximamente','Transcribe and summarize · Coming soon'):busy==='transcribe:'+rec.id?t('Transcribiendo…','Transcribing…'):t('Transcribir y resumir','Transcribe and summarize')}</Button>
+   <div className="flex flex-wrap gap-2">{tester&&<Button type="button" variant="secondary" data-meeting-transcribe disabled={!!busy||!!editor} onClick={()=>void transcribe(rec)}>{busy==='transcribe:'+rec.id?t('Transcribiendo…','Transcribing…'):t('Transcribir y resumir','Transcribe and summarize')}</Button>}
     <Button type="button" variant="ghost" className="text-red-700" data-meeting-delete disabled={!!busy} onClick={()=>void remove(rec)}>{t('Borrar audio','Delete audio')}</Button></div>
   </li>)}</ul>}
   {editor&&<div data-meeting-editor={editor.mode} className="space-y-3 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">
