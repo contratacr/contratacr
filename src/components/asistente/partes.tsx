@@ -143,7 +143,7 @@ export function superficieDeRuta(pathname: string, desde?: string | null): Super
 }
 /** Los ejemplos de la conversación vacía son SIEMPRE los mismos, en cualquier página (dueño, 2026-12-23): se entienden sin contexto
  *  y no cambian al navegar. La página abierta solo cuenta para lo que la persona escribe. Cada uno empieza una conversación
- *  preparada (lib/asistente/flujos) y ninguno espera al modelo. Mi negocio es otro asistente y tiene los suyos. */
+ *  preparada (lib/asistente/flujos) y ninguno espera al modelo. Mi negocio es otro asistente y tiene los suyos; en sus pantallas, la ventana de siempre ofrece DE_MI_NEGOCIO. */
 const EJEMPLOS: Record<ContextoAsistente, Record<Lang, string[]>> = {
   publico: {
     es: ["Encontrar un profesional", "Dónde comer", "Publicar una solicitud", "Buscar empleo"],
@@ -155,6 +155,13 @@ const EJEMPLOS: Record<ContextoAsistente, Record<Lang, string[]>> = {
   },
 };
 export const startersDe = (lang: Lang, contexto: ContextoAsistente = "publico"): string[] => EJEMPLOS[contexto][lang === "en" ? "en" : "es"];
+/** The panel of «Mi negocio» (/dashboard/pro): same assistant and window, with examples of the business. */
+export const esMiNegocio = (pathname: string) => /^(?:\/(?:es|en))?\/dashboard\/pro(?:\/|$)/.test(pathname);
+const DE_MI_NEGOCIO: Record<Lang, string[]> = {
+  es: ["Hacer una cotización", "Agendar una cita", "Agregar un cliente", "Ver quién me debe"],
+  en: ["Make a quote", "Schedule an appointment", "Add a customer", "See who owes me"],
+};
+export const startersDeMiNegocio = (lang: Lang): string[] => DE_MI_NEGOCIO[lang === "en" ? "en" : "es"];
 export const terminaEnPuntos = (text: string) => /…$/.test(text);
 
 export function StarterChips({ starters, disabled, onPick }: { starters: string[]; disabled?: boolean; onPick: (text: string) => void }) {

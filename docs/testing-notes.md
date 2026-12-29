@@ -7024,3 +7024,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En el celular las descripciones ya no salen justificadas (sin huecos entre palabras); en computadora siguen parejas.
 - [ ] Al tocar el sello de verificado sale una ventana corta: el sello, «Verificamos los datos de identificación de esta cuenta» y una línea de lo que no garantiza.
 - [ ] Mi negocio: al bajar hasta el final de cualquier lista, el robot del asistente no tapa el «…» de la última fila.
+- [ ] Asistente abierto en Mi negocio: «¿En qué le ayudo con su negocio?» y cuatro opciones del negocio (cotización, cita, cliente, quién me debe); cada una da el botón a su pantalla. Fuera de Mi negocio siguen las de siempre. El robot es el mismo cerrado y abierto.

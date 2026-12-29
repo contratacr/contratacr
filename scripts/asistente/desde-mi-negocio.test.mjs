@@ -48,3 +48,13 @@ test('in the route, danger and a document in progress go before the button',asyn
  const c=await chat(['hágame una cotización para don Luis, pintar la sala 80 mil','cambiar el precio de la sala a 90 mil','quiero agregar un cliente']);
  assert.doesNotMatch(c[1],/pro_inventory/);assert.match(c[2],/tab=pro_clients&nueva=1$/);
 });
+
+// The four examples of the window inside Mi negocio (components/asistente/partes.tsx) are read from the file: each must open its screen.
+test('every example shown inside Mi negocio opens its own screen, in both languages',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const lista=readFileSync(new URL('../../src/components/asistente/partes.tsx',import.meta.url),'utf8').split('const DE_MI_NEGOCIO')[1].split('};')[0];
+ for(const l of ['es','en']){
+  const textos=JSON.parse(lista.match(new RegExp(`${l}: (\\[[^\\]]+\\])`))[1]);
+  assert.deepEqual(textos.map(t=>tema(t,l==='en'?'/en/dashboard/pro':P)),['cotizacion','cita','cliente','pagos'],textos.join(' | '));
+ }
+});
