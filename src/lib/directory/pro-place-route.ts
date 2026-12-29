@@ -16,7 +16,7 @@ export async function proPlaceContext(req:Request):Promise<{ctx:ProPlaceContext;
  const a=await proActor(req);if(a.error)return {ctx:null,error:a.error};
  const m=await proWorkspaceMember();if(!await roleIsTheSame(a.db,m))return {ctx:null,error:dirFail(503,'unavailable')};
  const entitled=await a.db.rpc('pro_entitled',{p_actor:a.user.id});
- if(entitled.error||entitled.data!==true)return {ctx:null,error:dirFail(403,'module_unavailable','Active ContrataCR Pro para usar esta herramienta.')};
+ if(entitled.error||entitled.data!==true)return {ctx:null,error:dirFail(403,'module_unavailable','Active Mi negocio para usar esta herramienta.')};
  return {ctx:{db:a.db,actor:a.user.id,member:m&&m.ownerId===a.user.id?m.memberId:null},error:null};
 }
 export type ManagedPlace={id:string;slug:string;name:string;vertical:string};

@@ -33,7 +33,7 @@ export function ProAppSupport(){
  return <>
   {!online&&<p role="status" data-pro-offline className="rounded-xl border border-[#f2d9a0] bg-[#fff8e8] p-3 text-sm font-semibold text-[#7a4b00]">{en?'You are offline. You can keep reading what is open, but changes cannot be saved until the connection returns.':'Sin conexión. Puede seguir leyendo lo que tiene abierto, pero los cambios no se pueden guardar hasta que regrese la señal.'}</p>}
   {canOffer&&<div data-pro-install className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#bfe3f2] bg-[#eef8fc] p-3 text-sm text-[#0b3a53]">
-   <p className="min-w-0 flex-1 basis-60">{prompt?(en?'Install ContrataCR Pro on your phone for quick access to projects, tasks and the schedule.':'Instale ContrataCR Pro en su teléfono para entrar rápido a proyectos, tareas y agenda.'):(en?'To install ContrataCR Pro: tap Share, then "Add to Home Screen".':'Para instalar ContrataCR Pro: toque Compartir y luego "Agregar a inicio".')}</p>
+   <p className="min-w-0 flex-1 basis-60">{prompt?(en?'Install ContrataCR on your phone for quick access to projects, tasks and the schedule.':'Instale ContrataCR en su teléfono para entrar rápido a proyectos, tareas y agenda.'):(en?'To install ContrataCR: tap Share, then "Add to Home Screen".':'Para instalar ContrataCR: toque Compartir y luego "Agregar a inicio".')}</p>
    <div className="flex gap-2">{prompt&&<Button type="button" data-pro-install-action onClick={()=>{const p=prompt;setPrompt(null);void p.prompt().then(()=>p.userChoice).catch(()=>undefined);}}>{en?'Install':'Instalar'}</Button>}
     <Button type="button" variant="secondary" data-pro-install-dismiss onClick={dismiss}>{en?'Not now':'Ahora no'}</Button></div>
   </div>}

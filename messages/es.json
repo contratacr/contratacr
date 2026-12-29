@@ -1636,7 +1636,7 @@
     "sectionErrorBody": "Fue un problema al dibujar la pantalla, no de sus datos. Vuelva a intentarlo; ya nos llegó el aviso para arreglarlo.",
     "sectionErrorRetry": "Volver a intentar",
     "salesHeading": "Ventas y cobros",
-    "salesProRequired": "Ventas y cobros está disponible con Pro.",
+    "salesProRequired": "Ventas y cobros está disponible en Mi negocio.",
     "solicitudes": "Solicitudes",
     "solicitudesDeClientes": "De clientes",
     "solicitudesMias": "Mis solicitudes",
@@ -4271,7 +4271,7 @@
     "joinJobTitle": "Unirse a un proyecto | ContrataCR",
     "electronicTicket": "Tiquete electrónico",
     "electronicInvoice": "Factura electrónica",
-    "loadingPro": "Cargando Pro…",
+    "loadingPro": "Cargando Mi negocio…",
     "closeDialog": "Cerrar diálogo"
   },
   "ProQuoteModalCopy": {
@@ -4471,7 +4471,7 @@
     "barTitle": "Menú"
   },
   "proSplit": {
-    "open": "Abrir en el espacio Pro"
+    "open": "Abrir en Mi negocio"
   },
   "searchLayout": {
     "clear": "Limpiar",
@@ -4858,8 +4858,8 @@
     }
   },
   "proTeamInvite": {
-    "subject": "Invitación para unirse a {business} en ContrataCR Pro",
-    "body": "Hola:\n\n{business} le invita a su equipo en ContrataCR Pro como {role}.\nInicie sesión con este correo, abra Pro > Equipo > \"Unirse a un negocio\" e ingrese el código que recibirá por separado. El código vence en 72 horas.",
+    "subject": "Invitación para unirse a {business} en ContrataCR",
+    "body": "Hola:\n\n{business} le invita a su equipo en ContrataCR como {role}.\nInicie sesión con este correo, abra Mi negocio > Equipo > \"Unirse a un negocio\" e ingrese el código que recibirá por separado. El código vence en 72 horas.",
     "roles": {
       "admin": "Administrador",
       "manager": "Gerente",

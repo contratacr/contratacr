@@ -186,7 +186,7 @@ export function claimBenefits(verticalId:string,proEnabled=true):[string,string]
   :['Responder las preguntas de las personas.','Reply to people’s questions.']);
  out.push(['Mostrar que la ficha la administra el negocio (y el sello de verificado si presenta documentos o cédula jurídica).','Show that the business manages its page (and the verified badge if you submit documents or your corporate ID).']);
  if(proEnabled&&!isMapOnlyVertical(verticalId))out.push(['Recibir mensajes de clientes.','Receive messages from customers.']);
- if(proEnabled)out.push(['Usar las herramientas Pro gratis durante el lanzamiento.','Use the Pro tools for free during the launch.']);
+ if(proEnabled)out.push(['Usar las herramientas de Mi negocio gratis durante el lanzamiento.','Use the My business tools for free during the launch.']);
  if(!proEnabled)out.push(['Administrarlo todo gratis desde "Mi negocio" en su cuenta.','Manage it all for free from "My business" in your account.']);
  return out;
 }

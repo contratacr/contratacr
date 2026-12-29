@@ -83,7 +83,7 @@ export async function createTaskCenterPdf(items:TaskCenterItem[],{english,curren
   }
   y+=28;
  }
- const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});pdf.setProperties({title:english?'Selected tasks':'Tareas seleccionadas',creator:'ContrataCR Pro'});pdf.setCreationDate(createdAt);
+ const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});pdf.setProperties({title:english?'Selected tasks':'Tareas seleccionadas',creator:'ContrataCR'});pdf.setCreationDate(createdAt);
  try{
   for(let page=0;page<pages.length;page++){
    scope();if(page)pdf.addPage('a4','portrait');

@@ -156,7 +156,7 @@ function AutoSyncControls({providers,autosync,busy,post}:{providers:Provider[];a
  const when=(value:string)=>new Date(value).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'short',timeStyle:'short'});
  return <div data-calendar-autosync className="space-y-2 rounded-xl border border-[#e5e7eb] p-3">
   <h4 className="text-sm font-bold">{t('Sincronización automática','Automatic sync')}</h4>
-  <p className="text-xs text-[#52627a]">{t('Mientras ContrataCR Pro esté abierto, el calendario se sincroniza solo cada cierto tiempo. Dos pestañas abiertas nunca sincronizan la misma ventana dos veces.','While ContrataCR Pro is open, the calendar syncs by itself at the chosen interval. Two open tabs never sync the same window twice.')}</p>
+  <p className="text-xs text-[#52627a]">{t('Mientras ContrataCR esté abierto, el calendario se sincroniza solo cada cierto tiempo. Dos pestañas abiertas nunca sincronizan la misma ventana dos veces.','While ContrataCR is open, the calendar syncs by itself at the chosen interval. Two open tabs never sync the same window twice.')}</p>
   {providers.map(p=>{const row=autosync.settings.find(s=>s.provider===p);return <label key={p} className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold">{p==='google'?'Google Calendar':'Outlook'}
    <select data-calendar-autosync-interval={p} className="min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal" value={row?.intervalMinutes??0} disabled={busy}
     onChange={event=>void post({action:'calendar_autosync_set',actionId:crypto.randomUUID(),provider:p,revision:row?.revision??0,intervalMinutes:Number(event.target.value)})}>

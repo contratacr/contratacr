@@ -8,7 +8,7 @@ import {EDITION_COPY,editionSettingsPath,type ProChoosableEdition} from '@/lib/p
  * server menu page and the client reservation/place tools.
  *  - ClaimPlaceNextStep: the claim flow starts on the public place page («¿Es su negocio? Reclámelo gratis»), so we
  *    link to the directory sections where the owner finds that page.
- *  - EditionNextStep: gaps round (2026-11-17) — opens Pro › Edición de Pro (self-service `choose_edition`, owner/admin;
+ *  - EditionNextStep: gaps round (2026-11-17) — opens «Modo sencillo y módulos» (self-service `choose_edition`, owner/admin;
  *    free during the launch) with the needed edition preselected, instead of a support request.
  */
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
@@ -22,7 +22,7 @@ export function ClaimPlaceNextStep({locale,sections,intro,edition}:{locale:strin
   <p>{en?intro.en:intro.es}</p>
   <p className="text-sm text-[#52627a]">{en?'Find your business in the directory, open its page and press "Is this your business? Claim it for free".':'Busque su negocio en el directorio, abra su ficha y pulse "¿Es su negocio? Reclámelo gratis".'}</p>
   <ul className="flex flex-wrap gap-2">{list.map(s=><li key={s.section}><a data-place-claim-section={s.section} className={list.length===1?primary:chip} href={`${prefix}/${s.section}`}>{list.length===1?(en?`Find my business in ${verticalName(s.id,true)}`:`Buscar mi negocio en ${verticalName(s.id,false)}`):verticalName(s.id,en)}</a></li>)}</ul>
-  {edition&&<p className="text-sm text-[#52627a]">{en?'Is your Pro edition the right one for this business? ':'¿Su edición de Pro es la adecuada para este negocio? '}<a data-place-claim-edition className="font-semibold text-[#162543] underline" href={editionSettingsPath(locale,edition==='any'?undefined:edition)}>{en?'See Pro editions':'Ver ediciones de Pro'}</a></p>}
+  {edition&&<p className="text-sm text-[#52627a]">{en?'Are the tools you turned on the right ones for this business? ':'¿Las herramientas que tiene activas son las adecuadas para este negocio? '}<a data-place-claim-edition className="font-semibold text-[#162543] underline" href={editionSettingsPath(locale,edition==='any'?undefined:edition)}>{en?'See tools':'Ver herramientas'}</a></p>}
  </div>;
 }
 

@@ -12,7 +12,7 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
  // Manifest (public, no account data), both languages.
  for(const lang of ['es','en']){
   const r=await page.request.get('/api/pro/app-manifest?lang='+lang);expect(r.status()).toBe(200);expect(r.headers()['content-type']).toContain('application/manifest+json');
-  const m=await r.json();expect(m).toMatchObject({name:'ContrataCR Pro',display:'standalone',scope:'/',lang:lang==='en'?'en':'es-CR'});
+  const m=await r.json();expect(m).toMatchObject({name:lang==='en'?'My business · ContrataCR':'Mi negocio · ContrataCR',display:'standalone',scope:'/',lang:lang==='en'?'en':'es-CR'});
   expect(m.start_url).toBe((lang==='en'?'/en':'')+'/dashboard/pro');expect(m.icons.length).toBeGreaterThanOrEqual(2);
   expect(m.shortcuts.map((s:{url:string})=>new URL(s.url,'http://x').searchParams.get('tab'))).toEqual(['pro_projects','pro_tasks','pro_agenda','pro_clients']);
   expect(JSON.stringify(m)).not.toMatch(/user|email|token/i);

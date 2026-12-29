@@ -54,7 +54,7 @@ export function TableReservations({locale,expectedActor,endpoint='/api/pro/table
  };
  if(places===null)return <PanelListSkeleton compacto rows={3} />;
  if(off)return off==='module_unavailable'||off==='module_disabled'
-  ?<div data-table-res-off><EditionNextStep locale={locale} feature={{es:'las reservas de mesa',en:'table reservations'}} text={{es:'Las reservas de mesa están en la edición "Restaurantes" de ContrataCR Pro.',en:'Table reservations belong to the "Restaurants" edition of ContrataCR Pro.'}}/></div>
+  ?<div data-table-res-off><EditionNextStep locale={locale} feature={{es:'las reservas de mesa',en:'table reservations'}} text={{es:'Las reservas de mesa están en la edición "Restaurantes" de ContrataCR.',en:'Table reservations belong to the "Restaurants" edition of ContrataCR.'}}/></div>
   :<p data-table-res-off className="rounded-2xl bg-slate-50 p-5">{featureReasonText(off,en)}</p>;
  if(!places.length)return <div data-table-res-no-place><ClaimPlaceNextStep locale={locale} sections={['restaurantes','cafes']} edition={endpoint==='/api/pro/table-reservations'?'restaurantes':undefined} intro={{es:'Primero reclame su restaurante o café. Luego podrá recibir reservas aquí.',en:'First claim your restaurant or café. Then you can take reservations here.'}}/></div>;
  const bookings=(data?.items??[]).filter(i=>i.kind==='booking'),waitlist=(data?.items??[]).filter(i=>i.kind==='waitlist');

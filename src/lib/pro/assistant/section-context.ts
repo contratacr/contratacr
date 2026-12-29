@@ -50,8 +50,8 @@ const SPECS:Record<string,Spec>={
   actions:[[['Abrir Estadísticas de mi negocio','Open My business statistics'],'pro_reports']],prompts:[['Anote una tarea: revisar las estadísticas del mes el viernes','Add a task: review this month\'s statistics on Friday'],CHARGE]},
  company:{title:['Ajustes del negocio','Business settings'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y la ayuda.','Here you set up the public profile, contact form, website, branded documents and help.'],
   actions:[[['Abrir el Centro de ayuda','Open the Help center'],'pro_company',{empresa:'ayuda'}]],prompts:[['Anote una tarea: completar el perfil público el lunes','Add a task: complete the public profile on Monday'],CALL]},
- editions:{title:['Edición de Pro','Pro edition'],explain:['Aquí ve qué incluye su edición de Pro y qué herramientas están activas.','Here you see what your Pro edition includes and which tools are active.'],
-  actions:[[['Abrir Edición de Pro','Open Pro edition'],'pro_editions']],prompts:[CALL,VISIT]},
+ editions:{title:['Modo sencillo y módulos','Simple mode and modules'],explain:['Aquí ve qué herramientas están activas.','Here you see which tools are active.'],
+  actions:[[['Abrir Modo sencillo y módulos','Open Simple mode and modules'],'pro_editions']],prompts:[CALL,VISIT]},
 };
 const TAB_KEY:Record<string,string>={pro_tools:'home',pro_agenda:'agenda',pro_clients:'clients',quotes:'quotes',pro_estimates:'quotes',pro_billing:'billing',pro_payments:'payments',pro_expenses:'expenses',pro_inventory:'catalog',pro_projects:'projects',pro_tasks:'tasks',pro_hours:'hours',pro_leads:'leads',pro_files:'files',pro_team:'team',pro_notifications:'notifications',pro_reports:'reports',pro_company:'company',pro_editions:'editions'};
 

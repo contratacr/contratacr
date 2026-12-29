@@ -9,7 +9,7 @@ import type {createAdminClient} from '@/lib/supabase/admin';
 const noStore={'Cache-Control':'private, no-store'};
 
 export function moduleDisabledResponse(module:ProModule){
- return Response.json({error:'Este módulo no está activo en su edición de Pro.',code:'module_disabled',module},{status:403,headers:noStore});
+ return Response.json({error:'Este módulo no está activo en su negocio.',code:'module_disabled',module},{status:403,headers:noStore});
 }
 
 /** proApiAccess + module gate. Usage: `const a=await proModuleAccess(req,'auto_inventory');if('error' in a)return a.error;` */
@@ -30,7 +30,7 @@ export function proModuleDbFailure(error:{code?:string;hint?:string;details?:str
  if(error?.code==='42501'&&error.hint==='module_disabled')return moduleDisabledResponse((module??error.details) as ProModule);
  if(error?.code==='42501')return Response.json({error:'Sin acceso'},{status:403,headers:noStore});
  if(error?.code==='40001')return Response.json({error:'Los datos cambiaron. Recargue antes de guardar.'},{status:409,headers:noStore});
- return Response.json({error:'No se pudo guardar. Revise la base local de Pro.'},{status:503,headers:noStore});
+ return Response.json({error:'No se pudo guardar. Intente de nuevo.'},{status:503,headers:noStore});
 }
 
 /**

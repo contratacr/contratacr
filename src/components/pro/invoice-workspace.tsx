@@ -71,7 +71,7 @@ export function InvoiceWorkspace(){
    setRefresh(value=>value+1);
   }catch(e){setError(e instanceof TypeError?t('No se pudo confirmar la acción. Intente de nuevo.','Could not confirm the action. Try again.'):(e as Error).message);}finally{actionLock.current=false;setActionBusy('');}
  }
- function actions(row:InvoiceManagement){return <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,row.archived?'restore':'archive')}>{row.archived?t('Restaurar','Restore'):t('Archivar','Archive')}</Button><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,'duplicate')}>{t('Duplicar cobro','Duplicate draft')}</Button><a href={'/api/pro/invoice-print?'+new URLSearchParams({id:row.id})} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-[#e5e7eb] px-4 text-sm font-semibold">{t('Imprimir','Print')}</a></div>;}
+ function actions(row:InvoiceManagement){return <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,row.archived?'restore':'archive')}>{row.archived?t('Restaurar','Restore'):t('Archivar','Archive')}</Button><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,'duplicate')}>{t('Duplicar cobro','Duplicate draft')}</Button><a href={'/api/pro/invoice-print?'+new URLSearchParams({id:row.id,...(en?{lang:'en'}:{})})} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-[#e5e7eb] px-4 text-sm font-semibold">{t('Imprimir','Print')}</a></div>;}
  if(params.get('recurrencias')==='1')return <div className="space-y-4"><Button type="button" variant="secondary" onClick={()=>closeProStep('recurrencias','recurrentesQ','recurrente')}>{t('Volver a Cobros','Back to billing')}</Button><InvoiceRecurrenceWorkspace/></div>;
  const draftTabs=<div role="group" aria-label={t('Mostrar cobros','Show drafts')}><StatusFilterTabs tabs={[{id:'active'},{id:'archived'}]} value={archived?'archived':'active'} onChange={value=>replaceProParams({archivadas:value==='archived'?'1':null})} labelFor={value=>value==='archived'?t('Archivados','Archived'):t('Activos','Active')} variant="pills" limpiable={false}/></div>;
  const searchField=<ProSearchField label={t('Buscar cobros','Search drafts')} placeholder={t('Buscar por cliente, cotización o trabajo','Search by customer, quote or job')} value={search} onChange={setSearch}/>;
@@ -94,7 +94,7 @@ export function InvoiceWorkspace(){
    actionsLabel={t('Opciones del cobro: ','Draft options: ')+row.title} actions={actionBusy?[]:[
     {label:row.archived?t('Restaurar','Restore'):t('Archivar','Archive'),onClick:()=>void manage(row,row.archived?'restore':'archive')},
     {label:t('Duplicar cobro','Duplicate draft'),onClick:()=>void manage(row,'duplicate')},
-    {label:t('Imprimir','Print'),onClick:()=>{window.open('/api/pro/invoice-print?'+new URLSearchParams({id:row.id}),'_blank','noopener,noreferrer');}}
+    {label:t('Imprimir','Print'),onClick:()=>{window.open('/api/pro/invoice-print?'+new URLSearchParams({id:row.id,...(en?{lang:'en'}:{})}),'_blank','noopener,noreferrer');}}
    ]}/>)}</div>
   {cursor&&!pending&&<Button variant="secondary" disabled={loading||!!error||search.trim()!==query} onClick={()=>{if(!busy.current)void load(cursor);}}>{t('Ver más cobros','Show more drafts')}</Button>}
   {params.get('configDocumento')==='1'&&<InvoiceDocumentSettings/>}

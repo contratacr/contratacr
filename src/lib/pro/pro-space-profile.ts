@@ -14,7 +14,7 @@ async function businessOf(user:Account){
  const result=await createAdminClient().from('professionals').select('id,business_name,slug,allow_phone_call,call_phone,whatsapp').eq('profile_id',user.id).maybeSingle();
  if(result.error)throw new Error('Could not load Pro profile');
  const pro=result.data;
- return {name:String(pro?.business_name||user.user_metadata?.full_name||'ContrataCR Pro'),slug:(pro?.slug??null) as string|null,professional:!!pro?.id,callsEnabled:!!pro?.allow_phone_call&&!!(pro?.call_phone||pro?.whatsapp)};
+ return {name:String(pro?.business_name||user.user_metadata?.full_name||'ContrataCR'),slug:(pro?.slug??null) as string|null,professional:!!pro?.id,callsEnabled:!!pro?.allow_phone_call&&!!(pro?.call_phone||pro?.whatsapp)};
 }
 /** Pro space profile for the Pro document and the job route (Round 9: shared by both pages). */
 export async function proSpaceProfile(returnTo:string,locale:string):Promise<ProSpaceProfile>{
