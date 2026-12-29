@@ -325,3 +325,33 @@ export function loDadoContraLoPactado(texto:string,antes:readonly string[],dicho
  if(g.v===P)return `${es?`${que}: ${m(P)}, ya está cubierto.`:`${que}: ${m(P)}, already covered.`}${nota}`;
  return `${que}: ${m(P)} − ${m(g.v)} = ${m(P-g.v)} ${es?'que faltan':'left'}.${nota}`;
 }
+
+/**
+ * The balance of a chat that told the price, or the deposit, and what has been handed over (round 111: «$240, paid 100, sent 60 more» came out as $300, and
+ * «the advance is 200, they gave 120» was added to the price). Each clause has one amount and says what it is; anything less clear is left to the others.
+ */
+const PIDE_SALDO=/^(?:(?:ok|bueno|y|and|so) )*(?:ahora|how much now|how much is it now|(?:del|en) total|(?:on |for )?the whole (?:job|thing))$/,PAGADO_SIN_ME=/\b(?:paid|sent|gave|deposited|transferred|pago|abono|deposito)\b/,PRECIO_O_TRABAJO=/\b(?:vale|cuesta|cobre|cobro|quedamos en|quedo en|precio|total|son|es de|era de|costs?|charged?|agreed on|price|job is)\b/;
+const PIDE_PAPEL=/\b(?:cotiza\w*|quote|estimate|mensaje|message|carta|letter|recibo|receipt|factura|invoice|escrib\w*|haga\w*|make|write|send)\b/,OTRA_VEZ=/\b(?:otr[oa]s?|another|more|mas|again)\b/;
+const OTRA_CUENTA=/\b(?:somos|entre \d+|cada|each|split|por (?:metro|hora|dia)|per|an hour|iva|vat|tax|descuento|rebaj\w*|discount|devolv\w*|devolvi\w*|refund\w*|vuelto|materiales aparte|cuotas?|semanal\w*|mensual\w*|weekly|monthly|me cobran|les? debo|le pague|i paid|i gave|i sent)\b|\d ?x ?\d/;
+export function saldoDeLaCharla(texto:string,antes:readonly string[],l:L):string|null{
+ const todos=[...antes.slice(-6),texto],t=plano(texto).replace(/[^a-z0-9ñ$₡%., ]+/g,'').replace(/[.?!]+$/,'').trim(),es=l==='es';
+ const pide=FALTA.test(t)||PIDE_SALDO.test(t),paga=entregado(texto),juntos=!pide&&!paga&&!/\?/.test(texto)&&t.split(' ').length<=20&&!PIDE_PAPEL.test(t);
+ if(!pide&&!paga&&!juntos)return null;
+ const dol=todos.some(x=>/\$|\b(?:dolares|dollars|usd|bucks)\b/i.test(x));let precio=0,adelanto=0,desde=false;const dados:number[]=[];
+/* The price and the deposit, only said: what is left after it, never the two added up. */
+ for(const x of juntos?[texto]:todos)for(const c of x.split(/[,;?!¿¡](?!\d)\s*|(?<!\b(?:mr|mrs|ms|dr|sr|sra))\.(?!\d)\s*|\s(?:y|and|pero|but)\s(?!medio\b)/i)){
+  const q=plano(c),ns=numerosDichos(c).filter(n=>!/^(?:un[oa]?|an?|one)$/i.test(c.slice(n.index,n.end).trim())&&!/^\s*(?:%|por ?ciento|percent|dias?\b|days?\b|metros?\b|anos?\b|years?\b|semanas?\b|weeks?\b)/i.test(c.slice(n.end)));
+  if(!ns.length){if(desde&&OTRA_CUENTA.test(q))return null;continue;}
+  if(ns.length!==1||ns[0]!.valores.length!==1||PCT.test(c)||OTRA_CUENTA.test(q)||NO_ES_LO_DADO.test(q))return null;
+  const pago=entregado(c)||PAGADO_SIN_ME.test(q)&&desde;let v=ns[0]!.valores[0]!;
+  if(!ns[0]!.monto&&!dol&&v<1000){if(!pago||(precio||adelanto)<10000)return null;v*=1000;}
+  /* The same payment said again is not another one. */if(pago){if(dados.includes(v)&&!OTRA_VEZ.test(q))return null;dados.push(v);}else if(ANTICIPO.test(q)){if(adelanto&&adelanto!==v)return null;adelanto=v;}else if(PRECIO_O_TRABAJO.test(q)){if(precio&&precio!==v)return null;precio=v;}else return null;
+  desde=true;
+ }
+ const dado=dados.reduce((a,b)=>a+b,0),m=(v:number)=>enCifras(dol?Math.round(v*100)/100:Math.round(v),dol,l);
+ if(juntos)return precio&&adelanto&&!dados.length&&adelanto<precio&&!antes.some(x=>/\d/.test(x))?`Total: ${m(precio)}. ${es?'Adelanto':'Advance'}: ${m(adelanto)}. ${es?'Después del adelanto quedan':'Left after the advance'}: ${m(precio)} − ${m(adelanto)} = ${m(precio-adelanto)}.`:null;
+ if(!pide&&dados.length<2)return null;
+ if(!dados.length||!precio&&!adelanto||dado>(precio||adelanto)||precio&&adelanto>precio)return null;
+ const menos=dados.map(m).join(' − '),una=(que:string,de:number)=>dado>=de?es?`${que}: ${m(de)}, ya está cubierto.`:`${que}: ${m(de)}, already covered.`:`${que}: ${m(de)} − ${menos} = ${m(de-dado)} ${es?'que faltan':'left'}.`;
+ return [adelanto?una(es?'Del adelanto':'Of the advance',adelanto):'',precio?una(es?'Del total':'Of the total',precio):''].filter(Boolean).join('\n');
+}

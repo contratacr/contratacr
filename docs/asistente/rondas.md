@@ -2315,3 +2315,32 @@ Hoy: b05 (deja la edad que pidieron quitar), b11 (40 % de ganancia restado) y b2
 
 Modelo: unas 900 neuronas en total. Sin lector ciego: no se compararon respuestas del modelo. Los nombres de las listas en la prueba son inventados.
 Abierto: el filtro de una refrigeradora sigue contestándolo el modelo, con quien repara electrodomésticos. `ronda_109.test.mjs` es de otro cambio anterior; las pruebas de esta ronda son `donde_consigo*.test.mjs`.
+
+## Ronda 111, saldos, nombre en el currículum y cierres (2026-12-29)
+
+40 conversaciones nuevas en español e inglés (`charlas/ronda111-2026-12-29.json` y `-reserva`), más 8 escritas después de corregir (`-nueva`). Con el modelo primero; antes `4e8682bf`.
+
+### Lo que estaba mal
+- **Sin cupo del modelo, saldos sumados.** "Son 325 mil y el adelanto es de 200 mil" daba ₡525.000; "$240, pagó 100, mandó 60 más" daba $300. Ahora la cuenta la hace el código (`saldoDeLaCharla`), solo si cada parte tiene un monto y se sabe qué es.
+- "The deposit was 300 and she only gave me 180" contestaba que no hay precio publicado.
+- **El nombre desaparecía del currículum** terminado cuando el modelo lo escribía entre corchetes.
+- El currículum agregaba "Busco trabajo de ..." sin que lo dijeran.
+- "Just make it already", "suficiente, ya", "imprímalo así" no cerraban, o quedaban citadas como dato.
+- Al quitar un hueco quedaba "durante." o "Tasks.".
+
+### Medición
+Nota de quien corrigió: no hubo lector aparte.
+
+| Conversaciones bien, con el modelo | Antes | Después |
+|---|---|---|
+| 32 principales | 24 | 30 |
+| 8 de reserva (3 se miraron para corregir) | 7 | 8 |
+| 8 nuevas, escritas después | 8 | 8 |
+
+- Sin modelo, contra el código de antes, en las charlas anteriores (4 870 conversaciones) cambiaron 2 respuestas, con el mismo saldo.
+- Neuronas: unas 1 500 en la ronda; en el día de Cloudflare van unas 8 400 de 60 000 (con la medición de las 18:04 y la ronda 109).
+
+### Abierto
+- Pide el nombre del cliente aunque ya venga en la cotización ("Ferretería El Roble").
+- "Where do they sell gas cylinders in Jacó?": con el modelo, la lista sale de todo el país.
+- Sin modelo: un recado en inglés ("write a message to my client...") no se escribe, y tras pedir una carta de recomendación, "trabajó conmigo en pintura" muestra pintores.

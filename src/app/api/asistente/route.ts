@@ -77,7 +77,7 @@ import {cuentaCorrida} from '@/lib/asistente/cuenta-corrida';
 import {conPorcentajes,conRegalo,SOLO_IVA,conAclaraciones,cuentaDeLaCharla,montoAMedias,montosQueFaltan,NO_SE_SUMA,preguntaPorLaParte} from '@/lib/asistente/cuenta-de-la-charla';
 import {deLaMismaCuenta,noEsCuenta} from '@/lib/asistente/no-es-cuenta';
 import {pideDe,type Pide} from '@/lib/asistente/documento-por-partes';
-import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,loDadoContraLoPactado,masDelRecado,papelParaQuien,type DelHilo} from '@/lib/asistente/del-hilo';
+import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,loDadoContraLoPactado,saldoDeLaCharla,masDelRecado,papelParaQuien,type DelHilo} from '@/lib/asistente/del-hilo';
 import {esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
 import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
@@ -103,6 +103,7 @@ import {comoSuma,entraYSale,FALTA_DE_GANANCIA,gananciaOReparto} from '@/lib/asis
 import {aceptaEscribir,casoCon,mensajeDelCaso} from '@/lib/asistente/caso';
 import {yaLoTiene,casoPorReglas,cuentaSuCaso,type Caso,leerConsulta,soloApunta,valeConsulta,type Consulta} from '@/lib/asistente/consulta';
 import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuestas-generales';
+import {pideElPapel} from '@/lib/asistente/sin-cupo';
 import {pasa,quienEs,saca,termino} from '@/lib/asistente/conserva-lo-dicho';
 import {completarDocumento,conSuEncabezado,decirDocumento,deEsteTurno,esDocLeido,leerDocumento,pideElTexto,type DelDocumento} from '@/lib/asistente/documento-leido';
 import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
@@ -279,7 +280,7 @@ type Dicho={/** The first model answered, and it was checked there. */delPrimero
 /** Today as a letter says it, in both languages, so that «el 30» has its month. */
 const enPalabras=(fecha:string)=>(['es','en'] as const).map(l=>new Date(`${fecha}T12:00:00Z`).toLocaleDateString(l==='es'?'es-CR':'en-US',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})).join(', ');
 /** A text to copy, and under it what the last message said and it does not have (lo-ultimo.ts). */
-const conAviso=(x:string,ultimo:string,l:'es'|'en'):string=>{const t=termino(ultimo,false)||pasa(ultimo)||saca(ultimo)?null:textoDado(x),y=t?avisoSinPoner(sinPoner(t,ultimo),l):'';return y?`${x}\n${y}`:x;};
+const conAviso=(x:string,ultimo:string,l:'es'|'en'):string=>{const t=termino(ultimo,false)||pideElPapel(ultimo)||pasa(ultimo)||saca(ultimo)?null:textoDado(x),y=t?avisoSinPoner(sinPoner(t,ultimo),l):'';return y?`${x}\n${y}`:x;};
 /** An advice («with no experience, put…») to a message that also told something they did: that it was read, and how to get it in the text. Round 72. */
 const conLoContado=(x:string,crudo:string,l:'es'|'en'):string=>{const y=sinPoner('.',crudo).find(z=>/^(?:(?:y|pero|and|but|s[ií]|yo|i) )*(?:ayud[eé]|trabaj[eé]|cuid[eé]|vend[ií]|limpi[eé]|cocin[eé]|atend[ií]|helped|worked|cleaned|cooked|sold|took care)(?!\p{L})/iu.test(z));return y?`${x}\n${l==='es'?`Esto que me contó sirve: "${y}". Cuando quiera el texto para copiar, dígame "escríbalo".`:`What you told me helps: "${y}". When you want the text to copy, tell me "write it".`}`:x;};
 /** The last answer, whole: the history is cut at 400 characters, and a letter is longer. */
@@ -733,7 +734,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // «Me dio 150 mil nada más, ¿cuánto falta?»: what was handed over against what was agreed (del-hilo.ts). Before the model, that took the first for the second.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
-   const f=loDadoContraLoPactado(String(raw.text??''),anteriores,limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),locale);
+   const f=loDadoContraLoPactado(String(raw.text??''),anteriores,limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),locale)??saldoDeLaCharla(String(raw.text??''),anteriores,locale);
    if(f){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'lo_dado'}));return Response.json({replies:[{kind:'answer',text:f,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // A plain question that is of what they were talking about: what to ask before hiring, «can I say no» (pregunta-con-hilo.ts).

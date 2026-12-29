@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 111: saldos, currículum y cierres (2026-12-29)
+
+- [ ] "La pintada son 325 mil y el adelanto es de 200 mil": quedan ₡125.000, nunca ₡525.000. Luego "me dio 120 mil, cuánto falta del adelanto": ₡80.000 y ₡205.000.
+- [ ] "The deposit was 300 dollars and she only gave me 180, how much is missing": $120.
+- [ ] Un currículum con el nombre dicho lo conserva al terminar ("ya con eso"), y no agrega "Busco trabajo de ..." si no se dijo.
+- [ ] "Just make it already", "suficiente, ya" e "imprímalo así" cierran el currículum.
+- [ ] Una carta de recomendación sin tiempo no queda en "durante.".
+
 ## 29 dic: guías de precios, fechas de las tarifas oficiales (asistente, ronda 110)
 
 - [ ] `/guias-de-precios/psicologia`: hasta el 31 de diciembre muestra cuatro tarifas oficiales; desde el 1 de enero no muestra ninguna (hasta que se agregue la de 2027).
