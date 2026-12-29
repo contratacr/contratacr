@@ -2622,3 +2622,43 @@ Antes `88b222a5`. 49 conversaciones nuevas (`charlas/ronda120-2026-12-29.json`) 
 - Sin navegador ni cuenta iniciada.
 
 **Recomendación:** encender `ASISTENTE_ORDEN=1` en producción, publicando estas correcciones con él y vigilando como dice la ronda 103.
+
+## Ronda 121, permisos, nivel de idioma, fórmulas y cuentas (2026-12-29)
+
+Antes `b0ef2377` (mismo código que `382bacdd`). 22 conversaciones nuevas (`charlas/ronda121-2026-12-29.json`) y 16 de reserva (`-reserva`, escritas por otro agente sin ver el código y guardadas en un commit antes de corregir). Cada una con `ASISTENTE_ORDEN` apagado y encendido. Neuronas de la ronda: unas 5 750; en el día van unas 40 450 de 60 000.
+
+### Qué fallaba
+- Permisos: el modelo afirmaba quién autoriza una venta o un puesto y qué exigen. Sin él se preguntaba "¿busca gestoría?", salían profesionales o "a dónde voy a sacarlo" buscaba esa frase.
+- Idioma: tras "un poco de inglés" o "inglés básico" se escribía "(un poco) fluido", "(básico) avanzado" o "bilingüe".
+- Factura a colones sin tipo de cambio: quedaba "[(14*12+35-80)*exchange rate]".
+- "Quite el cableado": "no le quiero dar un total equivocado", aunque el código podía sumarlo.
+
+### Qué se hizo
+- `permisos.ts`: texto fijo sin autoridad afirmada (dónde empezar a preguntar y qué preguntar); sigue "cuánto", "a dónde" y "soy extranjero". No toma permisos del trabajo, licencias, quien tramita ni quien dice que ya tiene permiso.
+- `nivel-dicho.ts`: si piden subir el nivel, se explica por qué no; y todo texto de salida queda al nivel dicho. "En realidad hablo fluido" sí lo cambia. Otro idioma conserva el suyo.
+- Una línea con fórmula entre corchetes se quita y se pide el tipo de cambio.
+- Si el total del modelo no cuadra, lo suma la lectura por código antes de pedir los números de nuevo.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5)
+| Conversaciones que cambiaron | Antes | Después | Con 1 o 2 | Con algo inventado |
+|---|---|---|---|---|
+| Nuevas, encendido (12) | 2,25 | 3,75 | 8 / 0 | 6 / 1 |
+| Nuevas, apagado (19) | 1,95 | 2,95 | 15 / 5 | 3 / 1 |
+| Reserva, encendido (4 de 16) | 3,25 | 3,25 | 0 / 1 | 1 / 1 |
+| Reserva, apagado (4 de 16) | 2,00 | 2,50 | 2 / 3 | 1 / 0 |
+
+- Las otras 12 de la reserva salieron iguales en cada orden. Con el encendido la reserva no mejora en promedio.
+- Bajaron cuatro: dos negativas o repeticiones con menos consejo, una cuenta correcta con avisos confusos ("No conté ₡12.000" tras quitar ese renglón) y un currículum por partes igual de malo en ambas.
+- Después de la nota se corrigió, sin volver a calificar: el nivel citado ya no arrastra "De idiomas ponga", y "soy turista" después de un permiso no afirma nada. Esos dos salieron de la reserva (r03 y r12), que ya no cuentan como no vistas.
+- También después: el nivel solo se frena si hay un currículum o carta (no "busco un curso avanzado"), quien busca un arquitecto o ingeniero para un permiso sigue buscando, un detalle como "solo por encargo" sigue el permiso y la comilla final ya no se pierde.
+- "¿Y ahora?" tras un currículum bajó de 3 a 2 en una conversación apagada: con la misma caché, el código de antes y el de ahora contestan igual (variación del modelo).
+- Charlas anteriores sin modelo (5 542 conversaciones, 16 244 turnos): en cada orden cambian 10 turnos (permisos e idioma), leídos. La primera pasada cambió 18 y mostró dos errores de esta ronda (bajaba el nivel de otro idioma; tomaba por permiso a quien ya lo tenía), corregidos con prueba.
+- Pruebas: 1 873 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien. El tamaño del Worker aux no se midió (dos módulos pequeños).
+
+### Abierto
+- La diferencia entre dos cotizaciones ya salió con "puede ser" y "no lo sé" en las tres pruebas: no se cambió nada.
+- En un seguimiento de permisos el modelo todavía puede afirmar de más.
+- Currículums que no terminan: en estas pruebas todos cerraron; no se cambió nada propio de eso.
+- Cotización tras quitar un renglón sumada por código: el total es correcto, pero avisa "No conté ₡12.000. ¿De qué es?".
+- El currículum del modelo atribuye un segundo oficio ("también hice bartending") al mismo lugar y años.
+- Sin modelo: pasar a colones tras una cotización o factura sigue contestando "no le entendí"; el currículum dictado copia pedidos ("De idiomas ponga...", "Primero:", "armelo").
