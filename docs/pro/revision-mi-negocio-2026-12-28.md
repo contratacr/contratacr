@@ -82,13 +82,13 @@ Capturas: `/private/tmp/claude-501/s/521872150168/scratchpad/negocio-diseno/` (c
 | Ventas: Mensajes | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
 | Trabajo: Proyectos | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/projects-390.png, antes/projects-escritorio.png, despues/projects-390.png |
 | Trabajo: Proyectos | volver atrás | sí | sí | no | | antes/projects-390.png, antes/projects-escritorio.png, despues/projects-390.png |
-| Trabajo: Proyectos | crear | sí, guardado (390 y escritorio) | sí | sin medir |  | tercera/projects-* |
+| Trabajo: Proyectos | crear | sí, guardado sin y con fechas (390); en escritorio guardado sin fechas y formulario con fechas | sí | sin medir | "Más datos" con las fechas del sitio; el error se ve junto a los botones; sin el 404 de `/api/pro/agenda` al guardar | proyectos/11, 12 y 13 |
 | Trabajo: Proyectos | abrir | sí, con sus vistas | parcial (Resumen y Costos tienen botones sueltos en vez de filas: pendiente) | sin medir | la vista del cliente muestra esqueletos en vez de "Cargando..." | tercera/projects-* |
-| Trabajo: Proyectos | buscar | no | sin revisar | sin medir |  |  |
-| Trabajo: Proyectos | filtrar | no | sin revisar | sin medir |  |  |
-| Trabajo: Proyectos | menú «…» | no | sin revisar | sin medir |  |  |
-| Trabajo: Proyectos | vacío | no | sin revisar | sin medir |  |  |
-| Trabajo: Proyectos | errores | no | sin revisar | sin medir | | |
+| Trabajo: Proyectos | buscar | sí (390 y escritorio), con y sin resultados | sí | sin medir | buscador y un solo botón de filtros en una línea | proyectos/8 y 9 |
+| Trabajo: Proyectos | filtrar | sí: estado y vista de tablero; tipo solo a la vista; etiqueta, responsable y ordenar no se probaron en pantalla | sí | sin medir | todo dentro del botón de filtros, con el número de filtros puestos | proyectos/2, 3, 4 y 7 |
+| Trabajo: Proyectos | menú «…» | sí: abrir, anclar y quitar ancla; cambiar responsables y seleccionar no | sí | sin medir | | proyectos/5 y 6 |
+| Trabajo: Proyectos | vacío | solo sin resultados; un negocio sin proyectos no | sí | sin medir | | proyectos/9 |
+| Trabajo: Proyectos | errores | sí, falla al cargar y reintentar | sí | sin medir | una carga fallida ya no dice además que no hay proyectos | proyectos/10 |
 | Trabajo: Proyectos | confirmar y descartar | no | sin revisar | sin medir | margen del diálogo compartido (no visto aquí) | |
 | Trabajo: Tareas | abrir sección | sí | sí | no | sección montada al volver (antes mostraba esqueleto) | antes/tasks-390.png, antes/tasks-escritorio.png, despues/tasks-390.png |
 | Trabajo: Tareas | volver atrás | sí | sí | no | | antes/tasks-390.png, antes/tasks-escritorio.png, despues/tasks-390.png |
@@ -297,6 +297,13 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/walk/` (`clients-
 - En una corrida, al abrir las horas de un trabajo se abrió "Nueva cita" vacía: los campos de fecha guardaban un borrador al montarse (en desarrollo, donde los efectos corren dos veces). Corregido; guardar una cita ya no deja borrador.
 - Sin resolver: en `pro-private-estimates-journey`, el caso de solicitud no enviada con origen archivado espera que el editor se cierre y sigue abierto, igual que sin los cambios de Cotizaciones y proyecto (comparado contra el commit de Citas, no contra el inicio de la rama). Sus otros casos y `pro-before-after` quedan sin conclusión (esperas agotadas).
 - `pro-appointment-schedule` buscaba un desplegable que ya no existe; actualizado y pasa (es y en).
+
+## Cuarta pasada (29 dic)
+
+Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/detalles/`, una carpeta por punto. Solo compilación y revisión en pantalla: las pruebas `pro-*` y `tests/ci` se corren juntas al final, antes de producción.
+
+- El 404 de `/api/pro/agenda` era la consulta "¿ya existe?" que se hacía antes de guardar un proyecto nuevo. Ahora solo se hace al reintentar, que es cuando sirve para no duplicar.
+- El selector de fecha del sitio dejaba el año vacío si se elegía primero el día o el mes en una fecha sin definir, y la fecha no se guardaba. Corregido en el componente compartido.
 
 ## Para continuar
 

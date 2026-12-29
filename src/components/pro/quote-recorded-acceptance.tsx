@@ -40,9 +40,9 @@ export function QuoteRecordedAcceptance({actor,estimate,blocked=false}:{actor:st
   <Button type="button" variant="secondary" data-quote-recorded-open-work className="mt-2 bg-white" disabled={blocked} onClick={()=>navigatePro('pro_agenda',{cita:r.workId})}>{t('Abrir proyecto','Open project')}</Button></section>;}
  // The customer and the title are already in the quote: the project is created here and the form goes on.
  async function createProject(){
-  if(busy||blocked)return;newWork.current??=crypto.randomUUID();const id=newWork.current;setBusy(true);setError('');
+  if(busy||blocked)return;const retry=!!newWork.current;newWork.current??=crypto.randomUUID();const id=newWork.current;setBusy(true);setError('');
   try{
-   const result=await createWork(actor,{id,clientId:estimate.clientId,clientName:estimate.client.name,service:estimate.title,start:'',end:''});
+   const result=await createWork(actor,{id,clientId:estimate.clientId,clientName:estimate.client.name,service:estimate.title,start:'',end:'',retry});
    if(result!=='saved'){setError(t('No se pudo crear el proyecto. Intente de nuevo; no se creará dos veces.','Could not create the project. Try again; it will not be created twice.'));return;}
    window.dispatchEvent(new Event('contratacr:appointments-changed'));setForm(current=>({...current,workId:id}));await load();
   }finally{setBusy(false);}
