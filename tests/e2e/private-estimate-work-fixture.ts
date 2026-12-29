@@ -9,7 +9,7 @@ export async function workFixture(context:BrowserContext,browser:Browser){
  let recipient:Awaited<ReturnType<typeof createDisposableAccount>>|undefined,recipientContext:BrowserContext|undefined;
  try {
   recipient=await createDisposableAccount({prefix:'accepted-work-recipient'});
-  recipientContext=await browser.newContext({baseURL:'http://127.0.0.1:3185'});
+  recipientContext=await browser.newContext({baseURL:process.env.PRO_LOCAL_ORIGIN||'http://127.0.0.1:3185'});
   await login(recipientContext,recipient);
   return{...owner,recipient,recipientContext};
  } catch(error) {

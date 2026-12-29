@@ -7,7 +7,7 @@ import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,selectMenuChoose,selectMenuOptionText,elegir,esperarElegido} from './helpers';
 
-const origin='http://127.0.0.1:3185',api='/api/pro/lead-inboxes',leadApi='/api/pro/lead-center';
+const origin=process.env.PRO_LOCAL_ORIGIN||'http://127.0.0.1:3185',api='/api/pro/lead-inboxes',leadApi='/api/pro/lead-center';
 const plusDays=(iso:string,days:number)=>new Date(Date.parse(iso+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
@@ -221,6 +221,8 @@ for(const language of ['es','en'] as const){
    await page.reload();await chooseInbox(page,'imports');await expect(history).toContainText(en?'Undone':'Deshecha');await expect(history).toContainText(en?'2 archived when undone':'2 archivadas al deshacer');
    // Insights, numbers checked by hand: 3 seeded + 2 imported received today; only the request has a live job.
    await chooseInbox(page,'active');await openLeadOption(page,en,en?'Insights':'Métricas');const insights=page.locator('[data-lead-insights]');
+   // The dates of the period stay on one line each: no day, month or year broken letter by letter.
+   await expect.poll(async()=>Math.max(...await insights.locator('button[aria-haspopup]').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height)))).toBeLessThan(60);
    await expect(insights.locator('[data-lead-funnel-tile="received"] strong')).toHaveText('5');await expect(insights.locator('[data-lead-funnel-tile="open"] strong')).toHaveText('3');
    await expect(insights.locator('[data-lead-funnel-tile="converted"] strong')).toHaveText('1');await expect(insights.locator('[data-lead-funnel-tile="rate"] strong')).toHaveText(en?'20%':'20 %');
    await expect(insights.locator('[data-lead-funnel-stage="new"] [data-lead-funnel-count]')).toHaveText('2');await expect(insights.locator('[data-lead-origin-metrics]')).toBeVisible();

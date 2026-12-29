@@ -26,7 +26,7 @@ export async function proApiAccess(req: Request, adminOnly = false, ask?: { modu
  if (PRO_ADMINS_ONLY && !isAdmin) return { error: Response.json({error:'No disponible'}, {status:404}) };
  if (!isAdmin) {
   const {data:grant,error:grantError}=known ? {data:known.grant,error:null} : await db.from('pro_memberships').select('status,expires_at').eq('user_id',user.id).maybeSingle();
-  if(grantError || !hasProAccess(profile,grant,banned)) return { error: Response.json({error:'Se requiere tener Mi negocio activo'}, {status:403}) };
+  if(grantError || !hasProAccess(profile,grant,banned)) return { error: Response.json({error:'Active Mi negocio para continuar'}, {status:403}) };
  }
  if (ask && typeof known?.module === 'boolean') ask.has = known.module;
  const mine=await routeDb(db,user.id,req);if(!mine)return {error:waiting()};

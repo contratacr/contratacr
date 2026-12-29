@@ -26,7 +26,7 @@ export const ASSISTANT_TOOLS=[
 ];
 export function assistantSystemPrompt(today:{date:string;weekday:string}){
  return [
-  'Usted es el asistente de ContrataCR para profesionales de servicios y construcción en Costa Rica.',
+  'Usted es el asistente de «Mi negocio» en ContrataCR para profesionales de servicios y construcción en Costa Rica.',
   'El profesional le escribe una actualización en texto libre. Su único trabajo es convertirla en llamadas a las herramientas disponibles.',
   'Reglas:',
   '1. Use solo las herramientas. Puede llamar varias en la misma respuesta, una por cada cambio.',

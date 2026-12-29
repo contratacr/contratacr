@@ -4289,6 +4289,8 @@
     "customerNotSaved": "The customer was not saved. Review the information and retry.",
     "customerSavedNewer": "Customer saved. A more recent version is shown.",
     "customerSaved": "Customer saved.",
+    "customerArchived": "Customer archived.",
+    "customerRestored": "Customer restored.",
     "checkBeforeContinuing": "Check the saved result before continuing.",
     "inventoryNotSaved": "The inventory record was not saved. Review the information and retry.",
     "itemSavedNewer": "Item saved. A more recent version is shown.",

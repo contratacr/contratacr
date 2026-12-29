@@ -17,9 +17,9 @@ import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading
 const api='/api/pro/payment-receipts';
 // Expand the read-only same-origin copy so iOS uses the modal's single scroll area.
 function ReceiptPreview({id,title}:{id:string;title:string}){
- const ref=useRef<HTMLIFrameElement>(null);
+ const en=useLocale()==='en',ref=useRef<HTMLIFrameElement>(null);
  useEffect(()=>{const frame=ref.current;if(!frame)return;let observer:ResizeObserver|undefined;const resize=()=>{const body=frame.contentDocument?.body;if(body)frame.style.height=Math.ceil(body.getBoundingClientRect().height)+'px';};const loaded=()=>{observer?.disconnect();resize();const body=frame.contentDocument?.body;if(body){observer=new ResizeObserver(resize);observer.observe(body);}};frame.addEventListener('load',loaded);loaded();return()=>{frame.removeEventListener('load',loaded);observer?.disconnect();};},[id]);
- return <iframe ref={ref} title={title} tabIndex={-1} className="pointer-events-none block min-h-[70dvh] w-full border-0" src={'/api/pro/payment-receipt-print?'+new URLSearchParams({id,preview:'1'})}/>;
+ return <iframe ref={ref} title={title} tabIndex={-1} className="pointer-events-none block min-h-[70dvh] w-full border-0" src={'/api/pro/payment-receipt-print?'+new URLSearchParams({id,preview:'1',...(en?{lang:'en'}:{})})}/>;
 }
 export function PaymentReceiptsWorkspace({clientId}:{clientId?:string}){
  const native=useNativeApp(),en=useLocale()==='en',t=useCallback((es:string,eng:string)=>en?eng:es,[en]),params=useProSearchParams(),search=params.get('buscarRecibo')??'',status=['active','reversed'].includes(params.get('statusRecibo')??'')?params.get('statusRecibo')!:'all',id=params.get('recibo'),copy=params.get('copiaRecibo'),open=params.get('recibos')==='1';
@@ -32,7 +32,7 @@ export function PaymentReceiptsWorkspace({clientId}:{clientId?:string}){
  useEffect(()=>{if(!id)return;let alive=true;const timer=setTimeout(()=>{setDetail(null);setDetailError('');void fetch(api+'?'+new URLSearchParams({id}),{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();const body=await response.json();if(!body.receipt||body.receipt.id!==id||clientId&&body.receipt.clientId!==clientId)throw Error();if(alive)setDetail(body.receipt);}).catch(()=>{if(alive)setDetailError(t('No se pudo abrir el recibo.','Could not open the receipt.'));});},0);return()=>{alive=false;clearTimeout(timer);};},[id,detailTick,t,clientId]);
  const date=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',timeStyle:'short'}).format(new Date(value)),visible=list.key===key,items=visible?list.items:[];
  const badge=(receipt:PaymentReceiptSummary)=>receipt.reversed?t('Reversado · Sin efecto','Reversed · Void'):t('Activo','Active');
- const print=(receipt:PaymentReceipt)=>native?<Button variant="secondary" onClick={()=>pushProParams({copiaRecibo:receipt.id})}>{t('Ver copia del recibo','View receipt copy')}</Button>:<a className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold" href={'/api/pro/payment-receipt-print?'+new URLSearchParams({id:receipt.id})} target="_blank" rel="noopener noreferrer">{t('Imprimir recibo','Print receipt')}</a>;
+ const print=(receipt:PaymentReceipt)=>native?<Button variant="secondary" onClick={()=>pushProParams({copiaRecibo:receipt.id})}>{t('Ver copia del recibo','View receipt copy')}</Button>:<a className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold" href={'/api/pro/payment-receipt-print?'+new URLSearchParams({id:receipt.id,...(en?{lang:'en'}:{})})} target="_blank" rel="noopener noreferrer">{t('Imprimir recibo','Print receipt')}</a>;
  const title=t('Recibos de pagos','Payment receipts');
  if(!open&&!id)return null;
  return <>{open&&<Modal title={title} ariaLabel={title} closeLabel={t('Cerrar','Close')} mobilePresentation="fullscreen" onClose={()=>closeProStep('recibos','recibo','copiaRecibo')}><div className="space-y-4">

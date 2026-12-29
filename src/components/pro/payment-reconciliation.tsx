@@ -38,7 +38,7 @@ export function PaymentReconciliation(){
     <p className="break-all font-mono text-xs text-[#52627a]">{row.processorRef}</p>
     {row.failureCode&&<p className="text-xs">{PAYMENT_FAILURES[row.failureCode]?.[en?'en':'es']??row.failureCode}</p>}
     {row.reconciliation==='exception'&&<p className="text-xs font-semibold text-[#8a2a1b]">{review(row)}</p>}
-    {row.draftId&&<Button type="button" variant="outline" className="min-h-11" onClick={()=>navigatePro('pro_billing',{factura:row.draftId!,cobroFactura:row.draftId!})}>{t('Abrir el cobro','Open draft payment')}</Button>}
+    {row.draftId&&<Button type="button" variant="outline" className="min-h-11" onClick={()=>navigatePro('pro_billing',{factura:row.draftId!,cobroFactura:row.draftId!})}>{t('Abrir el cobro','Open invoice payment')}</Button>}
    </li>)}</ul>}
   </>}
  </div>;

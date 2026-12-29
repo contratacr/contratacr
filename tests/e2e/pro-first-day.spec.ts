@@ -30,7 +30,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
  test.skip(info.project.name!=='chromium-desktop','Walks the computer layout; the phone navigation uses other controls.');
  test.setTimeout(360000);
  // This spec creates accounts with the service role: only ever against the local stack.
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const biz=await newBusiness(),client=await newClient(),problems:string[]=[],extra=[client.id],customerContext=await browser.newContext();
  page.on('response',async r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/')&&r.status()>=400)problems.push(r.request().method()+' '+r.status()+' '+u.pathname+u.search+' '+(await r.text().catch(()=>'')).slice(0,160));});
  page.on('pageerror',e=>problems.push('PAGEERROR '+e.message));

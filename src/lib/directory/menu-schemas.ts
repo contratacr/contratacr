@@ -108,7 +108,7 @@ export const menuErrorCopy:Record<string,{es:string;en:string}>={
  place_unclaimed:{es:'Primero reclame y verifique el negocio para editar el menú.',en:'Claim and verify the business first to edit the menu.'},
  role:{es:'Su rol en este negocio no permite editar el menú.',en:'Your role in this company does not allow editing the menu.'},
  price_role:{es:'Su rol puede editar el menú y guardar borradores, pero solo un administrador o encargado publica platos y precios.',en:'Your role can edit the menu and save drafts, but only an administrator or manager publishes dishes and prices.'},
- module_unavailable:{es:'El módulo de menú no está activo en su edición.',en:'The menu module is not active in your edition.'},
+ module_unavailable:{es:'El módulo de menú no está activo en su negocio.',en:'The menu module is not active in your business.'},
  vertical:{es:'El menú solo está disponible para restaurantes.',en:'Menus are only available for restaurants.'},
  section_not_empty:{es:'Mueva o archive los platos antes de archivar la sección.',en:'Move or archive the dishes before archiving the section.'},
  conflict:{es:'El menú cambió en otra pantalla. Recargue y vuelva a intentarlo.',en:'The menu changed elsewhere. Reload and try again.'},

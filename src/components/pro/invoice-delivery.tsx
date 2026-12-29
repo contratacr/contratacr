@@ -21,7 +21,7 @@ function DeliverySession({accountId,id,blocked}:{accountId:string;id:string;bloc
  const pending=useRef<{action:'send'|'recall';actionId:string;draftId:string;email?:boolean}|null>(null);
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch(api+'?'+new URLSearchParams({draftId:id}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(!r.ok)throw Error();setData(invoiceDeliverySchema.parse(await r.json()));}catch{setFailed(true);}},[accountId,id]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
- const labels:Record<InvoiceStatus,string>={draft:t('Preparado','Draft'),sent:t('Enviado','Sent'),viewed:t('Visto por el cliente','Viewed by the customer'),partial:t('Pago parcial','Partly paid'),paid:t('Pagado','Paid'),overdue:t('Vencido','Overdue'),void:t('Anulado','Void')};
+ const labels:Record<InvoiceStatus,string>={draft:t('Preparado','Prepared'),sent:t('Enviado','Sent'),viewed:t('Visto por el cliente','Viewed by the customer'),partial:t('Pago parcial','Partly paid'),paid:t('Pagado','Paid'),overdue:t('Vencido','Overdue'),void:t('Anulado','Void')};
  const events={send:t('Enviado','Sent'),resend:t('Enviado de nuevo','Sent again'),recall:t('Retirado','Recalled'),view:t('Visto por el cliente','Viewed by the customer'),email_sandbox_sent:t('Correo simulado (no se envió)','Simulated e-mail (not sent)'),email_failed:t('Correo no enviado','E-mail not sent')};
  const when=(iso:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(iso));
  const day=(iso:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(iso+'T00:00:00Z'));

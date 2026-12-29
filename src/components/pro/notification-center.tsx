@@ -12,6 +12,7 @@ import {readableTitle} from '@/lib/pro/readable-title';
 import {proCount} from '@/lib/pro/plural';
 import {inNotificationTab,notificationTabLabels,notificationTabs,type NotificationTab} from '@/lib/pro/notification-tabs';
 import {useProSearchParams} from './use-pro-search-params';
+import {useProSimpleModeState} from '@/lib/pro/simple-mode-client';
 import {notificationExtrasSchema,type NotificationExtras} from '@/lib/pro/notification-extras';
 import {notificationEvents,notificationPageSchema,type NotificationEvent,type NotificationItem,type NotificationSettings} from '@/lib/pro/round9';
 import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
@@ -41,7 +42,10 @@ export function NotificationCenter(){
  const params=useProSearchParams(),[tab,setTab]=useState<NotificationTab>(()=>{const value=params.get('pestana');return value==='comments'||value==='general'?value:'all';});
  // Reaching this section again from the Messages flyout only changes the URL: follow it without remounting.
  const tabParam=params.get('pestana'),[seenTabParam,setSeenTabParam]=useState(tabParam);
- if(tabParam!==seenTabParam){setSeenTabParam(tabParam);if(tabParam==='comments'||tabParam==='general')setTab(tabParam);}
+ if(tabParam!==seenTabParam){setSeenTabParam(tabParam);setTab(tabParam==='comments'||tabParam==='general'?tabParam:'all');}
+ // «Mensajes» of the menu is its own section: what customers wrote, without the kinds of notice nor their preferences, which belong to
+ // «Avisos». In «Modo sencillo» both are one screen («Avisos y mensajes»).
+ const simple=useProSimpleModeState(),messagesOnly=tabParam==='comments'&&simple!==true;
  const [view,setView]=useState<'unread'|'all'>('unread'),[items,setItems]=useState<NotificationItem[]>([]),[next,setNext]=useState<{at:string;id:string}|null>(null);
  const [unread,setUnread]=useState(0),[settings,setSettings]=useState<NotificationSettings|null>(null),[draft,setDraft]=useState<NotificationSettings|null>(null);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),sequence=useRef(0);
@@ -78,7 +82,10 @@ export function NotificationCenter(){
   catch(e){setError((e as {status?:number}).status===409?t('Sus preferencias cambiaron en otra pestaña. Recargue antes de guardar.','Your preferences changed in another tab. Reload before saving.'):t('No se pudieron guardar las preferencias.','Preferences could not be saved.'));}
   finally{setBusy(false);}
  }
- const shownItems=items.filter(item=>inNotificationTab(item.event,tab));
+ const shownItems=items.filter(item=>inNotificationTab(item.event,tab)),shownUnread=shownItems.filter(item=>!item.read);
+ // A page may bring none of this kind while there are more behind it: keep looking before saying there are none.
+ const looking=!shownItems.length&&!!next&&!error;
+ useEffect(()=>{if(!looking||loading)return;const timer=setTimeout(()=>void load(next),0);return()=>clearTimeout(timer);},[looking,loading,next,load]);
  const date=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));
  const detail=(item:NotificationItem)=>{
   if(item.event==='invoice_paid'&&/^\d+$/.test(item.body))return proMoney(Number(item.body)/100,en);
@@ -92,19 +99,19 @@ export function NotificationCenter(){
  const extrasChanged=!!extras&&notificationEvents.some(event=>(digest[event]??false)!==(extras.digest[event]??false)||(push[event]??false)!==(extras.push[event]??false));
  const changed=extrasChanged||!!draft&&!!settings&&JSON.stringify(draft)!==JSON.stringify(settings)||!!channels&&notificationEvents.some(event=>(wa[event]??false)!==(channels.whatsapp[event]??false));
  return <section data-notification-center className="min-w-0 space-y-6">
-  {unread>0&&<ProSectionActions><CardActionsMenu key={String(busy)} keyboardNavigation placement="down" label={t('Opciones de avisos','Notification options')} triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={busy?[]:[{label:t('Marcar todo como leído','Mark all as read'),onClick:()=>void mark([],'read_all')}]}/></ProSectionActions>}
+  {(messagesOnly?shownUnread.length:unread)>0&&<ProSectionActions><CardActionsMenu key={String(busy)} keyboardNavigation placement="down" label={messagesOnly?t('Opciones de mensajes','Message options'):t('Opciones de avisos','Notification options')} triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={busy?[]:[{label:t('Marcar todo como leído','Mark all as read'),onClick:()=>void (messagesOnly?mark(shownUnread.slice(0,100).map(item=>item.id),'read'):mark([],'read_all'))}]}/></ProSectionActions>}
   <div className="space-y-2.5">
-   <div role="group" aria-label={t('Mostrar avisos','Show notifications')} data-notification-view><StatusFilterTabs tabs={[{id:'unread'},{id:'all'}]} value={view} onChange={value=>setView(value==='all'?'all':'unread')} labelFor={value=>value==='unread'?t('Sin leer','Unread')+(unread?` (${unread})`:''):t('Todos','All')} variant="pills" limpiable={false}/></div>
-   <div role="group" aria-label={t('Tipo de aviso','Notification type')} data-notification-tabs><StatusFilterTabs tabs={notificationTabs.map(id=>({id}))} value={tab} onChange={value=>setTab(value as NotificationTab)} counts={Object.fromEntries(notificationTabs.map(value=>[value,items.filter(item=>!item.read&&inNotificationTab(item.event,value)).length]).filter(([,count])=>Number(count)>0))} labelFor={value=>notificationTabLabels[value as NotificationTab][en?1:0]} variant="chips" limpiable={false}/></div>
+   <div role="group" aria-label={messagesOnly?t('Mostrar mensajes','Show messages'):t('Mostrar avisos','Show notifications')} data-notification-view><StatusFilterTabs tabs={[{id:'unread'},{id:'all'}]} value={view} onChange={value=>setView(value==='all'?'all':'unread')} labelFor={value=>value==='unread'?t('Sin leer','Unread')+(messagesOnly?shownUnread.length&&!next?` (${shownUnread.length})`:'':unread?` (${unread})`:''):t('Todos','All')} variant="pills" limpiable={false}/></div>
+   {!messagesOnly&&<div role="group" aria-label={t('Tipo de aviso','Notification type')} data-notification-tabs><StatusFilterTabs tabs={notificationTabs.map(id=>({id}))} value={tab} onChange={value=>setTab(value as NotificationTab)} counts={Object.fromEntries(notificationTabs.map(value=>[value,items.filter(item=>!item.read&&inNotificationTab(item.event,value)).length]).filter(([,count])=>Number(count)>0))} labelFor={value=>notificationTabLabels[value as NotificationTab][en?1:0]} variant="chips" limpiable={false}/></div>}
   </div>
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>}
-  {loading&&!items.length&&loadedView!==view&&<PanelListSkeleton compacto rows={3} />}
-  {(!loading||loadedView===view)&&!shownItems.length&&!error&&<div data-notification-empty><PanelEmptyState icon={Bell} tamano="compacto" title={view==='unread'?t('No tiene avisos sin leer','You have no unread notifications'):t('Todavía no hay avisos','No notifications yet')} description={t('Aquí verá los mensajes de sus clientes, las tareas por vencer y los pagos.','Messages from your customers, tasks that are due and payments appear here.')}/></div>}
+  {(looking||loading&&!items.length&&loadedView!==view)&&<PanelListSkeleton compacto rows={3} />}
+  {(!loading||loadedView===view)&&!looking&&!shownItems.length&&!error&&<div data-notification-empty><PanelEmptyState icon={messagesOnly?MessageCircle:Bell} tamano="compacto" title={messagesOnly?view==='unread'?t('No tiene mensajes sin leer','You have no unread messages'):t('Todavía no hay mensajes','No messages yet'):view==='unread'?t('No tiene avisos sin leer','You have no unread notifications'):t('Todavía no hay avisos','No notifications yet')} description={messagesOnly?t('Aquí verá lo que sus clientes le escriban sobre sus proyectos y cotizaciones.','What your customers write about their projects and quotes appears here.'):t('Aquí verá los mensajes de sus clientes, las tareas por vencer y los pagos.','Messages from your customers, tasks that are due and payments appear here.')}/></div>}
   {shownItems.length>0&&<ul data-notification-list className="min-w-0 space-y-2.5">{shownItems.map(item=><li key={item.id} data-notification={item.event} data-notification-read={item.read?'':undefined} className={item.read?undefined:'[&_[data-pro-record-card]]:border-[#9fd9ea] [&_[data-pro-record-card]]:bg-[#f3fbfe]'}>
    <ProRecordCard icon={eventIcons[item.event]} title={readableTitle(item.title,en)} subtitle={<>{eventLabels[item.event][en?1:0]}{detail(item)&&<span className="block">{readableTitle(detail(item),en)}</span>}</>} meta={<>{!item.read&&<span className="font-bold text-[#0077a3]">{t('Sin leer','Unread')} · </span>}{date(item.createdAt)}{item.emailDraft?' · '+t('Borrador de correo guardado (no enviado)','Email draft saved (not sent)'):''}</>} onOpen={()=>void open(item)} openLabel={t('Abrir aviso','Open notification')} actionsLabel={t('Opciones del aviso: ','Notification options: ')+item.title} actions={busy?[]:[{label:item.read?t('Marcar sin leer','Mark unread'):t('Marcar como leído','Mark as read'),onClick:()=>void mark([item.id],item.read?'unread':'read')}]}/>
   </li>)}</ul>}
-  {next&&<Button type="button" variant="secondary" disabled={loading} onClick={()=>void load(next)}>{t('Ver más','Show more')}</Button>}
-  {draft&&<FilaPlegable titulo={t('Preferencias de avisos','Notification preferences')} atributos={{'data-notification-settings':''}}><div className="min-w-0 space-y-4">
+  {next&&!looking&&<Button type="button" variant="secondary" disabled={loading} onClick={()=>void load(next)}>{t('Ver más','Show more')}</Button>}
+  {draft&&!messagesOnly&&<FilaPlegable titulo={t('Preferencias de avisos','Notification preferences')} atributos={{'data-notification-settings':''}}><div className="min-w-0 space-y-4">
    <div><p className="text-sm text-[#52627a]">{tester===false?t('Elija de qué quiere que le avisemos dentro de ContrataCR.','Choose what we notify you about inside ContrataCR.'):t('Son solo suyas. Solo los avisos en la app se entregan. El correo guarda un borrador para que usted lo revise y WhatsApp solo guarda su preferencia: ContrataCR no envía correos, mensajes de WhatsApp ni notificaciones push desde aquí.','They are yours only. Only in-app notifications are delivered. Email saves a draft for you to review and WhatsApp only stores your preference: ContrataCR does not send email, WhatsApp messages or push notifications from here.')}</p></div>
    <div className="min-w-0 divide-y divide-[#eef2f6]">{notificationEvents.map(event=>!tester?<div key={event} data-notification-pref={event} className="py-1"><FilaInterruptor titulo={eventLabels[event][en?1:0]} checked={draft.prefs[event]?.inApp??true} onChange={value=>setDraft({...draft,prefs:{...draft.prefs,[event]:{...(draft.prefs[event]??{inApp:true,email:false}),inApp:value}}})}/></div>:<div key={event} data-notification-pref={event} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2">
     <span className="min-w-0 break-words text-sm font-semibold">{eventLabels[event][en?1:0]}</span>
@@ -117,7 +124,7 @@ export function NotificationCenter(){
    {notice&&<p role="status" className="text-sm text-[#0f7a3d]">{notice}</p>}
    <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy||!changed} onClick={()=>{setDraft(settings);if(channels)setWa(channels.whatsapp);if(extras){setDigest(extras.digest);setPush(extras.push);}}}>{t('Descartar cambios','Discard changes')}</Button><Button type="button" disabled={busy||!changed} onClick={()=>void save()}>{busy?t('Guardando…','Saving…'):t('Guardar preferencias','Save preferences')}</Button></div>
   </div></FilaPlegable>}
-  <NotificationSchedule/>
+  {!messagesOnly&&<NotificationSchedule/>}
  </section>;
 }
 /** Header bell of the Pro space: unread count (polled every 60 s and on focus); opens Avisos. */

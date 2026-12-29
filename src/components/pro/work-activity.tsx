@@ -31,7 +31,7 @@ const kinds:Record<WorkActivityKind,{es:string;en:string;icon:LucideIcon;tone:st
  change_withdraw:{es:'Cambio retirado',en:'Change order withdrawn',icon:Undo2,tone:'text-[#52627a]'},
  payment_recorded:{es:'Pago registrado',en:'Payment recorded',icon:Wallet,tone:'text-[#1f7a4d]'},
  payment_voided:{es:'Pago anulado',en:'Payment voided',icon:Undo2,tone:'text-[#b42318]'},
- invoice_prepared:{es:'Cobro creado',en:'Invoice draft created',icon:Receipt,tone:'text-[#008bb5]'},
+ invoice_prepared:{es:'Cobro creado',en:'Invoice created',icon:Receipt,tone:'text-[#008bb5]'},
  invoice_payment_applied:{es:'Pago aplicado al cobro',en:'Payment applied to invoice',icon:Wallet,tone:'text-[#1f7a4d]'},
  invoice_payment_voided:{es:'Pago de cobro revertido',en:'Invoice payment reversed',icon:Undo2,tone:'text-[#b42318]'},
  einvoice_signed:{es:'Factura electrónica firmada',en:'Electronic invoice signed',icon:Receipt,tone:'text-[#008bb5]'},

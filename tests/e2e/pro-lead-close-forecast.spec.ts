@@ -50,7 +50,7 @@ for(const language of ['es','en'] as const)test(`Close-date forecast: API contra
 
   // UI: the board panel clears the date of A and sets one for C.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_leads&tablero=1`,en);
-  const panel=page.locator('[data-close-forecast]');await expect(panel.locator(`[data-close-item="${a}"]`)).toBeVisible({timeout:90000});
+  await page.locator('[data-close-forecast-fold]').getByRole('button').first().click();const panel=page.locator('[data-close-forecast]');await expect(panel.locator(`[data-close-item="${a}"]`)).toBeVisible({timeout:90000});
   await expect(panel.locator('[data-close-group="overdue"]')).toBeVisible();
   await panel.locator(`[data-close-clear="${a}"]`).click();
   await expect(panel.locator('[data-close-forecast-notice]')).toContainText(en?'Close date removed.':'Fecha de cierre quitada.',{timeout:60000});
