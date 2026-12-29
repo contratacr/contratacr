@@ -150,6 +150,10 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
+### Ronda 110: 29 de diciembre de 2026, sin leer páginas
+
+Una referencia oficial deja de mostrarse al pasar su fecha `validTo` aunque no se reconstruyan los datos, y una con `validFrom` futuro dice desde cuándo regirá (y no tapa ningún estimado antes). La fecha es la de Costa Rica. Pendiente de leer: tarifa de psicología 2027 y de consulta veterinaria.
+
 ### Ronda 106: tarifas oficiales, 28 de diciembre de 2026, hasta las 9:54
 
 Solo aranceles y tarifas de quien los fija. Copia previa: `observaciones-servicios.antes-2026-12-28-ronda-106.json`. Casi todo se leyó en SINALEVI, el buscador de normas de la Procuraduría (`sinalevi.go.cr`), que dice si la norma está en su última versión.

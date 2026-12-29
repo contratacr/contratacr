@@ -13,7 +13,7 @@
 //   5. Out: another country, a publication date older than 3 years, another currency than the job's, official fees
 //      (they are listed apart, never inside the range).
 import { median, quantile, MIN_SAMPLE } from './lib.mjs';
-import { officialMinimumOver } from '../../../src/lib/price-guides/official-minimum.mjs';
+import { inForceOn, officialMinimumOver } from '../../../src/lib/price-guides/official-minimum.mjs';
 
 export const IVA = 0.13;
 export const MAX_AGE_YEARS = 3;
@@ -153,7 +153,7 @@ export function buildGuides({ jobs, observations, official = [], today }) {
 
 /** What screens that only link to a guide need: { service: [jobs with a range] }. A job with fewer than 5 sources is not in it. */
 export function lightList({ guides }) {
-  return Object.fromEntries(guides.map((g) => [g.service, g.jobs.filter((j) => j.level === 'range' && !officialMinimumOver(g.official ?? [], j, j.low)).map(({ es, en, unit, currency, typical, count }) => ({ es, en, unit, currency, typical, count }))]));
+  return Object.fromEntries(guides.map((g) => [g.service, g.jobs.filter((j) => j.level === 'range' && !officialMinimumOver(inForceOn(g.official ?? []), j, j.low)).map(({ es, en, unit, currency, typical, count }) => ({ es, en, unit, currency, typical, count }))]));
 }
 
 /** What the assistant says (src/lib/price-guides/summary.json): every range with its typical price and how many sources it has, and when the

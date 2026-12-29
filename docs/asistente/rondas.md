@@ -2129,6 +2129,16 @@ Sin modelo: 0 neuronas. Charlas en `charlas/ronda108-2026-12-28.json`, escritas 
 - Contra `98892e8c`, sin modelo, en las charlas de 107, 104 y 105 cambiaron 4 respuestas en cada modo: las tres de la charla con "curriculun" y el "no sirve".
 - Visto y sin corregir: "no tengo estudios" a mitad del currículum, después de ciertas respuestas, contesta "Póngalo tal cual, por ejemplo \"Primaria completa\"..."; "quiero soporte" pregunta por soporte técnico.
 
+## Ronda 110, guías de precios: tarifas vencidas (2026-12-29)
+
+Tocaba de fuentes. Se hizo a las 5 de la mañana, fuera del horario de lectura: **no se leyó ninguna página** y no entra ningún precio. Modelo: 0 neuronas.
+
+- **Una tarifa vencida se habría seguido mostrando.** La fecha de fin solo se revisaba al construir los datos. Las cuatro tarifas de psicología y las dos del Registro Nacional de 2026 vencen el 31 de diciembre. Ahora se revisa también al abrir la guía, con la fecha de Costa Rica (`official-minimum.mjs`).
+- **Un monto que todavía no rige decía «rige desde» (en inglés, «in force since»).** Ahora dice «regirá desde» / «takes effect», y no cuenta como mínimo hasta su fecha.
+- Pruebas en `price-guides.test.mjs`. La guía no se vio en pantalla.
+
+Falta, entre 8:00 y 17:00: la tarifa 2027 del colegio de psicólogos (SINALEVI o La Gaceta; sin ella, desde el 1 de enero la guía queda sin referencia oficial), la de consulta veterinaria vigente y fuentes nuevas. Vigilar: `o452` cumple tres años el 5 de febrero y `o604` el 13.
+
 ## Abierto
 - De la ronda 105, visto y sin corregir:
   - Las charlas de la 105 siguen sin medir con el modelo (el tope de las 18:00 no llegó a ellas): si rehace bien lo que el código ya no escribe, y cuántas llamadas más cuesta.

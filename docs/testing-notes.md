@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## 29 dic: guías de precios, fechas de las tarifas oficiales (asistente, ronda 110)
+
+- [ ] `/guias-de-precios/psicologia`: hasta el 31 de diciembre muestra cuatro tarifas oficiales; desde el 1 de enero no muestra ninguna (hasta que se agregue la de 2027).
+- [ ] `/guias-de-precios/notaria`: la certificación literal de ₡2.820 dice «regirá desde» el 1 de enero de 2027 (en inglés, «takes effect»); desde ese día dice «rige desde» y la de ₡2.930 desaparece.
+- [ ] `/guias-de-precios/avaluos` y `/guias-de-precios/limpieza`: las referencias de 2027 siguen la misma regla.
+
 ## 28 dic: «Publicar solicitud» y «Cotizar» en pocos pasos, detrás de un interruptor (`REQUEST_SENTENCE_ENABLED`)
 - Encendido solo en test y en las pruebas; en producción está apagado hasta que el dueño lo vea.
 - [ ] En test (es y en): `/publicar-solicitud` empieza por "¿Qué necesita?" (frase y cantón); "Cotizar" de un perfil también.

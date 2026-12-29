@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildGuides, checkOfficial, checkTerms, lightList, PENDING_LIMIT, sourceKey, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
+import { crDay, inForceOn, notExpired } from '../../src/lib/price-guides/official-minimum.mjs';
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
@@ -167,4 +168,20 @@ test('what goes to the screens has one estimate per job, with VAT, and never who
   }
   // Neither the page nor its cards reads the sources' names or addresses.
   for (const f of ['../../src/components/price-guides/price-table.tsx', '../../src/app/[locale]/guias-de-precios/[servicio]/page.tsx']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), /\.sources\b|PriceSource|s\.url/, f);
+});
+
+// data.json is static: what expires between two builds has to stop showing by itself (round 110).
+const dated = [{ low: 1, validFrom: '2026-01-01', validTo: '2026-12-31' }, { low: 2, validFrom: '2027-01-01' }, { low: 3 }];
+const lows = (list) => list.map((o) => o.low);
+test('an official figure leaves on its date even if the guides are not built again', () => {
+  assert.deepEqual(lows(notExpired(dated, '2026-12-31')), [1, 2, 3]);
+  assert.deepEqual(lows(notExpired(dated, '2027-01-01')), [2, 3]);
+});
+test('a figure approved for later is listed with its date and does not count yet', () => {
+  assert.deepEqual(lows(inForceOn(dated, '2026-12-29')), [1, 3]);
+  assert.deepEqual(lows(inForceOn(dated, '2027-01-01')), [2, 3]);
+});
+test('the day changes at midnight in Costa Rica, not in UTC', () => {
+  assert.equal(crDay(Date.parse('2027-01-01T05:59:00Z')), '2026-12-31');
+  assert.equal(crDay(Date.parse('2027-01-01T06:00:00Z')), '2027-01-01');
 });
