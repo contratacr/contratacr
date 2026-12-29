@@ -30,5 +30,5 @@ export default async function JobPage({params,searchParams}:{params:Promise<{loc
  // The project is one more screen of the panel, which layout.tsx draws; this page draws it only on the visit that starts the membership.
  if(await entradaPro(locale))return null;
  const user=await requirePro({returnTo,locale}),miembro=!!(await cookies()).get(PRO_WS_COOKIE)?.value;
- return <NegocioPanel suelto cuenta={miembro?undefined:user.id} inicial={await negocioInicial(user,miembro)}/>;
+ return <NegocioPanel suelto cuenta={miembro?undefined:user.id} negocio={miembro?user.id:undefined} inicial={await negocioInicial(user,miembro)}/>;
 }

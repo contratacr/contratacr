@@ -4,7 +4,7 @@ import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {navigatePro} from '@/lib/pro/navigation';
@@ -21,8 +21,8 @@ const editorSchema=z.object({baseline:requestFollowupSchema,dueDate:z.string().m
 type Editor=z.infer<typeof editorSchema>;
 function formatDate(value:string,en:boolean){return new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));}
 
-export function RequestFollowup({requestId,onStateChange}:{requestId:string}&StateCallback){const {user,loading}=useAuth();if(loading||!user)return null;return <FollowupSession key={user.id+':'+requestId} accountId={user.id} requestId={requestId} onStateChange={onStateChange}/>;}
-export function RequestFollowupSummary(){const {user,loading}=useAuth();if(loading||!user)return null;return <FollowupSummarySession key={user.id} accountId={user.id}/>;}
+export function RequestFollowup({requestId,onStateChange}:{requestId:string}&StateCallback){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <FollowupSession key={user.id+':'+requestId} accountId={user.id} requestId={requestId} onStateChange={onStateChange}/>;}
+export function RequestFollowupSummary(){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <FollowupSummarySession key={user.id} accountId={user.id}/>;}
 
 function useFollowup(accountId:string,requestId:string){
  const [result,setResult]=useState<{value:z.infer<typeof requestFollowupDetailSchema>|null;loading:boolean;error:boolean}>({value:null,loading:true,error:false}),active=useRef(true),sequence=useRef(0);

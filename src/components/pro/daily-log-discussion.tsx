@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {Modal} from '@/components/ui/modal';
@@ -15,8 +15,8 @@ export type DailyLogDiscussionState={dirty:boolean;busy:boolean};
 type GuardProps={parentBlocked?:boolean;onStateChange?:(value:DailyLogDiscussionState)=>void;onClose:()=>void};
 const serialized=(scope:DailyLogDiscussionScope)=>JSON.stringify(dailyLogDiscussionScopeSchema.parse(scope)),queryFor=(scope:DailyLogDiscussionScope)=>Object.fromEntries(Object.entries(dailyLogDiscussionScopeSchema.parse(scope)).map(([key,value])=>[key,String(value)]));
 const stamp=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));
-export function DailyLogDiscussion({scope,...rest}:{scope:DailyLogDiscussionScope}&GuardProps){const {user,loading}=useAuth();if(loading||!user)return null;return <DiscussionSession key={user.id+':'+serialized(scope)} actor={user.id} scope={scope} {...rest}/>;}
-export function DailyLogVersionDiscussions({workId,logId,...rest}:{workId:string;logId:string}&GuardProps){const {user,loading}=useAuth();if(loading||!user)return null;return <VersionSelector key={user.id+':'+workId+':'+logId} actor={user.id} workId={workId} logId={logId} {...rest}/>;}
+export function DailyLogDiscussion({scope,...rest}:{scope:DailyLogDiscussionScope}&GuardProps){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <DiscussionSession key={user.id+':'+serialized(scope)} actor={user.id} scope={scope} {...rest}/>;}
+export function DailyLogVersionDiscussions({workId,logId,...rest}:{workId:string;logId:string}&GuardProps){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <VersionSelector key={user.id+':'+workId+':'+logId} actor={user.id} workId={workId} logId={logId} {...rest}/>;}
 function VersionSelector({actor,workId,logId,parentBlocked=false,onStateChange,onClose}:{actor:string;workId:string;logId:string}&GuardProps){
  const en=useLocale()==='en',[selected,setSelected]=useState<DailyLogDiscussionScope|null>(null),[state,setState]=useState<{page:ReturnType<typeof dailyLogDiscussionVersionsSchema.parse>|null;loading:boolean;error:boolean}>({page:null,loading:true,error:false}),active=useRef(true),sequence=useRef(0);
  const load=useCallback(async(after?:number)=>{const n=++sequence.current;setState(old=>({...old,loading:true,error:false}));try{const response=await fetch(api+'?'+new URLSearchParams({view:'versions',workId,logId,...after?{afterVersion:String(after)}:{}}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':actor}});if(!response.ok)throw Error();const data=dailyLogDiscussionVersionsSchema.parse(await response.json());if(active.current&&n===sequence.current)setState(old=>({page:after&&old.page?{...data,items:[...old.page.items,...data.items.filter(item=>!old.page!.items.some(prior=>prior.version===item.version))]}:data,loading:false,error:false}));}catch{if(active.current&&n===sequence.current)setState({page:null,loading:false,error:true});}},[actor,workId,logId]);

@@ -5,7 +5,7 @@ import {Textarea} from '@/components/ui/textarea';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {CardActionsMenu} from '@/components/dashboard/card-actions-menu';
@@ -21,7 +21,7 @@ const draftSchema=z.object({baseline:leadFollowupSchema,dueDate:z.string().max(1
 type Draft=z.infer<typeof draftSchema>;
 const api='/api/pro/lead-followups';
 function day(value:string,en:boolean){return new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));}
-export function ManualLeadFollowup(props:Props){const {user,loading}=useAuth();if(loading||!user)return null;return <FollowupSession key={user.id+':manual:'+props.leadId} actor={user.id} {...props}/>;}
+export function ManualLeadFollowup(props:Props){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <FollowupSession key={user.id+':manual:'+props.leadId} actor={user.id} {...props}/>;}
 function FollowupSession({actor,leadId,parentBlocked=false,writeBlocked=false,onStateChange,onOpenLead}:Props&{actor:string}){
  const en=useLocale()==='en',[remote,setRemote]=useState<{value:z.infer<typeof leadFollowupDetailSchema>|null;loading:boolean;error:boolean}>({value:null,loading:true,error:false}),[editor,setEditor]=useState<Draft|null>(null),[pending,setPending]=useState<LeadFollowupWrite|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[storageError,setStorageError]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[missing,setMissing]=useState(false),[rejected,setRejected]=useState(false),[history,setHistory]=useState(false),[historyBusy,setHistoryBusy]=useState(false),[historyError,setHistoryError]=useState(false),[escaped,setEscaped]=useState(false),[openOriginal,setOpenOriginal]=useState<{leadId:string;nonce:string}|null>(null),openLatch=useRef<string|null>(null),current=useRef({active:true,actor,leadId,parentBlocked,writeBlocked}),memory=useRef<LeadFollowupWrite|null>(null),draft=useRef<Draft|null>(null),historySequence=useRef(0),sequence=useRef(0),mutex=useRef(false),draftKey='ccr:pro:lead-followup-draft:v1:'+actor+':manual:'+leadId,{confirm,dialogNode}=useAppDialog();
  const changed=!!editor&&(editor.dueDate!==(editor.baseline.dueDate??'')||editor.note!==editor.baseline.note),foreign=!!pending&&JSON.parse(pending.body).leadId!==leadId,canWrite=remote.value?.canWrite===true&&!writeBlocked,writeLocked=parentBlocked||busy||!!pending||storageError||!ready||!canWrite,guarded=!escaped&&(!!editor||!!pending||storageError)||busy||!ready;

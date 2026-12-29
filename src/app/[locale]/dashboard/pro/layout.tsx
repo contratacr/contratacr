@@ -13,5 +13,5 @@ export default async function NegocioLayout({children,params}:{children:ReactNod
  if(!user)return children;
  // A team member works in the owner's company: requirePro answers with the owner, so that session keeps its own check in the browser.
  const miembro=!!(await cookies()).get(PRO_WS_COOKIE)?.value;
- return <NegocioPanel cuenta={miembro?undefined:user.id} inicial={await negocioInicial(user,miembro)}>{children}</NegocioPanel>;
+ return <NegocioPanel cuenta={miembro?undefined:user.id} negocio={miembro?user.id:undefined} inicial={await negocioInicial(user,miembro)}>{children}</NegocioPanel>;
 }

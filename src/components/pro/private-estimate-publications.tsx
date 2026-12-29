@@ -8,7 +8,7 @@ import {WhatsAppShare} from './coming-soon-gate';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {createPrivateEstimatePublicationPdf} from '@/lib/pro/private-estimate-publication-export';
@@ -37,7 +37,7 @@ type Props={onOpenCopiedDraft?:(estimate:PrivateEstimate)=>void;estimate?:Privat
 type Detail=z.infer<typeof privateEstimatePublicationDetailSchema>;
 function savedContent(e:PrivateEstimate){return privateEstimateVisibleContent(e);}
 const randomCode=newEstimateAccessCode;
-export function PrivateEstimatePublications(props:Props){const {user,loading}=useAuth();return !loading&&user?<PublicationSession key={user.id+':'+(props.estimate?.id??props.ownerEstimateId??'client')+':'+(props.initialPublicationId??'all')} actor={user.id} {...props}/>:null;}
+export function PrivateEstimatePublications(props:Props){const {user,loading}=useCuentaDelNegocio();return !loading&&user?<PublicationSession key={user.id+':'+(props.estimate?.id??props.ownerEstimateId??'client')+':'+(props.initialPublicationId??'all')} actor={user.id} {...props}/>:null;}
 function PublicationSession({actor,onOpenCopiedDraft,estimate,ownerEstimateId,initialPublicationId,expectedPublication,blocked:external=false,shareRequest=0,onStateChange,onKeepClose}:Props&{actor:string}){
  const locale=useLocale(),en=locale==='en',ownerId=estimate?.id??ownerEstimateId,side=ownerId?'owner':'client',scope=actor+':'+(ownerId??'client'),draftKey='ccr:pro:estimate-publication-draft:v1:'+scope,{confirm,dialogNode}=useAppDialog();
  const [destinationState,setDestinationState]=useState({dirty:false,busy:false}),[copyState,setCopyState]=useState({dirty:false,busy:false}),[agreementState,setAgreementState]=useState({dirty:false,busy:false}),[ready,setReady]=useState(false),[storageError,setStorageError]=useState(false),[busy,setBusy]=useState(false),[loading,setLoading]=useState(!(initialPublicationId&&!estimate))/* the list loads right away: skeleton first, never «Reintentar» before the first answer (2026-12-13) */,[error,setError]=useState(''),[notice,setNotice]=useState(''),[pdfError,setPdfError]=useState<{key:string;message:string}|null>(null),[page,setPage]=useState<z.infer<typeof privateEstimatePublicationPageSchema>|null>(null),[context,setContext]=useState<z.infer<typeof privateEstimatePublicationContextSchema>|null>(null),[bindings,setBindings]=useState<z.infer<typeof privateEstimatePublicationBindingsSchema>|null>(null),[detail,setDetail]=useState<Detail|null>(null),[history,setHistory]=useState<z.infer<typeof privateEstimatePublicationHistorySchema>|null>(null),[pending,setPending]=useState<PrivateEstimatePublicationWrite|null>(null),[missing,setMissing]=useState(false),[denial,setDenial]=useState<PrivateEstimatePublicationWriteFailure|null>(null),[email,setEmail]=useState(''),[recipient,setRecipient]=useState('manual'),[code,setCode]=useState(''),[note,setNote]=useState(''),[notePublicationId,setNotePublicationId]=useState<string|null>(null),[verifiedHandoff,setVerifiedHandoff]=useState<string|null>(null),[shareOpen,setShareOpen]=useState(false),[claimOpen,setClaimOpen]=useState(false),[escaped,setEscaped]=useState(false),[emailTouched,setEmailTouched]=useState(false),[reading,setReading]=useState(false),[byCode,setByCode]=useState(false);

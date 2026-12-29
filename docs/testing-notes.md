@@ -44,6 +44,8 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] En la app de iPhone y Android: la barra de abajo no aparece en Mi negocio y nada queda bajo la muesca ni bajo la barra de gestos.
 - [ ] "Volver a Mi panel" sale de Mi negocio desde cualquier pantalla: una sección abierta por el menú, varias secciones seguidas, el inicio, el menú y la flecha del teléfono, y después de abrir un proyecto. Ya en Mi panel, "atrás" no vuelve a Mi negocio. Con un formulario sin guardar avisa y no sale.
 - [ ] El proyecto abierto, Equipo, Asistente, Reservas, Menú, Lugar e Inventario van dentro del mismo panel: el menú y la cabecera no se vuelven a cargar. Equipo abre sin plan Pro, y solo abrirlo no inicia la membresía gratis.
+- [ ] Miembro de un equipo (Equipo, "Trabajar en este negocio"): Clientes, Productos y servicios, Cotizaciones, Proyectos y la bitácora muestran los datos del negocio, sin "Los datos cambiaron". Un cliente o un proyecto creado por el miembro queda en el negocio, no en su cuenta.
+- [ ] Una cuenta que no es del negocio, o que ya salió del equipo, no ve ni cambia nada de ese negocio. Con el rol de solo lectura se ve, pero no se puede guardar.
 
 ## Mi negocio: lista de Proyectos y crear proyecto (2026-12-29)
 

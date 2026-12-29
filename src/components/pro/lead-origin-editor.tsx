@@ -6,7 +6,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState,type ReactNode} fr
 import {leadChannelOptions} from './lead-origin-groups';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {CardActionsMenu} from '@/components/dashboard/card-actions-menu';
@@ -35,7 +35,7 @@ export function LeadOriginRecovery({writer,onCheck,onRetry,onReview,onKeep,extra
 const sourceDraftSchema=z.object({origin:leadOriginSchema,channel:leadOriginChannelSchema.nullable()}).strict();
 type SourceDraft=z.infer<typeof sourceDraftSchema>;
 export type LeadOriginEditorProps={kind:'manual'|'request';id:string;parentBlocked?:boolean;writeBlocked?:boolean;onStateChange?:(value:LeadOriginUiState)=>void;onOpenLead?:(kind:'manual'|'request',id:string)=>void;onOpenChannels?:()=>void;onChanged?:()=>void};
-export function LeadOriginEditor(props:LeadOriginEditorProps){const {user,loading}=useAuth();if(loading||!user)return null;return <OriginSession key={user.id+':'+props.kind+':'+props.id} actor={user.id} {...props}/>;}
+export function LeadOriginEditor(props:LeadOriginEditorProps){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <OriginSession key={user.id+':'+props.kind+':'+props.id} actor={user.id} {...props}/>;}
 function OriginSession({actor,kind,id,parentBlocked=false,writeBlocked=false,onStateChange,onOpenLead,onOpenChannels,onChanged}:LeadOriginEditorProps&{actor:string}){
  const en=useLocale()==='en',target=kind+':'+id,[remote,setRemote]=useState<{value:z.infer<typeof leadOriginContextSchema>|null;loading:boolean;error:boolean}>({value:null,loading:true,error:false}),[editor,setEditor]=useState<SourceDraft|null>(null),[draftError,setDraftError]=useState(false),[history,setHistory]=useState(false),[historyBusy,setHistoryBusy]=useState(false),[historyError,setHistoryError]=useState(false),[search,setSearch]=useState(''),[notice,setNotice]=useState(''),[openOriginal,setOpenOriginal]=useState<{nonce:string;kind?:'manual'|'request';id?:string}|null>(null),writer=useLeadOriginWriteController(actor,target,parentBlocked,writeBlocked||remote.value?.origin.canWrite!==true),channels=useLeadOriginChannels(actor,'active',search,!!editor),memory=useRef<SourceDraft|null>(null),active=useRef(true),sequence=useRef(0),historySequence=useRef(0),openLatch=useRef<string|null>(null),draftKey='ccr:pro:lead-origin-draft:v1:'+actor+':'+target,{confirm,dialogNode}=useAppDialog();
  const changed=!!editor&&(editor.channel?.id!==editor.origin.channel?.id||editor.channel?.revision!==editor.origin.channel?.revision),guarded=!writer.escaped&&(!!editor||!!writer.pending||draftError||writer.storageError)||writer.busy||!writer.ready,locked=parentBlocked||writeBlocked||remote.value?.origin.canWrite!==true||writer.busy||!!writer.pending||draftError||writer.storageError||!writer.ready;

@@ -29,5 +29,5 @@ export default async function ProPage({params,searchParams}:{params:Promise<{loc
  const user=await requirePro({returnTo:prefijoDeIdioma(locale)+'/dashboard/pro'+(search.size?'?'+search:''),locale});
  // The visit that starts the membership (server-access.ts): the frame was not drawn yet, so this page draws it once.
  const miembro=!!(await cookies()).get(PRO_WS_COOKIE)?.value;
- return <NegocioPanel suelto cuenta={miembro?undefined:user.id} inicial={await negocioInicial(user,miembro)}/>;
+ return <NegocioPanel suelto cuenta={miembro?undefined:user.id} negocio={miembro?user.id:undefined} inicial={await negocioInicial(user,miembro)}/>;
 }

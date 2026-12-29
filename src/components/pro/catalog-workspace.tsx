@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {useProSearchParams} from './use-pro-search-params';
 import {replaceProParams} from '@/lib/pro/navigation';
 import {createInventoryWrite,readInventoryWrite,saveInventoryWrite,mergeInventoryWrite,continueInventoryWrite,clearInventoryWrite,inventoryWriteInputSchema,InventoryWriteFailure,type InventoryWrite} from '@/lib/pro/inventory-write-recovery';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {createClientWrite,readClientWrite,saveClientWrite,mergeClientWrite,continueClientWrite,clearClientWrite,ClientWriteFailure,type ClientWrite} from '@/lib/pro/client-write-recovery';
 import {useTranslations} from 'next-intl';
 import { BusinessPanel } from './business-panel';
@@ -20,20 +20,22 @@ export type CatalogControls = {
   exportRows: () => Promise<Business>;
   moreMovements: () => void; hasMoreMovements: boolean;
 };
-async function read(url: string, init?: RequestInit) {
-  const response = await fetch(url, { cache: 'no-store', ...init });
+/** Every request says whose records are on screen: with another account or business active by now, the server refuses it. */
+async function readAs(actorId: string, url: string, init?: RequestInit) {
+  const response = await fetch(url, { cache: 'no-store', ...init, headers: { ...init?.headers, 'X-Pro-Expected-Actor': actorId } });
   const body = await response.json();
   if (!response.ok) throw Error(body.error || 'No se pudieron cargar los datos.');
   return body;
 }
 export function CatalogWorkspace({kind}:{kind:CatalogKind}){
- const {user,loading}=useAuth(),copy=useTranslations('ProEditorUX');
+ const {user,loading}=useCuentaDelNegocio(),copy=useTranslations('ProEditorUX');
  if(loading||!user)return <p role={loading?'status':'alert'}>{copy(loading?'loading':'sessionRequired')}</p>;
  return <CatalogWorkspaceSession key={user.id+':'+kind} kind={kind} actorId={user.id}/>;
 }
 function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:string }) {
  const cw=useTranslations("ProCatalogCopy");
  const copy=useTranslations("ProControlsUX"),params=useProSearchParams();
+ const read=useCallback((url:string,init?:RequestInit)=>readAs(actorId,url,init),[actorId]);
   const [data, setData] = useState<Business>(emptyBusiness);
   const [accountId, setAccountId] = useState(''), [ready, setReady] = useState(false);
   const [detailLoading,setDetailLoading]=useState(false),[inventoryCoherent,setInventoryCoherent]=useState(true);
@@ -92,7 +94,7 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
       setCursor(body.nextCursor); setAccountId(body.userId); setReady(true); setLoadedQuery(query());
     } catch (e) { if (request === sequence.current) setError((e as Error).message); }
     finally { if (request === sequence.current) { pageLock.current = false; setLoading(false);setInventoryCoherent(!selectedVersion.current||selectedVersion.current.revision===revision.current); } }
-  }, [kind, query,copy,actorId]);
+  }, [kind, query,copy,actorId,read]);
   useEffect(() => {
     // Invalidate in-flight responses immediately, before the search debounce expires.
     invalidate();

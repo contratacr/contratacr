@@ -32,6 +32,7 @@ import { ProSectionLoading } from "./pro-section-loading";
 import { ProGroupRows } from "./pro-panel-nav";
 import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
+import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
 import { useIsProPhone } from "./use-is-pro-phone";
 import { useJobSeed } from "./job-opening";
 import { openJobOf, useProSearchParams } from "./use-pro-search-params";
@@ -61,10 +62,11 @@ const esToqueNormal = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrl
  * the frame, once: moving to another section changes the title, the row that is marked and the body, never the frame. Who may enter is
  * decided by the server (requirePro) and by each route; nothing here grants anything.
  * `cuenta`: the account the server let in; without it (a member of a company) the sections wait for their own check.
+ * `negocio`: the business such a member works in (use-cuenta-del-negocio.ts).
  * `suelto`: drawn by the page and not by the layout (first visit): another address loads the document, which brings the shared frame.
  * `children`: the page of this address (dashboard/pro/layout.tsx); empty for the sections, which are drawn here and stay mounted while a page is open.
  */
-export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cuenta?: string; inicial: NegocioInicial; suelto?: boolean; children?: ReactNode }) {
+export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, children }: { cuenta?: string; negocio?: string; inicial: NegocioInicial; suelto?: boolean; children?: ReactNode }) {
   const t = useTranslations("NegocioPanel");
   const tCabecera = useTranslations("header");
   const locale = useLocale();
@@ -268,7 +270,7 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
           </div>
           <SaveStatusProvider>
             <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
-              <ProAccessConfirmed.Provider value={cuenta}>
+              <ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
                 <PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
                   <NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} />
                 </PanelBodyReady.Provider>
@@ -276,7 +278,7 @@ export function NegocioPanel({ cuenta, inicial, suelto = false, children }: { cu
                   {/* The restaurant's own links are in the menu. */}
                   <div data-negocio-pagina={pagina ?? undefined} onClick={alTocarEnlace} className="min-w-0 [&_[data-place-module-link='pro']]:hidden">{pagina || suelto ? children : null}</div>
                 </EnPanelDeNegocio.Provider>
-              </ProAccessConfirmed.Provider>
+              </NegocioDelMiembro.Provider></ProAccessConfirmed.Provider>
             </div>
           </SaveStatusProvider>
         </div>

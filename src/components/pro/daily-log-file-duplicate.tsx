@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
 import {Modal} from '@/components/ui/modal';
@@ -19,7 +19,7 @@ export type DailyLogFileDuplicateState={dirty:boolean;busy:boolean};
 type Props={ownerId:string;workId:string;grantId?:string;source:DailyLog|null;parentBlocked?:boolean;writeBlocked?:boolean;onStateChange:(value:DailyLogFileDuplicateState)=>void;onClose:()=>void;onCreated:(value:DailyLogDuplicateResult)=>void;onOpenCopy:(value:DailyLog)=>void};
 const selectionSchema=z.object({version:z.literal(1),actor:z.string().uuid(),ownerId:z.string().uuid(),workId:z.string().min(1).max(160),grantId:z.string().uuid().nullable(),sourceId:z.string().uuid(),sourceRevision:z.number().int().positive(),fileRevision:z.number().int().nonnegative().nullable(),generation:z.string().uuid().nullable(),selected:z.array(dailyLogFileSchema).max(20)}).strict().refine(v=>new Set(v.selected.map(f=>f.id)).size===v.selected.length&&v.selected.every(f=>f.ownerId===v.ownerId&&f.workId===v.workId&&f.logId===v.sourceId&&f.ready));
 type Selection=z.infer<typeof selectionSchema>;
-export function DailyLogFileDuplicate(props:Props){const {user,loading}=useAuth();if(loading||!user)return null;return <DuplicateSession key={user.id+':'+props.ownerId+':'+props.workId+':'+(props.grantId??'owner')} actor={user.id} {...props}/>;}
+export function DailyLogFileDuplicate(props:Props){const {user,loading}=useCuentaDelNegocio();if(loading||!user)return null;return <DuplicateSession key={user.id+':'+props.ownerId+':'+props.workId+':'+(props.grantId??'owner')} actor={user.id} {...props}/>;}
 function DuplicateSession({actor,ownerId,workId,grantId,source,parentBlocked=false,writeBlocked=false,onStateChange,onClose,onCreated,onOpenCopy}:Props&{actor:string}){
  const en=useLocale()==='en',scopeKey=JSON.stringify({actor,ownerId,workId,grantId:grantId??null}),draftKey='ccr:pro:daily-log-file-duplicate-selection:v1:'+actor+':'+ownerId+':'+encodeURIComponent(workId)+':'+(grantId??'owner'),[selection,setSelection]=useState<Selection|null>(null),[pending,setPending]=useState<DailyLogDuplicateWrite|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[storageError,setStorageError]=useState(false),[error,setError]=useState(''),[checked,setChecked]=useState(false),[denial,setDenial]=useState<DailyLogDuplicateFailure|null>(null),[done,setDone]=useState<DailyLogDuplicateResult|null>(null),[dismissed,setDismissed]=useState(false),[detail,setDetail]=useState<{id:string;log:DailyLog|null;loading:boolean;error:boolean}>({id:'',log:null,loading:true,error:false}),current=useRef({active:true,actor,scopeKey,writeBlocked}),attempt=useRef<DailyLogDuplicateWrite|null>(null),selectionRef=useRef<Selection|null>(null),sequence=useRef(0),mutex=useRef(false),{confirm,dialogNode}=useAppDialog();
  const pendingInput=pending?JSON.parse(pending.body):null,matching=!pending||pending.source.ownerId===ownerId&&pendingInput.workId===workId&&pendingInput.grantId===(grantId??null),activeId=pending&&matching?pending.source.id:selection?.sourceId??null,shownLog=pending?pending.source:detail.id===activeId?detail.log:null;
