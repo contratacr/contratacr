@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1717,
-    "controls": 7218,
+    "files": 1719,
+    "controls": 7217,
     "pages": 165,
     "handlers": 510,
-    "components": 946,
+    "components": 947,
     "hooks": 40,
-    "specs": 804
+    "specs": 805
   },
   "dashboardTabs": [
     "pro_tools",
@@ -2015,16 +2015,7 @@
         "AssistantRoute"
       ],
       "methods": [],
-      "controls": [
-        {
-          "line": 16,
-          "tag": "a",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{prefix+'/dashboard/pro?tab=pro_tools&grupo=work'}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
+      "controls": [],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/dashboard-surfaces.spec.ts",
@@ -2068,16 +2059,7 @@
         "InventoryRoute"
       ],
       "methods": [],
-      "controls": [
-        {
-          "line": 18,
-          "tag": "a",
-          "label": "{prefix?'Back to My business':'Volver a Mi negocio'}",
-          "handler": "",
-          "destination": "{prefix+'/dashboard/pro?tab=pro_tools'}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
+      "controls": [],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/dashboard-surfaces.spec.ts",
@@ -2099,16 +2081,29 @@
         "InventoryRoute"
       ],
       "methods": [],
-      "controls": [
-        {
-          "line": 18,
-          "tag": "a",
-          "label": "{prefix?'Back to My business':'Volver a Mi negocio'}",
-          "handler": "",
-          "destination": "{prefix+'/dashboard/pro?tab=pro_tools'}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/dashboard-surfaces.spec.ts",
+        "tests/e2e/marketplace-editors.spec.ts",
+        "tests/e2e/statistics-dashboard.spec.ts"
       ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/[locale]/dashboard/pro/layout.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Panel y publicaciones",
+      "route": null,
+      "exports": [
+        "NegocioLayout"
+      ],
+      "methods": [],
+      "controls": [],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/dashboard-surfaces.spec.ts",
@@ -2154,7 +2149,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 44,
+          "line": 45,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -55328,6 +55323,33 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/pro/en-panel-de-negocio.tsx",
+      "kind": "Componente",
+      "group": "Otros: clasificación manual pendiente",
+      "route": null,
+      "exports": [
+        "PaginaDeNegocio"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 12,
+          "tag": "a",
+          "label": "{volver.texto}",
+          "handler": "",
+          "destination": "{volver.href}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/pro/esign-requests.tsx",
       "kind": "Componente",
       "group": "Otros: clasificación manual pendiente",
@@ -63033,7 +63055,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 162,
+          "line": 204,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(item)}",
@@ -63041,7 +63063,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 173,
+          "line": 215,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(null)}",
@@ -63049,15 +63071,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 174,
+          "line": 216,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); irAMiPanel(false); }}",
+          "handler": "{(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); irAMiPanel(); }}",
           "destination": "{miPanel}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 190,
+          "line": 232,
           "tag": "button",
           "label": "{inicio ? t(\"backToPanel\") : volverA}",
           "handler": "{volver}",
@@ -63065,7 +63087,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 200,
+          "line": 242,
           "tag": "button",
           "label": "{tCabecera(\"assistant\")}",
           "handler": "{() => window.dispatchEvent(new Event(\"contratacr:open-ai\"))}",
@@ -63073,7 +63095,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 204,
+          "line": 246,
           "tag": "button",
           "label": "{t(\"openMenu\")}",
           "handler": "{() => setMenu(true)}",
@@ -63081,7 +63103,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 219,
+          "line": 261,
           "tag": "button",
           "label": "{volverA}",
           "handler": "{volver}",
@@ -63089,7 +63111,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 257,
+          "line": 277,
+          "tag": "div",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{alTocarEnlace}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 303,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(item)}",
@@ -63097,7 +63127,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 305,
+          "line": 351,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -63105,7 +63135,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 310,
+          "line": 356,
           "tag": "button",
           "label": "{textoCerrar}",
           "handler": "{cerrar}",
@@ -63113,7 +63143,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 312,
+          "line": 358,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); alSalir(); }}",
@@ -63140,7 +63170,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 41,
+          "line": 43,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{retry}",
@@ -67498,7 +67528,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 72,
+          "line": 74,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{access.retry}",
@@ -67506,7 +67536,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 72,
+          "line": 74,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>window.location.assign((en?'/en':'')+'/dashboard/profesional')}",
@@ -95880,7 +95910,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 15,
+          "line": 19,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClose}",
@@ -95888,7 +95918,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 26,
+          "line": 30,
           "tag": "span",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => e.stopPropagation()}",
@@ -95896,7 +95926,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 27,
+          "line": 31,
           "tag": "button",
           "label": "{t(educational ? \"educationAction\" : \"action\")}",
           "handler": "{(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}",
@@ -106931,12 +106961,32 @@
       "file": "tests/e2e/pro-panel-aparte.spec.ts",
       "cases": [
         {
-          "line": 16,
+          "line": 20,
           "title": "`«Mi negocio» is its own panel at ${width} px`"
         },
         {
-          "line": 51,
+          "line": 55,
           "title": "'The frame, the menu and the home are painted at once'"
+        },
+        {
+          "line": 61,
+          "title": "`The project and the other pages share the frame at ${width} px [${en?'en':'es'}]`"
+        },
+        {
+          "line": 98,
+          "title": "'«Equipo» opens without Pro, outside the frame, and starts no membership; a member of a company gets the frame of that company'"
+        },
+        {
+          "line": 118,
+          "title": "'In the iPhone app nothing of the panel is under the clock, and the bar of the app does not cover it'"
+        },
+        {
+          "line": 138,
+          "title": "'With access only for administrators, no page of the panel answers to a professional with Pro, and an administrator gets the frame'"
+        },
+        {
+          "line": 139,
+          "title": "process.env.PRO_ACCESS!=='admins'"
         }
       ]
     },
@@ -108583,6 +108633,15 @@
         {
           "line": 11,
           "title": "'Pro sales workspace: standalone quotes, optional billing and payments, compatible deep links and preserved private records'"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-salida.spec.ts",
+      "cases": [
+        {
+          "line": 12,
+          "title": "`Mi negocio is left from every screen, without a loop [${phone?'phone':'computer'}]`"
         }
       ]
     },
