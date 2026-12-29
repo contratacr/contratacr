@@ -6889,3 +6889,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Nueva cotización en escritorio, "Más opciones": "Válida hasta" se lee bien.
 - [ ] Si las cotizaciones no cargan, sale el aviso con "Reintentar".
 - [ ] En un proyecto, "Vista del cliente": mientras carga se ven esqueletos, sin texto "Cargando".
+
+## 29 dic: contacto del cliente en las cotizaciones, en la base cifrada (apagado)
+
+- Con `mode:quote` en `off` (como nace) no cambia nada. Para probarlo encendido: `docs/infra/datos-de-contacto.md`, "Cotizaciones" (SQL 953 y tablas 0003 en test).
+- [ ] Encendido: en Cotizaciones de un profesional se ven el teléfono y el correo del cliente; corregirlos y borrar una cotización se nota al momento.
+- [ ] Otra cuenta profesional no ve ni puede cambiar esa cotización; el cliente la ve igual que antes.
+- [ ] Volver a `off`: la lista queda igual.
+- Pruebas: `node --test tests/direct-chat/contacto-cotizaciones-d1.test.mjs`.
