@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,proSpaceBack,proGoToSection,proOpenFromHome,proSpaceTitle} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,proSpaceBack,proGoToSection,proOpenFromHome,proSpaceTitle,PRO_SPACE_HOME_URL} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Owner 2026-12-12: ContrataCR Pro is part of Mi panel. The business groups are Mi panel's own groups, every section
@@ -28,34 +28,34 @@ for(const language of ['es','en'] as const)test(`Business sections inside Mi pan
   onAppPageError(page,message=>errors.push(message));
   await gotoOK(page,prefix+'/dashboard/profesional?tab=home');
   const phone=(page.viewportSize()?.width??1366)<1024;
-  // No separate space: no «ContrataCR Pro» row, no «Inicio de Pro», no «Volver a ContrataCR», no Pro bars.
+  // One row opens the business panel: no «ContrataCR Pro» row, no «Inicio de Pro», no «Volver a ContrataCR», no Pro bars.
   // Owner 2026-12-12: Mi panel is production's list plus ONE row «Mi negocio»; no Citas row, no groups in it.
   await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toHaveText(en?/^My business$/:/^Mi negocio$/);
   await expect(page.getByTestId('panel-tab-pro_agenda')).toHaveCount(0);
   await expect(page.locator('[data-pro-hub-group]').filter({visible:true})).toHaveCount(0);
   await proOpenFromHome(page,en?'Customers':'Clientes',{en});
-  await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=pro_clients/);
+  await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_clients/);
   await expect(proSpaceTitle(page)).toHaveText(en?'Customers':'Clientes');
-  await expect(page.locator('[data-independent-pro], [data-pro-tab-bar]')).toHaveCount(0);
+  await expect(page.locator('[data-independent-pro]')).toHaveCount(1);await expect(page.locator('[data-pro-tab-bar], [data-dashboard-identity-card], [data-testid^="panel-tab-"]')).toHaveCount(0);
   await expect(page.getByText(/Volver a ContrataCR|Back to ContrataCR|Inicio de Pro|Pro home/)).toHaveCount(0);
   await page.getByRole('button',{name:en?'New customer':'Nuevo cliente',exact:true}).click();
   const form=page.getByRole('dialog',{name:en?'New customer':'Nuevo cliente',exact:true});
   await form.getByLabel(en?'Name':'Nombre',{exact:true}).fill('LOCAL UNSAVED PRO DRAFT');
   const path=page.url();
-  // Leaving the section with a draft is guarded (the group in the side menu on desktop, «←» on phones).
+  // Leaving the section with a draft is guarded (the section's row in the column on desktop, «←» on phones).
   await proGoToSection(page,'pro_projects',en?'Projects':'Proyectos',{en,dispatch:true});
   await expect(page).toHaveURL(path);await expect(form).toBeVisible();await expect(form.getByRole('alert')).toContainText(en?'Save or cancel':'Guarde o cancele');
   await form.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
   const discard=page.getByRole('dialog').last().getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true});await expect(discard).toBeVisible();await discard.click();await expect(form).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('pro-in-panel-'+language+'.png'),fullPage:false});
-  // The browser's back returns to the previous Mi panel screen (the group's screen), still in Mi panel.
-  await page.goBack();await expect(page).toHaveURL(/\/dashboard\/profesional\?(?:.*&)?grupo=sales/);await expect(page.locator('[data-pro-group-screen="sales"]')).toBeVisible();
-  await expect(proSpaceTitle(page)).toHaveText(en?'Customers and sales':'Clientes y ventas');
+  // The browser's back returns to the previous screen of the business: the home on a computer, the group's screen on a phone.
+  await page.goBack();if(phone){await expect(page).toHaveURL(/\/dashboard\/pro\?(?:.*&)?grupo=sales/);await expect(page.locator('[data-pro-group-screen="sales"]')).toBeVisible();}else await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
+  await expect(proSpaceTitle(page)).toHaveText(phone?(en?'Customers and sales':'Clientes y ventas'):(en?'My business':'Mi negocio'));
   // Phones: «←» goes group → «Mi negocio» → the panel list it was opened from (owner 2026-12-12).
-  if(phone){await proSpaceBack(page,en);await expect(proSpaceTitle(page)).toHaveText(en?'My business':'Mi negocio');await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=home/);}
-  // An old Pro address keeps its section, inside Mi panel.
-  await gotoOK(page,prefix+'/dashboard/pro?tab=pro_clients');await expect(proSpaceTitle(page)).toHaveText(en?'Customers':'Clientes');await expect(page.locator('[data-independent-pro]')).toHaveCount(0);
+  if(phone){await proSpaceBack(page,en);await expect(proSpaceTitle(page)).toHaveText(en?'My business':'Mi negocio');await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();await expect(page).toHaveURL(/\/dashboard\/profesional(?:\?tab=home)?$/);}
+  // Both addresses open the section in the business panel.
+  for(const place of ['pro','profesional']){await gotoOK(page,prefix+'/dashboard/'+place+'?tab=pro_clients');await expect(proSpaceTitle(page)).toHaveText(en?'Customers':'Clientes');await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_clients/);await expect(page.locator('[data-independent-pro]')).toHaveCount(1);}
   expect(writes).toEqual([]);expect(errors).toEqual([]);
   // Server-side access, including a preserved post-login destination.
   const anon=await browser.newContext({baseURL});others.push(anon);const anonymousPage=await anon.newPage();

@@ -66,8 +66,8 @@ test('An administrator with access keeps opening «Mi negocio» from the same ad
  test.setTimeout(150000);const owner=await enter(page,baseURL!,'admin');
  try{
   for(const prefix of ['','/en'])for(const path of ['/dashboard/profesional?tab=pro_tools','/dashboard/pro?tab=pro_tools']){
-   await page.goto(prefix+path);await expect(page.locator('[data-pro-tools] [data-pro-hub-group="sales"]').filter({visible:true}).first()).toBeVisible();
-   await page.waitForTimeout(800);const url=new URL(page.url());expect(url.searchParams.get('tab')).toBe('pro_tools');if(path.startsWith('/dashboard/pro?'))expect(url.pathname).toBe(prefix+'/dashboard/pro');
+   await page.goto(prefix+path);await expect(page.locator('[data-pro-tools]').filter({visible:true}).first()).toBeVisible();await expect(page.locator('[data-negocio-lateral] [data-pro-menu-group="sales"], [data-pro-tools] [data-pro-hub-group="sales"]').filter({visible:true}).first()).toBeVisible();
+   await page.waitForTimeout(800);const url=new URL(page.url());expect(url.searchParams.get('tab')).toBe('pro_tools');/* Both addresses end in the business panel (2026-12-29). */expect(url.pathname).toBe(prefix+'/dashboard/pro');
   }
  }finally{await cleanupDisposableAccount(owner);}
 });

@@ -4249,6 +4249,14 @@
     "retry": "Retry change",
     "refresh": "Refresh"
   },
+  "NegocioPanel": {
+    "backToPanel": "Back to My panel",
+    "backToHome": "Back to My business home",
+    "openMenu": "Open the My business menu",
+    "closeMenu": "Close the menu",
+    "menu": "My business sections",
+    "business": "Business"
+  },
   "ProRouteCopy": {
     "estimatesTitle": "Estimates | ContrataCR",
     "myProjectTitle": "My project | ContrataCR",

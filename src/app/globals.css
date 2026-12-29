@@ -1548,8 +1548,7 @@ body.ccr-native-app.ccr-native-fullscreen-layer nav.ccr-native-bottom-nav { disp
    trae un asistente. Las rutas donde no va están en lib/asistente/donde-se-muestra.ts. */
 html[data-keyboard-open] [data-asistente-boton],
 .contratacr-chat-thread-open [data-asistente-boton],
-.ccr-native-app [data-asistente-boton],
-body:has([data-pro-assistant-fab]) [data-asistente-boton] { display: none; }
+.ccr-native-app [data-asistente-boton] { display: none; }
 [data-asistente-boton] {
   /* Sobre la franja de contacto de un perfil, la barra de un negocio y el aviso de la app. */
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ccr-aviso-franja, 0px) + var(--ccr-aviso-barra-lugar, 0px) + var(--ccr-aviso-descarga, 0px) + 1rem);

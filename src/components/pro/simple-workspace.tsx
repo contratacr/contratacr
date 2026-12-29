@@ -2,6 +2,7 @@
 import {OpenOrdersCard} from './field-flow';
 import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {ProHubNav} from './management-shell';
+import {useIsProPhone} from './use-is-pro-phone';
 import {ProGroupRows,ProGroupSections} from './pro-panel-nav';
 import {proMenuGroups,proMenuGroupScreen} from '@/lib/pro/pro-menu';
 import {useProSimpleModeState} from '@/lib/pro/simple-mode-client';
@@ -35,7 +36,7 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const closePreparation=()=>{const params=new URLSearchParams(window.location.search);params.delete('prepararVisita');if(!window.dispatchEvent(new CustomEvent(PRO_BEFORE_PATH_CHANGE,{cancelable:true,detail:{path:window.location.pathname+'?'+params}})))return;closeProStep('prepararVisita');};
  // «Modo sencillo» (audit 2026-12-25): the menu of the mode. Not known yet (first visit of this browser): the shape of the
  // list waits once, so a new business never sees the whole menu shrink.
- const simple=useProSimpleModeState();
+ const simple=useProSimpleModeState(),phone=useIsProPhone();
  const groups=proMenuGroups(en,placeHub,simple===true),group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
  // today's work in Trabajo (in «Modo sencillo» both are on the home, under the rows), the follow-ups in Clientes y ventas, the first steps in Ayuda.
@@ -44,7 +45,8 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
    :simple===null?<PanelListSkeleton rows={8}/>
    :group?<ProGroupSections group={group} top={top} before={group.key==='settings'||group.key==='more'?<SimpleModeSwitch/>:undefined}/>
-   :<><ProStartButtons/><ProGroupRows groups={groups}/>{simple&&<><ProDay/><LeadFollowupSummary/></>}</>}
+   // On a computer the menu opens the sections without passing through a group's screen: its summaries are here in both modes.
+   :<><ProStartButtons/><ProGroupRows groups={groups}/>{simple?<><ProDay/><LeadFollowupSummary/></>:!phone&&<><OpenOrdersCard/><ProDay/><LeadFollowupSummary/></>}</>}
   {taskCenter&&!group&&params.get('prepararVisita')!=='1'&&<ProWelcome/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;

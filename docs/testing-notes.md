@@ -21,6 +21,19 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Selecciones: buscador y un solo botón de filtros en Tablero, Seguimiento y Todos los proyectos; Responsables se marca adentro y aplica al momento.
 - [ ] Los desplegables de todas las partes son los del sitio y guardan el valor elegido.
 
+## Mi negocio: panel aparte, como el de administración (2026-12-29)
+
+- [ ] Mi panel queda igual. Su fila "Mi negocio" (y la de Herramientas) abre otra página: `/dashboard/pro?tab=pro_tools`.
+- [ ] Computadora (1280 y 1440 px): columna azul a la izquierda con "Volver a Mi panel" y todas las secciones por grupo, la actual marcada; el contenido usa todo el ancho. Sin tarjeta del perfil, sin pasos faltantes y sin el menú de Mi panel.
+- [ ] Teléfono (390 px y app): cabecera azul fija con flecha, título, asistente y menú; debajo, la tira de secciones con la actual a la vista. El menú se cierra con la equis, tocando afuera y con "atrás", sin salir de la pantalla.
+- [ ] Flecha: sección → inicio de Mi negocio → Mi panel. Si la sección se abrió desde la pantalla de un grupo, vuelve a ese grupo. Con cambios sin guardar no se va y avisa.
+- [ ] Al cambiar de sección no se vuelve a dibujar el menú ni la cabecera; una sección visitada vuelve sin esqueleto.
+- [ ] Inicio: "Nueva solicitud", "Cotizar", "Agendar cita" y "Pregúntele al asistente". En computadora no se repiten los grupos; en teléfono sí están las filas.
+- [ ] Direcciones viejas: `/dashboard/profesional?tab=pro_clients` abre Clientes en el panel nuevo y `/dashboard/pro?tab=statistics` abre Mi panel. Con "atrás" no quedan dando vueltas.
+- [ ] Asistente: con Mi negocio abierto, "Abrir Clientes" cambia la sección sin cargar la página.
+- [ ] Modo sencillo, reservas y menú del restaurante, y miembro de un equipo: el menú muestra solo lo que corresponde.
+- [ ] En la app de iPhone y Android: la barra de abajo no aparece en Mi negocio y nada queda bajo la muesca ni bajo la barra de gestos.
+
 ## Mi negocio: lista de Proyectos y crear proyecto (2026-12-29)
 
 - [ ] Mi negocio, Proyectos: arriba "Crear proyecto", debajo el buscador y un solo botón de filtros. Adentro están Estado, Ordenar por, Tipo, Etiqueta, Responsable y la vista de lista o tablero. El número del botón dice cuántos filtros hay puestos.
@@ -61,6 +74,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Un currículum con el nombre dicho lo conserva al terminar ("ya con eso"), y no agrega "Busco trabajo de ..." si no se dijo.
 - [ ] "Just make it already", "suficiente, ya" e "imprímalo así" cierran el currículum.
 - [ ] Una carta de recomendación sin tiempo no queda en "durante.".
+
+## 29 dic: guías de precios, tarifas mínimas de odontología (asistente, ronda 114)
+
+- [ ] `/guias-de-precios/odontologia`: resina, consulta, blanqueamiento, cordal con cirugía, corona, nervio y extracción de una pieza muestran solo "Mínimo oficial" con su enlace; limpieza y cordal sin cirugía siguen con "Precio estimado". Abajo, "Referencia oficial" lista ocho.
+- [ ] `/guias-de-precios/ortodoncia`: la consulta muestra ₡36.000 como mínimo oficial; los frenillos siguen con estimado.
+- [ ] Asistente, "cuánto cuesta una calza" y "how much is a root canal": dice el mínimo oficial y abre la norma en SINALEVI.
 
 ## 29 dic: guías de precios, fechas de las tarifas oficiales (asistente, ronda 110)
 
@@ -6968,3 +6987,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En test, entrar con la cuenta de demostración y recorrer Mi panel, Mi negocio y la portada: la sesión sigue abierta.
 - [ ] Un archivo de `/_pro/_next/static/` que no existe responde 404 con `no-store`; uno que existe sigue guardándose un año.
 - Pruebas: `node --test tests/ci/worker-routes.test.mjs`.
+
+## 2026-12-29: Mi panel en computadora y asistente de Mi negocio
+
+- [ ] Mi panel en computadora: arriba a la derecha salen «Ver perfil» y «Compartir», sin «···». Compartir abre la misma ventana que en el teléfono.
+- [ ] Mi negocio usa el robot de siempre: en la esquina en computadora, en la cabecera en el teléfono. Ya no existe la hoja «Asistente de Mi negocio · Próximamente».
+- [ ] En el inicio de Mi negocio, «Pregúntele al asistente» abre esa misma ventana.
+- [ ] Buscar «buseta», «microbús» o «minivan» lleva a Transporte privado; «alquiler de busetas» a Alquiler de vehículos.
+- [ ] En Mi negocio, escribirle al asistente «quiero agregar un cliente», «crear una cotización», «quién me debe»: da el botón a esa pantalla. «Busco un plomero» sigue buscando.

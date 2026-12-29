@@ -6,7 +6,7 @@ import { proWaits } from "@/lib/pro/core/waits";
 import { PRO_ADMINS_ONLY, PRO_ENABLED, isProAdminGateExempt, isProOnlyPath } from "@/lib/pro/enabled";
 import { isVerifiedAdminRequest } from "@/lib/pro/admin-gate";
 import { askProGate, carryProKnown } from "@/lib/pro/request-gate";
-import { panelWithoutBusiness } from "@/lib/pro/business-tab";
+import { businessAddress, isBusinessTab, panelWithoutBusiness } from "@/lib/pro/business-tab";
 import { PRO_DEMO_ENABLED, isDemoBlockedWrite, isDemoSession } from "@/lib/pro/demo";
 import { proJobCanonicalPath, proJobRoutePath } from "@/lib/pro/job-route";
 import { MIDDLEWARE_PRINT_ROUTES, PRINT_NONCE_HEADER, newPrintNonce, printContentPolicy } from "@/lib/pro/print-csp";
@@ -202,6 +202,13 @@ export async function middleware(request: NextRequest) {
     if (!tab || tab === "quotes") {
       const target = request.nextUrl.clone();
       target.searchParams.set("tab", tab ? "pro_estimates" : "pro_tools");
+      return conCabecerasDeSeguridad(NextResponse.redirect(target, 307));
+    }
+    // «Mi negocio» is a panel of its own (owner 2026-12-29): a section of Mi panel asked for here opens in Mi panel. It never comes
+    // back: Mi panel only sends the business sections here, and those are the ones this rule leaves alone.
+    if (!isBusinessTab(tab)) {
+      const target = request.nextUrl.clone();
+      target.pathname = pathname.replace(/\/pro\/?$/, "/profesional");
       return conCabecerasDeSeguridad(NextResponse.redirect(target, 307));
     }
   }
@@ -599,7 +606,11 @@ export async function middleware(request: NextRequest) {
   // panel. Decided here so the section's name is never painted and the old address leaves no history entry. A signed-out
   // visitor already went to sign in above, with the address kept: a business link opened by an administrator still works.
   const panelNormal = !PRO_ENABLED || PRO_ADMINS_ONLY ? panelWithoutBusiness(pathname, request.nextUrl.searchParams) : null;
-  if (panelNormal && !(PRO_ENABLED && await isVerifiedAdminRequest(request))) return redirectKeepingCookies(panelNormal, request, response);
+  if (panelNormal) {
+    // The administrator goes to the section in its own panel; with PRO_ACCESS=all Mi panel does it once it knows the access.
+    const negocio = PRO_ENABLED && await isVerifiedAdminRequest(request) ? businessAddress(pathname + request.nextUrl.search) : null;
+    return redirectKeepingCookies(negocio ?? panelNormal, request, response);
+  }
 
   // A session cookie exists → validate / silently refresh it. If the token is
   // stale/invalid we recover gracefully: clear the bad cookie so the browser is

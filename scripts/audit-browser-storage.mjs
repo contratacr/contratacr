@@ -74,7 +74,6 @@ const reviewed = new Map([
   ["src/components/auth/session-mfa-gate.tsx", { count: 4, reason: "tab-scoped sessionStorage marker of the user id whose second step was already cleared in this tab, so the gate does not flash; the server still decides every request; no credentials, tokens or account-owned records" }],
   ["src/components/dashboard/panel-directorio.tsx", { count: 2, reason: "device-local flag that the person dismissed the directory card (1/0); no identity or account-owned records" }],
   ["src/components/directory/price-list-client.tsx", { count: 3, reason: "«Mi lista» of the price comparator without login: public product slugs and quantities on this device (also shareable as ?lista=); no identity or account-owned records" }],
-  ["src/components/pro/assistant/pro-assistant-fab.tsx", { count: 3, reason: "one flag: the floating assistant's first-visit hint was already shown on this device; no identity or account-owned records" }],
   ["src/components/pro/assistant/pro-assistant.tsx", { count: 2, reason: "optional device-only list of the last prompts typed to the Pro assistant, keyed by account id for separation; the actions themselves are server-side and confirmed there" }],
   ["src/components/pro/management-shell.tsx", { count: 2, reason: "presentation preference: which menu groups of «Mi negocio» are open; group keys only" }],
   ["src/components/pro/use-local-pro-access.ts", { count: 2, reason: "device hint that this account had Pro access last time, to paint the Pro menu without flicker; the server still authorizes every Pro request" }],

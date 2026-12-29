@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildGuides, checkOfficial, checkTerms, lightList, PENDING_LIMIT, sourceKey, checkGuideObservation, observationValue, placeOf, roundPrice, siteOf } from './service-prices/guide-rules.mjs';
-import { crDay, inForceOn, notExpired } from '../../src/lib/price-guides/official-minimum.mjs';
+import { crDay, inForceOn, notExpired, officialMinimumOver } from '../../src/lib/price-guides/official-minimum.mjs';
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
@@ -86,7 +86,9 @@ test('a fee schedule or a legal minimum is not listed as a market price, and a s
   const lee = (f) => JSON.parse(readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8'));
   const { guides } = lee('data.json');
   const market = guides.flatMap((g) => g.jobs.flatMap((j) => j.sources.map((s) => ({ job: j.id, ...s }))));
-  for (const g of guides) for (const o of g.official) for (const j of g.jobs) for (const s of j.sources) for (const n of [o.low, o.low * 1.13]) assert.ok(Math.abs(s.low - n) > 1, `${j.id}: ${s.name} is the official fee`);
+  // A schedule with a fee for each procedure (dental): the same amount for another procedure is not that fee, so a job is compared with its own.
+  const own = (g, j) => (['odontologia', 'ortodoncia'].includes(g.service) ? g.official.filter((o) => officialMinimumOver(g.official, j, 0) === o) : g.official);
+  for (const g of guides) for (const j of g.jobs) for (const o of own(g, j)) for (const s of j.sources) for (const n of [o.low, o.low * 1.13]) assert.ok(Math.abs(s.low - n) > 1, `${j.id}: ${s.name} is the official fee`);
   // Sources retired on 2026-12-24: the terms of one do not allow it, and the other two published the official fee.
   for (const url of ['numbeo.com', 'consultecnicosms.com']) assert.ok(!market.some((s) => s.url.includes(url)), url);
   assert.ok(!market.some((s) => s.job === 'consulta-legal' && s.url.includes('bufetedecostarica')));

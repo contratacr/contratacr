@@ -39,7 +39,7 @@ export const SECCIONES=[
  {id:'centro-negocio',nombre:'Centro del negocio (25 vistas: marketing, configuración, ayuda, próximamente)',raices:['company-hub.tsx']},
  {id:'edicion',nombre:'Edición de Pro',raices:['edition-settings.tsx']},
  {id:'trabajo-abierto',nombre:'Trabajo abierto (26 vistas)',raices:['pro-space.tsx','job-workspace.tsx']},
- {id:'asistente-viejo',nombre:'Asistente viejo',raices:['assistant/pro-assistant.tsx','assistant/pro-assistant-fab.tsx']},
+ {id:'asistente-viejo',nombre:'Asistente viejo',raices:['assistant/pro-assistant.tsx']},
 ];
 
 /** Reglas del contrato. Cada una: qué se busca y con qué se reemplaza. */

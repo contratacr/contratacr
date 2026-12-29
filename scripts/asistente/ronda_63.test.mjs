@@ -21,7 +21,7 @@ test('each question gets its own job of the guide',()=>van([
  /* Only one source since round 87. */['es',['cuanto cuesta una tutoria'],/no tengo un precio publicado/i,/₡/],
 ]));
 test('a low and a high that are the same amount have nothing between them',()=>van([
- ['es',['cuanto cuesta un tratamiento de nervio de una muela'],/₡150\.000 por trabajo \(5 fuentes\)\nLa mayoría publica ese monto/,/entre esos montos/],
+ ['es',['cuanto cuesta un examen de la vista'],/₡5\.000 por visita \(5 fuentes\)\nLa mayoría publica ese monto/,/entre esos montos/],
 ]));
 test('what was not confirmed is not said',()=>van([
  ['es',['mi vecino pone musica a todo volumen'],/Ministerio de Salud/,/Área Rectora/],

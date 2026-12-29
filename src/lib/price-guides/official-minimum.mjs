@@ -4,7 +4,20 @@
 /** The units of an official figure that measure the same as the unit of a job. */
 const SAME_UNIT = { hora: /^por hora/, sesion: /^por (sesión|consulta)/, visita: /^por (visita|sesión|consulta)/, tramite: /^por trámite/, mes: /^(por|al) mes/ };
 /** Jobs whose own minimum is known by its name: the others of the same unit are of other work. */
-const SAME_WORK = { sociedad: 'Constituir una sociedad' };
+const SAME_WORK = {
+  sociedad: 'Constituir una sociedad',
+  // The dental fee schedule names each procedure: a visit, a cleaning and an extraction have their own minimum.
+  'limpieza-dental': 'Limpieza profiláctica con flúor',
+  'resina-dental': 'Resina simple',
+  'consulta-dental': 'Consulta odontológica específica',
+  'consulta-ortodoncia': 'Consulta odontológica específica',
+  'blanqueamiento-dental': 'Blanqueamiento en sillón dental',
+  'cordal-cirugia': 'Cirugía de cordal impactada o mal ubicada',
+  'cordal-simple': 'Extracción simple',
+  'extraccion-dental': 'Extracción simple',
+  'corona-zirconio': 'Corona de zirconio o porcelana',
+  'nervio-muela': 'Endodoncia simple de una molar',
+};
 
 /**
  * The official minimum that the estimate starts below, or undefined. Of several of the same unit (areas, at home) the
