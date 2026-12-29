@@ -37,6 +37,7 @@ export function leerContada(dichos0:readonly string[]):Dictada|null{
  for(const x of dichos.slice(i)){
   const t=L(x);if(!/\d/.test(x)&&!/\b(?:iva|tax|vat)\b/.test(t)){if(NO_ES_SUYA.test(t)&&x===dichos[i])return null;const p=DE_QUIEN.exec(x.trim());if(p)k.cliente=p[1]!;else if(NOTA.test(t))k.nota=x.trim().replace(/^(?:(?:ah|y|ok|bueno|oh|and),? )+/i,'');
    /* «Quite la pintura»: a line that goes; the other readers know how to take it out. */else if(/\b(?:quit\w*|saqu\w*|elimin\w*|borr\w*|sin|ya no|olvid\w*|cancel\w*|remove|take (?:it |that )?out|drop|delete|without|forget)\b/.test(t)||x!==dichos[i]&&k.renglones.some(r=>L(r.que).split(' ').some(w=>w.length>3&&t.includes(w.slice(0,5)))))return null;continue;}
+  /* «Quítele 5 mil», «take 20 off»: an amount that comes off, never one more line. */if(x!==dichos[i]&&/^(?:(?:y|and|ahora|ok|bueno|mejor|ah),? )*(?:quit|rebaj|rest|baj|descuent|take|knock|subtract|remove|less\b|menos\b)/.test(t))return null;
   if(NO_ES_SUYA.test(t)||/[?¿]|%|\b(?:iva|tax|vat|horas?|hours?|hora|si|if|menos|less|mitad|half|metros?|m2|adelanto|total|entre|telefono|cedula|cuantos?|how much)\b/.test(t))return null;
   if(DOLARES.test(t))k.usd=true;if(COLONES.test(t)||/\b(?:thousand colones)\b/.test(t))k.crc=true;let previo='';
   for(const y0 of x.split(/\n|;|,(?!\d)|:|\s+(?:y|and|\+)\s+(?=\p{L})/iu).map(z=>z.trim().replace(/[.!]+$/,'')).filter(Boolean)){

@@ -2347,3 +2347,32 @@ Nota de quien corrigió: no hubo lector aparte.
 - Pide el nombre del cliente aunque ya venga en la cotización ("Ferretería El Roble").
 - "Where do they sell gas cylinders in Jacó?": con el modelo, la lista sale de todo el país.
 - Sin modelo: un recado en inglés ("write a message to my client...") no se escribe, y tras pedir una carta de recomendación, "trabajó conmigo en pintura" muestra pintores.
+
+## Ronda 112, distritos, montos falsos sin modelo y el cliente que ya venía (2026-12-29)
+
+28 conversaciones nuevas en español e inglés (`charlas/ronda112-2026-12-29.json`) y 10 de reserva (`-reserva`), corridas antes (`967830d5`) y después, con el modelo primero y sin modelo.
+
+### Lo que estaba mal
+- **Con el modelo, un distrito se perdía:** «ferretería en Jacó» o «propane in Sámara» sacaban la lista de todo el país. El modelo devuelve el lugar solo («Jacó») y así no se reconocía. Ahora vale el lugar como lo dijo la persona.
+- **Montos falsos sin modelo:** con «los precios ya traen IVA» calculaba el 13 % encima; «quítele 5 mil» en una proforma sumaba ₡5.000.
+- Sin modelo pedía el nombre del cliente que ya venía («cotización para Taller Hermanos Ruiz», «for Kevin Ortiz»). Con el modelo no se vio.
+- Sin modelo, o si el modelo falla: un recado en inglés no se escribía, una carta de recomendación contada en partes mostraba pintores y un recibo, jardineros (`recado-y-carta.ts`).
+- «Gas para la cocina» ofrecía un chef.
+
+### Medición
+Nota de quien corrigió: no hubo lector aparte.
+
+| Conversaciones bien | Antes | Después |
+|---|---|---|
+| 28 principales, con el modelo | 23 | 25 |
+| 28 principales, sin modelo | 10 | 22 |
+| 10 de reserva, con el modelo | 10 | 10 (sin cambios) |
+| 10 de reserva, sin modelo | 4 | 6 |
+
+- Sin modelo, contra el código de antes, en las charlas anteriores (2 336 conversaciones) cambiaron 5 respuestas: dos recibos, dos cartas y un recado que ahora se escriben.
+- Neuronas: unas 850 en la ronda; en el día de Cloudflare van unas 9 250 de 60 000 según lo anotado en la bitácora.
+
+### Abierto
+- Con el modelo: un recibo «a nombre de» se negó a escribirlo sin saber quién firma, y una carta de trabajo quedó dirigida a la persona recomendada. «Gas para la cocina en Jacó» no muestra lista.
+- Sin modelo: «add a note that it is valid 15 days» y «he wants it to include paint» quedan citados tal cual; «sell ice» ofrece impermeabilización; «write a text to Mr. Lee asking if...» no se escribe.
+- Dos ofertas para escoger («first guy…», «second one…») todavía se suman sin modelo (ya pasaba).

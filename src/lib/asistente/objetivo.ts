@@ -380,6 +380,8 @@ const HECHOS:[RegExp,string][]=[
  // In the catalogue the one who installs, checks and repairs is «Instalación de redes de GLP»; «servicio_gas» sells and fills cylinders, and it is only
  // for whoever has no other one (the first list, without the services that were approved later).
  [DE_TECNICO_DE_GAS,'instalacion_y_certificacion_de_red_de_gl'],[DE_TECNICO_DE_GAS,'servicio_gas'],
+ // «Gas para la cocina» is the cylinder, not a chef.
+ [/\b(?:gas (?:para|de) (?:(?:la|mi) )?cocin(?:a|ar)|cooking gas|gas for (?:my|the) (?:stove|kitchen))\b/,'servicio_gas'],
  // Bars to hold on to in the bathroom: whoever drills and fits them.
  [/\b(?:agarraderas?|agarradores|barras? (?:de (?:apoyo|seguridad|sujecion)|para (?:sostenerse|agarrarse))|pasamanos (?:para|en|de) (?:el |un )?(?:bano|ducha)|grab ?(?:bars?|rails?)|handrails? (?:in|for) (?:the |a |my )?(?:bath\w*|shower|toilet))\b(?!.{0,24}\b(?:puertas?|gavetas?|cajones|muebles?|bus|carro|doors?|drawers?|cabinets?|car)\b)/,'remodelacion'],
  // Lessons of a sport with no category of its own: sports training, and condiciones.ts says so.

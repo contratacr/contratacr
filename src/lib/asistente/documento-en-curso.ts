@@ -1,3 +1,4 @@
+import {lugarDe} from '@/lib/asistente/tools/buscar/entender';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {YA_SIN_MAS} from '@/lib/asistente/sin-cupo';
 import {soloCuanto} from '@/lib/asistente/conserva-lo-dicho';
@@ -393,6 +394,8 @@ function deCotizacion(k:EnCurso,x:string,l:L):void{
   if(/^(?:(?:mejor|actually|no|y|and) )*(?:sin (?:el )?(?:descuento|rebaja)|(?:forget|skip|without|no|olvide|quite) (?:the |el |la )?(?:discount|descuento|rebaja))$/.test(t)){k.datos=k.datos.filter(d=>!(d.parte==='condicion'&&/%/.test(d.texto)));k.quito=l==='es'?'Listo, va sin descuento.':'Done, no discount.';return;}}
  if(rebajaPedida(x)&&!/[;]|\. |,\s/.test(x)){const c=x.replace(/["“”]/g,'').trim();if(!k.dudas.includes(c))k.dudas.push(c);return;}
  const c0=CLIENTE.exec(x.replace(/(?:(?:mi|el|la|my|the)\s+)?(?:taller|empresa|negocio|local|compañ[ií]a|business|company|shop)\s+(?:se llama|es|is(?: called)?)\s+[^,.;]+/iu,' ')),para=!k.nombre&&!c0?/^\s*(?:es |it'?s )?(?:para|for) (?:(?:la|el|the) )?(\p{Lu}[\p{L}.&]*(?:\s+(?:(?:de|del|la|el|los|las|y)\s+)?\p{Lu}[\p{L}.&]*){0,4})\s*$/u.exec(x)?.[1]:null;if(para){k.nombre=para;return;}
+ /* «Cotización para Soda La Parada», «fence repair for Kevin Ortiz»: the client is there, and it is not asked for. */
+ if(k.doc==='cotizacion'&&!k.nombre&&!c0){const p=paraQuien(x);if(p){k.nombre=p.nombre;x=p.resto;}}
  if(edita(k,x,l)||/^\W*(?:(?:no|perd[oó]n|ah|sorry|oh|mejor|actually) ?,? ?)*(?:son|eran|it'?s|there(?:'s| are)|they are) \d+ \p{L}+\W*$/iu.test(x)&&cambiaCantidad(k,x)||corrige(k,x))return;
  if(!k.nombre&&/^\s*\p{Lu}\p{L}+(?:\s+(?:de\s+|la\s+)?\p{Lu}\p{L}+){1,3}\s*$/u.test(x)&&!TRABAJO_ES.test(plano(x))&&!TRABAJO_EN.test(plano(x))){k.nombre=x.trim();return;}
  let suyo=false;
@@ -440,6 +443,15 @@ const COPIE:Record<Doc,Record<L,string>>={cv:{es:'Puede copiar esto y pegarlo us
 /** With nothing in brackets, it does not send them to look for any. */
 const sinCorchetes=(x:string)=>x.replace(/; (?:cambie|change) [^:]*:$/,'');
 export const esTextoEnCurso=(d:string):boolean=>Object.values(COPIE).some(x=>d.startsWith(sinCorchetes(x.es))||d.startsWith(sinCorchetes(x.en)));
+/** Words with capitals after «para» or «for», in a message that asks for the quote or gives a price: a person or a business, not a day or a place. */
+const PARA_QUIEN=/(?<!\p{L})(?:para|for) (\p{Lu}[\p{L}&'’]*(?:\.? (?:(?:de|del|la|el|los|las|y|of|and) )*\p{Lu}[\p{L}&'’]*){1,4})(?!\p{L})/u;
+const NO_ES_NOMBRE=/\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre|january|february|march|april|june|july|august|september|october|november|december)\b/;
+export function paraQuien(x:string):{nombre:string;resto:string}|null{
+ if(!/\b(?:cotiz\w*|proforma|presupuesto|quote|estimate)\b/i.test(x)&&!/\d/.test(x))return null;
+ const m=PARA_QUIEN.exec(x),n=m?.[1]!.trim();
+ if(!n||NO_ES_NOMBRE.test(plano(n))||lugarDe(n)||TRABAJO_ES.test(plano(n))||TRABAJO_EN.test(plano(n)))return null;
+ return {nombre:n,resto:x.replace(m![0],' ').replace(/(cotizaci[oó]n|proforma|presupuesto)\s+por\s+/i,'$1 de ').replace(/\s+/g,' ').replace(/ ([,:;.])/g,'$1').trim()};
+}
 const punto=(x:string)=>/[.!?]$/.test(x)?x:`${x}.`,citas=(xs:readonly string[])=>[...new Set(xs)].slice(0,4).map(x=>`"${x}"`).join(', ');
 const de=(k:EnCurso,...ps:Parte[])=>k.datos.filter(d=>ps.includes(d.parte)).map(d=>d.texto);
 const MATERIALES=/\b(?:incluy\w* (?:los |el )?material\w*|con materiales?|(?:own|bring\w*|includ\w*) (?:my |the |own )*(?:suppl\w*|materials?|products?)|materials? included|material\w* (?:incluid\w*|aparte)|sin materiales?)\b/;

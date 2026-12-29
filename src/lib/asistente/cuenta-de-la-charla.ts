@@ -221,6 +221,9 @@ function lee(k:Lectura,texto0:string,ultima:string,esUltimo:boolean):void{
   }
  }
 }
+/** They said that the prices already bring the tax: of the chat, never of a sentence that says they do not. */
+const IVA_YA_DENTRO=/\b(?:ya |already )(?:traen?|llevan?|tienen?|viene[n]? con|has|have|includes?)\b[^.;]{0,20}\b(?:iva|vat|tax(?:es)?|impuestos?)\b|\b(?:iva|vat|tax(?:es)?|impuestos?) (?:ya )?(?:esta |viene |va |is |already )?inclu\w*|\binclu\w* (?:el |the )?(?:iva|vat|tax(?:es)?|impuestos?)\b|\b(?:ya (?:van? )?con (?:el )?iva|with (?:the )?(?:vat|tax) already)\b/;
+const sinIvaDentro=(x:string)=>!/\b(?:no|not|sin|without|dont|doesnt)\b/.test(x)&&IVA_YA_DENTRO.test(x);
 /** What the chat adds up to. null = the last message does not ask for it, or there is nothing to add up. */
 export function cuentaDeLaCharla(dichos:readonly string[],l:L,aclaro=false,/** Another reader is about to give a figure: what is pending counts even if this one was not asked. */siempre=false):DeLaCharla|null{
  const crudo=dichos.at(-1)??'';if(crudo.length>300)return null;const u=llano(crudo).replace(/[¿?¡!]/g,' ');
@@ -254,7 +257,9 @@ export function cuentaDeLaCharla(dichos:readonly string[],l:L,aclaro=false,/** A
  if(k.resta){out.push(es?`Menos ese gasto (${m(k.resta)}): ${m(T-k.resta)}.`:`Less that expense (${m(k.resta)}): ${m(T-k.resta)}.`);T-=k.resta;if(T<=0)return null;}
  if(k.desc){const d=T*k.desc/100;T-=d;out.push(es?`Con ${n(k.desc)} % menos (${m(d)}): ${m(T)}.`:`With ${n(k.desc)}% off (${m(d)}): ${m(T)}.`);}
  if(k.rebaja){out.push(es?`Con la rebaja: ${m(T)} − ${m(k.rebaja)} = ${m(T-k.rebaja)}.`:`With the discount: ${m(T)} − ${m(k.rebaja)} = ${m(T-k.rebaja)}.`);T-=k.rebaja;if(T<=0)return null;}
- if(soloIva&&!/\b(?:inclu\w*|con (?:el )?iva|with (?:the )?(?:tax|vat))\b/.test(todos.slice(0,-1).map(llano).filter(x=>/\b(?:ya|already|inclu\w*)\b/.test(x)).join(' '))){const d=T*0.13;out.push(es?`Solo el IVA: 13 % de ${m(T)} = ${m(d)}.`:`Only the VAT: 13% of ${m(T)} = ${m(d)}.`);if(sinMoneda)out.push(es?'¿Son colones o dólares?':'Is that in dollars or colones?');return {texto:out.join('\n'),suma:m(suma),cambiados:k.viejos.map(m),billetes:false,partes:0};}
+ /* With «plus VAT» said of something else in the same chat, it is not for this rule to say which is which. */const yaDentro=!k.iva&&todos.map(llano).some(sinIvaDentro);
+ if(soloIva&&yaDentro){const d=T-T/1.13;out.push(es?`El IVA ya va incluido: son ${m(d)} de ese monto, y ${m(T-d)} sin IVA.`:`The VAT is already included: it is ${m(d)} of that amount, and ${m(T-d)} without it.`);if(sinMoneda)out.push(es?'¿Son colones o dólares?':'Is that in dollars or colones?');return {texto:out.join('\n'),suma:m(suma),cambiados:k.viejos.map(m),billetes:false,partes:0};}
+ if(soloIva&&!yaDentro){const d=T*0.13;out.push(es?`Solo el IVA: 13 % de ${m(T)} = ${m(d)}.`:`Only the VAT: 13% of ${m(T)} = ${m(d)}.`);if(sinMoneda)out.push(es?'¿Son colones o dólares?':'Is that in dollars or colones?');return {texto:out.join('\n'),suma:m(suma),cambiados:k.viejos.map(m),billetes:false,partes:0};}
  if(k.iva){const d=T*0.13;T+=d;out.push(es?`Con el 13 % de IVA (${m(d)}): ${m(T)}.`:`With the 13% VAT (${m(d)}): ${m(T)}.`);}
  if(k.extra){const d=T*k.extra/100;out.push(es?`El ${n(k.extra)} % es ${m(d)}, y con eso son ${m(T+d)}.`:`${n(k.extra)}% is ${m(d)}, and with that it is ${m(T+d)}.`);T+=d;}
  if(k.pct){const d=T*k.pct/100;out.push(es?`El ${n(k.pct)} % es ${m(d)}.`:`${n(k.pct)}% is ${m(d)}.`);}

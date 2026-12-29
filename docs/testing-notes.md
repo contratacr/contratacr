@@ -4,6 +4,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 112: distritos, montos y textos sin modelo (2026-12-29)
+
+- [ ] "dónde hay una ferretería en Jacó" y "where can i get propane in Sámara": la lista es de esa zona, no de todo el país.
+- Sin modelo (cupo agotado):
+  - [ ] "instalar 5 lámparas a 7 mil, los precios ya traen IVA" y "cuánto es de IVA": ₡4.027 incluidos, no ₡4.550.
+  - [ ] Proforma de 35 mil y "quítele 5 mil": ₡30.000.
+  - [ ] "cotización para Taller Hermanos Ruiz por soldar un portón" no pregunta después cómo se llama el cliente.
+  - [ ] "write a message to my client Paul that the parts arrived..." escribe el recado; "change Thursday to Saturday" lo cambia.
+  - [ ] Carta de recomendación y luego "trabajó conmigo en jardinería": sale la carta, no jardineros.
+  - [ ] "recibo de 60 mil a nombre de Pablo Cruz por chapia" y "pagó la mitad": recibo de ₡30.000.
+
 ## Asistente, ronda 111: saldos, currículum y cierres (2026-12-29)
 
 - [ ] "La pintada son 325 mil y el adelanto es de 200 mil": quedan ₡125.000, nunca ₡525.000. Luego "me dio 120 mil, cuánto falta del adelanto": ₡80.000 y ₡205.000.
