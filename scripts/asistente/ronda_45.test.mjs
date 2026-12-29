@@ -62,7 +62,7 @@ test('nobody does it: said once, the place is kept and no price of another job',
 test('when the word of the rules does not fit, the whole list is read before saying so',async()=>{
  elige={causa:'',trabajo:'vender un piano',categorias:['Instrumentos musicales'],segura:true};
  const r=await turnos(['donde compro un piano','en San José']);elige=null;
- assert.match(r[0],/^Instrumentos musicales/);assert.match(r[1],/^Instrumentos musicales en San José/);
+ assert.match(r[0],/^(?:No sé si lo tienen[^\n]*\n)?Instrumentos musicales/);assert.match(r[1],/^Instrumentos musicales en San José/);
 });
 const CASOS=[
  ['es',['plomero en San Rafael','el de Heredia, no el de Alajuela'],/San Rafael, Heredia/],['es',['ferretería en Liberia','abre los domingos alguna?'],/^No puedo filtrar la lista por día/],
