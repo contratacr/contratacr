@@ -28,12 +28,10 @@ export function RegistrationGuard({ children }: { children: ReactNode }) {
     };
   }, [loading, pending, destination, pathname, router]);
   // The same skeleton the screen behind it shows next (2026-12-10): one drawing, never blank or another shape first.
-  // /dashboard/pro was already checked by the server (requirePro): the page draws its own wait, which can be the menu itself, and
-  // its code starts loading now instead of after the session.
+  // /dashboard/pro was already checked by the server (requirePro): its panel is in the HTML and only the body of the section waits.
   if (loading && !pending && pathname === "/dashboard/pro") return children;
   if (loading || pending) {
-    // /dashboard/pro is Mi panel too (2026-12-12): the same skeleton as /dashboard/profesional.
-    if (pathname === "/dashboard/profesional" || pathname === "/dashboard/pro") return <PanelRouteSkeleton />;
+    if (pathname === "/dashboard/profesional") return <PanelRouteSkeleton />;
     if (pathname.startsWith("/dashboard/pro/")) return <ProSkeleton label={t("loadingPro")} />;
     return <LienzoNeutro />;
   }

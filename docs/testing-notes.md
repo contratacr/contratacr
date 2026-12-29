@@ -4,6 +4,19 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio: panel aparte, como el de administración (2026-12-29)
+
+- [ ] Mi panel queda igual. Su fila "Mi negocio" (y la de Herramientas) abre otra página: `/dashboard/pro?tab=pro_tools`.
+- [ ] Computadora (1280 y 1440 px): columna azul a la izquierda con "Volver a Mi panel" y todas las secciones por grupo, la actual marcada; el contenido usa todo el ancho. Sin tarjeta del perfil, sin pasos faltantes y sin el menú de Mi panel.
+- [ ] Teléfono (390 px y app): cabecera azul fija con flecha, título, asistente y menú; debajo, la tira de secciones con la actual a la vista. El menú se cierra con la equis, tocando afuera y con "atrás", sin salir de la pantalla.
+- [ ] Flecha: sección → inicio de Mi negocio → Mi panel. Si la sección se abrió desde la pantalla de un grupo, vuelve a ese grupo. Con cambios sin guardar no se va y avisa.
+- [ ] Al cambiar de sección no se vuelve a dibujar el menú ni la cabecera; una sección visitada vuelve sin esqueleto.
+- [ ] Inicio: "Nueva solicitud", "Cotizar", "Agendar cita" y "Pregúntele al asistente". En computadora no se repiten los grupos; en teléfono sí están las filas.
+- [ ] Direcciones viejas: `/dashboard/profesional?tab=pro_clients` abre Clientes en el panel nuevo y `/dashboard/pro?tab=statistics` abre Mi panel. Con "atrás" no quedan dando vueltas.
+- [ ] Asistente: con Mi negocio abierto, "Abrir Clientes" cambia la sección sin cargar la página.
+- [ ] Modo sencillo, reservas y menú del restaurante, y miembro de un equipo: el menú muestra solo lo que corresponde.
+- [ ] En la app de iPhone y Android: la barra de abajo no aparece en Mi negocio y nada queda bajo la muesca ni bajo la barra de gestos.
+
 ## Mi negocio: lista de Proyectos y crear proyecto (2026-12-29)
 
 - [ ] Mi negocio, Proyectos: arriba "Crear proyecto", debajo el buscador y un solo botón de filtros. Adentro están Estado, Ordenar por, Tipo, Etiqueta, Responsable y la vista de lista o tablero. El número del botón dice cuántos filtros hay puestos.

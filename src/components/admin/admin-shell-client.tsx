@@ -6,6 +6,7 @@ import { IdCard, MessageCircle, ShieldCheck, Flag, Shield, Tag, Headset, Users, 
 import { useLinkStatus } from "next/link";
 import { Link } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
+import { PANEL_LATERAL, centrarEnElRiel } from "@/components/layout/panel-lateral";
 import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
@@ -127,11 +128,7 @@ function AdminShellContent({
   // the admin always sees where they are after navigating.
   const railRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const rail = railRef.current;
-    const current = rail?.querySelector<HTMLElement>("[data-admin-active='true']");
-    if (!rail || !current) return;
-    const target = current.offsetLeft - (rail.clientWidth - current.offsetWidth) / 2;
-    rail.scrollTo({ left: Math.max(0, target), behavior: "instant" });
+    centrarEnElRiel(railRef.current, railRef.current?.querySelector<HTMLElement>("[data-admin-active='true']"));
   }, [active]);
 
   const items: { id: AdminTab; label: string; icon: typeof ShieldCheck; href: string; badge: number }[] = [
@@ -173,17 +170,15 @@ function AdminShellContent({
       href={it.href}
       data-admin-active={active === it.id ? "true" : undefined}
       className={cn(
-        variant === "side"
-          ? "relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
-          : "relative flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap shrink-0 transition-colors",
+        variant === "side" ? PANEL_LATERAL.fila : PANEL_LATERAL.pestana,
         active === it.id
-          ? variant === "side" ? "bg-white/10 text-white" : "border-[#38bdf8] text-white"
-          : variant === "side" ? "text-white/55 hover:bg-white/5 hover:text-white" : "border-transparent text-white/60 hover:text-white"
+          ? variant === "side" ? PANEL_LATERAL.filaActiva : PANEL_LATERAL.pestanaActiva
+          : variant === "side" ? PANEL_LATERAL.filaInactiva : PANEL_LATERAL.pestanaInactiva
       )}
     >
-      {active === it.id && variant === "side" && <span className="absolute left-0 h-5 w-1 rounded-r bg-[#38bdf8]" aria-hidden />}
+      {active === it.id && variant === "side" && <span className={PANEL_LATERAL.marca} aria-hidden />}
       <span className="relative shrink-0">
-        <it.icon className={cn("h-4 w-4", active === it.id && "text-[#38bdf8]")} />
+        <it.icon className={cn("h-4 w-4", active === it.id && PANEL_LATERAL.iconoActivo)} />
         {it.badge > 0 && (
           <span className="absolute -right-2.5 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#38bdf8] px-1 text-center text-[9px] font-bold leading-none text-[#0f172a] ring-2 ring-[#0f172a]">
             {it.badge.toLocaleString("es-CR")}
@@ -198,23 +193,23 @@ function AdminShellContent({
   return (
     <div className="min-h-screen bg-white lg:flex">
       {/* ── Desktop sidebar ── */}
-      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0f172a] text-white">
-        <div className="shrink-0 px-5 py-4">
+      <aside className={cn(PANEL_LATERAL.columna, "lg:fixed lg:inset-y-0")}>
+        <div className={PANEL_LATERAL.cabeza}>
           <Link href="/admin" className="flex items-center gap-2">
             <ContrataCRLogo tone="dark" />
           </Link>
           <Link
             href="/"
-            className="mt-3 inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            className={PANEL_LATERAL.volver}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Volver a ContrataCR
           </Link>
         </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-2">
+        <nav className={PANEL_LATERAL.lista}>
           {GRUPOS_ADMIN.map((group, index) => (
-            <div key={group.label} className={index === 0 ? "" : "mt-4 border-t border-white/10 pt-3"}>
-              <p className="mb-1 px-3 text-[10px] font-semibold uppercase text-white/35">{group.label}</p>
+            <div key={group.label} className={index === 0 ? "" : PANEL_LATERAL.separador}>
+              <p className={PANEL_LATERAL.grupo}>{group.label}</p>
               <div className="space-y-0.5">
                 {/* En el orden del GRUPO, no en el de la lista de secciones. */}
                 {group.ids.map((id) => items.find((item) => item.id === id)).filter((item): item is (typeof items)[number] => !!item).map((item) => (
@@ -224,14 +219,14 @@ function AdminShellContent({
             </div>
           ))}
         </nav>
-        <div className="border-t border-white/10 p-3">
+        <div className={PANEL_LATERAL.pie}>
           <p className="break-words text-sm font-semibold leading-tight">{shortAdminName}</p>
           <p className="text-[11px] text-white/50">Administrador</p>
         </div>
       </aside>
 
       {/* ── Mobile top bar (horizontal scroll) ── */}
-      <header className="ccr-tope-seguro lg:hidden bg-[#0f172a] text-white">
+      <header className={PANEL_LATERAL.cabecera}>
         <div className="px-4 py-3 flex items-center justify-between">
           <Link href="/admin" className="flex items-center gap-2">
             <ContrataCRLogo tone="dark" />
@@ -240,7 +235,7 @@ function AdminShellContent({
             <ArrowLeft className="h-4 w-4" /> Volver a ContrataCR
           </Link>
         </div>
-        <div ref={railRef} className="scrollbar-none flex gap-1 overflow-x-auto px-2">
+        <div ref={railRef} className={PANEL_LATERAL.riel}>
           {/* El teléfono recorre las secciones en el MISMO orden de los grupos. */}
           {GRUPOS_ADMIN.flatMap((g) => g.ids).map((id) => items.find((it) => it.id === id)).filter((it): it is (typeof items)[number] => !!it).map((it) => navLink(it, "top"))}
         </div>
@@ -252,7 +247,7 @@ function AdminShellContent({
           (e.g. the verification-detail) get balanced side margins. Pages must NOT re-apply
           their own `max-w`/`mx-auto` — they inherit this. */}
       <main className="lg:ml-60 flex-1 min-w-0">
-        <div className="mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8 py-6">{children}</div>
+        <div className={PANEL_LATERAL.contenido}>{children}</div>
       </main>
     </div>
   );
