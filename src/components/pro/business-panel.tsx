@@ -13,11 +13,14 @@ import {clientWriteInputSchema} from "@/lib/pro/client-write-recovery";
 import {ProRecordCard} from "./record-card";
 import {ProMoreOptions,ProQuickContact} from "./pro-phone-kit";
 import {ProSectionActions} from "./section-actions";
-import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave} from "@/lib/pro/navigation";
+import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave,proEntryParent} from "@/lib/pro/navigation";
+import {jobDateSpan} from "@/lib/pro/job-open";
+import {PRO_JOB_SECTION,ProSectionTabContext} from "./use-pro-search-params";
 import {proJobRoutePath} from "@/lib/pro/job-route";
 import {AppointmentReschedule} from "./appointment-reschedule";
 import {WorkAcceptedEstimate} from "./work-accepted-estimate";
-import {JobWorkspace,jobSectionLabel} from "./job-workspace";
+import {JobWorkspace} from "./job-workspace";
+import {jobSectionLabel} from "@/lib/pro/job-sections";
 import {ProjectMenu} from "./project-menu";
 import {MenuFicha,type OpcionFicha} from "@/components/ui/menu-ficha";
 import {JobPageFrame} from "./job-page-frame";
@@ -83,7 +86,7 @@ import { ContactsOrganizerDialog } from "./round10-sales";
 import { ClientContactExtras } from "./client-contact-extras";
 import { AgendaCalendar } from "./agenda-calendar";
 import { proMoney } from "@/lib/pro/money";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale,useTranslations } from "next-intl";
 import {usePathname} from "next/navigation";
 import {useProSearchParams} from "./use-pro-search-params";
@@ -188,7 +191,8 @@ export function BusinessPanel({
   const agendaText=useTranslations("ProAgendaUX"),ux=useTranslations("ProUsability"),simple=useTranslations("ProSimple");
   // Project estimates live only in the independent Pro space (same rule as ProjectEstimates).
   // Round 9: the job's own route (/dashboard/pro/trabajo/<id>/<section>) is part of the Pro space.
-  const pathname=usePathname()??"",jobRoute=!!proJobRoute(pathname),proSpace=/\/dashboard\/pro$/.test(pathname)||jobRoute;
+  // In the panel of «Mi negocio» the section it is in decides, not the address: a hidden section must not change shape while a project is open.
+  const pathname=usePathname()??"",panelItem=useContext(ProSectionTabContext),jobRoute=panelItem===undefined?!!proJobRoute(pathname):panelItem===PRO_JOB_SECTION,proSpace=panelItem!==undefined||/\/dashboard\/pro$/.test(pathname)||jobRoute;
   const DetailFrame=jobRoute?JobPageFrame:Modal;
   const simpleMode=useProSimpleMode();
   const params = useProSearchParams();
@@ -293,6 +297,11 @@ export function BusinessPanel({
     if(['volverCitaSolicitud','volverDia','volverSolicitudManual','volverProyectos'].some(name=>params.get(name))){closeDetail();return;}
     // Round 9: the job is its own document. Opened from another Pro screen (task center, hours, avisos…),
     // «Volver» returns there: browser Back when still on the job's first entry, else that screen anew.
+    if(jobRoute&&panelItem===PRO_JOB_SECTION){
+      // Opened from a screen of this panel: that screen is still there, behind this one.
+      const from=proEntryParent();if(from&&!proJobRoute(new URL(from,window.location.origin).pathname)&&backPro(from))return;
+      navigatePro("pro_projects");return;
+    }
     if(jobRoute){
       let origin:string|null=null;try{const ref=document.referrer?new URL(document.referrer):null;origin=ref&&ref.origin===window.location.origin?proDashboardPath(ref.pathname+ref.search):null;}catch{origin=null;}
       if(origin&&!proJobRoute(new URL(origin,window.location.origin).pathname)&&new URL(origin,window.location.origin).searchParams.get('tab')!=='pro_agenda'){
@@ -308,7 +317,11 @@ export function BusinessPanel({
   // The address decides which record is open. It runs as an effect of `params`, always with this render's functions.
   const followAddress=()=>{
     const id=params.get(detailParam);
-    if(params.get("editar")||params.get("nueva")==="1"||params.get("movimiento")){setDetail(null);return;}
+    if(params.get("editar")||params.get("nueva")==="1"||params.get("movimiento")){
+      // The form of a project opens over it, also from a reloaded address: its record is what the form is filled with.
+      if(!jobRoute)setDetail(null);else if(id&&detail!==id)void openDetail(id,false);
+      return;
+    }
     if(id)void openDetail(id,false);
     else{detailRequest.current++;setDetail(null);setDetailBusy(false);setDetailFailed(false);}
   };
@@ -713,9 +726,7 @@ export function BusinessPanel({
     }).format(new Date(at));
   };
   // Same day: the date once and both times.
-  const dateSpan=(start:string,end:string)=>{const from=date(start),to=date(end);if(!start.trim()||!end.trim())return start.trim()?from:to;
-    const sameDay=Number.isFinite(Date.parse(end))&&agendaWallTime(start).slice(0,10)===agendaWallTime(end).slice(0,10);
-    return from+" – "+(sameDay?new Intl.DateTimeFormat(en?"en-US":"es-CR",{timeZone:"America/Costa_Rica",timeStyle:"short"}).format(new Date(end)):to);};
+  const dateSpan=(start:string,end:string)=>jobDateSpan(start,end,en);
   const workStatus=(work:Pick<Business["work"][number],"stage"|"cancelled">)=>work.cancelled?tr("Cancelada","Cancelled"):work.stage==='new'?tr("Nuevo","New"):work.stage==='quoting'?tr("En cotización","Quoting"):work.stage==='completed'?tr("Finalizada","Completed"):tr("Agendada","Scheduled");
   const workStarted=(work:Pick<Business["work"][number],"stage"|"cancelled"|"start"|"end">)=>!!(work.start||work.end||work.cancelled||work.stage==="completed");
   const money = proMoney;
@@ -802,7 +813,7 @@ export function BusinessPanel({
   const jobOptions:OpcionFicha[]=[];
   if(appointment&&agenda&&proSpace){
     const add=(id:string,Icon:typeof Pencil,texto:string,run:()=>void)=>jobOptions.push({id,icono:<Icon className="h-5 w-5"/>,texto,onSelect:()=>{if(nestedBlocked||saving||finishing||editing){warnNested();return;}run();}});
-    add("edit",Pencil,tr("Editar proyecto","Edit job"),()=>{setDetail(null);openEdit(appointment.id);});
+    add("edit",Pencil,tr("Editar proyecto","Edit job"),()=>{if(!jobRoute)setDetail(null);openEdit(appointment.id);});
     add("details",FilePenLine,tr("Editar detalles","Edit details"),()=>pushProParams({vistaTrabajo:"details"}));
     if(appointment.clientId)add("client",UserRound,tr("Ver cliente","View customer"),()=>navigate("pro_clients",{cliente:appointment.clientId}));
     if(appointment.quoteId||appointment.externalQuoteId)add("quote",FileText,tr("Ver cotización","View quote"),()=>navigate("quotes",{cotizacion:appointment.externalQuoteId||appointment.quoteId!,...(!appointment.externalQuoteId&&appointment.quoteId?{legacy:"1"}:{})}));
@@ -1104,8 +1115,8 @@ export function BusinessPanel({
             </Button>}</>}/>
           }
         >
-          {/* Carga inmediata (2026-11-29): the record waits with the prod skeleton. */}{detailBusy&&<PanelListSkeleton compacto rows={2} className="pt-1" />}
-          {!detailBusy&&(detailFailed||!(customer||product||appointment))&&<div className="space-y-3"><p role="alert">{ux("recordUnavailable")}</p><Button variant="secondary" onClick={()=>void openDetail(detail)}>{ux("retry")}</Button></div>}
+          {/* Carga inmediata (2026-11-29): the record waits with the prod skeleton. */}{detailBusy&&!jobRoute&&<PanelListSkeleton compacto rows={2} className="pt-1" />}
+          {!detailBusy&&(detailFailed||!(customer||product||appointment))&&<div data-job-unavailable className="space-y-3"><p role="alert">{ux("recordUnavailable")}</p><Button variant="secondary" onClick={()=>void openDetail(detail)}>{ux("retry")}</Button></div>}
           {customer && !detailFailed && (
             <div className="space-y-5">
               <ProQuickContact phone={customer.phone} email={customer.email}/>

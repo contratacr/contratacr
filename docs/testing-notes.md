@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+
+## Mi negocio: abrir un proyecto sin parpadeo (2026-12-29)
+
+- [ ] Desde Proyectos, tocar una fila: la cabecera y el menú no se mueven; nombre, cliente y fechas salen de una vez y hay un solo esqueleto hasta que todo está listo. El estado aparece una vez y no cambia.
+- [ ] Volver (flecha, atrás del navegador o gesto): la lista está en la misma altura, con sus filtros, sin esqueleto. Atrás y adelante entre lista, proyecto y sus partes no recargan la página.
+- [ ] Enlace directo o recargar un proyecto, una de sus partes o su formulario de edición: se abre en el panel. La flecha lleva a Proyectos.
+- [ ] Abrir el proyecto desde Citas, la ficha del cliente, Tareas y Solicitudes: la flecha vuelve a donde se abrió.
+- [ ] Si el proyecto no carga, lo dice con "Reintentar" y la flecha funciona.
+
 ## Mi negocio: ficha del cliente, "Más datos" y fechas (2026-12-29)
 
 - [ ] Ficha del cliente: Agendar cita, Estado de cuenta y Datos para cobros en filas; "Más datos del cliente" y "Acceso del cliente a sus proyectos" plegados; proyectos, recibos e historial en filas. Abajo, Editar y Crear cotización.

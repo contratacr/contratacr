@@ -15,6 +15,7 @@ import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {currentProPath,navigatePro,pushProParams} from '@/lib/pro/navigation';
 import {useProSearchParams} from './use-pro-search-params';
+import {rememberJobs} from '@/lib/pro/job-open';
 import {ProjectCreateDialog} from './project-create';
 import {projectStatuses,type Project,type ProjectStatus} from '@/lib/pro/projects';
 import {hubPageSchema,type HubPage,type HubRow,type HubSortKey} from '@/lib/pro/projects-hub';
@@ -65,12 +66,16 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
  const small=useIsSmallPhone(),[managersOf,setManagersOf]=useState<string|null>(null);
  const [selected,setSelected]=useState<string[]>([]),[managing,setManaging]=useState(false),[actionError,setActionError]=useState(false);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
+ // Coming back from a project (or saving in a row) reads the same list again: its rows stay as they are until the answer arrives.
+ const shown=useRef('');
  const load=useCallback(async(after?:number)=>{
-  const id=++sequence.current;setLoading(after?'more':'page');setError(false);
+  const key=JSON.stringify([statuses,query,typeFilter,tagFilter,managerFilter,sort,dir]),quiet=!after&&shown.current===key;
+  const id=++sequence.current;setLoading(after?'more':quiet?false:'page');setError(false);
   try{
    const params=new URLSearchParams({statuses:statuses.join(','),q:query,...after?{after:String(after)}:{},...typeFilter?{type:typeFilter}:{},...tagFilter?{tag:tagFilter}:{},...managerFilter?{manager:managerFilter}:{},...sort!=='default'?{sort,dir}:{}});
    const response=await fetch(api+'?'+params,{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(!response.ok)throw Error();
    const body=hubPageSchema.parse(await response.json());
+   if(active.current&&id===sequence.current){rememberJobs(body.items);shown.current=key;}
    if(active.current&&id===sequence.current)setPage(old=>after&&old?{...body,items:[...old.items,...body.items.filter(item=>!old.items.some(prior=>prior.id===item.id))]}:body);
   }catch{if(active.current&&id===sequence.current)setError({after});}
   finally{if(active.current&&id===sequence.current)setLoading(false);}

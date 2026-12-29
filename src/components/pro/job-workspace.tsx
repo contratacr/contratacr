@@ -6,6 +6,7 @@ import {Activity,BadgeDollarSign,CalendarRange,Camera,CheckSquare,ChevronRight,C
 import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
 import {rowIconTono} from '@/lib/visuals/row-icon';
 import {pushProParams} from '@/lib/pro/navigation';
+import {LABELS,views,type View} from '@/lib/pro/job-sections';
 import {useWorkMessagesUnread} from './work-messages';
 import {useProSearchParams} from './use-pro-search-params';
 import {JobChecklistSummary} from './job-checklist-summary';
@@ -14,16 +15,7 @@ import {WorkUpcoming} from './work-upcoming';
 import {WorkUpdatesSummary} from './work-updates';
 import {WorkActivity,WorkActivitySummary} from './work-activity';
 
-type View='summary'|'overview'|'activity'|'contracts'|'estimates'|'allowances'|'selections'|'moodboards'|'takeoffs'|'bids'|'schedule'|'tasks'|'updates'|'files'|'subs'|'messages'|'costs'|'budget'|'time'|'orders'|'invoices'|'credits'|'changes'|'delivery'|'client'|'notes'|'details';
-const views:View[]=['summary','overview','activity','contracts','estimates','allowances','selections','moodboards','takeoffs','bids','schedule','tasks','updates','files','subs','messages','costs','budget','time','orders','invoices','credits','changes','delivery','client','notes','details'];
-
-const LABELS:{es:Record<View,string>;en:Record<View,string>}={
- en:{summary:'Project',overview:'Overview',activity:'Activity',contracts:'Contracts',estimates:'Quotes',allowances:'Allowances',selections:'Selections',moodboards:'Idea boards',takeoffs:'Measurements',bids:'Bid requests',schedule:'Schedule',tasks:'Tasks',updates:'Daily log',files:'Files',subs:'Subcontractors',messages:'Messages',costs:'Costs & payments',budget:'Budget & forecast',time:'Time',orders:'Purchase orders',invoices:'Invoices',credits:'Credits & retainers',changes:'Changes',delivery:'Completion report',client:'Customer view',notes:'Notes and calls',details:'Project details'},
- es:{summary:'Proyecto',overview:'Resumen',activity:'Actividad',contracts:'Contratos',estimates:'Cotizaciones',allowances:'Montos previstos',selections:'Selecciones',moodboards:'Tableros de ideas',takeoffs:'Mediciones',bids:'Solicitudes de precio',schedule:'Cronograma',tasks:'Tareas',updates:'Bitácora',files:'Archivos',subs:'Subcontratistas',messages:'Mensajes',costs:'Costos y pagos',budget:'Presupuesto y previsión',time:'Horas',orders:'Órdenes de compra',invoices:'Cobros',credits:'Créditos y anticipos',changes:'Extras y cambios',delivery:'Constancia',client:'Vista del cliente',notes:'Notas y llamadas',details:'Detalles del proyecto'},
-};
 const ICONS:Record<View,LucideIcon>={summary:LayoutDashboard,overview:LayoutDashboard,activity:Activity,contracts:FileSignature,estimates:FileText,allowances:PiggyBank,selections:Tags,moodboards:Shapes,takeoffs:Ruler,bids:HandCoins,schedule:CalendarRange,tasks:CheckSquare,updates:Camera,files:FolderOpen,subs:Hammer,messages:MessageSquare,costs:Wallet,budget:TrendingUp,time:Clock,orders:ShoppingCart,invoices:Receipt,credits:BadgeDollarSign,changes:ListChecks,delivery:FileCheck2,client:Eye,notes:NotebookPen,details:Settings2};
-/** The name of the open section of a project, or null on the project itself: the header shows it and its arrow goes back to the project. */
-export function jobSectionLabel(view:string|null,en:boolean):string|null{return view&&view!=='summary'&&(views as string[]).includes(view)?LABELS[en?'en':'es'][view as View]:null;}
 /** «Modo sencillo»: its summary already has these rows. */
 const SIMPLE_LISTED:readonly View[]=['summary','overview','estimates','tasks','files','costs','invoices','notes','client','contracts','changes','delivery','activity','details'];
 

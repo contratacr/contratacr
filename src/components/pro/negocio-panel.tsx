@@ -22,7 +22,7 @@ import { backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, 
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
 import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
 import type { NegocioInicial } from "@/lib/pro/pro-space-profile";
-import { storeSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
+import { serverSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
 import { cn } from "@/lib/utils";
 import { irArriba, regresoPorHistorial } from "@/lib/volver-por-historial";
 import { openProMenuItem } from "./management-shell";
@@ -31,7 +31,10 @@ import { ProGroupRows } from "./pro-panel-nav";
 import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { useIsProPhone } from "./use-is-pro-phone";
-import { useProSearchParams } from "./use-pro-search-params";
+import { useJobSeed } from "./job-opening";
+import { openJobOf, useProSearchParams } from "./use-pro-search-params";
+import { PRO_JOB_BACK } from "@/lib/pro/job-open";
+import { jobSectionLabel } from "@/lib/pro/job-sections";
 
 // The sections are drawn in the browser only, so the server bundle of the Pro Worker does not carry them (size budget,
 // docs/infra/pro-worker-split.md). The frame, the menu, the title and the home are in the server's HTML.
@@ -65,15 +68,19 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
   const enInicio = tab === "pro_tools" && !preparando;
   const inicio = enInicio && !grupo;
 
-  // The server's answer is painted at once and stored for the sections; the request of this page keeps it current.
-  useLayoutEffect(() => { if (inicial.sencillo !== undefined) storeSimpleMode(inicial.sencillo); }, [inicial.sencillo]);
+  // The server's answer is painted at once and stored for the sections.
+  useLayoutEffect(() => { if (inicial.sencillo !== undefined) serverSimpleMode(inicial.sencillo); }, [inicial.sencillo]);
   const sencillo = (useProSimpleModeState() ?? inicial.sencillo) === true;
   const lugar = useProPlaceHub(true) ?? inicial.lugar;
   const grupos = useMemo(() => proMenuGroups(en, lugar, sencillo), [en, lugar, sencillo]);
   const items = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
-  const pestanaDelMenu = tab === "pro_estimates" ? "quotes" : tab;
+  // A project is one more screen of this panel: its name (or its open section) in this header, and «Proyectos» marked in the menu.
+  const proyecto = openJobOf(params);
+  const semilla = useJobSeed(proyecto);
+  const pestanaDelMenu = proyecto ? "pro_projects" : tab === "pro_estimates" ? "quotes" : tab;
   const activo = (item: ProMenuItem) => proHubItemActive(item, items, pestanaDelMenu, params);
-  const titulo = panelProTitle(en, lugar, tab, params, sencillo) ?? proMenuHomeLabel(en);
+  const titulo = proyecto ? jobSectionLabel(params.get("vistaTrabajo"), en) ?? semilla?.name ?? <span aria-label={en ? "Project" : "Proyecto"} className="ccr-skeleton-shimmer inline-block h-5 w-44 max-w-full rounded-full align-middle" /> : panelProTitle(en, lugar, tab, params, sencillo) ?? proMenuHomeLabel(en);
+  const volverA = proyecto ? (params.get("vistaTrabajo") ? t("backToProject") : t("backToList")) : t("backToHome");
 
   const { user } = useAuth();
   const actor = user?.id ?? cuenta ?? null;
@@ -84,7 +91,7 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
   const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
 
   // Every section opens at its top; coming back through the history keeps the place.
-  const pantalla = `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}`;
+  const pantalla = `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}|${proyecto ?? ""}`;
   const primera = useRef(true);
   useEffect(() => {
     const alAbrir = primera.current;
@@ -119,6 +126,11 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
 
   /** «←»: a step open inside the section → the section's origin (its group, when it was opened there) → the home → Mi panel. */
   function volver() {
+    if (proyecto) {
+      // The open project answers; while it is still loading, the arrow goes back to where it was opened from.
+      if (window.dispatchEvent(new Event(PRO_JOB_BACK, { cancelable: true }))) backPro(`${base}/pro?tab=pro_projects`);
+      return;
+    }
     if (inicio) { irAMiPanel(true); return; }
     if (enInicio) { proUp(null); return; }
     const delGrupo = panelProGroup(en, lugar, tab, params, sencillo) || null;
@@ -175,14 +187,14 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
 
       <header data-negocio-cabecera className={cn(PANEL_LATERAL.cabecera, "sticky top-0 z-40")}>
         <div className="flex min-h-16 items-center gap-1 px-1.5">
-          <button type="button" data-native-back="dashboard-section" aria-label={inicio ? t("backToPanel") : t("backToHome")} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
+          <button type="button" data-native-back="dashboard-section" aria-label={inicio ? t("backToPanel") : volverA} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
             <ArrowLeft className={CABECERA_GLIFO} />
           </button>
           <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1 text-white")}>{titulo}</h1>
           {/* The section's own «…» is drawn for a white header. */}
           <div className="flex shrink-0 items-center [&_[aria-haspopup]]:!bg-transparent [&_[aria-haspopup]]:!text-white">
             {hueco && telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
-            <div data-pro-section-actions-slot className="flex shrink-0" />
+            <div data-pro-section-actions-slot className={cn("flex shrink-0", proyecto && "min-h-11 min-w-11")} />
           </div>
           {conAsistente && (
             <button type="button" data-asistente-cabecera aria-label={tCabecera("assistant")} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
@@ -204,13 +216,13 @@ export function NegocioPanel({ cuenta, inicial }: { cuenta?: string; inicial: Ne
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
           <div className="mb-5 hidden min-h-11 items-center gap-2 lg:flex">
             {!inicio && (
-              <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={t("backToHome")} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
+              <button type="button" data-panel-desktop-back data-ccr-section-back aria-label={volverA} onClick={volver} className={cn(CABECERA_BOTON, "-ml-2")}>
                 <ArrowLeft className={CABECERA_GLIFO} />
               </button>
             )}
             <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{titulo}</h1>
             {hueco && !telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
-            <div data-pro-section-actions-slot className="flex shrink-0 items-center" />
+            <div data-pro-section-actions-slot className={cn("flex shrink-0 items-center", proyecto && "min-h-11 min-w-11")} />
           </div>
           <SaveStatusProvider>
             <div data-dashboard-current={tab} className="dashboard-section-content min-w-0">
