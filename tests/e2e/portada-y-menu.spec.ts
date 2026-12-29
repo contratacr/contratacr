@@ -289,7 +289,7 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     });
     // 2026-12-11 («Menú: Categorías primero»): the first row is «Categorías», a plain link to /servicios (with the
     // directory on the middleware may move it to /categorias).
-    await menu.getByRole("link", { name: /^Categorías$/ }).click();
+    await menu.getByRole("link", { name: /^Servicios$/ }).click();
     await expect(page).toHaveURL(/\/(servicios|categorias)/);
     expect(await page.evaluate(() => (window as unknown as { __vioInicio: boolean }).__vioInicio), "se vio el inicio antes de la sección").toBe(false);
     await expect.poll(() => menu.evaluateAll((es) => es.every((e) => getComputedStyle(e).visibility === "hidden"))).toBe(true);

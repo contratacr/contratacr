@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     locale,
     ruta: "/categorias",
     imagen: "/categorias/categorias",
-    titulo: en ? "Categories | ContrataCR" : "Categorías | ContrataCR",
+    titulo: en ? "Services | ContrataCR" : "Servicios | ContrataCR",
     descripcion: en ? "Every business section and every professional service in Costa Rica, in one place." : "Todas las secciones de negocios y todos los servicios profesionales de Costa Rica, en un solo lugar.",
   });
 }

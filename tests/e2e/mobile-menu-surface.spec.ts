@@ -28,7 +28,7 @@ for (const native of [false, true]) {
     const options=menu.getByRole('navigation').first().getByRole('link');
     await expect(options.first()).toHaveText('Inicio');await expect(options.first()).toHaveAttribute('href','/');
     const categories=options.nth(1);
-    await expect(categories).toHaveText('Categorías');await expect(categories).toHaveAttribute('href','/servicios');
+    await expect(categories).toHaveText('Servicios');await expect(categories).toHaveAttribute('href','/servicios');
     // 2026-12-16: no stagger. Options and footer are visible as the curtain opens, with no entrance animation of their own.
     expect(await body.evaluate(el=>[...el.querySelectorAll(':scope > nav > *, :scope > :not(nav)')].filter(n=>n.getAnimations().length>0||getComputedStyle(n).opacity!=='1').length)).toBe(0);
     // Geometry is checked once the curtain and the ☰→X morph settle.
@@ -74,7 +74,7 @@ for (const native of [false, true]) {
     await expect(page.locator('.ccr-native-search-panel')).toBeHidden();
     // «Categorías» closes the menu and opens the categories page.
     await button.click();
-    await menu.getByRole('link',{name:'Categorías',exact:true}).click();
+    await menu.getByRole('link',{name:'Servicios',exact:true}).click();
     await expect(menu).toBeHidden();
     await expect(page).toHaveURL(/\/servicios(?:\?|$)/);
     if(process.env.MENU_EVIDENCE_DIR){await button.click();await expect.poll(async()=>Math.round((await menu.boundingBox())!.x)).toBe(0);await page.screenshot({path:`${process.env.MENU_EVIDENCE_DIR}/${test.info().project.name}-${native?'native':'web'}.png`});await footer.screenshot({path:`${process.env.MENU_EVIDENCE_DIR}/${test.info().project.name}-${native?'native':'web'}-footer.png`});}
@@ -183,7 +183,7 @@ test('the browser back closes the menu, and a menu closed by its X leaves no ent
 
   // A menu link opens its page; back from it returns to this page, with the menu closed and nothing left over.
   await boton.click(); await expect(menu).toBeVisible();
-  await menu.getByRole('link', { name: 'Categorías', exact: true }).click();
+  await menu.getByRole('link', { name: 'Servicios', exact: true }).click();
   await expect(page).toHaveURL(/\/servicios(?:\?|$)/); await expect(menu).toBeHidden();
   await atras();
   await expect.poll(() => new URL(page.url()).pathname).toBe('/');

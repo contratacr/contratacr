@@ -260,9 +260,9 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
   const mobileGroup = mobileGroupKey
     ? mobileGroups.find((group) => group.key === mobileGroupKey) ?? null
     : null;
-  const servicesTitle = en ? "Categories" : "Categorías";
+  const servicesTitle = en ? "Services" : "Servicios";
   const serviceSearchPlaceholder = locale === "en" ? "What do you need today?" : "¿Qué necesita hoy?";
-  const serviceResultsTitle = locale === "en" ? "Matching categories" : "Categorías encontradas";
+  const serviceResultsTitle = locale === "en" ? "Matching services" : "Servicios encontrados";
 
   function submitSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -366,7 +366,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                   onClick={volverDelGrupo}
                   data-native-back="service-group"
                   className={cn(CABECERA_BOTON, "-ml-2.5 justify-self-start")}
-                  aria-label={locale === "en" ? "Back to categories" : "Volver a categorías"}
+                  aria-label={locale === "en" ? "Back to services" : "Volver a servicios"}
                 >
                   <ArrowLeft className={CABECERA_GLIFO} />
                 </button>

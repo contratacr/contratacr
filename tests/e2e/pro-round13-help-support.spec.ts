@@ -55,6 +55,16 @@ for(const language of ['es','en'] as const)test(`Round 13: help center, training
   await page.locator('[data-support-thread]').getByRole('button',{name:t('Enviar respuesta','Send reply')}).click();
   await expect(page.locator('[data-support-thread]')).toContainText(t('Gracias, ya funciona.','Thanks, it works now.'),{timeout:30000});
   await expectNoHorizontalOverflow(page);
+  // A suggestion (owner 2026-12-29): same thread and admin list, told apart by its subject, with no priority nor target.
+  await support.getByRole('button',{name:t('Tengo una sugerencia','I have a suggestion')}).click();
+  await expect(support.locator('[data-sla-target]')).toHaveCount(0);await expect(support.getByLabel(t('Prioridad','Priority'))).toHaveCount(0);
+  await support.getByLabel(t('¿Qué le gustaría tener?','What would you like to have?')).fill(t('Recordatorios por correo','Email reminders'));
+  await support.getByLabel(t('¿Para qué lo usaría?','What would you use it for?')).fill(t('Para no olvidar las visitas.','So I do not forget visits.'));
+  await support.getByRole('button',{name:t('Enviar sugerencia','Send suggestion')}).click();
+  await expect(support.locator('[data-support-notice]')).toContainText(t('su sugerencia','your suggestion'),{timeout:30000});
+  const suggestion=(await f.db.from('support_tickets').select('id,topic,pro_priority,subject').eq('user_id',f.owner.id).neq('id',ticket.id).single()).data!;
+  expect(suggestion).toMatchObject({topic:'pro',pro_priority:'normal'});expect(suggestion.subject).toContain(t('Sugerencia: Recordatorios','Suggestion: Email'));
+  await expect(support.locator(`[data-support-ticket="${suggestion.id}"]`)).toBeVisible();await expect(support.locator(`[data-support-ticket="${suggestion.id}"] [data-sla-state]`)).toHaveCount(0);
   // Validation and the open-ticket cap.
   expect((await page.request.post(origin+'/api/pro/company-support',{headers:h,data:{subject:'x',message:'hola',priority:'normal'}})).status()).toBe(400);
   expect((await page.request.post(origin+'/api/pro/company-support',{headers:h,data:{subject:'Asunto válido',message:'Mensaje válido',priority:'high'}})).status()).toBe(400);

@@ -34,7 +34,7 @@ export const REASON_LABELS:Record<RankingReason,{es:string;en:string}>={
  text_prefix:{es:'El nombre empieza con su búsqueda',en:'Name starts with your search'},
  text_word:{es:'El nombre contiene la palabra buscada',en:'Name contains the word you searched'},
  text_partial:{es:'El nombre contiene parte de su búsqueda',en:'Name contains part of your search'},
- text_keyword:{es:'Coincide con la categoría, marca o zona',en:'Matches the category, brand or area'},
+ text_keyword:{es:'Coincide con el tipo de negocio, marca o zona',en:'Matches the type of business, brand or area'},
  locality_district:{es:'Está en el distrito elegido',en:'In the chosen district'},
  locality_canton:{es:'Está en el cantón elegido',en:'In the chosen canton'},
  locality_province:{es:'Está en la provincia elegida',en:'In the chosen province'},
@@ -165,7 +165,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra,chain,branch}:{
       pills on the left and the buttons on the right at their own width. `flex-auto`, not `flex-1`: the pills keep their
       own width as basis, so buttons that do not fit go to the next line instead of covering them (2026-12-22). */}
   <div className="contents lg:mt-1 lg:flex lg:flex-wrap lg:items-center lg:gap-2">
-   {tags.length>0&&<ul className="hidden min-w-0 flex-auto flex-wrap items-center gap-1.5 lg:flex" aria-label={t('Categorías','Categories')}>
+   {tags.length>0&&<ul className="hidden min-w-0 flex-auto flex-wrap items-center gap-1.5 lg:flex" aria-label={t('Servicios','Services')}>
     {tags.map((x,i)=><li key={`${i}-${x}`} className={BIZ.chip} {...(i===0&&typeof item.attributes.kind==='string'?{'data-place-kind':String(item.attributes.kind)}:{})}>{x}</li>)}</ul>}
    <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2 lg:ml-auto lg:mt-0 lg:flex lg:justify-end lg:[&>*]:min-h-9 lg:[&>*]:w-auto lg:[&>*]:px-4"/>
   </div>

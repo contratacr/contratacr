@@ -63,7 +63,7 @@ test("desktop navbar: Categorías opens the service categories; the directory se
   // «Categorías» (no «Servicios» link any more) and opens the mega-menu, whose «Ver todas las categorías» goes to /servicios.
   await expect(header.getByRole("link", { name: /^Servicios$/ })).toHaveCount(0);
   const trigger = header.locator("button[data-nav-categorias]").filter({ visible: true });
-  await expect(trigger).toHaveText(/^Categorías/);
+  await expect(trigger).toHaveText(/^Servicios/);
   const all = page.locator("[data-mega-menu] [data-mega-all]");
   // Before hydration a click does nothing: repeated until the menu shows (a click right after a hover keeps it open).
   await expect(async () => {
@@ -86,7 +86,7 @@ test("desktop navbar: Categorías opens the service categories; the directory se
   await header.getByRole("button", { name: /^Explorar$/ }).click();
   await expect(header.locator("[data-explore-negocios]")).toHaveCount(0);
   // Owner 2026-12-22: Categorías is only in its own menu, not repeated in Explorar.
-  await expect(header.getByRole("link", { name: /^Categorías$/ })).toHaveCount(0);
+  await expect(header.getByRole("link", { name: /^Servicios$/ })).toHaveCount(0);
   await expect(header.getByRole("link", { name: /Negocios y lugares/ })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 });
@@ -166,16 +166,16 @@ test("mobile drawer: Categorías and then the entries of the computer Explorar m
   const drawer = page.getByRole("dialog", { name: /Men[uú]|Menu/i });
   // 2026-12-11 (testing-notes «Menú: Categorías primero»): «Buscar servicios» left the menu (the search is in the header)
   // and «Categorías» (/servicios) is the first row: Categorías, Empleos, Promociones, Solicitudes, Herramientas.
-  await expect(drawer.getByRole("link", { name: /^Categorías$|^Categories$/ })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: /^Servicios$|^Services$/ })).toBeVisible();
   await expect(drawer.getByRole("button", { name: /^Buscar servicios$|^Find services$/ })).toHaveCount(0);
   const orden = await drawer.locator("a, button").evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
   const posicion = (re: RegExp) => orden.findIndex((t) => re.test(t));
-  const entradas = [/^Categorías$|^Categories$/, /^Empleos$|^Jobs$/, /^Promociones$|^Promotions$/, /^Solicitudes$|^Requests$/, /^Herramientas$|^Tools$/].map(posicion);
+  const entradas = [/^Servicios$|^Services$/, /^Empleos$|^Jobs$/, /^Promociones$|^Promotions$/, /^Solicitudes$|^Requests$/, /^Herramientas$|^Tools$/].map(posicion);
   expect(entradas.every((n) => n >= 0), `entradas del menu: ${JSON.stringify(orden)}`).toBe(true);
   expect([...entradas].sort((a, b) => a - b)).toEqual(entradas);
   await expect(drawer.getByRole("link", { name: /Negocios y lugares|Businesses and places/ })).toHaveCount(0);
   // 2026-12-11: the categories row is named «Categorías» (was «Servicios»); it still opens /servicios.
-  await expect(drawer.getByRole("link", { name: /^Categorías$|^Categories$/ })).toHaveAttribute("href", /\/servicios$/);
+  await expect(drawer.getByRole("link", { name: /^Servicios$|^Services$/ })).toHaveAttribute("href", /\/servicios$/);
   await expect(drawer.getByRole("link", { name: /^Servicios$|^Services$/ })).toHaveCount(0);
   await expect(drawer.getByRole("link", { name: /Para negocios y profesionales|For businesses and professionals/ })).toHaveCount(0);
   await expect(drawer.getByRole("button", { name: /^Lugares$|^Places$/ })).toHaveCount(0);

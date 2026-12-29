@@ -450,7 +450,7 @@ test.describe("@seeded dashboard surfaces", () => {
     // The regression professional already has the five categories allowed: there the button says so instead of opening.
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
     await gotoOK(page, "/dashboard/profesional?tab=services");
-    await page.getByRole("button", { name: /Agregar categoría|Add category/i }).last().click();
+    await page.getByRole("button", { name: /Agregar servicio|Add service/i }).last().click();
     await expectVisibleText(page.locator("main"), /Puede tener hasta 5 categorías/, 30_000);
     const nueva = await createDisposableAccount({ prefix: "picker-scroll", professional: true });
     try {
@@ -461,8 +461,8 @@ test.describe("@seeded dashboard surfaces", () => {
     // En el teléfono el título de la sección va en la cabecera, fuera de <main>.
     await expectVisibleText(page.locator("body"), /Servicios|Services/i, 30_000);
 
-    await page.getByRole("button", { name: /Agregar categoría|Add category/i }).last().click();
-    const dialog = page.getByRole("dialog").filter({ hasText: /Agregar categoría|Add category/i }).first();
+    await page.getByRole("button", { name: /Agregar servicio|Add service/i }).last().click();
+    const dialog = page.getByRole("dialog").filter({ hasText: /Agregar servicio|Add service/i }).first();
     const scroll = dialog.locator('[data-testid="services-add-picker-scroll"], .overflow-y-auto').last();
 
     await expect(dialog).toBeVisible();
@@ -481,8 +481,8 @@ test.describe("@seeded dashboard surfaces", () => {
     expect(contained, "Add-service picker scroll area should stay inside the modal").toBe(true);
 
     await scroll.evaluate((node) => { node.scrollTop = node.scrollHeight; });
-    // The picker's last row is «¿No ve su categoría?» with «Sugerir categoría» (servicesEditor.suggestCategory, 2026-12-24).
-    await expect(dialog.getByRole("button", { name: /^(Sugerir categoría|Suggest a category)$/i }).first()).toBeVisible();
+    // The picker's last row is «¿No ve su servicio?» with «Sugerir categoría» (servicesEditor.suggestCategory, 2026-12-24).
+    await expect(dialog.getByRole("button", { name: /^(Sugerir servicio|Suggest a service)$/i }).first()).toBeVisible();
     await expectHealthyPage(page);
     } finally { await cleanupDisposableAccount(nueva); }
   });

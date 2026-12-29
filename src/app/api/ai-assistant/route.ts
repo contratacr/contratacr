@@ -819,10 +819,10 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(agreg|anad|sum|add).{0,12}(un |otro |mas |another |a )?(servicio|servicios|service|services)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "Para agregar un servicio abra su panel, entre a \"Categorías y servicios\" y toque \"Agregar categoría\": elija la categoría, describa lo que hace y ponga su precio de referencia. Aparece en su perfil y en las búsquedas de esa categoría.",
-      en: "To add a service open your panel, go to \"Categories and services\" and tap \"Add category\": pick the category, describe what you do and set a reference price. It shows on your profile and in searches for that category.",
+      es: "Para agregar un servicio abra su panel, entre a \"Servicios\" y toque \"Agregar categoría\": elija la categoría, describa lo que hace y ponga su precio de referencia. Aparece en su perfil y en las búsquedas de esa categoría.",
+      en: "To add a service open your panel, go to \"Services\" and tap \"Add category\": pick the category, describe what you do and set a reference price. It shows on your profile and in searches for that category.",
     },
-    cta: { es: "Ir a Categorías y servicios", en: "Open Categories and services" },
+    cta: { es: "Ir a Servicios", en: "Open Services" },
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=services`,
   },
   // CALIDAD Y CONFIANZA: cómo elegir, si hay garantía y qué hacer si algo sale
@@ -1734,7 +1734,7 @@ function normalizePayload(
       ...payload,
       action: "suggest_service",
       searchQuery: payload.searchQuery || message,
-      ctaLabel: locale === "en" ? "Suggest a category" : "Sugerir categoría",
+      ctaLabel: locale === "en" ? "Suggest a service" : "Sugerir servicio",
     };
   }
   if (includesAny(normalized, ["editar mis servicios", "administrar mis servicios", "servicios que ofrezco", "agregar otro servicio", "agregar un servicio", "agrego otro servicio", "agrego un servicio", "anadir otro servicio", "anadir un servicio", "anado otro servicio", "anado un servicio", "edit my services", "manage my services", "add another service", "add a service"])) {
@@ -2268,7 +2268,7 @@ export async function POST(req: Request) {
       payload.searchQuery = missingServiceName;
       payload.serviceId = null;
       payload.locationText = null;
-      payload.ctaLabel = locale === "en" ? "Suggest a category" : "Sugerir categoría";
+      payload.ctaLabel = locale === "en" ? "Suggest a service" : "Sugerir servicio";
     }
     if (!documented && !resolvedCategory.id && !explicitPublishIntent && genericUnclearRequest(rawMessage)) {
       payload.action = "answer";
