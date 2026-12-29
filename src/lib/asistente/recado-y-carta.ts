@@ -128,6 +128,9 @@ export function recibo(dichos:readonly string[],l:L):string|null{
   const t=llano(y).replace(/[.!]+$/,''),c=/^(?:(?:no|me equivoque|perdon|sorry),? )?(?:change it to|make it|it was|its|son|es|fueron|era[n]? de|era[n]?|cambielo a|mejor) \$?((?:[a-z]+ ){0,3}(?:mil|millones|millon)|\d[\d.,]*(?: ?(?:millones|millon))?(?: \d[\d.,]*)?(?: ?(?:mil|k))?)(?: (?:colones|dollars?|dolares))?(?:,? sorry)?$/.exec(t);
   if(c){v=numerosDichos(c[1]!)[0]!.valores[0]!;if(v<(usd?10:500))return null;nota='';continue;}
   if(/^(?:(?:ya|solo|me) )*(?:pago|dio|paid)(?: me)? (?:la mitad|half)$/.test(t)){nota=es?`Es la mitad de ${m(v)}; queda pendiente ${m(v/2)}.`:`It is half of ${m(v)}; ${m(v/2)} is still due.`;v/=2;continue;}
+  /* «Solo pagó 150, el resto la otra semana»: what came in, of the amount the receipt had. */
+  const solo=/^(?:(?:pero|but|al final|actually) )?(?:(?:(?:s?he|they|el|ella) )?(?:solo |solamente |only )(?:me )?(?:pago|dio|paid)(?: me)?(?: only| solo)?) \$?(\d[\d.,]*(?: ?(?:mil|k))?)(?: (?:colones|dollars?|dolares))?(?:,? (?:(?:y )?(?:el resto|lo demas)|(?:and )?the rest)\b.*)?$/.exec(t);
+  if(solo){const pago=numerosDichos(solo[1]!)[0]?.valores[0]??0,de=total||v;if(!(pago>0&&pago<de))return null;total=de;v=pago;nota='';continue;}
   const enMes=DE_MES.exec(t)?.[1];if(enMes){const par=Object.entries(MES).find(([a,b])=>a===enMes||b.toLowerCase()===enMes)!,uno=es?par[0]:par[1],delConcepto=new RegExp(`\\b(?:${Object.keys(MES).join('|')}|${Object.values(MES).join('|')})\\b`,'i');/* «Alquiler de diciembre»: the month is of what is paid, not of the date. */if(delConcepto.test(por))por=por.replace(delConcepto,uno);else mes=uno;continue;}
   const con=PAGO_CON.find(([re])=>re.test(y)&&!y.replace(re,'').replace(/^\s*(?:fue|it was)\b/i,'').replace(/[\s.!]+/g,''));if(con){pagado=es?con[1]:con[2];continue;}
   /* «El cliente es Gerardo Vindas», «pagó un señor Mauricio, en efectivo»: who paid. */

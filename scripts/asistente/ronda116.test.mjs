@@ -76,3 +76,10 @@ const {conPrecioNuevo}=await cargar(new URL('../../',import.meta.url))('lib/asis
 test('the tax after a price that went up is over the new price only',()=>{
  assert.deepEqual(conPrecioNuevo(['mano de obra 80 mil, materiales 45 mil','los materiales subieron a 52 mil','y agréguele el IVA']),['mano de obra 80 mil, materiales 52 mil','y agréguele el IVA']);
 });
+
+test('«only paid» after a receipt keeps the total and what is still due (seen in the reserve)',()=>{
+ const en='make a receipt for 200 dollars from Tom Baker for surf lessons';
+ assert.match(recibo([en,'he only paid 150, the rest next week'],'en'),/sum of \$150 for surf lessons\.\nThe total is \$200; \$50 is still due\./);
+ assert.match(recibo(['haga un recibo de 90 mil a nombre de Ana Mora por pintura','solo pagó 40 mil, el resto el viernes'],'es'),/₡40\.000 por pintura\.\nEl total es ₡90\.000; quedan pendientes ₡50\.000\./);
+ assert.equal(recibo([en,'he only paid 250'],'en'),null);
+});

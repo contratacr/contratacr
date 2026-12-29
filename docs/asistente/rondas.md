@@ -2477,11 +2477,14 @@ Con el currículum abierto, «yo hacía las cotizaciones en una ferretería» se
 - Las 10 de reserva salieron iguales antes y después: estos arreglos no alcanzan frases no vistas. La mejora medida es solo sobre lo que se miró al corregir.
 - El lector bajó «licencia de moto» de 3 a 2: el modelo dio otra respuesta en esa corrida; el código de antes da la misma.
 - Vio que sin modelo el IVA seguía sobre el precio viejo. Se corrigió después de su nota, igual que el marchamo con el modelo (decía no tener la fecha, que sí está verificada; salió en la reserva).
+- Después de la nota se corrigió además «solo pagó 150, el resto...» tras un recibo (perdía el total). Sale de la reserva (r02): ya no cuenta como no vista.
+- La nota del lector es anterior a ese arreglo, al del IVA y al del marchamo, y cubre solo las 19 que cambiaron.
 - Sin modelo, en las charlas anteriores (5 217 conversaciones, 15 524 turnos) cambian recibos, cartas, cotizaciones con renglones y algunos currículums; se leyeron y se corrigieron cuatro cambios malos antes de dejarlo.
-- Pruebas: 1 822 del asistente bien; en `tests/ci` falla solo `section-impact` (su commit de muestra no está en este clon); `tsc`, `text:check` y `lint:i18n` bien. `verify-display-quotes` no corre aquí (falta `rg` para node).
+- Pruebas: 1 823 del asistente bien; en `tests/ci` falla solo `section-impact` (su commit de muestra no está en este clon); `tsc`, `text:check` y `lint:i18n` bien. `verify-display-quotes` no corre aquí (falta `rg` para node).
 - Neuronas: unas 1 200 en la ronda; en el día de Cloudflare van unas 12 500 de 60 000 según lo anotado.
 
 ### Abierto
-- Sin modelo: «currículum: chofer, licencia B3, 10 años» y «ya» deja solo la licencia; carta de renuncia y el nombre después no se entienden; «cobrarle a Pablo los 35 mil» sale genérico; «he only paid 150» después de un recibo muestra colchones.
-- Con el modelo: «Total: 121.» sin signo de dólar; la licencia de moto no dice dónde se consulta el costo.
+- Sin modelo: «currículum: chofer, licencia B3, 10 años» y «ya» deja solo la licencia; carta de renuncia y el nombre después no se entienden; «cobrarle a Pablo los 35 mil» sale genérico.
+- A propósito, sin modelo el currículum ya no escribe «en pandemia estuve parado»; el lector lo contó como dato perdido.
+- Con el modelo: «Total: 121.» sin signo de dólar; «cuánto cuesta sacar la licencia de moto» a veces contesta sobre «gestoría de trámites», que no es lo preguntado (también con el código de antes).
 - Los currículums dictados sin modelo siguen siendo frases sueltas.
