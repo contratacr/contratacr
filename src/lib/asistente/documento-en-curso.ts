@@ -3,6 +3,7 @@ import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {YA_SIN_MAS} from '@/lib/asistente/sin-cupo';
 import {soloCuanto} from '@/lib/asistente/conserva-lo-dicho';
 import {sinLoQueNoEra} from '@/lib/asistente/dato-corregido';
+import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {ANTES_EN,CIERRELO,COMPLETA,HECHO,PALABRA_SOLA,PREGUNTA_DE,QUITA,SALTA,TERMINO,loQueQuiere,type Pide} from '@/lib/asistente/documento-por-partes';
 import {conCambiosDeIdea} from '@/lib/asistente/cambia-de-idea';
 import {pctDe,rebajaPedida,rebajaResuelta} from '@/lib/asistente/rebaja';
@@ -126,7 +127,7 @@ const COTIZAR_ERA_SU_TRABAJO=/\b(?:(?:yo )?(?:hacia|preparaba)\b.*\bcotizaciones
 /** The document that is open and all they told of it, oldest first. null = none. */
 export function documentoEnCurso(dichos:readonly string[],texto:string,l:L,/** The tool that was opened after each of `dichos`. */abrio?:readonly (Doc|null)[],/** What was asked just before each of `dichos`, and before `texto`. */pidio?:readonly (Pide|null)[]):EnCurso|null{
  if(!NOMBRA.test(texto)&&!dichos.some(x=>NOMBRA.test(x))&&!abrio?.some(Boolean)&&!cobraACliente(texto)&&!dichos.some(x=>cobraACliente(x)))return null;
- const xs=[...dichos,texto].map(x=>sinLoQueNoEra(x).replace(/^\W*(?:(?:bueno|ok|listo|ya)[\s,]+)*(?:sigamos|seguimos|continuemos|sigo)\s*[:,.]\s*(?=\S+ \S+ \S+)/iu,'').replace(/^\W*(?:ya )?no (?:tengo|hay) (?:nada )?m[aá]s[\s,.;]+(?=\S)/iu,y=>CIERRELO.test(plano(x))?'':y)),ts=xs.map(plano),/* What was said of another matter in between is not of the document. */aparte=new Set<number>();let doc:Doc|null=null,desde=-1,previo:{doc:Doc;desde:number;hasta:number}|null=null;const cierra=(i:number)=>{if(doc)previo={doc,desde,hasta:i};doc=null;desde=-1;};
+ const xs=[...dichos,texto].map(x=>sinLoQueNoEra(x).replace(/^\W*(?:(?:bueno|ok|listo|ya)[\s,]+)*(?:sigamos|seguimos|continuemos|sigo)\s*[:,.]\s*(?=\S+ \S+ \S+)/iu,'').replace(/^\W*(?:(?:ya )?no (?:tengo|hay) (?:nada )?m[aá]s|nothing else|nada m[aá]s)[\s,.;]+(?=\S)/iu,y=>CIERRELO.test(plano(x))?'':y)),ts=xs.map(plano),/* What was said of another matter in between is not of the document. */aparte=new Set<number>();let doc:Doc|null=null,desde=-1,previo:{doc:Doc;desde:number;hasta:number}|null=null;const cierra=(i:number)=>{if(doc)previo={doc,desde,hasta:i};doc=null;desde=-1;};
  for(let i=0;i<xs.length;i++){
   const t=ts[i]!,cv=CV.test(t),carta=CARTA.test(t)&&!OTRA_CARTA.test(t),cobra=cobraACliente(xs[i]!),cot=cobra?.como==='abre'||/* «¿Cuánto le cobro…?», and then their own price. */cobra?.como==='pregunta'&&numerosDichos(xs[i+1]??'').some(n=>n.monto||enDolares(xs[i+1]!,n))&&!/\?/.test(xs[i+1]!)&&!/\b(?:me|nos) (?:cobr|pid|cotiz)\w*|\b(?:busco|ocupo|necesito|looking for|i need)\b/.test(ts[i+1]!)||COTIZA.test(t)||VUELVE_A_COTIZAR.test(t)||COTIZA_HACER.test(t)&&/^(?:(?:y|and) )?(?:son|es|serian?|sale en|cobro|le cobro|its|it is|that is) (?:[a-z]+ ){0,2}\d/.test(ts[i+1]??'')||/* «Cotización de un portón», «vale 480 mil»: who says the price is who does it. */COTIZA_COSA.test(t)&&/^(?:(?:y|and) )?(?:(?:lo |la |se )?(?:son|vale|cuesta|cobro|le cobro|sale en|dejo en)|its|it is|that is) (?:[a-z]+ ){0,2}\d[\d.,]* ?(?:mil|colones|dolares|dollars|bucks|usd)?\b/.test(ts[i+1]??'')||COTIZA_TAL.test(t)&&ts.slice(i,i+4).some(y=>ES_DE_CLIENTE.test(y))||/^(?:(?:hi|hello|hey|i need a|need a|a) )*(?:quote|estimate) for\b/.test(t)&&ts.slice(i,i+4).some(y=>/\b(?:client|customer)(?:s name)? (?:is|name)\b/.test(y))||/\b(?:need|want|ocupo|necesito|quiero)(?: \w+){0,2} (?:quote|estimate|cotizacion)\b/.test(t)&&/\b(?:for|para) (?:an?|una?|mi|my|the|la|el) (?:lady|client\w*|customer|guy|neighbou{0,1}r|senora?|vecin[oa])\b/.test(t);
   // «Olvide el cv, mejor busco trabajo»: it names the document to leave it.
@@ -201,8 +202,18 @@ function porPartes(k:EnCurso,x:string,l:L,p:Pide|null,v:{antes:EnCurso['datos'];
  /* The name was asked: «Rosa», «Dan Cole», «maria solis». */if(v.nombre&&!k.nombre&&!TERMINO.test(t)&&!NADA.test(t)&&!ESTADO.test(t)&&!/^(?:gracias|thanks)\b/.test(t)&&(/^\s*\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,3}\s*$/u.test(x)||p==='nombre'&&/^\s*\p{L}{3,}(?:\s+\p{L}{3,})?\s*$/u.test(x)&&!ESTUDIO.test(t)&&!DISPONE.test(t)&&!/\b(?:only|solo|actually|mejor|todavia|later|luego|despues|tambien|also|please|porfa|eso|that|this|esto)\b/.test(t))&&!(l==='en'?TRABAJO_EN:TRABAJO_ES).test(t)&&!IDIOMA.test(t)&&!(ESTUDIO.test(t)&&t.split(' ').length<2)&&!/\b(?:no|not|dont|que|what|para|for)\b/.test(t)){k.nombre=x.trim().split(/\s+/).map(M).join(' ');return true;}
  return false;
 }
+/** Ways of telling a job that the reading of a resume or a letter lost (round 116). Their words, moved or left out; nothing added. */
+function comoSeLee(x:string,doc:Doc):string{
+ /* «Se llama Josué», of whose resume it is. In a letter it can be who is recommended, or the company. */const nombre=doc==='cv'?/^\s*[Ss]e llama ((\p{Lu}\p{Ll}+)(?: \p{Lu}\p{Ll}+){0,3})[.!]?\s*$/u.exec(x):null;
+ let y=(nombre&&esDePila(plano(nombre[2]!))?`Me llamo ${nombre[1]}`:x)
+  /* «En pandemia estuve parado y después…»: the time without work is not a job. */.replace(/(?:(?:yo )?trabaj[eé] )?(?:en|durante) (?:la )?pandemia estuve (?:parad[oa]|sin (?:trabajo|brete)) y (?:despu[eé]s|luego) /iu,'')
+  /* «Con mi hermano 3 años soldando»: with whom goes after what. */.replace(/^\s*(con (?:mi|un|una) \p{L}+),? ((?:(?:\d+|un|dos|tres|cuatro|cinco) (?:años?|meses) )?\p{L}+(?:ando|iendo)\b.*?)([.!]*)$/iu,(_,con,que,fin)=>`${que} ${con.toLowerCase()}${fin}`);
+ /* With one year only, «since then» is that one; with two, it is not known which. */const anios=y.match(/\b(?:19|20)\d\d\b/g),anio=anios?.length===1?/\bin ((?:19|20)\d\d)\b.*\bsince then\b/i.exec(y)?.[1]??/\ben ((?:19|20)\d\d)\b.*\bdesde entonces\b/i.exec(y)?.[1]:undefined;
+ if(anio)y=y.replace(/\bsince then\b/i,`since ${anio}`).replace(/\bdesde entonces\b/i,`desde ${anio}`);
+ return y;
+}
 function leeTodo(doc:Doc,ys:readonly string[],l:L,pidio?:readonly (Pide|null)[]):EnCurso{
- const idea=doc==='cotizacion'?conCambiosDeIdea(conCadaUna(ys,l)):null,xs:readonly string[]=idea?.xs??ys;
+ const idea=doc==='cotizacion'?conCambiosDeIdea(conCadaUna(ys,l)):null,xs:readonly string[]=idea?.xs??(doc==='cv'||doc==='carta'?ys.map(y=>comoSeLee(y,doc)):ys);
  const k:EnCurso={doc,datos:[],nombre:null,puesto:null,lugar:null,empresa:null,dudas:[],fuera:[],sinHacer:[],deOtro:false};
  const dePersona=doc==='cv'||doc==='carta',v={antes:[] as EnCurso['datos'],recien:false,nombre:false};let foto:EnCurso['datos']=[];
  for(const [i,y0] of xs.entries()){v.recien=JSON.stringify(foto)!==JSON.stringify(k.datos);v.antes=foto;foto=k.datos.map(d=>({...d}));v.nombre||=pidio?.[i]==='nombre';k.parte=undefined;const /* «Cotización: lavar un velero, 140 mil»: the job is after it. */x0=doc==='cotizacion'?y0.replace(/^\W*(?:cotizaci[oó]n|proforma|presupuesto|quote|estimate)\s*:\s*(?=\p{L}{3})/iu,''):y0;let x=sinContacto(x0.replace(VOLVI,''));if(!/[\p{L}\d]/u.test(x))continue;
