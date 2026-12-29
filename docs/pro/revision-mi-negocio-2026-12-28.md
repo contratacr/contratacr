@@ -295,7 +295,7 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/walk/` (`clients-
 
 - `pro-first-day` se detenía al compartir porque la prueba no elegía "Correo del cliente y código de acceso" (la opción por enlace es la primera a propósito). Corregida la prueba. No ha corrido completa de principio a fin: compartir, aceptar, proyecto, tarea, horas, gasto y cobro directo pasaron en una corrida; importe acordado, abono, estadísticas, equipo y plan de pagos quedan sin ver.
 - En una corrida, al abrir las horas de un trabajo se abrió "Nueva cita" vacía: los campos de fecha guardaban un borrador al montarse (en desarrollo, donde los efectos corren dos veces). Corregido; guardar una cita ya no deja borrador.
-- Sin resolver: en `pro-private-estimates-journey`, el caso de solicitud no enviada con origen archivado espera que el editor se cierre y sigue abierto, igual que con el código anterior a estos cambios. Sus otros casos y `pro-before-after` no completaron (esperas agotadas): sin comprobar.
+- Sin resolver: en `pro-private-estimates-journey`, el caso de solicitud no enviada con origen archivado espera que el editor se cierre y sigue abierto, igual que sin los cambios de Cotizaciones y proyecto (comparado contra el commit de Citas, no contra el inicio de la rama). Sus otros casos y `pro-before-after` quedan sin conclusión (esperas agotadas).
 - `pro-appointment-schedule` buscaba un desplegable que ya no existe; actualizado y pasa (es y en).
 
 ## Para continuar
