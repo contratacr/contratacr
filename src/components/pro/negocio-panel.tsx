@@ -256,7 +256,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
       </header>
       {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("backToPanel")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, irAMiPanel)} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
 
-      <main id="contenido" className="min-w-0 flex-1">
+      <main id="contenido" className="min-w-0 flex-1 pb-24">
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>
           <div className={"mb-5 hidden min-h-11 items-center gap-2 lg:flex"}>
             {!inicio && (
