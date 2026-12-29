@@ -61,18 +61,6 @@
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] :is([data-task-row-job], [data-task-row-info]) { padding-left: 1.75rem; color: #52627a; font-size: 13px; }
   :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] [data-task-row-job] > p:first-child { font-weight: 500; }
 
-  /* ── A project: its main sections as plain rows; the rest behind «Todas las secciones». ── */
-  [data-job-workspace-nav][data-compact] { gap: 0; }
-  [data-job-workspace-nav][data-compact] [data-job-workspace-group-label],
-  [data-job-workspace-nav][data-compact] button:not([data-job-main]),
-  [data-job-workspace-nav][data-compact] [data-job-workspace-group]:not(:has([data-job-main])) { display: none; }
-  [data-job-workspace-nav][data-compact] [data-job-workspace-group] > div { display: block; }
-  [data-job-workspace-nav][data-compact] button[data-job-main] {
-    display: flex; width: 100%; min-height: 3rem; align-items: center; gap: 0.5rem; border-width: 0 0 1px; border-radius: 0;
-    padding-left: 0; padding-right: 0; color: #162543; font-size: 15px;
-  }
-  [data-job-workspace-nav][data-compact] button[data-job-main]::after { content: "›"; margin-left: auto; color: #94a3b8; font-size: 22px; line-height: 1; }
-
   /* ── A form that is written inside a page takes the whole screen, with «Guardar» fixed below. ── */
   :is([data-independent-pro],[data-pro-panel]) [data-work-task-form] { position: fixed; inset: 0; z-index: 90; overflow-y: auto; margin: 0; border: 0; border-radius: 0; background: #fff; padding: calc(var(--ccr-safe-top, env(safe-area-inset-top, 0px)) + 1rem) 1rem 7rem; }
   :is([data-independent-pro],[data-pro-panel]) [data-work-task-form] [data-work-task-actions] { position: fixed; left: 0; right: 0; bottom: 0; border-top: 1px solid #e8edf3; background: #fff; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); }

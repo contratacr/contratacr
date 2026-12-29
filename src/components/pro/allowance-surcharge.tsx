@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {surchargeDetailSchema,surchargeResultSchema,surchargeSendSchema,type AllowanceItem,type SurchargeDetail} from '@/lib/pro/allowances';
 
@@ -72,8 +73,8 @@ export function AllowanceSurcharge({accountId,workId,item,disabled}:{accountId:s
    <h5 className="font-bold text-[#162543]">{c.title}</h5>
    <p className="text-sm text-[#52627a]">{c.intro(proMoney(diff/100))}</p>
    {detail.estimates.length===0?<p data-allowance-surcharge-none className="text-sm font-semibold text-[#7a4b00]">{c.none}</p>:<fieldset disabled={busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <label className="block text-sm font-semibold">{c.estimate}<select data-allowance-surcharge-estimate value={estimateId} onChange={e=>setEstimateId(e.target.value)} className={field}>{detail.estimates.map(e=><option key={e.id} value={e.id}>{e.title+' · '+c.lines(e.lineCount)+' · '+proMoney(e.totalCents/100)}</option>)}</select></label>
-    <label className="block text-sm font-semibold">{c.tax}<select data-allowance-surcharge-tax value={tax} onChange={e=>setTax(Number(e.target.value))} className={field}>{VAT.map(v=><option key={v.bp} value={v.bp}>{en?v.en:v.es}</option>)}</select></label>
+    <label className="block text-sm font-semibold">{c.estimate}<Desplegable className="mt-1" data-allowance-surcharge-estimate value={estimateId} onChange={e=>setEstimateId(e.target.value)}>{detail.estimates.map(e=><option key={e.id} value={e.id}>{e.title+' · '+c.lines(e.lineCount)+' · '+proMoney(e.totalCents/100)}</option>)}</Desplegable></label>
+    <label className="block text-sm font-semibold">{c.tax}<Desplegable className="mt-1" data-allowance-surcharge-tax value={tax} onChange={e=>setTax(Number(e.target.value))}>{VAT.map(v=><option key={v.bp} value={v.bp}>{en?v.en:v.es}</option>)}</Desplegable></label>
    </fieldset>}
    <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>{setOpen(false);setError('');pending.current=null;setUncertain(false);}}>{c.cancel}</Button>
     <Button type="button" data-allowance-surcharge-confirm disabled={busy||!estimateId||detail.estimates.length===0} onClick={()=>void submit()}>{busy?c.saving:c.confirm}</Button></div>

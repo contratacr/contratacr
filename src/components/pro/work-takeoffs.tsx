@@ -5,6 +5,8 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {currentProPath,navigatePro} from '@/lib/pro/navigation';
 import {
  formatMilli,formatQuantity,milliToInput,parseMilli,previewTakeoff,roundCoordinate,takeoffColors,takeoffDetailSchema,takeoffMutationResultSchema,takeoffMutationSchema,unitLabel,
@@ -375,7 +377,7 @@ function TakeoffsSession({accountId,workId,onStateChange}:{accountId:string;work
  return <section data-takeoffs className="min-w-0 space-y-5">
   {dialogNode}
   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-   <div className="min-w-0"><h3 className="text-lg font-bold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+   <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
    <div className="shrink-0">
     <input ref={fileInput} data-takeoff-upload type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void upload(file);}}/>
     <Button type="button" className="min-h-11 w-full sm:w-auto" disabled={locked||!!form||drawing.length>0} onClick={()=>fileInput.current?.click()}>{uploading?c.uploading:c.upload}</Button>
@@ -383,7 +385,7 @@ function TakeoffsSession({accountId,workId,onStateChange}:{accountId:string;work
    </div>
   </div>
   <p className="text-xs text-[#52627a]">{c.uploadHelp}</p>
-  {jobFiles&&<div data-takeoff-job-files className="space-y-2 rounded-xl border border-dashed border-[#d7e1ea] p-3">{jobFiles==='loading'?<PanelListSkeleton compacto rows={3} />:jobFiles==='error'?<p role="alert" className="text-sm text-[#9b2c2c]">{en?'Could not load the job files.':'No se pudieron cargar los archivos del proyecto.'}</p>:jobFileOptions.length?<label className="block text-sm font-semibold text-[#162543]">{en?'Photo or plan image already in Files':'Foto o imagen de plano ya subida en Archivos'}<select data-takeoff-job-file className={field} value="" disabled={locked} onChange={event=>void chooseJobFile(event.target.value)}><option value="">{en?'Choose a file…':'Elija un archivo…'}</option>{jobFileOptions.map(file=><option key={file.id} value={file.id}>{file.name}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'JPG images of this job that are not a plan yet. For a PDF, use "Upload plan" and choose the page.':'Imágenes JPG de este proyecto que todavía no son un plano. Para un PDF use "Subir plano" y elija la página.'}</span></label>:<p className="text-sm text-[#52627a]">{en?'This job has no images in Files that can be used as a plan.':'Este proyecto no tiene imágenes en Archivos que se puedan usar como plano.'}</p>}</div>}
+  {jobFiles&&<div data-takeoff-job-files className="space-y-2 rounded-xl border border-dashed border-[#d7e1ea] p-3">{jobFiles==='loading'?<PanelListSkeleton compacto rows={3} />:jobFiles==='error'?<p role="alert" className="text-sm text-[#9b2c2c]">{en?'Could not load the job files.':'No se pudieron cargar los archivos del proyecto.'}</p>:jobFileOptions.length?<label className="block text-sm font-semibold text-[#162543]">{en?'Photo or plan image already in Files':'Foto o imagen de plano ya subida en Archivos'}<Desplegable className="mt-1" data-takeoff-job-file value="" disabled={locked} onChange={event=>void chooseJobFile(event.target.value)}><option value="">{en?'Choose a file…':'Elija un archivo…'}</option>{jobFileOptions.map(file=><option key={file.id} value={file.id}>{file.name}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'JPG images of this job that are not a plan yet. For a PDF, use "Upload plan" and choose the page.':'Imágenes JPG de este proyecto que todavía no son un plano. Para un PDF use "Subir plano" y elija la página.'}</span></label>:<p className="text-sm text-[#52627a]">{en?'This job has no images in Files that can be used as a plan.':'Este proyecto no tiene imágenes en Archivos que se puedan usar como plano.'}</p>}</div>}
   {pdfBusy==='opening'&&<p role="status" className="text-sm text-[#52627a]">{c.pdf.opening}</p>}
   {pdf&&<section data-takeoff-pdf aria-labelledby="takeoff-pdf-title" className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4">
    <div className="min-w-0"><h4 id="takeoff-pdf-title" className="font-bold text-[#162543]">{c.pdf.title}</h4><p data-takeoff-pdf-summary className="break-words text-sm text-[#52627a]">{c.pdf.summary(pdf.name,pdf.pages)}</p></div>
@@ -448,10 +450,9 @@ function TakeoffsSession({accountId,workId,onStateChange}:{accountId:string;work
      send={<SendPanel c={c} en={en} detail={detail} measurements={planMeasurements} chosen={chosen} target={target} disabled={locked||!!form||drawing.length>0} saving={saving} onTarget={setTarget} onSend={()=>void sendToEstimate()}/>}/>
    </div>
   </section>}
-  <details data-takeoff-history className="rounded-2xl border border-[#d7e1ea] bg-white p-3">
-   <summary className="min-h-11 cursor-pointer py-2 font-semibold text-[#162543]">{c.history}</summary>
+  <FilaPlegable montada titulo={c.history} atributos={{'data-takeoff-history':''}}>
    {detail.history.length?<ol className="mt-2 space-y-1 text-sm">{detail.history.map(row=><li key={row.actionId} data-takeoff-history-entry={row.action} className="flex flex-wrap justify-between gap-x-3 border-t border-[#eef2f6] py-1.5 text-[#162543]"><span>{c.actions[row.action]}</span><span className="text-[#52627a]">{stamp(row.at,en)}</span></li>)}</ol>:<p className="mt-2 text-sm text-[#52627a]">{c.historyEmpty}</p>}
-  </details>
+  </FilaPlegable>
  </section>;
 }
 
@@ -552,7 +553,7 @@ function CalibrationForm({c,form,saving,disabled,canClear,onChange,onSubmit,onCa
   <h5 className="font-bold text-[#162543]">{c.calibrationTitle}</h5>
   <div className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-semibold text-[#162543]">{c.realLength}<input ref={lengthRef} data-takeoff-field="calibrationLength" inputMode="decimal" className={field} maxLength={16} value={form.draft.length} onChange={event=>onChange({...form.draft,length:event.target.value})}/></label>
-   <label className="block text-sm font-semibold text-[#162543]">{c.unit}<select data-takeoff-field="calibrationUnit" className={field} value={form.draft.unit} onChange={event=>onChange({...form.draft,unit:event.target.value as TakeoffUnit})}><option value="m">{c.meters}</option><option value="ft">{c.feet}</option></select></label>
+   <label className="block text-sm font-semibold text-[#162543]">{c.unit}<Desplegable className="mt-1" data-takeoff-field="calibrationUnit" value={form.draft.unit} onChange={event=>onChange({...form.draft,unit:event.target.value as TakeoffUnit})}><option value="m">{c.meters}</option><option value="ft">{c.feet}</option></Desplegable></label>
   </div>
   <div className="flex flex-wrap gap-2">
    <Button type="submit" className="min-h-11" disabled={disabled||form.draft.points.length!==2}>{saving?c.saving:c.saveScale}</Button>
@@ -577,19 +578,19 @@ function MeasurementForm({c,en,form,page,detail,saving,disabled,onChange,onSubmi
   {manual&&isNew&&<p className="text-sm text-[#52627a]">{c.manualHelp}</p>}
   <label className="block text-sm font-semibold text-[#162543]">{c.name}<input data-takeoff-field="name" className={field} maxLength={120} value={d.name} onChange={event=>onChange({...d,name:event.target.value})}/></label>
   {manual&&<div className="grid gap-3 sm:grid-cols-2">
-   <label className="block text-sm font-semibold text-[#162543]">{c.kind}<select data-takeoff-field="kind" className={field} disabled={!isNew} value={d.kind} onChange={event=>{const kind=event.target.value as TakeoffKind;onChange({...d,kind,multiplierMode:kind!=='length'&&d.multiplierMode==='height'?'none':d.multiplierMode});}}>
-    {(['area','length','count'] as const).map(kind=><option key={kind} value={kind}>{c.kinds[kind]}</option>)}</select></label>
+   <label className="block text-sm font-semibold text-[#162543]">{c.kind}<Desplegable className="mt-1" data-takeoff-field="kind" disabled={!isNew} value={d.kind} onChange={event=>{const kind=event.target.value as TakeoffKind;onChange({...d,kind,multiplierMode:kind!=='length'&&d.multiplierMode==='height'?'none':d.multiplierMode});}}>
+    {(['area','length','count'] as const).map(kind=><option key={kind} value={kind}>{c.kinds[kind]}</option>)}</Desplegable></label>
    <label className="block text-sm font-semibold text-[#162543]">{c.quantity} ({unitLabel(d.kind==='count'?'u':d.kind==='area'?`${lengthUnit}2`:lengthUnit,en)})<input data-takeoff-field="manual" inputMode="decimal" className={field} maxLength={20} value={d.manual} onChange={event=>onChange({...d,manual:event.target.value})}/></label>
   </div>}
-  <label className="block text-sm font-semibold text-[#162543]">{c.category}<select data-takeoff-field="category" className={field} value={d.categoryId} onChange={event=>onChange({...d,categoryId:event.target.value})}>
-   <option value="">{c.noCategory}</option>{categories.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select>
+  <label className="block text-sm font-semibold text-[#162543]">{c.category}<Desplegable className="mt-1" data-takeoff-field="category" value={d.categoryId} onChange={event=>onChange({...d,categoryId:event.target.value})}>
+   <option value="">{c.noCategory}</option>{categories.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</Desplegable>
    <span className="mt-1 block text-xs font-normal text-[#52627a]">{c.categoryHelp}</span></label>
   <fieldset><legend className="text-sm font-semibold text-[#162543]">{c.color}</legend><div className="mt-1 flex flex-wrap gap-2">
    {takeoffColors.map((color,index)=><button key={color} type="button" data-takeoff-color={color} aria-pressed={d.color===color} aria-label={c.colorNames[index]} onClick={()=>onChange({...d,color})}
     className={`h-11 w-11 rounded-full border-2 ${d.color===color?'border-[#162543] ring-2 ring-[#008bb5] ring-offset-2':'border-white shadow'}`} style={{backgroundColor:color}}/>)}</div></fieldset>
   <div className="grid gap-3 sm:grid-cols-2">
-   <label className="block text-sm font-semibold text-[#162543]">{c.multiplier}<select data-takeoff-field="multiplierMode" className={field} value={d.multiplierMode} onChange={event=>onChange({...d,multiplierMode:event.target.value as TakeoffMultiplierMode})}>
-    {(['none',...(d.kind==='length'?['height' as const]:[]),'factor'] as TakeoffMultiplierMode[]).map(mode=><option key={mode} value={mode}>{c.modes[mode]}</option>)}</select></label>
+   <label className="block text-sm font-semibold text-[#162543]">{c.multiplier}<Desplegable className="mt-1" data-takeoff-field="multiplierMode" value={d.multiplierMode} onChange={event=>onChange({...d,multiplierMode:event.target.value as TakeoffMultiplierMode})}>
+    {(['none',...(d.kind==='length'?['height' as const]:[]),'factor'] as TakeoffMultiplierMode[]).map(mode=><option key={mode} value={mode}>{c.modes[mode]}</option>)}</Desplegable></label>
    {d.multiplierMode!=='none'&&<label className="block text-sm font-semibold text-[#162543]">{d.multiplierMode==='height'?c.height(lengthUnit):c.factor}<input data-takeoff-field="multiplier" inputMode="decimal" className={field} maxLength={16} value={d.multiplier} onChange={event=>onChange({...d,multiplier:event.target.value})}/></label>}
    <label className="block text-sm font-semibold text-[#162543]">{c.waste}<input data-takeoff-field="waste" inputMode="decimal" className={field} maxLength={6} value={d.waste} onChange={event=>onChange({...d,waste:event.target.value})}/></label>
   </div>
@@ -643,8 +644,8 @@ function MeasurementPanel({c,en,measurements,archived,chosen,locked,onChoose,onM
      </div>
      {m.kind==='area'&&!m.result.deductFrom&&!m.hidden&&!locked&&<Button type="button" variant="secondary" data-takeoff-draw-opening={m.id} className="min-h-11 w-full" onClick={()=>onDrawOpening(m)}>{t('Dibujar un hueco dentro de esta área','Draw an opening inside this area')}</Button>}
      {m.kind==='area'&&!m.result.openings&&(hosts(m).length>0||m.result.deductFrom)&&<label className="block text-xs font-semibold text-[#162543]">{t('Restar como hueco de','Subtract as an opening of')}
-      <select data-takeoff-deduct={m.id} className="mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm font-normal" disabled={locked} value={m.result.deductFrom??''} onChange={event=>onDeduct(m,event.target.value||null)}>
-       <option value="">{t('No es un hueco','Not an opening')}</option>{hosts(m).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+      <Desplegable className="mt-1" data-takeoff-deduct={m.id} disabled={locked} value={m.result.deductFrom??''} onChange={event=>onDeduct(m,event.target.value||null)}>
+       <option value="">{t('No es un hueco','Not an opening')}</option>{hosts(m).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</Desplegable>
       <span className="mt-1 block font-normal text-[#52627a]">{t('Para ventanas, puertas o columnas: su área se descuenta del área elegida y no se cotiza sola.','For windows, doors or columns: its area is taken off the chosen area and is not quoted alone.')}</span></label>}
      <div className="flex flex-wrap gap-1">
       <Button type="button" variant="ghost" size="sm" className="min-h-11" data-takeoff-visibility aria-pressed={m.hidden} disabled={locked||m.points.length===0} onClick={()=>onVisibility(m)} aria-label={`${c.hide}: ${m.name}`}>{c.hide}</Button>
@@ -671,8 +672,8 @@ function SendPanel({c,en,detail,measurements,chosen,target,disabled,saving,onTar
   <h6 className="font-bold text-[#162543]">{c.send}</h6>
   {!detail.canQuote?<p className="text-sm text-[#52627a]">{c.cannotQuote}</p>:<>
    <p className="text-sm text-[#52627a]">{c.sendIntro}</p>
-   <label className="block text-sm font-semibold text-[#162543]">{c.target}<select data-takeoff-target className={field} value={detail.estimates.some(row=>row.id===target)?target:'new'} disabled={disabled} onChange={event=>onTarget(event.target.value)}>
-    <option value="new">{c.newEstimate}</option>{detail.estimates.map(row=><option key={row.id} value={row.id}>{`${row.title} · ${c.lines(row.lineCount)} · ${privateEstimateMoney(row.totalCents,row.currency,en)}`}</option>)}</select></label>
+   <label className="block text-sm font-semibold text-[#162543]">{c.target}<Desplegable className="mt-1" data-takeoff-target value={detail.estimates.some(row=>row.id===target)?target:'new'} disabled={disabled} onChange={event=>onTarget(event.target.value)}>
+    <option value="new">{c.newEstimate}</option>{detail.estimates.map(row=><option key={row.id} value={row.id}>{`${row.title} · ${c.lines(row.lineCount)} · ${privateEstimateMoney(row.totalCents,row.currency,en)}`}</option>)}</Desplegable></label>
    {needsScale&&<p className="text-sm text-[#7a4b00]">{c.sendNeedsScale}</p>}
    <Button type="button" className="min-h-11 w-full" data-takeoff-send-button disabled={disabled||!picked.length||needsScale} onClick={onSend}>{saving?c.saving:c.sendButton(picked.length)}</Button>
   </>}

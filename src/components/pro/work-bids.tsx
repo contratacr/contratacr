@@ -6,6 +6,7 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {centsToInput,colonesToCents,formatQuantity,quantityToInput} from '@/lib/pro/allowances';
 import {
@@ -359,7 +360,7 @@ function InlineVendor({en,accountId,disabled,onCreated,onBusyChange}:{en:boolean
   <p className="text-sm font-semibold">{en?'New supplier or subcontractor':'Nuevo proveedor o subcontratista'}</p>
   <div className="grid min-w-0 gap-3 md:grid-cols-3">
    <label className={label}>{en?'Name or company name':'Nombre o razón social'}<input className={field} value={name} maxLength={160} disabled={busy} onChange={e=>{setName(e.target.value);setError('');}}/></label>
-   <label className={label}>{en?'Type':'Tipo'}<select className={field} value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'supplier'|'subcontractor')}><option value="subcontractor">{en?'Subcontractor':'Subcontratista'}</option><option value="supplier">{en?'Supplier':'Proveedor'}</option></select></label>
+   <label className={label}>{en?'Type':'Tipo'}<Desplegable className="mt-1" value={kind} disabled={busy} onChange={e=>setKind(e.target.value as 'supplier'|'subcontractor')}><option value="subcontractor">{en?'Subcontractor':'Subcontratista'}</option><option value="supplier">{en?'Supplier':'Proveedor'}</option></Desplegable></label>
    <label className={label}>{en?'Email (optional)':'Correo (opcional)'}<input type="email" inputMode="email" className={field} value={email} maxLength={254} disabled={busy} onChange={e=>{setEmail(e.target.value);setError('');}}/></label>
   </div>
   {error&&<p ref={errorRef} role="alert" className="text-sm text-[#9b2c2c]">{error}</p>}
@@ -384,14 +385,14 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
    <fieldset className="min-w-0 space-y-3"><legend className="text-base font-semibold">{c.items}</legend>
     {sourcesNote}
     {sources&&<div className="grid min-w-0 gap-3 md:grid-cols-2">
-     {sources.budgetItems.length>0&&<label className={label}>{c.fromBudget}<select className={field} value="" onChange={e=>{const item=sources.budgetItems.find(b=>b.id===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.title,quantity:'1',unit:c.defaultUnit,budgetCodeId:item.id});}}><option value="">{c.choose}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</select></label>}
-     {sources.estimateLines.length>0&&<label className={label}>{c.fromEstimate}<select className={field} value="" onChange={e=>{const item=sources.estimateLines.find(x=>x.estimateId+':'+x.lineId===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.description,quantity:quantityToInput(item.quantity,en),unit:item.unit,budgetCodeId:''});}}><option value="">{c.choose}</option>{sources.estimateLines.map(x=><option key={x.estimateId+':'+x.lineId} value={x.estimateId+':'+x.lineId}>{x.estimateTitle} · {x.description}</option>)}</select></label>}
+     {sources.budgetItems.length>0&&<label className={label}>{c.fromBudget}<Desplegable className="mt-1" value="" onChange={e=>{const item=sources.budgetItems.find(b=>b.id===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.title,quantity:'1',unit:c.defaultUnit,budgetCodeId:item.id});}}><option value="">{c.choose}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</Desplegable></label>}
+     {sources.estimateLines.length>0&&<label className={label}>{c.fromEstimate}<Desplegable className="mt-1" value="" onChange={e=>{const item=sources.estimateLines.find(x=>x.estimateId+':'+x.lineId===e.target.value);if(item)append({id:crypto.randomUUID(),description:item.description,quantity:quantityToInput(item.quantity,en),unit:item.unit,budgetCodeId:''});}}><option value="">{c.choose}</option>{sources.estimateLines.map(x=><option key={x.estimateId+':'+x.lineId} value={x.estimateId+':'+x.lineId}>{x.estimateTitle} · {x.description}</option>)}</Desplegable></label>}
     </div>}
     {d.lines.map((line,i)=><div key={line.id} className="min-w-0 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3"><p className="text-sm font-semibold">{c.line(i+1)}</p>
      <label className={label+' mt-2'}>{c.description}<input className={field} value={line.description} maxLength={300} onChange={e=>setLine(i,{description:e.target.value})}/></label>
      <div className="mt-2 grid min-w-0 grid-cols-2 gap-3 md:grid-cols-3"><label className={label}>{c.quantity}<input className={field} inputMode="decimal" value={line.quantity} onChange={e=>setLine(i,{quantity:e.target.value})}/></label>
       <label className={label}>{c.unit}<input className={field} value={line.unit} maxLength={20} placeholder={c.unitPlaceholder} onChange={e=>setLine(i,{unit:e.target.value})}/></label>
-      {sources&&sources.budgetItems.length>0&&<label className={label+' col-span-2 md:col-span-1'}>{c.budgetItem}<select className={field} value={line.budgetCodeId} onChange={e=>setLine(i,{budgetCodeId:e.target.value})}><option value="">{c.noBudget}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</select></label>}</div>
+      {sources&&sources.budgetItems.length>0&&<label className={label+' col-span-2 md:col-span-1'}>{c.budgetItem}<Desplegable className="mt-1" value={line.budgetCodeId} onChange={e=>setLine(i,{budgetCodeId:e.target.value})}><option value="">{c.noBudget}</option>{sources.budgetItems.map(b=><option key={b.id} value={b.id}>{b.code} · {b.title}</option>)}</Desplegable></label>}</div>
      {d.lines.length>1&&<Button type="button" variant="ghost" className="mt-2 min-h-11" onClick={()=>set({...d,lines:d.lines.filter((_,j)=>j!==i)})}>{c.removeLine}</Button>}
     </div>)}
     {d.lines.length<100&&<Button type="button" variant="secondary" className="min-h-11" onClick={()=>set({...d,lines:[...d.lines,newLine()]})}>{c.addLine}</Button>}
@@ -427,8 +428,8 @@ function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSu
    <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={()=>pick(Object.fromEntries(form.pkg.lines.map(line=>[line.id,line.lowestSupplierIds.find(id=>!vendors.find(v=>v.supplierId===id)?.archived)??''])))}>{c.awardLowest}</Button>
     {full.map(v=><Button key={v.supplierId} type="button" variant="secondary" className="min-h-11" onClick={()=>pick(Object.fromEntries(form.pkg.lines.map(line=>[line.id,v.supplierId])))}>{c.awardAll(v.name)}</Button>)}</div>
    {form.pkg.lines.map(line=><label key={line.id} className={label+' rounded-xl border border-[#d7e1ea] p-3'}><span className="block break-words">{line.description} <span className="font-normal text-[#52627a]">· {formatQuantity(line.quantity,en)} {line.unit}</span></span>
-    <select className={field} value={d.choice[line.id]??''} onChange={e=>pick({...d.choice,[line.id]:e.target.value})}><option value="">{c.nobody}</option>
-     {line.offers.map(o=>{const v=vendors.find(x=>x.supplierId===o.supplierId);return v&&!v.archived?<option key={o.supplierId} value={o.supplierId}>{v.name} · {money(o.totalCents)}{line.lowestSupplierIds.includes(o.supplierId)?' · '+c.lowest:''}</option>:null;})}</select></label>)}
+    <Desplegable className="mt-1" value={d.choice[line.id]??''} onChange={e=>pick({...d.choice,[line.id]:e.target.value})}><option value="">{c.nobody}</option>
+     {line.offers.map(o=>{const v=vendors.find(x=>x.supplierId===o.supplierId);return v&&!v.archived?<option key={o.supplierId} value={o.supplierId}>{v.name} · {money(o.totalCents)}{line.lowestSupplierIds.includes(o.supplierId)?' · '+c.lowest:''}</option>:null;})}</Desplegable></label>)}
    {actions(c.saveAward)}</form>;
  }
  if(form.mode!=='reopen')return null;

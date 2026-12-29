@@ -183,7 +183,7 @@ function NotesSession({accountId,workId,clientName,onStateChange}:{accountId:str
  const emptyText=state==='archived'?c.emptyArchived:counts&&counts.all+counts.archived>0?c.empty:c.emptyAll;
  return <section data-project-notes className="min-w-0 space-y-4">
   {dialogNode}
-  <div><h3 className="text-lg font-semibold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+  <div><h3 className="sr-only">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p></div>
   <div className="flex flex-wrap gap-2"><Button className="min-h-11" type="button" data-project-note-new="note" disabled={busy||!!form||conflict} onClick={()=>begin('note')}>{c.newNote}</Button><Button className="min-h-11" type="button" variant="secondary" data-project-note-new="call" disabled={busy||!!form||conflict} onClick={()=>begin('call')}>{c.newCall}</Button></div>
   {form?.mode==='create'&&editor}
   <div role="group" aria-label={c.filterLabel} className="flex flex-wrap gap-1.5 rounded-2xl bg-[#e9eff5] p-1.5">

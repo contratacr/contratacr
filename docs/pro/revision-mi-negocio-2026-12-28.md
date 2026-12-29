@@ -304,11 +304,25 @@ Capturas en `/private/tmp/claude-501/s/521872150168/scratchpad/detalles/`, una c
 
 - El 404 de `/api/pro/agenda` era la consulta "¿ya existe?" que se hacía antes de guardar un proyecto nuevo. Ahora solo se hace al reintentar, que es cuando sirve para no duplicar.
 - El selector de fecha del sitio dejaba el año vacío si se elegía primero el día o el mes en una fecha sin definir, y la fecha no se guardaba. Corregido en el componente compartido.
+- Proyecto abierto, en una sola columna: siguiente paso con un botón, "Seguimiento e invitación para el cliente" plegado y las partes del proyecto en filas. Al abrir una parte se ve solo esa, con su nombre arriba y la flecha de volver al proyecto. Sin segundo menú, tercera columna ni barra de "Editar proyecto".
+- Lo demás está en el "…" del proyecto: editar proyecto, editar detalles, ver cliente, ver cotización, crear cobro, marcar como terminado, cronómetro, fijar, estado personalizado y plantillas. Los datos de la columna derecha están en "Resumen".
+- Las partes usan los desplegables del sitio y las filas plegables compartidas. Selecciones (tablero, seguimiento y todos los proyectos): buscador y un botón de filtros, con Responsables adentro. Órdenes de compra: un botón de filtros.
+
+### Para la ronda final de pruebas
+
+| Dónde | Falta probar |
+| --- | --- |
+| Lista de Proyectos | Filtrar por tipo, etiqueta y responsable; ordenar; cambiar responsables; seleccionar varios; un negocio sin proyectos; guardar con fechas en computadora; 1440 px |
+| Proyecto abierto, menú "…" | Solo se abrió el menú y la ventana de estado. Falta cada acción: fijar, crear y aplicar estado, guardar y usar plantilla, cronómetro, crear cobro, ver cotización, marcar como terminado |
+| Proyecto abierto, estados | Terminado, cancelado, con cotización aceptada, con cita del cliente, modo sencillo, inglés, y salir de una parte con cambios sin guardar |
+| Partes del proyecto | Se miraron vacías. Falta con datos y sus formularios: cada desplegable cambiado, en especial planos, mediciones, órdenes de compra, contratos, cronograma y horas. A 390 px solo se vieron Resumen, Selecciones, Contratos, Cotizaciones, Tareas, Órdenes y Cronograma. |
+| Fechas dentro de las partes | Siguen con el campo de fecha del navegador |
+| Pruebas `pro-*` | Las que usan el menú lateral, el resumen, la barra "Editar proyecto" o los `<select>` del proyecto hay que ajustarlas al recorrido nuevo, sin quitar comprobaciones |
 
 ## Para continuar
 
-1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. Clientes, Citas, Cotizaciones, Proyectos y Cobros recorridos en parte (ver tabla). Faltan: ficha del cliente y trabajo abierto como filas; en Cotizaciones editar y buscar; en Cobros guardar y abrir; en Proyectos buscar, filtrar, menús, vacío y errores.
-2. Diseño: el trabajo abierto tiene botones sueltos; sin revisar las pestañas "Cobros/Pagos" (subrayadas, distintas de los filtros).
+1. Probar una por una las filas marcadas "no": crear y guardar, abrir, editar, filtrar, buscar, menús "…", confirmar y descartar, errores. Clientes, Citas, Cotizaciones, Proyectos y Cobros recorridos en parte (ver tabla). Faltan: ficha del cliente como filas; en Cotizaciones editar y buscar; en Cobros guardar y abrir; y la tabla "Para la ronda final de pruebas".
+2. Diseño: sin revisar las pestañas "Cobros/Pagos" (subrayadas, distintas de los filtros).
 3. Diseño pendiente en los componentes compartidos: listas y fecha nativas (Sitio web, Trabajos realizados, Reuniones, Soporte Pro), tarjetas con botones (Categorías, Importar listas, Formación).
 4. "Solo lo necesario a la vista" en los demás formularios de crear (incluido "Canal" en solicitud).
 5. No medido: primer ingreso a cada sección, saltos y segundo pintado.

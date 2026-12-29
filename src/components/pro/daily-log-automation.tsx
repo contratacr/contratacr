@@ -3,6 +3,8 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {dailyLogAutomationResultSchema,dailyLogSettingsSchema,type DailyLogSettings} from '@/lib/pro/daily-log-automation';
 
 /**
@@ -32,14 +34,13 @@ export function DailyLogAutomationPanel({workId,onCreated}:{workId:string;onCrea
   catch{setMessage(t('No se pudo guardar.','Could not save.'));}finally{setBusy(false);}
  }
  const w=draft.weather,a=draft.automation,num=(v:string,fallback:number)=>{const n=Number(v.replace(',','.'));return Number.isFinite(n)?n:fallback;};
- return <details data-daily-log-automation className="rounded-2xl border border-[#d7e1ea] bg-white p-4">
-  <summary className="min-h-11 cursor-pointer py-2 font-semibold">{t('Clima y borradores automáticos','Weather and automatic drafts')}</summary>
+ return <FilaPlegable montada titulo={t('Clima y borradores automáticos','Weather and automatic drafts')} atributos={{'data-daily-log-automation':''}}>
   <div className="mt-2 space-y-4">
    {message&&<p role="status" data-daily-log-automation-message className="rounded-xl bg-[#f7f9fc] p-2 text-sm">{message}</p>}
    <div className="space-y-2" data-daily-log-weather-settings>
     <h4 className="font-semibold">{t('Clima','Weather')}</h4>
-    <label className="block text-sm font-semibold">{t('Fuente del clima','Weather source')}<select data-weather-provider className={control+' mt-1'} value={w.provider} disabled={busy} onChange={e=>setDraft({...draft,weather:{...w,provider:e.target.value as typeof w.provider}})}>
-     <option value="auto">{t('Predeterminada del servidor','Server default')}</option><option value="open-meteo">Open-Meteo</option><option value="sandbox">{t('Proveedor de pruebas','Test provider')}</option><option value="manual">{t('Solo manual (sin sugerencia)','Manual only (no suggestion)')}</option></select></label>
+    <label className="block text-sm font-semibold">{t('Fuente del clima','Weather source')}<Desplegable className="mt-1" data-weather-provider value={w.provider} disabled={busy} onChange={e=>setDraft({...draft,weather:{...w,provider:e.target.value as typeof w.provider}})}>
+     <option value="auto">{t('Predeterminada del servidor','Server default')}</option><option value="open-meteo">Open-Meteo</option><option value="sandbox">{t('Proveedor de pruebas','Test provider')}</option><option value="manual">{t('Solo manual (sin sugerencia)','Manual only (no suggestion)')}</option></Desplegable></label>
     <div className="grid gap-2 sm:grid-cols-3">
      <label className="block text-sm font-semibold">{t('Lugar (nota)','Place (note)')}<input data-weather-place maxLength={120} className={control+' mt-1'} value={w.place} disabled={busy} onChange={e=>setDraft({...draft,weather:{...w,place:e.target.value}})}/></label>
      <label className="block text-sm font-semibold">{t('Latitud','Latitude')}<input data-weather-lat inputMode="decimal" className={control+' mt-1'} defaultValue={String(w.latitude)} disabled={busy} onBlur={e=>setDraft({...draft,weather:{...w,latitude:Math.max(-90,Math.min(90,num(e.target.value,w.latitude)))}})}/></label>
@@ -50,8 +51,8 @@ export function DailyLogAutomationPanel({workId,onCreated}:{workId:string;onCrea
     <h4 className="font-semibold">{t('Borradores automáticos','Automatic drafts')}</h4>
     <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" data-auto-enabled className="h-5 w-5" checked={a.enabled} disabled={busy} onChange={e=>setDraft({...draft,automation:{...a,enabled:e.target.checked}})}/>{t('Preparar un borrador privado de los días con trabajo y sin entrada','Prepare a private draft for days with work and no entry')}</label>
     <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" data-auto-weather className="h-5 w-5" checked={a.includeWeather} disabled={busy} onChange={e=>setDraft({...draft,automation:{...a,includeWeather:e.target.checked}})}/>{t('Incluir el clima sugerido','Include the suggested weather')}</label>
-    <label className="block text-sm font-semibold">{t('Días hacia atrás','Days back')}<select data-auto-days className={control+' mt-1 sm:w-40'} value={a.lookbackDays} disabled={busy} onChange={e=>setDraft({...draft,automation:{...a,lookbackDays:Number(e.target.value)}})}>{[1,2,3,5,7].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+    <label className="block text-sm font-semibold">{t('Días hacia atrás','Days back')}<Desplegable className="mt-1" data-auto-days value={a.lookbackDays} disabled={busy} onChange={e=>setDraft({...draft,automation:{...a,lookbackDays:Number(e.target.value)}})}>{[1,2,3,5,7].map(n=><option key={n} value={n}>{n}</option>)}</Desplegable></label>
     <p className="text-xs text-[#52627a]">{t('Los borradores son privados, nunca se publican ni se comparten solos, y no se vuelven a crear si usted los archiva. Se preparan al abrir la Bitácora (no hay un proceso en segundo plano). El recordatorio "Falta la bitácora de ayer" se configura en Avisos.','Drafts are private, never published or shared on their own, and are not recreated if you archive them. They are prepared when you open the Daily log (there is no background process). The "Yesterday\'s daily log is missing" reminder is configured in Notifications.')}</p>
     <div className="flex justify-end"><Button type="button" variant="outline" data-auto-save disabled={busy} onClick={()=>void save('automation')}>{t('Guardar borradores','Save drafts')}</Button></div></div>
-  </div></details>;
+  </div></FilaPlegable>;
 }

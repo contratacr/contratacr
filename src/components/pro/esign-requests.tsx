@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {ComingSoonGate} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {proMoney} from '@/lib/pro/money';
 import {navigatePro} from '@/lib/pro/navigation';
@@ -87,7 +88,7 @@ function EsignRequestsTool({kind,documentId,disabled=false}:{kind:Kind;documentI
   {open&&<form data-esign-form onSubmit={submit} className="grid min-w-0 gap-3 rounded-xl bg-[#f7f9fc] p-3 sm:grid-cols-2">
    <label className="block min-w-0 text-sm font-bold">{t('Nombre de quien firma','Signer name')}<input data-esign-field="name" className={field} required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)}/></label>
    <label className="block min-w-0 text-sm font-bold">{t('Correo de quien firma','Signer email')}<input data-esign-field="email" type="email" className={field} required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
-   <label className="block min-w-0 text-sm font-bold">{t('Idioma del documento','Document language')}<select data-esign-field="language" className={field} value={language} onChange={e=>setLanguage(e.target.value as 'es'|'en')}><option value="es">Español</option><option value="en">English</option></select></label>
+   <label className="block min-w-0 text-sm font-bold">{t('Idioma del documento','Document language')}<Desplegable className="mt-1" data-esign-field="language" value={language} onChange={e=>setLanguage(e.target.value as 'es'|'en')}><option value="es">Español</option><option value="en">English</option></Desplegable></label>
    <label className="block min-w-0 text-sm font-bold">{t('Días para firmar','Days to sign')}<input data-esign-field="days" type="number" min={1} max={60} className={field} value={days} onChange={e=>setDays(Math.max(1,Math.min(60,Number(e.target.value)||14)))}/></label>
    {data.document?.totalCents!=null&&<p className="text-sm sm:col-span-2">{t('Total del documento: ','Document total: ')}<strong>{proMoney(data.document.totalCents/100,en)}</strong></p>}
    <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" data-esign-send disabled={busy}>{busy?t('Enviando…','Sending…'):t('Revisar y enviar','Review and send')}</Button><Button type="button" variant="secondary" disabled={busy} onClick={()=>setOpen(false)}>{t('Cancelar','Cancel')}</Button></div>

@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mi negocio: proyecto abierto en una columna (2026-12-29)
+
+- [ ] Al abrir un proyecto: nombre arriba, cliente, estado y fechas, el siguiente paso con un botón principal, y las partes del proyecto en filas. No hay segundo menú, tercera columna ni barra de "Editar proyecto" abajo.
+- [ ] Al tocar una fila (Contratos, Selecciones, Cronograma...) se ve solo esa parte, con su nombre arriba. La flecha y el atrás del navegador vuelven al proyecto. Los enlaces directos a una parte siguen abriendo.
+- [ ] Con cambios sin guardar en una parte, la flecha avisa y no los pierde.
+- [ ] El "…" del proyecto tiene: Editar proyecto, Editar detalles, Ver cliente, Ver cotización, Crear cobro, Cronómetro, Fijar, Estado personalizado, Guardar como plantilla y Usar plantilla. Sin fechas también "Finalizar proyecto".
+- [ ] "Resumen" reúne ubicación, cliente, citas, etiquetas, finanzas, próximos eventos, tareas y actividad.
+- [ ] Selecciones: buscador y un solo botón de filtros en Tablero, Seguimiento y Todos los proyectos; Responsables se marca adentro y aplica al momento.
+- [ ] Los desplegables de todas las partes son los del sitio y guardan el valor elegido.
+
 ## Mi negocio: lista de Proyectos y crear proyecto (2026-12-29)
 
 - [ ] Mi negocio, Proyectos: arriba "Crear proyecto", debajo el buscador y un solo botón de filtros. Adentro están Estado, Ordenar por, Tipo, Etiqueta, Responsable y la vista de lista o tablero. El número del botón dice cuántos filtros hay puestos.

@@ -12,6 +12,8 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {CatalogSpecsLine,useCatalogSpecs} from './catalog-specs-line';
 import {proMoney} from '@/lib/pro/money';
 import {allowanceMutationSchema,centsToInput,colonesToCents,parseQuantity,quantityToInput} from '@/lib/pro/allowances';
@@ -248,7 +250,7 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
  return <section data-selections className="space-y-5">
   {dialogNode}
   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-   <div className="min-w-0"><h3 className="text-lg font-bold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+   <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p></div>
    <Button type="button" className="min-h-11 shrink-0" disabled={locked} onClick={()=>open({kind:'area',area:null,draft:{name:''},initial:{name:''}})}>{c.newArea}</Button>
   </div>
   <dl data-selection-summary className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -257,8 +259,8 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
   </dl>
   {!detail.clientVisible&&items.some(item=>item.published)&&<div data-selections-client-off className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a4b00]"><p className="min-w-0">{c.clientOff}</p>{onOpenClientView&&<Button type="button" variant="secondary" disabled={locked} onClick={onOpenClientView}>{c.openClientView}</Button>}</div>}
   {/* Segmented view switch (not ARIA tabs: there is no tabpanel/arrow-key model). */}
-  <div role="group" aria-label={c.title} className="inline-flex rounded-xl bg-[#e9eff5] p-1">
-   {(['board','tracker','global'] as const).map(value=><button key={value} type="button" aria-pressed={mode===value} data-selections-mode={value} onClick={()=>setMode(value)} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${mode===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='board'?c.board:value==='tracker'?c.tracker:(en?'All jobs':'Todos los proyectos')}</button>)}
+  <div role="group" aria-label={c.title} className="flex w-full rounded-xl bg-[#e9eff5] p-1 sm:inline-flex sm:w-auto">
+   {(['board','tracker','global'] as const).map(value=><button key={value} type="button" aria-pressed={mode===value} data-selections-mode={value} onClick={()=>setMode(value)} className={`min-h-11 flex-auto rounded-lg px-2 text-sm font-semibold sm:px-4 ${mode===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='board'?c.board:value==='tracker'?c.tracker:(en?'All jobs':'Todos los proyectos')}</button>)}
   </div>
   {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
   {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" disabled={loading||saving} onClick={()=>void load()}>{c.retry}</Button></div>}
@@ -304,14 +306,13 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
     </div>}
    </div>}
   </div>}
-  <details data-selection-history className="rounded-xl border border-[#d7e1ea] p-3">
-   <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#162543]">{c.history}</summary>
+  <FilaPlegable titulo={c.history} atributos={{'data-selection-history':''}}>
    {detail.history.length?<ol className="mt-2 space-y-2">{detail.history.map(entry=><li key={entry.actionId} data-selection-history-entry={entry.action} className="rounded-xl border border-[#e5e7eb] p-3 text-sm">
     <p className="text-xs text-[#68778d]">{stamp(entry.at,en)}{entry.side==='client'?` · ${c.byCustomer}`:''}</p>
     <p className="mt-1 break-words"><strong>{c.actions[entry.action]}</strong> · {String(entry.after.name??'')}</p>
     {entry.action==='request_changes'&&typeof entry.after.clientComment==='string'&&<p className="mt-1 whitespace-pre-wrap break-words text-[#52627a]">&quot;{entry.after.clientComment}&quot;</p>}
    </li>)}</ol>:<p className="mt-2 text-sm text-[#52627a]">{c.historyEmpty}</p>}
-  </details>
+  </FilaPlegable>
  </section>;
 }
 
@@ -389,9 +390,9 @@ function ItemForm({c,form,areas,allowances,busy,saving,onChange,onSubmit,onCance
  return <form data-selection-form="item" onSubmit={onSubmit} className="space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
   <fieldset disabled={busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    <label className="block text-sm font-semibold sm:col-span-2">{c.itemName}<input data-selection-field="itemName" required maxLength={160} value={d.name} placeholder={c.itemPlaceholder} onChange={e=>set({name:e.target.value})} className={field}/></label>
-   <label className="block text-sm font-semibold">{c.area}<select data-selection-field="area" value={d.areaId} onChange={e=>set({areaId:e.target.value})} className={field}>{areas.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
+   <label className="block text-sm font-semibold">{c.area}<Desplegable className="mt-1" data-selection-field="area" value={d.areaId} onChange={e=>set({areaId:e.target.value})}>{areas.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}</Desplegable></label>
    <label className="block text-sm font-semibold">{c.due}<input data-selection-field="due" type="date" value={d.dueDate} onChange={e=>set({dueDate:e.target.value})} className={field}/></label>
-   <label className="block text-sm font-semibold sm:col-span-2">{c.allowance}<select data-selection-field="allowance" value={d.allowanceId} onChange={e=>set({allowanceId:e.target.value})} className={field}><option value="">{c.noAllowance}</option>{allowances.map(row=><option key={row.id} value={row.id}>{row.name} · {money(row.plannedCents)}</option>)}</select>{!allowances.length&&<span className="mt-1 block text-xs font-normal text-[#52627a]">{c.noAllowances}</span>}</label>
+   <label className="block text-sm font-semibold sm:col-span-2">{c.allowance}<Desplegable className="mt-1" data-selection-field="allowance" value={d.allowanceId} onChange={e=>set({allowanceId:e.target.value})}><option value="">{c.noAllowance}</option>{allowances.map(row=><option key={row.id} value={row.id}>{row.name} · {money(row.plannedCents)}</option>)}</Desplegable>{!allowances.length&&<span className="mt-1 block text-xs font-normal text-[#52627a]">{c.noAllowances}</span>}</label>
    <label className="block text-sm font-semibold sm:col-span-2">{c.notes}<textarea data-selection-field="notes" rows={3} maxLength={SELECTION_NOTES_MAX} value={d.notes} onChange={e=>set({notes:e.target.value})} className={field+' py-2'}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.notesHelp}</span></label>
   </fieldset>
   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={saving} onClick={onCancel}>{c.cancel}</Button><Button type="submit" disabled={busy}>{saving?c.saving:form.item?c.saveChanges:c.saveItem}</Button></div>
@@ -411,7 +412,7 @@ function OptionForm({c,form,files,filesError,onRetryFiles,busy,saving,onChange,o
    {qty!==null&&unit!==null&&<p data-selection-option-preview aria-live="polite" className="text-sm font-semibold text-[#162543] sm:col-span-2">{c.total}: {money(Math.round(qty*unit))}</p>}
    <label className="block text-sm font-semibold sm:col-span-2">{c.clientNotes}<textarea data-selection-field="clientNotes" rows={2} maxLength={SELECTION_NOTES_MAX} value={d.clientNotes} onChange={e=>set({clientNotes:e.target.value})} className={field+' py-2'}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.clientNotesHelp}</span></label>
    <div className="sm:col-span-2">
-    <label className="block text-sm font-semibold">{c.image}<select data-selection-field="image" value={d.imageFileId} onChange={e=>set({imageFileId:e.target.value})} className={field}><option value="">{c.noImage}</option>{[...current,...choices].map(file=><option key={file.id} value={file.id}>{file.name}</option>)}</select></label>
+    <label className="block text-sm font-semibold">{c.image}<Desplegable className="mt-1" data-selection-field="image" value={d.imageFileId} onChange={e=>set({imageFileId:e.target.value})}><option value="">{c.noImage}</option>{[...current,...choices].map(file=><option key={file.id} value={file.id}>{file.name}</option>)}</Desplegable></label>
     <p className="mt-1 text-xs text-[#52627a]">{c.imageHelp}</p>
     {filesError&&<p role="alert" className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#8a2a1b]">{c.imageLoadError}<button type="button" className="min-h-11 font-semibold underline" onClick={onRetryFiles}>{c.retry}</button></p>}
     {/* eslint-disable-next-line @next/next/no-img-element -- private job file preview, reauthorized by the work-files route */}
