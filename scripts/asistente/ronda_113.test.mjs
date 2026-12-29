@@ -41,6 +41,9 @@ test('a receipt they got is not one to write, and its parts are not taken for th
  assert.match(await ultimo(['hagame un recibo de 38 mil, me pagaron por arreglar una bicicleta','pago un señor Mauricio, en efectivo']),/señor Mauricio[^]*Pagado en efectivo/);
  assert.doesNotMatch(await ultimo(['escríbale a doña Carmen que la reparación salió en 48 mil y que ya me dio 20 mil']),/y que ya/);
 });
+test('«recibo» is also what they earn, and a bill of an office is not one to write',async()=>{
+ for(const x of ['recibo 400 mil al mes y me quieren despedir','Recibo 300 mil por quincena, cuánto me toca de aguinaldo','recibo pagos por sinpe al 8888 8888','recibo de la muni por 45 mil','recibo del ICE de 80 mil','recibo de salario de 300 mil'])assert.doesNotMatch(await ultimo([x]),/Puede copiar este recibo/,x);
+});
 test('a bill of theirs is not a receipt to write',async()=>{
  for(const x of ['recibo de luz de 80 mil','el recibo del agua llegó en 30 mil'])assert.doesNotMatch(await ultimo([x]),/Recibí de/,x);
 });

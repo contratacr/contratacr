@@ -2405,4 +2405,5 @@ Nota de quien corrigió: no hubo lector aparte.
 
 ### Abierto
 - Con el modelo: «260 plus tax» contra 300 no lo calcula (dice no saber la tasa); «uno de 130 mil y otro de 110 mil sin IVA» se lee como los dos sin IVA.
+- «Recibo pagos por sinpe al 8888 8888» explica cómo escribir un recibo y toma el número como monto (ya pasaba).
 - Sin modelo: tres ofertas no se comparan; currículums dictados siguen citando la frase tal cual («trabajé en...»); «he wants it to include paint» y «sell ice» siguen como en la 112; «era de noviembre, no de diciembre» no cambia el recibo.

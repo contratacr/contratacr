@@ -72,16 +72,19 @@ export function cartaDeReferencia(dichos:readonly string[],l:L):string|null{
 }
 
 // ---- A receipt. It is written by code, model or not (round 113): who signs is the person, so it stays in brackets and nothing is refused.
-const ABRE_RECIBO=/^\s*(?:(?:[Hh][aá]ga(?:me)?|[Hh]acer|[Hh]azme|[Nn]ecesito|[Oo]cupo|[Mm]ake|[Ww]rite|I need|i need|[Cc]an you (?:do|make|write))(?: me)? )?(?:[Uu]n |[Aa] )?(?:[Rr]ecibo|[Rr]eceipt)\b(?! (?:from (?:the|my)|del? (?:el |la )?(?:mec[aá]nico|t[eé]cnico))\b)(?!.*\b(?:says|dice)\b)/u;
+const RECIBO_PEDIDO=/^\s*(?:(?:[Hh][aá]ga(?:me)?|[Hh]acer|[Hh]azme|[Nn]ecesito|[Oo]cupo|[Mm]ake|[Ww]rite|I need|i need|[Cc]an you (?:do|make|write))(?: me)? )?(?:[Uu]n |[Aa] )?(?:[Rr]ecibo|[Rr]eceipt)\b(?! (?:from (?:the|my)|del? (?:el |la )?(?:mec[aá]nico|t[eé]cnico))\b)(?!.*\b(?:says|dice)\b)/u;
+/** «Recibo 400 mil al mes» is what they earn: bare, the paper has to be «recibo de, por, para, a nombre…». */
+const ES_VERBO=/^\s*(?:[Rr]ecibo)\b(?! (?:de|por|para|a nombre)\b)/u;
+const abreRecibo=(x:string):boolean=>RECIBO_PEDIDO.test(x)&&!ES_VERBO.test(x);
 /** A bill of theirs (power, water) is not a receipt to write. */
-const DE_SERVICIO=/\b(?:recibo|receipt) (?:de |del |for )?(?:la |el |the )?(?:luz|agua|electricidad|internet|telefono|cable|power|water|light|phone)\b|\b(?:alt[oa]|subio|llego|vino|vence|high|went up)\b/;
+const DE_SERVICIO=/\b(?:recibo|receipt) (?:de |del |for )?(?:la |el |the )?(?:luz|agua|electricidad|internet|telefono|cable|ice|aya|cnfl|muni\w*|ccss|caja|marchamo|sueldo|salario|pension|power|water|light|phone)\b|\b(?:alt[oa]|subio|llego|vino|vence|high|went up)\b/;
 const QUIEN=String.raw`((?:(?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor|Mr\.?|Mrs\.?|Ms\.?) )?\p{Lu}[\p{L}'’]+(?: \p{Lu}\p{Ll}+){0,3})`;
 const DE=new RegExp(String.raw`(?:[Aa] nombre de|[Rr]ecib[ií] de|[Ii]n the name of|\b[Ff]rom|me (?:lo |la )?pag[oó]|\bde(?= (?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor) )|[Rr]eceipt for) ${QUIEN}`,'u');
 const MONTO=/(?:\b(?:por|de|for|of|received|recib[ií]) )?[₡$]?\s?\d[\d.,]*(?: ?(?:millones|mill[oó]n)(?: (?:y )?(?:medio|\d[\d.,]*))?)?(?: ?(?:mil|k)\b)?(?: (?:colones|d[oó]lares|dollars?))?/iu;
 /** How it was paid, told with the receipt or after it. */
 const PAGO_CON:[RegExp,string,string][]=[[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?(?:en efectivo)|,?\s*(?:(?:s?he|they) paid (?:in |with )?cash|(?:paid )?in cash)/i,'Pagado en efectivo.','Paid in cash.'],[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?por sinpe(?: m[oó]vil)?|,?\s*(?:(?:(?:s?he|they) )?paid )?(?:by|with|through) sinpe/i,'Pagado por SINPE.','Paid by SINPE.']];
 export function recibo(dichos:readonly string[],l:L):string|null{
- const xs=dichos.slice(-6),i=xs.findLastIndex(x=>ABRE_RECIBO.test(x)&&/\d/.test(x));if(i<0)return null;
+ const xs=dichos.slice(-6),i=xs.findLastIndex(x=>abreRecibo(x)&&/\d/.test(x));if(i<0)return null;
  const x=xs[i]!,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
  if(n.length!==1||DE_SERVICIO.test(llano(x)))return null;
  let v=n[0]!.valores[0]!,nota='',pagado='';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),m=(y:number)=>enCifras(y,usd,l);
