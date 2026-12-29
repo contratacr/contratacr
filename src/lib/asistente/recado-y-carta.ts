@@ -45,30 +45,33 @@ export function recadoEnIngles(dichos:readonly string[],l:L):string|null{
 }
 
 // ---- A reference letter, in pieces.
-const ABRE_CARTA=/(?:[Cc]arta de (?:recomendaci[oó]n|trabajo|referencia)|(?:[Rr]ecommendation|[Rr]eference) letter|[Cc]arta) (?:para|for) (?:mi (?:ayudante|empleada|empleado) |my (?:helper|employee) )?(\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)?)(?:,\s*(.+?))?[.!]?\s*$/u;
+const ABRE_CARTA=/(?:[Cc]arta de (?:recomendaci[oó]n|trabajo|referencia)|(?:[Rr]ecommendation|[Rr]eference) letter|[Cc]arta) (?:para|for) (?:((?:mi|my) (?:(?:former|previous) |ex[ -]?)?(?:ayudante|emplead[oa]|inquilin[oa]|niñera|helper|employee|tenant|nanny|cleaner|gardener)) )?(\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)?)(?:,\s*(.+?))?[.!]?\s*$/u;
+/** «Para la muchacha que cuidaba a mi mamá»: the name comes after. */
+const ABRE_SIN_NOMBRE=/(?:[Cc]arta de (?:recomendaci[oó]n|referencia)) para (?:la (?:muchacha|señora|joven)|el (?:muchacho|señor|joven)) (que .+?)[.!]?\s*$/u;
 const DE_RECOMENDAR=/\b(?:recomendaci[oó]n|referencia|recommendation|reference|carta de trabajo)\b/i;
 /** Only what plainly tells of the person or their work goes in the letter: an order about the text is not a fact. */
-const DATO=/^(?:(?:y|and|ademas|also|tambien) )?(?:(?:el|ella|he|she) )?(?:(?:siempre|nunca|muy|always|never|really) )?(?:trabaj\w+|me ayud\w+|ayud\w+|limpi\w+|cocin\w+|cuid\w+|hacia|hace|llega\w*|cumpl\w+|es (?!todo\b|para\b|eso\b|asi\b|suficiente\b)|era |fue |ha |worked|works|helped|cleaned|cooked|arrives|arrived|is (?!that\b|it\b|this\b)|was |has )/;
+const DATO=/^(?:(?:y|and|ademas|also|tambien) )?(?:(?:el|ella|he|she) )?(?:(?:siempre|nunca|muy|always|never|really) )?(?:estuvo |stayed |lived |paid |vivio |trabaj\w+|me ayud\w+|ayud\w+|limpi\w+|cocin\w+|cuid\w+|hacia|hace|llega\w*|cumpl\w+|es (?!todo\b|para\b|eso\b|asi\b|suficiente\b)|era |fue |ha |worked|works|helped|cleaned|cooked|arrives|arrived|is (?!that\b|it\b|this\b)|was |has )/;
 const CIERRA=/^(?:(?:ok|okay|si|yes|bueno) )?(?:asi esta bien|esta bien|listo|mandemela(?: asi)?|damela(?: asi)?|eso es todo|asi|thats fine|thats all|that is all|looks good|send it(?: like that)?)$/;
 const SIN=/^(?:y |and )?(?:no (?:le )?pong\w*|no incluya|sin|dont (?:put|mention|include)|do not (?:put|mention|include)|leave out)\b/;
 export function cartaDeReferencia(dichos:readonly string[],l:L):string|null{
- const xs=dichos.slice(-8),i=xs.findLastIndex(x=>ABRE_CARTA.test(x)&&DE_RECOMENDAR.test(x));if(i<0||i===xs.length-1)return null;
- const [,dado,primero]=ABRE_CARTA.exec(xs[i]!)!;let nombre=dado!;const datos=primero&&DATO.test(llano(primero))?[primero]:[],fuera:string[]=[];
- for(const x of xs.slice(i+1)){
+ const xs=dichos.slice(-8),i=xs.findLastIndex(x=>(ABRE_CARTA.test(x)||ABRE_SIN_NOMBRE.test(x))&&DE_RECOMENDAR.test(x));/* Told whole in one message, only a recommendation: a «carta de trabajo» is another paper. */if(i<0||i===xs.length-1&&(!ABRE_CARTA.exec(xs[i]!)?.[3]||!/\b(?:recomendaci[oó]n|referencia|recommendation|reference)\b/i.test(xs[i]!)))return null;
+ const con=ABRE_CARTA.exec(xs[i]!),que=con?'':ABRE_SIN_NOMBRE.exec(xs[i]!)![1]!,primero=con?.[3],relacion=con?.[1]?.replace(/^mi /i,'mi ').replace(/^my /i,'my ')??'';let nombre=con?.[2]??'';const datos=primero&&DATO.test(llano(primero))?[primero]:[],fuera:string[]=[];
+ for(let x of xs.slice(i+1)){
+  /* «Se llama Yorleny, estuvo como año y medio»: the name, and what is told with it. */const nom=/^\s*(?:(?:ella|[eé]l) )?(?:se llama|(?:her|his) name is) (\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)?),(?!\s*(?:no|not)\b)\s*(.+)$/u.exec(x);if(nom){nombre=nom[1]!;x=nom[2]!;}
   const t=llano(x).replace(/[.!]+$/,'');
   /* «Se llama Laura Solano, no Solís»: the name, put right. Any other correction is not for here. */
   const otro=/^(?:(?:no|perd[oó]n),? )?(?:se llama|(?:her|his) name is) (\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)?)(?:,? (?:no|not) .+?)?[.!]?$/iu.exec(x.trim())?.[1];if(otro){nombre=otro;continue;}
   if(/^(?:no\b|perdon|mejor|quite|cambi\w*|corrij\w*|actually|change|remove|sorry|not\b)/.test(t)&&!SIN.test(t))return null;
   if(SIN.test(t)){fuera.push(t.replace(SIN,'').replace(/^ (?:el |la |the |cuanto |how )?/,'').trim());continue;}
   if(CIERRA.test(t.replace(/,/g,'')))continue;
-  const dicho=x.trim().replace(/^(?:ponga|agregue|diga|add|say|put)(?:le)? (?:que |that )/i,'').replace(/[.!]+$/,'');
+  const dicho=x.trim().replace(/^(?:p[oó]nga|agr[eé]gue|d[ií]ga|add|say|put)(?:le)? (?:que |that )/i,'').replace(/[.!]+$/,'');
   if(/[?¿]/.test(x)||DE_OTRO_TEMA.test(t)||!DATO.test(llano(dicho)))return null;
   datos.push(dicho);
  }
- if(!datos.length)return null;
+ if(!datos.length||!nombre)return null;
  const quedan=datos.filter(d=>!fuera.some(f=>f.length>3&&llano(d).includes(f.split(' ')[0]!))),cuerpo=quedan.map(d=>punto(may(d))).join(' '),es=l==='es';
  return [es?'Puede copiar esta carta. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'You can copy this letter. It has only what you told me; change what is in brackets:',
-  es?'A quien corresponda:':'To whom it may concern:',`${es?'Recomiendo a':'I recommend'} ${nombre}. ${cuerpo}`,es?'[Su nombre]\n[Su teléfono]\n[Fecha]':'[Your name]\n[Your phone]\n[Date]'].join('\n');
+  es?'A quien corresponda:':'To whom it may concern:',`${es?'Recomiendo a':'I recommend'} ${nombre}${que?`, ${que}`:relacion?`, ${relacion}`:''}. ${cuerpo}`,es?'[Su nombre]\n[Su teléfono]\n[Fecha]':'[Your name]\n[Your phone]\n[Date]'].join('\n');
 }
 
 // ---- A receipt. It is written by code, model or not (round 113): who signs is the person, so it stays in brackets and nothing is refused.
@@ -79,8 +82,14 @@ const abreRecibo=(x:string):boolean=>RECIBO_PEDIDO.test(x)&&!ES_VERBO.test(x);
 /** A bill of theirs (power, water) is not a receipt to write. */
 const DE_SERVICIO=/\b(?:recibo|receipt) (?:de |del |for )?(?:la |el |the )?(?:luz|agua|electricidad|internet|telefono|cable|ice|aya|cnfl|muni\w*|ccss|caja|marchamo|sueldo|salario|pension|power|water|light|phone)\b|\b(?:alt[oa]|subio|llego|vino|vence|high|went up)\b/;
 const QUIEN=String.raw`((?:(?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor|Mr\.?|Mrs\.?|Ms\.?) )?\p{Lu}[\p{L}'’]+(?: \p{Lu}\p{Ll}+){0,3})`;
-const DE=new RegExp(String.raw`(?:(?<=(?:\d|mil|colones|millones|d[oó]lares) )de(?= (?:\p{Lu}\p{Ll}+ ){1,3}(?:por|para) )|[Aa] nombre de|[Rr]ecib[ií] de|[Ii]n the name of|\b[Ff]rom|me (?:lo |la )?pag[oó]|\bde(?= (?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor) )|[Rr]eceipt for) ${QUIEN}`,'u');
+const DE=new RegExp(String.raw`(?:(?<=(?:\d|mil|colones|millones|d[oó]lares) )de(?= (?:\p{Lu}\p{Ll}+ ){1,3}(?:por|para) )|[Aa] nombre de|[Rr]ecib[ií] de|[Ii]n the name of|\b[Ff]rom|(?:que )?me (?:lo |la )?pag[oó]|\bde(?= (?:[Dd]on|[Dd]oña|[Ll]a señora|[Ee]l señor) )|[Rr]eceipt for) ${QUIEN}`,'u');
 const MONTO=/(?:\b(?:por|de|for|of|received|recib[ií]) )?[₡$]?\s?\d[\d.,]*(?: ?(?:millones|mill[oó]n)(?: (?:y )?(?:medio|\d[\d.,]*))?)?(?: ?(?:mil|k)\b)?(?: (?:colones|d[oó]lares|dollars?))?/iu;
+/** «El total es 300 mil», with the receipt of a part: what is still due is said. */
+const EL_TOTAL=/,?\s*(?:y )?(?:(?:el )?total (?:es|son|era)(?: de)?|de un total de|the total (?:is|was)|out of(?: a total of)?)\s+[₡$]?\s?(\d[\d.,]*(?: ?(?:millones|mill[oó]n))?(?: ?(?:mil|k)\b)?)(?: (?:colones|d[oó]lares|dollars?))?/iu;
+const MES:Record<string,string>={enero:'January',febrero:'February',marzo:'March',abril:'April',mayo:'May',junio:'June',julio:'July',agosto:'August',septiembre:'September',setiembre:'September',octubre:'October',noviembre:'November',diciembre:'December'};
+const UN_MES=`(?:${Object.keys(MES).join('|')}|${Object.values(MES).join('|').toLowerCase()})`;
+/** «Era de noviembre, no de diciembre», «it was in November». */
+const DE_MES=new RegExp(`^(?:(?:no|perdon|sorry),? )?(?:era|fue|es|it was|that was)(?: (?:de|del mes de|en|in|for))? (${UN_MES})(?:,? (?:no|not)(?: (?:de|in|for))? ${UN_MES})?$`);
 /** How it was paid, told with the receipt or after it. */
 const PAGO_CON:[RegExp,string,string][]=[[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?(?:en efectivo)|,?\s*(?:(?:s?he|they) paid (?:in |with )?cash|(?:paid )?in cash)/i,'Pagado en efectivo.','Paid in cash.'],[/,?\s*(?:(?:que )?(?:diga|ponga) que )?(?:(?:me |ya )?pag[oó] )?por sinpe(?: m[oó]vil)?|,?\s*(?:(?:(?:s?he|they) )?paid )?(?:by|with|through) sinpe/i,'Pagado por SINPE.','Paid by SINPE.']];
 /** A phone number for SINPE: never an amount. */
@@ -104,13 +113,14 @@ export function papelFalso(text:string,l:L):string|null{
 }
 export function recibo(dichos:readonly string[],l:L):string|null{
  const xs=dichos.slice(-6),i=xs.findLastIndex(x=>abreRecibo(x)&&/\d/.test(x));if(i<0)return null;
- const cel=AL_SINPE.exec(xs[i]!),x=cel?xs[i]!.replace(cel[0],' '):xs[i]!,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
+ const cel=AL_SINPE.exec(xs[i]!),sinCel=cel?xs[i]!.replace(cel[0],' '):xs[i]!,tot=EL_TOTAL.exec(sinCel),x=tot?sinCel.replace(tot[0],' '):sinCel,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
  if(n.length!==1||DE_SERVICIO.test(llano(x)))return null;
  let v=n[0]!.valores[0]!,nota='',pagado=cel?es?`Pagado por SINPE al ${cel[1]} ${cel[2]}.`:`Paid by SINPE to ${cel[1]} ${cel[2]}.`:'';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),m=(y:number)=>enCifras(y,usd,l);
  /* With no currency, a small number is not taken for colones. */if(!usd&&v<500)return null;
+ let total=0,mes='';if(tot){total=numerosDichos(tot[1]!)[0]?.valores[0]??0;if(total<=v)return null;}
  const de=DE.exec(x);let quien=de?.[1]??'',/* «I need a receipt for Peter Hall»: the opener goes with the name. */resto=!de?x:/receipt|recibo/i.test(de[0])?x.slice(de.index+de[0].length):x.replace(de[0],' ');
  for(const [re,a,b] of PAGO_CON)if(re.test(resto)){pagado=es?a:b;resto=resto.replace(re,' ');}
- let por=resto.replace(/^.*?\b(?:recibo|receipt)\b:?/i,' ').replace(MONTO,' ').replace(/\b(?:(?:s?he|they) paid me|me pag(?:[oó]|aron)|received|recib[ií]|me acaban de pagar)\b/gi,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/^(?:[\s,.:]|\b(?:por|de|for|para)\b)+/i,'').replace(/(?:[\s,.!:]|\b(?:por|de|for|a)\b)+$/i,'');
+ let por=resto.replace(/^.*?\b(?:recibo|receipt)\b:?/i,' ').replace(MONTO,' ').replace(/\b(?:(?:s?he|they) paid me|me pag(?:[oó]|aron)|received|recib[ií]|me acaban de pagar)\b/gi,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/^(?:[\s,.:]|\b(?:por|de|for|para)\b)+/i,'').replace(/(?:[\s,.!:]|\b(?:por|de|for|a)\b)+$/i,'').replace(/^adelanto (?:por|para) /i,'adelanto de ').replace(/^(?:an? )?(?:advance|deposit) for /i,'the deposit for ');
  /* What is left has to be plainly the reason; an order or a question is not. */
  if(por&&(por.length>80||/\by que\b/i.test(por)||/[?¿]/.test(x)||!/^[\p{L}\d ,'’-]+$/u.test(por)||/\b(?:que|that|pero|but|como|how)\b/i.test(por)))return null;
  if(!quien&&!por&&!/^\s*(?:h[aá]ga(?:me)?|necesito|ocupo|make|write|i need|can you)/i.test(x))return null;
@@ -118,7 +128,11 @@ export function recibo(dichos:readonly string[],l:L):string|null{
   const t=llano(y).replace(/[.!]+$/,''),c=/^(?:(?:no|me equivoque|perdon|sorry),? )?(?:change it to|make it|it was|its|son|es|fueron|era[n]? de|era[n]?|cambielo a|mejor) \$?((?:[a-z]+ ){0,3}(?:mil|millones|millon)|\d[\d.,]*(?: ?(?:millones|millon))?(?: \d[\d.,]*)?(?: ?(?:mil|k))?)(?: (?:colones|dollars?|dolares))?(?:,? sorry)?$/.exec(t);
   if(c){v=numerosDichos(c[1]!)[0]!.valores[0]!;if(v<(usd?10:500))return null;nota='';continue;}
   if(/^(?:(?:ya|solo|me) )*(?:pago|dio|paid)(?: me)? (?:la mitad|half)$/.test(t)){nota=es?`Es la mitad de ${m(v)}; queda pendiente ${m(v/2)}.`:`It is half of ${m(v)}; ${m(v/2)} is still due.`;v/=2;continue;}
-  const con=PAGO_CON.find(([re])=>re.test(y)&&!y.replace(re,'').replace(/[\s.!]+/g,''));if(con){pagado=es?con[1]:con[2];continue;}
+  /* «Solo pagó 150, el resto la otra semana»: what came in, of the amount the receipt had. */
+  const solo=/^(?:(?:pero|but|al final|actually) )?(?:(?:(?:s?he|they|el|ella) )?(?:solo |solamente |only )(?:me )?(?:pago|dio|paid)(?: me)?(?: only| solo)?) \$?(\d[\d.,]*(?: ?(?:mil|k))?)(?: (?:colones|dollars?|dolares))?(?:,? (?:(?:y )?(?:el resto|lo demas)|(?:and )?the rest)\b.*)?$/.exec(t);
+  if(solo){const pago=numerosDichos(solo[1]!)[0]?.valores[0]??0,de=total||v;if(!(pago>0&&pago<de))return null;total=de;v=pago;nota='';continue;}
+  const enMes=DE_MES.exec(t)?.[1];if(enMes){const par=Object.entries(MES).find(([a,b])=>a===enMes||b.toLowerCase()===enMes)!,uno=es?par[0]:par[1],delConcepto=new RegExp(`\\b(?:${Object.keys(MES).join('|')}|${Object.values(MES).join('|')})\\b`,'i');/* «Alquiler de diciembre»: the month is of what is paid, not of the date. */if(delConcepto.test(por))por=por.replace(delConcepto,uno);else mes=uno;continue;}
+  const con=PAGO_CON.find(([re])=>re.test(y)&&!y.replace(re,'').replace(/^\s*(?:fue|it was)\b/i,'').replace(/[\s.!]+/g,''));if(con){pagado=es?con[1]:con[2];continue;}
   /* «El cliente es Gerardo Vindas», «pagó un señor Mauricio, en efectivo»: who paid. */
   const paga=new RegExp(String.raw`^\s*(?:[Ee]l cliente es|[Pp]ag[oó]|[Mm]e pag[oó]|[Tt]he client is) (?:un |el )?((?:[Ss]eñora? )?${QUIEN.slice(1,-1)})(,? (?:en efectivo|por sinpe|in cash))?[.!]?\s*$`,'u').exec(y);
   if(paga&&!quien){quien=paga[1]!;const c2=paga[2]&&PAGO_CON.find(([re])=>re.test(paga[2]!));if(c2)pagado=es?c2[1]:c2[2];continue;}
@@ -128,17 +142,20 @@ export function recibo(dichos:readonly string[],l:L):string|null{
   return null;
  }
  return [es?'Puede copiar este recibo. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'You can copy this receipt. It has only what you told me; change what is in brackets:',
-  es?`Recibí de ${quien||'[nombre de quien paga]'} la suma de ${m(v)} por ${por||'[concepto del pago]'}.`:`Received from ${quien||'[name of who pays]'} the sum of ${m(v)} for ${por||'[what the payment is for]'}.`,...(nota?[nota]:[]),...(pagado?[pagado]:[]),es?'Fecha: [fecha]\nFirma: [su nombre]':'Date: [date]\nSigned: [your name]'].join('\n');
+  es?`Recibí de ${quien||'[nombre de quien paga]'} la suma de ${m(v)} por ${por||'[concepto del pago]'}.`:`Received from ${quien||'[name of who pays]'} the sum of ${m(v)} for ${por||'[what the payment is for]'}.`,...(nota?[nota]:[]),...(total>v?[es?`El total es ${m(total)}; quedan pendientes ${m(total-v)}.`:`The total is ${m(total)}; ${m(total-v)} is still due.`]:[]),...(pagado?[pagado]:[]),mes?es?`Fecha: [día] de ${mes} de [año]\nFirma: [su nombre]`:`Date: ${mes} [day], [year]\nSigned: [your name]`:es?'Fecha: [fecha]\nFirma: [su nombre]':'Date: [date]\nSigned: [your name]'].join('\n');
 }
 
 // ---- A message in Spanish, when what goes in it can be said to them as it is (round 113).
-const MSJ_ES=/^\s*(?:por favor )?(?:[Ee]scr[ií]bale|[Mm][aá]ndele|[Dd][ií]gale|[Aa]v[ií]sele)(?: un mensaje(?:ito)?)? a ((?:(?:[Dd]on|[Dd]oña) )?\p{Lu}\p{Ll}+),? (preguntando(?:le)? si|diciendo(?:le)? que|que) (.+?)[.?!]*\s*$/u;
+const MSJ_ES=/^\s*(?:por favor )?(?:(?:[Ee]scr[ií]ba|[Hh]aga)(?:me)? un mensaje(?:ito)?|[Ee]scr[ií]bale|[Mm][aá]ndele|[Dd][ií]gale|[Aa]v[ií]sele)(?: un mensaje(?:ito)?)? a ((?:(?:[Dd]on|[Dd]oña) )?\p{Lu}\p{Ll}+),? (preguntando(?:le)? si|preguntándole si|diciendo que|diciéndole que|que) (.+?)[.?!]*\s*$/u;
 export function recadoEnEspanol(dichos:readonly string[],l:L):string|null{
- const m=l==='es'?MSJ_ES.exec(dichos.at(-1)??''):null;if(!m)return null;
- const [,quien,como,dicho]=m,t=llano(dicho!);
+ if(l!=='es')return null;
+ /* «Mejor a las 9», after it: the hour, put right. */const otra=/^\s*(?:(?:no|perd[oó]n|mejor)[, ]+)+(?:que )?a las (\d{1,2}(?::\d\d)?)[.!]?\s*$/i.exec(dichos.at(-1)??'')?.[1],base=otra?dichos.slice(-4,-1).findLast(x=>MSJ_ES.test(x))??'':dichos.at(-1)??'';
+ const m=MSJ_ES.exec(base);if(!m)return null;
+ let [,quien,como,dicho]=m;if(otra){if((dicho!.match(/\ba las \d/g)??[]).length!==1)return null;dicho=dicho!.replace(/\ba las \d{1,2}(?::\d\d)?/,`a las ${otra}`);}
+ dicho=dicho!.replace(/, que (?=(?:llego|voy|puedo)\b)/g,', ');const t=llano(dicho);
  /* Of somebody else («que le», «su») or an order («que me avise»): the words would have to change. */
- if(/\by que\b/.test(t)||/\b(?:le|les|el|ella|su|sus)\b/.test(t.replace(/\bel (?=[a-z]+ (?:llego|esta|quedo))/g,''))||!/^(?:ya|no puedo|no voy|voy|llego|puedo|podemos|hoy|manana|estoy|tengo|la |las |los )/.test(t))return null;
- return `Puede copiar este mensaje:\n${may(quien!)}, ${/^preguntando/.test(como!)?`¿${dicho}?`:punto(dicho!)}`;
+ if(/\by que\b/.test(t)||/\b(?:le|les|el|ella|su|sus)\b/.test(t.replace(/\bel (?=[a-z]+ (?:llego|esta|quedo))/g,''))||!/^(?:ya|no puedo|no voy|no llego|voy|llego|puedo|podemos|hoy|manana|estoy|tengo|la |las |los )/.test(t))return null;
+ return `Puede copiar este mensaje:\n${may(quien!)}, ${/^pregunt/.test(como!)?`¿${dicho}?`:punto(dicho!)}`;
 }
 
 // ---- «Write a text to Mr. Lee asking if I can…».
@@ -146,4 +163,16 @@ const PREGUNTA=new RegExp(String.raw`^\s*(?:[Pp]lease )?(?:(?:[Ww]rite|[Ss]end)(
 export function preguntaEnIngles(dichos:readonly string[],l:L):string|null{
  const m=l==='en'?PREGUNTA.exec(dichos.at(-1)??''):null;
  return m?`Here is your message, ready to copy:\nHi ${m[1]},\nCould I ${m[2]}?`:null;
+}
+
+// ---- A certificate of work (round 116): whoever gives it asks for it here; what they told is what it says. It is not a request for one.
+const CONSTANCIA=/^\s*(?:(?:[Hh][aá]ga(?:me)?|[Ee]scr[ií]ba(?:me)?|[Nn]ecesito|[Oo]cupo|[Qq]uiero)(?: hacer)? (?:una )?)?(?:[Cc]onstancia (?:de trabajo|laboral)|[Cc]arta de trabajo) (?:para|de|a) ((?:[Dd]on |[Dd]oña )?\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){0,3}),? (?:que|quien) ((?:labor[oó]|trabaj[oóa]|estuvo trabajando) (?:en|con) (?:mi|nuestr[ao]) .+?)[.!]*\s*$/u;
+const FIRMA=/^\s*(?:(?:yo )?soy|me llamo|mi nombre es) (\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){0,3})[.!]?\s*$/iu;
+export function constancia(dichos:readonly string[],l:L):string|null{
+ if(l!=='es')return null;
+ const xs=dichos.slice(-4),i=xs.findLastIndex(x=>CONSTANCIA.test(x));if(i<0)return null;
+ const [,quien,hizo]=CONSTANCIA.exec(xs[i]!)!;let firma='';
+ if(/[?¿]|\b(?:pero|aunque|y que)\b/i.test(hizo!))return null;
+ for(const y of xs.slice(i+1)){const f=FIRMA.exec(y);if(!f||!/^\p{Lu}/u.test(f[1]!))return null;firma=f[1]!;}
+ return ['Puede copiar esta constancia. Lleva solo lo que me contó; cambie lo que va entre corchetes:','Constancia de trabajo',`Hago constar que ${quien} ${punto(hizo!)}`,`Firma: ______________________\n${firma||'[su nombre]'}\nCédula: [número de cédula]\nTeléfono: [su teléfono]\nFecha: [fecha]`].join('\n');
 }

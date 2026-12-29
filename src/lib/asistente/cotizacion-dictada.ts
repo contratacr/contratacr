@@ -29,6 +29,23 @@ const PIDE_UNA=/\b(?:coti[zs]a\w*|proforma|presupuesto|quote|estimate)\b/,NO_ES_
 const POR_UNO=/^(.*?)(?<![\d.,])(\d{1,3}|dos|tres|cuatro|cinco|seis|two|three|four|five|six) (\p{L}[\p{L}\p{M} ]{2,40}?) (?:a|at|de) ([$₡]?\s?\d[\d.,]*(?: ?(?:mil|k|thousand))?)(?: ?(?:colones|d[oó]lares|dollars?|usd))?(?: (?:cada un[oa]|each|c\/u))?$/iu;
 const SU_PRECIO=/^(?:(?:la|el|the|y|and|con|with|es|son) )*(\p{L}[\p{L}\p{M} ]{2,40}?)(?: (?:son|is|en|vale|cuesta|a|costs?))? ([$₡]?\s?\d[\d.,]*(?: ?(?:mil|k|thousand))?)(?: ?(?:colones|d[oó]lares|dollars?|usd))?$/iu,MAS_DE=/^[$₡]?\s?\d[\d.,]*(?: ?(?:mil|k|thousand))?(?: ?(?:colones|d[oó]lares|dollars?|usd))? (?:m[aá]s|more|extra)$/iu;
 const DE_QUIEN=/^(?:(?:es|son|its|it is) )?(?:para|for) ((?:don|doña|mrs?|ms)\.? \p{L}+)\.?$/iu,NOTA=/\b(?:el cliente (?:pone|compra|da)|(?:solo|solamente) (?:es )?(?:la )?mano de obra|(?:the )?client (?:buys|provides|supplies)|labor only|only labor)\b/;
+/** «Los materiales subieron a 52 mil»: the price of a line that is already there, put right (round 116). It is never one more line. */
+const SU_PRECIO_NUEVO=/^(?:(?:no|ah|ay|perdon|sorry|y|and|ok|bueno|actually|mejor),? )*(?:(?:el|la|los|las|the|lo de(?: la| las| los)?) )?(.+?) (?:subio|subieron|bajo|bajaron|quedo|quedaron|queda|quedan|ahora (?:es|son|vale|cuesta)|went up|went down|is now|are now)(?: (?:a|en|to))? ([$₡]?\s?\d[\d.,]*(?: ?(?:mil|k|thousand))?)(?: ?(?:colones|dolares|dollars?|usd))?[.!]*$/;
+/** «6 lámparas, 8 mil cada una»: the count and its price, said apart. */
+const APARTE_CADA_UNO=/((?<![\d.,])\d{1,3} \p{L}{3,}), (?:a )?([$₡]?\s?\d[\d.,]*(?: ?mil)?) (?=cada un[oa]\b|each\b)/giu;
+/** «Más 15 mil de revisión»: the price before the name. */
+const MAS_DE_ALGO=/^(?:m[aá]s|plus) ([$₡]?\s?\d[\d.,]*(?: ?(?:mil|k|thousand))?)(?: ?(?:colones|d[oó]lares|dollars?|usd))? (?:de|por|for) (?:la |el |the )?(\p{L}[\p{L}\p{M} ]{2,40})$/iu;
+/** For the readers of loose numbers (round 116): a price put right in an earlier message goes to its place, or «agréguele el IVA» adds the old one and the new. */
+export function conPrecioNuevo(dichos:readonly string[]):string[]{
+ const xs=[...dichos];
+ for(let i=1;i<xs.length-1;i++){
+  const m=SU_PRECIO_NUEVO.exec(llano(xs[i]!));if(!m)continue;const que=m[1]!.split(' ').filter(w=>w.length>3).map(w=>w.slice(0,5));if(!que.length)continue;
+  const suyos=xs.slice(0,i).flatMap((x,j)=>x.split(/(,(?!\d{3})|;|:|\n| y | and )/).map((t,k)=>({j,k,t}))).filter(s=>/\d/.test(s.t)&&que.some(w=>llano(s.t).includes(w)));
+  if(suyos.length!==1)continue;const {j,k,t}=suyos[0]!,n=numerosDichos(t).filter(y=>y.monto||y.valores[0]!>=100);if(n.length!==1)continue;
+  const trozos=xs[j]!.split(/(,(?!\d{3})|;|:|\n| y | and )/);trozos[k]=`${t.slice(0,n[0]!.index)}${m[2]!}${t.slice(n[0]!.end)}`;xs[j]=trozos.join('');xs.splice(i,1);i--;
+ }
+ return xs;
+}
 export function leerContada(dichos0:readonly string[]):Dictada|null{
  const dichos=conCambiosPuestos(dichos0),L=(x:string)=>llano(x),precio=(x:string)=>numerosDichos(x.replace(/\$/,''))[0]?.valores[0]??0;
  const i=dichos.findLastIndex(x=>PIDE_UNA.test(L(x))&&/\d/.test(x)||/\b(?:mano de obra|labor)\b/.test(L(x))&&/\bmaterial\w*\b/.test(L(x))&&numerosDichos(x).length===2);if(i<0||dichos.length-i>8)return null;
@@ -38,12 +55,15 @@ export function leerContada(dichos0:readonly string[]):Dictada|null{
   const t=L(x);if(!/\d/.test(x)&&!/\b(?:iva|tax|vat)\b/.test(t)){if(NO_ES_SUYA.test(t)&&x===dichos[i])return null;const p=DE_QUIEN.exec(x.trim());if(p)k.cliente=p[1]!;else if(NOTA.test(t))k.nota=x.trim().replace(/^(?:(?:ah|y|ok|bueno|oh|and),? )+/i,'');
    /* «Quite la pintura»: a line that goes; the other readers know how to take it out. */else if(/\b(?:quit\w*|saqu\w*|elimin\w*|borr\w*|sin|ya no|olvid\w*|cancel\w*|remove|take (?:it |that )?out|drop|delete|without|forget)\b/.test(t)||x!==dichos[i]&&k.renglones.some(r=>L(r.que).split(' ').some(w=>w.length>3&&t.includes(w.slice(0,5)))))return null;continue;}
   /* «Quítele 5 mil», «take 20 off»: an amount that comes off, never one more line. */if(x!==dichos[i]&&/^(?:(?:y|and|ahora|ok|bueno|mejor|ah),? )*(?:quit|rebaj|rest|baj|descuent|take|knock|subtract|remove|less\b|menos\b)/.test(t))return null;
+  const nuevo=x!==dichos[i]?SU_PRECIO_NUEVO.exec(t):null;
+  if(nuevo){const que=nuevo[1]!.split(' ').filter(w=>w.length>3),suyas=k.renglones.filter(r=>que.some(w=>L(r.que).includes(w.slice(0,5))));if(suyas.length!==1||suyas[0]!.n)return null;suyas[0]!.v=precio(nuevo[2]!);continue;}
   if(NO_ES_SUYA.test(t)||/[?¿]|%|\b(?:iva|tax|vat|horas?|hours?|hora|si|if|menos|less|mitad|half|metros?|m2|adelanto|total|entre|telefono|cedula|cuantos?|how much)\b/.test(t))return null;
   if(DOLARES.test(t))k.usd=true;if(COLONES.test(t)||/\b(?:thousand colones)\b/.test(t))k.crc=true;let previo='';
-  for(const y0 of x.split(/\n|;|,(?!\d)|:|\s+(?:y|and|\+)\s+(?=\p{L})/iu).map(z=>z.trim().replace(/[.!]+$/,'')).filter(Boolean)){
+  for(const y0 of x.replace(APARTE_CADA_UNO,'$1 a $2 ').split(/\n|;|,(?!\d)|:|\s+(?:y|and|\+)\s+(?=\p{L})/iu).map(z=>z.trim().replace(/[.!]+$/,'')).filter(Boolean)){
    const y=y0.replace(/ (?:al mes|a month|por favor|please)(?= |$)/giu,''),n=numerosDichos(y).filter(z=>/\d/.test(y.slice(z.index,z.end))||z.valores[0]!>1);if(!n.length){const p=/ (?:para|for) ((?:don|doña|mrs?|ms)\.? \p{L}+)$/iu.exec(y);if(p)k.cliente=p[1]!.replace(/^mrs?\b|^ms\b/i,z=>z[0]!.toUpperCase()+z.slice(1)).replace(/ \p{L}/u,z=>z.toUpperCase());previo=y;continue;}
    const u=n.length===2?POR_UNO.exec(y):null;if(u){const c=numerosDichos(u[2]!)[0]?.valores[0]??0,p=precio(u[4]!);if(!(c>0&&p>0))return null;k.renglones.push({que:`${u[2]} ${u[3]}`,v:c*p,n:c,uno:p});continue;}
    if(n.length!==1)return null;
+   const antes=k.renglones.length?MAS_DE_ALGO.exec(y):null;if(antes){k.renglones.push({que:antes[2]!,v:precio(antes[1]!)});continue;}
    if(MAS_DE.test(y)&&previo&&k.renglones.length){k.renglones.push({que:previo.replace(/^(?:(?:she|he|they|ella|el|también|tambien|also|quieren?|wants?|the|la|los|las) )+/iu,'').replace(/ (?:too|also|también|tambien)$/iu,''),v:precio(y)});continue;}
    const s=SU_PRECIO.exec(y);if(!s||PIDE_UNA.test(L(s[1]!))||/\b(?:cada|each|para|for|son|cobro|charge|casa|calle|apartamento|ruta|kilometro)\b/.test(L(s[1]!)))return null;k.renglones.push({que:s[1]!,v:precio(s[2]!)});
   }
