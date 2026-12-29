@@ -26,12 +26,16 @@ const snapshot=()=>canonicalSearch(window.location.pathname+window.location.sear
 /** A section kept mounted while hidden (pro-keep-alive.tsx) belongs to one `tab`: an address of another section
  * never reaches it, so its open record, filters and view are still there when it is shown again. */
 export const ProSectionTabContext=createContext<string|null|undefined>(undefined);
+/** The project open in the panel of «Mi negocio» is an item of its own: its address (tab=pro_agenda&cita=…) is never the one of Citas. */
+export const PRO_JOB_SECTION='job';
+export function openJobOf(params:{get:(name:string)=>string|null}){return params.get('tab')==='pro_agenda'?params.get('cita'):null;}
+const isMine=(section:string|null,search:URLSearchParams)=>openJobOf(search)?section===PRO_JOB_SECTION:search.get('tab')===section;
 // Pro uses query-only screens. After a history traversal Next can retain the
 // rendered search of its cached tree; the browser URL remains authoritative.
 export function useProSearchParams(enabled=true,additionalTabs:readonly string[]=[]){
  const next=useSearchParams(),pathname=usePathname()??'';
  const live=useSyncExternalStore(subscribe,snapshot,()=>canonicalSearch(pathname+'?'+next.toString()));
- const section=useContext(ProSectionTabContext),mine=section===undefined||new URLSearchParams(live).get('tab')===section;
+ const section=useContext(ProSectionTabContext),mine=section===undefined||isMine(section,new URLSearchParams(live));
  const [own,setOwn]=useState(live);
  if(mine&&section!==undefined&&own!==live)setOwn(live);
  const search=mine?live:own;

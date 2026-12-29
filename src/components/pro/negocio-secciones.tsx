@@ -11,7 +11,9 @@ import { isSigningOut } from "@/lib/auth/sign-out";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { reconnectingImport } from "@/lib/reconnecting-import";
 import { PANEL_PRO_SECTION_TABS, PanelProExtras, PanelProSections } from "./panel-pro-sections";
-import { ProKeepAlive } from "./pro-keep-alive";
+import { registerProJobHost } from "@/lib/pro/navigation";
+import { JOB_ITEM, ProKeepAlive } from "./pro-keep-alive";
+import { PRO_JOB_SECTION, openJobOf, useProSearchParams } from "./use-pro-search-params";
 import { ProSectionLoading } from "./pro-section-loading";
 import { ProWorkspaceLazy } from "./pro-workspace-lazy";
 import { useLocalProAccess } from "./use-local-pro-access";
@@ -27,6 +29,9 @@ export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { t
   const locale = useLocale();
   const { user, loading } = useAuth();
   const { ready, enabled, error, retry } = useLocalProAccess(user?.id);
+  // A project opens in this same frame, as one more screen of the panel: the section it was opened from stays mounted.
+  const job = openJobOf(useProSearchParams());
+  useEffect(() => registerProJobHost(), []);
   // The session ended in another tab: sign in and come back here.
   useEffect(() => {
     if (loading || user || isSigningOut()) return;
@@ -38,6 +43,7 @@ export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { t
   if (!user || !enabled) return <ProSectionLoading />;
 
   const dibujar = (clave: string) => {
+    if (clave.startsWith(JOB_ITEM)) return <ProWorkspaceLazy server embedded section="Agenda" />;
     if (clave === "pro_tools") return <ProTools taskCenter />;
     if ((PANEL_PRO_SECTION_TABS as readonly string[]).includes(clave)) return <PanelProSections tab={clave} accountId={user.id} proName={nombre} proSlug={slug} professional={profesional} />;
     if (clave in DEL_NEGOCIO) return <ProWorkspaceLazy server embedded section={DEL_NEGOCIO[clave as keyof typeof DEL_NEGOCIO]} />;
@@ -48,7 +54,7 @@ export function NegocioSecciones({ tab, urlTab, nombre, slug, profesional }: { t
       <EsqueletosSinEspera>
         <Suspense fallback={<ProSectionLoading />}>
           <PanelProExtras />
-          <ProKeepAlive current={tab} urlTab={urlTab} owner={user.id} render={dibujar} />
+          <ProKeepAlive current={job ? JOB_ITEM + job : tab} urlTab={job ? PRO_JOB_SECTION : urlTab} owner={user.id} render={dibujar} />
         </Suspense>
       </EsqueletosSinEspera>
     </SectionBoundary>
