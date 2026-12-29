@@ -60,5 +60,7 @@ function leerNumeros(texto: string): NumeroDicho[] {
     i = Math.max(j, inicio + 1);
   }
   for (const m of t.matchAll(/\bmedio millon\b|\bhalf a million\b/g)) out.push({ valores: [500000], monto: true, index: m.index!, end: m.index! + m[0].length });
-  return out;
+  // «Cobro millón y medio», with no «un».
+  for (const m of t.matchAll(/(?<![\d.,] ?|\b(?:un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|veinte|cien) )\bmillon y medio\b/g)) out.push({ valores: [1500000], monto: true, index: m.index!, end: m.index! + m[0].length });
+  return out.sort((a, b) => a.index - b.index);
 }

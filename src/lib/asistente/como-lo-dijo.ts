@@ -45,8 +45,10 @@ function alMismoPrecio(xs:readonly string[]):string[]{
  });
  return out;
 }
+/** «20,5 dólares la hora» was added up as 20 and then 5 (round 105). Not a list: «3,5 y 7 horas». */
+const DECIMAL=/(?<![\d.,])(\d{1,4}),(\d{1,2})(?= ?(?:d[oó]lar|usd|dollar|colones|mil(?!\p{L})|horas?|hours?|metros?|m2|kilos?|kg|%|la hora|el metro))/giu;
 export const comoLoDijo=(dichos:readonly string[]):string[]=>{
- const a=dichos.map((x,i)=>x.replace(Y_MEDIA,(todo,c:string,u:string)=>/* «Al final son 2 días y medio», after 3 days: a change (cantidad-que-cambia.ts). */dichos.slice(0,i).some(y=>new RegExp(`\\b${CUANTOS} ${llano(u).slice(0,3)}`,'i').test(llano(y)))?todo:`${n(c)}.5 ${/s$/i.test(u)?u:`${u}${/mes$/i.test(u)?'es':'s'}`}`)),b=conMiles(alMismoPrecio(porCantidad(a)));
+ const a=dichos.map((x,i)=>x.replace(DECIMAL,'$1.$2').replace(Y_MEDIA,(todo,c:string,u:string)=>/* «Al final son 2 días y medio», after 3 days: a change (cantidad-que-cambia.ts). */dichos.slice(0,i).some(y=>new RegExp(`\\b${CUANTOS} ${llano(u).slice(0,3)}`,'i').test(llano(y)))?todo:`${n(c)}.5 ${/s$/i.test(u)?u:`${u}${/mes$/i.test(u)?'es':'s'}`}`)),b=conMiles(alMismoPrecio(porCantidad(a)));
  /* The last one was written over another: what is left to say is that they want the total. */if(!b.at(-1)?.trim()&&dichos.at(-1)?.trim())b[b.length-1]='total';return b;
 };
 /** «The first class is free»: one of the things that are being counted. «Free delivery» takes nothing away. */

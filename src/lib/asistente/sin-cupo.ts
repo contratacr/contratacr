@@ -53,6 +53,7 @@ function sinAvisos(charla:readonly TurnoDeCharla[]):{charla:TurnoDeCharla[];pend
 export function loYaDicho(todo:readonly TurnoDeCharla[],l:L):string|null{
  const {charla,pendiente}=sinAvisos(todo),suyo=charla.at(-1),antes=charla.at(-2);if(suyo?.role!=='user'||antes?.role!=='assistant'||antes.content.length>=895)return null;
  const x=llano(suyo.content).replace(/[.!¡¿?]+/g,''),que=aLaVista(antes.content);if(!que)return null;
+ /* What is noted so far is no paper: «así está bien» after it asks for the text, which the rules write (round 107). */if(/(?:dígame "escríbalo"|tell me "write it")\.$/.test(antes.content.trim()))return null;
  if(que==='papel')return pideElPapel(suyo.content)?`${antes.content.replace(/\n+[^\n]*\?\s*$/,'').trim()}${pendiente.length?`\n\n${l==='es'?'Todavía falta agregarle':'Still to be added'}: ${[...new Set(pendiente)].map(p=>`"${p.replace(/"/g,'').slice(0,160)}"`).join(', ')}.`:''}`:null;
  return !pendiente.length&&x.split(' ').length<=9&&!traeNumeros(suyo.content)&&!CAMBIA.test(x)&&(pideCifra(suyo.content)||SIGUE.test(x))?antes.content:null;
 }

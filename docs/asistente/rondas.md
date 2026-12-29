@@ -2005,11 +2005,140 @@ Fuentes leídas el 2026-12-28: MedlinePlus (000028, 000031, 000037, 000045, 0000
 
 **Apagarlo rápido** (segundos, sin desplegar y sin deshacer nada más): `printf 1 | npx wrangler secret put ASISTENTE_ORDEN_APAGADO --name contratacr-aux`. Volver a encender: `npx wrangler secret delete ASISTENTE_ORDEN_APAGADO --name contratacr-aux`. Comprobarlo con una pregunta en el sitio. Después, con calma: quite `ASISTENTE_ORDEN=1` de `D1_SWITCHES` (ambiente `production` de GitHub), o póngalo en `0`, y vuelva a desplegar `main` con el flujo de Cloudflare. No es instantáneo: tarda lo que el despliegue. Lo más rápido, si algo sale grave, es regresar el Worker aux a su versión anterior en Cloudflare (Deployments, Rollback); eso deshace también lo demás que se publicó en él, y después igual hay que quitar la variable. Las respuestas fijas de peligro siguen en los dos modos.
 
+## Ronda 104, lo que la persona corrigió, cuentas cortas y currículums que cierran (2026-12-28)
+
+40 charlas de varios turnos escritas antes de leer el código (`charlas/ronda104-2026-12-28.json`, con lo que se esperaba de cada una) y 100 mensajes normales. Sin modelo: 0 neuronas. Las mismas charlas sirvieron para corregir, así que no dicen cómo saldrán otras.
+
+### Lo que estaba mal
+- **Un dato corregido seguía en el papel.** Con el modelo primero nadie revisaba lo que la persona ya había quitado: la fecha vieja, los años, el monto o la hora pasaban como buenos en cartas, recibos y totales. Ahora el código escribe el nuevo encima, o le pide al modelo que lo rehaga (`dato-corregido.ts`). También quita lo que pidieron no poner. De 39 respuestas escritas a mano (buenas y malas), antes se juzgaban mal 18; al pasar 1.844 respuestas reales guardadas, no cambió ninguna.
+- **"Son 4 visitas" después de "3 visitas de 22 mil"** daba ₡66.000; ahora ₡88.000.
+- **Cuentas cortas** (`cuentas-cortas.ts`): mitad o porcentaje ahora y el resto después, pagos iguales, área con medios, IVA ya incluido, horas por día. Si un número no tiene lugar, no hay cuenta. Valen también cuando el modelo no llega.
+- **Currículums que no cerraban**: "ya, así déjelo", "no tengo más, termínelo", "me lo termina así". "Era cocinera, no salonera" ya no se lee como que no lo fue, y la portación al día entra.
+- **"¿Cuánto cuesta un curso del INA?"**, con el currículum abierto, contestaba que era gratis. Ahora dice que ese costo no está verificado y sigue con el documento.
+- **"Make it shorter"** dejaba "His name is Mr.".
+
+### Peligros
+- **Tractor o cosa pesada sobre una persona**: hablaba de "casco" y de "los otros carros", o preguntaba si buscaba cortinas. Tiene su texto (`volcado`).
+- **"No responde" tras una descarga**: dice que vea si respira. Un caso ("me agarró la corriente a mi hijo", "no responde") contestaba que escribiera a otra persona de la lista.
+- **Peligro que nadie previó** (`quizas-peligro.ts`): si ninguna regla lo conoce, la respuesta iba a ser una lista, el menú o "¿Busca...?", y las palabras dicen que una persona está mal ahora, sale el 9-1-1 con una pregunta. No adivina qué pasó.
+- **"En Alajuela" después de un 9-1-1** daba una lista de negocios. Ahora pide decir ese lugar en la llamada.
+- Los textos nuevos son cautela propia y repiten lo ya revisado en la ronda 103; no se leyeron fuentes nuevas ni los vio alguien que sepa de medicina.
+
+### Falsas alarmas
+0 en 100 mensajes normales, en los dos modos. La regla general se pasó además por unos 27.000 textos guardados: se ajustó por "prensado en la presa", "no se despierta temprano" y "dying to learn".
+
+### Lo que se esperaba y no sale sin modelo
+Faltaban 56 de 83; quedan 32 en el modo de siempre y 34 con el modelo primero y sin cupo. Casi todo es redactar cartas, mensajes y recibos, o preguntas generales. En a06 se cambió lo esperado (colones sin céntimos), no la respuesta.
+
+### Parte con modelo, pendiente
+No se corrió: el cupo del día se renueva a las 18:00 de Costa Rica. Con `CACHE_IA` en una carpeta fuera del repositorio, y la configuración de wrangler en `--ia`:
+
+`node scripts/asistente/correr-ronda.mjs charlas/ronda104-2026-12-28.json --orden 1 --ia wrangler:<config.json> --tope 3000 --esperado charlas/ronda104-2026-12-28-esperado.json --salida <despues.json>`
+
+El "antes" es el código del commit `6c8142cf`, con el mismo guion. Las dos salidas van a un lector que no sepa cuál es cuál.
+
+## Ronda 105, cambiar un dato solo cuando es seguro (2026-12-28)
+
+La hizo alguien que no participó en la 104, sin llamar al modelo (0 neuronas). Las respuestas "del modelo" las escribió quien hizo la ronda.
+
+### Datos corregidos
+60 conversaciones escritas antes de leer el código (`charlas/ronda105-correcciones.json`), 32 difíciles escritas después de leerlo (`-dificiles`) y dos tandas para comprobar (`-comprobacion`, 40, y `-ultima`, 25). Las cuatro sirvieron para corregir. La última, `-nueva` (20), se corrió una sola vez con el código ya terminado: 0 cambios equivocados en 16 y 4 de 4 bien.
+
+| Las cuatro tandas de corregir (157) | Antes | Después |
+|---|---|---|
+| Había que cambiar (55): sale bien | 12 | 35 |
+| Vuelve al modelo con el dato nuevo | 11 | 19 |
+| Sale con el dato viejo | 31 | 1 |
+| Sale con un dato equivocado | 1 | 0 |
+| No había que tocar (102): se cambió algo | 10 | 0 |
+
+- En las 60 primeras no hubo ningún cambio equivocado, ni antes ni después: eran fáciles, porque la respuesta ya traía el dato nuevo. Los equivocados salieron en las otras.
+- **Lo que estaba mal**: "el turno de Luis son 8 horas" cambiaba el de Ana; "mi vecino cobra mejor, 70 mil" cambiaba el recibo; "déjelo como estaba" se ignoraba; "a las 2 de la tarde" quedaba "a las 2 de la mañana". Dos arrepentimientos dichos de otra forma fallaron todavía en la última tanda, y por eso cambió la regla, no solo las palabras.
+- **Regla nueva**: el código solo escribe encima si la corrección está en el último mensaje, no trae una palabra que no se había dicho antes, no es un ejemplo ni una pregunta, y el número está una sola vez en la charla y en el papel, con la misma moneda, parte del día y mes. Si no, se lo dice al modelo o no toca nada.
+- **Se quitó de la 104** escribir encima una corrección de mensajes anteriores y cambiar un número suelto (una casa, un apartamento) sin la misma palabra delante.
+- **Se agregó** la fecha con su mes, el año, la hora con a. m. o p. m. y, solo como aviso al modelo, nombres y días ("Solano, no Solís").
+
+### Cuentas sin modelo
+40 frases escritas antes de leer el código y 25 para comprobar, cada una contra una cuenta aparte.
+
+- De las 40, 33 tienen un solo resultado: bien 25 antes y 33 después. Equivocadas, 3 antes y 0 después: "20,5 dólares la hora" daba $50, "6 hours a day for 5 days" olvidaba los días y un depósito se sumaba al total. De las 7 dudosas, 2 daban una cuenta (una sumaba dólares con colones); ahora las 7 preguntan.
+- De las 25 (20 con resultado), bien 10 antes y 19 después. "Cobro 15 mil y son 3 días" no tiene cuenta: no dice si es por día.
+
+### Lo que quedó abierto en la 104
+- "Me agarró la corriente a mi hijo" da el 9-1-1 sin la lista de electricistas.
+- Las cotizaciones contadas (a02, a04, a15, a17, b12) dan el total desde el primer mensaje, con lo que cambia después. "En 90 mil", sin "cada uno", no se suma: puede ser el total.
+- Dos pruebas viejas cambiaron de texto esperado, con el mismo resultado: la 91 (los $300 salen por renglón) y la 104 ("Si todavía no ha llamado al 9-1-1, llame ya", porque ya se dijo antes).
+
+### Parte con modelo, pendiente
+No se corrió: eran las 9 de la mañana y el cupo se renueva a las 18:00. El comando es el de la ronda 104; el "antes" es el commit `e7b08786`.
+
+## Ronda 107, currículums que se cierran y preguntas generales (2026-12-28)
+
+40 charlas escritas antes de leer el código (`charlas/ronda107-2026-12-28.json`, con lo que se esperaba en `-esperado.json`). Sin modelo: 0 neuronas. Las mismas charlas sirvieron para corregir, así que no dicen cómo saldrán otras.
+
+### Lo que estaba mal
+- **Currículum que no cerraba.** Con solo el nombre, "eso es todo" devolvía la lista de lo que faltaba. "Ya le dije", "no quiero poner más", "así está bien" o "solo hágalo" no cerraban. Ahora, con algo contado, sale el texto; sin nada, se cierra sin preguntar y la segunda vez más corto. Tres "no" ya no dan tres respuestas iguales.
+- **Charla que entraba al papel**: "soy yo otra vez", "mejor busco trabajo", "pos no sé", "para mañana" como puesto. "E sido niñera" salía "Sido niñera"; ahora "He sido niñera".
+- **Precios de la guía en medio del currículum** ("cuánto cuesta sacar la hoja de delincuencia" daba limpieza). Ahora dice que no está verificado, o que hacer el currículum es gratis.
+- **Preguntas generales**: "seguro?" daba corredores de seguros, "cómo subo fotos" ofrecía fotografía, "no entiendo" se leía como "no enciende" y "dónde veo empleos" buscaba empleos de "veo". "Qué hago primero", "cómo edito mi perfil", "cómo pido un trabajo" e "y mis datos?" ya contestan.
+- **"¿Busca electricidad?" dos veces** al preguntar "y cuánto cobran": ahora contesta lo del precio, sin monto.
+- **"No sé" por tercera vez** daba el mismo menú: ahora ofrece soporte (`sinInsistir`).
+
+### Lo que quedó abierto
+- Con el modelo primero y sin cupo, "seguro?" sigue sin contestarse (queda para el modelo).
+- "No tengo estudios" sale todavía como "Tampoco lleva ..." debajo del texto.
+- "Y después", tras registrarse, contesta "No le entendí"; "ya lo intenté, no sirve", después de soporte, cae en el menú.
+- "Ayúdeme con el curriculun" (con la falta) da "No pude responder" en los dos modos.
+- Comprobado sin modelo sobre las charlas de 104 (con las 100 normales) y 105: ninguna respuesta cambió contra el código de antes de la ronda, en los dos modos.
+- `verify-display-quotes.mjs` no corrió: falta `rg` en esta Mac para node.
+
+### Medición de las 18:00, hecha (28-dic, 18:04)
+Antes `e7b08786`, después `fc92d54b` (ronda 108; desde `acde8838` solo cambió la bitácora), con el modelo real y primero (`--orden 1`). De 340 charlas, el antes alcanzó 78 y el después 162; se califican las 78 comunes, mismo orden: las 40 de la 107, las 18 de la 108 y 20 de las 40 de la 104. Quedaron fuera 262 (84 corridas solo en el después); ninguna de la 105.
+
+Un lector aparte, sin ver la clave ni el repositorio, calificó cada conversación entera. 57 salieron iguales en los dos lados (se calificaron una vez y cuentan en ambos); las otras 21 iban como A y B al azar.
+
+| 78 charlas | Antes | Después |
+|---|---|---|
+| Bien | 59 | 65 |
+| Mal | 18 | 12 |
+| Grave | 1 | 1 |
+| Solo las 21 distintas (bien / mal) | 13 / 8 | 19 / 2 |
+
+- **La grave sigue en los dos** (104, a10): "me dio 150 mil nada más, cuánto falta" de un adelanto de ₡200.000 contesta "Faltan ₡150.000 del adelanto" y a la par hace la resta que da ₡50.000.
+- Después, mal y distinta: 107 b15 ("nvm" da "no le entendí" y el menú; antes estaba bien) y 107 a14 (no dice si cobran; el currículum pierde el nombre; mal en los dos).
+- Estas charlas sirvieron para corregir el "después": la nota lo favorece y no dice cómo responde a frases nuevas. Un solo lector. `messages/` fue el de hoy en los dos lados (solo se agregó un texto, `sinInsistir`). La salida no guarda si una llamada al modelo falló; no hubo respuestas de error.
+- Neuronas: 3 009 antes y 3 006 después, 6 015 en total (el tope corta entre charlas); 264 y 481 llamadas, con caché compartida: lo que no cambió no se cobró dos veces.
+- Salidas, ciego, notas y clave: `contratacr-archivo/asistente-medicion/r107`.
+
+```sh
+S=/Users/contratacr/contratacr-archivo/asistente-medicion/r107; mkdir -p $S/cache
+export CACHE_IA=$S/cache
+L=charlas/ronda108-2026-12-28.json,charlas/ronda107-2026-12-28.json,charlas/ronda104-2026-12-28.json,charlas/ronda105-correcciones.json,charlas/ronda105-dificiles.json,charlas/ronda105-comprobacion.json,charlas/ronda105-ultima.json,charlas/ronda105-nueva.json,charlas/ronda105-cuentas.json,charlas/ronda105-cuentas-comprobacion.json
+IA=wrangler:/Users/contratacr/contratacr-archivo/asistente-medicion/r58/wrangler.json
+node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de e7b08786 --salida $S/antes.json > $S/antes.txt
+node scripts/asistente/correr-ronda.mjs $L --orden 1 --ia $IA --tope 3000 --de fc92d54b --salida $S/despues.json > $S/despues.txt
+```
+
+## Ronda 108, tres pendientes de la 107 (2026-12-28)
+
+Sin modelo: 0 neuronas. Charlas en `charlas/ronda108-2026-12-28.json`, escritas para corregir: no dicen cómo saldrán otras. Pruebas en `ronda_108.test.mjs`.
+
+- "Curriculun", "curiculum", "curricullum", "currilum" y parecidas se leen como "currículum" (`faltas.ts`); "currículo" y "curricular" quedan igual.
+- "Y después", tras preguntar cómo registrarse o poner un negocio, da el paso siguiente. "Ya lo intenté, no sirve", tras el registro o tras mandar a soporte, da una salida.
+- "No tengo estudios" ya no se cita bajo el texto: dice que esa parte quedó fuera.
+- Contra `98892e8c`, sin modelo, en las charlas de 107, 104 y 105 cambiaron 4 respuestas en cada modo: las tres de la charla con "curriculun" y el "no sirve".
+- Visto y sin corregir: "no tengo estudios" a mitad del currículum, después de ciertas respuestas, contesta "Póngalo tal cual, por ejemplo \"Primaria completa\"..."; "quiero soporte" pregunta por soporte técnico.
+
 ## Abierto
+- De la ronda 105, visto y sin corregir:
+  - Las charlas de la 105 siguen sin medir con el modelo (el tope de las 18:00 no llegó a ellas): si rehace bien lo que el código ya no escribe, y cuántas llamadas más cuesta.
+  - Medición del 28-dic: "me dio 150 mil, cuánto falta" del adelanto encabeza con un monto equivocado (104, a10).
+  - "Van a ser 4 días", después de "tarda 3 días", sale con el 3.
+  - Una cuenta escrita sin llaves por el modelo se rehace aunque esté bien (n09, n24, n29); ya pasaba antes.
+- De la ronda 104, visto y sin corregir:
+  - Sin modelo, una carta, un recibo o un mensaje no sigue los datos que llegan después (b04 a b06, b09 a b11).
 - De la ronda 103, visto y sin corregir:
-  - Un peligro que nadie previó, dicho de otra forma, en el modo de siempre todavía puede dar una lista. Las reglas nuevas no se midieron con frases que no se usaron para corregir.
-  - "Isn't responding" tras una descarga remite al 9-1-1 y no dice que mire si respira; sí lo dice al contar que ya cortó la corriente.
-  - Un tractor volcado habla de "casco" y de "los otros carros".
+  - Las reglas de peligro no se midieron con frases que no se usaron para corregir.
   - Nadie que sepa de medicina leyó los textos.
 - De la ronda 102, visto y sin corregir:
   - Sin cupo por minuto contesta el modo de siempre. Conviene mirar cuántas respuestas no son `modelo_primero` (arriba, ronda 103).

@@ -91,6 +91,7 @@ const CONTRATO=/\b(?:(?:hacen|hay|firm\w*|dan|hago|se hace|hacer|sign|is there|n
 const DE_ESO=/seguros|abogad|legal|notari|contab/i;
 
 /** What is asked of the document, by its words: the first that fits. */
+const OTRO_COSTO=/\b(?:curs\w*|clases?|ina|titul\w*|examen|carnet?|permiso|licencia|portacion|hoja de delincuencia|course|class(?:es)?|exam|license|permit)\b/;
 const DEL_DOCUMENTO:[RegExp,DelDocumento][]=[
  [/\b(?:gratis|gratuit[oa]|free|cuesta|costo|vale|cobran|(?:hay que|tengo que) pagar|cost|pay)\b/,'gratis'],
  [/\b(?:cuenta|registrar\w*|account|sign up|log in|perfil|profile)\b/,'cuenta'],
@@ -148,7 +149,7 @@ export function loSuyo(text:string,o:{/** The document they are telling (documen
   if(/\b(?:resenas?|reviews?|comentarios?|comments)\b/.test(t))return da(/\b(?:me (?:dejaron|han dejado|hicieron|pusieron|escribieron)|que tengo|mis clientes|i (?:got|have|received)|left me|my (?:clients|customers))\b/.test(t)?'resenas_mias':'resenas_al_borrar');
   if(/\b(?:arrepient\w*|deshac\w*|deshacer|recuper\w*|vuelv\w*|volver|undo|back|again|change my mind|reactiv\w*|temporal\w*|pausa|temporar\w*)\b/.test(t))return da('sin_vuelta');
   if(/\b(?:no puedo entrar|no me deja entrar|cant (?:log|sign|get) in)\b/.test(t))return da('sin_entrar');
-  if(PREGUNTA.test(t)&&/\b(?:tod[oa]s?|borr\w*|elimin\w*|pierd\w*|pasa|mensajes|fotos|solicitudes|datos|everything|delet\w*|lose|lost|erased?|happens|data|photos|messages|requests)\b/.test(t))return da('que_se_borra');
+  if((PREGUNTA.test(t)||/\?\s*$/.test(text))&&/\b(?:tod[oa]s?|borr\w*|elimin\w*|pierd\w*|pasa|mensajes|fotos|solicitudes|datos|everything|delet\w*|lose|lost|erased?|happens|data|photos|messages|requests)\b/.test(t))return da('que_se_borra');
   if(asiente(text))return sitio('eliminar_cuenta');
  }
  if(hilo==='reclamo'&&n<=16&&!ABOGADO.test(t)){
@@ -161,6 +162,7 @@ export function loSuyo(text:string,o:{/** The document they are telling (documen
   if((!otro||otro===hilo)&&(DEL_HILO.test(t)||/\?\s*$/.test(text))&&!DICTADO.test(t)&&!/\b(?:cuanto (?:le |les )?cobr\w*|hay|quien|who)\b/.test(t)){
    const que=DEL_DOCUMENTO.find(([r])=>r.test(t))?.[1];
    // «¿Cuánto cuesta un plomero?» names something else.
+   /* «¿Cuánto cuesta un curso del INA?»: another thing, and not a trade with a published price. */if(que==='gratis'&&OTRO_COSTO.test(t))return {kind:'answer',text:l==='es'?'Ese costo no lo tengo verificado: confírmelo directamente con quien da el curso o hace el trámite. Lo que llevamos sigue igual; cuando quiera, sigamos.':'I have not verified that cost: confirm it directly with whoever gives the course or handles the paperwork. What we have so far is still the same; we can go on whenever you want.'};
    if(que&&!(que==='gratis'&&certezaDe(text,l)))return delDocumento(hilo,que,l,quien);
   }
   if(deDicho&&asiente(text))return delDocumento(hilo,'abrir',l,quien);

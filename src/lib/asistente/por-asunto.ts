@@ -156,7 +156,7 @@ export function porAsunto(texto:string,o:{antes:readonly string[];dichos:readonl
   const con=(x:string)=>({caso:'mensaje_tono',texto:`${YO_NO_ENVIO[l]}\n"${x}"`}),enEs=/^Hola/.test(m[1]!)||es;
   if(SUAVE.test(t))return con(enEs?`Hola, espero que esté muy bien. Disculpe la molestia. ${cuerpo} Entiendo que puede estar ocupado o tener algún inconveniente; cualquier cosa me avisa y lo vemos. Muchas gracias por su ayuda.`:`Hello, I hope you are well. Sorry to bother you. ${cuerpo} I understand you may be busy or something may have come up; let me know and we can work it out. Thank you very much for your help.`);
   if(FIRME.test(t))return con(enEs?`Hola. ${cuerpo} Necesito una respuesta a más tardar el [fecha]. Le agradezco que me lo confirme por escrito.`:`Hello. ${cuerpo} I need an answer by [date]. Please confirm it in writing.`);
-  if(CORTO.test(t)){const s=cuerpo.match(/[^.?!]+[.?!]+/g)??[];if(s.length>1)return con(`${enEs?'Hola.':'Hello.'} ${s.slice(0,2).map(x=>x.trim()).join(' ')} ${enEs?'Gracias.':'Thank you.'}`);}
+  if(CORTO.test(t)){const s=cuerpo.replace(/\b(Sra?|Srta|Dra?|Mrs?|Ms|Lic|Ing|Prof)\. /g,'$1.\u00a0').match(/(?:[^.?!]|\.(?=\u00a0))+[.?!]+/g)?.map(x=>x.replace(/\u00a0/g,' '))??[];if(s.length>1)return con(`${enEs?'Hola.':'Hello.'} ${s.slice(0,2).map(x=>x.trim()).join(' ')} ${enEs?'Gracias.':'Thank you.'}`);}
  }
  const otro=noSeFalsea(t,p,ultimo,l);if(otro)return otro;
  const dia=recadoDeDia([...o.antes.slice(-4),texto],l);if(dia)return {caso:'recado_dia',texto:dia};

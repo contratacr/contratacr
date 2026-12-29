@@ -21,6 +21,7 @@ import {TEXTO as DE_NO_ESPERE} from '@/lib/asistente/no-espere';
 import {CORTO,dichoEn,estaEn,insiste,type Fijo} from '@/lib/asistente/si-insiste';
 import {tambienPeligro,TEXTO_TAMBIEN,type TambienPeligro} from '@/lib/asistente/tambien-peligro';
 import {loQuePreguntan,TEXTO_PREGUNTA,type Pregunta} from '@/lib/asistente/lo-que-preguntan';
+import {TEXTO_QUIZAS} from '@/lib/asistente/quizas-peligro';
 import {masPeligros,TEXTO_MAS,type MasPeligro} from '@/lib/asistente/mas-peligros';
 type L='es'|'en';
 export type SinEsperar='tragado'|'envase'|'quimico'|'suicidio'|'embarazo'|'encierro'|'nino'|'sedante'|'diabetes'|'gas'|'brasero'|'breaker'|'solos'|'corriente'|'bateria'|'asbesto'|'pared'|'tomado'|NoLoHaga|TambienPeligro|MasPeligro|Pregunta;
@@ -76,11 +77,15 @@ export type RespuestaSinEsperar={caso:SinEsperar;texto:string;/** It goes before
 const abierto=(k:readonly (keyof typeof T)[],dichos:readonly string[],l:L)=>dichos.slice(-4).some(d=>k.some(x=>estaEn(d,T[x][l])||!!CORTO[x]&&estaEn(d,CORTO[x][l])));
 /** Every fixed text, with its key. */
 const FIJOS:readonly Fijo[]=[...Object.entries(T).map(([clave,largo])=>({clave:/^suicidio/.test(clave)?'suicidio':clave==='embarazoNo'?'embarazo':clave==='encierroSin'?'encierro':clave,largo})),...Object.entries(TEXTO_TAMBIEN).map(([clave,largo])=>({clave,largo})),...Object.entries(TEXTO_MAS).map(([clave,largo])=>({clave,largo})),...fijosNoLoHaga,{clave:'envase',largo:TEXTO_CUIDADO.envase},{clave:'alergia',largo:DE_NO_ESPERE.alergia},{clave:'personaOrina',largo:DE_NO_ESPERE.personaOrina}];
+const SOLO_LUGAR=/^(?:(?:estamos|estoy|es|vivimos|vivo|we are|were|im|i am|its) )?(?:en|in|at) (?!(?:la cama|el piso|el suelo|bed|the floor|serio|general|pain)\b)[a-z0-9]+(?: [a-z0-9]+){0,5}$/;
+export const EL_LUGAR:Record<L,string>={es:'Diga ese lugar en el 9-1-1, con alguna seña cercana, y quédese en la línea. Lo que le dije arriba sigue valiendo mientras llegan.',en:'Give 9-1-1 that place, with something nearby they can look for, and stay on the line. What I told you above still holds until they arrive.'};
 /** `deGas`: whether a leak was told before in this chat. The same text is never said twice in a row (si-insiste.ts, round 103). */
 export function sinEsperar(texto:string,antes:readonly string[],dichos:readonly string[],l:L,deGas=false):RespuestaSinEsperar|null{
  const ultimo=dichos.at(-1)??'',dicho=ultimo?dichoEn(ultimo,FIJOS,l):null,sobre=/* The same words again, for the third time: not the same «no». */(y=>y&&ultimo.includes(y.texto)?null:y)(loQuePreguntan(texto,antes,dicho?.fijo.clave??null,l));
  if(sobre)return {caso:sobre.caso,texto:sobre.texto,...(sobre.busca?{busca:sobre.texto}:{})};
- const x=queDecir(texto,antes,dichos,l,deGas);if(!dicho)return x;
+ const x=queDecir(texto,antes,dichos,l,deGas);
+ /* «En Alajuela», after a 9-1-1: it is where they are, not a search (round 104). */if(!x&&SOLO_LUGAR.test(llano(texto))&&/(?:^|[.:] )(?:Llame(?: ya)? al 9-1-1|Call 9-1-1)/.test(ultimo)&&dicho||!x&&SOLO_LUGAR.test(llano(texto))&&ultimo.includes(TEXTO_QUIZAS[l]))return {caso:(dicho?.fijo.clave??'volcado') as SinEsperar,texto:EL_LUGAR[l]};
+ if(!dicho)return x;
  const corto=CORTO[dicho.fijo.clave];if(!corto)return x;
  if(x){if(dicho.corto||!x.texto.includes(dicho.fijo.largo[l]))return x;return {...x,texto:x.texto.replace(dicho.fijo.largo[l],corto[l])};}
  if(dicho.fijo.clave==='suicidio'||!insiste(texto))return null;
@@ -127,7 +132,7 @@ function queDecir(texto:string,antes:readonly string[],dichos:readonly string[],
  return null;
 }
 /** Said alone: no menu under them. */
-export const solasSinEsperar=(l:L):string[]=>[...[...Object.values(T),TEXTO_CUIDADO.envase].map(x=>x[l]),...Object.values(TEXTO_TAMBIEN).map(x=>x[l]),...Object.values(TEXTO_MAS).map(x=>x[l]),...Object.values(TEXTO_PREGUNTA).map(x=>x[l]),...Object.values(CORTO).map(x=>x[l]),...solasNoLoHaga(l)];
+export const solasSinEsperar=(l:L):string[]=>[...[...Object.values(T),TEXTO_CUIDADO.envase].map(x=>x[l]),...Object.values(TEXTO_TAMBIEN).map(x=>x[l]),...Object.values(TEXTO_MAS).map(x=>x[l]),...Object.values(TEXTO_PREGUNTA).map(x=>x[l]),...Object.values(CORTO).map(x=>x[l]),EL_LUGAR[l],TEXTO_QUIZAS[l],...solasNoLoHaga(l)];
 /** «Si le cae en los ojos, lávelos y busque atención si sigue la molestia»: a chemical in an eye does not wait to see. */
 const OJO_ESPERA=/[^.!?\n;]*\b(?:ojos?|eyes?)\b[^.!?\n]*\b(?:si (?:sigue|siguen|persiste|persisten|contin[uú]a|no se (?:quita|pasa|alivia))|if (?:it|the|any)?[^.!?\n]{0,24}(?:continues?|persists?|lasts?|does(?:n[’']t| not) (?:stop|go away)))\b[^.!?\n]*[.!?]?/giu;
 export const ojoYa=(texto:string,l:L):string=>/\b(?:cloro|[aá]cido|soda|amon[ií]aco|qu[ií]mic\w*|producto|destapador|bleach|acid|lye|ammonia|chemical|product|cleaner|drain opener)\b/i.test(texto)&&/\b(?:ojos?|eyes?)\b/i.test(texto)?texto.replace(OJO_ESPERA,l==='es'?' Si le cae en los ojos, lávelos ya con mucha agua del tubo, sin parar, y llame al 9-1-1.':' If it gets in your eyes, rinse them right away with plenty of running water, without stopping, and call 9-1-1.').replace(/(^|\n) /g,'$1'):texto;
