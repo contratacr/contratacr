@@ -21,7 +21,7 @@ test('somebody who does that, without saying what',()=>{
 test('the trade of before is kept, also after a loose word of another one',()=>van([
  ['es',['ocupo un entrenador de perros','los vecinos ya se quejaron','hay alguien que lo entrene'],/Entrenamiento canino/,/copiar este mensaje/],
  ['es',['ocupo un entrenador de perros','ahora si busqueme uno en santa ana'],/Entrenamiento canino en Santa Ana/],
- ['es',['necesito instalar internet en la casa','soy inquilino','quien pone esos cables en heredia'],/redes-internet\/heredia/,/No encontré una categoría/],
+ ['es',['necesito instalar internet en la casa','soy inquilino','quien pone esos cables en heredia'],/redes-internet\/heredia/,/No encontré un servicio/],
  ['en',['looking for a nanny','whats a fair way to pay','find me one in escazu'],/Childcare and nanny in Escazú/],
  ['es',['ocupo instalar un aire acondicionado','gasta mucha luz','quien me lo pone en liberia'],/Aire acondicionado en Liberia/,/lectricidad en/],
 ]));

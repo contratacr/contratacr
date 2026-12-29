@@ -55,7 +55,7 @@ export function sinSolicitud(replies:readonly AsistenteReply[],o:{/** What they 
   // A guess that is not of health («¿Busca cortinas?», for a swollen ankle) goes the same way.
   const duda=r.kind==='question'?/^(?:¿Busca|Are you looking for) (.+?)(?: (?:en|in) [^?]+)?\? (?:Si es otra cosa|If it is something else)/.exec(r.text)?.[1]:null;
   if(duda&&paginas.length&&deSalud(duda,o.locale)===false)return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
-  if(r.kind==='question'&&paginas.length&&/^(?:¿Qué busca\b|What are you looking for\b|No encontré una categoría\b|I did not find a category\b)/.test(r.text))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
+  if(r.kind==='question'&&paginas.length&&/^(?:¿Qué busca\b|What are you looking for\b|No encontré (?:un servicio|una categoría)\b|I did not find a service\b)/.test(r.text))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
   if(r.kind==='question'){const chips=r.chips?.filter(c=>!PUBLICAR.test(typeof c==='string'?c:c.label));return {...r,text:sinFrase(r.text)||r.text,...(r.chips?{chips}:{})} as AsistenteReply;}
   if(r.kind!=='answer')return r;
   const rutas=[r.href??'',...(r.items??[]).map(x=>x.href)].join(' ');if(paginas.length&&o.textos&&DE_OTRO_CUERPO.some(([ruta,dicho])=>ruta.test(rutas)&&!o.textos!.some(x=>dicho.test(fold(x)))))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};

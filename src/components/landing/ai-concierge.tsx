@@ -173,7 +173,7 @@ const COPY = {
       "sin-senal": "No pude encontrar su ubicación. Elija la provincia:",
     },
     emptyTitle: "¿En qué le ayudo?",
-    emptySubtitle: "Le guío dentro de ContrataCR con información de la app: servicios y lugares por categoría, solicitudes, empleos, promociones y su cuenta.",
+    emptySubtitle: "Le guío dentro de ContrataCR con información de la app: servicios y lugares, solicitudes, empleos, promociones y su cuenta.",
   },
   en: {
     closedLabel: "Open ContrataCR assistant",
@@ -201,7 +201,7 @@ const COPY = {
       "sin-senal": "I could not find your location. Choose the province:",
     },
     emptyTitle: "How can I help?",
-    emptySubtitle: "I guide you through ContrataCR with data from the app: services and places by category, requests, jobs, promotions and your account.",
+    emptySubtitle: "I guide you through ContrataCR with data from the app: services and places, requests, jobs, promotions and your account.",
   },
 } as const;
 

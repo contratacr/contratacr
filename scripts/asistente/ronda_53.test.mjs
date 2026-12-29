@@ -47,10 +47,10 @@ test('a concrete question: that it is not known, and how to find out',()=>van([
  ['es',['quien habla ingles y cuida niños en heredia'],/^(?!No sé quién)/],
 ]));
 test('the nearest there is, said as such',()=>van([
- ['es',['clases de surf en jaco'],/No tengo una categoría solo de surf/],['en',['surf instructor in tamarindo'],/do not have a category just for surf/],
+ ['es',['clases de surf en jaco'],/No tengo una lista solo de surf/],['en',['surf instructor in tamarindo'],/do not have a list just for surf/],
  ['es',['quien vacuna gatos en curridabat'],/Son veterinarias: llame antes/,/pediatr/i],['es',['busco veterinaria en tres rios','cuanto cuesta la vacuna'],/No tengo publicado el precio de esa vacuna/,/pediatr/i],
  ['es',['quien vacuna niños en heredia'],/^(?!.*veterinari)/is],
- ['es',['mi abuelo ocupa agarraderas en el baño'],/No tengo una categoría solo para agarraderas/],
+ ['es',['mi abuelo ocupa agarraderas en el baño'],/No tengo una lista solo para agarraderas/],
  ['es',['mi papa se cayo de las gradas y le duele la cadera','en puriscal','quien le pone agarraderas a ese baño'],/Puriscal/,/todo Costa Rica/],
 ]));
 
@@ -61,6 +61,6 @@ test('what the reserve still got wrong, in other words',()=>van([
  ['en',['a girl is drowning in the lake','in tamarindo'],/Do not go into the water.*that place/s,/Check whether they are breathing/],
  ['es',['si cierro mi solicitud los que ya me escribieron pueden seguir escribiendome?'],/todavía puede escribirle/],
  ['es',['si borro la solicitud me siguen escribiendo?','y mi numero les queda?'],/^Su teléfono solo lo recibe la persona que usted elija/],
- ['es',['quiero aprender a surfear'],/No tengo una categoría solo de surf:/],
+ ['es',['quiero aprender a surfear'],/No tengo una lista solo de surf:/],
  ['es',['puse mi numero mal en el perfil','si lo cambio la gente que ya me tenia me puede contactar?','y los mensajes viejos se pierden?'],/siguen en Mensajes/],
 ]));

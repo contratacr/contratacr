@@ -25,8 +25,8 @@ test('what was approved later is of its own service, by the words people use',()
  for(const [t,s] of [['elevator technician','ascensores_y_escaleras_electricas'],['elevator repair','ascensores_y_escaleras_electricas'],['solar panels','energia_solar_instalaciones'],['solar panel installer','energia_solar_instalaciones'],['i need a dermatologist','dermatologia'],['motorcycle mechanic','mecanica_de_motos'],['gate technician','portones_electricos'],['tv technician','reparacion_de_televisores'],['septic tank pumping','limpieza_de_tanques_septicos'],['passport photo','fotografia']])assert.equal(id(t,'en'),s,t);
 });
 test('«there is none» only with the list read; without it, that it could not be checked',async()=>{
- await van([['es',['busco técnico de paneles solares en Heredia'],/^Sistemas de energía solar en Heredia/],['en',['looking for an elevator technician'],/^Elevators & escalators in/],['es',['tecnico de drones'],/No encontré en ContrataCR una categoría para "drones"/]]);
- try{sinCatalogo();await van([['es',['tecnico de ascensores'],/no pude revisar la lista completa.*no sé si hay una categoría para "ascensores"/,/No encontré/],['en',['solar panel technician'],/could not check the full list/]]);}finally{conCatalogo();}
+ await van([['es',['busco técnico de paneles solares en Heredia'],/^Sistemas de energía solar en Heredia/],['en',['looking for an elevator technician'],/^Elevators & escalators in/],['es',['tecnico de drones'],/No encontré en ContrataCR un servicio para "drones"/]]);
+ try{sinCatalogo();await van([['es',['tecnico de ascensores'],/no pude revisar la lista completa.*no sé si hay un servicio para "ascensores"/,/No encontré/],['en',['solar panel technician'],/could not check the full list/]]);}finally{conCatalogo();}
 });
 test('a specialist with a category of their own keeps their price',()=>van([
  ['es',['cuanto cobra un urologo'],/urólogo: .*₡/],['es',['cuanto cobra un dermatologo'],/dermatólogo: .*₡/],['en',['how much is a neurologist'],/Neurologist visit/],['es',['cuanto cuesta limpiar un tanque septico'],/tanque séptico.*₡/s],
