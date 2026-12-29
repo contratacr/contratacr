@@ -95,7 +95,7 @@ export const team = commands({
     const { email, role, codeHash, locale } = args;
     if (typeof email !== "string" || email !== btrim(email).toLowerCase() || size(email) < 3 || size(email) > 254 || !EMAIL.test(email) || !isRole(role) || typeof codeHash !== "string" || !HASH.test(codeHash) || (locale !== "es" && locale !== "en")) return refuse("22023", "Invalid invitation");
     if (ctx.store.one<{ n: number }>("select count(*) n from invites where status = 'pending' and expires_at > ?", ctx.now)!.n >= 50) refuse("54000", "Too many invitations");
-    const { owner } = ctx.session, business = btrim(owner!.businessName) || btrim(owner!.name).slice(0, 160) || "ContrataCR Pro", words = WORDS[locale], fill = (text: string) => text.replace(/\{(business|role)\}/g, (_, k) => (k === "role" ? words.roles[role] : business));
+    const { owner } = ctx.session, business = btrim(owner!.businessName) || btrim(owner!.name).slice(0, 160) || "ContrataCR", words = WORDS[locale], fill = (text: string) => text.replace(/\{(business|role)\}/g, (_, k) => (k === "role" ? words.roles[role] : business));
     ctx.store.insert("invites", {
       id: ctx.id, email, role, code_hash: codeHash, expires_at: ctx.now + INVITE_MS, created_at: ctx.now,
       subject: fill(words.subject), body: fill(words.body),

@@ -72,13 +72,13 @@ function PersonalReminder({accountId,marco}:{accountId:string;marco?:(titulo:str
  }
  const contenido=<>
   {!state&&!error&&<PanelListSkeleton compacto rows={3} />}
-  {state&&!state.available&&!state.enabled?<p className="text-sm text-[#52627a]">{t('Los recordatorios de citas estarán disponibles pronto.','Appointment reminders will be available soon.')}</p>:state&&<>
+  {state&&!state.available&&!state.enabled?<p className="text-sm text-[#52627a]">{t('Los recordatorios de citas no están disponibles.','Appointment reminders are not available.')}</p>:state&&<>
    <FilaInterruptor titulo={t('Recordarme mis citas','Remind me about my appointments')} etiqueta={t('Recordarme mis citas','Remind me about my appointments')} ayuda={state.available?t('Aviso en ContrataCR y en su teléfono el día anterior, entre 8 a. m. y 5 p. m.','Reminder in ContrataCR and on your phone the day before, between 8 a.m. and 5 p.m.'):t('Los recordatorios no están disponibles ahora. Puede desactivar su preferencia.','Reminders are currently unavailable. You can turn off your preference.')} checked={state.enabled} disabled={busy||uncertain||storageBlocked} onChange={()=>void save()}/>
   </>}
   {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}
   {(error||uncertain)&&<div role="alert" className="mt-2 text-sm"><p>{error||t('Hay un cambio pendiente de comprobar.','A pending change needs to be checked.')}</p><Button type="button" variant="secondary" disabled={busy} onClick={()=>void (pending.current?save():load())}>{uncertain?t('Comprobar guardado','Check saved result'):t('Actualizar','Refresh')}</Button></div>}
  </>;
- const titulo=t('Recordatorios','Reminders')+(state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):'');
+ const titulo=t('Recordatorios','Reminders');
  if(marco)return marco(titulo,contenido);
  // In «Mi negocio» what does not exist yet is not shown: no «Próximamente» card while reminders are unavailable and off.
  if(!state&&!error)return null;

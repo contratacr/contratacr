@@ -8,7 +8,7 @@ export async function GET(req:Request){
  const en=new URL(req.url).searchParams.get('lang')==='en',base=en?'/en':'',pro=base+'/dashboard/pro';
  const shortcut=(name:string,short:string,tab:string)=>({name,short_name:short,url:pro+'?tab='+tab,icons:[{src:'/web-app-manifest-192x192.png',sizes:'192x192',type:'image/png'}]});
  return Response.json({
-  id:pro,name:'ContrataCR Pro',short_name:'Pro',description:en?'Run your jobs, quotes, tasks and customers from your phone.':'Gestione trabajos, cotizaciones, tareas y clientes desde su teléfono.',
+  id:pro,name:en?'My business · ContrataCR':'Mi negocio · ContrataCR',short_name:en?'My business':'Mi negocio',description:en?'Run your jobs, quotes, tasks and customers from your phone.':'Gestione trabajos, cotizaciones, tareas y clientes desde su teléfono.',
   start_url:pro,scope:'/',display:'standalone',display_override:['standalone','browser'],orientation:'any',lang:en?'en':'es-CR',
   theme_color:'#ffffff',background_color:'#ffffff',categories:['business','productivity'],
   icons:[

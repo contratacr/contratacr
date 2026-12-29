@@ -6,6 +6,7 @@
 // Every same-origin Pro read now has a deadline: one silent retry, then the
 // screen's own error + «Reintentar» path. Writes (any non-GET) are never
 // touched or retried: they keep their idempotent actionId/CAS handling.
+import {proIsEnglish} from './money';
 const installed=Symbol.for('ccr.pro.fetchWatchdog');
 export const PRO_READ_DEADLINE_MS=25000;
 
@@ -19,7 +20,7 @@ function proRead(input:RequestInfo|URL,init?:RequestInit){
 
 function withDeadline(signal:AbortSignal|null|undefined,ms:number){
  const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(new DOMException('Pro read deadline exceeded','TimeoutError')),ms);
+ const timer=setTimeout(()=>controller.abort(/* Some screens show this text as it is. */new DOMException(proIsEnglish()?'This took too long. Try again.':'La respuesta tardó demasiado. Intente de nuevo.','TimeoutError')),ms);
  const forward=()=>controller.abort(signal?.reason);
  if(signal){if(signal.aborted)forward();else signal.addEventListener('abort',forward,{once:true});}
  return {signal:controller.signal,done:()=>{clearTimeout(timer);signal?.removeEventListener('abort',forward);},timedOut:()=>controller.signal.aborted&&!signal?.aborted};

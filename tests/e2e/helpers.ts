@@ -1,5 +1,4 @@
 import { completeAdminMfa } from "./admin-mfa-helper";
-import { proMenuGroups } from "../../src/lib/pro/pro-menu";
 import { expect, type APIRequestContext, type Locator, type Page, type TestInfo } from "playwright/test";
 
 const runtimeIssues = new WeakMap<Page, string[]>();
@@ -573,9 +572,9 @@ export async function firstProfessionalHref(page: Page) {
 
 // ---------------------------------------------------------------------------
 // «Mi negocio» is a panel of its own at /dashboard/pro (owner 2026-12-29), with the shape of the admin panel: on a
-// computer a column with every section; on a phone its own header, a rail and a menu, and the home lists the groups
-// (a group opens ?tab=pro_tools&grupo=<key>). «←» of a section goes to the home, or to its group when it was opened
-// there; from the home it goes to Mi panel. /dashboard/profesional?tab=pro_… leads to the same section of this panel.
+// computer a column with every section; on a phone its own header, a menu (☰) and a bar with the sections of every day.
+// The home shows what to do today, not the list of sections (the address of a group, ?tab=pro_tools&grupo=<key>, still
+// opens its screen). «←» of a section goes to the home; Mi panel is the last option of the menu. /dashboard/profesional?tab=pro_… leads to the same section of this panel.
 // The names below are kept so the specs read as before.
 // ---------------------------------------------------------------------------
 // The screen with every business group: tab=pro_tools and no group screen (Herramientas › «Mi negocio»).
@@ -656,41 +655,34 @@ export function proTabBar(page: Page) {
   return page.locator("[data-pro-tab-bar]");
 }
 
-/** The business group that holds a section (`label` is its menu name). */
-function proGroupOf(label: string, en: boolean) {
-  const find = (english: boolean) => proMenuGroups(english, { menu: true, reservations: true, place: true }).find((group) => group.items.some((item) => item.label === label))?.key ?? null;
-  // 2026-12-11: some specs pass the English label without `en` (e.g. «Team»); look it up in the other language too.
-  return find(en) ?? find(!en);
+/** Opens the menu of a phone. A tap that lands before hydration does nothing: it is repeated. */
+export async function proOpenPhoneMenu(page: Page) {
+  const menu = page.locator("[data-negocio-menu-abierto]");
+  await expect(async () => {
+    if (!(await menu.count())) await page.locator("[data-negocio-menu]").click({ timeout: 5_000 });
+    await expect(menu).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  return menu;
 }
 
-/** Opens a section from the home: its row in the column on a computer; its group and then its row on a phone. */
+/** Opens a section from any screen of the panel, by the menu: the column of a computer or the ☰ of a phone (the only full list, 2026-12-29). */
 export async function proOpenFromHome(page: Page, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
   const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
-  const group = proGroupOf(label, !!options.en), tools = page.locator("[data-pro-tools]");
-  if ((page.viewportSize()?.width ?? 0) >= 1024) {
-    if (!(await proSpace(page).count())) await openProGroupsScreen(page);
-    return press(proSideEntry(page, label));
-  }
-  if (group && !(await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) {
-    const entry = page.locator(`[data-pro-hub-group="${group}"]`).filter({ visible: true }).first();
-    if (!(await entry.count())) await openProGroupsScreen(page);
-    await entry.click();
-    await expect(page.locator(`[data-pro-group-screen="${group}"]`)).toBeVisible({ timeout: 30_000 });
-  }
-  return press(tools.getByRole("button", { name: label, exact: true }));
+  if (!(await proSpace(page).count())) await openProGroupsScreen(page);
+  if ((page.viewportSize()?.width ?? 0) >= 1024) return press(proSideEntry(page, label));
+  // The screen of a group (an address that was saved) has the rows of its sections.
+  const row = page.locator("[data-pro-group-screen]").getByRole("button", { name: label, exact: true });
+  if (await row.isVisible()) return press(row);
+  return press((await proOpenPhoneMenu(page)).getByRole("link", { name: label, exact: true }));
 }
 
 /**
- * Opens a business section the way a person does: its row in the column on a computer; on a phone «←» up to the home,
- * the group and the section. `label` is the menu entry. `dispatch` fires the click without pointer checks (to exercise
- * navigation guards under a dialog): a guarded move stays on the section, so only its first step is pressed.
+ * Opens a business section the way a person does, from wherever the page is. `label` is the menu entry. `dispatch` fires the click without
+ * pointer checks (to exercise navigation guards under a dialog); on a phone the menu is behind the dialog, so it presses «←».
  */
 export async function proGoToSection(page: Page, tab: string, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
   if (tab === "pro_tools") return openProGroupsScreen(page);
-  const phone = (page.viewportSize()?.width ?? 0) < 1024, group = proGroupOf(label, !!options.en);
-  const onItsGroup = !!group && (await page.locator(`[data-pro-group-screen="${group}"]`).isVisible());
-  if (phone && options.dispatch && !onItsGroup) return panelBack(page).dispatchEvent("click");
-  if (phone && !onItsGroup) await openProGroupsScreen(page);
+  if ((page.viewportSize()?.width ?? 0) < 1024 && options.dispatch && !(await page.locator("[data-pro-group-screen]").isVisible())) return panelBack(page).dispatchEvent("click");
   return proOpenFromHome(page, label, options);
 }
 

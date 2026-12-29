@@ -4,14 +4,14 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack} from './helpers';
+import {gotoOK,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack,proOpenPhoneMenu} from './helpers';
 
 for(const language of ['es','en'] as const)test(`panel sections open at top after scrolling; the list returns to the height it was left at [${language}]`,async({page,baseURL},testInfo)=>{
  test.skip((page.viewportSize()?.width ?? 1366)>=1024,'Mobile header contract; desktop brand covered separately.');
  test.setTimeout(180000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  // A compact phone viewport makes Tools genuinely scrollable before activation (2026-12-11: a Pro group screen has
- // 7 rows, which fit in 640 px on the web; 480 px keeps it scrollable).
- await page.setViewportSize({width:page.viewportSize()!.width,height:480});
+ // 4 rows at least, 2026-12-29; 360 px keeps it scrollable).
+ await page.setViewportSize({width:page.viewportSize()!.width,height:360});
  const owner=await createDisposableAccount({prefix:'pro-home-summary'}),db=regressionAdminClient();
  try{
   await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',owner.id).throwOnError();await db.from('pro_memberships').insert({user_id:owner.id,status:'active'}).throwOnError();
@@ -26,13 +26,14 @@ for(const language of ['es','en'] as const)test(`panel sections open at top afte
    await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
    const nested=['pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','pro_reports'].includes(tab);
    // 2026-12-11: «Herramientas en el panel» — ContrataCR Pro is one Mi panel row that enters Pro directly; its sections
-   // live inside Pro as groups → sections (like Mi panel). Nested tools: Pro row → Pro Inicio → group → section.
-   const tools=page.locator('[data-pro-tools]'),group=['pro_agenda','quotes','pro_clients','pro_payments'].includes(tab)?'sales':'business';
+   // live inside it; the screen of a group lists its sections as rows.
+   const tools=page.locator('[data-pro-tools]'),group=['pro_agenda','quotes','pro_clients'].includes(tab)?'sales':tab==='pro_inventory'?'business':'money';
    if(nested){
     // A tap before hydration is a no-op on a slow runner, so tap again until Pro Inicio shows its groups.
     await expect(async()=>{if(!await tools.isVisible())await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click({timeout:5000});await expect(tools).toBeVisible({timeout:8000});}).toPass({timeout:60000});
     await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
-    await tools.locator(`[data-pro-hub-group="${group}"]`).click();
+    // The rows of a group are on its own screen, by its address (2026-12-29: the home lists none).
+    await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools&grupo=${group}`);
     await expect(page.locator(`[data-pro-group-screen="${group}"]`)).toBeVisible({timeout:30000});
    }
    const link=nested?tools.getByRole('button',{name:({pro_reports:language==='en'?'My business statistics':'Estadísticas de mi negocio',pro_agenda:language==='en'?'Appointments':'Citas',quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
@@ -50,12 +51,13 @@ for(const language of ['es','en'] as const)test(`panel sections open at top afte
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,window.document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
    // The row-to-header movement (html[data-ccr-vt]) takes the pointer while it runs: a person taps «←» after it ends.
    await expect(page.locator('html[data-ccr-vt]')).toHaveCount(0,{timeout:15000});
-   if(tab==='pro_tools')await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();else if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
+   if(tab==='pro_tools')await (await proOpenPhoneMenu(page)).locator('[data-negocio-salir]').click();else if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
    await expect(page).toHaveURL(nested?PRO_SPACE_HOME_URL:/tab=home(?:&|$)/);
    // Back on «Mi negocio» (a screen, not the list) the page starts at the top; back on Mi panel's list it is at the
    // same height it was left at, and it stays there (no late jump to the top).
    const altura=()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0));
-   if(nested)await expect.poll(altura).toBeLessThanOrEqual(1);
+   // «Mi negocio» is another main section since it is a panel of its own (secciones-principales.ts): leaving it opens Mi panel at its top.
+   if(nested||tab==='pro_tools')await expect.poll(altura).toBeLessThanOrEqual(1);
    else{await expect.poll(altura).toBeGreaterThanOrEqual(alturaAlSalir-2);expect(await altura()).toBeLessThanOrEqual(alturaAlSalir+2);await page.waitForTimeout(400);expect(Math.abs(await altura()-alturaAlSalir)).toBeLessThanOrEqual(2);}
   }
   await page.screenshot({path:testInfo.outputPath('panel-after-return-'+language+'.png')});

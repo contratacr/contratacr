@@ -40,8 +40,8 @@ test('suspension notice is outside the section card (that card is lg:hidden on t
 const {transactionalEmailNotice,parseTransactionalEmailView}=await import('../../src/lib/pro/transactional-email-copy.ts');
 test('e-invoice e-mail notice: PDF hand-off wording for mock/no recipient/failed; «sent» only when queued',()=>{
  const mock=parseTransactionalEmailView({mode:'mock',status:'recorded',to:'c***@x.com'});
- assert.match(transactionalEmailNotice(mock,false,'customer','pdf'),/no se entregó ningún correo a c\*\*\*@x\.com\. Use "Imprimir o PDF" y envíeselo usted a su cliente\./);
- assert.match(transactionalEmailNotice(mock,true,'customer','pdf'),/no e-mail was delivered to c\*\*\*@x\.com\. Use "Print or PDF"/);
+ assert.match(transactionalEmailNotice(mock,false,'customer','pdf'),/No se envió ningún correo a c\*\*\*@x\.com\. Use "Imprimir o PDF" y envíeselo usted a su cliente\./);
+ assert.match(transactionalEmailNotice(mock,true,'customer','pdf'),/No e-mail was sent to c\*\*\*@x\.com\. Use "Print or PDF"/);
  assert.match(transactionalEmailNotice({mode:'mock',status:'no_recipient',to:null},false,'customer','pdf'),/no tiene correo del receptor/);
  assert.match(transactionalEmailNotice({mode:'mock',status:'no_recipient',to:null},true,'customer','pdf'),/no recipient e-mail/);
  assert.match(transactionalEmailNotice({mode:'sandbox',status:'failed',to:null},false,'customer','pdf'),/Imprimir o PDF/);

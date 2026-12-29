@@ -31,7 +31,7 @@ export default async function MenuRoute({params,searchParams}:{params:Promise<{l
  const hub=await proPlaceHubState(db,actor,ws.member);
  const box=(children:ReactNode,titulo?:string)=><PaginaDeNegocio titulo={titulo}><PlaceModuleNav locale={locale} current="menu" hub={hub}/>{children}</PaginaDeNegocio>;
  if(!await proHasModule(db,actor,'menu'))return box(<>
-  <div data-menu-module-off><EditionNextStep locale={locale} feature={{es:'el menú',en:'the menu'}} text={{es:'El menú está en la edición "Restaurantes" de ContrataCR Pro.',en:'The menu belongs to the "Restaurants" edition of ContrataCR Pro.'}}/></div></>,t('Menú','Menu'));
+  <div data-menu-module-off><EditionNextStep locale={locale} feature={{es:'el menú',en:'the menu'}} text={{es:'El menú está en la edición "Restaurantes" de ContrataCR.',en:'The menu belongs to the "Restaurants" edition of ContrataCR.'}}/></div></>,t('Menú','Menu'));
  const places=await managedPlaces(db,actor,['restaurant','cafe_bar']);
  if(!places.length)return box(<>
   <div data-menu-no-place><ClaimPlaceNextStep locale={locale} sections={['restaurantes','cafes']} edition="restaurantes" intro={{es:'Primero reclame su restaurante o café. Luego podrá administrar el menú aquí.',en:'First claim your restaurant or café. Then you can manage the menu here.'}}/></div></>,t('Menú','Menu'));

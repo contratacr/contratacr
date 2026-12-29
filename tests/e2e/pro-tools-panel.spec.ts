@@ -44,7 +44,7 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
   await hydrated(page);
   await proRow.click();
   await expect(page).toHaveURL(/\/herramientas\?vista=pro$/);
-  await expect(barTitle(page)).toHaveText('ContrataCR Pro');
+  await expect(barTitle(page)).toHaveText('Mi negocio');
   expect(decodeURIComponent(await page.locator('[data-pro-open]').getAttribute('href')??'')).toMatch(/\/login\?redirect=\/dashboard\/pro$/);
   for(const id of PRO_GROUPS)await expect(page.locator(`[data-tools-group-tile="${id}"]`)).toBeVisible();
   await expect(page.locator('[data-tools-group-tile]')).toHaveCount(PRO_GROUPS.length);

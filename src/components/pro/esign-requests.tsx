@@ -22,7 +22,7 @@ type Read={document:{label:string;clientName:string;clientEmail:string;language:
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 const tone:Record<string,string>={created:'bg-[#eef2f6] text-[#38485f]',sent:'bg-[#e6f6fb] text-[#00698c]',viewed:'bg-[#e6f6fb] text-[#00698c]',signed:'bg-emerald-50 text-emerald-800',declined:'bg-amber-50 text-amber-900',expired:'bg-[#eef2f6] text-[#52627a]',cancelled:'bg-red-50 text-red-800',error:'bg-red-50 text-red-800'};
 export function EsignRequests(props:Parameters<typeof EsignRequestsTool>[0]){
- return <ComingSoonGate feature="esign" title={{es:'Firma electrónica',en:'Electronic signature'}} text={{es:'Mientras tanto su cliente puede aceptar el documento desde su cuenta, o puede imprimirlo y firmarlo.',en:'Meanwhile your customer can accept the document from their account, or you can print it and sign it.'}}><EsignRequestsTool {...props}/></ComingSoonGate>;
+ return <ComingSoonGate feature="esign"><EsignRequestsTool {...props}/></ComingSoonGate>;
 }
 function EsignRequestsTool({kind,documentId,disabled=false}:{kind:Kind;documentId:string;disabled?:boolean}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog();

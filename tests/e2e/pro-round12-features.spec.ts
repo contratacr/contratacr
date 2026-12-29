@@ -101,12 +101,10 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   // (1) «Primeros pasos» on Inicio: derived from the account's own records; each step explains and opens its place.
   const guide=await page.request.get('/api/pro/getting-started');expect(guide.status()).toBe(200);const body=await guide.json() as {steps:{key:string;done:boolean}[];done:number;total:number};
   expect(body.total).toBe(9);expect(body.steps.find(s=>s.key==='job')?.done).toBe(true);expect(body.steps.find(s=>s.key==='quote')?.done).toBe(false);
-  // 2026-12-11 (Pro like «Mi panel»): Inicio lists only the big groups; «Primeros pasos» sits at the end of the
-  // «Ayuda» group screen (?tab=pro_tools&grupo=help), under its section rows.
+  // «Primeros pasos» is on the home, after today's things, and on the screen of the «Ayuda» group (?grupo=help).
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);
-  const helpGroup=page.locator('[data-pro-groups] [data-pro-hub-group="help"]');await expect(helpGroup).toBeVisible({timeout:90000});
-  await expect(page.locator('[data-getting-started]')).toHaveCount(0);
-  await helpGroup.click();await expect.poll(()=>new URL(page.url()).searchParams.get('grupo'),{timeout:30000}).toBe('help');
+  await expect(page.locator('[data-pro-tools] [data-getting-started]')).toBeVisible({timeout:90000});
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools&grupo=help`);
   const helpScreen=page.locator('[data-pro-group-screen="help"]');await expect(helpScreen).toBeVisible({timeout:90000});
   await expect(helpScreen.locator('[data-pro-hub-card]')).toHaveCount(3);
   const card=helpScreen.locator('[data-getting-started]');await expect(card).toBeVisible({timeout:90000});

@@ -3,7 +3,7 @@ import {isProInternalTester} from './coming-soon';
 
 /** Server side of «Próximamente» (see coming-soon.ts). */
 type Db=ReturnType<typeof createAdminClient>;
-export const PRO_COMING_SOON='Próximamente: esta función todavía no está disponible.';
+export const PRO_COMING_SOON='Esta función no está disponible.';
 /**
  * Whether the account (the workspace owner for team members, who carry no e-mail) is an internal test account.
  * The e-mail comes from the verified session or from Auth, never from an editable profile row. Fails closed.

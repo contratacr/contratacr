@@ -52,7 +52,7 @@ export function PlaceTools({locale,expectedActor,endpoint='/api/pro/place-events
   }catch{setMsg({ok:false,text:featureReasonText('unavailable',en)});return false;}finally{setBusy(false);}
  };
  if(places===null)return <PanelListSkeleton compacto rows={3} />;
- if(off)return <p className="rounded-2xl bg-slate-50 p-5">{off==='module_unavailable'?t('Active ContrataCR Pro (gratis durante el lanzamiento) para usar estas herramientas.','Activate ContrataCR Pro (free during the launch) to use these tools.'):featureReasonText(off,en)}</p>;
+ if(off)return <p className="rounded-2xl bg-slate-50 p-5">{off==='module_unavailable'?t('Active ContrataCR (gratis durante el lanzamiento) para usar estas herramientas.','Activate ContrataCR (free during the launch) to use these tools.'):featureReasonText(off,en)}</p>;
  const place=places.find(p=>p.id===placeId);
  return <div className="space-y-8" data-place-tools={placeId}>
   {!places.length?<div data-place-tools-no-place><ClaimPlaceNextStep locale={locale} edition={brandEndpoint?'any':undefined} intro={{es:'Primero reclame su negocio. Luego podrá publicar eventos y su canal de pedidos aquí.',en:'First claim your business. Then you can publish events and your ordering channel here.'}}/></div>:<>

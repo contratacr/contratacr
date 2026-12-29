@@ -39,16 +39,16 @@ for(const locale of ['es','en'] as const)test(`Tools keep their title and locali
    const before=accessRequests;
    if(diagnostic)navigation.push({kind:'test-goto-start',at:Date.now(),tab});await page.goto('/'+locale+'/dashboard/profesional?tab='+tab);if(diagnostic)navigation.push({kind:'test-goto-end',at:Date.now(),tab,url:safeURL(page.url())});await expect.poll(()=>accessRequests).toBeGreaterThan(before);
    // The navbar section title is lg:hidden; desktop titles the section with the card <h2>.
-   const heading=((page.viewportSize()?.width??0)<1024?page.locator('[data-ccr-section-title]'):page.getByRole('heading',{level:2,name:title,exact:true})).filter({visible:true}),placeholder=page.locator('[data-pro-access-placeholder]');
+   const heading=((page.viewportSize()?.width??0)<1024?page.locator('[data-ccr-section-title], [data-panel-section-title]'):page.getByRole('heading',{level:2,name:title,exact:true}).or(page.locator('[data-panel-section-title]'))).filter({visible:true}),placeholder=page.locator('[data-pro-access-placeholder]');
    await expect(heading).toHaveText(title);await expect(placeholder.locator('[data-panel-loading]')).toBeVisible();
-   // The groups screen lists business groups (hint included in the row name): look it up by its hook.
-   const target=()=>tab==='pro_tools'?page.locator('[data-pro-hub-group="sales"]'):page.getByRole('button',{name:button,exact:true});
+   // The home has its three first actions (the list of sections is only in the menu, 2026-12-29).
+   const target=()=>tab==='pro_tools'?page.locator('[data-pro-start-button]').first():page.getByRole('button',{name:button,exact:true});
    await expect(target()).toHaveCount(0);
    await expect(placeholder).not.toContainText('Comprobando acceso');
    await expect(placeholder.locator('[data-panel-loading]')).toHaveCSS('opacity','1');
    await page.screenshot({path:testInfo.outputPath('loading-'+locale+'-'+tab+'.png')});
    // Once access resolves the groups screen shows its rows (desktop adds the side menu too).
-   release();await expect(target()).toBeEnabled();if(diagnostic)navigation.push({kind:'test-ui-ready',at:Date.now(),tab,url:safeURL(page.url())});await expect(heading).toHaveText(title);await expect(placeholder).toHaveCount(0);
+   release();await expect(target()).toBeEnabled();if(diagnostic)navigation.push({kind:'test-ui-ready',at:Date.now(),tab,url:safeURL(page.url())});/* With access it is the panel of the business, with its own header (2026-12-29). */await expect(page.locator('[data-panel-section-title]').filter({visible:true})).toHaveText(title);await expect(placeholder).toHaveCount(0);
   }
   await page.unroute('**/api/pro/access');await page.route('**/api/pro/access',route=>route.fulfill({status:403,json:{error:'Se requiere Pro activo'}}));
   await page.goto('/'+locale+'/dashboard/profesional?tab=pro_tools');// Without access the address is Mi panel's own (2026-12-26): the normal panel, no notice (pro-business-closed.spec.ts).

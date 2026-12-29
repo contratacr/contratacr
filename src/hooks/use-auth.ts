@@ -46,6 +46,8 @@ type AuthState = {
    * servidor no pudo saberlo (sin sesión, o la consulta falló).
    */
   hasProfessionalProfile: boolean | null;
+  /** Whether this account may open «Mi negocio», told by the server with the page (lib/pro/puede-abrir-mi-negocio.ts): only paints its row in the menus. */
+  abreMiNegocio: boolean;
   /**
    * Lo que esta cuenta tenía guardado al cargar la página, como `tipo:id`
    * («job:…», «offer:…», «project:…», «pro:…»). Un botón de guardar nacía
@@ -135,7 +137,7 @@ function useAuthState(
   initialHasProfessionalProfile: boolean | null | undefined = undefined,
   initialSavedKeys: readonly string[] = SIN_GUARDADOS,
   fotoDelServidor: { id: string; avatar_url: string | null } | null = null,
-): AuthState {
+): Omit<AuthState, "abreMiNegocio"> {
   // `null` from the server means the request is explicitly anonymous. Only
   // consult the browser cache when no server value was provided at all; using
   // `??` here made an old cached session replace server-rendered anonymous UI
@@ -463,7 +465,7 @@ function useAuthState(
 // False once the first provider of this document is on screen: a later one (another language) may come from a page prefetched minutes ago.
 let documentoNuevo = true;
 
-export function AuthProvider({ children, initialUser, initialAvatarUrl, initialAccountName, initialNotificationUnread, initialHasProfessionalProfile, initialSavedKeys, initialDirectMessageUnread, initialAccountRead, initialIsAdmin }: { children: ReactNode; initialUser?: User | null; initialAvatarUrl?: string | null; initialAccountName?: string | null; initialNotificationUnread?: { offer: number; use: number; neutral: number }; initialHasProfessionalProfile?: boolean | null; initialSavedKeys?: readonly string[]; initialDirectMessageUnread?: number | null; /** The server read the photo and the business of this account without a failure. */ initialAccountRead?: boolean; initialIsAdmin?: boolean }) {
+export function AuthProvider({ children, initialUser, initialAvatarUrl, initialAccountName, initialNotificationUnread, initialHasProfessionalProfile, initialSavedKeys, initialDirectMessageUnread, initialAccountRead, initialIsAdmin, initialAbreMiNegocio }: { children: ReactNode; initialUser?: User | null; initialAvatarUrl?: string | null; initialAccountName?: string | null; initialNotificationUnread?: { offer: number; use: number; neutral: number }; initialHasProfessionalProfile?: boolean | null; initialSavedKeys?: readonly string[]; initialDirectMessageUnread?: number | null; /** The server read the photo and the business of this account without a failure. */ initialAccountRead?: boolean; initialIsAdmin?: boolean; initialAbreMiNegocio?: boolean }) {
   // What the server has just read is not asked again by the browser: neither the photo nor what the header needs. Before the effects run.
   const [fotoDelServidor] = useState(() => {
     if (typeof window === "undefined" || !documentoNuevo || !initialUser || !initialAccountRead) return null;
@@ -472,7 +474,7 @@ export function AuthProvider({ children, initialUser, initialAvatarUrl, initialA
   });
   useEffect(() => { documentoNuevo = false; }, []);
   const state = useAuthState(initialUser, initialAvatarUrl, initialNotificationUnread, initialAccountName, initialHasProfessionalProfile, initialSavedKeys, fotoDelServidor);
-  const value: AuthState = { ...state, directMessageUnread: initialDirectMessageUnread ?? null };
+  const value: AuthState = { ...state, directMessageUnread: initialDirectMessageUnread ?? null, abreMiNegocio: !!initialAbreMiNegocio && !!state.user && state.user.id === initialUser?.id };
   return createElement(AuthContext.Provider, { value }, children);
 }
 

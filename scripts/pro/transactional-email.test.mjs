@@ -115,10 +115,10 @@ test('locale comes from the page that made the request',()=>{
  assert.equal(TX.transactionalEmailLocaleOf(req(null)),'es');
 });
 
-test('UI copy is honest: «sent» only when queued; mock says not configured; parse rejects junk',()=>{
+test('UI copy is honest: «sent» only when queued; mock says nothing was sent; parse rejects junk',()=>{
  assert.equal(COPY.transactionalEmailNotice({mode:'sandbox',status:'queued',to:'a@b.cr'},false),'Se envió un correo a a@b.cr.');
- assert.match(COPY.transactionalEmailNotice({mode:'mock',status:'recorded',to:null},false),/no está configurado.*Copie el enlace/);
- assert.match(COPY.transactionalEmailNotice({mode:'mock',status:'recorded',to:null},true),/not configured.*Copy the link/);
+ assert.match(COPY.transactionalEmailNotice({mode:'mock',status:'recorded',to:null},false),/No se envió ningún correo\..*Copie el enlace/);
+ assert.match(COPY.transactionalEmailNotice({mode:'mock',status:'recorded',to:null},true),/No e-mail was sent\..*Copy the link/);
  assert.match(COPY.transactionalEmailNotice({mode:'mock',status:'no_recipient',to:null},false,'customer'),/No hay un correo registrado/);
  assert.equal(COPY.transactionalEmailNotice(null,false),null);
  assert.equal(COPY.parseTransactionalEmailView({mode:'production',status:'queued'}),null);

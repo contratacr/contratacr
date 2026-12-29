@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 import { signOutToHome } from "@/lib/auth/sign-out";
 import { useAuth } from "@/hooks/use-auth";
 import { useManagesBusiness } from "@/hooks/use-manages-business";
-import { Store } from "lucide-react";
+import { BriefcaseBusiness, Store } from "lucide-react";
 import { canOffer } from "@/lib/auth/capabilities";
 import { useMode } from "@/hooks/use-mode";
 import { AnchoredDropdown } from "@/components/ui/anchored-dropdown";
@@ -326,6 +326,9 @@ function matchCategories(query: string, limit = 8, locale?: string): CatMatch[] 
     .map((x) => x.item);
 }
 
+/** The listing a business claimed (/dashboard/negocio): «Mi negocio», except for who also has the panel of that name. */
+const rotuloDeSuFicha = (locale: string, conPanel: boolean) => conPanel ? (locale === "en" ? "My business listing" : "Ficha de mi negocio") : (locale === "en" ? "My business" : "Mi negocio");
+
 interface AccountMenuProps {
   isPro: boolean;
   isAdmin: boolean;
@@ -346,6 +349,7 @@ function AccountMenu({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const managesBusiness = useManagesBusiness(true);
+  const { abreMiNegocio } = useAuth();
   const menuItemClass = "flex min-h-[56px] w-full items-center gap-3 border-b border-[#e5e9ee] py-2 text-left text-[15px] font-semibold leading-snug text-[#162543] transition-colors last:border-b-0 hover:text-[#009FD9]";
 
   useEffect(() => {
@@ -409,6 +413,12 @@ function AccountMenu({
                 {displayName && <span className="mt-0.5 block text-[13px] font-medium text-[#52627a]">{t(isAdmin && isPro ? "professionalPanel" : "myPanel")}</span>}
               </span>
             </Link>
+            {abreMiNegocio && (
+              <Link href="/dashboard/pro" prefetch={false} data-account-pro onClick={() => setOpen(false)} className={menuItemClass}>
+                <DrawerIcon><BriefcaseBusiness /></DrawerIcon>
+                {locale === "en" ? "My business" : "Mi negocio"}
+              </Link>
+            )}
             {/* Ni «Mis proyectos» ni «Publicar proyecto» viven aquí: las
                 dos cosas se hacen en el tablero de /solicitudes, que ya está en el
                 menú. Repetirlas alargaba la lista sin llevar a ningún lado
@@ -428,7 +438,7 @@ function AccountMenu({
             {managesBusiness && (
               <Link href="/dashboard/negocio" prefetch={false} data-account-business onClick={() => setOpen(false)} className={menuItemClass}>
                 <DrawerIcon><Store /></DrawerIcon>
-                {locale === "en" ? "My business" : "Mi negocio"}
+                {rotuloDeSuFicha(locale, abreMiNegocio)}
               </Link>
             )}
             <Link href={savedHref} onClick={() => setOpen(false)} className={menuItemClass}>
@@ -815,7 +825,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // menú.
   const nativeInicial = useContext(NativeAppInicial);
   const nativeHeaderShell = !onWelcomeNavigate && nativeApp && (hydrated || nativeInicial);
-  const { user, loading: authLoading, accountName, hasProfessionalProfile: fichaProDelServidor, avatarUrl: avatarUrlCuenta } = useAuth();
+  const { user, loading: authLoading, accountName, hasProfessionalProfile: fichaProDelServidor, avatarUrl: avatarUrlCuenta, abreMiNegocio } = useAuth();
   // Search is a full-viewport map + results sheet. Do not merely hide the nav
   // with CSS: leaving it mounted keeps its layout class and safe-area reserve
   // active, which shortens the sheet and the full-screen search overlay.
@@ -3020,6 +3030,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
                       <span className="min-w-0 flex-1 break-words">{accountDisplayName || t("myPanel")}</span>
                     </Link>
+                    {abreMiNegocio && (
+                      <Link href="/dashboard/pro" prefetch={false} data-drawer-pro onClick={cerrarCajon} className={claseCajon("/dashboard/pro")}>
+                        <DrawerIcon><BriefcaseBusiness /></DrawerIcon>
+                        <span className={mobileDrawerTextClass}>{locale === "en" ? "My business" : "Mi negocio"}</span>
+                      </Link>
+                    )}
                     {mostrarOfrecerServicios && (
                       <Link
                         href="/registro/profesional"
@@ -3115,7 +3131,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 {user && drawerManagesBusiness && (
                   <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
                     <DrawerIcon><Store /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "My business" : "Mi negocio"}</span>
+                    <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
                   </Link>
                 )}
                 <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />

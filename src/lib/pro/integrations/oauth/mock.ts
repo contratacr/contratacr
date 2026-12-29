@@ -41,7 +41,7 @@ export function mockConsentHtml(input:{provider:OAuthProvider;allow:string;deny:
 .b{display:inline-flex;min-height:44px;align-items:center;padding:0 20px;border-radius:999px;text-decoration:none;font-weight:700;margin:6px 8px 0 0}.y{background:#008bb5;color:#fff}.n{border:1px solid #d7e1ea;color:#162543}
 .w{background:#fff6e0;border-radius:12px;padding:10px;font-size:14px}li{word-break:break-all}</style></head><body><main data-mock-consent="${input.provider}">
 <p class="w">${t('SIMULACIÓN LOCAL: esta pantalla imita el permiso de','LOCAL SIMULATION: this screen imitates the consent screen of')} ${esc(name)}. ${t('No se contacta a ningún proveedor.','No provider is contacted.')}</p>
-<h1 style="font-size:20px">${t('ContrataCR Pro quiere acceder a su cuenta','ContrataCR Pro wants to access your account')}</h1><p>${esc(MOCK_ACCOUNT[input.provider])}</p>
+<h1 style="font-size:20px">${t('ContrataCR quiere acceder a su cuenta','ContrataCR wants to access your account')}</h1><p>${esc(MOCK_ACCOUNT[input.provider])}</p>
 <ul>${input.scopes.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
 <a class="b y" data-mock-allow href="${esc(input.allow)}">${t('Permitir','Allow')}</a><a class="b n" data-mock-deny href="${esc(input.deny)}">${t('Cancelar','Cancel')}</a></main></body></html>`;
 }

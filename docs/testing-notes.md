@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi negocio: menú, inicio, cabecera y barra del teléfono (2026-12-29)
+
+- [ ] El menú (columna en computadora, ☰ en teléfono) es el único lugar con todas las secciones: Inicio, Clientes y ventas, Trabajo, Finanzas, Negocio, Marketing, Configuración y Ayuda. "Volver a Mi panel" está fijo al pie, junto al nombre del negocio, y sale de una vez.
+- [ ] El inicio muestra tres botones y lo de hoy: citas y solicitudes de cita, seguimientos, cobros pendientes y órdenes abiertas. Todo aparece junto, sin brincos. Sin pendientes dice "Hoy no tiene pendientes". Las direcciones viejas de grupos (?grupo=...) siguen abriendo algo útil.
+- [ ] Teléfono: en el inicio, el símbolo de ContrataCR y "Mi negocio"; dentro de una sección, la flecha y su nombre. El símbolo lleva a la portada; con cambios sin guardar, avisa. Ya no hay fila de pestañas deslizable.
+- [ ] Teléfono: barra de abajo con Inicio, Clientes, Citas, Cobros y Menú. No tapa el final de la página ni los botones fijos; se quita con el teclado abierto. Revisar en iPhone y Android, en la app y en el navegador.
+- [ ] Integrante sin permiso de finanzas: ni en la barra ni en el menú salen Cobros, Pagos, Gastos ni Contabilidad.
+- [ ] Menú de la cuenta (computadora) y menú lateral (teléfono) de ContrataCR: "Mi negocio" debajo de Mi panel, solo para quien tiene acceso. En producción, solo administradores.
+- [ ] Nada dice "Pro" ni "Próximamente", en español e inglés. Ocultos hasta que funcionen: Cobros en línea, Correo masivo, Anuncios, Correo y calendario, Integraciones, Automatización y factura electrónica (`PRO_MODULES`, `PRO_EINVOICE_ENABLED`).
 ## Asistente: ronda 119, cómo se usa la app (2026-12-29)
 
 Solo con `ASISTENTE_ORDEN=1`, salvo la última.

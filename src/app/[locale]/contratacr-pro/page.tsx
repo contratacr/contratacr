@@ -1,4 +1,3 @@
-import { PRO_EINVOICE_VISIBLE } from "@/lib/pro/einvoice-switch";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -16,8 +15,8 @@ import { createClient } from "@/lib/supabase/server";
 import { readingPerson } from "@/lib/session/gateway";
 
 // Public offer page of ContrataCR Pro (owner decision 2026-11-22: a logged-out visitor is OFFERED Pro). Same gate as the rest of Pro:
-// PRO_ENABLED (the middleware answers 404 where Pro is off, i.e. production). Only features that work today are listed as available;
-// partial ones are "próximamente" and anything that needs a provider account is "en preparación", never promised as live.
+// PRO_ENABLED (the middleware answers 404 where Pro is off, i.e. production). Only features that work today are listed;
+// nothing is promised as coming (owner 2026-12-29).
 export const dynamic = "force-dynamic";
 
 const PATH = "/contratacr-pro";
@@ -80,8 +79,8 @@ export default async function ContrataCRProPage({ params }: { params: Promise<{ 
   );
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <LandingNavbar seccionInicial={{ title: "ContrataCR Pro" }} />
-      <SectionHeaderTitle title={"ContrataCR Pro"} fallbackHref="/dashboard/profesional" tambienEnLaWeb />
+      <LandingNavbar seccionInicial={{ title: t("eyebrow") }} />
+      <SectionHeaderTitle title={t("eyebrow")} fallbackHref="/dashboard/profesional" tambienEnLaWeb />
       <div className="ccr-navbar-spacer h-16" aria-hidden />
       <main id="contenido" className="flex-1" data-pro-landing="">
         <section className="border-b border-[#e5e7eb] px-4 pb-12 pt-6 sm:pb-14 lg:pt-10">
@@ -130,25 +129,6 @@ export default async function ContrataCRProPage({ params }: { params: Promise<{ 
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-
-        <section className="border-y border-[#e5e7eb] bg-[#f6f9fb] px-4 py-10 sm:py-14" aria-labelledby="pro-soon" data-pro-soon="">
-          <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
-            <div>
-              <h2 id="pro-soon" className="text-2xl font-extrabold text-[#162543]">{t("soonTitle")}</h2>
-              <p className="mt-2 text-sm leading-6 text-[#6b7280]">{t("soonSub")}</p>
-              <ul className="mt-4 space-y-2 text-sm leading-6 text-[#475569]">
-                {[0, 1, 2, 3, 4, 5].map((i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#9bd8ef]" /><span>{t(`soon_${i}`)}</span></li>)}
-              </ul>
-            </div>
-            <div>
-              <h2 className="text-2xl font-extrabold text-[#162543]">{t("prepTitle")}</h2>
-              <p className="mt-2 text-sm leading-6 text-[#6b7280]">{t("prepSub")}</p>
-              <ul className="mt-4 space-y-2 text-sm leading-6 text-[#475569]">
-                {(PRO_EINVOICE_VISIBLE ? [0, 1, 2, 3, 4] : [1, 2, 3, 4]).map((i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#cbd5e1]" /><span>{t(`prep_${i}`)}</span></li>)}
-              </ul>
-            </div>
           </div>
         </section>
 

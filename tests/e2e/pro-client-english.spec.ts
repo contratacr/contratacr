@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {expectNoHorizontalOverflow,gotoOK,proOpenPhoneMenu} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 test('English service journey: request, proposed time, quote approval and everyday forms preserve saved data',async({page,browser,baseURL},testInfo)=>{
@@ -92,6 +92,6 @@ test('English section audit: everyday destinations and secondary tools have usab
    // The calendar is folded into «Public availability» (agenda-workspace.tsx); the day editor is «Edit day availability».
    if(tab==='pro_agenda'){await page.locator('[data-availability-toggle]').click();await page.getByRole('button',{name:'Edit day availability',exact:true}).click();const availability=page.getByRole('dialog',{name:'Day availability',exact:true});await expect(availability).toBeVisible();await expect(availability.getByRole('button',{name:'Cerrar',exact:true})).toHaveCount(0);await availability.getByRole('button',{name:'Close',exact:true}).click();await expect(availability).toHaveCount(0);}
   }
-  /* the groups screen lists the business groups; «Customers and sales» holds the entry */await page.locator('[data-pro-hub-group="sales"]').filter({visible:true}).first().click();await expect(page.locator('[data-pro-group-screen="sales"]').getByRole('button',{name:'Invoices',exact:true})).toBeVisible();expect(writes).toEqual([]);expect(await snapshot()).toEqual(before);
+  /* The menu holds the entry (2026-12-29). */await expect(((page.viewportSize()?.width??0)<1024?await proOpenPhoneMenu(page):page.locator('[data-negocio-lateral]')).getByRole('link',{name:'Invoices',exact:true})).toBeVisible();expect(writes).toEqual([]);expect(await snapshot()).toEqual(before);
  }finally{await page.goto('about:blank').catch(()=>{});await cleanupDisposableAccount(owner);}
 });

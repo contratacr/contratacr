@@ -143,7 +143,7 @@ export async function renderPrivateEstimatePdfDocument(snapshot:PrivateEstimateP
   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'letter',compress:true,putOnlyUsedFonts:true});
   pdf.addFileToVFS('PrivateEstimate-Regular.ttf',btoa(binary(new Uint8Array(shared.regular))));pdf.addFont('PrivateEstimate-Regular.ttf','CCRPrivateEstimate','normal');
   pdf.addFileToVFS('PrivateEstimate-Bold.ttf',btoa(binary(new Uint8Array(shared.bold))));pdf.addFont('PrivateEstimate-Bold.ttf','CCRPrivateEstimate','bold');
-  pdf.setProperties({title:(en?'Quote - ':'Cotización - ')+snapshot.title,creator:'ContrataCR Pro',subject});
+  pdf.setProperties({title:(en?'Quote - ':'Cotización - ')+snapshot.title,creator:'ContrataCR',subject});
   const fallback=document.createElement('canvas'),fallbackContext=fallback.getContext('2d');if(!fallbackContext)throw Error('Canvas unavailable');
   try{
     for(let page=0;page<pages.length;page++){

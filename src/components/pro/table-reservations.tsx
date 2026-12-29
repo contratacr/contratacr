@@ -48,13 +48,13 @@ export function TableReservations({locale,expectedActor,endpoint='/api/pro/table
    const j=await r.json().catch(()=>({})) as {reason?:string;code?:string;notice?:{kind:string;channel:string}|null};
    actions.current.delete(key);setNonce(n=>n+1);
    if(!r.ok){setMsg({ok:false,text:featureReasonText(r.status===409&&!j.reason?'reload':j.reason??j.code,en)});return false;}
-   setMsg({ok:true,text:j.notice&&!tester?t('Guardado. El aviso automático al cliente llega próximamente: avísele por WhatsApp o llamada.','Saved. Automatic customer notices are coming soon: let them know by WhatsApp or phone.'):j.notice?t(`Guardado. Aviso simulado al cliente por ${j.notice.channel==='email'?'correo':'SMS'} (no se envía nada real en esta versión).`,`Saved. Simulated notice to the customer by ${j.notice.channel==='email'?'e-mail':'SMS'} (nothing real is sent in this build).`):t('Guardado.','Saved.')});
+   setMsg({ok:true,text:j.notice&&!tester?t('Guardado. Avísele a su cliente por WhatsApp o llamada.','Saved. Let your customer know by WhatsApp or phone.'):j.notice?t(`Guardado. Aviso simulado al cliente por ${j.notice.channel==='email'?'correo':'SMS'} (no se envía nada real en esta versión).`,`Saved. Simulated notice to the customer by ${j.notice.channel==='email'?'e-mail':'SMS'} (nothing real is sent in this build).`):t('Guardado.','Saved.')});
    return true;
   }catch{setMsg({ok:false,text:featureReasonText('unavailable',en)});return false;}finally{setBusy(null);}
  };
  if(places===null)return <PanelListSkeleton compacto rows={3} />;
  if(off)return off==='module_unavailable'||off==='module_disabled'
-  ?<div data-table-res-off><EditionNextStep locale={locale} feature={{es:'las reservas de mesa',en:'table reservations'}} text={{es:'Las reservas de mesa están en la edición "Restaurantes" de ContrataCR Pro.',en:'Table reservations belong to the "Restaurants" edition of ContrataCR Pro.'}}/></div>
+  ?<div data-table-res-off><EditionNextStep locale={locale} feature={{es:'las reservas de mesa',en:'table reservations'}} text={{es:'Las reservas de mesa están en la edición "Restaurantes" de ContrataCR.',en:'Table reservations belong to the "Restaurants" edition of ContrataCR.'}}/></div>
   :<p data-table-res-off className="rounded-2xl bg-slate-50 p-5">{featureReasonText(off,en)}</p>;
  if(!places.length)return <div data-table-res-no-place><ClaimPlaceNextStep locale={locale} sections={['restaurantes','cafes']} edition={endpoint==='/api/pro/table-reservations'?'restaurantes':undefined} intro={{es:'Primero reclame su restaurante o café. Luego podrá recibir reservas aquí.',en:'First claim your restaurant or café. Then you can take reservations here.'}}/></div>;
  const bookings=(data?.items??[]).filter(i=>i.kind==='booking'),waitlist=(data?.items??[]).filter(i=>i.kind==='waitlist');

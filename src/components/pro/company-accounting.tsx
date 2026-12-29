@@ -1,7 +1,7 @@
 'use client';
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {ProComingSoon,useProInternalTester} from './coming-soon-gate';
+import {useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -24,7 +24,7 @@ export function CompanyAccounting(){
  const tester=useProInternalTester();
  if(tester===null)return null;
  if(tester)return <CompanyAccountingTool/>;
- return <div data-company-accounting className="min-w-0 space-y-4"><ProComingSoon feature="quickbooks" title={{es:'Conexión con QuickBooks',en:'QuickBooks connection'}} text={{es:'Mientras tanto descargue sus cobros, pagos y clientes en CSV para su contador.',en:'Meanwhile download your invoices, payments and customers as CSV for your accountant.'}}/><CsvExport scope="all"/></div>;
+ return <div data-company-accounting className="min-w-0 space-y-4"><CsvExport scope="all"/></div>;
 }
 function CompanyAccountingTool(){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog(),params=useProSearchParams();
@@ -97,8 +97,8 @@ function CsvExport({scope}:{scope:'emitted'|'all'}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [kind,setKind]=useState<'invoices'|'payments'|'customers'>('invoices'),[format,setFormat]=useState<'cr'|'standard'>('cr'),[which,setWhich]=useState<typeof scope>(PRO_EINVOICE_VISIBLE?scope:'all'),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const href='/api/pro/accounting-export?'+new URLSearchParams({kind,format,...(kind==='customers'?{}:{scope:which}),...(from?{from}:{}),...(to?{to}:{}),lang:en?'en':'es'});
- return <section className={card} aria-labelledby="csv-title" data-accounting-csv><h3 id="csv-title" className="font-bold">{t('Exportar CSV (cualquier sistema contable)','Export CSV (any accounting system)')}</h3>
-  <p className="text-sm text-[#52627a]">{t('Para su contador o su sistema contable: una fila por cobro con base e IVA por tarifa.','For your accountant or accounting system: one row per invoice with base and VAT per rate.')}</p>
+ return <section className={card} aria-labelledby="csv-title" data-accounting-csv><h3 id="csv-title" className="font-bold">{t('Descargar para su contador','Download for your accountant')}</h3>
+  <p className="text-sm text-[#52627a]">{t('Un archivo CSV que se abre en Excel o en su sistema contable, con el monto y el IVA de cada cobro.','A CSV file that opens in Excel or your accounting system, with the amount and VAT of each invoice.')}</p>
   <div className="grid min-w-0 gap-3 sm:grid-cols-2">
    <label className="block min-w-0 text-sm font-bold">{t('Qué exportar','What to export')}<select data-csv-field="kind" className={field} value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="invoices">{t('Cobros','Invoices')}</option><option value="payments">{t('Pagos','Payments')}</option><option value="customers">{t('Clientes','Customers')}</option></select></label>
    <label className="block min-w-0 text-sm font-bold">{t('Formato','Format')}<select data-csv-field="format" className={field} value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="cr">{t('Excel Costa Rica (; y coma decimal)','Excel Costa Rica (; and decimal comma)')}</option><option value="standard">{t('CSV estándar (, y punto decimal)','Standard CSV (, and decimal point)')}</option></select></label>

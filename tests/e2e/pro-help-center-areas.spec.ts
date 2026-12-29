@@ -8,7 +8,7 @@ for(const language of ['es','en'] as const)test(`Help center categories [${langu
  try{
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_company',empresa:'ayuda'}));
   const help=page.locator('[data-help-center]');await expect(help).toBeVisible({timeout:90000});
-  const all=await help.locator('[data-help-article]').count();expect(all).toBeGreaterThanOrEqual(60);
+  const all=await help.locator('[data-help-article]').count();expect(all).toBeGreaterThanOrEqual(50);
   const topic=help.locator('[data-help-area-select]');await elegir(topic,'selections');
   await expect(help.locator('[data-help-area]')).toHaveCount(1);await expect(help.locator('[data-help-area="selections"]')).toBeVisible();
   expect(await help.locator('[data-help-article]').count()).toBeLessThan(all);

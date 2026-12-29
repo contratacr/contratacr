@@ -26,7 +26,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   expect(await hub()).toEqual({menu:false,reservations:false,place:false});
   await gotoOK(page,'/es/dashboard/pro');
   await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
-  await expect(page.locator('[data-pro-hub-group="directory"]')).toHaveCount(0);
+  await expect(page.locator('[data-pro-menu-group="directory"]')).toHaveCount(0);
 
   // Claimed restaurant + «Restaurantes» edition: three entries.
   await seedPlace(db,{slug,vertical:'restaurant',name:`Soda Hub ${tag}`,phone:'+506 2255 0303',adminArea1:'San José'});
@@ -35,10 +35,10 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   expect(await hub()).toEqual({menu:true,reservations:true,place:true});
   for(const language of ['es','en'] as const){
    const en=language==='en',prefix=en?'/en':'/es';
-   // 2026-12-11: Pro Inicio lists the groups (as Mi panel); the directory group opens its own screen with the entries.
+   // The group is in the menu (2026-12-29); its address opens the screen with the entries.
    await gotoOK(page,`${prefix}/dashboard/pro`);
-   await expect(page.locator('[data-negocio-lateral] [data-pro-menu-group="directory"], [data-pro-tools] [data-pro-hub-group="directory"]').filter({visible:true}).first()).toBeVisible({timeout:60000});
-   if((page.viewportSize()?.width??0)>=1024)await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_tools&grupo=directory`);else await page.locator('[data-pro-tools] [data-pro-hub-group="directory"]').click();
+   await expect(page.locator('[data-pro-menu-group="directory"]')).not.toHaveCount(0,{timeout:60000});
+   await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_tools&grupo=directory`);
    const group=page.locator('[data-pro-group-screen="directory"]');
    await expect(group).toBeVisible({timeout:60000});
    await expect(proSpaceTitle(page)).toHaveText(en?'My business in the directory':'Mi negocio en el directorio');
