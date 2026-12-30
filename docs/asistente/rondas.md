@@ -2662,3 +2662,35 @@ Antes `b0ef2377` (mismo código que `382bacdd`). 22 conversaciones nuevas (`char
 - Cotización tras quitar un renglón sumada por código: el total es correcto, pero avisa "No conté ₡12.000. ¿De qué es?".
 - El currículum del modelo atribuye un segundo oficio ("también hice bartending") al mismo lugar y años.
 - Sin modelo: pasar a colones tras una cotización o factura sigue contestando "no le entendí"; el currículum dictado copia pedidos ("De idiomas ponga...", "Primero:", "armelo").
+
+## Ronda 122, colones, dictado, renglón quitado y segundo oficio (2026-12-29)
+
+Antes `c9e69669`. 12 conversaciones nuevas (`charlas/ronda122-2026-12-29.json`) y 16 de reserva (`-reserva`, escritas por otro agente sin ver el código y guardadas en el commit `9b9aeca4` antes de corregir). Sin fuentes de precios en esta ronda: esas páginas solo se leen de 8:00 a 17:00; queda para mañana. Neuronas de la ronda: unas 2 150.
+
+### Qué se hizo
+- `a-colones.ts`: pasar a colones una cuenta en dólares, por código. Usa el tipo de cambio que la persona diga; si no lo dice, lo pide (y no repite la misma pregunta). Sin total seguro, pide el total. No se activa con adelantos, mitades o repartos (eso sigue como antes).
+- `sin-andamio.ts`: "primero:", "de idiomas ponga", "en experiencia va:", "apunte que", "ármelo" y "júntelo todo" ya no salen en el documento, y la parte nombrada recibe lo que sigue. "Para mi cv: ..." ya no pierde lo que viene después de los dos puntos.
+- Un renglón que la persona quitó ya no sale como "No conté ...".
+- `oficio-prestado.ts`: en el currículum del modelo, el segundo oficio dicho sin lugar ni años sale de la línea del primero.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5; solo las conversaciones que cambiaron)
+| Conversaciones | Antes | Después | Con 1 o 2 | Con algo inventado |
+|---|---|---|---|---|
+| Nuevas, apagado, sin modelo (7) | 1,43 | 4,00 | 7 / 0 | 1 / 0 |
+| Nuevas, encendido (4) | 3,50 | 4,00 | 1 / 0 | 1 / 0 |
+| Reserva, apagado, sin modelo (5) | 1,20 | 3,40 | 5 / 1 | 2 / 0 |
+| Reserva, encendido (4) | 4,00 | 3,50 | 0 / 1 | 1 / 0 |
+
+- Iguales en las dos versiones: 16 de 28 apagado y 20 de 28 encendido.
+- La reserva encendida bajó por una sola: la corrección del segundo oficio dejaba "Escazú,." en el currículum. Corregido después de la nota y visto de nuevo, sin volver a calificar.
+- También después de la nota, sin volver a calificar: tipo de cambio dicho suelto ("mi banco dice 503"), más formas de dictar, "primero el nombre:", lo que sigue a "para mi cv:" que los adelantos sigan como antes, y que una conversión que además cambia la cuenta ("y quite los escombros", "más el envío", "con 10 % de descuento") no se convierta con el monto viejo ni con el suelto. La reserva ya no cuenta como no vista.
+- Charlas anteriores sin modelo (2 815 conversaciones, 6 755 turnos): en cada orden cambian 14 turnos, todos de colones, dictado y un trabajo de niñera que antes se perdía.
+- Pruebas: 1 882 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien. El tamaño del Worker aux no se midió (tres módulos pequeños).
+
+### Abierto
+- Montos mezclados en dólares y colones con un tipo de cambio dicho no se convierten.
+- Quitar un renglón o aplicar descuento después de convertir a colones no se rehace en colones.
+- "Pásame el texto" no siempre se reconoce como pedir el currículum.
+- "Manejo excel" puede quedar en "Experiencia" y no en "Habilidades".
+- El modelo puede seguir juntando un segundo oficio de otra forma (por ejemplo "y algo de tutorías").
+- Sin navegador ni cuenta iniciada.

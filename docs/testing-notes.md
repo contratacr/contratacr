@@ -7145,3 +7145,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] No se ve ningún espacio de video: aparece solo en la guía que tenga el suyo (`video` en `src/lib/pro/help-content.ts`).
 - [ ] En modo sencillo salen menos guías y dicen "Trabajos" y "Cobros y pagos", como el menú.
 - [ ] En inglés, el menú, las cabeceras, los avisos y las guías no muestran textos en español.
+
+### Asistente: ronda 122 (2026-12-29)
+
+- [ ] Cotización en dólares y "páseme a colones": pide el tipo de cambio; con "a 505" da el resultado, y "súmele el IVA" suma el 13 % sobre los colones. Con el tipo en el mismo mensaje, convierte de una vez.
+- [ ] Sin tipo de cambio ("no sé a cómo está"), no inventa uno.
+- [ ] Currículum dictado con "primero:", "de idiomas ponga...", "ármelo": nada de eso sale en el texto.
+- [ ] Cotización con "quite ..." : el total nuevo, sin "No conté" por el monto quitado.
+- [ ] Currículum con un trabajo con años y luego "también hice ...": el segundo no toma el lugar ni los años del primero.
