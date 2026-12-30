@@ -91,6 +91,8 @@ function counter(key: string, from: string, owner: string, extra: Raw = {}, colu
     back(all) { const m = all.rows("meta").find((r) => r.key === key && r.value !== "0"); if (m) all.send(from, { [column]: Number(m.value) }, extra); },
   });
 }
+/** The hours that the object wrote inside a JSON, as the database writes them: a screen compares the last change of an opportunity with the opportunity, letter by letter. */
+const asWritten = (v: unknown): unknown => (typeof v === "string" ? JSON.parse(v.replace(/"(createdAt|updatedAt)":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.(\d{3})Z"/g, (_, key, at, part) => `"${key}":"${at}${`.${part}`.replace(/\.?0+$/, "")}+00:00"`)) : null);
 /** What happened to something, as the screens show it. The database does not say who did it: neither do they. */
 function past(entity: string, from: string, subject: string, names: { before: string; after: string }, o: { db?: Raw; needs?: Table["needs"]; called?: boolean; into?: (r: Raw) => { before: unknown; after: unknown }; out?: (before: Raw | null, after: Raw) => Raw; action?: string; /** The column with the name of who did it, where it is shown. */ who?: string; /** The object keeps the id of the change inside what was left. */ inside?: boolean } = {}): void {
   const db = o.db ?? {}, columns = [...(o.action ? [] : ["action"]), ...(o.called ? ["before_name", "after_name"] : []), ...(o.who ? [o.who] : [])];
@@ -104,7 +106,7 @@ function past(entity: string, from: string, subject: string, names: { before: st
     },
     back(all) {
       for (const e of all.rows("events").filter((r) => r.entity === entity)) {
-        const before = parse(e.before) as Raw | null, { actionId, ...rest } = parse(e.after) as Raw, after = (o.inside ? rest : parse(e.after)) as Raw, [a, b] = (parse(e.names) ?? [null, null]) as (string | null)[];
+        const read = /^(lead|request)/.test(entity) ? asWritten : parse, before = read(e.before) as Raw | null, { actionId, ...rest } = read(e.after) as Raw, after = (o.inside ? rest : read(e.after)) as Raw, [a, b] = (parse(e.names) ?? [null, null]) as (string | null)[];
         all.send(from, { ...db, [subject]: e.entity_id, action_id: o.inside ? actionId : e.id, at: e.at, ...(o.action ? {} : { action: e.action }), ...(o.called ? { before_name: a, after_name: b } : {}), ...(o.who ? { [o.who]: e.person_name } : {}), ...(o.out ? o.out(before, after) : { [names.before]: before, [names.after]: after }) });
       }
     },
@@ -190,6 +192,10 @@ same("channels", "pro_lead_origin_channels", OWNER, "id* name=name_override arch
 same("lead_origins", "pro_lead_origin_assignments", OWNER, "kind* lead_id*=id channel_id revision updated_at:m", { needs: [ofLead("id")], extra: which });
 past("lead_origin", "pro_lead_origin_history", "id", { before: "before_origin", after: "after_origin" }, { db: manual, needs: [ofLead("id")] });
 past("request_origin", "pro_lead_origin_history", "id", { before: "before_origin", after: "after_origin" }, { db: request });
+same("lead_snoozes", "pro_lead_snoozes", OWNER, "kind* lead_id*=id until=until_date note active:b revision updated_at:m", { needs: [ofLead("id")], extra: which });
+for (const [name, db] of [["lead_snooze", manual], ["request_snooze", request]] as const) past(name, "pro_lead_snooze_history", "id", { before: "before_state", after: "after_state" }, { db, needs: [ofLead("id")] });
+same("lead_imports", "pro_lead_imports", OWNER, "id* file_name total_rows created_leads created_clients reused_clients skipped_duplicates revision undone_at:m undo_action_id archived_on_undo created_at:m");
+same("lead_import_rows", "pro_lead_import_rows", OWNER, "import_id* row_number* status lead_id client_id client_created:b", { needs: [of("pro_lead_imports", "import_id"), (r, all) => (r.lead_id === null ? null : ofLead("lead_id", "manual")(r, all))] });
 same("lead_jobs", "pro_manual_lead_works", OWNER, "lead_id* job_id=work_id action_id lead_revision=source_lead_revision client_id=source_client_id snapshot=source_snapshot:j result:j person_name=actor_name created_at:m", { needs: [ofLead("lead_id", "manual"), ofJob], extra: () => ({ input: {} }) });
 
 // ---- The work
@@ -465,6 +471,10 @@ same("files", "pro_work_message_files", OWNER, "id* entity_id=request_id name mi
 const FOLDERS = "pro_work_file_folders";
 same("job_folders", FOLDERS, OWNER, "id* job_id=work_id parent_id name trashed_at:m client_visible:b revision created_at:m", { needs: [ofJob] });
 same("job_file_places", "pro_work_file_meta", OWNER, "file_id* folder_id display_name favorite:b trashed_at:m revision updated_at:m", { needs: [of(FILE, "file_id"), of(FOLDERS, "folder_id")], extra: (r, all) => ({ work_id: all.rows("files").find((f) => f.id === r.file_id)?.entity_id }) });
+same("task_comments", "pro_task_center_comments", OWNER, "id* job_id=work_id task_id author=author_id author_name body mentions:j created_at:m edited_at:m deleted_at:m deleted_by", { needs: [ofJob, ofTask()] });
+same("task_comment_versions", "pro_task_center_comment_revisions", OWNER, "comment_id* rev* kind body=previous_body person=changed_by at=changed_at:m", { needs: [of("pro_task_center_comments", "comment_id")] });
+same("task_files", "pro_task_center_file_links", OWNER, "task_id* file_id* job_id=work_id linked_by linked_by_name linked_at:m unlinked_at:m unlinked_by", { needs: [ofJob, ofTask(), of(FILE, "file_id")] });
+same("file_purges", "pro_file_purge_receipts", OWNER, "id*=action_id job_id=work_id files=purged_files folders=purged_folders kept=kept_files bytes=bytes_freed items:j at:m", { only: (r) => r.scope === "work" && r.mode === "expired", extra: () => ({ scope: "work", mode: "expired", input_hash: "0".repeat(32) }) });
 for (const subject of ["folder", "file"]) past(`job_${subject}_order`, "pro_work_file_organizer_history", "subject_id", { before: "before_row", after: "after_row" }, { db: { subject } });
 
 // ---- What is handed over when a job is finished
@@ -490,7 +500,7 @@ export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",
   pro_payable_bills: "bills to pay", pro_work_file_versions: "versions of files", pro_work_file_comments: "comments on files", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
-  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person",
+  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person", pro_manual_lead_quotes: "quotes of the public tool made from an opportunity",
 };
 
 // ---- Going
@@ -578,6 +588,8 @@ function literal(kind: Kind, v: unknown): string {
 const JOB_OF: Record<string, (r: Raw, all: ObjectTables) => unknown> = {
   pro_work_task_history: (r, all) => all.job_tasks?.find((t) => t.id === r.task_id)?.job_id, pro_project_note_history: (r, all) => all.job_notes?.find((n) => n.id === r.note_id)?.job_id,
 };
+/** Its last change says when it was made, and the screens compare both: one that changed in the object keeps that hour as the object counts it. */
+const finer = new Set(["pro_lead_center_records"]);
 /**
  * The difference, to be read and run by a person, all or nothing. The triggers of the tables do not run: these are rows that were already accepted once, with their own hours.
  * As the references are not looked at either while it runs, the last step looks at all of them, and undoes everything if one is missing.
@@ -589,7 +601,7 @@ export function backSql(differences: Difference[], object: ObjectTables, owner: 
     const t = TABLES.get(d.table)!, kind = (k: string) => t.kinds[k] ?? "", mine: [string, string][] = t.owner ? [[t.owner, quoted(owner)]] : [], where = [...mine.map(([k, v]) => `${name(k)} = ${v}`), ...Object.entries(d.key).map(([k, v]) => `${name(k)} = ${literal(kind(k), v)}`)].join(" and ");
     if (d.what !== "insert" && (t.nth || Object.keys(d.key).some((k) => kind(k) === "x") || !where)) throw new Error(`A row of ${t.name} is never changed`);
     if (d.what === "delete") steps.delete.push(`delete from public.${name(t.name)} where ${where};`);
-    else if (d.what === "update") steps.update.push(`update public.${name(t.name)} set ${Object.entries(d.after).map(([k, v]) => `${name(k)} = ${literal(kind(k), v)}`).join(", ")} where ${where};`);
+    else if (d.what === "update") steps.update.push(`update public.${name(t.name)} set ${Object.entries(d.after).map(([k, v]) => `${name(k)} = ${literal(kind(k), v)}`).join(", ")}${finer.has(t.name) && !("created_at" in d.after) ? ", created_at = date_trunc('milliseconds', created_at)" : ""} where ${where};`);
     else {
       const job = JOB_OF[t.name], row = Object.entries({ ...d.extra, ...d.after, ...(job ? { work_id: job(d.after, object) } : {}) }).filter(([k]) => kind(k) !== "x" && kind(k) !== "g");
       steps.insert.push(`insert into public.${name(t.name)}(${[...mine.map(([k]) => k), ...row.map(([k]) => k)].map(name).join(", ")}) values(${[...mine.map(([, v]) => v), ...row.map(([k, v]) => literal(kind(k), v))].join(", ")});`);

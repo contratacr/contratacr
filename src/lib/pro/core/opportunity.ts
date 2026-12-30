@@ -18,6 +18,12 @@ export function kindOf<T extends Args>(args: T, otherwise?: Kind): { kind: Kind;
 /** What the commercial side of a business asks for (pro_request_pipeline_owner): Pro and a public profile. */
 export const commercial = <T extends Record<string, Command>>(all: T): T => Object.fromEntries(Object.entries(all).map(([name, c]) => [name, { ...c, run: (ctx: Context, args: Args) => (receives(ctx) ? c.run(ctx, args) : refuse("42501", "Forbidden")) }])) as T;
 
+/**
+ * The same commands for the routes that do not ask for a public profile (pro_lead_origin_owner): a business that only writes its own down, and the parts of the screen of
+ * requests that ask them for everybody. Each one is judged by the path of its own route.
+ */
+export const privately = (all: Record<string, Command>, path: string, ...names: string[]): Record<string, Command> => Object.fromEntries(names.map((name) => [`private.${name}`, { ...all[name], route: [(all[name].route as readonly string[])[0], path] as const }]));
+
 // ---- Stages
 export const STAGES = ["new", "followed_up", "connected", "meeting_scheduled", "estimate_sent", "won"];
 export type Stage = { id: string; name: string | null; position: number; hidden: number; retired: number; reassign_to: string | null };
@@ -99,13 +105,15 @@ export function canWrite(ctx: Context, item: Item): boolean {
 // ---- Pages
 const PAGE = 20;
 /** The events of each kind do not mix, even with the same id. */
-export const entity = (kind: Kind, what: "" | "_followup" | "_assignment" | "_origin" | "_stage" | "_shelf") => (kind === "manual" ? `lead${what}` : `request${what}`);
+export const entity = (kind: Kind, what: "" | "_followup" | "_assignment" | "_origin" | "_stage" | "_shelf" | "_snooze") => (kind === "manual" ? `lead${what}` : `request${what}`);
+/** What came from the database counts the hours finer than the rows of here, and the screens compare the two. */
+const read = (text: string): unknown => JSON.parse(text.replace(/"(createdAt|updatedAt|completedAt)": ?"(\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d))"/g, (_, key, at) => `"${key}":"${iso(Date.parse(at))}"`));
 /** One page of what happened to one thing, the last first; `after` is the id of the last one that was seen. */
 export function past(ctx: Context, name: string, id: string, after: unknown, named = false) {
   const from = after === undefined || after === null ? null : ctx.store.one<{ n: number }>("select n from events where entity = ? and entity_id = ? and id = ?", name, id, uuid(after)) ?? refuse("40001", "History cursor changed");
   const rows = ctx.store.all<{ id: string; at: number; action: string; before: string | null; after: string; names: string | null }>(`select id, at, action, before, after, names from events where entity = ? and entity_id = ? and n < ? order by n desc limit ${PAGE + 1}`, name, id, from?.n ?? Number.MAX_SAFE_INTEGER);
   return {
-    items: rows.slice(0, PAGE).map((e) => { const [beforeName, afterName] = JSON.parse(e.names ?? "[null,null]") as (string | null)[]; return { actionId: e.id, action: e.action, at: iso(e.at), before: e.before === null ? null : (JSON.parse(e.before) as unknown), after: JSON.parse(e.after) as unknown, ...(named ? { beforeName, afterName } : {}) }; }),
+    items: rows.slice(0, PAGE).map((e) => { const [beforeName, afterName] = JSON.parse(e.names ?? "[null,null]") as (string | null)[]; return { actionId: e.id, action: e.action, at: iso(e.at), before: e.before === null ? null : read(e.before), after: read(e.after), ...(named ? { beforeName, afterName } : {}) }; }),
     nextCursor: rows.length > PAGE ? rows[PAGE - 1].id : null,
   };
 }
@@ -150,8 +158,9 @@ export function listLeads(ctx: Context, args: Args, keep?: (kind: Kind, id: stri
 // ---- Its end
 /** What hangs from one that goes away for good. Its files are outside, and whoever is there deletes them. */
 export function dropLead(store: Store, now: number, kind: Kind, id: string): void {
-  for (const table of ["lead_followups", "lead_assignments", "lead_notes", "lead_tags", "lead_tasks", "lead_origins"]) store.run(`delete from ${table} where kind = ? and lead_id = ?`, kind, id);
+  for (const table of ["lead_followups", "lead_assignments", "lead_notes", "lead_tags", "lead_tasks", "lead_origins", "lead_snoozes"]) store.run(`delete from ${table} where kind = ? and lead_id = ?`, kind, id);
   for (const f of store.all<{ object_key: string }>("select object_key from files where entity = ? and entity_id = ?", entity(kind, ""), id)) store.insert("outbox", { topic: "file", key: f.object_key, value: "null", at: now });
   store.run("delete from files where entity = ? and entity_id = ?", entity(kind, ""), id);
-  store.run("delete from events where entity_id = ? and entity in (?, ?, ?, ?, ?, ?)", id, ...(["", "_followup", "_assignment", "_origin", "_stage", "_shelf"] as const).map((w) => entity(kind, w)));
+  if (kind === "manual") store.run("delete from lead_import_rows where lead_id = ?", id);
+  store.run("delete from events where entity_id = ? and entity in (?, ?, ?, ?, ?, ?, ?)", id, ...(["", "_followup", "_assignment", "_origin", "_stage", "_shelf", "_snooze"] as const).map((w) => entity(kind, w)));
 }

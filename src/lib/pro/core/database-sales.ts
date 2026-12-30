@@ -9,6 +9,9 @@ const LEADS = prefixed("leads", "create", "update", "set_stage", "return_auto", 
 const STAGES = { stage_save: "stages.save", stage_reorder: "stages.reorder", stage_visibility: "stages.show", stage_retire: "stages.retire" }, STATE = prefixed("requests", "set_stage", "return_auto");
 const ORIGINS = { channel_create: "origins.create_channel", channel_rename: "origins.rename_channel", channel_archive: "origins.archive_channel", channel_restore: "origins.restore_channel", assign: "origins.assign", clear: "origins.clear" };
 const QUOTES = prefixed("quotes", "save", "duplicate", "archive", "restore"), VERSIONS = prefixed("quotes", "publish", "withdraw", "respond_changes"), TO_JOB = { continue: "quotes.to_job" }, CONVERT = { convert: "leads.convert" };
+const SNOOZES = prefixed("inbox", "snooze", "wake"), IMPORTS = prefixed("inbox", "import", "undo_import");
+/** The same changes, by the routes that do not ask for a public profile. */
+const own = (names: Record<string, string>) => Object.fromEntries(Object.entries(names).map(([action, command]) => [action, `private.${command}`]));
 const list = (p: Json) => given({ status: p.p_status, stageId: p.p_stage, q: p.p_query, channelId: p.p_channel, from: p.p_from, to: p.p_to, after: p.p_after, snapshot: p.p_snapshot });
 const ID = (v: Json) => v.id;
 
@@ -39,6 +42,8 @@ async function identity({ ask, owner, today }: Work) {
 }
 
 export const SALES: Record<string, Rpc> = {
+  // The accepted quotes of the public tool, to choose one for an appointment: a business with jobs of theirs waits, so there are none. The rest of that list is not here.
+  pro_quotes_page: async (_, p) => (p.p_status === "accepted" && p.p_client ? yes({ items: [], nextCursor: null }) : no()),
   // The opportunities, and what is written down about them.
   pro_lead_center_read: async ({ ask }, p) => told(await ask("leads.list", list(p))),
   pro_lead_center_detail: async ({ ask }, p) => told(await ask("leads.read", { kind: p.p_kind, id: p.p_id })),
@@ -79,6 +84,35 @@ export const SALES: Record<string, Rpc> = {
   pro_lead_center_catalog_read_action: receipt({ ...STAGES, ...STATE }),
   pro_request_pipeline_detail: async ({ ask }, p) => told(await ask("requests.read", { requestId: p.p_request })),
   pro_request_pipeline_history_read: async ({ ask }, p) => told(await ask("requests.history", given({ requestId: p.p_request, after: p.p_after }))),
+
+  // The same for whoever has no public profile, and what the screen of requests asks them for everybody.
+  pro_lead_private_core_read: async ({ ask }, p) => told(await ask("private.leads.list", list(p))),
+  pro_lead_private_core_detail: async ({ ask }, p) => told(await ask("private.leads.read", { kind: p.p_kind, id: p.p_id })),
+  pro_lead_private_core_history_read: async ({ ask }, p) => told(await ask("private.leads.history", given({ kind: p.p_kind, id: p.p_id, after: p.p_after }))),
+  pro_lead_private_core_mutate: async (work, p) => { const { kind, ...input } = p.p_input as Json; return change(own(LEADS))(work, { p_input: kind === "request" ? { ...input, kind } : input }); },
+  pro_lead_private_core_action_read: receipt(LEADS, (input, result) => ({ input: { kind: "manual", ...input }, result })),
+  pro_lead_origin_stage_catalog: async ({ ask }) => told(await ask("private.stages.read")),
+  pro_lead_private_stage_catalog: async ({ ask }) => told(await ask("private.stages.read")),
+  pro_lead_private_stage_mutate: change(own(STAGES)),
+  pro_lead_private_stage_read_action: receipt(STAGES),
+  pro_lead_commercial_work_context: async ({ ask }, p) => told(await ask("private.leads.job", { leadId: p.p_lead })),
+  pro_lead_commercial_work_mapping_read: async ({ ask }, p) => { const r = await ask("private.leads.job", { leadId: p.p_lead }); return !r.ok && r.code === "40001" ? yes({ mapping: null }) : told(r, ({ mapping }) => ({ mapping })); },
+  pro_lead_commercial_work_convert: change(own(CONVERT)),
+  pro_lead_commercial_work_action_read: receipt(CONVERT),
+  pro_private_lead_quote_capability: async ({ ask }) => told(await ask("lead_quotes.capability")),
+  pro_private_lead_quote_context: async ({ ask }, p) => told(await ask("lead_quotes.context", { leadId: p.p_lead })),
+  pro_private_lead_quote_list: async ({ ask }, p) => told(await ask("lead_quotes.list", given({ leadId: p.p_lead, after: p.p_after }))),
+  pro_private_lead_quote_action_read: async ({ ask }) => told(await ask("lead_quotes.capability"), () => ({ receipt: null })),
+
+  // The list of the screen, what is put off until a day, and what is brought from a file.
+  pro_lead_inbox_read_assigned: async ({ ask }, p) => told(await ask("inbox.list", given({ box: p.p_box, stageId: p.p_stage, q: p.p_query, service: p.p_service, channelId: p.p_channel, from: p.p_from, to: p.p_to, after: p.p_after, snapshot: p.p_snapshot, assignee: p.p_assignee }))),
+  pro_lead_snooze_read: async ({ ask }, p) => told(await ask("inbox.snooze_read", { kind: p.p_kind, id: p.p_id })),
+  pro_lead_inbox_funnel: async ({ ask }, p) => told(await ask("inbox.funnel", { from: p.p_from, to: p.p_to })),
+  pro_lead_imports_read: async ({ ask }, p) => told(await ask("inbox.imports", given({ after: p.p_after }))),
+  pro_lead_import_preview: async ({ ask }, p) => told(await ask("inbox.preview", { rows: p.p_rows })),
+  pro_lead_inbox_mutate: change(SNOOZES),
+  pro_lead_import_mutate: change(IMPORTS),
+  pro_lead_inbox_action_read: receipt({ ...SNOOZES, ...IMPORTS }, (input, result) => ({ kind: input.action, input, result })),
 
   // Where they come from, and how far they went.
   pro_lead_origin_channels_read: async ({ ask }, p) => told(await ask("origins.channels", given({ status: p.p_status, q: p.p_query, after: p.p_after, snapshot: p.p_snapshot }))),

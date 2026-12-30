@@ -2,6 +2,8 @@ import 'server-only';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import type {Capability} from './team-roles';
 import {crTodayISO} from '@/lib/time-cr';
+import {outside} from './core/door';
+import {coreOn} from './core/switch';
 import {RULES,STEPS,STEP_KEYS,type HomeGuide,type RuleKey,type StepKey,type Suggestion} from './home-guide';
 
 type Db=ReturnType<typeof createAdminClient>;
@@ -28,6 +30,13 @@ type Row=Omit<Suggestion,'kind'>;
 const rows=async <T,>(query:PromiseLike<{data:T[]|null;error:unknown}>):Promise<T[]>=>{const {data,error}=await query;if(error)throw Object.assign(Error('home guide'),{cause:error});return data??[];};
 const some=async(query:PromiseLike<{data:unknown[]|null;error:unknown}>)=>(await rows(query)).length>0;
 
+/** With the business in its object: the same, already read there (core/home.ts). One question for the steps and the suggestions of a request. */
+type There={steps:Record<'customer'|'quote'|'appointment'|'project',boolean>;suggestions:Partial<Record<RuleKey,Row[]>>};
+const asked=new WeakMap<Db,Promise<There>>();
+function there(db:Db):Promise<There>{
+ const now=asked.get(db)??Promise.resolve(db.rpc('pro_home_guide_read' as never)).then(({data,error})=>{if(error)throw Object.assign(Error('home guide'),{cause:error});return data as unknown as There;});
+ asked.set(db,now);return now;
+}
 /** The first steps `access` may do. Null: none is theirs. Undefined: one could not be read, and nothing is said without knowing. */
 export async function readHomeSteps(db:Db,owner:string,access:HomeAccess):Promise<HomeGuide['steps']>{
  const steps:Record<StepKey,()=>Promise<{done:boolean;missing:'details'|'logo'|null}>>={
@@ -45,6 +54,7 @@ export async function readHomeSteps(db:Db,owner:string,access:HomeAccess):Promis
   // A project is the work with no date yet, the one of a quote, or the one already finished.
   project:async()=>{const [work,invoice]=await Promise.all([some(db.from('pro_work').select('id').eq('user_id',owner).or('start.eq.,quoteId.neq.,stage.eq.completed').limit(1)),some(db.from('pro_invoice_drafts').select('id').eq('user_id',owner).limit(1))]);return {done:work||invoice,missing:null};},
  };
+ if(coreOn()){const products=outside(db);steps.product=async()=>({done:await some(products.from('pro_products').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null});for(const key of ['customer','quote','appointment','project'] as const)steps[key]=async()=>({done:(await there(db)).steps[key],missing:null});}
  const mine=STEP_KEYS.filter(key=>homeAllows(access,STEPS[key].needs,STEPS[key].module));
  const done=await Promise.all(mine.map(async key=>({key,...await steps[key]()}))).catch(()=>undefined);
  return done&&!done.length?null:done;
@@ -92,7 +102,7 @@ export async function readHomeSuggestions(db:Db,owner:string,access:HomeAccess):
    return list.filter(row=>!billed.has(row.id)).slice(0,PER_KIND).map(row=>({id:row.id,name:row.client,days:null}));
   },
   customer_without_contact:async()=>(await rows(db.from('pro_clients').select('id,name').eq('user_id',owner).eq('archived',false).eq('phone','').eq('email','').order('position',{ascending:false}).limit(PER_KIND)) as {id:string;name:string}[]).map(row=>({...row,days:null})),
-  product_without_price:async()=>(await rows(db.from('pro_products').select('id,name').eq('user_id',owner).eq('archived',false).eq('price',0).order('position',{ascending:false}).limit(PER_KIND)) as {id:string;name:string}[]).map(row=>({...row,days:null})),
+  product_without_price:async()=>(await rows(outside(db).from('pro_products').select('id,name').eq('user_id',owner).eq('archived',false).eq('price',0).order('position',{ascending:false}).limit(PER_KIND)) as {id:string;name:string}[]).map(row=>({...row,days:null})),
   expense_without_receipt:async()=>{
    const list=await rows(db.from('pro_internal_expenses').select('id,concept').eq('user_id',owner).gte('expense_date',shift(-60)).order('created_at',{ascending:false}).limit(30)) as {id:string;concept:string}[];if(!list.length)return [];
    const kept=new Set((await rows(db.from('pro_expense_receipts').select('expense_id').eq('user_id',owner).eq('archived',false).in('expense_id',list.map(row=>row.id)))).map(row=>(row as {expense_id:string}).expense_id));
@@ -105,6 +115,7 @@ export async function readHomeSuggestions(db:Db,owner:string,access:HomeAccess):
   },
  };
  // One that fails is only missing: the others are still true.
+ if(coreOn())for(const kind of Object.keys(rules) as RuleKey[])if(kind!=='product_without_price')rules[kind]=async()=>(await there(db)).suggestions[kind]??[];
  const safe=async(read:()=>Promise<Row[]>)=>{try{return await read();}catch(error){console.error('[home-guide]',(error as {cause?:{code?:string}}).cause?.code??'');return [];}};
  const mine=(Object.keys(RULES) as RuleKey[]).filter(kind=>homeAllows(access,RULES[kind].needs,RULES[kind].module,RULES[kind].finance));
  return (await Promise.all(mine.map(kind=>safe(rules[kind]).then(list=>list.map(row=>({kind,...row,name:row.name.slice(0,200)})))))).flat();

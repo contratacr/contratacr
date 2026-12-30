@@ -48,6 +48,6 @@ export type Table = (work: Work, asked: Asked) => Promise<Result>;
 export const receipt = (names: Record<string, string>, shape: (input: Json, result: Json) => Json = (input, result) => ({ input, result })): Rpc => async ({ ask }, p) => {
   const actionId = p.p_action as string, r = await ask("receipts.read", { id: actionId });
   if (!r.ok) return r.code === "P0002" ? yes({ receipt: null }) : told(r);
-  const { command, args, result } = r.value as { command: string; args: Json; result: Json }, action = Object.keys(names).find((name) => names[name] === command);
+  const { command, args, result } = r.value as { command: string; args: Json; result: Json }, said = command.replace(/^private\./, ""), action = Object.keys(names).find((name) => names[name] === said);
   return yes({ receipt: action === undefined ? null : shape({ action, actionId, ...args }, result) });
 };

@@ -1,7 +1,7 @@
 import { commands, event, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, isId, only, size } from "./input";
-import { canAdvance, catalog, commercial, find, manualItem, names, needRequest, past, requestLead, stagesOf, stagesSeen, STAGES, stateOf, visible, type Joined, type Stage } from "./opportunity";
+import { canAdvance, catalog, commercial, find, manualItem, names, needRequest, past, privately, requestLead, stagesOf, stagesSeen, STAGES, stateOf, visible, type Joined, type Stage } from "./opportunity";
 
 // The stages of the sale: the names and the order that a business gives them, and the stage of what arrives from ContrataCR (pro_lead_center_catalog_mutate and
 // pro_request_pipeline_mutate). Whoever asked never sees any of this.
@@ -51,7 +51,7 @@ function setState(ctx: Context, action: string, args: Args, choose: boolean) {
   return { action, catalogRevision: all.revision, state, before, stage: all.stages.find((s) => s.id === lead.effectiveStageId) ?? null, evidence: lead.evidence };
 }
 
-export const pipeline = commercial(commands({
+const PIPELINES = commands({
   "stages.read": { write: false, route: CENTER, run(ctx, args) { only(args, [], "Invalid query"); return catalog(ctx); } },
   "stages.save": { write: true, route: CHANGE, run(ctx, args) {
     only(args, ["catalogRevision", "name", "stageId"], "Unexpected pipeline fields"); stagesSeen(ctx, args.catalogRevision);
@@ -102,4 +102,5 @@ export const pipeline = commercial(commands({
   "requests.history": { write: false, route: PIPELINE, run(ctx, args) { only(args, "after" in args ? ["after", "requestId"] : ["requestId"], "Invalid query"); return past(ctx, "request_stage", needRequest(ctx, args.requestId).id, args.after, true); } },
   "requests.set_stage": { write: true, route: MOVE, run(ctx, args) { only(args, ["catalogRevision", "requestId", "revision", "stageId"], "Unexpected pipeline fields"); stagesSeen(ctx, args.catalogRevision); return setState(ctx, "set_stage", args, true); } },
   "requests.return_auto": { write: true, route: MOVE, run(ctx, args) { only(args, ["catalogRevision", "requestId", "revision"], "Unexpected pipeline fields"); stagesSeen(ctx, args.catalogRevision); return setState(ctx, "return_auto", args, false); } },
-}));
+});
+export const pipeline = commercial(PIPELINES), privateStages = privately(PIPELINES, "/api/pro/lead-private-stages", "stages.read", "stages.save", "stages.reorder", "stages.show", "stages.retire");

@@ -10,11 +10,12 @@ export type Place = "object" | "stays" | "waits" | "none";
 const PLACES: Record<Place, string> = {
   object: `agenda appointment-list appointment-preferences appointment-quote-context appointment-reminders appointment-requests appointment-reschedule assistant catalog client-balance client-contacts
     client-contacts/fields client-contacts/promote-channel client-dashboard client-fiscal client-operations client-pending client-statement client-statement-print expense-meta
-    expense-receipts expenses field-flow getting-started identity-lookup invoice-delivery invoice-document-settings invoice-drafts invoice-issuer invoice-management invoice-payments
-    invoice-print lead-center lead-commercial-progress lead-delete lead-files lead-followups lead-log lead-origin-create lead-origins lead-quick-quote lead-work manual-lead-work
+    expense-receipts expenses field-flow file-purge finance-reports getting-started home-guide identity-lookup invoice-delivery invoice-document-settings invoice-drafts invoice-issuer invoice-management invoice-payments
+    invoice-print lead-center lead-commercial-progress lead-delete lead-files lead-followups lead-inboxes lead-log lead-origin-create lead-origins lead-private-core lead-private-quotes lead-private-stages
+    lead-private-work lead-quick-quote lead-work manual-lead-work
     notification-channels notification-extras notifications payment-metadata payment-overview payment-plan payment-plan-print payment-plan-reminders payment-receipt-print payment-receipts private-estimate-links
     private-estimate-publications private-estimate-work private-estimates project-details project-invitation project-notes project-planning projects projects-hub quote-acceptance
-    quote-print reports request-followups request-pipeline task-center team-roles team-roles/custom team-roles/modules time-report time-tracking visit-preparation work-budget work-budget-forecast work-budget-sync work-calendar work-costs
+    quote-print quotes reports request-followups request-pipeline task-center task-center-detail team-roles team-roles/custom team-roles/modules time-report time-tracking visit-preparation work-budget work-budget-forecast work-budget-sync work-calendar work-costs work-file-bulk
     work-client-invitations work-delivery work-file-organizer work-files work-header work-invoices work-message-files work-messages work-overview work-schedule work-tasks work-timers
     work-tracking`,
   stays: `ads-tracking ai appointment-schedule catalog-clipper catalog-details catalog-kind catalog-organizations catalog-pricing catalog-specs company-ad-builder
@@ -25,17 +26,17 @@ const PLACES: Record<Place, string> = {
     bid-portal/files bid-portal/questions bids cash-flow client-finances
     client-presentation client-project-overview company-daily-log-files company-meetings company-vendors contact-form contact-form-public contract-print contracts
     credit-ledger credits-retainers daily-log-autofill daily-log-automation daily-log-crew daily-log-discussion daily-log-duplicate daily-log-file-reconciliation
-    daily-log-files daily-log-settings daily-logs einvoice einvoice-file esign esign-file esign/mock-sign estimate-schedule home-guide file-annotations
-    file-convert file-import file-mentions file-purge file-versions finance-reports floor-plans income-statement integrations/webhooks/esign
-    integrations/webhooks/tilopay invoice-einvoice invoice-recurrence lead-board lead-inboxes lead-pipeline lead-pipeline/close-dates lead-pipeline/rules lead-plans
-    lead-private-core lead-private-quotes lead-private-stages lead-private-work manual-lead-quotes marketing marketing-lists meeting-types mood-boards
+    daily-log-files daily-log-settings daily-logs einvoice einvoice-file esign esign-file esign/mock-sign estimate-schedule file-annotations
+    file-convert file-import file-mentions file-versions floor-plans income-statement integrations/webhooks/esign
+    integrations/webhooks/tilopay invoice-einvoice invoice-recurrence lead-board lead-pipeline lead-pipeline/close-dates lead-pipeline/rules lead-plans
+    manual-lead-quotes marketing marketing-lists meeting-types mood-boards
     notification-schedule pay payables payment-links person-workdays po-portal private-estimate-destination-copy
     private-estimate-publication-copy project-extras project-menu project-quote-context project-schedule purchase-order-print
     purchase-order-sources purchase-order-tools purchase-order-tracking purchase-order-vendor-links purchase-orders quote-change-requests quote-choices quote-create
-    quote-line-convert quote-line-decisions quote-line-response quote-link quote-proposals quotes request-quotes reservations saved-reports schedule-links
+    quote-line-convert quote-line-decisions quote-line-response quote-link quote-proposals request-quotes reservations saved-reports schedule-links
     schedule-templates schedule-templates-apply selection-boards selection-tracker-views selections selections-global selections-print selections-tracking
-    selections-visibility sub-portal sub-portal/files subcontractors subcontractors/files takeoffs task-center-detail task-templates task-templates-apply team
-    team-task-discussion team-task-mentions time-activity-defaults time-activity-members time-clock work-activity work-billing work-changes work-changes-print work-email-log work-file-bulk work-file-comparisons
+    selections-visibility sub-portal sub-portal/files subcontractors subcontractors/files takeoffs task-templates task-templates-apply team
+    team-task-discussion team-task-mentions time-activity-defaults time-activity-members time-clock work-activity work-billing work-changes work-changes-print work-email-log work-file-comparisons
     work-journal work-profitability work-punchlist work-sidebar work-updates workspace`,
   none: `access app-manifest brand-info client-presentation/weather correos-prueba demo dir-listing-financing dir-listing-metrics dir-listing-photos dir-listing-requests dir-listings marketing-confirm
     marketing-unsubscribe marketing-unsubscribe/one-click menu oauth/callback oauth/mock-authorize place-events place-hub promotions review-replies site-public social social-content table-reservations`,

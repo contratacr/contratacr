@@ -10,6 +10,7 @@ import { CLOSED, filesOf, HIDDEN, mayAsk, reach, requestsOf } from "./database-p
 import { SALES, SALES_TABLES } from "./database-sales";
 import { TEAM } from "./database-team";
 import { change, given, HOURS, input, no, orNull, prefixed, REVISION, told, yes, type Ask, type Asked, type Db, type Json, type Result, type Rpc, type Table, type Work } from "./database-tools";
+import { md5 } from "./md5";
 import { sessionToday } from "./session-today";
 
 /** The changes of the details of a job, of the types and of the tags: what the screen calls each one. */
@@ -154,6 +155,22 @@ const RPC: Record<string, Rpc> = {
   pro_work_file_folders_client_read: async (work, p) => { const args = { requestId: p.p_request }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.folders", args, { owner }), (r) => orNull(r)); },
   pro_work_file_folder_client_download: async (work, p) => { const args = { requestId: p.p_request, fileId: p.p_file }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.folder_file", args, { owner }), (r) => orNull(r)); },
   // Whoever asked for the job sees what is theirs; the business does not see it in their place yet.
+  /** One by one, as the database does: each file has its own answer, and the ones that were done are not done again. */
+  pro_work_files_bulk: async ({ ask }, p) => {
+    const { action, batchId, workId, items, folderId, on } = p.p_input as { action: string; batchId: string; workId: string; items: { fileId: string; revision: number }[]; folderId?: string | null; on?: boolean }, there = await ask("folders.read", { workId, view: "favorites" }), said: Json[] = [], paths: unknown[] = [];
+    if (!there.ok) return told(there.code === "P0002" ? { ...there, code: "42501" } : there);
+    for (const [n, { fileId, revision }] of items.entries()) {
+      const id = md5(`pro-work-bulk:${batchId}:${n + 1}:${fileId}:${action}`).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5"), r = await ask(`jobfiles.${action}`, { workId, subjectId: fileId, revision, ...(action === "move" && { targetId: folderId ?? null }), ...(action === "favorite" && { on }) }, { id });
+      if (r.ok) { said.push({ fileId, ok: true, replayed: r.repeated }); if (action === "purge") paths.push(...((r.value as { objectPaths?: unknown[] }).objectPaths ?? [])); }
+      else if (r.code === "unavailable" || r.code === "signed_out") return told(r); else said.push({ fileId, ok: false, error: r.message === "File in use" ? "in_use" : ({ "40001": "conflict", PT409: "conflict", "42501": "forbidden", "22023": "invalid", "23514": "invalid" } as Record<string, string>)[r.code] ?? "error" });
+    }
+    const ok = said.filter((x) => x.ok).length; return yes({ action, ok, failed: said.length - ok, items: said, objectPaths: paths });
+  },
+  // The library of the business is not in the object: what is of it stays where it is.
+  pro_file_purge_preview: async ({ ask, today }, p) => (p.p_scope === "work" ? orNull(await ask("folders.expired", { workId: p.p_work }), (v) => v.preview) : today.rpc("pro_file_purge_preview", p as never)),
+  pro_file_purge_receipts_read: async ({ ask, today }, p) => (p.p_scope === "work" ? told(await ask("folders.expired", { workId: p.p_work }), (v) => ({ items: v.items })) : today.rpc("pro_file_purge_receipts_read", p as never)),
+  pro_work_files_purge_expired: change({ purge_expired: "folders.purge_expired" }),
+  pro_company_purge: async ({ today }, p) => today.rpc("pro_company_purge", p as never),
   pro_client_preview_actor: async (_, p) => yes(p.p_actor),
   pro_work_file_reserve: async ({ ask }, p) => told(await ask("jobfiles.reserve", p.p_input as Json)),
   pro_work_file_ready: async ({ ask }, p) => told(await ask("jobfiles.ready", { fileId: p.p_file, sha256: p.p_sha256 })),
@@ -181,8 +198,8 @@ const TABLES: Record<string, Table> = {
     return where.kind === "review_request" ? told(await ask("contacts.last_review", { clientId: where.client_id }), ({ at }) => (at === null ? null : { created_at: at })) : no();
   },
 };
-/** They are of the account and of the public profile, not of the business: they stay where they are. */
-const ACCOUNT = new Set(["profiles", "professionals", "pro_memberships"]), ACCOUNT_RPC = new Set(["pro_document_branding_for_print"]);
+/** They are of the account, of the public profile and of its catalogue, and what each person closed in the home: not of the business, so they stay where they are. */
+const ACCOUNT = new Set(["profiles", "professionals", "pro_memberships", "pro_document_branding", "pro_home_memory"]), ACCOUNT_RPC = new Set(["pro_document_branding_for_print"]);
 
 /** One row, by equality: no route asks these tables for more. */
 function rows(work: Work, table: string) {
