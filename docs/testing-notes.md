@@ -5,6 +5,7 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+<<<<<<< HEAD
 ## Crear o corregir un negocio, primero en Cloudflare (2026-12-30)
 
 Apagado: nada cambia hasta encender `BUSINESS_D1_WRITE` (`docs/infra/negocio-primero-d1.md`).
@@ -23,6 +24,19 @@ Apagado: nada cambia hasta encender `CLAIMS_D1_WRITE` (`docs/infra/negocio-prime
 - [ ] Volver a abrir la página para reclamar ese negocio: regresa a su ficha.
 - [ ] Con otra cuenta, reclamar el mismo: dice que ya hay uno en proceso. Ninguna ve el reclamo de la otra.
 - [ ] El reclamo con código sigue igual.
+=======
+## Mi negocio en Cloudflare: solicitudes, inicio, archivos y tareas (2026-12-30)
+
+Apagado no cambia nada. Con `PRO_NEGOCIO_DO=1`, en test y con una cuenta de prueba ya pasada:
+
+- [ ] Solicitudes: crear, mover de etapa, posponer y volver a traer, traer una lista, archivar y restaurar.
+- [ ] Recorrido: solicitud, cotización, aceptada, trabajo, cobro y dos pagos; el saldo queda en cero.
+- [ ] Inicio: salen los pasos y las sugerencias; quien no administra no ve las de dinero ni el informe.
+- [ ] Trabajo: mandar varios archivos a la papelera y vaciar lo vencido; un archivo enlazado a una tarea no se borra.
+- [ ] Tarea: comentar, editar, borrar y enlazar un archivo.
+- [ ] Otra cuenta, y un integrante sin permiso, no ven ni cambian nada de eso.
+- [ ] Al apagar después del regreso, una solicitud cambiada con el interruptor encendido abre bien.
+>>>>>>> nube-resto
 
 ## Mi negocio: Proyectos y demás secciones (2026-12-29)
 

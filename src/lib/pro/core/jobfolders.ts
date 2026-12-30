@@ -36,14 +36,22 @@ const folderOut = (ctx: Context, f: Folder) => ({
   id: f.id, parentId: f.parent_id, name: f.name, revision: f.revision, trashedAt: when(f.trashed_at), clientVisible: f.client_visible === 1, restoreUntil: until(f.trashed_at),
   items: ctx.store.one<{ n: number }>("select (select count(*) from job_file_places where folder_id = ?1 and trashed_at is null) + (select count(*) from job_folders where parent_id = ?1 and trashed_at is null) n", f.id)!.n,
 });
-/** One that was given to somebody is kept. */
-const inUse = (f: File) => f.shared_at !== null;
+/** One that was given to somebody, or that goes or went with a task, is kept. */
+const inUse = (ctx: Context, f: File) => f.shared_at !== null || !!ctx.store.one("select 1 x from task_files where file_id = ?", f.id);
 const kept = () => refuse("22023", "File in use");
 function purge(ctx: Context, files: Placed[]): string[] {
-  if (files.some(inUse)) kept();
+  if (files.some((f) => inUse(ctx, f))) kept();
   for (const f of files) for (const [table, key] of [["job_file_places", "file_id"], ["job_files", "file_id"], ["files", "id"]]) ctx.store.run(`delete from ${table} where ${key} = ?`, f.id);
   return files.sort((a, b) => (a.id < b.id ? -1 : 1)).map((f) => f.object_key);
 }
+/** What has been in the trash of a job longer than it stays: the files that may go, the folders, and the ones that somebody was given, which are kept. */
+function expired(ctx: Context, job: string) {
+  const tr = tree(ctx, job), today = dayInCostaRica(ctx.now), old = (f: { trashed_at: number | null }) => f.trashed_at !== null && until(f.trashed_at)! < today, tops = tr.list.filter(old), inside = new Set(tops.flatMap((f) => tr.down(f.id).map((x) => x.id)));
+  const files = filesOf(ctx, job).filter((f) => f.ready === 1 && (old(f) || (f.folder_id !== null && inside.has(f.folder_id)))), go = files.filter((f) => !inUse(ctx, f)); return { today, tops, inside, files, go, bytes: go.reduce((n, f) => n + f.size, 0) };
+}
+type Purge = { id: string; job_id: string; files: number; folders: number; kept: number; bytes: number; items: string; at: number };
+const purgeOut = (p: Purge) => ({ id: p.id, scope: "work", workId: p.job_id, mode: "expired", purgedFiles: p.files, purgedFolders: p.folders, keptFiles: p.kept, bytesFreed: p.bytes, items: JSON.parse(p.items), at: iso(p.at) });
+const TRASH = "/api/pro/file-purge";
 const NAME = /[\u0000-\u001f\u007f-\u009f/\\]/, named = (v: unknown, min: number, max: number): string => { const name = typeof v === "string" ? btrim(v) : refuse("22023", "Invalid name"); return size(name) >= min && size(name) <= max && !NAME.test(name) ? name : refuse("22023", "Invalid name"); };
 /** Where something is going to be: the root, or a folder that is there and not in the trash. */
 function target(tr: ReturnType<typeof tree>, v: unknown): string | null { const id = v === null ? null : uuid(v); return id === null || (tr.all.has(id) && !tr.gone(id)) ? id : refuse("40001", "Folder unavailable"); }
@@ -112,6 +120,19 @@ export const jobfolders = commands({
   "jobfiles.trash": file("trash_file", [], (ctx, _, f) => { if (f.trashed_at !== null) refuse("40001", "Already in trash"); return { set: "trashed_at = ?", values: [ctx.now] }; }),
   "jobfiles.restore": file("restore_file", [], (_, __, f, tr) => { trashed(f); return { set: "trashed_at = null, folder_id = ?", values: [tr.gone(f.folder_id) ? null : f.folder_id] }; }),
   "jobfiles.purge": file("purge_file", [], (ctx, _, f) => { trashed(f); return { paths: purge(ctx, [f]) }; }),
+
+  /** What would go for good now, and what already went. */
+  "folders.expired": { write: false, route: ["GET", TRASH], run(ctx, args) {
+    only(args, ["workId"], "Invalid purge query"); const job = jobFor(ctx, args.workId, "P0002").id, e = expired(ctx, job);
+    return { preview: { scope: "work", workId: job, expiredFiles: e.files.length, deletableFiles: e.go.length, keptFiles: e.files.length - e.go.length, bytes: e.bytes, expiredFolders: e.tops.length, today: e.today }, items: ctx.store.all<Purge>("select * from file_purges where job_id = ? order by at desc, id limit 10", job).map(purgeOut) };
+  } },
+  "folders.purge_expired": { write: true, route: ["POST", TRASH], run(ctx, args) {
+    only(args, ["confirm", "workId"], "Invalid purge"); if (args.confirm !== true) refuse("22023", "Invalid purge"); const job = jobFor(ctx, args.workId).id, e = expired(ctx, job), items = [...e.go].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, 50).map((f) => ({ name: f.name, sizeBytes: f.size, sha256: f.sha256.slice(0, 12) })), objectPaths = purge(ctx, e.go);
+    // The deepest first, and only the empty ones: a folder with something that is kept stays with it.
+    let folders = 0; for (let more = true; more; ) { more = false; for (const f of ctx.store.all<Folder>("select * from job_folders d where job_id = ? and trashed_at is not null and not exists(select 1 from job_file_places where folder_id = d.id) and not exists(select 1 from job_folders where parent_id = d.id)", job)) if (e.inside.has(f.id)) { ctx.store.run("delete from job_folders where id = ?", f.id); folders++; more = true; } }
+    ctx.store.insert("file_purges", { id: ctx.id, job_id: job, files: e.go.length, folders, kept: e.files.length - e.go.length, bytes: e.bytes, items: JSON.stringify(items), at: ctx.now });
+    return { receipt: purgeOut(ctx.store.one<Purge>("select * from file_purges where id = ?", ctx.id)!), objectPaths };
+  } },
 
   // For whoever asked for the job: the folders that the business shows, while it shows its files.
   "bookings.folders": { write: false, route: "client", run(ctx, args) {

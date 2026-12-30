@@ -27,6 +27,10 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `notices.ts`, `showing.ts`, `database-notices.ts` | Los avisos de Mi negocio de cada persona, y lo que el negocio le muestra al cliente de un trabajo: qué partes y qué cobros |
 | `jobfolders.ts` | En qué orden están los archivos de un trabajo: carpetas, nombres, favoritos, papelera, y las carpetas que ve su cliente |
 | `job-quotes.ts` | Las cotizaciones de un trabajo, y las de su cliente que todavía no son de ninguno (solo para verlas) |
+| `inbox.ts` | Las bandejas de solicitudes: posponer una, y traer una lista de contactos |
+| `home.ts` | El inicio: los pasos que faltan, las sugerencias y el informe de dinero de Estadísticas |
+| `taskdetail.ts` | El detalle de una tarea: comentarios, sus versiones y archivos enlazados |
+| `md5.ts` | Las huellas que las pantallas ya usan; el objeto no tiene `node:crypto` |
 | `handover.ts` | Lo que se entrega al terminar un trabajo: el informe, sus fotos y cada versión como se dio |
 | `messages.ts`, `database-talks.ts` | Los mensajes de un trabajo entre el negocio y quien lo pidió, con sus archivos |
 | `jobinvites.ts`, `database-invites.ts` | La cuenta del cliente en un trabajo: el código que sirve una vez, aceptarlo, quitarlo, y pedir unirse al trabajo de una cotización aceptada |
@@ -95,6 +99,9 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `datos-de-cliente.test.mjs` | Datos para cobros de un cliente y la consulta de cédula, por comando y por ruta; quién puede | 5 + 0 |
 | `recordatorios.test.mjs` | Recordatorios de citas: los mismos que la base, una sola vez, nunca de una invitación; cambios, pase y regreso | 10 + 0 |
 | `cotizar.test.mjs` | Seguimiento de una solicitud y lo que pide "Cotizar", por comando y por ruta; quién puede | 8 + 0 |
+| `bandeja.test.mjs` | Bandejas, posponer, traer una lista, y las solicitudes de `lead-private-*`, por comando y por ruta; quién puede |  |
+| `inicio.test.mjs` | Pasos y sugerencias del inicio, informe de dinero, por comando y por ruta; quien no administra no ve dinero |  |
+| `detalle-de-tarea.test.mjs` | Comentarios, versiones y archivos de una tarea, por comando y por ruta; ajenos y sin permiso |  |
 | `tareas.test.mjs` | Avisos y archivos: una vez, y lo que falla se reintenta | 4 + 6 |
 | `puerta.test.mjs` | El middleware y la sesión reales: cada ruta por rol, leyendo y escribiendo, apagado y encendido; las rutas del equipo; lo que se cierra; una sola nota por cambio | 8 + 12 |
 | `enlace.test.mjs` | La página y la respuesta de `/cotizacion/<enlace>`: los mismos casos que seguimiento | 4 + 4 |
@@ -210,9 +217,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 93 | Conectada: pregunta al objeto |
+| `object` | 104 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 136 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 125 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -222,6 +229,21 @@ Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se
 **Conectadas:** `catalog` (clientes; los productos siguen en Supabase, con su propia revisión), `agenda`, `appointment-list`, `appointment-preferences`, `appointment-requests`, `appointment-reschedule`, `visit-preparation`, `projects`, `work-tasks`, `work-schedule`, `work-calendar`, `project-notes`, `time-tracking`, `time-report`, `work-timers`, `work-costs`, `expenses`, `work-files`, `work-header`, `work-overview`, `project-details`, `projects-hub`, `field-flow`, `work-tracking` y `assistant`. De solicitudes: `lead-center`, `lead-log`, `lead-work`, `lead-files`, `lead-followups`, `lead-origins`, `lead-origin-create`, `lead-commercial-progress`, `lead-delete`, `manual-lead-work`, `request-pipeline`, `request-followups`, `lead-quick-quote` (el producto parecido del catálogo se pregunta a la base) y `appointment-quote-context`. De cotizaciones: `private-estimates`, `private-estimate-publications`, `private-estimate-links`, `private-estimate-work` y `quote-acceptance`. De dinero: `client-operations`, `client-balance`, `client-statement`, `client-statement-print`, `payment-overview`, `payment-metadata`, `payment-receipts`, `payment-receipt-print`, `invoice-drafts`, `invoice-management`, `invoice-payments`, `invoice-print`, `invoice-document-settings` e `invoice-issuer`. Del equipo: `team-roles`, `team-roles/custom` y `team-roles/modules`.
 
 De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center`, `client-pending`, `work-invoices`, `reports`, `getting-started`, `quote-print` y `appointment-reminders`. Lo que cada persona eligió sobre los recordatorios sigue en la base (sección 6).
+
+**Lo que de verdad hacía falta.** De las 136 que esperaban, las pantallas sencillas piden 38, y 12 son necesarias para clientes, cotizaciones, citas, trabajos y cobros. En este orden:
+
+| Orden | Para qué | Rutas | Estado |
+|---|---|---|---|
+| 1 | Solicitudes: abrirlas, moverlas, posponerlas y cotizarlas. Es donde empieza el recorrido | `lead-private-core` `lead-private-stages` `lead-private-work` `lead-private-quotes` `lead-inboxes` | Conectadas |
+| 2 | Inicio con pasos y sugerencias; informe de dinero | `home-guide` `finance-reports` | Conectadas |
+| 3 | Escoger la cotización aceptada al hacer una cita | `quotes` (solo esa lista: `status=accepted` con su cliente; lo demás se rechaza) | Conectada |
+| 4 | Archivos: varios a la vez y vaciar la papelera | `work-file-bulk` `file-purge` | Conectadas |
+| 5 | Detalle de una tarea | `task-center-detail` | Conectada |
+| 6 | Versiones y comentarios de un archivo. Subir, abrir y ordenar funciona sin ella | `file-versions` | Falta |
+
+Se pueden pedir después, sin cortar ningún recorrido: `contact-form` (el formulario del sitio del negocio), `work-billing` (cobrar por avance), `work-punchlist` y `team` (colaboradores de un solo trabajo). Las demás quedan guardadas y apagadas. Antes de encender hay que esconder los botones que llevan a ellas: hoy se ven y dicen que no está disponible.
+
+Lo que la bandeja, la papelera y el inicio dejan igual que hoy: los productos del catálogo, la marca de los documentos y lo que cada persona ya cerró en el inicio siguen en Supabase, y la papelera de la biblioteca del negocio (`scope=company`) también.
 
 De los avisos (`notices.ts`, `showing.ts`): `notifications`, `notification-channels`, `notification-extras`, `invoice-delivery` y `client-dashboard`. Los avisos se arman al abrirlos, con lo que está en el objeto, una vez cada uno y para cada persona los suyos; de quién son lo dice la sesión, no lo que llega. Los de selecciones y licitaciones no llegan. Un cobro lo ve el cliente solo si el negocio se lo mostró y encendió "Cobros" en lo que ve del trabajo (por eso `client-dashboard` va junto); la primera vez que lo abre queda anotada. Lo que quien solo mira no puede hoy (marcar un aviso como leído) tampoco lo puede aquí.
 
@@ -252,6 +274,7 @@ De esas, todavía se rechaza con 503:
 - `projects?v=2`, el cronograma por fechas (`view=timeline`) y lo compartido a un solo colaborador (`grantId`);
 - el cronómetro anterior de `time-tracking` (el de `work-timers` funciona);
 - las cotizaciones de un proyecto juntas (`view=project`), compartir con un código (hoy es por enlace) y aceptar solo algunas líneas;
+- en `quotes`, todo menos la lista de aceptadas de un cliente;
 - los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
 
 **Lo que le falta a la pantalla sencilla, por importancia.** Con el interruptor encendido, la pantalla abre y estas partes dicen "no se pudo". La lista sale del código de sus pantallas (`node scripts/ci/simple-screen-routes.mjs`; con el nombre de una ruta dice cómo se llega a ella) y `tests/ci/pantalla-sencilla.test.mjs` falla si una pantalla sencilla usa una ruta en `waits` que no esté aquí, o si aquí queda una ya conectada:
@@ -259,21 +282,20 @@ De esas, todavía se rechaza con 503:
 | Qué deja de funcionar | Rutas |
 |---|---|
 | Cobrar por avance; las órdenes de compra | `work-billing` `purchase-orders` |
-| Detalle, listas y plantillas de una tarea; a quién se le asigna | `task-center-detail` `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
-| Versiones, notas, borrado y copia de archivos | `file-versions` `file-annotations` `file-purge` `file-convert` `file-mentions` `work-file-bulk` `work-file-comparisons` |
-| Cobros que se repiten; copiar una cotización a otro lugar; un trabajo de una cotización anterior; grabaciones; tarifas de un trabajo | `invoice-recurrence` `private-estimate-destination-copy` `quotes` `ai-meetings` `project-extras` |
+| Listas y plantillas de una tarea; a quién se le asigna | `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
+| Versiones, notas y copia de archivos | `file-versions` `file-annotations` `file-convert` `file-mentions` `work-file-comparisons` |
+| Cobros que se repiten; copiar una cotización a otro lugar; grabaciones; tarifas de un trabajo | `invoice-recurrence` `private-estimate-destination-copy` `ai-meetings` `project-extras` |
 | La presentación de un trabajo para su cliente | `client-presentation` |
-| Informes de dinero de Estadísticas | `finance-reports` `saved-reports` `payables` `cash-flow` `income-statement` `selections-global` |
-| Los pasos que faltan y las sugerencias del inicio (no salen) | `home-guide` |
-| Solicitudes de un negocio sin perfil público | `lead-private-core` `lead-private-quotes` `lead-private-stages` `lead-private-work` `lead-pipeline` `lead-inboxes` `contact-form` |
+| Otros informes de Estadísticas | `saved-reports` `payables` `cash-flow` `income-statement` `selections-global` |
+| El tablero anterior de solicitudes; el formulario del sitio del negocio | `lead-pipeline` `contact-form` |
 
 No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`), lo que está "Próximamente", la factura electrónica (en pausa) ni las cotizaciones de fuera de Pro; el guion dice cuáles son y por qué. De las escondidas, "Más del proyecto" todavía tiene botón para contratos, cambios y actividad: `contracts`, `work-changes` y `work-activity` esperan.
 
 Lo del cliente en su propia cuenta: `client-finances`, `client-project-overview`, `work-journal`.
 
-Después, solo en el modo completo, en este orden: solicitudes de un negocio sin perfil público (`lead-private-*`, `lead-inboxes`, `contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quotes`, `quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
+Después, solo en el modo completo, en este orden: solicitudes (`contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
 
-Las solicitudes piden un perfil público; las de un negocio sin él (`lead-private-*`) siguen en `waits`.
+Las solicitudes funcionan con perfil público o sin él.
 
 Encendido, tres cosas se dicen distinto, todas de la sección 4: quién hizo unas horas, la clave de esa persona en el informe, y una llave usada con otros datos (400 en vez de 409). En el equipo, un cambio de quien administra queda a su nombre y no al del dueño; en `catalog`, un cambio de productos hecho por alguien del equipo no deja nota en la actividad.
 
@@ -290,7 +312,7 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 | `back` | Lo que cambió en el objeto, como SQL para leer y correr a mano, en una sola transacción. Solo toca las filas y columnas que cambiaron. Al final revisa las referencias: si falta una, deshace todo |
 | `erase` | Borra lo que se llevó al objeto, para empezar otra vez |
 
-**Ensayo completo en esta computadora:** `node scripts/pro/ensayo-negocio-local.mjs --local`, con la base local encendida. Hace una cuenta desechable, le da un día de trabajo por las rutas del sitio, la pasa a un objeto local, compara, abre las mismas pantallas con el interruptor encendido, trabaja otro día ahí, regresa a la base, compara, sigue trabajando apagado y borra todo; al final busca la cuenta en todas las tablas y falla si quedó algo. Se niega si la dirección no es `http://127.0.0.1:54321` o si Docker está en otra computadora, y no lee ninguna llave (`tests/ci/ensayo-negocio-local.test.mjs`). La sesión, los archivos y los correos son de prueba: no ensaya el inicio de sesión, R2 ni el índice en D1.
+**Ensayo completo en esta computadora:** `node scripts/pro/ensayo-negocio-local.mjs --local`, con la base local encendida. Hace una cuenta desechable, le da un día de trabajo por las rutas del sitio, la pasa a un objeto local, compara, abre las mismas pantallas con el interruptor encendido, trabaja otro día ahí (también cambia una solicitud que ya venía de la base), regresa a la base, compara, sigue trabajando apagado y borra todo; al final busca la cuenta en todas las tablas y falla si quedó algo. Se niega si la dirección no es `http://127.0.0.1:54321` o si Docker está en otra computadora, y no lee ninguna llave (`tests/ci/ensayo-negocio-local.test.mjs`). El día incluye una venta completa: solicitud, cotización, aceptada, trabajo, cobro y dos pagos. En la ida y en el regreso, además de comparar fila por fila, cada lado suma por su cuenta lo cotizado, cobrado, pagado, aplicado y gastado, y tiene que dar lo mismo. La sesión, los archivos y los correos son de prueba: no ensaya el inicio de sesión, R2 ni el índice en D1.
 
 **Ensayo con la cuenta demo, en test:**
 
@@ -302,7 +324,7 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 
 Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 
-**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras, versiones y comentarios de archivos, cotizaciones pegadas a una solicitud y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
 
 **Recordatorios al regresar:** los dados en el objeto vuelven como recibos, así no se mandan otra vez. Desde que se publica `PRO_NEGOCIO_PASE=1` hasta que se corre el SQL, la base no sabe de las citas hechas en el objeto: un recordatorio cuyos 15 minutos caigan ahí no sale. Correr `back` enseguida.
 

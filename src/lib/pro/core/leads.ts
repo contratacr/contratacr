@@ -3,7 +3,7 @@ import { commands, event, nameOf, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isId, isObject, isPlain, isRevision, only, revision, size, uuid } from "./input";
 import { jobOf, putJob } from "./jobs";
-import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, shown, stagesOf, stagesRevision, stagesSeen, visible, wentTo, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
+import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, privately, requestItem, shelfOf, shown, stagesOf, stagesRevision, stagesSeen, visible, wentTo, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
 import { clientIdOf, requestOf } from "./requests";
 import { dayInCostaRica, iso, token } from "./store";
 
@@ -41,7 +41,7 @@ function setStage(ctx: Context, action: string, l: Joined, stage: string | null)
   return done(ctx, action, l.id, l);
 }
 /** A request is not put away for whoever asked: only the business stops seeing it. */
-function setArchived(ctx: Context, all: Args, archived: 0 | 1) {
+export function setArchived(ctx: Context, all: Args, archived: 0 | 1) {
   const { kind, rest: args } = kindOf(all, "manual"), { store, now } = ctx, action = archived ? "archive" : "restore";
   only(args, ["id", "revision"], "Invalid source or fields");
   if (kind === "manual") {
@@ -125,7 +125,7 @@ export function createLead(ctx: Context, args: Args) {
   return done(ctx, "create", args.id, null);
 }
 
-export const leads = commercial(commands({
+const LEADS = commands({
   "leads.list": { write: false, route: CENTER, run(ctx, args) { within(args, ["status", "stageId", "q", "after", "snapshot"]); return listLeads(ctx, args); } },
   "leads.read": { write: false, route: CENTER, run(ctx, all) {
     const { kind, rest: args } = kindOf(all, "manual"); only(args, ["id"], "Invalid lead query");
@@ -236,7 +236,34 @@ export const leads = commercial(commands({
     if (!Array.isArray(ids) || ids.length > 20) return refuse("22023", "Invalid opportunities");
     return { items: ids.map((id) => followupOf(ctx, "manual", uuid(id))).filter((f) => f !== undefined).map((f) => ({ leadId: f.lead_id, dueDate: f.due, note: f.note, status: f.status })) };
   } },
-}));
+});
+export const leads = commercial(LEADS);
+export const privateLeads = {
+  ...privately(LEADS, "/api/pro/lead-private-core", "leads.list", "leads.read", "leads.history", "leads.create", "leads.update", "leads.set_stage", "leads.return_auto", "leads.archive", "leads.restore"),
+  ...privately(LEADS, "/api/pro/lead-private-work", "leads.job", "leads.convert"),
+};
+
+/**
+ * What the screen of requests asks of the quotes of the public tool (pro_private_lead_quote_*). Those quotes are not in the object, and a business that has them waits
+ * (transfer.ts): here there are none, and what is said is who may issue one and for whom.
+ */
+const QUOTED = ["GET", "/api/pro/lead-private-quotes"] as const;
+export const leadQuotes = commands({
+  "lead_quotes.capability": { write: false, route: QUOTED, run({ session }, args) {
+    only(args, [], "Invalid query");
+    return session.owner?.professional && !session.owner.banned ? { issuerKind: "professional", canCreateLegacy: true, reason: null } : { issuerKind: null, canCreateLegacy: false, reason: "issuer_required" };
+  } },
+  "lead_quotes.context": { write: false, route: QUOTED, run(ctx, args) {
+    only(args, ["leadId"], "Invalid opportunity");
+    const l = need(ctx, args.leadId); if (l.archived) refuse("40001", "Restore the opportunity before creating a quote");
+    const c = ctx.store.one<{ email: string; phone: string; identification: string | null; address: string | null; trade_name: string | null }>("select email, phone, identification, address, trade_name from clients where id = ? and archived = 0", l.client_id) ?? refuse("40001", "Choose an active private customer");
+    return { source: { leadId: l.id, leadRevision: l.revision, clientId: l.client_id }, client: { id: l.client_id, name: l.client_name, email: c.email, phone: c.phone, identification: c.identification, address: c.address, tradeName: c.trade_name }, title: l.title, currency: "CRC" };
+  } },
+  "lead_quotes.list": { write: false, route: QUOTED, run(ctx, args) {
+    within(args, ["leadId", "after"]); need(ctx, args.leadId);
+    return args.after === undefined ? { items: [], nextCursor: null } : refuse("40001", "Quotation cursor changed");
+  } },
+});
 
 /**
  * What "Cotizar" of an opportunity needs: whose it is and where the quote comes from (pro_lead_quick_quote_context, which does not ask for a public profile). The product of

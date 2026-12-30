@@ -1,4 +1,4 @@
-import { given, no, orNull, told, type Db, type Json, type Rpc } from "./database-tools";
+import { change, given, input, no, orNull, told, yes, type Db, type Json, type Rpc } from "./database-tools";
 import { businessesWith } from "./where-today";
 
 /** The lists that go across the jobs of a business (lists.ts), as the routes of today ask for them. */
@@ -12,6 +12,14 @@ export const LISTS: Record<string, Rpc> = {
   pro_work_invoices_read: async ({ ask }, p) => told(await ask("charges.of_job", { workId: p.p_work })),
   pro_reports_read: async ({ ask }, p) => told(await ask("reports.read", given({ from: p.p_from, to: p.p_to }))),
   // The profile and the logo are of the account, and stay where they are.
+  pro_task_center_detail_read: async ({ ask }, p) => told(await ask("task_detail.read", { workId: p.p_work, taskId: p.p_task })),
+  pro_task_center_comment_add: async ({ ask }, p) => { const { actionId, ...args } = input(p.p_input); return told(await ask("task_detail.comment", args, { id: actionId }), (v) => v); },
+  pro_task_center_comment_change: change({ edit: "task_detail.edit", delete: "task_detail.delete" }, undefined, (v) => v), pro_task_center_file_link: change({ link: "task_detail.link", unlink: "task_detail.unlink" }, undefined, (v) => v),
+  pro_reports_finance_read: async ({ ask }, p) => told(await ask("reports.finance", given({ from: p.p_from, to: p.p_to }))),
+  /** What the home asks of the business (home-guide-data.ts); there is no function of the database with this name. */
+  pro_home_guide_read: async ({ ask }) => told(await ask("guide.home")),
+  // Whoever may not use the business is refused by any of its answers.
+  pro_private_work_tools_enabled: async ({ ask }) => { const r = await ask("guide.home"); return r.ok ? yes(true) : r.code === "42501" ? yes(false) : told(r); },
   pro_getting_started_read: async ({ ask, owner, today }) => {
     const [ours, profiles, brand] = await Promise.all([ask("guide.read"), today.from("professionals").select("business_name, call_phone, whatsapp, formatted_address").eq("profile_id", owner), today.from("pro_document_branding").select("owner_id").eq("owner_id", owner).maybeSingle()]);
     if (profiles.error || brand.error) return no();

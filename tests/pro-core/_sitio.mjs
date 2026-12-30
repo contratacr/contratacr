@@ -11,21 +11,28 @@ export function site(c) {
   const touched = [], mails = [], audits = [], down = { object: false, command: null }, calls = { object: 0 }, who = { person: null, owner: null, role: null }, files = new Map();
   // The conflict arrives with the name that the routes know, as the client of the site gives it (src/lib/supabase/conflict-code.ts).
   const run = async (text, values, one) => { try { const rows = (await c.q(text, values)).map((r) => r.v); return { data: one ? (rows[0] ?? null) : rows, error: null }; } catch (e) { return { data: null, error: { code: e.code === "PT409" ? "40001" : e.code, message: e.message, hint: e.hint, details: e.detail } }; } };
-  const name = (k) => `"${k.trim()}"`;
+  const name = (k) => k.trim().split(".").map((n) => `"${n}"`).join(".");
+  /** The rows of another table that come with one of these, as `other!inner(columns)`: by what they are joined. */
+  const JOINED = { pro_private_estimate_publication_states: "j.publication_id=t.id", pro_invoice_preparation: "j.user_id=t.user_id and j.draft_id=t.id", pro_invoice_draft_management: "j.user_id=t.user_id and j.draft_id=t.id" };
+  const SIGN = { eq: "=", neq: "<>", gte: ">=", lt: "<", lte: "<=" };
   /** The client of the database that the site uses, over this one: only what this code asks of it. */
   function from(table) {
     touched.push(table);
-    const where = [], values = [], put = (v) => `$${values.push(v)}`; let made = null, columns = "*", order = [], limit = "", count = false, one = false;
+    const where = [], values = [], joined = [], put = (v) => `$${values.push(v)}`;
+    /** One condition of an `or`, as `column.eq.value`; with `and(...)`, several. */
+    const either = (text) => text.split(/,(?![^(]*\))/).map((c) => (c.startsWith("and(") ? `(${c.slice(4, -1).split(",").map(either).join(" and ")})` : ((k, op, ...v) => (op === "is" ? `${name(k)} is null` : `${name(k)}${SIGN[op]}${put(v.join("."))}`))(...c.split(".")))).join(" or ");
+    const source = () => (joined.length ? `(select t.*${joined.map((j) => `,(select to_jsonb(j) from ${j} j where ${JOINED[j]}) "${j}"`).join("")} from ${table} t) t` : table), column = (k) => { const [a, b] = k.split("."); return b ? `("${a}"->>'${b}')` : name(k); }; let made = null, columns = "*", order = [], limit = "", count = false, one = false;
     const go = async () => {
       const only = where.length ? ` where ${where.join(" and ")}` : "";
       // The clock of this Postgres counts whole milliseconds, and the lists go by it: two writes are never in the same one.
       if (made) { await new Promise((ready) => setTimeout(ready, 2)); const r = await run(`${made(only)} returning to_jsonb(${table}) v`, values, one); return r; }
       if (count) { const r = await run(`select count(*)::int v from ${table}${only}`, values, true); return { data: null, count: r.data, error: r.error }; }
-      return run(`select to_jsonb(x) v from (select ${columns} from ${table}${only}${order.length ? ` order by ${order}` : ""}${limit}) x`, values, one);
+      return run(`select to_jsonb(x) v from (select ${columns} from ${source()}${only}${order.length ? ` order by ${order}` : ""}${limit}) x`, values, one);
     };
     const b = {
-      select(list = "*", options) { columns = list === "*" ? "*" : list.split(",").map(name).join(","); count = !!options?.head; return b; },
-      eq(k, v) { where.push(`${name(k)}=${put(v)}`); return b; }, is(k) { where.push(`${name(k)} is null`); return b; }, in(k, all) { where.push(`${name(k)}=any(${put(all)})`); return b; },
+      select(list = "*", options) { columns = list === "*" ? "*" : list.replace(/(\w+)(!inner)?\([^)]*\)/g, (_, j, inner) => { joined.push(j); if (inner) where.push(`"${j}" is not null`); return j; }).split(",").map(name).join(","); count = !!options?.head; return b; },
+      ...Object.fromEntries(Object.entries(SIGN).map(([op, sign]) => [op, (k, v) => { where.push(`${column(k)}${sign}${put(v)}`); return b; }])), or(text) { where.push(`(${either(text)})`); return b; }, not(k, _, v) { where.push(`${name(k)} is ${v === null ? "not null" : `distinct from ${put(v)}`}`); return b; },
+      is(k) { where.push(`${name(k)} is null`); return b; }, in(k, all) { where.push(`${column(k)}::text=any(array(select jsonb_array_elements_text(${put(JSON.stringify(all))}::jsonb)))`); return b; },
       order(k, o) { order.push(`${name(k)} ${o?.ascending === false ? "desc" : "asc"}`); return b; }, limit(n) { limit = ` limit ${n}`; return b; }, range(from, to) { limit = ` limit ${to - from + 1} offset ${from}`; return b; }, maybeSingle() { one = true; return go(); }, single() { one = true; return go(); },
       insert(row, more = "") { const keys = Object.keys(row), at = keys.map((k) => put(row[k])); made = () => `insert into ${table}(${keys.map(name)}) values(${at})${more}`; return b; },
       upsert: (row, o) => b.insert(row, o?.onConflict && !o.ignoreDuplicates ? ` on conflict(${o.onConflict}) do update set ${Object.keys(row).map((k) => `${name(k)}=excluded.${name(k)}`)}` : " on conflict do nothing"),

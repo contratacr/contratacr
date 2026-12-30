@@ -11,7 +11,7 @@ import { dayInCostaRica, iso, token } from "./store";
 const BUILTIN: Record<string, [name: string, alias: string]> = { direct: ["Direct", "Contacto directo"], referral: ["Referral", "Recomendación"], website: ["Website", "Sitio web"], social: ["Social media", "Redes sociales"], advertising: ["Advertising", "Publicidad"], other: ["Other", "Otro"] };
 type Row = { id: string; name: string | null; archived: number; revision: number; created_at: number; updated_at: number };
 type Channel = { id: string; name: string; customName: boolean; builtin: boolean; archived: boolean; revision: number; createdAt: string | null; updatedAt: string | null };
-function channels(ctx: Context): Channel[] {
+export function channels(ctx: Context): Channel[] {
   const rows = new Map(ctx.store.all<Row>("select * from channels").map((r) => [r.id, r]));
   return [...new Set([...Object.keys(BUILTIN), ...rows.keys()])].sort().map((id) => {
     const r = rows.get(id);
@@ -19,21 +19,21 @@ function channels(ctx: Context): Channel[] {
   });
 }
 const channelOf = (ctx: Context, id: unknown) => channels(ctx).find((c) => c.id === id) ?? null;
-const aliases = (id: string, name: string, custom: boolean) => [btrim(name).toLowerCase(), ...(custom || !(id in BUILTIN) ? [] : [BUILTIN[id][1].toLowerCase()])];
+export const aliases = (id: string, name: string, custom: boolean) => [btrim(name).toLowerCase(), ...(custom || !(id in BUILTIN) ? [] : [BUILTIN[id][1].toLowerCase()])];
 
 type Origin = { channel_id: string | null; revision: number; updated_at: number };
 const originRow = (ctx: Context, kind: Kind, id: string) => ctx.store.one<Origin>("select channel_id, revision, updated_at from lead_origins where kind = ? and lead_id = ?", kind, id);
-function originOf(ctx: Context, kind: Kind, id: unknown) {
+export function originOf(ctx: Context, kind: Kind, id: unknown) {
   const item = itemOf(ctx, kind, id), o = originRow(ctx, kind, item.id);
   return { kind, id: item.id, entryKind: kind === "manual" ? "manual" : "contratacr", channel: channelOf(ctx, o?.channel_id), legacyLabel: item.kind === "manual" ? item.manual.sourceLabel : "", revision: o?.revision ?? 0, updatedAt: o ? iso(o.updated_at) : null, canWrite: canWrite(ctx, item) };
 }
 /** One that can be chosen, as whoever asks saw it. */
-function chosen(ctx: Context, id: unknown, revision: unknown): Channel {
+export function chosen(ctx: Context, id: unknown, revision: unknown): Channel {
   if (typeof id !== "string" || !(id in BUILTIN || isId(id)) || !isRevision(revision)) refuse("22023", "Invalid channel");
   const c = channelOf(ctx, id);
   return !c || c.archived || c.revision !== revision ? refuse("40001", "Choose a current active channel") : c;
 }
-function setOrigin(ctx: Context, action: "assign" | "clear", kind: Kind, id: string, revision: unknown, pick: () => string | null) {
+export function setOrigin(ctx: Context, action: "assign" | "clear", kind: Kind, id: string, revision: unknown, pick: () => string | null) {
   const before = originOf(ctx, kind, id);
   if (!before.canWrite || before.revision !== revision) refuse("40001", "Lead attribution changed or is read-only");
   ctx.store.run("insert into lead_origins(kind, lead_id, channel_id, revision, updated_at) values(?, ?, ?, 1, ?) on conflict(kind, lead_id) do update set channel_id = excluded.channel_id, revision = revision + 1, updated_at = excluded.updated_at", kind, id, pick(), ctx.now);
@@ -56,13 +56,13 @@ function setChannel(ctx: Context, args: Args, action: "channel_create" | "channe
   store.run("insert into channels(id, name, archived, revision, created_at, updated_at) values(?, ?, ?, ?, ?, ?) on conflict(id) do update set name = excluded.name, archived = excluded.archived, revision = excluded.revision, updated_at = excluded.updated_at", id, custom ? name : null, action === "channel_archive" ? 1 : 0, revision + 1, now, now);
   return { type: "channel", action, channel: channelOf(ctx, id), before };
 }
-const rowsOf = (ctx: Context) => new Map(ctx.store.all<Origin & { kind: string; lead_id: string }>("select * from lead_origins order by kind, lead_id").map((o) => [`${o.kind}:${o.lead_id}`, o]));
+export const originRows = (ctx: Context) => new Map(ctx.store.all<Origin & { kind: string; lead_id: string }>("select * from lead_origins order by kind, lead_id").map((o) => [`${o.kind}:${o.lead_id}`, o]));
 /** The opportunities with their channel, or only those of one. */
 function listed(ctx: Context, args: Args, progress: boolean) {
   within(args, ["status", "stageId", "q", "channelId", "after", "snapshot"]);
   const { channelId = null, ...rest } = args;
   if ((rest.after ?? null) === null !== ((rest.snapshot ?? null) === null) || (channelId !== null && channelId !== "unspecified" && !channelOf(ctx, channelId))) refuse("22023", "Invalid attribution filter");
-  const rows = rowsOf(ctx);
+  const rows = originRows(ctx);
   return listLeads(ctx, rest, (kind, id) => channelId === null || (rows.get(`${kind}:${id}`)?.channel_id ?? "unspecified") === channelId, [channelId, channels(ctx), [...rows.values()]], progress);
 }
 /** How many came from each channel between two days, and how many of them were won. */
@@ -70,7 +70,7 @@ function counted(ctx: Context, args: Args, progress: boolean) {
   within(args, ["status", "stageId", "q", "from", "to", "after", "snapshot"]);
   const { status = "active", stageId = null, q = "", after = null, snapshot = null } = args, from = day(args.from ?? null), to = day(args.to ?? null), { all, sources } = sourcesOf(ctx, status, q, stageId, undefined, progress);
   if ((after === null) !== (snapshot === null) || [from, to].some((d) => d !== null && (d < "1900-01-01" || d > "2100-12-31")) || (from !== null && to !== null && from > to)) refuse("22023", "Invalid metrics query");
-  const rows = rowsOf(ctx), none = () => ({ manual: 0, request: 0, total: 0, won: 0 }), totals = none(), by = new Map([["unspecified", none()]]);
+  const rows = originRows(ctx), none = () => ({ manual: 0, request: 0, total: 0, won: 0 }), totals = none(), by = new Map([["unspecified", none()]]);
   const some = sources.filter((s) => (stageId === null || s.stage === stageId) && (from === null || dayInCostaRica(s.at) >= from) && (to === null || dayInCostaRica(s.at) <= to));
   for (const s of some) {
     const id = rows.get(`${s.kind}:${s.id}`)?.channel_id ?? "unspecified", n = by.get(id) ?? none(); by.set(id, n);

@@ -49,6 +49,7 @@ async function open(core) {
   const owner = await c.business({ id: crypto.randomUUID() }), people = {}, codeOf = {};
   for (const role of ["admin", "manager", "member", "read_only"]) {
     const email = `${role}${uid()}@example.test`, person = people[role] = await c.account({ name: `Persona ${role}`, email }), code = codeOf[role] = String(uid()).replace(/[^0-9]/g, "").slice(-16), codeHash = hash(code), actionId = uid();
+    await new Promise((r) => setTimeout(r, 5)); // Two invitations of the same millisecond have no order of their own.
     if (core) { const o = c.w.of(owner); assert.ok((await o.ask(c.call(owner, owner, "team.invite", { email, role, codeHash, locale: "es" }))).ok); assert.ok((await o.ask(c.call(person, owner, "team.accept", { codeHash }))).ok); }
     else { await c.q("select pro_company_team_mutate($1,$2::jsonb,null)", [owner, { action: "invite", actionId, email, role, codeHash, locale: "es" }]); await c.q("select pro_company_team_mutate($1,$2::jsonb,$3)", [person, { action: "accept", actionId: uid(), codeHash }, email]); }
   }

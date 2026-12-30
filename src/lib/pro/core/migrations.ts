@@ -358,5 +358,32 @@ const budgeted = [
   `create trigger jobs_with_budget before update of client_id on jobs when new.client_id <> old.client_id and exists(select 1 from budget_state where job_id = old.id) begin select raise(abort, 'CHECK constraint failed: a job with a budget keeps its client'); end`,
 ];
 
+/** What is put off until a day (pro_lead_snoozes), and the lists that were brought from a file with what came out of each row (pro_lead_imports). */
+const inboxes = [
+  `create table lead_snoozes(${LEAD}, until text not null, note text not null default '' check(length(note) <= 500), active integer not null check(active in (0, 1)), revision integer not null check(revision > 0), updated_at integer not null, primary key(kind, lead_id)) strict, without rowid`,
+  `create table lead_imports(id text primary key, file_name text not null check(length(file_name) between 1 and 160), total_rows integer not null check(total_rows between 1 and 200), created_leads integer not null, created_clients integer not null, reused_clients integer not null, skipped_duplicates integer not null, revision integer not null default 1 check(revision > 0), undone_at integer, undo_action_id text, archived_on_undo integer, created_at integer not null, check((undone_at is null) = (undo_action_id is null) and (undone_at is null) = (archived_on_undo is null))) strict, without rowid`,
+  `create index lead_imports_page on lead_imports(created_at, id)`,
+  `create table lead_import_rows(import_id text not null references lead_imports(id), row_number integer not null check(row_number between 1 and 200), status text not null check(status in ('created', 'existing_client', 'duplicate')), lead_id text, client_id text not null, client_created integer not null default 0 check(client_created in (0, 1)), primary key(import_id, row_number), check((status = 'duplicate') = (lead_id is null)), check(client_created = 0 or status = 'created')) strict, without rowid`,
+  `create index lead_import_rows_lead on lead_import_rows(lead_id) where lead_id is not null`,
+];
+
+/** What went for good from the trash of a job, once its days were over (pro_file_purge_receipts): how much, and the names of the first fifty. */
+const purged = [
+  `create table file_purges(id text primary key, job_id text not null, files integer not null, folders integer not null, kept integer not null, bytes integer not null, items text not null, at integer not null) strict, without rowid`,
+  `create index file_purges_job on file_purges(job_id, at)`,
+  `create trigger file_purges_fixed before update on file_purges begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+];
+
+/** What is said about a task, with what it said before each change, and the files of its job that go with it (pro_task_center_*). */
+const discussed = [
+  `create table task_comments(id text primary key, job_id text not null, task_id text not null references job_tasks(id), author text not null, author_name text not null, body text not null check(length(body) between 1 and 1000), mentions text not null, created_at integer not null, edited_at integer, deleted_at integer, deleted_by text, check((deleted_at is null) = (deleted_by is null))) strict, without rowid`,
+  `create index task_comments_page on task_comments(task_id, created_at)`,
+  `create trigger task_comments_fixed before update of id, job_id, task_id, author, author_name, mentions, created_at on task_comments begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  `create table task_comment_versions(comment_id text not null references task_comments(id), rev integer not null check(rev > 0), kind text not null check(kind in ('edit', 'delete')), body text not null, person text not null, at integer not null, primary key(comment_id, rev)) strict, without rowid`,
+  `create trigger task_comment_versions_fixed before update on task_comment_versions begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+  `create table task_files(task_id text not null references job_tasks(id), file_id text not null references files(id), job_id text not null, linked_by text not null, linked_by_name text not null, linked_at integer not null, unlinked_at integer, unlinked_by text, primary key(task_id, file_id), check((unlinked_at is null) = (unlinked_by is null))) strict, without rowid`,
+  `create index task_files_file on task_files(file_id)`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed];
