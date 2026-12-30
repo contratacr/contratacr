@@ -510,6 +510,16 @@ same("file_mentions", "pro_work_file_comment_mentions", OWNER, "comment_id* pers
 same("file_mention_notices", "pro_work_file_mention_notices", OWNER, "id* person=recipient_id comment_id job_id=work_id actor=actor_id actor_name crew_id=recipient_grant_id invite_id=recipient_source_invite_id service file_name version_no excerpt created_at:m read_at:m", { needs: [of(SAID, "comment_id")] });
 same("job_managers", "pro_project_managers", OWNER, "job_id*=work_id person*=member_user_id name=member_name", { needs: [ofJob] });
 
+// ---- The charges that are made again, and how a job looks for its client
+const AGAIN = "pro_invoice_recurrences";
+same("recurring_charges", AGAIN, USER, "id* name charge_id=source_draft_id charge_revision=source_revision frequency starts=start_date paused:b revision", { needs: [of("pro_invoice_drafts", "source_draft_id")] });
+same("recurring_made", "pro_invoice_recurrence_occurrences", USER, "plan_id*=template_id day*=occurrence_date charge_id=draft_id charge_revision=source_revision created_at:m", { needs: [of(AGAIN, "template_id"), of("pro_invoice_drafts", "draft_id")] });
+// The ones of the library of the business stay with its files.
+same("file_notes", "pro_file_annotations", OWNER, "id* file_id=work_file_id job_id=work_id kind page x y body author=author_id author_name created_at:m", { only: (r) => r.scope === "work", needs: [ofJob, of(FILE, "work_file_id")], extra: (r) => ({ scope: "work", action_id: r.id, input_hash: "0".repeat(32) }) });
+same("job_covers", "pro_client_presentations", OWNER, "job_id*=work_id headline subtitle accent video=video_url weather=show_weather:b city=weather_city revision updated_at:m", { needs: [ofJob] });
+same("hidden_documents", "pro_client_hidden_documents", OWNER, "job_id*=work_id kind* item_id* created_at:m", { needs: [ofJob] });
+same("job_opens", "pro_client_dashboard_opens", OWNER, "job_id*=work_id client*=client_user_id first_at=first_opened_at:m last_at=last_opened_at:m times=open_count", { needs: [ofJob] });
+
 // ---- What is handed over when a job is finished
 const PHOTO = "pro_work_delivery_photos";
 same("handover_drafts", "pro_work_delivery_drafts", OWNER, "job_id*=work_id revision content:j note=internal_note updated_at:m", { needs: [ofJob] });
@@ -524,19 +534,26 @@ same("reminders", REMINDERS, OWNER, "request_id* starts_at*=scheduled_start:m en
   extra: (r, all) => ({ source_event_position: { $agreed: r.request_id, at: r.starts_at }, notification_id: r.notice_id ? { $notice: r.notice_id } : null }),
 });
 
-/** What the object does not have yet, with its rows in the database. It stays where it is; a business that uses it waits, or goes to be tried knowing that this is not there. */
 // The codes of the accounts that were invited to a job, and who asked to join the job of a quote. The keys of those changes do not travel, as no other.
 same("job_invites", "pro_work_client_invitations", OWNER, "id* job_id=work_id code_hash=token_hash created_at:m expires_at:m revoked_at:m accepted_by accepted_at:m request_id", { needs: [ofJob] });
 same("link_consents", "pro_work_client_link_consents", OWNER, "version_id*=publication_id client=client_user_id at:m request_id", { needs: [ofVersion], more: () => ({ client_name: "" }) });
 
-/** Of those, what somebody of outside, or its own route, may still write with the business in its object, and that changes jobs, customers or payments in the database: those rows would be lost. */
-export const WRITES_BEHIND = new Set(["contracts", "credit notes", "changes of a job", "selections", "allowances", "purchase orders", "bids", "forms", "old quotes"]);
+/**
+ * What the object does not have, with its rows in the database, as `go` says it: a business that uses any of it stays there. Nearly all of it is of the whole mode. The products, the
+ * packages of services and the files of the library are not here: they stay in the database for everybody, and go on being used from there.
+ */
 export const ELSEWHERE: Record<string, string> = {
-  pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job",
-  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids",
-  pro_payable_bills: "bills to pay", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
-  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person", pro_manual_lead_quotes: "quotes of the public tool made from an opportunity",
+  pro_contracts: "contratos", pro_credits: "notas de crédito", pro_daily_logs: "bitácora de obra", pro_work_updates: "avances de un trabajo", pro_work_changes: "cambios de obra", pro_work_selection_items: "selecciones", pro_work_allowances: "asignaciones",
+  pro_purchase_orders: "órdenes de compra", pro_bid_packages: "licitaciones", pro_payable_bills: "cuentas por pagar", pro_subcontractor_jobs: "subcontratistas", pro_work_file_comparisons: "comparaciones de archivos", pro_mood_boards: "tableros", pro_floor_plans: "planos",
+  pro_work_takeoff_plans: "medidas sobre planos", pro_room_scans: "escaneos de un espacio", pro_meetings: "reuniones", pro_ai_recordings: "grabaciones", pro_ai_meeting_notes: "resúmenes de reuniones", pro_contact_forms: "formularios del sitio", pro_einvoice_documents: "factura electrónica",
+  pro_legacy_quotes: "cotizaciones anteriores", pro_request_quotes: "cotizaciones pegadas a una solicitud", pro_quote_choices: "cotizaciones con opciones", pro_estimate_proposals: "cotizaciones con portada", pro_manual_lead_quotes: "cotizaciones de la herramienta pública hechas desde una oportunidad",
+  pro_payment_links: "enlaces de pago", pro_work_extras: "tarifas de un trabajo", pro_time_activity_members: "tarifas de una persona", pro_work_profit_settings: "margen mínimo de un trabajo", pro_work_schedule_baselines: "versiones guardadas del cronograma", pro_schedule_link_rules: "dependencias con días de espera en el cronograma",
+  pro_lead_close_dates: "fechas de cierre de solicitudes", pro_lead_outcomes: "resultados de solicitudes", pro_lead_plan_templates: "plantillas en una solicitud",
 };
+/** The same, in the tables that do not say whose they are: only of which shared quote. */
+export const OF_A_QUOTE: Record<string, string> = { pro_quote_line_decisions: "cotizaciones aceptadas por líneas", pro_quote_line_responses: "cotizaciones aceptadas por líneas" };
+/** Of those, what somebody of outside, or its own route, may still write with the business in its object, and that changes jobs, customers or payments in the database: those rows would be lost. */
+export const WRITES_BEHIND = new Set(["pro_contracts", "pro_credits", "pro_work_changes", "pro_work_selection_items", "pro_work_allowances", "pro_purchase_orders", "pro_bid_packages", "pro_contact_forms", "pro_legacy_quotes", "pro_request_quotes", "pro_quote_choices", "pro_payment_links", "pro_subcontractor_jobs"].map((t) => ELSEWHERE[t]));
 
 // ---- Going
 export type Left = { table: string; why: string; rows: number };

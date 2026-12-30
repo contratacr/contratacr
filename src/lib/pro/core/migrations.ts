@@ -446,5 +446,16 @@ const mentioned = [
   `create trigger file_mentions_fixed before update on file_mentions begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
 ];
 
+/** The charges that are made again (pro_invoice_recurrences and what was made of each one), what the team writes on a file (pro_file_annotations), and how a job looks for its client (pro_client_presentations, pro_client_hidden_documents, pro_client_dashboard_opens). */
+const again = [
+  `create table recurring_charges(id text primary key, name text not null check(length(trim(name)) between 1 and 160), charge_id text not null references charges(id), charge_revision integer not null check(charge_revision > 0), frequency text not null check(frequency in ('weekly', 'monthly')), starts text not null, paused integer not null check(paused in (0, 1)), revision integer not null default 1 check(revision > 0)) strict, without rowid`,
+  `create table recurring_made(plan_id text not null references recurring_charges(id), day text not null, charge_id text not null unique references charges(id), charge_revision integer not null, created_at integer not null, primary key(plan_id, day)) strict, without rowid`,
+  `create table file_notes(id text primary key, file_id text not null references files(id), job_id text not null, kind text not null check(kind in ('pin', 'note')), page integer check(page between 1 and 2000), x real check(x between 0 and 1), y real check(y between 0 and 1), body text not null check(length(trim(body)) between 1 and 1000), author text not null, author_name text not null check(length(author_name) between 1 and 120), created_at integer not null, check((kind = 'pin') = (page is not null and x is not null and y is not null))) strict, without rowid`,
+  `create index file_notes_file on file_notes(file_id, created_at)`,
+  `create table job_covers(job_id text primary key references jobs(id), headline text check(length(headline) between 1 and 120), subtitle text check(length(subtitle) between 1 and 240), accent text not null default 'cyan' check(accent in ('cyan', 'navy', 'green', 'amber', 'rose', 'slate')), video text check(length(video) <= 300), weather integer not null default 0 check(weather in (0, 1)), city text, revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table hidden_documents(job_id text not null references jobs(id), kind text not null check(kind in ('contract', 'quote', 'file')), item_id text not null check(length(item_id) between 1 and 80), created_at integer not null, primary key(job_id, kind, item_id)) strict, without rowid`,
+  `create table job_opens(job_id text not null references jobs(id), client text not null, first_at integer not null, last_at integer not null, times integer not null default 1 check(times > 0), primary key(job_id, client)) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned, byparts, repeated, crew, mentioned];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned, byparts, repeated, crew, mentioned, again];

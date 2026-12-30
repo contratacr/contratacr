@@ -15,7 +15,7 @@ import { functions, ROUTES, states } from "./_cobros.mjs";
 
 const c = await comparator({ functions: { ...functions, ...team }, states: { object: async (...a) => ({ ...(await teamStates.object(...a)), ...(await states.object(...a)) }), postgres: async (...a) => ({ ...(await teamStates.postgres(...a)), ...(await states.postgres(...a)) }) }, index: true });
 await make(c.w.datos); await c.db.exec(ROUTES); await c.db.exec(readFileSync("supabase/migrations/970_pro_reminders_except.sql", "utf8"));
-const all = site(c), { db } = all, g = await gateway(c, ["catalog", "work-tasks", "projects", "team-roles"]), d1 = breakable(c.w.datos); g.site.env.DATOS_D1 = d1.db;
+const all = site(c), { db } = all, g = await gateway(c, ["catalog", "work-tasks", "projects", "team-roles", "company-files"]), d1 = breakable(c.w.datos); g.site.env.DATOS_D1 = d1.db;
 const mode = (v) => { if (v) process.env.PRO_NEGOCIO_DO = v; else delete process.env.PRO_NEGOCIO_DO; };
 after(async () => { mode(null); await c.stop(); await c.db.close(); });
 
@@ -89,6 +89,8 @@ async function crossing(s, app) {
   assert.deepEqual(own((await list(app, reader, a)).names), ["Clienta de A", "Nueva de A"]); assert.equal((await save(app, reader, client("x"), a, x.revision + 1)).status, 403, "whoever only looks does not write"); assert.notEqual((await g.ask(app, reader, "catalog", { ws: b, handler: null })).body?.owner, b);
   // What is only in the database is closed for the one that went.
   assert.equal((await g.ask(app, a, "bids", { handler: null })).status, 503); assert.equal((await g.ask(app, b, "file-versions", { handler: null })).by, "route"); assert.equal((await s.onlyInBase(a, new Request("https://x.test")))?.status, 503); assert.equal(await s.onlyInBase(b, new Request("https://x.test")), null);
+  // A file of the library, which stays in the database, is not copied to a job that is not there any more.
+  const copy = { action: "copy", actionId: uid(), fileId: uid(), revision: 1, workId: "x", targetFileId: uid() }, files = (o) => g.ask(app, o, "company-files", { method: "POST", body: copy }); assert.equal((await files(a)).status, 503); assert.equal((await files(b)).status, 403, "its own route answers: that file does not exist"); assert.equal((await g.ask(app, a, "company-files", { query: "?view=list&scope=folder&status=active&type=all" })).status, 200);
   // The person who asked in both sees the two, once each, and answers each one where it is.
   const both = (await h.get(R, { view: "client" }, them)).body.items.map((i) => i.id); assert.deepEqual([...both].sort(), [made[a].request, made[b].request].sort()); const quotes = (await h.get(P, { view: "list", side: "client" }, them)).body.items.map((i) => i.publicationId); assert.deepEqual([...quotes].sort(), [made[a].quote.publicationId, made[b].quote.publicationId].sort());
   for (const o of [a, b]) { assert.equal((await h.get(P, { view: "detail", publicationId: made[o].quote.publicationId }, them)).status, 200); const yes = await act(P, { action: "accept", ...made[o].quote, revision: 1 }, them); assert.equal(yes.status, 200, JSON.stringify(yes.body)); assert.equal((await act(R, { action: "cancel", id: made[o].request, revision: 0, note: "" }, as(stranger))).status, 403); assert.equal((await act(R, { action: "cancel", id: made[o].request, revision: 0, note: "Ya no" }, them)).status, 200); }
@@ -150,7 +152,7 @@ async function back(s, app) {
 /** What may still be written in the database from outside stops the trip, unless it is an account of tests. */
 async function behind(s) {
   const { a } = await two(s); mode("1"); const from = db.from; db.from = (t) => (t === "pro_contact_forms" ? from("pro_clients") : from(t));
-  try { const r = await s.trip(a, "go", true); assert.equal(r.error, "still_written_outside"); assert.deepEqual(r.behind, ["forms"]); assert.equal((await s.change.placeNow(a)).home, "base"); assert.equal((await s.trip(a, "go", false)).error, "it_waits"); } finally { db.from = from; }
+  try { const r = await s.trip(a, "go", true); assert.equal(r.error, "still_written_outside"); assert.deepEqual(r.behind, ["formularios del sitio"]); assert.equal((await s.change.placeNow(a)).home, "base"); assert.equal((await s.trip(a, "go", false)).error, "it_waits"); assert.match(r.message, /se queda en la base porque usa .*: formularios del sitio\. No se movió nada\./); } finally { db.from = from; }
 }
 
 /** The reminders of appointments, by the task of every minute: each business from its place, nobody twice. */

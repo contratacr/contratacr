@@ -20,7 +20,7 @@ import { jobFor } from "./work";
 const ANSWERED = "('shared', 'changes_requested', 'accepted', 'declined')";
 type Told = { id: string; content: string; version: number; status: string; created_at: number };
 /** The last version that this person was given of each quote of the job. `request`: also the ones that were given in it, whatever became of the quote. */
-function quotesOf(ctx: Context, job: Job, request: string | null) {
+export function quotesOf(ctx: Context, job: Job, request: string | null) {
   const { store } = ctx, me = ctx.session.person.id, all = store.all<{ id: string }>(`select q.id from quotes q where (q.archived = 0 and (${OF_JOB})) or (?2 is not null and q.recipient_request = ?2)`, job.id, request);
   return all.flatMap(({ id }) => store.all<Told>(`select id, content, version, status, created_at from quote_versions where quote_id = ? and recipient = ? and status in ${ANSWERED} order by version desc limit 1`, id, me))
     .sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1)).map((v) => { const c = JSON.parse(v.content) as { title: string; totalCents: number; currency: string }; return { id: v.id, title: c.title, version: v.version, status: v.status, totalCents: c.totalCents, currency: c.currency, sharedAt: iso(v.created_at) }; });

@@ -28,6 +28,17 @@ async function open() {
 const here = await open(), { owner, one, job } = here;
 const asks = (w, extra = {}) => async (command, args = {}, id) => { const a = await w.of(owner).ask({ ...c.call(owner, owner, command, args, id), ...extra }); assert.equal(a.ok, true, `${command}: ${a.message}`); return a.value; };
 
+/** What stands on something that travels and stays, and stops nobody. */
+const KEPT = [
+  // Goes on being used from the database: the products, the library of the business and its people, the suppliers and the public profile.
+  "pro_products", "pro_product_details", "pro_company_file_copies", "pro_company_folder_access", "pro_company_vendor_profiles", "pro_company_vendor_history", "pro_portfolio_publications", "pro_time_activity_defaults",
+  // It travels in another way, or its row cannot travel and `left` says it.
+  "pro_invoice_draft_copies", "pro_lead_origin_creates", "pro_project_catalog_history", "pro_invoice_materials", "pro_movements", "pro_quote_links", "pro_time_clock_details",
+  // Of something that already keeps the business in the database.
+  "pro_quote_line_decision_history", "pro_subcontractor_access", "pro_subcontractor_comments", "pro_work_allowance_surcharges", "pro_work_selection_areas", "pro_work_selection_history", "pro_work_takeoff_history", "pro_mood_board_history", "pro_estimate_proposal_history", "pro_estimate_proposal_snapshots", "pro_daily_log_duplicates",
+  // Only what was done once: nothing is asked of it again. A quote given by a code that nobody used has to be sent by a link.
+  "pro_estimate_schedule_runs", "pro_private_estimate_destination_copies", "pro_private_estimate_publication_copies", "pro_private_estimate_publication_invites", "pro_email_outbox", "pro_inbox_messages", "pro_lead_attributions",
+];
 part("scenes", () => {
   test("there and back without a change; used there, only what changed comes back", async () => {
     const w = await object(); await roundTrip({ t, q: c.q, db: c.db, states, owner, fresh: w, native: c.w });
@@ -58,6 +69,11 @@ part("scenes", () => {
     const all = await rowsOf(c.q, t, owner), { tables } = t.toObject(all, owner, Date.now()), broken = { ...tables, clients: tables.clients.filter((r) => r.id !== one.id).map((r) => ({ ...r, name: "Otro nombre" })) }, sql = t.backSql(t.compare(all, broken, owner, Date.now()).differences, broken, owner);
     await assert.rejects(c.db.exec(sql), /Coming back leaves/); await c.db.exec("rollback"); assert.deepEqual(await rowsOf(c.q, t, owner), all);
   });
+  test("every table that stands on what travels is in the map, keeps the business in the database, or is here with its reason", async () => {
+    const rows = await c.q("select distinct a.conrelid::regclass::text t, a.confrelid::regclass::text b from pg_constraint a where a.contype='f' and a.conrelid::regclass::text like 'pro\\_%' and a.confrelid::regclass::text like 'pro\\_%'", []), on = (n) => rows.filter((r) => r.t === n).map((r) => r.b);
+    const covered = (n, seen = []) => !seen.includes(n) && (n in t.ELSEWHERE || n in t.OF_A_QUOTE || on(n).some((b) => !t.TABLES.has(b) && covered(b, [...seen, n]))), loose = [...new Set(rows.filter((r) => t.TABLES.has(r.b) && !t.TABLES.has(r.t) && !covered(r.t)).map((r) => r.t))].filter((n) => !/_(actions|requests|receipts)$/.test(n)).sort();
+    assert.deepEqual(loose, KEPT.sort(), "a new one: give it a place in transfer.ts, or say in KEPT why not");
+  });
   test("what has no place in the object stays, with what stands on it, and is not touched when coming back", async () => {
     const quote = uid(), payment = uid(), all = await rowsOf(c.q, t, owner), draft = all.pro_invoice_drafts.at(-1), at = new Date().toISOString();
     const rows = { ...all, pro_invoice_drafts: [...all.pro_invoice_drafts, { ...draft, id: quote, source_kind: "quote", source_id: quote }], pro_invoice_payments: [...all.pro_invoice_payments, { user_id: owner, id: payment, client_id: one.id, work_id: null, entry_id: null, amount_cents: 100, received_on: day(0), method: "cash", reference: "", created_at: at }], pro_invoice_payment_applications: [...all.pro_invoice_payment_applications, { user_id: owner, id: payment, draft_id: quote, payment_id: payment, amount_cents: 100, created_at: at }] };
@@ -68,7 +84,7 @@ part("scenes", () => {
     const w = await object(), stubs = { "@/lib/auth/admin": "export const getApiAdmin = async () => globalThis.pase.admin;", "@/lib/supabase/admin": "export const createAdminClient = () => globalThis.pase.db;", "@/lib/moderation/admin": 'export const privateHeaders = { "Cache-Control": "no-store" };', "next/server": "export const NextResponse = Response;" };
     const out = await build({ entryPoints: ["src/app/api/admin/negocio-en-objetos/route.ts"], bundle: true, write: false, format: "esm", platform: "node", plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, ({ path }) => (path in stubs ? { path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, ({ path }) => ({ contents: stubs[path] })); } }] });
     // The database as the site asks for it: a table, whose, in order and by pages.
-    let moved = 0; const from = (name) => { const wanted = []; let by = [], limit = [0, 999], cols = "*"; const run = async () => { try { const values = wanted.map(([, , v]) => v), where = wanted.map(([k, op], n) => (op === "in" ? `"${k}"::text = any($${n + 1})` : `"${k}" ${op === "neq" ? "<>" : "="} $${n + 1}`)).join(" and "); const rows = (await c.q(`select to_jsonb(x) r${cols === "*" ? "" : `, "${cols}"`} from ${name} x where ${where}${by.length ? ` order by ${by.map((k) => `"${k}"`).join()}` : ""} offset ${limit[0]} limit ${limit[1] - limit[0] + 1}`, values)).map((r) => r.r); if (name === "pro_clients" && moved) rows[0].name += moved++; return { data: rows, error: null }; } catch (e) { return { data: null, error: { code: e.code } }; } };
+    let moved = 0; const from = (name) => { const wanted = []; let by = [], limit = [0, 999], cols = "*"; const run = async () => { try { const values = wanted.map(([, , v]) => v), where = wanted.map(([k, op], n) => (op === "in" ? `"${k}"::text = any($${n + 1})` : `"${k}" ${op === "neq" ? "<>" : "="} $${n + 1}`)).join(" and "); const rows = (await c.q(`select to_jsonb(whole) r${cols === "*" ? "" : `, "${cols}"`} from ${name} whole where ${where}${by.length ? ` order by ${by.map((k) => `"${k}"`).join()}` : ""} offset ${limit[0]} limit ${limit[1] - limit[0] + 1}`, values)).map((r) => r.r); if (name === "pro_clients" && moved) rows[0].name += moved++; return { data: rows, error: null }; } catch (e) { return { data: null, error: { code: e.code } }; } };
       const q = { select: (k) => { cols = k; return q; }, eq: (k, v) => { wanted.push([k, "eq", v]); return q; }, in: (k, v) => { wanted.push([k, "in", v]); return q; }, neq: (k, v) => { wanted.push([k, "neq", v]); return q; }, order: (k) => { by.push(k); return q; }, limit: (n) => { limit = [0, n - 1]; return run(); }, range: (a, b) => { limit = [a, b]; return run(); } }; return q; };
     globalThis.pase = { admin: true, db: { from } }; const context = Symbol.for("__cloudflare-context__"), before = globalThis[context], value = process.env.PRO_NEGOCIO_DO; globalThis[context] = { env: { NEGOCIO: { idFromName: (n) => n, get: (n) => w.of(n) } } };
     try {
@@ -76,9 +92,9 @@ part("scenes", () => {
       delete process.env.PRO_NEGOCIO_DO; assert.equal((await ask("go"))[0], 404); process.env.PRO_NEGOCIO_DO = "pase";
       globalThis.pase.admin = false; assert.equal((await ask("go"))[0], 403); globalThis.pase.admin = true; assert.equal((await ask("go", {}, "https://otro.test"))[0], 403); assert.equal((await ask("otra"))[0], 400); assert.equal((await ask("go", { owner: "x" }))[0], 400);
       assert.equal((await ask("compare"))[1].error, "not_there"); moved = 1; assert.equal((await ask("go"))[1].error, "changed_meanwhile"); moved = 0;
-      await c.q("insert into pro_products(user_id,id,name) values($1,'p1','Pintura')", [owner]).catch(() => null); const products = (await c.q("select 1 from pro_products where user_id=$1", [owner])).length;
-      if (products) { const [status, body] = await ask("go"); assert.equal(status, 409); assert.deepEqual(body.missing, ["products"]); }
-      const [status, body] = await ask("go", { anyway: true }); assert.equal(status, 200, JSON.stringify(body)); assert.equal(body.tables.clients, 2);
+      // What only the whole mode has keeps it in the database, and it says so. The products stay there for everybody: they stop nobody.
+      const only = "delete from pro_lead_close_dates where owner_id=$1"; await c.q("insert into pro_lead_close_dates(owner_id,kind,lead_id,close_on) values($1,'manual',gen_random_uuid(),current_date)", [owner]); await c.q("insert into pro_products(user_id,id,sku,name,stock,minimum,cost,price,archived) values($1,'p1','','Pintura',0,0,0,0,false)", [owner]); { const [status, body] = await ask("go"); assert.equal(status, 409); assert.equal(body.error, "it_waits"); assert.deepEqual(body.missing, ["fechas de cierre de solicitudes"]); assert.equal(body.message, "Este negocio se queda en la base porque usa partes que su objeto no tiene: fechas de cierre de solicitudes. No se movió nada."); assert.equal((await ask("compare"))[1].error, "not_there"); } await c.q(only, [owner]);
+      const [status, body] = await ask("go"); assert.equal(status, 200, JSON.stringify(body)); assert.equal(body.tables.clients, 2);
       const same = (await ask("compare"))[1]; assert.equal(same.same, true); assert.equal(same.used, false); assert.match((await ask("back"))[1].sql, /^-- Nothing changed/);
       await asks(w)("clients.save", { mode: "edit", revision: 7, row: { ...one, phone: "6666-0000" } }); const other = (await ask("compare"))[1]; assert.deepEqual(other.differences["pro_clients update"], 1); assert.ok(!JSON.stringify(other).includes("6666"), "it says how many, not what"); assert.match((await ask("back"))[1].sql, /6666-0000/); assert.equal((await ask("go", { anyway: true }))[1].error, "used");
       process.env.PRO_NEGOCIO_DO = "todos"; for (const action of ["go", "erase"]) assert.equal((await ask(action, { anyway: true }))[1].error, "switch_on"); assert.equal((await ask("compare"))[0], 200);

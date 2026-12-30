@@ -62,7 +62,7 @@ test("whoever must not, cannot: every command, by everybody else, and nothing is
     "a session with a piece missing": (k) => change(good(owner, k), (x) => { delete x.session.owner.banned; }), "no session": (k) => change(good(owner, k), (x) => { x.session = null; }),
   };
   for (const [command, route] of Object.entries(routes)) for (const [name, ask] of Object.entries(intruders)) {
-    const asked = ask(command); if (command === "team.authorize") asked.args = { method: "POST", path: "/api/pro/lead-center" }; if (command === "team.may") asked.args = { capability: "read", path: "/api/lugar/fotos" }; if (command === "crewtalk.inbox") asked.args = { status: "all" }; if (["crew.action", "crewtalk.marked"].includes(command)) asked.args = { actionId: uid() };
+    const asked = ask(command); if (command === "team.authorize") asked.args = { method: "POST", path: "/api/pro/lead-center" }; if (command === "team.may") asked.args = { capability: "read", path: "/api/lugar/fotos" }; if (["crewtalk.inbox", "file_mentions.inbox"].includes(command)) asked.args = { status: "all" }; if (["crew.action", "crewtalk.marked"].includes(command)) asked.args = { actionId: uid() };
     const a = await of.ask(asked), where = `${command} by ${name}`;
     if (route === "question" && a.ok) assert.ok(a.value === null || a.value.allowed === false || a.value.items?.length === 0, where);
     // What a public profile shows anybody sees, and whoever has a link answers it; without a link that opens something, nothing is written (below). Whoever asks a business for something needs only their account, and has nothing here.

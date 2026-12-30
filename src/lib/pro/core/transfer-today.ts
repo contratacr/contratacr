@@ -5,7 +5,7 @@ import { canonical } from "./store";
 import { arrive, leave, placeNow, remain, returned, stay, turn } from "./place-change";
 import { KEPT_MS } from "./place-today";
 import { coreAll, coreOn } from "./switch";
-import { backSql, compare, counted, ELSEWHERE, linksToSendAgain, TABLES, toObject, WRITES_BEHIND, type ObjectTables, type Raw, type Tables } from "./transfer";
+import { backSql, compare, counted, ELSEWHERE, linksToSendAgain, OF_A_QUOTE, TABLES, toObject, WRITES_BEHIND, type ObjectTables, type Raw, type Tables } from "./transfer";
 import type { Received } from "./transfer-store";
 
 // The transfer of one business with the database of today (docs/infra/negocio-en-objetos.md, section 8). It only reads Supabase: what comes back is a text that somebody
@@ -46,7 +46,7 @@ export async function readBusiness(db: Db, owner: string): Promise<Tables | null
   return canonical(first) === canonical(second) ? second : null;
 }
 /** What it uses that the object does not have. */
-async function elsewhere(db: Db, owner: string): Promise<string[]> {
+async function elsewhere(db: Db, owner: string, quotes: string[]): Promise<string[]> {
   const found = await some(Object.entries(ELSEWHERE), async ([name, what]) => {
     for (const c of ["owner_id", "user_id"]) {
       const { data, error } = await db.from(name).select(c).eq(c, owner).limit(1);
@@ -55,7 +55,11 @@ async function elsewhere(db: Db, owner: string): Promise<string[]> {
     }
     throw new Error(`${name}: whose is it`);
   });
-  return found.filter((w): w is string => w !== null);
+  const lines = await some(Object.entries(OF_A_QUOTE), async ([name, what]) => {
+    for (let n = 0; n < quotes.length; n += IDS) { const { data, error } = await db.from(name).select("publication_id").in("publication_id", quotes.slice(n, n + IDS)).limit(1); if (error) throw new Error(`${name}: ${error.code || "unavailable"}`); if (data?.length) return what; }
+    return null;
+  });
+  return [...new Set([...found, ...lines].filter((w): w is string => w !== null))];
 }
 
 export type TransferAnswer = { status: number; body: Record<string, unknown> };
@@ -112,9 +116,11 @@ export async function transferBusiness(db: Db, owner: string, action: Action, an
   }
   return action === "compare" ? ok({ same: !differences.length, ...(place && { place: place.home }), ...said }) : ok({ ...said, sql: backSql(differences, here.tables, owner) });
 }
+/** Why it stays in the database, to be read by whoever asked. */
+const staying = (uses: string[], rows: boolean) => [uses.length ? `Este negocio se queda en la base porque usa partes que su objeto no tiene: ${uses.join(", ")}.` : "", rows ? `${uses.length ? "Además, tiene" : "Este negocio se queda en la base porque tiene"} filas que su objeto no puede recibir; \"left\" dice cuáles y por qué.` : "", "No se movió nada."].filter(Boolean).join(" ");
 async function ready(db: Db, rows: Tables, owner: string, now: number, anyway: boolean | "everything") {
-  const { tables, left } = toObject(rows, owner, now), missing = await elsewhere(db, owner), behind = missing.filter((m) => WRITES_BEHIND.has(m)), waits = { left, missing };
-  const stop = (left.length || missing.length) && !anyway ? no(409, "it_waits", waits) : coreOn() && behind.length && anyway !== "everything" ? no(409, "still_written_outside", { ...waits, behind }) : null;
+  const { tables, left } = toObject(rows, owner, now), missing = await elsewhere(db, owner, (rows.pro_private_estimate_publications ?? []).map((r) => r.id as string)), behind = missing.filter((m) => WRITES_BEHIND.has(m)), waits = { left, missing }, message = staying(missing, left.length > 0);
+  const stop = (left.length || missing.length) && !anyway ? no(409, "it_waits", { ...waits, message }) : coreOn() && behind.length && anyway !== "everything" ? no(409, "still_written_outside", { ...waits, behind, message: staying(behind, false) }) : null;
   return { tables, waits, stop };
 }
 /**

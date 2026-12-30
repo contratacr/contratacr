@@ -13,7 +13,7 @@ import { dayInCostaRica, iso, token, type Store } from "./store";
 // What a business asks to be paid (pro_invoice_drafts and its writers, pro_invoice_management_*) and which payment covers it (pro_invoice_payment*). It is a charge between
 // the business and its client, never an electronic invoice: exonerations, special taxes and third-party charges are not here, and one that has them is refused.
 
-type Charge = {
+export type Charge = {
   id: string; client_id: string; kind: "work" | "direct"; source_id: string; job_id: string | null; title: string; notes: string; receiver: string; preparation: string | null; basis: "agreement" | "manual"; lines: string; detail: string | null; source_cents: number | null; source_tax_cents: number | null; total_cents: number; tax_cents: number | null;
   agreed_cents: number | null; paid_cents: number | null; balance_cents: number | null; mark: string; revision: number; paid_revision: number; archived: number; shelf_revision: number; created_at: number; updated_at: number;
 };
@@ -100,6 +100,8 @@ function insert(ctx: Context, row: Pick<Charge, "id" | "client_id" | "kind" | "s
   ctx.store.insert("charges", { job_id: null, preparation: null, detail: null, source_cents: null, source_tax_cents: null, tax_cents: null, agreed_cents: null, paid_cents: null, balance_cents: null, created_at: ctx.now, updated_at: ctx.now, ...row });
   return { id: row.id };
 }
+/** Another one like it, of no job and with nothing paid. */
+export const copyOf = (ctx: Context, c: Charge, patch: Partial<Charge> = {}) => insert(ctx, { ...c, id: ctx.id, kind: "direct", source_id: ctx.id, job_id: null, basis: "manual", agreed_cents: null, paid_cents: null, balance_cents: null, mark: "", revision: 1, paid_revision: 0, archived: 0, shelf_revision: 0, created_at: ctx.now, updated_at: ctx.now, ...patch });
 /** The one that is going to change, as whoever asks saw it. */
 function going(ctx: Context, args: Args, keys: string[], own = false): Charge {
   within(args, ["id", "revision", ...keys]); const c = chargeOf(ctx, args.id); if (!isRevision(args.revision) || !c || (own && c.kind === "direct")) return refuse("22023", "Charge unavailable");
@@ -189,7 +191,7 @@ export const charges = commands({
   "charges.restore": { write: true, route: ["POST", SHELF], run: (ctx, args) => shelve(ctx, args, 0) },
   /** A copy is of no job, and nothing was paid of it. */
   "charges.duplicate": { write: true, route: ["POST", SHELF], run(ctx, args) {
-    const c = shelved(ctx, args); return insert(ctx, { ...c, id: ctx.id, kind: "direct", source_id: ctx.id, job_id: null, basis: "manual", agreed_cents: null, paid_cents: null, balance_cents: null, mark: "", revision: 1, paid_revision: 0, archived: 0, shelf_revision: 0, created_at: ctx.now, updated_at: ctx.now });
+    return copyOf(ctx, shelved(ctx, args));
   } },
 
   "charges.payments": { write: false, route: ["GET", PAYMENTS], run(ctx, args) {

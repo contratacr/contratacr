@@ -134,6 +134,7 @@ export class Core {
       this.store.run("delete from requests where client = ?", person);
       this.store.run("delete from job_invites where accepted_by = ?", person);
       this.store.run("delete from link_consents where client = ?", person);
+      this.store.run("delete from job_opens where client = ?", person);
       // What they accepted of a plan of payments, and what they were told of it.
       for (const table of ["plan_acceptances", "plan_client_notices"]) this.store.run(`delete from ${table} where client = ?`, person as Value);
       this.store.run("update job_files set client = null, client_name = null where client = ?", person);
