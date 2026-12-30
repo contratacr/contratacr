@@ -36,8 +36,8 @@ const folderOut = (ctx: Context, f: Folder) => ({
   id: f.id, parentId: f.parent_id, name: f.name, revision: f.revision, trashedAt: when(f.trashed_at), clientVisible: f.client_visible === 1, restoreUntil: until(f.trashed_at),
   items: ctx.store.one<{ n: number }>("select (select count(*) from job_file_places where folder_id = ?1 and trashed_at is null) + (select count(*) from job_folders where parent_id = ?1 and trashed_at is null) n", f.id)!.n,
 });
-/** One that was given to somebody, or that goes or went with a task, is kept. */
-const inUse = (ctx: Context, f: File) => f.shared_at !== null || !!ctx.store.one("select 1 x from task_files where file_id = ?", f.id);
+/** One that was given to somebody, that goes or went with a task, that has versions or of which something was said, is kept. */
+const inUse = (ctx: Context, f: File) => f.shared_at !== null || !!ctx.store.one("select 1 x from task_files where file_id = ?1 union all select 1 from file_family_members where file_id = ?1 union all select 1 from file_comments where family_id = ?1", f.id);
 const kept = () => refuse("22023", "File in use");
 function purge(ctx: Context, files: Placed[]): string[] {
   if (files.some((f) => inUse(ctx, f))) kept();

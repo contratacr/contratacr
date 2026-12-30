@@ -30,6 +30,7 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `inbox.ts` | Las bandejas de solicitudes: posponer una, y traer una lista de contactos |
 | `home.ts` | El inicio: los pasos que faltan, las sugerencias y el informe de dinero de Estadísticas |
 | `taskdetail.ts` | El detalle de una tarea: comentarios, sus versiones y archivos enlazados |
+| `fileversions.ts` | Las versiones de un archivo de un trabajo y lo que se dice de él, dentro del negocio y con el cliente que lo recibió |
 | `md5.ts` | Las huellas que las pantallas ya usan; el objeto no tiene `node:crypto` |
 | `handover.ts` | Lo que se entrega al terminar un trabajo: el informe, sus fotos y cada versión como se dio |
 | `messages.ts`, `database-talks.ts` | Los mensajes de un trabajo entre el negocio y quien lo pidió, con sus archivos |
@@ -101,6 +102,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `cotizar.test.mjs` | Seguimiento de una solicitud y lo que pide "Cotizar", por comando y por ruta; quién puede | 8 + 0 |
 | `bandeja.test.mjs` | Bandejas, posponer, traer una lista, y las solicitudes de `lead-private-*`, por comando y por ruta; quién puede |  |
 | `inicio.test.mjs` | Pasos y sugerencias del inicio, informe de dinero, por comando y por ruta; quien no administra no ve dinero |  |
+| `versiones-de-archivo.test.mjs` | Versiones, restaurar, comentarios del equipo y del cliente, límites, por comando y por ruta; ajenos, sin permiso y con los archivos escondidos | 26 + 39 |
 | `detalle-de-tarea.test.mjs` | Comentarios, versiones y archivos de una tarea, por comando y por ruta; ajenos y sin permiso |  |
 | `tareas.test.mjs` | Avisos y archivos: una vez, y lo que falla se reintenta | 4 + 6 |
 | `puerta.test.mjs` | El middleware y la sesión reales: cada ruta por rol, leyendo y escribiendo, apagado y encendido; las rutas del equipo; lo que se cierra; una sola nota por cambio | 8 + 12 |
@@ -155,7 +157,7 @@ Queridas, y descritas en el comparador:
 
 **Quien sale del equipo:** se cancelan las invitaciones a su correo del equipo y al que tenía su cuenta la última vez que entró. Si después cambia a otro correo, una invitación de antes tampoco la deja entrar.
 
-**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, carpetas y versiones de archivos, horario por persona, métricas de origen, lo que cada persona eligió sobre los recordatorios de citas y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
+**Todavía en Supabase:** las cotizaciones de la herramienta pública (`quotes`) y las anteriores (`pro_legacy_quotes`), con sus respuestas por línea, sus opciones y sus propuestas; el código por correo para tomar una cotización con cuenta; contrato y presupuesto, órdenes de compra, pagos a proveedores, categoría, IVA y comprobante de un gasto, permisos por proyecto (929), materiales e inventario de un trabajo, créditos, notas de crédito y adelantos (el objeto dice 0), enlaces de pago en línea, cobros que se repiten, cobrar desde horas o gastos, estado de resultados y reportes, todo lo de factura electrónica, comparación y enlaces del plan, notas y menciones en archivos, horario por persona, métricas de origen, lo que cada persona eligió sobre los recordatorios de citas y la ruta anterior `reservations`. Un trabajo guardado con `quoteId` se rechaza.
 
 ## 5. Cómo convive con lo que usa gente de verdad
 
@@ -217,9 +219,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 104 | Conectada: pregunta al objeto |
+| `object` | 105 | Conectada: pregunta al objeto |
 | `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 125 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `waits` | 124 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -239,7 +241,7 @@ De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center
 | 3 | Escoger la cotización aceptada al hacer una cita | `quotes` (solo esa lista: `status=accepted` con su cliente; lo demás se rechaza) | Conectada |
 | 4 | Archivos: varios a la vez y vaciar la papelera | `work-file-bulk` `file-purge` | Conectadas |
 | 5 | Detalle de una tarea | `task-center-detail` | Conectada |
-| 6 | Versiones y comentarios de un archivo. Subir, abrir y ordenar funciona sin ella | `file-versions` | Falta |
+| 6 | Versiones y comentarios de un archivo. Subir, abrir y ordenar funciona sin ella | `file-versions` | Conectada |
 
 Se pueden pedir después, sin cortar ningún recorrido: `contact-form` (el formulario del sitio del negocio), `work-billing` (cobrar por avance), `work-punchlist` y `team` (colaboradores de un solo trabajo). Las demás quedan guardadas y apagadas. Antes de encender hay que esconder los botones que llevan a ellas: hoy se ven y dicen que no está disponible.
 
@@ -256,6 +258,8 @@ De los gastos (`costs.ts`): `expense-meta` y `expense-receipts`, y en `expenses`
 De los mensajes de un trabajo (`messages.ts`): `work-messages` y `work-message-files`. Cada solicitud con trabajo es una conversación de dos lados: el negocio, sea quien sea del equipo, y la cuenta que pidió. Los archivos siguen en su lugar (`pro-work-message-files`); el índice dice a su cliente en qué negocio están (`given`, como los archivos compartidos). Si quien pidió elimina su cuenta, la conversación y sus archivos se borran con su solicitud.
 
 De los archivos de un trabajo (`jobfolders.ts`): `work-file-organizer`, y en `work-files` las carpetas que se comparten con el cliente (`view=folders`, `sharedFileId`). Un archivo que ya se le dio a su cliente no se borra: queda en la papelera, igual que hoy. Lo ocupado cuenta los archivos de los trabajos; la biblioteca del negocio (`company-files`) sigue en Supabase y no suma, ni al mostrarlo ni en el límite de 2 GB.
+
+De las versiones de un archivo (`fileversions.ts`): `file-versions`. Una versión no cambia: volver a una anterior agrega otra al final. El cliente ve y comenta solo las versiones que se le dieron, y nada si el negocio esconde los archivos. El negocio no cambia lo que escribió su cliente: solo lo archiva. Un archivo con versiones o con algo dicho no se borra de la papelera. Mencionar a alguien (`file-mentions`) espera, porque se menciona a gente de un solo trabajo (`team`).
 
 De la entrega de un trabajo (`handover.ts`): `work-delivery`. Cada vez que se entrega queda una versión que no cambia, y su cliente dice que la tiene. Las fotos siguen en su lugar (`pro-work-delivery`). Si quien pidió el trabajo elimina su cuenta, las versiones que recibió se borran; el borrador y las fotos son del negocio. El índice guarda de quién es cada foto ahora: si la misma foto se le entregó después a otra cuenta, la primera ya no la abre (hoy sí).
 
@@ -283,7 +287,7 @@ De esas, todavía se rechaza con 503:
 |---|---|
 | Cobrar por avance; las órdenes de compra | `work-billing` `purchase-orders` |
 | Listas y plantillas de una tarea; a quién se le asigna | `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
-| Versiones, notas y copia de archivos | `file-versions` `file-annotations` `file-convert` `file-mentions` `work-file-comparisons` |
+| Notas, menciones, comparación y copia de archivos | `file-annotations` `file-convert` `file-mentions` `work-file-comparisons` |
 | Cobros que se repiten; copiar una cotización a otro lugar; grabaciones; tarifas de un trabajo | `invoice-recurrence` `private-estimate-destination-copy` `ai-meetings` `project-extras` |
 | La presentación de un trabajo para su cliente | `client-presentation` |
 | Otros informes de Estadísticas | `saved-reports` `payables` `cash-flow` `income-statement` `selections-global` |
@@ -324,7 +328,7 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 
 Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
 
-**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras, versiones y comentarios de archivos, cotizaciones pegadas a una solicitud y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras, menciones y notas en archivos, cotizaciones pegadas a una solicitud y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
 
 **Recordatorios al regresar:** los dados en el objeto vuelven como recibos, así no se mandan otra vez. Desde que se publica `PRO_NEGOCIO_PASE=1` hasta que se corre el SQL, la base no sabe de las citas hechas en el objeto: un recordatorio cuyos 15 minutos caigan ahí no sale. Correr `back` enseguida.
 

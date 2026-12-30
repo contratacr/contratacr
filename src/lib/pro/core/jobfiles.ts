@@ -24,7 +24,7 @@ function recipient(ctx: Context, job: string): Request | undefined {
   const r = ctx.store.one<{ id: string }>("select id from requests where job_id = ? and status in ('confirmed', 'completed')", job);
   return r && !jobOf(ctx, job)!.cancelled ? requestOf(ctx, r.id) : undefined;
 }
-const sharing = (ctx: Context, job: string) => { const r = recipient(ctx, job); return { canShare: !!r, recipientId: r?.client ?? null, recipientName: r?.client_name ?? null }; };
+export const sharing = (ctx: Context, job: string) => { const r = recipient(ctx, job); return { canShare: !!r, recipientId: r?.client ?? null, recipientName: r?.client_name ?? null }; };
 /** After `after`, the last first. */
 function rest(ctx: Context, rows: File[], after: unknown): File[] {
   if (after === null) return rows;

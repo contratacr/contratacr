@@ -13,6 +13,7 @@ import { inbox } from "./inbox";
 import { jobdetails } from "./jobdetails";
 import { jobfiles } from "./jobfiles";
 import { jobinvites } from "./jobinvites";
+import { fileversions } from "./fileversions";
 import { handover } from "./handover";
 import { jobquotes } from "./job-quotes";
 import { jobfolders } from "./jobfolders";
@@ -40,6 +41,6 @@ import { time } from "./time";
 import { tracking } from "./tracking";
 import { work } from "./work";
 
-const ALL: Record<string, Command> = { ...team, ...clients, ...clientFiscal, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...quickQuote, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders, ...handover, ...jobquotes, ...jobinvites, ...plans, ...budgets, ...budgetExtras, ...privateLeads, ...privateStages, ...leadQuotes, ...inbox, ...home, ...taskdetail };
+const ALL: Record<string, Command> = { ...team, ...clients, ...clientFiscal, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...quickQuote, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders, ...handover, ...jobquotes, ...jobinvites, ...plans, ...budgets, ...budgetExtras, ...privateLeads, ...privateStages, ...leadQuotes, ...inbox, ...home, ...taskdetail, ...fileversions };
 /** Everything a business can be asked. A command without its `route` does not compile, and tests/pro-core asks each one as somebody else. */
 export const COMMANDS: Readonly<Record<string, Command>> = Object.freeze({ ...ALL, ...receipts((name) => (Object.hasOwn(ALL, name) ? ALL[name] : undefined)) });

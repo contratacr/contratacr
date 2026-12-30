@@ -474,6 +474,12 @@ same("job_file_places", "pro_work_file_meta", OWNER, "file_id* folder_id display
 same("task_comments", "pro_task_center_comments", OWNER, "id* job_id=work_id task_id author=author_id author_name body mentions:j created_at:m edited_at:m deleted_at:m deleted_by", { needs: [ofJob, ofTask()] });
 same("task_comment_versions", "pro_task_center_comment_revisions", OWNER, "comment_id* rev* kind body=previous_body person=changed_by at=changed_at:m", { needs: [of("pro_task_center_comments", "comment_id")] });
 same("task_files", "pro_task_center_file_links", OWNER, "task_id* file_id* job_id=work_id linked_by linked_by_name linked_at:m unlinked_at:m unlinked_by", { needs: [ofJob, ofTask(), of(FILE, "file_id")] });
+const FAMILIES = "pro_work_file_families", SAID = "pro_work_file_comments", ofFile = (r: Raw, all: All) => ({ work_id: all.rows("files").find((f) => f.id === r.file_id)?.entity_id });
+same("file_families", FAMILIES, OWNER, "id* job_id=work_id current=current_version versions=version_count revision created_at:m updated_at:m", { needs: [ofJob, of(FILE, "id")] });
+same("file_family_members", "pro_work_file_family_members", OWNER, "file_id* family_id", { needs: [of(FILE, "file_id"), of(FAMILIES, "family_id")], extra: ofFile });
+same("file_versions", "pro_work_file_versions", OWNER, "family_id* n*=version_no file_id kind restored_from note person=created_by created_at:m", { needs: [of(FAMILIES, "family_id"), of("pro_work_file_family_members", "file_id")], extra: ofFile });
+same("file_comments", SAID, OWNER, "id* job_id=work_id family_id thread version_no author_kind author=author_id author_name body revision edited_at:m archived_at:m created_at:m updated_at:m", { needs: [ofJob, of(FILE, "family_id")] });
+same("file_comment_events", "pro_work_file_comment_history", OWNER, "comment_id* id*=action_id person=actor_id action before=before_value:j after=after_value:j at:m", { needs: [of(SAID, "comment_id")] });
 same("file_purges", "pro_file_purge_receipts", OWNER, "id*=action_id job_id=work_id files=purged_files folders=purged_folders kept=kept_files bytes=bytes_freed items:j at:m", { only: (r) => r.scope === "work" && r.mode === "expired", extra: () => ({ scope: "work", mode: "expired", input_hash: "0".repeat(32) }) });
 for (const subject of ["folder", "file"]) past(`job_${subject}_order`, "pro_work_file_organizer_history", "subject_id", { before: "before_row", after: "after_row" }, { db: { subject } });
 
@@ -501,7 +507,7 @@ export const WRITES_BEHIND = new Set(["contracts", "credit notes", "changes of a
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",
-  pro_payable_bills: "bills to pay", pro_work_file_versions: "versions of files", pro_work_file_comments: "comments on files", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
+  pro_payable_bills: "bills to pay", pro_work_file_comment_mentions: "mentions in what is said of a file", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person", pro_manual_lead_quotes: "quotes of the public tool made from an opportunity",
 };
 

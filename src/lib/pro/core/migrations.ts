@@ -385,5 +385,18 @@ const discussed = [
   `create index task_files_file on task_files(file_id)`,
 ];
 
+/** The versions of a file, called by the first one, and what is said about it by the business and by whoever was given it (pro_work_file_versions, _comments). */
+const versioned = [
+  `create table file_families(id text primary key references files(id), job_id text not null, current integer not null check(current between 1 and 100), versions integer not null check(versions between 2 and 100), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null, check(current <= versions)) strict, without rowid`,
+  `create table file_family_members(file_id text primary key references files(id), family_id text not null references file_families(id)) strict, without rowid`,
+  `create index file_family_members_family on file_family_members(family_id)`,
+  `create table file_versions(family_id text not null references file_families(id), n integer not null check(n between 1 and 100), file_id text not null references file_family_members(file_id), kind text not null check(kind in ('original', 'upload', 'restore')), restored_from integer check(restored_from between 1 and 99), note text check(note is null or length(note) between 1 and 500), person text not null, created_at integer not null, primary key(family_id, n), check((kind = 'restore') = (restored_from is not null)), check(restored_from is null or restored_from < n), check((kind = 'original') = (n = 1))) strict, without rowid`,
+  `create table file_comments(id text primary key, job_id text not null, family_id text not null references files(id), thread text not null check(thread in ('team', 'client')), version_no integer check(version_no between 1 and 100), author_kind text not null check(author_kind in ('owner', 'client')), author text not null, author_name text not null check(length(author_name) <= 160), body text not null check(length(body) between 1 and 2000), revision integer not null default 1 check(revision > 0), edited_at integer, archived_at integer, created_at integer not null, updated_at integer not null, check(author_kind = 'owner' or thread = 'client'), check(thread = 'team' or version_no is not null)) strict, without rowid`,
+  `create index file_comments_page on file_comments(family_id, thread, created_at)`,
+  `create table file_comment_events(comment_id text not null references file_comments(id), id text not null, person text not null, action text not null check(action in ('create', 'edit', 'archive', 'restore')), before text, after text not null, at integer not null, primary key(comment_id, id)) strict, without rowid`,
+  ...["file_family_members", "file_versions", "file_comment_events"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
+  `create trigger file_comments_fixed before update of id, job_id, family_id, thread, version_no, author_kind, author, author_name, created_at on file_comments begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned];

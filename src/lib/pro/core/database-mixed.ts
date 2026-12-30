@@ -23,6 +23,7 @@ const WHOSE: Record<string, Asks> = {
   pro_appointment_detail: request("p_id"), pro_appointment_reschedule_slots: request("p_request"), pro_appointment_reschedule_page: request("p_request"), pro_appointment_reschedule_mutate: changed("request", "requestId"),
   pro_appointment_mutate: (p) => (input(p.p_input).action === "create" ? null : changed("request", "id")(p)),
   pro_visit_preparation_record: (p) => (p.p_input ? changed("request", "requestId")(p) : { kind: "request", key: p.p_id }),
+  pro_work_file_client_discussion_read: request("p_request"), pro_work_file_client_comments_mutate: changed("request", "requestId"),
   pro_work_file_download: (p) => ({ kind: "file", key: p.p_file }), pro_work_files_client_read: request("p_request"), pro_work_file_folders_client_read: request("p_request"), pro_work_file_folder_client_download: request("p_request"),
   pro_client_preview_actor: request("p_request"), pro_client_project_quotes_read: request("p_request"), pro_client_presentation_client: request("p_request"), pro_client_dashboard_client_read: request("p_request"), pro_invoice_delivery_client_read: request("p_request"),
   pro_cost_code_client_read: request("p_request"), pro_payment_plan_client_read: request("p_request"), pro_payment_plan_client_mutate: changed("request", "requestId"),

@@ -5,7 +5,7 @@ import { PLANS } from "./database-plans";
 import { LISTS } from "./database-lists";
 import { CONTACTS } from "./database-contacts";
 import { NOTICES } from "./database-notices";
-import { HANDOVERS, TALKS, TALK_TABLES } from "./database-talks";
+import { FILE_VERSIONS, HANDOVERS, TALKS, TALK_TABLES } from "./database-talks";
 import { CLOSED, filesOf, HIDDEN, mayAsk, reach, requestsOf } from "./database-person";
 import { SALES, SALES_TABLES } from "./database-sales";
 import { TEAM } from "./database-team";
@@ -28,7 +28,7 @@ const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
   ...LISTS,
-  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...INVITES, ...PLANS, ...BUDGETS,
+  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...FILE_VERSIONS, ...INVITES, ...PLANS, ...BUDGETS,
   // Clients.
   pro_client_fiscal_read: async ({ ask }, p) => orNull(await ask("client_fiscal.read", { clientId: p.p_client })),
   pro_client_fiscal_save: async ({ ask }, p) => told(await ask("client_fiscal.save", { clientId: p.p_client, revision: p.p_revision, receiver: p.p_receiver })),

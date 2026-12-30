@@ -10,7 +10,7 @@ export type Place = "object" | "stays" | "waits" | "none";
 const PLACES: Record<Place, string> = {
   object: `agenda appointment-list appointment-preferences appointment-quote-context appointment-reminders appointment-requests appointment-reschedule assistant catalog client-balance client-contacts
     client-contacts/fields client-contacts/promote-channel client-dashboard client-fiscal client-operations client-pending client-statement client-statement-print expense-meta
-    expense-receipts expenses field-flow file-purge finance-reports getting-started home-guide identity-lookup invoice-delivery invoice-document-settings invoice-drafts invoice-issuer invoice-management invoice-payments
+    expense-receipts expenses field-flow file-purge file-versions finance-reports getting-started home-guide identity-lookup invoice-delivery invoice-document-settings invoice-drafts invoice-issuer invoice-management invoice-payments
     invoice-print lead-center lead-commercial-progress lead-delete lead-files lead-followups lead-inboxes lead-log lead-origin-create lead-origins lead-private-core lead-private-quotes lead-private-stages
     lead-private-work lead-quick-quote lead-work manual-lead-work
     notification-channels notification-extras notifications payment-metadata payment-overview payment-plan payment-plan-print payment-plan-reminders payment-receipt-print payment-receipts private-estimate-links
@@ -27,7 +27,7 @@ const PLACES: Record<Place, string> = {
     client-presentation client-project-overview company-daily-log-files company-meetings company-vendors contact-form contact-form-public contract-print contracts
     credit-ledger credits-retainers daily-log-autofill daily-log-automation daily-log-crew daily-log-discussion daily-log-duplicate daily-log-file-reconciliation
     daily-log-files daily-log-settings daily-logs einvoice einvoice-file esign esign-file esign/mock-sign estimate-schedule file-annotations
-    file-convert file-import file-mentions file-versions floor-plans income-statement integrations/webhooks/esign
+    file-convert file-import file-mentions floor-plans income-statement integrations/webhooks/esign
     integrations/webhooks/tilopay invoice-einvoice invoice-recurrence lead-board lead-pipeline lead-pipeline/close-dates lead-pipeline/rules lead-plans
     manual-lead-quotes marketing marketing-lists meeting-types mood-boards
     notification-schedule pay payables payment-links person-workdays po-portal private-estimate-destination-copy

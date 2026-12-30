@@ -1,6 +1,6 @@
 import type { CoreResult } from "./client";
 import { CLOSED, HIDDEN, reach } from "./database-person";
-import { given, input, no, orNull, told, yes, type Json, type Rpc, type Table, type Work } from "./database-tools";
+import { change, given, input, no, orNull, told, yes, type Json, type Rpc, type Table, type Work } from "./database-tools";
 
 /** The conversations of a job and their files (messages.ts), as the routes of today ask for them. The same request may be of the business of whoever is signed in, or of another one that they asked. */
 const talk = async (work: Work, request: unknown, [ours, theirs]: readonly [string, string], args: Json, id?: string) => reach(work, "request", request as string, CLOSED, await work.ask(ours, args, { id }), (owner) => work.ask(theirs, args, { id, owner }), (r) => told(r, (v) => v));
@@ -14,6 +14,19 @@ export const TALKS: Record<string, Rpc> = {
   pro_work_message_file_path: async (work, p) => { const r = await talk(work, p.p_request, ["messages.place", "bookings.message_place"], { requestId: p.p_request, fileId: p.p_file, mimeType: p.p_mime }); return r.error ? r : { data: (r.data as Json).path, error: null }; },
   pro_work_message_attach: (work, p) => { const { actionId: id, ...args } = input(p.p_input); return talk(work, args.requestId, ["messages.attach", "bookings.attach_message"], args, id); },
   pro_work_message_file_download: async (work, p) => { const args = { fileId: p.p_file }; return reach(work, "given", p.p_file as string, HIDDEN, await work.ask("messages.file", args), (owner) => work.ask("bookings.message_file", args, { owner }), (r) => orNull(r)); },
+};
+/** The versions of a file and what is said of it (fileversions.ts). What a person says of one that they were given goes to the business that gave it. */
+const VERSIONS: Record<string, string> = { add_version: "file_versions.add", restore: "file_versions.restore", comment_create: "file_comments.create", comment_edit: "file_comments.edit", comment_archive: "file_comments.archive", comment_restore: "file_comments.restore" };
+const SAID: Record<string, string> = { create: "bookings.file_comment", edit: "bookings.file_comment_edit", archive: "bookings.file_comment_archive" };
+export const FILE_VERSIONS: Record<string, Rpc> = {
+  pro_work_file_versions_index: async ({ ask }, p) => orNull(await ask("file_versions.index", { workId: p.p_work, files: p.p_files })),
+  pro_work_file_versions_read: async ({ ask }, p) => {
+    const at = { workId: p.p_work, fileId: p.p_file };
+    return orNull(await (p.p_comment ? ask("file_versions.comment", { ...at, commentId: p.p_comment }) : p.p_thread ? ask("file_versions.comments", { ...at, thread: p.p_thread, archived: p.p_archived, after: p.p_after }) : ask("file_versions.read", at)));
+  },
+  pro_work_file_versions_mutate: change(VERSIONS),
+  pro_work_file_client_discussion_read: (work, p) => { const args = { requestId: p.p_request, fileId: p.p_file, after: p.p_after }; return reach(work, "request", p.p_request as string, HIDDEN, null, (owner) => work.ask("bookings.file_talk", args, { owner }), (r) => orNull(r)); },
+  pro_work_file_client_comments_mutate: async (work, p) => { const { action, actionId: id, ...args } = input(p.p_input); return Object.hasOwn(SAID, action) ? reach(work, "request", args.requestId as string, CLOSED, null, (owner) => work.ask(SAID[action], args, { id, owner })) : no(); },
 };
 /** What is handed over when a job is finished (handover.ts): the business writes it, and whoever asked for the job says that they have it. */
 const HAND: Record<string, string> = { save: "handover.save", publish: "handover.publish", photo: "handover.photo" };
