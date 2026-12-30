@@ -7319,3 +7319,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Sesión limpia (navegador y app, cuenta profesional y de cliente), con datos móviles lentos: tras ingresar, se ve el esqueleto y luego el panel completo de una sola vez; nada cambia de texto ni salta.
 - [ ] La pantalla de ingreso no muestra la campana ni cambia la barra de abajo mientras se envía.
 - [ ] Sin comprobar: ingreso con Google o Apple, y teléfonos reales.
+
+## Verificación en dos pasos, presentación (30-dic)
+
+- [ ] Mi panel, Cuenta: la tarjeta dice "Activada" o "Desactivada" sin cambiar de alto al volver a entrar.
+- [ ] Al activar: tres pasos; en el teléfono la clave con "Copiar clave" va antes del QR.
+- [ ] Ingresar con la verificación activada: la pantalla del código se ve centrada, con logo y explicación.
+- [ ] Una cuenta de administrador no puede quitarla.
