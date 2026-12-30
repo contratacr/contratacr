@@ -12,7 +12,7 @@ import { jobFor } from "./work";
 type Scope = "project" | "client";
 type Said = { id: string; quote_revision: number; content: string; status: string };
 /** Of the job: written from it, agreed as it, of the opportunity that became it, or shared with the account that asked for it. */
-const OF_JOB = `(q.source_kind = 'work' and q.source_id = ?1) or exists(select 1 from quote_jobs a where a.quote_id = q.id and a.job_id = ?1) or (q.source_kind = 'manual' and exists(select 1 from lead_jobs l where l.lead_id = q.source_id and l.job_id = ?1))
+export const OF_JOB = `(q.source_kind = 'work' and q.source_id = ?1) or exists(select 1 from quote_jobs a where a.quote_id = q.id and a.job_id = ?1) or (q.source_kind = 'manual' and exists(select 1 from lead_jobs l where l.lead_id = q.source_id and l.job_id = ?1))
   or exists(select 1 from requests r where r.id = q.recipient_request and r.client = q.recipient and r.job_id = ?1)`;
 const FREE = `q.client_id = ?2 and coalesce(q.source_kind, '') <> 'work' and not exists(select 1 from quote_jobs a where a.quote_id = q.id) and not (q.source_kind = 'manual' and exists(select 1 from lead_jobs l where l.lead_id = q.source_id))`;
 const PAGE = 20, SENT = ["awaiting_claim", "shared", "changes_requested"], BACK = ["withdrawn", "superseded"];

@@ -7,11 +7,11 @@ import { homeOf, livesThere, onItsWay, type Account } from "./place-today";
 // somebody works goes where that business is. What a person asked of others, or was given by them, goes where the business that has it is: the row of the database says of
 // which one it is, also when it stayed behind, and one that is not in the database is looked for with the index. Never in the two.
 
-type Kind = "request" | "quote" | "file" | "message_file" | "photo" | "job_code" | "team_code" | "crew" | "crew_code" | "crew_notice";
+type Kind = "request" | "quote" | "file" | "message_file" | "photo" | "job_code" | "team_code" | "crew" | "crew_code" | "crew_notice" | "file_notice";
 /** Whose each thing is, in the database. */
 const ROWS: Record<Kind, [table: string, column: string]> = {
   request: ["pro_appointment_requests", "id"], quote: ["pro_private_estimate_publications", "id"], file: ["pro_work_files", "id"], message_file: ["pro_work_message_files", "id"], photo: ["pro_work_delivery_photos", "id"],
-  job_code: ["pro_work_client_invitations", "token_hash"], team_code: ["pro_company_invites", "token_sha256"], crew: ["pro_team_grants", "id"], crew_code: ["pro_team_invites", "token_sha256"], crew_notice: ["pro_team_task_notices", "id"],
+  job_code: ["pro_work_client_invitations", "token_hash"], team_code: ["pro_company_invites", "token_sha256"], crew: ["pro_team_grants", "id"], crew_code: ["pro_team_invites", "token_sha256"], crew_notice: ["pro_team_task_notices", "id"], file_notice: ["pro_work_file_mention_notices", "id"],
 };
 /** `sure`: also when the account has nothing in other businesses that anybody knows of. A change always is: what is remembered of an account may be some seconds old. */
 type Whose = { owner: string; write?: boolean } | { kind: Kind; key: unknown; write?: boolean; sure?: boolean };
@@ -28,7 +28,7 @@ const WHOSE: Record<string, Asks> = {
   pro_visit_preparation_record: (p) => (p.p_input ? changed("request", "requestId")(p) : { kind: "request", key: p.p_id }),
   pro_work_file_client_discussion_read: request("p_request"), pro_work_file_client_comments_mutate: changed("request", "requestId"),
   pro_work_file_download: (p) => ({ kind: "file", key: p.p_file }), pro_work_files_client_read: request("p_request"), pro_work_file_folders_client_read: request("p_request"), pro_work_file_folder_client_download: request("p_request"),
-  pro_client_preview_actor: request("p_request"), pro_client_project_quotes_read: request("p_request"), pro_client_presentation_client: request("p_request"), pro_client_dashboard_client_read: request("p_request"), pro_invoice_delivery_client_read: request("p_request"),
+  pro_client_preview_actor: request("p_request"), pro_client_project_quotes_read: request("p_request"), pro_client_presentation_client: request("p_request"), pro_client_dashboard_client_read: request("p_request"), pro_invoice_delivery_client_read: request("p_request"), pro_client_finances_client_read: request("p_request"), pro_client_project_overview: request("p_request"), pro_client_journal_read: request("p_request"), pro_client_journal_photo: request("p_request"),
   pro_cost_code_client_read: request("p_request"), pro_payment_plan_client_read: request("p_request"), pro_payment_plan_client_mutate: changed("request", "requestId"),
   pro_client_installment_reminders_run: ofTeam, pro_work_punchlist_client_read: request("p_request"), pro_work_punch_image: (p) => (p.p_request ? { kind: "request", key: p.p_request } : null),
   pro_work_messages_read: request("p_request"), pro_work_messages_mutate: changed("request", "requestId"), pro_work_message_files_read: request("p_request"), pro_work_message_file_path: request("p_request"), pro_work_message_attach: changed("request", "requestId"),
@@ -43,7 +43,7 @@ const WHOSE: Record<string, Asks> = {
   pro_team_tasks_read: grant, pro_team_comments_read: grant, pro_team_task_discussion_read: grant, pro_team_task_mention_targets: grant, pro_team_task_mention_comment_proof: grant, pro_team_task_file_read: grant,
   pro_team_task_file_ready: (p) => ({ kind: "crew", key: p.p_grant, write: true }), pro_team_task_comment_with_mentions: granted, pro_team_task_file_manage: granted, pro_team_task_file_reserve: granted, pro_work_schedule_read: grant, pro_work_milestones_read: grant,
   pro_team_mutate: (p) => { const { action, codeHash } = p.p_input as Json; return action === "accept" ? { kind: "crew_code", key: codeHash, write: true } : ["comment", "complete", "reopen"].includes(action as string) ? granted(p) : null; },
-  pro_team_task_notice_open: (p) => ({ kind: "crew_notice", key: p.p_notice, sure: true }), pro_team_task_notice_mark_read: changed("crew_notice", "noticeId"),
+  pro_team_task_notice_open: (p) => ({ kind: "crew_notice", key: p.p_notice, sure: true }), pro_team_task_notice_mark_read: changed("crew_notice", "noticeId"), pro_work_file_mention_notice_mark_read: changed("file_notice", "noticeId"),
   pro_company_team_mutate: (p) => { const { action, ownerId, codeHash } = p.p_input as Json; return action === "accept" ? { kind: "team_code", key: codeHash, write: true } : { owner: (action === "leave" ? ownerId : p.p_actor) as string, write: true }; },
 };
 const LOST = "It is not known where the business is", BUSY = "The business is on its way";
@@ -114,6 +114,10 @@ export function mixedDatabase(today: Db, owner: string, at: Account): Db {
     const [a, b] = await Promise.all([all(objects), all(today)]); if ("error" in a) return a; if ("error" in b) return b;
     const left = await find.still(kind, b.items, "id"); return left ? { items: [...a.items, ...left], first: b.first } : refused("lost");
   }
+  async function noticesOf(fn: string, p: Json, kind: Kind): Promise<Result> {
+    const all = await twoSides(fn, { ...p, p_status: "all" }, kind); if ("error" in all) return all; const unread = all.items.filter((i) => i.readAt === null);
+    return pageOf((p.p_status === "unread" ? unread : all.items).sort(lastFirst), p.p_after, { unreadCount: unread.length }, "Invalid notice cursor");
+  }
   const LISTS: Record<string, (p: Json) => Promise<Result> | null> = {
     pro_appointment_page: (p) => { const after = p.p_after as number | null; return p.p_side === "client" ? both("pro_appointment_page", p, "request", "id", after === null, after !== null && after <= FIRST, () => FIRST) : null; },
     /** Its client is told that it is there: the screen does not offer what is not connected yet (use-has-route.ts). */
@@ -137,7 +141,7 @@ export function mixedDatabase(today: Db, owner: string, at: Account): Db {
     },
     /** The jobs of others where an account is, and what it was mentioned in: of the two sides, without what stayed behind. */
     pro_team_shared_read: async (p) => { const all = await twoSides("pro_team_shared_read", p, "crew"); return "error" in all ? all : pageOf(all.items.sort(byId), p.p_after, { canManage: all.first.canManage }, "Invalid shared-work cursor"); },
-    pro_team_task_notice_inbox: async (p) => { const all = await twoSides("pro_team_task_notice_inbox", { ...p, p_status: "all" }, "crew_notice"); if ("error" in all) return all; const unread = all.items.filter((i) => i.readAt === null); return pageOf((p.p_status === "unread" ? unread : all.items).sort(lastFirst), p.p_after, { unreadCount: unread.length }, "Invalid notice cursor"); },
+    pro_team_task_notice_inbox: (p) => noticesOf("pro_team_task_notice_inbox", p, "crew_notice"), pro_work_file_mention_inbox: (p) => noticesOf("pro_work_file_mention_inbox", p, "file_notice"),
     pro_team_assignment_action_read: (p) => either("pro_team_assignment_action_read", p), pro_team_task_notice_action_read: (p) => either("pro_team_task_notice_action_read", p),
     // What each one chose is of the account; whether there is something to be reminded of is looked for in the two sides.
     pro_appointment_reminder_preferences_record: (p) => rpc(objects, "pro_appointment_reminder_preferences_record", p),

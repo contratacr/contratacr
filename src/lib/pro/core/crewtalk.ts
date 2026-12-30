@@ -116,5 +116,5 @@ export const crewtalk = commands({
 });
 export const dropCrew = (ctx: Pick<Context, "store" | "now">, person: string) => {
   const { store } = ctx; for (const { id } of store.all<{ id: string }>("select id from crew where person = ?", person)) store.insert("outbox", { topic: "crew", key: id, value: "null", at: ctx.now });
-  store.run("update crew set active = 0, revision = revision + 1, updated_at = ? where person = ? and active = 1", ctx.now, person); store.run("delete from crew_notices where person = ?", person); store.run("update crew_invites set accepted_by = null where accepted_by = ?", person);
+  store.run("update crew set active = 0, revision = revision + 1, updated_at = ? where person = ? and active = 1", ctx.now, person); for (const t of ["crew_notices", "file_mention_notices"]) store.run(`delete from ${t} where person = ?`, person); store.run("update crew_invites set accepted_by = null where accepted_by = ?", person);
 };

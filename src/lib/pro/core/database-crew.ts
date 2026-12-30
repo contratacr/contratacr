@@ -36,6 +36,13 @@ export const byId = (a: Json, b: Json) => ((a.id as string) < (b.id as string) ?
 export const lastFirst = (a: Json, b: Json) => Date.parse(b.createdAt as string) - Date.parse(a.createdAt as string) || byId(b, a);
 const bare = ({ replayed: _, ...v }: Json) => v, tellBare = (r: CoreResult) => told(r, bare), nullable = (r: CoreResult) => orNull(r, bare);
 
+/** The notices of whoever asks, of all the businesses together, and one of them that was read. */
+async function inbox(work: Work, command: string, p: Json): Promise<Result> {
+  const all = await everywhere(work, command, { status: p.p_status }); if (!all) return LOST();
+  return pageOf(all.flatMap((v) => v.items as Json[]).sort(lastFirst), p.p_after, { unreadCount: all.reduce((n, v) => n + (v.unreadCount as number), 0) }, "Invalid notice cursor");
+}
+async function markRead(work: Work, command: string, p: Json): Promise<Result> { const { action: _, actionId, ...args } = input(p.p_input), r = await somewhere(work, command, args, actionId, refused("Notice unavailable")); return r.data ? yes(bare(r.data as Json)) : r; }
+
 const MINE = ["comment", "complete", "reopen"], ITS = ["invite", "cancel_invite", "set_role", "revoke"], page = (p: Json) => given({ after: p.p_after });
 export const CREW: Record<string, Rpc> = {
   pro_team_owned_read: async ({ ask }, p) => told(await ask("crew.jobs", page(p))),
@@ -65,13 +72,12 @@ export const CREW: Record<string, Rpc> = {
   // Its key is the file: the same one again has the same place, whatever was half way.
   pro_team_task_file_reserve: (work, p) => { const v = p.p_input as Json; return byGrant(work, v.grantId, "crewtalk.reserve", v, tellBare, crypto.randomUUID()); },
   pro_team_task_file_ready: (work, p) => byGrant(work, p.p_grant, "crewtalk.ready", { grantId: p.p_grant, taskId: p.p_task, fileId: p.p_file, sha256: p.p_sha256 }, tellBare, crypto.randomUUID()),
-  pro_team_task_notice_inbox: async (work, p) => {
-    const all = await everywhere(work, "crewtalk.inbox", { status: p.p_status }); if (!all) return LOST();
-    return pageOf(all.flatMap((v) => v.items as Json[]).sort(lastFirst), p.p_after, { unreadCount: all.reduce((n, v) => n + (v.unreadCount as number), 0) }, "Invalid notice cursor");
-  },
+  pro_work_file_mention_targets: async ({ ask }, p) => told(await ask("file_mentions.targets", { workId: p.p_work })), pro_work_file_comment_mentions_read: async ({ ask }, p) => told(await ask("file_mentions.of", { workId: p.p_work, comments: p.p_comments })),
+  pro_work_file_comment_with_mentions: async ({ ask }, p) => { const { action: _, actionId: id, ...args } = input(p.p_input); return tellBare(await ask("file_mentions.comment", args, { id })); },
+  pro_work_file_mention_inbox: (work, p) => inbox(work, "file_mentions.inbox", p), pro_work_file_mention_notice_mark_read: (work, p) => markRead(work, "file_mentions.mark_read", p),
+  pro_team_task_notice_inbox: (work, p) => inbox(work, "crewtalk.inbox", p), pro_team_task_notice_mark_read: (work, p) => markRead(work, "crewtalk.mark_read", p),
   pro_team_task_notice_open: (work, p) => somewhere(work, "crewtalk.open", { noticeId: p.p_notice }, undefined, refused("Notice unavailable")),
   pro_team_task_notice_action_read: (work, p) => somewhere(work, "crewtalk.marked", { actionId: p.p_action }, undefined, yes(null)),
-  pro_team_task_notice_mark_read: async (work, p) => { const { action: _, actionId, ...args } = input(p.p_input), r = await somewhere(work, "crewtalk.mark_read", args, actionId, refused("Notice unavailable")); return r.data ? yes(bare(r.data as Json)) : r; },
 };
 /** What is planned in the job of a grant, for who was invited to it. */
 export const planned = (work: Work, grant: unknown, command: "schedule" | "options" | "milestones", args: Json) => byGrant(work, grant, `crew.${command}`, { grantId: grant, ...args }, nullable);

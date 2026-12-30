@@ -506,6 +506,8 @@ same("crew_files", CREW_FILE, OWNER, "file_id*=id job_id=work_id person=actor_id
 same("crew_files", "pro_team_task_file_meta", OWNER, "file_id* shown_name=display_name trashed_at:m revision changed_at=updated_at:m", { needs: [of(CREW_FILE, "file_id")], where: (r) => Number(r.revision) > 0, also: (r) => ({ trashed: r.trashed_at !== null }) });
 TABLES.get("pro_team_task_file_meta")!.kinds.trashed = "";
 same("crew_file_events", "pro_team_task_file_meta_history", OWNER, "file_id* id*=action_id person=actor_id action before=before_value:j after=after_value:j at:m", { needs: [of(CREW_FILE, "file_id")] });
+same("file_mentions", "pro_work_file_comment_mentions", OWNER, "comment_id* person*=recipient_id name crew_id=recipient_grant_id invite_id=recipient_source_invite_id created_at:m", { needs: [of(SAID, "comment_id")], extra: (r, all) => ({ work_id: all.rows("file_comments").find((c) => c.id === r.comment_id)?.job_id }) });
+same("file_mention_notices", "pro_work_file_mention_notices", OWNER, "id* person=recipient_id comment_id job_id=work_id actor=actor_id actor_name crew_id=recipient_grant_id invite_id=recipient_source_invite_id service file_name version_no excerpt created_at:m read_at:m", { needs: [of(SAID, "comment_id")] });
 same("job_managers", "pro_project_managers", OWNER, "job_id*=work_id person*=member_user_id name=member_name", { needs: [ofJob] });
 
 // ---- What is handed over when a job is finished
@@ -532,7 +534,7 @@ export const WRITES_BEHIND = new Set(["contracts", "credit notes", "changes of a
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids",
-  pro_payable_bills: "bills to pay", pro_work_file_comment_mentions: "mentions in what is said of a file", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
+  pro_payable_bills: "bills to pay", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
   pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person", pro_manual_lead_quotes: "quotes of the public tool made from an opportunity",
 };
 

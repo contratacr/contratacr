@@ -438,5 +438,13 @@ const crew = [
   ...["crew_events", "crew_notes", "crew_comments", "crew_mentions", "crew_file_events"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
 ];
 
+/** Who is mentioned in what is said of a file, and the notice of each one (pro_work_file_comment_mentions, pro_work_file_mention_notices). */
+const mentioned = [
+  `create table file_mentions(comment_id text not null references file_comments(id), person text not null, name text not null check(length(name) between 1 and 160), crew_id text not null, invite_id text not null, created_at integer not null, primary key(comment_id, person)) strict, without rowid`,
+  `create table file_mention_notices(id text primary key, person text not null, comment_id text not null references file_comments(id), job_id text not null, actor text not null, actor_name text not null, crew_id text not null, invite_id text not null, service text not null, file_name text not null, version_no integer, excerpt text not null check(length(excerpt) between 1 and 280), created_at integer not null, read_at integer, unique(comment_id, person)) strict, without rowid`,
+  `create index file_mention_notices_person on file_mention_notices(person, created_at)`,
+  `create trigger file_mentions_fixed before update on file_mentions begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned, byparts, repeated, crew];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned, byparts, repeated, crew, mentioned];
