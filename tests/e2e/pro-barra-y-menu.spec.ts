@@ -81,7 +81,7 @@ test.describe('the panel',()=>{
    expect(await column.locator('[data-pro-menu-group] [data-pro-hub-entry]').allInnerTexts()).toEqual(proMenuGroups(en,null).flatMap(group=>group.items.map(item=>item.label)));
    await expect(column.locator('[data-negocio-salir]')).toBeInViewport();await expect(column).toContainText('Remodelaciones');expect(await page.locator('[data-negocio-panel]').innerText()).not.toMatch(HIDDEN);
    await shot(page,'inicio-'+(en?'en':'es'),'1280');
-   await column.locator('[data-pro-hub-entry="help_center"]').click();await expect(page.locator('[data-help-center]')).toBeVisible({timeout:90000});await shot(page,'ayuda-'+(en?'en':'es'),'1280');
+   await column.locator('[data-pro-hub-entry="help_center"]').click();await expect(page.locator('[data-guides]')).toBeVisible({timeout:90000});await shot(page,'ayuda-'+(en?'en':'es'),'1280');
   }finally{await f.cleanup();}
  });
 

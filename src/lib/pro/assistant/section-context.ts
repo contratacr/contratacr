@@ -48,8 +48,8 @@ const SPECS:Record<string,Spec>={
   actions:[[['Abrir Avisos','Open Notifications'],'pro_notifications']],prompts:[CALL,VISIT,CLIENT]},
  reports:{title:['Estadísticas de mi negocio','My business statistics'],explain:['En Estadísticas de mi negocio ve cómo va su negocio: ventas, cobros y trabajos.','My business statistics shows how your business is doing: sales, payments and jobs.'],
   actions:[[['Abrir Estadísticas de mi negocio','Open My business statistics'],'pro_reports']],prompts:[['Anote una tarea: revisar las estadísticas del mes el viernes','Add a task: review this month\'s statistics on Friday'],CHARGE]},
- company:{title:['Ajustes del negocio','Business settings'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y la ayuda.','Here you set up the public profile, contact form, website, branded documents and help.'],
-  actions:[[['Abrir el Centro de ayuda','Open the Help center'],'pro_company',{empresa:'ayuda'}]],prompts:[['Anote una tarea: completar el perfil público el lunes','Add a task: complete the public profile on Monday'],CALL]},
+ company:{title:['Ajustes del negocio','Business settings'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y las guías.','Here you set up the public profile, contact form, website, branded documents and guides.'],
+  actions:[[['Abrir las guías','Open the guides'],'pro_company',{empresa:'ayuda'}]],prompts:[['Anote una tarea: completar el perfil público el lunes','Add a task: complete the public profile on Monday'],CALL]},
  editions:{title:['Modo sencillo y módulos','Simple mode and modules'],explain:['Aquí ve qué herramientas están activas.','Here you see which tools are active.'],
   actions:[[['Abrir Modo sencillo y módulos','Open Simple mode and modules'],'pro_editions']],prompts:[CALL,VISIT]},
 };

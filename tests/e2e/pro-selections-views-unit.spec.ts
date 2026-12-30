@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {buildTrackerRows,filterTrackerRows,groupTrackerRows,parseCustomViews,sortTrackerRows,summarizeRooms,trackerColumns,trackerCsvRows,trackerViewColumns,trackerViews} from '../../src/lib/pro/selections-views';
-import {helpArticles} from '../../src/lib/pro/help-content';
+import {guides} from '../../src/lib/pro/help-content';
 
 // Row 62 - unit checks (no browser, server or database): tracker views, sorting, grouping, filters, room counters and CSV.
 const id=()=>crypto.randomUUID(),stamp='2026-11-20T10:00:00.000Z';
@@ -38,7 +38,7 @@ test('Row 62: custom views read defensively and keep only known columns',()=>{
  expect(parseCustomViews('not json')).toEqual([]);expect(parseCustomViews(null)).toEqual([]);
  expect(parseCustomViews(JSON.stringify([{id:'a',name:'Mía',columns:['item','zzz']},{id:'b',name:'',columns:['item']}]))).toEqual([{id:'a',name:'Mía',columns:['item']}]);
 });
-test('Row 74: help articles have unique keys and both languages',()=>{
- expect(new Set(helpArticles.map(a=>a.key)).size).toBe(helpArticles.length);
- for(const a of helpArticles){expect(a.title.es&&a.title.en&&a.body.es&&a.body.en).toBeTruthy();}
+test('Row 74: guides have unique keys and both languages',()=>{
+ expect(new Set(guides.map(a=>a.key)).size).toBe(guides.length);
+ for(const a of guides){expect(a.title.es&&a.title.en&&a.steps.every(step=>step.es&&step.en)).toBeTruthy();}
 });

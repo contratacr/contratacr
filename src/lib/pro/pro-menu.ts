@@ -1,5 +1,5 @@
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
-import {BarChart3,Bell,Boxes,Briefcase,Building2,MessageSquare,Settings,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,GraduationCap,Headset,House,IdCard,Images,Inbox,Layers,LayoutGrid,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
+import {BarChart3,Bell,BookOpen,Boxes,Briefcase,Building2,MessageSquare,Settings,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,Headset,House,IdCard,Images,Inbox,Layers,LayoutGrid,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
 import {proModuleVisible} from './hidden-modules';
 import {proDirectoryItems,proHubItemActive,type ProHubItem,type ProPlaceHub} from './hub-sections';
 
@@ -112,10 +112,9 @@ function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:
    {key:'notifications',label:s('Avisos','Notifications','Avisos y mensajes','Notifications and messages'),tab:'pro_notifications',icon:Bell},
    ...outside.filter(item=>item.group==='settings'),
   ]},
-  {key:'help',label:l('Ayuda','Help'),icon:LifeBuoy,hint:l('Centro de ayuda, formación y soporte','Help center, training and support'),items:[
-   // «Modo sencillo»: one row, «Ayuda» (it leads to training and support).
-   {key:'help_center',label:s('Centro de ayuda','Help center','Ayuda','Help'),...company('ayuda'),icon:LifeBuoy},
-   {key:'training',label:l('Formación','Training'),...company('formacion'),icon:GraduationCap,avanzado:true},
+  {key:'help',label:l('Ayuda','Help'),icon:LifeBuoy,hint:l('Guías paso a paso y soporte','Step-by-step guides and support'),items:[
+   // The help center and the training are one screen (2026-12-29); «formacion» still opens it. In «Modo sencillo» support is asked for from there.
+   {key:'help_center',label:s('Guías','Guides','Guías y soporte','Guides and support'),...company('ayuda'),icon:BookOpen},
    {key:'support',label:l('Soporte','Support'),...company('soporte'),icon:Headset,avanzado:true},
   ]},
  ];
@@ -136,7 +135,7 @@ export function proCompanyViewTitle(en:boolean,view:string|null,sencillo=false):
  const item=(sencillo?proMenuGroups(en,null,true).flatMap(group=>group.items).find(entry=>entry.tab==='pro_company'&&entry.extra?.empresa===view):undefined)??proMenuCatalog(en,null,false).flatMap(group=>group.items).find(entry=>entry.tab==='pro_company'&&entry.extra?.empresa===view);
  if(item)return item.label;
  // Old addresses still open these views; they keep a clear title. A hidden one names itself only to the test accounts, inside its screen.
- return view==='contactos'?(en?'Customers':'Clientes'):view==='articulos'?(en?'Products and services':'Productos y servicios'):view==='archivos'?(en?'Files':'Archivos'):view==='facturacion'?(en?'Invoices':'Cobros'):null;
+ return view==='contactos'?(en?'Customers':'Clientes'):view==='articulos'?(en?'Products and services':'Productos y servicios'):view==='archivos'?(en?'Files':'Archivos'):view==='formacion'?(en?'Guides':'Guías'):view==='facturacion'?(en?'Invoices':'Cobros'):null;
 }
 
 /** The group and entry of the current address (tab + parameters), for the title and «←» of a section. */

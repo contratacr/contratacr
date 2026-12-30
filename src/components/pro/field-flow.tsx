@@ -16,7 +16,7 @@ import {CifraQueCambia} from '@/components/dashboard/movimiento-panel';
 import {ProQuickContact} from './pro-phone-kit';
 import {navigatePro} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
-import {DEFAULT_WHATSAPP_TEMPLATES,FLOW_LABELS,FLOW_STEPS,WHATSAPP_TEMPLATE_KEYS,WHATSAPP_TEMPLATE_LABELS,fillTemplate,firstName,nextReviewDate,whatsappLogLine,whatsappUrl,type FlowStep,type TemplateVars,type TimelineRow,type WhatsAppTemplateKey,type WhatsAppTemplates} from '@/lib/pro/field-flow';
+import {DEFAULT_WHATSAPP_TEMPLATES,FLOW_LABELS,FLOW_STEPS,WHATSAPP_TEMPLATE_KEYS,whatsAppTemplateLabel,fillTemplate,firstName,nextReviewDate,whatsappLogLine,whatsappUrl,type FlowStep,type TemplateVars,type TimelineRow,type WhatsAppTemplateKey,type WhatsAppTemplates} from '@/lib/pro/field-flow';
 
 /**
  * «Mi negocio» sencillo (owner 2026-12-16; Jobber as the flow benchmark): WhatsApp click-to-send with a
@@ -50,7 +50,7 @@ export function WhatsAppSend({clientId,phone,template,vars,workId,label,primary=
  const en=useLocale()==='en',t=tr(en),{info,error}=useInfo(clientId??undefined);
  const text=info?fillTemplate(info.templates[template],{negocio:info.business.name,cliente:firstName(info.client?.name),...vars}):'';
  const url=info?whatsappUrl(phone||info.client?.phone,text):null;
- const name=label??(en?'WhatsApp: '+template.replace('_',' '):WHATSAPP_TEMPLATE_LABELS[template]);
+ const name=label??(whatsAppTemplateLabel(template,en));
  const look='inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-center text-sm font-semibold whitespace-normal break-words '+(primary?'border-[#1f8f4e] bg-[#1f8f4e] text-white':'border-[#d7e1ea] bg-white text-[#162543]');
  if(!info)return <span aria-hidden data-job-pending={error?undefined:''} className={look+' opacity-50'}><MessageCircle className="h-4 w-4 shrink-0"/>{name}</span>;
  if(!url)return <span data-pro-whatsapp-missing className="text-sm text-[#52627a]">{t('Para enviar por WhatsApp, agregue al cliente un teléfono de Costa Rica (8 dígitos).','To send by WhatsApp, add a Costa Rican phone (8 digits) to the customer.')}</span>;
@@ -138,7 +138,7 @@ export function FieldFlowSettings(){
   <div className="space-y-2.5">
    <h3 className="font-bold">{t('Mensajes de WhatsApp','WhatsApp messages')}</h3>
    <p className="text-sm text-[#52627a]">{t('Toque un mensaje para cambiarlo. Lo que está entre llaves, como {cliente} o {monto}, se llena solo al enviar.','Tap a message to change it. What is in braces, such as {cliente} or {monto}, is filled in when you send it.')}</p>
-   {WHATSAPP_TEMPLATE_KEYS.map(key=><FilaPlegable key={key} montada titulo={WHATSAPP_TEMPLATE_LABELS[key]}><Textarea aria-label={WHATSAPP_TEMPLATE_LABELS[key]} data-whatsapp-template-field={key} rows={5} maxLength={1000} value={texts[key]} onChange={event=>setTexts({...texts,[key]:event.target.value})}/>{texts[key]!==DEFAULT_WHATSAPP_TEMPLATES[key]&&<button type="button" className="min-h-11 text-sm font-semibold text-[#007aa0]" onClick={()=>setTexts({...texts,[key]:DEFAULT_WHATSAPP_TEMPLATES[key]})}>{t('Volver al mensaje original','Back to the original message')}</button>}</FilaPlegable>)}
+   {WHATSAPP_TEMPLATE_KEYS.map(key=><FilaPlegable key={key} montada titulo={whatsAppTemplateLabel(key,en)}><Textarea aria-label={whatsAppTemplateLabel(key,en)} data-whatsapp-template-field={key} rows={5} maxLength={1000} value={texts[key]} onChange={event=>setTexts({...texts,[key]:event.target.value})}/>{texts[key]!==DEFAULT_WHATSAPP_TEMPLATES[key]&&<button type="button" className="min-h-11 text-sm font-semibold text-[#007aa0]" onClick={()=>setTexts({...texts,[key]:DEFAULT_WHATSAPP_TEMPLATES[key]})}>{t('Volver al mensaje original','Back to the original message')}</button>}</FilaPlegable>)}
   </div>
   <FilaPlegable montada titulo={t('Estados del seguimiento','Tracking statuses')}><p className="mb-2 text-sm text-[#52627a]">{t('Lo que ve el cliente sobre su trabajo. Uno por línea, en orden: el penúltimo es "listo para entregar" y el último, "entregado".','What the customer sees about the work. One per line, in order: the one before last means ready and the last one, delivered.')}</p><Textarea aria-label={t('Estados del seguimiento','Tracking statuses')} data-tracking-statuses-field rows={6} value={statuses} onChange={event=>setStatuses(event.target.value)}/></FilaPlegable>
   <div className="flex flex-wrap items-center gap-3"><Button disabled={saving} onClick={()=>void save()}>{saving?t('Guardando…','Saving…'):t('Guardar mensajes y estados','Save messages and statuses')}</Button>{message&&<p role="status" className="text-sm">{message}</p>}</div>

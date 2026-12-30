@@ -1,3 +1,5 @@
+import type {Metadata} from 'next';
+import {getTranslations} from 'next-intl/server';
 import {notFound,redirect} from 'next/navigation';
 import {cookies} from 'next/headers';
 import {NegocioPanel} from '@/components/pro/negocio-panel';
@@ -9,6 +11,11 @@ import {JOB_SECTIONS,proJobCanonicalPath,validJobId} from '@/lib/pro/job-route';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 export const dynamic='force-dynamic';
+/** Same tab title as the rest of «Mi negocio» (it said «Mi panel»). */
+export async function generateMetadata({params}:{params:Promise<{locale:string}>}):Promise<Metadata>{
+ const {locale}=await params,t=await getTranslations({locale,namespace:'pageTitles'});
+ return {title:`${t('business')} | ContrataCR`,robots:{index:false,follow:false}};
+}
 /**
  * Round 9: the job page is its own route and document — /dashboard/pro/trabajo/<id>[/<section>] (ES/EN).
  * The Pro space renders the job workspace directly (no dialog). Screens read the address in its query

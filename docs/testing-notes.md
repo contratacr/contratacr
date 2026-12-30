@@ -7136,3 +7136,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] "English native, Spanish basic" queda igual.
 - [ ] Factura en dólares y "also in colones" sin tipo de cambio: sin fórmulas entre corchetes; pide el tipo de cambio.
 - [ ] Cotización con IVA y "quite los tomacorrientes": da el total nuevo (puede avisar que no contó el monto quitado).
+
+### Mi negocio: Guías (2026-12-29)
+
+- [ ] Menú, "Ayuda": "Guías" y "Soporte". En modo sencillo, una sola fila: "Guías y soporte".
+- [ ] "Guías" une el Centro de ayuda y Formación: 29 guías de 2 a 4 pasos, por sección del menú, con buscador y filtro. "Ir a esta pantalla" abre lo que explica.
+- [ ] Las direcciones de antes (`empresa=ayuda` y `empresa=formacion`) abren Guías.
+- [ ] No se ve ningún espacio de video: aparece solo en la guía que tenga el suyo (`video` en `src/lib/pro/help-content.ts`).
+- [ ] En modo sencillo salen menos guías y dicen "Trabajos" y "Cobros y pagos", como el menú.
+- [ ] En inglés, el menú, las cabeceras, los avisos y las guías no muestran textos en español.

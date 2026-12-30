@@ -17,7 +17,7 @@ export const SCREENS = {
   tasks: [[`${P}task-center.tsx`, "TaskCenter"]],
   reports: [[`${P}pro-reports.tsx`, "ProReports"], [`${P}lead-origin-metrics.tsx`, "LeadOriginMetrics"]],
   branding: [[`${P}document-branding.tsx`, "DocumentBrandingSettings"]],
-  help_center: [[`${P}pro-help-center.tsx`, "ProHelpCenter"]],
+  help_center: [[`${P}pro-guides.tsx`, "ProGuides"]],
   notifications: [[`${P}notification-center.tsx`, "NotificationCenter"]],
   editions: [[`${P}edition-settings.tsx`, "EditionSettings"]],
   "above every screen": [[`${P}panel-pro-sections.tsx`, "PanelProExtras"], [`${P}management-shell.tsx`, "ProManagementShell"]],

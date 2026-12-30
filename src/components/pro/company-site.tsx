@@ -20,7 +20,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 type Read={site:{slug:string;theme:SiteTheme;draft:SiteContent;customDomain:string|null;revision:number;publishedVersion:number|null;publishedAt:string|null;draftChanged:boolean}|null;
  versions:{version:number;publishedAt:string;theme:string}[];profile:SiteProfile;submissions:number;preview:PublicSite|null;defaults:{slug:string;content:SiteContent};domainMode:string};
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
-const sectionNames:Record<SiteSection['type'],[string,string]>={hero:['Portada','Hero'],services:['Servicios','Services'],portfolio:['Trabajos realizados (fotos de su perfil)','Success stories (your profile photos)'],reviews:['Reseñas de ContrataCR','ContrataCR reviews'],area:['Zona de servicio','Service area'],contact:['Formulario de solicitud','Request form']};
+const sectionNames:Record<SiteSection['type'],[string,string]>={hero:['Portada','Hero'],services:['Servicios','Services'],portfolio:['Trabajos realizados (fotos de su perfil)','Completed work (your profile photos)'],reviews:['Reseñas de ContrataCR','ContrataCR reviews'],area:['Zona de servicio','Service area'],contact:['Formulario de solicitud','Request form']};
 export function CompanySite(){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog();
  const [data,setData]=useState<Read|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');

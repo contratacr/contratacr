@@ -229,7 +229,7 @@ const SCREENS=[
  S('negocio','Proveedores','CompanyVendors'),S('negocio','Plantillas','FieldFlowSettings','CompanyTemplates'),S('negocio','Categorías','CompanyCategories'),S('negocio','Importar listas','CompanyCatalogs'),
  S('negocio','Perfil público','CompanyProfile'),S('negocio','Formulario de contacto','CompanyContactForm'),S('negocio','Sitio web','CompanySite'),S('negocio','Resultados de marketing','CompanyInsights'),
  S('negocio','Contabilidad','CompanyAccounting'),S('negocio','Documentos con su marca','DocumentBrandingSettings'),S('negocio','Factura electrónica','CompanyEinvoice'),S('negocio','Trabajos realizados','CompanyPortfolio'),
- S('negocio','Reuniones','MeetingTypes','CompanyMeetings'),S('negocio','Ayuda, formación y soporte','ProHelpCenter','ProTraining','ProSupport'),
+ S('negocio','Reuniones','MeetingTypes','CompanyMeetings'),S('negocio','Ayuda, formación y soporte','ProGuides','ProSupport'),
  S('negocio','Próximamente (correo, anuncios, integraciones, conectores, automatización)','CompanyMarketing','CompanyAdBuilder','CompanyIntegrations','CompanyConnectors','CompanyAutomation'),
  S('trabajo','Resumen y marco del trabajo','WorkOverview','WorkHeader','WorkSidebar','WorkFlowSteps','WorkQuoteNextStep','WorkTracking','WorkClientInvite','WorkAcceptedEstimate'),
  S('trabajo','Tareas','WorkTasks'),S('trabajo','Cronograma','ProjectSchedule','ScheduleLinksPanel'),S('trabajo','Presupuestos','ProjectEstimates'),S('trabajo','Facturas','WorkInvoices'),S('trabajo','Créditos','WorkCredits'),

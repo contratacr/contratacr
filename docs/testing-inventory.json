@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1723,
-    "controls": 7221,
+    "files": 1722,
+    "controls": 7215,
     "pages": 165,
     "handlers": 511,
-    "components": 950,
+    "components": 949,
     "hooks": 40,
-    "specs": 810
+    "specs": 809
   },
   "dashboardTabs": [
     "pro_tools",
@@ -2220,6 +2220,7 @@
       "group": "Panel y publicaciones",
       "route": "/[locale]/dashboard/pro/trabajo/[id]/[[...vista]]",
       "exports": [
+        "generateMetadata",
         "JobPage"
       ],
       "methods": [],
@@ -56373,7 +56374,7 @@
         {
           "line": 141,
           "tag": "Textarea",
-          "label": "{WHATSAPP_TEMPLATE_LABELS[key]}",
+          "label": "{whatsAppTemplateLabel(key,en)}",
           "handler": "{event=>setTexts({...texts,[key]:event.target.value})}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
@@ -67206,74 +67207,54 @@
       "priority": "P1"
     },
     {
-      "file": "src/components/pro/pro-help-center.tsx",
+      "file": "src/components/pro/pro-guides.tsx",
       "kind": "Componente",
-      "group": "Otros: clasificación manual pendiente",
+      "group": "Servicios, ayuda y legales",
       "route": null,
       "exports": [
-        "ProHelpCenter"
+        "ProGuides"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 16,
+          "line": 22,
           "tag": "ProSearchField",
-          "label": "{t('Ej.: cotización, cobro, equipo','For example: quote, payment, team')}",
+          "label": "{t('Ej.: cotización','E.g.: quote')}",
           "handler": "{setQuery}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 17,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>{setQuery(topic.query[en?'en':'es']);setArea('all');}}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 18,
+          "line": 23,
           "tag": "Desplegable",
-          "label": "{t('Explorar por función','Browse by feature')}",
+          "label": "{t('Sección','Section')}",
           "handler": "{event=>setArea(event.target.value as typeof area)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 20,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>navigatePro('pro_company',{empresa:'soporte'})}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 23,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>setOpen(expanded?null:a.key)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 24,
+          "line": 35,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>navigatePro(a.go.tab,a.go.params)}",
+          "handler": "{()=>go(guide.go)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 25,
-          "tag": "button",
+          "line": 39,
+          "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>navigatePro('pro_company',{empresa:view})}",
+          "handler": "{()=>navigatePro('pro_company',{empresa:'soporte'})}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
       "testIds": [],
-      "relatedSpecs": [],
+      "relatedSpecs": [
+        "tests/e2e/services.spec.ts",
+        "tests/e2e/about-guides.spec.ts",
+        "tests/e2e/public-smoke.spec.ts"
+      ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -67815,49 +67796,6 @@
       ],
       "methods": [],
       "controls": [],
-      "testIds": [],
-      "relatedSpecs": [],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
-      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
-      "coverage": "Alcance detallado pendiente de revisión; no certificado",
-      "priority": "P1"
-    },
-    {
-      "file": "src/components/pro/pro-training.tsx",
-      "kind": "Componente",
-      "group": "Otros: clasificación manual pendiente",
-      "route": null,
-      "exports": [
-        "ProTraining"
-      ],
-      "methods": [],
-      "controls": [
-        {
-          "line": 21,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>void load()}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 30,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>navigatePro(l.go.tab,l.go.params)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 30,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>void toggle(l.key,!ok)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
       "testIds": [],
       "relatedSpecs": [],
       "directReferences": [],
@@ -106006,6 +105944,15 @@
       ]
     },
     {
+      "file": "tests/e2e/pro-guias.spec.ts",
+      "cases": [
+        {
+          "line": 7,
+          "title": "`Guides: search, sections, steps and the screen of each one [${language}]`"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/pro-header-parity.spec.ts",
       "cases": [
         {
@@ -106015,28 +105962,6 @@
         {
           "line": 10,
           "title": "(page.viewportSize()?.width ?? 1366)>=1024"
-        }
-      ]
-    },
-    {
-      "file": "tests/e2e/pro-help-center-areas.spec.ts",
-      "cases": [
-        {
-          "line": 6,
-          "title": "`Help center categories [${language}]`"
-        }
-      ]
-    },
-    {
-      "file": "tests/e2e/pro-help-mobile-unit.spec.ts",
-      "cases": [
-        {
-          "line": 5,
-          "title": "'Help center: every article is bilingual, belongs to a known area, and the mobile app has its own category'"
-        },
-        {
-          "line": 13,
-          "title": "'Help center: every category has guides, every guide opens a known place, quick topics find results'"
         }
       ]
     },
@@ -108326,7 +108251,7 @@
       "cases": [
         {
           "line": 7,
-          "title": "`Round 13: help center, training and Pro support [${language}]`"
+          "title": "`Round 13: training marks and Pro support [${language}]`"
         }
       ]
     },
@@ -109096,7 +109021,7 @@
         },
         {
           "line": 41,
-          "title": "'Row 74: help articles have unique keys and both languages'"
+          "title": "'Row 74: guides have unique keys and both languages'"
         }
       ]
     },

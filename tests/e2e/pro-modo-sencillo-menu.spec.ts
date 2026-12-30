@@ -10,7 +10,7 @@ import {proMenuGroups} from '../../src/lib/pro/pro-menu';
 // Nada se borra: las direcciones de lo que se oculta siguen abriendo su pantalla, con su título y su «←».
 const SENCILLO:Record<string,string[]>={
  sales:['Solicitudes','Clientes','Citas','Cotizaciones','Trabajos','Cobros y pagos'],
- more:['Tareas','Gastos','Productos y servicios','Estadísticas de mi negocio','Documentos con su marca','Avisos y mensajes','Modo sencillo y módulos','Ayuda'],
+ more:['Tareas','Gastos','Productos y servicios','Estadísticas de mi negocio','Documentos con su marca','Avisos y mensajes','Modo sencillo y módulos','Guías y soporte'],
 };
 
 test('el menú sencillo tiene el recorrido central y «Más», y ninguna lleva al asistente viejo',()=>{
@@ -90,7 +90,7 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
    const llegada=new URL(page.url()).searchParams;expect(llegada.get('tab'),tab).toBe('pro_tools');expect(llegada.get('grupo'),tab).toBe(grupo);
   }
   // El título de la pantalla es el nombre de la entrada.
-  for(const [query,titulo] of [['tab=pro_billing','Cobros y pagos'],['tab=pro_projects','Trabajos'],['tab=pro_notifications','Avisos y mensajes'],['tab=pro_editions','Modo sencillo y módulos'],['tab=pro_company&empresa=ayuda','Ayuda']] as const){
+  for(const [query,titulo] of [['tab=pro_billing','Cobros y pagos'],['tab=pro_projects','Trabajos'],['tab=pro_notifications','Avisos y mensajes'],['tab=pro_editions','Modo sencillo y módulos'],['tab=pro_company&empresa=ayuda','Guías y soporte']] as const){
    await gotoOK(page,'/es/dashboard/pro?'+query);
    await expect(proSpaceTitle(page),query).toHaveText(titulo,{timeout:60000});
   }

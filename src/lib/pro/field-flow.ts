@@ -17,6 +17,12 @@ export const WHATSAPP_TEMPLATE_LABELS:Record<WhatsAppTemplateKey,string>={
  quote:'Enviar cotización',reminder:'Recordatorio de cita',on_way:'Voy en camino',invoice:'Enviar cobro',
  payment_reminder:'Recordatorio de pago',receipt:'Confirmar pago recibido',review:'Pedir reseña',tracking:'Enlace de seguimiento',tracking_update:'Aviso de avance',
 };
+export const WHATSAPP_TEMPLATE_LABELS_EN:Record<WhatsAppTemplateKey,string>={
+ quote:'Send quote',reminder:'Appointment reminder',on_way:'On my way',invoice:'Send invoice',
+ payment_reminder:'Payment reminder',receipt:'Confirm payment received',review:'Ask for a review',tracking:'Tracking link',tracking_update:'Progress update',
+};
+/** The name of a message in the language of the person; its text stays as the business wrote it, for its customers. */
+export const whatsAppTemplateLabel=(key:WhatsAppTemplateKey,en:boolean)=>(en?WHATSAPP_TEMPLATE_LABELS_EN:WHATSAPP_TEMPLATE_LABELS)[key];
 
 export const DEFAULT_WHATSAPP_TEMPLATES:WhatsAppTemplates={
  quote:'Buen día, {cliente}. Le saluda {negocio}. Le comparto la cotización por {monto}. Quedo atento a cualquier consulta. Puede verla aquí: {enlace}',

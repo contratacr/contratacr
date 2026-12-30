@@ -11,7 +11,7 @@ import {reconnectingImport} from '@/lib/reconnecting-import';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
-import {navigatePro,pushProParams,pushProPath} from '@/lib/pro/navigation';
+import {navigatePro,pushProParams,pushProPath,replaceProParams} from '@/lib/pro/navigation';
 import {useProSearchParams} from './use-pro-search-params';
 import {CatalogOrganizations} from './catalog-organizations';
 import {ServicePackageManager} from './service-packages';
@@ -42,8 +42,7 @@ const CompanyMarketing=dynamic(()=>reconnectingImport(()=>import('./company-mark
 const CompanyAdBuilder=dynamic(()=>reconnectingImport(()=>import('./company-ad-builder')).then(m=>m.CompanyAdBuilder),{loading:ViewLoading});
 const CompanyInsights=dynamic(()=>reconnectingImport(()=>import('./company-insights')).then(m=>m.CompanyInsights),{loading:ViewLoading});
 const CompanyPortfolio=dynamic(()=>reconnectingImport(()=>import('./company-portfolio')).then(m=>m.CompanyPortfolio),{loading:ViewLoading});
-const ProHelpCenter=dynamic(()=>reconnectingImport(()=>import('./pro-help-center')).then(m=>m.ProHelpCenter),{loading:ViewLoading});
-const ProTraining=dynamic(()=>reconnectingImport(()=>import('./pro-training')).then(m=>m.ProTraining),{loading:ViewLoading});
+const ProGuides=dynamic(()=>reconnectingImport(()=>import('./pro-guides')).then(m=>m.ProGuides),{loading:ViewLoading});
 const ProSupport=dynamic(()=>reconnectingImport(()=>import('./pro-support')).then(m=>m.ProSupport),{loading:ViewLoading});
 const PaymentReconciliation=dynamic(()=>reconnectingImport(()=>import('./payment-reconciliation')).then(m=>m.PaymentReconciliation),{loading:ViewLoading});
 
@@ -73,8 +72,8 @@ const views:Record<CompanyView,{label:Copy;title:Copy;description:Copy}>={
  contabilidad:{label:{es:'Contabilidad',en:'Accounting'},title:{es:'Contabilidad',en:'Accounting'},description:{es:'Descargue sus cobros, pagos y clientes para su contador.',en:'Download your invoices, payments and customers for your accountant.'}},
  documentos:{label:{es:'Documentos con su marca',en:'Branded documents'},title:{es:'Documentos con su marca',en:'Branded documents'},description:{es:'Su logo y colores en los documentos que imprime.',en:'Your logo and colors on the documents you print.'}},
  casos:{label:{es:'Trabajos realizados y métricas',en:'Completed work and metrics'},title:{es:'Trabajos realizados y métricas del perfil',en:'Completed work and profile metrics'},description:{es:'Publique un proyecto terminado en su perfil, con el consentimiento de su cliente, y vea cuántas visitas se vuelven solicitudes y proyectos.',en:'Publish a finished project on your profile, with your customer\'s consent, and see how many visits turn into requests and projects.'}},
- ayuda:{label:{es:'Centro de ayuda',en:'Help center'},title:{es:'Centro de ayuda',en:'Help center'},description:{es:'',en:''}},
- formacion:{label:{es:'Formación',en:'Training'},title:{es:'Formación',en:'Training'},description:{es:'',en:''}},
+ ayuda:{label:{es:'Guías',en:'Guides'},title:{es:'Guías',en:'Guides'},description:{es:'',en:''}},
+ formacion:{label:{es:'Guías',en:'Guides'},title:{es:'Guías',en:'Guides'},description:{es:'',en:''}},
  soporte:{label:{es:'Soporte',en:'Support'},title:{es:'Soporte',en:'Support'},description:{es:'',en:''}},
  // Ronda F2-A: electronic invoicing (provider, mode, emisor, branch/terminal, received documents).
  facturacion:{label:{es:'Facturación electrónica',en:'Electronic invoicing'},title:{es:'Facturación electrónica',en:'Electronic invoicing'},description:{es:'Proveedor y modo de la factura electrónica, datos del emisor, sucursal, terminal y actividad, y respuestas a los comprobantes que le envían sus proveedores.',en:'Electronic invoice provider and mode, issuer details, branch, terminal and activity, and answers to the documents your suppliers send you.'}},
@@ -95,6 +94,8 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
  const meta=views[view];
  // The screen is named as its menu entry (contrato visual, section 2): one name per screen, never a second one in the body.
  const title=proCompanyViewTitle(en,view)??l(meta.title);
+ // An old address of the training opens the guides under their own address, so the menu marks them.
+ useEffect(()=>{if(view==='formacion')replaceProParams({empresa:'ayuda'});},[view]);
  useEffect(()=>{if(pendingImport!==view)return;pendingImport=null;pushProParams({importar:'1'});},[view]);
  return <div data-company-hub={view} className="min-w-0 space-y-5">
   {/* Owner 2026-12-11: every view is an entry of the Pro menu (Negocio, Marketing, Configuración, Ayuda),
@@ -123,8 +124,7 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='documentos'&&user&&<DocumentBrandingSettings key={user.id}/>}
    {view==='facturacion'&&user&&<EinvoiceGate><CompanyEinvoice key={user.id}/></EinvoiceGate>}
    {view==='casos'&&user&&<CompanyPortfolio key={user.id}/>}
-   {view==='ayuda'&&user&&<ProHelpCenter key={user.id}/>}
-   {view==='formacion'&&user&&<ProTraining key={user.id}/>}
+   {(view==='ayuda'||view==='formacion')&&user&&<ProGuides/>}
    {view==='soporte'&&user&&<ProSupport key={user.id}/>}
   </section>
  </div>;
