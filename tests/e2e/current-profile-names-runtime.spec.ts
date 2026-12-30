@@ -50,7 +50,7 @@ function setup(options: { authorized?: boolean; profileError?: boolean } = {}) {
     "@/lib/support/firmar-adjuntos":{firmarAdjuntos: async (_db: unknown, rows: unknown) => rows },
     // These tests only read: nothing is sent and the copies in D1 are off, as in production.
     "@/lib/direct-chat/envio": {}, "@/lib/support/envio": {}, "@/lib/support/adjuntos": {}, "@/lib/support/claim-guest-tickets": { claimGuestTicketsByEmail: async () => 0 },
-    "@/lib/data-d1": { refreshAreas: async () => {}, writeArea: async (_area: string, write: () => unknown) => write() },
+    "@/lib/data-d1": { refreshAreas: async () => {}, writeArea: async (_area: string, write: () => unknown) => write(), areaWasFirst: () => false, settleArea: async () => {} },
     "@/lib/account/copia": { casoDeLaCopia: async () => null, casosDeLaCopia: async () => null, cuentaQueNoLee: async () => null },
   };
   const admin = load("src/app/api/admin/support/route.ts", mocks);

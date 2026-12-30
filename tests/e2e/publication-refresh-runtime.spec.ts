@@ -27,6 +27,8 @@ function harness() {
       useEffect: (fn: () => void) => effects.push(fn),
       useRef: (value: unknown) => refs[cursor++] ?? (refs[cursor - 1] = { current: value }),
       useCallback: (fn: unknown) => fn,
+      // The hook only keeps which key failed; no read fails here.
+      useState: (value: unknown) => [value, () => {}],
       useSyncExternalStore: () => [],
     },
     "next/navigation": { useRouter: () => router, usePathname: () => pathname },

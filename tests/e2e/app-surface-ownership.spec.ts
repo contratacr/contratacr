@@ -30,6 +30,7 @@ function appRoute(file: string, terminal: "page.tsx" | "route.ts") {
 // corre en cada push). La prueba de más abajo compara las dos y falla si se
 // separan: antes se editaba una sola y la otra se enteraba semanas después.
 const pageRules: OwnershipRule[] = [
+  { match: /^\/\[locale\]\/preguntar-a-negocios$/, owner: "preguntar-a-negocios.spec.ts" },
   { match: /^\/\[locale\]\/seguimiento\/\[token\]$/, owner: "pro-client-history.spec.ts" },
   { match: /^\/\[locale\]\/continuar-perfil$/, owner: "profile-reminder.spec.ts" },
   // Multivertical directory (local Pro, M1): staff queue of the directory inside the admin area.
@@ -106,6 +107,10 @@ const pageRules: OwnershipRule[] = [
 ];
 
 const handlerRules: OwnershipRule[] = [
+  { match: /^\/api\/pro\/private-estimate-links$/, owner: "cotizacion-por-enlace.spec.ts" },
+  { match: /^\/api\/cuentas\/v1\/\[\.\.\.ruta\]$/, owner: "auth-support.spec.ts" },
+  { match: /^\/api\/preguntar-a-negocios$/, owner: "preguntar-a-negocios.spec.ts" },
+  { match: /^\/api\/(?:admin\/)?reviews\/fotos(?:\/\[id\])?$/, owner: "pro-review-photos.spec.ts" },
   { match: /^\/api\/internal\/pro\/appointment-reminders-tick$/, owner: "pro-digest-scheduler.spec.ts" },
   { match: /^\/api\/pro\/(?:field-flow|work-tracking)$/, owner: "pro-client-history.spec.ts" },
   { match: /^\/api\/direct-chat\/voz(?:\/|$)/, owner: "chat-notas-de-voz.spec.ts" },

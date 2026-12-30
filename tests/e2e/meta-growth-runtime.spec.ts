@@ -183,6 +183,7 @@ test("follow-up records a hire only on the client's explicit confirmation", asyn
    // The copy in D1 is off: the answer is written in Supabase, as in production.
    "@/lib/api-failure":{respuestaDeFallo:()=>NextResponse.json({error:"x"},{status:500})},
    "@/lib/contact/no-response-server":{afterFollowupAnswer:async()=>{}},
+   "@/lib/reviews/fotos-servidor":{fotosDeResenas:async()=>new Map()},
    "@/lib/contact/seguimientos-copia":{personaDelSeguimiento:async()=>({userId:"client"}),seguimientoPendiente:async()=>null,seguimientosEnCopia:()=>false},
    "@/lib/contact/seguimientos-escritura":{contactosAlDia:async()=>true},
    "@/lib/data-d1":{refreshAreas:async()=>{},writeArea:async (_area:string,write:()=>unknown)=>write()},
