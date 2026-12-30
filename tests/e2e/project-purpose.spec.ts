@@ -8,10 +8,13 @@ for (const locale of ['es', 'en'] as const) {
     await expect(page.locator('#publish-project-title')).toHaveText(locale === 'es' ? 'Cuéntenos qué necesita' : 'Tell us what you need');
     await expect(page.getByText(locale === 'es' ? 'Publique el trabajo que necesita para recibir contactos de profesionales.' : 'Post the work you need done so professionals can contact you.')).toHaveCount(0);
     await expect(page.getByRole('link', { name: locale === 'es' ? '¿Quiere ofrecer sus servicios? Agréguelos a su perfil.' : 'Want to offer your services? Add them to your profile.' })).toHaveCount(0);
+    // One sentence first; whoever prefers it picks the service from the list (e7ae5b84, 2026-12-28).
+    await expect(page.getByLabel(locale === 'es' ? '¿Qué necesita?' : 'What do you need?', { exact: true })).toBeVisible();
     await expect(page.getByText(locale === 'es' ? '¿Qué servicio necesita?' : 'What service do you need?')).toBeVisible();
-    await expect(page.getByText(locale === 'es' ? '¿Qué necesita que haga el profesional?' : 'What do you need the professional to do?')).toBeVisible();
-    await expect(page.getByPlaceholder(locale === 'es' ? 'Ej.: Necesito reparar una moto que no enciende.' : 'e.g. I need to repair a motorcycle that won’t start.')).toBeVisible();
-    await expect(page.getByRole('button', { name: locale === 'es' ? 'Publicar solicitud' : 'Post request', exact: true })).toBeVisible();
+    await expect(page.getByPlaceholder(locale === 'es' ? 'Ej.: Busco quien repare lavadora a domicilio en Grecia' : 'E.g. Looking for someone to repair a washing machine at home in Grecia')).toBeVisible();
+    await expect(page.locator('[data-publicar-paso="1"]')).toBeVisible();
+    // Nothing goes on without a service.
+    await expect(page.getByRole('button', { name: locale === 'es' ? 'Siguiente' : 'Next', exact: true })).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
