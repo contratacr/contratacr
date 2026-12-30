@@ -1,6 +1,7 @@
 "use client";
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {CatalogItemExtras} from './catalog-item-extras';
+import {EsqueletoDeSeccion} from './esqueleto-de-seccion';
 import {CatalogItemSpecs} from './catalog-item-specs';
 import {CatalogItemPricing} from './catalog-item-pricing';
 import {CatalogItemKind} from './catalog-item-kind';
@@ -919,7 +920,7 @@ export function BusinessPanel({
               renderTrigger={open=><ProSectionActions><CardActionsMenu label={ux("sectionActions")} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={saving?[]:[
                 {label:tr("Importar CSV","Import CSV"),onClick:open},
                 ...(section==="Clientes"?[{label:tr("Organizar clientes (vCard, duplicados, etiquetas)","Organize customers (vCard, duplicates, tags)"),onClick:()=>pushProParams({organizarClientes:"1"})}]:[]),
-                ...(section==="Inventario"?[{label:tr("Agregar desde enlace","Add from link"),onClick:()=>window.dispatchEvent(new Event(PRODUCT_CLIPPER_OPEN))},{label:tr("Administrar categorías","Manage categories"),onClick:()=>pushProParams({organizar:"product_category"})}]:[]),
+                ...(section==="Inventario"?[{label:tr("Agregar desde enlace","Add from link"),onClick:()=>window.dispatchEvent(new Event(PRODUCT_CLIPPER_OPEN))},{label:tr("Administrar etiquetas","Manage tags"),onClick:()=>pushProParams({organizar:"product_category"})}]:[]),
                 ...(list.length?[{label:tr("Exportar vista · CSV para Excel","Export view · CSV for Excel"),onClick:()=>void exportView()}]:[])
               ]}/></ProSectionActions>}/>
         )}
@@ -945,7 +946,7 @@ export function BusinessPanel({
       )}
       {quoteError && <p role="alert">{quoteError}</p>}
       {!ready && !error ? (
-        <PanelListSkeleton rows={3} compacto withSearch />
+        <EsqueletoDeSeccion partes={section==="Agenda"?["pestanas","filas"]:["pestanas","buscar","filas"]} />
       ) : (
         <>
           {section === "Agenda" && <>
@@ -1372,7 +1373,7 @@ export function BusinessPanel({
                   )}
                 {catalogItemType!=="service"&&input("minimum", tr("Mínimo", "Minimum"), "number", false)}
                 {input("cost", tr("Costo unitario ₡", "Unit cost ₡"), "number", false)}
-                <FilaPlegable montada titulo={tr("Datos del catálogo (opcionales)","Catalog details (optional)")}><div className="mt-4 grid gap-4">{input("sku",tr("Código","Code"),"text",false)}<OrganizationSelect kind="product_category" name="category" value={value("category")} label={tr("Categoría","Category")} disabled={saving} onChange={next=>changeOrganization("category",next)}/>{input("unit",tr("Unidad de medida","Unit of measure"),"text",false)}</div></FilaPlegable>{!PRO_EINVOICE_VISIBLE&&!value("cabys")?null:<FilaPlegable montada titulo={tr("Código del catálogo de bienes y servicios (opcional)","Tax reference (optional)")} atributos={{"data-product-fiscal-reference":""}}><div className="mt-4">{input("cabys",tr("Código CABYS","CABYS code"),"text",false)}</div><p className="mt-3 text-xs text-[#68778d]">{tr("CABYS se guarda como referencia; no valida la clasificación.","CABYS is saved for reference; this does not validate the classification.")}</p></FilaPlegable>}
+                <FilaPlegable montada titulo={tr("Datos del catálogo (opcionales)","Catalog details (optional)")}><div className="mt-4 grid gap-4">{input("sku",tr("Código","Code"),"text",false)}<OrganizationSelect kind="product_category" name="category" value={value("category")} label={tr("Etiqueta","Tag")} disabled={saving} onChange={next=>changeOrganization("category",next)}/>{input("unit",tr("Unidad de medida","Unit of measure"),"text",false)}</div></FilaPlegable>{!PRO_EINVOICE_VISIBLE&&!value("cabys")?null:<FilaPlegable montada titulo={tr("Código del catálogo de bienes y servicios (opcional)","Tax reference (optional)")} atributos={{"data-product-fiscal-reference":""}}><div className="mt-4">{input("cabys",tr("Código CABYS","CABYS code"),"text",false)}</div><p className="mt-3 text-xs text-[#68778d]">{tr("CABYS se guarda como referencia; no valida la clasificación.","CABYS is saved for reference; this does not validate the classification.")}</p></FilaPlegable>}
                 </ProMoreOptions>
               </>
             )}

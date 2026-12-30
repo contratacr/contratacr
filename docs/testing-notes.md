@@ -7160,7 +7160,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ### Mi negocio: Guías (2026-12-29)
 
 - [ ] Menú, "Ayuda": "Guías" y "Soporte". En modo sencillo, una sola fila: "Guías y soporte".
-- [ ] "Guías" une el Centro de ayuda y Formación: 29 guías de 2 a 4 pasos, por sección del menú, con buscador y filtro. "Ir a esta pantalla" abre lo que explica.
+- [ ] "Guías" une el Centro de ayuda y Formación: 30 guías de 2 a 4 pasos, por sección del menú, con buscador y filtro. "Ir a esta pantalla" abre lo que explica.
 - [ ] Las direcciones de antes (`empresa=ayuda` y `empresa=formacion`) abren Guías.
 - [ ] No se ve ningún espacio de video: aparece solo en la guía que tenga el suyo (`video` en `src/lib/pro/help-content.ts`).
 - [ ] En modo sencillo salen menos guías y dicen "Trabajos" y "Cobros y pagos", como el menú.
@@ -7173,3 +7173,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Currículum dictado con "primero:", "de idiomas ponga...", "ármelo": nada de eso sale en el texto.
 - [ ] Cotización con "quite ..." : el total nuevo, sin "No conté" por el monto quitado.
 - [ ] Currículum con un trabajo con años y luego "también hice ...": el segundo no toma el lugar ni los años del primero.
+
+### Mi negocio: carga y Etiquetas (2026-12-29)
+
+- [ ] Abrir cada sección con una conexión lenta: el esqueleto sale desde el primer momento, no hay pantalla en blanco y la lista queda donde estaba el esqueleto.
+- [ ] Inicio: los pasos y los tres botones salen de una vez; lo de hoy, los seguimientos y las sugerencias aparecen juntos. Si algo tarda más de 6 segundos, sale lo que ya llegó, con un esqueleto debajo.
+- [ ] Menú, Configuración: "Etiquetas" ("Tags" en inglés), antes "Categorías". El mismo nombre en su pantalla, en "Administrar etiquetas" y en el campo del producto.
+- [ ] Guías tiene "Ordenar con etiquetas".

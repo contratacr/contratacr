@@ -15,7 +15,7 @@ function useCopy(){const translate=useTranslations('ProCatalogOrganizations');re
 const inputClass='min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm';
 export function OrganizationSelect({kind,value,onChange,label,disabled=false,name}:{kind:OrganizationKind;value:string;onChange:(value:string)=>void;label:string;disabled?:boolean;name?:string}){
  const en=useLocale()==='en',copy=useCopy(),[optionsVersion,setOptionsVersion]=useState(0),[choicesOpen,setChoicesOpen]=useState(false);
- const chooseLabel=kind==='client_group'?(en?'Choose saved group':'Elegir grupo guardado'):(en?'Choose saved category':'Elegir categoría guardada'),optionsLabel=kind==='client_group'?(en?'Saved groups':'Grupos guardados'):(en?'Saved categories':'Categorías guardadas');
+ const chooseLabel=kind==='client_group'?(en?'Choose saved group':'Elegir grupo guardado'):(en?'Choose saved tag':'Elegir etiqueta guardada'),optionsLabel=kind==='client_group'?(en?'Saved groups':'Grupos guardados'):(en?'Saved tags':'Etiquetas guardadas');
  useEffect(()=>{const refresh=(event:Event)=>{if((event as CustomEvent).detail===kind)setOptionsVersion(value=>value+1);};window.addEventListener('ccr:pro-catalog-organizations-changed',refresh);return()=>window.removeEventListener('ccr:pro-catalog-organizations-changed',refresh);},[kind]);
  return <div className="space-y-2" data-organization-select={kind}>
  <label className="block text-sm font-semibold">{label}<input name={name} aria-label={label} className={inputClass+' mt-1'} value={value} maxLength={80} disabled={disabled} onChange={e=>onChange(e.target.value)}/></label>

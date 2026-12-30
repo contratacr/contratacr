@@ -15,6 +15,7 @@ import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
 import { useSiteFeatures } from "@/components/site-features";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { PanelBodyReady } from "@/components/ui/section-skeletons";
+import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { cabeceraLlevaAsistente } from "@/lib/asistente/donde-se-muestra";
 import { documentoRecienAbierto, iniciarSeccionArriba } from "@/lib/ir-al-inicio";
 import { useDarkStatusBar } from "@/lib/native-status-bar";
@@ -33,6 +34,7 @@ import { openProMenuItem } from "./management-shell";
 import { ProSectionLoading } from "./pro-section-loading";
 import { BarraDelNegocio } from "./barra-del-negocio";
 import { FirstSteps, HomeStepsBar } from "./home-guide";
+import { EsqueletoDeHoy } from "./esqueleto-de-seccion";
 import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
@@ -204,7 +206,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   const lista = <ListaDelPanel etiqueta={t("menu")} grupos={grupos} inicio={enInicio} rutaInicio={`${base}/pro?tab=pro_tools`} textoInicio={proMenuStartLabel(en)} activo={activo} direccion={direccion} alTocar={alTocar} />;
 
   // The home paints its first actions with the page; what there is for today comes after (simple-workspace.tsx).
-  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><HomeStepsBar /><ProStartButtons /></section> : null), [inicio]);
+  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><HomeStepsBar /><ProStartButtons /><EsqueletoDeHoy /></section> : null), [inicio]);
 
   return (
     <div data-independent-pro data-negocio-panel className="min-h-screen bg-white text-[#162543] lg:flex">
@@ -262,7 +264,8 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
               <ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
                 <FirstSteps.Provider value={inicial.pasos}><PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
-                  <NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} />
+                  {/* Outside the lazy body: its own wait is in the first HTML too, and nothing goes blank when one skeleton relieves the other. */}
+                  <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} /></EsqueletosSinEspera>
                 </PanelBodyReady.Provider></FirstSteps.Provider>
                 <EnPanelDeNegocio.Provider value={true}>
                   {/* The restaurant's own links are in the menu. */}

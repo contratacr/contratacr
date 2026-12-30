@@ -13,7 +13,8 @@ import {FinanceReportTabs} from './round11-finance';
 import {ExtraReportTabs} from './pro-reports-extra';
 import {LedgerReportTabs} from './payables-cashflow';
 import {SavedReports} from './saved-reports';
-import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
+import {EsqueletoDeSeccion} from './esqueleto-de-seccion';
+import {PanelEmptyState} from '@/components/ui/content-loading';
 import {Desplegable} from '@/components/ui/desplegable';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {FechaDeFiltro} from './fecha-de-filtro';
@@ -66,7 +67,7 @@ function ReportsSession({actor}:{actor:string}){
   </div>
   {denied?<p role="status" data-pro-report-denied className="text-sm text-[#52627a]">{t('Su rol en este negocio no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>
   :error?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el reporte.','Could not load the report.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-  :!data?<PanelListSkeleton compacto rows={3} />
+  :!data?<EsqueletoDeSeccion partes={['cifras','tarjetas']}/>
   :<>
    {tab!=='cashflow'&&tab!=='income'&&(range!=='all'||data.truncated)&&<p className="text-[13px] text-[#52627a]">{period}{data.truncated?' · '+t('Se muestran los 200 proyectos más recientes.','Showing the 200 most recent projects.'):''}</p>}
    {tab==='timeMember'||tab==='timeProject'||tab==='selections'?<ExtraReportTabs actor={actor} tab={tab} from={from} to={to} en={en}/>:tab==='payables'||tab==='cashflow'||tab==='income'?<LedgerReportTabs actor={actor} tab={tab} from={from} to={to}/>:tab==='customers'||tab==='payments'||tab==='vat'?<FinanceReportTabs actor={actor} tab={tab} from={from} to={to}/>:tab==='financial'?<div className="space-y-4">

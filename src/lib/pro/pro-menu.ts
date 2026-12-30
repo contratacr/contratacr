@@ -105,7 +105,7 @@ function proMenuCatalog(en:boolean,placeHub:ProPlaceHub|null|undefined,sencillo:
    {key:'editions',label:l('Modo sencillo y módulos','Simple mode and modules'),tab:'pro_editions',icon:Layers},
    {key:'branding',label:l('Documentos con su marca','Branded documents'),...company('documentos'),icon:Palette},
    {key:'templates',label:l('Plantillas','Templates'),...company('plantillas'),icon:LayoutTemplate,avanzado:true},
-   {key:'categories',label:l('Categorías','Categories'),...company('categorias'),icon:Tags,avanzado:true},
+   {key:'categories',label:l('Etiquetas','Tags'),...company('categorias'),icon:Tags,avanzado:true},
    {key:'imports',label:l('Importar listas','Import lists'),...company('catalogos'),icon:FileSpreadsheet,avanzado:true},
    {key:'preparation',label:l('Preparar visitas','Visit preparation'),tab:'pro_tools',extra:{prepararVisita:'1'},preparation:true,icon:MapPinned,avanzado:true},
    {key:'meetings',label:l('Reuniones','Meetings'),...company('reuniones'),icon:Video,avanzado:true},

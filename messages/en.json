@@ -4066,7 +4066,7 @@
     "discardDescription": "The pending name or change has not been saved yet.",
     "discardLabel": "Leave without saving",
     "groups": "Manage customer groups",
-    "categories": "Manage categories",
+    "categories": "Manage tags",
     "notice": "Choose the new name when editing a record to change its assignment.",
     "active": "Active",
     "archived": "Archived",
