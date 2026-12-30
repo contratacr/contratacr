@@ -2,6 +2,8 @@
 // for each route file, and Turbopack writes the shared modules again for many of them: the 290 routes of /api/pro were a third
 // of the aux Worker. In the build of a split Worker this script turns the route files of a folder into plain modules
 // (`route.ts` -> `ruta.ts`, same folder, same code) and writes one catch-all route that loads the one that was asked.
+// The routes of /api in the main Worker and those of the assistant are loaded with require(), so each shared module is written once
+// (TOGETHER, below); /api/pro in the aux Worker is loaded with import().
 // The addresses, the methods, the 405 and the OPTIONS answers stay the same. It runs from `npm run cloudflare:build`, does nothing
 // outside a split build, and changes files: only in CI or in a disposable copy, like select-worker-routes.mjs.
 // Left alone: routes with [parameters] or with settings of their own (dynamic, maxDuration…).
@@ -111,7 +113,7 @@ export function group(worker) {
     if (paths.length < 2) continue;
     toModules(all, paths.map((path) => `${base}/${path}`));
     mkdirSync(`${root}[...ruta]`);
-    writeFileSync(`${root}[...ruta]/route.ts`, groupedRoute(paths.sort(), base));
+    writeFileSync(`${root}[...ruta]/route.ts`, groupedRoute(paths.sort(), base, base === "api"));
     done.push({ base, paths });
   }
   for (const base of TOGETHER[worker] ?? []) {

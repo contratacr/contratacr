@@ -7433,3 +7433,8 @@ Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/
 
 - [ ] Administración, Empleos, Promociones y Solicitudes: salen todas, de la más nueva a la más vieja, y el total no cambia.
 - [ ] Administración, Campañas: la simulación de correos automáticos da las mismas cifras que antes.
+
+## 2026-12-30 — Peso del Worker principal y plan de producción
+
+- Las rutas de `/api` del Worker principal se cargan con `require()` (`scripts/cloudflare/group-api-routes.mjs`): 7 214,89 → 7 021 KiB comprimidos. Probar en test que las APIs del sitio contestan igual y mirar el tiempo de CPU del primer pedido después de publicar.
+- `scripts/ci/partes-produccion.json`: 993, 994 y 995 esperan con `contacto` (usan funciones de 931/932). Moderación, empleos y solicitudes no se pueden encender en producción hasta decidir sobre 931/932.
