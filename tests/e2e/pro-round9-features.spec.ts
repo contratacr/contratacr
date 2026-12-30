@@ -45,19 +45,19 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_hours`,en);const hours=page.locator('[data-time-report]');await hours.locator('[data-pro-hours-views]').getByRole('button',{name:tr('Todas las horas','All hours'),exact:true}).click({timeout:90000});
   await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h 45 min',{timeout:90000});
   await expect(hours.locator('[data-time-report-row]')).toHaveCount(2);await expect(hours.locator('[data-time-report-group="work"] li')).toHaveCount(2);
-  await elegir(hours.getByLabel(tr('Proyecto','Job'),{exact:true}),secondWork);await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('45 min',{timeout:30000});await expect(hours.locator('[data-time-report-row]')).toHaveCount(1);
-  await elegir(hours.getByLabel(tr('Proyecto','Job'),{exact:true}),'');await elegir(hours.getByLabel(tr('Se cobra al cliente','Billable'),{exact:true}),'billable');await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h',{timeout:30000});
+  await elegir(hours.getByLabel(tr('Proyecto','Project'),{exact:true}),secondWork);await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('45 min',{timeout:30000});await expect(hours.locator('[data-time-report-row]')).toHaveCount(1);
+  await elegir(hours.getByLabel(tr('Proyecto','Project'),{exact:true}),'');await elegir(hours.getByLabel(tr('Se cobra al cliente','Billable'),{exact:true}),'billable');await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h',{timeout:30000});
   await expect(hours.locator('[data-time-report-total="amount"]')).toContainText('30');
   const csv=await page.request.get('/api/pro/time-report?'+new URLSearchParams({from:today,to:today,billable:'billable',format:'csv',lang:language}));expect(csv.status()).toBe(200);expect(csv.headers()['content-type']).toContain('text/csv');
-  const text=(await csv.text()).replace(/^﻿/,'');expect(text.split('\r\n')[0]).toBe(tr('Fecha;Proyecto;Persona;Actividad;Minutos;Horas;Cobrable;Monto cobrable (CRC);Costo (CRC);Origen;Nota','Date;Job;Person;Activity;Minutes;Hours;Billable;Billable amount (CRC);Cost (CRC);Source;Note'));expect(text).toContain('Remodelación de cocina '+id);expect(text).not.toContain('Techo '+id);expect(text).toContain('30000.00');
+  const text=(await csv.text()).replace(/^﻿/,'');expect(text.split('\r\n')[0]).toBe(tr('Fecha;Proyecto;Persona;Actividad;Minutos;Horas;Cobrable;Monto cobrable (CRC);Costo (CRC);Origen;Nota','Date;Project;Person;Activity;Minutes;Hours;Billable;Billable amount (CRC);Cost (CRC);Source;Note'));expect(text).toContain('Remodelación de cocina '+id);expect(text).not.toContain('Techo '+id);expect(text).toContain('30000.00');
   expect((await page.request.get('/api/pro/time-report?from=2020-01-01&to=2022-01-01')).status()).toBe(400);
   await expectNoHorizontalOverflow(page);await shot(page,`r9-hours-${language}`,project);
   // (2) Task center: filter by job and responsible, overdue highlight, bulk reassign through the task writer.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);const center=page.locator('section').filter({has:page.getByRole('group',{name:tr('Estado de tareas','Task status'),exact:true})}).first();
   const overdueRow=page.locator(`[data-task-center-item="${t1}"]`).filter({visible:true});await expect(overdueRow).toHaveAttribute('data-task-center-overdue','',{timeout:90000});
   await expect(page.locator(`[data-task-center-item="${t2}"]`).filter({visible:true})).not.toHaveAttribute('data-task-center-overdue','');
-  await elegir(center.getByLabel(tr('Proyecto','Job'),{exact:true}),secondWork);await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
-  await elegir(center.getByLabel(tr('Proyecto','Job'),{exact:true}),'');await elegir(center.getByLabel(tr('Responsable','Assignee'),{exact:true}),'~none');await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
+  await elegir(center.getByLabel(tr('Proyecto','Project'),{exact:true}),secondWork);await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
+  await elegir(center.getByLabel(tr('Proyecto','Project'),{exact:true}),'');await elegir(center.getByLabel(tr('Responsable','Assignee'),{exact:true}),'~none');await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
   for(const task of [t1,t2])await marcarFila(page.locator(`[data-task-center-item="${task}"]`).filter({visible:true}),en);
   await shot(page,`r9-task-center-${language}`,project);
   await elegir(page.locator('[data-task-center-reassign]'),ownerName);

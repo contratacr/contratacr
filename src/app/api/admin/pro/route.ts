@@ -33,7 +33,7 @@ export async function POST(req:Request){
  if(body.status==='active'){
  const {data:target,error:targetError}=await a.db.from('profiles').select('role,is_provider,is_disabled').eq('id',body.userId).maybeSingle();
  if(targetError)return proDbFailure(targetError);
- if(!target||target.is_disabled||!(target.role==='admin'||target.role==='professional'||target.is_provider))return Response.json({error:'La cuenta debe tener un perfil profesional activo antes de activar Pro.'},{status:400});
+ if(!target||target.is_disabled||!(target.role==='admin'||target.role==='professional'||target.is_provider))return Response.json({error:'La cuenta debe tener un perfil profesional activo antes de activar Mi negocio.'},{status:400});
  }
 
  const {error}=await a.db.rpc('pro_set_membership',{p_actor:a.user.id,p_user:body.userId,p_status:body.status,p_expires:body.expiresAt,p_reason:body.reason});

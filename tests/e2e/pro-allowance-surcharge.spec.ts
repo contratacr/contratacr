@@ -9,7 +9,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {AllowanceItem,SurchargeDetail} from '../../src/lib/pro/allowances';
 
 // Row 75: send the positive difference of a defined allowance to a draft estimate of the same job as a surcharge line.
-const origin='http://127.0.0.1:3185',api='/api/pro/allowances',sapi='/api/pro/allowance-surcharge';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/allowances',sapi='/api/pro/allowance-surcharge';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};

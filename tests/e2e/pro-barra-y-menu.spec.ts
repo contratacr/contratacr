@@ -14,7 +14,7 @@ const label=(prefix:string)=>prefix+randomBytes(3).toString('hex');
 const settled=(page:Page)=>expect.poll(()=>page.evaluate(()=>[...document.querySelectorAll('[data-panel-loading],.animate-pulse')].some(e=>e.getClientRects().length)),{timeout:90000}).toBe(false);
 const bar=(page:Page)=>page.locator('[data-barra-negocio]');
 
-test('The menu follows a job from the request to the money, and names nothing that does not work',()=>{
+test('The menu follows a project from the request to the money, and names nothing that does not work',()=>{
  for(const en of [false,true])for(const simple of [false,true]){
   const groups=proMenuGroups(en,{menu:true,reservations:true,place:true},simple),keys=groups.flatMap(group=>group.items.map(item=>item.key));
   expect(new Set(keys).size).toBe(keys.length);

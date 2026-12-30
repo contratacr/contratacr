@@ -19,7 +19,7 @@ import type {WorkFilesPage} from '../../src/lib/pro/work-files';
 // WebKit sends page requests through the app's service worker, where page.route() cannot see them: block it here
 // so the specs read the exact request body the browser sends.
 test.use({serviceWorkers:'block'});
-const origin='http://127.0.0.1:3185',api='/api/pro/work-files',bucket='pro-work-files';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/work-files',bucket='pro-work-files';
 const GPS={IFD0:{Artist:'PRIVATE_PHOTO_PREP_EXIF',ImageDescription:'LOCAL ONLY'},IFD3:{GPSLatitudeRef:'N',GPSLatitude:'9/1 56/1 1234/100',GPSLongitudeRef:'W',GPSLongitude:'84/1 5/1 678/100'}};
 const has=(bytes:Uint8Array,text:string)=>Buffer.from(bytes).includes(Buffer.from(text,'latin1'));
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}

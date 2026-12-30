@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proOpenFromHome,proSpaceUrl,elegir} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proOpenFromHome,proSpaceUrl,elegir,abrirPlegable} from './helpers';
 import {ownerFixture,local,headersFor,origin,isMobile} from './pro-round2-fixture';
 import {proReportSchema,proCsv} from '../../src/lib/pro/reports';
 import {proMoney} from '../../src/lib/pro/money';
@@ -53,7 +53,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   await shot(page,`r7b-reports-jobs-${language}`,project);
   const [download]=await Promise.all([page.waitForEvent('download'),reports.locator('[data-pro-report-export]').click()]);
   expect(download.suggestedFilename()).toMatch(/^reporte-trabajos-\d{4}-\d{2}-\d{2}\.csv$/);
-  const csv=readFileSync(await download.path(),'utf8');expect(csv.charCodeAt(0)).toBe(0xfeff);expect(csv).toContain(tr('Proyecto,Cliente,Etapa','Job,Customer,Stage'));expect(csv).toContain('100000.00');
+  const csv=readFileSync(await download.path(),'utf8');expect(csv.charCodeAt(0)).toBe(0xfeff);expect(csv).toContain(tr('Proyecto,Cliente,Etapa','Project,Customer,Stage'));expect(csv).toContain('100000.00');
   expect(proCsv([['=1+1','a,b']])).toBe("﻿'=1+1,\"a,b\"\r\n");
 
   // (2) Hub → Statistics → Team: Team stays inside the Pro shell (header + side menu).
@@ -65,7 +65,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   await expect(page).toHaveURL(proSpaceUrl('pro_team'),{timeout:90000});
   await expect(page.locator('[data-pro-team-shell]')).toBeVisible({timeout:90000});await expect(page.locator('[data-team-space]')).toBeVisible({timeout:60000});
   await shot(page,`r7b-team-shell-${language}`,project);
-  if(!isMobile(page)){await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click();await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});await proOpenFromHome(page,tr('Estadísticas de mi negocio','My business statistics'));await expect(page).toHaveURL(proSpaceUrl('pro_reports'),{timeout:90000});await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});}
+  if(!isMobile(page)){await proOpenFromHome(page,tr('Estadísticas de mi negocio','My business statistics'));await expect(page).toHaveURL(proSpaceUrl('pro_reports'),{timeout:90000});await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});}
   // The old address still opens: the profile statistics alone, without the business reports.
   await openPro(page,`/${language}/dashboard/pro?tab=statistics`,en);await expect(page.getByTestId('statistics-panel')).toBeVisible({timeout:90000});await expect(page.locator('[data-pro-reports],[data-lead-origin-metrics]')).toHaveCount(0);
 
@@ -99,7 +99,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   await page.reload();await expect(changes).toContainText('Muro adicional '+id,{timeout:90000});
   await changes.getByRole('button',{name:tr('Proponer extra o cambio','Propose extra or change'),exact:true}).click();
   const form=page.getByRole('dialog',{name:tr('Proponer extra o cambio','Propose extra or change'),exact:true});await expect(form).toBeVisible({timeout:30000});
-  await form.locator('[data-work-change-line-detail] summary').first().click();
+  await abrirPlegable(form.locator('[data-work-change-line-detail]'));
   await form.getByLabel(tr('Cantidad','Quantity'),{exact:true}).fill('3');await form.getByLabel(tr('Costo unitario (₡)','Unit cost (₡)'),{exact:true}).fill('1000');await form.getByLabel(tr('Recargo (%)','Markup (%)'),{exact:true}).fill('10');
   await expect(form.getByLabel(tr('Cambio en el importe (₡)','Amount change (₡)'),{exact:true})).toHaveValue('3300');
   await form.locator('[data-work-change-schedule-days]').fill('2');await shot(page,`r7b-change-form-${language}`,project);

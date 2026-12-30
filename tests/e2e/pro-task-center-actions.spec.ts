@@ -9,7 +9,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {createWorkTaskWrite,workTaskWriteKey} from '../../src/lib/pro/work-task-recovery';
 import {workTaskSchema,type WorkTask} from '../../src/lib/pro/work-tasks';
 import {stableSnapshotRows} from './stable-rows';
-const origin='http://127.0.0.1:3185',api='/api/pro/work-tasks';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/work-tasks';
 function assertLocal(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function fixture(context:BrowserContext){
  const owner=await createDisposableAccount({prefix:'pro-task-actions'}),db=regressionAdminClient();
@@ -73,7 +73,7 @@ for(const language of ['es','en'] as const)test(`Task center direct actions: exa
   const globalKey='ccr:pro:task-center-write:v1:'+f.owner.id,retainedGlobal=await page.evaluate(key=>localStorage.getItem(key),globalKey);expect(retainedGlobal).not.toBeNull();
   const editorDraft=JSON.stringify({task:workTaskSchema.parse(stored.task),values:{title:'EDITOR_DRAFT_AFTER_UNCERTAIN',dueDate:stored.task.dueDate??'',assignee:stored.task.assignee,details:stored.task.details}});await page.evaluate(({key,value})=>sessionStorage.setItem(key,value),{key:draftKey,value:editorDraft});
   await recovery.getByRole('button',{name:en?'Check saved result':'Comprobar guardado',exact:true}).click();await expect(center.getByRole('alert')).toBeVisible();expect(bodies).toEqual([exact]);
-  await recovery.getByRole('button',{name:en?'Open original job':'Abrir proyecto original',exact:true}).click();const editor=page.locator('[data-work-task-form]');await expect(editor.getByLabel(en?'Task':'Tarea',{exact:true})).toHaveValue('EDITOR_DRAFT_AFTER_UNCERTAIN',{timeout:45000});await expect(page).toHaveURL(new RegExp('(?:cita=|/trabajo/)'+f.workId));
+  await recovery.getByRole('button',{name:en?'Open original project':'Abrir proyecto original',exact:true}).click();const editor=page.locator('[data-work-task-form]');await expect(editor.getByLabel(en?'Task':'Tarea',{exact:true})).toHaveValue('EDITOR_DRAFT_AFTER_UNCERTAIN',{timeout:45000});await expect(page).toHaveURL(new RegExp('(?:cita=|/trabajo/)'+f.workId));
   expect(await page.evaluate(key=>localStorage.getItem(key),globalKey)).toBe(retainedGlobal);expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(editorDraft);expect(bodies).toEqual([exact]);
   await editor.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();const confirmation=page.getByRole('dialog').last();await confirmation.getByRole('button',{name:en?'Keep editing':'Seguir editando',exact:true}).click();await expect(editor).toBeVisible();expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBe(editorDraft);
   await editor.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();await confirmation.getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true}).click();await expect(editor).toHaveCount(0);expect(await page.evaluate(key=>sessionStorage.getItem(key),draftKey)).toBeNull();

@@ -118,7 +118,7 @@ test('Pro ficha integrada: trabajo, materiales, abonos, reversión e historial c
   const recoveredForm=page.getByRole('dialog',{name:'Record payment',exact:true});await expect(recoveredForm.getByRole('button',{name:'Retry the same action',exact:true})).toBeVisible();expect(paymentAttempts).toHaveLength(1);
   await expect(recoveredForm.getByRole('spinbutton',{name:'Amount in CRC'})).toHaveValue('400.01');await expect(recoveredForm.getByRole('spinbutton',{name:'Amount in CRC'})).toBeDisabled();await expect(recoveredForm.getByRole('textbox',{name:'Reference or note (optional)'})).toHaveValue('Transferencia recibida');
   await recoveredForm.getByRole('button',{name:'Retry the same action',exact:true}).click();
-  await expect(recoveredForm.getByRole('button',{name:'Retry reading',exact:true})).toBeVisible();await expect(recoveredForm.getByRole('alert').first()).toContainText('Could not load jobs');
+  await expect(recoveredForm.getByRole('button',{name:'Retry reading',exact:true})).toBeVisible();await expect(recoveredForm.getByRole('alert').first()).toContainText('Could not load projects');
   expect(paymentAttempts).toHaveLength(2);expect(paymentAttempts[1]).toBe(paymentAttempts[0]);expect(JSON.parse((await page.evaluate(key=>localStorage.getItem(key),recoveryKey))!).phase).toBe('confirmed');
   // A confirmed save followed by a failed read resumes with GET only, also
   // after another tab restart and a switch back to Spanish.

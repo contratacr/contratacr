@@ -136,11 +136,10 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · project default VA
   expect(saved.status()).toBe(200);
 
   // P1-3 + 13 %: the details form shows the Spanish label with a space and rejects a budget over the limit with its own text.
-  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId}));
-  const workspace=page.locator('[data-job-workspace]'),header=workspace.locator('[data-job-workspace-header]');
-  await header.getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true}).click();
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'details'}));
+  const workspace=page.locator('[data-job-workspace]');
   const details=workspace.locator('[data-project-details]');await expect(details.locator('[data-project-details-form]')).toBeVisible({timeout:60000});
-  const vat=details.getByLabel(en?'Default IVA':'IVA predeterminado');await expect(vat).toHaveValue('08');
+  const vat=details.getByLabel(en?'Default IVA':'IVA predeterminado');await esperarElegido(vat,'08');
   await esperarTextoElegido(vat,en?'08 · General rate 13%':'08 · Tarifa general 13 %');
   const budget=details.getByLabel(en?'Planned budget (₡, optional)':'Presupuesto previsto (₡, opcional)',{exact:true});
   await budget.fill(en?'250,000,000':'250.000.000');await details.getByRole('button',{name:en?'Save details':'Guardar detalles'}).click();
@@ -157,8 +156,8 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · project default VA
   const orders=page.locator('[data-purchase-orders]');await expect(orders).toBeVisible({timeout:60000});
   await orders.getByRole('button',{name:en?'New purchase order':'Nueva orden de compra'}).click();
   const form=orders.locator('[data-purchase-order-form="create"]');await expect(form).toBeVisible();
-  await expect(form.locator('[data-po-line="0"] [data-po-line-field="tax"]')).toHaveValue('13');
-  await form.getByRole('button',{name:en?'Add line':'Agregar línea'}).click();await expect(form.locator('[data-po-line="1"] [data-po-line-field="tax"]')).toHaveValue('13');
+  await esperarElegido(form.locator('[data-po-line="0"] [data-po-line-field="tax"]'),'13');
+  await form.getByRole('button',{name:en?'Add line':'Agregar línea'}).click();await esperarElegido(form.locator('[data-po-line="1"] [data-po-line-field="tax"]'),'13');
 
   // Invoice of the job: source lines still «Por definir» take IVA 08, also a line added before saving.
   if(en)return; // The invoice editor flow below is the Spanish one used by pro-invoice-tax.spec.ts.

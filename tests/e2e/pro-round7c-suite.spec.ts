@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose,elegir,esperarElegido} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,selectMenuChoose,elegir,esperarElegido,abrirPlegable} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -106,7 +106,7 @@ for(const language of ['es','en'] as const)test(`Round 7C: Gantt, Daily Log, tim
   await warmLocalRoutes(page,[job('tasks',{vistaTareas:'plan'}),'/api/pro/work-journal?view=owner&workId='+f.workId,'/api/pro/work-messages?view=threads&workId='+f.workId]);
   // (1) Gantt: inline add, undo, keyboard move.
   await openPro(page,job('tasks',{vistaTareas:'plan'}),en);
-  const plan=page.locator('[data-work-plan]'),details=plan.locator('[data-work-timeline-details]');await expect(details.locator('summary')).toHaveAttribute('aria-disabled','false',{timeout:90000});await details.locator('summary').click();
+  const plan=page.locator('[data-work-plan]'),details=plan.locator('[data-work-timeline-details]');await expect(details.locator('summary')).toHaveAttribute('aria-disabled','false',{timeout:90000});await abrirPlegable(details);
   const chart=details.locator('[data-work-timeline]'),inline=chart.locator('[data-work-timeline-inline-add]');await expect(inline).toBeVisible({timeout:60000});
   await inline.getByLabel(tr('Nombre de la nueva tarea','New task name'),{exact:true}).fill('Instalar muebles '+id);
   await inline.getByRole('button',{name:tr('Agregar','Add'),exact:true}).click();
@@ -167,7 +167,9 @@ for(const language of ['es','en'] as const)test(`Round 7C: Gantt, Daily Log, tim
   await expect(canvas.locator('[data-mood-element="text"]')).toHaveCount(1);
   await editor.locator('[data-mood-add="arrow"]').click();await addPanel.getByRole('button',{name:'↘'}).click();await addPanel.getByRole('button',{name:tr('Agregar flecha','Add arrow')}).click();
   await expect(canvas.locator('[data-mood-element="arrow"]')).toHaveCount(1);
-  await editor.locator('[data-mood-add="drawing"]').click();const layer=canvas.locator('[data-mood-draw-layer]');await expect(layer).toBeVisible();
+  await editor.locator('[data-mood-add="drawing"]').click();const layer=canvas.locator('[data-mood-draw-layer]');await expect(layer).toBeVisible();await layer.evaluate(node=>node.scrollIntoView({block:'center'}));
+  // The autosave can still move the canvas: measure it once it is at rest.
+  let lastBox='';await expect.poll(async()=>{const now=JSON.stringify(await layer.boundingBox()),still=now===lastBox;lastBox=now;return still;},{intervals:[400]}).toBe(true);
   const box=(await layer.boundingBox())!,points=[...Array(9).keys()].map(i=>({x:box.x+box.width*(0.2+i*0.06),y:box.y+box.height*(0.6-Math.sin(i/2)*0.15)}));
   if(info.project.use.hasTouch){// Touch stroke (pointerType touch) on the phone project; mouse on desktop.
    await layer.dispatchEvent('pointerdown',{pointerId:7,pointerType:'touch',isPrimary:true,button:0,buttons:1,clientX:points[0].x,clientY:points[0].y});

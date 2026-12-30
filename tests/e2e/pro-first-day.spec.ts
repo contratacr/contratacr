@@ -66,7 +66,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   await page.getByRole('article').filter({hasText:'Instalación eléctrica'}).getByRole('button',{name:'Vista previa'}).click();
   d=page.getByRole('dialog',{name:'Vista previa de la cotización'});
   const pdf=await page.request.get((await d.getByRole('link',{name:'Imprimir con su marca'}).getAttribute('href'))!);expect(pdf.status()).toBe(200);expect(await pdf.text()).toContain('Instalación eléctrica');
-  await d.locator('[data-estimate-share-toggle]').click();
+  await d.page().locator('[data-pro-quote-send]').click();
   // Without a linked account the dialog starts on «share by link»; this walk uses the e-mail and access code.
   await elegir(d.getByLabel('Destinatario de la cotización',{exact:true}),'manual');
   await d.getByRole('button',{name:'Enviar cotización'}).click();await page.getByRole('dialog',{name:'¿Compartir esta versión?'}).getByRole('button',{name:'Enviar cotización'}).click();

@@ -50,7 +50,7 @@ export function WhatsAppSend({clientId,phone,template,vars,workId,label,primary=
  const en=useLocale()==='en',t=tr(en),{info,error}=useInfo(clientId??undefined);
  const text=info?fillTemplate(info.templates[template],{negocio:info.business.name,cliente:firstName(info.client?.name),...vars}):'';
  const url=info?whatsappUrl(phone||info.client?.phone,text):null;
- const name=label??(whatsAppTemplateLabel(template,en));
+ const name=label??whatsAppTemplateLabel(template,en);
  const look='inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-center text-sm font-semibold whitespace-normal break-words '+(primary?'border-[#1f8f4e] bg-[#1f8f4e] text-white':'border-[#d7e1ea] bg-white text-[#162543]');
  if(!info)return <span aria-hidden data-job-pending={error?undefined:''} className={look+' opacity-50'}><MessageCircle className="h-4 w-4 shrink-0"/>{name}</span>;
  if(!url)return <span data-pro-whatsapp-missing className="text-sm text-[#52627a]">{t('Para enviar por WhatsApp, agregue al cliente un teléfono de Costa Rica (8 dígitos).','To send by WhatsApp, add a Costa Rican phone (8 digits) to the customer.')}</span>;
@@ -90,7 +90,7 @@ export function ReviewRequest({clientId,workId}:{clientId:string;workId?:string|
  return <span data-review-request><WhatsAppSend clientId={clientId} workId={workId} template="review" vars={{enlace:info.business.reviewUrl}} label={t('Pedir reseña','Ask for a review')} onSent={reload}/></span>;
 }
 
-const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appointment or job'],quote:['Cotización','Quote'],note:['Nota','Note'],call:['Llamada','Call'],invoice:['Cobro','Invoice'],payment:['Pago','Payment'],whatsapp:['WhatsApp','WhatsApp'],review_request:['Reseña pedida por WhatsApp','Review requested by WhatsApp']};
+const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appointment or project'],quote:['Cotización','Quote'],note:['Nota','Note'],call:['Llamada','Call'],invoice:['Cobro','Invoice'],payment:['Pago','Payment'],whatsapp:['WhatsApp','WhatsApp'],review_request:['Reseña pedida por WhatsApp','Review requested by WhatsApp']};
 /** One chronological feed of everything the client has (read-only). */
 export function ClientTimeline({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=tr(en),[open,setOpen]=useState(false);
@@ -157,11 +157,11 @@ export function WorkTracking({workId,disabled=false}:{workId:string;disabled?:bo
   <h3 className="font-bold">{t('Seguimiento para el cliente','Customer tracking')}</h3>
   {error?<div className="space-y-2"><p role="alert" className="text-sm">{t('No se pudo cargar el seguimiento.','Could not load tracking.')}</p><Button variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
   :!state?<PanelListSkeleton rows={2} compacto/>
-  :!state.tracking?<><p className="text-sm text-[#52627a]">{t('Cree un enlace privado para que su cliente vea el estado del trabajo sin iniciar sesión.','Create a private link so your customer can see the job status without signing in.')}</p><Button data-work-tracking-enable disabled={disabled||busy} onClick={()=>void send({action:'enable'})}>{t('Activar enlace de seguimiento','Turn on tracking link')}</Button></>
+  :!state.tracking?<><p className="text-sm text-[#52627a]">{t('Cree un enlace privado para que su cliente vea el estado del trabajo sin iniciar sesión.','Create a private link so your customer can see the project status without signing in.')}</p><Button data-work-tracking-enable disabled={disabled||busy} onClick={()=>void send({action:'enable'})}>{t('Activar enlace de seguimiento','Turn on tracking link')}</Button></>
   :<>
    <p className="text-sm">{t('Estado actual: ','Current status: ')}<strong data-work-tracking-status>{state.tracking.status}</strong></p>
    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Nota del avance (opcional)','Progress note (optional)')}<span className="mt-1 block font-normal"><Input maxLength={500} value={note} onChange={event=>setNote(event.target.value)}/></span></label>
-   <fieldset disabled={disabled||busy} aria-label={t('Cambiar estado','Change status')} className="m-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={state.statuses.map(id=>({id}))} value={state.tracking.status} onChange={status=>{if(status!==state.tracking!.status)void send({action:'status',status,...(note.trim()?{note:note.trim()}:{})}).then(ok=>{if(ok){setChanged(status);setNote('');}});}} labelFor={status=>status} variant="chips" limpiable={false}/></fieldset>
+   <fieldset disabled={disabled||busy} aria-label={t('Cambiar estado','Change status')} className="mx-0 mt-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={state.statuses.map(id=>({id}))} value={state.tracking.status} onChange={status=>{if(status!==state.tracking!.status)void send({action:'status',status,...(note.trim()?{note:note.trim()}:{})}).then(ok=>{if(ok){setChanged(status);setNote('');}});}} labelFor={status=>status} variant="chips" limpiable={false}/></fieldset>
    <div className="flex flex-wrap gap-2">
     {changed&&<WhatsAppSend clientId={state.clientId} phone={state.client?.phone} workId={workId} template="tracking_update" primary vars={{estado:changed,enlace:state.tracking.url}} label={t('Avisar al cliente por WhatsApp','Notify the customer by WhatsApp')}/>}
     <WhatsAppSend clientId={state.clientId} phone={state.client?.phone} workId={workId} template="tracking" vars={{enlace:state.tracking.url}} label={t('Enviar enlace por WhatsApp','Send link by WhatsApp')}/>

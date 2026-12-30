@@ -5,6 +5,26 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi negocio: Proyectos y demás secciones (2026-12-29)
+
+- [ ] Ningún control queda debajo del robot: al llegar al final de cualquier sección queda espacio libre.
+- [ ] Si un guardado se corta, al volver la conexión o a la página se comprueba solo. "Comprobar guardado" sigue por si hace falta.
+- [ ] Cotización: el botón destacado es "Enviar al cliente"; en el teléfono no se repite. "Descargar PDF" queda como segundo.
+- [ ] Un pago sin proyecto tiene recibo para imprimir. Solo lo abre quien ve los pagos de ese negocio.
+- [ ] El menú "…" de Cobros ya no repite "Pagos recibidos".
+- [ ] En inglés siempre dice "project" y "supplier"; las plantillas de WhatsApp tienen nombre en inglés.
+- [ ] Tareas: buscador siempre a la vista y el resto en "Filtros y vista". Abrir una tarea y volver conserva la búsqueda, también con el botón atrás del teléfono.
+- [ ] Gastos: con todos los módulos, Proveedores está solo en el menú; en modo sencillo es una pestaña de Gastos.
+- [ ] Archivos: un integrante sin carpetas lee que el dueño debe compartirle una, no un error.
+- [ ] Equipo: "Acceso por proyecto" es una sola lista; se abre el proyecto para compartirlo.
+- [ ] Proyectos: crear marca el nombre como obligatorio; al buscar no sale el conteo total.
+- [ ] Proyecto, Resumen: el resumen financiero carga en una sola petición.
+- [ ] Proyecto, Resumen: después de cambiar tareas, fechas o la lista de control, al volver a "Resumen" sale lo nuevo.
+- [ ] Proyecto, "Costos y pagos", "Registrar tiempo": abre el formulario en Horas y la flecha vuelve; antes se quedaba ahí.
+- [ ] Contrato: guardar dos cláusulas seguidas no dice que cambió en otra ventana.
+- [ ] Proyecto, Contratos: al crear o editar se puede elegir una cotización del proyecto.
+- [ ] Listas y fechas usan los controles del sitio, también en Contabilidad, Trabajos realizados, Anuncios y Reuniones.
+
 ## Mi negocio: menú, inicio, cabecera y barra del teléfono (2026-12-29)
 
 - [ ] El menú (columna en computadora, ☰ en teléfono) es el único lugar con todas las secciones: Inicio, Clientes y ventas, Trabajo, Finanzas, Negocio, Marketing, Configuración y Ayuda. "Volver a Mi panel" está fijo al pie, junto al nombre del negocio, y sale de una vez.

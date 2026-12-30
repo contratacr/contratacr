@@ -24,7 +24,7 @@ for (const language of ["es", "en"] as const) test(`Mi negocio: se comparte por 
     const fila = page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`), dueno = page.locator("[data-estimate-publications]");
     await expect(fila).toBeVisible({ timeout: 90_000 });
     await (await rowButton(fila, en ? "Preview" : "Vista previa")).click();
-    await dueno.locator("[data-estimate-share-toggle]").click();
+    await dueno.page().locator("[data-pro-quote-send]").click();
     const forma = dueno.locator("[data-estimate-share-form]");
     await forma.getByLabel(en ? "Customer email (optional)" : "Correo del cliente (opcional)", { exact: true }).fill("");
     await forma.locator("[data-estimate-share-link]").click();

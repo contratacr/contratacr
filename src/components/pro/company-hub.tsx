@@ -169,7 +169,7 @@ function CompanyTemplates(){
    <PreviewList {...tasks} unit={count('tarea','tareas','task','tasks')} empty={en?'You have no task templates yet.':'Todavía no tiene plantillas de tareas.'}/>
    <TaskTemplates selected={[]} onStateChange={onTaskState} onApplied={()=>window.dispatchEvent(new Event('ccr:pro-company-templates-changed'))}/>
   </section>
-  <section className={card} aria-labelledby="company-plan-templates"><h3 id="company-plan-templates" className="font-bold">{en?'Work plan templates':'Plantillas de plan de trabajo'}</h3><p className="text-sm text-[#52627a]">{en?'The stages of a job, in order. You save and use them from each project’s plan.':'Las etapas de una obra, en orden. Se guardan y se usan desde el plan de cada proyecto.'}</p>
+  <section className={card} aria-labelledby="company-plan-templates"><h3 id="company-plan-templates" className="font-bold">{en?'Work plan templates':'Plantillas de plan de trabajo'}</h3><p className="text-sm text-[#52627a]">{en?'The stages of a project, in order. You save and use them from each project’s plan.':'Las etapas de una obra, en orden. Se guardan y se usan desde el plan de cada proyecto.'}</p>
    <PreviewList {...plans} unit={count('paso','pasos','step','steps')} empty={en?'You have no work plan templates yet.':'Todavía no tiene plantillas de plan de trabajo.'}/>
    <Button type="button" variant="secondary" onClick={()=>navigatePro('pro_projects')}>{en?'Open projects':'Abrir proyectos'}</Button>
   </section>
@@ -214,7 +214,6 @@ function CompanyCatalogs(){
   <section className={card} aria-labelledby="company-catalog-clients"><h3 id="company-catalog-clients" className="font-bold">{en?'Customer list':'Lista de clientes'}</h3><p className="text-sm text-[#52627a]">{en?'Bring your existing customers from a CSV file. Duplicate ID numbers are reported before anything is saved.':'Traiga sus clientes actuales desde un archivo CSV. Las identificaciones repetidas se señalan antes de guardar.'}</p>
    <Button type="button" variant="secondary" onClick={()=>openImport('contactos')}>{en?'Import customers':'Importar clientes'}</Button>
   </section>
-  <BlockedCard title={en?'Brand and manufacturer catalogs':'Catálogos de marcas y fabricantes'} text={en?'Browsing supplier catalogs with live prices needs agreements and a data connection with each brand. It is not available yet.':'Consultar catálogos de proveedores con precios al día requiere acuerdos y una conexión de datos con cada marca. Todavía no está disponible.'}/>
  </div>;
 }
 
@@ -223,7 +222,7 @@ function CompanyProfile({slug}:{slug:string|null}){
  const en=useLocale()==='en';
  return <div data-company-profile className="grid min-w-0 gap-4 lg:grid-cols-2">
   <section className={card} aria-labelledby="company-public-profile"><h3 id="company-public-profile" className="font-bold">{en?'Your profile on ContrataCR':'Su perfil en ContrataCR'}</h3>
-   {slug?<p className="text-sm text-[#52627a]">{en?'Customers see your services, photos, reviews and contact options there.':'Ahí los clientes ven sus servicios, fotos, reseñas y formas de contacto.'}</p>:<p className="text-sm text-[#52627a]">{en?'You do not have a public profile yet. Your tools work the same without one.':'Todavía no tiene perfil público. Las herramientas de Pro funcionan igual sin él.'}</p>}
+   {slug?<p className="text-sm text-[#52627a]">{en?'Customers see your services, photos, reviews and contact options there.':'Ahí los clientes ven sus servicios, fotos, reseñas y formas de contacto.'}</p>:<p className="text-sm text-[#52627a]">{en?'You do not have a public profile yet. Your tools work the same without one.':'Todavía no tiene perfil público. Las herramientas de Mi negocio funcionan igual sin él.'}</p>}
    <div className={'grid gap-2 sm:flex sm:flex-wrap [&>*]:text-center [&>*]:justify-center'+(slug?' grid-cols-2':'')}>{slug&&<a href={publicPath(en,slug)} target="_blank" rel="noopener" className={linkButton}>{en?'View my profile':'Ver mi perfil'}<span className="sr-only">{en?' (opens in a new tab)':' (se abre en otra pestaña)'}</span></a>}<button type="button" className={linkButton} onClick={()=>pushProPath((en?'/en':'')+'/dashboard/profesional?tab=profile')}>{en?'Edit profile':'Editar perfil'}</button></div>
   </section>
   <section className={card} aria-labelledby="company-profile-metrics"><h3 id="company-profile-metrics" className="font-bold">{en?'Visits and contacts':'Visitas y contactos'}</h3><p className="text-sm text-[#52627a]">{en?'Profile views and clicks are in My profile statistics.':'Las visitas al perfil y los clics están en Estadísticas de mi perfil.'}</p><Button type="button" variant="secondary" onClick={()=>navigatePro('statistics')}>{en?'Open My profile statistics':'Abrir Estadísticas de mi perfil'}</Button></section>
@@ -236,8 +235,4 @@ function CompanyContactForm({slug}:{slug:string|null}){
   <p className="text-sm text-[#52627a]">{en?'To receive appointment requests, turn on "Receive appointment requests" in Appointments.':'Para recibir solicitudes de citas, active "Recibir solicitudes de citas" en Citas.'}</p>
   <div className="flex flex-wrap gap-2">{slug&&<a href={publicPath(en,slug)} target="_blank" rel="noopener" className={linkButton}>{en?'See the form on my profile':'Ver el formulario en mi perfil'}<span className="sr-only">{en?' (opens in a new tab)':' (se abre en otra pestaña)'}</span></a>}<Button type="button" variant="secondary" onClick={()=>navigatePro('pro_leads')}>{en?'Open leads':'Abrir solicitudes'}</Button><Button type="button" variant="secondary" onClick={()=>navigatePro('pro_agenda')}>{en?'Open Appointments':'Abrir Citas'}</Button></div>
  </section>;
-}
-function BlockedCard({title,text,children}:{title:string;text:string;children?:ReactNode}){
- const en=useLocale()==='en';
- return <section data-company-blocked className={card} aria-label={title}><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold">{title}</h3><span className="rounded-lg bg-[#fff6e5] px-2 py-0.5 text-xs font-semibold text-[#8a5300]">{en?'Not available yet':'Aún no disponible'}</span></div><p className="text-sm text-[#52627a]">{text}</p>{children}</section>;
 }

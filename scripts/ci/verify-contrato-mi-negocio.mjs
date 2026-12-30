@@ -44,6 +44,8 @@ export const SECCIONES=[
 
 /** Reglas del contrato. Cada una: qué se busca y con qué se reemplaza. */
 export const REGLAS=[
+ {id:'opciones-perdidas',texto:'un componente dentro de <Desplegable> (la lista no ve sus opciones): use una función que devuelva los <option>',
+  cuenta:s=>[...s.matchAll(/<Desplegable\b[\s\S]*?<\/Desplegable>/g)].filter(m=>/<(?!Desplegable\b)[A-Z]\w+/.test(m[0])).length},
  {id:'boton-propio',texto:'<button> con estilo propio en vez de Button / BOTON_DECISION / TOOLS_ROW',
   cuenta:s=>cuentaEtiquetas(s,'button',cls=>/\b(?:bg-\[#|border-\[#|rounded-(?:xl|lg|full|md))/.test(cls)&&/\bpx-\d/.test(cls))},
  {id:'campo-propio',texto:'<input>/<textarea> a mano en vez de Input, PriceInput, PhoneInput, FutureDatePicker…',

@@ -21,8 +21,8 @@ function copy(en:boolean){
  return en?{open:'Generate schedule from quote',title:'Schedule from a quote',quote:'Quote',start:'Start date',general:'General work',
   intro:'Each quote section becomes a phase and each line a task. Tasks follow one another: each starts when the previous one ends, plus the waiting days you set. Review everything before creating; nothing is sent to the customer.',
   phase:'Phase name',task:'Task',days:'Days',lag:'Waiting days before',include:'Include',create:'Create schedule',creating:'Creating…',cancel:'Cancel',loading:'Loading quotes…',
-  none:'This job has no quotes with lines yet. Create a quote for the project first.',error:'Could not load the quotes.',retry:'Retry',
-  summary:(n:number,a:string,b:string)=>`${n} ${n===1?'task':'tasks'} · ${a} – ${b}`,existing:(n:number)=>`The job already has ${n} ${n===1?'task':'tasks'}: the new phases are added after the existing ones; nothing is replaced.`,
+  none:'This project has no quotes with lines yet. Create a quote for the project first.',error:'Could not load the quotes.',retry:'Retry',
+  summary:(n:number,a:string,b:string)=>`${n} ${n===1?'task':'tasks'} · ${a} – ${b}`,existing:(n:number)=>`The project already has ${n} ${n===1?'task':'tasks'}: the new phases are added after the existing ones; nothing is replaced.`,
   done:(n:number)=>`Schedule created: ${n} ${n===1?'task':'tasks'} added.`,conflict:'The quote or the schedule changed. Reload before creating.',invalid:'Check the names (up to 160 characters), days (1 to 365) and waiting days (0 to 60).',
   failed:'Could not confirm the schedule. Try again.',empty:'Include at least one task.',dates:(a:string,b:string)=>`${a} – ${b}`}
  :{open:'Generar cronograma desde la cotización',title:'Cronograma desde una cotización',quote:'Cotización',start:'Fecha de inicio',general:'Trabajos generales',

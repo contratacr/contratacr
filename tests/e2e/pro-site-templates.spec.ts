@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido} from './helpers';
 import {ownerFixture,local} from './pro-round2-fixture';
 import {applySiteTemplate,filterSiteTemplates,siteTemplates,siteTemplateFilters} from '../../src/lib/pro/site-templates';
 import {siteContentSchema,type SiteContent} from '../../src/lib/pro/site';
@@ -32,7 +32,7 @@ for(const language of ['es','en'] as const)test(`Site template gallery [${langua
   await gallery.locator('[data-site-template="plano"] [data-site-template-preview]').click();await expect(page.locator('[data-site-template-frame]')).toBeVisible();await page.keyboard.press('Escape');
   await gallery.locator('[data-site-template="plano"] [data-site-template-apply]').click();
   await expect(page.locator('[data-site-notice]')).toContainText(en?'Template applied':'Plantilla aplicada');
-  await expect(page.locator('[data-site-enable="portfolio"]')).not.toBeChecked();await expect(page.locator('[data-site-field="theme"]')).toHaveValue('cielo');
+  await expect(page.locator('[data-site-enable="portfolio"]')).not.toBeChecked();await esperarElegido(page.locator('[data-site-field="theme"]'),'cielo');
   await expectNoHorizontalOverflow(page);
  }finally{await f.cleanup();}
 });

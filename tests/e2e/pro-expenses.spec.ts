@@ -13,6 +13,8 @@ test('Pro internal expenses: supplier snapshot, exact partial payments, reversal
   await db.from('professionals').insert({profile_id:owner.id,category_id:'desarrollo_web',business_name:'Gastos locales',slug:'expenses-'+owner.id,whatsapp:'',provincia_id:'al',canton_id:'al-at',verification_status:'pending'}).throwOnError();
   const auth=await login(page.context(),owner);foreign=await browser.newContext();await login(foreign,other);const headers={origin:new URL(baseURL!).origin};
   const panel=page.locator('[data-pro-expenses]');const snapshot=async()=>{const rows=await db.from('pro_workspaces').select('*').eq('user_id',owner.id).maybeSingle().throwOnError();return rows.data;};const original=await snapshot();
+  // «Modo sencillo» joins suppliers to this section as a second view (with every module they have their own entry).
+  await db.from('pro_business_prefs').upsert({user_id:owner.id,simple_mode:true},{onConflict:'user_id'}).throwOnError();
   await gotoOK(page,'/es/dashboard/profesional?tab=pro_expenses');await expect(panel).toBeVisible();
   // The primary action, view selector and search keep the same reading order as Customers.
   const layoutBoxes=await Promise.all([panel.getByRole('button',{name:'Nuevo gasto',exact:true}).boundingBox(),panel.getByRole('textbox',{name:'Buscar gastos o proveedores',exact:true}).boundingBox(),panel.getByRole('button',{name:'Gastos',exact:true}).boundingBox()]);

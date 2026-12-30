@@ -117,9 +117,10 @@ test('lead form: «Agregar cliente» is inline (no tab switch) and preselects th
 test('Spanish placeholders never use «tu»; English placeholders unchanged',()=>{
  const es=read('messages/es.json'),en=read('messages/en.json'),modal=read('src/components/auth/client-registration-modal.tsx');
  assert.ok(!es.includes('tu@email.com')&&!es.includes('"tu_usuario"'));
- // Six since 713a09d5f (2026-11-19) added ClientSurfaceCopy.emailPlaceholder with the same neutral placeholder.
- assert.equal((es.match(/"emailPlaceholder": "nombre@correo\.com"/g)??[]).length,6);assert.match(es,/"socialUserPlaceholder": "nombre_usuario"/);
- assert.equal((en.match(/"emailPlaceholder": "you@email\.com"/g)??[]).length,6);assert.match(en,/"socialUserPlaceholder": "your_username"/);
+ const placeholders=text=>[...new Set([...text.matchAll(/"emailPlaceholder": "([^"]*)"/g)].map(match=>match[1]))];
+ // Every screen, however many there are, uses the same neutral placeholder.
+ assert.deepEqual(placeholders(es),['nombre@correo.com']);assert.match(es,/"socialUserPlaceholder": "nombre_usuario"/);
+ assert.deepEqual(placeholders(en),['you@email.com']);assert.match(en,/"socialUserPlaceholder": "your_username"/);
  assert.ok(!modal.includes('"tu@email.com"'));
  // 713a09d5f moved the modal's inline placeholders to messages (ClientSurfaceCopy, bilingual budget): both fields read it.
  assert.equal((modal.match(/placeholder=\{cs\("emailPlaceholder"\)\}/g)??[]).length,2);

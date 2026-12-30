@@ -11,7 +11,7 @@ import type {CompanyFileFamily} from '../../src/lib/pro/company-file-versions';
 
 // Row 30: versions in the company library. Upload a new version, history, restore as current.
 // Private to the owner: never shared with customers; the library shows only the current version.
-const origin='http://127.0.0.1:3185',api='/api/pro/company-files',versions='/api/pro/company-file-versions';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/company-files',versions='/api/pro/company-file-versions';
 const sha=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 const pdf=(text:string)=>Buffer.from(`%PDF-1.4\n% ${text}\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n`,'latin1');
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();}

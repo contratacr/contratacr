@@ -1,3 +1,4 @@
+import {proIrAParte} from './helpers';
 import {expect,test,type Page} from 'playwright/test';
 import {ownerFixture,origin} from './pro-round2-fixture';
 
@@ -65,7 +66,7 @@ for(const width of [390,1280])test(`a project opens over its list and comes back
   expect(asked.filter(item=>item.startsWith('work-header'))).toHaveLength(1);
 
   // A section, and back to the project.
-  await record(page);await page.locator('[data-job-workspace-nav]').getByRole('button',{name:'Contratos',exact:true}).click();
+  await record(page);await proIrAParte(page,'Contratos');
   await expect(page.locator('[data-panel-section-title]').filter({visible:true})).toHaveText('Contratos');await page.waitForTimeout(800);
   await page.locator('[data-native-back="dashboard-section"],[data-panel-desktop-back]').filter({visible:true}).click();
   await expect(page.locator('[data-job-workspace-nav]')).toBeVisible();await page.waitForTimeout(500);
@@ -107,7 +108,7 @@ test('back, forward, the form and a project that does not load keep the panel in
   await page.goto(`${origin}/es/dashboard/pro?tab=pro_projects`);await page.locator(`[data-project-card="${f.workId}"]`).getByText(name).click();await expect(gate).toBeVisible({timeout:60000});
   await page.evaluate(()=>{(window as unknown as {__same:boolean}).__same=true;});
   // The browser's own buttons, across a section, the project and the list.
-  await nav.getByRole('button',{name:'Contratos',exact:true}).click();await expect(title).toHaveText('Contratos');
+  await proIrAParte(page,'Contratos');await expect(title).toHaveText('Contratos');
   await page.goBack();await expect(title).toHaveText(name);await expect(nav).toBeVisible();
   await page.goForward();await expect(title).toHaveText('Contratos');
   await page.goBack();await page.goBack();await expect(title).toHaveText('Proyectos');await expect(page.locator('[data-project-card]')).toHaveCount(15);

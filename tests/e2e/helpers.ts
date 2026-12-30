@@ -650,6 +650,18 @@ export async function proSpaceBack(page: Page, _en = false) {
   }
 }
 
+/** Opens a part of the open project by its row. The rows are in the project itself: from another part it goes back first, with «←». */
+export async function proIrAParte(page: Page, nombre: string) {
+  const partes = page.locator("[data-job-workspace-nav]");
+  await expect(partes).toBeAttached({ timeout: 30_000 });
+  // A part opened from another part goes back to that one first.
+  const aLaVista = () => partes.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false);
+  // Inside a part its rows are never shown; in the project itself they come a moment after the page.
+  const enUnaParte = () => /\/trabajo\/[^/?]+\/[^/?]+/.test(page.url()) || new URL(page.url()).searchParams.has("vistaTrabajo");
+  for (let i = 0; i < 4 && (enUnaParte() || !(await aLaVista())); i++) await backOnce(page);
+  await partes.getByRole("button", { name: nombre, exact: true }).click();
+}
+
 /** The former Pro bottom bar no longer exists (Mi panel uses the app's own bar); kept so old checks find nothing. */
 export function proTabBar(page: Page) {
   return page.locator("[data-pro-tab-bar]");
@@ -784,9 +796,9 @@ export function proCatalogFilter(scope: Page | Locator, value: keyof typeof PRO_
  * Chooses in a dropdown found by its own locator (its label, its role or a `data-*`): the app's SelectMenu/Desplegable or, where one is
  * still native, the `<select>`. Same arguments as `selectOption`: the value (or the visible text), `{label}`, `{value}` or `{index}`.
  */
-export async function elegir(control: Locator, opcion: string | { value?: string; label?: string; index?: number }, opciones?: { timeout?: number }) {
+export async function elegir(control: Locator, opcion: string | { value?: string; label?: string | RegExp; index?: number }, opciones?: { timeout?: number }) {
   await expect(control).toBeVisible(opciones);
-  if (await control.evaluate((e) => e.tagName === "SELECT")) { await control.selectOption(opcion, opciones); return; }
+  if (await control.evaluate((e) => e.tagName === "SELECT")) { await control.selectOption(opcion as { label?: string }, opciones); return; }
   await expect(control).toBeEnabled(opciones);
   if ((await control.getAttribute("aria-expanded")) !== "true") await control.click();
   const lista = listaAbierta(control);
@@ -808,6 +820,13 @@ export async function esperarElegido(control: Locator, valor: string | RegExp, o
   await expect(control).toHaveCount(1, opciones);
   if (await control.evaluate((e) => ["SELECT", "INPUT", "TEXTAREA"].includes(e.tagName))) await expect(control).toHaveValue(valor, opciones);
   else await expect(control).toHaveAttribute("data-valor", valor, opciones);
+}
+/** Opens one collapsed part: the row itself (`[data-plegable]` or `<details>`) or the first one inside `parte`. Already open: nothing. */
+export async function abrirPlegable(parte: Locator) {
+  const toque = parte.locator("summary, [data-plegable] button[aria-expanded]").or(parte.locator(":scope[data-plegable] button[aria-expanded]")).first();
+  await expect(toque).toBeVisible();
+  if (await toque.evaluate((n) => (n.tagName === "SUMMARY" ? (n.parentElement as HTMLDetailsElement).open : n.getAttribute("aria-expanded") === "true"))) return;
+  await toque.click();
 }
 /** Opens every collapsed row (FilaPlegable, or a native `<details>`) inside `scope`, so a journey can reach what is in them. */
 export async function abrirPlegables(scope: Page | Locator) {

@@ -56,7 +56,7 @@ function copy(en:boolean){
   allowance:'Linked allowance (optional)',noAllowance:'No allowance',noAllowances:'This project has no allowances yet. Create one in the Allowances section.',saveItem:'Save item',saveChanges:'Save changes',cancel:'Cancel',saving:'Saving…',
   addOption:'Add option',optionName:'Option name',optionPlaceholder:'E.g. Single-handle faucet, brushed steel',brand:'Supplier or brand (optional)',url:'Product link (optional)',urlHelp:'Only https:// links.',
   quantity:'Quantity',unit:'Unit price (₡)',clientNotes:'Notes for the customer (optional)',clientNotesHelp:'Your customer sees these notes.',image:'Photo (optional)',noImage:'No photo',
-  imageHelp:'Choose a photo already uploaded to this job. Upload photos in Updates › Job files.',imageLoadError:'Could not load the job photos.',saveOption:'Save option',
+  imageHelp:'Choose a photo already uploaded to this project. Upload photos in Updates › Project files.',imageLoadError:'Could not load the project photos.',saveOption:'Save option',
   total:'Total',each:(q:string,u:string)=>`${q} × ${u}`,viewProduct:'View product',recommend:'Mark as recommended',unrecommend:'Remove recommendation',recommended:'Recommended',approvedOption:'Approved',
   edit:'Edit',remove:'Remove',publish:'Publish to customer',unpublish:'Unpublish',reopen:'Reopen',archive:'Archive',restore:'Restore',
   states:{no_options:'No options',draft:'Not published',pending_client:'Waiting for customer',approved:'Approved',changes_requested:'Changes requested',archived:'Archived'} as Record<SelectionState,string>,
@@ -70,7 +70,7 @@ function copy(en:boolean){
   saved:'Saved.',published_:'Item published. Your customer can now approve it.',unpublished_:'Item unpublished.',reopened_:'Item reopened.',archived_:'Item archived.',restored_:'Restored.',
   leave:'Save or cancel the selection you are editing before leaving.',back:'Back',
   publishTitle:'Publish this item to your customer?',publishText:'Your customer will see its options (never your internal notes) and can approve one or ask for changes. No notification is sent.',
-  publishPhotos:'The photos of its options also become visible to your customer, even if you have not shared them in Job files.',
+  publishPhotos:'The photos of its options also become visible to your customer, even if you have not shared them in Project files.',
   reopenTitle:'Reopen this item?',reopenText:'The current answer is cleared and kept in the history. If it is still published, it goes back to waiting for your customer.',
   archiveTitle:'Archive this item?',archiveText:'It leaves the board, the tracker and the customer view. You can restore it.',removeTitle:'Remove this option?',removeText:'It is kept in the history.',
   clientOff:'The Selections section is off in the Customer view: published items are not visible to your customer yet.',openClientView:'Open Customer view',
@@ -261,7 +261,7 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
   {!detail.clientVisible&&items.some(item=>item.published)&&<div data-selections-client-off className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a4b00]"><p className="min-w-0">{c.clientOff}</p>{onOpenClientView&&<Button type="button" variant="secondary" disabled={locked} onClick={onOpenClientView}>{c.openClientView}</Button>}</div>}
   {/* Segmented view switch (not ARIA tabs: there is no tabpanel/arrow-key model). */}
   <div role="group" aria-label={c.title} className="flex w-full rounded-xl bg-[#e9eff5] p-1 sm:inline-flex sm:w-auto">
-   {(['board','tracker','global'] as const).map(value=><button key={value} type="button" aria-pressed={mode===value} data-selections-mode={value} onClick={()=>setMode(value)} className={`min-h-11 flex-auto rounded-lg px-2 text-sm font-semibold sm:px-4 ${mode===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='board'?c.board:value==='tracker'?c.tracker:(en?'All jobs':'Todos los proyectos')}</button>)}
+   {(['board','tracker','global'] as const).map(value=><button key={value} type="button" aria-pressed={mode===value} data-selections-mode={value} onClick={()=>setMode(value)} className={`min-h-11 flex-auto rounded-lg px-2 text-sm font-semibold sm:px-4 ${mode===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='board'?c.board:value==='tracker'?c.tracker:(en?'All projects':'Todos los proyectos')}</button>)}
   </div>
   {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
   {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" disabled={loading||saving} onClick={()=>void load()}>{c.retry}</Button></div>}

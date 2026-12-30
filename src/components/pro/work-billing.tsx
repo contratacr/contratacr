@@ -26,7 +26,7 @@ type LinePick={on:boolean;percent:string;qty?:string};
 export function WorkBillingAction({accountId,workId,disabled=false}:{accountId:string;workId:string;disabled?:boolean}){
  const en=useLocale()==='en',[open,setOpen]=useState(false);
  return <>
-  <Button variant="secondary" data-work-billing-open disabled={disabled} onClick={()=>setOpen(true)}>{en?'Bill from job':'Preparar cobro del proyecto'}</Button>
+  <Button variant="secondary" data-work-billing-open disabled={disabled} onClick={()=>setOpen(true)}>{en?'Bill from project':'Preparar cobro del proyecto'}</Button>
   {open&&<WorkBillingDialog accountId={accountId} workId={workId} onClose={()=>setOpen(false)}/>}
  </>;
 }
@@ -73,13 +73,13 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
    const response=await fetch('/api/pro/work-billing',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':accountId},body:JSON.stringify(parsed.data)});
    const answer=await response.json().catch(()=>({}));
    if(response.status===409){request.current=null;setError(t('Lo que se puede cobrar cambió (otro cobro o un cambio reciente). Se actualizó la lista; revise la selección.','What can be billed changed (another invoice or a recent change). The list was refreshed; check your selection.'));await load(true);return;}
-   if(!response.ok||typeof answer.id!=='string'){setError(response.status===400?t('El trabajo está cancelado, su cliente archivado o la selección no es válida. No se creó ningún cobro.','The job is cancelled, its customer archived or the selection is not valid. No invoice was created.'):t('No se pudo comprobar el cobro. Intente de nuevo.','Could not confirm the invoice. Try again.'));return;}
+   if(!response.ok||typeof answer.id!=='string'){setError(response.status===400?t('El trabajo está cancelado, su cliente archivado o la selección no es válida. No se creó ningún cobro.','The project is cancelled, its customer archived or the selection is not valid. No invoice was created.'):t('No se pudo comprobar el cobro. Intente de nuevo.','Could not confirm the invoice. Try again.'));return;}
    request.current=null;onClose();pushProParams({factura:answer.id});
   }catch{setError(t('No se pudo comprobar el cobro. Intente de nuevo.','Could not confirm the invoice. Try again.'));}finally{setSaving(false);}
  }
 
  const footer=<><Button type="button" variant="secondary" disabled={saving} onClick={onClose}>{t('Cancelar','Cancel')}</Button><Button type="button" data-work-billing-create disabled={saving||loading||!data||!picks?.count} onClick={()=>void create()}>{saving?t('Creando…','Creating…'):t('Crear cobro','Create invoice')}</Button></>;
- return <Modal title={t('Preparar cobro del proyecto','Bill from job')} onClose={onClose} size="lg" mobilePresentation="fullscreen" footer={footer}>
+ return <Modal title={t('Preparar cobro del proyecto','Bill from project')} onClose={onClose} size="lg" mobilePresentation="fullscreen" footer={footer}>
   <div data-work-billing className="min-w-0 space-y-5">
    <p className="text-sm text-[#52627a]">{t('Prepara un cobro con lo que elija. No se envía solo ni registra dinero recibido. Lo que incluya queda marcado mientras el cobro esté activo; si lo archiva, vuelve a quedar disponible.','Prepares an invoice. Nothing is sent or charged. What you include is marked as billed while the invoice is active; archiving it makes it available again.')}</p>
    {loadError?<div role="alert" className="space-y-2"><p>{t('No se pudo cargar lo que se puede cobrar.','Could not load what can be billed.')}</p><Button variant="outline" onClick={()=>void load(true)}>{t('Reintentar','Retry')}</Button></div>
@@ -88,9 +88,9 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
      <div><dt className="text-[#52627a]">{t('Importe acordado','Agreed amount')}</dt><dd className="font-bold" data-work-billing-agreed>{data.agreedCents===null?t('Sin definir','Not set'):money(data.agreedCents)}</dd></div>
      <div><dt className="text-[#52627a]">{t('Ya en cobros del contrato','Contract already billed (active invoices)')}</dt><dd className="font-bold" data-work-billing-billed>{money(data.billedContractCents)}</dd></div>
      <div><dt className="text-[#52627a]">{t('Falta por cobrar del contrato','Contract left to bill')}</dt><dd className="font-bold" data-work-billing-left>{data.agreedCents===null?'—':money(Math.max(data.agreedCents-data.billedContractCents,0))}</dd></div>
-     <div><dt className="text-[#52627a]">{t('Saldo del cliente en este proyecto','Customer balance on this job')}</dt><dd className="font-bold" data-work-billing-balance>{data.customerBalanceCents===null?'—':money(data.customerBalanceCents)}</dd></div>
+     <div><dt className="text-[#52627a]">{t('Saldo del cliente en este proyecto','Customer balance on this project')}</dt><dd className="font-bold" data-work-billing-balance>{data.customerBalanceCents===null?'—':money(data.customerBalanceCents)}</dd></div>
     </dl>
-    {(data.cancelled||data.clientArchived)&&<p role="alert" className="text-sm text-red-700">{t('El trabajo está cancelado o su cliente está archivado: no se puede cobrar desde aquí.','The job is cancelled or its customer is archived: it cannot be billed.')}</p>}
+    {(data.cancelled||data.clientArchived)&&<p role="alert" className="text-sm text-red-700">{t('El trabajo está cancelado o su cliente está archivado: no se puede cobrar desde aquí.','The project is cancelled or its customer is archived: it cannot be billed.')}</p>}
 
     {data.lines.length>0&&<section data-work-billing-lines className="min-w-0 space-y-3">
      <h4 className="font-bold">{t('Líneas de la cotización aceptada','Accepted quote lines')}</h4>
@@ -108,7 +108,7 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
      {data.agreement.billedBps<10000&&<label className="block max-w-xs text-sm font-semibold">{t('% de avance a cobrar','Progress % to bill')}<input aria-label={t('% de avance a cobrar','Progress % to bill')} inputMode="decimal" className={field} value={progress} onChange={event=>setProgress(event.target.value)} placeholder={en?'e.g. 40':'Ej.: 40'}/></label>}
      {picks?.agreementBps&&<p className="text-sm" data-work-billing-progress-amount>= {money(shareCents(data.agreement.totalCents,picks.agreementBps))}</p>}
     </section>}
-    {!data.lines.length&&!data.agreement&&<p className="text-sm text-[#52627a]">{t('Este proyecto no tiene importe acordado ni cotización aceptada: solo puede cobrar horas y gastos.','This job has no agreed amount or accepted quote: you can only bill hours and expenses.')}</p>}
+    {!data.lines.length&&!data.agreement&&<p className="text-sm text-[#52627a]">{t('Este proyecto no tiene importe acordado ni cotización aceptada: solo puede cobrar horas y gastos.','This project has no agreed amount or accepted quote: you can only bill hours and expenses.')}</p>}
 
     <section data-work-billing-time className="min-w-0 space-y-2">
      <h4 className="font-bold">{t('Horas por cobrar','Unbilled billable hours')}</h4>
@@ -119,7 +119,7 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
     <section data-work-billing-expenses className="min-w-0 space-y-2">
      <h4 className="font-bold">{t('Gastos por cobrar','Unbilled billable expenses')}</h4>
      {billedExpenses>0&&<p className="text-xs text-[#52627a]">{proCount(billedExpenses,en,['gasto ya está','gastos ya están'],['expense is','expenses are'])} {t('en otro cobro activo.','in another active invoice.')}</p>}
-     {!openExpenses.length?<p className="text-sm text-[#52627a]">{t('No hay gastos por cobrar. Marque un gasto como cobrable en Gastos y vincúlelo a este proyecto.','No pending billable expenses. Mark an expense as billable in Expenses and link it to this job.')}</p>:<ul className="divide-y divide-[#eef2f6] rounded-2xl border border-[#d7e1ea]">{openExpenses.map(row=><li key={row.id} className="p-3 text-sm"><label className="flex min-h-11 min-w-0 items-start gap-3" data-work-billing-expense-row={row.id}><input type="checkbox" className={check+' mt-1'} checked={expenses.has(row.id)} onChange={event=>setExpenses(old=>{const next=new Set(old);if(event.target.checked)next.add(row.id);else next.delete(row.id);return next;})}/><span className="min-w-0 flex-1 break-words"><span className="font-semibold">{row.concept}</span> · {row.supplierName} · {day(row.date,en)}<span className="block text-[#52627a]">{money(row.amountCents)}{row.vatRateBps!==null&&row.netCents!==null?' ('+t('incluye IVA ','includes VAT ')+bpsLabel(row.vatRateBps,en)+': '+money(row.netCents)+' + '+money(row.amountCents-row.netCents)+')':''}</span></span></label></li>)}</ul>}
+     {!openExpenses.length?<p className="text-sm text-[#52627a]">{t('No hay gastos por cobrar. Marque un gasto como cobrable en Gastos y vincúlelo a este proyecto.','No pending billable expenses. Mark an expense as billable in Expenses and link it to this project.')}</p>:<ul className="divide-y divide-[#eef2f6] rounded-2xl border border-[#d7e1ea]">{openExpenses.map(row=><li key={row.id} className="p-3 text-sm"><label className="flex min-h-11 min-w-0 items-start gap-3" data-work-billing-expense-row={row.id}><input type="checkbox" className={check+' mt-1'} checked={expenses.has(row.id)} onChange={event=>setExpenses(old=>{const next=new Set(old);if(event.target.checked)next.add(row.id);else next.delete(row.id);return next;})}/><span className="min-w-0 flex-1 break-words"><span className="font-semibold">{row.concept}</span> · {row.supplierName} · {day(row.date,en)}<span className="block text-[#52627a]">{money(row.amountCents)}{row.vatRateBps!==null&&row.netCents!==null?' ('+t('incluye IVA ','includes VAT ')+bpsLabel(row.vatRateBps,en)+': '+money(row.netCents)+' + '+money(row.amountCents-row.netCents)+')':''}</span></span></label></li>)}</ul>}
     </section>
 
     <section className="min-w-0 space-y-3">
@@ -133,7 +133,7 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
      <div className="flex justify-between gap-3 border-t border-[#e5e7eb] pt-2 font-bold"><dt>{t('Estimado del cobro','Invoice estimate')}</dt><dd data-work-billing-estimate>{money(picks.total)}</dd></div>
      <p className="text-xs text-[#52627a]">{t('El cobro calcula el total y el IVA con la tarifa de cada línea; las horas usan el IVA predeterminado del proyecto si existe.','The invoice computes the total and VAT with each line’s rate; hours use the project’s default VAT when set.')}</p>
     </dl>}
-    {data.drafts.length>0&&<section data-work-billing-drafts className="min-w-0 space-y-2"><h4 className="font-bold">{t('Cobros creados desde este proyecto','Invoices created from this job')}</h4><ul className="divide-y divide-[#eef2f6] rounded-2xl border border-[#d7e1ea]">{data.drafts.map(draft=><li key={draft.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-3 text-sm" data-work-billing-draft={draft.id}><span className="min-w-0 break-words">{draft.title} · {money(draft.totalCents)}{draft.archived?' · '+t('Archivado (no cuenta)','Archived (not counted)'):''}</span><Button type="button" variant="outline" onClick={()=>{onClose();pushProParams({factura:draft.id});}}>{t('Abrir','Open')}</Button></li>)}</ul></section>}
+    {data.drafts.length>0&&<section data-work-billing-drafts className="min-w-0 space-y-2"><h4 className="font-bold">{t('Cobros creados desde este proyecto','Invoices created from this project')}</h4><ul className="divide-y divide-[#eef2f6] rounded-2xl border border-[#d7e1ea]">{data.drafts.map(draft=><li key={draft.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-3 text-sm" data-work-billing-draft={draft.id}><span className="min-w-0 break-words">{draft.title} · {money(draft.totalCents)}{draft.archived?' · '+t('Archivado (no cuenta)','Archived (not counted)'):''}</span><Button type="button" variant="outline" onClick={()=>{onClose();pushProParams({factura:draft.id});}}>{t('Abrir','Open')}</Button></li>)}</ul></section>}
     {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
    </>}
   </div>

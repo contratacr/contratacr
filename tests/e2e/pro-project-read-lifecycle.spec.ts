@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {collectPageErrors} from './helpers';
 
 for(const language of ['es','en'] as const)test(`Project reads cancel safely on navigation and retain real failures [${language}]`,async({page,baseURL},info)=>{
- test.setTimeout(120000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(120000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const actor=await createDisposableAccount({prefix:'project-read-lifecycle'}),db=regressionAdminClient(),prefix=language==='en'?'/en':'',cacheErrors:string[]=[],writes:string[]=[],pending=new Set<Request>();const releases:Array<()=>void>=[],release=()=>{for(const finish of releases.splice(0))finish();};let projectId='',bodyError:unknown,mode:'normal'|'hold'|'fail'='normal',held=0,aborted=0;
  const isProjects=(request:Request)=>request.method()==='GET'&&new URL(request.url()).pathname==='/api/projects'&&new URL(request.url()).searchParams.get('role')==='client';
  const pageErrors=collectPageErrors(page);page.on('console',message=>{if(message.type()==='error'&&message.text().startsWith('[cached-resource]'))cacheErrors.push(message.text());});

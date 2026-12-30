@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,abrirPlegable} from './helpers';
 import {fixture,local,login,origin,uuid} from './pro-schedule-time-fixture';
 
 // Area A (time management): team permissions per activity. No restriction = whole team; with a list, only those members can be credited.
@@ -34,7 +34,7 @@ for(const language of ['es','en'] as const)test(`Time activity team permissions 
   // UI: the editor shows the members, and clearing them opens the activity again.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'time'}));
   const section=page.locator('[data-time-tracking]');await expect(section).toBeVisible({timeout:60000});
-  await section.locator('[data-time-activities] summary').click();
+  await abrirPlegable(section.locator('[data-time-activities]'));
   await section.locator(`[data-time-activity="${activityId}"]`).getByRole('button',{name:en?'Edit':'Editar'}).click();
   const form=section.locator('[data-time-activity-form]');await expect(form.locator('[data-time-activity-members]')).toBeVisible();
   await expect(form.locator(`[data-member="${client.id}"]`)).toBeChecked();await expect(form.locator(`[data-member="${rival.id}"]`)).not.toBeChecked();

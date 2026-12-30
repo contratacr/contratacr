@@ -17,11 +17,11 @@ export function logo(node:ReactNode):string{
  * nothing is sent, stored or charged. Internal document, not a tax document.
  */
 export function clientStatementPrintHtml(page:Omit<ClientStatementPage,'nextCursor'>,context:{issuer:string|null;generatedAt:Date;truncated:boolean},nonce:string,en:boolean,preview=false){
- const t=en?{lang:'en',doc:'Account statement',customer:'Customer',issuer:'Prepared by',generated:'Date',none:'Not specified',outstanding:'Outstanding on jobs',paid:'Job payments',agreed:'Agreed amounts',credit:'Credit on jobs',notes:'Applied credit notes',
-  date:'Date',concept:'Concept',job:'Job',amount:'Amount',change:'Balance change',entries:'Entries',empty:'No agreed amounts or payments have been recorded yet.',print:'Print or save as PDF',
+ const t=en?{lang:'en',doc:'Account statement',customer:'Customer',issuer:'Prepared by',generated:'Date',none:'Not specified',outstanding:'Outstanding on projects',paid:'Project payments',agreed:'Agreed amounts',credit:'Credit on projects',notes:'Applied credit notes',
+  date:'Date',concept:'Concept',job:'Project',amount:'Amount',change:'Balance change',entries:'Entries',empty:'No agreed amounts or payments have been recorded yet.',print:'Print or save as PDF',
   help:'Only prints this copy. Nothing is sent to the customer.',footer:'Internal account statement in colones prepared in ContrataCR. Quotes and invoice drafts do not create debt. It is not a tax document.',
-  truncated:'Only the latest 1,000 entries are shown.',reversed:'voided; kept in history',superseded:'replaced by a later agreement',unpriced:'Jobs without an agreed amount',direct:'Direct payments not linked to a job',
-  kinds:{agreement:'Agreed amount',payment:'Job payment',payment_void:'Payment reversal',direct_payment:'Direct payment',credit_note:'Credit note applied',credit_note_reversal:'Credit note reversed'},
+  truncated:'Only the latest 1,000 entries are shown.',reversed:'voided; kept in history',superseded:'replaced by a later agreement',unpriced:'Projects without an agreed amount',direct:'Direct payments not linked to a project',
+  kinds:{agreement:'Agreed amount',payment:'Project payment',payment_void:'Payment reversal',direct_payment:'Direct payment',credit_note:'Credit note applied',credit_note_reversal:'Credit note reversed'},
   methods:{cash:'Cash',card:'Card',transfer:'Transfer',sinpe:'SINPE Móvil',other:'Other'} as Record<string,string>}
  :{lang:'es',doc:'Estado de cuenta',customer:'Cliente',issuer:'Preparado por',generated:'Fecha',none:'Sin indicar',outstanding:'Por cobrar en proyectos',paid:'Abonos a proyectos',agreed:'Importes acordados',credit:'A favor en proyectos',notes:'Notas de crédito aplicadas',
   date:'Fecha',concept:'Concepto',job:'Proyecto',amount:'Monto',change:'Cambio en el saldo',entries:'Movimientos',empty:'Todavía no hay importes acordados ni pagos registrados.',print:'Imprimir o guardar como PDF',

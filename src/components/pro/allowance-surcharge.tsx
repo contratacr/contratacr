@@ -18,8 +18,8 @@ const stamp=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR
 
 function copy(en:boolean){return en?{
  send:'Send surcharge to a quote',title:'Send the difference to a quote',intro:(v:string)=>`A surcharge line of ${v} is added to the draft quote you choose. Nothing is charged or sent to your customer: you decide when to share the quote.`,
- estimate:'Draft quote of this job',tax:'VAT of the surcharge',confirm:'Add surcharge',cancel:'Cancel',saving:'Saving…',
- none:'This job has no draft quote in colones. Create one in Quotes to send the surcharge there.',
+ estimate:'Draft quote of this project',tax:'VAT of the surcharge',confirm:'Add surcharge',cancel:'Cancel',saving:'Saving…',
+ none:'This project has no draft quote in colones. Create one in Quotes to send the surcharge there.',
  sent:(t:string,v:string,d:string)=>`Surcharge of ${v} sent to the quote "${t}" on ${d}.`,removed:(t:string)=>`The surcharge line is no longer in the quote "${t}". You can send it again.`,
  done:'Surcharge added to the quote.',conflict:'The allowance or the quote changed. Reloaded: review and try again.',failed:'Could not confirm. Retry the same operation: it is never applied twice.',retry:'Retry the same operation',
  lines:(n:number)=>`${n===1?'1 line':n+' lines'}`,loadError:'Could not check the quotes.',

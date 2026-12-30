@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 
 for(const scenario of ['propose','record_acceptance','publish'] as const)test(`Work ${scenario} retains one action across a lost acknowledgement and reload`,async({page,baseURL},info)=>{
- test.setTimeout(120000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(120000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'work-reload-owner'}),client=await createDisposableAccount({prefix:'work-reload-client'}),db=regressionAdminClient(),headers={origin:new URL(baseURL!).origin},bodies:string[]=[],statuses:number[]=[];let bodyError:unknown;
  const changeApi='/api/pro/work-changes',deliveryApi='/api/pro/work-delivery',api=scenario==='publish'?deliveryApi:changeApi;
  try{

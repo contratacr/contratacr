@@ -1,4 +1,5 @@
 'use client';
+import {ProFileInput} from './pro-file-input';
 import {useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {formatMenuMoney,menuPriceBreakdown,menuServiceBps,parseMenuMoney} from '@/lib/directory/menu-price';
 import {MENU_AVAILABILITY,MENU_AVAILABILITY_LABELS,MENU_DIETARY_LABELS,MENU_DIETARY_TAGS,menuErrorText,menuItemFieldsSchema,
@@ -167,7 +168,7 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
   {photoImport&&<Card title={t('Importar desde una foto del menú','Import from a photo of the menu')}>
    <form className="space-y-3" onSubmit={importPhoto}>
     <p className="text-sm text-slate-700">{t('Leemos los platos y precios de la foto y usted los revisa antes de agregarlos. Nada se publica sin su confirmación.','We read dishes and prices from the photo and you review them before adding. Nothing is published without your confirmation.')}</p>
-    <input name="photo" type="file" accept={menuImportImageTypes.join(',')} className={`block w-full text-sm ${ring}`} aria-label={t('Foto del menú (JPG, PNG o WebP, máx. 5 MB)','Menu photo (JPG, PNG or WebP, max 5 MB)')}/>
+    <ProFileInput name="photo" accept={menuImportImageTypes.join(',')} aria-label={t('Foto del menú (JPG, PNG o WebP, máx. 5 MB)','Menu photo (JPG, PNG or WebP, max 5 MB)')}/>
     <button className={secondary} disabled={busy}>{t('Leer menú de la foto','Read menu from photo')}</button>
    </form>
    {menu.imports.length>0&&<ul className="mt-3 space-y-2">{menu.imports.map(d=><li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e6edf3] px-3 py-2 text-sm">

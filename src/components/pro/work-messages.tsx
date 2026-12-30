@@ -12,7 +12,8 @@ import {proFileSize} from '@/lib/pro/file-size';
 import {CLIENT_SECTION_OPEN_EVENT} from '@/lib/pro/round12';
 import {applyFormat,isSafeLink,plainMessage,type FormatAction} from '@/lib/pro/message-format';
 import {MessageRichText} from './message-rich-text';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {MessageSquare} from 'lucide-react';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 const field='block min-h-24 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
@@ -72,7 +73,7 @@ export function WorkMessages({workId,onUnread}:{workId:string;onUnread?:(n:numbe
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  const markRead=useCallback((requestId:string,n:number)=>{setThreads(old=>{if(!old)return old;const next=old.map(t=>t.requestId===requestId?{...t,unread:n}:t);onUnread?.(next.reduce((s,t)=>s+t.unread,0));return next;});},[onUnread]);
  return <section data-work-messages className="min-w-0 space-y-3"><h3 className="font-bold">{en?'Messages with the customer':'Mensajes con el cliente'}</h3>
-  {error?<p role="alert">{en?'Could not load the conversations.':'No se pudieron cargar las conversaciones.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!threads?<PanelListSkeleton compacto rows={3} />:threads.length===0?<p className="rounded-xl border border-[#d7e1ea] p-4 text-sm text-[#52627a]">{en?'Messages are available when the job has a customer with a ContrataCR account (a confirmed request or a project invitation).':'Los mensajes se habilitan cuando el proyecto tiene un cliente con cuenta de ContrataCR (una solicitud confirmada o una invitación al proyecto).'}</p>:<>
+  {error?<p role="alert">{en?'Could not load the conversations.':'No se pudieron cargar las conversaciones.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!threads?<PanelListSkeleton compacto rows={3} />:threads.length===0?<PanelEmptyState tamano="compacto" icon={MessageSquare} title={en?'No conversation yet.':'Todavía no hay conversación.'} description={en?'Messages are available when the project has a customer with a ContrataCR account (a confirmed request or a project invitation).':'Los mensajes se habilitan cuando el proyecto tiene un cliente con cuenta de ContrataCR (una solicitud confirmada o una invitación al proyecto).'}/>:<>
    {threads.length>1&&<div className="flex flex-wrap gap-2">{threads.map(t=><Button key={t.requestId} type="button" variant={open===t.requestId?'default':'secondary'} onClick={()=>setOpen(t.requestId)}>{t.clientName}{t.unread>0&&<span className="ml-2 rounded-full bg-[#d14343] px-2 text-xs text-white">{t.unread}</span>}</Button>)}</div>}
    {open&&<MessageThread key={open} requestId={open} onUnread={n=>markRead(open,n)}/>}
   </>}

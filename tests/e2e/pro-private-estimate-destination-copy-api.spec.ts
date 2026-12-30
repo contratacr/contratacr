@@ -18,7 +18,7 @@ async function unchangedOriginals(f:DestinationCopyFixture,before:Awaited<Return
  }
 }
 
-test('Destination copy API: current draft B and historical accepted A copy exact content to another client, manual lead or job without changing their originals',async({context,browser,baseURL})=>{
+test('Destination copy API: current draft B and historical accepted A copy exact content to another client, manual lead or project without changing their originals',async({context,browser,baseURL})=>{
  test.setTimeout(240000);local(baseURL);const f=await destinationCopyFixture(context,browser);
  try{
   const directA=await destinationContext(context,{clientId:f.clientId}),directB=await destinationContext(context,{clientId:f.secondClient}),manual=await destinationContext(context,{sourceKind:'manual',sourceId:f.destinationManualId}),work=await destinationContext(context,{sourceKind:'work',sourceId:f.destinationWorkId});
@@ -136,7 +136,7 @@ test('Destination copy API: free clients, foreign owners and current entitlement
    const source=await reader.request.get(destinationCopyApi+'?'+new URLSearchParams({view:'source',kind:'draft',estimateId:f.estimateB.id,revision:'2'}));expect(source.status()).toBe(403);
   }
   expect(await proof(foreign,input.actionId)).toEqual({receipt:null});
-  expect((await context.request.post(destinationCopyApi,{headers:{Origin:'http://127.0.0.1:3185','X-Pro-Expected-Actor':free.id},data:input})).status()).toBe(403);
+  expect((await context.request.post(destinationCopyApi,{headers:{Origin:(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'),'X-Pro-Expected-Actor':free.id},data:input})).status()).toBe(403);
   for(const mode of ['disabled','expired','banned']as const){
    if(mode==='disabled')await f.db.from('profiles').update({is_disabled:true}).eq('id',f.owner.id).throwOnError();
    if(mode==='expired')await f.db.from('pro_memberships').update({status:'inactive'}).eq('user_id',f.owner.id).throwOnError();

@@ -1,5 +1,5 @@
 import {test,expect,type Page} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,openLoginForm,waitForInteractivePage} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,openLoginForm,waitForInteractivePage,abrirPlegable} from './helpers';
 import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {openPlaceTab,dirDb,hideSeededPlaces,label,readClaimMailbox,seedPlace} from './pro-dir-fixture';
@@ -110,7 +110,7 @@ test('staff-reviewed claim: inline Hacienda error, one-step documents, and no ow
   await page.goto(`${origin}/negocios/${slug}/reclamar`);
   await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
   const hz=page.locator('[data-claim-method="hacienda_juridica"]');
-  await hz.locator('summary').click();
+  await abrirPlegable(hz);
   await hz.getByLabel('Cédula jurídica').fill('3-101-000077');
   await hz.getByLabel('Nombre legal, como aparece en Hacienda').fill('Soda Inexistente Sociedad Anónima');
   await hz.getByRole('button',{name:'Consultar y enviar a revisión'}).click();

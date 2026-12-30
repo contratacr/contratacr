@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -52,7 +53,7 @@ export function ProSupport(){
    {!sugerencia&&<p data-sla-target className="text-sm text-[#52627a]">{t(`Objetivo de primera respuesta: ${SLA_TARGET_HOURS.urgent} horas si no puede trabajar, ${SLA_TARGET_HOURS.normal} horas en las demás consultas. Es una meta de atención, no una garantía.`,`First-response target: ${SLA_TARGET_HOURS.urgent} hours if you cannot work, ${SLA_TARGET_HOURS.normal} hours for other requests. It is a service goal, not a guarantee.`)}</p>}
    <form onSubmit={e=>void send(e)} className="space-y-3">
     <label className="block text-sm font-bold">{sugerencia?t('¿Qué le gustaría tener?','What would you like to have?'):t('Asunto','Subject')}<input required minLength={3} maxLength={130} value={form.subject} onChange={e=>setForm({...form,subject:e.target.value})} className={field}/></label>
-    {!sugerencia&&<label className="block text-sm font-bold">{t('Prioridad','Priority')}<select value={form.priority} onChange={e=>setForm({...form,priority:e.target.value as 'normal'|'urgent'})} className={field}><option value="normal">{t('Normal','Normal')}</option><option value="urgent">{t('Urgente: no puedo trabajar','Urgent: I cannot work')}</option></select></label>}
+    {!sugerencia&&<label className="block text-sm font-bold">{t('Prioridad','Priority')}<Desplegable value={form.priority} onChange={e=>setForm({...form,priority:e.target.value as 'normal'|'urgent'})} className="mt-1"><option value="normal">{t('Normal','Normal')}</option><option value="urgent">{t('Urgente: no puedo trabajar','Urgent: I cannot work')}</option></Desplegable></label>}
     <label className="block text-sm font-bold">{sugerencia?t('¿Para qué lo usaría?','What would you use it for?'):t('Mensaje','Message')}<textarea required minLength={5} maxLength={4000} value={form.message} onChange={e=>setForm({...form,message:e.target.value})} className={field+' min-h-28 py-2'}/></label>
     <Button type="submit" disabled={busy}>{busy?t('Enviando…','Sending…'):sugerencia?t('Enviar sugerencia','Send suggestion'):t('Enviar consulta','Send request')}</Button></form>
    {error&&<p role="alert" data-support-error className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-support-notice className="text-sm text-[#18794e]">{notice}</p>}

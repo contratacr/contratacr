@@ -12,7 +12,7 @@ import type {PaymentOverviewPage} from '../../src/lib/pro/payment-overview';
 
 // Applied credit notes (family 50) in the customer statement and the payment overview
 // (docs/pro/sql/credit-notes-statement-local.sql). Read-only views; nothing is charged or sent.
-const origin='http://127.0.0.1:3185';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185';
 const money=(cents:number,en:boolean)=>proMoney(cents/100,en);
 type Db=ReturnType<typeof regressionAdminClient>;
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();}

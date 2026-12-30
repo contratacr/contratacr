@@ -44,7 +44,7 @@ test('Publication copy API: accepted historical A creates exact private C while 
  } finally {await cleanupPublicationCopy(f);}
 });
 
-test('Publication copy API: archived manual and job origins retain their historical snapshots without touching their current state',async({context,browser,baseURL})=>{
+test('Publication copy API: archived manual and project origins retain their historical snapshots without touching their current state',async({context,browser,baseURL})=>{
  test.setTimeout(240000);local(baseURL);
  for(const source of ['manual','work'] as const){
   const f=await publicationCopyFixture(context,browser,{status:'shared',source});
@@ -122,7 +122,7 @@ test('Publication copy API: only the active Pro owner can read proofs or copy pr
   expect((await copyRead(anonymous,input.actionId)).status()).toBe(401);
   for(const [actorContext,actor]of [[freeContext,free],[f.recipientContext,f.recipient]] as const){expect((await post(actorContext,actor,copyInput(f),copyEndpoint)).status()).toBe(403);expect((await copyRead(actorContext,input.actionId)).status()).toBe(403);}
   expect((await post(foreignContext,foreign.owner,copyInput(f),copyEndpoint)).status()).toBe(403);expect(await copiedReceipt(foreignContext,input.actionId)).toEqual({receipt:null});
-  expect((await context.request.post(copyEndpoint,{headers:{Origin:'http://127.0.0.1:3185','X-Pro-Expected-Actor':f.recipient.id},data:input})).status()).toBe(403);
+  expect((await context.request.post(copyEndpoint,{headers:{Origin:(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'),'X-Pro-Expected-Actor':f.recipient.id},data:input})).status()).toBe(403);
   for(const denied of [{table:'profiles',field:'id',values:{is_disabled:true},restore:{is_disabled:false}},{table:'pro_memberships',field:'user_id',values:{status:'inactive'},restore:{status:'active'}}]){
    await f.db.from(denied.table).update(denied.values).eq(denied.field,f.owner.id).throwOnError();expect((await copyRead(context,input.actionId)).status()).toBe(403);expect((await post(context,f.owner,input,copyEndpoint)).status()).toBe(403);await f.db.from(denied.table).update(denied.restore).eq(denied.field,f.owner.id).throwOnError();
   }

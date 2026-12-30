@@ -9,7 +9,7 @@ import {stableSnapshotRows} from './stable-rows';
 
 test('Pro navigation: standard panel plus everyday destinations, optional tools and compatible direct links preserve existing data',async({page,baseURL},testInfo)=>{
  test.setTimeout(180000);
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const actor=await createDisposableAccount({prefix:'pro-simple-nav'}),db=regressionAdminClient();
  const sectionTitle=(title:string)=>page.getByRole('banner').getByRole('paragraph').filter({hasText:new RegExp('^'+title+'$')}).or(page.getByRole('heading',{name:title,exact:true})).filter({visible:true});
  try{

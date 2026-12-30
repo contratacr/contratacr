@@ -10,7 +10,7 @@ import {crTodayISO} from '../../src/lib/time-cr';
 const api='/api/pro/team',addDays=(iso:string,n:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const post=(context:BrowserContext,actor:DisposableAccount,input:Record<string,unknown>)=>context.request.post(origin+api,{headers:{Origin:origin,'X-Pro-Expected-Actor':actor.id},data:input});
 
-for(const language of ['es','en'] as const)test(`Collaborator task center: one list across jobs, only mine, filters, no access beyond the grant [${language}]`,async({page,browser},info)=>{
+for(const language of ['es','en'] as const)test(`Collaborator task center: one list across projects, only mine, filters, no access beyond the grant [${language}]`,async({page,browser},info)=>{
  test.setTimeout(420000);local(info.project.use.baseURL);
  const en=language==='en',tag=language+randomBytes(3).toString('hex'),tr=(es:string,english:string)=>en?english:es;
  const f=await ownerFixture(page.context(),tag);let member:DisposableAccount|undefined,stranger:DisposableAccount|undefined;
@@ -56,9 +56,9 @@ for(const language of ['es','en'] as const)test(`Collaborator task center: one l
   // Comments open that task's discussion straight from the global list (mentions live there).
   await center.locator(`[data-collab-task="${ids.other}"] [data-collab-discuss]`).click();
   await expect(memberPage.locator('[data-team-board]')).toBeVisible({timeout:60000});await expect(memberPage.getByRole('button',{name:tr('Volver a tareas','Back to tasks')})).toBeVisible();
-  await memberPage.getByRole('button',{name:tr('Volver a tareas','Back to tasks')}).click();await memberPage.getByRole('button',{name:tr('Volver a proyectos','Back to jobs')}).click();
+  await memberPage.getByRole('button',{name:tr('Volver a tareas','Back to tasks')}).click();await memberPage.getByRole('button',{name:tr('Volver a proyectos','Back to projects')}).click();
   await expect(center).toBeVisible({timeout:60000});await center.locator('[data-collab-mine]').uncheck();await center.locator('[data-collab-search]').fill('COLLAB_OTHER');
-  await center.locator(`[data-collab-task="${ids.other}"]`).getByRole('button',{name:tr('Abrir proyecto','Open job')}).click();
+  await center.locator(`[data-collab-task="${ids.other}"]`).getByRole('button',{name:tr('Abrir proyecto','Open project')}).click();
   await expect(memberPage.locator('[data-team-board]')).toBeVisible({timeout:60000});
  }finally{await memberContext.close();await Promise.allSettled([f.cleanup(),...[member,stranger].filter((a):a is DisposableAccount=>!!a).map(a=>cleanupDisposableAccount(a))]);}
 });

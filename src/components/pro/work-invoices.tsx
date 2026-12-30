@@ -9,7 +9,8 @@ import {filterWorkInvoices,summarizeWorkInvoices,workInvoicesSchema,type WorkInv
 import {FinanceFilters,FinanceSummaryCards} from './finance-list-kit';
 import {FinanceTable,FinanceViewSwitch,useFinanceView,type FinanceColumn} from './finance-table';
 import {documentCode} from '@/lib/pro/finance-table';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {Receipt} from 'lucide-react';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area D: Invoices of one project (cards Total / Paid / Balance / Overdue, status filters, search). Read only; opening a row goes to Billing. */
 export function WorkInvoices({workId}:{workId:string}){const {user,loading}=useAuth();if(loading||!user)return null;return <Session key={user.id+':'+workId} workId={workId} accountId={user.id}/>;}
@@ -52,7 +53,7 @@ function Session({workId,accountId}:{workId:string;accountId:string}){
    return <>
     <FinanceSummaryCards label={t('Resumen de cobros','Invoice summary')} cards={[{key:'total',label:t('Total en cobros','Total invoiced'),value:money(sum.total)},{key:'paid',label:t('Pagado','Paid'),value:money(sum.paid)},{key:'balance',label:t('Saldo','Balance'),value:money(sum.balance)},{key:'overdue',label:t('Vencido','Overdue'),value:money(sum.overdue)}]}/>
     <FinanceFilters value={filter} onChange={setFilter} query={query} onQuery={setQuery} searchLabel={t('Buscar cobros','Search invoices')} groupLabel={t('Filtrar cobros por estado','Filter invoices by status')} options={[{value:'all',label:t('Todos','All'),count:sum.counts.all},{value:'open',label:t('Por cobrar','Open'),count:sum.counts.open},{value:'overdue',label:t('Vencidas','Overdue'),count:sum.counts.overdue},{value:'paid',label:t('Pagadas','Paid'),count:sum.counts.paid},{value:'draft',label:t('Preparados','Drafts'),count:sum.counts.draft},{value:'void',label:t('Anuladas','Void'),count:sum.counts.void}]}/>
-    {!items.length&&<p data-work-invoices-empty className="rounded-xl border border-dashed border-[#d7e1ea] bg-white p-4 text-sm text-[#52627a]">{t('Este proyecto aún no tiene cobros. Use "Preparar cobro del proyecto" en Costos y pagos para crear el primero.','This project has no invoices yet. Use "Bill from job" in Costs & payments to create the first one.')}</p>}
+    {!items.length&&<div data-work-invoices-empty><PanelEmptyState tamano="compacto" icon={Receipt} title={t('Este proyecto aún no tiene cobros.','This project has no invoices yet.')} description={t('Use "Preparar cobro del proyecto" en Costos y pagos para crear el primero.','Use "Bill from project" in Costs & payments to create the first one.')}/></div>}
     {items.length>0&&!shown.length&&<p data-finance-no-match className="text-sm text-[#52627a]">{t('Ningún cobro coincide con la búsqueda o el filtro.','No invoice matches this search or filter.')}</p>}
     {items.length>0&&<FinanceViewSwitch mode={view} onChange={setView} groupLabel={t('Vista de la lista','List view')} cards={t('Tarjetas','Cards')} table={t('Tabla','Table')}/>}
     {shown.length>0&&view==='table'&&<FinanceTable id="invoices" columns={columns} rows={shown} caption={t('Cobros del proyecto','Project invoices')} rowAttrs={i=>({'data-work-invoice':i.id,'data-work-invoice-status':i.status})} onOpen={i=>navigatePro('pro_billing',{factura:i.id})} openLabel={i=>`${t('Abrir cobro','Open invoice')}: ${i.title}`}/>}

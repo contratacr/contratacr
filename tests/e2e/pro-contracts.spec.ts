@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,proIrAParte} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Row 40: contratos por proyecto (templates, clause library, merge fields, immutable shared version
@@ -17,7 +17,7 @@ type Version={id:string;version:number;contentHash:string;content:{code:string;t
 type Detail={contract:Contract&{clauses:Clause[]};preview:{title:string;clauses:Array<{id:string;title:string;body:string}>;fields:Record<string,string|null>;usedFields:string[];missingFields:string[]};versions:Version[];history:Array<{action:string;byCustomer:boolean}>};
 type List={workId:string;items:Contract[];estimates:Array<{id:string;code:string;status:string;totalCents:number}>;templates:Array<{id:string;title:string;clauseCount:number}>;clientVisible:boolean;recipientName:string|null};
 type ClientView={visible:false}|{visible:true;contracts:Array<{id:string;code:string;status:string;canRespond:boolean;version:number;contentHash:string;content:Version['content'];response:Response_|null}>};
-const origin='http://127.0.0.1:3185',api='/api/pro/contracts';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/contracts';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const uuid=()=>crypto.randomUUID();
@@ -155,15 +155,15 @@ for(const language of ['es','en'] as const)test(`Contracts: templates, merge fie
   let failFirst=true;
   await page.route('**/api/pro/contracts?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')&&!url.searchParams.has('contractId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'contracts'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const planning=nav.locator('[data-job-workspace-group]').nth(1);await expect(planning).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
-  await expect(planning.getByRole('button',{name:en?'Contracts':'Contratos',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(planning.getByRole('button',{name:en?'Contracts':'Contratos',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-contracts-load-error]');await expect(loadError).toBeVisible({timeout:60000});await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const section=page.locator('[data-work-contracts]');await expect(section.locator('[data-contracts-empty]')).toBeVisible();
   await expect(section.locator('[data-contracts-legal]')).toContainText(en?/not a certified digital signature/i:/no es una firma digital certificada/i);
   await expect(section.locator('[data-contracts-client-visibility]')).toContainText(en?'turn on the Contracts section':'active la sección Contratos');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`contracts-empty-${suffix}.png`),fullPage:true});
-  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true});
+  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true});
   await section.getByRole('button',{name:en?'New contract':'Nuevo contrato'}).click();await expect(overview).toBeEnabled();// untouched form is not dirty
   const form=section.locator('[data-contract-create]');await elegir(form.locator('[data-contract-field="template"]'),{label:`${en?'Remodeling':'Remodelación'} (${en?'2 clauses':'2 cláusulas'})`});
   await expect(overview).toBeDisabled();// dirty form blocks the job menu
@@ -208,7 +208,7 @@ for(const language of ['es','en'] as const)test(`Contracts: templates, merge fie
   await expect(editor.locator('[data-contract-clauses]')).toHaveCount(0);// read-only once shared
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`contracts-shared-${suffix}.png`),fullPage:true});
   // Turn the section on in the customer view editor.
-  await nav.getByRole('button',{name:en?'Customer view':'Vista del cliente',exact:true}).click();
+  await proIrAParte(page,en?'Customer view':'Vista del cliente');
   const dashboard=page.locator('[data-client-dashboard-editor]');await expect(dashboard).toBeVisible({timeout:60000});
   const toggle=dashboard.locator('[data-client-dashboard-section="showContracts"]');await expect(toggle).not.toBeChecked();await toggle.check();
   await dashboard.getByRole('button',{name:en?'Save customer view':'Guardar vista del cliente'}).click();
@@ -232,7 +232,7 @@ for(const language of ['es','en'] as const)test(`Contracts: templates, merge fie
   await expectNoHorizontalOverflow(customerPage);await customerPage.screenshot({path:info.outputPath(`customer-contract-accepted-${suffix}.png`),fullPage:true});
   // Owner sees the acceptance.
   // The owner left the job on Customer view; reload keeps that view, so go back to Contracts.
-  await page.reload();await nav.getByRole('button',{name:en?'Contracts':'Contratos',exact:true}).click();await page.locator('[data-contract-card="CTR-0003"]').getByRole('button',{name:en?'Open':'Abrir',exact:true}).click();
+  await page.reload();await proIrAParte(page,en?'Contracts':'Contratos');await page.locator('[data-contract-card="CTR-0003"]').getByRole('button',{name:en?'Open':'Abrir',exact:true}).click();
   await expect(page.locator('[data-contract-response]')).toContainText(en?'Accepted by Cliente Contratos':'Aceptado por Cliente Contratos',{timeout:60000});
 
   // ---- Company › Templates ----

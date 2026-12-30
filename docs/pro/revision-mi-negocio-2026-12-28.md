@@ -337,10 +337,28 @@ Base local, una cuenta con datos y una vacía, 390 y 1280 px, español e inglés
 | Solicitudes | Agregar con más datos, buscar, filtros, abrir, editar, posponer, archivar, importar (ventana), métricas, formulario, tablero, conversión, etapas, canales | Tablero primero y sus ajustes plegados; «Archivar» de último en el detalle; canales con el buscador y el filtro de las demás listas; fechas angostas sin partir palabras | En el teléfono, el «…» de una fila abre otra con un segundo «…» |
 | Clientes | Agregar, buscar, ficha, editar, descartar, archivar, restaurar, menú de la sección | Avisos «Cliente archivado.» y «Cliente restaurado.» | |
 | Citas | Agregar, filtrar, disponibilidad, solicitud de un cliente, proponer horario | Choque de horario con su propio mensaje, AM y PM en inglés, hora propuesta que no haya pasado, textos del lado del profesional | |
-| Cotizaciones | Agregar con una línea, descartar, buscar, vista previa, duplicar, archivar, archivadas, filtros, compartir con código (prueba automática) | Avisos por acción, formulario más corto | En la computadora la vista previa destaca «Descargar PDF» y no «Enviar al cliente» |
-| Cobros | Agregar con una línea, abrir, duplicar, archivar, archivados, emisor, documentos, recurrentes, recibos | En inglés se llama «invoice»; pasos que no ocurrieron sin marcar; sin cobro en línea ni factura electrónica | «Pagos recibidos» del menú repite la sección Pagos |
-| Pagos | Anotar un pago, detalle, filtros, buscar, menú | Palabras sencillas en el formulario y sin el botón que no hacía nada | Un pago de un cobro sin proyecto no tiene recibo para imprimir |
+| Cotizaciones | Agregar con una línea, descartar, buscar, vista previa, duplicar, archivar, archivadas, filtros, compartir con código (prueba automática) | Avisos por acción, formulario más corto | |
+| Cobros | Agregar con una línea, abrir, duplicar, archivar, archivados, emisor, documentos, recurrentes, recibos | En inglés se llama «invoice»; pasos que no ocurrieron sin marcar; sin cobro en línea ni factura electrónica | |
+| Pagos | Anotar un pago, detalle, filtros, buscar, menú | Palabras sencillas en el formulario y sin el botón que no hacía nada | |
 | Mensajes | Lista vacía, sin leer y todos | Solo mensajes de clientes; sin el aviso «Próximamente» | Falta verla con conversaciones |
+
+### Proyectos, Negocio, Marketing y Configuración
+
+| Sección | Funciones recorridas | Arreglado | Queda |
+| --- | --- | --- | --- |
+| Proyectos | Buscar, filtros, estados, tablero, menú, crear; las 26 partes del proyecto | Una petición para el resumen financiero; órdenes, cronograma y cuota de archivos sin controles inútiles cuando están vacíos | |
+| Tareas | Agregar, buscar, filtrar, abrir, volver | La tarea abierta está en la dirección; filtros en un botón | |
+| Horas | Semana y todas las horas | Listas del sitio | |
+| Preparar visitas | Abrir la ventana | | |
+| Productos y servicios | Agregar, abrir | | La ficha tiene varios botones de guardar. Recomendado: uno solo |
+| Servicios frecuentes | Abrir el formulario, vacío | Texto de vacío más claro | |
+| Gastos | Agregar con proveedor, medio de pago y cobro al cliente; detalle; pago | Proveedores una sola vez; fechas día/mes/año | |
+| Proveedores | Agregar, buscar, abrir | En inglés, «supplier» | |
+| Archivos | Carpeta, subir, menú | Menú repetido fuera; texto para integrantes sin carpetas | |
+| Equipo | Lista, roles, acceso por proyecto | Un botón que solo bajaba la página, fuera | |
+| Estadísticas de mi negocio | Resumen del dinero | | |
+| Marketing | Perfil, formulario, sitio, trabajos realizados, resultados | Controles del sitio | |
+| Configuración | Modo sencillo, documentos, plantillas, categorías, listas, reuniones, avisos | Tarjeta «Aún no disponible» fuera | |
 
 ## Para continuar
 

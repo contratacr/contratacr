@@ -14,7 +14,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 // sent until the bid closes. One session cookie per link. Nothing is e-mailed: the owner copies
 // the link. The dev server needs PRO_BID_PORTAL_SECRET (scripts/dev-local-test-env.js provides an
 // ephemeral one per process when no env source defines it).
-const origin='http://127.0.0.1:3185',api='/api/pro/bids',links='/api/pro/bid-portal-links',portal='/api/pro/bid-portal';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/bids',links='/api/pro/bid-portal-links',portal='/api/pro/bid-portal';
 const sha=(value:string)=>createHash('sha256').update(value,'utf8').digest('hex');
 const cookieName=(linkId:string)=>'ccr_bid_portal_'+linkId.replace(/-/g,'');
 const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};

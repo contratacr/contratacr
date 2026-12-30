@@ -2,7 +2,7 @@ import {test,expect,type Page,type BrowserContext} from 'playwright/test';
 import {createHash,randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir,esperarTextoElegido} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {proMoney} from '../../src/lib/pro/money';
@@ -103,7 +103,8 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   expect(body.total).toBe(9);expect(body.steps.find(s=>s.key==='job')?.done).toBe(true);expect(body.steps.find(s=>s.key==='quote')?.done).toBe(false);
   // What the home shows of it is the bar of steps (pro-home-guide.spec.ts); the «Ayuda» screen is only its entries.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools&grupo=help`);
-  await expect(page.locator('[data-pro-group-screen="help"] [data-pro-hub-card]')).toHaveCount(3,{timeout:90000});
+  // What it offers is of the menu and changes with it: here only that the screen opens with its entries.
+  await expect(page.locator('[data-pro-group-screen="help"] [data-pro-hub-card]').first()).toBeVisible({timeout:90000});
   // (2) Floor plan with a level and a sofa through the API (existing writer), then in the editor: place a bed,
   // save, start the next level from the same walls and save it; the plan list is ordered by level.
   const planId=crypto.randomUUID(),content={walls:[{id:'w1',a:[0,0],b:[5,0],thickness:0.15},{id:'w2',a:[5,0],b:[5,4],thickness:0.15},{id:'w3',a:[5,4],b:[0,4],thickness:0.15},{id:'w4',a:[0,4],b:[0,0],thickness:0.15}],openings:[],
@@ -123,7 +124,7 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   await plans.locator('[data-floor-new-level]').click();await expect(plans.locator('[data-floor-level-name]')).toHaveValue(tr('Segundo piso','Second floor'));
   await expect(plans.locator('[data-floor-wall]')).toHaveCount(4);await expect(plans.locator('[data-floor-object="sofa"]')).toHaveCount(0);
   await plans.locator('[data-floor-name]').fill(tr('Casa','House'));await plans.locator('[data-floor-save]').click();await expect(plans.locator('[data-floor-notice]')).toContainText(tr('Plano creado.','Plan created.'),{timeout:60000});
-  await expect(plans.locator('[data-floor-select] option')).toHaveText([tr('Planta baja · Casa','Ground floor · House'),tr('Segundo piso · Casa','Second floor · House')]);
+  await plans.locator('[data-floor-select]').click();const floors=page.getByRole('listbox').filter({visible:true}).getByRole('option');await expect(floors).toHaveText([tr('Planta baja · Casa','Ground floor · House'),tr('Segundo piso · Casa','Second floor · House')]);await page.keyboard.press('Escape');await expect(floors).toHaveCount(0);await esperarTextoElegido(plans.locator('[data-floor-select]'),tr('Segundo piso · Casa','Second floor · House'));
   const levels=(await f.db.from('pro_floor_plans').select('content').eq('owner_id',f.owner.id).eq('work_id',f.workId).throwOnError()).data!.map(row=>(row.content as {level?:{order:number}}).level?.order).toSorted();
   expect(levels).toEqual([0,1]);
   await expectNoHorizontalOverflow(page);await plans.scrollIntoViewIfNeeded();await shot(page,`r12-floor-levels-${language}`,project);

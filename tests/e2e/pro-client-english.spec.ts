@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,gotoOK,proOpenPhoneMenu} from './helpers';
+import {expectNoHorizontalOverflow,gotoOK,proOpenPhoneMenu,abrirPlegable,proIrAParte} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 test('English service journey: request, proposed time, quote approval and everyday forms preserve saved data',async({page,browser,baseURL},testInfo)=>{
@@ -25,7 +25,7 @@ test('English service journey: request, proposed time, quote approval and everyd
   const notifications=(await db.from('notifications').select('*').in('user_id',[owner.id,client.id]).order('id').throwOnError()).data;
   const downloads:string[]=[];await page.route('**/api/pro/workspace**',route=>{downloads.push(route.request().url());return route.abort();});
   await page.goto('/en/profesionales/'+slug);await page.locator('[data-public-appointment-request]').locator('..').filter({visible:true}).first().scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Book',exact:true}).filter({visible:true}).first().click();
-  const form=page.getByRole('dialog',{name:'Request an appointment',exact:true});await expect(form).toContainText('The professional must confirm');await form.getByRole('button',{name:'Request another time',exact:true}).click();await form.getByLabel('Preferred day (optional)',{exact:true}).fill(day);await form.getByRole('button',{name:'Continue',exact:true}).click();await form.getByLabel('Service',{exact:true}).fill('Electrical inspection');await expect(form.locator('[data-request-duration]')).not.toHaveAttribute('open');await form.locator('[data-request-duration] summary').click();await form.getByRole('button',{name:'120 min',exact:true}).click();await expect(form.getByLabel('Estimated duration (minutes)',{exact:true})).toHaveValue('120');
+  const form=page.getByRole('dialog',{name:'Request an appointment',exact:true});await expect(form).toContainText('The professional must confirm');await form.getByRole('button',{name:'Request another time',exact:true}).click();await form.getByLabel('Preferred day (optional)',{exact:true}).fill(day);await form.getByRole('button',{name:'Continue',exact:true}).click();await form.getByLabel('Service',{exact:true}).fill('Electrical inspection');await expect(form.locator('[data-request-duration]')).not.toHaveAttribute('open');await abrirPlegable(form.locator('[data-request-duration]'));await form.getByRole('button',{name:'120 min',exact:true}).click();await expect(form.getByLabel('Estimated duration (minutes)',{exact:true})).toHaveValue('120');
   const created=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===api);await form.getByRole('button',{name:'Send request',exact:true}).click();const response=await created;expect(response.status()).toBe(200);const receipt=await response.json();await expect(page.getByRole('heading',{name:'Request sent',exact:true})).toBeVisible();await page.getByRole('link',{name:'View my appointments',exact:true}).click();
   const request=page.getByRole('dialog',{name:'Appointment request',exact:true});await expect(request.locator('[data-client-next-step]')).toContainText('do not have a confirmed appointment yet');
   const before=(await db.from('pro_appointment_requests').select('*').eq('id',receipt.id).single().throwOnError()).data!;expect(before.work_id).toBeNull();
@@ -43,16 +43,16 @@ test('English service journey: request, proposed time, quote approval and everyd
   expect((await provider.request.patch('/api/pro/agenda',{headers,data:{revision:core.revision,work:{...currentWork,externalQuoteId:id}}})).status()).toBe(200);
   const eventsBefore=(await db.from('pro_appointment_events').select('*').eq('request_id',receipt.id).order('position').throwOnError()).data!;
   await gotoOK(pro,'/en/dashboard/profesional?tab=pro_agenda&cita='+receipt.id);
-  /* The project is a page of the panel (2026-12-29). */const job=pro.locator('[data-job-route]');await expect(job).toBeVisible({timeout:60000});await expect(pro.locator('[data-panel-section-title]').filter({visible:true})).toHaveText('Electrical inspection');
+  const job=pro.locator('[data-job-page]');await expect(job).toBeVisible({timeout:60000});await expect(pro.locator('[data-panel-section-title]').filter({visible:true})).toHaveText('Electrical inspection');
   await job.getByRole('button',{name:'Complete project',exact:true}).click();
-  const finish=pro.getByRole('dialog').filter({has:pro.getByRole('heading',{name:'Complete this job?',exact:true})});
+  const finish=pro.getByRole('dialog').filter({has:pro.getByRole('heading',{name:'Complete this project?',exact:true})});
   await finish.getByRole('button',{name:'Cancel',exact:true}).click();
   expect((await db.from('pro_work').select('stage').eq('user_id',owner.id).eq('id',receipt.id).single().throwOnError()).data!.stage).toBe(currentWork.stage);
   await job.getByRole('button',{name:'Complete project',exact:true}).click();await finish.getByRole('button',{name:'Yes, complete',exact:true}).click();
   await expect.poll(async()=>(await db.from('pro_work').select('stage').eq('user_id',owner.id).eq('id',receipt.id).single().throwOnError()).data!.stage).toBe('completed');
   const contactId=currentWork.clientId;expect(contactId).toBeTruthy();
   // The job file has views: «Balance and payments» opens the inline «Costs & payments» view (vistaTrabajo=costs) instead of the old «Manage job» dialog (?cuenta=).
-  await job.getByRole('button',{name:'Balance and payments',exact:true}).click();await expect.poll(()=>new URL(pro.url()).searchParams.get('vistaTrabajo')).toBe('costs');
+  await job.getByRole('button',{name:'Balance and payments',exact:true}).click();await expect(pro).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)costs(?:[?&]|$)/);
   const account=job.getByRole('region',{name:'Costs & payments',exact:true});await expect(account).toBeVisible();
   await account.getByRole('button',{name:'Set amount',exact:true}).click();
   let entry=pro.getByRole('dialog',{name:'Agreed amount',exact:true});await entry.getByRole('spinbutton',{name:'Amount in CRC',exact:true}).fill('12000');await entry.getByRole('button',{name:'Save',exact:true}).click();
@@ -67,7 +67,7 @@ test('English service journey: request, proposed time, quote approval and everyd
   await entry.getByRole('button',{name:'Retry the same action',exact:true}).click();await expect(account).toBeVisible();expect(attempts).toHaveLength(2);expect(attempts[1]).toEqual(attempts[0]);
   const entries=(await db.from('pro_client_entries').select('*').eq('user_id',owner.id).eq('work_id',receipt.id).order('position').throwOnError()).data!;
   expect(entries.filter(row=>row.kind==='payment')).toHaveLength(1);expect(entries.find(row=>row.kind==='payment')).toMatchObject({amount_cents:500000,label:'LOCAL-JOURNEY-ONLY'});
-  await sessionReady(provider!,owner);await pro.reload();await expect(account).toContainText('7,000')/* Ronda 3 textos: English money */;await expectNoHorizontalOverflow(pro);await pro.screenshot({path:testInfo.outputPath('english-completed-job-payment.png'),fullPage:true});await job.getByRole('navigation',{name:'Job workspace',exact:true}).getByRole('button',{name:'Overview',exact:true}).click();await expect(job).toBeVisible();await pro.waitForURL(url=>url.pathname.endsWith('/dashboard/pro/trabajo/'+receipt.id)&&!url.searchParams.has('vistaTrabajo')&&!url.searchParams.has('cuenta'));
+  await sessionReady(provider!,owner);await pro.reload();await expect(account).toContainText('7,000')/* Ronda 3 textos: English money */;await expectNoHorizontalOverflow(pro);await pro.screenshot({path:testInfo.outputPath('english-completed-job-payment.png'),fullPage:true});await proIrAParte(pro,'Overview');await expect(job).toBeVisible();await pro.waitForURL(url=>url.pathname.endsWith('/trabajo/'+receipt.id+'/overview')&&!url.searchParams.has('cuenta'));
   expect((await db.from('pro_appointment_requests').select('status,work_id').eq('id',receipt.id).single().throwOnError()).data).toEqual({status:'completed',work_id:receipt.id});
   const eventsAfter=(await db.from('pro_appointment_events').select('*').eq('request_id',receipt.id).order('position').throwOnError()).data!;expect(eventsAfter.slice(0,eventsBefore.length)).toEqual(eventsBefore);expect(eventsAfter).toHaveLength(eventsBefore.length+1);
   expect((await db.from('quotes').select('status,total').eq('id',id).single().throwOnError()).data).toEqual({status:'accepted',total:12000});expect((await db.from('notifications').select('*').in('user_id',[owner.id,client.id]).order('id').throwOnError()).data).toEqual(notifications);

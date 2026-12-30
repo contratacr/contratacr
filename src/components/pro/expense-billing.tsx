@@ -39,9 +39,9 @@ export function ExpenseBilling({expense,disabled=false,onChanged}:{expense:Inter
  }
  const vat=expense.vatRateBps??null;
  return <section data-expense-billing className="space-y-2 rounded-xl border border-[#d7e1ea] p-3 text-sm">
-  <p data-expense-billable>{expense.billable?t('Se cobra al cliente','Billable to the customer'):t('No se cobra al cliente','Not billable to the customer')}{expense.paymentMethod?' · '+t('Pagado con ','Paid by ')+expenseMethodLabel(expense.paymentMethod,en):''}</p>
+  <p data-expense-billable>{expense.billable?t('Se cobra al cliente','Billable to the customer'):t('No se cobra al cliente','Not billable to the customer')}{expense.paymentMethod?' · '+t('Medio de pago: ','Payment method: ')+expenseMethodLabel(expense.paymentMethod,en):''}</p>
   {vat!==null&&expense.netCents!=null&&expense.vatCents!=null&&<p data-expense-vat-split>{t('Incluye IVA ','Includes VAT ')}{(vat/100).toLocaleString(en?'en-US':'es-CR')+(en?'%':' %')}: {money(expense.netCents)} + {money(expense.vatCents)} = {money(expense.amountCents)}</p>}
-  {expense.billable&&!expense.workId&&<p className="text-xs text-[#8a4b00]">{t('Vincúlelo a un proyecto (Costos y pagos del proyecto) para poder cobrarlo.','Link it to a job (the job’s Costs & payments) to bill it.')}</p>}
+  {expense.billable&&!expense.workId&&<p className="text-xs text-[#8a4b00]">{t('Vincúlelo a un proyecto (Costos y pagos del proyecto) para poder cobrarlo.','Link it to a project (the project’s Costs & payments) to bill it.')}</p>}
   {expense.invoicedDraftId&&<p data-expense-invoiced className="text-xs font-semibold text-[#8a4b00]">{t('En un cobro activo: el importe, la fecha, el concepto y el IVA quedan fijos hasta archivar ese cobro.','In an active invoice: amount, date, description and VAT stay fixed until that invoice is archived.')}</p>}
   <div className="space-y-2 border-t border-[#e5e7eb] pt-2">
    <p className="font-semibold">{t('Comprobante','Receipt')}</p>

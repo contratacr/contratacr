@@ -1,7 +1,7 @@
 import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,abrirPlegable} from './helpers';
 import {ownerFixture,local,headersFor,origin,type Owner} from './pro-round2-fixture';
 import {blankInvoiceLine} from '../../src/lib/pro/invoice-detail';
 import {emptyInvoicePreparation} from '../../src/lib/pro/invoice-preparation';
@@ -30,6 +30,8 @@ async function draft(page:Page,f:Owner,{receiverId='112340567',title='Factura co
 type Doc={id:string;docType:string;status:string;consecutivo:string;clave:string;responseMessage:string|null;responses:{outcome:string;state:string|null}[];events:{to:string}[]};
 const post=async(page:Page,f:Owner,data:Record<string,unknown>)=>page.request.post(api,{headers:headersFor(f.owner),data:{actionId:crypto.randomUUID(),...data}});
 
+// Electronic invoicing is a switched-off module: these journeys run with PRO_EINVOICE_ENABLED=true (build and run).
+test.skip(process.env.PRO_EINVOICE_ENABLED!=='true','Electronic invoicing is switched off');
 for(const language of ['es','en'] as const)test(`F2-A: electronic invoice pipeline in mock mode [${language}]`,async({page,browser},info)=>{
  test.setTimeout(900000);local(info.project.use.baseURL);const en=language==='en',project=info.project.name,label=language+crypto.randomUUID().slice(0,6);
  const f=await ownerFixture(page.context(),'f2a'+label);
@@ -85,7 +87,7 @@ for(const language of ['es','en'] as const)test(`F2-A: electronic invoice pipeli
   await expect(fe.locator('[data-einvoice-events] [data-event-label]')).toHaveText(en?['Reserved (unsigned)','Signed','Sent to Hacienda','Received by Hacienda','Processing at Hacienda','Accepted']:['Reservado (sin firmar)','Firmado','Enviado a Hacienda','Recibido por Hacienda','En proceso en Hacienda','Aceptado']);
   const clave=(await fe.locator('[data-einvoice-clave]').textContent())!.trim();
   expect(clave).toMatch(/^506\d{6}003101123456001000010100000000011\d{8}$/);
-  await fe.locator('[data-einvoice-responses] summary').click();
+  await abrirPlegable(fe.locator('[data-einvoice-responses]'));
   await expect(fe.locator('[data-einvoice-responses] li')).toHaveCount(3);
   await expectNoHorizontalOverflow(page);await fe.scrollIntoViewIfNeeded();await shot(page,`einvoice-accepted-${language}`,project);
   const docs=async()=>(await (await page.request.get(api+'?draftId='+d)).json()).documents as Doc[];

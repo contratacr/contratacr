@@ -10,7 +10,7 @@ const escape=(value:unknown)=>String(value??'').replace(/[&<>"']/g,char=>({'&':'
  */
 export function paymentPlanPrintHtml(data:PaymentPlanRead,context:{issuer:string|null;generatedAt:Date},nonce:string,en:boolean,preview=false){
  const plan=data.plan!;
- const t=en?{lang:'en',doc:'Payment plan',job:'Job',customer:'Customer',issuer:'Prepared by',generated:'Date',none:'Not specified',total:'Plan total',down:'Down payment',applied:'Paid toward the plan',remaining:'Left to pay',
+ const t=en?{lang:'en',doc:'Payment plan',job:'Project',customer:'Customer',issuer:'Prepared by',generated:'Date',none:'Not specified',total:'Plan total',down:'Down payment',applied:'Paid toward the plan',remaining:'Left to pay',
   fee:'Fixed fee',late:'Late fee per overdue installment',terms:'Terms',number:'#',concept:'Concept',due:'Due',amount:'Amount',paid:'Paid',status:'Status',accepted:'Accepted by the customer on ',notAccepted:'Not yet accepted by the customer.',
   revision:'Version',print:'Print or save as PDF',help:'Only prints this copy. Nothing is sent to the customer.',
   footer:'Payment schedule agreed directly between the professional and the customer, prepared in ContrataCR. No interest and no third party: ContrataCR does not lend or collect. It is not an invoice or a tax document.',

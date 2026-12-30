@@ -9,7 +9,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 // Written to run with playwright.pro-local.config.ts (local Supabase); it does not run without a database. The pure
 // layout rules (drop photos/items, fresh ids, built-in kitchen/bathroom/living/palette starters) are covered by
 // pro-board-templates-unit.spec.ts, which does run offline.
-const origin='http://127.0.0.1:3185',api='/api/pro/mood-board-templates';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/mood-board-templates';
 const uuid=()=>crypto.randomUUID();
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();}
 async function makePro(db:ReturnType<typeof regressionAdminClient>,account:DisposableAccount){

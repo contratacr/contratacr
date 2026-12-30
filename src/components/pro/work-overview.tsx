@@ -19,11 +19,22 @@ const card='flex min-w-0 flex-col gap-3 border-t border-[#e5e9ee] pt-5';
 const muted='text-sm text-[#52627a]';
 const LINK='-ml-2 min-h-11 gap-1 px-2 text-[#0083b0]';
 
-/** One widget = one request: it loads, fails and retries on its own; refreshed on focus and when the job view changes. */
+// The widgets of one screen ask in the same moment: their parts go together in one request.
+let waiting:{workId:string;parts:Map<WorkOverviewPart,Promise<unknown>>;send:Promise<Record<string,unknown>>}|null=null;
+function readPart(workId:string,part:WorkOverviewPart):Promise<unknown>{
+ if(!waiting||waiting.workId!==workId){
+  const batch={workId,parts:new Map<WorkOverviewPart,Promise<unknown>>(),send:Promise.resolve({}) as Promise<Record<string,unknown>>};
+  batch.send=new Promise<void>(resolve=>setTimeout(resolve,0)).then(async()=>{if(waiting===batch)waiting=null;const response=await fetch('/api/pro/work-overview?'+new URLSearchParams({workId,parts:[...batch.parts.keys()].join(',')}),{cache:'no-store'});if(!response.ok)throw Error();return (await response.json()).parts;});
+  waiting=batch;
+ }
+ const {parts,send}=waiting,known=parts.get(part);if(known)return known;
+ const mine=send.then(all=>all[part]);parts.set(part,mine);return mine;
+}
+/** One widget = one part: it loads, fails and retries on its own; refreshed on focus and when the job view changes. */
 export function usePart<P extends WorkOverviewPart>(workId:string,part:P){
  const view=useProSearchParams().get('vistaTrabajo')??'',[data,setData]=useState<Part<P>|null>(null),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
  useEffect(()=>{let alive=true;
-  const load=()=>{fetch('/api/pro/work-overview?'+new URLSearchParams({workId,part}),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(body=>{const parsed=workOverviewSchemas[part].parse(body) as Part<P>;if(!alive)return;if(parsed.workId!==workId)throw Error();setData(parsed);setFailed(false);}).catch(()=>{if(alive)setFailed(true);});};
+  const load=()=>{readPart(workId,part).then(body=>{const parsed=workOverviewSchemas[part].parse(body) as Part<P>;if(!alive)return;if(parsed.workId!==workId)throw Error();setData(parsed);setFailed(false);}).catch(()=>{if(alive)setFailed(true);});};
   load();window.addEventListener('focus',load);window.addEventListener('ccr:pro-quote-changed',load);return()=>{alive=false;window.removeEventListener('focus',load);window.removeEventListener('ccr:pro-quote-changed',load);};},[workId,part,view,attempt]);
  return {data,failed,retry:()=>{setFailed(false);setAttempt(value=>value+1);}};
 }
@@ -63,7 +74,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
  // Launch fix I1: a version shared and waiting for the customer is its own step state.
  const quoteWaiting=(open.data?.quotesWaiting??0)>0;
  const steps:{key:string;done:boolean;label:string;action?:{label:string;view:View}}[]=facts?[
-  {key:'estimate',done:facts.estimateAccepted,label:facts.estimateAccepted?t('Cotización aceptada','Quote accepted'):facts.estimateAwaitingContinue?t('El cliente aceptó la cotización: continúela en este proyecto','The customer accepted the quote: continue it into this job'):quoteWaiting?t('Cotización compartida: esperando la respuesta del cliente','Quote shared: waiting for the customer\'s answer'):t('Prepare o comparta la cotización','Prepare or share the quote'),action:facts.estimateAccepted?undefined:{label:facts.estimateAwaitingContinue?t('Revisar cotización aceptada','Review accepted quote'):t('Abrir cotizaciones','Open quotes'),view:'estimates'}},
+  {key:'estimate',done:facts.estimateAccepted,label:facts.estimateAccepted?t('Cotización aceptada','Quote accepted'):facts.estimateAwaitingContinue?t('El cliente aceptó la cotización: continúela en este proyecto','The customer accepted the quote: continue it into this project'):quoteWaiting?t('Cotización compartida: esperando la respuesta del cliente','Quote shared: waiting for the customer\'s answer'):t('Prepare o comparta la cotización','Prepare or share the quote'),action:facts.estimateAccepted?undefined:{label:facts.estimateAwaitingContinue?t('Revisar cotización aceptada','Review accepted quote'):t('Abrir cotizaciones','Open quotes'),view:'estimates'}},
   {key:'contract',done:facts.contractStatus==='accepted',label:facts.contractStatus==='accepted'?t('Contrato aceptado','Contract accepted'):facts.contractStatus==='shared'?t('Contrato enviado, esperando al cliente','Contract sent, waiting for the customer'):t('Prepare el contrato','Prepare the contract'),action:facts.contractStatus==='accepted'||facts.contractStatus==='shared'?undefined:{label:t('Abrir contratos','Open contracts'),view:'contracts'}},
   {key:'schedule',done:planned,label:planned?t('Fechas planificadas','Dates planned'):t('Planifique las fechas en el cronograma','Plan the dates in the schedule'),action:planned?undefined:{label:t('Abrir cronograma','Open schedule'),view:'schedule'}},
  ]:[];
@@ -88,11 +99,11 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
   <Widget place={placeOf("client")} name="client" title={t('Cliente','Customer')} state={state(client)} footer={go('client',t('Abrir vista del cliente','Open customer view'))}>
    {c&&(c.client?<><p data-work-overview-client-name className="break-words font-semibold">{c.client.name}{c.client.archived?' · '+t('archivado','archived'):''}</p>
     <dl className="divide-y divide-[#eef2f6]">{c.client.phone&&<Row label={t('Teléfono','Phone')} value={<a className="underline" href={'tel:'+c.client.phone.replace(/[^\d+]/g,'')}>{proPhone(c.client.phone)}</a>}/>}{c.client.email&&<Row stack label={t('Correo','Email')} value={<span title={c.client.email} className="[overflow-wrap:anywhere]">{c.client.email.includes("@")?<>{c.client.email.slice(0,c.client.email.lastIndexOf("@"))}<wbr/>{c.client.email.slice(c.client.email.lastIndexOf("@"))}</>:c.client.email}</span>}/>}{c.client.address&&<Row stack label={t('Dirección','Address')} value={<span className="break-words">{c.client.address}</span>}/>}</dl>
-    {!c.client.phone&&!c.client.email&&<p className={muted}>{t('La ficha no tiene teléfono ni correo.','The customer record has no phone or email.')}</p>}</>:<p className={muted}>{t('Este proyecto no tiene una ficha de cliente.','This job has no customer record.')}</p>)}
+    {!c.client.phone&&!c.client.email&&<p className={muted}>{t('La ficha no tiene teléfono ni correo.','The customer record has no phone or email.')}</p>}</>:<p className={muted}>{t('Este proyecto no tiene una ficha de cliente.','This project has no customer record.')}</p>)}
    {c&&<p data-work-overview-link={c.linked?'linked':c.pendingInvitation?'invited':'none'} className={'rounded-lg p-2 text-sm '+(c.linked?'bg-[#eef8f4] text-[#18573a]':'bg-[#f3f8fb] text-[#3d5068]')}>{c.linked?t('Cuenta vinculada: ','Linked account: ')+c.linked.name:c.pendingInvitation?t('Invitación enviada, esperando que el cliente la acepte.','Invitation sent, waiting for the customer to accept it.'):t('Sin cuenta de cliente vinculada. Puede invitarlo desde Vista del cliente.','No linked customer account. You can invite them from Customer view.')}</p>}
   </Widget>
   <Widget place={placeOf("next")} name="next" legacy="next" title={t('Próximos pasos','Next steps')} state={{loading:!facts,failed:header.failed,retry:header.retry,en}}>
-   {facts&&(finished?<p className={muted}>{facts.phase==='completed'?t('Este proyecto está finalizado.','This job is completed.'):t('Este proyecto está cancelado.','This job is cancelled.')}</p>:
+   {facts&&(finished?<p className={muted}>{facts.phase==='completed'?t('Este proyecto está finalizado.','This project is completed.'):t('Este proyecto está cancelado.','This project is cancelled.')}</p>:
     <ul className="space-y-2">{steps.map(step=><li key={step.key} data-work-summary-step={step.key} data-done={step.done?'true':'false'} className="text-sm"><span aria-hidden className={'mr-2 inline-block h-2.5 w-2.5 rounded-full '+(step.done?'bg-[#1d8a52]':'bg-[#d7e1ea]')}/>{step.label}{step.action&&<Button type="button" variant="ghost" className={LINK+" flex"} disabled={disabled} onClick={()=>onOpen(step.action!.view)}>{step.action.label}<ChevronRight aria-hidden className="h-4 w-4"/></Button>}</li>)}</ul>)}
   </Widget>
   <Widget place={placeOf("schedule")} name="schedule" legacy="schedule" title={t('Cronograma y tareas','Schedule and tasks')} state={state(schedule)} footer={<>{go('schedule',t('Abrir cronograma','Open schedule'))}{go('tasks',t('Abrir tareas','Open tasks'))}</>}>
@@ -108,7 +119,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
     <Row label={t('Abonos recibidos','Payments received')} value={money(f.paidCents)}/>
     {f.balanceCents!==null&&<Row label={t('Saldo del cliente','Customer balance')} value={money(f.balanceCents)} attr={{'data-work-summary-balance':''}}/>}
     {f.creditCents>0&&<Row label={t('A favor del cliente','Customer credit')} value={money(f.creditCents)}/>}
-    {f.costsHidden?<p role="status" data-work-overview-costs-hidden className="text-xs text-[#52627a]">{t('Su rol en este negocio no permite ver costos ni el resultado del proyecto.','Your role in this company does not allow viewing costs or the job result.')}</p>:<>
+    {f.costsHidden?<p role="status" data-work-overview-costs-hidden className="text-xs text-[#52627a]">{t('Su rol en este negocio no permite ver costos ni el resultado del proyecto.','Your role in this company does not allow viewing costs or the project result.')}</p>:<>
     <Row label={t('Costos registrados','Recorded costs')} value={money(f.costCents??0)} attr={{'data-work-overview-costs':''}}/>
     {(f.committedCents??0)>0&&<Row label={t('Comprometido en órdenes de compra','Committed in purchase orders')} value={money(f.committedCents??0)}/>}
     {(f.committedCents??0)>0&&<Row label={t('Costos y comprometido','Costs and committed')} value={money((f.costCents??0)+(f.committedCents??0))}/>}
@@ -131,8 +142,8 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
 export function WorkQuoteNextStep({workId,fallback}:{workId:string;fallback:string}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,{facts}=useFacts(workId),open=usePart(workId,'open');
  if(!facts)return <>{fallback}</>;
- if(facts.estimateAccepted)return <>{t('Cotización aceptada: planifique las fechas del proyecto y prepare el contrato.','Quote accepted: plan the job dates and prepare the contract.')}</>;
- if(facts.estimateAwaitingContinue)return <>{t('El cliente aceptó la cotización: continúela en este proyecto.','The customer accepted the quote: continue it into this job.')}</>;
+ if(facts.estimateAccepted)return <>{t('Cotización aceptada: planifique las fechas del proyecto y prepare el contrato.','Quote accepted: plan the project dates and prepare the contract.')}</>;
+ if(facts.estimateAwaitingContinue)return <>{t('El cliente aceptó la cotización: continúela en este proyecto.','The customer accepted the quote: continue it into this project.')}</>;
  if((open.data?.quotesWaiting??0)>0)return <>{t('Cotización compartida: espere la respuesta del cliente. Mientras tanto puede preparar el contrato o planificar las fechas.','Quote shared: wait for the customer\'s answer. Meanwhile you can prepare the contract or plan the dates.')}</>;
  return <>{fallback}</>;
 }

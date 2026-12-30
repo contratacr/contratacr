@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError,proGoToSection} from './helpers';
-const origin='http://127.0.0.1:3185';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185';
 // Section chunks are identified by their module content, not by file name: the CI build (`next build --webpack` +
 // `next start`) content-hashes and regroups chunks, so names and boundaries are not stable. Each marker is a literal
 // emitted only by that section's own module (pro-workspace, task-center, sales-workspace, pro-reports).

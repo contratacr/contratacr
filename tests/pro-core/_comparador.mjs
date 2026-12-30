@@ -10,8 +10,8 @@ import { postgres } from "./_postgres.mjs";
 let last = 0;
 export const uid = () => `00000000-0000-4000-8000-${String(++last).padStart(12, "0")}`;
 const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, HOUR = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})/g;
-/** The text of the database that the site no longer writes that way (AGENTS.md, straight quotes): the only wording that is allowed to differ. */
-export const wording = (text) => text.replace(/[«»]/g, '"').replace(/›/g, ">").replace("Unirse a una empresa", "Unirse a un negocio");
+/** The text of the database that the site no longer writes that way (AGENTS.md, straight quotes; "Pro" is not shown): the only wording that is allowed to differ. */
+export const wording = (text) => text.replace(/[«»]/g, '"').replace(/›/g, ">").replace("Unirse a una empresa", "Unirse a un negocio").replace(/\bopen Pro > /g, "open My business > ").replace(/\bPro > /g, "Mi negocio > ").replace(/ContrataCR Pro\b/g, "ContrataCR");
 
 /** The Worker, with `changes`: [part of the file name, from, to], to see whether the comparator notices. */
 export async function worker(changes = [], { index = false } = {}) {

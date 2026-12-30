@@ -43,7 +43,7 @@ function Questions(){
    <div className="space-y-2.5">{step===1?<>
     <OpcionDeInicio testid="welcome-alone" icono={UserRound} titulo={t('Trabajo solo','I work alone')} texto={t('Ve lo de todos los días y el resto queda en "Más".','You see the daily things; the rest is under "More".')} onClick={()=>chooseTeam(true)}/>
     <OpcionDeInicio testid="welcome-team" icono={Users} titulo={t('Somos varias personas','There are several of us')} texto={t('Ve todas las secciones, incluido su equipo.','You see every section, including your team.')} onClick={()=>chooseTeam(false)}/>
-   </>:PRO_START.map(start=><OpcionDeInicio key={start} testid={'welcome-'+start} icono={start==='lead'?Inbox:start==='quote'?FileSignature:CalendarDays} titulo={start==='lead'?t('Anotar una solicitud','Note a lead'):start==='quote'?t('Hacer una cotización','Make a quote'):t('Agendar una cita','Book an appointment')} texto={start==='lead'?t('Alguien le pidió un trabajo.','Someone asked you for a job.'):start==='quote'?t('Ponga precios y compártala.','Set prices and share it.'):t('Ponga día y hora.','Set the day and time.')} onClick={()=>finish(start)}/>)}
+   </>:PRO_START.map(start=><OpcionDeInicio key={start} testid={'welcome-'+start} icono={start==='lead'?Inbox:start==='quote'?FileSignature:CalendarDays} titulo={start==='lead'?t('Anotar una solicitud','Note a lead'):start==='quote'?t('Hacer una cotización','Make a quote'):t('Agendar una cita','Book an appointment')} texto={start==='lead'?t('Alguien le pidió un trabajo.','Someone asked you for a project.'):start==='quote'?t('Ponga precios y compártala.','Set prices and share it.'):t('Ponga día y hora.','Set the day and time.')} onClick={()=>finish(start)}/>)}
    </div>
   </div>
  </Modal>;

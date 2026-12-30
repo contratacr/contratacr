@@ -19,7 +19,7 @@ test.describe('module permissions: pure helpers',()=>{
   for(const m of PERMISSION_MODULES){expect(moduleLabel(m,false)).not.toBe(m);expect(moduleLabel(m,true)).not.toBe(m);}
   for(const a of PERMISSION_ACTIONS){expect(actionLabel(a,false)).not.toBe(a);expect(actionLabel(a,true)).not.toBe(a);}
  });
- test('normalize drops empties and duplicates, and never hides jobs',()=>{
+ test('normalize drops empties and duplicates, and never hides projects',()=>{
   expect(normalizeDenies({member:{finance:['delete','delete','export'],sales:[],work:['view','delete']}})).toEqual({member:{finance:['delete','export'],work:['delete']}});
   expect(isDenied({finance:['export']},'finance','export')).toBe(true);expect(isDenied(undefined,'finance','export')).toBe(false);
   expect(()=>modulePermissionsMutationSchema.parse({action:'save',actionId:crypto.randomUUID(),revision:0,denies:{member:{bogus:['view']}}})).toThrow();

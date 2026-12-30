@@ -1,5 +1,6 @@
 'use client';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {Shapes} from 'lucide-react';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type KeyboardEvent} from 'react';
 import {useLocale} from 'next-intl';
@@ -53,8 +54,8 @@ function copy(en:boolean){
   duplicateTitle:'Duplicate board',duplicateText:'The copy keeps the pages and starts private, without comments.',copyName:(name:string)=>`${name} (copy)`.slice(0,MOOD_NAME_MAX),
   archiveTitle:'Archive this board?',archiveText:'It leaves the active list. If it is shared, your customer stops seeing it. You can restore it later.',
   clientOff:'Shared boards appear in your customer’s view once you turn on the Idea boards section.',openClientView:'Open customer view',
-  clientOn:'The Idea boards section is on in the customer view.',noRecipient:'There is no confirmed customer with an account linked to this job yet.',
-  recipient:(name:string)=>`Linked customer: ${name}`,limitBoards:`You can have up to ${MOOD_MAX_BOARDS} active boards per job.`,
+  clientOn:'The Idea boards section is on in the customer view.',noRecipient:'There is no confirmed customer with an account linked to this project yet.',
+  recipient:(name:string)=>`Linked customer: ${name}`,limitBoards:`You can have up to ${MOOD_MAX_BOARDS} active boards per project.`,
   saved:'Saved.',created:'Board created.',duplicated:'Copy created.',archivedDone:'Board archived.',restoredDone:'Board restored.',
   conflict:'This board changed in another window. Reload before saving again.',reload:'Reload',uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',
   retrySame:'Retry the same operation',failed:'Could not save. Check the data and try again.',forbidden:'This board is no longer available.',
@@ -73,8 +74,8 @@ function copy(en:boolean){
   readOnly:'Archived board: restore it to edit.',canvasLabel:(n:number)=>`Page ${n} canvas. Select an element and use the arrow keys to move it; Shift moves it further; Delete removes it.`,
   resize:'Resize',
   // panels
-  photos:'Job photos',photosHelp:'Photos are kept privately in Updates › Job files.',upload:'Upload photo',uploading:'Uploading…',uploadHelp:'JPG, PNG or WebP up to 20 MB (PNG and WebP are saved as JPG).',
-  uploadFailed:'Could not upload the photo. Try again with a JPG, PNG or WebP of up to 20 MB.',photosError:'Could not load the job photos.',noPhotos:'There are no photos in this job yet.',morePhotos:'Load more photos',
+  photos:'Project photos',photosHelp:'Photos are kept privately in Updates › Project files.',upload:'Upload photo',uploading:'Uploading…',uploadHelp:'JPG, PNG or WebP up to 20 MB (PNG and WebP are saved as JPG).',
+  uploadFailed:'Could not upload the photo. Try again with a JPG, PNG or WebP of up to 20 MB.',photosError:'Could not load the project photos.',noPhotos:'There are no photos in this project yet.',morePhotos:'Load more photos',
   usePhoto:(name:string)=>`Add ${name}`,searchItems:'Search Products and services',searchPlaceholder:'Name, code or category',noItems:'No matching active items.',itemsError:'Could not load Products and services.',
   showPrice:'Show the price',itemPhoto:'Photo for the item (optional)',noPhoto:'No photo',addItem:(name:string)=>`Add ${name}`,
   color:'Color',colorHex:'Color code (#rrggbb)',colorName:'Color name (optional)',addColor:'Add color',noteText:'Note text',addNoteBtn:'Add note',close:'Close',
@@ -253,7 +254,7 @@ function BoardsSession({accountId,workId,onStateChange,onOpenClientView}:{accoun
    {([false,true] as const).map(value=><button key={String(value)} type="button" aria-pressed={archivedView===value} disabled={locked||dirty} onClick={()=>{if(archivedView!==value){setArchivedView(value);setList(old=>old?{...old,items:[]}:old);}}}
     className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${archivedView===value?'bg-[#162543] text-white':'border border-[#d7e1ea] bg-white text-[#52627a]'}`}>{value?c.archived:c.active} ({value?list.counts.archived:list.counts.active})</button>)}
   </div>
-  {list.items.length===0?<p data-mood-boards-empty className="rounded-2xl border border-dashed border-[#d7e1ea] p-6 text-center text-sm text-[#52627a]">{archivedView?c.emptyArchived:c.empty}</p>:
+  {list.items.length===0?<div data-mood-boards-empty><PanelEmptyState tamano="compacto" icon={Shapes} title={archivedView?c.emptyArchived:c.empty}/></div>:
    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.items.map(board=><li key={board.id} data-mood-board-card={board.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#d7e1ea] bg-white">
     <div className="bg-[#f7f9fc] p-3">{board.cover?<MoodCanvas thumbnail format={board.pageFormat} background={board.cover.background} items={canvasItems(board.cover.elements,c)} label={board.name}/>:null}</div>
     <div className="flex flex-1 flex-col gap-2 p-4">

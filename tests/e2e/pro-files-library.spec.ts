@@ -48,7 +48,7 @@ async function openPro(page:Page,path:string,en:boolean){
 async function account(context:BrowserContext,prefix:string):Promise<DisposableAccount>{const person=await createDisposableAccount({prefix});await login(context,person);return person;}
 const newContext=(browser:import('playwright/test').Browser,info:import('playwright/test').TestInfo)=>browser.newContext({baseURL:origin,viewport:info.project.use.viewport??undefined,isMobile:info.project.use.isMobile,hasTouch:info.project.use.hasTouch,userAgent:info.project.use.userAgent});
 
-for(const language of ['es','en'] as const)test(`Ronda F2-D: job files formats, organizer, shared folder and library tags [${language}]`,async({page,browser},info)=>{
+for(const language of ['es','en'] as const)test(`Ronda F2-D: project files formats, organizer, shared folder and library tags [${language}]`,async({page,browser},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',id=label(language),project=info.project.name,tr=(es:string,english:string)=>en?english:es;
  const mobile=(page.viewportSize()?.width??1366)<640;
  const f=await ownerFixture(page.context(),id);let customer:DisposableAccount|null=null;const customerContext=await newContext(browser,info);

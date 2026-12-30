@@ -17,7 +17,7 @@ for(const language of ['es','en'] as const)for(const mode of ['normal','long'] a
   let releaseFont:()=>void=()=>{};
   const writes:string[]=[],errors:string[]=[],downloads:string[]=[];
   try {
-   await stabilizeLocalProRuntime(clientContext,'http://127.0.0.1:3185');await login(clientContext,client);
+   await stabilizeLocalProRuntime(clientContext,(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));await login(clientContext,client);
    await f.db.from('pro_clients').update({name:'Cliente Muñoz',tradeName:'Taller Álvarez',email:'PRIVATE_CUSTOMER_EMAIL@example.test',phone:'PRIVATE_PHONE',notes:'PRIVATE_CONTACT_NOTE',address:'Atenas, Alajuela'}).eq('user_id',f.owner.id).eq('id',f.clientId).throwOnError();
    const ctx=await json(page.context(),{view:'context',clientId:f.clientId});
    const lines=Array.from({length:mode==='long'?16:1},(_,index)=>({id:crypto.randomUUID(),description:(index===0?'Revisión eléctrica 💡 - ':'Instalación y mantenimiento - ')+(mode==='long'?'Cableado, iluminación y revisión de conexiones seguras. '.repeat(7):'Álvarez, revisión de tomacorrientes. ')+'MARCADOR_PUBLICADO_'+(index+1),unit:'hora',qtyMilli:1250,unitPriceCents:1999,discountBps:1250,taxBps:1300,catalogProductId:null}));

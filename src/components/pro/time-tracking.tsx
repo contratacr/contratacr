@@ -16,7 +16,7 @@ import {useProChildGuard} from './use-pro-child-guard';
 import {useProSearchParams} from './use-pro-search-params';
 import {useProSimpleMode} from './field-flow';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
-import {pushProParams} from '@/lib/pro/navigation';
+import {replaceProParams} from '@/lib/pro/navigation';
 import {readExtras,saveExtras} from './use-project-extras';
 import {activityExtrasSchema,timeExtrasSchema} from '@/lib/pro/project-extras';
 
@@ -36,7 +36,7 @@ const fmtTime=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-
 
 function copy(en:boolean){
  return en?{
-  title:'Time',intro:'Start the timer or write down the time. It is added to the job costs by itself.',
+  title:'Time',intro:'Start the timer or write down the time. It is added to the project costs by itself.',
   timer:'Timer',start:'Start timer',stop:'Stop and record',discard:'Discard',activity:'Activity',noActivity:'No activity',billable:'Billable',note:'Description (optional)',
   running:'Running',startedAt:(t:string)=>`Started ${t}`,otherJob:(j:string)=>`A timer is running on "${j}". Stop it before starting another.`,stopOther:'Stop that timer',
   longSession:'The timer has been running for more than a day. Enter the minutes worked to record it.',minutes:'Minutes worked',
@@ -45,12 +45,12 @@ function copy(en:boolean){
   total:'Total hours',billableHours:'Billable hours',billableAmount:'Billable amount',cost:'Internal cost',uncosted:(m:string)=>`${m} without internal cost`,byActivity:'By activity',
   entries:'Entries',colNote:'Description',colHours:'Hours',empty:'No hours in this period.',source:{timer:'Timer',manual:'Manual',ledger:'Costs & payments'} as Record<string,string>,rate:'Rate',amount:'Amount',voided:'Voided',adjusted:'Adjusted in Costs',yes:'Yes',no:'No',voidAction:'Void',
   voidTitle:'Void this entry?',reason:'Reason',voidSave:'Void entry',voidHelp:'The time line is reversed in Costs & payments; nothing is deleted.',
-  activities:'Activities and rates',newActivity:'New activity',name:'Name',rateField:'Hourly rate to the customer (₡)',costField:'Internal cost per hour (₡, optional)',costHelp:'Used for the job cost. Without it, the hours count as uncosted.',billableDefault:'Billable by default',
+  activities:'Activities and rates',newActivity:'New activity',name:'Name',rateField:'Hourly rate to the customer (₡)',costField:'Internal cost per hour (₡, optional)',costHelp:'Used for the project cost. Without it, the hours count as uncosted.',billableDefault:'Billable by default',
   edit:'Edit',archive:'Archive',restore:'Restore',archived:'Archived',perHour:(m:string)=>`${m}/h`,
   loading:'Loading hours…',loadError:'Could not load the hours.',retry:'Retry',conflict:'This changed in another tab or window. We reloaded the latest data.',
   uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',retrySame:'Retry the same save',failed:'It was not saved. Review the data.',
   leave:'Save or cancel the hours before leaving.',saved:'Saved.',stopped:'Time recorded in Costs & payments.',alreadyStopped:'That timer had already been stopped in another tab; nothing was recorded twice.',
-  discarded:'Timer discarded; nothing was recorded.',inactiveStop:'The hours were not recorded: this job is cancelled or its customer is archived. If the customer is archived, restore them to record the hours; otherwise, discard the timer.',inactiveJob:'Hours cannot be added: this job is cancelled or its customer is archived. If the customer is archived, restore them first.',started:'Timer started.',voidedNotice:'Entry voided.',invalidMoney:'Review the amounts.',
+  discarded:'Timer discarded; nothing was recorded.',inactiveStop:'The hours were not recorded: this project is cancelled or its customer is archived. If the customer is archived, restore them to record the hours; otherwise, discard the timer.',inactiveJob:'Hours cannot be added: this project is cancelled or its customer is archived. If the customer is archived, restore them first.',started:'Timer started.',voidedNotice:'Entry voided.',invalidMoney:'Review the amounts.',
  }:{
   title:'Horas',intro:'Inicie el cronómetro o anote el tiempo. Se suma solo a los costos del proyecto.',
   timer:'Cronómetro',start:'Iniciar cronómetro',stop:'Detener y registrar',discard:'Descartar',activity:'Actividad',noActivity:'Sin actividad',billable:'Se cobra al cliente',note:'Descripción (opcional)',
@@ -66,7 +66,7 @@ function copy(en:boolean){
   loading:'Cargando horas…',loadError:'No se pudieron cargar las horas.',retry:'Reintentar',conflict:'Esto cambió en otra pestaña o ventana. Cargamos los datos más recientes.',
   uncertain:'No pudimos confirmar si se guardó. Reintente la misma operación; no se aplicará dos veces.',retrySame:'Reintentar el mismo guardado',failed:'No se guardó. Revise los datos.',
   leave:'Guarde o cancele las horas antes de salir.',saved:'Guardado.',stopped:'Tiempo registrado en Costos y pagos.',alreadyStopped:'Ese cronómetro ya se había detenido en otra pestaña; no se registró dos veces.',
-  discarded:'Cronómetro descartado; no se registró nada.',inactiveStop:'No se registraron las horas: este trabajo está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo para registrarlas; si no, descarte el cronómetro.',inactiveJob:'No se pueden agregar horas: este trabajo está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo primero.',started:'Cronómetro iniciado.',voidedNotice:'Entrada anulada.',invalidMoney:'Revise los montos.',
+  discarded:'Cronómetro descartado; no se registró nada.',inactiveStop:'No se registraron las horas: este proyecto está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo para registrarlas; si no, descarte el cronómetro.',inactiveJob:'No se pueden agregar horas: este proyecto está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo primero.',started:'Cronómetro iniciado.',voidedNotice:'Entrada anulada.',invalidMoney:'Revise los montos.',
  };
 }
 
@@ -81,7 +81,7 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
  const params=useProSearchParams(),openRecord=params.get('registrarTiempo')==='1';
  const [manual,setManual]=useState<ManualDraft|null>(null),[activity,setActivity]=useState<ActivityDraft|null>(null),[voiding,setVoiding]=useState<{entry:TimeEntry;reason:string}|null>(null);
  // Round 7C: «Registrar tiempo» in Costs & payments opens this same form (one time form everywhere).
- useEffect(()=>{if(!openRecord)return;const timer=setTimeout(()=>{setManual(old=>old??{date:today,hours:'',activityId:'',billable:true,note:'',person:'',markup:'',taxable:false});pushProParams({registrarTiempo:null});},0);return()=>clearTimeout(timer);},[openRecord,today]);
+ useEffect(()=>{if(!openRecord)return;const timer=setTimeout(()=>{/* Replaced, not pushed: with a step of its own, «←» came back to the mark and opened the form again. */replaceProParams({registrarTiempo:null});setManual(old=>old??{date:today,hours:'',activityId:'',billable:true,note:'',person:'',markup:'',taxable:false});},0);return()=>clearTimeout(timer);},[openRecord,today]);
  const [saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const active=useRef(true),sequence=useRef(0),pending=useRef<TimeMutation|null>(null),lock=useRef(false),channel=useRef<BroadcastChannel|null>(null);
  const dirty=!!manual||!!activity||!!voiding||!!startDraft.note.trim(),busy=saving||uncertain;
@@ -126,7 +126,7 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
  /** Round 4B: '' = not stated (older behaviour), 'self' = the owner, otherwise a team grant of this job. */
  function personInput(value:string){return value===''?{}:{personGrantId:value==='self'?null:value};}
  const people=data?.people??[];
- function personField(value:string,set:(person:string)=>void,activityId=''){const allowed=teamAccess.restrictions[activityId];const visible=people.filter(p=>p.self||!allowed?.length||!p.memberUserId||allowed.includes(p.memberUserId));return people.length>0&&<label className="block min-w-0 text-sm font-semibold">{en?'Person':'Persona'}<Desplegable className="mt-1" data-time-field="person" aria-label={en?'Person':'Persona'} value={value} onChange={e=>set(e.target.value)}><option value="">{en?'Not stated':'Sin indicar'}</option>{visible.map(p=><option key={p.grantId??'self'} value={p.grantId??'self'}>{p.self?(en?'Me: ':'Yo: ')+p.name:p.name}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'Team members of this job (Team).':'Miembros del equipo de este proyecto (Equipo).'}</span></label>;}
+ function personField(value:string,set:(person:string)=>void,activityId=''){const allowed=teamAccess.restrictions[activityId];const visible=people.filter(p=>p.self||!allowed?.length||!p.memberUserId||allowed.includes(p.memberUserId));return people.length>0&&<label className="block min-w-0 text-sm font-semibold">{en?'Person':'Persona'}<Desplegable className="mt-1" data-time-field="person" aria-label={en?'Person':'Persona'} value={value} onChange={e=>set(e.target.value)}><option value="">{en?'Not stated':'Sin indicar'}</option>{visible.map(p=><option key={p.grantId??'self'} value={p.grantId??'self'}>{p.self?(en?'Me: ':'Yo: ')+p.name:p.name}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'Team members of this project (Team).':'Miembros del equipo de este proyecto (Equipo).'}</span></label>;}
  function chooseActivity(id:string,set:(v:{activityId:string;billable:boolean})=>void){const a=byId.get(id);set({activityId:id,billable:a?a.billable&&(projectDefaults[id]?.billable??true):true});}
  function start(event:FormEvent){event.preventDefault();if(busy||!data)return;const input=timeMutationSchema.parse({action:'start',actionId:crypto.randomUUID(),entryId:crypto.randomUUID(),workId,activityId:startDraft.activityId||null,billable:startDraft.billable,note:startDraft.note,...personInput(startDraft.person)});void send(input,()=>setStartDraft(old=>({...old,note:''})));}
  function stop(entry:TimeEntry){if(busy)return;const long=!!entry.startedAt&&now+offset-Date.parse(entry.startedAt)>86400000;let minutes:number|null=null;if(long){const parsed=Number(stopMinutes);if(!Number.isInteger(parsed)||parsed<1||parsed>1440){setError(c.longSession);return;}minutes=parsed;}void send(timeMutationSchema.parse({action:'stop',actionId:crypto.randomUUID(),entryId:entry.id,minutes,note:''}),()=>setStopMinutes(''));}

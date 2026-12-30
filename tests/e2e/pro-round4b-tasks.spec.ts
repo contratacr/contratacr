@@ -6,12 +6,12 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir,opcionesDe} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir,opcionesDe,abrirPlegable} from './helpers';
 
 // Round 4B items 3 and 4: task assignee chosen from the job's Team (legacy free text kept
 // readable) and Gantt editing (create from the timeline, drag to move, drag the edge to
 // resize, 409 on a stale plan, keyboard path to dates and dependencies).
-const origin='http://127.0.0.1:3185',shots=process.env.ROUND4B_SHOTS_DIR;
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',shots=process.env.ROUND4B_SHOTS_DIR;
 const addDays=(day:string,n:number)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 async function signIn(context:BrowserContext,account:DisposableAccount){
  await stabilizeLocalProRuntime(context,origin);
@@ -111,7 +111,7 @@ for(const language of ['es','en'] as const)test(`Round 4B tasks: Team assignee a
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_agenda&cita=${f.workId}&vistaTrabajo=tasks&vistaTareas=plan`);
   const plan=page.locator('[data-work-plan]'),details=plan.locator('[data-work-timeline-details]'),chart=details.locator('[data-work-timeline]');
   await expect(details).toBeVisible({timeout:120000});
-  await expect(details.locator('summary')).toHaveAttribute('aria-disabled','false');await details.locator('summary').click();
+  await expect(details.locator('summary')).toHaveAttribute('aria-disabled','false');await abrirPlegable(details);
   await expect(chart).toHaveAttribute('aria-busy','false');
   await chart.locator('[data-work-timeline-create]').click();
   const dialog=page.getByRole('dialog',{name:t('Nueva tarea en el cronograma','New task in timeline')});
@@ -161,12 +161,12 @@ for(const language of ['es','en'] as const)test(`Round 4B tasks: Team assignee a
   const planForm=plan.locator('[data-work-plan-form]');
   await expect(planForm.getByLabel(t('Inicio previsto','Planned start'),{exact:true})).toHaveValue(addDays(today,2));
   await expect(planForm.getByLabel(t('Final previsto','Planned finish'),{exact:true})).toHaveValue(addDays(today,5));
-  await planForm.locator('[data-work-plan-dependencies] summary').click();
+  await abrirPlegable(planForm.locator('[data-work-plan-dependencies]'));
   await planForm.getByRole('button',{name:'Instalar gabinetes 4B (cocina)',exact:true}).click();
   await planForm.getByRole('button',{name:t('Guardar','Save'),exact:true}).click();
   await expect(planForm).toHaveCount(0);
   expect((await f.db.from('pro_work_schedule_dependencies').select('predecessor_id').eq('owner_id',f.owner.id).eq('task_id',createdTask.id)).data).toEqual([{predecessor_id:legacyTask}]);
-  await expect(details.locator('summary')).toHaveAttribute('aria-disabled','false'); await details.locator('summary').click();await expect(chart).toHaveAttribute('aria-busy','false');
+  await expect(details.locator('summary')).toHaveAttribute('aria-disabled','false'); await abrirPlegable(details);await expect(chart).toHaveAttribute('aria-busy','false');
   await expect(entry.locator('[data-work-timeline-dependencies]')).toHaveText(t('Después de: ','After: ')+'Instalar gabinetes 4B (cocina)');
   await expect(entry.locator('[data-work-timeline-dates]')).toContainText(new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(addDays(today,2)+'T12:00:00Z')));
   await entry.scrollIntoViewIfNeeded();

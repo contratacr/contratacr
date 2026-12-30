@@ -14,7 +14,7 @@ const words={
 };
 
 for(const language of ['es','en'] as const)test(`Expenses preserve supplier, exact payment history and nested drafts through uncertain saves [${language}]`,async({page,baseURL},info)=>{
- test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'expense-write-recovery'}),db=regressionAdminClient(),text=words[language],headers={origin:new URL(baseURL!).origin};
  const storageKey='ccr:pro:expense-write:v1:'+owner.id,panel=page.locator('[data-pro-expenses]');
  const posts:string[]=[];let mode:'normal'|'lost'|'401'|'ack-read-failed'|'nested-conflict'='normal',failedRead=false,conflicted=false,bodyError:unknown;
@@ -51,6 +51,8 @@ for(const language of ['es','en'] as const)test(`Expenses preserve supplier, exa
   const workspaceDocument=emptyBusiness();workspaceDocument.clients=[{id:'preserved-customer',name:'Preserved customer',email:'',phone:'',notes:'Keep this',archived:false}];workspaceDocument.products=[{id:'preserved-product',name:'Preserved stock',sku:'KEEP',stock:8,minimum:1,cost:10,price:100,archived:false}];workspaceDocument.work=[{id:'preserved-work',clientId:'preserved-customer',client:'Preserved customer',service:'Existing work',stage:'completed',start:'2026-01-01T10:00:00-06:00',end:'2026-01-01T11:00:00-06:00',cancelled:false}];await db.from('pro_workspaces').insert({user_id:owner.id,document:workspaceDocument,revision:1}).throwOnError();
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>page.context().addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:baseURL!,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
   const baseline=await business(),quotes=(await db.from('quotes').select('*').eq('professional_id',professional.id).throwOnError()).data;
+  // «Modo sencillo» joins suppliers to this section as a second view.
+  await db.from('pro_business_prefs').upsert({user_id:owner.id,simple_mode:true},{onConflict:'user_id'}).throwOnError();
   await page.route('**/api/pro/expenses**',intercept);await page.goto((language==='en'?'/en':'')+'/dashboard/profesional?tab=pro_expenses');await expect(panel.getByRole('button',{name:text.newExpense,exact:true})).toBeEnabled();
 
   // A supplier write loses its ACK; neither a session error nor reload may

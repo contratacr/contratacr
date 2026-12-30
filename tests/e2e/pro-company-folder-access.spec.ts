@@ -65,6 +65,12 @@ for(const language of ['es','en'] as const)test(`Company library folder permissi
   await db.from('pro_company_members').update({active:true}).eq('owner_id',owner.id).eq('member_user_id',member.id).throwOnError();expect(await gate()).toBe(true);
   // Revoke.
   await post(access,{action:'revoke',actionId:crypto.randomUUID(),folderId:top,memberUserId:member.id});expect(await gate()).toBe(false);
+  await db.from('pro_company_folder_access').delete().eq('member_user_id',member.id).throwOnError();
+  // Without any shared folder the member reads what to do, never an error of the owner's library.
+  const memberPage=await ctx.newPage();
+  await gotoOK(memberPage,`${origin}/${language}/dashboard/pro?tab=pro_files`);
+  await expect(memberPage.getByText(en?'No folders have been shared with you yet.':'Todavía no tiene carpetas compartidas.',{exact:true})).toBeVisible({timeout:60000});
+  await expect(memberPage.getByRole('button',{name:en?'Upload file':'Subir archivo',exact:true})).toHaveCount(0);await expect(memberPage.locator('[data-company-files]').getByRole('alert')).toHaveCount(0);
   await ctx.close();
 
   // ---- owner UI: Permissions button on the folder, change the level, ES/EN ----

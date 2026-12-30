@@ -4,12 +4,12 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,abrirPlegable} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {AllowanceDetail,AllowanceItem,ClientAllowances} from '../../src/lib/pro/allowances';
 
 // Family 75: montos previstos para materiales por elegir (allowances).
-const origin='http://127.0.0.1:3185',api='/api/pro/allowances';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/allowances';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
@@ -126,9 +126,9 @@ for(const language of ['es','en'] as const)test(`Allowances: planned vs. chosen,
   let failFirst=true;
   await page.route('**/api/pro/allowances?**',async route=>{if(failFirst&&route.request().method()==='GET'){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'allowances'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const planningGroup=nav.locator('[data-job-workspace-group]').nth(1);await expect(planningGroup).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
-  await expect(planningGroup.getByRole('button',{name:en?'Allowances':'Montos previstos',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(planningGroup.getByRole('button',{name:en?'Allowances':'Montos previstos',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-allowances-load-error]');await expect(loadError).toBeVisible({timeout:60000});
   await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const view=page.locator('[data-allowances]');await expect(view.locator('[data-allowances-empty]')).toBeVisible();
@@ -140,7 +140,7 @@ for(const language of ['es','en'] as const)test(`Allowances: planned vs. chosen,
   await form.getByRole('button',{name:en?'Save allowance':'Guardar monto previsto'}).click();
   await expect(view.locator('[data-allowance-error]')).toContainText(en?'valid amount':'monto válido');
   // The dirty form blocks the job menu.
-  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeDisabled();
+  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true})).toBeDisabled();
   await form.locator('[data-allowance-field="planned"]').fill('250.000');await form.locator('[data-allowance-field="category"]').fill(en?'Bathroom':'Baño');
   await form.locator('[data-allowance-field="due"]').fill(yesterday);await form.locator('[data-allowance-field="notes"]').fill('UI_NOTA_INTERNA');
   await form.getByRole('button',{name:en?'Save allowance':'Guardar monto previsto'}).click();
@@ -148,7 +148,7 @@ for(const language of ['es','en'] as const)test(`Allowances: planned vs. chosen,
   const card=view.locator('[data-allowance-item]').first();
   await expect(card).toContainText(en?'Vanity':'Mueble de baño');await expect(card.locator('[data-allowance-overdue]')).toBeVisible();await expect(card.locator('[data-allowance-status]')).toHaveAttribute('data-allowance-status','open');
   await expect(view.locator('[data-allowance-total="planned"]')).toContainText('250');await expect(view.locator('[data-allowance-total="overdue"]')).toContainText('1');
-  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeEnabled();
+  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true})).toBeEnabled();
   // Edit.
   await card.getByRole('button',{name:en?'Edit':'Editar',exact:true}).click();
   const editForm=view.locator('[data-allowance-form="edit"]');await expect(editForm.locator('[data-allowance-field="planned"]')).toHaveValue('250000');
@@ -196,7 +196,7 @@ for(const language of ['es','en'] as const)test(`Allowances: planned vs. chosen,
   await page.getByRole('dialog').last().getByRole('button',{name:en?'Reopen':'Reabrir',exact:true}).click();
   await expect(card.locator('[data-allowance-status]')).toHaveAttribute('data-allowance-status','reopened');
   await expect(view.locator('[data-allowance-total="pending"]')).toContainText('1');
-  await view.locator('[data-allowance-history] summary').click();
+  await abrirPlegable(view.locator('[data-allowance-history]'));
   await expect(view.locator('[data-allowance-history]')).toContainText(en?'Previous choice: Floating oak vanity':'Elección anterior: Mueble flotante de roble');
   await card.getByRole('button',{name:en?'Archive':'Archivar',exact:true}).click();
   await page.getByRole('dialog').last().getByRole('button',{name:en?'Archive':'Archivar',exact:true}).click();

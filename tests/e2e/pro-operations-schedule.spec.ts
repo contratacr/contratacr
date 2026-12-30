@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -60,7 +60,7 @@ for(const language of ['es','en'] as const)test(`Operations: schedule from quote
   const schedule=page.locator('[data-project-schedule]');await expect(schedule).toBeVisible({timeout:90000});
   await schedule.locator('[data-estimate-schedule-open]').click();
   const dialog=page.locator('[data-estimate-schedule]');await expect(dialog.locator('[data-estimate-schedule-phase]')).toHaveCount(3,{timeout:60000});
-  await expect(dialog.locator('[data-estimate-schedule-start]')).toHaveValue(today);
+  await esperarElegido(dialog.locator('[data-estimate-schedule-start]'),today);
   await dialog.getByLabel(tr('Días: ','Days: ')+tr('Repello de paredes','Wall plastering'),{exact:true}).fill('2');
   await dialog.getByLabel(tr('Días de espera antes: ','Waiting days before: ')+tr('Repello de paredes','Wall plastering'),{exact:true}).fill('1');
   await dialog.getByLabel(tr('Incluir: ','Include: ')+tr('Limpieza final','Final cleaning'),{exact:true}).uncheck();

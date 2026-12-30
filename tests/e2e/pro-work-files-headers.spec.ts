@@ -1,7 +1,7 @@
 import {test,expect} from 'playwright/test';
 
 test('Private file policy is retained without changing ordinary API or print policies',async({request,baseURL})=>{
- expect(baseURL).toBe('http://127.0.0.1:3185');
+ expect(baseURL).toBe((process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
  expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const files=await request.get('/api/pro/work-files?workId=local');
  expect(files.status()).toBe(401);

@@ -44,7 +44,7 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);await expect(row).toBeVisible({timeout:90000});
   await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
   const owner=page.locator('[data-estimate-publications]');
-  await owner.locator('[data-estimate-share-toggle]').click();
+  await owner.page().locator('[data-pro-quote-send]').click();
   let share=owner.locator('[data-estimate-share-form]');
   await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'link',{timeout:60000});await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');
   await expect(share.locator('[data-estimate-share-issuer-incomplete]')).toBeVisible();
@@ -72,7 +72,7 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
   // B2: share again from the draft, straight to the linked account (offered first, no code).
   await page.reload();
   await (await rowButton(row,en?'View draft':'Ver borrador')).click({timeout:90000});
-  await owner.locator('[data-estimate-share-toggle]').click();
+  await owner.page().locator('[data-pro-quote-send]').click();
   share=owner.locator('[data-estimate-share-form]');
   await esperarElegido(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),requestId,{timeout:60000});
   await expect(share.locator('[data-estimate-share-linked]')).toContainText(en?'No code is needed.':'No hace falta código.');
@@ -87,7 +87,11 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
 
   // I1: the job's next steps follow the shared quote.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
+  await expect(page.locator('[data-work-next-step]')).toBeVisible({timeout:90000});
+  // The steps of the project are in its «Resumen» part.
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'overview'}));
   await expect(page.locator('[data-work-summary-step="estimate"]')).toContainText(en?'Quote shared: waiting for the customer\'s answer':'Cotización compartida: esperando la respuesta del cliente',{timeout:90000});
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
   await expect(page.locator('[data-work-next-step]')).toContainText(en?'Quote shared: wait for the customer\'s answer.':'Cotización compartida: espere la respuesta del cliente.');
   await shot(page,`lf-i1-next-steps-${language}`,project);
 
@@ -110,13 +114,14 @@ for(const language of ['es','en'] as const)test(`Launch fix: grouped quote share
 
   // Old bug 4: acceptance reaches the job (agreed amount, step, phase) and its finances.
   await expect.poll(async()=>(await f.db.from('pro_private_estimate_work_agreements').select('total_cents').eq('owner_id',f.owner.id).eq('work_id',f.workId)).data?.[0]?.total_cents??null,{timeout:60000}).toBe(175150000);
-  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'overview'}));
   const finance=page.locator('[data-work-overview-widget="finance"]');
   await expect(finance).toContainText(money(175150000,en),{timeout:90000});await expect(finance).not.toContainText(en?'Not set':'Sin definir');
   await expect(page.locator('[data-work-summary-step="estimate"]')).toHaveAttribute('data-done','true');
+  await finance.scrollIntoViewIfNeeded();await shot(page,`lf-loop-accepted-${language}`,project);
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
   await expect(page.locator('[data-work-stage]').first()).toHaveText(en?'Quote accepted':'Cotización aceptada');
   await expect(page.locator('[data-work-next-step]')).toContainText(en?'Quote accepted':'Cotización aceptada');
-  await finance.scrollIntoViewIfNeeded();await shot(page,`lf-loop-accepted-${language}`,project);
   // Customer file: the job phase and the quote status.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_clients',cliente:f.clientId}));
   await expect(page.locator('[data-work-phase="estimate_accepted"]').first()).toBeVisible({timeout:90000});

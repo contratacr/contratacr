@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,elegir} from './helpers';
+import {expectNoHorizontalOverflow,elegir,abrirPlegable} from './helpers';
 import {expectInstantLoad} from './instant-load';
 import {crNow,workStatus,workStatusText,type WorkBlock} from '../../src/lib/work-hours';
 
@@ -124,7 +124,7 @@ for(const locale of ['es','en'] as const){
    await expect(block).toBeVisible();
    const status=workStatus({weekly:expected,closedDates:[dayOff]},Date.now())!;
    await expect(block.locator('[data-work-status]')).toContainText(workStatusText(status,en).label);
-   await block.locator('summary').click();
+   await abrirPlegable(block);
    await expect(block).toContainText(en?'Monday to Thursday':'Lunes a jueves');
    await expect(block).toContainText(en?'Sunday':'Domingo');
    await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`profile-status-${locale}.png`),fullPage:true});

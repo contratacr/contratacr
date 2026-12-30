@@ -10,7 +10,7 @@ import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 // interval per calendar, in-app scheduler runs the due window once. No third-party call. Loopback only.
 const shots=process.env.ROUND6C_SHOTS_DIR;
 async function shot(page:Page,name:string,project:string,fullPage=false){if(!shots)return;mkdirSync(shots,{recursive:true});await page.screenshot({path:join(shots,`${name}-${project}.png`),fullPage});}
-for(const language of ['es','en'] as const)test(`Round 6C: e-signature acceptance, job email and calendar auto-sync [${language}]`,async({page},info)=>{
+for(const language of ['es','en'] as const)test(`Round 6C: e-signature acceptance, project email and calendar auto-sync [${language}]`,async({page},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',project=info.project.name,label=language+crypto.randomUUID().slice(0,6);
  const day=(offset:number)=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica'}).format(new Date(Date.now()+offset*86400000));
  const f=await ownerFixture(page.context(),label,document=>{document.work[0]={...document.work[0]!,stage:'scheduled',start:day(2)+'T09:00:00-06:00',end:day(2)+'T11:00:00-06:00'};});

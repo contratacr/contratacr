@@ -108,7 +108,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
   await expect(conv.locator('[data-lead-conversion-row="unspecified"] [data-col="lost"]')).toHaveText('1');
   await shot(page,`r10-conversion-${language}`,project);
   const csvReport=await page.request.get('/api/pro/lead-board?'+new URLSearchParams({view:'conversion',from:today,to:today,group:'channel',format:'csv',lang:language}));expect(csvReport.status()).toBe(200);
-  expect((await csvReport.text()).replace(/^﻿/,'').split('\r\n')[0]).toBe(tr('"Canal";"Recibidas";"Llegaron a reunión";"Llegaron a cotización";"Ganadas";"Perdidas";"Convertidas en proyecto";"Conversión %"','"Channel";"Received";"Reached meeting";"Reached quote";"Won";"Lost";"Converted to job";"Conversion %"'));
+  expect((await csvReport.text()).replace(/^﻿/,'').split('\r\n')[0]).toBe(tr('"Canal";"Recibidas";"Llegaron a reunión";"Llegaron a cotización";"Ganadas";"Perdidas";"Convertidas en proyecto";"Conversión %"','"Channel";"Received";"Reached meeting";"Reached quote";"Won";"Lost";"Converted to project";"Conversion %"'));
   expect(runtime).toEqual([]);
  }finally{await f.cleanup();}
 });
@@ -132,7 +132,7 @@ for(const language of ['es','en'] as const)test(`Round 10: schedule dependencies
   const rule=links.locator(`[data-schedule-rule="${t3}:${t2}"]`);await elegir(rule.locator('[data-schedule-rule-kind]'),'ss');await rule.locator('[data-schedule-rule-lag]').fill('1');await rule.locator('[data-schedule-rule-save]').click();
   await expect(links.locator('[data-schedule-links-notice]')).toContainText(tr('Dependencia guardada.','Dependency saved.'),{timeout:60000});
   await elegir(links.locator('[data-schedule-shift-task]'),t1);await links.locator('[data-schedule-shift-start]').fill(addDays(today,2));
-  await expect(links.locator('[data-schedule-shift-end]')).toHaveValue(addDays(today,4));await links.locator('[data-schedule-shift-preview]').click();
+  await esperarElegido(links.locator('[data-schedule-shift-end]'),addDays(today,4));await links.locator('[data-schedule-shift-preview]').click();
   await expect(links.locator('[data-schedule-shift-change]')).toHaveCount(2,{timeout:60000});await expect(links.locator(`[data-schedule-shift-change="${t2}"]`)).toBeVisible();
   await expectNoHorizontalOverflow(page);await shot(page,`r10-schedule-preview-${language}`,project);
   expect((await f.db.from('pro_work_schedule_plans').select('planned_start').eq('task_id',t1).single()).data!.planned_start).toBe(today);
@@ -158,7 +158,8 @@ for(const language of ['es','en'] as const)test(`Round 10: schedule dependencies
   // Fix 13: the sample weather is not written silently; copying it is explicit and keeps the «sample» note.
   expect((await form.locator('textarea').evaluateAll(els=>els.map(e=>(e as HTMLTextAreaElement).value))).some(v=>v.includes(tr('Clima de ejemplo (simulado','Sample weather (simulated')))).toBe(false);
   await form.locator('[data-daily-log-autofill-weather-use]').click();await expect(form.locator('[data-daily-log-autofill-weather-used]')).toBeVisible();
-  await expect(form.locator(`select[aria-label="${tr('Clima','Weather')}"]`)).toHaveValue(/^(clear|cloudy|rain)$/);expect((await form.locator('textarea').evaluateAll(els=>els.map(e=>(e as HTMLTextAreaElement).value))).some(v=>v.includes(tr('Clima de ejemplo (simulado','Sample weather (simulated')))).toBe(true);
+  await form.locator('summary').filter({hasText:tr('Datos del día','Details of the day')}).click();
+  await esperarElegido(form.getByRole('combobox',{name:tr('Clima','Weather'),exact:true}),/^(clear|cloudy|rain)$/);expect((await form.locator('textarea').evaluateAll(els=>els.map(e=>(e as HTMLTextAreaElement).value))).some(v=>v.includes(tr('Clima de ejemplo (simulado','Sample weather (simulated')))).toBe(true);
   await expectNoHorizontalOverflow(page);await shot(page,`r10-daily-autofill-${language}`,project);
   const notif=await page.request.get('/api/pro/notifications?view=all');expect(notif.status()).toBe(200);
   expect((await notif.json()).items.some((n:{event:string;link:{cita?:string}})=>n.event==='daily_log_missing'&&n.link.cita===f.workId)).toBe(true);
@@ -168,13 +169,13 @@ for(const language of ['es','en'] as const)test(`Round 10: schedule dependencies
   await page.getByRole('button',{name:tr('Guardar plantilla','Save template'),exact:true}).click();
   const tpl=page.locator('[data-task-templates-catalogue]');await expect(tpl).toContainText(tr('Pintura interior','Interior painting'),{timeout:60000});
   const saved=(await f.db.from('pro_task_templates').select('id,name').eq('owner_id',owner)).data!;expect(saved).toHaveLength(1);
-  await tpl.getByRole('button',{name:tr('Aplicar a trabajo','Apply to job'),exact:true}).first().click();
-  await page.locator(`[data-task-template-job="${f.workId}"]`).getByRole('button',{name:tr('Usar este proyecto','Use this job'),exact:true}).click({timeout:60000});
+  await tpl.getByRole('button',{name:tr('Aplicar a trabajo','Apply to project'),exact:true}).first().click();
+  await page.locator(`[data-task-template-job="${f.workId}"]`).getByRole('button',{name:tr('Usar este proyecto','Use this project'),exact:true}).click({timeout:60000});
   await page.getByRole('button',{name:tr('Vista previa','Preview'),exact:true}).click();
   const map=page.locator(`[data-task-template-map="${tr('Pintor','Painter')}"]`);await expect(map).toBeVisible({timeout:60000});await elegir(map,'');
   await shot(page,`r10-template-mapping-${language}`,project);
   await page.getByRole('button',{name:tr('Aplicar plantilla','Apply template'),exact:true}).first().click();await page.getByRole('button',{name:tr('Aplicar plantilla','Apply template'),exact:true}).last().click();
-  await expect(page.getByText(tr('Se agregaron las tareas al proyecto con los responsables elegidos.','Tasks added to the job with the chosen assignees.'))).toBeVisible({timeout:60000});
+  await expect(page.getByText(tr('Se agregaron las tareas al proyecto con los responsables elegidos.','Tasks added to the project with the chosen assignees.'))).toBeVisible({timeout:60000});
   const applied=(await f.db.from('pro_work_tasks').select('title,assignee').eq('work_id',f.workId).eq('owner_id',owner)).data!;
   expect(applied.filter(r=>r.assignee===tr('Pintor','Painter'))).toHaveLength(0);expect(applied.some(r=>r.title===tr('Preparar superficies','Prepare surfaces')&&r.assignee==='')).toBe(true);
   expect(runtime).toEqual([]);

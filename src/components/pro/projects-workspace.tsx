@@ -31,9 +31,9 @@ function copy(en:boolean){
   typeTags:'Type and tags',noTypeTags:'—',typeFilter:'Project type',tagFilter:'Tag',anyType:'All types',anyTag:'All tags',code:'Code',
   project:'Project',customer:'Customer',dates:'Dates',view:'Customer view',open:'Open project',noDates:'Not scheduled',
   linked:'Customer has access',notLinked:'No linked customer',custom:'Customized',quote:'Quote',
-  empty:'There are no projects with this filter.',emptyTitle:'You have no projects yet.',emptyAll:'Create the first one with "Create project". Jobs from Appointments also appear here.',
+  empty:'There are no projects with this filter.',emptyTitle:'You have no projects yet.',emptyAll:'Create the first one with "Create project". Projects from Appointments also appear here.',
   listView:'List view',boardView:'Board view',viewMode:'Project view',noneInColumn:'No projects.',
-  newJob:'Create project',updating:'Updating projects…',error:'Could not load projects.',moreError:'Could not load more projects.',retry:'Retry',more:'Show more projects',total:(n:number)=>`${n} project${n===1?'':'s'} in total`,totalSearch:(n:number)=>`${n} project${n===1?'':'s'} in total · the search only filters the list`,
+  newJob:'Create project',updating:'Updating projects…',error:'Could not load projects.',moreError:'Could not load more projects.',retry:'Retry',more:'Show more projects',total:(n:number)=>`${n} project${n===1?'':'s'} in total`,
  }:{
   search:'Buscar proyectos',searchHint:'Nombre del proyecto o del cliente',status:'Estado',
   applyFilter:'Aplicar',clearFilter:'Limpiar',allStatuses:'Todos los estados',managersFilter:'Responsable',anyManager:'Todos los responsables',location:'Ubicación',managers:'Responsables',created:'Creado',viewed:'Visto',never:'Nunca',noValue:'—',pin:'Anclar proyecto',unpin:'Quitar ancla',pinned:'Anclados primero',pinnedOne:'Anclado',select:'Seleccionar proyecto',unselect:'Quitar de la selección',changeManagers:'Cambiar responsables',more_:'Más opciones',selected:(n:number)=>`${n} seleccionado${n===1?'':'s'}`,pinSelected:'Anclar seleccionados',unpinSelected:'Quitar ancla',clearSelection:'Quitar selección',sortBy:'Ordenar por',customize:'Personalizar',noStatus:'Sin estado',moveTo:'Mover a',statusOf:'Estado del proyecto',actionError:'No se pudo guardar el cambio. Intente de nuevo.',
@@ -43,7 +43,7 @@ function copy(en:boolean){
   linked:'Cliente con acceso',notLinked:'Sin cliente vinculado',custom:'Personalizada',quote:'Cotización',
   empty:'No hay proyectos con este filtro.',emptyTitle:'Todavía no tiene proyectos.',emptyAll:'Cree el primero con "Crear proyecto". Los trabajos de Citas también aparecen aquí.',
   listView:'Vista de lista',boardView:'Vista de tablero',viewMode:'Vista de proyectos',noneInColumn:'Sin proyectos.',
-  newJob:'Crear proyecto',updating:'Actualizando proyectos…',error:'No se pudieron cargar los proyectos.',moreError:'No se pudieron cargar más proyectos.',retry:'Reintentar',more:'Ver más proyectos',total:(n:number)=>`${n} proyecto${n===1?'':'s'} en total`,totalSearch:(n:number)=>`${n} proyecto${n===1?'':'s'} en total · la búsqueda solo filtra la lista`,
+  newJob:'Crear proyecto',updating:'Actualizando proyectos…',error:'No se pudieron cargar los proyectos.',moreError:'No se pudieron cargar más proyectos.',retry:'Reintentar',more:'Ver más proyectos',total:(n:number)=>`${n} proyecto${n===1?'':'s'} en total`,
  };
 }
 const badge:Record<ProjectStatus,string>={open:'bg-[#eaf7fb] text-[#006f93]',in_progress:'bg-[#fff6e0] text-[#7a5400]',completed:'bg-[#eef8f4] text-[#18573a]',cancelled:'bg-[#f1f3f6] text-[#52627a]'};
@@ -130,7 +130,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
   {mode==='board'&&managing&&<StatusManager accountId={accountId} en={en} statuses={customStatuses} onChanged={reload} onClose={()=>setManaging(false)}/>}
   {selected.length>0&&mode==='list'&&<div data-projects-bulk role="group" className="flex flex-wrap items-center gap-2 rounded-xl bg-[#eaf7fb] p-3 text-sm"><span data-projects-selected className="font-semibold">{c.selected(selected.length)}</span><Button type="button" variant="secondary" data-projects-bulk-pin disabled={disabled} onClick={()=>void bulkPin(true)}>{c.pinSelected}</Button><Button type="button" variant="secondary" data-projects-bulk-unpin disabled={disabled} onClick={()=>void bulkPin(false)}>{c.unpinSelected}</Button><Button type="button" variant="secondary" onClick={()=>setSelected([])}>{c.clearSelection}</Button></div>}
   {actionError&&<p role="alert" data-projects-action-error className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{c.actionError}</p>}
-  {counts&&<p data-projects-total className="text-sm text-[#52627a]">{query?c.totalSearch(counts.all):c.total(counts.all)}</p>}
+  {counts&&counts.all>0&&!query&&<p data-projects-total className="text-sm text-[#52627a]">{c.total(counts.all)}</p>}
   {error&&!error.after&&retryBox(c.error,undefined)}
   {/* A filter or search change keeps the previous rows (dimmed) and says it is updating. */}
   {/* First load: the list's skeleton (the same rows that follow), not a line of text (owner 2026-12-12). */}

@@ -13,7 +13,7 @@ import {regressionAdminClient} from './seed';
 const byServer=process.env.PRO_ACCESS==='admins';
 const SECTIONS=['pro_tools','pro_clients','pro_tasks','pro_billing','pro','pro_tools&grupo=sales'];
 async function enter(page:Page,baseURL:string,kind:'client'|'professional'|'admin'){
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'business-closed',admin:kind==='admin'}),db=regressionAdminClient();
  try{
   if(kind==='professional'){

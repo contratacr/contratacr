@@ -1,5 +1,6 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- Thumbnails of the authenticated owner download route. */
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
@@ -23,12 +24,12 @@ const COPY={
   unavailable:'Una de las fotos está en la papelera o ya no está lista: el cliente no ve esta comparación.',saved:'Comparación guardada.',failed:'No se pudo guardar. Intente de nuevo.',changed:'La comparación cambió en otra pestaña. Se recargó.',
   same:'Elija dos fotos distintas.',photo:'Una de las fotos ya no está disponible. Elija otra.',limit:'Se alcanzó el máximo de 20 comparaciones por trabajo. Archive una para crear otra.',history:'Historial',
   actions:{create:'Creada',update:'Editada',visibility:'Visibilidad cambiada',archive:'Archivada',restore:'Restaurada'} as Record<string,string>,count:(n:number,max:number)=>`${n} de ${max} activas`,preview:'Vista previa'},
- en:{title:'Before and after comparison',intro:'Pick two photos from the job files to show your customer with a slider. Marking a comparison as visible only changes what the customer sees: it does not grant or remove access to other files.',
-  loading:'Loading comparisons…',loadFailed:'Could not load the comparisons.',retry:'Retry',noPhotos:'Upload at least two JPG photos to the job files to create a comparison.',
+ en:{title:'Before and after comparison',intro:'Pick two photos from the project files to show your customer with a slider. Marking a comparison as visible only changes what the customer sees: it does not grant or remove access to other files.',
+  loading:'Loading comparisons…',loadFailed:'Could not load the comparisons.',retry:'Retry',noPhotos:'Upload at least two JPG photos to the project files to create a comparison.',
   before:'Before photo',after:'After photo',choose:'Choose a photo',cmpTitle:'Title (optional)',caption:'Caption (optional)',create:'Create comparison',save:'Save changes',cancel:'Cancel',edit:'Edit',
   visible:'Visible to the customer',hiddenTag:'Not visible',archive:'Archive',restore:'Restore',archived:'Archived',empty:'There are no comparisons yet.',untitled:'Untitled',
   unavailable:'One of the photos is in the trash or no longer ready: the customer does not see this comparison.',saved:'Comparison saved.',failed:'Could not save. Try again.',changed:'The comparison changed in another tab. It was reloaded.',
-  same:'Choose two different photos.',photo:'One of the photos is no longer available. Choose another.',limit:'The maximum of 20 comparisons per job was reached. Archive one to create another.',history:'History',
+  same:'Choose two different photos.',photo:'One of the photos is no longer available. Choose another.',limit:'The maximum of 20 comparisons per project was reached. Archive one to create another.',history:'History',
   actions:{create:'Created',update:'Edited',visibility:'Visibility changed',archive:'Archived',restore:'Restored'} as Record<string,string>,count:(n:number,max:number)=>`${n} of ${max} active`,preview:'Preview'},
 };
 export function BeforeAfterEditor({workId}:{workId:string}){
@@ -56,8 +57,8 @@ function Session({accountId,workId}:{accountId:string;workId:string}){
  const field='mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-base text-[#162543]';
  const ready=!!bf&&!!af&&bf!==af;
  const picker=(label:string,value:string,set:(v:string)=>void,attr:string)=><div className="min-w-0 space-y-2"><label className="block text-sm font-semibold text-[#162543]">{label}
-  <select data-comparison-pick={attr} className={field} value={value} disabled={busy} onChange={e=>set(e.target.value)}><option value="">{c.choose}</option>{photos.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-   {value&&!photos.some(p=>p.id===value)&&<option value={value}>{nameOf(value,current?(attr==='before'?current.beforeName:current.afterName):null)}</option>}</select></label>
+  <Desplegable data-comparison-pick={attr} className="mt-1" value={value} disabled={busy} onChange={e=>set(e.target.value)}><option value="">{c.choose}</option>{photos.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+   {value&&!photos.some(p=>p.id===value)&&<option value={value}>{nameOf(value,current?(attr==='before'?current.beforeName:current.afterName):null)}</option>}</Desplegable></label>
   {value&&<img src={fileHref(value)} alt="" loading="lazy" className="h-28 w-full rounded-xl bg-[#f3f8fb] object-cover sm:h-36"/>}</div>;
  const row=(i:ComparisonItem)=><li key={i.id} data-comparison={i.id} className="min-w-0 space-y-3 rounded-xl bg-[#f7f9fc] p-3">
   <div className="grid grid-cols-2 gap-2"><img src={fileHref(i.beforeFileId)} alt={c.before+': '+(i.beforeName??'')} loading="lazy" className="h-24 w-full rounded-lg object-cover sm:h-32"/><img src={fileHref(i.afterFileId)} alt={c.after+': '+(i.afterName??'')} loading="lazy" className="h-24 w-full rounded-lg object-cover sm:h-32"/></div>

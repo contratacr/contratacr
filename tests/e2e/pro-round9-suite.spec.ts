@@ -13,7 +13,7 @@ async function shot(page:Page,name:string,project:string,fullPage=false){if(!sho
 const label=(language:string)=>language+randomBytes(3).toString('hex');
 const jobPath=(path:string)=>new URL(path).pathname.replace(/^\/(?:es|en)(?=\/)/,'');
 
-for(const language of ['es','en'] as const)test(`Round 9: job route, header and section strip [${language}]`,async({page},info)=>{
+for(const language of ['es','en'] as const)test(`Round 9: project route, header and section strip [${language}]`,async({page},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',id=label(language),project=info.project.name,tr=(es:string,english:string)=>en?english:es;
  const f=await ownerFixture(page.context(),id);
  try{
@@ -29,7 +29,7 @@ for(const language of ['es','en'] as const)test(`Round 9: job route, header and 
   await title(tr('Tareas','Tasks'));
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading',{level:1,name:tr('Citas','Appointments'),exact:true})).toHaveCount(0);
-  const nav=page.getByRole('navigation',{name:tr('Gestión del proyecto','Job workspace'),exact:true});
+  const nav=page.getByRole('navigation',{name:tr('Gestión del proyecto','Project workspace'),exact:true});
   // The other sections are not drawn over the open one; the arrow goes to the project, where they are listed.
   const hub=async()=>{await arrow.click();await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}$`),{timeout:30000});await title(service);await expect(nav).toBeVisible();};
   const openSection=async(name:string,path:string)=>{await nav.getByRole('button',{name,exact:true}).click();await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}/${path}$`));await title(name);await expect(nav).toBeHidden();};
@@ -67,9 +67,8 @@ for(const language of ['es','en'] as const)test(`Round 9: job route, header and 
   // (6) Opening a job from the jobs list (client navigation) lands on the route, summary first.
   await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_agenda&cita=${job}`);await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}$`),{timeout:60000});
   expect(jobPath(page.url())).toBe(`/dashboard/pro/trabajo/${job}`);
-  // (7) Unknown section → 404; old link keeps other parameters.
-  // (the Pro loading boundary streams first, so the not-found page arrives with 200 in dev)
-  await page.goto(`${prefix}/dashboard/pro/trabajo/${job}/nope`);await page.waitForLoadState('load');await expect(page.locator('[data-independent-pro]')).toHaveCount(0,{timeout:30000});await expect(route).toHaveCount(0);
+  // (7) An unknown part opens the project itself; an old link keeps other parameters.
+  await page.goto(`${prefix}/dashboard/pro/trabajo/${job}/nope`);await page.waitForLoadState('load');await expect(route).toBeVisible({timeout:60000});await title(service);await expect(page.locator('[data-job-workspace-nav]')).toBeVisible();
   await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_agenda&cita=${job}&vistaTrabajo=tasks&vistaTareas=plan`);await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/tasks\\?vistaTareas=plan$`),{timeout:60000});
   await expect(page.locator('[data-work-task-views] [data-work-plan]')).toBeVisible({timeout:60000});
   await shot(page,`r9-job-route-plan-${language}`,project);

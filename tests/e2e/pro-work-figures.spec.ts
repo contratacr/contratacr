@@ -16,7 +16,7 @@ import {estimateInput,json as estimateJson,post as estimatePost} from './pro-pri
 // «Costos y pagos», a ₡500.000 payment. Checks: «Horas» shows the 6 h, the agreed amount is the
 // accepted estimate, «Resultado» compares without VAT, the customer record and the statement show
 // the same balance, the job header says «Cotización aceptada» and the job is under «Pendientes».
-const origin='http://127.0.0.1:3185',shots=process.env.ROUND1_SHOTS_DIR;
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',shots=process.env.ROUND1_SHOTS_DIR;
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 
 for(const language of ['es','en'] as const)test(`Walkthrough figures are coherent: hours, agreed amount, result, balance, header and agenda [${language}]`,async({page,browser,baseURL},info)=>{

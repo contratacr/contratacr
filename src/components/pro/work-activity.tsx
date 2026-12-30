@@ -8,7 +8,7 @@ import {Button} from '@/components/ui/button';
 import {pushProParams} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
 import {workActivityPageSchema,type WorkActivityItem,type WorkActivityKind,type WorkActivityPage} from '@/lib/pro/work-activity';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 const api='/api/pro/work-activity';
 const when=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));
@@ -47,7 +47,7 @@ const kinds:Record<WorkActivityKind,{es:string;en:string;icon:LucideIcon;tone:st
  task_reopened:{es:'Tarea reabierta',en:'Task reopened',icon:RefreshCw,tone:'text-[#a15c07]'},
  task_archived:{es:'Tarea archivada',en:'Task archived',icon:FileX2,tone:'text-[#52627a]'},
  daily_log_published:{es:'Bitácora publicada',en:'Daily log published',icon:NotebookPen,tone:'text-[#008bb5]'},
- update_published:{es:'Avance compartido',en:'Job update shared',icon:CalendarCheck,tone:'text-[#008bb5]'},
+ update_published:{es:'Avance compartido',en:'Project update shared',icon:CalendarCheck,tone:'text-[#008bb5]'},
  client_invited:{es:'Cliente invitado al proyecto',en:'Customer invited to the project',icon:Mail,tone:'text-[#008bb5]'},
  client_invitation_accepted:{es:'El cliente aceptó la invitación',en:'Customer accepted the invitation',icon:UserCheck,tone:'text-[#1f7a4d]'},
 };
@@ -90,13 +90,13 @@ function ActivitySession({accountId,workId,blocked}:{accountId:string;workId:str
  const en=useLocale()==='en',remote=useActivity(accountId,workId,20),items=remote.page?.items??[];
  return <section data-work-activity className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5">
   <header className="flex flex-wrap items-center justify-between gap-2">
-   <div><h2 className="flex items-center gap-2 text-lg font-bold text-[#162543]"><Activity aria-hidden className="size-5 text-[#008bb5]"/>{en?'Activity':'Actividad'}</h2><p className="text-sm text-[#52627a]">{en?'Key events of this job, newest first. Taken from the records of each section; nothing here can be edited.':'Hechos clave de este proyecto, del más reciente al más antiguo. Se toman de los registros de cada sección; aquí no se puede editar nada.'}</p></div>
+   <div><h2 className="flex items-center gap-2 text-lg font-bold text-[#162543]"><Activity aria-hidden className="size-5 text-[#008bb5]"/>{en?'Activity':'Actividad'}</h2><p className="text-sm text-[#52627a]">{en?'Key events of this project, newest first. Taken from the records of each section; nothing here can be edited.':'Hechos clave de este proyecto, del más reciente al más antiguo. Se toman de los registros de cada sección; aquí no se puede editar nada.'}</p></div>
    <Button type="button" variant="secondary" disabled={blocked||remote.loading} onClick={()=>void remote.load()}>{en?'Refresh':'Actualizar'}</Button>
   </header>
   {remote.error&&<div role="alert" data-work-activity-error className="space-y-2 rounded-xl bg-[#fdf1f0] p-3"><p className="text-sm text-[#7a1d14]">{en?'Could not load the activity. Please try again.':'No se pudo cargar la actividad. Intente de nuevo.'}</p><Button type="button" variant="secondary" disabled={blocked||remote.loading} onClick={()=>void remote.retry()}>{en?'Retry':'Reintentar'}</Button></div>}
   {!remote.page&&remote.loading&&<PanelListSkeleton compacto rows={3} />}
-  {remote.page&&items.length===0&&<p data-work-activity-empty className="rounded-xl bg-[#f5f8fb] p-4 text-sm text-[#52627a]">{en?'No activity yet. Quotes, changes, payments, files, tasks and daily logs of this job will appear here.':'Todavía no hay actividad. Aquí aparecerán las cotizaciones, cambios, pagos, archivos, tareas y bitácoras de este proyecto.'}</p>}
-  {items.length>0&&<ol data-work-activity-list aria-label={en?'Job activity':'Actividad del proyecto'} className="divide-y divide-[#e6edf3]">{items.map(item=><Entry key={item.id} item={item} en={en} blocked={blocked}/>)}</ol>}
+  {remote.page&&items.length===0&&<div data-work-activity-empty><PanelEmptyState plano tamano="compacto" icon={Activity} title={en?'No activity yet.':'Todavía no hay actividad.'} description={en?'Quotes, changes, payments, files, tasks and daily logs of this project will appear here.':'Aquí aparecerán las cotizaciones, cambios, pagos, archivos, tareas y bitácoras de este proyecto.'}/></div>}
+  {items.length>0&&<ol data-work-activity-list aria-label={en?'Project activity':'Actividad del proyecto'} className="divide-y divide-[#e6edf3]">{items.map(item=><Entry key={item.id} item={item} en={en} blocked={blocked}/>)}</ol>}
   {remote.page?.nextCursor&&<div className="flex justify-center"><Button type="button" variant="secondary" data-work-activity-more disabled={blocked||remote.loading} onClick={()=>void remote.load(remote.page!.nextCursor)}>{remote.loading?(en?'Loading…':'Cargando…'):(en?'Load more':'Cargar más')}</Button></div>}
  </section>;
 }

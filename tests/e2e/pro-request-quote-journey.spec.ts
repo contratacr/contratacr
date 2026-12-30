@@ -4,11 +4,11 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {appointmentCopy} from '../../src/components/pro/appointment-copy';
-import {gotoOK,expectNoHorizontalOverflow,esperarElegido} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido,proIrAParte} from './helpers';
 
 type Language='es'|'en';
 const copyFor=(language:Language)=>language==='en'?{
- prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete project',finishTitle:'Complete this job?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',privateQuote:'New quote',customer:'Customer',estimateTitle:'Service or title',unitPrice:'Unit price',saveDraft:'Save draft',
+ prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete project',finishTitle:'Complete this project?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',privateQuote:'New quote',customer:'Customer',estimateTitle:'Service or title',unitPrice:'Unit price',saveDraft:'Save draft',
 }: {
  prepare:'Preparar cotización',send:'Enviar cotización',description:'Descripción',price:'Precio (₡)',back:'Volver a la solicitud',accept:'Aceptar cotización',acceptTitle:'¿Aceptar esta cotización?',backConfirm:'Volver',finish:'Finalizar proyecto',finishTitle:'¿Finalizar este proyecto?',finishConfirm:'Sí, finalizar',close:'Cerrar',review:'Revisar cotización',extra:'Material opcional de la visita',privateQuote:'Nueva cotización',customer:'Cliente',estimateTitle:'Servicio o título',unitPrice:'Precio unitario',saveDraft:'Guardar borrador',
 };
@@ -70,7 +70,7 @@ async function fixture(language:Language,browser:Browser,ownerContext:BrowserCon
  }catch(error){await cleanup(error);throw error;}
 }
 
-for(const language of ['es','en'] as const)test(`Ordinary request quote reaches its real customer, approval and linked job through the UI [${language}]`,async({page,browser,baseURL},testInfo)=>{
+for(const language of ['es','en'] as const)test(`Ordinary request quote reaches its real customer, approval and linked project through the UI [${language}]`,async({page,browser,baseURL},testInfo)=>{
  test.setTimeout(240000);const f=await fixture(language,browser,page.context(),baseURL!,deviceFor(testInfo)),copy=copyFor(language),appointment=appointmentCopy[language],prefix='/'+language;let bodyError:unknown;
  try{
   const quoteInput={clientActionId:crypto.randomUUID(),clientName:'No revelar información',title:'Intento sin permiso',items:[{description:'Solo prueba local',quantity:1,unit_price:1000}],taxMode:'exento',validDays:15};
@@ -99,8 +99,8 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   const estimateEditor=page.locator('[data-private-estimate-editor]'),estimateForm=estimateEditor.locator('[data-private-estimate-form]');
   await readyWithRecovery(page,page.getByRole('dialog',{name:copy.privateQuote}),language);await esperarElegido(estimateForm.getByRole('combobox',{name:copy.customer,exact:true}),f.contactId,{timeout:60000});
   await estimateForm.getByLabel(copy.estimateTitle,{exact:true}).fill(f.service);const estimateLine=estimateForm.locator('[data-private-estimate-line]').first();await estimateLine.getByLabel(copy.description,{exact:true}).fill(f.service);await estimateLine.getByLabel(copy.unitPrice,{exact:true}).fill('12500');
-  await page.locator('[data-private-estimate-actions]').getByRole('button',{name:copy.saveDraft,exact:true}).click();await expect(estimateEditor).toHaveCount(0,{timeout:60000});
-  await expect(page).toHaveURL(requestPath,{timeout:60000});await readyWithRecovery(page,requestDialog(),language);
+  await page.locator('[data-private-estimate-actions]').getByRole('button',{name:copy.saveDraft,exact:true}).click();/* Back in the request: the visited section stays mounted, hidden. */await expect(estimateEditor.filter({visible:true})).toHaveCount(0,{timeout:60000});
+  /* The former address of the panel opens «Mi negocio». */await expect(page).toHaveURL(requestPath.replace('/dashboard/profesional','/dashboard/pro'),{timeout:60000});await readyWithRecovery(page,requestDialog(),language);
   expect((await f.db.from('pro_private_estimates').select('id,client_id,title').eq('owner_id',f.owner.id).throwOnError()).data).toEqual([{id:estimateId,client_id:f.contactId,title:f.service}]);
   expect(await quoteSnapshot()).toEqual(beforeRejected);expect(retiredWrites).toEqual([]);
   // The request quote the customer approves below is written through the request quote API (same writer as the extras quote at the end).
@@ -139,13 +139,15 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   expect((await f.db.from('quotes').select('*').eq('id',quote.id).single().throwOnError()).data).toEqual(acceptedQuote);
   expect(await(await page.request.get(accountUrl)).json()).toEqual(derivedAccount);
   expect((await f.db.from('pro_client_entries').select('*').eq('user_id',f.owner.id).throwOnError()).data).toEqual([]);
-  await requestDialog().getByRole('button',{name:appointment.work,exact:true}).click();const job=page.getByRole('dialog',{name:f.service,exact:true});
-  const workNavigation=job.getByRole('navigation',{name:language==='en'?'Job workspace':'Gestión del proyecto',exact:true});await workNavigation.getByRole('button',{name:language==='en'?'Changes':'Extras y cambios',exact:true}).click();
+  await requestDialog().getByRole('button',{name:appointment.work,exact:true}).click();const job=page.locator('[data-job-page]');await expect(job).toBeVisible({timeout:60000});
+  await proIrAParte(page,language==='en'?'Changes':'Extras y cambios');
   const agreement=job.locator('[data-work-changes]');await expect(agreement.locator('dl > div').filter({has:page.getByText(language==='en'?'Agreed amount':'Importe acordado',{exact:true})}).locator('dd')).toContainText(/12[.,]500/);
   await expect(agreement).not.toContainText(language==='en'?'Not set':'Sin definir');
-  await workNavigation.getByRole('button',{name:language==='en'?'Overview':'Resumen',exact:true}).click();
+  await proIrAParte(page,language==='en'?'Overview':'Resumen');
+  // Finishing is in the project itself, not inside a part.
+  while(/\/trabajo\/[^/?]+\/[^/?]+/.test(page.url())){const part=page.url();await page.locator('[data-panel-desktop-back],[data-native-back="dashboard-section"]').filter({visible:true}).first().click();await expect(page).not.toHaveURL(part);}
   await job.getByRole('button',{name:copy.finish,exact:true}).click();const finish=page.getByRole('dialog').filter({has:page.getByRole('heading',{name:copy.finishTitle,exact:true})});await finish.getByRole('button',{name:copy.finishConfirm,exact:true}).click();
-  await expect.poll(async()=>(await f.db.from('pro_work').select('stage').eq('user_id',f.owner.id).eq('id',work.id).single().throwOnError()).data!.stage).toBe('completed');await expect(job.getByText(language==='en'?'Completed':'Finalizada',{exact:true})).toBeVisible();await expect(job.getByRole('button',{name:copy.finish,exact:true})).toHaveCount(0);expect((await f.db.from('pro_work').select('id').eq('user_id',f.owner.id).throwOnError()).data).toEqual([{id:work.id}]);
+  await expect.poll(async()=>(await f.db.from('pro_work').select('stage').eq('user_id',f.owner.id).eq('id',work.id).single().throwOnError()).data!.stage).toBe('completed');await expect(page.locator('[data-job-header-line]')).toContainText(language==='en'?'Completed':'Finalizada');await expect(job.getByRole('button',{name:copy.finish,exact:true})).toHaveCount(0);expect((await f.db.from('pro_work').select('id').eq('user_id',f.owner.id).throwOnError()).data).toEqual([{id:work.id}]);
   expect((await f.db.from('pro_appointment_requests').select('status,work_id').eq('id',f.requestId).single().throwOnError()).data).toEqual({status:'completed',work_id:work.id});expect((await f.db.from('pro_appointment_events').select('*').eq('request_id',f.requestId).order('position').throwOnError()).data).toEqual(expect.arrayContaining(eventsBefore));expect((await f.db.from('quotes').select('*').eq('id',quote.id).single().throwOnError()).data).toEqual(acceptedQuote);expect((await f.db.from('pro_clients').select('*').eq('user_id',f.owner.id).eq('id',f.contactId).single().throwOnError()).data).toEqual(f.contactBefore);expect((await f.db.from('pro_client_entries').select('*').eq('user_id',f.owner.id).throwOnError()).data).toEqual([]);
   // The same accepted total must reach the customer account after completing
   // the job, and enable recording a received payment without asking for a price.
@@ -157,7 +159,7 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   await expect(account).not.toContainText(language==='en'?'Not set':'Sin definir');
   expect((await(await page.request.get(accountUrl)).json()).work).toEqual({...derivedAccount.work,stage:'completed'});
   expect((await f.db.from('pro_client_entries').select('*').eq('user_id',f.owner.id).throwOnError()).data).toEqual([]);
-  await workNavigation.getByRole('button',{name:language==='en'?'Overview':'Resumen',exact:true}).click();await expect(job).toBeVisible();
+  await proIrAParte(page,language==='en'?'Overview':'Resumen');await expect(job).toBeVisible();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('ordinary-request-job-'+language+'.png'),fullPage:true});
   // Extras retain versioned selection. The ordinary PATCH cannot bypass them.
   const extraRequestId=crypto.randomUUID();await f.request(extraRequestId,f.professional.id,'Visita con complementos '+language,f.day+'T13:00:00-06:00');

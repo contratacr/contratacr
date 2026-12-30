@@ -16,7 +16,7 @@ type Comment={id:string;thread:'team'|'client';versionNo:number|null;authorKind:
 type CommentPage={items:Comment[];nextCursor:string|null};
 type ClientDiscussion={fileId:string;versionNo:number;sharedVersions:{versionNo:number;fileId:string}[];items:{id:string;mine:boolean;fromTeam:boolean;body:string;revision:number}[];canComment:boolean};
 
-const origin='http://127.0.0.1:3185',api='/api/pro/file-versions',filesApi='/api/pro/work-files',bucket='pro-work-files';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/file-versions',filesApi='/api/pro/work-files',bucket='pro-work-files';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const jpeg=(color:string)=>sharp({create:{width:24,height:24,channels:3,background:color}}).png().toBuffer();

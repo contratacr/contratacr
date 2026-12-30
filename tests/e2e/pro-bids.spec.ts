@@ -17,7 +17,7 @@ type BidVendor={supplierId:string;name:string;kind:'supplier'|'subcontractor';to
 type BidPackage={id:string;workId:string;code:string;title:string;status:BidStatus;dueDate:string|null;revision:number;lines:BidLine[];vendors:BidVendor[];awardedCents:number;comparison:{bestCombinedCents:number|null;unquotedLineCount:number}};
 type BidList={workId:string;items:Array<{id:string;code:string;status:BidStatus}>;nextNumber:number;today:string};
 
-const origin='http://127.0.0.1:3185',api='/api/pro/bids';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/bids';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
@@ -119,9 +119,9 @@ for(const language of ['es','en'] as const)test(`Bid requests: numbering, invita
   const mobile=(page.viewportSize()?.width??1366)<1024;let failFirst=true;
   await page.route('**/api/pro/bids?**',async route=>{if(failFirst&&route.request().method()==='GET'&&route.request().url().includes('view=list')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'bids'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const planning=nav.locator(`[data-job-workspace-group="${en?'Planning':'Planificación'}"]`);
-  await expect(planning.getByRole('button',{name:en?'Bid requests':'Solicitudes de precio',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(planning.getByRole('button',{name:en?'Bid requests':'Solicitudes de precio',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const view=page.locator('[data-work-bids]');const loadError=view.locator('[data-bids-load-error]');await expect(loadError).toBeVisible({timeout:60000});
   await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   await expect(view.locator('[data-bids-empty]')).toContainText(en?'There are no bid requests for this project yet.':'Este proyecto todavía no tiene solicitudes de precio.');
@@ -142,7 +142,7 @@ for(const language of ['es','en'] as const)test(`Bid requests: numbering, invita
   await expect(page).toHaveURL(/[?&]licitacion=[0-9a-f-]{36}/);
   await page.reload();await expect(detail).toContainText(en?'Wall tile':'Enchape de pared',{timeout:60000});
   await expect(page).toHaveURL(/[?&]licitacion=[0-9a-f-]{36}/);
-  await detail.getByRole('button',{name:en?'Invite vendors':'Invitar proveedores'}).click();
+  await detail.getByRole('button',{name:en?'Invite suppliers':'Invitar proveedores'}).click();
   const invite=view.locator('[data-bid-form="invite"]');await invite.getByLabel(/Ferretería Central/).check();await invite.getByLabel(/Maderas del Valle/).check();
   await invite.getByRole('button',{name:en?'Invite selected':'Invitar a los seleccionados'}).click();
   await expect(detail.locator('[data-bid-vendor]')).toHaveCount(2);

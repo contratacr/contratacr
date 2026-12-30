@@ -198,10 +198,10 @@ export function LeadInsightsDialog({actor,onClose}:{actor:string;onClose:()=>voi
      <FechaDeFiltro label={en?'Period to':'Período hasta'} yearsBack={3} yearsAhead={2} value={to} onChange={next=>setTo(next)}/>
      <Button type="submit" disabled={!from||!to||from>to}>{en?'Apply period':'Aplicar período'}</Button>
     </form>
-    <p className="text-xs text-[#52627a]">{en?'Leads received in the period (Costa Rica dates). Conversion counts only leads with a linked job that still exists and is not cancelled.':'Solicitudes recibidas en el período (fechas de Costa Rica). La conversión cuenta solo solicitudes con un proyecto vinculado que existe y no está cancelado.'}</p>
+    <p className="text-xs text-[#52627a]">{en?'Leads received in the period (Costa Rica dates). Conversion counts only leads with a linked project that still exists and is not cancelled.':'Solicitudes recibidas en el período (fechas de Costa Rica). La conversión cuenta solo solicitudes con un proyecto vinculado que existe y no está cancelado.'}</p>
     {state.error?<p role="alert" className="text-sm">{en?'Could not load the funnel.':'No se pudo cargar el embudo.'} <Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!value?<PanelListSkeleton compacto rows={3} />:<>
      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {tile(en?'Received':'Recibidas',value.received,'received')}{tile(en?'Open':'Abiertas',value.open,'open')}{tile(en?'Converted to job':'Convertidas en proyecto',value.converted,'converted')}{tile(en?'Conversion rate':'Tasa de conversión',value.conversionRate===null?'—':pct(value.conversionRate),'rate')}
+      {tile(en?'Received':'Recibidas',value.received,'received')}{tile(en?'Open':'Abiertas',value.open,'open')}{tile(en?'Converted to project':'Convertidas en proyecto',value.converted,'converted')}{tile(en?'Conversion rate':'Tasa de conversión',value.conversionRate===null?'—':pct(value.conversionRate),'rate')}
      </div>
      {value.received===0?<p className="text-sm">{en?'No leads were received in this period.':'No se recibieron solicitudes en este período.'}</p>:<div data-lead-funnel className="space-y-2">
       <h3 className="font-semibold">{en?'Open leads by stage':'Solicitudes abiertas por etapa'}</h3>

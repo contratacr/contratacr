@@ -8,7 +8,7 @@ import {expenseKpis} from '../../src/components/pro/expense-extras';
 import {ownerFixture,local,origin,headersFor} from './pro-round2-fixture';
 import {applyFormat,isSafeLink,parseInline,parseMessage,plainMessage} from '../../src/lib/pro/message-format';
 import {connectorMutationSchema} from '../../src/lib/pro/integrations/workspace/api';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,proIrAParte} from './helpers';
 
 // Area C: task tags + schedule link, time markup/taxable, project preferences, statuses and templates.
 test('Project extras: pure helpers',()=>{
@@ -104,7 +104,7 @@ test('Project activities and rates: API override applies to new entries',async({
   for(const language of ['es','en'] as const){
    const en=language==='en';await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
    const workspace=page.locator('[data-job-workspace]');await expect(workspace).toBeVisible({timeout:60000});
-   await workspace.locator('[data-job-workspace-header]').getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true}).click();
+   await proIrAParte(page,en?'Project details':'Detalles del proyecto');
    const table=workspace.locator('[data-project-activity-rates]');await expect(table).toBeVisible({timeout:60000});
    const row=table.locator(`[data-activity-row="${activityId}"]`);await expect(row).toBeVisible();
    await expect(row.locator('[data-activity-field="rate"]')).toHaveValue('30000');await expect(row.locator('[data-activity-field="markup"]')).toHaveValue('10');

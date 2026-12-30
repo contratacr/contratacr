@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,proIrAParte} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Row 61: tableros de ideas por proyecto (idea / mood boards). Local types on purpose: this spec
@@ -15,7 +15,7 @@ type Page_={id:string;sortOrder:number;name:string|null;background:string;elemen
 type Board={id:string;name:string;room:string|null;pageFormat:'wide'|'a4';archived:boolean;publishedVersion:number|null;pageCount:number;revision:number;commentCount:number};
 type Detail={board:Board;pages:Page_[];comments:Array<{id:string;side:'owner'|'client';authorName:string|null;body:string;version:number}>;history:Array<{action:string}>;publications:Array<{id:string;version:number}>};
 type ClientView={visible:false}|{visible:true;boards:Array<{id:string;publicationId:string;version:number;name:string;pages:Array<{id:string;elements:Element[]}>;comments:Array<{side:string;body:string}>}>};
-const origin='http://127.0.0.1:3185',api='/api/pro/mood-boards';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/mood-boards';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const uuid=()=>crypto.randomUUID();
@@ -170,15 +170,15 @@ for(const language of ['es','en'] as const)test(`Idea boards: pages, elements, h
   let failFirst=true;
   await page.route('**/api/pro/mood-boards?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')&&!url.searchParams.has('boardId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'moodboards'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const planning=nav.locator('[data-job-workspace-group]').nth(1);await expect(planning).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
-  await expect(planning.getByRole('button',{name:en?'Idea boards':'Tableros de ideas',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(planning.getByRole('button',{name:en?'Idea boards':'Tableros de ideas',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-mood-boards-load-error]');await expect(loadError).toBeVisible({timeout:60000});
   await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const boards=page.locator('[data-mood-boards]');await expect(boards.locator('[data-mood-boards-empty]')).toBeVisible();
   await expect(boards.locator('[data-mood-client-visibility]')).toContainText(en?'turn on the Idea boards section':'active la sección Tableros de ideas');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`moodboards-empty-${suffix}.png`),fullPage:true});
-  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true});
+  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true});
   await boards.getByRole('button',{name:en?'New board':'Nuevo tablero'}).click();await expect(overview).toBeEnabled();// untouched form is not dirty
   const form=boards.locator('[data-mood-board-form]');await form.locator('[data-mood-field="name"]').fill(en?'Bathroom mood':'Baño sereno');
   await expect(overview).toBeDisabled();// dirty form blocks the job menu
@@ -253,7 +253,7 @@ for(const language of ['es','en'] as const)test(`Idea boards: pages, elements, h
   await expect(editor.locator('[data-mood-share-status]')).toContainText(en?'Version 1 shared':'Versión 1 compartida');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`moodboards-shared-${suffix}.png`),fullPage:true});
   // Turn the section on in the customer view editor.
-  await nav.getByRole('button',{name:en?'Customer view':'Vista del cliente',exact:true}).click();
+  await proIrAParte(page,en?'Customer view':'Vista del cliente');
   const dashboard=page.locator('[data-client-dashboard-editor]');await expect(dashboard).toBeVisible({timeout:60000});
   const toggle=dashboard.locator('[data-client-dashboard-section="showMoodBoards"]');await expect(toggle).not.toBeChecked();await toggle.check();
   await dashboard.getByRole('button',{name:en?'Save customer view':'Guardar vista del cliente'}).click();
@@ -273,7 +273,7 @@ for(const language of ['es','en'] as const)test(`Idea boards: pages, elements, h
   await expectNoHorizontalOverflow(customerPage);await customerPage.screenshot({path:info.outputPath(`customer-moodboards-${suffix}.png`),fullPage:true});
   // Owner sees the comment with its author and replies.
   // The visited board stays mounted while in another view: reload to see the new comment from the list.
-  await nav.getByRole('button',{name:en?'Idea boards':'Tableros de ideas',exact:true}).click();await page.reload();
+  await proIrAParte(page,en?'Idea boards':'Tableros de ideas');await page.reload();
   await page.locator('[data-mood-board-card]').first().getByRole('button',{name:en?'Open':'Abrir',exact:true}).click();
   const comments=editor.locator('[data-mood-comments]');await expect(comments.locator('[data-mood-comment="client"]')).toContainText('Cliente tableros local',{timeout:60000});
   await comments.locator('[data-mood-field="reply"]').fill(en?'Yes, we will try a lighter tone.':'Sí, probaremos un tono más claro.');await comments.getByRole('button',{name:en?'Send':'Enviar',exact:true}).click();

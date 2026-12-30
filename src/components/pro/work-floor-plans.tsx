@@ -213,7 +213,7 @@ export function WorkFloorPlans({workId}:{workId:string}){
   </div>}
   {scanNotes.map((n,i)=><p key={i} data-floor-scan-note className={'rounded-xl p-2 text-xs '+(/SIMUL/.test(n)?'bg-[#fff6e5] text-[#8a5300]':'bg-[#f3f8fb] text-[#38485f]')}>{n}</p>)}
   {notice&&<p role="status" data-floor-notice className="text-sm text-[#175b42]">{notice}</p>}{error&&<p role="alert" data-floor-error className="text-sm text-red-700">{error}</p>}
-  {!editing?<p className="text-sm text-[#52627a]">{t('Este proyecto todavía no tiene planos.','This job has no plans yet.')}</p>:<>
+  {!editing?<p className="text-sm text-[#52627a]">{t('Este proyecto todavía no tiene planos.','This project has no plans yet.')}</p>:<>
    <div className="grid min-w-0 gap-2 sm:grid-cols-4">
     <label className="block text-sm font-medium sm:col-span-2">{t('Nombre del plano','Plan name')}<input data-floor-name className={field} maxLength={120} value={name} onChange={e=>{setName(e.target.value);markDirty();}}/></label>
     <label className="block text-sm font-medium">{t('Unidad','Unit')}<Desplegable className="mt-1" data-floor-unit value={unit} onChange={e=>{setUnit(e.target.value as 'm'|'ft');markDirty();}}><option value="m">{t('Metros','Metres')}</option><option value="ft">{t('Pies','Feet')}</option></Desplegable></label>

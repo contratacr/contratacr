@@ -7,7 +7,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 
 for(const scenario of ['upload-rejected-after-reserve','ack-lost-after-ready'] as const)test(`Photo reload audit: ${scenario}`,async({page,baseURL},info)=>{
- test.setTimeout(150000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(150000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'photo-reload-owner'}),client=await createDisposableAccount({prefix:'photo-reload-client'}),db=regressionAdminClient(),workId=crypto.randomUUID(),api='/api/pro/work-delivery',bucket='pro-work-delivery',actions:string[]=[],recoveryAfterReload:number[]=[],storageFailures:string[]=[];let first=true,bodyError:unknown;
  const source=await sharp({create:{width:24,height:24,channels:3,background:'#00a3d7'}}).jpeg().toBuffer(),jpeg=await sharp(source,{limitInputPixels:24000000,animated:false}).rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).jpeg({quality:80}).toBuffer(),digest=createHash('sha256').update(jpeg).digest('hex'),file={name:'synthetic-local.jpg',mimeType:'image/jpeg',buffer:source};
  const report=page.locator('[data-work-delivery]');

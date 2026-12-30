@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir,esperarElegido} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {proMoney} from '../../src/lib/pro/money';
@@ -135,8 +135,8 @@ for(const language of ['es','en'] as const)test(`Round 11: purchase order from s
   const form=orders.locator('[data-purchase-order-form="create"]');await expect(form).toBeVisible({timeout:30000});
   await expect(form.locator('[data-po-line="0"] [data-po-line-field="description"]')).toHaveValue(new RegExp('Grifo A '+id));
   await expect(form.locator('[data-po-line="0"] [data-po-line-field="price"]')).toHaveValue('35000');
-  await expect(form.locator('[data-po-line="0"] [data-po-line-field="link"]')).toHaveValue('sel:'+o1);
-  await expect(form.locator('[data-po-line="1"] [data-po-line-field="budgetCode"]')).toHaveValue(code);
+  await esperarElegido(form.locator('[data-po-line="0"] [data-po-line-field="link"]'),'sel:'+o1);
+  await esperarElegido(form.locator('[data-po-line="1"] [data-po-line-field="budgetCode"]'),code);
   await form.locator('[data-po-field="supplierName"]').fill('Ferretería '+id);
   await expectNoHorizontalOverflow(page);await shot(page,`r11-po-form-prefilled-${language}`,project);
   await form.getByRole('button',{name:tr('Guardar orden de compra','Save purchase order'),exact:true}).click();
@@ -163,7 +163,7 @@ for(const language of ['es','en'] as const)test(`Round 11: task file rename, tra
   const up=await memberContext.request.post(origin+'/api/pro/team-task-discussion',{headers:{Origin:origin,'X-Pro-Expected-Actor':member.id},data:{action:'upload',fileId,grantId:grant.id,taskId,name:'foto.png',data:png.toString('base64')}});expect(up.status(),await up.text()).toBe(200);
   const memberPage=await memberContext.newPage();const runtime:string[]=[];onAppPageError(memberPage,message=>runtime.push(message));
   await gotoOK(memberPage,`/${language}/dashboard/pro/equipo`);const team=memberPage.locator('[data-team-space]');
-  await team.locator(`[data-team-grant="${grant.id}"]`).getByRole('button',{name:tr('Ver proyecto','View job'),exact:true}).click({timeout:90000});
+  await team.locator(`[data-team-grant="${grant.id}"]`).getByRole('button',{name:tr('Ver proyecto','View project'),exact:true}).click({timeout:90000});
   await team.locator(`[data-team-task="${taskId}"]`).getByRole('button',{name:tr('Ver tarea','View task'),exact:true}).click({timeout:60000});
   const file=team.locator(`[data-team-task-file="${fileId}"]`);await expect(file).toBeVisible({timeout:60000});
   // Rename the shown name (the stored file keeps its name).

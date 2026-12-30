@@ -28,7 +28,7 @@ async function openPro(page:Page,path:string,en:boolean){
 async function account(context:BrowserContext,prefix:string):Promise<DisposableAccount>{const person=await createDisposableAccount({prefix});await login(context,person);return person;}
 const newContext=(browser:import('playwright/test').Browser,info:import('playwright/test').TestInfo)=>browser.newContext({baseURL:origin,viewport:info.project.use.viewport??undefined,isMobile:info.project.use.isMobile,hasTouch:info.project.use.hasTouch,userAgent:info.project.use.userAgent});
 
-for(const language of ['es','en'] as const)test(`Round 8: job page, overview layout and timer [${language}]`,async({page},info)=>{
+for(const language of ['es','en'] as const)test(`Round 8: project page, overview layout and timer [${language}]`,async({page},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',id=label(language),project=info.project.name,tr=(es:string,english:string)=>en?english:es;
  const f=await ownerFixture(page.context(),id);
  try{
@@ -103,7 +103,7 @@ for(const language of ['es','en'] as const)test(`Round 8: job page, overview lay
  }finally{await f.cleanup();}
 });
 
-for(const language of ['es','en'] as const)test(`Round 8: job files organizer and message attachments [${language}]`,async({page,browser},info)=>{
+for(const language of ['es','en'] as const)test(`Round 8: project files organizer and message attachments [${language}]`,async({page,browser},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',id=label(language),project=info.project.name,tr=(es:string,english:string)=>en?english:es;
  const f=await ownerFixture(page.context(),id);let customer:DisposableAccount|null=null;const customerContext=await newContext(browser,info);
  try{
@@ -179,7 +179,7 @@ for(const language of ['es','en'] as const)test(`Round 8: subcontractor access l
   // (1) Owner invites the vendor; the code is shown once; nothing is sent.
   sub=await account(subContext,'r8-sub');
   await openPro(page,job('subs'),en);const panel=page.locator('[data-work-subcontractors]');await expect(panel.locator('[data-subcontractor-invite]')).toBeVisible({timeout:90000});
-  await elegir(panel.getByLabel(tr('Proveedor o subcontratista','Vendor or subcontractor'),{exact:true}),supplierId);
+  await elegir(panel.getByLabel(tr('Proveedor o subcontratista','Supplier or subcontractor'),{exact:true}),supplierId);
   await panel.getByLabel(tr('Correo de la persona','Person’s email'),{exact:true}).fill(sub.email);
   await panel.getByRole('button',{name:tr('Crear invitación','Create invitation'),exact:true}).click();
   const code=(await panel.locator('[data-subcontractor-code-value]').innerText({timeout:60000})).trim();expect(code).toMatch(/^[A-Z2-9]{12}$/);

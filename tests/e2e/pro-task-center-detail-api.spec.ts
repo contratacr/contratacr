@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 
 // Row 16: comments with explicit mentions and links to EXISTING job files from the global task center.
 // Append-only comments, mention validation (current team only), idempotent action ids, no file copy, isolation.
-test('task center detail: comment, mention notice, link and unlink existing job file',async({page,browser},info)=>{
+test('task center detail: comment, mention notice, link and unlink existing project file',async({page,browser},info)=>{
  test.setTimeout(240000);local(info.project.use.baseURL);
  const tag=randomBytes(3).toString('hex'),f=await ownerFixture(page.context(),tag),member=await createDisposableAccount({prefix:'detail-member'}),rival=await createDisposableAccount({prefix:'detail-rival'});
  try{

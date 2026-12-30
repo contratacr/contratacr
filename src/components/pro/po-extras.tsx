@@ -21,17 +21,17 @@ const headers=(accountId:string)=>({'Content-Type':'application/json','X-Pro-Exp
 
 function copy(en:boolean){
  return en?{
-  termsTitle:'Delivery address and payment terms',termsIntro:'Printed on the order and shown to the vendor on its secure link.',address:'Delivery address (optional)',payTerms:'Payment terms (optional)',saveTerms:'Save',editTerms:'Edit terms',cancel:'Cancel',saving:'Saving…',
+  termsTitle:'Delivery address and payment terms',termsIntro:'Printed on the order and shown to the supplier on its secure link.',address:'Delivery address (optional)',payTerms:'Payment terms (optional)',saveTerms:'Save',editTerms:'Edit terms',cancel:'Cancel',saving:'Saving…',
   noTerms:'No address or terms recorded.',termsSaved:'Address and terms saved.',termsClosed:'The terms can no longer change on this order.',
-  vendorTitle:'Vendor confirmation (secure link)',vendorIntro:'Create a private link and send it to the vendor yourself (WhatsApp, e-mail…). The vendor does not need an account: it confirms, declines or proposes a delivery date, and sees only this order. ContrataCR sends nothing.',
-  vendorDraft:'Issue the order to create a vendor link.',vendorClosed:'This order no longer accepts vendor answers.',none:'No link yet',
-  status:{active:'Link ready, not opened yet',claimed:'Opened by the vendor',expired:'Link expired',revoked:'Link cancelled'} as Record<string,string>,expires:'Expires',days:'Valid for',dayOptions:(n:number)=>n===1?'1 day':`${n} days`,
-  createLink:'Create link',replaceLink:'Create new link',revoke:'Cancel link',copyLink:'Copy link',copied:'Link copied.',copyFailed:'Could not copy automatically. Select the link and copy it.',linkLabel:'Vendor link',
+  vendorTitle:'Supplier confirmation (secure link)',vendorIntro:'Create a private link and send it to the supplier yourself (WhatsApp, e-mail…). The supplier does not need an account: it confirms, declines or proposes a delivery date, and sees only this order. ContrataCR sends nothing.',
+  vendorDraft:'Issue the order to create a supplier link.',vendorClosed:'This order no longer accepts supplier answers.',none:'No link yet',
+  status:{active:'Link ready, not opened yet',claimed:'Opened by the supplier',expired:'Link expired',revoked:'Link cancelled'} as Record<string,string>,expires:'Expires',days:'Valid for',dayOptions:(n:number)=>n===1?'1 day':`${n} days`,
+  createLink:'Create link',replaceLink:'Create new link',revoke:'Cancel link',copyLink:'Copy link',copied:'Link copied.',copyFailed:'Could not copy automatically. Select the link and copy it.',linkLabel:'Supplier link',
   once:'Shown only now. If you lose it, create a new link: the previous one stops working. Each link opens once, on one device.',
-  confirmReplace:'Create a new link?',confirmReplaceText:'The current link stops working right away.',confirmRevoke:'Cancel this link?',confirmRevokeText:'The vendor can no longer open or answer with it.',keep:'Keep it',
-  answers:'Vendor answers',noAnswers:'The vendor has not answered yet.',answer:{confirm:'Confirmed the order',decline:'Declined the order',propose_date:'Proposed a delivery date'} as Record<string,string>,proposed:'Proposed date',note:'Note',
+  confirmReplace:'Create a new link?',confirmReplaceText:'The current link stops working right away.',confirmRevoke:'Cancel this link?',confirmRevokeText:'The supplier can no longer open or answer with it.',keep:'Keep it',
+  answers:'Supplier answers',noAnswers:'The supplier has not answered yet.',answer:{confirm:'Confirmed the order',decline:'Declined the order',propose_date:'Proposed a delivery date'} as Record<string,string>,proposed:'Proposed date',note:'Note',
   stale:'Answer to an earlier version of the order',current:'Current',changed:'The link changed. Refreshed; try again.',failed:'Could not save the link. Try again.',uncertain:'Could not confirm. Try again.',
-  config:'The vendor link is not configured on this server (PRO_BID_PORTAL_SECRET is missing). No link was created.',replayed:'The link had already been created, but for security it cannot be shown again. Create a new link to replace it.',
+  config:'The supplier link is not configured on this server (PRO_BID_PORTAL_SECRET is missing). No link was created.',replayed:'The link had already been created, but for security it cannot be shown again. Create a new link to replace it.',
   loading:'Loading…',loadError:'Could not load this section.',retry:'Retry',refresh:'Refresh',
   fixTitle:'Corrections and returns',fixIntro:'Reverse a delivery recorded by mistake, or record goods you returned to the vendor. History is kept; nothing is deleted.',
   reverseReceipt:'Reverse delivery',reverseReason:'Reason',saveReverse:'Save reversal',returnTitle:'Record a return',line:'Line',quantity:'Quantity returned',returnedOn:'Return date',saveReturn:'Save return',
@@ -41,8 +41,8 @@ function copy(en:boolean){
   syncNone:'No approved selection is linked to this order.',syncCurrent:'Tracking',syncSuggested:'Suggested',syncApply:'Update tracking',syncApplied:'Selection tracking updated.',syncOk:'In sync',
   tracking:{not_ordered:'Not ordered',ordered:'Ordered',delivered:'Delivered',installed:'Installed'} as Record<string,string>,orderedQ:'Ordered',receivedQ:'Delivered',
   exportCsv:'Export CSV',exporting:'Preparing…',exportEmpty:'There are no orders to export.',exportError:'Could not export. Try again.',
-  mergeTitle:'Combine draft orders',mergeIntro:'Select two or more draft orders of the same vendor to combine them into one new draft.',
-  mergeOpen:'Combine drafts',mergeName:'Title of the combined order',mergeDo:'Combine',mergeNeed:'Select at least two draft orders and write a title.',mergeDone:'Orders combined into a new draft.',noDrafts:'There are fewer than two draft orders.',
+  mergeTitle:'Combine draft orders',mergeIntro:'Select two or more draft orders of the same supplier to combine them into one new draft.',
+  mergeOpen:'Combine drafts',mergeName:'Title of the combined order',mergeDo:'Combine',mergeNeed:'Select at least two draft orders and write a title.',mergeDone:'Orders combined into a new draft.',
   changedPo:'This order changed in another window. Reload before trying again.',
  }:{
   termsTitle:'Dirección de entrega y condiciones de pago',termsIntro:'Se imprimen en la orden y se muestran al proveedor en su enlace seguro.',address:'Dirección de entrega (opcional)',payTerms:'Condiciones de pago (opcional)',saveTerms:'Guardar',editTerms:'Editar condiciones',cancel:'Cancelar',saving:'Guardando…',
@@ -66,7 +66,7 @@ function copy(en:boolean){
   tracking:{not_ordered:'Sin pedir',ordered:'Pedido',delivered:'Entregado',installed:'Instalado'} as Record<string,string>,orderedQ:'Pedido',receivedQ:'Entregado',
   exportCsv:'Exportar CSV',exporting:'Preparando…',exportEmpty:'No hay órdenes para exportar.',exportError:'No se pudo exportar. Vuelva a intentarlo.',
   mergeTitle:'Combinar borradores',mergeIntro:'Seleccione dos o más órdenes en borrador del mismo proveedor para combinarlas en un borrador nuevo.',
-  mergeOpen:'Combinar borradores',mergeName:'Título de la orden combinada',mergeDo:'Combinar',mergeNeed:'Seleccione al menos dos órdenes en borrador y escriba un título.',mergeDone:'Órdenes combinadas en un borrador nuevo.',noDrafts:'Hay menos de dos órdenes en borrador.',
+  mergeOpen:'Combinar borradores',mergeName:'Título de la orden combinada',mergeDo:'Combinar',mergeNeed:'Seleccione al menos dos órdenes en borrador y escriba un título.',mergeDone:'Órdenes combinadas en un borrador nuevo.',
   changedPo:'Esta orden cambió en otra ventana. Recargue antes de volver a intentarlo.',
  };
 }
@@ -289,10 +289,9 @@ export function PoListTools({accountId,workId,en,canWrite,items,disabled,onMerge
  return <div data-po-list-tools className="space-y-3">
   <div className="flex flex-wrap gap-2">
    <Button type="button" variant="secondary" className="min-h-11" data-po-export disabled={busy||disabled} onClick={()=>void exportCsv()}>{busy&&!merge?c.exporting:c.exportCsv}</Button>
-   {canWrite&&<Button type="button" variant="secondary" className="min-h-11" data-po-merge-open disabled={busy||disabled||drafts.length<2||!!merge} onClick={()=>{setError('');pending.current=null;setMerge({picked:[],title:''});}}>{c.mergeOpen}</Button>}
+   {canWrite&&(drafts.length>1||!!merge)&&<Button type="button" variant="secondary" className="min-h-11" data-po-merge-open disabled={busy||disabled||!!merge} onClick={()=>{setError('');pending.current=null;setMerge({picked:[],title:''});}}>{c.mergeOpen}</Button>}
   </div>
   {error&&<p role="alert" data-po-tools-error className="rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]">{error}</p>}
-  {canWrite&&drafts.length<2&&!merge&&<p className="text-xs text-[#52627a]">{c.noDrafts}</p>}
   {merge&&<form data-po-merge-form onSubmit={doMerge} noValidate className="space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
    <h5 className="font-semibold text-[#162543]">{c.mergeTitle}</h5><p className="text-sm text-[#52627a]">{c.mergeIntro}</p>
    <ul className="space-y-1">{drafts.map(item=><li key={item.id}><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" data-po-merge-pick={item.code} className="h-5 w-5" disabled={busy} checked={merge.picked.includes(item.id)}

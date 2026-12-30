@@ -4,11 +4,11 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,proSpaceTitle} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,proSpaceTitle,proIrAParte} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {ProjectsPage} from '../../src/lib/pro/projects';
 
-const origin='http://127.0.0.1:3185',api='/api/pro/projects',hubApi='/api/pro/projects-hub';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/projects',hubApi='/api/pro/projects-hub';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 async function makePro(db:ReturnType<typeof regressionAdminClient>,owner:DisposableAccount){const account=await db.auth.admin.getUserById(owner.id);expect((await db.auth.admin.updateUserById(owner.id,{user_metadata:{...account.data.user!.user_metadata,is_provider:true,role:'professional'}})).error).toBeNull();await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',owner.id).throwOnError();await db.from('pro_memberships').insert({user_id:owner.id,status:'active'}).throwOnError();}
@@ -80,18 +80,18 @@ for(const language of ['es','en'] as const)test(`Projects hub: derived status, c
   // The row's accessible name keeps the visible content (customer and status), not only the title.
   await expect(entry('p-progress').getByRole('button',{name:/^Remodelación de cocina/}).first()).toHaveAccessibleName(new RegExp(`^Remodelación de cocina\\s*Bruno Mora\\s*${en?'In progress':'En curso'}`));
   await hub.locator('[data-projects-search]').fill('cocina');await expect(hub.locator('[data-project-card]')).toHaveCount(1);
-  await expect(hub.locator('[data-projects-total]')).toHaveText(en?'23 projects in total · the search only filters the list':'23 proyectos en total · la búsqueda solo filtra la lista');
+  await expect(hub.locator('[data-projects-total]')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`projects-${language}.png`),fullPage:true});
   await hub.locator('[data-projects-search]').fill('zzz-sin-resultados');await expect(hub.locator('[data-projects-empty]')).toHaveText(en?'There are no projects with this filter.':'No hay proyectos con este filtro.');
   await hub.locator('[data-projects-search]').fill('cocina');
   await entry('p-progress').getByRole('button',{name:en?'Open project':'Abrir proyecto',exact:true}).click();
   await expect(page).toHaveURL(/tab=pro_agenda|\/dashboard\/pro\/trabajo\//);expect((new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe('p-progress');
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeVisible({timeout:60000});
   // Planning was added after Overview (project-planning-local.md): four groups.
-  await expect(nav.locator('[data-job-workspace-group]')).toHaveCount(4);
+  await expect(nav.locator('[data-job-workspace-group]')).toHaveCount(5);
   await expect(nav.locator(`[data-job-workspace-group="${en?'Planning':'Planificación'}"]`)).toContainText(en?'Quotes':'Cotizaciones');
   await expect(nav.locator(`[data-job-workspace-group="${en?'Finance':'Finanzas'}"]`)).toContainText(en?'Costs & payments':'Costos y pagos');
-  await nav.getByRole('button',{name:en?'Customer view':'Vista del cliente'}).click();await expect(page.locator('[data-client-dashboard-editor]')).toBeVisible({timeout:60000});
+  await proIrAParte(page,en?'Customer view':'Vista del cliente');await expect(page.locator('[data-client-dashboard-editor]')).toBeVisible({timeout:60000});
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`project-menu-${language}.png`),fullPage:false});
   // Read-only hub: job rows are unchanged.
   expect((await db.from('pro_work').select('*').eq('user_id',owner.id).order('id').throwOnError()).data).toEqual(workBefore);

@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
@@ -37,18 +38,18 @@ function copy(en:boolean){return en?{
  archiveTitle:(code:string)=>`Archive "${code}"?`,archiveText:'It is hidden from new budgets. Projects that already use it keep it. Archive the codes of a group before the group.',
  restoreTitle:(code:string)=>`Restore "${code}"?`,limit:'The library reached 500 codes.',groupOnly:'Groups only have a code and a name.',capacity:'Capacity',
 }:{
- cardTitle:'Códigos de costo',cardText:'La lista de grupos y códigos de presupuesto de su negocio, con unidad, IVA y markup predeterminados. Aplíquelos al presupuesto de cualquier proyecto.',
+ cardTitle:'Códigos de costo',cardText:'La lista de grupos y códigos de presupuesto de su negocio, con unidad, IVA y recargo predeterminados. Aplíquelos al presupuesto de cualquier proyecto.',
  manage:'Administrar códigos de costo',title:'Biblioteca de códigos de costo',intro:'Los códigos que reutiliza en el presupuesto de cada proyecto. Editar un código aquí nunca cambia los presupuestos que ya lo usan.',
  active:'Activos',archived:'Archivados',search:'Buscar código o nombre',newGroup:'Nuevo grupo',newCode:'Nuevo código',starter:'Agregar lista inicial',
  empty:'Su biblioteca está vacía. Agregue la lista inicial de construcción y remodelación o cree sus propios códigos.',emptyArchived:'No hay códigos archivados.',noMatch:'Ningún código coincide con esta búsqueda.',
- count:(n:number)=>n===1?'1 código activo':`${n} códigos activos`,of:(n:number)=>` de ${n}`,group:'Grupo',code:'Código',name:'Nombre',unit:'Unidad predeterminada',vat:'IVA predeterminado',markup:'Markup predeterminado (%)',
+ count:(n:number)=>n===1?'1 código activo':`${n} códigos activos`,of:(n:number)=>` de ${n}`,group:'Grupo',code:'Código',name:'Nombre',unit:'Unidad predeterminada',vat:'IVA predeterminado',markup:'Recargo predeterminado (%)',
  noGroup:'Sin grupo',usage:(n:number)=>n===1?'Se usa en 1 proyecto':`Se usa en ${n} proyectos`,edit:'Editar',archive:'Archivar',restore:'Restaurar',save:'Guardar código',saveGroup:'Guardar grupo',cancel:'Cancelar',
  editTitle:(kind:'group'|'item',isNew:boolean)=>isNew?(kind==='group'?'Nuevo grupo':'Nuevo código de costo'):(kind==='group'?'Editar grupo':'Editar código de costo'),
  codeHint:'Mayúsculas, números, punto, guion o guion bajo. Por ejemplo 06.03.',markupHint:'Se aplica al costo previsto de la partida. Vacío equivale a 0 %.',
  saved:'Código guardado.',archivedNotice:'Código archivado.',restoredNotice:'Código restaurado.',imported:(n:number,s:number)=>`${n===1?'Se agregó 1 código':`Se agregaron ${n} códigos`}${s?`; ${s===1?'1 ya estaba':s+' ya estaban'} en la biblioteca`:''}.`,
  starterTitle:'Lista inicial de construcción y remodelación',starterIntro:'Un punto de partida editable para los oficios en Costa Rica. Elija los códigos que usa; sus grupos se agregan solos.',
  selectAll:'Elegir todos',selectNone:'Quitar selección',already:'Ya está en la biblioteca',addSelected:(n:number)=>n===1?'Agregar 1 código':`Agregar ${n} códigos`,back:'Volver a la biblioteca',
- conflict:'La biblioteca cambió. Se actualizó: revísela e intente de nuevo.',duplicate:'Ese código ya existe en la biblioteca.',invalid:'Revise el código, el nombre, la unidad y el markup (hasta dos decimales, máximo 1000 %).',
+ conflict:'La biblioteca cambió. Se actualizó: revísela e intente de nuevo.',duplicate:'Ese código ya existe en la biblioteca.',invalid:'Revise el código, el nombre, la unidad y el recargo (hasta dos decimales, máximo 1000 %).',
  failed:'No se pudo confirmar el cambio. Reintente: se envía la misma solicitud y nunca se aplica dos veces.',retry:'Reintentar',loadError:'No se pudo cargar la biblioteca.',loading:'Cargando…',
  archiveTitle:(code:string)=>`¿Archivar "${code}"?`,archiveText:'Deja de ofrecerse en presupuestos nuevos. Los proyectos que ya lo usan lo conservan. Archive los códigos de un grupo antes que el grupo.',
  restoreTitle:(code:string)=>`¿Restaurar "${code}"?`,limit:'La biblioteca llegó a 500 códigos.',groupOnly:'Los grupos solo tienen código y nombre.',capacity:'Capacidad',
@@ -56,8 +57,9 @@ function copy(en:boolean){return en?{
 
 /** Company hub card: count preview plus the manager. */
 export function CostCodeLibraryCard(){
- const en=useLocale()==='en',c=copy(en),{user}=useAuth(),finance=useProInternalFinance(),[open,setOpen]=useState(false),[count,setCount]=useState<number|null>(null);
- const refresh=useCallback(async()=>{if(!user)return;try{const r=await fetch(api+'?view=library&status=active',{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}});if(!r.ok)throw Error();setCount(costCodeLibrarySchema.parse(await r.json()).activeCount);}catch{setCount(null);}},[user]);
+ const en=useLocale()==='en',c=copy(en),{user}=useAuth(),finance=useProInternalFinance(),[open,setOpen]=useState(false),[count,setCount]=useState<number|null>(null),turn=useRef(0);
+ // Only the last answer counts: a slow first read never replaces what was read after closing the library.
+ const refresh=useCallback(async()=>{if(!user)return;const mine=++turn.current;try{const r=await fetch(api+'?view=library&status=active',{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}});if(!r.ok)throw Error();const next=costCodeLibrarySchema.parse(await r.json()).activeCount;if(mine===turn.current)setCount(next);}catch{if(mine===turn.current)setCount(null);}},[user]);
  useEffect(()=>{if(!finance.ready||!finance.allowed)return;const timer=setTimeout(()=>void refresh(),0);return()=>clearTimeout(timer);},[refresh,finance.ready,finance.allowed]);
  return <section data-cost-code-card className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 lg:col-span-2" aria-labelledby="company-cost-codes">
   <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 space-y-1"><h3 id="company-cost-codes" className="font-bold">{c.cardTitle}</h3><p className="text-sm text-[#52627a]">{c.cardText}</p></div>
@@ -125,9 +127,9 @@ function CostCodeManager({accountId,onClose}:{accountId:string;onClose:()=>void}
      <label className="block text-sm font-semibold">{c.name}<input data-cost-code-field="title" required maxLength={160} value={editor.title} onChange={e=>setEditor({...editor,title:e.target.value})} className={field}/></label>
      <p className="text-xs text-[#52627a] sm:col-span-2">{editor.kind==='group'?c.groupOnly:c.codeHint}</p>
      {editor.kind==='item'&&<>
-      <label className="block text-sm font-semibold sm:col-span-2">{c.group}<select data-cost-code-field="group" value={editor.parentId} onChange={e=>setEditor({...editor,parentId:e.target.value})} className={field}><option value="">{c.noGroup}</option>{groups.map(g=><option key={g.id} value={g.id}>{g.code} · {g.title}</option>)}</select></label>
+      <label className="block text-sm font-semibold sm:col-span-2">{c.group}<Desplegable data-cost-code-field="group" value={editor.parentId} onChange={e=>setEditor({...editor,parentId:e.target.value})} className="mt-1"><option value="">{c.noGroup}</option>{groups.map(g=><option key={g.id} value={g.id}>{g.code} · {g.title}</option>)}</Desplegable></label>
       <label className="block text-sm font-semibold">{c.unit}<input data-cost-code-field="unit" maxLength={20} value={editor.unit} onChange={e=>setEditor({...editor,unit:e.target.value})} className={field}/></label>
-      <label className="block text-sm font-semibold">{c.vat}<select data-cost-code-field="vat" value={editor.vatCode} onChange={e=>setEditor({...editor,vatCode:e.target.value as BudgetVatCode|''})} className={field}><option value="">{budgetVatLabel(null,en)}</option>{budgetVatOptions.map(code=><option key={code} value={code}>{budgetVatLabel(code,en)}</option>)}</select></label>
+      <label className="block text-sm font-semibold">{c.vat}<Desplegable data-cost-code-field="vat" value={editor.vatCode} onChange={e=>setEditor({...editor,vatCode:e.target.value as BudgetVatCode|''})} className="mt-1"><option value="">{budgetVatLabel(null,en)}</option>{budgetVatOptions.map(code=><option key={code} value={code}>{budgetVatLabel(code,en)}</option>)}</Desplegable></label>
       <label className="block text-sm font-semibold sm:col-span-2">{c.markup}<input data-cost-code-field="markup" inputMode="decimal" value={editor.markup} onChange={e=>setEditor({...editor,markup:e.target.value})} className={field+' sm:max-w-[12rem]'}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.markupHint}</span></label>
      </>}
     </fieldset>
@@ -143,7 +145,7 @@ function CostCodeManager({accountId,onClose}:{accountId:string;onClose:()=>void}
      :<ul data-cost-code-list className="divide-y divide-[#e5ebf1] overflow-hidden rounded-2xl border border-[#d7e1ea]">{shown.map(row=><li key={row.id} data-cost-code-row={row.code} data-cost-code-kind={row.kind} className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 ${row.kind==='group'?'bg-[#f7f9fc]':'bg-white'} ${row.kind==='item'&&row.parentId?'sm:pl-10':''}`}>
       <div className="min-w-0 flex-1 basis-60">
        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm"><span className="font-mono text-xs font-semibold tabular-nums text-[#006e90]">{row.code}</span><span className={`min-w-0 break-words ${row.kind==='group'?'font-bold text-[#162543]':'font-semibold text-[#162543]'}`}>{row.title}</span>{row.kind==='group'&&<span className="text-xs font-semibold uppercase tracking-wide text-[#7a879a]">{c.group}</span>}</p>
-       {row.kind==='item'&&<p className="mt-0.5 text-xs text-[#52627a]">{[row.unit,budgetVatLabel(row.vatCode,en),(en?'Markup ':'Markup ')+markupLabel(row.markupBp??0,en),row.usage?c.usage(row.usage):null,status==='archived'&&row.parentCode?row.parentCode+' · '+row.parentTitle:null].filter(Boolean).join(' · ')}</p>}
+       {row.kind==='item'&&<p className="mt-0.5 text-xs text-[#52627a]">{[row.unit,budgetVatLabel(row.vatCode,en),(en?'Markup ':'Recargo ')+markupLabel(row.markupBp??0,en),row.usage?c.usage(row.usage):null,status==='archived'&&row.parentCode?row.parentCode+' · '+row.parentTitle:null].filter(Boolean).join(' · ')}</p>}
       </div>
       <div className="flex shrink-0 gap-2">{!row.archived&&<Button type="button" size="sm" variant="secondary" disabled={busy} onClick={()=>startEditor(row.kind,row)}>{c.edit}</Button>}<Button type="button" size="sm" variant="ghost" disabled={busy} onClick={()=>void changeStatus(row)}>{row.archived?c.restore:c.archive}</Button></div>
      </li>)}</ul>}

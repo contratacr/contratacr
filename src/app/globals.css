@@ -1590,6 +1590,8 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
 [data-asistente-boton]::before { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #8fd8f4; opacity: 0; pointer-events: none; }
 [data-asistente-boton]:active::before { animation: ccr-robot-onda 0.42s var(--ease-ccr); }
 [data-asistente-boton][data-volvio] { animation: ccr-robot-vuelve 0.34s var(--ease-ccr); }
+/* Mi negocio en computadora: al llegar al final de una sección, lo último (un interruptor, un «…») sube por encima del robot. */
+@media (min-width: 1024px) { [data-negocio-panel] #contenido { padding-bottom: 9rem; } }
 /* El globito de sugerencias: a la izquierda del robot, a la altura de su cabeza, y sube con él. */
 [data-globito-del-robot] { bottom: 4.75rem; transform-origin: bottom right; animation: ccr-asistente-abre 0.22s var(--ease-ccr); }
 @media (min-width: 1280px) { html:has(.ccr-search-results-layout) [data-globito-del-robot] { bottom: 6.75rem; } }

@@ -34,7 +34,7 @@ export function useLeadViewMode(){
  return [mode,(next:'cards'|'table')=>{setMode(next);try{localStorage.setItem(modeKey,next);}catch{/* browser storage unavailable */}}] as const;
 }
 export function LeadViewToggle({en,mode,onChange,disabled}:{en:boolean;mode:'cards'|'table';onChange:(m:'cards'|'table')=>void;disabled?:boolean}){
- return <fieldset disabled={disabled} aria-label={en?'List view':'Vista de la lista'} data-lead-view-toggle className="m-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={[{id:'cards'},{id:'table'}]} value={mode} onChange={value=>onChange(value as 'cards'|'table')} labelFor={value=>value==='table'?(en?'Table':'Tabla'):(en?'Cards':'Tarjetas')} variant="pills" limpiable={false}/></fieldset>;
+ return <fieldset disabled={disabled} aria-label={en?'List view':'Vista de la lista'} data-lead-view-toggle className="mx-0 mt-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={[{id:'cards'},{id:'table'}]} value={mode} onChange={value=>onChange(value as 'cards'|'table')} labelFor={value=>value==='table'?(en?'Table':'Tabla'):(en?'Cards':'Tarjetas')} variant="pills" limpiable={false}/></fieldset>;
 }
 export type LeadTaskInfo={dueDate:string|null;note:string;status:'open'|'done'};
 export type LeadTableAssignee={userId:string;name:string};

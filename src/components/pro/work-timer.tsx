@@ -81,7 +81,7 @@ export function WorkTimerControl({workId,disabled}:{workId:string;disabled?:bool
  return <div data-work-timer className="space-y-2">
   {timer&&<div data-work-timer-open={timer.status} className="rounded-xl bg-[#eaf7fb] p-3 text-sm">
    <p className="font-semibold"><span aria-hidden className={'mr-2 inline-block h-2.5 w-2.5 rounded-full '+(timer.status==='running'?'animate-pulse bg-[#1d8a52]':'bg-[#c58a00]')}/>{timer.status==='running'?t('Cronómetro en marcha','Timer running'):t('Tiempo por revisar','Time to review')} · <span data-work-timer-clock className="tabular-nums">{clock(elapsed)}</span></p>
-   <p className="text-[#3d5068]">{here?(timer.activityName??t('Sin actividad','No activity')):t('En otro proyecto: ','On another job: ')+(timer.service??'')}</p>
+   <p className="text-[#3d5068]">{here?(timer.activityName??t('Sin actividad','No activity')):t('En otro proyecto: ','On another project: ')+(timer.service??'')}</p>
    <div className="mt-2 flex flex-wrap gap-2">{timer.status==='running'&&<Button type="button" disabled={busy||disabled} onClick={()=>void run({action:'stop',actionId:crypto.randomUUID(),timerId:timer.id,revision:timer.revision}).then(ok=>{if(ok)setReview(true);})}>{t('Detener','Stop')}</Button>}
     {timer.status==='stopped'&&<Button type="button" disabled={busy||disabled} onClick={()=>setReview(true)}>{t('Revisar y guardar','Review and save')}</Button>}</div>
   </div>}

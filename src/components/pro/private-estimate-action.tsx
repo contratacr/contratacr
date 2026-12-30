@@ -22,5 +22,5 @@ export function PrivateEstimateAction({actor,clientId,workId,disabled=false,labe
   }catch{if(valid())setError(true);}finally{mutex.current=false;if(valid())setBusy(false);}
  }
  if(!/\/dashboard\/pro(?:\/trabajo\/[^/]+(?:\/[a-z]+)?)?$/.test(path??''))return null;
- return <div className="space-y-2"><Button type="button" variant="secondary" disabled={disabled||busy} onClick={()=>void prepare()}>{busy?(en?'Preparing quote…':'Preparando cotización…'):label?label:workId?(en?'Prepare quote':'Preparar cotización'):(en?'New quote':'Nueva cotización')}</Button>{error&&<p role="alert" className="text-sm text-red-700">{en?'Could not prepare the quote. Refresh the customer or job and try again.':'No se pudo preparar la cotización. Actualice el cliente o trabajo y reintente.'}</p>}</div>;
+ return <div className="space-y-2"><Button type="button" variant="secondary" disabled={disabled||busy} onClick={()=>void prepare()}>{busy?(en?'Preparing quote…':'Preparando cotización…'):label?label:workId?(en?'Prepare quote':'Preparar cotización'):(en?'New quote':'Nueva cotización')}</Button>{error&&<p role="alert" className="text-sm text-red-700">{en?'Could not prepare the quote. Refresh the customer or project and try again.':'No se pudo preparar la cotización. Actualice el cliente o trabajo y reintente.'}</p>}</div>;
 }

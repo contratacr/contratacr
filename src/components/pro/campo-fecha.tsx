@@ -28,7 +28,7 @@ export function CampoFecha({value,min,max,required,disabled,onChange,...rest}:Pr
  const back=Math.max(now-Math.max(now-5,first),now-own,0),ahead=Math.max(Math.min(now+5,last)-now,own-now,0);
  return <span className="mt-1 block min-w-0 font-normal">
   <input {...rest} ref={field} value={draft} required={required} disabled={disabled} tabIndex={-1} autoComplete="off" onChange={event=>change(event.target.value)} className="sr-only"/>
-  <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0"><FutureDatePicker value={draft} onChange={change} yearsBack={back} yearsAhead={ahead} clearable={!required}/></fieldset>
+  <fieldset disabled={disabled} className="mx-0 mt-0 min-w-0 border-0 p-0"><FutureDatePicker value={draft} onChange={change} yearsBack={back} yearsAhead={ahead} clearable={!required}/></fieldset>
   {problem&&whole.test(draft)&&<span role="status" className="mt-1 block text-[13px] text-red-700">{problem}</span>}
  </span>;
 }

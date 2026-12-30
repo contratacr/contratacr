@@ -24,7 +24,7 @@ export function catalogColumnLabel(column:CatalogColumn,en:boolean){
 }
 export function CatalogColumnsPicker({columns,onChange}:{columns:CatalogColumn[];onChange:(next:CatalogColumn[])=>void}){
  const en=useLocale()==='en';
- return <fieldset data-catalog-columns className="m-0 min-w-0 border-0 p-0">
+ return <fieldset data-catalog-columns className="mx-0 mt-0 min-w-0 border-0 p-0">
   <legend className="mb-1 p-0 text-sm font-medium text-[#374151]">{en?'Show in each item':'Mostrar en cada artículo'}</legend>
   <div className="grid gap-x-4 sm:grid-cols-2">{CATALOG_COLUMNS.map(column=>{const on=columns.includes(column);
    return <label key={column} className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" className="h-5 w-5 shrink-0 accent-[#009fd9]" data-catalog-column={column} checked={on} onChange={()=>onChange(on?columns.filter(c=>c!==column):CATALOG_COLUMNS.filter(c=>c===column||columns.includes(c)))}/><span className="min-w-0 break-words">{catalogColumnLabel(column,en)}</span></label>;})}</div>

@@ -1,5 +1,6 @@
 'use client';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {FileSignature} from 'lucide-react';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {crWallStamp} from '@/lib/pro/cr-stamp';
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
@@ -30,7 +31,7 @@ function copy(en:boolean){
   newContract:'New contract',loading:'Loading contracts…',loadError:'Could not load the contracts.',retry:'Retry',empty:'There are no contracts for this project yet.',
   status:{draft:'Draft',shared:'Shared',accepted:'Accepted',declined:'Declined',voided:'Voided'} as Record<ContractStatus,string>,
   hidden:'Your customer will not see contracts until you turn on the Contracts section in the customer view.',openClientView:'Open customer view',visible:'The Contracts section is on in the customer view.',
-  noRecipient:'There is no confirmed customer with an account linked to this job yet. You can prepare the contract, but you can share it only after one is linked.',recipient:(n:string)=>`Linked customer: ${n}`,
+  noRecipient:'There is no confirmed customer with an account linked to this project yet. You can prepare the contract, but you can share it only after one is linked.',recipient:(n:string)=>`Linked customer: ${n}`,
   createTitle:'New contract',template:'Template',blank:'Blank contract',contractTitle:'Contract title',titleHelp:'If you leave it empty, the template title is used.',language:'Contract language',es:'Spanish',en:'English',
   estimate:'Quote',noEstimate:'No quote',noEstimates:'This project has no quotes yet. Create one in the project’s Quotes section and it will appear here.',estimateHelp:'Link an accepted, shared (awaiting a reply) or draft quote of this project. Its data fills the merge fields.',deposit:'Deposit (%)',depositHelp:'Optional. Used by the deposit fields.',
   create:'Create contract',creating:'Creating…',cancel:'Cancel',open:'Open',back:'All contracts',clauses:(n:number)=>n===1?'1 clause':`${n} clauses`,
@@ -52,7 +53,7 @@ function copy(en:boolean){
   newContract:'Nuevo contrato',loading:'Cargando contratos…',loadError:'No se pudieron cargar los contratos.',retry:'Reintentar',empty:'Todavía no hay contratos en este proyecto.',
   status:{draft:'Borrador',shared:'Compartido',accepted:'Aceptado',declined:'Rechazado',voided:'Anulado'} as Record<ContractStatus,string>,
   hidden:'Su cliente no verá los contratos hasta que active la sección Contratos en la vista del cliente.',openClientView:'Abrir vista del cliente',visible:'La sección Contratos está activa en la vista del cliente.',
-  noRecipient:'Todavía no hay un cliente confirmado con cuenta vinculado a este trabajo. Puede preparar el contrato, pero solo podrá compartirlo cuando haya uno vinculado.',recipient:(n:string)=>`Cliente vinculado: ${n}`,
+  noRecipient:'Todavía no hay un cliente confirmado con cuenta vinculado a este proyecto. Puede preparar el contrato, pero solo podrá compartirlo cuando haya uno vinculado.',recipient:(n:string)=>`Cliente vinculado: ${n}`,
   createTitle:'Nuevo contrato',template:'Plantilla',blank:'Contrato en blanco',contractTitle:'Título del contrato',titleHelp:'Si lo deja vacío, se usa el título de la plantilla.',language:'Idioma del contrato',es:'Español',en:'Inglés',
   estimate:'Cotización',noEstimate:'Sin cotización',noEstimates:'Este proyecto aún no tiene cotizaciones. Cree una en la sección Cotizaciones del proyecto y aparecerá aquí.',estimateHelp:'Vincule una cotización aceptada, compartida (esperando respuesta) o en borrador de este proyecto. Sus datos llenan los campos combinables.',deposit:'Anticipo (%)',depositHelp:'Opcional. Lo usan los campos de anticipo.',
   create:'Crear contrato',creating:'Creando…',cancel:'Cancelar',open:'Abrir',back:'Todos los contratos',clauses:(n:number)=>n===1?'1 cláusula':`${n} cláusulas`,
@@ -127,7 +128,7 @@ function ContractsSession({accountId,workId,onStateChange,onOpenClientView}:{acc
     ?<CreateContract accountId={accountId} workId={workId} list={list} initialEstimate={fromQuote} onCancel={endCreate} onStateChange={setCreateState} onCreated={id=>{endCreate();setSelected(id);void load();}}/>
     :<div className="space-y-3">
       {list.items.length?<ul data-contracts-list className="grid min-w-0 gap-3 md:grid-cols-2">{list.items.map(item=><ContractCard key={item.id} item={item} en={en} onOpen={()=>setSelected(item.id)}/>)}</ul>
-       :<p data-contracts-empty className="rounded-xl border border-dashed border-[#d7e1ea] p-4 text-sm text-[#52627a]">{c.empty}</p>}
+       :<div data-contracts-empty><PanelEmptyState tamano="compacto" icon={FileSignature} title={c.empty}/></div>}
      </div>}
  </section>;
 }
@@ -143,7 +144,8 @@ function ContractCard({item,en,onOpen}:{item:ContractSummary;en:boolean;onOpen:(
  </li>;
 }
 
-function EstimateOptions({list,en}:{list:ContractList;en:boolean}){
+// A function, not a component: the site's list reads its options and cannot see inside a component.
+function estimateOptions(list:ContractList,en:boolean){
  const c=copy(en);
  return <>{list.estimates.map(e=><option key={e.id} value={e.id}>{e.code} · {e.title} · {contractMoney(e.totalCents,e.currency,en)} ({c.estimateStatus[e.status]})</option>)}</>;
 }
@@ -185,7 +187,7 @@ function CreateContract({accountId,workId,list,initialEstimate,onCancel,onCreate
    </Desplegable>{starter&&<span data-contract-starter-help className="mt-1 block text-xs font-normal text-[#52627a]">{c.starterHelp}</span>}</label>
    <label className={label}>{c.contractTitle}<input data-contract-field="title" className={field} value={starter?'':title} maxLength={CONTRACT_TITLE_MAX} placeholder={starter?c.starterNames[starter]:chosen?.title??''} disabled={saving||uncertain||!!starter} onChange={event=>setTitle(event.target.value)}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.titleHelp}</span></label>
    <label className={label}>{c.language}<Desplegable className="mt-1" data-contract-field="language" value={language} disabled={saving||uncertain} onChange={event=>setLanguage(event.target.value as 'es'|'en')}><option value="es">{c.es}</option><option value="en">{c.en}</option></Desplegable></label>
-   <label className={label}>{c.estimate}<Desplegable className="mt-1" data-contract-field="estimate" value={estimate} disabled={saving||uncertain} onChange={event=>setEstimate(event.target.value)}><option value="">{c.noEstimate}</option><EstimateOptions list={list} en={en}/></Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{list.estimates.length?c.estimateHelp:c.noEstimates}</span></label>
+   <label className={label}>{c.estimate}<Desplegable className="mt-1" data-contract-field="estimate" value={estimate} disabled={saving||uncertain} onChange={event=>setEstimate(event.target.value)}><option value="">{c.noEstimate}</option>{estimateOptions(list,en)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{list.estimates.length?c.estimateHelp:c.noEstimates}</span></label>
    <label className={label}>{c.deposit}<input data-contract-field="deposit" inputMode="decimal" className={field} value={starter?'':deposit} disabled={saving||uncertain||!!starter} onChange={event=>setDeposit(event.target.value)}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.depositHelp}</span></label>
   </div>
   {error&&<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{error}</span>{uncertain&&<Button type="button" variant="secondary" className="min-h-11" onClick={()=>{if(pending.current)void run(pending.current);}}>{c.retrySame}</Button>}</div>}
@@ -215,7 +217,7 @@ function ContractEditor({accountId,workId,contractId,list,confirm,onBack,onState
  const formDirty=!!detail&&!!form&&JSON.stringify(form)!==JSON.stringify(toForm(detail));
  useLayoutEffect(()=>{onStateChange({dirty:formDirty||clauseState.dirty,busy:saving||uncertain||clauseState.busy});},[formDirty,clauseState,saving,uncertain,onStateChange]);
  useEffect(()=>()=>onStateChange({dirty:false,busy:false}),[onStateChange]);
- const applyResult=useCallback((body:unknown)=>{const result=contractResultSchema.parse(body);setNotice(c.saved);onChanged();void load();return result;},[c.saved,load,onChanged]);
+ const applyResult=useCallback((body:unknown)=>{const result=contractResultSchema.parse(body);/* The saved revision counts at once: the next change must not wait for the reload. */setDetail(d=>d&&{...d,contract:{...d.contract,revision:result.contract.revision}});setNotice(c.saved);onChanged();void load();return result;},[c.saved,load,onChanged]);
  async function run(input:ContractMutation){
   if(lock.current)return;lock.current=true;pending.current=input;setSaving(true);setError('');setNotice('');
   try{
@@ -277,7 +279,7 @@ function ContractEditor({accountId,workId,contractId,list,confirm,onBack,onState
     <label className={label}>{c.contractTitle}<input data-contract-field="title" className={field} value={form.title} maxLength={CONTRACT_TITLE_MAX} disabled={locked} onChange={event=>setForm({...form,title:event.target.value})}/></label>
     <label className={label}>{c.language}<Desplegable className="mt-1" data-contract-field="language" value={form.language} disabled={locked} onChange={event=>setForm({...form,language:event.target.value as 'es'|'en'})}><option value="es">{c.es}</option><option value="en">{c.en}</option></Desplegable></label>
     <label className={label}>{c.estimate}<Desplegable className="mt-1" data-contract-field="estimate" value={form.estimate} disabled={locked} onChange={event=>setForm({...form,estimate:event.target.value})}>
-     <option value="">{c.noEstimate}</option>{detail.estimate&&!list.estimates.some(e=>e.id===detail.estimate!.id)&&<option value={detail.estimate.id}>{detail.estimate.code} · {detail.estimate.title} ({c.estimateStatus[detail.estimate.status]})</option>}<EstimateOptions list={list} en={en}/>
+     <option value="">{c.noEstimate}</option>{detail.estimate&&!list.estimates.some(e=>e.id===detail.estimate!.id)&&<option value={detail.estimate.id}>{detail.estimate.code} · {detail.estimate.title} ({c.estimateStatus[detail.estimate.status]})</option>}{estimateOptions(list,en)}
     </Desplegable>{!list.estimates.length&&!detail.estimate&&<span className="mt-1 block text-xs font-normal text-[#52627a]">{c.noEstimates}</span>}</label>
     <label className={label}>{c.deposit}<input data-contract-field="deposit" inputMode="decimal" className={field} value={form.deposit} disabled={locked} onChange={event=>setForm({...form,deposit:event.target.value})}/></label>
    </div>

@@ -9,7 +9,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 // Owner 2026-12-12: ContrataCR Pro is part of Mi panel. The business groups are Mi panel's own groups, every section
 // opens inside Mi panel (one header, one menu) and the old /dashboard/pro addresses render Mi panel with the same section.
 for(const language of ['es','en'] as const)test(`Business sections inside Mi panel: groups, draft guard, back and access [${language}]`,async({page,browser,baseURL},info)=>{
- test.setTimeout(180000);expect(baseURL).toBe('http://127.0.0.1:3185');expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(180000);expect(baseURL).toBe((process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  await stabilizeLocalProRuntime(page.context(),baseURL!);
  const owner=await createDisposableAccount({prefix:'pro-space-entry'}),db=regressionAdminClient(),en=language==='en',prefix=en?'/en':'/es';
  const others:BrowserContext[]=[];

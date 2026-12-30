@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -112,8 +113,8 @@ export function CompanyMeetings(){
    <p className="text-sm text-[#52627a]">{t('Prepare una videollamada con su cliente y vincúlela a un proyecto. Si conectó Google o Microsoft, el evento se agrega a su calendario de prueba.','Set up a video call with your customer and link it to a project. If you connected Google or Microsoft, the event is added to your test calendar.')}</p>
    <form onSubmit={create} className="space-y-3">
     <label className="block text-sm font-semibold">{t('Asunto','Subject')}<input required maxLength={120} value={title} onChange={e=>setTitle(e.target.value)} className={field} data-meeting-title/></label>
-    <label className="block text-sm font-semibold">{t('Plataforma','Platform')}<select value={provider} onChange={e=>setProvider(e.target.value as typeof provider)} className={field}>{(Object.keys(providerName) as (keyof typeof providerName)[]).map(k=><option key={k} value={k}>{providerName[k]}</option>)}</select></label>
-    <label className="block text-sm font-semibold">{t('Proyecto (opcional)','Project (optional)')}<select value={work} onChange={e=>setWork(e.target.value)} className={field}><option value="">{t('Sin proyecto','No project')}</option>{data.works.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>
+    <label className="block text-sm font-semibold">{t('Plataforma','Platform')}<Desplegable value={provider} onChange={e=>setProvider(e.target.value as typeof provider)} className="mt-1">{(Object.keys(providerName) as (keyof typeof providerName)[]).map(k=><option key={k} value={k}>{providerName[k]}</option>)}</Desplegable></label>
+    <label className="block text-sm font-semibold">{t('Proyecto (opcional)','Project (optional)')}<Desplegable value={work} onChange={e=>setWork(e.target.value)} className="mt-1"><option value="">{t('Sin proyecto','No project')}</option>{data.works.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</Desplegable></label>
     <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold">{t('Inicio','Start')}<input required type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} className={field} data-meeting-start/></label>
      <label className="block text-sm font-semibold">{t('Duración (minutos)','Duration (minutes)')}<input required type="number" min={15} max={480} step={5} value={duration} onChange={e=>setDuration(Number(e.target.value))} className={field}/></label></div>
     <Button type="submit" disabled={busy}>{t('Crear reunión','Create meeting')}</Button>

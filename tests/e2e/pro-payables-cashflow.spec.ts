@@ -144,7 +144,7 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   await expect(income.locator('[data-pro-income-line-income]')).toContainText(money(2000));
   await expect(income.locator('[data-pro-income-line-expenses]')).toContainText(money(1500));
   await expect(income.locator(`[data-pro-income-job="${f.workId}"]`)).toContainText('Remodelación de cocina '+id);
-  await expect(income.locator('[data-pro-income-job="none"]')).toContainText(tr('Sin proyecto asignado','No job assigned'));
+  await expect(income.locator('[data-pro-income-job="none"]')).toContainText(tr('Sin proyecto asignado','No project assigned'));
   await expectNoHorizontalOverflow(page);await shot(page,`income-${language}`,project);
   const isCsv=await csvOf(page,()=>income.locator('[data-pro-income-export]').click());expect(isCsv.text).toContain(tr('Reporte de gestión','Management report'));expect(isCsv.text).toContain('2000.00');
 

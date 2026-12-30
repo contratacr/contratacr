@@ -12,7 +12,7 @@ for(const language of ['es','en'] as const){
   // POST is sent; wait for the customer's write itself before refreshing the owner's list.
   const clientWrite=()=>clientPage.waitForResponse(response=>new URL(response.url()).pathname==='/api/pro/private-estimate-publications'&&response.request().method()==='POST',{timeout:60000});
   try {
-   await stabilizeLocalProRuntime(page.context(),'http://127.0.0.1:3185');await stabilizeLocalProRuntime(f.recipientContext,'http://127.0.0.1:3185');
+   await stabilizeLocalProRuntime(page.context(),(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));await stabilizeLocalProRuntime(f.recipientContext,(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
    const draft=await savedDraft(page.context(),f,{title:'PUBLICADA A · reparación eléctrica',notes:'VERSION_1_SNAPSHOT'}),first=await publishState(page.context(),f,draft,'awaiting_claim');
    onAppPageError(page,message=>errors.push(message));onAppPageError(clientPage,message=>errors.push(message));
    page.on('request',request=>{const url=new URL(request.url());if(request.method()==='GET'&&url.pathname===estimates&&url.searchParams.get('view')==='detail')privateDetailReads.push(url.searchParams.get('estimateId')??'');if(['POST','PATCH','PUT','DELETE'].includes(request.method())&&url.pathname.startsWith('/api/pro/'))ownerWrites.push(request.method()+' '+url.pathname);});

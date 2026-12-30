@@ -24,6 +24,7 @@ test('cada regla detecta su caso y deja pasar el componente compartido',()=>{
   'tabla':'<table className="w-full"><tbody/></table>',
   'filtro-propio':'<button aria-pressed={activo} onClick={ver}>Activos</button>',
   'encabezado-propio':'<h1 className="text-2xl font-bold">Clientes</h1>',
+  'opciones-perdidas':'<Desplegable value={v}><option value="">Ninguna</option><Opciones lista={lista}/></Desplegable>',
   'plegable-nativo':'<details><summary>Historial</summary></details>',
   'letra-diminuta':'<span className="text-[10px]">nota</span>',
   'comillas-angulares':"const t='Toque «Guardar» para terminar.';",

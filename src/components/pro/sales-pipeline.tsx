@@ -41,8 +41,8 @@ const COPY={
   historyBtn:'Stages',historyTitle:(t:string)=>`Stage history of "${t}"`,historyIntro:'When it entered and left each stage and how long it stayed.',now:'Until now',entered:'Entered',left:'Left',time:'Time in stage',
   source:{created:'When created',moved:'Moved',observed:'Automatic change',backfill:'Earlier record'},backfillNote:'Leads older than this record start with their current stage.',
   funnelTitle:'Funnel by stage',funnelIntro:'Leads received in the period (Costa Rica date): how many reached each stage, the conversion and the time they spend in it.',from:'From',to:'To',channel:'Channel',
-  received:'Received',reached:'Reached',fromStart:'From start',fromPrevious:'From previous stage',current:'Now',avg:'Average time',median:'Median',lost:'Lost',jobs:'Jobs',csv:'Download CSV for Excel',
-  funnelNote:'"Reached" counts the furthest recorded stage, the current one and explicit conversions to a job.',stage:'Stage',perStage:(n:number)=>n===1?'1 lead':`${n} leads`,prob:(p:number)=>`${p}%`},
+  received:'Received',reached:'Reached',fromStart:'From start',fromPrevious:'From previous stage',current:'Now',avg:'Average time',median:'Median',lost:'Lost',jobs:'Projects',csv:'Download CSV for Excel',
+  funnelNote:'"Reached" counts the furthest recorded stage, the current one and explicit conversions to a project.',stage:'Stage',perStage:(n:number)=>n===1?'1 lead':`${n} leads`,prob:(p:number)=>`${p}%`},
 };
 const colorNames:Record<'es'|'en',Record<StageColor,string>>={
  es:{slate:'Gris',blue:'Azul',cyan:'Celeste',teal:'Turquesa',green:'Verde',lime:'Lima',amber:'Ámbar',orange:'Naranja',red:'Rojo',pink:'Rosado',violet:'Violeta',indigo:'Índigo'},

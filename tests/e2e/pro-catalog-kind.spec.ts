@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,esperarElegido} from './helpers';
 import {ownerFixture,local,origin} from './pro-round2-fixture';
 
 // Area D (price book): item kind (standard, placeholder, assembly) and assembly parts with computed cost. Disposable accounts, loopback only.
@@ -26,7 +26,7 @@ for(const language of ['es','en'] as const)test(`Catalog item kind and assembly 
   const anonymous=await page.context().browser()!.newContext({baseURL:origin});expect((await anonymous.request.post(origin+'/api/pro/catalog-kind',{headers:{Origin:origin},data:{productId:kit,revision:1,kind:'standard',parts:[]}})).status()).toBe(401);await anonymous.close();
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_inventory&producto=${kit}`);
   const panel=page.locator('[data-catalog-kind]');await expect(panel).toBeVisible({timeout:90000});
-  await expect(panel.locator('[data-kind-field="kind"]')).toHaveValue('assembly');
+  await esperarElegido(panel.locator('[data-kind-field="kind"]'),'assembly');
   await expect(panel.locator('[data-kind-part]')).toHaveCount(2);
   await expect(panel.locator('[data-kind-cost]')).toContainText('₡');
   await panel.locator('[data-kind-part-qty]').first().fill('3');

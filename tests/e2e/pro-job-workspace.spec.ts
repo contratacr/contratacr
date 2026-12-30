@@ -5,12 +5,12 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {clientOperationRecoveryKey} from '../../src/lib/pro/client-operation-recovery';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openProGroupsScreen,proOpenFromHome} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openProGroupsScreen,proOpenFromHome,proIrAParte} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
-for(const language of ['es','en'] as const)test(`Job workspace preserves context, edits and data across management panels [${language}]`,async({page,baseURL},info)=>{
+for(const language of ['es','en'] as const)test(`Project workspace preserves context, edits and data across management panels [${language}]`,async({page,baseURL},info)=>{
  test.setTimeout(180000);
- expect(baseURL).toBe('http://127.0.0.1:3185');
+ expect(baseURL).toBe((process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
  expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const route=process.env.PRO_INDEPENDENT==='1'?'pro':'profesional';
  const owner=await createDisposableAccount({prefix:'pro-job-workspace'}),db=regressionAdminClient(),en=language==='en';
@@ -70,12 +70,13 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
    return route.continue();
   });
   await gotoOK(page,path);
-  const workspace=page.locator('[data-job-workspace]'),nav=workspace.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});
+  const workspace=page.locator('[data-job-workspace]'),nav=workspace.locator('[data-job-workspace-nav]');
   await expect(workspace).toBeVisible();
   // Eight views: customer view (family 33) and Planning > Estimates (project planning), grouped like a project menu.
   // Estimates exist only in the independent Pro space (the private estimate editor lives there);
   // on the embedded professional dashboard the view would be an empty panel, so it is not offered.
-  const independent=route==='pro';
+  // The earlier address (/dashboard/profesional) now opens the same space, so both show every part.
+  const independent=/\/dashboard\/pro(?:\/|\?|$)/.test(page.url())||route==='pro';
   // Planning > Allowances (family 75) and Planning > Selections (family 62) follow the same rule: independent Pro space only.
   // Finance > Purchase orders (families 51/52/54) too.
   // Finance > Credits & retainers (family 50) too: intentional +1 in the independent space.
@@ -87,12 +88,12 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   // Round 8 (2026-11-15): Management > Files (job file organizer) and Management > Subcontractors: intentional +2 in the independent space.
   // 2026-11-17: Activity (per-job history, next to Overview): intentional +1 in the independent space.
   // 2026-11-19 (Ronda F1-B, row 54): Finance > Budget & forecast (markup/VAT, client summary): intentional +1 in the independent space.
-  await expect(nav.getByRole('button')).toHaveCount(independent?22:7);
+  await expect(nav.getByRole('button')).toHaveCount(independent?26:7);
   await expect(nav.getByRole('button',{name:en?'Activity':'Actividad',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Budget & forecast':'Presupuesto y previsión',exact:true})).toHaveCount(independent?1:0);
-  // Notes and calls + Project details open from the header bar, not the nav (nav count intentionally unchanged).
-  const jobHeader=workspace.locator('[data-job-workspace-header]');await expect(jobHeader.getByRole('button')).toHaveCount(independent?2:0);
-  await expect(jobHeader.getByRole('button',{name:en?'Notes and calls':'Notas y llamadas',exact:true})).toHaveCount(independent?1:0);await expect(jobHeader.getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true})).toHaveCount(independent?1:0);
+  // Notes and calls + Project details open from the header bar, until 2026-12-29.
+  // They are rows of the project too (2026-12-29: one column).
+  await expect(nav.getByRole('button',{name:en?'Notes and calls':'Notas y llamadas',exact:true})).toHaveCount(independent?1:0);await expect(nav.getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Schedule':'Cronograma',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Time':'Horas',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Quotes':'Cotizaciones',exact:true})).toHaveCount(independent?1:0);
@@ -105,9 +106,10 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   await expect(nav.getByRole('button',{name:en?'Credits & retainers':'Créditos y anticipos',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Measurements':'Mediciones',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Customer view':'Vista del cliente',exact:true})).toBeVisible();
+  if(independent)await proIrAParte(page,en?'Overview':'Resumen');
   const summary=workspace.getByRole('region',{name:en?'Overview':'Resumen',exact:true});
   await expect(summary).toBeVisible();
-  await expect(page.getByRole('dialog').last()).toContainText('Cliente del espacio');
+  await expect(page.locator('[data-job-header-line]')).toContainText('Cliente del espacio');
   const checklistSummary=summary.locator('[data-job-checklist-summary]');
   await expect(checklistSummary.getByRole('alert')).toContainText(en?'Could not load the work checklist.':'No se pudo cargar la lista de trabajo.');
   await expect(checklistSummary.getByRole('progressbar')).toHaveCount(0);
@@ -124,7 +126,7 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   await checklistSummary.getByRole('button',{name:en?'View checklist and report':'Ver lista y constancia',exact:true}).click();
   await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)delivery(?:[?&]|$)/);await expect(workspace.locator('[data-work-delivery]')).toBeVisible();
   const beforeSummaryReturn=checklistReads.length;
-  await nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true}).click();
+  await proIrAParte(page,en?'Overview':'Resumen');
   await expect(summary).toBeVisible();await expect(checklistSummary).toContainText(en?'1/5 completed':'1/5 completadas');
   await expect.poll(()=>checklistReads.length).toBeGreaterThan(beforeSummaryReturn);
   expect(checklistReads.every(read=>read.actor===owner.id&&read.work===workId)).toBe(true);
@@ -132,31 +134,27 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   await checklistSummary.scrollIntoViewIfNeeded();
   await page.screenshot({path:info.outputPath('job-checklist-'+language+'.png'),fullPage:false});
   // A different work item without a report must not inherit the previous list.
-  await gotoOK(page,path.replace(workId,pendingWorkId));
+  await gotoOK(page,path.replace(workId,pendingWorkId));if(independent)await proIrAParte(page,en?'Overview':'Resumen');
   await expect(summary).toBeVisible();
   await expect.poll(()=>checklistReads.at(-1)?.work).toBe(pendingWorkId);
   await expect(checklistSummary).toHaveCount(0);
   await expect(summary.locator('[data-work-tasks-summary]')).toContainText(en?'0 open':'0 pendientes');
   expect(checklistReads.at(-1)).toEqual({actor:owner.id,work:pendingWorkId});
   expect(posts).toEqual([]);
-  await gotoOK(page,path);
+  await gotoOK(page,path);if(independent)await proIrAParte(page,en?'Overview':'Resumen');
   await expect(summary).toBeVisible();await expect(checklistSummary).toContainText(en?'1/5 completed':'1/5 completadas');
-  await nav.getByRole('button',{name:en?'Costs & payments':'Costos y pagos',exact:true}).click();
+  await proIrAParte(page,en?'Costs & payments':'Costos y pagos');
   await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)costs(?:[?&]|$)/);
   const costs=workspace.locator('[data-work-account]');await expect(costs).toBeVisible();
   await expect(costs.getByRole('button',{name:en?'Set amount':'Definir importe',exact:true})).toBeEnabled();
   await costs.getByRole('button',{name:en?'Record time':'Registrar tiempo',exact:true}).click();
-  const form=page.getByRole('dialog',{name:en?'Record time':'Registrar tiempo',exact:true});
-  await form.getByLabel(en?'Hours worked':'Horas trabajadas',{exact:true}).fill('2');
-  const dirtyPath=page.url();await nav.getByRole('button',{name:en?'Changes':'Extras y cambios',exact:true}).dispatchEvent('click');
-  await expect(page).toHaveURL(dirtyPath);await expect(form).toBeVisible();
-  await expect(form.getByLabel(en?'Hours worked':'Horas trabajadas',{exact:true})).toHaveValue('2');
-  await form.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
-  const confirmation=page.getByRole('dialog').last();
-  await expect(confirmation.getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true})).toBeVisible();
-  await confirmation.getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true}).click();
-  await expect(form).toHaveCount(0);
-  await nav.getByRole('button',{name:en?'Changes':'Extras y cambios',exact:true}).click();
+  // The one form of hours: it opens in «Horas» of the same project.
+  await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)time(?:[?&]|$)/);const form=workspace.locator('[data-time-manual]'),hours=form.locator('[data-time-field="hours"]');
+  await hours.fill('2');await expect(page).not.toHaveURL(/registrarTiempo/);
+  const dirtyPath=page.url();await nav.getByRole('button',{name:en?'Changes':'Extras y cambios',exact:true,includeHidden:true}).dispatchEvent('click');
+  await expect(page).toHaveURL(dirtyPath);await expect(form).toBeVisible();await expect(hours).toHaveValue('2');
+  await form.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();await expect(form).toHaveCount(0);
+  await proIrAParte(page,en?'Changes':'Extras y cambios');
   await expect(summary).toBeHidden();await expect(workspace.getByRole('region',{name:en?'Changes':'Extras y cambios',exact:true})).toBeVisible();
   await workspace.getByRole('button',{name:en?'Set agreed amount':'Definir importe acordado',exact:true}).click();
   const agreement=page.getByRole('dialog',{name:en?'Agreed amount':'Importe acordado',exact:true});
@@ -164,13 +162,14 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   expect((new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe(workId);
   await agreement.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
   await expect(agreement).toHaveCount(0);
-  await nav.getByRole('button',{name:en?'Completion report':'Constancia',exact:true}).click();
+  await proIrAParte(page,en?'Completion report':'Constancia');
   await expect(workspace.locator('[data-work-delivery]')).toBeVisible();
   await page.reload();await expect(workspace.locator('[data-work-delivery]')).toBeVisible();
-  await nav.getByRole('button',{name:en?'Costs & payments':'Costos y pagos',exact:true}).click();await expect(costs).toBeVisible();
-  await page.goBack();await expect(workspace.locator('[data-work-delivery]')).toBeVisible();
+  await proIrAParte(page,en?'Costs & payments':'Costos y pagos');await expect(costs).toBeVisible();
+  /* The part was opened from the project: the browser goes back to it. */await page.goBack();await expect(nav).toBeVisible();
   await expectNoHorizontalOverflow(page);
-  await expect(page.getByRole('dialog').last().getByRole('button',{name:en?'Edit job':'Editar proyecto',exact:true})).toBeEnabled();
+  // Editing is in the «…» of the project page.
+  await page.locator('[data-job-menu]').getByRole('button').filter({visible:true}).first().click();await expect(page.getByRole('menuitem',{name:en?'Edit project':'Editar proyecto',exact:true})).toBeEnabled();await page.keyboard.press('Escape');
   await page.screenshot({path:info.outputPath('job-workspace-'+language+'.png'),fullPage:false});
   // An unresolved entry for another job must remain reachable, with the exact
   // original context/bytes and no automatic POST from this workspace.

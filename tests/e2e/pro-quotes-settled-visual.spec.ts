@@ -7,7 +7,7 @@ import {expectNoHorizontalOverflow,onAppPageError,esperarOpcion,cancelarCotizaci
 import {stableSnapshotRows} from './stable-rows';
 
 for(const language of ['es','en'] as const)test(`Quotes show a settled create action and unobscured loaded editor without writes [${language}]`,async({page,baseURL},info)=>{
- test.setTimeout(150000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(150000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'quotes-settled'}),db=regressionAdminClient(),writes:string[]=[],errors:string[]=[],prefix=language==='en'?'/en':'',text=language==='en'?{add:'New quote',customer:'Customer',product:'Product or service',name:'Service or title',lineOptions:'Item options',catalog:'Choose from catalog',close:'Cancel',discard:'Discard changes'}:{add:'Nueva cotización',customer:'Cliente',product:'Producto o servicio',name:'Servicio o título',lineOptions:'Opciones de la línea',catalog:'Elegir del catálogo',close:'Cancelar',discard:'Descartar cambios'};let bodyError:unknown;
  onAppPageError(page,message=>errors.push(message));
  async function snapshot(){const out:Record<string,unknown>={};for(const table of ['pro_workspaces','pro_workspace_core','pro_workspace_legacy_backup','pro_clients','pro_products','pro_work','pro_client_entries','pro_legacy_quotes','pro_invoice_drafts'])out[table]=stableSnapshotRows((await db.from(table).select('*').eq('user_id',owner.id).throwOnError()).data);return out;}

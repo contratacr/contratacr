@@ -12,10 +12,10 @@ async function reloadActual(page:Page){
  expect(await page.evaluate(()=>performance.timeOrigin)).not.toBe(timeOrigin);
 }
 for(const language of ['es','en'] as const){
- test(`Accepted quote job journey: finished handoff and exact recovery open one unscheduled job (${language})`,async({page,browser,baseURL},info)=>{
+ test(`Accepted quote project journey: finished handoff and exact recovery open one unscheduled project (${language})`,async({page,browser,baseURL},info)=>{
   test.setTimeout(240000);local(baseURL);const en=language==='en',f=await workFixture(page.context(),browser),workBodies:string[]=[],publicationBodies:string[]=[],errors:string[]=[],mutations:string[]=[];
   try {
-   await stabilizeLocalProRuntime(page.context(),'http://127.0.0.1:3185');
+   await stabilizeLocalProRuntime(page.context(),(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
    const ctx=await json(page.context(),{view:'context',clientId:f.clientId}),input=estimateInput(ctx,{currency:en?'USD':'CRC',validUntil:'2030-12-31'}),saved=await post(page.context(),f.owner,input);expect(saved.status()).toBe(200);const estimate=(await saved.json()).estimate;
    onAppPageError(page,message=>errors.push(message));
    page.on('request',request=>{if(['POST','PATCH','PUT','DELETE'].includes(request.method())&&new URL(request.url()).pathname.startsWith('/api/pro/'))mutations.push(request.method()+' '+new URL(request.url()).pathname);});
@@ -35,7 +35,7 @@ for(const language of ['es','en'] as const){
    const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);
    await (await rowButton(row,en?'Preview':'Vista previa')).click();
    const publications=page.locator('[data-estimate-publications]');
-   await publications.locator('[data-estimate-share-toggle]').click();
+   await publications.page().locator('[data-pro-quote-send]').click();
    const share=publications.locator('[data-estimate-share-form]');
    await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');// by e-mail and code; the first option is now the link (SQL 950)
    await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(f.recipient.email);
@@ -57,27 +57,27 @@ for(const language of ['es','en'] as const){
    await expect(publicationRecovery).toHaveCount(0);expect(publicationBodies).toHaveLength(1);
    const before=await snapshot(f),privateBefore=await state(f),old=await oldDocuments(f),documents=await estimateRows(f);
    const action=publications.locator('[data-private-estimate-work-action]');
-   await action.getByRole('button',{name:en?'Continue to job':'Continuar al proyecto',exact:true}).click();
+   await action.getByRole('button',{name:en?'Continue to project':'Continuar al proyecto',exact:true}).click();
    const form=action.locator('[data-private-estimate-work-form]');
-   await esperarElegido(form.getByLabel(en?'Job':'Proyecto',{exact:true}),'new');
+   await esperarElegido(form.getByLabel(en?'Project':'Proyecto',{exact:true}),'new');
    await expect(form).toContainText(en?'Quote amount':'Importe de la cotización');
    await expect(form).toContainText(en?'USD 24.72':'₡24,72');
-   await form.getByRole('button',{name:en?'Continue to job':'Continuar al proyecto',exact:true}).click();
-   await page.getByRole('dialog').last().getByRole('button',{name:en?'Continue to job':'Continuar al proyecto',exact:true}).click();
+   await form.getByRole('button',{name:en?'Continue to project':'Continuar al proyecto',exact:true}).click();
+   await page.getByRole('dialog').last().getByRole('button',{name:en?'Continue to project':'Continuar al proyecto',exact:true}).click();
    await lost;
    const recovery=action.locator('[data-private-estimate-work-recovery]');
-   await expect(recovery.getByRole('button',{name:en?'Check job link':'Comprobar vínculo del proyecto',exact:true})).toBeEnabled();
+   await expect(recovery.getByRole('button',{name:en?'Check project link':'Comprobar vínculo del proyecto',exact:true})).toBeEnabled();
    expect(workBodies).toHaveLength(1);const exact=workBodies[0],command=JSON.parse(exact),journal='ccr:pro:private-estimate-work-write:v1:'+f.owner.id;
    expect(command).toMatchObject({publicationId:published.publicationId,target:{kind:'new',conversionActionId:null,leadRevision:null}});
    await reloadActual(page);
    await (await rowButton(row,en?'Review shared version':'Revisar versión compartida')).click();
    await expect(page.locator('[data-private-estimate-publication-review]').locator(`[data-estimate-publication-document="${published.publicationId}"]`)).toBeVisible();
-   await expect(recovery.getByRole('button',{name:en?'Check job link':'Comprobar vínculo del proyecto',exact:true})).toBeEnabled();expect(workBodies).toEqual([exact]);blockProof=false;
-   await recovery.getByRole('button',{name:en?'Check job link':'Comprobar vínculo del proyecto',exact:true}).click();
+   await expect(recovery.getByRole('button',{name:en?'Check project link':'Comprobar vínculo del proyecto',exact:true})).toBeEnabled();expect(workBodies).toEqual([exact]);blockProof=false;
+   await recovery.getByRole('button',{name:en?'Check project link':'Comprobar vínculo del proyecto',exact:true}).click();
    await expect.poll(()=>(new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe(command.target.workId);
    await expect.poll(()=>page.evaluate(key=>localStorage.getItem(key),journal)).toBeNull();expect(workBodies).toEqual([exact]);
    await expect(page.locator('[data-work-stage]')).toHaveText(en?'Quote accepted':'Cotización aceptada');await expect(page.locator('[data-work-period]')).toHaveText(en?'Not scheduled':'Sin programar');
-   await expect(page.locator('[data-work-tasks-summary]').getByRole('button',{name:en?'View tasks':'Ver tareas',exact:true})).toBeEnabled();
+   await expect(page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Tasks':'Tareas',exact:true})).toBeEnabled();
    const summary=page.locator('[data-work-accepted-estimate]');
    await expect(summary).toContainText(estimate.title);await expect(summary).toContainText(en?'Quote amount':'Importe de la cotización');
    await expect(summary).toContainText(en?'USD 24.72':'₡24,72');await expect(summary).not.toContainText(en?'Balance':'Saldo');

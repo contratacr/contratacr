@@ -7,7 +7,7 @@ import {emptyBusiness} from '../../src/lib/pro/business';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 for(const locale of ['es','en'] as const)test(`Tools keep their title and localized loading before access resolves [${locale}]`,async({page,baseURL},testInfo)=>{
- test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const diagnostic=process.env.PRO_NAV_DIAGNOSTIC==='1',navigation:unknown[]=[];
  const safeURL=(value:string)=>{try{const url=new URL(value,baseURL);return url.pathname+url.search;}catch{return 'invalid';}};
  if(diagnostic){

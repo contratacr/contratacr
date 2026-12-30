@@ -14,7 +14,7 @@ import {percentToBp,profitTargetMutationSchema,profitTargetResultSchema,workProf
  */
 const api='/api/pro/work-profitability',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 function copy(en:boolean){return en?{
- title:'Profitability',intro:'What you agreed to charge against what the job costs and is expected to cost until it closes.',
+ title:'Profitability',intro:'What you agreed to charge against what the project costs and is expected to cost until it closes.',
  agreed:'Agreed (before VAT)',agreedAsIs:'Agreed (VAT not itemized)',changes:'Approved changes included',pendingChanges:(n:number,v:string)=>`${n===1?'1 change':n+' changes'} awaiting approval (${v}) are not counted`,
  withProposed:'Projected margin if the changes awaiting approval are accepted',withProposedNote:'Adds only their price. Their extra cost counts once it is recorded as a cost or a purchase order.',
  estimatedCost:'Estimated cost (budget)',estimatedMargin:'Estimated margin',actual:'Real cost',committed:'Committed in purchase orders',allowances:'Allowances still to choose',
@@ -23,7 +23,7 @@ function copy(en:boolean){return en?{
  target:'Minimum margin for the alert',save:'Save',saving:'Saving…',invalid:'Enter a percentage between 0 and 100.',saved:'Minimum margin saved.',
  conflict:'The setting changed. Reloaded: review and try again.',failed:'Could not confirm. Retry the same operation: it is never applied twice.',retry:'Retry the same operation',
  loadError:'Could not calculate the profitability.',reload:'Retry',loading:'Calculating…',
- alerts:{loss:'The projected cost is above what was agreed: the job is expected to lose money.',low_margin:(p:string)=>`The projected margin (${p}) is below your minimum.`,no_agreed:'There is no agreed amount yet, so the margin cannot be calculated. Accept a quote or set the amount in Costs & payments.',
+ alerts:{loss:'The projected cost is above what was agreed: the project is expected to lose money.',low_margin:(p:string)=>`The projected margin (${p}) is below your minimum.`,no_agreed:'There is no agreed amount yet, so the margin cannot be calculated. Accept a quote or set the amount in Costs & payments.',
   cost_over_estimate:'The projected cost is above the estimated cost of the budget.',over_lines:(n:number)=>n===1?'1 budget line is expected to exceed its planned cost.':`${n} budget lines are expected to exceed their planned cost.`,incomplete:'Some time has no hourly cost, so the real cost is incomplete.'},
 }:{
  title:'Rentabilidad',intro:'Lo que acordó cobrar frente a lo que cuesta el proyecto y lo que se espera que cueste hasta cerrarlo.',

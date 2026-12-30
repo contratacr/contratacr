@@ -29,12 +29,15 @@ export function JobWorkspace({aside,files,subs,overview,summary,contracts,estima
  // Activity history: read-only, owned here (needs only the job id). Offered with the job overview (the
  // independent Pro space), like the other project sections.
  const activity=workId&&overview!=null?<WorkActivity workId={workId} blocked={blocked}/>:null;
+ // The project keeps visited panels mounted: these read-only cards are read again each time «Resumen» opens, so a task or
+ // checklist changed in another section never shows its old state here.
+ const enResumen=requested==='overview';
  // «Resumen» gathers what the project screen used to pile up: customer, money, dates, tasks, latest changes and pending items.
- const resumen=overview!=null?<div className="space-y-4">{aside}{overview}{workId&&schedule!=null&&<WorkUpcoming workId={workId} blocked={blocked}/>}
+ const resumen=overview!=null?<div className="space-y-4">{aside}{overview}{enResumen&&<>{workId&&schedule!=null&&<WorkUpcoming workId={workId} blocked={blocked}/>}
 {workId&&tasks!=null&&<WorkTasksSummary workId={workId} blocked={blocked}/>}
 {workId&&updates!=null&&<WorkUpdatesSummary workId={workId} blocked={blocked}/>}
 {workId&&<WorkActivitySummary workId={workId} blocked={blocked}/>}
-{workId&&delivery!=null&&<JobChecklistSummary workId={workId} blocked={blocked} hideEmpty={tasks!=null}/>}</div>:null;
+{workId&&delivery!=null&&<JobChecklistSummary workId={workId} blocked={blocked} hideEmpty={tasks!=null}/>}</>}</div>:null;
  // «Modo sencillo» (2026-12-16): the business can hide the construction sections; nothing is unmounted from data.
  // A section the mode hides leaves the menu only: its address (an old link, a notice) still opens it.
  const present=views.filter(view=>({summary,overview:resumen,activity,contracts,estimates,allowances,selections,moodboards,takeoffs,bids,schedule,tasks,updates,files,subs,messages,costs,budget,time,orders,invoices,credits,changes,delivery,client,notes,details})[view]!=null),available=present.filter(view=>!hiddenViews?.includes(view));
@@ -68,7 +71,7 @@ export function JobWorkspace({aside,files,subs,overview,summary,contracts,estima
   <div ref={root} data-job-workspace-content className="min-w-0 space-y-5">
   {views.map(view=>(visited.has(view)||view===active)&&<div key={view} id={`${id}-${view}`} hidden={view!==active} role="region" aria-label={labels[view]} className="min-w-0 space-y-5">{panels[view]}</div>)}
   </div>
-  {groups.length>0&&<nav data-job-workspace-nav hidden={active!=='summary'} aria-label={en?'Job workspace':'Gestión del proyecto'} className="min-w-0 space-y-5">
+  {groups.length>0&&<nav data-job-workspace-nav hidden={active!=='summary'} aria-label={en?'Project workspace':'Gestión del proyecto'} className="min-w-0 space-y-5">
    {groups.map(group=><div key={group.label??'top'} data-job-workspace-group={group.label??'overview'} className="min-w-0 space-y-2">
     {group.label&&<h3 data-job-workspace-group-label className="text-[15px] font-extrabold text-[#162543]">{group.label}</h3>}
     {group.views.map(view=>{const Icon=ICONS[view];return <button key={view} type="button" data-job-main={['tasks','schedule','estimates','invoices','costs','files','updates'].includes(view)?'':undefined} aria-current={view===active?'page':undefined} aria-controls={`${id}-${view}`} disabled={blocked} onClick={()=>pushProParams({vistaTrabajo:view})} className={TOOLS_ROW+' disabled:opacity-50'}>

@@ -27,12 +27,12 @@ const fmt=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',
 
 function copy(en:boolean){
  return en?{
-  title:'Punch list',intro:'Closing items to finish before handing over the job. Each item is also a job task.',counter:(d:number,t:number)=>`${d} of ${t} completed`,
+  title:'Punch list',intro:'Closing items to finish before handing over the project. Each item is also a project task.',counter:(d:number,t:number)=>`${d} of ${t} completed`,
   create:'New punch item',move:'Move a task here',moveLabel:'Open task',moveButton:'Add to punch list',noCandidates:'There are no open tasks to move.',
   all:'All',open:'Pending',done:'Completed',statusOpen:'Pending',statusDone:'Completed',filterLabel:'Filter punch list',edit:'Edit',complete:'Mark completed',reopen:'Reopen',archive:'Archive',more:'More options',
   formNew:'New punch item',formEdit:'Edit punch item',item:'Item',due:'Due date (optional)',assignee:'Responsible (optional)',assigneeHelp:'Internal reference only; no invitations are sent.',notes:'Internal notes (optional)',
-  photo:'Photo from job files (optional)',noPhoto:'No photo',photoHelp:'Upload photos in Updates › Job files; JPEG files appear here.',photoRequired:'Require a photo before completing',photoNeeded:'Add a photo before completing this item.',
-  save:'Save',saving:'Saving…',cancel:'Cancel',saved:'Punch item saved.',empty:'No punch items yet. Add the details to fix or check before handing over the job.',emptyFilter:'No items in this view.',
+  photo:'Photo from project files (optional)',noPhoto:'No photo',photoHelp:'Upload photos in Updates › Project files; JPEG files appear here.',photoRequired:'Require a photo before completing',photoNeeded:'Add a photo before completing this item.',
+  save:'Save',saving:'Saving…',cancel:'Cancel',saved:'Punch item saved.',empty:'No punch items yet. Add the details to fix or check before handing over the project.',emptyFilter:'No items in this view.',
   overdue:'Overdue',loading:'Loading punch list…',loadError:'Could not load the punch list.',retry:'Retry',conflict:'The item changed in another window. Reload before saving again.',reload:'Reload',
   uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',retrySame:'Retry the same save',failed:'It was not saved. Review the data.',
   leave:'Save or cancel the punch item before leaving.',shared:'Visible in the customer view',notShared:'Not shared with the customer',configureShare:'Configure customer view',

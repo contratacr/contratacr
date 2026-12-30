@@ -30,12 +30,12 @@ function copy(en:boolean){
  return en?{
   title:'Create project',intro:'The project appears in Projects and in Appointments. You can add dates now or later.',
   customer:'Customer',
-  service:'Project or service name',start:'Start (optional) · Costa Rica time',end:'End (optional) · Costa Rica time',datesHint:'Leave both dates blank if the job is not scheduled yet.',
+  service:'Project or service name',start:'Start (optional) · Costa Rica time',end:'End (optional) · Costa Rica time',datesHint:'Leave both dates blank if the project is not scheduled yet.',
   submit:'Create project',saving:'Creating project…',cancel:'Cancel',close:'Close',retry:'Retry',
   missingCustomer:'Choose a customer.',missingService:'Enter the project or service name.',
   dates:'Enter both the start and end, with the end after the start, or leave both blank.',
   conflict:'Your data changed while saving. Nothing was duplicated. Retry to create the project with the latest data.',
-  invalid:'Check the customer, name and dates. The time may overlap another job.',
+  invalid:'Check the customer, name and dates. The time may overlap another project.',
   uncertain:'Could not confirm whether the project was created. Try again.',
   failed:'Could not create the project. Retry.',
  }:{
@@ -94,9 +94,9 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
     <CatalogSelect kind="clients" label={c.customer} name="clientId" required disabled={busy} value={draft.client?.id??''} selected={draft.client??undefined} onChange={row=>update({client:row??null})}/>
     <InlineCustomerCreate actor={accountId} disabled={busy} onBusy={setCustomerBusy} onCreated={client=>update({client})}/>
    </div>
-   <label className="block text-sm font-medium text-[#374151]">{c.service}<span className="mt-1 block font-normal"><Input name="service" required maxLength={160} disabled={busy} value={draft.service} onChange={event=>update({service:event.target.value})}/></span></label>
+   <label className="block text-sm font-medium text-[#374151]">{c.service} <span aria-hidden className="text-red-500">*</span><span className="mt-1 block font-normal"><Input name="service" aria-label={c.service} required maxLength={160} disabled={busy} value={draft.service} onChange={event=>update({service:event.target.value})}/></span></label>
    <ProMoreOptions siempre defaultOpen={!!draft.start||!!draft.end}>
-    <fieldset disabled={busy} className="m-0 min-w-0 space-y-4 border-0 p-0">
+    <fieldset disabled={busy} className="mx-0 mt-0 min-w-0 space-y-4 border-0 p-0">
      <CrDateTimeField name="start" label={c.start} defaultValue={draft.start} onCommit={()=>update({start:written('start')})}/>
      <CrDateTimeField name="end" label={c.end} defaultValue={draft.end} onCommit={()=>update({end:written('end')})}/>
     </fieldset>

@@ -59,7 +59,7 @@ for(const language of ['es','en'] as const)test(`Round 4A: overview widgets, rea
   const errors=collectPageErrors(page);
   client=await customer(browser,'r4a-client','Clienta R4A '+id);stranger=await customer(browser,'r4a-stranger','Persona Ajena '+id);
   // (1) Empty job first: every widget has its own empty state.
-  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'overview'}));
   const overview=page.locator('[data-work-overview]');await expect(overview).toBeVisible({timeout:90000});
   const widget=(name:string)=>overview.locator(`[data-work-overview-widget="${name}"]`);
   await expect(widget('client').locator('[data-work-overview-link]')).toHaveAttribute('data-work-overview-link','none',{timeout:60000});
@@ -77,7 +77,8 @@ for(const language of ['es','en'] as const)test(`Round 4A: overview widgets, rea
 
   // (1) Overview with data; one widget failing does not hide the others and retries alone.
   let failActivity=true;
-  await page.route('**/api/pro/work-overview?*',route=>{const url=new URL(route.request().url());if(failActivity&&url.searchParams.get('part')==='activity')return route.fulfill({status:500,body:'{}'});return route.continue();});
+  await page.route('**/api/pro/work-overview?*',route=>{const url=new URL(route.request().url());const parts=url.searchParams.get('parts')?.split(',')??[];if(!failActivity||!parts.includes('activity'))return route.continue();if(parts.length===1)return route.fulfill({status:500,body:'{}'});// One request carries every widget: the part that fails is the one that is missing in the answer.
+   url.searchParams.set('parts',parts.filter(part=>part!=='activity').join(','));return route.continue({url:url.toString()});});
   await page.reload();await expect(overview).toBeVisible({timeout:90000});
   await expect(widget('activity').locator('[data-work-overview-error]')).toBeVisible({timeout:60000});
   await expect(widget('finance').locator('[data-work-overview-invoiced]')).toHaveText(en?'₡600,000':'₡600.000',{timeout:60000});
@@ -93,7 +94,7 @@ for(const language of ['es','en'] as const)test(`Round 4A: overview widgets, rea
   await page.unroute('**/api/pro/work-overview?*');
   // Same balance as the customer record (single formula).
   /* Closing round: first request to this route compiles it on the dev server (>15 s on a fresh server). */const balance=await page.request.get(origin+'/api/pro/client-balance?'+new URLSearchParams({workId:f.workId}),{timeout:120000});expect((await balance.json()).customerBalanceCents).toBe(110000000);
-  const columns=await overview.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length);expect(columns).toBe(isMobile(page)?1:(page.viewportSize()!.width>=1280?3:2));
+  const columns=await overview.evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length);expect(columns).toBe(isMobile(page)?1:2);
   await expectNoHorizontalOverflow(page);await overview.scrollIntoViewIfNeeded();await shot(page,`r4a-overview-${language}`,project,true);
   await widget('open').locator('[data-work-overview-open="quotes"]').click();await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)estimates(?:[?&]|$)/);
 
@@ -101,7 +102,7 @@ for(const language of ['es','en'] as const)test(`Round 4A: overview widgets, rea
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'client'}));
   const editor=page.locator('[data-client-dashboard-editor]');await expect(editor).toBeVisible({timeout:90000});
   const financesSwitch=editor.locator('[data-client-dashboard-section="showFinances"]');await expect(financesSwitch).not.toBeChecked();
-  await expect(editor).toContainText(en?'Off by default. Shows the shared quotes, the invoices':'Apagada por defecto. Muestra las cotizaciones compartidas, los cobros');
+  await expect(editor).toContainText(en?'Shows the shared quotes, the invoices':'Muestra las cotizaciones compartidas, los cobros');
   const update=crypto.randomUUID();
   expect((await page.request.post(origin+'/api/pro/work-updates',{headers:headersFor(f.owner),data:{action:'create',workId:f.workId,entryId:update,actionId:crypto.randomUUID(),revision:0,title:'Demolición lista R4A',text:'R4A_SHARED_UPDATE'}})).status()).toBe(200);
   expect((await page.request.post(origin+'/api/pro/work-updates',{headers:headersFor(f.owner),data:{action:'publish',workId:f.workId,entryId:update,actionId:crypto.randomUUID(),revision:1,recipientId:client.account.id}})).status()).toBe(200);

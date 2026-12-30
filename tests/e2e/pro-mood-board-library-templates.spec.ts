@@ -14,7 +14,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 // templates panel, applying that own template on another page (undo / redo, then saved), and «Mi biblioteca de imágenes»:
 // a company-file photo and a catalog-item photo copied into the job as private job photos and placed on the board.
 // The API rules of own templates are in pro-board-templates.spec.ts; the layout rules in pro-board-templates-unit.spec.ts.
-const origin='http://127.0.0.1:3185';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const uuid=()=>crypto.randomUUID();
@@ -49,7 +49,7 @@ for(const language of ['es','en'] as const)test(`Idea boards panel: built-in and
   const runtime:string[]=[];onAppPageError(page,message=>runtime.push(message));
   const mobile=(page.viewportSize()?.width??1366)<1024,suffix=`${language}${mobile?'-mobile':''}`;
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'moodboards'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const boards=page.locator('[data-mood-boards]');await expect(boards.getByRole('button',{name:en?'New board':'Nuevo tablero'})).toBeVisible({timeout:60000});
 
   // ---- (a) Built-in template: the first page starts with the Kitchen layout ----

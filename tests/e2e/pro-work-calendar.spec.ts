@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,abrirPlegable} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {adjustPeriodToWorkingDays,crHolidaySuggestions,defaultWorkCalendar,easterSunday,isWorkingDay,mergeExceptions,nearestWorkingDay,workCalendarMutationSchema,workingDaysBetween,type WorkCalendar} from '../../src/lib/pro/work-calendar';
@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Work calendar: owner saves it, 
   // UI: the panel is in the schedule of the job, shows the saved data and saves a new holiday with the suggestion button.
   await gotoOK(page,`${prefix}/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}/schedule`);
   const panel=page.locator('[data-work-calendar]');await expect(panel).toBeVisible({timeout:90000});
-  await panel.locator('summary').click();
+  await abrirPlegable(panel);
   await expect(panel.locator('[data-work-exception="2026-12-25"]')).toBeVisible({timeout:30000});
   await expect(panel.locator('[data-work-day="6"]')).toBeChecked();
   await panel.locator('[data-work-day="6"]').evaluate((el:HTMLInputElement)=>el.click());
