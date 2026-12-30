@@ -62,3 +62,10 @@ test('what follows «para mi cv:» is theirs and stays with the second job',asyn
  const r=await charlaLocal(ruta,['para mi cv: fui guarda de seguridad en un condominio del 2021 al 2024','y tambien hice de chofer','escribalo ya porfa']);
  assert.match(r[2],/guarda de seguridad en un condominio[\s\S]*Hice de chofer/);
 });
+test('a conversion that also changes the account is not converted as it was',()=>{
+ const h=[{role:'user',content:'pintura $320 y escombros $90'},{role:'assistant',content:'Total: $410'}];
+ for(const q of ['paselo a colones a 505 y quitele los $90 de escombros','en colones a 505 mas $20 de envio','en colones a 505 con 10% de descuento','quite los escombros y paselo a colones','in colones at 505 without the debris','in colones at 500 plus $20 shipping','in colones at 500 with 5% off'])assert.equal(aColones(q,h,/in colones/.test(q)?'en':'es',()=>null),null,q);
+ assert.equal(aColones('a 505 pero quite los escombros',[...h,{role:'assistant',content:'¿A cuánto quiere el tipo de cambio? Con ese dato le paso $410 a colones.'}],'es',()=>null),null);
+ assert.match(aColones('en colones a 505 mas iva',h,'es',()=>null),/₡207\.050[\s\S]*13 %/);
+ assert.match(aColones('paselo a colones a 505',[...h,{role:'user',content:'quite los escombros'},{role:'assistant',content:'Listo, eso queda fuera.'}],'es',()=>'Total: $410'),/necesito el total en dólares/);
+});

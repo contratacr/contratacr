@@ -2683,9 +2683,9 @@ Antes `c9e69669`. 12 conversaciones nuevas (`charlas/ronda122-2026-12-29.json`) 
 
 - Iguales en las dos versiones: 16 de 28 apagado y 20 de 28 encendido.
 - La reserva encendida bajó por una sola: la corrección del segundo oficio dejaba "Escazú,." en el currículum. Corregido después de la nota y visto de nuevo, sin volver a calificar.
-- También después de la nota, sin volver a calificar: tipo de cambio dicho suelto ("mi banco dice 503"), más formas de dictar, "primero el nombre:", lo que sigue a "para mi cv:" y que los adelantos sigan como antes. La reserva ya no cuenta como no vista.
+- También después de la nota, sin volver a calificar: tipo de cambio dicho suelto ("mi banco dice 503"), más formas de dictar, "primero el nombre:", lo que sigue a "para mi cv:" que los adelantos sigan como antes, y que una conversión que además cambia la cuenta ("y quite los escombros", "más el envío", "con 10 % de descuento") no se convierta con el monto viejo ni con el suelto. La reserva ya no cuenta como no vista.
 - Charlas anteriores sin modelo (2 815 conversaciones, 6 755 turnos): en cada orden cambian 14 turnos, todos de colones, dictado y un trabajo de niñera que antes se perdía.
-- Pruebas: 1 881 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien. El tamaño del Worker aux no se midió (tres módulos pequeños).
+- Pruebas: 1 882 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien. El tamaño del Worker aux no se midió (tres módulos pequeños).
 
 ### Abierto
 - Montos mezclados en dólares y colones con un tipo de cambio dicho no se convierten.
