@@ -9,6 +9,6 @@ function arbol(k, v) {
 const NO = ["select", "order", "limit", "offset"], de = (p) => [...p].filter(([k]) => !NO.includes(k)).map(([k, v]) => arbol(k, v));
 const lit = (s) => `'${s.replaceAll("'", "''")}'`;
 const sql = (x) => (x.and || x.or ? `(${(x.and ?? x.or).map(sql).join(x.and ? " and " : " or ")})` : `(${x.no ? "not " : ""}${((c) => (x.op === "is" ? `${c} is ${x.vs[0]}` : x.op === "in" ? `${c}::text in(${x.vs.map(lit).join(",")})` : `${c}${SIGNO[x.op]}${lit(x.vs[0])}`))(x.col.replace(/->>(\w+)$/, "->>'$1'"))})`);
-const cumple = (x, r) => { if (x.and) return x.and.every((y) => cumple(y, r)); if (x.or) return x.or.some((y) => cumple(y, r)); const [c, k] = x.col.split("->>"), v = k ? r[c]?.[k] ?? null : r[c]; return (x.op === "is" ? String(v) === x.vs[0] : v !== null && x.vs.includes(String(v))) !== x.no; };
+const cumple = (x, r) => { if (x.and) return x.and.every((y) => cumple(y, r)); if (x.or) return x.or.some((y) => cumple(y, r)); const [c, k] = x.col.split("->>"), v = k ? r[c]?.[k] ?? null : r[c]; return (x.op === "is" ? String(v) === x.vs[0] : v !== null && (x.op === "gt" ? (Date.parse(v) || v) > (Date.parse(x.vs[0]) || x.vs[0]) : x.vs.includes(String(v)))) !== x.no; };
 export const enSql = (p) => de(p).map(sql).join(" and ") || "true";
 export const filtra = (p, rows) => { const all = de(p); return rows.filter((r) => all.every((x) => cumple(x, r))); };

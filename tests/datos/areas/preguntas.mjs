@@ -3,8 +3,8 @@ import { ANA, EVA, LUIS } from "../_llamadas.mjs";
 import { uid } from "../_motor.mjs";
 
 const Q = (n) => uid(1500 + n), R = (n) => uid(1600 + n), A = (n) => uid(1700 + n), D = (n) => uid(1800 + n), JEFE = uid(4), t = (name, f, who = "sitio") => [`pregunta: ${name}`, who, f], hoy = (h) => new Date(Date.now() - h * 3_600_000).toISOString();
-/** ANA manages soda-uno; LUIS works in her team and may publish, EVA may not. Both are asked of Supabase. */
-export const FUERA = ["dir_place_managers", "pro_company_members"];
+/** ANA manages soda-uno; LUIS works in her team and may publish, EVA may not. Both are asked of Supabase; who manages is also in a copy, to show. */
+export const FUERA = ["pro_company_members"];
 export const AJENAS = {
   dir_place_managers: [[1, 101, ANA, "active"], [2, 102, ANA, "revoked"], [3, 104, JEFE, "active"]].map(([n, p, user_id, status]) => ({ id: uid(1900 + n), place_id: uid(p), user_id, role: "owner", status, granted_by: ANA })),
   pro_company_members: [[1, LUIS, "manager"], [2, EVA, "member"]].map(([n, member_user_id, role]) => ({ id: uid(1950 + n), owner_id: ANA, member_user_id, role, active: true })),
