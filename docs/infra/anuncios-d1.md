@@ -21,6 +21,15 @@ Fecha: 2026-12-24. Grupo 9 de `resenas-d1.md`. **Apagado por defecto.** Mismo di
 
 No necesita otra área. Lo que la copia no conoce se pregunta a Supabase, que decide: por eso un código inexistente sigue costando una consulta.
 
+**Que el vendedor publique y corrija primero en D1: sin construir, con la decisión recomendada (2026-12-30).** Lleva datos que no pueden ir sin cifrar (ubicación exacta, placa, VIN, plano y folio), y su ruta corre en el Worker auxiliar, que no tiene la base cifrada. **Se recomienda pasar la ruta al principal, no darle la base cifrada al auxiliar:**
+
+- La clave queda en un solo Worker, como hoy. Una prueba lo exige.
+- Lo que se pasa es poco: `/api/pro/dir-listings`, unos 7 KB, sin librerías pesadas. El auxiliar es el que menos espacio libre tiene.
+- Las fotos (`/api/pro/dir-listing-photos`) se quedan en el auxiliar: no llevan esos datos.
+- La ruta nueva iría en `/api/negocio/anuncios`, porque todo `/api/pro` va al auxiliar, y la vieja se deja un tiempo para las pantallas ya abiertas.
+
+No corre prisa: la sección está apagada en producción. Conviene hacerlo cuando se decida encenderla.
+
 ## 2. Piezas
 
 Puerta: `src/lib/directory/d1/listings.ts`. Lecturas: `listings-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0010_listings.sql`. SQL: `supabase/migrations/818_listing_copies.sql`, después de la 814; no depende de la 815, la 816 ni la 817. No cambia ninguna tabla ni agrega preguntas por minuto. Sin la 818 o la 0010, esta área no copia y contesta Supabase.

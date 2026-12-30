@@ -44,7 +44,7 @@ Un `_db_no` puede salir de una llave repetida con otro texto; cualquier otro hay
 
 ## 5. Pruebas
 
-`node --test tests/direct-chat/soporte-primero-d1.test.mjs` (12), con las rutas y el SQL reales en memoria: iguales con todo apagado, en `0`, comparando y encendido; sin respuesta, en orden, y respuesta perdida; con cuenta, sin ella y con archivos; otra cuenta, sin sesión y una fila pasada a otra persona; rechazo tardío; volver con algo en espera; dos toques; cuenta eliminada; sin base, llave, 0006 ni 961.
+`node --test tests/direct-chat/soporte-primero-d1.test.mjs` (13), con las rutas y el SQL reales en memoria: iguales con todo apagado, en `0`, comparando y encendido; sin respuesta, en orden, y respuesta perdida; con cuenta, sin ella y con archivos; otra cuenta, sin sesión y una fila pasada a otra persona; rechazo tardío; volver con algo en espera; dos toques; cuenta eliminada; sin base, llave, 0006 ni 961.
 
 **Sin comprobar:** nada alojado; las pantallas en un teléfono; un correo de verdad.
 

@@ -12,12 +12,12 @@ import {keysOf,openText,sealText,type Keys} from './seal';
 
 // What a person saves with contact details in it, first in the encrypted base and then in Supabase (docs/infra/negocio-primero-d1.md): a business that is created or corrected, a claim, a table that is booked (docs/infra/reservas-primero-d1.md), and what is written to support (docs/infra/soporte-primero-d1.md).
 // The whole call is sealed, sent at once, and leaves with the answer of Supabase; only when Supabase does not answer it waits, and whoever saved it is told that it was saved. Supabase goes on
-// knowing: the same function as always decides, with the receipt of `act`, so that sent twice it is done once (955, 960 and 961).
+// knowing: the same function as always decides, with the receipt of `act`, so that sent twice it is done once (955, 960, 961 and 963).
 // Nothing of what it says goes to a log, and nothing is worked out from it outside the seal. `actor` always comes from the session.
 type Rpc=Pick<SupabaseClient,'rpc'>;
 type Admin=Pick<SupabaseClient,'rpc'|'from'>;
 export type Wrong={code?:string;hint?:string;message:string};
-export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed'|'dir_reservation_request'|'dir_reservation_decide'|'support_open_once'|'support_reply_once';
+export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed'|'dir_reservation_request'|'dir_reservation_decide'|'support_open_once'|'support_reply_once'|'enqueue_email_delivery';
 type Said={call:Call;input:Record<string,unknown>;/** What whoever saved it was told. */answer:unknown;/** The business, to tell them later if it is refused. */name:string|null;/** What is needed to finish or to tell it later, and Supabase does not get. */more?:Record<string,unknown>};
 export type Waiting=Said&{actor:string;act:string;item:string};
 type Row={actor:string;act:string;part:Part;item:string;key_name:string;sealed:string;at:number;next_at:number;tries:number;lease:number;refused:number;/** 0005: they already know that it was refused, and it only stays for its private link. */told?:number;/** 0005: Supabase has it, and what follows from it is still to be done (after.ts). */arrived?:number};
@@ -42,10 +42,10 @@ const inTime=<T>(p:Promise<T>)=>withPromiseTimeout(p,DB_MS,'sealed-writes-timeou
 const noted=(what:string,e?:unknown)=>console.error('[sealed]',what,e instanceof Error?e.name:'');// never a detail: it could carry a contact
 /** The copies that each one changes. */
 const AREAS:Record<Call,()=>Area[]>={dir_place_owner_create:()=>['resenas','negocio','reclamos'],dir_place_mutate:()=>['resenas','negocio'],dir_claim_open_reviewed:()=>['resenas','negocio','reclamos'],
- dir_reservation_request:()=>['contactos'],dir_reservation_decide:()=>['contactos'],support_open_once:()=>['estados'],support_reply_once:()=>['estados'],
+ dir_reservation_request:()=>['contactos'],dir_reservation_decide:()=>['contactos'],support_open_once:()=>['estados'],support_reply_once:()=>['estados'],enqueue_email_delivery:()=>[],
  dir_owner_place_update:()=>areaWasFirst('horarios')?['negocio','horarios']:['negocio']};
 /** The function that receives each one, when it is not that of 955. */
-const DOOR:Partial<Record<Call,string>>={dir_reservation_request:'dir_first_apply_reservation',dir_reservation_decide:'dir_first_apply_reservation',support_open_once:'support_first_apply',support_reply_once:'support_first_apply'};
+const DOOR:Partial<Record<Call,string>>={dir_reservation_request:'dir_first_apply_reservation',dir_reservation_decide:'dir_first_apply_reservation',support_open_once:'support_first_apply',support_reply_once:'support_first_apply',enqueue_email_delivery:'mail_first_apply'};
 
 type Base={db:D1Database;keys:Keys};
 async function base():Promise<Base|null>{
@@ -62,7 +62,7 @@ async function ask(admin:Rpc,w:Pick<Waiting,'actor'|'call'|'input'>):Promise<Sen
   if(r.error)return{how:r.error.code==='PGRST202'||r.error.code==='42883'?'missing':'later'};
   const a=r.data as {ok?:unknown;result?:unknown;code?:string;hint?:string|null;message?:string}|null;
   // Copied now. Before the call the copies are not held back, as writeArea does: without an answer, the next person could not be judged by them; what waits is shown to whoever saved it.
-  if(a?.ok===true){await refreshAreas(...AREAS[w.call]());return{how:'done',data:a.result};}
+  if(a?.ok===true){const areas=AREAS[w.call]();if(areas.length)await refreshAreas(...areas);return{how:'done',data:a.result};}
   return a?.ok===false?{how:'no',error:{code:a.code===DATABASE_CONFLICT_CODE?CONFLICT_CODE:a.code,hint:a.hint??undefined,message:a.message??'refused'}}:{how:'later'};
  }catch{return{how:'later'};}
 }
@@ -148,6 +148,26 @@ export async function firstHere<T>(w:Write<T>):Promise<Outcome<T>>{
  return{data:ruled.answer,waits:true};
 }
 
+/** Of what nobody waits for on a screen (an e-mail): at most these, and none bigger than what a row holds. */
+const KEPT=500,LARGEST=1_000_000;
+/** Keeps what Supabase did not take, to be sent later by the job of every minute (docs/infra/correo-do.md, section 8). Only while its switch is in `1`. False: it was not kept. */
+export async function keepSealed(w:Said&{part:Part;actor:string;act:string;item:string}):Promise<boolean>{
+ if(process.env[PARTS[w.part]]!=='1')return false;
+ try{
+  const b=await base();if(!b)return false;
+  const {call,input,answer,name,more}=w,{key,sealed}=await sealText(b.keys,`write:${w.part}`,`${w.act}:${w.item}`,w.actor,JSON.stringify({call,input,answer,name,more}));if(sealed.length>LARGEST)return false;
+  await inTime(b.db.prepare(`insert into sealed_writes(actor,act,part,item,key_name,sealed,at,next_at) select ?1,?2,?3,?4,?5,?6,?7,?7
+   where exists(select 1 from contact_state where k=?8 and v='1') and(select count(*) from sealed_writes where part=?3)<${KEPT} on conflict(actor,act) do nothing`).bind(w.actor,w.act,w.part,w.item,key,sealed,Date.now(),`first:${w.part}`).run());
+  return !!await one(b.db,w.actor,w.act);
+ }catch(e){noted('keep',e);return false;}
+}
+/** Before an account is deleted: the e-mails for its address that Supabase does not have yet. One that does not open cannot be sent either. */
+export async function forgetKeptMail(address:string):Promise<void>{
+ const b=await base();if(!b)return;
+ const {results}=await b.db.prepare("select * from sealed_writes where part='mail'").bind().all<Row>().catch(e=>{if(/no such table/i.test(String(e)))return{results:[] as Row[]};throw e;});
+ for(const r of results)if(await opened(b.keys,r).then(w=>w.input.recipient===address.trim().toLowerCase(),()=>false))await b.db.prepare('delete from sealed_writes where actor=?1 and act=?2').bind(r.actor,r.act).run();
+}
+
 /** What waits of a business, before something else is done with it: false, it could not be sent now. */
 export async function settleItem(item:string):Promise<boolean>{
  const b=await base();if(!b)return true;
@@ -203,6 +223,8 @@ export async function drainSealed(admin:Admin,afterOf:(part:Part)=>Promise<After
    let refused=r.refused===1;
    if(!refused){
     const sent=r.arrived?await repeat(b,admin,r):await deliver(b,admin,r,false);
+    // It goes behind another: it does not take the place of what can be sent.
+    if(sent.how==='busy'){await b.db.prepare('update sealed_writes set next_at=?3 where actor=?1 and act=?2 and lease<=?4').bind(r.actor,r.act,Date.now()+MINUTE,Date.now()).run();continue;}
     if(sent.how==='done'&&DOOR[(await opened(b.keys,r)).call]){
      const told=await(await afterOf(r.part))?.arrived(admin,await opened(b.keys,r),sent.data).catch(e=>{noted('after',e);return false;});
      if(told||Date.now()-r.at>TELL_MS){await drop(b.db,r);done++;}else await b.db.prepare('update sealed_writes set lease=0,next_at=?3 where actor=?1 and act=?2').bind(r.actor,r.act,Date.now()+MINUTE).run();

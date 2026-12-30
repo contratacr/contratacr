@@ -25,7 +25,7 @@ const bundle = bundler({
   "@/lib/notifications/avisar": "export const avisar=async(_db,n)=>{globalThis.__notices.push([n.user_id,n.data.no_se_guardo,n.data.link]);return{error:null};};export const empujarGuardado=async()=>{};",
   "@/lib/files": "export const fileBucket=()=>({upload:async(path)=>{globalThis.__files.push(path);return{error:null};},createSignedUrl:async()=>({data:null})});",
   "@/lib/moderation/files": "export const scanUpload=async()=>{},quarantinedPaths=async()=>new Set();", "@/lib/moderation/admin": "export const getSupportAdmin=async()=>null;",
-  "@/lib/directory/reserva-primero": "", "@/lib/directory/d1": "export const renewDirectoryPlace=async()=>{};",
+  "@/lib/directory/reserva-primero": "", "@/lib/directory/d1": "export const renewDirectoryPlace=async()=>{},directoryDatabase=async()=>null;",
 });
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as after from './src/lib/contact/after';export {forgetPerson} from './src/lib/contact/door';export * as contact from './src/app/api/contact/route';export * as support from './src/app/api/support/route';export * as files from './src/app/api/support/adjuntos/route';`;
 let app = await bundle(SOURCE);
@@ -108,7 +108,7 @@ test("Supabase does not answer: the case is kept, its owner sees it and goes on 
   s.asked.length = 0; const a = await say(ANA, K, "Primero", next(), { attachments: [file(K)] }), c = await say(ANA, K, "Segundo"); assert.deepEqual([a.status, a.body.status, a.body.message.body, a.body.message.attachments[0].url, c.status], [200, "open", "Primero", "signed", 200]); assert.equal(asked("support_first_apply"), 0); assert.equal(waits().length, 3); none();
   const seen = await see(ANA, K); assert.deepEqual(seen.body.messages.map((m) => m.body), [SECRET, "Lo recibimos", "Primero", "Segundo"]);
   // The last one cannot go before the others, even when it is its turn.
-  globalThis.__sealed.sql.exec("update sealed_writes set next_at=0 where tries=1"); globalThis.__sealed.sql.exec("update sealed_writes set next_at=9e15 where act='" + K + "'"); await drain(); assert.equal((await thread(K)).length, 0);
+  globalThis.__sealed.sql.exec("update sealed_writes set next_at=0"); globalThis.__sealed.sql.exec("update sealed_writes set next_at=9e15 where act='" + K + "'"); await drain(); assert.equal((await thread(K)).length, 0);
   age(); for (let i = 0; i < 4; i++) { await drain(); age(); }
   assert.deepEqual(sealed("select * from sealed_writes"), []); assert.deepEqual(await thread(K), [["user", "Persona 1", SECRET, []], ["admin", "Soporte ContrataCR", "Lo recibimos", []], ["user", "Persona 1", "Primero", ["foto.png"]], ["user", "Persona 1", "Segundo", []]]);
   const [row] = await many("select user_id,email,case_number from support_tickets where id=$1", [K]); assert.deepEqual([row.user_id, row.email], [ANA, MAIL(ANA)]); assert.ok(row.case_number);
@@ -156,6 +156,13 @@ test("going back with something that waits: it is sent before the next one, and 
     await start(); await on(); s.next = ["down"]; await say(ANA, C(1), "Uno"); back(); assert.deepEqual((await see(ANA, C(1))).body.messages.map((m) => m.body), ["Listo", "Uno"]);
     s.next = ["down"]; age(); assert.equal((await say(ANA, C(1), "Dos")).status, 503, "off, nothing else is left waiting"); age(); assert.equal((await say(ANA, C(1), "Dos")).status, 200); assert.deepEqual((await thread(C(1))).map((m) => m[2]), ["Listo", "Uno", "Dos"]); assert.deepEqual(waits(), []);
   }
+});
+
+test("many that go behind others do not leave out what can be sent", async () => {
+  await on(); globalThis.__sealed.sql.exec("delete from sealed_writes"); for (const who of [ANA, LUIS, EVA]) { const K = next(); s.next = ["down"]; await open(who, K); for (let i = 0; i < 9; i++) await say(who, K, `Mensaje ${i}`); } assert.equal(waits().length, 30);
+  // The heads are due after all the others, and only twenty are looked at each time.
+  globalThis.__sealed.sql.exec("update sealed_writes set lease=0,next_at=case when act=item then 2 else 1 end"); await drain(); await drain(); assert.equal(globalThis.__mail.filter((m) => m[0] === "created").length, 3);
+  for (let i = 0; i < 20; i++) { age(); await drain(); } assert.deepEqual(waits(), []); assert.equal((await many("select count(*)::int n from support_ticket_messages where body like 'Mensaje%'"))[0].n, 27);
 });
 
 test("two taps at once are one", async () => {

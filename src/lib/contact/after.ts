@@ -8,5 +8,7 @@ import type {Part} from './parts';
 const AFTER:Partial<Record<Part,()=>Promise<After>>>={
  reservations:()=>import('@/lib/directory/reserva-primero').then(m=>({arrived:m.reservationArrived,tell:m.tellVisitor,stays:m.staysUntil})),
  support:()=>import('@/lib/support/soporte-primero').then(m=>({arrived:m.caseArrived,tell:m.tellGuest})),
+ // Registered: it goes out now, and if not, with its queue (email-drain). Whoever gives it to one only is still the database.
+ mail:async()=>({arrived:async(_admin,_w,id)=>{if(id)await(await import('@/lib/email/outbox')).processEmailDelivery(String(id));return true;}}),
 };
 export const drainAll=(admin:Pick<SupabaseClient,'rpc'|'from'>):Promise<number>=>drainSealed(admin,async part=>await AFTER[part]?.()??null);

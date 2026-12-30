@@ -5,6 +5,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Correos cuando Supabase no contesta (2026-12-30)
+
+Apagado: nada cambia hasta encender `MAIL_D1_WRITE` (`docs/infra/correo-do.md`, sección 8).
+
+- [ ] Encendido, pedir un correo normal (abrir un caso de soporte): llega uno, igual que siempre.
+- [ ] En el panel, el cupo del día cuenta igual y nunca pasa de 300.
+
 ## Escribir a soporte, primero en Cloudflare (2026-12-30)
 
 Apagado: nada cambia hasta encender `SUPPORT_D1_WRITE` (`docs/infra/soporte-primero-d1.md`).
