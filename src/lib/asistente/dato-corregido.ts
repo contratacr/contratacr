@@ -1,4 +1,5 @@
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {unaVezLeido} from '@/lib/asistente/una-vez';
 
 /**
  * WHAT THEY PUT RIGHT IS THE ONLY ONE THAT COUNTS (28-Dec-2026, round 104). «2 years… actually it was 3», «the paint is 55», «mejor del 6 al 13», «era cocinera, no
@@ -29,7 +30,8 @@ const claves=(x:string)=>x.split(/[^a-z]+/).filter(w=>w.length>3&&!VACIAS.has(w)
 const trozos=(x:string)=>{const out:{x:string;i:number}[]=[];let i=0;for(const m of x.matchAll(/(?:[,.](?!\d)|[;:\n](?!\d))|(?<!\b(?:treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|hundred))\s(?:y|and|mas|plus)\s(?!medi[oa]\b|cuarto\b|a half\b)/g)){out.push({x:x.slice(i,m.index),i});i=m.index!+m[0].length;}out.push({x:x.slice(i),i});return out;};
 const NEGADO=/\b(?:no|not|y no|en vez de|instead of)(?: (?:eran|son|era))? [$₡]?$/,NIEGA=new RegExp(`\\b(?:no|not|en vez de|instead of)(?: (?:eran|son|era))? [$₡]?(${NUMERO}|\\d+)(?: mil)?(?![\\d.,]*\\d| (?!mil)[a-z]{3,})`);
 /** What is counted in a message, with its thing and the words that go next to it. */
-function datosDe(texto:string,turno:number):Dato[]{
+const datosDe=(texto:string,turno:number):Dato[]=>datosLeidos(texto).map(d=>({...d,turno}));
+const datosLeidos=unaVezLeido((texto:string):Dato[]=>{const turno=0;
  let t=llano(texto).replace(/(?<!\d)[2-8]\d{3}[ -]?\d{4}(?!\d)/g,x=>' '.repeat(x.length)).replace(new RegExp(`\\b(${NUMERO}) ((?:horas?|dias?|metros?|semanas?|anos?|hours?|days?|weeks?|years?) )?(?:y medi[oa]|and a half)(?![a-z])`,'g'),(todo,a:string,u:string|undefined,i:number,de:string)=>/\b(?:a las?|las|at) $/.test(de.slice(0,i))?todo:`${num(a)}.5 ${u??''}`);const out:Dato[]=[];
  const tapa=(m:RegExpMatchArray)=>{t=t.slice(0,m.index)+' '.repeat(m[0].length)+t.slice(m.index!+m[0].length);};
  for(const m of [...t.matchAll(FECHAS)]){out.push({d:susMeses(m[0]+/^ de [a-z]+/.exec(t.slice(m.index!+m[0].length))?.[0]),v:Number(m[1]),hasta:Number(m[2]),clase:'fecha',u:'',ws:[],turno});tapa(m);}
@@ -42,7 +44,7 @@ function datosDe(texto:string,turno:number):Dato[]{
   /* «No 14», «not two»: the one they take back, said again. */if(/\b(?:phone|telefono|celular|cedula|cel|whatsapp)\b/.test(p.x)||NEGADO.test(p.x.slice(0,n.index)))continue;
   out.push({d:plata?moneda(p.x.slice(0,n.index),despues):u?'':palabraDeAntes(p.x.slice(0,n.index)),v,...(!plata&&/\b(?:a|en|at|por|for) $/.test(p.x.slice(0,n.index))?{con:true as const}:{}),clase:plata?'plata':'cosa',u,ws:claves(p.x.replace(s,' ')).filter(k=>!u||!(w&&k===w.slice(0,5))),turno});}
  return out;
-}
+},200);
 const CLARA=/^(?:(?:ah|ay|oh|ok|bueno|y) )?no\b(?! (?:se|tengo|hay|le|me|lo|la|es que)\b)|\b(?:perdon|disculpe|sorry|equivoque|equivocad[oa]|quise decir|(?<!le )digo(?! (?:al?|que)\b)|corrijo|correccion|corrige|actually|i mean|i meant|wait|espere|mentira|en realidad|mejor|cambi(?:el[oa]|e)|make it|make that|al final|instead|en vez de)\b/;
 const SE_REPITE=new RegExp(`^(?:[a-z]+ ){0,4}?(?:ser|be|es|era|fue|son|eran|fueron|seran|serian|somos|is|are|was|were|its)(?: (?:solo|solamente|only|just|ahora|now|a|en|at))* (?:[$₡]? ?\\d|${NUMERO} )`);
 const SE_AGREGA=/(?<!nada )\bmas\b(?! bien)|\b(?:otr[oa]s?|tambien|ademas|also|another|other|extra|more|too|plus|luego|despues|antes|before|then|sum[ae]\w*|agreg\w*|add)\b/;
@@ -193,4 +195,4 @@ export function reglaDeCorregidos(suyo:readonly string[],l:L):string{
  return `${xs.length?l==='es'?`\n- La persona corrigió estos datos: ${xs.join('; ')}. Use solo el nuevo, en el texto y en las cuentas, salvo que después haya vuelto al anterior.`:`\n- They corrected these: ${xs.join('; ')}. Use only the new one, in the text and in the sums, unless they went back to the old one later.`:''}${no.length?l==='es'?`\n- Pidió que esto no vaya en el texto: ${no.join(', ')}.`:`\n- They asked to leave this out of the text: ${no.join(', ')}.`:''}`;
 }
 /** «Era cocinera, no salonera»: what they were not says nothing of a job they lacked. */
-export const sinLoQueNoEra=(x:string):string=>x.replace(/(?<=(?<!\p{L})(?:era|fui|soy|de|como|was|am|i'm|as)(?: \p{L}+){1,4}),? (?:y |and )?(?:no|not)(?: (?:de|como|an?|as|una?))? \p{L}{5,}(?=\s*(?:[.,;!]|$))/giu,(m)=>/,/.test(m)?'':m);
+export const sinLoQueNoEra=(x:string):string=>x.replace(/(?=,? (?:y |and )?not? )(?<=(?<!\p{L})(?:era|fui|soy|de|como|was|am|i'm|as)(?: \p{L}+){1,4}),? (?:y |and )?(?:no|not)(?: (?:de|como|an?|as|una?))? \p{L}{5,}(?=\s*(?:[.,;!]|$))/giu,(m)=>/,/.test(m)?'':m);

@@ -5,6 +5,7 @@
  * same thing said another way, or language that claims nothing; and what matters most (warranties, titles, reasons, promises, money back, dates) has to
  * have been said, also when the text is in the other language. Read against 262 real answers of the model of the rounds 69 to 78. Pure.
  */
+import {unaVezLeido} from '@/lib/asistente/una-vez';
 export type Papel='cv'|'carta'|'escrito'|'cotizacion';
 const enLlano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/\s+/g,' ').trim();
 /** What they said is the same for each sentence of the paper: it is read once, not once per sentence. */
@@ -97,14 +98,14 @@ export function sinDiaDeMas(x:string,dichos:readonly string[]):string{
 /** The day and its month, as they were said: [15, 1]. «15/2» is of February, and «3/4» in English can be of two months. */
 const MES_N:Record<string,number>=Object.fromEntries(['ene enero january jan','feb febrero february','mar marzo march','abr abril april apr','mayo may','jun junio june','jul julio july','ago agosto august aug','sep sept setiembre septiembre september','oct octubre october','nov noviembre november','dic diciembre december dec'].flatMap((x,i)=>x.split(' ').map(y=>[y,i+1])));
 const MES='(?:'+Object.keys(MES_N).sort((a,b)=>b.length-a.length).join('|')+')',DIA='(\\d{1,2}|primero|quince|veinte|treinta|diez|cinco)(?:st|nd|rd|th)?',DIA_N:Record<string,number>={primero:1,cinco:5,diez:10,quince:15,veinte:20,treinta:30};
-export function diasConMes(x:string):[number,number][]{
+export const diasConMes=unaVezLeido((x:string):[number,number][]=>{
  const t=llano(x),n=(d:string)=>DIA_N[d]??Number(d),xs:[number,number][]=[];
  for(const m of t.matchAll(new RegExp(`\\b${DIA} (?:de |of |del mes de )?(${MES})\\b`,'g')))xs.push([n(m[1]!),MES_N[m[2]!]!]);
  for(const m of t.matchAll(new RegExp(`\\b(${MES})\\.? (?:the )?${DIA}\\b(?! ?(?:years|anos))`,'g')))xs.push([n(m[2]!),MES_N[m[1]!]!]);
  for(const m of t.matchAll(new RegExp(`\\b(\\d{1,2}) (?:al?|to|y|and|hasta(?: el)?) (?:el )?\\d{1,2} (?:de |of )?(${MES})\\b`,'g')))xs.push([Number(m[1]),MES_N[m[2]!]!]);
  for(const m of t.matchAll(/(?<![\d/])(\d{1,2})[/](\d{1,2})(?:\/(?:20)?\d\d)?(?![\d/])/g)){const a=Number(m[1]),b=Number(m[2]);if(a>12&&a<=31&&b>=1&&b<=12)xs.push([a,b]);else if(b>12&&b<=31&&a>=1)xs.push([b,a]);else if(a>=1&&b>=1&&a<=12&&b<=12&&/\b(?:el|al|del|para|dia|fecha)\b/.test(t))xs.push([a,b]);}
  return xs.filter(([d])=>d>=1&&d<=31);
-}
+},200);
 const DE_FECHA=/^(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|january|february|march|april|june|july|august|september|october|november|december|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)$/;
 const casa=(p:string,w:string)=>p.endsWith('*')?w.startsWith(p.slice(0,-1)):w===p;
 const VOCAL=/[aeiou]$/;
@@ -125,7 +126,7 @@ const NUMERO=new Set([...Object.keys(EN_LETRA),'medio','media','half','mil','tho
 /** «Dos años» is of the years, not of the «dos gemelos»: a time with its unit has to have been said with that unit. */
 const TIEMPO=/\b(\d+|un|una|uno|an?|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten|once|eleven|doce|twelve|quince|fifteen|veinte|twenty|treinta|thirty) ?(anos?|anitos|years?|yrs?|mes(?:es)?|months?|mos?|semanas?|weeks?|dias?|days?|horas?|hours?|hrs?|h)\b/g;
 const unidad=(u:string)=>/^(?:a[n]|y)/.test(u)?'a':/^m/.test(u)?'m':/^(?:s|w)/.test(u)?'s':/^d/.test(u)?'d':'h';
-const tiempos=(t:string)=>new Set([...t.matchAll(TIEMPO)].map(m=>`${EN_LETRA[m[1]!]??Number(m[1])}${unidad(m[2]!)}`));
+const tiempos=unaVezLeido((t:string)=>new Set([...t.matchAll(TIEMPO)].map(m=>`${EN_LETRA[m[1]!]??Number(m[1])}${unidad(m[2]!)}`)),200);
 /** Who had people under them, said of the person and not of «mi jefe» (round 82). */
 const MANDA=/(?<!\b(?:mi|mis|su|sus|el|los|un|al|del|my|our|his|her|their|the|a|with|con|para) )\b(?:jef[ea]|encargad[oa]|supervisora?|gerente|manager|boss|team lead)\b|\b(?:soy|fui|era|como|estuve de|de|am|was|as|been|im) (?:el |la |un |una |the |an? )?(?:\w+ )?(?:jef[ea]|encargad[oa]|supervisora?|gerente|manager|boss|lead)\b|\b(?:supervis(?:o|e|aba|ando|ed|ing)|lider(?:e|aba|o|ando)|dirig(?:i|ia|iendo)|dirijo|managed|managing|i manage|led|leading|leadership|liderazgo|a cargo|in charge)\b/;
 /** Helping somebody is not working there: the piece where they told it says which (round 82). */
@@ -179,7 +180,8 @@ const CAUSA=/\b(?:porque|debido a|ya que|a causa de|por motivos? de|because(?: o
 /** An hour as it is written: «10:30 de la mañana», «2:00 p. m.». The minutes were said as «y media» or not at all. */
 const sinHoras=(x:string)=>x.replace(/\bbest regards\b/g,'regards').replace(/\bbuenas tardes\b/g,'buenas').replace(/\b(\d{1,2}):00\b/g,'$1').replace(/\b(\d{1,2}):30\b/g,'$1').replace(/\b(\d{1,2}):(15|45)\b/g,'$1').replace(/(\d ?)(?:[ap]\.? ?m\b\.?|[ap]\.(?=\s|$))/g,'$1').replace(/(\d ?)de la (?:manana|tarde|noche|madrugada)\b/g,'$1');
 /** Whether it has at least one word of theirs with content: a greeting and a thank you are not a message yet. */
-export function diceAlgo(x:string,dichos:readonly string[]):boolean{const f=[...new Set(llano(dichos.join(' . ')).match(/[a-z0-9]+/g)??[])].filter(w=>w.length>2&&!ENLACE.has(w)),g=[...IGUALES.filter(y=>y.de.some(p=>f.some(w=>casa(p,w)))),...JUNTO.filter(y=>loDice(y.si,llano(dichos.join(' . '))))].map(y=>y.a);return (llano(x).match(/[a-z0-9]{2,}/g)??[]).some(w=>!ENLACE.has(w)&&(/\d/.test(w)||f.some(y=>misma(w,y))||g.some(y=>y.some(p=>casa(p,w)))));}
+const loSuyo=unaVezLeido((todo:string)=>{const f=[...new Set(llano(todo).match(/[a-z0-9]+/g)??[])].filter(w=>w.length>2&&!ENLACE.has(w));return {f,g:[...IGUALES.filter(y=>y.de.some(p=>f.some(w=>casa(p,w)))),...JUNTO.filter(y=>loDice(y.si,llano(todo)))].map(y=>y.a)};},20);
+export function diceAlgo(x:string,dichos:readonly string[]):boolean{const {f,g}=loSuyo(dichos.join(' . '));return (llano(x).match(/[a-z0-9]{2,}/g)??[]).some(w=>!ENLACE.has(w)&&(/\d/.test(w)||f.some(y=>misma(w,y))||g.some(y=>y.some(p=>casa(p,w)))));}
 /** The parts of a line of a quote that they said: «Cambiar la llave, incluye garantía de 6 meses» stays in «Cambiar la llave». null = not even the first. */
 export function parteDicha(x:string,detalle:string):string|null{
  const vale=(y:string)=>!deMas(y,[detalle],'cotizacion').length;if(vale(x))return x;
@@ -187,6 +189,12 @@ export function parteDicha(x:string,detalle:string):string|null{
  for(const p of ps){const y=p.replace(/^[\s,;(]+|[)\s]+$/g,'');if(vale(y))q.push(q.length?p.replace(/\)$/,p.includes('(')?')':''):p);else if(!q.length)return null;}
  return q.join('').trim()||null;
 }
+/** Whether a word is theirs, for one paper: every sentence of it asks the same of the same words. */
+const suyasDe=unaVezLeido((clave:string)=>{
+ const papel=clave.slice(0,clave.indexOf('|')) as Papel,f=clave.slice(clave.indexOf('|')+1),vistas=new Map<string,boolean>();
+ const suyas=[...new Set(f.match(/[a-z0-9ñ]+/g)??[])],grupo=[...IGUALES.filter(g=>(!g.en||g.en.includes(papel))&&g.de.some(p=>suyas.some(w=>casa(p,w)))),...JUNTO.filter(g=>loDice(g.si,f))].map(g=>g.a);
+ return {suya:(w:string):boolean=>{let v=vistas.get(w);if(v===undefined)vistas.set(w,v=suyas.some(y=>misma(w,y))||grupo.some(g=>g.some(p=>casa(p,w))));return v;}};
+},20);
 /** The words with content, the times and the claims of `x` that are not in what they said. Empty = it can stay. */
 export function deMas(x:string,dichos:readonly string[],papel:Papel,/** In the other language only the claims can be compared. */traducido=false):string[]{
  const t=sinHoras(llano(x.replace(/\[[^\]]*\]/g,' '))),f=llano(dichos.join(' . ')),mal:string[]=[];
@@ -199,8 +207,7 @@ export function deMas(x:string,dichos:readonly string[],papel:Papel,/** In the o
  const elidido=(k:string)=>{const n=Number(k.slice(0,-1)),u=k.at(-1);return cada.some(m=>[...m.matchAll(/\b(?:\d+|[a-z]+)\b/g)].some(w=>(EN_LETRA[w[0]]??Number(w[0]))===n&&n>1)&&[...tiempos(m)].some(y=>y.at(-1)===u));};
  for(const k of tiempos(t))if(!suyos.has(k)&&!elidido(k)&&!/^1[dsh]$/.test(k)&&!(k==='1m'&&/\b(?:mes|month)\b/.test(f)))mal.push(k);
  if(traducido||mal.length)return mal;
- const suyas=[...new Set(f.match(/[a-z0-9ñ]+/g)??[])],grupo=[...IGUALES.filter(g=>(!g.en||g.en.includes(papel))&&g.de.some(p=>suyas.some(w=>casa(p,w)))),...JUNTO.filter(g=>loDice(g.si,f))].map(g=>g.a);
- const suya=(w:string)=>suyas.some(y=>misma(w,y))||grupo.some(g=>g.some(p=>casa(p,w)));
+ const {suya}=suyasDe(`${papel}|${f}`);
  /* A few lines for a salon are a letter for a job too. */const deEmpleo=papel==='escrito'&&/\b(?:brete|empleo|vacante|cajer[oa]|trabajo (?:haciendo|de|como|en)|(?:quiero|para|a) (?:entrar|trabajar)|job|hiring|apply\w*|puesto|anterior y|constructora)\b/.test(f);
  const neutra=(w:string)=>ENLACE.has(w)||NUMERO.has(w)||PROPIAS[papel].has(w)||deEmpleo&&PROPIAS.carta.has(w)||papel!=='cotizacion'&&papel!=='cv'&&TRAMITE.has(w);
  /* What matters most was already looked at, with its own words. */const vista=(w:string)=>DELICADO.some(d=>(!d.en||(d.en as readonly Papel[]).includes(papel))&&d.dice.test(w)&&loDice(d.dicho,f));

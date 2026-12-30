@@ -17,6 +17,6 @@ const nombre=(p:string):Dictado['parte']=>/^(?:estudio|educa|educat|stud)/i.test
 export function sinAndamio(x:string):Dictado{
  if(/^\W*(?:(?:ok|okay|listo|bueno|ya|as[ií](?: nom[aá]s| no m[aá]s)?)[\s,]+)*(?:[aá]rm(?:e|a)(?:me)?l[oa]|j[uú]nte(?:me)?l[oa](?: todo)?|haga el documento)(?: ya| as[ií]| porfa| por favor)?\W*$/i.test(x))return {texto:'hágalo'};
  if(/^\W*nada m[aá]s,? con eso\W*$/i.test(x))return {texto:'con eso'};
- const y=x.replace(PARA_EL_PAPEL,'$1. ').replace(EL_NOMBRE,'me llamo ').replace(ORDINAL,'').replace(APUNTE,'').replace(ARMELO,', hágalo'),m=EN_PARTE.exec(y)??IN_PART.exec(y)??SOLO_PARTE.exec(y);
+ const z=x.replace(PARA_EL_PAPEL,'$1. ').replace(EL_NOMBRE,'me llamo '),/* Both look at every place of the text: only when their word is in it. */w=(/primer|first|para empezar|to start/i.test(z)?z.replace(ORDINAL,''):z).replace(APUNTE,''),y=/rmel|rmemel|arm[ea] |j[uú]nte|haga el documento/i.test(w)?w.replace(ARMELO,', hágalo'):w,m=EN_PARTE.exec(y)??IN_PART.exec(y)??SOLO_PARTE.exec(y);
  return m?{texto:y.slice(m[0].length),parte:nombre(m[1]!)}:{texto:y};
 }
