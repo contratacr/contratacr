@@ -661,6 +661,7 @@ Sin el SQL 940 todo sigue como antes y la opción no aparece.
 ## 27 dic: archivos desde R2 en test (`docs/infra/archivos-r2.md`, sección 4)
 
 - [ ] Con `FILES_R2_READ` en `todos`: abrir una foto, un PDF y una nota de voz en Mensajes y Soporte, en web y en el app. Se ven igual que antes.
+- [ ] Lo mismo con un caso de soporte recién abierto: quien lo abrió ve su adjunto; con otra cuenta, la misma dirección no abre.
 - [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta y sin cuenta: no abre.
 - [ ] Borrar un mensaje con foto: la dirección deja de abrir.
 - [ ] Un CV, un documento de reclamo y un archivo de un trabajo de Pro: abren para quien corresponde y no para otra cuenta.
@@ -7048,6 +7049,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña. Si la cuenta es de antes del cambio o ya tenía ficha, empleos u otra cosa, conserva los datos; si no, no queda ni el nombre ni el teléfono de quien la empezó, y los pide otra vez (cliente, profesional y la ventana de registro). En el mismo navegador, no los pide.
 - [ ] Registrar el mismo correo sin confirmar desde un segundo navegador: llega el código, y los datos del primer registro no cambian.
 - [ ] Agregar Google o Apple a la cuenta: aparece al volver, sin cerrar la sesión.
+- [ ] Entrar con la contraseña de siempre, sin haberla cambiado: sirve igual antes, durante y después.
+- [ ] Olvidó la contraseña: el enlace del correo sirve una vez, y los demás aparatos tienen que entrar de nuevo.
 
 ## Cotización por enlace, sin cuenta ni correo (2026-12-28; SQL 950, `src/lib/quote-answers.ts`)
 
