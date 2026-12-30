@@ -4,7 +4,7 @@ import {Detenida,Falla,Falta,NoSabe} from './errores';
 import {columnaDe,Valores} from './filtros';
 import {abre,caja,guardaSellos,huellaDe,type Nuevo} from './sellos';
 import {memoria} from './fuera';
-import {hermanas} from './registro';
+import {AQUI,buscaCon,DUENNAS,hermanas} from './registro';
 import type {Sellado} from './lectura';
 import type {AvisoConLlave,Entorno,Fila,Fuera,Quien,Tabla} from './tipos';
 import {deMs,guarda,saca,valor,valorDe} from './valores';
@@ -32,7 +32,7 @@ export class Cambio{
  directo=false;
  private get calla(){return this.directo&&this.quien.rol!=='service_role';}
  /** `fuera`: what is still in Supabase and the decision needs. Each thing is asked once in this decision, and again if it is decided again. */
- constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,readonly busca:(n:string)=>Tabla|undefined,readonly fuera:Fuera=memoria(e)){this.ahora=deMs(ms);}
+ constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,public busca:(n:string)=>Tabla|undefined,readonly fuera:Fuera=memoria(e)){this.ahora=deMs(ms);}
  /** This moment plus or minus, as the tables keep it. */
  hace(ms:number){return deMs(this.ms-ms);}
 
@@ -210,7 +210,11 @@ export async function decide<T>(e:Entorno,area:string,quien:Quien,busca:(n:strin
   const fuera=memoria(e),sabe=new Map<Tabla,Fila>();let c:Cambio,dio:T|undefined,no:unknown;
   for(;;){
    c=new Cambio(e,area,{...quien,sabe},(e.ahora??Date.now)(),busca,fuera);dio=undefined;no=null;
-   try{dio=await work(c);}catch(x){no=x;}
+   try{
+    // Which of the two tables of a name the relations mean: read as part of the decision, so that a change of state decides again.
+    if(DUENNAS.length)c.busca=buscaCon(new Set((await c.lee(['datos_areas'],['area'],AQUI,JSON.stringify(DUENNAS))).map(x=>String(x.area))));
+    dio=await work(c);
+   }catch(x){no=x;}
    const t=no instanceof Falta?no.tabla as Tabla:null;if(!t?.sabe||sabe.has(t))break;sabe.set(t,await t.sabe(fuera,quien));
   }
   if(no!==null){if(!(no instanceof Falla)||no instanceof NoSabe||no instanceof Detenida||await c.sigueIgual())throw no;}

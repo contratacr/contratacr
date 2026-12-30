@@ -8,7 +8,7 @@ import {lee as leeFuera,memoria,trae} from './fuera';
 import type {Cambio} from './decidir';
 import {MAXIMO,planea,type Contextos,type Luego,type Sellado} from './lectura';
 import {lee,type Campo,type Consulta,type Peticion} from './peticion';
-import {areaDeTabla,funcionDe,tablaDe} from './registro';
+import {AQUI,areaDeTabla,buscaCon,DUENNAS,funcionDe,tablaDe} from './registro';
 import {abre,caja,huellaDe} from './sellos';
 import type {Columna,Entorno,Fila,Lectura,Quien,Tabla} from './tipos';
 import {compara,deMs,guarda,leeCuerpo,valor} from './valores';
@@ -49,7 +49,8 @@ const rango=(desde:number,n:number,total:number|null)=>`${n?`${desde}-${desde+n-
 
 /** `ensayo`: before saving, to know that it can be answered afterwards. */
 async function filasDe(e:Entorno,t:Tabla,q:Consulta,quien:Quien,solo:boolean,area:string|null,ensayo=false):Promise<{filas:Fila[];total:number|null}|{paso:'base'|'yendo'}>{
- let gente=false;const h=await huellas(t,q),copias=new Set<string>(),nuevo=():Contextos=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:x=>{if(x.fuera)gente=true;else if(x.copia)copias.add(x.copia);else if(area&&areaDeTabla(x.nombre)!==area)otras.add(areaDeTabla(x.nombre)!);}}),otras=new Set<string>();
+ let gente=false;const busca=DUENNAS.length?buscaCon(new Set((await e.db.prepare(AQUI).bind(JSON.stringify(DUENNAS)).all<{c0:string}>()).results.map(r=>r.c0))):tablaDe;
+ const h=await huellas(t,q),copias=new Set<string>(),nuevo=():Contextos=>({p:new Valores(),huella:h,quien,busca,toca:x=>{if(x.fuera)gente=true;else if(x.copia)copias.add(x.copia);else if(area&&areaDeTabla(x.nombre)!==area)otras.add(areaDeTabla(x.nombre)!);}}),otras=new Set<string>();
  const plan=planea(t,q,nuevo,solo),db=e.db,now=(e.ahora??Date.now)(),all=[...area?[db.prepare(ESTADO).bind(area,JSON.stringify([...copias]))]:[],...otras.size?[db.prepare("select count(*) n from datos_areas where estado not in('d1','volviendo') and area in(select value from json_each(?1))").bind(JSON.stringify([...otras]))]:[],...[plan.cuenta,plan.filas].filter(x=>x!==null).map(x=>x.valores.length?db.prepare(x.sql).bind(...x.valores):db.prepare(x.sql))];
  const r=(await db.batch<Fila>(all)).map(x=>x.results);
  if(area){const m=mira(r.shift()!,false,[...copias],now);if(m!=='aqui')return {paso:m};}
@@ -83,8 +84,8 @@ async function tabla(e:Entorno,p:Peticion,quien:Quien,t:Tabla,area:string,log:(l
  if(q.devuelve&&!plano&&m==='DELETE')throw new NoSabe('embeds in what was deleted');
  if(q.devuelve&&!plano&&t.clave.length!==1)throw new NoSabe('embeds in what was saved with a key of two columns');
  const {dio,c}=await decide(e,area,quien,tablaDe,async c=>{
-  const quien=c.quien;c.directo=true;c0=c;if(q.devuelve)planea(t,q,()=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:()=>{}}),false);// what cannot be given back is refused before it is saved
-  const w=await escribe(c,t,m,q,p.cuerpo,v=>({p:v,huella:h,quien,busca:tablaDe,toca:x=>{if(areaDeTabla(x.nombre)!==area)throw new NoSabe('a change that looks at another area');}}));
+  const quien=c.quien;c.directo=true;c0=c;if(q.devuelve)planea(t,q,()=>({p:new Valores(),huella:h,quien,busca:c.busca,toca:()=>{}}),false);// what cannot be given back is refused before it is saved
+  const w=await escribe(c,t,m,q,p.cuerpo,v=>({p:v,huella:h,quien,busca:c.busca,toca:x=>{if(areaDeTabla(x.nombre)!==area)throw new NoSabe('a change that looks at another area');}}));
   // As RETURNING: whoever does not see what is being saved does not save it either.
   if(q.devuelve&&m!=='DELETE')for(const f of w.filas)if(!await laVe(c,t,f))throw fuera(t);
   if(q.uno&&q.devuelve)uno(w.filas);
