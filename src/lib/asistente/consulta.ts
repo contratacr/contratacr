@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {preguntarJson} from '@/lib/asistente/otra-carta';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import type {AiRunner} from '@/lib/asistente/router';
@@ -34,7 +35,6 @@ Si "quiere" es "contar", responda {"quiere":"contar","caso":"","oficio":""}. Si 
 - "de": "salud" si es de la salud de una persona o de un animal; "legal" si la respuesta depende de una ley, un derecho, un trámite, un permiso, un impuesto, un contrato o un pago que le deben; si no, "practico" (también un recibo de agua o de luz que llegó alto).
 - "oficio": quién hace o revisa eso en Costa Rica, de 1 a 4 palabras ("fontanero", "técnico de aire acondicionado", "reparación de electrodomésticos"); en "precio", quién cobra ese trabajo. Vacío si es algo de todos los días que la persona hace sola.
 - "respuesta": solo si es "saber" y "practico"; si no, []. De 2 a 3 oraciones, de hasta 18 palabras cada una, en el idioma de la persona, de usted. La primera contesta justo lo que preguntó (entre dos opciones, qué tiene a favor cada una); después, lo que puede revisar o hacer sin peligro, y cuándo parar y llamar a alguien. Solo lo que es bien sabido. Si depende o no se puede saber desde aquí, dígalo y diga de qué depende. NO ponga cifras, precios, plazos ni cada cuánto, marcas, leyes, instituciones ni nombres. Si le preguntan un número, un plazo o cada cuánto, diga que ese dato no lo tiene verificado y dónde se ve (la etiqueta, el manual, quien haga el trabajo). No diga que va a llamar, mandar ni buscar a nadie.`;
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 /** «Once a year», «cada mes»: a period, with no figure in it. */
 const PLAZO=/\b(?:cada (?:un |una )?(?:dia|semana|quincena|mes|ano|noche|par)|(?:una vez|veces) (?:al|a la|por|cada)|al (?:dia|mes|ano)|a la semana|anual\w*|mensual\w*|semanal\w*|diari[oa]\w*|semestral\w*|trimestral\w*|every (?:other )?(?:day|week|month|year|night|season|few|couple)|(?:once|twice|times) (?:a|per|every)|yearly|monthly|weekly|annual\w*|daily|quarterly|(?:unos|unas|varios|varias|pocos|pocas|a few|several|a couple of) (?:dias|semanas|meses|anos|horas|minutos|days|weeks|months|years|hours|minutes)|decadas?|decades?)\b/;
 /** Of an office, a law or money: not checked here. */

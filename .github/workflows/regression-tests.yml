@@ -58,6 +58,10 @@ jobs:
         shard: ${{ fromJSON((github.event_name == 'push' || github.event.inputs.scope == 'focused-release') && '[1]' || '[1,2,3,4,5,6,7,8,9,10]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    env:
+      # The unit tests are the same in the ten groups and need none of their databases: in a full run each group takes a tenth of
+      # the files, so every one runs once. A push has a single group, and it runs all of them.
+      UNIT_SHARD: ${{ matrix.shard }}/${{ (github.event_name == 'push' || github.event.inputs.scope == 'focused-release') && '1' || '10' }}
     permissions:
       contents: read
       actions: read
@@ -147,6 +151,7 @@ jobs:
           npm run verify:local:regression
           npm run seed:local:relations
           npm run verify:local:relations
+          npm run seed:local:businesses
           # En este mismo paso GITHUB_ENV todavía no rige: la contraseña va directa.
           CLIENTE_TEST_PASSWORD='ClientePruebas2026!' node scripts/seed-cuenta-cliente.js
 
@@ -192,18 +197,18 @@ jobs:
       - name: Verify every application surface has a regression owner
         run: npm run test:surface-ownership
       - name: Assistant unit tests (registry, router, tools; pure, no network or model)
-        run: node --test $(ls scripts/asistente/*.test.mjs | grep -vE '/(ronda_41|modelo-primero)\.test\.mjs$')
+        run: node --test --test-shard="$UNIT_SHARD" $(ls scripts/asistente/*.test.mjs | grep -vE '/(ronda_41|modelo-primero)\.test\.mjs$')
       # One at a time and with nothing else, with the same limits: they measure processor time, and with the other files on the same cores that time doubles (2026-12-27).
       - name: Assistant unit tests that measure time
         run: node --test --test-concurrency=1 scripts/asistente/ronda_41.test.mjs scripts/asistente/modelo-primero.test.mjs
       - name: Direct chat voice notes unit tests (mime, size, R2 keys, access, Range)
-        run: node --test tests/direct-chat/*.test.mjs
+        run: node --test --test-shard="$UNIT_SHARD" tests/direct-chat/*.test.mjs
       # In memory, no network (docs/infra/puerta-de-datos.md). One file at a time: each one brings its own workerd.
       - name: Data engine (the same answers as Postgres, two people at once, cuts, refusals, there and back)
-        run: node --test --test-concurrency=1 tests/datos/*.test.mjs
+        run: node --test --test-shard="$UNIT_SHARD" --test-concurrency=1 tests/datos/*.test.mjs
       # In memory, no network (docs/infra/negocio-en-objetos.md, section 3). One file at a time: each one brings its own Postgres and its own workerd.
       - name: Business objects (the same answers as the database, off and on)
-        run: PASE=1 PARTE=scenes node --test --test-concurrency=1 tests/pro-core/*.test.mjs
+        run: PASE=1 PARTE=scenes node --test --test-shard="$UNIT_SHARD" --test-concurrency=1 tests/pro-core/*.test.mjs
       - name: Menu icon tones unit tests (cielo / hielo alternate over visible rows, admin included)
         run: node --test tests/iconos/*.test.mjs
       - name: Search unit tests (paint budget of /buscar, a picked suggestion replaces the typed text)
@@ -215,7 +220,7 @@ jobs:
         run: NODE_OPTIONS="--max-old-space-size=7168" npx tsc --noEmit
 
       - name: Lint regression contracts
-        run: npx eslint tests/e2e playwright.config.ts scripts/ci/verify-app-surface-ownership.mjs scripts/seed-local-regression-foundation.js scripts/verify-local-regression-foundation.js
+        run: npx eslint tests/e2e playwright.config.ts scripts/ci/verify-app-surface-ownership.mjs scripts/seed-local-regression-foundation.js scripts/seed-local-regression-businesses.js scripts/verify-local-regression-foundation.js
 
       - name: Reject new hard-coded bilingual strings
         run: npm run lint:i18n

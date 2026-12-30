@@ -1,3 +1,4 @@
+import {entera as V} from '@/lib/asistente/plegar';
 import {plano} from '@/lib/asistente/del-hilo';
 
 /**
@@ -7,7 +8,6 @@ import {plano} from '@/lib/asistente/del-hilo';
  */
 type L='es'|'en';
 export type SinDesviar={caso:string;texto:string;/** Buttons: what to look for or do next. */seguir?:string[];/** A tool goes with it. */herramienta?:'hacer_cv'|'hacer_carta'|'hacer_cotizacion'};
-const V=(...x:string[])=>new RegExp(`(?<![a-z0-9])(?:${x.join('|')})(?![a-z0-9])`);
 
 const ELECTRICO=V('toma\\w*','enchuf\\w*','apagador\\w*','breaker\\w*','cables?','corto','chisp\\w*','outlets?','sockets?','plugs?','wires?','wiring','spark\\w*','switch'),HUMO=V('hum[oe]\\w*','smok\\w*','quemad[oa]','burn\\w*','chamusc\\w*'),SIN_HUMO=V('no (?:hay|sale|tiene|echa) (?:mas )?humo','ya no .*humo','no (?:more )?smoke','smoke (?:is gone|stopped)','fumar','smokers?','smoking');
 const FUGA=V('(?:sal\\w*|sale|bota\\w*|botando|tir\\w*|chorr\\w*|gote\\w*|derram\\w*|escap\\w*) (?:\\w+ ){0,3}agua','agua (?:\\w+ ){0,4}(?:sal\\w*|sale|bota\\w*|gote\\w*|chorr\\w*|regad\\w*|por todo)','fuga(?: de agua)?','se (?:me |nos )?(?:esta )?inund\\w*','flood\\w*','leak\\w*','water (?:\\w+ ){0,4}(?:everywhere|coming|pouring|spraying|gushing)','(?:pouring|spraying|gushing) (?:\\w+ ){0,2}water','burst(?:ed)?'),CASA_AGUA=V('fregadero','lavamanos','lavatorio','pila','tubo\\w*','tuberia\\w*','canera\\w*','llave','cocina','bano','inodoro','servicio','sanitario','sink','faucet','tap','pipes?','kitchen','bathroom','toilet','under the','ceiling','water heater'),NO_FUGA=V('gas','radiador','carro','car','aceite','oil','techo','roof','goteras?','aire acondicionado','ac','lavadora','washer','refri\\w*','fridge','tanque','insurance','seguro','damage','secar','dry','restor\\w*','alfombra','carpet','limpi\\w*','clean\\w*','cuanto','how much','precio','price','cobr\\w*','charg\\w*','busco','ocupo','necesito','need','looking','who','quien','plomer\\w*','fontaner\\w*','plumb\\w*','en (?:san jose|heredia|alajuela|cartago|limon|puntarenas|guanacaste)','last (?:week|month|year)','(?:semana|mes|ano) pasad[oa]','desde hace (?:meses|anos)');

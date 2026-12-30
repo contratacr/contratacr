@@ -29,10 +29,10 @@
  *   https://support.aeg.co.uk/support-articles/article/washing-machine-emits-a-burning-smell (unplug it and call the service). Dry hands and a dry floor, and
  *   «no sparks or smoke» as the condition, were in the first text and no source read says them: out.
  */
+import {palabras as llano} from '@/lib/asistente/plegar';
 import {avisoDeSeguridad} from '@/lib/asistente/limites';
 type L='es'|'en';
 export type CasoSeguro='ducha'|'cilindro'|'fuga'|'frenos'|'frenos_ruido'|'acido'|'aparato';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const PRECIO=/\b(?:cuanto (?:cuesta\w*|cobra\w*|vale\w*|sale|seria|me)|precios?|tarifas?|cotiz\w*|how much|prices?|cost|rates?|quote)\b/;
 const BUSCA=/\b(?:busc\w*|busqu\w*|ocup\w*|necesit\w*|recomiend\w*|donde (?:hay|consigo|compro|venden?)|(?:me |lo |la )?venden?|quien(?:es)? (?:me |nos )?(?:instale|repare|arregle|cambie|ponga)|alguien (?:que|para)|some(?:one|body) (?:to|who|that)|quien (?:repara|instala|arregla|cambia|vende|hace)|need|looking for|find|recommend\w*|que (?:ferreteria|tienda|supermercado) |buy(?:ing)?|where (?:can i (?:buy|get)|do they sell)|who (?:can|fixes|installs|does|sells))\b/;
 const VENDE=/\b(?:vendo|se venden?|instalo|reparo|ofrezco|for sale|i (?:sell|install|fix|repair)|curso|curriculum|resume|cv|carta|letter)\b/;

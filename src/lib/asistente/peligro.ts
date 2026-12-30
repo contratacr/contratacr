@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {SE_TAPA} from '@/lib/asistente/cuidado';
 import {conLaCorriente,deLaPersona,delHerido,esNoRcp,respiraMal,respiraYa,solasDeHerida} from '@/lib/asistente/herida';
@@ -20,7 +21,6 @@ export const PIDE_PELIGRO='"peligro": "no" casi siempre. Otro valor solo si lo q
 /** Only a value of the list, exactly; anything else is no danger. */
 export const peligroValido=(x:unknown):Peligro|null=>typeof x==='string'&&(PELIGROS as readonly string[]).includes(x)?x as Peligro:null;
 type L='es'|'en';
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const w=(x:string)=>new RegExp(`\\b(?:${x})\\b`);
 const VEHICULO=w('motos?|motocicleta|carros?|cuadra(?:ciclo)?|bici\\w*|scooter|vehiculo|camion|buseta|car|truck|motorcycle|motorbike|van|suv'),ANIMAL=w('perr\\w*|gat[oa]s?|gatit\\w*|mascotas?|cachorr\\w*|caballos?|gallinas?|vacas?|dogs?|pupp\\w*|cats?|kittens?|pets?|horses?');
 /** It is wanted, planned or a course: nothing is happening. */

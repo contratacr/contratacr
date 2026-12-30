@@ -1,3 +1,4 @@
+import {sinSignos as fold} from '@/lib/asistente/plegar';
 import {modeloPrimero} from '@/lib/asistente/modelo-primero';
 import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
 import {decideAhora} from '@/lib/asistente/ahora';
@@ -23,7 +24,6 @@ import type {Chip,ToolContext,ToolResult} from '@/lib/asistente/types';
 
 /** What the conversation does with a message once its meaning is known (interpretar.ts). The searches and the pages are the same
  *  tools as always; here only what the last list already said is added, so nothing is repeated and nothing is lost. */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export type Copia=(clave:string,valores?:Record<string,string>)=>string;
 export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits of the route. */usar:(tool:string,input:Record<string,unknown>)=>Promise<ToolResult>;/** What they said before. */antes?:readonly string[];/** What the assistant already said in this chat. */dichos:readonly string[];/** Whether that category does what they ask for (cabe.ts), and what is said when none does. */cabe?:(que:string)=>boolean;nadie?:(lugar:string)=>AsistenteReply};
 

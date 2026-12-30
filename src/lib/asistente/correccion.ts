@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarSolo} from '@/lib/asistente/completar';
 import {pidePrecio} from '@/lib/asistente/limites';
@@ -12,7 +13,6 @@ import type {Memoria} from '@/lib/asistente/memoria';
  * THE SECOND MESSAGE TAKES SOMETHING BACK (25-Dec-2026): «no, digo plomero», «eso no era», «no importa dónde, virtual», and what is asked about
  * all of the list («¿son de confianza?», «do they speak English?»). Read by its parts, only with something said before. Rules only, pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** Every expression here starts at the beginning and its parts do not overlap: a message that repeats itself is read at once. */
 const CORTO=160;
 const ANTES='(?:(?:no|nono|ay|ah|uy|mmm|hmm|mae|diay|pero|but|well|wait|espere|oops|ups|sorry|perdon|perdone|disculpe|es que|que va) )*';

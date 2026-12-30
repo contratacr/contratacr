@@ -1,3 +1,4 @@
+import {plegado,sinComillas} from '@/lib/asistente/plegar';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {pantallaPorRegla} from '@/lib/asistente/pantallas-de-la-app';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
@@ -10,7 +11,7 @@ import {pedidoAparte} from '@/lib/asistente/pedido-aparte';
  */
 type L='es'|'en';
 type Turno={role:string;content:string};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+const llano=(x:string)=>sinComillas(x).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
 const CLASES:Record<string,string>={cv:'curriculum|cv|resume|hoja de vida',carta:'carta|cartica|letter',cobro:'cotizacion|proforma|quote|estimate',recibo:'recibo|receipt',mensaje:'mensajito|mensaje|message|msg|text|recado|nota|note',contrato:'contrato|contract'};
 const clasesDe=(t:string)=>Object.keys(CLASES).filter(k=>new RegExp(`\\b(?:${CLASES[k]})\\b`).test(t));
 const INICIO='(?:(?:y|and|ok|okay|k|bueno|listo|ya|gracias|thanks|thx|ahora|now|right|pero|but|oh|ah|perfecto|then|entonces|vet sorted) )*';
@@ -19,7 +20,7 @@ const DE_ANTES='(?: (?:de antes|de hace (?:un )?rato|anterior|from before|again|
 const OTRO_PAPEL=/\b(?:otr[oa]|another|new|nuev[oa])\b/;
 /** A sum that is whole by itself. */
 const UNA_SUMA=/^(?:(?:y|and|ah|ok|oiga|mae|mientras tanto|antes de eso|before that|quick|wait) )*(?:cuant[oa]s? (?:es|son|da|seria|serian)|how much (?:is|are)|whats|what is) (?=.*\d.*(?:\b(?:mas|menos|por|entre|a|plus|minus|times|divided by|at|x)\b|[+*%\/]).*\d)[\d\s+*%\/$₡x-]*(?:(?:mil|k|colones|dolares|dollars|mas|menos|por|entre|a|la|el|de|plus|minus|times|divided|by|at|an|per|x|horas?|hours?|dias?|days?|iva|vat|ciento) ?[\d\s+*%\/$₡x-]*)+$/;
-export const sumaSola=(x:string):boolean=>UNA_SUMA.test(x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’¿?¡!:;]/g,'').replace(/(?<=\d)[.,](?=\d)/g,'').replace(/[.,]/g,' ').replace(/\s+/g,' ').trim());
+export const sumaSola=(x:string):boolean=>UNA_SUMA.test(plegado(x).replace(/['’¿?¡!:;]/g,'').replace(/(?<=\d)[.,](?=\d)/g,'').replace(/[.,]/g,' ').replace(/\s+/g,' ').trim());
 /** Of their account or of a screen, and not of what goes in the paper. */
 const DE_LA_APP=/^(?:(?:y|and|ok|gracias|thanks|thx|actually|ah|oh) )*(?:(?:como|donde|en donde|how|where|wheres|can i|puedo)\b)(?=.*\b(?:mi (?:cuenta|clave|contrasena|foto|perfil|numero|telefono|correo)|(?:la|mi) (?:cuenta|foto de perfil|resena)|mis (?:solicitudes|favoritos|guardados|resenas)|my (?:account|password|profile|photo|picture|phone(?: number)?|email|requests|reviews|saved \w+)|(?:a|the) review|saved \w+ in the app|publico|post a (?:job|request))\b)/;
 export const preguntaDeLaApp=(x:string):boolean=>DE_LA_APP.test(llano(x))&&!!pantallaPorRegla(x);

@@ -1,5 +1,6 @@
+import {letraPorLetra as llano,entera as V} from '@/lib/asistente/plegar';
 import {lugarDe} from '@/lib/asistente/tools/buscar/entender';
-import {unaVezLeido,unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {unaVezLeido,unaVezPorTexto,unaVezConTodo} from '@/lib/asistente/una-vez';
 import {YA_SIN_MAS} from '@/lib/asistente/sin-cupo';
 import {soloCuanto} from '@/lib/asistente/conserva-lo-dicho';
 import {sinLoQueNoEra} from '@/lib/asistente/dato-corregido';
@@ -33,8 +34,6 @@ export type RespuestaEnCurso={caso:string;texto:string;doc:Doc;/** Buttons with 
 /** «Did the first aid course» is told, not asked; «por cierto, se puede mandar por whatsapp» is asked. */
 export const preguntaDelDocumento=(x:string):boolean=>!condicionPropia(x)&&!/^\W*y que (?:me|le|nos|se) (?!pued)[^?]*$/i.test(x)&&!/^\W*puedo (?:empezar|trabajar|entrar|viajar|iniciar|rolar|cubrir)\b[^?]*$/i.test(x)&&!/^\W*(?:did|does|have) (?!(?:you|i|he|she|they|we|it|the|my|this|that)\b)/i.test(x)&&(conSignos(x)||/^\W*(?:(?:y|and|pero|but)\s+)?(?:eso|esto|that|does that)\s+(?:cuenta|sirve|vale|counts?)\b/i.test(x)||conSignos(x.replace(/^\W*(?:(?:despu[eé]s|luego|then|por cierto|by the way|btw|una pregunta|oiga|hold on|wait|espere|oh|ah|uy|mae|hey)[\s,]+)+/i,'')));
 /** Same length as what they wrote: a place found in it is a place in theirs. */
-const llano=unaVezPorTexto((x:string)=>[...x].map(c=>{const y=c.normalize('NFD')[0]!.toLowerCase();return y.length===c.length?y:c;}).join(''));
-const V=(...x:string[])=>new RegExp(`(?<![a-z0-9])(?:${x.join('|')})(?![a-z0-9])`);
 
 // ---- Which document, by their own words.
 const CV=V('perfil profesional','professional (?:summary|profile)','curricul\\w*','cv','hoja de vida','resume(?! (?:work|the job|talks))'),CARTA=/\bcarta\b(?! (?:de (?:recomendacion|referencia|trabajo|constancia|renuncia|vinos|bebidas)|(?:al?|para (?:el|la|mi)) (?:casero|banco central|vecin\w*|inquilin\w*|juez)))|\bcover letter\b|^(?:an? |the |my )?letter for (?:an?|the) (?:hotel|restaurant|store|shop|school|company|gym|clinic|bakery|factory|cafe|pharmacy|supermarket|call center)$/;
@@ -127,7 +126,7 @@ export const abreElDocumento=(d:string):Doc|null=>/^(?:Las cotizaciones para sus
 /** With a resume or a letter open, «yo hacía las cotizaciones en la ferretería» is a job they had, not a quote to make. */
 const COTIZAR_ERA_SU_TRABAJO=/\b(?:(?:yo )?(?:hacia|preparaba)\b.*\bcotizaciones|cotizaba|cotizando|me encargaba de (?:las )?cotiz\w*|encargad[oa] de (?:las )?cotiz\w*|i (?:did|made|handled|prepared|wrote|used to (?:do|make|write)) (?:the )?(?:quotes|estimates))\b/;
 /** The document that is open and all they told of it, oldest first. null = none. */
-export function documentoEnCurso(dichos:readonly string[],texto:string,l:L,/** The tool that was opened after each of `dichos`. */abrio?:readonly (Doc|null)[],/** What was asked just before each of `dichos`, and before `texto`. */pidio?:readonly (Pide|null)[]):EnCurso|null{
+function leerDocumentoEnCurso(dichos:readonly string[],texto:string,l:L,/** The tool that was opened after each of `dichos`. */abrio?:readonly (Doc|null)[],/** What was asked just before each of `dichos`, and before `texto`. */pidio?:readonly (Pide|null)[]):EnCurso|null{
  if(!NOMBRA.test(texto)&&!dichos.some(x=>NOMBRA.test(x))&&!abrio?.some(Boolean)&&!cobraACliente(texto)&&!dichos.some(x=>cobraACliente(x)))return null;
  const dictados=[...dichos,texto].map(sinAndamio),xs=dictados.map(x=>sinLoQueNoEra(x.texto).replace(/^\W*(?:(?:bueno|ok|listo|ya)[\s,]+)*(?:sigamos|seguimos|continuemos|sigo)\s*[:,.]\s*(?=\S+ \S+ \S+)/iu,'').replace(/^\W*(?:(?:ya )?no (?:tengo|hay) (?:nada )?m[aá]s|nothing else|nada m[aá]s)[\s,.;]+(?=\S)/iu,y=>CIERRELO.test(plano(x.texto))?'':y)),ts=xs.map(plano),/* What was said of another matter in between is not of the document. */aparte=new Set<number>();let doc:Doc|null=null,desde=-1,previo:{doc:Doc;desde:number;hasta:number}|null=null;const cierra=(i:number)=>{if(doc)previo={doc,desde,hasta:i};doc=null;desde=-1;};
  for(let i=0;i<xs.length;i++){
@@ -154,6 +153,9 @@ export function documentoEnCurso(dichos:readonly string[],texto:string,l:L,/** T
  const suyos=<T,>(ys:readonly T[])=>ys.slice(desde).filter((_,i)=>!aparte.has(i+desde));
  return {...enSuParte(leeTodo(doc,suyos(xs),l,pidio?suyos(pidio):undefined),suyos(dictados),l),abre:desde===xs.length-1,pedidas:new Set((pidio??[]).slice(desde).filter((x):x is Pide=>!!x))};
 }
+const leido=unaVezConTodo(leerDocumentoEnCurso,40);
+/** Read once for each chat; everyone gets their own copy, because some rules write on it. */
+export const documentoEnCurso:typeof leerDocumentoEnCurso=(...a)=>{const k=leido(...a);return k&&{...k,datos:k.datos.map(d=>({...d})),dudas:[...k.dudas],fuera:[...k.fuera],sinHacer:[...k.sinHacer],...(k.noTiene?{noTiene:[...k.noTiene]}:{}),...(k.leFalta?{leFalta:[...k.leFalta]}:{}),...(k.refs?{refs:[...k.refs]}:{})};};
 /** What they asked to put under a part goes under it, and not where its words would take it. */
 function enSuParte(k:EnCurso,dictados:readonly Dictado[],l:L):EnCurso{
  for(const d of dictados){if(!d.parte)continue;const suyo=plano(enLimpio(d.texto,l));for(const x of k.datos){const y=plano(x.texto);if(y.length>3&&(suyo.includes(y)||y.includes(suyo)))x.parte=d.parte;}}

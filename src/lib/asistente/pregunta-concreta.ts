@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import type {Memoria} from '@/lib/asistente/memoria';
 
 /**
@@ -6,7 +7,6 @@ import type {Memoria} from '@/lib/asistente/memoria';
  */
 type L='es'|'en';type Par=Record<L,string>;
 export type Concreta={/** Which one of the list; 0 = none said. */n:number;/** «That one», with nobody named before: the first is taken, and said. */supuesto?:true|undefined;/** «whatsapp» has its own answer; the phone and the hours are read from the page. */tema:'whatsapp'|'otro'|'telefono'|'horario';/** What is not known, after «if». */que:Par;/** The question to send them. */pregunta:Par};
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const TEMAS:[RegExp,Par,Par][]=[
  [/\b(?:express|envios?|delivery|deliver|delivers|a domicilio|entregan? (?:en|a) (?:la |mi )?casa)\b/,{es:'hace express o envíos',en:'they deliver'},{es:'¿Hacen express?',en:'Do you deliver?'}],
  [/\b(?:tarjetas?|sinpe|efectivo|dolares|(?:credit |debit )?cards?|cash|dollars)\b/,{es:'recibe esa forma de pago',en:'they take that payment'},{es:'¿Cómo se puede pagar?',en:'How can I pay?'}],

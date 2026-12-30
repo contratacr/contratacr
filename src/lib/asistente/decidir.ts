@@ -1,3 +1,4 @@
+import {palabrasSueltas as fold} from '@/lib/asistente/plegar';
 import {EN_OTRA_GUIA,siNombraTrabajo} from '@/lib/asistente/tools/general/ver_precios';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {VARIOS,cortesia,pidePrecio,seQueja,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
@@ -32,7 +33,6 @@ export type Decision={idioma:'es'|'en'}&(
 const sinSaludo=(t:string)=>t.replace(/^(?:(?:hola|buenas|buenos dias|buenas (?:tardes|noches)|hello|hi|hey|disculpe|una (?:pregunta|consulta)|quick question) )+(?=\w+ \w)/,'');
 /** «Un abogado para contratar un empleado»: who they look for is the lawyer. */
 const PARA_CONTRATAR=/^(?!.*\b(?:empresa|agencia|alguien|persona|company|agency|someone|somebody) (?:para|que|to|who|that)\b)(.*?\b(?:busco|buscamos|ocupo|ocupamos|necesito|necesitamos|quiero|looking for|need|want) (?:un |una |a |an )?.+?) (?:para|que|to|who|that) (?:me |nos |poder |can |could )?(?:ayude a |ayuden a |help me |help us )?(?:contratar|despedir|liquidar|hire|fire|lay off)(?: a)? (?:un |una |mi |mis |unos |al |a |an |my |some |our )?(?:emplead\w*|trabajador\w*|personal|gente|colaborador\w*|persona|employees?|workers?|staff|people|someone)\b(.*)$/;
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** Questions about ContrataCR itself, the account or a greeting: the guided answers already have their text. */
 const PRODUCTO=[
  /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|muchas gracias|thanks|thank you|ayuda|help|menu|que puede hacer|what can you do)(?! (?:necesito|ocupo|busco|quiero|need) (?!ayuda|algo|help|informacion|info|preguntar|saber)\w)( \w+){0,2}$/,

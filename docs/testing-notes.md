@@ -72,6 +72,13 @@ Apagado: nada cambia hasta encender `RESERVATIONS_D1_WRITE` (`docs/infra/reserva
 - [ ] Llenar una hora: la siguiente persona ve que ya no hay campo.
 - [ ] Con otra cuenta o en otro teléfono, esa reserva no se ve ni se decide.
 - [ ] Cancelar desde el enlace y la lista de espera siguen igual.
+## Asistente, ronda 127: igual, pero más rápido (2026-12-30)
+
+Nada debe verse distinto. Detalle en `docs/asistente/rondas.md`.
+
+- [ ] Buscar un servicio con cantón, armar un currículum en varios mensajes y pedir un precio: contesta igual que antes.
+- [ ] Buscar un lugar en los filtros (San José, Escazú, uno que no existe): salen los mismos resultados.
+
 ## Asistente, ronda 126: cambiar de tema y volver (2026-12-30)
 
 - [ ] "Carta de renuncia, soy Pablo Prueba", luego "cuánto es 25 mil por 6", luego "y la carta de antes, con fecha del 15": da la cuenta y después la carta con la fecha.
@@ -7358,3 +7365,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Administración: esconder y devolver una reseña y una respuesta; la cola de denuncias baja.
 - [ ] Con `atributos` en `d1`: contestar "¿Sabe si este lugar…?" en un negocio ajeno, cambiar la respuesta y recargar. Con tres personas de acuerdo sale "Según clientes". En el negocio propio no deja.
 - [ ] Borrar una cuenta que hizo una reseña, votó y denunció: la reseña queda escondida y sin nombre, y el voto deja de contar.
+
+### Batería completa: fallas viejas (2026-12-30)
+
+- [ ] iPhone, Safari: con una página abierta durante una publicación, tocar "Iniciar sesión". Si falta un archivo, la página se recupera y el ingreso queda activo.
+- [ ] Teléfono, con el directorio encendido: abrir un perfil desde "Ver reseñas". La pestaña marcada es "Reseñas", no "Casos de éxito".
+- [ ] Teléfono: el final de un perfil cuya última sección es CV deja 90 px vacíos sobre los botones; la regla es de 16 a 40. Pendiente de decidir.

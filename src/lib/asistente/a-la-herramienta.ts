@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {leCobraron,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
@@ -69,7 +70,7 @@ export function paraUnCliente<T extends object>(r:T,l:'es'|'en'):T{
  return {...r,text:`${texto} ${l==='en'?'That needs a professional profile, which is free.':'Para eso necesita un perfil profesional, que es gratis.'}`.trim(),href:`${prefijoDeIdioma(l)}/registro/profesional`,ctaLabel:l==='en'?'Create my professional profile':'Crear mi perfil profesional'};
 }
 
-const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase();
+const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase(),200);
 /** A question, or looking for somebody or something: a new need, not more of the document. */
 const OTRA_NECESIDAD=/\?|\b(?:busco|buscando|ocupo|necesito|quien|donde|cuanto|como(?! \d)|hay|publi\w*|looking|find|need|who|where|how|any)\b/;
 /** Work, studies, who they are. Not «tengo» alone: «tengo una fuga» is a need. */

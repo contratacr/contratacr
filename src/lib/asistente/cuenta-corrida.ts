@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {vueltoDe} from '@/lib/asistente/cuentas-claras';
@@ -12,7 +13,6 @@ import {noEsCuenta,palabrasDeMas} from '@/lib/asistente/no-es-cuenta';
 type L='es'|'en';
 type Linea={q:number;/** What is counted: «metro», «hour». */u:string;p:number;/** All the words of the line. */de:string;sola:boolean;/** Per week, per day. */cada?:'dia'|'semana'|'mes'};
 type Cuenta={ls:Linea[];dol:boolean|null;miles:number[];iva:boolean;desc:number;adel:number;cada:'mes'|'ano'|null;entre:number;movio:boolean;/** «A 8000 la hora», still without how many; or how many, still without the price. */falta:{p?:number;q?:number;u:string}|null;/** Not on this line («menos al envío»). */descNo:string;/** The amounts already have the VAT in them. */ivaInc:boolean;/** Given or to be given first, and what is left in so many payments. */dado:number;vuelto:boolean;cuotas:number;/** Colones for a dollar, by their own rate. */cambio:number;/** «60 y 40»: each part of it. */partes:readonly [number,number]|null};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 /** The numbers in digits, with «28 mil» already as 28000. null = one of them can be read in two ways. */
 function enDigitos(x:string):{t:string;altos:Set<number>}|null{
  x=x.replace(/(\d+) (horas?|d[ií]as?|metros?|semanas?) y medi[ao](?!\p{L})/giu,'$1.5 $2').replace(/(\d+) and a half (hours?|days?|meters?)/gi,'$1.5 $2').replace(/(\d+) (hours?|days?) and a half/gi,'$1.5 $2');

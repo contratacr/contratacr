@@ -1,9 +1,11 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 /**
  * THE SMELL OF A DRAIN, AND WHETHER IT IS DANGEROUS (27-Dec-2026, round 90). «Is it dangerous», after a drain that smells, was answered with the mixing of
  * chemicals, that nobody had named. The answer is fixed and stays with the drain. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>sinComillas(x).replace(/[^a-z0-9ñ]+/g,' ').trim(),200);
 const OLOR=/\b(?:huel\w*|olor(?:es)?|oler|apest\w*|hediond\w*|hiede|tufo|smell\w*|stink\w*|stench|odou{0,1}r\w*|reeks?)\b/;
 const DESAGUE=/\b(?:desague\w*|drenaje\w*|cano|canos|caneria\w*|coladera\w*|sifon\w*|alcantarilla\w*|aguas negras|cloaca\w*|parrilla del bano|tanque septico|drains?|sewers?|sewage|p trap|septic)\b/;
 const RIESGO=/\b(?:peligro\w*|danger\w*|hace[rn]? (?:mal|dano)|dañin[oa]|danin[oa]|toxic\w*|safe|segur[oa]|harmful|unsafe|bad for|unhealthy|me (?:puede|puedo) enferm\w*|enferma\w*|make (?:me|us) sick|respirar\w*|breath\w*|grave|serious|preocup\w*|worr(?:y|ied))\b/;

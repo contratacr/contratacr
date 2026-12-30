@@ -1,3 +1,4 @@
+import {palabrasSueltas as fold} from '@/lib/asistente/plegar';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {z} from 'zod';
 import {getCategoryLabel} from '@/lib/data/categories';
@@ -11,7 +12,6 @@ import type {ToolContext,ToolResult} from '@/lib/asistente/types';
  *  What is not there is said as such. The contact of a professional stays behind the buttons of the profile, with its rules. */
 export const TEMAS=['horario','telefono','direccion','resenas','servicios','zonas','precio'] as const;
 export type TemaDeFicha=typeof TEMAS[number];
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const LEE:[TemaDeFicha,RegExp][]=[
  ['zonas',/\b(que zonas?|cuales zonas|donde (trabaja|atiende)|atienden? en|what areas?|which areas?|where do they work|serve)\b/],
  ['precio',/\b(cuanto cobra\w*|cuanto (cuesta|sale|vale)|precios?|how much|prices?|charge)\b/],

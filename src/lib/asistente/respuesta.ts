@@ -1,3 +1,4 @@
+import {plegado} from '@/lib/asistente/plegar';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import type {ToolResult} from '@/lib/asistente/types';
 
@@ -50,7 +51,7 @@ const SERVICIOS_EJEMPLO={es:['Fontanería','Limpieza','Restaurantes','Ferreterí
 const PROVINCIAS=['San José','Alajuela','Cartago','Heredia','Guanacaste','Puntarenas','Limón'];
 /** Chips para contestar de un toque cuando el asistente pregunta la zona o el servicio. */
 export function chipsParaPregunta(text:string,locale:'es'|'en'='es'):string[]{
- const t=text.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+ const t=plegado(text);
  if(/\b(que necesita|que busca|what do you need|what are you looking for)\b/.test(t))return SERVICIOS_EJEMPLO[locale];
  if(/\b(zona|provincia|canton|distrito|donde|area|where|province)\b/.test(t))return PROVINCIAS;
  if(/\b(servicio|tipo de trabajo|service)\b/.test(t))return SERVICIOS_EJEMPLO[locale];

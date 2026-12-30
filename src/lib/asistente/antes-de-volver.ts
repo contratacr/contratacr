@@ -1,3 +1,4 @@
+import {palabras as llano} from '@/lib/asistente/plegar';
 /**
  * NOT YET: AFTER A FUMIGATION, AND A POOL WHOSE BOTTOM IS NOT SEEN (27-Dec-2026, round 91). «Can the kids swim», with a cloudy pool, got «check the water
  * balance», and «I have a baby», after «how long after fumigating», was asked whether they looked for pest control. Fixed texts, read by the risk and
@@ -11,7 +12,6 @@
  */
 type L='es'|'en';
 export type NoTodavia={caso:'fumigado'|'piscina'|'piscina_producto';texto:string;oficio:string};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const BUSCA=/\b(?:busc\w*|ocup\w*|necesit\w*|recomiend\w*|recommend\w*|looking for|need (?:an?|some)|find (?:me )?(?:an?|some)|quien (?:me |nos )?(?:fumig\w*|limpi\w*|hace|cobra)|who (?:does|can|cleans)|cuanto (?:cuesta\w*|cobra\w*|vale\w*|sale)|precios?|how much|prices?|cotiz\w*|quote|curriculum|resume|cv|carta|letter|pool clean\w*|limpieza de (?:la )?piscinas?|pint\w*|paint\w*|vendo|ofrezco|constru\w*|build\w*)\b/;
 const FUMIGO=/\b(?:fumigaron|fumigo|fumigamos|fumigue ayer|fumigad[oa]s?|(?:despues|luego) de (?:la )?fumiga\w*|(?:recien|acaban de|acabo de|ya) (?:nos )?fumig\w*|(?<!que (?:les |le |lo |la )?)(?:tiraron|echaron|pusieron|rociaron|aplicaron|eche|puse|tire) (?:\w+ ){0,3}(?:veneno|insecticida|plaguicida|fumigante|producto para (?:cucarachas|hormigas|pulgas|chinches))|(?:was|were|got|been|just|had it|had them|after) (?:\w+ )?(?:fumigat\w*|exterminat\w*)|fumigated|sprayed (?:for|against|the (?:house|apartment|place|room))|(?:exterminator|pest control)(?: \w+){0,3} (?:came|left|was here|finished|sprayed|did)|bug ?bomb\w*|foggers?|after (?:the )?(?:pest control|spraying|exterminator)|(?:put|sprayed|used) (?:\w+ ){0,3}(?:insecticide|pesticide|roach killer|ant killer|bug spray))\b/;
 const GENTE=/\b(?:beb[ea]s?|bebit\w*|recien nacid\w*|gemel[oa]s|nin[oa]s?|hij[oa]s?|niet[oa]s?|chiquit\w*|gate[ao]\w*|embarazad\w*|bab(?:y|ies)|newborn|infant|toddlers?|kids?|child\w*|(?:my|our|a|the|her|his) sons?|daughters?|twins|grand(?:kids|child\w*)|pregnant|crawl\w*)\b/,MASCOTA=/\b(?:perr\w*|gat[oa]s?|mascotas?|cachorr\w*|dogs?|pupp\w*|cats?|kittens?|pets?)\b/;

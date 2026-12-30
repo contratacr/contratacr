@@ -50,13 +50,19 @@ test("password checks isolate their temporary session and never downgrade the cu
   const exports = {} as {verifyCurrentPassword:(email:string,password:string,id:string)=>Promise<boolean>};
   let options: unknown;
   let signedOut: unknown;
+  // Every client of the accounts goes through the door that decides where they are (src/lib/cuentas/puerta.ts).
+  const door=async()=>{throw Error("no network here");};
   const auth = {
    signInWithPassword:async()=>{if(scenario==="offline")throw Error("offline");return {data:{user:{id:scenario==="other-account"?"other":"account"}},error:scenario==="wrong-password"?Error("wrong"):null};},
    signOut:async(value:unknown)=>{signedOut=value;},
   };
-  runInNewContext(code,{exports,crypto:{randomUUID:()=>"synthetic"},process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://synthetic.invalid",NEXT_PUBLIC_SUPABASE_ANON_KEY:"synthetic"}},require:()=>({createClient:(_url:unknown,_key:unknown,config:unknown)=>{options=config;return {auth};}})});
+  runInNewContext(code,{exports,crypto:{randomUUID:()=>"synthetic"},process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://synthetic.invalid",NEXT_PUBLIC_SUPABASE_ANON_KEY:"synthetic"}},require:(id:string)=>{
+   if(id==="@/lib/cuentas/puerta")return {accountsFetch:()=>door};
+   if(id==="@supabase/supabase-js")return {createClient:(_url:unknown,_key:unknown,config:unknown)=>{options=config;return {auth};}};
+   throw new Error(id);
+  }});
   expect(await exports.verifyCurrentPassword("synthetic@example.invalid","synthetic","account")).toBe(scenario==="valid");
-  expect(options).toEqual({auth:{storageKey:"ccr-password-validation-synthetic",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  expect(options).toEqual({auth:{storageKey:"ccr-password-validation-synthetic",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:door}});
   expect(signedOut).toEqual({scope:"local"});
  }
 });

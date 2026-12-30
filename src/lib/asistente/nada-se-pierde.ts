@@ -1,10 +1,10 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 /**
  * WHAT THEY TOLD STAYS, AND WHAT NOBODY ASKED FOR GOES (28-Dec-2026, round 97). «2 años de niñera y 1 de cajera» lost the year of the second job, because
  * «1 año» was read as something nobody said; «a bit of French» came out as «French»; «45 en pintura», of 180 mil, was not 45 mil; a finished letter kept
  * blanks for a phone or an ID that were never asked; and «cada cuánto» got a time from memory, written in words. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 const N='(?:\\d{1,2}|una?|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)';
 
 /** «2 años de niñera y 1 de cajera»: the 1 is a year too, and it is written so. */

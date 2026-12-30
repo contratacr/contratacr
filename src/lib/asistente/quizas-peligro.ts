@@ -1,3 +1,4 @@
+import {palabras as llano} from '@/lib/asistente/plegar';
 /**
  * A DANGER NOBODY FORESAW (28-Dec-2026, round 104). The rules of danger know the ones somebody thought of; said another way, the mode of before gave a list of
  * professionals, «are you looking for curtains?» or the menu. Here it is not guessed what happened: when no rule knew it, the answer was going to be one of those
@@ -5,7 +6,6 @@
  * Who asks for a service, tells something past or speaks of an animal or a thing keeps their list. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const w=(x:string)=>new RegExp(`\\b(?:${x})\\b`);
 const GENTE=w('herman[oa]s?|hij[oa]s?|mama|papa|tata|espos[oa]|marido|amig[oa]|companer[oa]|vecin[oa]|ti[oa]|abuel\\w*|prim[oa]|cunad[oa]|suegr[oa]|sobrin[oa]|niet[oa]|chiquit[oa]|chiquill[oa]|guila|bebe|nin[oa]s?|muchach[oa]|peon|trabajador|persona|alguien|brother|sister|son|daughter|mom|dad|mother|father|husband|wife|friend|neighbo(?:u|)r|uncle|aunt|grand\\w+|cousin|kid|child|baby|worker|coworker|somebody|someone|person|he|she');
 const MAL=w('no (?:se )?(?:mueve|despierta|reacciona|respira)|no puede (?:respirar|hablar|moverse|mover (?:la|el|las|los)|tragar)|(?:esta|quedo|se puso|se esta poniendo) (?:muy |todo |toda |como )?(?:morad[oa]|azul|palid[oa]|inconsciente|ties[oa])|se esta (?:muriendo|ahogando|asfixiando|desangrando|quemando|hundiendo)|se (?:nos |me )?(?:muere|va a morir)|convulsion\\w*|(?:quedo|esta) (?:atrapad[oa]|prensad[oa]|aplastad[oa]|colgando)|(?:sangra|bota sangre|echa sangre|vomita sangre)|se (?:acaba de )?desmay(?:o|ar)|(?:isnt|is not|not) (?:moving|breathing|waking up|responding)|(?:wont|doesnt) (?:wake up|move|respond)|cant (?:breathe|talk|swallow|move)|(?:turning|turned|looks|is) (?:blue|purple)|(?:is|hes|shes) (?:dying|choking|drowning|bleeding|unconscious|trapped|pinned|burning)|passed out|having a seizure|(?:throwing|coughing|vomiting) up blood');

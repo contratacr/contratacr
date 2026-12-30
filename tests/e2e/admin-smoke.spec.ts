@@ -348,7 +348,8 @@ test.describe("@admin surfaces", () => {
     let ticketId = "";
     let reportId = "";
     const renamedId = "redes_internet";
-    const originalName = (await admin.from("categories").select("name").eq("id", renamedId).maybeSingle()).data?.name ?? null;
+    const original = (await admin.from("categories").select("name, name_en, group_id, is_hidden, es_salud, supports_videoconsulta").eq("id", renamedId).maybeSingle()).data;
+    const renameService = (label: string) => page.request.patch("/api/admin/categories", { data: { id: renamedId, label, labelEn: original?.name_en, groupId: original?.group_id, isHidden: original?.is_hidden, esSalud: original?.es_salud, supportsVideoconsulta: original?.supports_videoconsulta } });
     try {
       const ticket = await admin.from("support_tickets").insert({ user_id: state.clientId, name: "Estudio Delta", email: "e2e.client@contratacr.test", subject: `Caso admin regression ${stamp}`, message: "Caso sembrado por la regresión para eliminarlo desde el panel.", status: "open", topic: "cuenta" }).select("id").single();
       if (ticket.error || !ticket.data) throw ticket.error ?? new Error("ticket");
@@ -400,14 +401,17 @@ test.describe("@admin surfaces", () => {
       await expectHealthyPage(page);
 
       // Servicios: a renamed service is what the server renders, not only what the browser patches later.
+      // Renamed as the panel does it: the edit publishes the catalogue at once (the database itself is read every 15 minutes, a51d6f66).
       const marker = `Redes e internet ${stamp}`;
-      await admin.from("categories").update({ name: marker }).eq("id", renamedId);
+      const renamed = await renameService(marker);
+      expect(renamed.status(), await renamed.text()).toBe(200);
       await expect.poll(async () => (await page.request.get(`/profesionales?categoria=${renamedId}`)).text().then((html) => html.includes(marker)), { timeout: 45_000, intervals: [2_000] }).toBe(true);
       const professionalSlug = (await admin.from("professionals").select("slug").eq("id", state.professionalId).single()).data?.slug;
       expect(professionalSlug).toBeTruthy();
       await expect.poll(async () => (await page.request.get(`/profesionales/${professionalSlug}`)).text().then((html) => html.includes(marker)), { timeout: 45_000, intervals: [2_000] }).toBe(true);
     } finally {
-      if (originalName) await admin.from("categories").update({ name: originalName }).eq("id", renamedId);
+      if (original) await renameService(original.name).catch(() => undefined);
+      if (original) await admin.from("categories").update({ name: original.name }).eq("id", renamedId);
       if (ticketId) await admin.from("support_tickets").delete().eq("id", ticketId);
       if (reportId) await admin.from("reports").delete().eq("id", reportId);
       await cleanupDisposableAccount(victim).catch(() => undefined);

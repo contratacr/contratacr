@@ -25,6 +25,7 @@
     "seed:test:verify": "node scripts/verify-regression-pair.js",
     "seed:local:regression": "node scripts/seed-local-regression-foundation.js",
     "seed:local:relations": "node scripts/seed-regression-pair.js && node scripts/seed-regression-coverage.js",
+    "seed:local:businesses": "node scripts/seed-local-regression-businesses.js",
     "verify:local:regression": "node scripts/verify-local-regression-foundation.js",
     "verify:local:relations": "node scripts/verify-regression-pair.js --data-only",
     "test:account-deletion": "node scripts/verify-account-deletion-isolation.js",

@@ -1,3 +1,4 @@
+import {plegado} from '@/lib/asistente/plegar';
 import type {ConfirmCard,CardField,ToolResult} from '@/lib/asistente/types';
 
 /**
@@ -7,7 +8,7 @@ import type {ConfirmCard,CardField,ToolResult} from '@/lib/asistente/types';
  * seguimiento de un trabajo. Hora de Costa Rica: UTC-6 todo el año.
  */
 
-export const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+export const fold=(t:string)=>plegado(t);
 
 // ------------------------------------------------------------------ números y montos
 const PALABRAS:Record<string,number>={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,

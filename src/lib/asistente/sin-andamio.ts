@@ -1,3 +1,4 @@
+import {unaVezConTodo} from '@/lib/asistente/una-vez';
 /**
  * WHAT IS SAID TO WHOEVER TAKES THE DICTATION IS NOT OF THE DOCUMENT (round 122). «Primero:», «de idiomas ponga», «ármelo»: they come off, and
  * the part they named keeps what follows. Words that are theirs («primero fui mensajero y después chofer», «mi primer trabajo») stay. Pure.
@@ -16,9 +17,10 @@ const PARA_EL_PAPEL=/^(\W*(?:(?:para|en) (?:mi |el )?(?:cv|curr[ií]culum|hoja d
 /** «Cv largo por favor. Luis…» (round 124): how they want it is not a fact. */
 const COMO_LO_QUIERE=/^\W*(?:(?:quiero|ocupo|necesito|i need|i want) )?(?:(?:un|una|mi|a|my) )?(?:cv|curr[ií]culum|hoja de vida|resume) (?:largo|larga|complet[oa]|cort[oa]|sencill[oa]|long|short|simple|full)?(?:[ ,]*(?:por favor|porfa|please))?\s*[.:;]\s*(?=\S)/i;
 const nombre=(p:string):Dictado['parte']=>/^(?:estudio|educa|educat|stud)/i.test(p)?'estudios':/^experi/i.test(p)?'experiencia':'habilidades';
-export function sinAndamio(x:string):Dictado{
+function leerSinAndamio(x:string):Dictado{
  if(/^\W*(?:(?:ok|okay|listo|bueno|ya|as[ií](?: nom[aá]s| no m[aá]s)?)[\s,]+)*(?:[aá]rm(?:e|a)(?:me)?l[oa]|j[uú]nte(?:me)?l[oa](?: todo)?|haga el documento)(?: ya| as[ií]| porfa| por favor)?\W*$/i.test(x))return {texto:'hágalo'};
  if(/^\W*nada m[aá]s,? con eso\W*$/i.test(x))return {texto:'con eso'};
  const z=x.replace(COMO_LO_QUIERE,'').replace(PARA_EL_PAPEL,'$1. ').replace(EL_NOMBRE,'me llamo '),/* Both look at every place of the text: only when their word is in it. */w=(/primer|first|para empezar|to start/i.test(z)?z.replace(ORDINAL,''):z).replace(APUNTE,''),y=/rmel|rmemel|arm[ea] |j[uú]nte|haga el documento/i.test(w)?w.replace(ARMELO,', hágalo'):w,m=EN_PARTE.exec(y)??IN_PART.exec(y)??SOLO_PARTE.exec(y);
  return m?{texto:y.slice(m[0].length),parte:nombre(m[1]!)}:{texto:y};
 }
+export const sinAndamio=unaVezConTodo(leerSinAndamio,100);

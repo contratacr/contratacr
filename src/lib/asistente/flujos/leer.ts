@@ -1,3 +1,4 @@
+import {plegado} from '@/lib/asistente/plegar';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {getCantonsByProvince,getCantonById,getProvinceById} from '@/lib/data/cr-geography';
 import {getCategoryLabel} from '@/lib/data/categories';
@@ -9,7 +10,7 @@ import type {Campo,Fila,Opcion,Texto2,Valor} from '@/lib/asistente/flujos/tipos'
 import type {ToolContext} from '@/lib/asistente/types';
 
 /** Readers by type of field. Rules only (0 neurons); null = not understood, never a guess. */
-export const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9@.+]+/g,' ').replace(/(^|\s)[.]+|[.]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim(),400);
+export const fold=unaVezPorTexto((t:string)=>plegado(t).replace(/[^a-z0-9@.+]+/g,' ').replace(/(^|\s)[.]+|[.]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim(),400);
 
 const COMUNES=new Set('para otro otra este esta estos estas hasta desde solo sobre algo with this that from into only just other some more menos mas than tengo have necesito need quiero want electrico electrica electric techo techos roof profesional professional'.split(' '));
 /** One form for «goteras» and «gotera», and for «labadora» and «lavadora»: as it sounds. */

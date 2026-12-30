@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {renglonesDe} from '@/lib/asistente/cuenta-de-la-charla';
 
@@ -7,7 +8,6 @@ import {renglonesDe} from '@/lib/asistente/cuenta-de-la-charla';
  * these says which amount it is of, so it is read before the readers that add everything up. Rules only, pure; when the part is not found, it is asked.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const plata=(n:number,l:L,dol:boolean)=>{const r=Math.round(n*100)/100,s=r.toLocaleString(l==='es'?'de-DE':'en-US',{minimumFractionDigits:Number.isInteger(r)?0:2,maximumFractionDigits:2});return `${dol?'$':'₡'}${s}`;};
 const PORC=/(\d{1,2}(?:[.,]\d)?) ?(?:%|por ?ciento|percent|pct)/;
 /** «Solo de la mano de obra», «but only on the mowing»: the words of the part. */

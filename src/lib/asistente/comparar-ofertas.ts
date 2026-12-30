@@ -2,11 +2,11 @@
  * Offers to choose between (round 113, three and more in round 115): they were added up, or asked whose quote it was. Each one is read apart,
  * with its own tax, hours and materials, and they are compared; a part that is not one plain amount = null. Never a quote of their own. Pure.
  */
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'');
 const UNA=/\b(?:uno (?:me |de |cobra|pide|dice)|el primer[oa]?\b|primer \w+ (?:me )?(?:cobra|pide|dice)|first (?:one|\w+(?= (?:says|said|quoted|wants|charges)))|one \w+ (?:says|said|quoted|wants|charges)|option a\b|opcion a\b|(?:\w+ )?one (?:quoted|says|said|wants|charges)|un \w+ me (?:pide|cobra|dice))/;
 const OTRA=/\b(?:(?:el |y )?otr[oa]\b|el segund[oa]\b|segund[oa] \w+ (?:me )?(?:cobra|pide|dice)|second\b|the other\b|option b\b|opcion b\b|(?:\w+ )?two (?:quoted|says|said|wants|charges)|another (?:one )?(?:quoted|says))/;
 const DE_OFERTA=/\b(?:cobr\w*|pide[n]?|dice|quote[ds]?|says|said|charg\w*|wants|option|opcion|presupuestos?|ofertas?|proformas?)\b/,PROPIA=/\b(?:cotiza\w* (?:para|a)\b|proforma para|quote for|estimate for|(?:haga|hagame|make)\b.{0,20}\b(?:cotizacion|quote))/;

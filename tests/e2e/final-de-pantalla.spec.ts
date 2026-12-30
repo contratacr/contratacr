@@ -18,9 +18,13 @@ async function medirHueco(page: Page) {
     return Math.max(ventana, ...cajas.map((n) => n.scrollHeight - n.clientHeight), 0);
   });
   (page as unknown as { __desplaza: number }).__desplaza = desplaza;
-  // al final de todo lo que se desplace
-  await page.evaluate(() => { window.scrollTo(0, 999999); document.querySelectorAll<HTMLElement>("*").forEach((n) => { if (n.scrollHeight > n.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(n).overflowY)) n.scrollTop = 999999; }); });
-  await page.waitForTimeout(700);
+  // al final de todo lo que se desplace, y otra vez si la página creció por debajo mientras tanto (Safari no conserva el lugar):
+  // la reseña propia llega después y la medida quedaba a mitad de la ficha.
+  await expect.poll(async () => {
+    await page.evaluate(() => { window.scrollTo(0, 999999); document.querySelectorAll<HTMLElement>("*").forEach((n) => { if (n.scrollHeight > n.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(n).overflowY)) n.scrollTop = 999999; }); });
+    await page.waitForTimeout(700);
+    return page.evaluate(() => Math.abs(document.documentElement.scrollHeight - window.innerHeight - window.scrollY));
+  }).toBeLessThanOrEqual(1);
   return page.evaluate(() => {
     const barra = [...document.querySelectorAll<HTMLElement>(".ccr-barra-accion, .ccr-pie-ventana")].filter((e) => e.offsetHeight > 0).sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0];
     if (!barra) return null;

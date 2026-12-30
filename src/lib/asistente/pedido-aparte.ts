@@ -1,3 +1,4 @@
+import {sinComillas} from '@/lib/asistente/plegar';
 import {certezaDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 /**
@@ -6,7 +7,7 @@ import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
  * speaks of the paper or of a job of theirs. «Agréguele que busco otro trabajo» and «el motivo es que me mudo a Cartago» are still of the letter. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+const llano=(x:string)=>sinComillas(x).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
 const CORTESIA='(?:(?:hola|buenas|hi|hello|hey|y|and|ok|okay|mae|oiga|ahora|now|tambien|also|bueno|gracias|muchas|thanks|listo|perfecto|aparte|ademas|por cierto|by the way|otra cosa|one more thing) )*';
 const BUSCA=new RegExp(`^${CORTESIA}(?:(?:yo )?(?:(?:estoy|ando) )?(?:busco|buscamos|buscando)|donde (?:hay|encuentro|consigo|puedo encontrar)|(?:me )?(?:recomiend[ea]\\w*|busque(?:me)?|consiga(?:me)?|muestre(?:me)?)|(?:i ?a?m |we are |were )?looking for|(?:can you )?find me|show me|where (?:can i (?:find|get)|is there))\\b ?`);
 const NECESITA=new RegExp(`^${CORTESIA}(?:(?:yo )?(?:ocupo|ocupamos|necesito|necesitamos|me urge)|(?:i|we) (?:also |now )?need)\\b ?(?!\\w+(?:ar|er|ir)\\b)(?=\\w)`);

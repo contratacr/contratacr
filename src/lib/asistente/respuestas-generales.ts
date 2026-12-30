@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 
@@ -13,7 +14,6 @@ import {enCifras} from '@/lib/asistente/documento-y-montos';
  */
 type L='es'|'en';
 export type General={clave:string;datos?:Record<string,string>;/** What to look for, as a button. */busca?:'septico'|'techos'|'inodoro'|'pintura';/** Said again with the thing they were talking about, and looked for. */di?:'septico';/** The jobs of a handyman, as buttons. */trabajos?:boolean};
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const AGUINALDO=/\b(?:aguinaldos?|christmas bonus|(?:thirteenth|13th) (?:month|salary))\b/,SINPE=/\bsinpe\b/,VISITA=/\b(?:turistas?|tourists?|extranjer[oa]s?|foreigners?|pasaporte|passport|sin (?:cedula|dimex|residencia|cuenta)|visiting|visitors?|non ?resident|not a resident|without (?:residency|an? (?:\w+ )?account)|dont have (?:residency|an? (?:\w+ )?account)|no tengo (?:cedula|dimex|cuenta|residencia))\b/;
 const SEPTICO=/\b(?:tanques? septicos?|septicos?|septic)\b/,CADA_CUANTO=/\b(?:cada cuant[oa]s?|cada que tanto|how often|how frequently|how many years|cuando (?:toca|hay que|se (?:vacia|limpia))|when (?:should|do) (?:i|you|we))\b/;
 const CUANDO=/\b(?:cuando|que dia|que fecha|hasta cuando|plazo|when|deadline|by what date|what day|tarde|late)\b/,PAGA=/\b(?:pag(?:o|ar|arle|arles|amos)|pay|paying)\b/;

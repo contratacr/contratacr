@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 /**
@@ -7,7 +8,6 @@ import {enCifras} from '@/lib/asistente/documento-y-montos';
  */
 type L='es'|'en';
 export type Desigual={texto:string;/** One question, with its two answers. */chips?:string[];falta?:boolean};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const N:Record<string,number>={un:1,una:1,uno:1,one:1,a:1,an:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10},C='(\\d{1,2}|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)',num=(w:string)=>N[w]??Number(w);
 const GENTE='(?:casas?|houses?|homes?|famil\\w*|personas?|people|amig[oa]s|friends|vecin[oa]s|neighbou{0,1}rs|roommates|companer[oa]s|herman[oa]s|siblings|brothers|sisters|parejas|couples|apartamentos|apartments|households|adultos|adults)';
 const REPARTE=new RegExp(`\\b(?:repart\\w*|divid\\w*|split\\w*|shar(?:e|ed|ing)|a medias|entre (?:los |las |nosotros )?(?:${C}|mi|ambos)|between (?:the |us )?(?:${C}|me|my|us|both)|somos ${C}|we are ${C}|were ${C}|${C} (?:of us|de nosotr[oa]s)|nos toca|me toca|le toca|cada (?:uno|quien) (?:pone|paga)|alquilamos .* entre)\\b`);

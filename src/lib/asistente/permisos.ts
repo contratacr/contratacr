@@ -1,9 +1,9 @@
+import {palabras as llano} from '@/lib/asistente/plegar';
 /**
  * WHO GIVES A PERMIT (round 121). The model named who authorizes a stall or a sale, with nothing verified behind it. Here it is said where to start
  * asking and what to ask; cost and time are not verified, and it is said. A leave from work, a driver's license or who does the paperwork is not this. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const PERMISO=/\b(?:permisos?|patente|permits?|business licen[sc]e)\b/,PREGUNTA=/\b(?:quien|donde|necesit\w*|ocup[oa]|hay que|debo|tengo que|requiere|piden|como|que|cual|who|where|need|how|what|do i|which)\b/;
 const OTRA=/\b(?:jefe|patron|faltar|vacaciones|boss|day off|conducir|manejo|manejar|driving|armas?|portacion|carta|letter|escrib\w*|redact\w*|haga\w*|curriculum|gestor\w*|tramitador\w*|abogad\w*|lawyer|publicar|app|perfil|profile|trabajo|work permit|licor\w*|liquor|renov\w*|renuev\w*|renew\w*|me (?:saquen|hagan|ayud\w*|tramit\w*)|i have|i got|tengo (?:el |un |mi |ya )*(?:permiso|patente)|store|sells|supplies|tienda|venden|arquitect\w*|ingenier\w*|contratista|maestro de obras|architect|engineer|contractor)\b/,BUSCA=/\b(?:ocupo|necesito|busco|need|looking for) (?:a |an |un |una )(?!permiso|patente|permit|business)/;
 const VENTA=/\b(?:vend\w*|venta\w*|puesto|comida|ferias?|ambulante|sell\w*|food|stall|stand|soda|negocio|business)\b/,OBRA=/\b(?:ampli\w*|construi\w*|construccion|remodel\w*|tapia|segunda planta|obra|build\w*|addition|renovat\w*|extend\w*)\b/,EVENTO=/\b(?:eventos?|events?|fiesta publica|concierto|concert)\b/;

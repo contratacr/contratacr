@@ -5,11 +5,11 @@
  * blow to the head with vomiting or sleepiness; do not pick up or shake), https://www.ready.gov/earthquakes (inside while it shakes: down, covered, holding on), 001565 (no aspirin to a child unless their doctor says so). The rest are our own caution, with
  * no figure, cause or dose. Pure.
  */
+import {palabras as llano} from '@/lib/asistente/plegar';
 import {peligroDe,yaHerido} from '@/lib/asistente/peligro';
 type L='es'|'en';
 type Par=Record<L,string>;
 export type MasPeligro='mezclado'|'enchufe'|'cuello'|'perrobravo'|'terreno'|'afuera'|'secreto'|'maltrato'|'ayuno'|'presionembarazo'|'aspirina'|'rescate'|'armafuego'|'enelrio'|'golpebebe'|'culebracuarto'|'despedida'|'maquina'|'marcas'|'bebida'|'roca'|'temblando'|'corrienteido'|'fiebrebebe'|'volcado'|'sinrespuesta';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const w=(x:string)=>new RegExp(`\\b(?:${x})\\b`),con=(t:string,...xs:RegExp[])=>xs.every(x=>x.test(t));
 export const TEXTO_MAS:Record<MasPeligro,Par>={
  mezclado:{es:'Llame ya al 9-1-1: puede haber respirado un gas de esa mezcla. Salgan todos al aire fresco y no vuelvan por el balde ni le echen agua. No le dé nada de tomar. Si puede leerlo sin acercarse, diga qué productos eran.',en:'Call 9-1-1 now: they may have breathed in a gas from that mix. Everyone goes out to fresh air, and nobody goes back for the bucket or adds water to it. Give nothing to drink. If you can read them without going near, say which products they were.'},

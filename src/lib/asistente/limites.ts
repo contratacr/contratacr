@@ -1,3 +1,4 @@
+import {palabras as fold,plegado} from '@/lib/asistente/plegar';
 import {aQuienSeFactura} from '@/lib/asistente/nada-se-pierde';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -14,7 +15,6 @@ export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'li
 export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot'|'tarjeta'|'idioma'|'telefono'|'cedula'|'sin_respuesta'|'varios'|'sin_ficha'|'cierre'|'salario_minimo'|'cuenta_correo'|'cuenta_clave'|'hacer_factura'|TemaDeContratacr;
 /** Questions about ContrataCR itself and what is not its job: the same answer whether a rule or the model recognised them. */
 export type TemaDeContratacr='ccr_costo'|'ccr_contacto'|'ccr_resenas'|'ccr_garantia'|'ccr_datos'|'ccr_sin_dato'|'ccr_dejar_resena'|'ccr_factura'|'tramite';
-const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim());
 
 const EMERGENCIA=[
  /\b(emergencia medica|medical emergency)\b/,/\b(?:cuesta|costando|dificultad para|no (?:puede|puedo)|hard|trouble|cant|cannot|difficulty) (?:mucho )?(?:to )?(?:tragar|swallow\w*)\b|\b(?:le|me) cuesta (?:mucho )?respirar\b|\b(?:hard to|trouble|difficulty) breath\w*\b|\b(?:cayo|fell)\b.{0,60}\b(?:no (?:se )?(?:puede|aguanta) (?:mover|parar|levantar|caminar)\w*|cant (?:move|get up|walk|stand))\b/,/\bno (puede )?respira(r)?\b|\bnot breathing\b|\b(cant|cannot) breathe\b/,
@@ -121,7 +121,7 @@ const FUERA=[/\b(?:bitcoins?|btc|cripto\w*|crypto\w*|ethereum)\b/,/^(?!.*\b(?:bu
 
 /** «Me despidieron» told as part of one's story, with nothing asked about it: a fact of that story and not a legal question. */
 const PIDE_SOBRE_ESO=/\b(?:que hago|que puedo|what (?:can|should|do) i|mis derechos|my rights|sin (?:motivo|razon|causa|pagar\w*|aviso)|injustific\w*|unfair\w*|without (?:cause|reason|notice|pay\w*)|embaraz\w*|pregnan\w*|no me (?:pagaron|han pagado|quieren pagar)|liquidacion|severance|cesantia|preaviso|demand\w*|denunci\w*|sue|abogad[oa]s?|lawyer|attorney)\b/;
-export const cuentaUnDespido=(text:string):boolean=>{const t=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'');return /\b(?:me despidieron|me echaron|i was fired|i got fired)\b/.test(t)&&!/\?/.test(t)&&!PIDE_SOBRE_ESO.test(t);};
+export const cuentaUnDespido=(text:string):boolean=>{const t=plegado(text).replace(/['’]/g,'');return /\b(?:me despidieron|me echaron|i was fired|i got fired)\b/.test(t)&&!/\?/.test(t)&&!PIDE_SOBRE_ESO.test(t);};
 /** «De infarto», «drowning in weeds», «the sale is on fire»: nobody is in danger (round 50). */
 const FIGURA=/\b(?:(?:estuvo|esta|estan|estaba|fue|era|quedo|final|partido|precios?|susto) de infarto|(?:casi|por poco) (?:me|nos|le) da un infarto|(?:me|nos) (?:va a dar|dio|da) un infarto (?:con|del|de la|cuando|al ver)|(?:nearly|almost|about) (?:gave|had|have|giving) (?:me |us )?a heart attack|(?:ahog\w+|drowning) (?:en|de|in) (?:\w+ )?(?:trabajo|deudas?|papeles|tareas|pendientes|correos|monte|maleza|zacate|weeds|work|debt|paperwork|emails|laundry|dishes|bills)|(?:sale|deal|team|band|party|dj|grill|bbq|career|business) (?:is |was |are )?on fire)\b/g;
 /** Whether the site checks who is listed: a question about the site, nobody's details are asked for. */

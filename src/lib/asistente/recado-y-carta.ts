@@ -2,13 +2,15 @@
  * WITH NO MODEL (round 112): a message to somebody told in English, a reference letter and a receipt told in pieces. They ended in «I did not quite
  * get that» or in a list of plumbers. Only what they said goes in the text; anything that is not clearly one of these = null. Pure.
  */
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {DE_OTRO_TEMA} from '@/lib/asistente/otra-carta';
 
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').trim();
+const llano=unaVezPorTexto((x:string)=>sinComillas(x).trim(),200);
 const may=(x:string)=>x.charAt(0).toUpperCase()+x.slice(1);
 const punto=(x:string)=>/[.!?]$/.test(x)?x:`${x}.`;
 

@@ -78,6 +78,9 @@ const NOMBRES: readonly (readonly [LocationSuggestion, readonly string[]])[] = [
   (item) => [item, [item.label, ...(item.searchAliases ?? [])].map(normalizeText)] as const,
 );
 
+/** All of them in one text: most of what is looked up is in no name, and that is known at once. */
+const TODOS_LOS_NOMBRES = NOMBRES.flatMap(([, names]) => names).join("\n");
+
 export function allLocationSuggestions(): LocationSuggestion[] {
   return ALL_LOCATIONS;
 }
@@ -86,7 +89,7 @@ export function allLocationSuggestions(): LocationSuggestion[] {
    loose "contains" matches. Returns up to `limit` suggestions. */
 export function searchLocations(query: string, limit = SEARCH_LOCATIONS.size): LocationSuggestion[] {
   const q = normalizeText(query.trim());
-  if (!q) return [];
+  if (!q || (!q.includes("\n") && !TODOS_LOS_NOMBRES.includes(q))) return [];
 
   const scored: { item: LocationSuggestion; score: number }[] = [];
   // Los distritos van después: primero lo que la persona probablemente quiso

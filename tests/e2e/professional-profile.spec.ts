@@ -1,5 +1,5 @@
 import { expect, test } from "playwright/test";
-import { expectNoHorizontalOverflow, firstProfessionalHref, gotoOK, loginAs, waitForInteractivePage } from "./helpers";
+import { expectNoHorizontalOverflow, firstProfessionalHref, gotoOK, loginAs, nombreEnLaFicha, seccionesDelPerfil, waitForInteractivePage } from "./helpers";
 import { canRunSeededRegression, ensureRegressionSeed, regressionAdminClient, E2E_USERS, type RegressionSeedState } from "./seed";
 import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from "./disposable-account";
 
@@ -18,7 +18,7 @@ test.describe("@seeded professional profile", () => {
     // Desde el 4-oct-2026 la barra muestra la dirección corta (contratacr.com/nombre).
     await expect(page).toHaveURL(/\/profesionales\/|\/[a-z0-9-]+$/);
     await expect(page.getByTestId("professional-profile-name").filter({ visible: true })).toBeVisible();
-    await expect(page.locator("main").getByText(/Servicios|Sobre mi|Rese|Casos de/i).first()).toBeVisible();
+    await expect(page.locator("main").getByRole("heading", { name: /^(Servicios ofrecidos|Servicios|Reseñas.*|Casos de éxito)$/i }).filter({ visible: true }).first()).toBeVisible();
     await expectNoHorizontalOverflow(page);
   });
 
@@ -42,7 +42,7 @@ test.describe("@seeded professional profile", () => {
     const href = await firstProfessionalHref(page);
     expect(href).toBeTruthy();
     await gotoOK(page, href!);
-    const name = page.getByTestId("professional-profile-name").filter({ visible: true });
+    const name = await nombreEnLaFicha(page);
     await expect(name).toHaveCount(1);
     await expect(name).toBeVisible();
 
@@ -58,7 +58,8 @@ test.describe("@seeded professional profile", () => {
           height: element.getBoundingClientRect().height,
         };
       });
-      expect(layout.fontSize).toBeLessThanOrEqual(18);
+      // 26 px over the cover (owner 2026-12-10), 22 px without it (PROFILE_NAME_PHONE): bigger than before, never cut.
+      expect(layout.fontSize).toBe(await page.locator("[data-cover-hero]").filter({ visible: true }).count() ? 26 : 22);
       expect(layout.height).toBeGreaterThan(layout.lineHeight * 1.5);
       expect(layout.height).toBeLessThanOrEqual(layout.lineHeight * 5.1);
       expect(await name.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
@@ -70,13 +71,13 @@ test.describe("@seeded professional profile", () => {
     test.skip(!canRunSeededRegression(), "Needs the isolated verified regression professional.");
     const state = await ensureRegressionSeed();
     await gotoOK(page, `/profesionales/${state.professionalSlug}`);
-    const name = page.getByTestId("professional-profile-name").filter({ visible: true });
+    const name = await nombreEnLaFicha(page);
     const seal = name.locator("[data-verification-badge]");
     await expect(seal).toBeVisible();
     for (const label of ["JVR TECHNICAL SOLUTIONS", "Constructora de Costa Rica servicios especializados", "Redes Bahía"]) {
       // Measure one rendered frame: background profile revalidation can restore
       // the real name between two independent boundingBox calls.
-      const { last, badge } = await name.evaluate((heading, label) => {
+      const { last, badge, letra } = await name.evaluate((heading, label) => {
         const split = label.lastIndexOf(" ");
         heading.querySelector("[data-profile-name-start]")!.textContent = label.slice(0, split + 1);
         const lastWord = heading.querySelector("[data-profile-name-last-word]")!;
@@ -85,12 +86,12 @@ test.describe("@seeded professional profile", () => {
           const box = element.getBoundingClientRect();
           return { x: box.x, y: box.y, width: box.width, height: box.height };
         };
-        return { last: rect(lastWord), badge: rect(heading.querySelector("[data-verification-badge]")!) };
+        return { last: rect(lastWord), badge: rect(heading.querySelector("[data-verification-badge]")!), letra: Number.parseFloat(getComputedStyle(heading).fontSize) };
       }, label);
       expect(last.width).toBeGreaterThan(0);
       expect(badge.width).toBeGreaterThan(0);
       expect(badge!.x - (last!.x + last!.width)).toBeGreaterThanOrEqual(0);
-      expect(badge!.x - (last!.x + last!.width)).toBeLessThanOrEqual(6);
+      expect(badge!.x - (last!.x + last!.width)).toBeLessThanOrEqual(letra * 0.3 + 0.5); // SEAL_BESIDE_NAME: ml-[0.3em]
       expect(Math.abs(badge!.y + badge!.height / 2 - (last!.y + last!.height / 2))).toBeLessThanOrEqual(6);
       await expectNoHorizontalOverflow(page);
     }
@@ -144,7 +145,7 @@ test.describe("@seeded professional profile", () => {
       // The stars and tabs are React state: wait for hydration before the first click.
       await waitForInteractivePage(page);
 
-      await expect(page.getByText("¿Ya trabajó con este profesional?")).toBeVisible();
+      await expect(page.getByText(/^Deje su reseña de Redes Bahía$/)).toBeVisible();
       await expect(page.getByRole("button", { name: "Escribir reseña" })).toHaveCount(0);
       await expect(page.getByPlaceholder(/Cuéntenos sobre su experiencia/i)).toHaveCount(0);
       await page.getByRole("button", { name: "5 estrellas", exact: true }).click();
@@ -158,10 +159,26 @@ test.describe("@seeded professional profile", () => {
       await expect(page.getByRole("dialog").getByText("Tiene cambios sin guardar")).toBeVisible();
       await page.getByRole("dialog").getByRole("button", { name: "Seguir editando" }).click();
       await expect(page.getByRole("button", { name: "5 estrellas", exact: true })).toBeVisible();
-      await page.getByRole("tab", { name: "Servicios" }).click();
-      await expect(page.getByRole("dialog").getByText("Tiene cambios sin guardar")).toBeVisible();
-      await page.getByRole("dialog").getByRole("button", { name: "Salir sin guardar" }).click();
-      await expect(page.getByRole("tab", { name: "Servicios" })).toHaveAttribute("aria-selected", "true");
+      const { seccion, marcada } = seccionesDelPerfil(page);
+      await seccion("Servicios").click();
+      if (await page.locator("[data-spy-tabs]").count()) {
+        // One page (owner 2026-12-10): the bar only scrolls, so nothing is dropped and nothing is asked.
+        await expect(marcada).toHaveText(/Servicios/);
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(page.getByPlaceholder(/Cuéntenos sobre su experiencia/i)).toHaveCount(1);
+        await expect(page.getByRole("button", { name: /Enviar reseña|Actualizar reseña/i })).toHaveCount(1);
+        await expectNoHorizontalOverflow(page);
+        // Leaving the page still asks, and «Salir sin guardar» leaves.
+        const ficha = new URL(page.url()).pathname;
+        await page.evaluate(() => window.history.back());
+        await expect(page.getByRole("dialog").getByText("Tiene cambios sin guardar")).toBeVisible();
+        await page.getByRole("dialog").getByRole("button", { name: "Salir sin guardar" }).click();
+        await expect.poll(() => new URL(page.url()).pathname).not.toBe(ficha);
+      } else {
+        await expect(page.getByRole("dialog").getByText("Tiene cambios sin guardar")).toBeVisible();
+        await page.getByRole("dialog").getByRole("button", { name: "Salir sin guardar" }).click();
+        await expect(marcada).toHaveText(/Servicios/);
+      }
       await expectNoHorizontalOverflow(page);
     } finally {
       await cleanupDisposableAccount(account);
@@ -182,38 +199,45 @@ test.describe("@seeded professional profile", () => {
       await gotoOK(page, `/profesionales/${seed!.professionalSlug}?tab=resenas#resenas`);
       // A click before hydration is lost; the held refresh is what this test is about.
       await waitForInteractivePage(page);
-      const services = page.getByRole("tab", { name: "Servicios", exact: true });
-      await expect(page.getByRole("tab", { name: "Reseñas", exact: true })).toHaveAttribute("aria-selected", "true");
-      await services.click();
-      await expect(services).toHaveAttribute("aria-selected", "true");
+      const { seccion, marcada } = seccionesDelPerfil(page);
+      await expect(marcada).toHaveText(/Reseñas/);
+      await seccion("Servicios").click();
+      await expect(marcada).toHaveText(/Servicios/);
       releaseRefresh();
       // Wait for the held data to commit, rather than sleeping or merely
       // checking the tab before the asynchronous profile refresh arrives.
       await expect(page.getByTestId("professional-profile-name").filter({ visible: true })).toContainText("Perfil actualizado regresión");
-      await expect(services).toHaveAttribute("aria-selected", "true");
+      await expect(marcada).toHaveText(/Servicios/);
+      await expect(marcada).toHaveCount(1);
     } finally {
       releaseRefresh();
     }
   });
 
-  test("reviews are the second profile section and do not label review provenance", async ({ page }) => {
+  test("reviews keep their place among the profile sections and do not label review provenance", async ({ page }) => {
     const href = await firstProfessionalHref(page);
     expect(href).toBeTruthy();
     await gotoOK(page, href!);
 
-    // En el teléfono la primera pestaña es Disponibilidad —contactar es a lo que
-    // se viene— y en computadora esa pestaña no existe porque es la columna de la
-    // derecha. Lo que se comprueba aquí es el orden del contenido: Servicios y,
-    // pegadas, las Reseñas.
-    const tabs = page.getByRole("tablist", { name: /Secciones del perfil|Profile sections/i }).getByRole("tab");
-    const servicios = tabs.filter({ hasText: /Servicios|Services/i }).first();
-    const resenas = tabs.filter({ hasText: /Reseñas|Reviews/i }).first();
-    await expect(servicios).toBeVisible();
+    // Una sola página (dueño, 2026-12-10 y 2026-12-24): Información abre, los trabajos van antes de las Reseñas y el CV
+    // cierra. Con pestañas, las Reseñas van pegadas a Servicios.
+    const { todas, seccion } = seccionesDelPerfil(page);
+    const resenas = seccion(/Reseñas|Reviews/i);
+    await expect(seccion(/Servicios|Services/i)).toBeVisible();
     await expect(resenas).toBeVisible();
-    const posiciones = await tabs.evaluateAll((nodos) => nodos.map((n) => n.textContent?.trim() ?? ""));
-    const iServicios = posiciones.findIndex((texto) => /Servicios|Services/i.test(texto));
-    const iResenas = posiciones.findIndex((texto) => /Reseñas|Reviews/i.test(texto));
-    expect(iResenas).toBe(iServicios + 1);
+    const deCorrido = (await page.locator("[data-spy-tabs]").count()) > 0;
+    if (deCorrido) {
+      const orden = ["sobre", "servicios", "promociones", "empleos", "casos", "resenas", "certificaciones"].map((id) => `perfil-${id}`);
+      const barra = await todas.evaluateAll((nodos) => nodos.map((n) => n.getAttribute("data-spy-tab")!));
+      expect(barra).toEqual(orden.filter((id) => barra.includes(id)));
+      expect(barra).toEqual(expect.arrayContaining(["perfil-sobre", "perfil-servicios", "perfil-resenas"]));
+      // La barra y la página cuentan las mismas secciones, en el mismo orden.
+      expect(await page.locator("[data-profile-section]").evaluateAll((nodos) => nodos.map((n) => n.id))).toEqual(barra);
+    } else {
+      const posiciones = await todas.evaluateAll((nodos) => nodos.map((n) => n.textContent?.trim() ?? ""));
+      const iServicios = posiciones.findIndex((texto) => /Servicios|Services/i.test(texto));
+      expect(posiciones.findIndex((texto) => /Reseñas|Reviews/i.test(texto))).toBe(iServicios + 1);
+    }
 
     await resenas.click();
     await expect(page.getByText(/Contratación verificada|Contacto confirmado|Experiencia no verificada|Verified booking|Confirmed contact|Unverified experience/i)).toHaveCount(0);

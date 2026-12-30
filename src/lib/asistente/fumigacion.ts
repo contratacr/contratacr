@@ -1,10 +1,10 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 /**
  * A BABY, A PET AND THE FUMIGATION (26-Dec-2026, round 54). «I have a newborn», with pest control on screen, went to the paediatricians, and «how long
  * do we stay out?» was «noted». Only what the EPA (pesticide safety tips) and Health Canada say: out of the treated area while it is applied and until
  * the time on the label has passed (round 91: «until it is dry» was less than that), air the house. No product is named and no hour is given. Pure.
  */
 type L='es'|'en';type Par=Record<L,string>;
-const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const DE_FUMIGAR=/fumig|control de plagas|pest control|exterminat/i;
 /** Wild animals: they are not a pest to be sprayed. */
 const DE_MONTE=/\b(?:culebras?|serpientes?|viboras?|terciopelo|snakes?|vipers?|iguanas?|garrobos?|cocodrilos?|crocodiles?|murcielagos?|bats?|mapaches?|pizotes?|zorr[oa]s?|raccoons?|coatis?|opossums?|monos?|congos?|monkeys?)\b/;

@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {lugarSolo} from '@/lib/asistente/completar';
@@ -8,7 +10,6 @@ import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
  * whoever chose it (rules, model or the memory of the chat): a piano to be tuned is not a music class, a broken surfboard is not a spa nor a
  * bicycle shop, and the price of a class is not the price of the tuning. One gate before every list and every price. Pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 export type Hacer='reparar'|'alquilar'|'comprar';
 const HACER:[Hacer,RegExp][]=[
  // «Afinar» also of a piano; «restaurante» is not «restaurar».
@@ -37,7 +38,7 @@ const NO_SE_FUMIGA=/\b(?:culebras?|serpientes?|snakes?|murcielagos?|mapaches?|ra
 /** They want them alive: spraying is the opposite. */
 export const SIN_MATAR=/\b(?:(?:no|sin) (?:(?:las?|los?|quiero|queremos|quisiera|hay que|que|q|me) ){0,4}(?:matar\w*|maten)|(?:dont|do not|without|not|rather not|didnt) (?:\w+ ){0,3}(?:kill|killing|harm|harming)|(?:rescat|reubic|salv)(?:ar|e|en)(?:l[oa]s?)?|relocat\w*|humanely|(?:sacar|llevar)(?:las|los|se las|se los) viv[oa]s)\b/;
 /** The category by its Spanish name, whatever the way it was named. */
-const llano=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
+const llano=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,''),200);
 export const nombreDe=(que:string):string=>{const id=getCategoryLabel(que,'es');return llano(id!==que?id:(objetivoDe(que,'es')??objetivoDe(que,'en'))?.etiqueta.es??que);};
 const nombrada=(text:string,l:'es'|'en')=>{const o=objetivoDe(text,l);return o?llano(o.etiqueta.es):null;};
 

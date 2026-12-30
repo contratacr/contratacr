@@ -1,5 +1,7 @@
 import { test, expect, type Page } from 'playwright/test';
 import { waitForInteractivePage } from './helpers';
+import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from './disposable-account';
+import { canRunSeededRegression } from './seed';
 
 // Volver desde un perfil (dueño, 2026-12-21, app de iPhone): el gesto del borde y la flecha vuelven EXACTAMENTE a la
 // pantalla de la que se vino (resultados con sus filtros y su altura, o el perfil anterior), por el historial, sin
@@ -8,6 +10,13 @@ import { waitForInteractivePage } from './helpers';
 // También: las pestañas del perfil (una fila que se desliza) y la portada, con su foto de perfil y su visor.
 
 const RESULTADOS = '/profesionales/electricidad';
+// La base de regresión no trae electricistas: la lista tiene los suyos (dos, para ir de un perfil a otro).
+const propios: DisposableAccount[] = [];
+test.beforeAll(async () => {
+  if (!canRunSeededRegression()) return;
+  for (const n of [1, 2]) propios.push(await createDisposableAccount({ prefix: `volver-electricista-${n}`, professional: true, publicDiscoverable: true, categoryId: 'electricidad' }));
+});
+test.afterAll(async () => { for (const cuenta of propios.splice(0)) await cleanupDisposableAccount(cuenta); });
 const TARJETA = 'a[href*="/profesionales/"][href*="from="]:not([href*="#"])';
 const PERFIL = /\/(?:profesionales\/)?[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{8,12}(?:[?#]|$)/;
 
@@ -277,14 +286,12 @@ test.describe('perfil: pestañas y portada', () => {
 
 test('computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', 'Solo en computadora (la franja no existe en el teléfono).');
-  await page.goto(RESULTADOS);
-  await waitForInteractivePage(page);
-  const href = (await page.locator(TARJETA).first().getAttribute('href'))?.split('?')[0];
-  test.skip(!href, 'Sin resultados.');
-  await page.goto(href!);
+  test.skip(!canRunSeededRegression(), 'Necesita el perfil sembrado.');
+  // El perfil sembrado, con todas sus secciones: uno recién creado no es más alto que la pantalla y su nombre nunca pasa bajo la barra.
+  await page.goto('/profesionales/estudio-delta-ae9caa2b1f');
   await waitForInteractivePage(page);
   const barra = page.locator('[data-spy-tabs]');
-  test.skip(!(await barra.count()), 'Perfil sin barra de secciones.');
+  await expect(barra).toHaveCount(1);
   // Arriba del todo: el nombre se ve y la franja no.
   await expect(barra).not.toHaveAttribute('data-spy-compacta', /.*/);
   await expect(page.locator('[data-spy-nombre]')).toHaveCSS('opacity', '0');

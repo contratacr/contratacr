@@ -1,10 +1,10 @@
+import {sinComillas as marca} from '@/lib/asistente/plegar';
 /**
  * PAST STAYS PAST (27-Dec-2026, round 71). «Tambien cuide a mi abuela» became «Cuido a mi abuela»: every word was theirs and the fact was not, because
  * the check looked at words and not at when. A verb in the first person is compared with the same verb in what they said, in the clause that is most like
  * the sentence. When only the tense changed it is put back; if it cannot be put back, the sentence does not hold. Pure.
  */
 type Tiempo='antes'|'ahora';
-const marca=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'');
 const A='(?<!\\p{L})',Z='(?!\\p{L})';
 type Raro={ahora:string;antes:string;/** How each one is written. */pone:Record<Tiempo,string>};
 /** Verbs that change their root. «Tengo» and «I have» go with anything («tengo 3 años de experiencia»), so they are not here. */

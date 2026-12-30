@@ -1,8 +1,8 @@
+import {plegado as llano} from '@/lib/asistente/plegar';
 /**
  * A SECOND JOB DOES NOT TAKE THE PLACE AND THE YEARS OF THE FIRST (round 122). «Cocinero 3 años en un restaurante» and then «también hice
  * bartending»: no text says «cook and bartender with 3 years at a beach restaurant». The second one goes out of that line and stays in their words. Pure.
  */
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /** «También he hecho fletes», with no place and no time of its own. */
 const TAMBIEN=/^\W*(?:(?:y|and|ah|oh) )?(?:tambien|i also|also)\b/,CON_LO_SUYO=/\d|\b(?:en|in|at|para|for|anos?|years?|mes(?:es)?|months?)\b/;
 const RELLENO=/^(?:tambien|also|and|hice|hago|trabaje|trabajado|fui|soy|cuide|cuidado|worked|work|done|did|some|have|been|como|the|una?|unos|unas|de|he|i)$/;

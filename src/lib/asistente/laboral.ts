@@ -1,10 +1,10 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 /**
  * WAGES, VACATION, OVERTIME AND DISMISSAL (28-Dec-2026, round 95). «Mi patrón no me ha pagado las vacaciones» got «No doy consejos legales, pero puedo
  * buscarle un abogado». First what the right is, in general and with no amounts; then what to ask in writing and the Ministry of Labor, which is where it is
  * calculated; a lawyer only as a button. With the first model on, it answers with the whole chat, and this is what there is without it. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const EMPLEO=/\b(?:me (?:echaron|corrieron)|laid off|let (?:me )?go|notice pay|patron[oa]?|jef[ea]|emplead[oa]r\w*|empresa|trabaj\w*|brete|salario|sueldo|quincena|aguinaldo|vacaciones|liquidacion|cesantia|preaviso|horas? extras?|despid\w*|despedid\w*|boss|employer|job|work\w*|wages?|salary|paycheck|overtime|vacation|fired|severance|christmas bonus)\b/;
 const MATERIA:readonly {si:RegExp;es:string;en:string;/** What to ask in writing, when it is not the payment itself. */pida?:Record<L,string>}[]=[
  /* Labor Code, article 68 e, read on 28-Dec-2026. */{si:/\b(?:rebaj\w*|descont\w*|descuent\w*|dock\w*|deduct\w*)\b/,es:'El salario no se puede rebajar como multa. No pagar los minutos que no trabajó, o una suspensión, es otra cosa.',en:'Pay cannot be cut as a fine. Not paying the minutes you did not work, or a suspension, is another matter.',pida:{es:'Pida por escrito el detalle de ese rebajo y guarde el mensaje y sus comprobantes de pago. Si procede o no se lo confirman en el Ministerio de Trabajo.',en:'Ask in writing for the detail of that cut, and keep the message and your pay slips. The Ministry of Labor (MTSS) confirms whether it is valid.'}},

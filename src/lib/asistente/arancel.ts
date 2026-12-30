@@ -1,10 +1,10 @@
+import {palabras as llano} from '@/lib/asistente/plegar';
 /**
  * WHAT AN OFFICIAL PAPER COSTS (round 117). «Cuánto cuesta sacar la licencia de moto» gave the price of driving lessons or a list of agencies, a passport
  * gave whoever processes it, and a residency card was taken for somebody's private data. The fee is set by the institution and there is no verified
  * figure here: it is said, with who sets it, and nobody is offered. Asking who does it, a course or a lawyer is not this. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const CUESTA=/\b(?:cuanto (?:(?:me )?(?:cuesta|vale|sale|cobran)|hay que pagar|se paga|es)|(?:que )?(?:precio|costo) (?:tiene|de|del)|how much|cost (?:of|to)|fee for)\b/;
 const OTRA=/\b(?:quien|gestor\w*|tramitador\w*|gestion\w*|curso|clases?|lessons?|course|escuela|school|abogad\w*|lawyer|notari\w*|foto\w*|photos?|traduc\w*|translat\w*|apostil\w*|multa\w*|fine|seguro|insurance|maternidad|paternidad|comercial|patente|cobro|charge)\b/;
 const PAPELES:readonly {re:RegExp;es:[string,string];en:[string,string];manejo?:true}[]=[

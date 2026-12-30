@@ -1,4 +1,6 @@
-import {getCategoryLabel,normalizeText} from '@/lib/data/categories';
+import {plegado} from '@/lib/asistente/plegar';
+import {unaVezPorTexto,unaVezConTodo} from '@/lib/asistente/una-vez';
+import {getCategoryLabel,normalizeText,versionDelCatalogo} from '@/lib/data/categories';
 import {loQueQueda,objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
 import {noQuiereVirtual} from '@/lib/asistente/a-distancia';
 import {pideDia} from '@/lib/asistente/dias';
@@ -14,10 +16,8 @@ import type {ToolResult} from '@/lib/asistente/types';
  * Puro: solo catálogo y geografía estáticos, así los tests de node lo cargan sin red.
  */
 
-const plegado=(t:string)=>normalizeText(t).replace(/[^a-z0-9ñ\s]/g,' ').replace(/\s+/g,' ').trim();
 /** The names of places and the message itself are folded again and again for one answer. Bounded: it only saves time. */
-const PLEGADOS=new Map<string,string>();
-const fold=(t:string)=>{let f=PLEGADOS.get(t);if(f===undefined){f=plegado(t);if(PLEGADOS.size>=1500)PLEGADOS.clear();PLEGADOS.set(t,f);}return f;};
+const fold=unaVezPorTexto((t:string)=>normalizeText(t).replace(/[^a-z0-9ñ\s]/g,' ').replace(/\s+/g,' ').trim(),1500);
 const padded=(t:string)=>` ${fold(t)} `;
 const has=(p:string,terms:readonly string[])=>terms.some(term=>p.includes(` ${term} `));
 
@@ -225,7 +225,7 @@ export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
 const LUGARES=new Map<string,{lugar:Lugar;frase:string}|null>();
 function leerLugar(text:string):{lugar:Lugar;frase:string}|null{
  // «In Heredia, not San José», «Puerto Viejo, the Caribbean one, not Sarapiquí»: the place they rule out is never the one.
- const plano=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),niega=/(?:\bnot|[,.;] ?(?:y )?no)(?: (?:in|en|the one in|el de|la de))? (?=[a-z])/.exec(plano);
+ const plano=plegado(text),niega=/(?:\bnot|[,.;] ?(?:y )?no)(?: (?:in|en|the one in|el de|la de))? (?=[a-z])/.exec(plano);
  if(niega&&niega.index>0){
   const w=fold(plano.slice(niega.index+niega[0].length)).split(' ');
   for(let n=Math.min(4,w.length);n>=1;n--){
@@ -243,7 +243,8 @@ function leerLugar(text:string):{lugar:Lugar;frase:string}|null{
 function enProvincia(text:string):{lugar:Lugar;frase:string}|null{
  const f=fold(text);
  for(const p of PROVINCIAS){
-  const pn=fold(p.label),m=new RegExp(`\\b((?:[a-z]+ ){1,4})(?:de |en )?${pn}\\b`).exec(f);if(!m)continue;
+  const pn=fold(p.label);if(!f.includes(pn))continue;
+  const m=new RegExp(`\\b((?:[a-z]+ ){1,4})(?:de |en )?${pn}\\b`).exec(f);if(!m)continue;
   const w=m[1]!.trim().split(' ').filter((x,i,l)=>!(i===l.length-1&&(x==='de'||x==='en')));
   for(let n=Math.min(4,w.length);n>=2;n--){
    const nombre=w.slice(-n).join(' ');if(PROVINCIAS.some(x=>fold(x.label)===nombre))continue;
@@ -337,7 +338,7 @@ export type PlanBusqueda={tool:HerramientaBuscar;input:Record<string,string>;con
 const ABIERTO=['abierto','abierta','abiertos','abiertas','de turno','24 horas','open now','open','24 hours'];
 /** Camino determinístico de la búsqueda (router.ts, paso 2). confianza 'baja' = la ruta debería preguntarle al modelo rápido.
  *  soloServicio: el texto ya se sabe que pide un trabajo («que me coticen…»); no se prueba con los tableros. */
-export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:boolean}={}):PlanBusqueda{
+function leerPlanBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:boolean}={}):PlanBusqueda{
  const p=padded(text);
  const enFrase=lugarEnFrase(text);
  const lugar=enFrase?.lugar??null;
@@ -368,6 +369,9 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const producto=precio&&seccion&&['farmacias','supermercados','pulperias'].includes(seccion)?nucleo(sinLugar,['precio','precios','cuanto','cuesta','vale','barato','barata','price','how','much','cheapest',...fold(`${objetivo!.etiqueta.es} ${objetivo!.etiqueta.en}`).split(' '),'farmacia','supermercado','pharmacy','supermarket','super']):'';
  return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(/* «The garage door won't open»: not a schedule. */p.replace(/\b(?:wont|won t|doesnt|doesn t|cant|can t|cannot|does not|will not|didnt|didn t|not|to) (?:\w+ )?open\b/g,' '),ABIERTO)&&!pideDia(text)?'sí':'',modalidad:!noQuiereVirtual(text)&&/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
 }
+const planLeido=unaVezConTodo(leerPlanBusqueda,60,versionDelCatalogo);
+/** Read once; everyone gets their own copy, because `decidir` writes on the search. */
+export const planBusqueda:typeof leerPlanBusqueda=(...a)=>{const p=planLeido(...a);return {...p,input:{...p.input}};};
 
 /** Una respuesta corta («Heredia») junto con lo último que pidió la persona. aporta=false: el texto no dice nada que se entienda
  *  («asdkjh qwe») y lo junto sería la búsqueda anterior tal cual; no se repite. */

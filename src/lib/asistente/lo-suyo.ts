@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {certezaDe} from '@/lib/asistente/objetivo';
 import {temaDeContratacr,temaFijo} from '@/lib/asistente/limites';
 import {asiente} from '@/lib/asistente/que-se-conserva';
@@ -15,7 +16,6 @@ import {delDocumento,lo,type Clave,type DelDocumento,type Documento,type Quien,t
  * Whoever says that they look for somebody is searching, whatever other word there is. Every fact is on the screen it links to, in the help
  * center or in the terms. It only says where things are: nothing is opened, filled or sent. Rules only, pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const palabras=(x:string)=>new Set(x.split(/\s+/));
 const CORTO=160;
 type Hilo='solicitud'|'clave'|'eliminar'|'reclamo'|'cotizacion'|'cv'|'carta';

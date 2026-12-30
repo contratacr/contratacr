@@ -1,9 +1,9 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 /**
  * «IF THEY PAY ME 485 000 A MONTH, HOW MUCH IS IT A DAY» (28-Dec-2026, round 103). Neither order answered it. It is only a division, said as such: by the days of the
  * calendar and by the days they may work, because the number changes, and no rule of what is paid. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const MONTO=/(?:[₡¢$]\s?)?(\d{1,3}(?:[., ]\d{3})+|\d+(?:[.,]\d{1,2})?)(?:\s?(mil(?!l)|k)\b)?/g;
 const GANA=/\b(?:me (?:pagan|pagarian|ofrecen|dan)|gano|ganar|ganaria|(?:mi )?(?:sueldo|salario)|pagan|i (?:make|earn|get paid)|(?:they )?pay me|(?:my )?(?:salary|wage))\b/;
 const MES=/\b(?:(?:al|por|cada|el) mes|mensual(?:es)?|(?:a|per|each) month|monthly)\b/,QUINCENA=/\b(?:(?:la|por|a la|cada|de) quincena|quincenal(?:es)?|every two weeks|biweekly)\b/,DIA=/\b(?:(?:al|por|cada|el|un) dia|diari[oa]s?|(?:a|per|each|the) day|daily)\b/;

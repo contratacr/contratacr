@@ -18,7 +18,7 @@ const medir = (page: import("playwright/test").Page, conIconos = false) => page.
   const bajo = header ? header.getBoundingClientRect().bottom : 0;
   const main = document.querySelector("main") ?? document.body;
   let arriba = Infinity;
-  for (const e of main.querySelectorAll("h1,h2,a,button,section,article,div,p,span,input")) {
+  for (const e of main.querySelectorAll("h1,h2,a,button,section,article,div,p,span,input,form")) {
     const el = e as HTMLElement; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
     // Un rótulo corto («AYER», «HOY») también abre el contenido: no se exige ancho a los textos.
     // Un control con solo icono (aria-label) también cuenta: es lo primero que se ve.
@@ -50,6 +50,17 @@ test("el contenido arranca a la misma distancia del navbar", async ({ page }, te
     // el CI la red nunca llegaba a quedarse quieta (30 s y fuera).
     await page.goto(ruta, { waitUntil: "load" });
     await waitForInteractivePage(page);
+    // En el teléfono la ficha abre con su portada a todo el ancho, pegada a la barra (fdf83f55): ahí la distancia es cero.
+    const portada = page.locator("[data-cover-hero]").filter({ visible: true });
+    if (telefono && ruta.startsWith("/profesionales/") && await portada.count()) {
+      const pegada = () => portada.first().evaluate((el) => {
+        const barra = [...document.querySelectorAll("header")].find((h) => { const r = h.getBoundingClientRect(); return r.top >= -1 && r.top <= 80 && r.height > 30 && r.width > 300; });
+        const caja = el.getBoundingClientRect();
+        return [Math.round(caja.top - (barra?.getBoundingClientRect().bottom ?? 0)), Math.round(caja.left), Math.round(caja.width - document.documentElement.clientWidth)].map(Math.abs);
+      });
+      await expect.poll(async () => Math.max(...await pegada()), { timeout: 12_000 }).toBeLessThanOrEqual(2);
+      continue;
+    }
     await expect.poll(async () => Math.abs(await medir(page, telefono) - esperado), { timeout: 12_000 }).toBeLessThanOrEqual(2);
     medidas[ruta] = await medir(page, telefono);
   }

@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras} from '@/lib/asistente/plegar';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {esDatoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
 import type {Memoria} from '@/lib/asistente/memoria';
@@ -6,7 +8,7 @@ import type {Memoria} from '@/lib/asistente/memoria';
  * PARTS OF A REQUEST THAT WERE LOST (25-Dec-2026, round 48). «Noted» is only for a condition of the work; who can come today, what is included, the
  * rain, «another one», where a trip ends and «have it towed» each have what to do. Rules only, pure: route.ts says it.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\b(?:q|k|ke)\b/g,'que');
+const fold=unaVezPorTexto((t:string)=>palabras(t).replace(/\b(?:q|k|ke)\b/g,'que'),200);
 const w=(x:string)=>new RegExp(`\\b(?:${x})\\b`);
 export type Parte=
  /** Who can and when: nobody's calendar is seen. */

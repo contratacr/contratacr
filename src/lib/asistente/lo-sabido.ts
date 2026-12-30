@@ -1,11 +1,12 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {plegado,cifra} from '@/lib/asistente/plegar';
 /**
  * SHORT THINGS THAT NEED NO MODEL (round 123): a sum that goes on from the one just given («¿y si le quito eso?», «divídalo entre 3»), the difference
  * between a debit and a credit card, and how long an egg is boiled. They were «I do not have that verified», or a list. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`"¿?¡!]/g,'').replace(/\s+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>plegado(x).replace(/['’´`"¿?¡!]/g,'').replace(/\s+/g,' ').trim(),200);
 const num=(x:string,l:L)=>Number(l==='es'?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'')),suyo=(x:string)=>Number(x.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'));
-const cifra=(v:number,l:L)=>{const [e,d]=(Math.round(v*100)/100).toFixed(2).split('.') as [string,string];return `${e.replace(/\B(?=(\d{3})+$)/g,l==='es'?'.':',')}${d==='00'?'':`${l==='es'?',':'.'}${d}`}`;};
 const N='\\d[\\d.,]*\\d|\\d',PCT=new RegExp(`^(?:El |The )?\\d+(?:[.,]\\d+)? ?% (?:de|of) ([₡$]?)(${N}) (?:es|is) [₡$]?(${N})\\.`),SEGUIDA=new RegExp(`^[₡$]?(?:${N}) [−×÷+] [₡$]?(?:${N}) = ([₡$]?)(${N})\\.?$`);
 const MENOS=/^(?:(?:y|and|ok|entonces|so|now|ahora) )*(?:(?:si|if|what if) )?(?:(?:i|we) )?(?:(?:se )?(?:le |les |lo |la )?(?:quito|quita|quitamos|resto|resta|restamos|rebajo|descuento)(?: (?:eso|esos?|ese monto))?|(?:take|subtract|remove|deduct) (?:that|it)(?: (?:off|away|out))?)(?: (?:from it|del total|al total|a eso|from the total))?(?:,? (?:cuanto (?:me |le )?(?:queda|da|sale|es)|how much is left|whats left|what do i get))?$/;
 const SIGUE=new RegExp(`^(?:(?:y|and|ok|entonces|so|now|ahora|si|if) )*(?:(?:lo |la |i |we )?(divid\\w*|parta\\w*|reparta\\w*|split|divide|multipli\\w*|times|sume\\w*|agregue\\w*|add|plus|mas|quite\\w*|reste\\w*|subtract|minus|menos)(?:lo|la|le)? ?(?:(?:it|that|eso|esto|le|lo) )?(?:entre|en|por|by|between|a|con|with|into)? ?)([₡$]?)(${N})( ?mil)?(?: (?:personas?|people|partes|parts|ways|amigos|friends|de nosotros|of us))?$`);

@@ -1,3 +1,4 @@
+import {plegado as fold} from '@/lib/asistente/plegar';
 import type {ToolContext} from '@/lib/asistente/types';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 
@@ -85,43 +86,6 @@ export const l=(ctx:Pick<ToolContext,'locale'>,es:string,en:string)=>({es,en})[c
 export const SESION=(ctx:Pick<ToolContext,'locale'>)=>l(ctx,'Su sesión expiró. Inicie sesión nuevamente.','Your session expired. Sign in again.');
 export const SIN_PERFIL=(ctx:Pick<ToolContext,'locale'>)=>l(ctx,'No encontramos su perfil profesional. Ábralo desde Mi panel.','We could not find your professional profile. Open it from My panel.');
 
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const palabras=(t:string)=>fold(t).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-
-export type Lugar={provinciaId:string;cantonId:string|null;etiqueta:string};
-/**
- * Provincia o cantón de Costa Rica, explícito (como resolveLocationIntent de /api/ai-assistant): «es» no es Escazú.
- * El cantón gana a la provincia cuando el texto nombra los dos.
- */
-export async function resolverLugar(texto:string):Promise<Lugar|null>{
- const q=palabras(texto);if(!q)return null;
- const {allLocationSuggestions,resolveLocation}=await import('@/lib/data/location-search');
- // Igual que resolveLocationIntent: primero el nombre exacto («Heredia» es la provincia); si no, el lugar nombrado
- // dentro del texto, cantón antes que provincia y el que aparece primero («Escazú, San José» es Escazú).
- const directo=resolveLocation(texto.trim());
- const t=` ${q} `;
- const hallado=directo&&palabras(directo.label)===q?directo:allLocationSuggestions().filter(item=>t.includes(` ${palabras(item.label)} `)).sort((a,b)=>{
-  if(a.type!==b.type)return a.type==='canton'?-1:1;
-  return t.indexOf(` ${palabras(a.label)} `)-t.indexOf(` ${palabras(b.label)} `)||b.label.length-a.label.length;
- })[0];
- if(!hallado)return null;
- if(hallado.type==='canton'){
-  const provincia=(hallado as {provinceId?:string}).provinceId??'';
-  const sub=(hallado as {sublabel?:string}).sublabel;
-  return {provinciaId:provincia,cantonId:hallado.id,etiqueta:sub&&palabras(sub)!==palabras(hallado.label)?`${hallado.label}, ${sub}`:hallado.label};
- }
- return {provinciaId:hallado.id,cantonId:null,etiqueta:hallado.label};
-}
-
-/** Servicio del catálogo a partir de las palabras de la persona («fontanero» → plomería). */
-export async function resolverServicio(texto:string,locale:'es'|'en'='es'):Promise<{id:string;label:string}|null>{
- if(!texto.trim())return null;
- const {resolveCategoryIntent,getCategoryLabel}=await import('@/lib/data/categories');
- const hallado=resolveCategoryIntent(texto,locale)??resolveCategoryIntent(texto,'es');
- const id=hallado?.id??(await import('@/lib/asistente/objetivo')).objetivoDe(texto,locale)?.servicio;
- return id?{id,label:getCategoryLabel(id,locale)}:null;
-}
-
 /**
  * Montos en colones como los dice la gente: «₡25 000», «25.000», «25 mil», «25k», «1,5 millones», «medio millón».
  * Devuelve hasta dos montos de ₡100 o más (un rango «300 a 400 mil» comparte la unidad del final). Nunca adivina: sin números, [].
@@ -152,7 +116,6 @@ export function fechaValida(fecha:string,hoy:string){
  const d=new Date(fecha+'T00:00:00Z');if(Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==fecha)return '';
  return fecha<hoy?'':fecha;
 }
-export const fechaLarga=(fecha:string)=>{const [y,m,d]=fecha.split('-');return `${Number(d)}/${Number(m)}/${y}`;};
 
 /** Lista separada por comas, punto y coma o renglones, sin repetidos. */
 export const lista=(texto:string,max:number)=>[...new Map(texto.split(/[,;\n•]/).map(v=>v.trim().replace(/^[-–]\s*/,'').replace(/[.]+$/,'')).filter(Boolean).map(v=>[fold(v),v])).values()].slice(0,max);

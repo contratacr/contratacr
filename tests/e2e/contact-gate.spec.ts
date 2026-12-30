@@ -1,6 +1,7 @@
 import { expect, test } from "playwright/test";
 import { apiJson, firstProfessionalHref, gotoOK, resetAuth, waitForInteractivePage } from "./helpers";
-import { canRunSeededRegression, ensureRegressionSeed } from "./seed";
+import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from "./disposable-account";
+import { canRunSeededRegression, ensureRegressionSeed, regressionAdminClient } from "./seed";
 
 // Contactar NO exige cuenta: pide nombre y teléfono, y con eso el profesional
 // puede devolver la llamada. Lo que sigue protegido es el listado —ahí los
@@ -43,24 +44,40 @@ test.describe("@seeded contact gate", () => {
   });
 
   test("un invitado contacta de un solo toque, sin ventana de por medio", async ({ page }) => {
-    await resetAuth(page);
-    await gotoOK(page, `/profesionales/${seed.professionalSlug}`);
-    await waitForInteractivePage(page);
+    // Un servicio que recibe solicitudes ofrece «Cotizar» (dueño, 10-dic-2026); WhatsApp de un toque es de los demás, como
+    // un lavacar. En los dos nada se interpone: ni registro, ni pedirle la cédula.
+    let lavacar: DisposableAccount | undefined;
+    try {
+      lavacar = await createDisposableAccount({ prefix: "contacto-un-toque", professional: true, publicDiscoverable: true, categoryId: "lavado_vehiculos" });
+      const { data } = await regressionAdminClient().from("professionals").select("slug").eq("id", lavacar.professionalId!).single().throwOnError();
+      await resetAuth(page);
+      await gotoOK(page, `/profesionales/${data!.slug}`);
+      await waitForInteractivePage(page);
 
-    // El botón abre WhatsApp en otra pestaña; lo que se comprueba aquí es que
-    // NADA se interponga: ni registro, ni formulario, ni pedirle la cédula.
-    // Un solo rótulo en todo el app.
-    const whatsapp = page.getByRole("button", { name: /^WhatsApp$/i }).filter({ visible: true }).first();
-    await expect(whatsapp).toBeVisible({ timeout: 15_000 });
-    // No privacy overlay in the way (873dc8e02). The only privacy control on the page is the footer's settings link
-    // («Configurar cookies y privacidad», a text link since ac9a88cab).
-    await expect(page.locator("[data-advertising-preferences]:not(footer [data-advertising-preferences])")).toHaveCount(0);
-    const urlAntes = page.url();
-    await whatsapp.click();
-    await page.waitForTimeout(1500);
+      // El botón abre WhatsApp en otra pestaña; lo que se comprueba aquí es que
+      // NADA se interponga: ni registro, ni formulario, ni pedirle la cédula.
+      // Un solo rótulo en todo el app.
+      const whatsapp = page.getByRole("button", { name: /^WhatsApp$/i }).filter({ visible: true }).first();
+      await expect(whatsapp).toBeVisible({ timeout: 15_000 });
+      // No privacy overlay in the way (873dc8e02). The only privacy control on the page is the footer's settings link
+      // («Configurar cookies y privacidad», a text link since ac9a88cab).
+      await expect(page.locator("[data-advertising-preferences]:not(footer [data-advertising-preferences])")).toHaveCount(0);
+      const urlAntes = page.url();
+      await whatsapp.click();
+      await page.waitForTimeout(1500);
 
-    await expect(page.getByRole("dialog").filter({ visible: true })).toHaveCount(0);
-    await expect(page.getByText(/Cree su cuenta|Create your free account|Nombre completo/i)).toHaveCount(0);
-    expect(page.url()).toBe(urlAntes);
+      await expect(page.getByRole("dialog").filter({ visible: true })).toHaveCount(0);
+      await expect(page.getByText(/Cree su cuenta|Create your free account|Nombre completo/i)).toHaveCount(0);
+      expect(page.url()).toBe(urlAntes);
+
+      await gotoOK(page, `/profesionales/${seed.professionalSlug}`);
+      await waitForInteractivePage(page);
+      await expect(page.locator("[data-advertising-preferences]:not(footer [data-advertising-preferences])")).toHaveCount(0);
+      const ficha = page.url();
+      await page.getByRole("button", { name: /^(Cotizar|Solicitar cotización)$/ }).filter({ visible: true }).first().click();
+      await expect(page.getByRole("dialog").filter({ visible: true }).getByText("Prefiero escribir directo por WhatsApp")).toBeVisible();
+      await expect(page.getByText(/Cree su cuenta|Create your free account|Nombre completo/i)).toHaveCount(0);
+      expect(page.url()).toBe(ficha);
+    } finally { await cleanupDisposableAccount(lavacar); }
   });
 });

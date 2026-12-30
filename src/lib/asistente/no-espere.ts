@@ -1,3 +1,4 @@
+import {palabras as llano} from '@/lib/asistente/plegar';
 /**
  * A KNOWN SIGN THAT CANNOT WAIT (27-Dec-2026, round 75). «My cat goes to the litter box and nothing comes out» got the answer of any health question: that
  * nobody here guesses. That sign is known to be an emergency, and so are a few more. The texts are fixed, never of the model, and say only what the sources
@@ -5,7 +6,6 @@
  * Cornell and PDSA: a swollen belly that retches nothing; Patient.info and NHS trusts: not being able to pass urine). No cause, no medicine, no dose. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const GATO=/\b(?:gat[oa]s?|gatit[oa]s?|cats?|kittens?|kitty)\b/,ANIMAL=/\b(?:gat[oa]s?|gatit[oa]s?|perr[oa]s?|perrit[oa]s?|cachorr\w*|mascotas?|cats?|kittens?|kitty|dogs?|pupp(?:y|ies)|pets?|conej[oa]s?|rabbits?)\b/;
 const NO_ORINA=/\b(?:no (?:puede |logra |le sale |ha podido |hace |ha hecho )?(?:orin\w*|mear|mea|hacer pipi|pipi|orina|los orines)|(?:no|nada) (?:le )?sale (?:nada|orina|ni gota)|no le sale|(?:cant|cannot|can not|isnt able to|unable to|not able to|not|hasnt) (?:pee\w*|urinat\w*)|nothing (?:comes|is coming|came) out|no (?:pee|urine)|strain\w*)\b/;
 const ARENA=/\b(?:arena|arenero|cajita|orin\w*|pipi|mear?|litter|box|pee\w*|urin\w*)\b/;

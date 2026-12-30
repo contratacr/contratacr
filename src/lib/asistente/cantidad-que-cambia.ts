@@ -1,9 +1,11 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 /**
  * «DAY 3 IS ONLY HALF A DAY», «ONE WINDOW LESS» (27-Dec-2026, round 90): how many there are changed with words, and the total stayed the one of before. The
  * new amount of days, hours or things is written over the line that was told, so that the sum and the text read the same thing. Only with one line that
  * has a price for each one; with more than one, or when it is not known which day is the half one, it is asked and there is no total. Pure.
  */
-const plano=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9₡$.,]+/g,' ').replace(/[.,]+(?=\s|$)/g,'').trim();
+const plano=unaVezPorTexto((t:string)=>sinComillas(t).replace(/[^a-z0-9₡$.,]+/g,' ').replace(/[.,]+(?=\s|$)/g,'').trim(),200);
 const NUMERO:Record<string,number>={un:1,una:1,uno:1,one:1,a:1,an:1,otro:1,otra:1,another:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10};
 const CANT='(?:\\d{1,3}(?:[.,]5)?|un|una|uno|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)',num=(x:string)=>NUMERO[x]??Number(x.replace(',','.'));
 const ANTES='(?:(?:no|ah|ay|oh|ok|bueno|perdon|sorry|wait|y|and|pero|but|mejor|actually|al final|ya|then|so|es que|quit\\w*|pong\\w*|agreg\\w*|sum\\w*|add|take off|take|remove|make it|con|with|son|seran|its|there(?: i|)s|serian|hay|van|va) )*';

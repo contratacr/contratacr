@@ -1,3 +1,4 @@
+import {palabrasSueltas as fold,plegado} from '@/lib/asistente/plegar';
 import {cobraACliente} from '@/lib/asistente/cobra-a-cliente';
 import {juntarMonto,numerosEnteros} from '@/lib/quote-ai';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
@@ -58,7 +59,6 @@ export type Accion=
  |{a:'cancelar'}|{a:'valor';valor:string}|{a:'editar';campo:string;valor:string};
 export type FlujoAbierto={titulo:string;/** Name of the field being asked and its question; null = the summary is on screen. */campo:string|null;pregunta:string;/** The closed answers of that question. */opciones:string[];/** The question is the trade: the model may name it. */oficio?:boolean;llenos:{nombre:string;valor:string}[];/** The rest of what the form can keep, still empty. */otros:string[]};
 
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const NOMBRE_DE_NEGOCIO='(?:negocio|empresa|local|emprendimiento|business|company|shop|store|restaurant|soda|barberia|barbershop|salon|taller|tienda|restaurante|cafeteria|farmacia|veterinaria|gimnasio|hotel|hostal|lavacar|academia|escuela|food truck|bakery|cafe|[a-z]{3,}eria|cabinas?|spa|clinica|consultorio|pizzeria|bar|floristeria|libreria|laundry|cleaning service|clinic|studio|school|gym|farm)';
 const SALIR='(?:nadie (?:me|nos) conoce|conozcan|darme a conocer|mas clientes|more (?:clients|customers)|salg\\w*|salir|aparezc\\w*|aparec\\w*|registr\\w*|inscrib\\w*|anunci\\w*|promocion\\w*|reclam\\w*|publicit\\w*|se vea|vean|agreg\\w*|met(?:er|a|erl[oa])|pon(?:er|erl[oa]|ga|gan)|listed|list|appear|show up|register|claim|advertise|add)';
 const MIO=new RegExp(`\\b(?:tengo|tenemos|abri|abrimos|somos|soy (?:el |la )?duen[oa] de|mi|nuestr[oa]|i (?:have|own|run|opened)|we (?:have|own|run)|my|our)\\b(?: \\w+){0,3} ${NOMBRE_DE_NEGOCIO}\\b`),QUE_SALGA=new RegExp(`\\b${SALIR}\\b`);
@@ -400,7 +400,7 @@ export function validar(args:unknown,p:Pedido):Accion|null{
   case 'tramite_o_consejo':return {a:'fija',tema:'tramite'};
   // Believed only when nothing is asked.
   // And only with a word of thanks or of leaving: «ya lo compré» tells something more of what they need.
-  case 'despedida':return /\?\s*$/.test(p.text)||p.flujo||!SE_DESPIDE.test(p.text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())?{a:'otra_cosa'}:{a:'fija',tema:'gracias'};
+  case 'despedida':return /\?\s*$/.test(p.text)||p.flujo||!SE_DESPIDE.test(plegado(p.text))?{a:'otra_cosa'}:{a:'fija',tema:'gracias'};
   case 'otra_cosa':return {a:'otra_cosa'};
   case 'no_claro':return {a:'no_claro'};
   case 'cancelar':return p.flujo?{a:'cancelar'}:null;
