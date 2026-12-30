@@ -17,7 +17,8 @@ for(const path of ['/', '/en']) test(`native Inicio ${path}: cold and cached ent
    const card=document.querySelector('#servicios-de-la-seccion > a');
    const hero=document.querySelector('.ccr-hero-foto');
    const photo=hero?.querySelector('.ccr-hero-foto-capa');
-   const brands=document.querySelector('.featured-brands-ribbon');
+   // What comes right under the hero: the brands strip with the directory off, the services with it on (81a6c77c, 2026-12-22).
+   const brands=document.querySelector('.featured-brands-ribbon')??document.querySelector('.ccr-home-services-section');
    if(title&&card&&hero&&photo&&brands)window.__homePaint.push({title:getComputedStyle(title).opacity,card:getComputedStyle(card).opacity,animation:getComputedStyle(card).animationName,hero:getComputedStyle(photo).opacity,geometry:JSON.stringify([hero.getBoundingClientRect().top,hero.getBoundingClientRect().height,brands.getBoundingClientRect().top,brands.getBoundingClientRect().height])});
    if(performance.now()-start<2000)requestAnimationFrame(frame);
   };

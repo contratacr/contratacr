@@ -36,7 +36,9 @@ test.describe("check de identidad en las listas", () => {
           // The transparent ::before extends the touch target by 4px. Measure
           // the visible seal instead of treating that hit area as clipped text.
           const seal = el.querySelector("svg")?.getBoundingClientRect();
-          if (!seal || seal.width < 15 || seal.height < 15 || seal.left < r.left - 1 || seal.right > r.right + 1) fallos.push("recortada");
+          // The seal is as tall as the letters of its name (SEAL_BESIDE_NAME, 1em, owner 2026-12-11), never smaller.
+          const letra = Number.parseFloat(getComputedStyle(el.closest("[data-inline-identity-name]") ?? el).fontSize);
+          if (!seal || Math.abs(seal.width - letra) > 0.5 || Math.abs(seal.height - letra) > 0.5 || letra < 13 || seal.left < r.left - 1 || seal.right > r.right + 1) fallos.push("recortada");
           for (let parent = el.parentElement; parent; parent = parent.parentElement) {
             const style = getComputedStyle(parent);
             if (["hidden", "clip", "auto", "scroll"].includes(style.overflowX)) {

@@ -1,12 +1,32 @@
 import { expect, test, type Page } from "playwright/test";
+import { build } from "esbuild";
 import { gotoOK, isMobileProject, loginAs, waitForInteractivePage } from "./helpers";
 
 // LO NUEVO DEL 1-OCT-2026: cabecera sin íconos sin sesión, menú a pantalla
 // completa, marcas que abren su perfil, Mensajes en la barra de abajo de la app
 // y la flecha del perfil que no existe. Todo sin sesión y sin crear datos.
 // Servicios primero (dueño, 2026-12-02): con el directorio encendido o apagado la portada y el menú son los de
-// producción (cinta de marcas, «Encuentre profesionales cerca de usted», menú que desliza desde la derecha); los
+// producción (cinta de marcas, «Encuentre profesionales cerca de usted», menú que desliza desde la izquierda); los
 // negocios y lugares son un segundo nivel que no cambia la portada.
+
+/** La portada con la cinta de marcas. Con el directorio encendido (fdf83f55) su lugar lo ocupan los mejor calificados y la cinta
+ *  solo sale en producción: ahí se monta el mismo componente, suelto, sobre la portada ya abierta. */
+async function abrirCinta(page: Page) {
+  await gotoOK(page, "/");
+  if (await page.locator(".featured-brands-ribbon").count()) return;
+  const paquete = await build({
+    stdin: { contents: `import {createRoot} from 'react-dom/client'; import {FeaturedBrands} from './src/components/landing/featured-brands';
+      const raiz=document.createElement('div'); document.querySelector('main').prepend(raiz); createRoot(raiz).render(<FeaturedBrands/>);`, resolveDir: process.cwd(), loader: "tsx" },
+    jsx: "automatic", bundle: true, write: false, platform: "browser", format: "iife", tsconfig: "tsconfig.json", define: { "process.env.NODE_ENV": '"production"' },
+    plugins: [{ name: "marco", setup(b) {
+      b.onResolve({ filter: /^(next-intl|next\/link|next\/navigation)$/ }, ({ path }) => ({ path, namespace: "marco" }));
+      b.onLoad({ filter: /.*/, namespace: "marco" }, ({ path }) => ({ loader: "tsx", resolveDir: process.cwd(), contents: path === "next-intl" ? "export const useLocale=()=>'es';"
+        : path === "next/link" ? "export default ({prefetch,...p})=><a {...p}/>;" : "export const useRouter=()=>({push(){},prefetch(){}}); export const usePathname=()=>'/';" }));
+    } }],
+  });
+  await page.addScriptTag({ content: paquete.outputFiles[0].text });
+  await expect(page.locator(".featured-brands-ribbon")).toBeVisible();
+}
 
 async function pauseNextMenuSlide(page: Page) {
   await page.locator(".ccr-menu-completo").evaluate((element) => {
@@ -69,21 +89,23 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
   });
 
   test("cada marca de la cinta enlaza al perfil de su negocio", async ({ page }) => {
-    await gotoOK(page, "/");
+    await abrirCinta(page);
     const enlaces = await page.locator(".featured-brands-ribbon a[data-brand-slug]").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
     expect(enlaces.length).toBeGreaterThanOrEqual(9);
     for (const href of enlaces) expect(href).toMatch(/^\/(en\/)?profesionales\/[a-z0-9-]+\?from=%2F$/);
   });
 
-  test("perfil que no existe: la flecha vuelve y no hay «···»", async ({ page }) => {
+  test("perfil que no existe: se puede volver al inicio y no hay «···»", async ({ page }) => {
     test.skip(!isMobileProject(test.info()), "Cabecera del teléfono.");
     await comoApp(page);
     await gotoOK(page, "/");
     await page.goto("/profesionales/no-existe-e2e-zz");
     await expect(page.getByRole("heading", { name: /Página no encontrada/ })).toBeVisible();
     await expect(page.locator("[data-ccr-section-menu]")).toHaveCount(0);
-    await page.locator("[data-ccr-section-back]").click();
+    // Es la página 404 de verdad (fdf83f55, 22-dic-2026): sin cabecera de ficha, con su propio botón para volver.
+    await page.getByRole("link", { name: "Volver al inicio", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator(".ccr-hero-foto")).toBeVisible();
   });
 
   test("en la app, volver con la flecha no parpadea (cabecera, carga y barra de abajo)", async ({ page }) => {
@@ -128,7 +150,9 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     await expect(nav).toBeVisible();
     const mensajes = nav.getByRole("link", { name: "Mensajes" });
     await expect(mensajes).toHaveAttribute("href", /\/login\?redirect=%2Fmensajes/);
-    await expect(nav.getByRole("button", { name: "Asistente" })).toHaveCount(0);
+    // El asistente ocupa el lugar de la campana y las notificaciones van en la cabecera (dueño, 22-dic-2026, f6059b86).
+    await expect(nav.getByRole("button", { name: "Asistente" })).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: "Notificaciones" })).toHaveCount(0);
   });
 
   test("los videos de la guía están silenciados y corren solos", async ({ page }) => {
@@ -199,10 +223,16 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     await page.waitForTimeout(3200);
     const altos = await page.evaluate(() => [...new Set((window as unknown as { __alto: number[] }).__alto)]);
     expect(altos, "el alto de la foto cambió al abrir").toHaveLength(1);
+    // Su lugar, sin el zoom lento que crece hacia los lados (5ac3fda1, 22-dic-2026) y que la franja recorta.
     const corte = await page.evaluate(() => {
-      const foto = document.querySelector(".ccr-hero-foto")!.getBoundingClientRect().top;
-      return [...document.querySelectorAll(".ccr-hero-foto-capa")].map((i) => Math.round(i.getBoundingClientRect().top - foto));
+      const foto = document.querySelector<HTMLElement>(".ccr-hero-foto")!;
+      return [...document.querySelectorAll<HTMLElement>(".ccr-hero-foto-capa")].map((i) => {
+        i.style.animation = "none"; i.style.transform = "none";
+        return Math.round(i.getBoundingClientRect().top - foto.getBoundingClientRect().top);
+      });
     });
+    expect(corte.length).toBeGreaterThan(0);
+    expect(await page.locator(".ccr-hero-foto-capa").first().evaluate((i) => { for (let p = i.parentElement; p; p = p.parentElement) { if (getComputedStyle(p).overflow === "hidden") return true; if (p.matches(".ccr-hero-foto")) return false; } return false; }), "la franja recorta el zoom").toBe(true);
     for (const c of corte) expect(c, "una foto empieza por encima de su franja (queda bajo la cabecera)").toBeGreaterThanOrEqual(0);
   });
 
@@ -218,7 +248,8 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     await page.getByRole("button", { name: /Abrir men[uú]/i }).filter({ visible: true }).first().click();
     await waitForPausedMenuSlide(page);
     const enCamino = await menu.evaluate((e) => ({ x: e.getBoundingClientRect().x, o: getComputedStyle(e).opacity }));
-    expect(enCamino.x, "el menú debe entrar deslizando, no aparecer de golpe").toBeGreaterThan(20);
+    // Entra y sale por la izquierda, el lado del ☰ (dueño, 22-dic-2026, f6059b86).
+    expect(enCamino.x, "el menú debe entrar deslizando, no aparecer de golpe").toBeLessThan(-20);
     expect(enCamino.o, "el menú no se funde").toBe("1");
     await expect(page.locator(".ccr-menu-completo")).toHaveClass(/ccr-menu-abierto/);
     await page.locator(".ccr-menu-completo").evaluate((element) => element.getAnimations().forEach((animation) => animation.play()));
@@ -228,7 +259,7 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     await waitForPausedMenuSlide(page);
     const saliendo = await menu.evaluate((e) => ({ x: e.getBoundingClientRect().x, o: getComputedStyle(e).opacity }));
     expect(saliendo.o, "al cerrar no debe volverse transparente").toBe("1");
-    expect(saliendo.x, "al cerrar debe deslizar hacia la derecha").toBeGreaterThan(5);
+    expect(saliendo.x, "al cerrar debe deslizar hacia la izquierda").toBeLessThan(-5);
     await page.locator(".ccr-menu-completo").evaluate((element) => element.getAnimations().forEach((animation) => animation.play()));
     await expect(page.locator(".ccr-menu-completo")).not.toHaveClass(/ccr-menu-abierto/);
   });
@@ -262,8 +293,10 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
   });
 
   test("los logos de la cinta están cargados desde el principio (ninguno en blanco)", async ({ page }) => {
-    await gotoOK(page, "/");
+    await abrirCinta(page);
     await page.waitForLoadState("load");
+    await page.waitForLoadState("networkidle");
+    expect(await page.locator(".featured-brands-ribbon img").count(), "logos en la cinta").toBeGreaterThanOrEqual(9);
     const sinCargar = await page.locator(".featured-brands-ribbon img").evaluateAll((imgs) =>
       (imgs as HTMLImageElement[]).filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute("src")));
     expect(sinCargar, "logos sin cargar al terminar la página").toEqual([]);
@@ -307,10 +340,11 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     // Como al abrir la app en Proyectos (iOS recarga la pantalla al volver del
     // fondo): se toca la campana en cuanto existe, en el acto.
     await page.goto("/solicitudes", { waitUntil: "commit" });
-    const campana = page.locator("nav.ccr-native-bottom-nav").getByRole("link", { name: "Notificaciones" });
-    await campana.waitFor({ state: "attached" });
+    // La campana va en la cabecera desde el 22-dic-2026 (f6059b86).
+    const campana = page.locator("header, main").getByRole("button", { name: "Notificaciones", exact: true }).filter({ visible: true }).first();
+    await campana.waitFor({ state: "visible" });
     // Sin force: la barra se anima al montarse y, con force, el toque caía en
-    // coordenadas viejas (sobre un div, no sobre el enlace) y no navegaba. Así
+    // coordenadas viejas (sobre un div, no sobre el botón) y no navegaba. Así
     // Playwright espera a que esté quieta y reciba el toque, que es lo que hace un dedo.
     await campana.tap();
     await expect(page).toHaveURL(/\/notificaciones/, { timeout: 5_000 });

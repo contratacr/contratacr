@@ -1,4 +1,4 @@
-import { waitForInteractivePage } from "./helpers";
+import { directoryEnabled, waitForInteractivePage } from "./helpers";
 import { test, expect } from "playwright/test";
 import { readFileSync } from "node:fs";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "../../src/lib/mobile/smart-app-banner";
@@ -57,6 +57,8 @@ test("Safari uses native opening metadata without the competing bottom store red
   else if((page.viewportSize()?.width??1280)<1024) await expect(page.getByTestId('mobile-app-download')).toBeVisible();
   await waitForInteractivePage(page);
   if((page.viewportSize()?.width??1280)<1024){
+    // Directory on: the results give the navbar's place to the search card (testing-notes §2); the menu is on every other screen.
+    if(await directoryEnabled(page.request)){await page.goto('/servicios');await waitForInteractivePage(page);}
     await page.getByRole('button',{name:/Abrir menú|Abrir menu/}).filter({visible:true}).first().click();
     await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toBeVisible();
     await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toHaveAttribute('href','/descargar');

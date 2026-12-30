@@ -273,6 +273,8 @@ test('back means "later" and stays on the page', async ({ page }) => {
   });
   await marcarContactoPrevio(page, test.info());
   await page.goto("/");
+  // Someone who has touched the page: Safari's Back skips a step added to a page nobody has touched yet.
+  await page.locator("h1").first().click();
   const dialog = page.getByRole("dialog", { name: "Seguimiento del servicio" });
   await expect(dialog).toBeVisible(ESPERA);
   await page.goBack();

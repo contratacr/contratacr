@@ -1,5 +1,5 @@
 import { test, expect } from "playwright/test";
-import { gotoOK, isMobileProject, loginAs, expectNoHorizontalOverflow, waitForInteractivePage } from "./helpers";
+import { gotoOK, isMobileProject, loginAs, expectNoHorizontalOverflow, waitForInteractivePage, seccionesDelPerfil } from "./helpers";
 import { E2E_USERS } from "./seed";
 
 // La franja de acciones pegada al fondo es UNA sola pantalla repetida: soporte,
@@ -268,7 +268,7 @@ test.describe("@seeded la franja no tapa el final", () => {
     const seed = await ensureRegressionSeed();
     await gotoOK(page, `/profesionales/${seed.professionalSlug}`);
     for (const pestaña of [/Información|Information/, /Servicios|Services/]) {
-      await page.getByRole("tab", { name: pestaña }).first().click();
+      await seccionesDelPerfil(page).seccion(pestaña).click();
       // Hasta abajo DE VERDAD. Bajar una sola vez justo tras el clic medía la
       // pestaña a medio dibujar: `scrollHeight` todavía era el de antes, el
       // navegador no tenía a dónde bajar y la prueba juzgaba la pantalla desde

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "playwright/test";
 import { expectHealthyPage, gotoOK, loginAs, waitForInteractivePage } from "./helpers";
 import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from "./disposable-account";
-import { canRunSeededRegression, E2E_USERS, ensureRegressionSeed, type RegressionSeedState } from "./seed";
+import { canRunSeededRegression, E2E_USERS, ensureRegressionSeed, regressionAdminClient, type RegressionSeedState } from "./seed";
 
 test.describe.configure({ mode: "serial" });
 
@@ -67,6 +67,9 @@ test.describe("@visual recent bug contracts", () => {
   });
 
   test("web test keeps the production navbar, WhatsApp flow and footer at both viewports", async ({ page }) => {
+    const lavacar = await createDisposableAccount({ prefix: "contacto-ficha", professional: true, publicDiscoverable: true, categoryId: "lavado_vehiculos" });
+    try {
+    const lavacarSlug = String((await regressionAdminClient().from("professionals").select("slug").eq("id", lavacar.professionalId!).single().throwOnError()).data!.slug);
     for (const viewport of [{ width: 1366, height: 900 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       await gotoOK(page, "/");
@@ -79,13 +82,17 @@ test.describe("@visual recent bug contracts", () => {
       await expect(page.getByText(/^Mensajes$|^Messages$/i).filter({ visible: true })).toHaveCount(0);
       await expectHealthyPage(page);
 
-      await gotoOK(page, `/profesionales/${seed.professionalSlug}`);
-    // La ficha termina de armarse con los horarios: pulsando antes, el clic caía
-    // sobre el hueco de carga y se iba a otra pantalla.
-    await waitForInteractivePage(page);
-      await expect(page.getByRole("button", { name: /WhatsApp/i }).filter({ visible: true }).first()).toBeVisible();
-      await expect(page.getByRole("button", { name: /Enviar mensaje|Send message/i }).filter({ visible: true })).toHaveCount(0);
+      // A service that takes requests: «Cotizar» is the one way to write (owner 2026-12-10); a walk-in one keeps WhatsApp.
+      for (const [slug, contacto] of [[seed.professionalSlug, /^(Cotizar|Solicitar cotización)$/], [lavacarSlug, /^WhatsApp$/i]] as const) {
+        await gotoOK(page, `/profesionales/${slug}`);
+        // La ficha termina de armarse con los horarios: pulsando antes, el clic caía
+        // sobre el hueco de carga y se iba a otra pantalla.
+        await waitForInteractivePage(page);
+        await expect(page.getByRole("button", { name: contacto }).filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByRole("button", { name: /Enviar mensaje|Send message/i }).filter({ visible: true })).toHaveCount(0);
+      }
     }
+    } finally { await cleanupDisposableAccount(lavacar); }
   });
 
   test("professional registration is turquoise text for client-only accounts and hidden for providers", async ({ page }) => {
@@ -141,7 +148,11 @@ test.describe("@visual recent bug contracts", () => {
             .first();
           await expect(accountMenu).toBeVisible();
           await accountMenu.click();
-          await expect(providerNavigation.getByRole("link", { name: /^Mi panel$/i }).filter({ visible: true })).toBeVisible();
+          // Its first row, photo and name over «Mi panel», opens the panel (owner 2026-12-22, same rows as the phone menu).
+          const panel = providerNavigation.getByRole("link", { name: /Mi panel$/i }).filter({ visible: true });
+          await expect(panel).toBeVisible();
+          await expect(panel).toHaveText(new RegExp(`^${provider.businessName}\\s*Mi panel$`));
+          await expect(panel).toHaveAttribute("href", /\/dashboard\/profesional/);
         }
       }
     } finally {
