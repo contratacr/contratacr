@@ -57,6 +57,8 @@ test.describe('the panel',()=>{
    // (Read in the same turn: viewport-environment.tsx puts the attribute back with the real keyboard.)
    expect(await page.evaluate(()=>{const html=document.documentElement,node=document.querySelector('[data-barra-negocio]')!,look=()=>getComputedStyle(node).display;const before=look();html.setAttribute('data-keyboard-visible','');const during=look();html.removeAttribute('data-keyboard-visible');return [before==='none',during==='none',look()==='none'];})).toEqual([false,true,false]);
    // The menu: every section, the way back at its foot, focus inside, and closed by Escape and by Back.
+   // Only one way to it: the ☰ of the header waits for the screens where the bar steps aside.
+   await expect(page.locator('[data-negocio-menu]')).toBeHidden();await page.evaluate(()=>document.body.classList.add('ccr-con-barra-accion'));await expect(page.locator('[data-negocio-menu]')).toBeVisible();await expect(bar(page)).toBeHidden();await page.evaluate(()=>document.body.classList.remove('ccr-con-barra-accion'));
    const trigger=bar(page).locator('[data-barra-negocio-opcion="menu"]');await trigger.click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(400);
    await expect(menu.locator('[data-pro-hub-entry]').first()).toHaveText(en?'Home':'Inicio');expect(await menu.innerText()).not.toMatch(HIDDEN);
    await expect(menu.locator('[data-negocio-salir]')).toBeInViewport();expect(await page.evaluate(()=>!!document.activeElement?.closest('[data-negocio-menu-abierto]'))).toBe(true);

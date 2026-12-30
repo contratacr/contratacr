@@ -39,18 +39,19 @@ for(const locale of ['es','en'] as const)test(`Tools keep their title and locali
    const before=accessRequests;
    if(diagnostic)navigation.push({kind:'test-goto-start',at:Date.now(),tab});await page.goto('/'+locale+'/dashboard/profesional?tab='+tab);if(diagnostic)navigation.push({kind:'test-goto-end',at:Date.now(),tab,url:safeURL(page.url())});await expect.poll(()=>accessRequests).toBeGreaterThan(before);
    // The navbar section title is lg:hidden; desktop titles the section with the card <h2>.
-   const heading=((page.viewportSize()?.width??0)<1024?page.locator('[data-ccr-section-title], [data-panel-section-title]'):page.getByRole('heading',{level:2,name:title,exact:true}).or(page.locator('[data-panel-section-title]'))).filter({visible:true}),placeholder=page.locator('[data-pro-access-placeholder]');
-   await expect(heading).toHaveText(title);await expect(placeholder.locator('[data-panel-loading]')).toBeVisible();
+   const heading=((page.viewportSize()?.width??0)<1024?page.locator('[data-ccr-section-title], [data-panel-section-title]'):page.getByRole('heading',{level:2,name:title,exact:true}).or(page.locator('[data-panel-section-title]'))).filter({visible:true}),placeholder=page.locator(':is([data-pro-access-placeholder], [data-negocio-panel]) [data-panel-loading]').filter({visible:true}).first();
+   await expect(heading).toHaveText(title);
    // The home has its three first actions (the list of sections is only in the menu, 2026-12-29).
    const target=()=>tab==='pro_tools'?page.locator('[data-pro-start-button]').first():page.getByRole('button',{name:button,exact:true});
-   await expect(target()).toHaveCount(0);
-   await expect(placeholder).not.toContainText('Comprobando acceso');
-   await expect(placeholder.locator('[data-panel-loading]')).toHaveCSS('opacity','1');
+   // The first time on a device Mi panel waits for the answer; from then on the access is remembered and the section waits in its
+   // own panel. One loading shape in both, with the title already there.
+   await expect(target()).toHaveCount(0);await expect(placeholder).toBeVisible();await expect(placeholder).toHaveCSS('opacity','1');
+   await expect(page.locator('body')).not.toContainText(/Comprobando acceso|Checking access/);
    await page.screenshot({path:testInfo.outputPath('loading-'+locale+'-'+tab+'.png')});
    // Once access resolves the groups screen shows its rows (desktop adds the side menu too).
    release();await expect(target()).toBeEnabled();if(diagnostic)navigation.push({kind:'test-ui-ready',at:Date.now(),tab,url:safeURL(page.url())});/* With access it is the panel of the business, with its own header (2026-12-29). */await expect(page.locator('[data-panel-section-title]').filter({visible:true})).toHaveText(title);await expect(placeholder).toHaveCount(0);
   }
-  await page.unroute('**/api/pro/access');await page.route('**/api/pro/access',route=>route.fulfill({status:403,json:{error:'Se requiere Pro activo'}}));
+  await page.unroute('**/api/pro/access');/* The access really ends (turned off by hand: without a row the first visit would start the free membership again): the server closes the panel too, and what this device remembers does not open it. */await db.from('pro_memberships').update({status:'inactive'}).eq('user_id',owner.id).throwOnError();
   await page.goto('/'+locale+'/dashboard/profesional?tab=pro_tools');// Without access the address is Mi panel's own (2026-12-26): the normal panel, no notice (pro-business-closed.spec.ts).
   await expect.poll(()=>new URL(page.url()).searchParams.get('tab')).not.toBe('pro_tools');await expect(page.getByTestId('panel-tab-received_requests').filter({visible:true}).first()).toBeVisible();await expect(page.locator('[data-pro-access-placeholder]')).toHaveCount(0);await expect(page.getByText(locale==='en'?"These tools aren't available for this account.":'Estas herramientas no están disponibles para esta cuenta.')).toHaveCount(0);await expect(page.locator('[data-pro-tools]')).toHaveCount(0);await expect(page.locator('[data-pro-workspace]')).toHaveCount(0);
   expect((await db.from('pro_workspaces').select('document,revision').eq('user_id',owner.id).single().throwOnError()).data).toEqual({document,revision:1});expect((await db.from('notifications').select('id').eq('user_id',owner.id).throwOnError()).data).toEqual([]);

@@ -3,6 +3,10 @@ import {requirePro} from '@/lib/pro/server-access';
 import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import {cookies} from 'next/headers';
+import {coreOn} from '@/lib/pro/core/switch';
+import {homeAccess,readHomeSteps} from '@/lib/pro/home-guide-data';
+import {STEPS_COOKIE,readStepsCookie,stepsLeft,stepsScope,type StepsLeft} from '@/lib/pro/home-guide';
 import {loadFieldFlowPrefs} from '@/lib/pro/field-flow-server';
 import {proPlaceHubState} from '@/lib/directory/pro-place-hub';
 import type {ProPlaceHub} from '@/lib/pro/hub-sections';
@@ -24,17 +28,28 @@ export async function proSpaceProfile(returnTo:string,locale:string):Promise<Pro
  const real=await safeGetUser(db),memberId=real&&real.id!==user.id?real.id:null;
  return {actorId:user.id,...await businessOf(user),memberId};
 }
-export type NegocioInicial={nombre:string;slug:string|null;profesional:boolean;sencillo:boolean|undefined;lugar:ProPlaceHub|null};
+export type NegocioInicial={nombre:string;slug:string|null;profesional:boolean;sencillo:boolean|undefined;lugar:ProPlaceHub|null;/** The first steps still missing, painted with the home (home-guide.tsx). */pasos:StepsLeft};
+/** From the cookie this browser keeps after each answer; the records are read only the first time in a browser. */
+async function pasosQueFaltan(db:ReturnType<typeof createAdminClient>,owner:string,miembro:boolean):Promise<StepsLeft>{
+ // With the business kept outside these tables its route does not answer either (core/routes.ts).
+ if(coreOn())return null;
+ const known=readStepsCookie((await cookies()).get(STEPS_COOKIE)?.value,stepsScope(owner,miembro));if(known!==undefined)return known;
+ const person=miembro?(await safeGetUser(await createClient()))?.id:null;if(miembro&&(!person||person===owner))return null;
+ const access=await homeAccess(db,owner,person??null);if(access===undefined)return null;
+ const [steps,saved]=await Promise.all([readHomeSteps(db,owner,access),db.from('pro_home_memory').select('memory').eq('owner_id',owner).eq('person_id',person??owner).maybeSingle()]);
+ return (saved.data?.memory as {finished?:boolean}|undefined)?.finished?null:stepsLeft(steps);
+}
 /** What the panel of «Mi negocio» paints first (owner 2026-12-29): its business, «Modo sencillo» and the directory entries of its menu.
  * `miembro`: the session works in another account's company; its directory entries depend on its role, so the browser asks for them.
  * What cannot be read is left out, and the panel asks again on its own. */
 export async function negocioInicial(user:Account,miembro:boolean):Promise<NegocioInicial>{
  const db=createAdminClient();
- const [negocio,sencillo,lugar]=await Promise.all([
+ const [negocio,sencillo,lugar,pasos]=await Promise.all([
   businessOf(user).catch(()=>null),
   // A member session never stores a default for the owner: it only reads (field-flow-server.ts).
   loadFieldFlowPrefs(db,miembro?{id:user.id}:user).then(prefs=>prefs.simpleMode,()=>undefined),
   miembro?null:proPlaceHubState(db,user.id,null).catch(()=>null),
+  pasosQueFaltan(db,user.id,miembro).catch(()=>null),
  ]);
- return {nombre:negocio?.name??'',slug:negocio?.slug??null,profesional:negocio?.professional??false,sencillo,lugar};
+ return {nombre:negocio?.name??'',slug:negocio?.slug??null,profesional:negocio?.professional??false,sencillo,lugar,pasos};
 }

@@ -2,7 +2,7 @@ import {test,expect,type Page,type BrowserContext} from 'playwright/test';
 import {createHash,randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openIfCollapsed,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,elegir} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {proMoney} from '../../src/lib/pro/money';
@@ -98,23 +98,12 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
  try{
   const runtime:string[]=[];onAppPageError(page,message=>runtime.push(message));
   await warmLocalRoutes(page,['/api/pro/getting-started','/api/pro/floor-plans?workId='+encodeURIComponent(f.workId)]);
-  // (1) «Primeros pasos» on Inicio: derived from the account's own records; each step explains and opens its place.
+  // (1) The steps of an account, derived from its own records.
   const guide=await page.request.get('/api/pro/getting-started');expect(guide.status()).toBe(200);const body=await guide.json() as {steps:{key:string;done:boolean}[];done:number;total:number};
   expect(body.total).toBe(9);expect(body.steps.find(s=>s.key==='job')?.done).toBe(true);expect(body.steps.find(s=>s.key==='quote')?.done).toBe(false);
-  // «Primeros pasos» is on the home, after today's things, and on the screen of the «Ayuda» group (?grupo=help).
-  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);
-  await expect(page.locator('[data-pro-tools] [data-getting-started]')).toBeVisible({timeout:90000});
+  // What the home shows of it is the bar of steps (pro-home-guide.spec.ts); the «Ayuda» screen is only its entries.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools&grupo=help`);
-  const helpScreen=page.locator('[data-pro-group-screen="help"]');await expect(helpScreen).toBeVisible({timeout:90000});
-  await expect(helpScreen.locator('[data-pro-hub-card]')).toHaveCount(3);
-  const card=helpScreen.locator('[data-getting-started]');await expect(card).toBeVisible({timeout:90000});
-  await expect(card.locator('[data-getting-started-progress]')).toContainText(tr(`${body.done} de 9 pasos listos`,`${body.done} of 9 steps done`));
-  await expect(card.locator('[data-getting-started-step="job"]')).toHaveAttribute('data-done','true');
-  await openIfCollapsed(page,'[data-getting-started-toggle]');
-  const quote=card.locator('[data-getting-started-step="quote"]');await quote.getByRole('button',{name:tr('Prepare una cotización','Prepare a quote')}).click();
-  await expect(quote.locator('[data-getting-started-help]')).toContainText(tr('compártala con el cliente','share it'));
-  await expectNoHorizontalOverflow(page);await card.scrollIntoViewIfNeeded();await shot(page,`r12-getting-started-${language}`,project);
-  await quote.getByRole('button',{name:tr('Abrir cotizaciones','Open quotes')}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('pro_estimates');
+  await expect(page.locator('[data-pro-group-screen="help"] [data-pro-hub-card]')).toHaveCount(3,{timeout:90000});
   // (2) Floor plan with a level and a sofa through the API (existing writer), then in the editor: place a bed,
   // save, start the next level from the same walls and save it; the plan list is ordered by level.
   const planId=crypto.randomUUID(),content={walls:[{id:'w1',a:[0,0],b:[5,0],thickness:0.15},{id:'w2',a:[5,0],b:[5,4],thickness:0.15},{id:'w3',a:[5,4],b:[0,4],thickness:0.15},{id:'w4',a:[0,4],b:[0,0],thickness:0.15}],openings:[],

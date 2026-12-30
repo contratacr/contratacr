@@ -14,7 +14,7 @@ import {useEffect,useState} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {VisitPreparationSettings} from './visit-preparation';
-import {ProGettingStarted} from './pro-getting-started';
+import {HomeStepsBar,HomeStepsList,HomeSuggestions} from './home-guide';
 import {ProStartButtons} from './pro-start-buttons';
 import {ProWelcome} from './pro-welcome';
 import {navigatePro,currentProPath,closeProStep,PRO_BEFORE_PATH_CHANGE} from '@/lib/pro/navigation';
@@ -39,14 +39,15 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const simple=useProSimpleModeState();
  const group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
- // today's work in Trabajo (in «Modo sencillo» both are on the home, under the rows), the follow-ups in Clientes y ventas, the first steps in Ayuda.
- const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:group?.key==='help'?<ProGettingStarted/>:undefined;
+ // today's work in Trabajo (in «Modo sencillo» both are on the home, under the rows), the follow-ups in Clientes y ventas.
+ const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:undefined;
  return <section data-pro-tools className="flex flex-col gap-6">
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
    :simple===null&&params.get('grupo')?<PanelListSkeleton rows={8}/>
    :group?<ProGroupSections group={group} top={top} before={group.key==='settings'||group.key==='more'?<SimpleModeSwitch/>:undefined}/>
    // The home (owner 2026-12-29): what to do today. The list of sections is only in the menu.
-   :<><ProStartButtons/><HoyEnMiNegocio dia={avisar=><ProDay onEstado={avisar}/>}/><ProGettingStarted/></>}
+   :<><HomeStepsBar/><ProStartButtons/><HoyEnMiNegocio dia={avisar=><ProDay onEstado={avisar}/>} despues={<HomeSuggestions/>}/></>}
+  {taskCenter&&params.get('pasos')==='1'&&<HomeStepsList/>}
   {taskCenter&&!group&&params.get('prepararVisita')!=='1'&&<ProWelcome/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;

@@ -25,7 +25,7 @@ const PLACES: Record<Place, string> = {
     bid-portal/files bid-portal/questions bids cash-flow client-finances
     client-presentation client-project-overview company-daily-log-files company-meetings company-vendors contact-form contact-form-public contract-print contracts
     credit-ledger credits-retainers daily-log-autofill daily-log-automation daily-log-crew daily-log-discussion daily-log-duplicate daily-log-file-reconciliation
-    daily-log-files daily-log-settings daily-logs einvoice einvoice-file esign esign-file esign/mock-sign estimate-schedule file-annotations
+    daily-log-files daily-log-settings daily-logs einvoice einvoice-file esign esign-file esign/mock-sign estimate-schedule home-guide file-annotations
     file-convert file-import file-mentions file-purge file-versions finance-reports floor-plans income-statement integrations/webhooks/esign
     integrations/webhooks/tilopay invoice-einvoice invoice-recurrence lead-board lead-inboxes lead-pipeline lead-pipeline/close-dates lead-pipeline/rules lead-plans
     lead-private-core lead-private-quotes lead-private-stages lead-private-work manual-lead-quotes marketing marketing-lists meeting-types mood-boards

@@ -32,6 +32,7 @@ import { EnPanelDeNegocio } from "./en-panel-de-negocio";
 import { openProMenuItem } from "./management-shell";
 import { ProSectionLoading } from "./pro-section-loading";
 import { BarraDelNegocio } from "./barra-del-negocio";
+import { FirstSteps, HomeStepsBar } from "./home-guide";
 import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
@@ -203,7 +204,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   const lista = <ListaDelPanel etiqueta={t("menu")} grupos={grupos} inicio={enInicio} rutaInicio={`${base}/pro?tab=pro_tools`} textoInicio={proMenuStartLabel(en)} activo={activo} direccion={direccion} alTocar={alTocar} />;
 
   // The home paints its first actions with the page; what there is for today comes after (simple-workspace.tsx).
-  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><ProStartButtons /></section> : null), [inicio]);
+  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><HomeStepsBar /><ProStartButtons /></section> : null), [inicio]);
 
   return (
     <div data-independent-pro data-negocio-panel className="min-h-screen bg-white text-[#162543] lg:flex">
@@ -260,9 +261,9 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
           <SaveStatusProvider>
             <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
               <ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
-                <PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
+                <FirstSteps.Provider value={inicial.pasos}><PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
                   <NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} />
-                </PanelBodyReady.Provider>
+                </PanelBodyReady.Provider></FirstSteps.Provider>
                 <EnPanelDeNegocio.Provider value={true}>
                   {/* The restaurant's own links are in the menu. */}
                   <div data-negocio-pagina={pagina ?? undefined} onClick={alTocarEnlace} className="min-w-0 [&_[data-place-module-link='pro']]:hidden">{pagina || suelto ? children : null}</div>

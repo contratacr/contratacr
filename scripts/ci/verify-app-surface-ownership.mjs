@@ -381,6 +381,7 @@ const handlerRules = [
   [/^\/api\/pro\/person-workdays$/, "pro-person-workdays.spec.ts"],
   [/^\/api\/pro\/schedule-templates-apply$/, "pro-schedule-template-assignees.spec.ts"],
   [/^\/api\/pro\/(?:client-project-overview|getting-started)$/, "pro-round12-features.spec.ts"],
+  [/^\/api\/pro\/home-guide$/, "pro-home-guide.spec.ts"],
   // Round 13 (rows 68 and 74): portfolio publication and profile metrics; training progress and Pro support.
   [/^\/api\/pro\/company-portfolio$/, "pro-round13-portfolio.spec.ts"],
   [/^\/api\/pro\/(?:company-training|company-support)$/, "pro-round13-help-support.spec.ts"],
