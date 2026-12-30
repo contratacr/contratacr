@@ -2572,7 +2572,7 @@ export default function DashboardPage() {
                         {activeTab === "applications" && user && <MisPostulaciones userId={user.id} />}
                         {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" />)}
                         {activeTab === "mis_reservas" && directoryOn && <PanelMisReservas />}
-                        {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(abrirNegocio)} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
+                        {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} filaNegocio={false} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(abrirNegocio)} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
                         {activeTab === "tools" && !PRO_UI_ENABLED && <Herramientas esProfesional={esProfesional} alAbrir={(destino) => requestUnsavedAction(() => setTab(destino))} />}
                         {activeTab === "cv" && <CvBuilder pro={pro} documento="cv" alCambiarEditor={setCvEditorAbierto} />}
                         {activeTab === "carta" && <CvBuilder pro={pro} documento="carta" alCambiarEditor={setCvEditorAbierto} />}

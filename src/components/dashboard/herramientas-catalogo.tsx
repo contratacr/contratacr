@@ -11,13 +11,15 @@ import { rowIconTono } from "@/lib/visuals/row-icon";
  * here), on desktop the section keeps an in-page back link and heading. Pro tools open the Pro space; the CV and the
  * letter open their panel sections.
  */
-export function HerramientasCatalogo({ grupo, esProfesional, negocio = true, alAbrirGrupo, alAbrirSeccion, alAbrirNegocio, alVolver }: {
+export function HerramientasCatalogo({ grupo, esProfesional, negocio = true, filaNegocio = true, alAbrirGrupo, alAbrirSeccion, alAbrirNegocio, alVolver }: {
   grupo: ToolsGroupId | null;
   // A professional keeps «Cotizaciones» in the panel (its own section, free like production), not in the Pro space.
   esProfesional: boolean;
   // Pro access for this account (Mi panel's /api/pro/access probe). Off (PRO_ACCESS=admins and not an admin): no «Mi negocio»
   // row and no Pro group; the free tools (CV, letter, quotes) stay for everyone (owner 2026-12-16).
   negocio?: boolean;
+  // Mi panel has its own «Mi negocio» row, so its tools list does not repeat it (2026-12-30).
+  filaNegocio?: boolean;
   alAbrirGrupo: (id: ToolsGroupId) => void;
   alAbrirSeccion: (tab: "cv" | "carta" | "quotes") => void;
   // «Mi negocio»: Mi panel's business groups, in the same panel (owner 2026-12-12).
@@ -74,7 +76,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, negocio = true, alA
         ))}
         {/* «Mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens the
             panel of the business (owner 2026-12-29). */}
-        {esProfesional && negocio && (
+        {esProfesional && negocio && filaNegocio && (
           <li>
             <Link href="/dashboard/pro?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(Store, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es, "mi-negocio")}</Link>
           </li>

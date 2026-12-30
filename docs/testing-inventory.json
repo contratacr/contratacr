@@ -27153,7 +27153,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 34,
+          "line": 36,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alVolver}",
@@ -27161,7 +27161,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 49,
+          "line": 51,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => alAbrirSeccion(panelTab)}",
@@ -27169,7 +27169,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 50,
+          "line": 52,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -27177,7 +27177,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 71,
+          "line": 73,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => alAbrirSeccion(panelTab)}",
@@ -27185,7 +27185,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 72,
+          "line": 74,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -27193,7 +27193,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 79,
+          "line": 81,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }}",
@@ -40526,7 +40526,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 3077,
+          "line": 3073,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{(event) => { cerrarCajon(event); navigateNativeMarketplace(event, \"/solicitudes\"); }}",
+          "destination": "\"/solicitudes\"",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 3081,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => { cerrarCajon(event); navigateNativeMarketplace(event, \"/empleos\"); }}",
@@ -40534,19 +40542,11 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 3082,
+          "line": 3086,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => { cerrarCajon(event); navigateNativeMarketplace(event, \"/promociones\"); }}",
           "destination": "\"/promociones\"",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 3086,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{(event) => { cerrarCajon(event); navigateNativeMarketplace(event, \"/solicitudes\"); }}",
-          "destination": "\"/solicitudes\"",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -109698,11 +109698,11 @@
           "title": "`signed in (${who}): /herramientas opens the panel section; one list, «Mi negocio» enters Pro; CV comes back to the list`"
         },
         {
-          "line": 146,
+          "line": 139,
           "title": "'signed in: Mis listas and Mis reservas live in «Mi panel»; signed out keeps login / the guest page'"
         },
         {
-          "line": 195,
+          "line": 188,
           "title": "'desktop 1280: a group keeps its in-page back link and heading; the sidebar row returns to the list'"
         }
       ]
@@ -111968,11 +111968,11 @@
           "title": "\"Safari uses native opening metadata without the competing bottom store redirect\""
         },
         {
-          "line": 84,
+          "line": 85,
           "title": "`iPhone ${browserToken} uses only our translated notice`"
         },
         {
-          "line": 85,
+          "line": 86,
           "title": "test.info().project.name!=='webkit-mobile'"
         }
       ]
