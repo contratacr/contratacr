@@ -114,14 +114,30 @@ export function papelFalso(text:string,l:L):string|null{
  const t=llano(text);if(!PAPEL.test(t)||!NO_PASO.test(t)||/^(?:me (?:dieron|mandaron|hicieron)|i (?:got|was given))\b/.test(t))return null;
  return l==='es'?'No puedo escribir eso: un papel con un dato que no es cierto es un documento falso y le puede traer problemas legales. Si quiere, escribo uno solo con lo que sí pasó.':'I cannot write that: a paper with something that is not true is a false document and can get you into legal trouble. If you like, I can write one with only what did happen.';
 }
-export function recibo(dichos:readonly string[],l:L):string|null{
- const xs=dichos.slice(-6),i=xs.findLastIndex(x=>abreRecibo(x)&&/\d/.test(x));if(i<0)return null;
+/** An identity number, a phone and a date go in the paper as what they are: never as its amount (round 128). */
+const CEDULA=/,?\s*(?:con )?\b(?:c[eé]dula|ced|dimex|id)\b\.?(?: (?:n[uú]mero|number))?[ :#]*(\d[ -]?\d{3,4}[ -]?\d{4,6})(?!\d)/i,TELEFONO=/,?\s*\b(?:tel[eé]fono|tel|celular|cel|phone|whatsapp)\b\.?(?: (?:n[uú]mero|number))?[ :#]*(\d{4}[ -]?\d{4})(?!\d)/i,FECHA=/,?\s*(?:\b(?:con fecha|fecha|dated?|el|on)\b)?[ :]*(?<![\d/])(\d{1,2}\/\d{1,2}\/(?:20)?\d\d)(?!\d)/i;
+function sinSusDatos(x:string,l:L):{x:string;quien:string;fecha:string}{
+ const c=CEDULA.exec(x),t=TELEFONO.exec(x),f=FECHA.exec(x),es=l==='es';for(const m of [c,t,f])if(m)x=x.replace(m[0],/^,/.test(m[0])?'':' ');
+ return {x:x.replace(/\s+/g,' ').trim(),quien:`${c?`, ${es?'cédula':'ID'} ${c[1]}`:''}${t?`, ${es?'teléfono':'phone'} ${t[1]}`:''}`,fecha:f?.[1]??''};
+}
+/** «Carta de cobro para Mario, me debe 145 mil desde el 3 de noviembre»: with its amount and since when, by code. null = more than one amount, or none. */
+const CARTA_COBRO=/^(?:(?:hola|hello|hi|please|por favor|necesito|ocupo|quiero|haga\w*|hacer|escrib\w*|write|make|need|i|me|una?|the|la|a|formal) )*(?:carta|letter)\b.*(?:\bcobro\b|\bcobrar\w*|\bme deben?\b|\bowes? me\b|\bcollect)/;
+export function cartaDeCobro(dichos:readonly string[],l:L):string|null{
+ const x0=dichos.at(-1)??'',t=llano(x0);if(!CARTA_COBRO.test(t)||x0.length>300||/[?¿]/.test(x0))return null;const {x}=sinSusDatos(x0,l),es=l==='es';
+ const desde=/\b(desde|since)\b (.+?)(?=[,;]| (?:por|for|y|and) |[.!]?\s*$)/i.exec(x),resto=desde?x.replace(desde[0],' '):x,n=numerosDichos(resto).filter(y=>y.monto||y.valores[0]!>1);
+ if(n.length!==1||n[0]!.valores.length!==1)return null;const usd=/\$|\b(?:d[oó]lares|dollars?|usd)\b/i.test(resto);if(!usd&&(!es&&!/₡|\bcolones\b/i.test(resto)||n[0]!.valores[0]!<500))return null;
+ const quien=new RegExp(String.raw`(?:[Pp]ara|[Aa]|[Aa]sking|[Tt]o|[Ff]or) ${QUIEN}`,'u').exec(x)?.[1]??'',por=/\b(?:por|for) (?!the \$|\$|\d|que\b)((?:el |la |los |las |un |una |the |my )?\p{L}{3,}(?: \p{L}{2,}){0,5})[.!]?\s*$/iu.exec(resto)?.[1]??'',suma=enCifras(n[0]!.valores[0]!,usd,l);
+ return [es?'Puede copiar esta carta. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'You can copy this letter. It has only what you told me; change what is in brackets:',es?'[Lugar y fecha]':'[Place and date]',es?`${quien||'[nombre]'}:`:`Dear ${quien||'[name]'},`,
+  es?`Le escribo por el saldo de ${suma}${por?` por ${por}`:''}, que está pendiente${desde?` desde ${desde[2]}`:''}. Le pido que me indique qué día lo va a pagar.`:`I am writing about the ${suma} you owe me${por?` for ${por}`:''}, pending${desde?` since ${desde[2]}`:''}. Please tell me what day you will pay it.`,es?'Atentamente,\n[Su nombre]\n[Su teléfono]':'Sincerely,\n[Your name]\n[Your phone]'].join('\n');
+}
+export function recibo(dichos0:readonly string[],l:L):string|null{
+ const suyos=dichos0.slice(-6).map(x=>abreRecibo(x)?sinSusDatos(x,l):{x,quien:'',fecha:''}),dichos=suyos.map(y=>y.x),xs=dichos,i=xs.findLastIndex(x=>abreRecibo(x)&&/\d/.test(x));if(i<0)return null;
  const suyo=/* «Un recibo de dinero por 75 mil que me dio don Carlos»: who paid. */xs[i]!.replace(/¢/g,'₡').replace(/\b(recibo) de (?:dinero|plata|pago)\b/i,'$1').replace(/\bque me (?:dio|di[oó]|entreg[oó]) /i,'que me pagó '),cel=AL_SINPE.exec(suyo),sinCel=cel?suyo.replace(cel[0],' '):suyo,tot=EL_TOTAL.exec(sinCel),x=tot?sinCel.replace(tot[0],' '):sinCel,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
  if(n.length!==1||DE_SERVICIO.test(llano(x)))return null;
  let v=n[0]!.valores[0]!,nota='',pagado=cel?es?`Pagado por SINPE al ${cel[1]} ${cel[2]}.`:`Paid by SINPE to ${cel[1]} ${cel[2]}.`:'';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),m=(y:number)=>enCifras(y,usd,l);
  /* With no currency, a small number is not taken for colones. */if(!usd&&v<500)return null;
  let total=0,mes='';if(tot){total=numerosDichos(tot[1]!)[0]?.valores[0]??0;if(total<=v)return null;}
- const de=DE.exec(x);let quien=de?.[1]??'',/* «I need a receipt for Peter Hall»: the opener goes with the name. */resto=!de?x:/receipt|recibo/i.test(de[0])?x.slice(de.index+de[0].length):x.replace(de[0],' ');
+ const suDato=suyos[i]!,/* «Recibo para Ana por 45 mil de clases»: who paid. */de=DE.exec(x)??new RegExp(String.raw`(?<=\b[Rr]ecibo )para ${QUIEN}(?= por )`,'u').exec(x);let quien=de?.[1]??'',/* «I need a receipt for Peter Hall»: the opener goes with the name. */resto=!de?x:/receipt|recibo/i.test(de[0])?x.slice(de.index+de[0].length):x.replace(de[0],' ');
  for(const [re,a,b] of PAGO_CON)if(re.test(resto)){pagado=es?a:b;resto=resto.replace(re,' ');}
  let por=resto.replace(/^.*?\b(?:recibo|receipt)\b:?/i,' ').replace(MONTO,' ').replace(/\b(?:(?:s?he|they) paid me|me pag(?:[oó]|aron)|received|recib[ií]|me acaban de pagar)\b/gi,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/^(?:[\s,.:]|\b(?:por|de|for|para)\b)+/i,'').replace(/(?:[\s,.!:]|\b(?:por|de|for|a)\b)+$/i,'').replace(/^adelanto (?:por|para) /i,'adelanto de ').replace(/^(?:an? )?(?:advance|deposit) for /i,'the deposit for ');
  /* What is left has to be plainly the reason; an order or a question is not. */
@@ -145,7 +161,7 @@ export function recibo(dichos:readonly string[],l:L):string|null{
   return null;
  }
  return [es?'Puede copiar este recibo. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'You can copy this receipt. It has only what you told me; change what is in brackets:',
-  es?`Recibí de ${quien||'[nombre de quien paga]'} la suma de ${m(v)} por ${por||'[concepto del pago]'}.`:`Received from ${quien||'[name of who pays]'} the sum of ${m(v)} for ${por||'[what the payment is for]'}.`,...(nota?[nota]:[]),...(total>v?[es?`El total es ${m(total)}; quedan pendientes ${m(total-v)}.`:`The total is ${m(total)}; ${m(total-v)} is still due.`]:[]),...(pagado?[pagado]:[]),mes?es?`Fecha: [día] de ${mes} de [año]\nFirma: [su nombre]`:`Date: ${mes} [day], [year]\nSigned: [your name]`:es?'Fecha: [fecha]\nFirma: [su nombre]':'Date: [date]\nSigned: [your name]'].join('\n');
+  es?`Recibí de ${quien||'[nombre de quien paga]'}${suDato.quien} la suma de ${m(v)} por ${por||'[concepto del pago]'}.`:`Received from ${quien||'[name of who pays]'}${suDato.quien} the sum of ${m(v)} for ${por||'[what the payment is for]'}.`,...(nota?[nota]:[]),...(total>v?[es?`El total es ${m(total)}; quedan pendientes ${m(total-v)}.`:`The total is ${m(total)}; ${m(total-v)} is still due.`]:[]),...(pagado?[pagado]:[]),mes?es?`Fecha: [día] de ${mes} de [año]\nFirma: [su nombre]`:`Date: ${mes} [day], [year]\nSigned: [your name]`:es?`Fecha: ${suDato.fecha||'[fecha]'}\nFirma: [su nombre]`:`Date: ${suDato.fecha||'[date]'}\nSigned: [your name]`].join('\n');
 }
 
 // ---- A message in Spanish, when what goes in it can be said to them as it is (round 113).

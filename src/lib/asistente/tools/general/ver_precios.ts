@@ -6,7 +6,7 @@ import {priceGuideHref} from '@/lib/price-guides/guide-link';
 import {canonicalServiceId} from '@/lib/data/service-id-aliases';
 import {VARIES,dateLabel,money,noTypicalText,unitLabel,variesALot,type NoTypical,type PriceUnit} from '@/lib/price-guides/format';
 import resumen from '@/lib/price-guides/summary.json';
-import {officialInsteadOf,officialText,type OfficialPrice} from '@/lib/price-guides/guides';
+import {officialInsteadOf,officialText,type OfficialPrice} from '@/lib/price-guides/official';
 import {respuestaFija} from '@/lib/asistente/limites';
 import {normalizeText} from '@/lib/data/categories';
 import {categoriaDe} from '@/lib/asistente/tools/buscar/entender';
