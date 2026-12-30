@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { marcarSancion } from "@/lib/moderation/sanciones-copia";
 import { moderationAccess, privateHeaders as headers } from "@/lib/moderation/admin";
+import type { Resultado } from "@/lib/moderation/decision-d1";
 import { revalidatePath } from "next/cache";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
@@ -26,7 +27,10 @@ export async function POST(req: Request) {
   const p=parsed.data;
   // On: nothing saved first in D1 is accepted for them from here on (docs/infra/sanciones-d1.md).
   if(p.action!=="warn"&&!await marcarSancion(createAdminClient(),p.kind,p.id)) return NextResponse.json({error:"No se guardó la decisión. Intente de nuevo."},{status:503,headers});
-  const {data,error}=await writeArea(["tableros", "solicitudes", "empleos", "sanciones"], () => access.db.rpc("moderate_content",{p_kind:p.kind,p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:p.report,p_days:p.days}));
+  const guarda=()=>access.db.rpc("moderate_content",{p_kind:p.kind,p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:p.report,p_days:p.days});
+  // With the publications in D1, both places have to know it (docs/infra/moderacion-en-d1.md).
+  const {data,error}:Resultado=await writeArea<Resultado>(["tableros", "solicitudes", "empleos", "sanciones"], process.env.DATA_DOOR_D1==="1"?async()=>(await import("@/lib/moderation/decision-d1")).decidir(access.db,p,guarda):guarda);
+  if(error?.status) return NextResponse.json({error:error.message,aMedias:!!error.aMedias},{status:error.status,headers});
   if(error) return NextResponse.json({error:"No se pudo guardar la decisión y su auditoría. Revise el contenido y los permisos."},{status:409,headers});
   if(p.action==="hide"||p.action==="warn"||p.action==="restrict") await avisarSancion(p,(data as {auditId?:string}|null)?.auditId);
   if(p.kind === "professional" || p.kind === "review") await invalidateProfessionalCache();
@@ -71,6 +75,11 @@ export async function GET(req: Request) {
   if(new URL(req.url).searchParams.get("signals")==="1") {
     const {data,error}=await access.db.rpc("admin_moderation_signals");
     return error?NextResponse.json({error:"No se pudieron calcular las señales."},{status:503,headers}):NextResponse.json({rows:data},{headers});
+  }
+  // What was left halfway: only possible with the publications in D1.
+  if(new URL(req.url).searchParams.get("aMedias")==="1") {
+    try { return NextResponse.json({rows:process.env.DATA_DOOR_D1==="1"?await (await import("@/lib/moderation/decision-d1")).aMedias():[]},{headers}); }
+    catch { return NextResponse.json({error:"No se pudo comprobar si quedaron decisiones a medias."},{status:503,headers}); }
   }
   const url=new URL(req.url), page=Math.max(0,Math.min(100000,Number(url.searchParams.get("offset"))||0));
   const db=createAdminClient();

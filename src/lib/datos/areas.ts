@@ -3,6 +3,13 @@
 export type Clase='lee'|'escribe';
 export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Record<string,Clase>>}>={
  listas:{tablas:['dir_saved_lists','dir_saved_list_items','dir_saved_list_changes'],funciones:{dir_saved_list_mutate:'escribe',dir_saved_lists_mine:'lee',dir_saved_list_public:'lee'}},
+ curriculum:{tablas:['cv_documents','professional_cv_files','job_application_drafts'],funciones:{set_public_cv_document:'escribe'}},
+ seguimientos:{tablas:['whatsapp_contact_followups','trabajos_reportados'],funciones:{}},
+ moderacion:{tablas:['moderation_marks'],funciones:{moderation_begin:'escribe',moderation_finish:'escribe'}},
+ empleos:{tablas:['job_posts','job_applications'],funciones:{}},
+ promociones:{tablas:['professional_offers'],funciones:{}},
+ solicitudes:{tablas:['projects','proposals','request_whatsapp_backup'],funciones:{request_choose:'escribe'}},
+ rondas:{tablas:['publication_rules','publication_round_log'],funciones:{publication_rule_set:'escribe'}},
  preguntas:{tablas:['dir_questions','dir_answers','dir_qa_flags'],funciones:{dir_question_ask:'escribe',dir_answer_post:'escribe',dir_qa_flag_create:'escribe',dir_admin_qa_moderate:'escribe',dir_place_questions_public:'lee',dir_admin_qa_queue:'lee'}},
  atributos:{tablas:['dir_place_attribute_answers'],funciones:{dir_place_attribute_answer:'escribe',dir_place_attribute_state:'lee'}},
  resenas:{tablas:['dir_reviews','dir_review_flags','dir_review_helpful_votes','dir_review_reply_history'],funciones:{dir_review_submit:'escribe',dir_review_moderate:'escribe',dir_admin_review_moderate:'escribe',dir_review_reply:'escribe',dir_review_reply_write:'escribe',dir_review_flag_create:'escribe',dir_review_helpful_vote:'escribe',

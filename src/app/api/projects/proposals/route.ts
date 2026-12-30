@@ -208,6 +208,9 @@ async function retirar(req: NextRequest, admin: ReturnType<typeof createAdminCli
   return NextResponse.json({ ok: true });
 }
 
+/** What request_choose answers. */
+type Hecha = { hecha: boolean; ya: boolean; title: string | null; cuando: string | null; otros: string[] };
+
 export async function PATCH(req: NextRequest) {
   const limited = await enforceRateLimit(req, "elegir-propuesta", 20, 3_600_000);
   if (limited) return limited;
@@ -246,11 +249,12 @@ export async function PATCH(req: NextRequest) {
   const project = await loadProjectExtras(proposal.project_id);
   if (!project || project.clientId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You do not have permission for this." }) }, { status: 403 });
   if (proposal.withdrawn_at) return NextResponse.json({ error: mensajeDeError(req, { es: "El profesional retiró esta propuesta. Puede elegir otra.", en: "The professional withdrew this proposal. You can choose another one." }), code: "retirada" }, { status: 409 });
+  const yaCerrada = () => NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
   // Somebody else instead of the one they had chosen, without closing the request. Only when the page says instead of whom: one left open from
   // before does not change it by accident.
   const anterior = project.status === "in_progress" && proposal.status === "declined" && project.acceptedProfessionalId && project.acceptedProfessionalId === String(body.insteadOf ?? "").toLowerCase() ? project.acceptedProfessionalId : null;
   if (!anterior && (project.status !== "open" || proposal.status !== "pending")) {
-    return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
+    return yaCerrada();
   }
 
   const disponible = await sePuedeElegir(admin, proposal.professional_id);
@@ -258,7 +262,22 @@ export async function PATCH(req: NextRequest) {
   if (!disponible) return noDisponible();
   if (!(await puede(project.id))) return tope();
 
-  // Cerrar primero, y solo si sigue abierta: dos toques (o dos pestañas) no eligen a dos profesionales.
+  // The request, the chosen one and the others, in one step (995). An answer that is lost may have been saved: it is asked again, and for the one that is already chosen it says the same as the first time.
+  const elegir = () => writeArea(["tableros", "solicitudes"], () => admin.rpc("request_choose", { p_proposal: proposal.id, p_client: user.id, p_instead_of: anterior })) as Promise<{ data: Hecha | null; error: { code?: string; message: string } | null; status?: number }>;
+  let deUnaVez = await elegir();
+  if (deUnaVez.error && (!deUnaVez.status || deUnaVez.status >= 500)) { await new Promise((listo) => setTimeout(listo, 500)); deUnaVez = await elegir(); }
+  if (!deUnaVez.error || !["PGRST202", "42883"].includes(deUnaVez.error.code ?? "")) {
+    const hecha = deUnaVez.data;
+    if (deUnaVez.error || !hecha) return respuestaDeFallo(req, "projects/proposals", deUnaVez.error ?? "no row");
+    if (!hecha.hecha || !hecha.cuando) return yaCerrada();
+    await anotarEleccion(req, admin, user.id, project.id, proposal.professional_id, proposal.id, anterior);
+    const { conversationId, whatsappHref } = await contarEleccion(admin, {
+      projectId: project.id, title: hecha.title ?? "", clientId: user.id, proposalId: proposal.id, proId: proposal.professional_id, otros: hecha.otros, cuando: new Date(hecha.cuando).toISOString(),
+    });
+    return NextResponse.json({ ok: true, conversationId, ...await conCanal(admin, project.id, proposal.professional_id, whatsappHref) });
+  }
+
+  // Without 995 yet, in three calls. Cerrar primero, y solo si sigue abierta: dos toques (o dos pestañas) no eligen a dos profesionales.
   const now = new Date().toISOString();
   const cerrar = (fila: Row) => anterior
     ? writeArea(["tableros", "solicitudes"], () => admin.from("projects").update(fila).eq("id", project.id).eq("status", "in_progress").eq("accepted_professional_id", anterior).select("id, title"))
@@ -267,7 +286,7 @@ export async function PATCH(req: NextRequest) {
   let { data: closed, error: closeError } = await cerrar({ ...elegida, chosen_at: now });
   if (closeError?.code === "42703") ({ data: closed, error: closeError } = await cerrar(elegida));
   if (closeError) return respuestaDeFallo(req, "projects/proposals", closeError);
-  if (!closed || closed.length === 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
+  if (!closed || closed.length === 0) return yaCerrada();
   const title = String((closed[0] as { title?: string }).title ?? "");
 
   const { data: others } = await writeArea("solicitudes", async () => {

@@ -5,6 +5,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Currículum, contactos y reglas de publicaciones por la puerta de datos (2026-12-30)
+
+Apagado: se guarda en Supabase hasta pasar cada área (`docs/infra/puerta-de-datos-publicaciones.md`). La ficha pública ya pregunta de otra forma si hay un currículum del panel.
+
+- [ ] En el perfil público de un profesional con un currículum del panel elegido como público, sale el botón de su currículum y abre. Al quitarlo, el botón desaparece.
+- [ ] En "Mi currículum": crear, corregir, elegir como público, cambiar por otro y borrar.
+- [ ] Al guardar el documento número 21 se dice que llegó al máximo.
+- [ ] Al postularse, lo escrito sigue ahí al volver a abrir la página.
+- [ ] Después de contactar a un profesional, la pregunta de si lo contrató sale una vez y se puede contestar.
+
 ## Decisiones del equipo en el directorio, y el menú de Administración (2026-12-30)
 
 Guardar primero está apagado hasta encender `TEAM_D1_WRITE` (`docs/infra/equipo-primero-d1.md`). Lo demás se ve desde ya.
@@ -7371,3 +7381,28 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] iPhone, Safari: con una página abierta durante una publicación, tocar "Iniciar sesión". Si falta un archivo, la página se recupera y el ingreso queda activo.
 - [ ] Teléfono, con el directorio encendido: abrir un perfil desde "Ver reseñas". La pestaña marcada es "Reseñas", no "Casos de éxito".
 - [ ] Teléfono: el final de un perfil cuya última sección es CV deja 90 px vacíos sobre los botones; la regla es de 16 a 40. Pendiente de decidir.
+
+### Promociones y moderación por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: detener, volver a publicar y borrar una promoción propia; con otra cuenta, dice que no tiene permiso.
+- [ ] En test, con `moderacion` y `promociones` en `d1`: publicar una promoción con su propio WhatsApp; corregirla; detenerla; republicar una vencida.
+- [ ] Desde el panel, retirar esa promoción: desaparece de la lista y de su enlace, y su dueño no la puede publicar. Restaurarla: vuelve como estaba. El historial tiene una línea por cada acción.
+- [ ] Restringir una cuenta 7 días: no puede publicar. Quitar la restricción: puede de una vez.
+- [ ] "Reportes y moderación" no muestra "Decisiones a medias" si no hay ninguna. Con una a medias (se puede armar en la base), "Terminar la decisión" la termina y el bloque se va.
+
+### Empleos y postulaciones por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: el botón de WhatsApp de un empleo publicado por un cliente abre el número del empleo o, si no tiene, el de su cuenta.
+- [ ] En test, con `moderacion`, `empleos` y `curriculum` en `d1`: publicar un empleo como profesional y otro como cliente. El del cliente queda en revisión; al aprobarlo se ve; al corregirle el texto vuelve a revisión.
+- [ ] Postularse con un currículum del generador y con un PDF: a quien publicó le llega un solo aviso, y a quien se postula también uno. En "Mis empleos" se abre el currículum.
+- [ ] Cambiar el estado y retirarse: un aviso por cada cambio, con las palabras de siempre.
+- [ ] Borrar un empleo que alguien tenía a medio postular: desaparecen el empleo, sus postulaciones y ese borrador.
+
+### Solicitudes y propuestas por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado y la 995 aplicada: elegir una propuesta entre dos. Al elegido y al otro les llega un aviso a cada uno, y se abre la conversación. Lo mismo antes de aplicar la 995.
+- [ ] Cambiar a quién se eligió: el anterior queda fuera y recibe su aviso.
+- [ ] Panel, "Solicitudes": buscar por correo y por cédula de quien publicó.
+- [ ] Botón de WhatsApp de una propuesta: la clienta abre el del profesional; el profesional elegido, el de la clienta; uno no elegido no lo recibe.
+- [ ] En test, con `moderacion` y `solicitudes` en `d1`: publicar, corregir, recibir una propuesta y elegirla enseguida. La conversación se abre con la solicitud correcta.
+- [ ] Cerrar, publicar otra vez y borrar una solicitud con propuestas. Retirarla y restaurarla desde el panel.

@@ -339,13 +339,15 @@ export async function POST(req: NextRequest) {
     void _sinColumna;
     // Lo de la migración 650. Si la base todavía no la tiene, la solicitud sale igual por el camino de siempre.
     const guiada = guided ? { contact_mode: "proposals", guided_answers: guidedAnswers, photo_urls: cleanRequestPhotoUrls(body.photoUrls, uid) } : null;
+    // The same id in every attempt: one whose answer was lost after saving is found again instead of being published twice.
+    const idNuevo = crypto.randomUUID();
     const intentos: Array<Record<string, unknown>> = [
       ...(guiada ? [{ ...baseProject, ...projectSnapshots, ...patientFields, ...guiada }] : []),
       { ...baseProject, ...projectSnapshots, ...patientFields },
       { ...sinPermiso, ...projectSnapshots, ...patientFields },
       baseProject,
       sinPermiso,
-    ];
+    ].map((fila) => ({ id: idNuevo, ...fila }));
     // With the service key, as every other write of a request: the account was looked at above, and `client_id` is always the one of the session (942).
     const insertar = (fila: Record<string, unknown>) => admin.from("projects").insert(fila).select("id, created_at").single();
     let { data, error } = await writeArea(["tableros", "solicitudes"], () => insertar(intentos[0]));
@@ -354,6 +356,10 @@ export async function POST(req: NextRequest) {
       if (!error) break;
       console.error("[POST /api/projects] intento fallido", error.message);
       ({ data, error } = await writeArea(["tableros", "solicitudes"], () => insertar(fila)));
+      if (error?.code === "23505") {
+        const { data: ya, error: sinLeer } = await admin.from("projects").select("id, created_at, contact_mode").eq("id", idNuevo).maybeSingle();
+        if (!sinLeer && ya) { data = ya; error = null; intentoUsado = ya.contact_mode === "proposals" ? 0 : 1; break; }
+      }
       intentoUsado = indice + 1;
     }
 

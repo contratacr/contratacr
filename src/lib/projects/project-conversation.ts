@@ -17,6 +17,15 @@ import { avisarBandeja, avisarMensajePorId } from "@/lib/realtime/emitir";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = SupabaseClient<any, any, any>;
 
+/** Saved in D1 (docs/infra/puerta-de-datos-publicaciones.md), a request or proposal of a moment ago may not have reached Supabase, where the conversation points to it: it is waited for a little. Then it
+ * goes without pointing; `contexts` says which one it is all the same, and the conversation is never lost for it. */
+async function conOrigen<R extends { error: { code?: string } | null }>(guarda: (conEllas: boolean) => PromiseLike<R>): Promise<R> {
+  let r = await guarda(true);
+  for (const ms of [300, 900]) { if (r.error?.code !== "23503") return r; await new Promise((listo) => setTimeout(listo, ms)); r = await guarda(true); }
+  return r.error?.code === "23503" ? guarda(false) : r;
+}
+const sinApuntar = <T extends object>(fila: T) => { const { project_id: _p, proposal_id: _q, ...resto } = fila as T & { project_id?: unknown; proposal_id?: unknown }; void _p; void _q; return resto; };
+
 export async function ensureProjectConversation(db: Db, input: {
   clientId: string;
   professionalId: string;
@@ -39,7 +48,7 @@ export async function ensureProjectConversation(db: Db, input: {
     const rest = previous.filter((item) => item.projectId !== input.projectId);
     const patch: Record<string, unknown> = { contexts: [origin, ...rest].slice(0, 12), project_id: input.projectId, subject: input.title, updated_at: new Date().toISOString(), client_deleted_at: null, professional_deleted_at: null };
     if (input.proposalId) patch.proposal_id = input.proposalId;
-    let { error } = await db.from("direct_conversations").update(patch).eq("id", row.id);
+    let { error } = await conOrigen((conEllas) => db.from("direct_conversations").update(conEllas ? patch : sinApuntar(patch)).eq("id", row.id));
     if (error) {
       const { client_deleted_at: _a, professional_deleted_at: _b, ...sinBorrado } = patch;
       void _a; void _b;
@@ -59,7 +68,7 @@ export async function ensureProjectConversation(db: Db, input: {
     proposal_id: input.proposalId ?? null,
     subject: input.title,
   };
-  let { data: inserted, error } = await db.from("direct_conversations").insert({ ...base, contexts: [origin] }).select("id").single();
+  let { data: inserted, error } = await conOrigen((conEllas) => db.from("direct_conversations").insert({ ...(conEllas ? base : sinApuntar(base)), contexts: [origin] }).select("id").single());
   if (error) ({ data: inserted, error } = await db.from("direct_conversations").insert(base).select("id").single());
   if (error || !inserted) return null;
   avisarBandeja([input.clientId, input.professionalProfileId], (inserted as { id: string }).id);

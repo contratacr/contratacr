@@ -152,6 +152,9 @@
  "nombre": "Cuenta, perfil y verificación",
  "estado": "cuentas",
  "escrituras": {
+  "función account_deletion_refs": {
+   "src/lib/account-deletion/process.ts": 1
+  },
   "función dir_account_erase_leftovers": {
    "src/lib/account-deletion/process.ts": 1
   },
@@ -291,6 +294,9 @@
    "src/app/api/admin/moderacion/route.ts": 1,
    "src/app/api/admin/providers/[id]/moderate/route.ts": 1,
    "src/app/api/admin/reviews/route.ts": 1
+  },
+  "función moderate_content_once": {
+   "src/lib/moderation/decision-d1.ts": 1
   },
   "función moderate_reported_file": {
    "src/app/api/admin/moderacion/archivos/route.ts": 1
@@ -933,6 +939,9 @@
  "nombre": "Con camino",
  "estado": "camino",
  "escrituras": {
+  "función request_choose": {
+   "src/app/api/projects/proposals/route.ts": 1
+  },
   "función dir_answer_post": {
    "src/app/api/lugar/[slug]/preguntas/route.ts": 1
   },

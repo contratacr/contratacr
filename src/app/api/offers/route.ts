@@ -161,7 +161,7 @@ export async function PATCH(req: NextRequest) {
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
     const closed = await refuseClosed(user, req);
     if (closed) return closed;
-    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, valid_until, title, service_category_id, professionals!inner(profile_id, is_banned)").eq("id", id).maybeSingle();
+    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, valid_until, title, service_category_id, professionals(profile_id, is_banned)").eq("id", id).maybeSingle();
     const owner = offer?.professionals as unknown as { profile_id?: string; is_banned?: boolean | null } | null;
     // A suspended professional may stop what is published, not publish it.
     if (!offer || owner?.profile_id !== user.id || (status === "published" && owner.is_banned)) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar esta oferta.", en: "You do not have permission to change this promotion." }) }, { status: 403 });

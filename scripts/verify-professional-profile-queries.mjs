@@ -115,11 +115,12 @@ function setup({ signedIn = false, oldSchema = false, banned = false, disabled =
 // visible CV file and the current education/workplaces, so saves and removals
 // show at once. Everything else comes from the cached public profile.
 // The suspension and the current education travel in one read of the row (2026-12-22).
-const LIVE = ['professionals:is_banned, cv_profile, certifications, workplaces, profiles(is_disabled)', 'professional_cv_files:professional_id'];
+// Whether there is a public résumé of the panel was asked with a function, which is not counted here; now it is a read of cv_documents by its id (2026-12-30).
+const LIVE = ['professionals:is_banned, cv_profile, certifications, workplaces, profiles(is_disabled)', 'professional_cv_files:professional_id', 'cv_documents:id'];
 const live = queries => queries.map(q => `${q.table}:${q.columns}`).filter(k => LIVE.includes(k)).sort();
 test('a cold anonymous profile uses six cached reads plus the live ones, preserves metadata and never probes protected email', async () => {
   const s = setup(); const result = await s.api.getProfessionalBySlug('example');
-  assert.ok(result); assert.equal(s.queries.length, 6 + 1);
+  assert.ok(result); assert.equal(s.queries.length, 6 + 2);
   assert.deepEqual(live(s.queries), [...LIVE].sort());
   assert.equal(result.portfolioItems[0].url, s.metadata.portfolio_items[0].url);
   assert.equal(result.callPhone, s.metadata.call_phone); assert.equal(result.coverage.country, true);

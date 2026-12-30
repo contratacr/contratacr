@@ -167,6 +167,20 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_numeros` | — | — | `tabla` |
 | `datos_dir_saved_lists` | — | `name` | — |
 | `datos_dir_place_actions` | — | `input` | — |
+| `datos_cv_documents` | — | — | `tipo` |
+| `datos_professional_cv_files` | — | — | `path` `mime` |
+| `datos_job_application_drafts` | — | — | — |
+| `datos_whatsapp_contact_followups` | `professional_name` `service_name` | — | `status` `contact_method` |
+| `datos_trabajos_reportados` | — | — | `semana` |
+| `datos_publication_rules` | — | — | `rule` `state` |
+| `datos_publication_round_log` | — | — | `rule` `action` `episode` `via` |
+| `datos_moderation_marks` | — | — | `kind` `que` `estado` |
+| `datos_professional_offers` | — | — | `title` `description` `offer_type` `service_label` `image_urls` `currency` `price_unit` `location_label` `status` |
+| `datos_job_posts` | — | `title` `description` `responsibilities` `requirements` `benefits` `location_label` `screening_questions` `review_note` | `duration_label` `experience_level` `employment_type` `workplace_type` `salary_period` `currency` `status` |
+| `datos_job_applications` | — | — | `status` `cv_source` `cv_file_mime` `letter_source` `letter_file_mime` |
+| `datos_projects` | `allow_phone_contact` | `title` `description` `timeline` `photo_urls` `guided_answers` | `client_identity_status` `contact_mode` `status` `created_source_host` `created_app_environment` `created_supabase_project_ref` |
+| `datos_proposals` | — | `message` `withdraw_reason` | `start_when` `status` `created_source_host` `created_app_environment` `created_supabase_project_ref` |
+| `datos_request_whatsapp_backup` | — | — | — |
 | `datos_dir_questions` | `author_name_snapshot` `body` | `moderation_reason` | `status` |
 | `datos_dir_answers` | `author_name_snapshot` `body` | `moderation_reason` | `status` |
 | `datos_dir_qa_flags` | — | — | `target_kind` `reason` `message` `status` |
@@ -181,7 +195,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 
 `input_hash` de `datos_dir_review_flags` es la huella de lo que se denunció: no lo muestra, pero quien ya adivina el texto exacto podría confirmarlo. Se borra con la cuenta.
 
-Las tablas `datos_…` son del motor (`puerta-de-datos.md`). Lo que un área declara en `selladas` está en la base cifrada: aquí solo queda una referencia al azar, y en `_h` la marca de un código al azar. `cuerpo` de `datos_avisos` también es una referencia. `datos_apartadas` guarda las filas que Supabase no aceptó al regresar un área, con lo cifrado como referencia; se borran a mano o al borrar la cuenta.
+Las tablas `datos_…` son del motor (`puerta-de-datos.md`). Lo que un área declara en `selladas` está en la base cifrada: aquí solo queda una referencia al azar, y en `_h` la marca de un código al azar. `cuerpo` de `datos_avisos` también es una referencia. El `titulo` y los `datos` de un currículum o una carta, y lo escrito en una postulación, van siempre cifrados. `path` es la dirección de un archivo en un depósito privado: ids, sin nombre. `datos_apartadas` guarda las filas que Supabase no aceptó al regresar un área, con lo cifrado como referencia; se borran a mano o al borrar la cuenta.
 
 En `phone_seen`, `t`, `u` y `s` son marcas que solo el servidor puede calcular: de ellas no se saca el código del teléfono ni la cuenta. Se borran a los dos días.
 

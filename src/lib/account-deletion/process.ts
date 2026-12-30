@@ -148,7 +148,12 @@ export async function processAccountDeletion(requestId: string) {
     if (request.user_id) await olvidarMensajes(request.user_id, db);
 
     // What it has in the areas that are saved in D1 (docs/infra/puerta-de-datos.md): Supabase has to know it before it deletes the account.
-    if (request.user_id && process.env.DATA_DOOR_D1 === "1") await (await import("@/lib/datos/puerta")).olvidaEnDatos(request.user_id);
+    if (request.user_id && process.env.DATA_DOOR_D1 === "1") {
+      // First what others keep about its publications: afterwards nothing says which ones they were (993).
+      const { error } = await db.rpc("account_deletion_refs", { p_user: request.user_id });
+      if (error) throw new Error(error.message);
+      await (await import("@/lib/datos/puerta")).olvidaEnDatos(request.user_id);
+    }
 
     // The files of the photos of their listings that Supabase does not know (docs/infra/anuncios-primero-d1.md).
     if (request.user_id && sealedFirst("listings")) await (await import("@/lib/directory/anuncio-primero")).forgetWaitingPhotos(db, request.user_id);

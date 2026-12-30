@@ -3,7 +3,7 @@
 // Este archivo no importa nada para que las pruebas lo puedan transpilar solo.
 
 /** Relación de PostgREST hacia el perfil de empleador de un cliente. */
-export const EMPLEADOR_CLIENTE_EMBED = "employer_profiles!job_posts_employer_profile_id_fkey(id,profile_id,display_name,location_label)";
+export const EMPLEADOR_CLIENTE_EMBED = "employer_profiles!job_posts_employer_profile_id_fkey(id,profile_id,display_name)";
 
 export const EMPLEADOR_NOMBRE_LIMITES: [number, number] = [2, 120];
 

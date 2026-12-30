@@ -15,6 +15,7 @@ import {
   type CaseChange,
   type ReportCase,
 } from "@/lib/moderation/report-cases";
+import { AdminAMedias } from "@/components/admin/admin-a-medias";
 import { AdminReportDetail } from "@/components/admin/admin-report-detail";
 import { ADMIN_COUNTS_REFRESH_EVENT } from "@/hooks/use-admin-auto-refresh";
 import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
@@ -137,6 +138,7 @@ export function AdminReports() {
           Priorice riesgos, verifique la evidencia y registre una decisión proporcional. Reportar, recibir varios reportes o tardar en contestar no demuestran una infracción.
         </p>
       </div>
+      <AdminAMedias version={rows} onChanged={load} />
 
       {showQueue && (
         <div className="flex flex-wrap items-end gap-3">
