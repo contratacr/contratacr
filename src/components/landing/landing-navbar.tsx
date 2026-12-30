@@ -3023,12 +3023,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               <nav ref={filasDelMenu} data-menu-filas className="flex flex-col">
                 {user ? (
                   <>
-                    <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account aria-label={`${t("myPanel")}: ${accountDisplayName || t("myPanel")}`}>
+                    <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account>
                       {avatarUrlCuenta
                         // eslint-disable-next-line @next/next/no-img-element -- account thumbnail aligned with a menu row
                         ? <img src={avatarUrlCuenta} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                         : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
-                      <span className="min-w-0 flex-1 break-words">{accountDisplayName || t("myPanel")}</span>
+                      {/* One short line for everyone (2026-12-30): a long business name took two. */}
+                      <span className={mobileDrawerTextClass}>{t("myPanel")}</span>
                     </Link>
                     {abreMiNegocio && (
                       <Link href="/dashboard/pro" prefetch={false} data-drawer-pro onClick={cerrarCajon} className={claseCajon("/dashboard/pro")}>

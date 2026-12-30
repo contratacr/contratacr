@@ -4262,6 +4262,7 @@
     "refresh": "Actualizar"
   },
   "NegocioPanel": {
+    "exit": "Salir de Mi negocio",
     "dailyBar": "Accesos de todos los días",
     "menuShort": "Menú",
     "backToProject": "Volver al proyecto",

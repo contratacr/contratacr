@@ -7354,3 +7354,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Precio de las promociones (30-dic)
 
 - No deja publicar una promoción con menos de ₡100 (₡1 para saltarse el campo). Probar publicar, editar, volver a publicar una cerrada y publicar con el asistente.
+
+## Mi negocio: menú y salida (30-dic)
+
+- El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
+- La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
+- En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
