@@ -217,7 +217,7 @@ Tiene que decir `created: pepper, vault, sign`.
 
 **3. Apple** (developer.apple.com, *Certificates, Identifiers & Profiles*).
 
-1. *Identifiers*, *Services IDs*, el de ContrataCR, *Sign in with Apple*, *Configure*. En *Return URLs*, **agregar** `https://test.contratacr.com/api/cuentas/v1/callback`, sin borrar la que está. Guardar.
+1. *Identifiers*, *Services IDs*, el de ContrataCR, *Sign in with Apple*, *Configure*. En *Domains and Subdomains*, agregar `test.contratacr.com` si no está. En *Return URLs*, **agregar** `https://test.contratacr.com/api/cuentas/v1/callback`, sin borrar la que está. Guardar.
 2. Buscar el archivo `.p8` de la llave de "Sign in with Apple". Apple lo deja bajar una sola vez: si no aparece, en *Keys* crear una nueva con "Sign in with Apple", bajarla y anotar su *Key ID*. No borrar la anterior.
 3. En Terminal, escribir `node scripts/cuentas/llaves.mjs guardar apple < ` (con el espacio al final), arrastrar el archivo a la ventana y Enter. Dice `kept: apple`.
 
