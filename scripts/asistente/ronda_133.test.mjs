@@ -50,3 +50,9 @@ test('a resume with only the level of studies leaves how far they got to be fill
  const x=await ultima('es','ayúdeme con el cv // no tengo experiencia // solo el colegio // no sé qué más poner // listo');
  assert.match(x,/Estudios: colegio, \[hasta qué año llegó\]/);assert.doesNotMatch(x,/"El colegio\."/);
 });
+
+test('a word in passing does not bring the price of another job, nor does what they say it is not',async()=>{
+ for(const [l,q] of [['en','I need a regular molar pulled, not a wisdom tooth. How much?'],['en','my doctor told me to get a colonoscopy, how much is it in Costa Rica?'],['en','how much is a visit with a speech therapist for my 4 year old?'],['en',"we're moving out of our small house and it needs a deep clean, how much?"],['es','cuánto cuesta sacar una muela, no es la cordal']]){
+  const x=await ultima(l,q);assert.doesNotMatch(x,/(?:Wisdom tooth|General doctor|Couples therapy|Small move|Extracción de cordal)[^\n]*[₡$]\s?\d/,q);
+ }
+});

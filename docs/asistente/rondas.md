@@ -3132,7 +3132,7 @@ La guía elegía un trabajo con una sola palabra en común: "cambio de frenos", 
 - Mecánica publicada: `o757` sin `retired`. Cambio de aceite, ₡20.000 a ₡22.000, 2 fuentes.
 
 ### Medido
-- 200 preguntas de otro agente, sin leer el código (`ronda133-ciego.tsv`). Trampas con cifra ajena: 26 de 120 sin la regla nueva de esta ronda, 12 con la primera versión y 2 al final. Como se usaron para corregir, con preguntas nuevas saldrá más alto.
+- 200 preguntas de otro agente, sin leer el código (`ronda133-ciego.tsv`). Trampas con cifra ajena: 26 de 120 sin la regla nueva de esta ronda, 12 con la primera versión y 1 al final (el divorcio, abajo). Legítimas que recibían el precio de otro trabajo (muela, colonoscopía, terapeuta del lenguaje, limpieza al mudarse): 4, ya 0. Como las 200 se usaron para corregir, con preguntas nuevas saldrá más alto.
 - Legítimas sin su cifra: 51 de 80, iguales con y sin la regla. Sin modelo, una pregunta suelta ("cuánto el corte de pelo") suele ir a buscar proveedores y no al precio.
 - Regresión sin modelo: 6 393 conversaciones, dos órdenes: cambian 13 distintas, por la guía de mecánica y por cifras que ya no salen.
 - `ronda_88`: cambio de aceite y mecánico salen de la lista de "sin guía" (ahora la tienen) y los dos casos de frenos en inglés pasan a una prueba propia.

@@ -25,6 +25,9 @@ const REGLAS:Regla[]=[
  [/corte de cabello|psicologia|terapia de pareja|masaje|limpieza dental|limpieza facial|depilacion/,re(NINOS)],
  [/consultorio|masaje|consulta con (?:psiquiatra|pediatra|dentista|un nutricionista)|consulta de podologia/,re(EN_SU_CASA)],
  // Each job.
+ [/medico general/,re('colonoscop\\w*|endoscop\\w*|gastroscop\\w*|vasectom\\w*|ultraso\\w*|x ?rays?|radiograf\\w*')],
+ [/terapia de pareja/,re('speech|lenguaje|habla|fisic\\w*|physical|ocupacional|occupational|respiratori\\w*')],
+ [/mudanza/,re('deep clean\\w*|limpieza|cleaning')],
  [/destaqueo/,re('cambi\\w*|replace\\w*')],
  [/cambio de un grifo/,re('(?:toda la )?tuberias?|pipes?|piping')],
  [/tanque septico/,re('(?:[2-9]|[1-9]\\d) ?(?:000|mil) litros|sodas?|restaurantes?|comercial')],
@@ -98,7 +101,7 @@ const DE_CARRO=/aceite|freno|lavado de un carro/,OTRO_VEHICULO=re(VEHICULO);
 /** «Sin el peinado», «no es moto»: what they say it is not. */
 const NEGADO=/\b(?:sin|no es|no|not|without|en vez de|instead of) (?:(?:el|la|los|las|un|una|a|the) )?([a-z]{3,})/g;
 /** «Lifting sin tinte», «without gel»: said as not wanted, of a job that has it. */
-const SIN:[trabajo:RegExp,dicho:RegExp][]=[[/sin la cerradura/,/\b(?:cerradura incluida|(?:con|incluyendo) la cerradura|lock included|(?:with|including) the lock)\b/],[/cordal con cirugia/,/\b(?:sin|no|without) (?:cirugia|surgery)\b/],[/lifting de pestanas con tinte/,/\b(?:sin|without) (?:el |a |the )?tin[ct]\w*/],[/manos en gel/,/\b(?:singel|regular polish|esmalte (?:normal|regular|tradicional))\b/]];
+const SIN:[trabajo:RegExp,dicho:RegExp][]=[[/extraccion de cordal/,/\b(?:no(?: es)?|not)(?: una?| a| la)? (?:cordal|muela del juicio|wisdom)\b/],[/sin la cerradura/,/\b(?:cerradura incluida|(?:con|incluyendo) la cerradura|lock included|(?:with|including) the lock)\b/],[/cordal con cirugia/,/\b(?:sin|no|without) (?:cirugia|surgery)\b/],[/lifting de pestanas con tinte/,/\b(?:sin|without) (?:el |a |the )?tin[ct]\w*/],[/manos en gel/,/\b(?:singel|regular polish|esmalte (?:normal|regular|tradicional))\b/]];
 /**
  * Whether what they said makes it another job than this one. `actual`: what they ask now. `antes`: what they told before, only for what the question
  * does not name (the caller leaves it empty when it names the job), so that a follow-up («¿y con gel?») keeps its condition.
@@ -109,6 +112,7 @@ export function esOtroTrabajo(trabajo:string,actual:string,antes='',vehiculo='')
  // «Tengo una moto» told before, and now «cambiarle el aceite»: the vehicle stays unless they speak of a car now.
  const moto=DE_CARRO.test(j)&&!/\b(?:carros?|cars?|autos?|vehiculos?)\b/.test(ahora)&&OTRO_VEHICULO.test(llano(vehiculo));
  let t=`${llano(antes)} ${ahora}`.trim();
- for(const m of ahora.matchAll(NEGADO))t=t.replace(new RegExp(`\\b${m[1]}\\b`,'g'),' ');
+ // «No es moto»: what they deny takes out the job that has it in its name, unless the name itself denies it («sin peinado»).
+ for(const m of ahora.matchAll(NEGADO)){if(new RegExp(`\\b${m[1]}\\b`).test(j)&&!new RegExp(`\\b(?:sin|no)(?: \\w+)? ${m[1]}\\b`).test(j))return true;t=t.replace(new RegExp(`\\b${m[1]}\\b`,'g'),' ');}
  return moto||REGLAS.some(([a,otro,pide])=>a.test(j)&&(otro.test(t)||!!pide&&!pide.test(t)&&!pide.test(ahora)));
 }
