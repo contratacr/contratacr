@@ -2935,3 +2935,60 @@ Las causas de esos fallos se corrigieron en un segundo cambio. Las 30 quedan bie
 - Nada de esto se probó con el modelo real ni en test.
 - Una charla que llega cortada no se vuelve a leer completa.
 - Hace falta una tercera tanda nueva para medir el segundo cambio.
+
+## Ronda 129, un total solo si todo quedó explicado (2026-12-30)
+
+Antes `96a08a08`. Cero llamadas a Workers AI: el modelo va simulado.
+
+### Qué cambió
+- `total-explicado.ts` (nuevo): antes de decir una suma, revisa que cada número y cada cambio de los mensajes esté en la cuenta, y que la cuenta no use un número que nadie dio como monto. Si sobra algo, pregunta solo por esa parte, con el botón "No va". Si ya se preguntó y sigue sin entenderse, no da total.
+- No quedó tan general como se quería: la comprobación también lleva reglas de frases (propina, visita gratis, "uno menos", etc.). Las lecturas anteriores tampoco se pudieron quitar: apagarlas una por una rompía entre 333 y 593 pruebas.
+- Lo que la 128 dejó peor: "Me adelante la mitad" y "client pays half now" ya dan adelanto y saldo. "El mae ya me debía 40000" se pregunta, y "no va" devuelve el total de 105.000.
+- "Borre todo" empieza la cuenta de cero. Otra pregunta después de una cuenta se contesta y no se toma como renglón.
+
+### Tercera tanda: 40 nuevas, sobre `96a08a08`, antes de tocar nada más
+La escribió otro agente sin ver el código ni las tandas anteriores. Leída a mano: la última respuesta tenía un monto falso en 7 de 40 (apagado) y 6 de 40 (encendido). Contando cualquier turno, 11 de 40.
+
+### Cuarta tanda: 30 nuevas, con el código congelado en `ff3dba60`
+| | Apagado | Encendido |
+|---|---|---|
+| Resuelve bien | 6 | 5 |
+| Con algún monto falso | 6 | 5 |
+| Lo demás: pregunta, abre la herramienta o no entiende | 18 | 20 |
+
+- No llegó a cero. Falsos: u08 (28.500 sin avisar que falta el precio del queque), u11 (carta por 28.000 cuando son 84.000), u13 (suma una lista de precios: 23.000), u15 (740.000, son 350.000; solo apagado), u20 (56.000, son 88.000) y u25 ($457,65, son $406,80).
+- En u28 supone que "knock 20 off" son $20, sin preguntar si era 20 %. No está contado como falso.
+- Lector ciego, A y B al azar, contra `3f16af94`: antes 2,55, ahora 2,50 de 5. Montos falsos iguales: 6 apagado y 5 encendido en las dos versiones. Subieron 3 de 60 y bajaron 4. En conversaciones nuevas, esta ronda no se nota mejor.
+- Bajó u04: preguntaba por un adelanto que antes sumaba bien.
+
+### Después de esa nota
+Se corrigieron las causas de u04, u08, u11, u15, u20 y u25. Siguen u13 y u28. Esta versión no tiene nota propia: hace falta una tanda nueva.
+
+### Ataque: 300 cuentas armadas por programa, semilla nueva, código final
+| | Apagado | Encendido |
+|---|---|---|
+| Antes (`96a08a08`), falsos al final | 17 | 10 |
+| Ahora, falsos al final | 0 | 0 |
+| Bien | 260 | 236 |
+| Pregunta | 21 | 52 |
+| Otra respuesta, sin total | 18 | 12 |
+| Da dos lecturas | 1 | 0 |
+
+A mitad de la charla, 26 falsos antes y 0 ahora. El cero vale para las formas que arma el programa, y las reglas se ajustaron con otras semillas del mismo programa. La cuarta tanda muestra que la gente escribe de más maneras.
+
+### Conversaciones guardadas
+- 5 906 conversaciones, 17 191 turnos, con cada orden. 226 primeros cambios (193 distintos) y 59 que siguen por arrastre.
+- De los 193, 146 pasan de "no le entendí", una búsqueda o "no pude agregar eso" a preguntar por la parte. 30 pasan de un total a una pregunta; la mayoría eran falsos (la visita no cobrada, la cumpleañera que no paga, años de un currículum sumados como plata).
+- Se perdieron cuatro totales correctos: 43.800 ("6 rojos ochocientos"), 305.000 ("la mitad ahora" y luego "ya me dio 100 mil"), $500 ("they pay a third up front") y 489.500 (4 cubetas), que ya no sale en la confirmación.
+
+### Comprobaciones
+- 1 941 pruebas del asistente (el inventario va dentro), sin tocar las anteriores, y 291 de `scripts/directory`; `tsc`, `text:check`, `lint:i18n` y `security:smoke` bien.
+- `ronda129.test.mjs`: con el código de antes fallan 4 de las pruebas; ahora pasan las 8.
+- Tamaño: la ruta sola, armada con esbuild y comprimida, pasa de 1 813 390 a 1 812 325 bytes. Para compensar se achicó `officials.json` y se separaron `small-schemas.ts` y `place-name.ts`. No se compiló el Worker.
+- Tiempo de `modelo-primero.test.mjs`, 12 pares alternados: 2 242 ms antes y 2 260 ahora (+0,8 %), menos que el salto entre corridas iguales. La Mac tenía carga de 5 a 7, así que no prueba que no subió.
+- `verify-display-quotes.mjs` no corrió: falta el programa `rg`.
+
+### Abierto
+- El problema principal ahora es otro: muchas cuentas dictadas se toman como búsqueda de un servicio o como "no le entendí".
+- Pregunta por partes claras, y eso cansa. Falta que entienda más, no que calle más.
+- Nada se probó con el modelo real ni en test.

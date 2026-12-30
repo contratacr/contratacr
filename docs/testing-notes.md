@@ -32,6 +32,15 @@ Apagado: nada cambia hasta encender `RESERVATIONS_D1_WRITE` (`docs/infra/reserva
 - [ ] Llenar una hora: la siguiente persona ve que ya no hay campo.
 - [ ] Con otra cuenta o en otro teléfono, esa reserva no se ve ni se decide.
 - [ ] Cancelar desde el enlace y la lista de espera siguen igual.
+## Asistente, ronda 129: si algo no se entiende, se pregunta (2026-12-30)
+
+- [ ] "im invoicing for photos: session 250, editing 90, travel 30", "add iva", "client pays half now": 418.10, adelanto 209.05, y pregunta si son dólares o colones.
+- [ ] "Cobro 75000 por el diseño y 30000 por la impresión", "el mae ya me debía 40000 de un préstamo": pregunta por esa parte. Con "no va", 105.000.
+- [ ] "Lavado de muebles: juego de sala 38000, colchón 22000, alfombra 10000", "quite la alfombra", "y otro colchón igual al primero", "quítele 4 mil al total": no dice 56.000.
+- [ ] "5 regular turnovers at $45 and 2 deep cleans at $90", "one of those deep cleans was really just a regular turnover", "add the 13% tax": no dice $457.65.
+- [ ] Después de una cuenta, "¿quién arregla lavadoras en San Ramón?": busca, no pregunta por la cuenta.
+- [ ] Pendiente conocido: "yo cobro 14 mil el baño de perro grande y 9 mil los pequeños" suma 23.000, y es solo una lista de precios.
+
 ## Asistente, ronda 128: montos correctos (2026-12-30)
 
 - [ ] "Quote: lumber $640, labor $900", luego "make the labor 850" y "total?": $1,490, no $2,390.
