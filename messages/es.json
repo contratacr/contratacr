@@ -2089,7 +2089,8 @@
     "statusHelp": {
       "open": "Recibimos su caso y soporte lo revisará.",
       "in_progress": "Hay una conversación activa con soporte.",
-      "resolved": "Este caso está marcado como resuelto."
+      "resolved": "Este caso está marcado como resuelto.",
+      "held": "Lo que escribió está guardado, pero todavía no pudimos registrarlo. Nuestro equipo lo está revisando. No hace falta enviarlo de nuevo."
     },
     "subjects": {
       "subject0": "Problema técnico en la plataforma",

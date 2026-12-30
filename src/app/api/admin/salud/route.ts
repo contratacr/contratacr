@@ -38,8 +38,8 @@ export async function GET() {
     {key:"db_mb",label:"Base de datos · MB usados",query:()=>sizeMb("dbBytes")},
     {key:"storage_mb",label:"Archivos guardados · MB usados",query:()=>sizeMb("storageBytes")},
   ];
-  // What was accepted here and the database did not take after many tries (docs/infra/negocio-primero-d1.md, section 3): only where something is saved first in the encrypted base.
-  if((Object.keys(PARTS) as Part[]).some(sealedFirst))definitions.push({key:"sealed_aside",label:"Guardado sin registrar · apartado para revisar",query:async()=>({count:await (await import("@/lib/contact/first")).putAside(),error:null})} as typeof definitions[number]);
+  // What was accepted here and the database did not take after many tries (docs/infra/negocio-primero-d1.md, section 3): only where something is saved first in the encrypted base. It goes first: the number of the menu leads to it.
+  if((Object.keys(PARTS) as Part[]).some(sealedFirst))definitions.unshift({key:"sealed_aside",label:"Guardado sin registrar · por revisar",query:async()=>({count:await (await import("@/lib/contact/first")).putAside(),error:null})} as typeof definitions[number]);
   const results=await Promise.all(definitions.map(async d=>{
     try { const r=await d.query(); return {key:d.key,label:d.label,count:r.error?null:r.count,error:!!r.error}; }
     catch { return {key:d.key,label:d.label,count:null,error:true}; }

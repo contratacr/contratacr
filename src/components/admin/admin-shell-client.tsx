@@ -88,10 +88,10 @@ function AdminShellContent({
   const [counts, setCounts] = useState<Record<string, number>>(countsCache);
   const countsRef = useRef<Record<string, number>>(countsCache);
   useEffect(() => {
-    let alive = true;
+    let alive = true, asking = 0;
     const fetchCounts = () => {
       if (document.visibilityState !== "visible") return;
-      countsCacheAt = Date.now();
+      countsCacheAt = Date.now(); asking++;
       fetch("/api/admin/pending-counts")
         .then((r) => {if(!r.ok)throw new Error("No se pudieron comprobar los pendientes.");return r.json();})
         .then((d) => {
@@ -105,7 +105,8 @@ function AdminShellContent({
           setCounts(nextCounts);
           if (hadPreviousCounts) window.dispatchEvent(new Event(ADMIN_REFRESH_EVENT));
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { asking--; });
     };
     if (Date.now() - countsCacheAt > COUNTS_FRESH_MS) fetchCounts();
     // Sin correos de aviso, el contador es el aviso: se refresca solo cada
@@ -117,6 +118,8 @@ function AdminShellContent({
     document.addEventListener("visibilitychange", onFocus);
     return () => {
       alive = false;
+      // Left before the answer: whoever comes next asks again, and does not wait a minute without numbers.
+      if (asking) countsCacheAt = 0;
       window.clearInterval(cadaMinuto);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener(ADMIN_COUNTS_REFRESH_EVENT, onFocus);
@@ -179,13 +182,14 @@ function AdminShellContent({
       {active === it.id && variant === "side" && <span className={PANEL_LATERAL.marca} aria-hidden />}
       <span className="relative shrink-0">
         <it.icon className={cn("h-4 w-4", active === it.id && PANEL_LATERAL.iconoActivo)} />
-        {it.badge > 0 && (
-          <span className="absolute -right-2.5 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#38bdf8] px-1 text-center text-[9px] font-bold leading-none text-[#0f172a] ring-2 ring-[#0f172a]">
-            {it.badge.toLocaleString("es-CR")}
-          </span>
-        )}
       </span>
       <span className="break-words">{it.label}</span>
+      {/* After the name: over the icon it covered it, and the first letter too. */}
+      {it.badge > 0 && (
+        <span className={cn("grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-[#38bdf8] px-1.5 text-[10px] font-bold leading-none text-[#0f172a]", variant === "side" && "ml-auto")}>
+          {it.badge.toLocaleString("es-CR")}
+        </span>
+      )}
       {active !== it.id && <PendingMark variant={variant} />}
     </Link>
   );

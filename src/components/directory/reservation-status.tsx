@@ -59,6 +59,7 @@ export function ReservationStatus({token,locale,initial}:{token:string;locale:st
    <h1 id="reservation-title" className="break-words text-3xl font-extrabold">{r.placeName}</h1>
    <p className={`inline-flex rounded-full border px-3 py-1 text-sm font-bold ${tone}`} role="status" data-reservation-status-label>{en?labelEn:label}</p>
   </header>
+  {r.held&&<p role="status" data-reservation-held className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">{t('Su reserva está guardada, pero todavía no le llegó al negocio. Nuestro equipo lo está revisando. No la tome como confirmada.','Your reservation is saved, but it has not reached the business yet. Our team is looking into it. Do not take it as confirmed.')}</p>}
   <dl className="grid gap-3 rounded-2xl border border-[#d7e1ea] p-5 sm:grid-cols-2">
    <div><dt className="text-sm text-slate-700">{t('Referencia','Reference')}</dt><dd className="text-lg font-bold" data-reservation-status-ref>{r.reference}</dd></div>
    <div><dt className="text-sm text-slate-700">{t('A nombre de','Name')}</dt><dd className="font-semibold break-words">{r.name}</dd></div>
@@ -67,7 +68,6 @@ export function ReservationStatus({token,locale,initial}:{token:string;locale:st
    {r.kind==='waitlist'&&r.status==='waiting'&&r.position!=null&&<div className="sm:col-span-2"><dt className="text-sm text-slate-700">{t('Su puesto en la lista','Your place in line')}</dt>
     <dd className="text-2xl font-extrabold" data-reservation-position>{r.position}</dd></div>}
   </dl>
-  {r.held&&<p role="status" data-reservation-held className="text-slate-800">{t('Su reserva está guardada, pero todavía no le llegó al negocio. Nuestro equipo lo está revisando. No la tome como confirmada.','Your reservation is saved, but it has not reached the business yet. Our team is looking into it. Do not take it as confirmed.')}</p>}
   {r.status==='pending'&&!r.held&&<p className="text-slate-800">{t('El negocio todavía no ha confirmado. Le avisaremos cuando lo haga.','The business has not confirmed yet. We will let you know when it does.')}</p>}
   {r.status==='notified'&&<p className="font-semibold text-emerald-900">{t('Por favor acérquese a la entrada del negocio.','Please come to the entrance of the business.')}</p>}
   {msg&&<p role={msg.ok?'status':'alert'} data-reservation-cancel-msg={msg.ok?'ok':'error'} className={`rounded-xl p-3 text-sm font-semibold ${msg.ok?'bg-emerald-50 text-emerald-950':'bg-red-50 text-red-900'}`}>{msg.text}</p>}
@@ -91,6 +91,7 @@ export function ReservationStatus({token,locale,initial}:{token:string;locale:st
   </section>
   <p className="text-sm"><a href={`${prefix}/negocios/${r.placeSlug}`} className={`font-semibold underline underline-offset-2 ${ring}`}>{t('Ver el lugar','View the place')}</a>
    {' · '}<a href={`${prefix}${user?PANEL_MIS_RESERVAS:'/mis-reservas'}`} className={`font-semibold underline underline-offset-2 ${ring}`}>{t('Mis reservas','My reservations')}</a></p>
-  <p className="text-xs text-slate-700">{t('Este enlace es privado: quien lo tenga puede ver y cancelar esta reserva. No lo comparta.','This link is private: anyone who has it can view and cancel this reservation. Do not share it.')}</p>
+  <p className="text-xs text-slate-700">{r.held?t('Este enlace es privado: quien lo tenga puede ver esta reserva. No lo comparta.','This link is private: anyone who has it can view this reservation. Do not share it.')
+   :t('Este enlace es privado: quien lo tenga puede ver y cancelar esta reserva. No lo comparta.','This link is private: anyone who has it can view and cancel this reservation. Do not share it.')}</p>
  </section>;
 }

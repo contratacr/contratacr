@@ -82,16 +82,16 @@ export async function supportWaiting(db: SupabaseClient, actor: string) {
   if (!all.length) return null;
   const { data } = await db.from("support_sends").select("send_key").eq("side", "account").eq("sender", actor).in("send_key", all.map((w) => w.act));
   const there = new Set((data ?? []).map((s) => String(s.send_key))), waits = all.filter((w) => !there.has(w.act));
-  const replies = waits.filter((w) => w.call === "support_reply_once").map((w) => ({ id: w.item, status: (w.answer as { status: string }).status, message: message(w, (w.answer as { at: string }).at) }));
+  const replies = waits.filter((w) => w.call === "support_reply_once").map((w) => ({ id: w.item, status: (w.answer as { status: string }).status, held: w.parked, message: message(w, (w.answer as { at: string }).at) }));
   const written = (id: string) => replies.filter((r) => r.id === id.toLowerCase()).map((r) => r.message);
   /** The cases, as they are with what waits in them. */
   const now = <T extends Row>(cases: T[]): T[] => cases.map((c) => {
-    const last = replies.filter((r) => r.id === c.id).at(-1);
-    return last ? { ...c, status: last.status, user_confirmed: false, last_reply_at: last.message.created_at, last_reply_role: "user" } : c;
+    const mine = replies.filter((r) => r.id === c.id), last = mine.at(-1);
+    return last ? { ...c, status: last.status, user_confirmed: false, last_reply_at: last.message.created_at, last_reply_role: "user", ...(mine.some((r) => r.held) ? { held: true } : {}) } : c;
   });
   const opened = waits.filter((w) => w.call === "support_open_once").map((w) => {
     const c = w.input.case as Row, at = String(w.more?.at);
-    const ticket: Row = { id: w.act, user_id: w.actor, name: c.name ?? null, email: c.email, subject: c.subject, message: c.message, topic: c.topic ?? null, status: "open", case_number: null, user_confirmed: false, created_at: at, last_reply_at: at, last_reply_role: "user" };
+    const ticket: Row = { id: w.act, user_id: w.actor, name: c.name ?? null, email: c.email, subject: c.subject, message: c.message, topic: c.topic ?? null, status: "open", case_number: null, user_confirmed: false, created_at: at, last_reply_at: at, last_reply_role: "user", ...(w.parked ? { held: true } : {}) };
     const first = [{ id: `${w.act}-1`, ticket_id: w.act, sender_role: "user", sender_id: w.actor, sender_name: c.name ?? null, body: c.message, attachments: [], created_at: at },
       { id: `${w.act}-2`, ticket_id: w.act, sender_role: "admin", sender_id: null, sender_name: "Soporte ContrataCR", body: w.input.reply, attachments: [], created_at: at }];
     return { ticket: now([ticket])[0]!, messages: [...first, ...written(w.act)] as (Row & { attachments: Files })[] };

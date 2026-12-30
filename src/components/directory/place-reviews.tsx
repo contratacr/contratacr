@@ -174,7 +174,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
      {manage?(()=>{const target=manage.find(m=>m.reviewId===r.id);return target?<OwnerReplyEditor target={target} locale={locale}/>:null;})():null}
     </ReviewCard>
    </div>)}
-   {initial.items.length===0&&<div data-place-reviews-empty><ReviewsEmpty/></div>}
+   {initial.items.length===0&&(!unpublished||unpublished.estado==='rechazada')&&<div data-place-reviews-empty><ReviewsEmpty/></div>}
   </div>
  </section>;
 }
