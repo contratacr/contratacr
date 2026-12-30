@@ -188,7 +188,7 @@ const NUEVO_DIA=/^(?:(?:no|mejor|perd[oó]n|digo|actually|sorry|wait|make it|it[
 const MOTIVO=[/^(?:agr[eé]g\w*|p[oó]ng\w*|incluy\w*|diga|add|put|say|mention)(?:le)? (?:tambi[eé]n )?(?:que|that) (.+)$/iu,/^(?:(?:el|mi) motivo|la raz[oó]n|the reason|my reason) (?:es|is)(?: (?:que|porque|that|because))? (.+)$/iu,/^(?:(?:es|renuncio|me voy|i['’]?m leaving|i am leaving) )?(?:porque|ya que|because|since) (.+)$/iu],EN_PRIMERA=/^(?:(?:ya )?(?:me|voy|vamos|busco|tengo|estoy|consegu[ií]|encontr[eé]|necesito|quiero|por|mi)|i|i['’]?m|my|we)(?![\p{L}])/iu;
 /** With their words in any order: who signs, the last day, the job, the notice and the reason. Something that is not one of those is not dropped in silence: null. */
 export function renuncia(dichos:readonly string[],l:L):string|null{
- const xs=dichos.slice(-6),i=xs.findLastIndex(x=>RENUNCIA.test(x));if(i<0||/[?¿]/.test(xs[i]!))return null;
+ /* «Póngale que mi último día es el 30» (round 126). */const xs=dichos.slice(-6).map(x=>x.replace(/^\s*(?:(?:y|and)\s+)?(?:p[oó]ng(?:ale|a|ala)|ponele|agr[eé]g(?:uele|ue)|d[ií]gale|add|put|say)\s+(?:que\s+|that\s+)?(?=(?:mi|el|my) (?:[uú]ltimo d[ií]a|last day))/i,'')),i=xs.findLastIndex(x=>RENUNCIA.test(x));if(i<0||/[?¿]/.test(xs[i]!))return null;
  const es=l==='es';let nombre='',dia='',lugar='',puesto='',aviso='',motivo='',para='',desde='',gracias=false;
  for(const [j,x0] of xs.slice(i).entries()){
   let x=x0,nuevo=!j;

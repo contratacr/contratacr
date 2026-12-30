@@ -117,7 +117,7 @@ export function notaEscolar(dichos:readonly string[],l:L):string|null{
 }
 
 // ---- «Son 35 personas», «fueron 8 horas, no 6»: over the line that had the old amount
-const PALABRA='personas?|people|guests|invitados|horas?|hours?|platos?|plates?|metros?|meters?',CORRIGE=new RegExp(`^(?:(?:no|perdon|sorry|ah|digo|actually|mejor|al final|y|ya|en realidad|ahora|now|wait|espere)[ ,]+)*(?:son|fueron|eran|seran|van a ser|its|it was|there are|they are|make it|it is) (?:solo |only )?(\\d{1,4}(?:[.,]\\d)?) (${PALABRA})(?:[ ,]+(?:y )?(?:no|not) \\d{1,4}(?: (?:${PALABRA}))?)?$`);
+const PALABRA='personas?|people|guests|invitados|horas?|hours?|platos?|plates?|metros?|meters?|visitas?|visits?|dias?|days?|sesiones|sessions?|clases|classes',CORRIGE=new RegExp(`^(?:(?:no|perdon|sorry|ah|digo|actually|mejor|al final|y|ya|en realidad|ahora|now|wait|espere)[ ,]+)*(?:son|(?:que |pero )?sean|que son|fueron|eran|seran|van a ser|its|it was|there are|they are|make it|it is) (?:solo |only )?(\\d{1,4}(?:[.,]\\d)?) (${PALABRA})(?:[ ,]+(?:y )?(?:no|not) \\d{1,4}(?: (?:${PALABRA}))?)?$`);
 export function conCantidadCorregida(dichos:readonly string[]):string[]{
  let xs=[...dichos];
  for(let i=1;i<xs.length;i++){

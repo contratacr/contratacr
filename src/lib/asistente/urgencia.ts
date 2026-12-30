@@ -69,7 +69,7 @@ export function sinSolicitud(replies:readonly AsistenteReply[],o:{/** It is a te
   if(hay){
    if(!r.items!.some(x=>/\/farmacias/.test(x.href)))salida[i]={...r,text:aviso?`${aviso}\n${r.text}`:r.text,followUps:[...(r.followUps??[]),...paginas.filter(x=>/kind=hospital|farmacias/.test(x.href)).map(x=>({label:x.title,text:x.title}))].slice(0,3)};
   // Nobody found, or an answer with no list: where care is.
-  }else if(o.escrito&&r.text&&!r.items?.length){if(aviso)salida[i]={...r,text:`${r.text}\n\n${aviso}`,href:null,ctaLabel:null,followUps:[]};
+  }else if(o.escrito&&r.text&&!r.items?.some(x=>!/\/(?:servicios|herramientas|soporte)$/.test(x.href))){if(aviso)salida[i]={...r,items:[],text:`${r.text}\n\n${aviso}`,href:null,ctaLabel:null,followUps:[]};
   }else if(!/\/(?:cotizar|dashboard|empleos)/.test(r.href??''))salida[i]={...r,text:[r.items?.length?'':r.text,AQUI[o.locale],AVISO[o.locale]].filter(Boolean).join(' '),items:paginas,href:null,ctaLabel:null,followUps:[]};
  }
  return salida.filter(x=>x.kind!=='answer'||!!x.text||!!x.items?.length);
