@@ -1219,7 +1219,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           which read as a different size next to the px-4 dropdowns). */}
       <div className={cn("flex flex-col gap-3", closable && (sidebar ? "gap-0" : "gap-0 px-5 pb-4"))}>
         {closable && phoneRows("sort", t("filters.sortBy"), [sortBy], selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) })), chooseSort)}
-        {closable && geoError && <p role="alert" data-sort-location-error className="-mt-2 pb-3 text-[13px] font-semibold leading-snug text-[#b45309]">{geoError}</p>}
+        {closable && geoError && <p role="alert" data-sort-location-error className="py-3 text-[13px] font-semibold leading-snug text-[#b45309]">{geoError}</p>}
         {panelExtras && <div data-panel-extras className={cn("flex flex-wrap gap-2", closable && "block")}>{panelExtras}</div>}
         {/* Ordenar no es filtrar: no quita ni un resultado, solo los acomoda.
             Mezclado entre Precio e Idioma parecía uno más —y el contador de

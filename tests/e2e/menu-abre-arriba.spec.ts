@@ -54,7 +54,8 @@ test('Categorías: un encabezado abre sus categorías y una categoría sus resul
   await expect(fila).toBeVisible();
   // Con la lista bajada, la sección que se abre también empieza arriba.
   await fila.scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  // Como el dedo o la rueda: al abrirse el grupo la app lo sostiene arriba 0,6 s y solo un gesto de desplazar lo suelta.
+  await page.evaluate(() => { window.dispatchEvent(new WheelEvent('wheel')); window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); });
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await fila.evaluate((el) => (el as HTMLElement).click());
   await page.waitForURL(/\/restaurantes\?cuisine=pizza/);

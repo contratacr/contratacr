@@ -16,10 +16,11 @@ async function abrir(page: Page) {
   await expect(async () => { if (!(await hoja(page).count())) await boton.click(); await expect(hoja(page)).toBeVisible({ timeout: 1500 }); }).toPass();
   await expect.poll(() => profundidad(page)).toBe(1);
 }
-/** Taps the last option of the sheet that is not chosen; null when this database offers none. */
+/** Taps the last option of the sheet that is not chosen; null when this database offers none. «Más cercanos» is left out:
+ *  without the location permission it changes nothing and says so (it was the last one when only the order is offered). */
 async function elegir(page: Page): Promise<string | null> {
   const antes = await direccion(page);
-  const opcion = hoja(page).locator('[aria-pressed="false"], [aria-checked="false"], a[data-filter-option][aria-current="false"]').filter({ visible: true }).last();
+  const opcion = hoja(page).locator('[aria-pressed="false"], [aria-checked="false"], a[data-filter-option][aria-current="false"]').and(page.locator(':not([data-filter-option="cercania"])')).filter({ visible: true }).last();
   if (!(await opcion.waitFor({ timeout: 5000 }).then(() => true, () => false))) return null;
   await opcion.click();
   await expect.poll(() => direccion(page), { timeout: 20_000 }).not.toBe(antes);
@@ -96,4 +97,15 @@ test("back before the filtered results arrive: the sheet closes and the filter s
   expect(await profundidad(page)).toBe(0);
   await atras(page).catch(() => {});
   await page.waitForURL("**/ayuda");
+});
+
+// The notice of a denied location sat on the line that closes the order group and read as struck through (2026-12-30).
+test("«Más cercanos» without permission: the notice sits below the order, clear of its line", async ({ page }) => {
+  await gotoOK(page, "/profesionales");
+  await abrir(page);
+  await hoja(page).locator('[data-filter-option="cercania"]').click();
+  const aviso = hoja(page).locator("[data-sort-location-error]");
+  await expect(aviso).toBeVisible();
+  const grupo = (await hoja(page).locator('[data-filter-group="sort"]').boundingBox())!;
+  expect((await aviso.boundingBox())!.y).toBeGreaterThanOrEqual(grupo.y + grupo.height);
 });

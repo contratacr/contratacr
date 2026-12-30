@@ -7294,3 +7294,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] iPhone, Safari: con una página abierta durante una publicación, tocar "Iniciar sesión". Si falta un archivo, la página se recupera y el ingreso queda activo.
 - [ ] Teléfono, con el directorio encendido: abrir un perfil desde "Ver reseñas". La pestaña marcada es "Reseñas", no "Casos de éxito".
 - [ ] Teléfono: el final de un perfil cuya última sección es CV deja 90 px vacíos sobre los botones; la regla es de 16 a 40. Pendiente de decidir.
+
+### Regresión completa de 68dc86cc: ocho fallas revisadas (2026-12-30)
+
+- [ ] Teléfono, Profesionales, Filtros, "Más cercanos" sin dar permiso de ubicación: el aviso sale completo debajo del orden, sin que la línea divisora lo cruce.
+- [ ] Sin cambio visible (solo pruebas): menú de categorías, promociones de Mi panel, barra de Mi panel, caja del asistente.

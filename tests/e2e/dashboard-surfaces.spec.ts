@@ -591,8 +591,11 @@ test.describe("@seeded dashboard surfaces", () => {
     await page.setViewportSize({ width: 390, height: 320 });
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
     await gotoOK(page, "/dashboard/profesional?tab=offers");
+    // La lista puede tardar más que cualquier espera fija: con el esqueleto puesto no hay a dónde bajar.
+    await expect(page.getByText(/^Inactivas/).filter({ visible: true }).first()).toBeVisible();
     await page.waitForTimeout(1500);
-    await page.evaluate(() => window.scrollTo(0, 500));
+    // Como el dedo: recién pintada la sección, la app la sostiene arriba un momento y solo un gesto la suelta.
+    await page.evaluate(() => { window.dispatchEvent(new WheelEvent("wheel")); window.scrollTo(0, 500); });
     await page.waitForTimeout(400);
     // Con pocas publicaciones la página no baja los 500: cuenta desde donde quedó.
     const inicio = await page.evaluate(() => Math.round(window.scrollY));
