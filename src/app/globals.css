@@ -2623,7 +2623,8 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
 .ccr-menu-corte { flex: none; height: 17px; background: linear-gradient(#e5e9ee, #e5e9ee) center / 100% 1px no-repeat; }
-.ccr-menu-completo .ccr-menu-fila:has(+ .ccr-menu-corte) { border-bottom-color: transparent; }
+/* Lines only between groups: a line under each row left the rows beside a group line off centre (2026-12-30). */
+.ccr-menu-completo [data-menu-filas] .ccr-menu-fila { border-bottom-color: transparent; }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; container-type: size; }
 /* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 72 px.
    Signed out, every option is on sight without scrolling (Isaac, 27-dic-2026): on a phone as short as an iPhone SE the rows go down to 38 px.
