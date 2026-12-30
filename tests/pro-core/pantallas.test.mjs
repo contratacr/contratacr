@@ -146,6 +146,6 @@ const MISTAKES = [
 part("mistakes", () => {
   for (const [what, scene, change] of MISTAKES) test(`noticed: ${what}`, async () => { const k = await comparator({ functions, states, db: c.db, changes: [change] }); try { await assert.rejects(scene(k), (e) => e.code === "ERR_ASSERTION"); } finally { await k.stop(); } });
   const db = "core/database.ts";
-  for (const [what, ...change] of [["what is not there is a failure", db, `pro_work_header: async ({ ask }, p) => orNull(`, `pro_work_header: async ({ ask }, p) => told(`], ["the answer to any other change", db, "Object.values(DETAILS).includes(v.command as string) ? v.result : null", "null"], ["the tag is not said", db, "tagId: p.p_tag, ", ""], ["the plans of the database", db, "pro_payment_plan_notices: async () => yes(", "pro_payment_plan_notices: async () => no() ?? yes("]])
+  for (const [what, ...change] of [["what is not there is a failure", db, `pro_work_header: async ({ ask }, p) => orNull(`, `pro_work_header: async ({ ask }, p) => told(`], ["the answer to any other change", db, "Object.values(DETAILS).includes(v.command as string) ? v.result : null", "null"], ["the tag is not said", db, "tagId: p.p_tag, ", ""], ["the plans of the database", "core/database-plans.ts", `orNull(await ask("plans.notices"`, `told(await ask("plans.nothing"`]])
     test(`noticed: ${what}`, async () => { await assert.rejects(same(await load([change])), (e) => e.code === "ERR_ASSERTION" || e instanceof TypeError); });
 });
