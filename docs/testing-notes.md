@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reseñar sin cuenta, primero en Cloudflare (2026-12-30)
+
+Apagado: nada cambia hasta encender `GUEST_REVIEWS_D1_WRITE` (`docs/infra/resenas-sin-cuenta-primero-d1.md`).
+
+- [ ] Sin sesión, tocar "Llamar" o "WhatsApp" en un negocio y reseñarlo: aparece una vez, y al negocio le llega un aviso.
+- [ ] Sin haberlo contactado: pide confirmar el correo, Google o Apple, como siempre.
+- [ ] Reseñar otra vez el mismo negocio desde el mismo aparato: no se crea otra.
+- [ ] Con sesión, reseñar sigue igual.
+
 ## Correos cuando Supabase no contesta (2026-12-30)
 
 Apagado: nada cambia hasta encender `MAIL_D1_WRITE` (`docs/infra/correo-do.md`, sección 8).
@@ -21,7 +30,7 @@ Apagado: nada cambia hasta encender `SUPPORT_D1_WRITE` (`docs/infra/soporte-prim
 - [ ] Escribir varios mensajes seguidos, uno con foto y otro con PDF: salen en orden y una vez, y el equipo los ve igual.
 - [ ] Marcar "Se resolvió" y volver a escribir: el caso vuelve a "En proceso".
 - [ ] Con otra cuenta, ese caso no se ve ni se contesta.
-- [ ] Abrir un caso con archivos y reseñar sin cuenta siguen igual.
+- [ ] Abrir un caso con archivos sigue igual.
 
 ## Reservar una mesa, primero en Cloudflare (2026-12-30)
 

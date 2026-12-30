@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1724,
-    "controls": 7216,
+    "controls": 7217,
     "pages": 165,
     "handlers": 511,
     "components": 951,
@@ -34436,7 +34436,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 144,
+          "line": 147,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{closeOwn}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 159,
           "tag": "ReviewSortControl",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{changeSort}",
@@ -34444,7 +34452,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 168,
           "tag": "ReviewReactions",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{next=>setReactions(prev=>prev&&{...prev,[r.id]:next})}",

@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {sealedFirst} from '@/lib/contact/parts';
 import {CONTACT_CHANNELS} from '@/lib/directory/review-schemas';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirContactId,dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,dirSetContactId,hmacHex} from '@/lib/directory/public-route';
@@ -20,12 +21,15 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  let raw:unknown;try{raw=await proBoundedJson(req,512);}catch{return dirFail(400,'invalid');}
  const body=bodySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  const device=(await dirDeviceId(true))!,visitorHash=await hmacHex(pepper,'device:'+device);
- const contactId=await dirContactId(slug)??crypto.randomUUID();
- const result=await createAdminClient().rpc('dir_place_contact_record',{p_actor:null,p_slug:slug,p_input:{contactId,channel:body.data.channel,visitorHash}});
+ const known=await dirContactId(slug),contactId=known??crypto.randomUUID(),db=createAdminClient();
+ // With GUEST_REVIEWS_D1_WRITE, first in the encrypted base (docs/infra/resenas-sin-cuenta-primero-d1.md).
+ const first=sealedFirst('guests')?await import('@/lib/directory/resena-sin-cuenta'):null;
+ const record=(id:string,isNew:boolean)=>first?first.contactFirst(db,{slug,hash:visitorHash,pepper},{contactId:id,channel:body.data.channel,isNew}):db.rpc('dir_place_contact_record',{p_actor:null,p_slug:slug,p_input:{contactId:id,channel:body.data.channel,visitorHash}});
+ const result=await record(contactId,!known);
  if(result.error){
   // A stale cookie (other place, other device, other channel) starts a new contact once.
   if((result.error as {code?:string}).code==='22023'){
-   const fresh=crypto.randomUUID(),retry=await createAdminClient().rpc('dir_place_contact_record',{p_actor:null,p_slug:slug,p_input:{contactId:fresh,channel:body.data.channel,visitorHash}});
+   const fresh=crypto.randomUUID(),retry=await record(fresh,true);
    if(retry.error)return dirDbError(retry.error);
    await dirSetContactId(slug,fresh);return dirOk({ok:true});
   }

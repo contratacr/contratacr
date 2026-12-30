@@ -48,10 +48,6 @@ Un `_db_no` puede salir de una llave repetida con otro texto; cualquier otro hay
 
 **Sin comprobar:** nada alojado; las pantallas en un teléfono; un correo de verdad.
 
-## 6. Reseñas sin cuenta: se quedan como están, y por qué
+## 6. Reseñas sin cuenta
 
-Hoy se aceptan solo si ese aparato contactó antes al negocio, y eso lo sabe `dir_place_contacts`, que a propósito no se copia. D1 no puede decir que está claramente permitido, y la regla de todo este traspaso es no decir "guardado" sin saberlo. Además, quien la escribe no deja ninguna dirección: si Supabase la rechazara después, no habría cómo decírselo.
-
-Hoy, si Supabase no contesta, la ruta lo dice y la persona conserva su texto. No se pierde nada.
-
-**Recomendado:** mudarlas cuando se mude `dir_place_contacts`, en la misma noche. Para hacerlo antes haría falta copiar a la base cifrada, por negocio, la huella del aparato y la fecha del contacto, y que la página muestre "la estamos guardando" en lugar de darla por publicada. Son pocas reseñas y el cambio agrega una copia de quién contactó a quién; no lo vale.
+Resuelto y apagado: `resenas-sin-cuenta-primero-d1.md`.

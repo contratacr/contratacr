@@ -9,6 +9,7 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {guestReviewDbInputSchema,reviewCursorSchema,reviewSubmitSchema} from '@/lib/directory/review-schemas';
 import {renewDirectoryPage} from '@/lib/directory/d1';
+import {sealedFirst} from '@/lib/contact/parts';
 import {readReviews} from '@/lib/directory/d1/reviews';
 import {areaWasFirst,areaWrite,settleArea,writeArea} from '@/lib/data-d1';
 import {noPuedeVotar} from '@/lib/directory/review-votes-write';
@@ -32,6 +33,11 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  const off=dirEnabledOnly();if(off)return off;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const query=new URL(req.url).searchParams,orden=query.get('orden');
+ // What this device wrote without an account and is not published yet (docs/infra/resenas-sin-cuenta-primero-d1.md): only for whoever has its cookie.
+ if(query.has('propia')){
+  const device=sealedFirst('guests')?await dirDeviceId(false):null,pepper=device&&dirPepper('DIR_VISITOR_PEPPER');
+  return dirOk({propia:pepper?await (await import('@/lib/directory/resena-sin-cuenta')).guestReviewShown({slug,pepper,hash:await hmacHex(pepper,'device:'+device)}):null});
+ }
  if(orden!==null){
   const sort=reviewSortSchema.safeParse(orden);if(!sort.success)return dirFail(400,'invalid');
   const rawOffset=query.get('cursor');let offset:unknown=null;
@@ -60,9 +66,11 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const db=createAdminClient();
  // Owner 2026-11-26: public offices, malls, schools and terminals take no reviews (the page shows no form either).
  const target=await db.from('dir_places').select('id,name,vertical_id,attributes').eq('slug',slug).maybeSingle();
- if(target.error)return dirDbError(target.error);
+ if(target.error&&!sealedFirst('guests'))return dirDbError(target.error);
  if(target.data&&!reviewsOn(target.data.vertical_id as string,(target.data.attributes as Record<string,unknown>|null)?.kind))return dirFail(403,'reviews_off','Este lugar no recibe reseñas.');
  const client=await createClient(),user=await knownPerson(client);
+ // Without an account, the copy may say what the place is.
+ if(target.error&&user)return dirDbError(target.error);
  if(user){
   const inD1=areaWrite('votos'),account=inD1?null:await openAccount<{full_name:string|null}>(user,req,'full_name');
   const refused=account?account.refused:await noPuedeVotar(client,user,req);if(refused)return refused;
@@ -91,11 +99,15 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!pepper)return dirFail(503,'unavailable');
  const text=reviewSubmitSchema(locale).pick({comment:true,rating:true}).safeParse({comment:body.data.comment,rating:body.data.rating});
  if(!text.success)return Response.json({error:text.error.issues[0]?.message??'Revise la reseña.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
- const guest=guestReviewDbInputSchema.safeParse({actionId:body.data.actionId,reviewId:crypto.randomUUID(),slug,revision:0,rating:text.data.rating,comment:text.data.comment,
-  authorName:body.data.authorName??'',contactId,visitorHash:await hmacHex(pepper,'device:'+device)});
+ const hash=await hmacHex(pepper,'device:'+device),first=sealedFirst('guests')?await import('@/lib/directory/resena-sin-cuenta'):null;
+ const guest=guestReviewDbInputSchema.safeParse({actionId:body.data.actionId,reviewId:first?await first.reviewIdOf({slug,hash,pepper}):crypto.randomUUID(),slug,revision:0,rating:text.data.rating,comment:text.data.comment,
+  authorName:body.data.authorName??'',contactId,visitorHash:hash});
  if(!guest.success)return dirFail(400,guest.error.issues[0]?.path[0]==='authorName'?'name_required':'invalid');
- const result=await writeArea('resenas',()=>db.rpc('dir_review_submit',{p_actor:null,p_input:guest.data}));
+ const usual=()=>writeArea('resenas',()=>db.rpc('dir_review_submit',{p_actor:null,p_input:guest.data}));
+ const result:{data?:unknown;error:{code?:string;hint?:string}|null;waits?:true}=first?await first.guestReviewFirst({slug,hash,pepper},guest.data,usual):await usual();
  if(result.error)return dirDbError(result.error);
+ // Its page is renewed and the business is told when it arrives.
+ if(result.waits)return dirOk(result.data);
  await renewDirectoryPage(slug);
  await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);
  return dirOk(result.data);
