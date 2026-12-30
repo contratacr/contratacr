@@ -11,7 +11,7 @@ const within = (names: Record<string, string>): Rpc => ({ ask, ...work }, p) => 
 
 type Mine = { ownerId: string; memberId: string; revision: number; role: string; ownerName: string; since: number };
 /** The businesses of others where somebody works: the index says which, and each one says whether it is still so. `null`: one of them did not answer, and it is not known. */
-async function memberships({ ask }: Work, person: string): Promise<Omit<Mine, "since">[] | null> {
+export async function memberships({ ask }: Work, person: string): Promise<Omit<Mine, "since">[] | null> {
   const found = await businessesOf(person); if (found === "lost") return null; if (found === "none") return [];
   const all = await Promise.all(found.rows.map(({ owner }) => ask("team.mine", {}, { owner }))); if (all.some((r) => !r.ok)) return null;
   return all.flatMap((r) => (r.ok && r.value ? [r.value as Mine] : [])).sort((a, b) => a.since - b.since).map(({ since: _, ...m }) => m);

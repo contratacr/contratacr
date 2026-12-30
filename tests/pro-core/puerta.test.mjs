@@ -2,45 +2,19 @@
 // The gate of /api/pro and the routes of the team, whole: the real middleware, the real session and the real SQL, with the switch off and with it on
 // (docs/infra/negocio-en-objetos.md, sections 6 and 7). No network, no accounts.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import test, { after } from "node:test";
-import { network, proBundle, proRoutes, serve } from "../direct-chat/_pro-permiso.mjs";
+import { proRoutes } from "../direct-chat/_pro-permiso.mjs";
 import { comparator, uid, wording } from "./_comparador.mjs";
 import { functions, states } from "./_equipo.mjs";
 import { breakable, make, rows, unmake } from "./_indice.mjs";
 import { part } from "./_partes.mjs";
+import { gateway } from "./_puerta.mjs";
 import { on } from "./_sitio.mjs";
 import { ROUTES } from "./_trabajos.mjs";
 
 const c = await comparator({ functions, states, index: true }); await make(c.w.datos); await c.db.exec(ROUTES);
 after(async () => { on(false); await c.stop(); await c.db.close(); });
-const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } }), asked = [], down = { object: false };
-/** The part of PostgREST that these routes use. */
-async function rest(path, url, init) {
-  try {
-    if (path.startsWith("rpc/")) {
-      const fn = path.slice(4), args = JSON.parse(init.body ?? "{}"), k = Object.keys(args); asked.push(fn);
-      return json((await c.q(`select public.${fn}(${k.map((a, i) => `${a}=>$${i + 1}`)}) j`, k.map((a) => (args[a] && typeof args[a] === "object" ? JSON.stringify(args[a]) : args[a]))))[0].j);
-    }
-    asked.push(path); const where = [], values = [], limit = Number(url.searchParams.get("limit")) || 0;
-    for (const [key, v] of url.searchParams) if (!["select", "limit", "order"].includes(key)) { const all = v.startsWith("in.(") ? v.slice(4, -1).split(",").map((x) => x.replace(/"/g, "")) : [v.replace(/^eq\./, "")]; values.push(all); where.push(`${key}::text = any($${values.length})`); }
-    const rows = await c.q(`select ${url.searchParams.get("select") ?? "*"} from public.${path}${where.length ? ` where ${where.join(" and ")}` : ""}${limit ? ` limit ${limit}` : ""}`, values);
-    return new Headers(init.headers).get("accept")?.includes("pgrst.object") ? (rows.length === 1 ? json(rows[0]) : json({ code: "PGRST116", details: `Results contain ${rows.length} rows`, message: "none" }, 406)) : json(rows);
-  } catch (e) { return json({ code: e.code ?? "XX000", message: String(e.message) }, e.code === "PT409" ? 409 : 400); }
-}
-const net = await network({ rest, roleOf: async (id) => c.people.get(id)?.role }), theirs = globalThis.fetch;
-// Each account has its own e-mail, and it is confirmed.
-globalThis.fetch = async (input, init) => { const r = await theirs(input, init); if (!r.ok || !String(input.url ?? input).endsWith("/auth/v1/user")) return r; const user = await r.json(); return json({ ...user, email: c.people.get(user.id)?.email ?? user.email, email_confirmed_at: "2026-01-01T00:00:00Z" }); };
-const site = globalThis[Symbol.for("__cloudflare-context__")] = { env: { NEGOCIO: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { asked.push(`object:${call.command}`); if (down.object === true || down.object === call.command) throw new Error("cut"); return c.w.of(n).ask(JSON.parse(JSON.stringify(call))); } }) } } };
-
-const TEAM = ["team-roles", "team-roles/custom", "team-roles/modules"], load = async (change) => (await proBundle([...TEAM, "catalog", "work-tasks"], change)).load({ PRO_ACCESS: "all", PRO_PERMISSION_ONE_QUESTION: "0", PRO_PERMISSION_GATE: "0" });
-const hash = (code) => createHash("sha256").update(code).digest("hex"), totp = [{ factor_type: "totp", status: "verified" }];
-/** One request as the site serves it. `handler` null: only what the gate left for the route. */
-async function ask(app, person, route, { ws, method = "GET", query = "", body, handler = true, mfa = false } = {}) {
-  if (person && !net.people.has(person)) net.people.set(person, { factors: mfa ? totp : undefined }); asked.length = 0;
-  const r = await serve(app, { path: `/api/pro/${route}${query}`, method, body, cookies: net.cookies(person && await net.token(person, { mfa }), ws) }, async (req) => (handler ? app.routes[route][method](req) : Object.fromEntries(["owner", "member", "role"].map((k) => [k, req.headers.get(`x-pro-workspace-${k}`)]))));
-  return { status: r.status ?? 200, by: r.by, body: typeof r.body === "string" ? (() => { try { return JSON.parse(r.body); } catch { return r.body; } })() : r.value, asked: [...asked] };
-}
+const { ask, load, net, asked, down, site, hash } = await gateway(c, ["team-roles", "team-roles/custom", "team-roles/modules", "catalog", "work-tasks"]);
 /** Who did it and which changes leave a note are wanted differences (docs/infra/negocio-en-objetos.md, section 4). */
 const clean = (owner, names) => { const seen = new Map(names.map(([n, id]) => [id, n])); return (v) => JSON.parse(JSON.stringify(v ?? null, (k, x) => (typeof x === "string" && (k === "body" || k === "subject") ? wording(x) : ["at", "since", "createdAt", "expiresAt"].includes(k) ? "hour" : k === "events" ? x.map((e) => [`${e.action} ${e.after?.email ?? e.after?.name ?? ""} ${e.after?.role ?? ""}`, e]).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, e]) => e) : k === "memberships" ? "elsewhere" : k === "activity" || k === "actorName" ? "of each side" : x))?.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (u) => seen.get(u) ?? seen.set(u, `#${seen.size}`).get(u))); };
 
@@ -158,8 +132,8 @@ const real = await load();
 part("mistakes", () => {
   const door = "pro/workspace-gate.ts", mine = "core/gate-today.ts", db = "core/database-team.ts";
   for (const [what, scene, ...change] of [
-    ["the role of the database", gate, door, "coreOn()?await (await import", "false?"+"await (await import"], ["what waits goes on", closed, "core/waits.ts", `=== "waits"`, `=== "none"`], ["closed also when it is off", closed, "core/waits.ts", "coreOn() && ", ""], ["two notes for one change", notes, mine, `note: placeOf(path) !== "object"`, "note: true"], ["no note", notes, mine, `note: placeOf(path) !== "object"`, "note: false"],
-    ["without an answer, as nobody's", unknown, mine, `throw new Error("team unavailable")`, `return { allowed: false, reason: "not_member" }`], ["in capitals, another business", unknown, door, "coreOn()?chosen?.toLowerCase():chosen", "chosen"], ["the one question says the role", oneQuestion, "pro/request-gate.ts", "if(owner&&coreOn())return null;", ""],
+    ["the role of the database", gate, door, "livesThere(home)?await (await import", "false?"+"await (await import"], ["what waits goes on", closed, "core/place-gate.ts", `return place === "waits" ? closed`, `return place === "none" ? closed`], ["closed also when it is off", closed, "src/middleware.ts", "&& coreOn() && ", "&& "], ["two notes for one change", notes, mine, `note: !["object", "waits"].includes(placeOf(path) ?? "")`, "note: true"], ["no note", notes, mine, `note: !["object", "waits"].includes(placeOf(path) ?? "")`, "note: false"],
+    ["without an answer, as nobody's", unknown, mine, `throw new Error("team unavailable")`, `return { allowed: false, reason: "not_member" }`], ["in capitals, another business", unknown, door, "coreOn()?chosen?.toLowerCase():chosen", "chosen"], ["the one question says the role", oneQuestion, "pro/request-gate.ts", "if(owner&&coreOn()&&", "if(owner&&false&&"],
     ["the team in the database", team, "team-roles/route.ts", "await businessDb(createAdminClient(),user.id)", "createAdminClient()"], ["the roles in the database", team, "custom/route.ts", "await businessDb(createAdminClient(),user.id)", "createAdminClient()"], ["the modules in the database", team, "modules/route.ts", "await businessDb(createAdminClient(),user.id)", "createAdminClient()"],
     ["always in one's own business", team, db, "{ ...more, owner: of(p) }", "more"], ["whoever leaves, from their own", team, db, `action === "leave" ? ownerId : p.p_actor`, "p.p_actor"], ["a code is lost in silence", team, db, `return no("It is not known of which business it is")`, "return { data: {}, error: null }"], ["the invitation is sent twice", team, db, `change(names, undefined, (v) => v)`, `change(names)`], ["whoever has no business is refused", team, db, `r.code === "42501" && own`, "false"],
     ["the index is believed", elsewhere, db, "all.some((r) => !r.ok)", "false"], ["without the index, nothing is said", elsewhere, db, `found === "lost") return null`, `found === "lost") return []`], ["a code goes to one's own business", elsewhere, db, "owner: found.rows[0].owner", "owner: work.owner"],

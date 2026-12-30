@@ -199,7 +199,7 @@ const TABLES: Record<string, Table> = {
   },
 };
 /** They are of the account, of the public profile and of its catalogue, and what each person closed in the home: not of the business, so they stay where they are. */
-const ACCOUNT = new Set(["profiles", "professionals", "pro_memberships", "pro_document_branding", "pro_home_memory"]), ACCOUNT_RPC = new Set(["pro_document_branding_for_print"]);
+export const ACCOUNT = new Set(["profiles", "professionals", "pro_memberships", "pro_document_branding", "pro_home_memory"]), ACCOUNT_RPC = new Set(["pro_document_branding_for_print"]);
 
 /** One row, by equality: no route asks these tables for more. */
 function rows(work: Work, table: string) {
@@ -214,9 +214,16 @@ function rows(work: Work, table: string) {
 }
 
 /** `today`: the real client, for the accounts and for the bytes of the files. `owner`: the business in which whoever is signed in works now. */
-export function businessDatabase(today: Db, owner: string): Db {
+/** Without a business: what is of the account goes on, and the rest says that it could not be. */
+const NOBODY: Work = { owner: "", ask: async () => ({ ok: false, code: "unavailable", message: "It is not known where the business is" }), today: null as unknown as Db };
+export const closedDatabase = (today: Db): Db => face(today, { ...NOBODY, today });
+/** `mine` false: the business of whoever is signed in is in the database, so its object is not asked and it is as if it did not have what is looked for; those of others are. */
+export function businessDatabase(today: Db, owner: string, mine = true): Db {
   // What a request brings is only data: neither a Date nor something undefined goes in.
-  const ask: Ask = (command, args = {}, { id = crypto.randomUUID(), needs, owner: other = owner } = {}) => askCore(sessionToday, { owner: other, command, id, args: JSON.parse(JSON.stringify(args)) }, needs), work: Work = { owner, ask, today };
+  const ask: Ask = (command, args = {}, { id = crypto.randomUUID(), needs, owner: other = owner } = {}) => !mine && other === owner ? Promise.resolve({ ok: false, code: "42501", message: "Forbidden" }) : askCore(sessionToday, { owner: other, command, id, args: JSON.parse(JSON.stringify(args)) }, needs);
+  return face(today, { owner, ask, today });
+}
+function face(today: Db, work: Work): Db {
   return new Proxy(today, { get(target, name) {
     if (name === "rpc") return (fn: string, p: Json = {}) => (ACCOUNT_RPC.has(fn) ? target.rpc(fn, p) : Object.hasOwn(RPC, fn) ? RPC[fn](work, p) : Promise.resolve(no(`${fn} is not asked any more`)));
     if (name === "from") return (table: string) => (ACCOUNT.has(table) ? target.from(table) : rows(work, table));

@@ -1,9 +1,9 @@
 /**
- * Every route of /api/pro and where its data is when the switch is on (docs/infra/negocio-en-objetos.md, section 7). tests/ci/rutas-del-negocio.test.mjs fails when one is
+ * Every route of /api/pro and where its data is for a business that is in its object (docs/infra/negocio-en-objetos.md, section 7). tests/ci/rutas-del-negocio.test.mjs fails when one is
  * missing here: a new route chooses its place on the day it is made.
  *  - `object`: it asks the object. Parts of it that are not there yet are refused, never read from the old rows.
  *  - `stays`: it goes on in Supabase, and may: nothing of it hangs from a client or a job.
- *  - `waits`: it goes on in Supabase while the switch is off. With the switch on it is refused, because its clients and its jobs are not there any more.
+ *  - `waits`: it goes on in Supabase for a business that is there. For one in its object it is refused, because its clients and its jobs are not there any more.
  *  - `none`: nothing to move: it is of the public profile, of the site or of another service, or it only passes something along.
  */
 export type Place = "object" | "stays" | "waits" | "none";
@@ -42,7 +42,7 @@ const PLACES: Record<Place, string> = {
     marketing-unsubscribe marketing-unsubscribe/one-click menu oauth/callback oauth/mock-authorize place-events place-hub promotions review-replies site-public social social-content table-reservations`,
 };
 export const ROUTES: ReadonlyMap<string, Place> = new Map(Object.entries(PLACES).flatMap(([place, names]) => names.split(/\s+/).map((name) => [name, place as Place] as const)));
-/** Of a path, "/api/pro/agenda"; null when it is not of Pro. One that is not in the list waits: with the switch on, it is refused. */
+/** Of a path, "/api/pro/agenda"; null when it is not of Pro. One that is not in the list waits: for a business in its object, it is refused. */
 export const placeOf = (path: string): Place | null => { const m = /^\/api\/pro\/(.+?)\/?$/.exec(path); return m ? (ROUTES.get(m[1]) ?? "waits") : null; };
 /** What one that waits says. */
-export const WAITING = "Esta parte no está disponible por ahora. Intente más tarde.";
+export const WAITING = { es: "Esta parte no está disponible por ahora. Intente más tarde.", en: "This part is not available for now. Try again later." };

@@ -81,7 +81,7 @@ part("scenes", () => {
       const [status, body] = await ask("go", { anyway: true }); assert.equal(status, 200, JSON.stringify(body)); assert.equal(body.tables.clients, 2);
       const same = (await ask("compare"))[1]; assert.equal(same.same, true); assert.equal(same.used, false); assert.match((await ask("back"))[1].sql, /^-- Nothing changed/);
       await asks(w)("clients.save", { mode: "edit", revision: 7, row: { ...one, phone: "6666-0000" } }); const other = (await ask("compare"))[1]; assert.deepEqual(other.differences["pro_clients update"], 1); assert.ok(!JSON.stringify(other).includes("6666"), "it says how many, not what"); assert.match((await ask("back"))[1].sql, /6666-0000/); assert.equal((await ask("go", { anyway: true }))[1].error, "used");
-      process.env.PRO_NEGOCIO_DO = "1"; for (const action of ["go", "erase"]) assert.equal((await ask(action, { anyway: true }))[1].error, "switch_on"); assert.equal((await ask("compare"))[0], 200);
+      process.env.PRO_NEGOCIO_DO = "todos"; for (const action of ["go", "erase"]) assert.equal((await ask(action, { anyway: true }))[1].error, "switch_on"); assert.equal((await ask("compare"))[0], 200);
       process.env.PRO_NEGOCIO_DO = "pase"; assert.equal((await ask("erase"))[0], 200); assert.equal((await ask("compare"))[0], 404);
     } finally { delete globalThis.pase; globalThis[context] = before; if (value === undefined) delete process.env.PRO_NEGOCIO_DO; else process.env.PRO_NEGOCIO_DO = value; }
   });

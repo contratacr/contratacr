@@ -1,11 +1,10 @@
 import { proFail, proRouteHeaders as headers } from "../route-common";
 import { askCore, type CoreResult } from "./client";
 import { sessionToday } from "./session-today";
-import { coreOn } from "./switch";
 
 // The tasks and the files of an opportunity, from the object, for the routes that write those rows by themselves (lead-work, lead-files and lead-delete).
 
-export { coreOn };
+export { inObject } from "./door";
 type Told = Extract<CoreResult, { ok: true }>;
 type Said = { missing?: string; conflict?: string; many?: string; wrong?: string };
 export const ask = (owner: string, command: string, args: object, id: string = crypto.randomUUID()) => askCore(sessionToday, { owner, command, id, args: args as Record<string, unknown> });

@@ -496,6 +496,8 @@ same("reminders", REMINDERS, OWNER, "request_id* starts_at*=scheduled_start:m en
 same("job_invites", "pro_work_client_invitations", OWNER, "id* job_id=work_id code_hash=token_hash created_at:m expires_at:m revoked_at:m accepted_by accepted_at:m request_id", { needs: [ofJob] });
 same("link_consents", "pro_work_client_link_consents", OWNER, "version_id*=publication_id client=client_user_id at:m request_id", { needs: [ofVersion], more: () => ({ client_name: "" }) });
 
+/** Of those, what somebody of outside, or its own route, may still write with the business in its object, and that changes jobs, customers or payments in the database: those rows would be lost. */
+export const WRITES_BEHIND = new Set(["contracts", "credit notes", "changes of a job", "selections", "allowances", "purchase orders", "bids", "people of only one job", "forms", "old quotes"]);
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
   pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",

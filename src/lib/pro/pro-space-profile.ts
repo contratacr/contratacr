@@ -4,7 +4,7 @@ import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {cookies} from 'next/headers';
-import {coreOn} from '@/lib/pro/core/switch';
+import {businessDb,inItsObject} from '@/lib/pro/core/door';
 import {homeAccess,readHomeSteps} from '@/lib/pro/home-guide-data';
 import {STEPS_COOKIE,readStepsCookie,stepsLeft,stepsScope,type StepsLeft} from '@/lib/pro/home-guide';
 import {loadFieldFlowPrefs} from '@/lib/pro/field-flow-server';
@@ -32,7 +32,7 @@ export type NegocioInicial={nombre:string;slug:string|null;profesional:boolean;s
 /** From the cookie this browser keeps after each answer; the records are read only the first time in a browser. */
 async function pasosQueFaltan(db:ReturnType<typeof createAdminClient>,owner:string,miembro:boolean):Promise<StepsLeft>{
  // With the business kept outside these tables its route does not answer either (core/routes.ts).
- if(coreOn())return null;
+ if(await inItsObject(owner)!==false)return null;
  const known=readStepsCookie((await cookies()).get(STEPS_COOKIE)?.value,stepsScope(owner,miembro));if(known!==undefined)return known;
  const person=miembro?(await safeGetUser(await createClient()))?.id:null;if(miembro&&(!person||person===owner))return null;
  const access=await homeAccess(db,owner,person??null);if(access===undefined)return null;
@@ -47,7 +47,7 @@ export async function negocioInicial(user:Account,miembro:boolean):Promise<Negoc
  const [negocio,sencillo,lugar,pasos]=await Promise.all([
   businessOf(user).catch(()=>null),
   // A member session never stores a default for the owner: it only reads (field-flow-server.ts).
-  loadFieldFlowPrefs(db,miembro?{id:user.id}:user).then(prefs=>prefs.simpleMode,()=>undefined),
+  businessDb(db,user.id).then(mine=>loadFieldFlowPrefs(mine,miembro?{id:user.id}:user)).then(prefs=>prefs.simpleMode,()=>undefined),
   miembro?null:proPlaceHubState(db,user.id,null).catch(()=>null),
   pasosQueFaltan(db,user.id,miembro).catch(()=>null),
  ]);

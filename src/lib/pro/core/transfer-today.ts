@@ -2,16 +2,20 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 import { businesses } from "./client";
 import { MIGRATIONS } from "./migrations";
 import { canonical } from "./store";
-import { coreOn } from "./switch";
-import { backSql, compare, counted, ELSEWHERE, linksToSendAgain, TABLES, toObject, type ObjectTables, type Raw, type Tables } from "./transfer";
+import { arrive, leave, placeNow, remain, returned, stay, turn } from "./place-change";
+import { KEPT_MS } from "./place-today";
+import { coreAll, coreOn } from "./switch";
+import { backSql, compare, counted, ELSEWHERE, linksToSendAgain, TABLES, toObject, WRITES_BEHIND, type ObjectTables, type Raw, type Tables } from "./transfer";
 import type { Received } from "./transfer-store";
 
-// The transfer of one business with the database of today (docs/infra/negocio-en-objetos.md, section 8). It only reads the database: what comes back is a text that somebody
-// reads and runs. Nothing calls it but the route of the administration.
+// The transfer of one business with the database of today (docs/infra/negocio-en-objetos.md, section 8). It only reads Supabase: what comes back is a text that somebody
+// reads and runs. Where a business is it writes in D1 (place-change.ts). Nothing calls it but the route of the administration.
 
 type Db = ReturnType<typeof createAdminClient>;
-type Stub = { receive(all: { owner: string; tables: ObjectTables; version: number }): Promise<Received>; everything(all: { owner: string }): Promise<{ tables: ObjectTables; used: boolean; receivedAt: number | null } | null>; erase(all: { owner: string }): Promise<void>; retell(all: { owner: string }): Promise<boolean> };
+type Stub = { receive(all: { owner: string; tables: ObjectTables; version: number }): Promise<Received>; everything(all: { owner: string }): Promise<{ tables: ObjectTables; used: boolean; receivedAt: number | null } | null>; erase(all: { owner: string }): Promise<void>; retell(all: { owner: string }): Promise<boolean>; hold(all: { owner: string; on: boolean }): Promise<boolean>; outbox(limit: number): Promise<unknown[]> };
 const PAGE = 1000, IDS = 100, AT_ONCE = 6;
+/** How long the index is waited for. */
+const TELL_MS = 500, TOLD = 20;
 /** What puts in order the pages of a table that has no key of its own in the map. */
 const BY: Record<string, string> = { pro_work_cost_requests: "request_id", pro_invoice_line_tax: "draft_id", pro_invoice_line_special_tax: "draft_id", pro_invoice_draft_charges: "draft_id" };
 
@@ -56,26 +60,89 @@ async function elsewhere(db: Db, owner: string): Promise<string[]> {
 }
 
 export type TransferAnswer = { status: number; body: Record<string, unknown> };
-const no = (status: number, error: string, more: Record<string, unknown> = {}): TransferAnswer => ({ status, body: { error, ...more } });
+export const ACTIONS = ["go", "compare", "back", "erase", "index", "where", "return", "cancel", "finish"] as const;
+export type Action = (typeof ACTIONS)[number];
+const no = (status: number, error: string, more: Record<string, unknown> = {}): TransferAnswer => ({ status, body: { error, ...more } }), ok = (more: Record<string, unknown> = {}): TransferAnswer => ({ status: 200, body: { ok: true, ...more } });
 const total = (tables: ObjectTables) => Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.length]));
-/** `go`: there. `compare`: how many rows are different, without saying what they say. `back`: the text that puts them in the database. `erase`: what was brought goes. `index`: the
- * index outside is told again all that it has to know of this business (section 9); it touches nothing of it, also with the switch on. */
-export async function transferBusiness(db: Db, owner: string, action: "go" | "compare" | "back" | "erase" | "index", anyway = false): Promise<TransferAnswer> {
+const pause = (ms: number) => new Promise((ready) => { setTimeout(ready, ms); });
+/** Longer than what anybody remembers of where a business is, and than a request that had already started. */
+export const QUIET_MS = KEPT_MS + 10_000;
+
+/**
+ * `go`: there. `compare`: how many rows are different, without saying what they say. `back`: the text that puts them in the database. `erase`: what is in the object goes. `index`: the
+ * index outside is told again all that it has to know of this business (section 9); it touches nothing of it.
+ * With each business where its mark says (switch in `1`), `go` also leaves it open there, and coming back is `return` (only to be read), `back`, somebody runs the text, and
+ * `finish`; `cancel` leaves it in its object. `where` says where it is.
+ * `anyway`: true, it goes knowing what is not there; "everything", also with what can still be written in the database from outside: only for an account of tests.
+ */
+export async function transferBusiness(db: Db, owner: string, action: Action, anyway: boolean | "everything" = false, { quiet = QUIET_MS }: { quiet?: number } = {}): Promise<TransferAnswer> {
   const all = businesses(); if (!all) return no(503, "no_objects");
-  const there = all.get(all.idFromName(owner)) as unknown as Stub;
+  const there = all.get(all.idFromName(owner)) as unknown as Stub, marked = coreOn() && !coreAll(), place = marked ? await placeNow(owner) : null;
   // With the business open in its object, bringing the old rows or erasing the new ones would lose what was done.
-  if (coreOn() && (action === "go" || action === "erase")) return no(409, "switch_on");
-  if (action === "erase") { await there.erase({ owner }); return { status: 200, body: { ok: true } }; }
-  if (action === "index") { const told = await there.retell({ owner }); return told ? { status: 200, body: { ok: true } } : no(409, "not_told"); }
+  if (coreAll() && (action === "go" || action === "erase")) return no(409, "switch_on");
+  if (!place && ["where", "return", "cancel", "finish"].includes(action)) return no(409, "switch_off");
+  if (action === "where") return ok({ place: place!.home, since: place!.since });
+  if (place && action === "go") return goAndStay(db, owner, there, anyway, quiet);
+  if (place && action === "erase" && place.home !== "base") return no(409, "in_use", { place: place.home });
+  if (place && action === "back" && place.home !== "to_base") return no(409, "not_returning", { place: place.home });
+  if (action === "erase") { await there.erase({ owner }); return ok(); }
+  if (action === "index") return (await there.retell({ owner })) ? ok() : no(409, "not_told");
+  if (action === "return") {
+    if (!(await turn(owner, crypto.randomUUID(), Date.now()))) return no(409, "not_there", { place: place!.home });
+    // From here on nobody writes in it, whatever they remember of where it is.
+    return (await there.hold({ owner, on: true })) ? ok({ place: "to_base" }) : no(503, "not_held", { place: "to_base" });
+  }
+  if (action === "cancel") {
+    if (place!.home !== "to_base") return no(409, "not_returning", { place: place!.home });
+    await there.hold({ owner, on: false }); return (await remain(owner, Date.now())) ? ok({ place: "object" }) : no(409, "not_returning");
+  }
+  if (action === "finish" && place!.home !== "to_base") return no(409, "not_returning", { place: place!.home });
   const rows = await readBusiness(db, owner); if (!rows) return no(409, "changed_meanwhile");
   const now = Date.now();
   if (action === "go") {
-    const { tables, left } = toObject(rows, owner, now), missing = await elsewhere(db, owner), waits = { left, missing };
-    if ((left.length || missing.length) && !anyway) return no(409, "it_waits", waits);
+    const { tables, waits, stop } = await ready(db, rows, owner, now, anyway); if (stop) return stop;
     const got = await there.receive({ owner, tables, version: MIGRATIONS.length }); if (!got.ok) return no(409, got.why, { message: got.message });
-    return { status: 200, body: { ok: true, rows: got.rows, tables: total(tables), ...waits } };
+    return ok({ rows: got.rows, tables: total(tables), ...waits });
   }
   const here = await there.everything({ owner }); if (!here) return no(404, "not_there");
   const { differences, left } = compare(rows, here.tables, owner, now), said = { used: here.used, receivedAt: here.receivedAt, differences: counted(differences), left, linksToSendAgain: linksToSendAgain(here.tables).length };
-  return { status: 200, body: action === "compare" ? { ok: true, same: !differences.length, ...said } : { ok: true, ...said, sql: backSql(differences, here.tables, owner) } };
+  if (action === "finish") {
+    // Only with the two saying the same: what is only in the object would be lost.
+    if (differences.length) return no(409, "different", said);
+    return (await returned(owner, place!.token!)) ? ok({ place: "base", ...said }) : no(409, "not_returning");
+  }
+  return action === "compare" ? ok({ same: !differences.length, ...(place && { place: place.home }), ...said }) : ok({ ...said, sql: backSql(differences, here.tables, owner) });
+}
+async function ready(db: Db, rows: Tables, owner: string, now: number, anyway: boolean | "everything") {
+  const { tables, left } = toObject(rows, owner, now), missing = await elsewhere(db, owner), behind = missing.filter((m) => WRITES_BEHIND.has(m)), waits = { left, missing };
+  const stop = (left.length || missing.length) && !anyway ? no(409, "it_waits", waits) : coreOn() && behind.length && anyway !== "everything" ? no(409, "still_written_outside", { ...waits, behind }) : null;
+  return { tables, waits, stop };
+}
+/**
+ * The trip of one business that others go on using. First, whether it may go, without touching anything. Then nobody writes in it: whoever remembered that it was in the
+ * database forgets, its rows are read, they arrive, they are read again and are the same, the index knows of them, and only then it is there. If anything of that is not so, the
+ * business is where it was, and what had arrived is erased.
+ */
+async function goAndStay(db: Db, owner: string, there: Stub, anyway: boolean | "everything", quiet: number): Promise<TransferAnswer> {
+  const first = await readBusiness(db, owner); if (!first) return no(409, "changed_meanwhile");
+  const may = await ready(db, first, owner, Date.now(), anyway); if (may.stop) return may.stop;
+  const token = crypto.randomUUID(); if (!(await leave(owner, token, Date.now()))) return no(409, "already", { place: (await placeNow(owner)).home });
+  let arrived = false;
+  const undo = async (answer: TransferAnswer) => {
+    // Only when it is sure that this trip is over: what arrived may already be in use.
+    if (!(await stay(owner, token).catch(() => false))) return no(503, "not_known", { why: answer.body.error, message: "Ask where it is" });
+    if (arrived) await there.erase({ owner }); return answer;
+  };
+  try {
+    await pause(quiet);
+    const rows = await readBusiness(db, owner); if (!rows) return await undo(no(409, "changed_meanwhile"));
+    const now = Date.now(), { tables, waits, stop } = await ready(db, rows, owner, now, anyway); if (stop) return await undo(stop);
+    const got = await there.receive({ owner, tables, version: MIGRATIONS.length }); if (!got.ok) return await undo(no(409, got.why, { message: got.message }));
+    arrived = true;
+    for (let n = 0; (await there.outbox(1)).length; n++) { if (n === TOLD) return await undo(no(503, "not_told")); await pause(TELL_MS); }
+    if (canonical(await once(db, owner)) !== canonical(rows)) return await undo(no(409, "changed_meanwhile"));
+    // The answer of this one may be lost with the business already there: it is asked.
+    const done = await arrive(owner, token, Date.now()).catch(async () => { const at = await placeNow(owner); return at.home === "object" && at.token === token; });
+    return done ? ok({ place: "object", rows: got.rows, tables: total(tables), ...waits }) : await undo(no(409, "too_late"));
+  } catch (error) { return undo(no(503, "unavailable", { message: error instanceof Error ? error.message.slice(0, 200) : "" })); }
 }

@@ -2,6 +2,8 @@
 // PRO_NEGOCIO_DO.   node scripts/cloudflare/business-binding.mjs wrangler.jsonc
 // With `pase` the binding is there and the switch stays off: only the transfer of a business reaches the objects.
 // PRO_NEGOCIO_DO is a variable of the GitHub Environment, or it goes in D1_SWITCHES, which only takes 0 and 1: PRO_NEGOCIO_DO=1, or PRO_NEGOCIO_PASE=1 for `pase`. Its own variable wins.
+// With `1` each business is where its own mark says (cloudflare/d1/datos/migrations/0075_pro_place.sql, which has to be there first: without it Mi negocio says "try again").
+// `todos` (all of them in their objects, without a mark) is of the tests: with one business still in Supabase it would be seen empty, so it stops the deploy.
 // Off (any other value) it changes nothing. On, without NEGOCIO_WORKER (set by the workflow only after the objects' own Worker is deployed) it stops the deploy:
 // a site without the switch would read the rows that stayed behind.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -25,6 +27,7 @@ const own = process.env.PRO_NEGOCIO_DO, on = together.includes("PRO_NEGOCIO_DO=1
 // Both at the same time say two different things of where the business is read: nobody guesses.
 if (!own && on && transfer) fail("PRO_NEGOCIO_DO=1 and PRO_NEGOCIO_PASE=1 in D1_SWITCHES: leave one");
 const value = own || (on ? "1" : transfer ? "pase" : "");
+if (value === "todos") fail("PRO_NEGOCIO_DO=todos is only for the tests: each business goes by its mark, with 1");
 if (value !== "1" && value !== "pase") { console.log("business: Supabase only (Durable Object off)"); process.exit(0); }
 if (!/^contratacr-negocio(-preview)?$/.test(worker ?? "")) fail("the switch is on and its Worker was not deployed");
 if (text.includes('"NEGOCIO"')) fail(`already bound in ${file}`);

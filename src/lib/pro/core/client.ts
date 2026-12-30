@@ -1,7 +1,8 @@
 import type { Answer, Call } from "./core";
 import type { CoreCode } from "./errors";
 import type { Needs, SessionSource } from "./session";
-import { coreOn } from "./switch";
+import { homeOf, livesThere } from "./place-today";
+import { coreAll, coreOn } from "./switch";
 
 // How a route reaches the business (docs/infra/negocio-en-objetos.md), when the switch is on.
 export { coreOn };
@@ -29,6 +30,8 @@ export async function askCore(source: SessionSource, ask: { owner: string | null
     if (!session) return { ok: false, code: "signed_out", message: "Nobody is signed in" };
     const all = businesses(), owner = ask.owner ?? session.person?.id;
     if (!all || !owner) return lost;
+    // Nobody asks the object of a business that is in the database: it would be an empty one, or a copy.
+    const home = coreAll() ? "object" : await homeOf(owner); if (!home || !livesThere(home)) return lost;
     const wait = new Promise<CoreResult>((resolve) => { timer = setTimeout(() => resolve(lost), WAIT_MS); });
     return await Promise.race([all.get(all.idFromName(owner)).ask({ ...ask, owner, session }), wait]);
   } catch {

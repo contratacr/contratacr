@@ -1,6 +1,8 @@
 import { fileBucket } from "@/lib/files";
 import { businesses } from "@/lib/pro/core/client";
-import { coreOn, coreThere } from "@/lib/pro/core/switch";
+import { forgetPlace, placeNow } from "@/lib/pro/core/place-change";
+import { onItsWay } from "@/lib/pro/core/place-today";
+import { coreAll, coreOn, coreThere } from "@/lib/pro/core/switch";
 import { businessesThatKnow, forgetInIndex } from "@/lib/pro/core/where-today";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
@@ -15,7 +17,9 @@ type Business = { filesOf(all: { owner: string }): Promise<{ entity: string; key
  */
 export async function olvidarNegocioPro(db: ReturnType<typeof createAdminClient>, userId: string): Promise<() => Promise<void>> {
   if (!coreThere()) return async () => {};
-  const person = userId.toLowerCase(), forget = async () => {
+  const person = userId.toLowerCase(), marked = coreOn() && !coreAll(), forget = async () => {
+    // On its way from one place to the other its rows would be left in one of the two: the deletion is tried again when it arrives.
+    if (marked && onItsWay((await placeNow(person)).home)) throw new Error("The business is on its way");
     const all = businesses() as unknown as { idFromName(name: string): unknown; get(id: unknown): Business } | undefined, found = await businessesThatKnow(person);
     if (!all) throw new Error("The businesses are not there");
     // During the transfer (`pase`) nobody writes in them: without the index there is only their own.
@@ -28,6 +32,7 @@ export async function olvidarNegocioPro(db: ReturnType<typeof createAdminClient>
     await own.accountDeleted({ owner: person, person });
     for (const { owner } of found === "none" ? [] : found.rows) if (owner !== person) await all.get(all.idFromName(owner)).accountDeleted({ owner, person });
     await forgetInIndex(person);
+    if (marked) await forgetPlace(person);
   };
   await forget();
   return () => forget().catch((error) => console.error("[account-deletion] businesses", error instanceof Error ? error.message : error));

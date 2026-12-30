@@ -53,11 +53,13 @@ export class Core {
       if (person !== owner || !standing(store, session, now)) { if (command.route !== "question" && !open) refuse("42501", "Forbidden"); return { ok: true, value: command.run({ store, now, owner, session, who: null, id }, args), repeated: false }; }
     }
     if (person === owner || store.opened()) store.migrate();
+    // On its way back to the database it is only read, whatever the site believes (transfer-today.ts).
+    const held = store.opened() && store.meta("held") !== null; if (held && command.write) refuse("XX000", "The business is on its way");
     // `life`: which opening of this business it is. One that is opened again after it was erased has a later one (deliver.ts).
     if (store.meta("owner") === null) { store.setMeta("owner", owner); store.setMeta("life", String(now)); }
     const who = standing(store, session, now), ctx: Context = { store, now, owner, session, who, id };
     let note: (() => void) | null = null;
-    if (who && !who.owner && session.person.email) store.run("update members set account_email = ?1 where person = ?2 and account_email <> ?1", session.person.email.trim().toLowerCase(), person);
+    if (!held && who && !who.owner && session.person.email) store.run("update members set account_email = ?1 where person = ?2 and account_email <> ?1", session.person.email.trim().toLowerCase(), person);
     // From the first change on, nothing that arrives from the database takes its place (transfer-store.ts).
     if (command.write && store.meta("used") === null) store.setMeta("used", "1");
     if (open) return { ok: true, value: command.run(ctx, args), repeated: false };
@@ -82,7 +84,7 @@ export class Core {
   /** The reminders of appointments, for the site: not of any person, so not a command (reminders-today.ts). */
   dueReminders(owner: string, now: number): { due: reminders.Due[]; stale: reminders.Stale[] } {
     if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return { due: [], stale: [] };
-    return this.store.transaction(() => { this.store.migrate(); return { due: reminders.due(this.store, owner, now), stale: reminders.stale(this.store) }; });
+    return this.store.transaction(() => { this.store.migrate(); if (this.store.meta("held") !== null) return { due: [], stale: [] }; return { due: reminders.due(this.store, owner, now), stale: reminders.stale(this.store) }; });
   }
   reminderGiven(owner: string, given: reminders.Given): void { this.changing(owner, () => reminders.given(this.store, given)); }
   reminderStale(owner: string, stale: reminders.Stale): void { this.changing(owner, () => reminders.invalidated(this.store, stale, this.host.now())); }
@@ -90,6 +92,11 @@ export class Core {
     if (UUID.test(owner) && this.mine(owner) && this.store.opened()) this.store.transaction(() => { this.store.migrate(); this.store.setMeta("used", "1"); work(); });
   }
 
+  /** Only to be read, or to be used again. False: there is no business here. */
+  hold(owner: string, on: boolean): boolean {
+    if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return false;
+    this.store.transaction(() => { this.store.migrate(); if (on) this.store.setMeta("held", "1"); else this.store.run("delete from meta where key = 'held'"); }); return true;
+  }
   /** Whether a file that somebody took away was put there again. */
   hasFile(owner: string, key: string): boolean { return UUID.test(owner) && this.mine(owner) && this.store.opened() && !!this.store.one("select 1 x from files where object_key = ?", key); }
   /** Where the bytes of all of its files are, and those that were still to go: for when the business goes. `entity` says in which store, by what they are of or by its name. */

@@ -20,11 +20,11 @@ test("off, the three files stay as they are; on, each one has the binding and th
 });
 test("to try the transfer the binding is there and the switch says so, which is not on", () => {
   const text = readFileSync("wrangler.jsonc", "utf8"), out = bind(text, { ...ON, PRO_NEGOCIO_DO: "pase" }); assert.match(out, /"NEGOCIO"/); assert.match(out, /"PRO_NEGOCIO_DO": "pase"/); assert.throws(() => bind(text, { PRO_NEGOCIO_DO: "pase" }));
-  assert.match(readFileSync("src/lib/pro/core/switch.ts", "utf8"), /coreOn = \(\) => process\.env\.PRO_NEGOCIO_DO === "1";/);
+  assert.match(readFileSync("src/lib/pro/core/switch.ts", "utf8"), /coreOn = \(\) => process\.env\.PRO_NEGOCIO_DO === "1" \|\| coreAll\(\);/);
 });
 test("on, without its Worker, or twice, the deploy stops", () => {
   const text = readFileSync("wrangler.jsonc", "utf8");
-  for (const env of [{ PRO_NEGOCIO_DO: "1" }, { ...ON, NEGOCIO_WORKER: "otro" }]) assert.throws(() => bind(text, env));
+  for (const env of [{ PRO_NEGOCIO_DO: "1" }, { ...ON, NEGOCIO_WORKER: "otro" }, { ...ON, PRO_NEGOCIO_DO: "todos" }]) assert.throws(() => bind(text, env));
   assert.throws(() => bind(bind(text, ON), ON)); assert.throws(() => bind("{}", ON));
 });
 test("its Worker goes before the other three, and each one is bound", () => {

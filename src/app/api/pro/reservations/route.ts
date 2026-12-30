@@ -6,6 +6,7 @@ import {safeGetUser} from '@/lib/pro/workspace-user';
 import { hasProAccess } from '@/lib/pro/access';
 import { businessSchema,  emptyBusiness } from '@/lib/pro/business';
 import { openReservationSlots, reserveSlot } from '@/lib/pro/reservations';
+import {onlyInBase} from '@/lib/pro/core/door';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 const headers = { 'Cache-Control': 'no-store' };
 // Deliberately unavailable outside local development; this is not a production launch.
@@ -30,6 +31,9 @@ export async function GET(req: Request) {
         const p = await provider(id);
         if (!p)
             return Response.json({ enabled: false, slots: [] }, { headers });
+        const closed = await onlyInBase(p.owner, req);
+        if (closed)
+            return closed;
         const { data, error } = await p.db.rpc('pro_booking_context',{p_user:p.owner});
         if (error)
             return Response.json({ error: 'No se pudo consultar la disponibilidad' }, { status: 503, headers });
@@ -53,6 +57,9 @@ export async function POST(req: Request) {
         const p = await provider(body.professional);
         if (!p || p.owner === user.id)
             return Response.json({ error: 'No se puede reservar con este perfil' }, { status: 403 });
+        const closed = await onlyInBase(p.owner, req);
+        if (closed)
+            return closed;
         const { data: client, error: clientError } = await p.db.from('profiles').select('full_name,is_disabled').eq('id', user.id).maybeSingle();
         if (clientError || !client || client.is_disabled)
             return new Response(null, { status: 403 });

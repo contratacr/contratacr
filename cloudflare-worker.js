@@ -150,8 +150,8 @@ const worker = {
   },
   async scheduled(event, env, ctx) {
     // One question for all of them (docs/infra/tareas-con-una-pregunta.md). null, also when it is off: each one looks for itself, as always.
-    // With PRO_NEGOCIO_DO=1 the appointments are in their objects: the database cannot say whether there is a reminder, so the question does not ask it.
-    const quiet = await askMinute(env, drainsHere(env), [...(remindersDue(env, event.scheduledTime) && env.PRO_NEGOCIO_DO !== "1" ? ["reminders"] : []), ...(digestDue(env, event.scheduledTime) ? ["digest"] : [])]);
+    // With PRO_NEGOCIO_DO=1 there may be appointments in objects: the database cannot say whether there is a reminder, so the question does not ask it.
+    const quiet = await askMinute(env, drainsHere(env), [...(remindersDue(env, event.scheduledTime) && !["1", "todos"].includes(env.PRO_NEGOCIO_DO) ? ["reminders"] : []), ...(digestDue(env, event.scheduledTime) ? ["digest"] : [])]);
     // The other jobs read the database: with it down they would only add load, and they catch up when it is back.
     // A minute that did not ask says nothing of the database: the next one does.
     if (!quiet?.rested && await runOutageWatch(env, undefined, undefined, quiet !== null).catch(() => false)) return;

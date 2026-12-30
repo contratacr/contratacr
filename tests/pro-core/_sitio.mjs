@@ -77,4 +77,4 @@ export function site(c) {
   }
   return { ...asked, touched, down, calls, files, load, at };
 }
-export const on = (yes) => { if (yes) process.env.PRO_NEGOCIO_DO = "1"; else delete process.env.PRO_NEGOCIO_DO; };
+export const on = (yes) => { if (yes) process.env.PRO_NEGOCIO_DO = "todos"; else delete process.env.PRO_NEGOCIO_DO; };

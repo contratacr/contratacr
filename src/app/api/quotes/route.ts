@@ -1,6 +1,8 @@
 import { openAccount, refuseClosed } from "@/lib/session/closed";
 import {requestQuoteCreateSchema,requestQuoteResponseSchema,requestQuoteDto,requestQuoteFailure,isRequestQuote} from '@/lib/pro/request-quotes';
 import {proApiAccess} from '@/lib/pro/api-access';
+import {onlyInBase} from '@/lib/pro/core/door';
+import {coreOn} from '@/lib/pro/core/switch';
 import {crTodayISO} from '@/lib/time-cr';
 import { formatFullPersonName, getProfessionalDisplayName } from "@/lib/display-name";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
@@ -189,6 +191,7 @@ export async function POST(req: NextRequest) {
   }
   if(PRO_ENABLED&&body.proProjectContext===true){
     const access=await proApiAccess(req);if(access.error)return access.error;
+    const closed=await onlyInBase(access.user.id,req);if(closed)return closed;
     if(me.banned)return NextResponse.json({error:mensajeDeError(req, { es: "Sin acceso", en: "No access" })},{status:403});
     const project=projectId?await me.admin.from('projects').select('status,allow_direct_contact,client_id').eq('id',projectId).maybeSingle():null;
     if(!project?.data||project.error||project.data.status!=='open'||!project.data.allow_direct_contact)return NextResponse.json({error:mensajeDeError(req, { es: "Solicitud no disponible", en: "Request not available" })},{status:404});
@@ -203,6 +206,7 @@ export async function POST(req: NextRequest) {
     if(!PRO_ENABLED)return NextResponse.json({error:mensajeDeError(req, { es: "No disponible", en: "Not available" })},{status:404});
     if(projectId||body.proProjectContext===true)return NextResponse.json({error:mensajeDeError(req, { es: "No mezcle una solicitud con un proyecto.", en: "Do not mix a request with a project." })},{status:400});
     const access=await proApiAccess(req);if(access.error)return access.error;
+    const closed=await onlyInBase(access.user.id,req);if(closed)return closed;
     const parsed=requestQuoteCreateSchema.safeParse({sourceRequestId:body.sourceRequestId,clientActionId:body.clientActionId,clientName,clientPhone,clientCedula,clientEmail,title,items,taxMode,notes,validDays});
     if(!parsed.success)return NextResponse.json({error:mensajeDeError(req, { es: "Revise la solicitud y los datos de la cotización.", en: "Check the request and the quote details." })},{status:400});
     const saved=await access.db.rpc('pro_request_quote_create',{p_actor:access.user.id,p_input:parsed.data,p_source:{...writeSourceColumns(req),public_code:codigoDeCotizacion()}});
@@ -350,6 +354,8 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio, known?: Account
       if(req.headers.get('origin')!==expected)return NextResponse.json({error:mensajeDeError(req, { es: "Origen no autorizado", en: "Origin not allowed" })},{status:403});
       const parsed=requestQuoteResponseSchema.safeParse({id,action,clientActionId:body.clientActionId,expectedUpdatedAt:body.expectedUpdatedAt});
       if(!parsed.success)return NextResponse.json({error:mensajeDeError(req, { es: "Actualice la cotización antes de responder.", en: "Refresh the quote before answering." })},{status:400});
+      // The answer changes the appointment of the business: only where that business is.
+      if(coreOn()){const asked=await me.admin.from('pro_appointment_requests').select('owner_id').eq('id',linked.data.request_id).maybeSingle();if(asked.error||!asked.data)return requestQuoteFailure(asked.error);const closed=await onlyInBase(asked.data.owner_id,req);if(closed)return closed;}
       const response=await me.admin.rpc('pro_request_quote_respond',{p_actor:me.user.id,p_input:parsed.data});
       if(response.error)return requestQuoteFailure(response.error);
       if(!response.data?.quote||typeof response.data.sourceRequestId!=='string')return requestQuoteFailure(null);

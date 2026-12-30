@@ -2,7 +2,7 @@ import { iosAppStoreFallback } from "@/lib/mobile/ios-app-entry";
 import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance } from "@/lib/maintenance";
 import { enforceApiMfa } from "@/lib/auth/api-mfa";
 import { proWorkspaceGate, PRO_WS_HEADERS } from "@/lib/pro/workspace-gate";
-import { proWaits } from "@/lib/pro/core/waits";
+import { coreOn } from "@/lib/pro/core/switch";
 import { PRO_ADMINS_ONLY, PRO_ENABLED, isProAdminGateExempt, isProOnlyPath } from "@/lib/pro/enabled";
 import { isVerifiedAdminRequest } from "@/lib/pro/admin-gate";
 import { askProGate, carryProKnown } from "@/lib/pro/request-gate";
@@ -228,7 +228,9 @@ export async function middleware(request: NextRequest) {
     // Round 7C: company team roles. One gate for every /api/pro request (role → capability →
     // SQL helper); it also strips forged workspace headers. API requests forward the
     // (cleaned) request headers so the route sees only what the gate set.
-    const roleResponse = mfaResponse ? null : proWaits(pathname) ?? await proWorkspaceGate(request, gate);
+    const teamResponse = mfaResponse ? null : await proWorkspaceGate(request, gate);
+    // With the switch on: where the business in which this account works is (docs/infra/negocio-en-objetos.md, section 5). Off, it is not even loaded.
+    const roleResponse = teamResponse ?? (!mfaResponse && coreOn() && pathname.startsWith("/api/pro/") ? await (await import("@/lib/pro/core/place-gate")).placeGate(request, facts?.sub ?? null) : null);
     if (facts && !mfaResponse && !roleResponse) await carryProKnown(request, facts);
     // Fix 13: newer print routes get their nonce and strict policy from here (see src/lib/pro/print-csp.ts);
     // a client-supplied nonce header is always dropped.

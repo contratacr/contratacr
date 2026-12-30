@@ -1,12 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AnswerResult } from "@/lib/quote-answers";
 import { answerLinked, linkedQuote, type LinkAnswer, type LinkedQuote, type LinkSources } from "./quote-link";
-import { coreOn } from "./switch";
+import { homeOf } from "./place-today";
+import { coreAll, coreOn } from "./switch";
 
 type Db = Pick<SupabaseClient, "from" | "rpc">;
 /** With the switch off, one call to the database, as always; the rest is not even loaded. */
 const today = (db: Db): LinkSources => ({
-  on: coreOn(),
+  on: coreOn(), mixed: !coreAll(), home: homeOf,
   async read(code) {
     const { data, error } = await db.rpc("pro_estimate_link_read", { p_code: code }); if (error) throw new Error("quote unavailable");
     return data as LinkedQuote | null;

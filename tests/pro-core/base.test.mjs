@@ -104,7 +104,7 @@ test("the way in is off: nobody asks who it is, no object is called; on, a cut i
   const source = async () => { asked++; return session(owner); }, go = (more = {}) => askCore(source, { owner: null, command: "team.invite", id, args: invite(1), ...more });
   globalThis.__env = { NEGOCIO: { idFromName: (n) => n, get: (n) => ({ ask: async (c) => { const r = await w.of(n).ask(c); if (cut) throw new Error("cut"); return r; } }) } };
   delete process.env.PRO_NEGOCIO_DO; assert.equal(coreOn(), false); assert.equal((await go()).code, "unavailable"); assert.equal(asked, 0); assert.deepEqual((await w.of(owner).left()).tables, []);
-  process.env.PRO_NEGOCIO_DO = "1";
+  process.env.PRO_NEGOCIO_DO = "todos";
   try {
     assert.equal((await go()).code, "unavailable"); cut = false; assert.equal((await go()).repeated, true); assert.equal((await askCore(async () => null, { owner: null, command: "team.read" })).code, "signed_out");
     globalThis.__env = {}; assert.equal((await go()).code, "unavailable"); assert.equal(coreStatus("40001"), 409);

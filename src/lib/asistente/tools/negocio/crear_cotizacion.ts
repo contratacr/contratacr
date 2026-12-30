@@ -40,7 +40,7 @@ export default defineTool({
    if(!ctx.user?.isAdminPro||!ctx.req)return SIN_ACCESO;
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO;
-   if(await s.enObjeto())return {kind:'answer',text:s.SOLO_EN_MI_NEGOCIO,href:'/dashboard/pro',ctaLabel:'Abrir'};
+   if(await s.enObjeto(a.owner))return {kind:'answer',text:s.SOLO_EN_MI_NEGOCIO,href:'/dashboard/pro',ctaLabel:'Abrir'};
    const items=lineas(input);
    if(!items.length)return {kind:'question',text:'¿Por cuánto es la cotización? Puede decirlo por trabajo, por ejemplo "45 mil cada cuarto".'};
    const matches=await s.buscarCliente(a.db,a.owner,input.cliente);
@@ -66,7 +66,7 @@ export default defineTool({
    const items=lineas(input);if(!items.length)return {ok:false,error:'Falta el monto de la cotización.'};
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a||!ctx.req)return SIN_ACCESO_APPLY;
-   if(await s.enObjeto())return {ok:false,error:s.SOLO_EN_MI_NEGOCIO};
+   if(await s.enObjeto(a.owner))return {ok:false,error:s.SOLO_EN_MI_NEGOCIO};
    const client=await s.clientePorId(a.db,a.owner,input.clienteId);
    if(!client)return {ok:false,error:'El cliente ya no está disponible.'};
    const [{directProjectQuoteSchema,directProjectPublicCode},{writeSourceColumns}]=await Promise.all([import('@/lib/pro/direct-project-quotes'),import('@/lib/security/write-guard')]);

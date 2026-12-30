@@ -3,6 +3,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proQuery,proSameOrigin} from '@/lib/pro/route-common';
 import {contactFormPublicSchema,contactFormReadableAnswers,contactFormSubmissionSchema,validateContactFormAnswers} from '@/lib/pro/contact-form';
+import {onlyInBase} from '@/lib/pro/core/door';
+import {coreOn} from '@/lib/pro/core/switch';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 // PUBLIC side of the contact form (no account). The form id in the link is a random id, separate from the owner id.
@@ -37,6 +39,8 @@ export async function POST(req:Request){
  try{
   const db=createAdminClient(),form=await db.rpc('pro_contact_form_public',{p_public:body.id});
   if(form.error)return fail(503,'No se pudo enviar. Reintente.');if(!form.data)return fail(404,'Este formulario no está disponible.','gone');
+  // What arrives becomes an opportunity of the business: only where that business is.
+  if(coreOn()){const whose=await db.from('pro_contact_forms').select('owner_id').eq('public_id',body.id).maybeSingle();if(whose.error||!whose.data)return fail(503,'No se pudo enviar. Reintente.');const closed=await onlyInBase(whose.data.owner_id,req);if(closed)return noStore(closed)!;}
   const config=contactFormPublicSchema.parse(form.data).config,checked=validateContactFormAnswers(config,body.answers);
   if(!checked.ok)return Response.json({error:'Revise los campos marcados.',reason:'fields',fields:checked.errors},{status:400,headers});
   const v=checked.values,single=(id:string)=>typeof v[id]==='string'?v[id] as string:'';

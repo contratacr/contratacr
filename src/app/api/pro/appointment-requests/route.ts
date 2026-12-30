@@ -1,8 +1,7 @@
 import {z} from 'zod';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createClient} from '@/lib/supabase/server';
-import {businessDb} from '@/lib/pro/core/door';
-import {coreOn} from '@/lib/pro/core/switch';
+import {businessDb,inItsObject} from '@/lib/pro/core/door';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {hasProAccess} from '@/lib/pro/access';
@@ -41,9 +40,10 @@ async function provider(id:string){
  const [profile,grant]=await Promise.all([db.from('profiles').select('role,is_disabled,is_provider').eq('id',owner).maybeSingle(),db.from('pro_memberships').select('status,expires_at').eq('user_id',owner).maybeSingle()]);
  if(profile.error||grant.error)return {error:failure(503,'No se pudo consultar la disponibilidad.')};
  if(!hasProAccess(profile.data,grant.data,Boolean(professional.data.is_banned)))return {enabled:false as const};
- if(coreOn())return {enabled:true as const,db,owner};
+ const there=await inItsObject(owner);if(there===null)return {error:failure(503,'No se pudo consultar la disponibilidad.')};
+ if(there)return {enabled:true as const,db,owner,there};
  const preference=await db.from('pro_appointment_preferences').select('enabled').eq('owner_id',owner).maybeSingle();if(preference.error)return {error:failure(503,'No se pudo consultar la disponibilidad.')};
- return preference.data?.enabled?{enabled:true as const,db,owner}:{enabled:false as const};
+ return preference.data?.enabled?{enabled:true as const,db,owner,there}:{enabled:false as const};
 }
 async function body(req:Request){
  if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))throw Error('body');
@@ -63,7 +63,7 @@ export async function GET(req:Request){
    let duration=z.coerce.number().int().min(15).max(480).multipleOf(15).parse(params.get('duration')||'60');
    const access=await provider(professional);if(access.error)return access.error;
    if(!access.enabled)return Response.json({enabled:false,slots:[],truncated:false},{headers});
-   if(coreOn()){const free=await (await import('@/lib/pro/core/hours-today')).freeHours(access.owner,view,day,duration);return free.error?dbFailure(free.error):Response.json(free.data,{headers});}
+   if(access.there){const free=await (await import('@/lib/pro/core/hours-today')).freeHours(access.owner,view,day,duration);return free.error?dbFailure(free.error):Response.json(free.data,{headers});}
    const schedule=await access.db.from('pro_appointment_schedules').select('duration_minutes').eq('owner_id',access.owner).maybeSingle();
    if(schedule.error)return dbFailure(schedule.error);
    if(schedule.data)duration=schedule.data.duration_minutes;

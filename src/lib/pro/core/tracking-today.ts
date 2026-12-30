@@ -1,12 +1,13 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { coreOn } from "./switch";
+import { homeOf } from "./place-today";
+import { coreAll, coreOn } from "./switch";
 import { trackingPage, type Face, type TrackingView } from "./tracking-page";
 
 /** What the page of a link shows. With the switch off, one call to the database, as always; the rest is not even loaded. */
 export function openTracking(token: string): Promise<TrackingView | null | "busy"> {
   const db = createAdminClient();
   return trackingPage(token, {
-    on: coreOn(),
+    on: coreOn(), mixed: !coreAll(), home: homeOf,
     async before(asked) {
       const { data, error } = await db.rpc("pro_work_tracking_public", { p_token: asked });
       if (error) throw new Error("tracking unavailable");
