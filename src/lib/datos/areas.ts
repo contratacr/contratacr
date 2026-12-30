@@ -14,6 +14,8 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
  atributos:{tablas:['dir_place_attribute_answers'],funciones:{dir_place_attribute_answer:'escribe',dir_place_attribute_state:'lee'}},
  resenas:{tablas:['dir_reviews','dir_review_flags','dir_review_helpful_votes','dir_review_reply_history'],funciones:{dir_review_submit:'escribe',dir_review_moderate:'escribe',dir_admin_review_moderate:'escribe',dir_review_reply:'escribe',dir_review_reply_write:'escribe',dir_review_flag_create:'escribe',dir_review_helpful_vote:'escribe',
   dir_place_reviews_public:'lee',dir_place_reviews_sorted:'lee',dir_review_mine:'lee',dir_review_admin_list:'lee',dir_review_reply_targets:'lee',dir_admin_review_queue:'lee'}},
+ vitrina:{tablas:['dir_place_offers','dir_place_about','dir_events','dir_event_history'],funciones:{dir_owner_offer_write:'escribe',dir_owner_place_about_write:'escribe',dir_event_mutate:'escribe',dir_admin_event_moderate:'escribe',
+  dir_owner_offers_read:'lee',dir_owner_place_about_read:'lee',dir_events_owner_list:'lee',dir_place_about_public:'lee',dir_place_offers_public:'lee',dir_place_events_public:'lee',dir_events_public:'lee',dir_admin_event_queue:'lee'}},
 };
 /** What follows `/rest/v1/`: its area and whether it writes. Null: Supabase. */
 export function areaDe(ruta:string,metodo:string):{area:string;escribe:boolean}|null{

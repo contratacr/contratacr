@@ -141,7 +141,7 @@ async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Res
  const x:Lectura={dados:new Set(Object.keys(given)),db:e.db,quien,ahora:deMs((e.ahora??Date.now)()),huella:huellaDe,abre:async(t,rows)=>{
   const sellos:Sellado[]=[],out=rows.map(r=>{const o={...r};for(const c of t.selladas??[])if(o[c]!=null){sellos.push({en:o,k:c,tipo:t.columnas[c]!.tipo,tabla:t.nombre,columna:c,ref:o[c] as string,clave:claveDe(t,r)});o[c]=null;}return o;});
   await abre(()=>caja(e),sellos);return out;}};
- return da(await f.lee(x,args));
+ return da(await f.lee(x,args,f.antes?await f.antes(memoria(e),args):null));
 }
 
 /** One request. Never throws: what cannot be done is an answer with its error, as from the API. */

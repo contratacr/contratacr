@@ -7460,3 +7460,12 @@ Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/
 - "Publicar solicitud", "Abrir WhatsApp" y "Solicitar cotización" son botones compactos.
 - Tarjeta "Confirmar" en inglés y en un teléfono angosto: los tres botones se ven con su ícono; si no caben, pasan a otra línea.
 - Tarjeta de profesional: el nombre se lee con todos sus espacios.
+
+## Ofertas, "Sobre el negocio" y eventos por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: nada cambia en la ficha, en /eventos ni en "Mi negocio".
+- [ ] En test, con `vitrina` en `d1`: crear y terminar una oferta; la sexta vigente dice que llegó al máximo.
+- [ ] Escribir, corregir y quitar "Sobre el negocio"; se ve igual en la ficha.
+- [ ] Publicar, corregir y cancelar un evento; sale en la ficha y en /eventos. Desde Administración, ocultarlo y devolverlo.
+- [ ] Con otra cuenta, sin administrar el negocio, no se puede ver ni cambiar nada de lo anterior.
+- [ ] Borrar una cuenta de prueba que administra un negocio con estas tres cosas.

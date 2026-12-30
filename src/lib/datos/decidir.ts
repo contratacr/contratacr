@@ -129,7 +129,9 @@ export class Cambio{
  /** Whether another area already has this key in the table that they share: here, or in Supabase. It could never get in there. */
  async deOtra(t:Tabla,clave:Fila):Promise<boolean>{
   if(!t.parte)return false;const vals=t.clave.map(k=>guarda(columnaDe(t,k).tipo,clave[k]));
-  for(const x of hermanas(t))if((await this.lee([x.en],['si'],`select 1 c0 from ${x.en} t where ${t.clave.map((k,i)=>`t.${k}=?${i+1}`).join(' and ')}`,...vals)).length)return true;
+  // All of them in one reading: the operations of a change do not grow with each area.
+  const otras=hermanas(t),mismas=t.clave.map((k,i)=>`t.${k}=?${i+1}`).join(' and ');
+  if(otras.length&&(await this.lee(otras.map(x=>x.en),['si'],`select 1 c0 where ${otras.map(x=>`exists(select 1 from ${x.en} t where ${mismas})`).join(' or ')}`,...vals)).length)return true;
   const q=new URLSearchParams({select:t.clave.join(','),...Object.fromEntries(t.clave.map((k,i)=>[k,`eq.${String(vals[i])}`]))}),ruta=`${t.alla??t.nombre}?${q}`;if(!(await this.fuera.lee(ruta)).length)return false;
   // It is there: ours, that the mirror has just taken, or of another one.
   const i=t.parte.indexOf('=');return !(await this.fuera.lee(`${ruta}&${new URLSearchParams([[t.parte.slice(0,i),t.parte.slice(i+1)]])}`)).length;

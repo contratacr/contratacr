@@ -226,7 +226,7 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 | `precios` | `price_…` (12 tablas) y `service_price_observations` | 11 funciones escriben. Las cargas de tiendas y precios oficiales pasan con ellas |
 | `menu` | `pro_menu_…` (6 tablas) | Es de `pro_…`: lo escribe también Mi negocio. `apply_pro_menu_*` lee `dir_places` |
 | reportes de datos equivocados | `dir_reports` | `dir_admin_report_resolve` escribe `dir_places`: **va con `negocios`** |
-| `negocios` | `dir_places`, horario, descripción, fotos, reclamos, administradores e historial | `dir_place_mutate`, `dir_claim_place_set`, `dir_place_without_manager` y `dir_account_erase_drafts` escriben `dir_places`: **pasan juntas**. Al pasar, el promedio de las reseñas se suma en D1 |
+| `negocios` | `dir_places`, horario, descripción (ya en `vitrina`), fotos, reclamos, administradores e historial | `dir_place_mutate`, `dir_claim_place_set`, `dir_place_without_manager` y `dir_account_erase_drafts` escriben `dir_places`: **pasan juntas**. Al pasar, el promedio de las reseñas se suma en D1 |
 | reservas y espera | por revisar | Contacto de clientes: cifrado |
 | anuncios | por revisar | Contacto de interesados: cifrado |
 
@@ -245,6 +245,17 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 - Con la tabla cerrada, `dir_legacy_business_migrate` y su regreso no corren (503): no mover negocios viejos con el área en `d1`.
 
 **`atributos`, completa y apagada** (988 y `0082`): 63 llamadas, 0 distintas. El tope de 60 al día es exacto en D1. Antes de pasarla: sin nada pendiente de `negocio` en la cola vieja, y `BUSINESS_D1_SYNC=1` se queda, porque la ficha lee de esa copia lo que el negocio dice. Al borrar una cuenta sus respuestas siguen contando, pero con un código al azar; hoy Supabase les deja el de la cuenta.
+
+**`vitrina`, completa y apagada** (996 y `0083`): ofertas, "Sobre el negocio" y eventos con su historia; 210 llamadas, 0 distintas. Los topes (5 ofertas, 10 eventos al día, 60 por delante) son exactos en D1. Antes de pasarla:
+
+- `PLACE_D1_WRITE=0`, y esperar a que no quede nada pendiente de `ficha` (eso apaga también el primer guardado del menú). `PLACE_D1_SYNC=1` se queda: la ficha lee de esa copia y el espejo la avisa. `REVIEWS_D1_SYNC=1` también: el motor lee los negocios de esa copia.
+- Quién administra, el estado del negocio y el rol del equipo se preguntan a Supabase antes de guardar; queda un instante, como en `preguntas`, hasta que `negocios` esté en D1.
+- Al borrar una cuenta, `dir_account_erase_drafts` quita el "Sobre el negocio" de sus borradores: el motor lo quita antes, con la regla de `dir_account_draft_places` (996). Si cambia una, cambie la otra.
+- Las funciones `apply_dir_events`, `apply_dir_place_about` y `apply_dir_place_offers` de la cola vieja escriben estas tablas: con el área en `d1` se rechazan.
+- Cambio en el motor para todas las áreas: `deOtra` busca el recibo en las demás partes con una sola lectura, para que guardar no sume una consulta por cada área nueva.
+- El motor ahora deja que una función que solo lee pregunte a Supabase antes (`antes` con `lee`, `motor.ts` y `tipos.ts`): así las tres lecturas del dueño comprueban que administra.
+
+**De `negocios` solo está `vitrina`.** Falta el resto, y pasa junto: `dir_places`, horario, fotos, reclamos, encargados, historial y reportes de datos equivocados. Además de las funciones que escriben `dir_places` a mano, lo escriben por `dir_place_mutate` o `dir_claim_place_set` las importaciones (`dir_import_commit`, `dir_import_extras_commit`), el alta propia y la del panel, la corrección del dueño, la verificación de farmacias y teléfonos, y todos los reclamos.
 
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 

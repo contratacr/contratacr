@@ -192,6 +192,12 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_review_reply_history` | `reply` | — | — |
 | `datos_dir_place_actions_resenas` | — | `input` | `result` |
 | `datos_dir_moderation_log_resenas` | — | `reason` | `kind` `decision` `before` `after` |
+| `datos_dir_place_offers` | `title` `terms` | — | `status` |
+| `datos_dir_place_about` | `about` | — | — |
+| `datos_dir_events` | `title` `price_text` `description` | `moderation_reason` | `status` `moderation_status` |
+| `datos_dir_event_history` | — | `snapshot` | `action` |
+| `datos_dir_place_actions_vitrina` | — | `input` | `result` |
+| `datos_dir_moderation_log_vitrina` | — | `reason` | `kind` `decision` `before` `after` |
 
 `input_hash` de `datos_dir_review_flags` es la huella de lo que se denunció: no lo muestra, pero quien ya adivina el texto exacto podría confirmarlo. Se borra con la cuenta.
 

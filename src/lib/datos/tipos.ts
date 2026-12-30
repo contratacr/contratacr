@@ -70,9 +70,9 @@ export type Funcion={
  copias?:readonly string[];
  /** It gives rows with these columns: they may be ordered, narrowed or asked as only one, as with a table. */
  filas?:Readonly<Record<string,Columna>>;
- /** What it needs of Supabase, asked each time it is decided: what it gives is the third value of `escribe`. Only reads. */
+ /** What it needs of Supabase, asked each time it is decided (or read): what it gives is the third value of `escribe` or `lee`. Only reads. */
  antes?:(x:Fuera,args:Fila)=>Promise<unknown>;
-}&({lee:(x:Lectura,args:Fila)=>Promise<unknown>}|{escribe:(c:Cambio,args:Fila,antes:unknown)=>Promise<unknown>});
+}&({/** With `antes`, what it gave is the third value. */lee:(x:Lectura,args:Fila,antes?:unknown)=>Promise<unknown>}|{escribe:(c:Cambio,args:Fila,antes:unknown)=>Promise<unknown>});
 /** What is still in Supabase: `lee`, rows of a table with a filter of the API; `llama`, a function that only reads. */
 export type Fuera={lee:(ruta:string)=>Promise<Fila[]>;llama:(nombre:string,args:Fila)=>Promise<unknown>};
 export type Lectura={/** The arguments that were given: one that is left out is null, and its default is of the function. */dados:ReadonlySet<string>;db:D1Database;quien:Quien;ahora:string;abre:(tabla:Tabla,filas:Fila[])=>Promise<Fila[]>;huella:(v:string)=>Promise<string>};

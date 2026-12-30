@@ -42,7 +42,11 @@ const LLENA = [
   `insert into datos_dir_review_reply_history(id,review_id,revision,reply,edited_by,action_id,at) ${serie(20_000)} select n+1000,${id(6)},1,'Gracias',${id(9)},${id(8)},${dia} from s`,
   `insert into datos_dir_saved_lists(id,owner_id,name,status,revision,created_at,updated_at,shared) ${serie(N)} select ${id(10)},${id(9)},'Lista','active',1,${dia},${dia},0 from s`,
   `insert into datos_dir_saved_list_items(list_id,place_id,added_at) ${serie(N)} select ${id(10)},${id(1)},${dia} from s`,
-  ...["", "_preguntas", "_resenas"].map((t) => `insert into datos_dir_place_actions${t}(actor_id,action_id,input,result,created_at) ${serie(20_000)} select ${id(9)},${id(8)},'{}','{}',${dia} from s`),
+  `insert into datos_dir_place_offers(id,place_id,title,terms,starts_on,ends_on,on_checkin,status,created_by,created_at) ${serie(N)} select ${id(11)},iif(n<=800,'${uid(7001)}',${id(1)}),'Oferta','x','2024-01-01','2024-02-01',0,'ended',${id(9)},${dia} from s`,
+  `insert into datos_dir_place_about(place_id,about,revision,updated_by,updated_at) ${serie(N)} select ${id(1)},'Texto',1,${id(9)},${dia} from s`,
+  `insert into datos_dir_events(id,place_id,title,starts_at,status,moderation_status,reviewed,revision,created_by,created_at,updated_at) ${serie(N)} select ${id(12)},iif(n<=800,'${uid(7001)}',${id(1)}),'Feria',${dia},'published','published',1,1,${id(9)},${dia},${dia} from s`,
+  `insert into datos_dir_event_history(id,event_id,revision,action,actor_id,action_id,snapshot,at) ${serie(20_000)} select n+1000,${id(12)},1,'create',${id(9)},${id(8)},'{}',${dia} from s`,
+  ...["", "_preguntas", "_resenas", "_vitrina"].map((t) => `insert into datos_dir_place_actions${t}(actor_id,action_id,input,result,created_at) ${serie(20_000)} select ${id(9)},${id(8)},'{}','{}',${dia} from s`),
 ];
 
 test("100 000 businesses: no call walks a whole table", { timeout: 900_000 }, async () => {
