@@ -5,6 +5,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Cuentas suspendidas en Mi negocio (2026-12-30)
+
+- [ ] Con un perfil suspendido que administra un negocio, publicar o editar responde "Su cuenta no tiene acceso."
+- [ ] Con ese perfil todavía se puede terminar una oferta, cancelar un evento, cerrar reservas y quitar una foto.
+- [ ] Con una cuenta activa, todo lo de Mi negocio guarda igual que antes.
+
 ## Correos cuando Supabase no contesta (2026-12-30)
 
 Apagado: nada cambia hasta encender `MAIL_D1_WRITE` (`docs/infra/correo-do.md`, sección 8).

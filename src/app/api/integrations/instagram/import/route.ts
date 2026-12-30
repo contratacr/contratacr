@@ -11,6 +11,7 @@ import {resolveImportTarget} from '@/lib/integrations/instagram/target';
 import {storeImportedCasePhoto} from '@/lib/integrations/instagram/case-photo-store';
 import {instagramErrorCode,planImport} from '@/lib/integrations/instagram/types';
 import {refuseClosed} from '@/lib/session/closed';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 
 // POST multipart {target:'place'|'portfolio', slug? (place), mediaId, rights:'1', file?/v800?/v320?} → imports ONE photo of
 // the connected Instagram account (the client sends at most 10, one request each, so every photo reports its own result).
@@ -29,6 +30,7 @@ export async function POST(req:Request){
  const locale=req.headers.get('accept-language')?.toLowerCase().startsWith('en')?'en':'es';
  const user=await safeGetUser(await createClient());if(!user)return igFail(401,'login');
  const closed=await refuseClosed(user,req);if(closed)return closed;
+ const suspended=await suspendedBusiness(req,user.id);if(suspended)return suspended;
  const limited=await enforceRateLimitKey(`ig-import:${user.id}`,40,600_000);if(limited)return limited;
  let form:FormData;
  try{form=await proBoundedForm(req,{maxBytes:PHOTO_MAX_BYTES+4*1024*1024+65_536,maxFiles:3,fields:FIELDS,maxFileBytes:PHOTO_MAX_BYTES});}

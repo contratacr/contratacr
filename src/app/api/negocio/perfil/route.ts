@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {businessContext,shownPlaces} from '@/lib/directory/business-access';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {readFacts,writeAttributes,writeContact,writeHours} from '@/lib/directory/facts-write';
 import {readAbout,writeAbout} from '@/lib/directory/place-write';
 import {overlappingWeekday} from '@/lib/directory/hours-overlap';
@@ -55,6 +56,7 @@ export async function POST(req:Request){
  const c=await businessContext(req);if(c.error)return c.error;const {db,actor}=c.ctx;
  const limited=await enforceRateLimit(req,'dir-business-profile-'+actor,30,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
+ const suspended=await suspendedBusiness(req,actor);if(suspended)return suspended;
  const attrs=attributesSchema.safeParse(raw);
  if(attrs.success){
   const {action:_a,...input}=attrs.data;void _a;

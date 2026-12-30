@@ -14,6 +14,7 @@ import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {addPlacePhoto,placePhotoActor} from '@/lib/directory/place-photo-add';
 import {writeArea} from '@/lib/data-d1';
 import {refuseClosed} from '@/lib/session/closed';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 
 // LOCAL (launch round 2026-11-18): photos of a directory place.
 //  POST multipart {file, uploadId, caption?, review?=1, category? (547: menu|food|interior|exterior|other)} → photo-pipeline (magic bytes JPEG/PNG/WebP — HEIC arrives as JPEG
@@ -56,12 +57,15 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  // It is not kept as the photo of a visitor: it may be of the business.
  if(unknown)return dirFail(503,'unavailable');
  const manages=manager&&place.data.claim_status==='claimed';
+ // As the business, a suspended professional publishes nothing; they may still remove a photo.
+ const suspendedAsBusiness=async()=>manages?suspendedBusiness(req,user.id,actor):null;
 
  if(req.headers.get('content-type')?.toLowerCase().startsWith('application/json')){
   let raw:unknown;try{raw=await proBoundedJson(req,1024);}catch{return dirFail(400,'invalid');}
   const cover=placePhotoCoverSchema.safeParse(raw);
   if(cover.success){
    if(!manages)return dirFail(403,'forbidden');
+   const suspended=await suspendedAsBusiness();if(suspended)return suspended;
    const limited=await enforceRateLimitKey(`dir-place-cover:${user.id}`,30,60_000);if(limited)return limited;
    const row=await db.from('dir_place_media').select('id,category').eq('id',cover.data.mediaId).eq('place_id',placeId).eq('kind','photo').eq('origin','owner').eq('status','active').maybeSingle();
    if(row.error)return dirFail(503,'unavailable');
@@ -80,6 +84,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   return dirOk(r.data);
  }
 
+ const suspended=await suspendedAsBusiness();if(suspended)return suspended;
  let form:FormData;
  try{form=await proBoundedForm(req,{maxBytes:PHOTO_MAX_BYTES+4*1024*1024+65_536,maxFiles:3,fields:FIELDS,maxFileBytes:PHOTO_MAX_BYTES});}
  catch(e){const status=e instanceof ProBodyError?e.status:400;return dirFail(status,status===413?'too_large':'invalid',status===413?photoRejectText('too_large',locale):'Revise la foto.');}

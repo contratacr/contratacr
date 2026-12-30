@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {businessContext} from '@/lib/directory/business-access';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {messageTextOk} from '@/lib/directory/place-messages';
 import {readOffers,writeOffer} from '@/lib/directory/place-write';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -31,6 +32,8 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const body=schema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  if(body.data.op==='create'&&!messageTextOk(body.data.title,body.data.terms))return dirFail(400,'invalid');
+ // A suspended professional may stop what is published, not publish it (as /api/offers).
+ if(body.data.op==='create'){const suspended=await suspendedBusiness(req,actor);if(suspended)return suspended;}
  const r=await writeOffer(db,actor,body.data);
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

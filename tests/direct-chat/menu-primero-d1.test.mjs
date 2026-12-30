@@ -118,7 +118,7 @@ test("D1 first: one call takes it to Supabase, opening and saving ask nothing el
   await start(); const ask = async (f) => { s.asked.length = 0; await f(); return s.asked.filter((x) => !/profiles$/.test(x)); };
   const save = () => change(ANA, "section_create", { sectionId: uid(700 + ++acts), section: { nameEs: "Nueva" } }), before = [await ask(save), await ask(() => menu(ANA))];
   await start(); await on({ write: false }); const copying = [await ask(save), await ask(() => menu(ANA))]; await start(); await on(); const now = [await ask(save), await ask(() => menu(ANA))];
-  assert.deepEqual(before, [["pro_menu_mutate"], ["pro_menu_read"]]); assert.deepEqual([copying[0].includes("pro_menu_mutate"), copying[1]], [true, ["pro_menu_read"]]); assert.ok(copying[0].length >= 3); assert.deepEqual(now, [["area_apply"], []]); await same();
+  assert.deepEqual(before, [["admin:professionals", "pro_menu_mutate"], ["pro_menu_read"]]); assert.deepEqual([copying[0].includes("pro_menu_mutate"), copying[1]], [true, ["pro_menu_read"]]); assert.ok(copying[0].length >= 3); assert.deepEqual(now, [["admin:professionals", "area_apply"], []]); await same();
   assert.equal(await count("area_sync_log"), 0);
   for (const f of [() => change(ANA, "item_archive", { itemId: I(1), revision: 7 }), () => change(LUIS, "item_archive", { itemId: I(1), revision: 1 }), () => change(ANA, "item_create", { itemId: I(40), sectionId: S(1), item: dish("x", { photoUrl: "https://site.test/ñandú.webp" }) })]) assert.ok((await ask(f)).includes("pro_menu_mutate"));
   await same(); assert.equal((await many("select photo_url u from pro_menu_items where id=$1", [I(40)]))[0].u, "https://site.test/ñandú.webp");
