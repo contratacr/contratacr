@@ -1,6 +1,7 @@
 import {conCambiosPuestos} from '@/lib/asistente/dato-corregido';
 import {conNumeros} from '@/lib/asistente/cuenta-en-el-texto';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
+import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
 /**
  * SHORT SUMS THAT CAME OUT WRONG WITH NO MODEL (28-Dec-2026, round 104): the VAT already inside a price, what is paid first, so many payments, what is won by
@@ -20,13 +21,15 @@ const conMedios=(x:string)=>x.replace(/(?<!\b(?:las?|at) )(?<![\d.,])\b(\d{1,3})
  */
 const PIDE=/\b(?:cuant[oa]s?|how (?:much|many)|total)\b/,SOLO=/^#(\d+(?:\.\d+)?)(?: (?:pagos|cuotas|dias|metros|payments|days|meters|feet))?$/;
 function deUnMensaje(dichos:readonly string[],l:L):string|null{
+ /* «El dólar está a 500», after two amounts of theirs. */{const c=/^(?:(?:el|the|tipo|de|cambio|dolar|dollar|exchange|rate|esta|is|es|a|al|at|use|usa|con|pongale|say|digamos) )*₡? ?([3-9]\d\d(?:[.,]\d{1,2})?)(?: colones)?$/.exec(llano(dichos.at(-1)??'').replace(/[.!?]+$/,'')),x=c&&dichos.length>1?llano(dichos.at(-2)!):'',a=/\$ ?(\d[\d.,]*\d|\d)|(\d[\d.,]*\d|\d) ?(?:dolares|dollars|bucks|usd)\b/.exec(x),b=/(?:₡ ?)?(?<![\d.,$])(\d[\d.,]*\d|\d) ?(mil|k)?(?= ?colones|\b)(?! ?(?:dolares|dollars|bucks|usd))/.exec(a?x.replace(a[0],' '):'');
+  if(c&&a&&b&&PIDE.test(x)&&numerosDichos(x.replace(/\$/g,'')).length===2){const num=(z:string)=>Number(z.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.')),tasa=num(c[1]!),d=num(a[1]??a[2]!),k=num(b[1]!)*(b[2]?1000:1),m=(v:number)=>enCifras(Math.round(v),false,l);if(k>=500)return `${enCifras(d,true,l)} × ${c[1]} = ${m(d*tasa)}.\n${m(d*tasa)} + ${m(k)} = ${m(d*tasa+k)}.`;}}
  const es=l==='es',lee=(x:string)=>conNumeros(conMedios(x).replace(/(\d) ?(?:por ?ciento|percent)\b/gi,'$1%')).replace(/#1 (?=[a-z])/g,'un ').replace(/ +/g,' ').trim(),n=SOLO.exec(lee(dichos.at(-1)??'').replace(/^(?:son|en|de|por|in|by) /,'')),previo=n&&dichos.length>1?dichos.at(-2)!:null;
  const uno=previo??dichos.at(-1)??'',crudo=llano(uno),t=lee(uno);if(!PIDE.test(crudo)&&!/\bpagos iguales\b|\bequal payments\b/.test(crudo)||crudo.length>200)return null;
  const nums=(t.match(/#\d+(?:\.\d+)?/g)??[]).map(x=>+x.slice(1)),usd=/\$|\b(?:dolar\w*|dollars?|bucks|usd)\b/.test(crudo),crc=/₡|\bcolon(?:es)?\b/.test(crudo),N=(v:number)=>v.toLocaleString(es?'de-DE':'en-US',{maximumFractionDigits:2}),M=(v:number)=>{const x=Math.round(v*100)/100;return usd||crc||es&&x>=100?enCifras(x,usd,l):N(x);},monto=(v:number)=>usd||!es&&!crc?v>=12:v>=500;
  const cual=(re:RegExp)=>{const m=[...t.matchAll(re)];return m.length===1?+(m[0]![1]??m[0]![2])!:null;};
  // TWO CURRENCIES.
  if(!previo&&usd&&(crc||/\d ?mil\b(?! (?:dolar|usd))/.test(crudo))&&nums.filter(v=>v>=1000).length&&!/\b(?:cambio|exchange|rate of|equival\w*|convert\w*|pas(?:ar|o|e)|son en|a dolares|a colones|in colones|in dollars)\b/.test(crudo))
-  return es?'Unos montos están en dólares y otros en colones, y no los sumo juntos. ¿Me los dice todos en la misma moneda?':'Some amounts are in dollars and others in colones, and I do not add them together. Can you give me all of them in the same currency?';
+  return es?'Unos montos están en dólares y otros en colones, y no los sumo juntos. ¿A cuánto quiere el tipo de cambio? Puede usar el de su banco.':'Some amounts are in dollars and others in colones, and I do not add them together. What exchange rate do you want to use? You can use the one of your bank.';
  if(usd&&crc||/\b(?:iva|vat|tax|impuesto|descuento|discount|off|rebaj\w*|propina|tip|gast\w*|spent|somos|entre|each of|cada un[oa] de)\b/.test(crudo))return null;
  // HOURS A DAY, DAYS AND THE HOUR.
  {const h=cual(/#(\d+(?:\.\d+)?) ?(?:horas?|hours?|hrs?)\b/g),d0=cual(/#(\d+(?:\.\d+)?) ?(?:dias?|days?)\b/g),d=d0??(previo?+n![1]!:null),v=cual(/#(\d+(?:\.\d+)?) (?:la|por|an?|per|cada|each|x) (?:hora|hour)\b/g),diario=/\bhoras? (?:por|al|cada|a el) dia\b|\bhoras diarias\b|\bhours? (?:a|per|each|every) day\b|\b(?:dias|days) (?:de|of) #/.test(t),son=(h===null?0:1)+(d0===null?0:1)+(v===null?0:1);

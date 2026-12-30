@@ -123,3 +123,24 @@ export function sinMembrete(t:string,carta:string,sobra:(h:string)=>boolean):str
  const i=t.indexOf(carta);if(i<0)return t;const antes=t.slice(0,i).split('\n').filter(r=>!/^\s*Señor(?:es|as?)?\s*$/i.test(r)&&!(/\[/.test(r)&&/^[\s,.·|—–-]*$/.test(r.replace(/\[[^\]]*\]/g,''))&&[...r.matchAll(/\[([^\]]*)\]/g)].every(m=>sobra(m[1]!))));
  return `${antes.join('\n').replace(/\n{3,}/g,'\n\n').trimStart()}${t.slice(i)}`.replace(/^\s*Señor(?:es|as?)?[ \t]*\n+(?=Estimad)/u,'');
 }
+
+// ---- A paper for charging, as they said it (round 125).
+const FACTURA_DE=/\b(?:factura|invoice)\b(?: electr[oó]nica)? (?:para|a nombre de|a|for|to) (?:(?:un|una|el|la|a|an|the|my|mi) )?(?:(?:cliente|client|customer),? )?([^,.:;\n\d]{3,60}?)(?=\s*(?:$|[,.:;\n]|\d| (?:por|for|de) \d))/iu;
+/** «Factura para Ferretería El Tornillo»: that is who pays, and it came out on top, as who issues it. Only with a name, not with «mi cliente» or «6 horas». */
+export function aQuienSeFactura(suyo:readonly string[]):string|null{
+ const de=suyo.map(x=>FACTURA_DE.exec(x)?.[1]?.trim()).findLast(Boolean);return de&&/^\p{Lu}/u.test(de)&&de.split(/\s+/).length<=7?de:null;
+}
+const OBRA_PUESTA=/^([\s•*–-]*(?:\d+[.)] )?)(?:colocaci[oó]n|instalaci[oó]n|suministro|compra|venta|installation|installing|supply|laying) (?:de |of )(?:la |el |los |las |the )?(\p{L})(?=[^\n]*\d)/gimu,LA_DIJO=/\b(?:coloc|instal|pon(?:er|go|iendo|emos)|puesta|pegar|suminist|compr|vend|venta|supply|supplies|lay|buy|sell|put)/;
+/** The client is not the issuer; «14 metros de cerámica» is not «colocación de cerámica» if nobody said so; and a deposit taken from a price «plus VAT» says that it lacks it. */
+export function cobroComoSeDijo(t:string,suyo:readonly string[],antes:string,l:L):string{
+ const es=l==='es',dicho=llano(suyo.join(' . ')),quien=aQuienSeFactura(suyo);let r=t;
+ if(quien){
+  const rs=r.split('\n'),igual=(x:string)=>llano(x).replace(/[*#_.:]/g,'').trim(),i=rs.findIndex(x=>igual(x)===igual(quien));
+  if(i>=0){const c=rs.findIndex(x=>/^[\s*]*(?:cliente|client|customer|bill to)\s*:/i.test(x)),en=/^\s*[*#]*\s*invoice/im.test(r),suya=en?'[Your name or business]':'[Su nombre o el de su negocio]';
+   if(!/^[\s*]*(?:cliente|client|customer|bill to|para|a nombre de|for)\s*:?\s*$/i.test(rs.slice(0,i).findLast(x=>x.trim())??'')){rs[i]=suya;if(c>=0)rs[c]=rs[c]!.replace(/:\s*(?:\[[^\]]*\]|(?=$))/,()=>`: ${quien}`);else rs.splice(i+1,0,`${en?'Client':'Cliente'}: ${quien}`);r=rs.join('\n');}
+  }
+ }
+ if(!LA_DIJO.test(dicho)&&/\b(?:cotizaci|cotice|proforma|presupuesto|factura|quote|estimate|invoice)/.test(dicho))r=r.replace(OBRA_PUESTA,(_,a:string,b:string)=>`${a}${b.toUpperCase()}`);
+ if(/\b(?:m[aá]s|plus) (?:el )?(?:IVA|VAT|tax)\b/i.test(antes)&&/\b(?:adelanto|anticipo|deposit|mitad|half)\b/i.test(r)&&r.length<200&&/\d/.test(r)&&!/\b(?:IVA|VAT|tax|impuesto)\b/i.test(r))r+=es?' Eso es sin el IVA.':' That is without the VAT.';
+ return r;
+}

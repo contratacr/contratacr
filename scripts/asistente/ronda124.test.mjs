@@ -58,7 +58,7 @@ test('a resume: the name they told, and the ways of asking for all of it',()=>{
 test.after(()=>ruta.cerrar());
 
 test('what the unseen conversations showed: sums, names, dates and screens',async()=>{
- const {sumaDeFracciones,ivaSoloEnLaObra}=await c('de-la-casa.ts'),{conLoDeAntes,sinPoner}=await c('lo-ultimo.ts'),{soloPideElTexto}=await c('conserva-lo-dicho.ts'),{pantallaPorRegla,textoDePantalla}=await c('pantallas-de-la-app.ts'),{comprobarEscrito,escritoSinModelo}=await c('otra-carta.ts');
+ const {sumaDeFracciones,ivaSoloEnLaObra}=await c('de-la-casa.ts'),{conLoDeAntes,sinPoner}=await c('lo-ultimo.ts'),{soloPideElTexto}=await c('conserva-lo-dicho.ts'),{pantallaPorRegla,textoDePantalla}=await c('pantallas-de-la-app.ts'),{comprobarEscrito,contratoDeAlquiler,escritoSinModelo}=await c('otra-carta.ts');
  assert.match(sumaDeFracciones('mi hijo tiene tarea de fracciones, como le explico sumar 1/3 + 1/4','es'),/^1\/3 \+ 1\/4 = 7\/12\.[\s\S]*4\/12[\s\S]*3\/12/);
  assert.match(sumaDeFracciones('y si son 2/5 + 1/2 como queda','es'),/= 9\/10\./);assert.match(sumaDeFracciones('3/4 + 3/4','en'),/= 3\/2, that is 1 and 1\/2\./);assert.match(sumaDeFracciones('how much is 3/4 - 1/4','en'),/= 1\/2\./);
  for(const x of ['tubo de 1/2 y 3/4','trabajo del 1/2 - 3/4','1/2 + 1/3 + 1/4','1/2 + 1/4 de 300'])assert.equal(sumaDeFracciones(x,'es'),null,x);
@@ -73,7 +73,7 @@ test('what the unseen conversations showed: sums, names, dates and screens',asyn
  assert.deepEqual(sinPoner('Dear Mr. Oswin Prueba, I resign from my position.','my boss is Mr. Oswin Prueba'),[]);
  const carta={tipo:'otro',nombre:'resignation letter',idioma:'en',texto:['I am writing to formally resign from my position as [job title].','My last day will be December 30, 2026.'],falta:[]},hoy='30 de diciembre de 2026, December 30, 2026';
  assert.doesNotMatch(comprobarEscrito(carta,['write me a resignation letter','my boss is Mr. Oswin Prueba'],'en',undefined,hoy).texto,/December 30/);assert.match(comprobarEscrito(carta,['write me a resignation letter','my last day is today'],'en',undefined,hoy).texto,/December 30/);
- assert.match(escritoSinModelo(['necesito un contrato sencillo para alquilar un cuarto'],'es',false),/borrador[\s\S]*abogado/);assert.equal(escritoSinModelo(['quiero romper el contrato de alquiler'],'es',false),null);
+ /* It moved to contratoDeAlquiler, which answers before any model (round 125). */assert.match(contratoDeAlquiler(['necesito un contrato sencillo para alquilar un cuarto'],'es'),/borrador[\s\S]*abogado/);for(const f of [contratoDeAlquiler,(x,l)=>escritoSinModelo(x,l,false)])assert.equal(f(['quiero romper el contrato de alquiler'],'es'),null);
  for(const x of ['ok write it out please','can you give me the final text now'])assert.ok(soloPideElTexto(x),x);
  assert.match((await charlaLocal(ruta,['i need a cv for a chef job','Rupert Prueba','worked at La Olla Prueba as sous chef from march 2021 till now','can you give me the final text now'],'en')).at(-1),/Rupert Prueba[\s\S]*La Olla Prueba/);
  assert.match((await charlaLocal(ruta,['necesito un contrato sencillo para alquilar un cuarto'],'es')).at(-1),/borrador[\s\S]*abogado o notario/);

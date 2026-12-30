@@ -80,11 +80,12 @@ const TEMAS:[TemaDeDueno,(t:string)=>boolean,boolean][]=[
 export type Leido={tema:TemaDeDueno;/** They say it is theirs. */suyo:boolean;/** They name a kind of business. */rubro:boolean;/** Enough for an account that manages one. */suelto:boolean;/** It can only be about what is theirs. If not, the search is offered too. */seguro:boolean};
 /** Topics of something they change: somebody has to be changing it, or saying it is wrong. */
 const DE_CAMBIAR:TemaDeDueno[]=['menu','precios','fotos','eventos','ofertas','contacto','nombre','horario','ubicacion'],ESTA_MAL=r('mal[ao]?|equivocad\\w*|wrong|abrimos|cerramos|abro|cierro|(?:no|vamos a|voy a) (?:abrir|cerrar)|we (?:open|close)|(?:we ?re|we are|were) (?:open|closed)|nos (?:pasamos|mudamos|trasladamos|cambiamos)|we moved|(?:sale|aparece|esta|shows?) (?:\\w+ )?(?:en|in)');
+export const AJENO_EL_HORARIO=/\b(?:horarios?|schedule|hours)\b.{0,20}\b(?:hij[oa]s?|nin[oa]s?|son|daughter|kids?|escuela|school|colegio|clases?|class|jef[ea]|boss|bus|medic\w*)\b/;
 export function temaDeDueno(text:string):Leido|null{
  const t=fold(text);if(!t||t.split(' ').length>30)return null;
  // «Que mi hermano pueda administrar la soda»: only who has it says so.
  const suyo=(MIO.test(t)||SU_GENTE.test(t))&&!LO_VISITA.test(t),pide=t.replace(/\bcambio de (?!(?:telefono|correo|local|nombre)\b)/g,' ');
- if(DE_CLIENTE.test(t)||!suyo&&(LO_VISITA.test(t)||/\breclamo (?:contra|al?|por|sobre)\b/.test(t)||LO_HACE_EL.test(t)||!RUBRO_SOLO.test(t)&&OTRO_OBJETO.test(t)))return null;
+ if(DE_CLIENTE.test(t)||/* «El horario de mi hijo en la escuela». */AJENO_EL_HORARIO.test(t)||!suyo&&(LO_VISITA.test(t)||/\breclamo (?:contra|al?|por|sobre)\b/.test(t)||LO_HACE_EL.test(t)||!RUBRO_SOLO.test(t)&&OTRO_OBJETO.test(t)))return null;
  const quiza=!suyo&&QUIZA_OTRO.test(t);
  for(const [tema,es,suelto] of TEMAS){
   if(!es(t))continue;

@@ -201,7 +201,7 @@ export function delCaso(texto:string,o:Contexto):DelCaso|null{
   if(FOTO.test(t))return {caso:'ofrece_foto',texto:DE_OFRECER.foto[l],registro:true};
   if(lugar&&SOLO_EN.test(t))return {caso:'ofrece_zona',copia:'zonaDeQuienOfrece',registro:true};
  }
- if(UNO.test(t)&&!o.lista?.hay){
+ if(UNO.test(t)&&!o.lista?.hay&&/* «Busco una ferretería», after «trabajé de cajero»: they say what (round 125). */certezaDe(texto,l)!=='segura'){
   // What the assistant itself searched does not count: only what they said.
   for(const x of [...o.antes.slice(-6)].reverse()){if(certezaDe(x,l)!=='segura'&&!/\b(?:como (?:escojo|elijo|se (?:si|cual))|how (?:do|can|should) i (?:choose|pick|know|find))\b/.test(f(x)))continue;const que=objetivoDe(x,l)?.etiqueta[l];if(que)return {caso:'uno',di:`${que}${lugar?` ${en} ${lugar}`:''}`};}
  }

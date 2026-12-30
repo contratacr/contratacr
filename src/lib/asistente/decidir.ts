@@ -12,6 +12,7 @@ import {zonaDe} from '@/lib/asistente/flujos/leer';
 import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
 import {priceGuideHref} from '@/lib/price-guides/guide-link';
 import {lugarDe,lugarEnFrase,nucleo,planBusqueda,planConAnterior,type Lugar,type PlanBusqueda} from '@/lib/asistente/tools/buscar/entender';
+import {AJENO_EL_HORARIO} from '@/lib/asistente/mi-negocio';
 import type {AssistantUser} from '@/lib/asistente/types';
 
 /**
@@ -148,7 +149,7 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
  if(pantalla)return {idioma,via:'modelo',grupo:'crear'};
  if(REGISTRO.test(t)&&!OTRA_CUENTA.test(t))return {idioma,via:'herramienta',tool:'ayuda_registro',input:{tema:'elegir',negocio:''},confianza:'alta',plan:null};
  if(RESENA.test(t))return o.user?{idioma,via:'modelo',grupo:'crear'}:{idioma,via:'guiada'};
- if(PROPIO.test(t)){
+ if(PROPIO.test(t)&&!AJENO_EL_HORARIO.test(t)){
   // A professional who already wrote the new text gets the card to confirm; a short request, the editor of that part.
   const tema=TEMA_DE_PERFIL.find(([,r])=>r.test(t))?.[0];
   if(tema==='horario'||tema==='zonas')return {idioma,via:'flujo',flujo:tema==='horario'?'cambiar_horario':'cambiar_zonas'};

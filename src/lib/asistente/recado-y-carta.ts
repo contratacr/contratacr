@@ -2,6 +2,7 @@
  * WITH NO MODEL (round 112): a message to somebody told in English, a reference letter and a receipt told in pieces. They ended in «I did not quite
  * get that» or in a list of plumbers. Only what they said goes in the text; anything that is not clearly one of these = null. Pure.
  */
+import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {DE_OTRO_TEMA} from '@/lib/asistente/otra-carta';
@@ -113,7 +114,7 @@ export function papelFalso(text:string,l:L):string|null{
 }
 export function recibo(dichos:readonly string[],l:L):string|null{
  const xs=dichos.slice(-6),i=xs.findLastIndex(x=>abreRecibo(x)&&/\d/.test(x));if(i<0)return null;
- const cel=AL_SINPE.exec(xs[i]!),sinCel=cel?xs[i]!.replace(cel[0],' '):xs[i]!,tot=EL_TOTAL.exec(sinCel),x=tot?sinCel.replace(tot[0],' '):sinCel,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
+ const suyo=/* «Un recibo de dinero por 75 mil que me dio don Carlos»: who paid. */xs[i]!.replace(/¢/g,'₡').replace(/\b(recibo) de (?:dinero|plata|pago)\b/i,'$1').replace(/\bque me (?:dio|di[oó]|entreg[oó]) /i,'que me pagó '),cel=AL_SINPE.exec(suyo),sinCel=cel?suyo.replace(cel[0],' '):suyo,tot=EL_TOTAL.exec(sinCel),x=tot?sinCel.replace(tot[0],' '):sinCel,/* «Un recibo» is not an amount. */n=numerosDichos(x).filter(y=>y.monto||y.valores[0]!>=10),es=l==='es';
  if(n.length!==1||DE_SERVICIO.test(llano(x)))return null;
  let v=n[0]!.valores[0]!,nota='',pagado=cel?es?`Pagado por SINPE al ${cel[1]} ${cel[2]}.`:`Paid by SINPE to ${cel[1]} ${cel[2]}.`:'';const usd=/\$|\b(?:dollars?|d[oó]lares|usd)\b/i.test(x),m=(y:number)=>enCifras(y,usd,l);
  /* With no currency, a small number is not taken for colones. */if(!usd&&v<500)return null;
@@ -179,25 +180,48 @@ export function constancia(dichos:readonly string[],l:L):string|null{
 
 // ---- A resignation letter (round 117): with no model it was an empty form, and the name told after it was «not understood».
 const RENUNCIA=/\b(?:carta de renuncia|resignation letter|letter of resignation)\b/i;
-const ULTIMO_DIA=/\b(?:(?:trabajo|laboro|estoy|me quedo|voy) (?:solo )?hasta|(?:mi|el) (?:[uú]ltimo d[ií]a|salida) (?:es|ser[aá]|ser[ií]a)|(?:ultimo|último) d[ií]a:?|(?:my )?last day (?:is|will be|would be)|(?:i )?(?:work|working) (?:until|through))\s+(?:el )?([^,.;]+?)\s*(?=[,.;]|$)/iu;
+const ULTIMO_DIA=/\b(?:(?:trabajo|laboro|estoy|me quedo|voy) (?:solo )?hasta|(?:mi|el) (?:[uú]ltimo d[ií]a|salida) (?:es|ser[aá]|ser[ií]a)|(?:ultimo|último) d[ií]a:?|(?:my )?last day (?:is|will be|would be)|(?:i )?(?:work|working) (?:until|through)|(?:me voy|salgo|renuncio)(?= el \d)|(?:i['’]?m |i am )?leaving(?= (?:on )?(?:the )?(?:\d|\p{Lu}))(?: on)?)\s+(?:el )?([^,.;]+?)\s*(?=[,.;]|$)/iu;
+const SOY=/^(?:(?:yo )?soy|me llamo|mi nombre es|i am|i['’]?m|my name is) (\p{L}{2,}(?: \p{L}{2,}){0,3})$/iu;
+/** A name: with its capitals, or a first name that is known. «Soy cajera» is what they do. */
+const comoNombre=(x:string):string=>x.split(' ').every(w=>/^\p{Lu}/u.test(w))||esDePila(llano(x.split(' ')[0]!))?x.replace(/(^|\s)\p{Ll}/gu,c=>c.toUpperCase()):'';
+const NUEVO_DIA=/^(?:(?:no|mejor|perd[oó]n|digo|actually|sorry|wait|make it|it['’]?s|es|sea|ser[ií]a|para|hasta|the|el) )*(?:(?:el|the) )?(\d{1,2})(?:st|nd|rd|th)?((?: de)? \p{L}{3,})?(?: actually)?$/iu;
+const MOTIVO=[/^(?:agr[eé]g\w*|p[oó]ng\w*|incluy\w*|diga|add|put|say|mention)(?:le)? (?:tambi[eé]n )?(?:que|that) (.+)$/iu,/^(?:(?:el|mi) motivo|la raz[oó]n|the reason|my reason) (?:es|is)(?: (?:que|porque|that|because))? (.+)$/iu,/^(?:(?:es|renuncio|me voy|i['’]?m leaving|i am leaving) )?(?:porque|ya que|because|since) (.+)$/iu],EN_PRIMERA=/^(?:(?:ya )?(?:me|voy|vamos|busco|tengo|estoy|consegu[ií]|encontr[eé]|necesito|quiero|por|mi)|i|i['’]?m|my|we)(?![\p{L}])/iu;
+/** With their words in any order: who signs, the last day, the job, the notice and the reason. Something that is not one of those is not dropped in silence: null. */
 export function renuncia(dichos:readonly string[],l:L):string|null{
- const xs=dichos.slice(-4),i=xs.findLastIndex(x=>RENUNCIA.test(x));if(i<0||/[?¿]/.test(xs[i]!))return null;
- const es=l==='es';let nombre='',dia='',lugar='',puesto='';
- for(const [j,x] of xs.slice(i).entries()){
-  const f=FIRMA.exec(x)??/^\s*(?:[Ii] am|[Ii]'m|[Mm]y name is) (\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){0,3})[.!]?\s*$/u.exec(x);if(j&&f){nombre=f[1]!;continue;}
-  const d=ULTIMO_DIA.exec(x);if(d)dia=d[1]!.trim();
-  let resto=d?x.replace(d[0],' '):x;
-  if(!j){
-   resto=resto.replace(/^.*?(?:carta de renuncia|resignation letter|letter of resignation)\b/i,' ');
-   const p=/\b(?:(?:mi )?puesto de|de mi puesto como|my (?:job|position) as(?: an?)?|as an?)\s+([^,.;]+?)\s*(?=[,.;]|$| (?:en|at) )/iu.exec(resto);if(p){puesto=p[1]!;resto=resto.replace(p[0],' ');}
-   const g=/^\s*(?:para|a|en|at|to|for)\s+((?:(?:el|la|the) )?[^,.;]{3,40}?)\s*(?=[,.;]|$)/iu.exec(resto);if(g&&!/^(?:mi |my )?(?:jef[ea]|boss)$/i.test(g[1]!)){lugar=g[1]!;resto=resto.replace(g[0],' ');}
-  }else if(!d)return null;
-  /* Anything else told is not dropped in silence: the model or the short form take it. */if(resto.replace(/\b(?:y|and|por favor|please|porfa)\b/gi,'').replace(/[^\p{L}\p{N}]+/gu,''))return null;
+ const xs=dichos.slice(-6),i=xs.findLastIndex(x=>RENUNCIA.test(x));if(i<0||/[?¿]/.test(xs[i]!))return null;
+ const es=l==='es';let nombre='',dia='',lugar='',puesto='',aviso='',motivo='',para='',desde='',gracias=false;
+ for(const [j,x0] of xs.slice(i).entries()){
+  let x=x0,nuevo=!j;
+  if(!j)x=x.replace(/^.*?(?:carta de renuncia|resignation letter|letter of resignation)\b/i,'').replace(/^\s*(?:para|a|to|for) (?:mi |my )?(?:trabajo|brete|empleo|job|jef[ea]|boss)\b(?!,? (?:do[nñ]|se[nñ]or|mrs?\b|ms\b))/i,'');
+  /* «Trabajo de chofer desde marzo de 2021», «es para doña Irma», «carta de renuncia para el 30 de abril»: not part of the position nor of the place. */
+  {const a=/[, ]*\b(?:desde|since) ((?:(?:el|la|enero|febrero|marzo|abril|mayo|junio|julio|agosto|se[tp]tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december) )?[^,.;\n]{0,20}?\d{1,4}|hace [^,.;\n]{3,20})(?=\s*(?:[,.;\n]|$))/iu.exec(x);if(a){/* «Busco otra cosa desde hace 2 meses» is not since when they work there. */const c=x.slice(0,a.index).split(/[,.;\n]/).at(-1)!.trim();if(c&&!/\b(?:trabaj\w*|labor\w*|soy|como|puesto|work\w*|am|position)\b/i.test(c))return null;desde=a[1]!;x=x.replace(a[0],' , ');nuevo=true;}
+   const p=/(?:^\s*|[,.;\n]\s*)(?:(?:es|va|la carta es|it['’]?s) )?(?:(?:dirigida )?(?:a|para|to|for)|(?:mi|my) (?:jef[ea]|boss|patr[oó]n[a]?) (?:es|is|se llama))(?: (?:mi jef[ea]|my boss))?,? ((?:do[nñ]a?|se[nñ]ora?|mr\.?|mrs\.?|ms\.?) \p{L}+(?: \p{Lu}\p{L}+){0,2})(?:, (?:la|el) (?:due[nñ][oa]|jef[ea]))?(?=\s*(?:[,.;\n]|$))/iu.exec(x);if(p){para=p[1]!;x=x.replace(p[0],' , ');nuevo=true;}}
+  const d=ULTIMO_DIA.exec(x)??/^\s*(?:para|for) (?:(?:el|the) )?(\d{1,2}(?: de)? \p{L}{3,}|\p{L}{3,} \d{1,2})(?=\s*(?:[,.;\n]|$))/iu.exec(x);if(d){dia=d[1]!.trim();x=x.replace(d[0],' , ');nuevo=true;}
+  for(const p0 of x.split(/[,;:\n]+|\.(?=\s|$)|\s(?:y|and)\s(?=(?:soy|me|mi|que|trabaj\w*|el|doy|i|my|the)\b)/i)){
+   const p=p0.replace(/\s+/g,' ').replace(/^ ?(?:y|and|pues|ah|ok) (?=\S)/i,'').replace(/[.!]+$/,'').trim(),t=llano(p);if(!t||/^(?:por favor|please|porfa\w*|gracias|thanks|(?:(?:y|and|no|wait|ah|oh|sorry|actually|perdon|mejor|espere) ?)+)$/.test(t)||/^(?:y )?que (?:quede|se vea|suene) (?:(?:mas|muy|bien) )*(?:bonit[oa]|formal|bien|corta|sencilla)$/.test(t))continue;
+   const n=SOY.exec(p),quien=n&&comoNombre(n[1]!),nd=dia||j?NUEVO_DIA.exec(p):null,m=MOTIVO.map(r=>r.exec(p)?.[1]).find(Boolean);nuevo=true;
+   if(quien){nombre=quien;continue;}
+   if(nd&&dia){dia=nd[2]?`${nd[1]}${nd[2]}`:/^\d{1,2}(?=\D|$)/.test(dia)?dia.replace(/^\d{1,2}/,nd[1]!):/\d{1,2}$/.test(dia)?dia.replace(/\d{1,2}$/,nd[1]!):nd[1]!;continue;}
+   if(/\b(?:agradec\w*|agradezc\w*|agradeci\w*|thank\w*|grateful)\b/.test(t)&&t.split(' ').length<=8){gracias=true;continue;}
+   /* «Quiero irme en 2 semanas», «no, a finales de enero»; and «no ponga por qué me voy»: with no reason. */const en=/^(?:(?:no|mejor|perd[oó]n|wait|sorry|actually|make it|ponga|que sea) )*(?:(?:me )?(?:quiero|voy a) (?:irme|salir|ir)|me voy|salgo|i (?:want|plan|would like) to (?:leave|quit)|i['’]?m leaving)? ?((?:en|dentro de|in) (?:\d{1,2}|un|una|dos|tres|cuatro|one|two|three|a) (?:d[ií]as?|semanas?|mes(?:es)?|days?|weeks?|months?)|(?:a )?(?:finales|fines|fin|mediados|principios) de \p{L}{4,}|(?:at )?(?:the )?(?:end|middle|beginning) of \p{L}{3,})$/iu.exec(p);if(en){dia=en[1]!.replace(/^(finales|fines|fin|mediados|principios)/i,'a $1').replace(/^en /i,'dentro de ').replace(/^(end|middle|beginning)/i,'the $1').replace(/(?<=of )\p{Ll}/u,c=>c.toUpperCase());continue;}
+   if(/^(?:no (?:ponga|diga|explique|quiero (?:decir|explicar))|sin (?:decir|explicar|poner)|(?:please )?(?:dont|do not|without) (?:say|saying|explain|explaining|put|mention)) .{0,12}(?:por ?que|motivo|razon|why|reason)\b/.test(t)){motivo='';continue;}
+   if(m){if(!EN_PRIMERA.test(m)||/[?¿]/.test(m))return null;motivo=m;continue;}
+   const av=/^(?:(?:doy|con|dar[eé]|i['’]?m giving|giving|with) )?((?:un|una|dos|tres|quince|\d{1,2}|one|two|three|a) (?:d[ií]as?|semanas?|mes(?:es)?|days?|weeks?|months?))['’]? (?:de (?:pre)?aviso|(?:of )?notice)$/iu.exec(p);if(av){aviso=av[1]!;continue;}
+   const w=/^(?:(?:(?:yo )?(?:trabajo|laboro)|i work|i['’]?m working|(?:mi )?puesto|(?:de|a) mi (?:puesto|trabajo)|my (?:job|position))(?=\s|$)|(?=(?:de|como|en|at|as|para|a|to|for|del?) ))(.*)$/iu.exec(p),oficio=!w&&n&&!quien&&n[1]!.split(' ').length<=3?n[1]!:'';
+   if(oficio){puesto=oficio.replace(/^(?:an?|un[oa]?) /i,'');continue;}
+   if(!w){if(j&&/^(?:(?:ya )?(?:me mudo|me voy a|busco otr[oa]|consegui|encontre|tengo otr[oa]|voy a (?:estudiar|mudarme|cuidar))|(?:i |im |i am )(?:found|got|moving|looking for another|going (?:back )?to))\b/.test(t)&&!/[?¿]/.test(p)){motivo=p;continue;}return null;}let r=` ${w[1]!.trim()} `;
+   const en0=/^ (?:en|at) (.+?)(?= (?:como|as) | $)/iu.exec(r);if(en0){lugar=en0[1]!;r=r.replace(en0[0],'');}
+   const pu=/ (?:de|como|as)(?: an?)? (?!(?:el|la|los|las|mi) )([^,]+?)(?= (?:en|at|para|a|to|for|del?) |\s*$)/iu.exec(r);if(pu){puesto=pu[1]!;r=r.replace(pu[0],' ');}
+   const lu=/ (?:en|at|para|a|to|for|del?) ((?:(?:el|la|the|un|una|a|an) )?[^,]{2,40}?)\s*$/iu.exec(r);if(lu){if(!/^(?:mi|my) /i.test(lu[1]!))lugar=lu[1]!;r=r.replace(lu[0],' ');}
+   if(r.trim())return null;
+  }
+  if(!nuevo)return null;
  }
- /* With no day and no name it is the empty form. */if(!dia&&!nombre)return null;if(/^(?:mi|my) /i.test(lugar))lugar='';
+ /* With none of it, it is the empty form. */if(!dia&&!nombre&&!puesto&&!motivo&&!aviso&&!lugar&&!para)return null;
+ const dondeEs=lugar.replace(/^(una|un|an|a) (.+)$/i,(_,a:string,b:string)=>es?`[nombre ${/^una$/i.test(a)?'de la':'del'} ${b}]`:`[name of the ${b}]`),porque=motivo?punto(motivo.replace(/(^|\s)i(?=\s|['’])/g,'$1I')):'';
  return [es?'Aquí no hay herramienta para eso, pero puede copiar esta carta. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'There is no tool here for that, but you can copy this letter. It has only what you told me; change what is in brackets:',
-  '[Lugar y fecha]'.replace('Lugar y fecha',es?'Lugar y fecha':'Place and date'),es?`A quien corresponda${lugar?` en ${lugar}`:''}:`:`To whom it may concern${lugar?` at ${lugar}`:''}:`,
-  es?`Por este medio presento mi renuncia${puesto?` al puesto de ${puesto}`:' a mi puesto'}. Mi último día de trabajo será el ${dia||'[fecha de su último día]'}.`:`I hereby resign from my position${puesto?` as ${puesto}`:''}. My last day of work will be ${dia||'[your last day]'}.`,
+  es?'[Lugar y fecha]':'[Place and date]',`${para?`${es?'Para':'To'} ${para}`:es?'A quien corresponda':'To whom it may concern'}${dondeEs?`${para?',':''} ${es?'en':'at'} ${dondeEs}`:''}:`,
+  [es?`Por este medio presento mi renuncia${puesto?` al puesto de ${puesto}`:' a mi puesto'}.`:`I hereby resign from my position${puesto?` as ${puesto}`:''}.`,...(desde?[es?`He trabajado aquí desde ${desde}.`:`I have worked here since ${desde}.`]:[]),...(porque?[es?`El motivo es que ${porque}`:`The reason is that ${porque}`]:[]),...(aviso?[es?`Doy ${aviso} de aviso.`:`I am giving ${aviso}${/s$/.test(aviso)?"'":''} notice.`]:[]),es?`Mi último día de trabajo será ${/^(?:a|dentro) /i.test(dia)?'':'el '}${dia||'[fecha de su último día]'}.`:`My last day of work will be ${dia||'[your last day]'}.`,...(gracias?[es?'Agradezco la oportunidad de haber trabajado aquí.':'Thank you for the opportunity to work here.']:[])].join(' '),
   `${es?'Atentamente':'Sincerely'},\n${nombre||(es?'[su nombre]':'[your name]')}`].join('\n');
 }
 

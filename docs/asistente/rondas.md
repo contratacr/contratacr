@@ -2772,3 +2772,42 @@ Encender `ASISTENTE_ORDEN` la noche del 30-dic. Lo que puede empeorar o seguir m
 - Si pagan doble un feriado: apagado no contesta. Falta una respuesta con fuente oficial.
 - La comida en la refri (3 a 4 días) sale de una búsqueda que cita al USDA; la página oficial no abrió.
 - Sin navegador ni cuenta iniciada. En la próxima ronda, correr "antes" y "después" los dos con lo guardado.
+
+## Ronda 125, lo que se resuelve por código, sin modelo (2026-12-30)
+
+Antes `cef8ad4f`. Cero llamadas a Workers AI. 62 conversaciones nuevas (`charlas/ronda125-2026-12-30.json`) y 36 de reserva (`-reserva`, 14 en inglés, escritas por otro agente sin ver el código), guardadas en `a5d4b2f0` antes de corregir, con el orden apagado y encendido. No hubo lectores aparte ni calificación: las respuestas se revisaron a ojo.
+
+### Fallas vistas en test y en producción
+- **"Busco una ferretería en Cartago" después de la carta devolvía la carta.** Con un escrito en pantalla, todo lo que seguía se mandaba a completar ese escrito. `pedido-aparte.ts` reconoce un pedido completo de otra cosa y lo saca, también tras currículum, cotización, recibo y cuenta. "Agréguele que busco otro trabajo" y "el motivo es que me mudo a Cartago" siguen en la carta, y después de la búsqueda la carta se puede continuar.
+- **El borrador del contrato de alquiler no salía** porque solo se usaba si ningún modelo contestaba. Ahora sale por código antes de preguntarle al modelo, con los dos órdenes, y se va llenando con el precio, el depósito, las personas, las mascotas y las fechas.
+- **La carta de renuncia perdía el nombre** dicho en el primer mensaje, porque la regla lo tomaba como algo desconocido y daba la plantilla general. Si la lectura del modelo deja por fuera lo último, sale la carta por código, que sí lo tiene.
+- Se reprodujo con un modelo simulado en `ronda125.test.mjs`.
+
+### Datos falsos por regla, corregidos
+Se corrigieron fallas en 30 de las 98 conversaciones, contando cartas y contratos. En 25 la respuesta queda bien; en 5 solo deja de decir algo falso o de otro tema, y sin modelo sigue sin contestar bien. Lo que sigue mal está en "Abierto".
+- Lo que queda del salario: restaba el salario de la esposa, sumaba el alquiler viejo y el nuevo, tomaba una moto como gasto del mes, olvidaba el rebajo de la caja y sumaba el salario con un préstamo. Si falta un dato lo pregunta; no pone porcentajes propios.
+- IVA solo en la mano de obra: no leía los dos montos en un mismo mensaje, y a una pregunta contestaba con una regla sin comprobar.
+- "Varillas de 1/2 y 3/8" se sumaban como fracciones. Dólares y colones: pregunta el tipo de cambio y ahora entiende la respuesta.
+- "Ya con el 10 de servicio" contestaba la edad mínima; "20% de descuento" en una cuenta buscaba promociones; "el horario de mi hijo en la escuela" abría el horario del perfil.
+- "Looking for a pharmacy" no encontraba nada, porque "for a pharmacy" se leía como para quién era.
+
+### Factura para X
+El modelo ponía a X arriba, como quien la emite. "Factura para X", sin montos, contesta por código que aquí se hacen cotizaciones y no facturas. Si trae montos y la escribe el modelo, el código pone a X como cliente.
+
+### Datos inventados de la reserva de la 124
+Los 2 de 24 eran "colocación" de una cerámica y un adelanto sacado de un precio sin IVA, sin decirlo. Los dos se corrigen por código (`cobroComoSeDijo`), igual que la factura. Si la persona dijo que instala o coloca, no se toca.
+
+### Choques entre reglas
+- 5 706 conversaciones anteriores sin modelo (16 827 turnos): cambian 60 turnos con el orden apagado y 55 encendido. Se leyeron. Las primeras correcciones traían errores propios ("carta para el 30 de abril" ponía "en el 30, puesto de abril"; "fábrica de químicos" daba el puesto "químicos"; una tarifa por hora se sumaba como monto); corregidos y con prueba.
+- Rondas 122 a 124 con lo guardado del modelo: cambiaban 12 y 18 de 472 turnos. Donde cambia el texto anterior ya no hay respuesta guardada, así que esos turnos siguientes no se pueden comparar.
+
+### Comprobaciones
+- 1 912 pruebas del asistente, `tsc`, `text:check`, `lint:i18n` e inventario bien. Una prueba de la 124 cambió de función (el borrador del contrato se movió) y conserva lo que exige.
+- Tamaño: los archivos cambiados crecen unos 8 KiB comprimidos; el Worker aux quedaría cerca de 4 566 de 4 800. Es una estimación, no la compilación.
+
+### Abierto
+- No se comprobó con el modelo real ninguna de las correcciones, ni en test.
+- Sin modelo, "mensaje para el dueño de la casa, hay una gotera" busca techos; "nota para la maestra" con el dentista busca odontología; "mi jefe no me quiere dar la constancia" explica cómo se escribe una.
+- Sin modelo, algunas notas pegan la corrección como frase ("no era mañana, es el jueves"), y "write a note in Spanish saying…" sale en inglés.
+- Con el orden encendido y sin cupo, "fueron 7 horas, no 6" pide escribir la cuenta otra vez.
+- "Los 185 ya traen el IVA", como corrección, todavía no se entiende sin modelo.
