@@ -301,7 +301,7 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 
 ### Tamaño
 
-`tests/datos/tamano.test.mjs` hace todas las llamadas de las áreas con 100 000 negocios, 300 000 reseñas, 100 000 preguntas, respuestas, votos y listas, y un negocio con 3 000 reseñas y 800 preguntas. Falla si una sola recorre una tabla. Con `TABLA=40` escribe lo que lee cada una. Sentencias (van juntas en pocas idas) y filas leídas:
+`tests/datos/tamano.test.mjs` hace todas las llamadas de las áreas con 100 000 negocios, 300 000 reseñas, 100 000 preguntas, respuestas, votos, listas y fotos, y un negocio con 3 000 reseñas y 800 preguntas. Falla si una sola recorre una tabla. Con `TABLA=40` escribe lo que lee cada una. Sentencias (van juntas en pocas idas) y filas leídas:
 
 | Pantalla | Sentencias | Filas |
 |---|---|---|
@@ -309,6 +309,7 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 | Reseñas del negocio de 3 000 | 3 | 3 004; por estrellas, 3 770; "más útiles", 17 927 |
 | Preguntas de un negocio normal | 4 | 69 |
 | Preguntas del negocio de 800 | 4 | 1 094 |
+| Fotos de un negocio con 800; cola de pendientes, con 300 | 3; 3 | 819; 940 |
 | Mis listas; una lista con enlace | 4; 8 | 47; 56 |
 | Hacer una reseña; votar; denunciar | 22; 17; 18 | 27; 27; 28 |
 | Cola de denuncias, con 300 abiertas | 4 | 1 669 reseñas, 1 970 preguntas |
