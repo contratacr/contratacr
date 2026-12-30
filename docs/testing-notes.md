@@ -7166,6 +7166,15 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En modo sencillo salen menos guías y dicen "Trabajos" y "Cobros y pagos", como el menú.
 - [ ] En inglés, el menú, las cabeceras, los avisos y las guías no muestran textos en español.
 
+### Asistente: ronda 125 (2026-12-30)
+
+- [ ] "Escríbame una carta de renuncia, soy Ana Mora": sale con ese nombre. Después, "busco una ferretería en Cartago" muestra ferreterías y no la carta. Igual tras un currículum, una cotización, un recibo o una cuenta, y en inglés.
+- [ ] Con la carta en pantalla, "el motivo es que me mudo a Cartago" se agrega a la carta.
+- [ ] "Hágame un contrato de alquiler para un apartamento": siempre sale el borrador. "Son 220 mil por mes y un depósito igual" llena los dos montos.
+- [ ] "Gano 600 mil, mi esposa gana 400 mil y pagamos 250 mil de alquiler, ¿cuánto nos queda?": ₡750.000.
+- [ ] "Cobro 80 mil de mano de obra y 45 mil de materiales, el IVA solo en la mano de obra": ₡135.400.
+- [ ] "Factura para" y un nombre: dice que aquí se hacen cotizaciones. Con montos, ese nombre sale como cliente.
+
 ### Asistente: ronda 124 (2026-12-30)
 
 - [ ] Con el orden apagado y encendido: "cómo comparto mi perfil" y luego "y en whatsapp?"; "can i hide my profile for a while" y luego "will i lose my reviews": contestan eso, con su botón cuando lo hay.

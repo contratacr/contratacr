@@ -57,7 +57,7 @@ const sinReferencia=(t:string):string=>{const x=t.replace(REFERENCIA,' ').replac
 const sinLoDeAlrededor=unaVezPorTexto((dice:string):string=>{
  const text=sinReferencia(sinNegado(dice)),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t);
 });
-export function sinCondiciones(dice:string):string{return sinCita(sinElNegocio(sinLoDeAlrededor(dice)));}
+export function sinCondiciones(dice:string):string{return sinCita(sinElNegocio(sinLoDeAlrededor(/* «Looking for a pharmacy»: its «for a pharmacy» was read as whom it is for (round 125). */dice.replace(/\blooking for (?=\S)/i,'need '))));}
 /** What people ask for and no list can be filtered by: said, with the rest of the need kept. [words, not when the category is about it, es, en] */
 const NO_SE_FILTRA:[RegExp,RegExp|null,string,string][]=[
  [/\b(?:sin gluten|libre de gluten|gluten[ -]?free|cel[ií]ac[oa]s?|celiacs?|coeliacs?|sin lactosa|lactose[ -]free|dairy[ -]free|kosher|halal|keto)\b/iu,null,'si tienen opciones de esa dieta','if they have options for that diet'],

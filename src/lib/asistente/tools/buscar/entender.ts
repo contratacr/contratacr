@@ -359,7 +359,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
   const servicio=nucleo(sinLugar,['solicitudes','solicitud','clientes','cliente','trabajos','trabajo','proyectos','publicados','publicadas','conseguir','ocupa','necesita','necesitan','personas','requests','clients','new','jobs'])||categoria?.label||'';
   return {tool:'buscar_solicitudes',input:{servicio:servicio||'todas',lugar:lugarTxt},confianza:servicio||lugar?'alta':'baja',objetivo,categoria,lugar};
  }
- if(!o.soloServicio&&has(p,PROMO)){
+ if(!o.soloServicio&&has(p,PROMO)&&/* «Una refri de 450 000 con 20 % de descuento»: a sum of theirs. */!(/\d ?%/.test(text)&&/\d{4}|\d[ .,]\d{3}|\d ?mil\b/.test(text))){
   const tema=nucleo(sinLugar,['promo','promos','promocion','promociones','descuento','descuentos','oferta','ofertas','rebaja','rebajas','2x1','ganga','gangas','especial','dia','vigente','vigentes','promotion','promotions','deal','deals','discount','discounts','offers','specials'])||'';
   return {tool:'buscar_promociones',input:{tema:tema||'todas',lugar:lugarTxt,solo_descuento:has(p,['descuento','descuentos','rebaja','rebajas','discount','discounts'])?'sí':''},confianza:'alta',objetivo,categoria,lugar};
  }

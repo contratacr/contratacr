@@ -12,7 +12,7 @@ import {conOtraPalabra,noDicho,sinClausulas,sinEjemplos,sinPalabras} from '@/lib
 import {ENTRE_TODOS,cuantosPerdidos,cuantosPonen,cuantosSuman,conSuTiempo,deTodos,firmaSuya,sinAtento,sinCasaInventada,sinCojas,sinCopiaAntes,sinEdadInventada,sinEntrada,sinEsmero,sinFechaDoble,sinHuecosDeMas,sinInstruccion,sinMeridiano,sinRepetir,sinCuandoSePaga,sinRepreguntar,tareasDeVarios,tareasJuntas,tareasUnaVez} from '@/lib/asistente/papel-final';
 import {aLaVista,loYaDicho,pideElPapel,traeNumeros} from '@/lib/asistente/sin-cupo';
 import {abreLoElectrico,conPreaviso,reglasDeRebajo} from '@/lib/asistente/lo-delicado';
-import {conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
+import {cobroComoSeDijo,conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
 import {ojoYa,reglasSinEsperar,restaImportancia} from '@/lib/asistente/sin-esperar';
 import {conCuidado,cuidadosDe,diceQueSi,invita,reglasDeCuidado,textoFijo,type Cuidado} from '@/lib/asistente/cuidado';
 import {MARCA_FINAL,conUnidadDeAntes,loDaPorCerrado,loQueConsta,montosDeLey,puedeCerrar,reglasDeEstaCharla,sinHuecosRaros,sinPromesas,sinRestarGastos} from '@/lib/asistente/esta-charla';
@@ -437,6 +437,7 @@ export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner
  }
  r=serios(r);r={...r,texto:sin911DeAnimal(r.texto)};/* What the check took out can leave half a sentence. */if(DOCUMENTO.test(llano(charla.filter(c=>c.role==='user').map(c=>c.content).join(' . '))))r={...r,texto:sinCojas(r.texto)};
  if(!papelDe(llano(suyo.join(' . ')),r.texto))r={...r,texto:sinFraseCortada(r.texto)};
+ r={...r,texto:cobroComoSeDijo(r.texto,suyo,antes,l)};
  if(!r.fallos.length)return {texto:papelDe(llano(suyo.join(' . ')),r.texto)?r.texto:conCuidado(r.texto,suyo,antes,[...quito],l),accion:r.accion,modelo,correcciones};
  /* What is left still sends them there: the fixed sentence, and nothing of the model. */const peligroso=r.fallos.flatMap(f=>f.cuidado??[]);if(peligroso.length)return {texto:[...new Set(peligroso)].map(c=>textoFijo(c,suyo,l)).join(' '),accion:r.accion,modelo,correcciones};
  /* They ask again for a figure that was already given and checked: that one, and not «write me the numbers». */const ya=r.fallos.some(f=>f.monto!==undefined)?loYaDicho(charla,l):null;if(ya)return {texto:sinTitulo(ya),accion:null,modelo,correcciones};
