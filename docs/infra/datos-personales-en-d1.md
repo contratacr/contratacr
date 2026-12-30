@@ -84,6 +84,8 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | reclamos | `dir_claimed_brands` | — | — | `wikidata` |
 | anuncios | `dir_listing_pages` | `code` `place_slug` `make_slug` `make_name` `page` | — | — |
 | anuncios | `dir_listing_photo_files` | — | — | `path_1600` `path_800` `path_320` |
+| inventario | `listing_states` | — | — | `code` `seller_kind` `operation` |
+| inventario | `listing_photo_states` | — | — | `sha256` |
 | tableros | `board_jobs` | `page` | — | `ends_on` |
 | tableros | `board_offers` | `page` | — | `ends_on` |
 | tableros | `board_requests` | `page` | — | — |

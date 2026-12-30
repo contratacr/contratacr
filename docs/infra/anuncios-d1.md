@@ -21,15 +21,13 @@ Fecha: 2026-12-24. Grupo 9 de `resenas-d1.md`. **Apagado por defecto.** Mismo di
 
 No necesita otra área. Lo que la copia no conoce se pregunta a Supabase, que decide: por eso un código inexistente sigue costando una consulta.
 
-**Que el vendedor publique y corrija primero en D1: sin construir. Su ruta ya está en el Worker principal (2026-12-30).** Un anuncio lleva datos que no pueden ir sin cifrar (ubicación exacta, placa, VIN, plano y folio), y solo el principal tiene la base cifrada. Por eso se movió la ruta y no la clave, que sigue en un solo Worker.
+**Que el vendedor publique y corrija primero en D1: construido y apagado (`anuncios-primero-d1.md`). Su ruta y la de sus fotos están en el Worker principal (2026-12-30).** Un anuncio lleva datos que no pueden ir sin cifrar (ubicación exacta, placa, VIN, plano y folio), y solo el principal tiene la base cifrada. Por eso se movió la ruta y no la clave, que sigue en un solo Worker.
 
 - El inventario del vendedor se pide en `/api/negocio/anuncios`. El código es uno solo, `src/lib/directory/inventory-route.ts`, y contesta igual que antes: sigue guardando en Supabase.
 - `/api/pro/dir-listings` sigue en el auxiliar, para las pantallas ya abiertas. Se puede quitar unas semanas después de publicar.
 - **Los permisos no cambian.** La dirección nueva no empieza con `/api/pro`, así que `src/lib/pro/moved.ts` le dice al middleware que la juzgue con su nombre de siempre: solo el equipo del sitio mientras Mi negocio esté cerrado, segundo paso, rol en el negocio de otra persona y actividad del equipo. Otra ruta que se mueva se anota ahí y en `PRO_API_PREFIXES`.
 - **Tamaño:** suma 9,8 KiB comprimidos al principal, de unos 289 libres. Medido con una construcción completa sin separar, contando lo que solo carga esa ruta; la cifra exacta la da "Worker size budget" al publicar, que detiene el despliegue si se pasa.
-- Las fotos, las solicitudes y las estadísticas (`/api/pro/dir-listing-*`) se quedan en el auxiliar: no llevan esos datos.
-
-Lo que sigue, cuando se decida encender la sección: el inventario primero en D1, cifrado, con el mecanismo de `soporte-primero-d1.md`.
+- Las solicitudes, el financiamiento y las estadísticas (`/api/pro/dir-listing-*`) se quedan en el auxiliar.
 
 ## 2. Piezas
 

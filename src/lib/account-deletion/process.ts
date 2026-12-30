@@ -147,6 +147,9 @@ export async function processAccountDeletion(requestId: string) {
     if (request.user_id) await forgetWaitingVisits(request.user_id);
     if (request.user_id) await olvidarMensajes(request.user_id, db);
 
+    // The files of the photos of their listings that Supabase does not know (docs/infra/anuncios-primero-d1.md).
+    if (request.user_id && sealedFirst("listings")) await (await import("@/lib/directory/anuncio-primero")).forgetWaitingPhotos(db, request.user_id);
+
     // Their encrypted contacts, before the account goes: if they cannot be erased, the whole deletion is tried again. From here on nothing of theirs is kept there.
     if (request.user_id) await forgetPerson(await contactEnv(), request.user_id);
 

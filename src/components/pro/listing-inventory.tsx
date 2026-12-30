@@ -18,7 +18,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
  * LOCAL PRO ONLY (multivertical V2 Pro Autos / R2 Pro Bienes raíces): generic inventory of vehicle or property
  * listings — list, editor, draft/publish/reserve/sold|rented/archive/renew, photos (ListingPhotos, min 4 to publish),
  * friendly limits (54000) and conflicts (40001), agent assignment for properties. Mounted at
- * /dashboard/pro/inventario/(vehiculos|inmuebles); talks to /api/negocio/anuncios and /api/pro/dir-listing-photos.
+ * /dashboard/pro/inventario/(vehiculos|inmuebles); talks to /api/negocio/anuncios.
  */
 const api='/api/negocio/anuncios';
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';

@@ -1,6 +1,6 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte" | "cotizacion" | "caso" | "negocio" | "contacto_negocio" | "reclamo" | "reserva" | "reserva_negocio";
-const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte", "cotizacion", "caso", "negocio", "contacto_negocio", "reclamo", "reserva", "reserva_negocio"];
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte" | "cotizacion" | "caso" | "negocio" | "contacto_negocio" | "reclamo" | "reserva" | "reserva_negocio" | "anuncio";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte", "cotizacion", "caso", "negocio", "contacto_negocio", "reclamo", "reserva", "reserva_negocio", "anuncio"];
 export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
@@ -56,6 +56,9 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "reserva_negocio") return en
     ? { title: "A reservation was not changed", message: `We could not save the last thing you did with a reservation${de ? ` of ${de}` : ""}. Open your reservations, check how it is and try again.` }
     : { title: "Una reserva sigue como estaba", message: `No pudimos guardar lo último que hizo con una reserva${de ? ` de ${de}` : ""}. Abra sus reservas, revise cómo está e inténtelo de nuevo.` };
+  if (que === "anuncio") return en
+    ? { title: "Your listing was not changed", message: `We could not save the last change to ${de || "one of your listings"}. Open your inventory, check how it is and try again.` }
+    : { title: "Su anuncio sigue como estaba", message: `No pudimos guardar el último cambio de ${de || "uno de sus anuncios"}. Abra su inventario, revise cómo está e inténtelo de nuevo.` };
   return en
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };
@@ -64,6 +67,7 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
 const DETENIDO: Partial<Record<NoSeGuardo, [string, string]>> = {
   caso: ["Lo último que escribió a soporte", "The last thing you wrote to support"], negocio: ["Su negocio", "Your business"], contacto_negocio: ["El cambio en el contacto de su negocio", "The change to the contact details of your business"],
   reclamo: ["Su reclamo", "Your claim"], reserva: ["Su reserva", "Your reservation"], reserva_negocio: ["Lo último que hizo con una reserva", "The last thing you did with a reservation"],
+  anuncio: ["Lo último que hizo con un anuncio", "The last thing you did with a listing"],
 };
 /** One that is saved and could not be registered after many tries: it was not refused, and the team looks at it. */
 export function detenidoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {

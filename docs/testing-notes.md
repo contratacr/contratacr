@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Anuncios propios, primero en Cloudflare (2026-12-30)
+
+Apagado: nada cambia hasta encender `LISTINGS_D1_WRITE` (`docs/infra/anuncios-primero-d1.md`). La dirección a la que se suben las fotos sí cambió.
+
+- [ ] En el inventario: crear un vehículo, subirle cuatro fotos, publicarlo, corregir el precio, pausarlo y archivarlo. Todo queda a la primera.
+- [ ] Subir varias fotos seguidas y quitar una: el orden y la portada se mantienen al recargar.
+- [ ] Un particular con dos anuncios activos no puede crear otro, y se le dice por qué.
+- [ ] Encendido, guardar tocando dos veces: queda un solo anuncio.
+
 ## Lo que se guarda primero en Cloudflare: dos personas a la vez (2026-12-30)
 
 Apagado: nada cambia hasta encender cada parte (`docs/infra/negocio-primero-d1.md`, sección 3).
