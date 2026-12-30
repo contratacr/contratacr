@@ -3118,3 +3118,27 @@ Solo datos; `src/lib/asistente` no cambió y no hubo llamadas al modelo. El deta
 ### Abierto
 - **Con una guía de un solo trabajo, el asistente da ese precio para otro parecido.** Al publicar el aceite (2 fuentes), "cambio de frenos", "alinear el carro" y "aceite de moto" recibían ese monto. Por eso el aceite quedó anotado sin publicar.
 - Parecido, con el nombre del trabajo a la vista: "maquillaje con peinado" recibe el de sin peinado; "pedicure con gel", el de sin gel; "tinte de pestañas", el del lifting con tinte.
+
+## Ronda 133, la cifra solo del trabajo preguntado (2026-12-30)
+
+Antes `c67bcaef`. Cero llamadas a Workers AI.
+
+### Qué quedaba mal
+La guía elegía un trabajo con una sola palabra en común: "cambio de frenos", "alinear el carro" y "aceite de moto" recibían el cambio de aceite de un carro; "maquillaje con peinado", el de sin peinado; "pedicure con gel", el de sin gel; "tinte de pestañas", el lifting. Lo mismo con perros y gatos, niños, a domicilio, instalar contra reparar, pestañas híbridas, coronas de porcelana y otros.
+
+### Qué cambió
+- `es-ese-trabajo.ts` (nuevo): por cada trabajo, qué dicho lo convierte en otro (vehículo, con o sin, técnica, tamaño, para quién, acción). `ver_precios` lo usa en todas sus salidas. Lo dicho antes cuenta solo si la pregunta no nombra el trabajo.
+- La respuesta de "ese trabajo no" nombra los trabajos de la guía sin ningún monto (antes ponía los montos de los otros).
+- Mecánica publicada: `o757` sin `retired`. Cambio de aceite, ₡20.000 a ₡22.000, 2 fuentes.
+
+### Medido
+- 200 preguntas de otro agente, sin leer el código (`ronda133-ciego.tsv`). Trampas con cifra ajena: 26 de 120 sin la regla nueva de esta ronda, 12 con la primera versión y 2 al final. Como se usaron para corregir, con preguntas nuevas saldrá más alto.
+- Legítimas sin su cifra: 51 de 80, iguales con y sin la regla. Sin modelo, una pregunta suelta ("cuánto el corte de pelo") suele ir a buscar proveedores y no al precio.
+- Regresión sin modelo: 6 393 conversaciones, dos órdenes: cambian 13 distintas, por la guía de mecánica y por cifras que ya no salen.
+- `ronda_88`: cambio de aceite y mecánico salen de la lista de "sin guía" (ahora la tienen) y los dos casos de frenos en inglés pasan a una prueba propia.
+
+### Sigue flojo
+- Son listas: una condición que nadie escribió puede pasar.
+- "Cuánto cobra un abogado por un divorcio" da el mínimo oficial por hora (así está probado desde antes).
+- "Cuánto cobra un mecánico" responde el cambio de aceite, con su nombre.
+- Sin peinado / para una boda: cualquier "boda" se toma como maquillaje de novia.

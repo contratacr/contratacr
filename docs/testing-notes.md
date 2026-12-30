@@ -32,6 +32,13 @@ Apagado: nada cambia hasta encender `RESERVATIONS_D1_WRITE` (`docs/infra/reserva
 - [ ] Llenar una hora: la siguiente persona ve que ya no hay campo.
 - [ ] Con otra cuenta o en otro teléfono, esa reserva no se ve ni se decide.
 - [ ] Cancelar desde el enlace y la lista de espera siguen igual.
+## Asistente, ronda 133: la cifra solo del trabajo preguntado (2026-12-30)
+
+- [ ] "Cuánto cuesta un cambio de aceite": ₡20.000 a ₡22.000. "Alinear el carro", "cambio de frenos", "aceite de moto": sin cifra.
+- [ ] "Maquillaje con peinado", "pedicure con gel", "tinte de pestañas": sin cifra. "Maquillaje sin peinado", "un pedicure": con cifra.
+- [ ] "Cuánto un pedicure" y luego "¿y con gel?": sin cifra.
+- [ ] En /guias-de-precios aparece Mecánica con un solo trabajo.
+
 ## Asistente, ronda 131: cuentas dichas con naturalidad (2026-12-30)
 
 Falta probarla con el modelo real.

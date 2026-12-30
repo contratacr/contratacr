@@ -3736,6 +3736,109 @@
    "official": []
   },
   {
+   "service": "mecanica",
+   "jobs": [
+    {
+     "id": "cambio-aceite",
+     "es": "Cambio de aceite de un carro",
+     "en": "Oil change for a car",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Diagnotronik CR, precio aproximado, con filtro",
+       "url": "https://www.diagnotronikcr.com/service-page/cambio-de-aceite-y-filtro",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-30"
+      },
+      {
+       "name": "Todo Frenos, vehículo liviano",
+       "url": "https://www.todofrenoscr.com/",
+       "type": "negocio",
+       "low": 22000,
+       "from": true,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-30"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": [
+    {
+     "kind": "tarifa",
+     "es": "Inspección técnica, vehículo de menos de 3,5 toneladas",
+     "en": "Vehicle inspection, under 3.5 tonnes",
+     "low": 5138,
+     "high": 6077,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Reinspección, vehículo de menos de 3,5 toneladas",
+     "en": "Reinspection, under 3.5 tonnes",
+     "low": 4012,
+     "high": 4745,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Inspección técnica, motocicleta",
+     "en": "Vehicle inspection, motorcycle",
+     "low": 3913,
+     "high": 4628,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Reinspección, motocicleta",
+     "en": "Reinspection, motorcycle",
+     "low": 3333,
+     "high": 3942,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    }
+   ]
+  },
+  {
    "service": "clases_manejo",
    "jobs": [
     {
