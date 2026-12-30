@@ -1,10 +1,10 @@
 import type {D1Database} from '../directory/d1/read';
 import {copias} from './copias';
 import {decide,claveDe} from './decidir';
-import {Detenida,estadoDe,Falla,NoSabe,razon} from './errores';
+import {Detenida,estadoDe,Falla,Falta,NoSabe,razon} from './errores';
 import {escribe,fuera,laVe} from './escritura';
 import {Valores} from './filtros';
-import {lee as leeFuera,llama,trae} from './fuera';
+import {lee as leeFuera,memoria,trae} from './fuera';
 import {MAXIMO,planea,type Contextos,type Luego,type Sellado} from './lectura';
 import {lee,type Campo,type Consulta,type Peticion} from './peticion';
 import {areaDeTabla,funcionDe,tablaDe} from './registro';
@@ -46,14 +46,16 @@ const ok=(estado:number,cuerpo:unknown,cabeceras:Record<string,string>={}):Extra
 const uno=(filas:Fila[])=>{if(filas.length!==1)throw new Falla('PGRST116','Cannot coerce the result to a single JSON object',{status:406,details:`The result contains ${filas.length} rows`});return filas[0]!;};
 const rango=(desde:number,n:number,total:number|null)=>`${n?`${desde}-${desde+n-1}`:'*'}/${total??'*'}`;
 
-async function filasDe(e:Entorno,t:Tabla,q:Consulta,quien:Quien,solo:boolean,area:string|null):Promise<{filas:Fila[];total:number|null}|{paso:'base'|'yendo'}>{
- const h=await huellas(t,q),copias=new Set<string>(),nuevo=():Contextos=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:x=>{if(x.copia)copias.add(x.copia);else if(area&&areaDeTabla(x.nombre)!==area)otras.add(areaDeTabla(x.nombre)!);}}),otras=new Set<string>();
+/** `ensayo`: before saving, to know that it can be answered afterwards. */
+async function filasDe(e:Entorno,t:Tabla,q:Consulta,quien:Quien,solo:boolean,area:string|null,ensayo=false):Promise<{filas:Fila[];total:number|null}|{paso:'base'|'yendo'}>{
+ let gente=false;const h=await huellas(t,q),copias=new Set<string>(),nuevo=():Contextos=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:x=>{if(x.fuera)gente=true;else if(x.copia)copias.add(x.copia);else if(area&&areaDeTabla(x.nombre)!==area)otras.add(areaDeTabla(x.nombre)!);}}),otras=new Set<string>();
  const plan=planea(t,q,nuevo,solo),db=e.db,now=(e.ahora??Date.now)(),all=[...area?[db.prepare(ESTADO).bind(area,JSON.stringify([...copias]))]:[],...otras.size?[db.prepare("select count(*) n from datos_areas where estado not in('d1','volviendo') and area in(select value from json_each(?1))").bind(JSON.stringify([...otras]))]:[],...[plan.cuenta,plan.filas].filter(x=>x!==null).map(x=>x.valores.length?db.prepare(x.sql).bind(...x.valores):db.prepare(x.sql))];
  const r=(await db.batch<Fila>(all)).map(x=>x.results);
  if(area){const m=mira(r.shift()!,false,[...copias],now);if(m!=='aqui')return {paso:m};}
  if(otras.size&&Number(r.shift()![0]!.n))throw new NoSabe(`${t.nombre} with an area that is not here`);
  const total=plan.cuenta?Number(r.shift()![0]!.n):null,l:Luego={sellos:[],ajenos:[]},filas=plan.filas?plan.lee(r.shift()!,l):[];
  await Promise.all([abre(()=>caja(e),l.sellos),l.ajenos.length?trae(e,l.ajenos,quien):null]);
+ if(ensayo&&gente&&!l.ajenos.length)await leeFuera(e,'professionals?select=id&limit=1');
  return {filas,total};
 }
 const planos=(c:readonly Campo[])=>c.every(f=>'todo' in f||('columna' in f&&!f.camino.length));
@@ -70,23 +72,26 @@ async function tabla(e:Entorno,p:Peticion,quien:Quien,t:Tabla,area:string):Promi
  entra(quien);const q=lee(p),h=await huellas(t,q);
  if(q.devuelve&&q.uno&&q.campos.some(f=>'hija' in f&&f.adentro))throw new NoSabe('only one, with an embed that must exist');
  if(q.devuelve)planea(t,q,()=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:()=>{}}),false);// what cannot be given back is refused before it is saved
+ const plano=planos(q.campos),k=t.clave[0]!,otra=(rows:Fila[]):Consulta=>({...q,filtros:[...q.filtros.filter(x=>x.en.length),{en:[],f:{columna:k,camino:[],op:'in',v:rows.map(f=>String(f[k]))}}],orden:[],tope:null,desde:0,cuenta:false,uno:false});
+ if(q.devuelve&&!plano&&m==='DELETE')throw new NoSabe('embeds in what was deleted');
+ if(q.devuelve&&!plano&&t.clave.length!==1)throw new NoSabe('embeds in what was saved with a key of two columns');
  const {dio,c}=await decide(e,area,quien,tablaDe,async c=>{
-  const w=await escribe(c,t,m,q,p.cuerpo,v=>({p:v,huella:h,quien,busca:tablaDe,toca:x=>{if(areaDeTabla(x.nombre)!==area)throw new NoSabe('a change that looks at another area');}}));
+  c.directo=true;const w=await escribe(c,t,m,q,p.cuerpo,v=>({p:v,huella:h,quien,busca:tablaDe,toca:x=>{if(areaDeTabla(x.nombre)!==area)throw new NoSabe('a change that looks at another area');}}));
   // As RETURNING: whoever does not see what is being saved does not save it either.
   if(q.devuelve&&m!=='DELETE')for(const f of w.filas)if(!await laVe(c,t,f))throw fuera(t);
-  if(q.uno&&q.devuelve)uno(w.filas);return w;
+  if(q.uno&&q.devuelve)uno(w.filas);
+  // And whatever cannot be answered, for any reason, is known here: with what was saved there is no going back.
+  if(q.devuelve&&!plano&&'paso' in await filasDe(e,t,otra(w.filas),quien,false,area,true))throw new Detenida();
+  return w;
  });
  let filas:Fila[]=[];
  if(q.devuelve&&dio.filas.length){
-  if(planos(q.campos)&&quien.rol==='service_role')filas=dio.filas.map(f=>Object.assign({},...q.campos.map(x=>'todo' in x?Object.fromEntries(Object.keys(t.columnas).map(k=>[k,f[k]])):{[(x as {k:string}).k]:f[(x as {columna:string}).columna]})));
-  else if(m==='DELETE')throw new NoSabe('embeds in what was deleted');
+  if(plano)filas=dio.filas.map(f=>Object.assign({},...q.campos.map(x=>'todo' in x?Object.fromEntries(Object.keys(t.columnas).map(k=>[k,f[k]])):{[(x as {k:string}).k]:f[(x as {columna:string}).columna]})));
   else{
-   if(t.clave.length!==1)throw new NoSabe('embeds in what was saved with a key of two columns');
-   const k=t.clave[0]!,again:Consulta={...q,filtros:[...q.filtros.filter(x=>x.en.length),{en:[],f:{columna:k,camino:[],op:'in',v:dio.filas.map(f=>String(f[k]))}}],orden:[],tope:null,desde:0,cuenta:false,uno:false};
-   const r=await filasDe(e,t,again,quien,false,null);if('paso' in r)throw new Detenida();filas=r.filas;
+   const r=await filasDe(e,t,otra(dio.filas),quien,false,null);if('paso' in r)throw new Detenida();filas=r.filas;
   }
  }
- const estado=m==='POST'?q.repetidas&&!dio.nuevas?200:201:q.devuelve?200:204;
+ const estado=m==='POST'?q.repetidas==='junta'&&!dio.nuevas?200:201:q.devuelve?200:204;
  return {...ok(estado,q.devuelve?q.uno?uno(filas):filas:undefined,{'content-range':`*/${q.cuenta?dio.filas.length:'*'}`}),guardo:!c.vacio,avisos:c.avisos.length>0};
 }
 async function base(e:Entorno,area:string,escribe:boolean,copias:readonly string[]):Promise<{paso:'base'|'yendo'}|null>{
@@ -122,7 +127,7 @@ async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Res
  if(typeof body!=='object'||!body||Array.isArray(body)||Object.keys(given).some(k=>!Object.hasOwn(f.args,k))||names.some(k=>!f.args[k]!.opcional&&!Object.hasOwn(given,k)))
   throw new Falla('PGRST202',`Could not find the function public.${name}(${Object.keys(given??{}).sort().join(', ')}) in the schema cache`,{status:404});
  for(const k of names)args[k]=valor(f.args[k]!.tipo,given[k]);
- if('escribe' in f){const antes=f.antes?await f.antes({lee:r=>leeFuera(e,r),llama:(n,a)=>llama(e,n,a)},args):null,{dio,c}=await decide(e,area.nombre,quien,tablaDe,async c=>{const v=await f.escribe(c,args,antes);if(!solo)recorta(name,f.filas!,(v??[]) as Fila[],q);return v;});return da(dio,{guardo:!c.vacio,avisos:c.avisos.length>0});}
+ if('escribe' in f){const antes=f.antes?await f.antes(e.ajeno??memoria(e),args):null,{dio,c}=await decide(e,area.nombre,quien,tablaDe,async c=>{const v=await f.escribe(c,args,antes);if(!solo)recorta(name,f.filas!,(v??[]) as Fila[],q);return v;});return da(dio,{guardo:!c.vacio,avisos:c.avisos.length>0});}
  const x:Lectura={db:e.db,quien,ahora:deMs((e.ahora??Date.now)()),huella:huellaDe,abre:async(t,rows)=>{
   const sellos:Sellado[]=[],out=rows.map(r=>{const o={...r};for(const c of t.selladas??[])if(o[c]!=null){sellos.push({en:o,k:c,tipo:t.columnas[c]!.tipo,tabla:t.nombre,columna:c,ref:o[c] as string,clave:claveDe(t,r)});o[c]=null;}return o;});
   await abre(()=>caja(e),sellos);return out;}};
@@ -130,11 +135,14 @@ async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Res
 }
 
 /** One request. Never throws: what cannot be done is an answer with its error, as from the API. */
-export async function atiende(e:Entorno,p:Peticion,quien:Quien,log:(line:string)=>void=console.error):Promise<Respuesta>{
+export async function atiende(e0:Entorno,p:Peticion,quien0:Quien,log:(line:string)=>void=console.error):Promise<Respuesta>{
  const what=/^rpc\/(\w+)$/.exec(p.ruta)?.[1],t=what?undefined:tablaDe(p.ruta),area=t&&areaDeTabla(t.nombre),shape=`${p.metodo} ${p.ruta}`;
+ const e:Entorno={...e0,ajeno:memoria(e0)},sabe=new Map<Tabla,Fila>(),quien:Quien={...quien0,sabe};
  try{
   if(what?!funcionDe(what):!t||!area)throw new NoSabe(p.ruta);
-  return what?await funcion(e,p,quien,what):await tabla(e,p,quien,t!,area!);
+  for(;;)try{return what?await funcion(e,p,quien,what):await tabla(e,p,quien,t!,area!);}
+  // Always before anything is saved.
+  catch(x){const falta=x instanceof Falta?x.tabla as Tabla:null;if(!falta?.sabe||sabe.has(falta))throw x;sabe.set(falta,await falta.sabe(e.ajeno!,quien));}
  }catch(x){
   // What is still in Supabase is never refused here.
   const mine=what?funcionDe(what)?.area.nombre:area;if(mine&&!(x instanceof Detenida)){const no=await base(e,mine,false,[]).catch(()=>null);if(no)return no;}

@@ -12,7 +12,7 @@ export type Columna={tipo:Tipo;nula:boolean;medida?:readonly [number,number?]};
 export type Fila=Record<string,unknown>;
 export type Rol='anon'|'authenticated'|'service_role';
 /** Who asks, already checked by the door (quien.ts). Only `service_role` is the site itself. */
-export type Quien={rol:Rol;persona:string|null;/** The account is closed. */cerrada?:boolean;/** Its second factor is missing. */sinFactor?:boolean};
+export type Quien={/** The answers of `sabe`, in this request. */sabe?:Map<Tabla,Fila>;rol:Rol;persona:string|null;/** The account is closed. */cerrada?:boolean;/** Its second factor is missing. */sinFactor?:boolean};
 /** Which rows. `true`: every one. `false`: none. `{owner_id:x}`: the ones with these values (a null matches nobody). And together: `$y`, all of them; `$o`, any; `$no`, the opposite;
  * `$es`, a column compared; `$hay`, there is a row in another table whose columns (`une`: theirs to ours) are the same and that `y` allows. */
 export type Regla=boolean|Fila|{$y:Regla[]}|{$o:Regla[]}|{$no:Regla}|{$es:[columna:string,signo:'nula'|'llena'|'='|'<>'|'<'|'<='|'>'|'>='|'en',valor?:unknown]}|{$hay:{tabla:string;une:Readonly<Record<string,string>>;y?:Regla}};
@@ -39,9 +39,12 @@ export type Tabla={
  /** What each one may touch, column by column, as the GRANT of the migrations. `anon` and `authenticated`: what is not said is refused. The site: everything, unless it is said. The comparator checks it against Postgres. */
  permisos?:Partial<Record<Rol,Permisos>>;
  /** Which rows `anon` and `authenticated` read, as the policies. Without it: none. */
- lee?:(q:Quien)=>Regla;
+ lee?:(q:Quien,s:Fila)=>Regla;
+ /** What those rules need to know of what is still in Supabase (which is my public profile, what moderation took down): asked once in each request, never for the site, and never kept. It is `s` above
+  * and below (misFichas and retirados, fuera.ts). */
+ sabe?:(x:Fuera,q:Quien)=>Promise<Fila>;
  /** The same for what they write; the new row has to fit too. */
- escribe?:(q:Quien,que:'insert'|'update'|'delete')=>Regla;
+ escribe?:(q:Quien,que:'insert'|'update'|'delete',s:Fila)=>Regla;
  /** The checks of the table: the name of the first one that fails. */
  revisa?:(f:Fila)=>string|null;
  /** What a BEFORE trigger did: gives the row that is saved, or throws Falla. `vieja` or `nueva` is null in an insert or a delete. */
@@ -80,7 +83,7 @@ export type Entorno={
  contacto?:D1Database;claves?:Keys|null;
  /** Supabase, for the mirror and the trip. */
  fuente?:{url:string;llave:string;/** The key of anybody. */publica?:string;fetcher:typeof fetch};
- ahora?:()=>number;
+ ahora?:()=>number;/** The questions of this request to Supabase. */ajeno?:Fuera;
 };
 export type {AvisoConLlave};
 

@@ -16,7 +16,7 @@ export const sentencias = (text) => text.replace(/^\s*--.*$/gm, "").split(/;\s*(
 export async function aplica(db, base, solo) { for (const f of readdirSync(`cloudflare/d1/${base}/migrations`).sort()) if (!solo || solo(f)) for (const s of sentencias(readFileSync(`cloudflare/d1/${base}/migrations/${f}`, "utf8"))) await db.prepare(s).run(); }
 /** `cambios`: [end of the file name, from, to]: the same code with a mistake, to see whether the tests notice. */
 export const plugin = (cambios = []) => ({ name: "prueba", setup(b) {
-  b.onLoad({ filter: /src\/lib\/datos\/.*\.ts$/ }, ({ path }) => {
+  b.onLoad({ filter: /(src\/lib\/datos\/.*|tests\/datos\/_prueba)\.ts$/ }, ({ path }) => {
     let contents = readFileSync(path, "utf8");
     if (path.endsWith("/registro.ts")) { const with2 = contents.replace(/(REGISTRO:readonly Area\[\]=\[[^\]]*)\]/, "$1,prueba]"); assert.notEqual(with2, contents); contents = `import {prueba} from ${JSON.stringify(join(process.cwd(), "tests/datos/_prueba.ts"))};${with2}`; }
     for (const [file, from, to] of cambios) if (path.endsWith(file)) { assert.ok(contents.includes(from), `${file}: "${from}" is not there`); contents = contents.replace(from, to); }

@@ -3,8 +3,9 @@ import {idDeAviso} from './avisos';
 import {Detenida,Falla,NoSabe} from './errores';
 import {columnaDe,Valores} from './filtros';
 import {abre,caja,guardaSellos,huellaDe,type Nuevo} from './sellos';
+import {memoria} from './fuera';
 import type {Sellado} from './lectura';
-import type {AvisoConLlave,Entorno,Fila,Quien,Tabla} from './tipos';
+import type {AvisoConLlave,Entorno,Fila,Fuera,Quien,Tabla} from './tipos';
 import {deMs,guarda,saca,valor,valorDe} from './valores';
 
 // Read, decide, and one step that saves everything or nothing (docs/infra/puerta-de-datos.md). It takes the place of `for update` and the advisory locks: every reading of a decision is read
@@ -26,6 +27,11 @@ export class Cambio{
  readonly marcas=new Set<string>();
  /** The account that is being deleted (`olvida`): its rows are waited for before the account goes. */
  persona:string|null=null;
+ /** The API changing a table by itself, not a function: to somebody with a session Postgres does not say which value was repeated or missing. */
+ directo=false;
+ private get calla(){return this.directo&&this.quien.rol!=='service_role';}
+ /** What is still in Supabase and the decision needs (a restriction of moderation, before saving): each thing is asked once in a request. */
+ get fuera():Fuera{return this.e.ajeno??=memoria(this.e);}
  constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,readonly busca:(n:string)=>Tabla|undefined){this.ahora=deMs(ms);}
  /** This moment plus or minus, as the tables keep it. */
  hace(ms:number){return deMs(this.ms-ms);}
@@ -81,7 +87,7 @@ export class Cambio{
   for(const r of t.relaciones??[]){
    if(r.uno)continue;const child=this.busca(r.tabla);if(!child||!r.alBorrar)throw new NoSabe(`deleting from ${t.nombre}, that has ${r.tabla}`);
    const rows=await this.filas(child,{[r.alla]:vieja[r.aqui]});if(!rows.length)continue;
-   if(r.alBorrar==='impide')throw new Falla('23503',`update or delete on table "${t.nombre}" violates foreign key constraint "${r.llave}" on table "${r.tabla}"`,{details:`Key (${r.aqui})=(${String(vieja[r.aqui])}) is still referenced from table "${r.tabla}".`});
+   if(r.alBorrar==='impide')throw new Falla('23503',`update or delete on table "${t.nombre}" violates foreign key constraint "${r.llave}" on table "${r.tabla}"`,{details:this.calla?`Key is still referenced from table "${r.tabla}".`:`Key (${r.aqui})=(${String(vieja[r.aqui])}) is still referenced from table "${r.tabla}".`});
    for(const row of rows)if(r.alBorrar==='borra')await this.borra(child,row);else await this.cambia(child,row,{[r.alla]:null});
   }
   await this.pone(t,vieja,null);
@@ -100,7 +106,7 @@ export class Cambio{
    if([...this.puestos.values()].some(p=>p.t===parent&&p.nueva?.[r.alla]===f[r.aqui]))continue;
    const v=guarda(columnaDe(parent,r.alla).tipo,f[r.aqui]);
    // Its own row may have changed in this step, but it is there: only that is asked.
-   if(!await this.hay(parent,r.alla,v))throw new Falla('23503',`insert or update on table "${t.nombre}" violates foreign key constraint "${r.llave}"`,{details:`Key (${r.aqui})=(${String(f[r.aqui])}) is not present in table "${r.tabla}".`});
+   if(!await this.hay(parent,r.alla,v))throw new Falla('23503',`insert or update on table "${t.nombre}" violates foreign key constraint "${r.llave}"`,{details:this.calla?`Key is not present in table "${r.tabla}".`:`Key (${r.aqui})=(${String(f[r.aqui])}) is not present in table "${r.tabla}".`});
   }
  }
  private async hay(t:Tabla,columna:string,v:unknown):Promise<boolean>{
@@ -116,9 +122,13 @@ export class Cambio{
   if(t.despues)await t.despues(vieja,nueva,this);
   return nueva??vieja!;
  }
+ /** Refuses a row whose key is already there. For a rule of `antes` that would be broken at the same time: Postgres names the key first. */
+ async llaveLibre(t:Tabla,f:Fila):Promise<void>{
+  if((await this.filas(t,Object.fromEntries(t.clave.map(c=>[c,f[c]])))).length)throw this.repetida(t,t.clave,f);
+ }
  private repetida(t:Tabla,cols:readonly string[],f:Fila|null){
   const name=cols.every(c=>t.clave.includes(c))&&cols.length===t.clave.length?t.pk??`${t.nombre}_pkey`:Object.entries(t.unicas??{}).find(([,c])=>c.length===cols.length&&c.every(x=>cols.includes(x)))?.[0]??`${t.nombre}_${cols.join('_')}_key`;
-  return new Falla('23505',`duplicate key value violates unique constraint "${name}"`,{details:f?`Key (${cols.join(', ')})=(${cols.map(c=>String(f[c])).join(', ')}) already exists.`:null});
+  return new Falla('23505',`duplicate key value violates unique constraint "${name}"`,{details:f&&!this.calla?`Key (${cols.join(', ')})=(${cols.map(c=>String(f[c])).join(', ')}) already exists.`:null});
  }
 
  /** Whether what was read is still so. A "no" decided over something that changed meanwhile is not a "no": the same request, sent twice at once, gets the answer of the first. */
@@ -174,7 +184,10 @@ export class Cambio{
    if(/lo_leido_cambio/.test(m)){const {results}=await db.prepare('select estado from datos_areas where area=?1').bind(this.area).all<{estado:string}>();if(results[0]?.estado!=='d1')throw new Detenida();return false;}
    const u=/UNIQUE constraint failed: ([\w., ]+)/.exec(m);
    if(u){const cols=u[1]!.trim().split(/,\s*/).map(x=>x.split('.')),t=[...tablas.keys()].find(x=>x.en===cols[0]![0]);
-    if(t){const names=cols.map(c=>c[1]!.replace(/_h$/,x=>t.huellas?.includes(c[1]!.slice(0,-2))?'':x)),h=how.find(x=>x?.t===t);throw this.repetida(t,names,h?.filas.length===1?h.filas[0]!:null);}}
+    if(t){const names=cols.map(c=>c[1]!.replace(/_h$/,x=>t.huellas?.includes(c[1]!.slice(0,-2))?'':x)),h=how.find(x=>x?.t===t),f=h?.filas.length===1?h.filas[0]!:null,nuevas=tablas.get(t)!.nuevas,all=Object.keys(t.columnas).flatMap(c=>t.huellas?.includes(c)?[c,`${c}_h`]:[c]);
+     // Two keys at once: as Postgres, the one of the table is named first.
+     const {results}=nuevas.length&&!names.every(n=>t.clave.includes(n))?await db.prepare(`select 1 from json_each(?1) j join ${t.en} t on ${t.clave.map(c=>`t.${c}=j.${at(all.indexOf(c))}`).join(' and ')} limit 1`).bind(json(nuevas)).all():{results:[]};
+     throw this.repetida(t,results.length?t.clave:names,f);}}
    throw e;
   }
  }

@@ -51,7 +51,7 @@ export function columnasDe(t:Tabla,a:string,campos:readonly Campo[],filtros:Nive
    pasos.push((v,o)=>{o[f.k]=v[i]==null?null:text?v[i]:JSON.parse(v[i] as string);});continue;
   }
   const {r,t:child}=relacionDe(t,f.hija,f.pista,c.busca),b=`t${++n.n}`,own=deAdentro(filtros,f);puede(t,c.quien,'select',r.aqui);if(!child.fuera)puede(child,c.quien,'select',r.alla);
-  if(child.fuera){
+  if(child.fuera){c.toca(child);
    if(!r.uno||own.length)throw new NoSabe(`narrowing ${t.nombre} by ${f.hija}, that is in another place`);
    const pide=pideDe(child,f.campos),i=add(`${a}.${r.aqui}`);pasos.push((v,o,l)=>{o[f.k]=null;if(v[i]!==null)l.ajenos.push({en:o,k:f.k,t:child,alla:r.alla,valor:v[i] as string,pide});});continue;
   }

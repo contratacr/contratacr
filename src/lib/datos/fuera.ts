@@ -1,6 +1,6 @@
 import {Detenida,NoSabe} from './errores';
 import type {Campo} from './peticion';
-import {columnas,type Entorno,type Fila,type Quien,type Tabla} from './tipos';
+import {columnas,type Entorno,type Fila,type Fuera,type Quien,type Tabla} from './tipos';
 
 // People whose truth is still in Supabase, seen from a table that is already here: `professionals(slug,profiles(full_name,is_disabled))`. They are asked there, at that moment, with one question for
 // each embed whatever the number of rows: whether an account is closed or banned is never read from a copy. When their area comes here, their definition moves to it and this file goes away.
@@ -51,4 +51,17 @@ export async function trae(e:Entorno,all:readonly Ajeno[],quien:Quien):Promise<v
   }
   for(const a of g)a.en[a.k]=found.get(a.valor)??null;
  }));
+}
+
+/** What a request asks of Supabase, each thing once although it is decided several times. */
+export function memoria(e:Entorno):Fuera{
+ const m=new Map<string,Promise<unknown>>(),una=<T>(k:string,f:()=>Promise<T>)=>{let p=m.get(k) as Promise<T>|undefined;if(!p)m.set(k,p=f());return p;};
+ return {lee:r=>una(r,()=>lee(e,r)),llama:(n,a)=>una(`${n} ${JSON.stringify(a)}`,()=>llama(e,n,a))};
+}
+/** For `sabe` of a table: the public profiles of who asks. */
+export const misFichas=async(x:Fuera,q:Quien):Promise<string[]>=>q.persona?(await x.lee(`professionals?select=id&profile_id=eq.${q.persona}`)).map(r=>String(r.id)):[];
+/** And what moderation took down of a kind (content_is_held). There are few; with more than these, nothing is answered. */
+export async function retirados(x:Fuera,kind:string):Promise<string[]>{
+ const out:string[]=[];for(let i=0;i<5;i++){const r=await x.lee(`moderation_holds?select=target_id&target_type=eq.${encodeURIComponent(kind)}&active=is.true&order=target_id&limit=1000&offset=${i*1000}`);out.push(...r.map(y=>String(y.target_id)));if(r.length<1000)return out;}
+ throw new Detenida('Too many things taken down');
 }

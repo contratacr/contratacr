@@ -9,6 +9,9 @@ export class NoSabe extends Falla{constructor(que:string){super('DATOS1',`The da
 /** The area is somewhere else, or on its way. */
 export class Detenida extends Falla{constructor(que='This area is moving. Try again in a few seconds.'){super('DATOS2',que,{status:503});}}
 
+/** A rule needs an answer of Supabase (`sabe` of a table): it is asked, and the request begins again. Before anything is saved. */
+export class Falta extends Error{constructor(readonly tabla:unknown){super('datos: a rule without what it has to know');}}
+
 /** What the log may say of an error: never something that somebody wrote, which the messages of JavaScript and of SQLite may quote. */
 export const razon=(x:unknown):string=>x instanceof Falla?x.message.slice(0,200):x instanceof Error?/^datos: /.test(x.message)?x.message.slice(0,200):`${x.name}${/(?:constraint failed|no such \w+): [\w., ]+|D1_ERROR(?=: (?!.*(?:constraint|no such)))/.exec(x.message)?.[0]?.replace(/^/,' ')??''}`:'failed';
 

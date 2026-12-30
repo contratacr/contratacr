@@ -1,6 +1,6 @@
 import type {Cambio} from './decidir';
 import {Falla,NoSabe} from './errores';
-import {columnaDe,deRegla,puede,Valores} from './filtros';
+import {columnaDe,deRegla,puede,sabe,Valores} from './filtros';
 import {donde,type Contextos} from './lectura';
 import type {Consulta} from './peticion';
 import type {Fila,Regla,Tabla} from './tipos';
@@ -29,8 +29,8 @@ async function cumple(c:Cambio,t:Tabla,r:Regla,f:Fila):Promise<boolean|null>{
 }
 const cabe=async(c:Cambio,t:Tabla,r:Regla,f:Fila)=>await cumple(c,t,r,f)===true;
 /** Whether who asks will see the row as it will be. Postgres asks for it whenever the change also reads: it has a filter, or gives back what it saved. */
-export const laVe=async(c:Cambio,t:Tabla,f:Fila)=>c.quien.rol==='service_role'||cabe(c,t,t.lee?.(c.quien)??false,f);
-const regla=(c:Cambio,t:Tabla,que:'insert'|'update'|'delete'):Regla=>c.quien.rol==='service_role'?true:t.escribe?.(c.quien,que)??false;
+export const laVe=async(c:Cambio,t:Tabla,f:Fila)=>c.quien.rol==='service_role'||cabe(c,t,t.lee?.(c.quien,sabe(t,c.quien))??false,f);
+const regla=(c:Cambio,t:Tabla,que:'insert'|'update'|'delete'):Regla=>c.quien.rol==='service_role'?true:t.escribe?.(c.quien,que,sabe(t,c.quien))??false;
 export const fuera=(t:Tabla)=>new Falla('42501',`new row violates row-level security policy for table "${t.nombre}"`);
 
 export type Escrito={filas:Fila[];nuevas:number};

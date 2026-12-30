@@ -1,6 +1,6 @@
-import {Falla,NoSabe} from './errores';
+import {Falla,Falta,NoSabe} from './errores';
 import type {Filtro} from './peticion';
-import type {Permisos,Quien,Regla,Tabla} from './tipos';
+import type {Fila,Permisos,Quien,Regla,Tabla} from './tipos';
 import {guarda,listaDe,valor} from './valores';
 
 // A filter of the API as a condition of SQLite. Every value is a parameter; the names come from the definition of the table, never from the request.
@@ -97,9 +97,11 @@ export function condicion(t:Tabla,a:string,f:Filtro,c:Contexto):string{
  throw new NoSabe(`${f.op} of ${tipo}`);
 }
 
+/** What the rules of a table have to know (Tabla.sabe). */
+export function sabe(t:Tabla,q:Quien):Fila{if(!t.sabe)return {};const s=q.sabe?.get(t);if(!s)throw new Falta(t);return s;}
 /** What a person sees of a table. */
 export function permiso(t:Tabla,a:string,c:Contexto):string|null{
- puede(t,c.quien,'select');return c.quien.rol==='service_role'?null:deRegla(t,a,t.lee?.(c.quien)??false,c);
+ puede(t,c.quien,'select');return c.quien.rol==='service_role'?null:deRegla(t,a,t.lee?.(c.quien,sabe(t,c.quien))??false,c);
 }
 type Otras={p:Valores;busca:Contexto['busca'];toca:Contexto['toca']};
 const SIGNOS:Record<string,string>={'=':'=','<>':'<>','<':'<','<=':'<=','>':'>','>=':'>='};
