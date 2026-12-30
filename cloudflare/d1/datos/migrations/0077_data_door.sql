@@ -3,6 +3,8 @@
 
 -- `base` Supabase. `yendo` nobody writes, its rows are coming. `d1` here. `volviendo` nobody writes, the last changes are going back. `paso`: where that trip is (src/lib/datos/pase.ts).
 create table datos_areas(area text primary key,estado text not null default 'base' check(estado in('base','yendo','d1','volviendo')),desde integer not null default 0,paso text,aviso text) without rowid;
+-- The mark is written by hand: only the trip itself skips a step. From `yendo` straight to `volviendo` a half copied area would be read; from `d1` to `base`, what Supabase does not have yet would be lost.
+create trigger datos_areas_orden before update of estado on datos_areas when old.estado||'>'||new.estado in('base>d1','base>volviendo','yendo>volviendo','d1>base','d1>yendo') begin select raise(abort,'not a step of this trip');end;
 
 -- Rows that Supabase does not have yet as they are here. The row is read when it is sent. `v`: once more for each change.
 create table datos_espejo(tabla text not null,clave text not null,v integer not null default 1,at integer not null,intentos integer not null default 0,primary key(tabla,clave)) without rowid;

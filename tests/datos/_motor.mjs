@@ -43,6 +43,8 @@ export async function motor({ cambios = [], fuente = null } = {}) {
   // The copies that are read, and everything from the door on.
   await aplica(datos, "datos", (f) => /^000[1-4]_/.test(f) || Number(f.slice(0, 4)) >= 77 || copias.some((c) => f.startsWith(c))); await aplica(contacto, "contacto", (f) => Number(f.slice(0, 4)) >= 11);
   for (const s of sentencias(PRUEBA)) await datos.prepare(s).run();
+  // The tests put an area where they want it; the order of the steps has its own test.
+  await datos.prepare("drop trigger datos_areas_orden").run();
   const llama = async (que, args = [], mas = {}) => (await (await mf.dispatchFetch("http://datos/", { method: "POST", body: JSON.stringify({ que, args, ...mas }) })).json());
   const claro = async (...a) => { const r = await llama(...a); if (r.fallo) throw new Error(r.fallo); return r.v; };
   const filas = async (sql, ...v) => (await datos.prepare(sql).bind(...v).all()).results;

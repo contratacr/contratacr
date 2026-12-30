@@ -7343,3 +7343,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Mi negocio, Inventario: la lista abre; crear un borrador, cambiarlo, publicarlo y marcarlo como vendido.
 - [ ] Con una pantalla abierta desde antes de publicar esta versión, guardar un cambio sigue funcionando.
 - [ ] Con una cuenta que no es del equipo, mientras Mi negocio esté cerrado: `/api/negocio/anuncios?vertical=vehiculos` contesta 404.
+
+### Puerta de datos: motor sobre D1, apagado (2026-12-30)
+
+- [ ] Con todo apagado no cambia nada: Mis listas crea, comparte y borra como antes.
+- [ ] En test, antes de pasar un área: aplicar la 987, pasar `listas` a `d1` y ver en Supabase la misma lista con el área cerrada.
+- [ ] Con `listas` en `d1`: crear, agregar, compartir, abrir el enlace sin sesión y borrar. Con dos pestañas, la segunda dice que recargue.
+- [ ] Regresar a `base`: las listas siguen iguales y se pueden cambiar.
+- [ ] Borrar una cuenta de prueba que tenga una lista compartida: el enlace deja de abrir.

@@ -89,6 +89,13 @@ test("there and back with the real 987: every row, the codes, the numbers, and n
   assert.equal((await m.contacto.prepare("select count(*) n from datos_sellados where tabla='dir_saved_lists'").all()).results[0].n, 0);
   await m.llama(null, [], { ms: 0 });
 });
+test("the mark written by hand: only the steps of a trip, and one that is on its way can be stopped", async () => {
+  const guard = /create trigger datos_areas_orden[^\n]*end;/.exec(read("cloudflare/d1/datos/migrations/0077_data_door.sql"))[0], put = (e) => m.datos.prepare("update datos_areas set estado=?1,desde=0,paso=null where area='listas'").bind(e).run().then(() => "ok", () => "no"), from = async (e, to) => { await m.datos.prepare("drop trigger if exists datos_areas_orden").run(); await m.estado("listas", e); await m.datos.prepare(guard).run(); return put(to); };
+  try { for (const [a, b, r] of [["base", "yendo", "ok"], ["d1", "volviendo", "ok"], ["volviendo", "base", "ok"], ["yendo", "d1", "ok"], ["base", "d1", "no"], ["base", "volviendo", "no"], ["yendo", "volviendo", "no"], ["d1", "base", "no"], ["d1", "yendo", "no"]]) assert.equal(await from(a, b), r, `${a} > ${b}`); } finally { await m.datos.prepare("drop trigger if exists datos_areas_orden").run(); }
+  const now = async () => (await m.filas("select estado,paso from datos_areas where area='listas'"))[0], closed = async () => (await pg.query("select cerrada c from datos_tablas where tabla='dir_saved_lists'")).rows[0].c;
+  await m.estado("listas", "yendo"); await m.claro("minuto", [], { ms: 1 }); assert.deepEqual([(await now()).estado, await closed()], ["yendo", true]);
+  await m.datos.prepare("update datos_areas set paso='cancela' where area='listas'").run(); await m.claro("minuto", [], { ms: 2 }); assert.deepEqual([await now(), await closed()], [{ estado: "base", paso: null }, false]); assert.equal((await m.filas(`select count(*) n from datos_${L}`))[0].n, 0); await m.llama(null, [], { ms: 0 });
+});
 test("the notices of the engine are given by avisar, and taken away only then", async () => {
   await m.estado("prueba", "d1"); const areas = app.AREAS; areas.prueba = { tablas: ["zz_padre"], funciones: { zz_toma: "escribe" } };
   try { await db().from("zz_padre").insert({ id: uid(82_000), owner_id: ANA }); assert.equal((await db().rpc("zz_toma", { p_id: uid(82_000), p_n: 1, p_quien: "a" })).error, null); } finally { delete areas.prueba; }

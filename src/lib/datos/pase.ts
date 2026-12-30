@@ -7,6 +7,7 @@ import {claveDe} from './decidir';
 
 // The trip of an area (docs/infra/puerta-de-datos.md). Somebody writes `yendo` or `volviendo` in datos_areas; each minute this does a part, and it goes on where it was.
 //  yendo      Supabase closes its tables (987), its rows come here by pages, they are counted, and `d1`.
+//             With `paso` = 'cancela', back to `base` without having moved.
 //  volviendo  nobody writes; what waits is sent, Supabase opens its tables, and `base`. Nothing is copied: the mirror already has everything. The rows here are deleted.
 
 const PAGINA=500,ESPERA_MS=15_000;
@@ -52,6 +53,8 @@ export async function viaja(e:Entorno,partes=10):Promise<{area:string;estado:Est
     if(!await reflejaTodo(e)||await quedan(e.db,tablas.map(t=>t.nombre)))throw new Error('there are rows that Supabase has not taken');
     await cierra(e,a.area,false);await set('base',null,null,now);await vacia(e,tablas);out.push({area:a.area,estado:'base'});continue;
    }
+   // Somebody changed their mind on the way: Supabase never stopped being the good one.
+   if(a.paso==='cancela'){await cierra(e,a.area,false);await set('base',null,null,now);await vacia(e,tablas);out.push({area:a.area,estado:'base'});continue;}
    // The door believes "it is in Supabase" for ten seconds: before that nobody may find it here.
    const espera=!a.desde||now-a.desde<ESPERA_MS;
    if(!tablas.length)throw new Error('the engine does not know this area');
