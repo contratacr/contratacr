@@ -352,3 +352,7 @@ La vista del cliente (`QuoteDetailModal` con role=client) usa `BotonDescargarCot
 - Saludo OAuth sin nombre: no derivar nombres del correo ni guardar el alias privado como nombre; avatar neutro y saludo genérico. Pruebas en `scripts/verify-public-display-names.mjs`, incorporadas al contrato rápido de CI.
 - Nombres públicos: criterio compartido en perfiles, reseñas, chat, empleos, promociones y exportaciones. Conservar nombres comerciales y estructuras ambiguas; los datos de identidad y el padrón no se sobrescriben. Cotizaciones descargadas usan `professional_name` de la API; el documento no repite el nombre legal del emisor debajo del público.
 - Rondas previas confirmadas: Regression Tests 39006959945, Mobile Native Regression 39006966502 y Cloudflare Compatibility 39006966491 finalizaron con éxito antes de estos ajustes.
+
+## Pruebas de código repartidas (2026-12-30)
+
+En la corrida completa, las pruebas del asistente, de `tests/direct-chat` y de `tests/pro-core` se reparten entre los diez grupos con `--test-shard`: cada archivo corre una sola vez y no diez. No necesitan la base de cada grupo. En un push hay un solo grupo y corre todas. Las que miden tiempo siguen corriendo en todos.
