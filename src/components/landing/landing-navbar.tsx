@@ -24,7 +24,7 @@ import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useC
 import { soltarFoco } from "@/lib/soltar-foco";
 import { Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
-  Briefcase, LayoutGrid, Wrench,
+  Briefcase, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
   HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser, Tag } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
@@ -1380,7 +1380,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const filasDelMenu = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const nav = filasDelMenu.current;
-    if (nav) nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
+    if (!nav) return;
+    nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
+    nav.style.setProperty("--titulos", String(nav.querySelectorAll(".ccr-menu-titulo").length));
   });
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
@@ -3021,6 +3023,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
             </div>
             <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pt-1">
               <nav ref={filasDelMenu} data-menu-filas className="flex flex-col">
+                {/* Home, what is yours, what you browse and the rest (2026-12-30). */}
+                {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
+                <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
+                  <DrawerIcon><Home /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
+                </Link>
                 {user ? (
                   <>
                     <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account>
@@ -3049,21 +3057,25 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     )}
                   </>
                 ) : null}
-                {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
-                <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
-                  <DrawerIcon><Home /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
-                </Link>
+                {user && (
+                  <Link href="/mensajes" onClick={cerrarCajon} className={claseCajon("/mensajes")}>
+                    <DrawerIcon><Mail /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Messages" : "Mensajes"}</span>
+                  </Link>
+                )}
+                {user && drawerManagesBusiness && (
+                  <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
+                    <DrawerIcon><Store /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
+                  </Link>
+                )}
+                <p className="ccr-menu-titulo">{t("menuExplore")}</p>
                 {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
                     assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
-                  <DrawerIcon><LayoutGrid /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{t("categories")}</span>
+                  <DrawerIcon><Search /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{t("menuSearch")}</span>
                 </Link>
-                <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
-                    <DrawerIcon><ClipboardList /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
-                  </Link>
                 {/* Desde el menú flotante (30-sep-2026) Proyectos, Promociones y
                     Empleos viven aquí también en la app: abajo quedan buscar,
                     el asistente, crear, notificaciones y el panel. */}
@@ -3077,6 +3089,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
                 </Link>
+                <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
+                    <DrawerIcon><ClipboardList /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
+                  </Link>
+                <p className="ccr-menu-titulo">{t("menuMore")}</p>
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
                 {/* Pro on (test, owner 2026-12-10, «que se abra como Servicios»): Herramientas opens its own page, where the free
                     tools and «ContrataCR Pro» are shown together with the same rows. Production keeps the unfolding list. */}
@@ -3122,18 +3139,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <DrawerIcon><Sparkles /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{t("assistant")}</span>
                   </button>
-                )}
-                {user && (
-                  <Link href="/mensajes" onClick={cerrarCajon} className={claseCajon("/mensajes")}>
-                    <DrawerIcon><Mail /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Messages" : "Mensajes"}</span>
-                  </Link>
-                )}
-                {user && drawerManagesBusiness && (
-                  <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
-                    <DrawerIcon><Store /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
-                  </Link>
                 )}
                 <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
 
