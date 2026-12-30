@@ -518,11 +518,15 @@ let CATEGORY_CATALOG_OVERRIDES = new Map<string, { label?: string; labelEn?: str
 let CATEGORY_FEATURE_OVERRIDES = new Map<string, { esSalud?: boolean; supportsVideoconsulta?: boolean; isHidden?: boolean }>();
 let CUSTOM_CATEGORY_GROUPS: { id: string; label: string; labelEn?: string; iconKey?: string; sortOrder?: number; isHidden?: boolean }[] = [];
 const customListeners = new Set<() => void>();
+let version = 0;
+/** Another number each time the catalogue is set: what was read with the last one is of no use. */
+export const versionDelCatalogo = (): number => version;
 
 export function setCategoryFeatureOverrides(
   list: { id: string; esSalud?: boolean; supportsVideoconsulta?: boolean; isHidden?: boolean }[],
   silencioso = false,
 ): void {
+  version++;
   CATEGORY_FEATURE_OVERRIDES = new Map(
     list
       .filter((c) => c && c.id)
@@ -596,6 +600,7 @@ export function setCustomCategories(
     });
   }
   CATEGORY_FEATURE_OVERRIDES = mergedFeatureOverrides;
+  version++;
   if (!silencioso) avisarCambioDeCatalogo();
 }
 

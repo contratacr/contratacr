@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {conCambiosPuestos} from '@/lib/asistente/dato-corregido';
 import {conNumeros} from '@/lib/asistente/cuenta-en-el-texto';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
@@ -9,7 +10,6 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
  * without the last thing they said, or added the expenses to what came in. As in cuenta-en-el-texto.ts: every number needs its place, or there is no answer. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 const D='#(\\d+(?:\\.\\d+)?)',IVA=/\b(?:iva|vat|(?:sales )?tax|impuesto)\b/;
 const DIA='(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|(?:mon|tues|wednes|thurs|fri|satur|sun)day)';
 const raiz=(w:string)=>w.replace(/(?:es|s)$/,'').slice(0,7);

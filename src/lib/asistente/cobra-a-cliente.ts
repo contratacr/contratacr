@@ -1,9 +1,11 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 /**
  * «QUIERO COBRARLE A UN CLIENTE» (27-Dec-2026, round 89). It opens a quote like «quiero hacer una cotización»: without the word, it was not understood, and
  * the work told next («corte de zacate 25 mil») was taken as a search. Nothing here says how much to charge. Rules only, pure.
  * 'abre': they are going to give a price. 'pregunta': they ask how much to charge; it is a quote only once they say an amount.
  */
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9%$₡.,]+/g,' ').replace(/[.,]+(?=\s|$)/g,'').trim();
+const llano=unaVezPorTexto((x:string)=>sinComillas(x).replace(/[^a-z0-9%$₡.,]+/g,' ').replace(/[.,]+(?=\s|$)/g,'').trim(),200);
 const CLIENTE='(?:(?:un|una|mi|el|la|otro|otra|este|esta) (?:client[ea]|senora?|muchach[oa]|vecin[oa])|unos clientes|mis clientes|(?:a|an|my|the|this|another) (?:new )?(?:client|customer|homeowner))',TRABAJO='(?:(?:un|una|el|este|mi|otro) (?:trabajo|trabajito|brete|chamba|proyecto)|(?:a|an|the|this|my|some) (?:small |big )?(?:job|work|project))';
 const VOY='(?:hola|buenas|hi|hello|hey|ok|pues|bueno|mae|yo|es que|ayudeme a|ayudame a|me ayuda a|help me|i|im|ive|le|quiero|quisiera|necesito|ocupo|tengo que|debo|voy a|vamos a|me toca|como|need|want|have|got|would like|going|gonna|wanna|to) ',POR='(?: (?:por|para|de|for|on) (.{3,80}))?';
 const ABRE=[

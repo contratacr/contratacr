@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {CADA,TODO,cadaOTodo,loDelCliente} from '@/lib/asistente/renglon-dudoso';
@@ -13,7 +14,6 @@ import {cuentaDeLaCharla} from '@/lib/asistente/cuenta-de-la-charla';
  */
 type L='es'|'en';
 export type CasoDeCotizacion={caso:string;texto:string;/** One question, with its two answers. */chips?:string[]};
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const TOTAL:Record<L,string>={es:'cuánto es el total',en:'how much is the total'};
 const PIDE=/\b(?:cuant[oa]s?|total|suma\w*|how much|whats|what (?:do|does|is)|add (?:it|them) up)\b/;
 /** «Marta 5 horas y Julio 3 horas», with one rate for each hour: the hours of all of them. */

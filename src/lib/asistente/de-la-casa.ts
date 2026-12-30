@@ -1,11 +1,12 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {plegado,cifra} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 /**
  * OF THE HOUSE, WITH NO MODEL (round 124): what is left of a salary after the expenses they told (it was read as a quote for a client, and the expenses were
  * added to the salary), cooked food in the fridge, what a fraction is for a child, and the note for the school of a child who was sick. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`"¿?¡!]/g,'').replace(/\s+/g,' ').trim();
-const cifra=(v:number,l:L)=>{const [e,d]=(Math.round(v*100)/100).toFixed(2).split('.') as [string,string];return `${e.replace(/\B(?=(\d{3})+$)/g,l==='es'?'.':',')}${d==='00'?'':`${l==='es'?',':'.'}${d}`}`;};
+const llano=unaVezPorTexto((x:string)=>plegado(x).replace(/['’´`"¿?¡!]/g,'').replace(/\s+/g,' ').trim(),200);
 
 // ---- What is left of a salary. Each part of each message is read alone: income, an expense with its name, a discount of the Caja, or something bought once.
 const GANA=/\b(?:gano|ganamos|me pagan|mi (?:salario|sueldo) es(?: de)?|i (?:make|earn)|my (?:salary|income) is)\b/,TAMBIEN_GANA=/\b(?:gana|makes|earns|comision\w*|extras?|bono)\b/,TEMA=/\b(?:presupuesto|budget|ahorr\w*|sav(?:e|ing)|gast\w*|spend\w*|(?:me|nos) (?:queda|alcanza|sobra)\w*|left over|is left|whats left|do i have left)\b/;

@@ -4,6 +4,7 @@
  * the message with what came before and CHOOSES a number of this closed list, or 0. It never writes: the text is the one of
  * respuestas-verificadas.ts, or the one the other readers already give (temas.ts, dudas-del-uso.ts). With no model nothing is chosen.
  */
+import {palabras as llano} from '@/lib/asistente/plegar';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
 import {respuestaDelTema,type Quien} from '@/lib/asistente/temas';
 import {comienzo,ES_DEL_TRABAJO,IR,RUTAS as R,VERIFICADAS} from '@/lib/asistente/respuestas-verificadas';
@@ -64,7 +65,6 @@ const DE_LO_MISMO=/^(?:(?:y|and|pero|but|so|entonces) )*(?:(?:can|could|does|do|
 /** «On the beach»: of what they are telling, not a beach to visit. */
 const EN_SU_SITIO=/^(?:(?:y|and|es|seria|its|it is) )*(?:en|on|at|in) (?:the |la |el |una? |a |mi |my )?(?:beach|playa|jardin|garden|patio|backyard|yard|finca|farm|terraza|terrace|salon|iglesia|church|oficina|office|cochera|garage)$/;
 const PIDE_ALGO=/\b(?:busco|buscamos|ocupo (?:un|una|a|alguien|que|quien)|ocupamos|necesito (?:un|una|a|alguien|que|quien)|necesitamos|quien (?:me |hace|arregla|repara|vende|instala)|recomiend\w*|cerca de|looking for|i need (?:a|an|some|someone)|find me|who (?:can|does|fixes)|near me|where can i (?:get|buy|find|eat)|cuanto (?:cuesta|vale|cobran)|how much (?:is|does|do|for))\b/;
-const llano=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const PREGUNTA_SUELTA=/^(?:(?:y|and|pero|but|entonces|so|bueno|ok) )*(?:que|como|cuando|cuant[oa]s?|donde|adonde|cual|puedo|se puede|tienen|si|sera|a cuant[oa]s|me puede|what|how|when|where|which|why|por que|can|could|do|does|is|are|should|will|if)\b/;
 export type Flojo='no_supo'|'repite'|'suelta'|'ficha';
 /** What a search answers when there is nothing (more): said twice it is still the answer. */

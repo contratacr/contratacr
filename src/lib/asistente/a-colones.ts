@@ -2,10 +2,10 @@
  * DOLLARS TO COLONES, AFTER THEIR OWN ACCOUNT (round 122). With the rate they say, never one of our own; without it, it is asked. The amount is the
  * total written above, or the one they dictated; when it cannot be added for sure, the total is asked. «Y súmele el IVA» goes on from there. Pure.
  */
+import {plegado as llano,cifra} from '@/lib/asistente/plegar';
 import {enDosMonedas} from '@/lib/asistente/cuenta-mixta';
 type L='es'|'en';
 type Turno={role:string;content:string};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const PIDE=/\b(?:a|en|to|in|into) colones\b/,NO_ES=/\b(?:pag\w*|cobr\w*|pay|paid|charge\w*)(?: \w+)? (?:en|in) colones\b/,IVA=/\b(?:iva|vat|tax|impuesto)\b/;
 /** Something else is changed in the same breath («y quite los escombros», «más el envío», «con 10 % de descuento»). The 13 % of IVA is not that. */
 const DEL_IVA=/(?:\b(?:mas|plus|sume\w*|add|agreg\w*|con|with) )?(?:\b(?:el|the) )?(?:13 ?% )?(?:\bde )?\b(?:iva|vat|tax|impuesto)\b(?: (?:del |of )?13 ?%)?/g,OTRO_CAMBIO=/\b(?:quit\w*|saque\w*|sin (?:el|la|los|las)|remove|take (?:out|off)|without|descuent\w*|discount|rebaj\w*|mas|plus|sumele|agreg\w*|add|incluy\w*|include|menos|less|off)\b|%/;
@@ -13,7 +13,6 @@ const cambia=(x:string)=>OTRO_CAMBIO.test(llano(x).replace(DEL_IVA,' '));
 const MARCA={es:'En colones, con el tipo de cambio de ₡',en:'In colones, at the rate of ₡'},FALTA_TASA=/(?:¿A cuánto quiere el tipo de cambio\?|What exchange rate do you want to use\?|Cuando tenga el tipo de cambio|When you have the rate)/,FALTA_TOTAL=/(?:necesito el total en dólares|I need the total in dollars)/;
 /** «1,200», «1.200», «347.80»: three digits after a mark are thousands. */
 const num=(x:string)=>Number(x.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'));
-const cifra=(v:number,l:L)=>{const [e,d]=(Math.round(v*100)/100).toFixed(2).split('.') as [string,string];return `${e.replace(/\B(?=(\d{3})+$)/g,l==='es'?'.':',')}${d==='00'?'':`${l==='es'?',':'.'}${d}`}`;};
 const colon=(v:number,l:L)=>cifra(Math.round(v),l);
 /** The rate they say: «a 505», «use 498», «el tipo de cambio póngalo en 505», or the number alone. */
 function tasaDe(x:string,/** The question that was just asked. */ult=''):number|null{

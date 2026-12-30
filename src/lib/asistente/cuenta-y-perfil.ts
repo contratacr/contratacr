@@ -1,10 +1,12 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras} from '@/lib/asistente/plegar';
 import type {Clave} from '@/lib/asistente/temas';
 /**
  * THE PLAIN QUESTIONS ABOUT ONE'S OWN PROFILE (26-Dec-2026, round 55): how long until it shows, how one knows, what is reviewed, how it comes back, and
  * a second phone number. They named no service and got «I did not get that», or the category of a word in passing («telefono» is phone repair).
  * It returns the key of a fixed answer (temas.ts). Rules only, pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bq\b/g,'que');
+const fold=unaVezPorTexto((t:string)=>palabras(t).replace(/\bq\b/g,'que'),200);
 const COSA='(?:perfil|cuenta|registro|negocio|local|empresa|tienda|profile|account|business|shop|listing|registration)',MIO=new RegExp(`\\b(?:mi|my|el|la|the|un|una|a) (?:\\w+ )?${COSA}\\b`),NEGOCIO=/\b(?:negocio|local|empresa|tienda|business|shop|listing)\b/;
 const APRUEBA=/\b(?:aprob\w*|aprueb\w*|acept(?:en|an|ar\w*)|verifi\w*|approv\w*|accept(?:ed|s)?|verif\w*|review(?:ed)?|publi(?:quen|can|cado|shed)|go live|goes live|live|sal(?:e|ga|ir|go)|aparec\w*|aparezc\w*|show(?:s| up)?|visible)\b/;
 const PLAZO=/\b(?:cuant[oa]s? (?:tiempo |dias |horas )?(?:dur\w*|tard\w*|demor\w*|falta|se)|cuanto tiempo|en cuanto tiempo|cuando (?:me |lo |la |se )?|cuant[oa]s (?:dias|horas)|tarda\w*|dura\w*|how long|when (?:will|does|do|is)|how many (?:days|hours)|how soon|todavia no|aun no|not (?:yet|showing)|still not|no (?:sal[eg]\w*|aparec\w*|aparezc\w*))\b/;

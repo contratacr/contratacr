@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {categoriaDe} from '@/lib/asistente/tools/buscar/entender';
 import {pidePrecio} from '@/lib/asistente/limites';
 
@@ -6,7 +7,6 @@ import {pidePrecio} from '@/lib/asistente/limites';
  * another name of construction in the catalogue, and a person looking for a painter got the price of building a house. Pure.
  */
 type L='es'|'en';
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const MANO=/\b(?:(?:(?:solo|solamente|nada mas|unicamente) )?(?:de |en |por |con )?(?:la |su )?(?:pura )?mano de obra(?: sola| nada mas| solamente)?|sin (?:los |el )?materiales?|(?:(?:just|only) )?(?:the )?labou?r(?: (?:only|alone|costs?|price|rate|charge))?|cost of (?:the )?labou?r|without (?:the )?materials?)\b/g;
 /** Not the price of a job: their own quote, a crew they hire, the labor law. */
 const NO_ES_ESO=/\b(?:cobro|cobrar|cotizacion|cotizar|factura|mi cliente|calificada|ley|leyes|ministerio|codigo de trabajo|labou?r (?:law|day|union|lawyer)|i charge|my (?:client|customer)|invoice|child ?birth|in labou?r|contratar mano de obra|busco mano de obra|necesito mano de obra|ocupo mano de obra)\b/;

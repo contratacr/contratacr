@@ -2846,3 +2846,42 @@ Con un modelo simulado (cortado a dos alturas, tardío y con error), orden encen
 - Sin modelo, la carta para el banco abre la carta de presentación; "the quote again but 6 hours" se anota y no cambia la cuenta.
 - "Y dónde era lo de la foto", después de una nota, pregunta por fotografía (apagado) o dice que no pudo (encendido). "Firme Laura" entra como frase y no como firma. "Can I edit the review later" explica cómo dejar una reseña, no si se puede editar.
 - "Mensaje para pedirle a mi hermano que me preste 50 mil" sigue sin entenderse: una prueba de la 118 fija que no salga como cobro.
+
+## Ronda 127, lo mismo en menos tiempo de procesador (2026-12-30)
+
+Antes `4d00eb46`. Cero llamadas a Workers AI. Sin funciones ni textos nuevos: el asistente contesta igual. El motivo fue la prueba "stays under 60 ms", que dio 67 ms en GitHub. El tope y la prueba no se tocaron.
+
+### Qué se hizo
+- `plegar.ts`: quitar tildes y signos se escribía aparte en unos 117 archivos y se repetía en cada regla. Ahora es una sola copia que recuerda los últimos textos. También quedaron una sola vez `cifra`, `entera` y `letraPorLetra`.
+- `una-vez.ts`: `unaVezConTodo` recuerda también funciones con varios argumentos (`documentoEnCurso`, `objetivoDe`, `certezaDe`, `planBusqueda`, `flujoDe` y otras). Lo que depende del catálogo se vuelve a leer cuando el catálogo cambia (`versionDelCatalogo`).
+- `decidir` no se recuerda: depende de la fecha.
+- Condiciones baratas antes de las expresiones caras en números, lugares y objetivo. `searchLocations`, que también usa la interfaz, responde vacío de una vez si el texto no está en ningún nombre.
+- Se quitaron cuatro funciones que nadie usaba.
+
+### Tiempo por caso
+Milisegundos de procesador en esta Mac, mediana de cinco corridas alternadas antes y después.
+
+| Caso | Encendido | Apagado |
+|---|---|---|
+| una carta, 219 | 12,0 a 4,0 (67 %) | 9,2 a 3,7 (60 %) |
+| una carta, 1190 | 14,0 a 6,1 (56 %) | 12,1 a 5,7 (53 %) |
+| y en cartago?, 219 | 7,9 a 4,8 (39 %) | 7,9 a 4,0 (49 %) |
+| y en cartago?, 1190 | 11,8 a 5,7 (52 %) | 9,2 a 5,7 (38 %) |
+| not what i, 219 | 8,1 a 5,0 (38 %) | 8,0 a 4,6 (43 %) |
+| not what i, 1190 | 9,9 a 5,2 (47 %) | 7,9 a 4,6 (42 %) |
+
+Con 120 mensajes largos de conversaciones guardadas, la mediana baja de unos 22 a 12 en español y de 19 a 11 en inglés.
+
+### Que nada cambió
+- Todas las conversaciones guardadas más 500 largas armadas, comparando la respuesta completa (menos la clave al azar): 21 867 turnos sin cuenta, 7 163 con una cuenta de negocio y 1 081 con las respuestas guardadas del modelo, cada grupo con el orden apagado y encendido. 60 222 turnos comparados, 0 distintos.
+- La primera comparación sí dio diferencias: algunas reglas escribían sobre el documento recordado. Ahora cada una recibe su copia.
+- Otra revisión, congelando lo recordado, encontró que `decidir` escribía sobre la búsqueda recordada, aunque ninguna conversación lo mostraba. También recibe su copia. Repetida, no queda nadie que escriba sobre lo recordado.
+- `searchLocations`: 6 995 búsquedas contra la versión anterior, 0 distintas.
+
+### Comprobaciones
+- 1 920 pruebas del asistente, `tsc`, `text:check`, `lint:i18n`, `security:smoke` e inventario bien.
+- Tamaño: casi igual. La ruta sola, armada con esbuild, baja 10 KiB sin comprimir y 1,3 KiB comprimida (de 1 784,5 a 1 783,2). Es una estimación: el Worker auxiliar no se compiló, porque hace falta una copia desechable del proyecto y esta ronda no permitía copias.
+
+### Abierto
+- Falta ver el tiempo en GitHub. La mejora se midió solo en esta Mac.
+- El peso está en las reglas y los textos, no en código repetido: quedan unos 22 KB repetidos sin comprimir en todo lo revisado. Para bajar de verdad habría que sacar datos o reglas del Worker.

@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 /**
  * A PLAIN QUESTION THAT IS OF WHAT THEY WERE TALKING ABOUT (27-Dec-2026, round 90). «What should I ask before hiring», after «I am moving», got the list of
  * movers; «can I say no», after the man who wants another day, got «tell me what it should say». Each one is a kind of question with the thread it needs:
@@ -5,7 +7,7 @@
  */
 type L='es'|'en';type Par=Record<L,string>;
 export type ConHilo={/** Goes on with the thread: what they wrote, said whole, for the search. */di:string}|{texto:string;/** Who does it, in the words of `objetivoDe`. */busca?:string;/** The empty resume tool. */curriculum?:true};
-const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim().replace(/\bq\b/g,'que');
+const fold=unaVezPorTexto((t:string)=>sinComillas(t).replace(/[^a-z0-9ñ]+/g,' ').trim().replace(/\bq\b/g,'que'),200);
 const MUDA=/\b(?:mud(?:o|a|an|amos|arme|arnos|ar|anza\w*)|flete\w*|acarreo\w*|moving (?:to|out|from|in|house|day|company|truck)|movers?|relocating)\b/,FIESTA=/\b(?:cumple\w*|cumplen|fiest\w*|boda\w*|aniversario|casados|bautizo|quince anos|graduacion|te de canastilla|baby shower|party|wedding|birthday|anniversary|graduation|reunion familiar|family reunion)\b/;
 const ANTES=/\b(?:que (?:(?:tengo|hay|debo|deberia|ocupo|necesito) (?:que )?)?(?:ver|revisar|pregunt\w+|saber|averiguar|pedir\w*)|en que me (?:fijo|tengo que fijar)|que (?:le )?pregunto|what (?:should|do|must|can) (?:i|we) (?:need to )?(?:ask|check|look (?:for|at)|know|find out)|what to (?:ask|check|look for|know))\b/,CONTRATAR=/\b(?:antes de (?:contrat\w*|alquil\w*|pag\w*|escog\w*|elegir)|al contratar|para contratar|before (?:i |we )?(?:hir\w*|book\w*|pay\w*|choos\w*|rent\w*)|when hiring)\b/;
 const FALTA=/\b(?:que (?:mas )?(?:me|nos) (?:falta|faltara|estara faltando|hace falta)(?: (?:pensar|ver|planear|hacer|alistar|preparar))?|que mas (?:tengo|tenemos|hay|debo|ocupo) que (?:pensar|ver|planear|hacer|alistar|preparar)|what (?:else )?(?:am i|are we) (?:missing|forgetting)|what else (?:should|do|must) (?:i|we) (?:need to )?(?:plan|think (?:about|of)|do|prepare|consider)|what else is there to (?:plan|do|think))\b/;

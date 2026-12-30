@@ -1,3 +1,4 @@
+import {sinSignos as fold} from '@/lib/asistente/plegar';
 import {ACLARACIONES,nombresDelDirectorio} from '@/lib/asistente/categoria';
 import {isHealthCategory} from '@/lib/data/categories';
 import {certezaDe,esUnaClaseDe,objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
@@ -69,7 +70,6 @@ export async function leerAhora(p:{text:string;turnos:readonly Turno[];memoria:M
  }catch{return null;}finally{clearTimeout(reloj);}
 }
 
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export type Sitio={/** '' = none was said. */etiqueta:string;/** Several with that name: it is asked. */cuales?:string[];/** Said, and not in the catalogue. */desconocido?:true};
 /** The place of the catalogue behind what the person wrote. The province only chooses between places with the same name; between several of a district, only if it was written. */
 export function lugarDicho(l:Pick<Ahora,'lugar'|'provincia'>,dichos:readonly string[]):Sitio{

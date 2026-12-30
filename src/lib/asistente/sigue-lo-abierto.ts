@@ -1,3 +1,4 @@
+import {entera as V} from '@/lib/asistente/plegar';
 import {plano} from '@/lib/asistente/del-hilo';
 import {esPregunta} from '@/lib/asistente/es-pregunta';
 
@@ -12,7 +13,6 @@ type L='es'|'en';
 export type Sigue={caso:string;texto:string;/** Where it goes on: the profile is made there. */ir?:'registro'|'cotizar';/** What a button looks for. */busca?:string;di?:undefined}|{caso:string;/** Read this instead. */di:string;texto?:undefined};
 export type Abierto='dano'|'ninera'|'profe'|'perfil'|'resena_pedir'|'resena_responder'|'resena_dejar'|'cobro'|'adelanto'|'referencias'|'cuenta'|'cotice'|'a_medias'|'pago'|'busca'|null;
 export type DelAbierto={antes:readonly string[];dichos:readonly string[];/** What is being looked for: a list on screen. */lista:{que:string;lugar:string}|null;l:L};
-const V=(...x:string[])=>new RegExp(`(?<![a-z0-9])(?:${x.join('|')})(?![a-z0-9])`);
 
 // ---- Which matter is open.
 const NINO='(?:hij[oa]s?|bebe|bebito|bebita|nin[oa]s?|chiquit[oa]s?|chiquill[oa]s?|guila\\w*|gemel[oa]s|niet[oa]s?|sobrin[oa]s?|grand(?:son|daughter|kids?|child\\w*)|nephew|niece|kids?|child|children|baby|babies|toddler|son|daughter|newborn|twins|infant|little one)';

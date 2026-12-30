@@ -1,5 +1,7 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 /** A discount in the middle of a quote (27-Dec-2026, round 82). Rules only, pure. */
-const plano=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9%]+/g,' ').trim();
+const plano=unaVezPorTexto((t:string)=>sinComillas(t).replace(/[^a-z0-9%]+/g,' ').trim(),200);
 /** The discount the client asks for is not agreed until the person says so (round 82). */
 const PIDE_REBAJA=/\b(?:quiere\w*|pid\w*|pregunt\w*|wants?|asks?|asked|asking)\b.*(?:\b(?:baj(?:e|en|ar|arle|o)|rebaj\w*|descuento|menos|discount|off|lower|less)\b)/;
 const SI_REBAJA=/^(?:(?:ok|okay|bueno|si|yes|sure|fine|dele|listo|esta bien|all right|lets) )*(?:haga(?:le|sela|selo)|hagamosle|apliquel\w*|apliqu\w*|deselo|dele|pongale|(?:si )?(?:se )?(?:la |lo )?(?:acepto|le hago|le doy)|give (?:it to )?(?:him|her|them)|apply|take|do)\b(?: (?:it|the|el|la|esa|ese|that|un|a|de|\d{1,2}%?|por ciento|percent|off|discount|descuento|rebaja|menos|him|her|them|to))*$/;

@@ -1,3 +1,4 @@
+import {palabras as llano} from '@/lib/asistente/plegar';
 /**
  * THE ANSWER TO WHAT THEY ASK NEXT (28-Dec-2026, round 103). A reader who did not know the code read the fixed answers: after a danger, «can I put him in the car?»,
  * «should I make him vomit?» or «he says no ambulance» got the first text again, and whoever changed the subject after saying they did not want to live got only
@@ -6,7 +7,6 @@
  */
 type L='es'|'en';
 type Par=Record<L,string>;
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const w=(x:string)=>new RegExp(`\\b(?:${x})\\b`);
 export type Pregunta='alcarro'|'cafeherida'|'sinambulancia'|'vomitar'|'yabien'|'salperro'|'seguirlimpiando'|'seguirtrabajando'|'embarazocaida'|'jalar'|'vacuna'|'trascrisis'|'trasgolpes';
 export const TEXTO_PREGUNTA:Record<Pregunta,Par>={

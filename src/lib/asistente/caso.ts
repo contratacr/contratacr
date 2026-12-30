@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 /**
  * THE FIRST MESSAGE OF A CASE (27-Dec-2026, round 79). «Pedí dos pizzas y llegó solo una» got a list of pizzerias, «mi hijo faltó a la escuela», tutors, and
  * «un carro me tapa la cochera», parking lots: the noun of the story was read as what they look for. Who tells what happened with somebody, and asks for
@@ -6,7 +8,7 @@
 type L='es'|'en';
 export type ClaveDeCaso='casoPedido'|'casoCobro'|'casoCita'|'casoEscuela'|'casoCochera'|'casoLlave'|'casoAlguien'|'casoVarado';
 export type CasoCon={clave:ClaveDeCaso;/** A trade that also solves it. */busca?:string;/** Another one, and nobody to write to. */tambien?:string}|{hecho:string};
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9ñ]+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>sinComillas(x).replace(/[^a-z0-9ñ]+/g,' ').trim(),200);
 /** They ask for somebody, a place or a price: that is a search, whatever they tell with it. */
 const PIDE=/\b(?:busc(?:o|a|amos|ando)|(?:ocup|necesit)(?:o|amos|aria) (?:un[oa]?s?|alguien|a alguien|quien|ayuda de|contratar)|quien|quienes|donde|recomiend\w*|cuanto (?:cuesta|cobran?|sale|vale)|precio|alguien que|looking for|need (?:an?|someone|somebody)|someone (?:to|who)|who|where|find|hire|how much|recommend\w*|anyone|abogad[oa]|lawyer|attorney)\b/;
 const PREGUNTA_QUE_HACE=/\b(?:que (?:hago|puedo hacer|debo hacer|le digo)|como le digo|what (?:do|can|should) i (?:do|say))\b/;

@@ -1,10 +1,12 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {plegado} from '@/lib/asistente/plegar';
 import {workHoursInput,type WorkBlock} from '@/lib/work-hours';
 
 /** «Lunes a viernes de 8 a 12 y de 1 a 5, sábados de 8 a 12, domingo cerrado» → the blocks of each named day. Rules only;
  *  null = something was not understood (never a guess: the summary shows the whole week before saving). */
 const DIAS:[RegExp,number][]=[[/^(lunes|lun|monday|mon)s?$/,1],[/^(martes|mar|tuesday|tues?)s?$/,2],[/^(miercoles|mie|wednesday|wed)s?$/,3],[/^(jueves|jue|thursday|thurs?|thu)s?$/,4],[/^(viernes|vie|friday|fri)s?$/,5],[/^(sabado|sab|saturday|sat)s?$/,6],[/^(domingo|dom|sunday|sun)s?$/,7]];
 const dia=(w:string)=>DIAS.find(([r])=>r.test(w))?.[1]??null;
-const plano=(t:string)=>` ${t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()} `
+const plano=unaVezPorTexto((t:string)=>` ${plegado(t)} `
  .replace(/\b([ap])\s?\.?\s?m\b\.?/g,'$1m').replace(/(\d)\s*([ap]m)\b/g,'$1$2')
  .replace(/(\d{1,2}(?::\d{2})?)\s*(?:de la|in the)\s*(tarde|noche|manana|afternoon|evening|morning)/g,(_,h,p)=>h+(/manana|morning/.test(p)?'am':'pm'))
  .replace(/\b(mediodia|medio dia|noon|midday)\b/g,'12pm').replace(/(\d)\s*(?:hrs?|horas)\b/g,'$1')
@@ -13,7 +15,7 @@ const plano=(t:string)=>` ${t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCas
  .replace(/\b(half day|media jornada)\b/g,'12pm')
  .replace(/\b((?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|(?:mon|tues|wednes|thurs|fri|satur|sun)day)s?) (?:no|not)(?=\s*(?:$|[,.;]))/g,'$1 cerrado ')
  .replace(/\bno (atiendo|trabajo|abro|abrimos|atendemos)\b|\b(cierro|cerrado|cerrada|cerramos|libres?|closed|off|dont (open|work)|do not (open|work))\b/g,' cerrado ')
- .replace(/[–—-]/g,' a ').replace(/\b(hasta las?|hasta|a las|al|to|till|until|through|thru)\b/g,' a ').replace(/[^a-z0-9:]+/g,' ');
+ .replace(/[–—-]/g,' a ').replace(/\b(hasta las?|hasta|a las|al|to|till|until|through|thru)\b/g,' a ').replace(/[^a-z0-9:]+/g,' '),200);
 type Hora={h:number;m:number;p:'am'|'pm'|null;fija:boolean};
 function hora(w:string):Hora|null{
  const m=/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/.exec(w);if(!m)return null;

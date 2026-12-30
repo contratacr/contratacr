@@ -1,3 +1,4 @@
+import {palabrasSueltas as fold} from '@/lib/asistente/plegar';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import type {Eleccion} from '@/lib/asistente/categoria';
@@ -8,7 +9,6 @@ import type {Memoria} from '@/lib/asistente/memoria';
  * GOING BACK (25-Dec-2026): «no, volvamos al portón», «y el pintor?», «the washing machine first», «mejor lo primero que le dije».
  * The need, the place or the result is one this chat already had: it is taken from what the person wrote, never guessed. Pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const ANTES='(?:(?:no|ok|okay|bueno|mejor|ay|mmm|hmm|perdon|sorry|actually|y|and|pero|but|then|entonces|sabe que|you know what|nah|never ?mind|olvidelo|ahora|now|wait|espere) )*';
 const VUELVE='(?:(?:quiero |quisiera |puede |podemos |i want to |can we |can you |lets |let us )?(?:volv(?:er|amos|iendo|io|e)|vuelv[aeo]\\w*|regres(?:ar|emos|e|o|ando)|devolvamonos|go(?:ing)? back|get back|return|back))';
 const CON_VERBO=new RegExp(`^${ANTES}${VUELVE}\\b ?(?:a |al |a la |con |en |to |with |on )?(.*)$`);

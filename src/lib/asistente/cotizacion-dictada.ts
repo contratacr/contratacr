@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {conCambiosPuestos} from '@/lib/asistente/dato-corregido';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
@@ -8,7 +9,6 @@ import {enCifras} from '@/lib/asistente/documento-y-montos';
  * goes on with it. Anything that is not clearly one of those = null, and the others read it. Pure; nothing is saved.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const ABRE=/^\s*(?:(?:una?|a|an|my|mi)\s+)?(?:quote|estimate|bid|cotizaci[oó]n|proforma|presupuesto)\s*:\s*/i;
 const DOLARES=/\$|\b(?:usd|dolar(?:es)?|dollars?|bucks)\b/,COLONES=/₡|\b(?:colon(?:es)?|crc|mil)\b/;
 /** «Garden cleanup 85», «poda 140 mil»: a name and then one price. */

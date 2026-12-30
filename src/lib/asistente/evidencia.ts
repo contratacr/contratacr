@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {ACLARACIONES} from '@/lib/asistente/categoria';
 import {nombreDe} from '@/lib/asistente/cabe';
 import type {Accion} from '@/lib/asistente/interpretar';
@@ -17,7 +18,6 @@ import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
  *   null: nothing.
  * It says nothing of whether the category is right. Pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const palabras=(x:string)=>new Set(x.split(/\s+/).filter(Boolean));
 /** Whole words that say nothing of what is needed. */
 const VACIAS=palabras(`

@@ -1,3 +1,4 @@
+import {sinComillas} from '@/lib/asistente/plegar';
 import {respuestaDelSitio,type TemaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -308,7 +309,7 @@ const POR_ID=new Map(TEMAS.map(t=>[t.id,t]));
 export const conTemas=()=>process.env.ASISTENTE_TEMAS?.trim()==='on';
 
 /** As it sounds, so «serro», «presio» and «kitar» are the words they mean. The clues are written normally and go through the same. */
-const suena=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/ch/g,'x').replace(/qu(?=[ei])/g,'k').replace(/c(?=[ei])/g,'s').replace(/z/g,'s').replace(/[cq]/g,'k').replace(/h/g,'').replace(/v/g,'b').replace(/ll/g,'y').replace(/([a-z])\1/g,'$1').trim();
+const suena=(t:string)=>sinComillas(t).replace(/[^a-z0-9]+/g,' ').replace(/ch/g,'x').replace(/qu(?=[ei])/g,'k').replace(/c(?=[ei])/g,'s').replace(/z/g,'s').replace(/[cq]/g,'k').replace(/h/g,'').replace(/v/g,'b').replace(/ll/g,'y').replace(/([a-z])\1/g,'$1').trim();
 const inicios=(x:string)=>new RegExp(`(?:^| )(?:${x.split(' ').map(w=>w.endsWith('$')?`${suena(w)}(?![^ ])`:suena(w)).join('|')})`,'g');
 let pistas:{t:Tema;a:RegExp;b:RegExp}[]|null=null;
 /** Which group the last answer was of, by how it starts. */

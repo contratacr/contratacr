@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras} from '@/lib/asistente/plegar';
 /**
  * SOMEBODY IS HURT AND THERE IS NO DANGER LEFT AROUND THEM (26-Dec-2026, round 52): a fall, bleeding, a burn, choking, a faint, a seizure, a pain in
  * the chest, a house on fire. «This may be an emergency, call 9-1-1» was said again to every question. The first answer says 9-1-1 and the one thing
@@ -7,10 +9,10 @@
  */
 type L='es'|'en';type Par=Record<L,string>;
 export type Lesion='caida'|'sangre'|'quemadura'|'atraganto'|'sin_sentido'|'convulsion'|'pecho'|'fuego'|/** Round 53. */'derrame'|'transito'|'ahogado';
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bq\b/g,'que')
+const fold=unaVezPorTexto((t:string)=>palabras(t).replace(/\bq\b/g,'que')
  // Round 54: the chest that goes up and down is breath, and eyes that do not open are somebody who does not answer.
  .replace(/\b(?:se )?(?:le |me )?(?:sube y (?:le )?baja|mueve|sube|esta (?:subiendo|moviendo)) (?:el|su) pecho\b|\b(?:el|su) pecho (?:se )?(?:le )?(?:sube y (?:le )?baja|mueve|sube)\b|\b(?:his|her|their|the) chest (?:is |keeps )?(?:still )?(?:going up(?: and down)?|mov(?:es|ing)|ris(?:es|ing)(?: and falling)?|goes up(?: and down)?)\b/g,m=>/chest/.test(m)?'is breathing':'si respira')
- .replace(/\bno (?:me |le )?abre (?:los )?ojos\b/g,'no responde').replace(/\b(?:wont|doesnt|isnt|not) open(?:ing)? (?:his|her|their) eyes\b/g,'wont respond').replace(/\b(?:his|her|the) breathing (?:has )?stopped\b/g,'stopped breathing');
+ .replace(/\bno (?:me |le )?abre (?:los )?ojos\b/g,'no responde').replace(/\b(?:wont|doesnt|isnt|not) open(?:ing)? (?:his|her|their) eyes\b/g,'wont respond').replace(/\b(?:his|her|the) breathing (?:has )?stopped\b/g,'stopped breathing'),200);
 const w=(x:string)=>new RegExp(`\\b(?:${x})\\b`);
 const ANIMAL=w('perr\\w*|gat[oa]s?|gatit\\w*|mascotas?|cachorr\\w*|conej\\w*|caballos?|vacas?|gallinas?|dogs?|pupp\\w*|cats?|kittens?|pets?|horses?');
 const PERSONA=w('hij\\w*|nin[oa]s?|bebe\\w*|chiquit\\w*|chiquill\\w*|guila\\w*|niet\\w*|herman\\w*|abuel\\w*|mama|papa|tata|espos\\w*|marido|vecin\\w*|senor[a]?|muchach\\w*|companer\\w*|trabajador\\w*|peon|ti[oa]|prim[oa]|amig[oa]|suegr[oa]|cunad[oa]|alguien|persona|son|daughter|baby|kids?|child|toddler|boy|girl|brother|sister|mom|dad|father|mother|grand\\w+|wife|husband|uncle|aunt|neighbou*r|roommate|friend|worker|guy|man|woman|someone|somebody|he|she|hes|shes|me|my|i|mi|tengo|siento|estoy|im');

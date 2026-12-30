@@ -3,10 +3,10 @@
  * says what that detail changes (the price, who to ask, when) and that the list stays the same, and puts it in a message ready to copy for whoever
  * they choose. Nothing is sent nor saved: the person writes. Pure.
  */
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {cuentaAlgo,esPregunta} from '@/lib/asistente/es-pregunta';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 type L='es'|'en';type Par=Record<L,string>;
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const NUM='(?:\\d+|un[oa]?|dos|tres|cuatro|cinco|seis|siete|ocho|diez|doce|quince|veinte|two|three|four|five|six|seven|eight|ten|twelve)';
 const COSAS='(?:pinturas?|material\\w*|aparatos?|equipos?|repuestos?|ceramicas?|porcelanatos?|piezas?|telas?|lamparas?|madera|cemento|grifo|llaves?|inodoro|calentador|herramientas|paints?|parts?|tiles?|units?|equipment|fabric|lamps?|wood|cement|faucet|toilet|heater|tools)';
 /** Their own materials: «yo pongo la pintura», «I already have the tiles». */

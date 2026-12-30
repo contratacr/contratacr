@@ -1,5 +1,6 @@
+import {sinComillas} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
-import {unaVezLeido} from '@/lib/asistente/una-vez';
+import {unaVezLeido,unaVezConTodo,unaVezPorTexto} from '@/lib/asistente/una-vez';
 
 /**
  * WHAT THEY PUT RIGHT IS THE ONLY ONE THAT COUNTS (28-Dec-2026, round 104). «2 years… actually it was 3», «the paint is 55», «mejor del 6 al 13», «era cocinera, no
@@ -11,7 +12,7 @@ type L='es'|'en';
 type Clase='plata'|'hora'|'fecha'|'cosa';
 type Dato={/** What tells it from another number that is the same: its coin, morning or afternoon, the word before it, its month. */d?:string;v:number;/** «A 38», with no «mil». */con?:true;clase:Clase;/** The thing that is counted: «ano», «metro». */u:string;ws:string[];turno:number;/** «del 5 al 12»: the other end. */hasta?:number};
 export type Corregido={/** `Dato.d` of the old one and of the new one. */d?:string;dn?:string;/** The old number was said more than once: never written over by the code. */doble?:true;viejo:number;nuevo:number;clase:Clase;u:string;viejoHasta?:number;nuevoHasta?:number;/** The message that put it right. */turno:number};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\u00a0/g,' ');
+const llano=unaVezPorTexto((x:string)=>sinComillas(x).replace(/\u00a0/g,' '),200);
 const N:Record<string,number>={un:1,una:1,one:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10,once:11,eleven:11,doce:12,twelve:12},num=(x:string)=>N[x]??Number(x.replace(',','.'));
 const NUMERO=`(?:\\d{1,2}|${Object.keys(N).join('|')})`;
 /** «9 y media», «8:30», «7 y cuarto»: the hour with its part. */
@@ -61,7 +62,7 @@ const cortas=(x:string)=>x.split(/[^a-z]+/).filter(w=>w.length>2);
 /** A word, up to the end of what they put right, that they had not said: it can be another thing. */
 const deOtraCosa=(hastaAqui:string,antes:ReadonlySet<string>,u:string)=>cortas(hastaAqui).some(w=>!(w in N)&&!DE_CORREGIR.has(w)&&!VACIAS.has(w)&&!NO_COSA.test(w)&&!new RegExp(`^(?:${MES}|perd|corr|equiv|confund)`).test(w)&&!(u&&raiz(w)===u)&&!numerosDichos(w).length&&!antes.has(w.slice(0,4)));
 /** Everything they put right, in order: «20, no, 25, sorry 30» is one, from 20 to 30. `enCuenta`: a sum answers the example of the last message too. */
-export function losCorregidos(suyo:readonly string[],enCuenta=false):{cs:Corregido[];/** What counts now. */vivos:readonly Dato[];/** Messages undone later. */anulados:number[]}{
+function leerLosCorregidos(suyo:readonly string[],enCuenta=false):{cs:Corregido[];/** What counts now. */vivos:readonly Dato[];/** Messages undone later. */anulados:number[]}{
  let vivos:Dato[]=[],cs:Corregido[]=[],antesDe:{vivos:Dato[];cs:Corregido[];turno:number}|null=null;const dichas=new Set<string>(),anulados:number[]=[];
  suyo.forEach((x,i)=>{
   const t=llano(x).replace(/[¿¡?!"]/g,' ').replace(/\s+/g,' ').trim(),ds=datosDe(x,i),clara=CLARA.test(t),repite=SE_REPITE.test(t.replace(/^.*?, ?(?=(?:son|somos|fueron) )/,''));
@@ -92,6 +93,7 @@ export function losCorregidos(suyo:readonly string[],enCuenta=false):{cs:Corregi
  });
  /* Said of something else that still counts: it is not an old one. */return {cs:cs.filter(c=>(c.viejo!==c.nuevo||c.viejoHasta!==c.nuevoHasta)&&!vivos.some(o=>o.v===c.viejo&&o.clase===c.clase&&(o.clase!=='cosa'||o.u===c.u)&&o.hasta===c.viejoHasta)),vivos,anulados};
 }
+export const losCorregidos=unaVezConTodo(leerLosCorregidos,40);
 /**
  * A day with its month, a year of the calendar, or a word they swapped («Solano, no Solís», «fue el martes, no el lunes»). `escribe`: it is such a precise text that the
  * code may write it; a name or a day of the week is only told to the model. Round 105: these went out with the old one and nobody said so.
@@ -151,12 +153,13 @@ export function conLoCorregido(papel:string,cs:readonly Corregido[],cifra:(v:num
  return {texto:t,quedan};
 }
 /** What they told, with each correction in its place and without the message that made it: whoever adds up reads one figure for each thing. */
-export function conCambiosPuestos(dichos:readonly string[]):string[]{
+function leerConCambiosPuestos(dichos:readonly string[]):string[]{
  const {cs,anulados}=losCorregidos(dichos,true),xs=dichos.map((x,i)=>anulados.includes(i)?'':x);
  for(const c of cs){const ys=xs.map((x,j)=>j<c.turno&&x?conLoCorregido(x,[c],String).texto:x);if(ys.filter((y,j)=>y!==xs[j]).length!==1)continue;ys.forEach((y,j)=>{xs[j]=y;});
   /* The rest of that message stays: «uno no vino, somos 2; ¿cuánto es?». */if(numerosDichos(dichos[c.turno]!).length<=2)xs[c.turno]=/\b(?:cuanto|total|how much|iva|tax|descuento|discount)\b/.test(llano(dichos[c.turno]!))?dichos[c.turno]!.replace(/[^,.;]*\d[^,.;]*[,.;]?/,' ').trim():'';}
  return xs;
 }
+export const conCambiosPuestos=unaVezConTodo(leerConCambiosPuestos,40);
 /** The two of them as they are told to the model: with its other end, its month, or the part of the day. */
 export const deCual=(c:Corregido,es:boolean):[string,string]=>{const f=(v:number,h:number|undefined,d:string|undefined)=>c.clase==='fecha'?`${es?'del':'from'} ${v} ${es?'al':'to'} ${h}${d?` (${d})`:''}`:c.clase==='hora'?`${es?'las':'at'} ${hora(v)}${d?` ${d}`:''}`:String(v);return [f(c.viejo,c.viejoHasta,c.d),f(c.nuevo,c.nuevoHasta,c.dn)];};
 /** A sum made with the one they took back, and without the new one. `usados`: the numbers of its operations. */

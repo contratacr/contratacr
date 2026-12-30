@@ -1,3 +1,4 @@
+import {plegado as fold} from '@/lib/asistente/plegar';
 import type {AssistantTool,ToolContext,ToolGroup} from '@/lib/asistente/types';
 import {addDays,fechaDelTexto} from '@/lib/asistente/fechas';
 import {parseCalls,toolsFor,workersAiTools,type ValidCall} from '@/lib/asistente/registry';
@@ -29,7 +30,6 @@ export function chooseModel(group:ToolGroup,env:{ASISTENTE_MODELO_BUSCAR?:string
  return {model,extra:EXTRA_POR_MODELO[model]??{},deterministicFirst:group==='buscar',fallback:model===MODELO_RAPIDO?null:MODELO_RAPIDO};
 }
 
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const NEGOCIO=/\b(mandele|enviele|digale|mensaje a|(trabajo|proyecto|obra) de [a-z]+ (ya )?(esta|quedo) (terminad|list)|cotizaci|cotice|coticele|cotice|cotizar|factur|cobr|cita\b|agend|visita|cliente|whats|wasap|escribale|avisele|redacte(me)? un mensaje|bitacora|proyecto de|terminamos|instalamos|chorrea|recuerdeme)/;
 const CREAR=/\b(quiero pedir|pedir (un|una|cotizaci)|precio de mis|mis servicios|publicar?|publique|publico|solicitud|propuestas|coticen|cotizaciones|presupuesto|registrar(me)?|crear (una )?cuenta|mi perfil|perfil|agrego|agregar (el )?servicio|horario de atencion|verific|curriculum|\bcv\b|hoja de vida|carta de presentacion|resena|calificar|oferta de (empleo|trabajo)|vacante)/;
 /** Grupo por reglas. negocio solo si la cuenta pasa la puerta de Pro; si no, esas frases caen en crear/buscar. */

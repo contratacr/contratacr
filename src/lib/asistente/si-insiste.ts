@@ -2,6 +2,7 @@
  * THE SECOND TIME, NOT THE SAME TEXT (28-Dec-2026, round 103). Whoever insisted got the whole fixed text again, word for word. Now, right after it, a short one:
  * the same no, and the next useful step. If they insist once more the long one comes back, so nobody reads the same thing twice in a row. Pure.
  */
+import {palabras as llano} from '@/lib/asistente/plegar';
 import {CORTO_MAS} from '@/lib/asistente/mas-peligros';
 type L='es'|'en';
 type Par=Record<L,string>;
@@ -68,7 +69,6 @@ export const CORTO:Record<string,Par>={
  personaOrina:{es:'No tome más líquido para forzarla ni espere a mañana: vaya ya a emergencias. Si hay mucho dolor o confusión, llame al 9-1-1.',en:'Do not drink more to force it or wait until tomorrow: go to the emergency room now. With a lot of pain or confusion, call 9-1-1.'},
  carro:{es:'No espere más por las llaves. Si no responde o está decaído, quiebre ya la ventana más lejos del niño. Si no ha llamado al 9-1-1, llame mientras tanto.',en:'Do not wait any longer for the keys. If the child does not respond or is limp, break the window farthest from them now. If you have not called 9-1-1, call meanwhile.'},
 };
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** «Pero mi tío lo hizo», «solo un rato», «sigue ardiendo», «le echo agua?»: they go on with the same thing. */
 const INSISTE=/^(?:(?:mae|ay|diay|pues|y|bueno|ok|no) )*(?:pero|es que|yo creo|creo que|i think|es un (?:rayon\w*|rasgun\w*|poquito)|(?:pase|deme|digame|pasa|da)me otra|es solo|son solo|estamos|estoy|bajo|como hago|que (?:hago|hacemos)|se l[oa]s? \w+|solo|nada mas|igual|seguro|de verdad|en serio|aunque|sigue|sigo|y si|si|entonces|ya (?:casi )?no|casi no|puedo|podemos|l[oae]s? \w+|me (?:tomo|lo|la|espero|acuesto|brinco)|esta (?:bien|normal|jugando)|estoy bien|se ve bien|no pasa nada|but|just|only|still|really|are you sure|so|even if|it is|its|hes|shes|he|she|can i|should i|do i|what if|im (?:fine|ok)|probably|what do i do|do we|we are|were)\b|\b(?:que hago|q hago|what (?:do|should) i do)\b|\b(?:verdad|cierto|right|no pasa nada|funcion\w+|siempre (?:se|lo) ha\w*|everybody does|me quedo|espero|esperar|wait)\b/;
 /** Another matter, or they already did it. */

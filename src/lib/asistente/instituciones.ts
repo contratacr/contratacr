@@ -1,9 +1,11 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {plegado} from '@/lib/asistente/plegar';
 /**
  * THE INSTITUTIONS THAT THE ASSISTANT MAY NAME (27-Dec-2026, round 92). A model sent people to a court that does not exist here. A name of an institution stays
  * only if it is one of these, which the texts of the site already use, or if the person said it. Since round 94 it also has to be the one for what they are telling
  * (a painter who left stains is not of the Defensoría, which is for public institutions); whoever reads it is still told to confirm it. The Defensoría de los Habitantes was looked up in its own site, dhr.go.cr.
  */
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>plegado(x).replace(/\s+/g,' ').trim(),200);
 const SIGLAS=new Set('MEIC SENASA MINAE SINAC CCSS INS MTSS CFIA INAMU PANI ARESEP COSEVI MOPT OIJ ICE AYA CNFL INA MEP PRODHAB CNE'.split(' '));
 const NOMBRES=/^(?:ministerio de (?:hacienda|salud|trabajo|educacion|economia)|ministry of (?:finance|health|labou?r|education|economy)|registro nacional|national registry|servicio nacional de salud animal|national animal health service|direccion general de migracion|instituto nacional de (?:seguros|aprendizaje)|caja costarricense|cuerpo de bomberos|colegio de (?:abogados|ingenieros)|casas? de justicia|defensoria de los habitantes|consejo de seguridad vial|municipalidad)/;
 /** Written like the name of an office: a word of government and a name with a capital letter. */

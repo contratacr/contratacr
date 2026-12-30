@@ -1,3 +1,4 @@
+import {letraPorLetra} from '@/lib/asistente/plegar';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {conCantidad,enCifras,type Renglon} from '@/lib/asistente/documento-y-montos';
@@ -12,7 +13,7 @@ const N_G='(\\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|two|t
 const sinOtrosNumeros=(x:string)=>{const y=x.replace(/\+?506[\s-]?/g,' ').replace(/(?<!\d)[2-8]\d{3}[\s-]?\d{4}(?!\d)/g,' ').replace(/(?<!\d)\d{1,2}(?=\s+de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre))/gi,' ');
  return /\b(?:vale|v[aá]lid\w*|valga|valid|vigencia|garant[ií]a|warranty|entreg\w*|listo|ready|plazo|hasta|duro|deliver\w*)\b/i.test(y)?y.replace(/(?<!\d)\d{1,3}(?=\s*(?:d[ií]as?|semanas?|mes(?:es)?|a[nñ]os?|days?|weeks?|months?|years?)(?!\p{L}))/giu,' '):y;};
 /** Same length as the text, so the positions of the numbers are good for both. */
-const llano=unaVezPorTexto((x:string)=>[...x].map(c=>{const y=c.normalize('NFD')[0]!.toLowerCase();return y.length===c.length?y:c;}).join('').replace(/\n/g,'.'));
+const llano=unaVezPorTexto((x:string)=>letraPorLetra(x).replace(/\n/g,'.'));
 /** Round 58: «dos apartamentos, uno en 180 mil y el otro en 210»: each of them with its price, written as the list it is. Two prices of the same thing
  *  (two quotes, two options) are not a sum, and a count that does not match is left as it was. */
 const V_='[₡$]?\\s?\\d[\\d.,]*\\d(?:\\s*(?:mil|k)(?!\\p{L}))?|[₡$]?\\s?\\d(?:\\s*(?:mil|k)(?!\\p{L}))?',PREP_='(?:\\s+(?:en|a|por|de|for|at|was|is|fue|cost[oó]|sali[oó] en))?\\s+';

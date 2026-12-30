@@ -1,3 +1,5 @@
+import {unaVezConTodo} from '@/lib/asistente/una-vez';
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
 /**
@@ -7,7 +9,6 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
  * one way to read it; if not, the message stays as it is. What goes free and nobody can price is asked about: a total that leaves it out is false. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 const LETRA:Record<string,number>={un:1,una:1,one:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10};
 const CUANTOS='(\\d{1,3}|una?|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)',n=(x:string)=>LETRA[x.toLowerCase()]??Number(x);
 const DOLAR=/\$|\b(?:dolar\w*|dollars?|usd|bucks)\b/;
@@ -47,10 +48,10 @@ function alMismoPrecio(xs:readonly string[]):string[]{
 }
 /** «20,5 dólares la hora» was added up as 20 and then 5 (round 105). Not a list: «3,5 y 7 horas». */
 const DECIMAL=/(?<![\d.,])(\d{1,4}),(\d{1,2})(?= ?(?:d[oó]lar|usd|dollar|colones|mil(?!\p{L})|horas?|hours?|metros?|m2|kilos?|kg|%|la hora|el metro))/giu;
-export const comoLoDijo=(dichos:readonly string[]):string[]=>{
+export const comoLoDijo=unaVezConTodo((dichos:readonly string[]):string[]=>{
  const a=dichos.map((x,i)=>x.replace(DECIMAL,'$1.$2').replace(Y_MEDIA,(todo,c:string,u:string)=>/* «Al final son 2 días y medio», after 3 days: a change (cantidad-que-cambia.ts). */dichos.slice(0,i).some(y=>new RegExp(`\\b${CUANTOS} ${llano(u).slice(0,3)}`,'i').test(llano(y)))?todo:`${n(c)}.5 ${/s$/i.test(u)?u:`${u}${/mes$/i.test(u)?'es':'s'}`}`)),b=conMiles(alMismoPrecio(porCantidad(a)));
  /* The last one was written over another: what is left to say is that they want the total. */if(!b.at(-1)?.trim()&&dichos.at(-1)?.trim())b[b.length-1]='total';return b;
-};
+},40);
 /** «The first class is free»: one of the things that are being counted. «Free delivery» takes nothing away. */
 const LIBRE=/\b(?:primer[oa]?|first|second|segund[oa]|tercer[oa]?|third|ultim[oa]|last|una?|one|dos|two|\d{1,2}) (?:de (?:las|los|ellas|ellos|esas|esos) |of (?:the|them|those) )?(?:(?!and |y |cotizaci|quote|estimate|visita de|consulta)[a-z]+ ){0,2}?(?:(?:is|are|es|son|va|van|sale|salen|seria|on|for|goes) )*(?:(?:de|por|como) )?(?:gratis|free|regalad[oa]s?|for free)\b/;
 export function loQueVaGratis(dichos:readonly string[],l:L):string|null{

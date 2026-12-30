@@ -1,3 +1,4 @@
+import {palabrasSueltas as fold} from '@/lib/asistente/plegar';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {respuestaFija} from '@/lib/asistente/limites';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -12,7 +13,6 @@ export type TemaDelSitio='como_funciona'|'costo'|'sin_costo_oculto'|'negocio'|'e
  |'cerrar'|'republicar'|'editar_solicitud'|'duracion'|'cuantas_propuestas'|'quien_la_ve'|'mi_telefono'|'sin_movimiento'|'elegir'|'avisar_demas'
  |'no_contesta'|'no_llego_y_cobro'|'sin_espanol'|'mensajes'|'favoritos'|'pago'|'cobro_visita'|'confianza'|'licencias'|'reportar'|'usa_lo_mio'|'otro_aparato'
  |'resena_dejar'|'resena_nombre'|'resena_editar'|'resena_falsa';
-const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim());
 
 /** A request, said as people say it: «la solicitud», «el anuncio que puse», «my post», «what I posted». */
 const PUESTO='(?:puse|publique|subi|hice|tengo (?:puest[oa]|publicad[oa])|i (?:posted|published|put up|made|have up))';

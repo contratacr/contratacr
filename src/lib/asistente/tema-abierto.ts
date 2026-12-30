@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras} from '@/lib/asistente/plegar';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {loNombrado} from '@/lib/asistente/evidencia';
 import {certezaDe} from '@/lib/asistente/objetivo';
@@ -13,7 +15,7 @@ import type {Clave} from '@/lib/asistente/temas';
  * Topic by question gives the answer; what is in neither goes on to the rest. An answer about something general (the cost, the phone, «I did not
  * get that») does not end the topic; a list does. Rules only, pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bq\b/g,'que');
+const fold=unaVezPorTexto((t:string)=>palabras(t).replace(/\bq\b/g,'que'),200);
 export type Tema='verificacion'|'robo'|'cotizacion'|'bloqueada'|'pasar_pro'|'avisos'|'mal_hecho'|'resena'|'en_uso'|'estafa'|'empleo'|'postulacion'|'negocio'|'solicitud'|'registro_correo'|'reclamo'|'datos'|'sin_respuesta'|'eliminar'|/** A review they wrote themselves. */'resena_mia'|/** Whether who is listed here can be trusted. */'confianza'|/** How the results are ordered, and what is paid. */'orden';
 const TEMAS:[Tema,RegExp][]=[
  ['eliminar',/"Eliminar cuenta"|"Delete account"|la cuenta no se puede recuperar|the account cannot be recovered/],

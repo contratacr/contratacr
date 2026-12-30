@@ -1,9 +1,10 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 /**
  * HOW SOMETHING IS DONE IN CONTRATACR («cómo agrego un servicio a mi perfil», 29-Dec-2026): the app knows it, with its button. The model that answers first
  * does not know the screens and sent people to support. Only an operation of a screen, on something of theirs; advice («cómo subo mis precios sin perder
  * clientes»), a text to write («cómo contesto una reseña mala») and a paper on screen stay with the model.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim(),200);
 const PIDE=/^(?:(?:hola|hi|hello|buenas|disculpe|una consulta|y|and|ok) )*(?:como|donde|en donde|adonde|cuant[oa]s|puedo|se puede|quiero|necesito|quisiera|how|where|can i|i want to|i need to|agregar|add|cambiar|change|editar|edit|publicar|post)\b/;
 const HACE='(?:agreg|anad|quit|borr|elimin|cambi|edit|pong|pon(?:er|go)|ve(?:o|r)\\b|encuentr|esta(?:n)?\\b|guard|compart|ocult|verific|modific|actualiz|add|remov|delet|chang|edit|put|upload|see\\b|find|are\\b|is\\b|sav|shar|hid|verif|updat|set\\b)\\w*';
 const SUYO='(?:(?:a |en |de |to |on |in |from )?(?:mis?|las?|los|un[oa]?s?|otr[oa]s?|mas|el|my|the|an?|another|more) )*';

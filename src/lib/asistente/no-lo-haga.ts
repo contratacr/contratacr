@@ -9,11 +9,11 @@
  *   a button battery (poison.org, clevelandclinic.org: it burns inside with no sign), too many pills (healthdirect.gov.au: also if they feel well) and
  *   violence at home (poder-judicial.go.cr, inamu.go.cr). The rest are our own caution, with no figure, cause or dose. Pure.
  */
+import {palabras as llano} from '@/lib/asistente/plegar';
 import {TEXTO_CUIDADO} from '@/lib/asistente/cuidado';
 import {CORTO,estaEn} from '@/lib/asistente/si-insiste';
 type L='es'|'en';
 export type NoLoHaga='aceite'|'serpiente'|'rabia'|'cal'|'pastillas'|'despierto'|'tanque'|'pozo'|'pila'|'golpes'|'bebe'|'movimientos'|'fotos'|'microondas'|'rio'|'chorro'|'trasiego'|'grieta'|'plomo'|'pintura'|'rama'|'infarto'|'macho'|'mojado'|'materiales'|'avivar'|'ladera'|'vapores';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const T:Record<NoLoHaga,Record<L,string>>={
  aceite:{es:'No le eche agua: el aceite prendido salta y el fuego crece. Tampoco mueva la sartén. Solo si el fuego es pequeño y puede hacerlo sin quemarse, apague la hornilla, tápela con una tapa de metal y no la destape hasta que se enfríe. Si no se apaga o crece, salgan todos y llame al 9-1-1 desde afuera.',en:'Do not put water on it: burning oil splashes and the fire grows. Do not move the pan either. Only if the fire is small and you can do it without getting burned, turn off the burner, cover it with a metal lid and leave it on until it cools. If it does not go out or it grows, everyone gets out and call 9-1-1 from outside.'},
  serpiente:{es:'No amarre nada, ni mecate ni faja: puede hacerle perder la pierna o el brazo. Tampoco corte ni chupe la herida. Llame ya al 9-1-1 o que lo lleven al hospital más cercano, aunque ahora se sienta bien: el suero se pone ahí. Mientras tanto, quítese anillos y lo que apriete, quédese quieto y sin mover esa parte, sin hielo y sin comer ni tomar nada. No busque la serpiente.',en:'Do not tie anything around it, no rope or belt: it can cost the leg or the arm. Do not cut or suck the wound either. Call 9-1-1 now or have someone take you to the nearest hospital, even if you feel fine: the antivenom is given there. Until then, take off rings and anything tight, stay still and do not move that part, with no ice and nothing to eat or drink. Do not look for the snake.'},

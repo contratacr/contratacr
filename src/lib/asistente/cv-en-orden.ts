@@ -1,8 +1,8 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 /**
  * A RESUME OF THE MODEL, PUT IN ORDER (round 123). A second job told in passing («and some tutoring on the side») does not hang from the place and the
  * years of the first; what they can use («manejo Excel») goes under skills and not as a job; and the blank for the name is only at the top. Pure.
  */
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 /** «Aparte de eso algo de costura», «plus a little house painting», «ive done a bit of babysitting too»: a job with nothing of its own. */
 const APARTE=/^(?:(?:y|and|ah|oh|ok) )*(?:tambien|aparte(?: de eso)?|ademas(?: de eso)?|also|plus|(?:some|a (?:bit|little)|algo de|un poco de|a veces|(?:hice|he hecho|hago) (?:algo|un poco) de)\b|(?:i|ive|i have) (?:also |done |did |some )+)/;
 const CON_LO_SUYO=/\d|\b(?:in|at|for|en|para|durante|desde|since|anos?|years?|mes(?:es)?|months?)\b|,| (?:y|and) \S/,SABE=/\b(?:se |manejo|uso|use|drive|speak|hablo|know|licencia|licen[sc]e|curso|course|excel|word|ingles|english)\b/;

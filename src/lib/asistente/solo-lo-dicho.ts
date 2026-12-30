@@ -5,12 +5,11 @@
  * same thing said another way, or language that claims nothing; and what matters most (warranties, titles, reasons, promises, money back, dates) has to
  * have been said, also when the text is in the other language. Read against 262 real answers of the model of the rounds 69 to 78. Pure.
  */
-import {unaVezLeido} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
+import {unaVezLeido,unaVezPorTexto} from '@/lib/asistente/una-vez';
 export type Papel='cv'|'carta'|'escrito'|'cotizacion';
-const enLlano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/\s+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>sinComillas(x).replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/\s+/g,' ').trim(),300);
 /** What they said is the same for each sentence of the paper: it is read once, not once per sentence. */
-let LLANOS=new Map<string,string>();
-const llano=(x:string):string=>{let v=LLANOS.get(x);if(v===undefined){if(LLANOS.size>300)LLANOS=new Map();LLANOS.set(x,v=enLlano(x));}return v;};
 let DE_QUIEN='',VISTAS=new Map<RegExp,boolean>();
 const loDice=(r:RegExp,f:string):boolean=>{if(f!==DE_QUIEN){DE_QUIEN=f;VISTAS=new Map();}let v=VISTAS.get(r);if(v===undefined)VISTAS.set(r,v=r.test(f));return v;};
 const lista=(x:string)=>new Set(x.trim().split(/\s+/));

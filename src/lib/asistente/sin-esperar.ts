@@ -14,6 +14,7 @@
  * - A child being hit: PANI takes the reports, and 9-1-1 what is happening now (seen in summaries of a search of Costa Rican news). The rest are our own
  *   caution, with no figure, cause or dose. The help line of the psychologists is not named: its hours differ from one source to another. Pure.
  */
+import {palabras as llano} from '@/lib/asistente/plegar';
 import {SE_TAPA,TEXTO_CUIDADO} from '@/lib/asistente/cuidado';
 import {AVISO} from '@/lib/asistente/peligro';
 import {fijosNoLoHaga,noLoHaga,solasNoLoHaga,type NoLoHaga} from '@/lib/asistente/no-lo-haga';
@@ -25,7 +26,6 @@ import {TEXTO_QUIZAS} from '@/lib/asistente/quizas-peligro';
 import {masPeligros,TEXTO_MAS,type MasPeligro} from '@/lib/asistente/mas-peligros';
 type L='es'|'en';
 export type SinEsperar='tragado'|'envase'|'quimico'|'suicidio'|'embarazo'|'encierro'|'nino'|'sedante'|'diabetes'|'gas'|'brasero'|'breaker'|'solos'|'corriente'|'bateria'|'asbesto'|'pared'|'tomado'|NoLoHaga|TambienPeligro|MasPeligro|Pregunta;
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const T={
  quimico:{es:'Lave ya con mucha agua del tubo, sin parar, y llame al 9-1-1. Si es en el ojo, a chorro suave y con el ojo abierto. Quítese la ropa y los anillos que se mojaron; si es polvo seco, sacúdalo primero, lejos de los ojos. No se frote ni ponga bicarbonato, vinagre, cremas, gotas ni otro producto. Diga en el 9-1-1 qué producto fue.',en:'Rinse now with plenty of running water, without stopping, and call 9-1-1. If it is in the eye, with a gentle stream and the eye open. Take off clothes and rings that got wet; if it is a dry powder, brush it off first, away from the eyes. Do not rub it or put on baking soda, vinegar, creams, drops or any other product. Tell 9-1-1 which product it was.'},
  quimicoNo:{es:'No. No le ponga nada para neutralizar ni aliviar: solo agua del tubo, sin parar, hasta que lo atiendan. Si todavía no ha llamado al 9-1-1, llame ya.',en:'No. Put nothing on it to neutralize or soothe it: only running water, without stopping, until you are seen. If you have not called 9-1-1 yet, call now.'},

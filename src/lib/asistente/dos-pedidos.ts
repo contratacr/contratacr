@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {pideFactura,VARIOS} from '@/lib/asistente/limites';
 import {cotizaASuCliente} from '@/lib/asistente/interpretar';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
@@ -9,7 +10,7 @@ import {documentoNombrado,flujoDe} from '@/lib/asistente/flujos/registro';
  * Each one is answered. Only when both are certain by the rules: what follows «y» is most of the time more about the same thing
  * («una cotización de pintura y un techo»), and then the message stays whole. Two trades keep their own way (segundaNecesidad). Pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase();
+const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase(),200);
 const PIDE=/\b(?:busco|buscamos|buscando|ocupo|ocupamos|necesito|necesitamos|quiero|quisiera|recomiend\w*|looking for|look for|need|want|wanna|find|get me)\b/;
 /** Something that failed, told without asking: «my roof is leaking», «se me dañó la refri». */
 const FALLO=/\b(?:my .{2,24} (?:is|are|wont|doesnt|keeps?|broke|stopped)\b|se (?:me|nos) \w+|tengo una? (?:fuga|gotera))/;

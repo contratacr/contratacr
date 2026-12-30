@@ -1,3 +1,4 @@
+import {sinComillas} from '@/lib/asistente/plegar';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
@@ -11,7 +12,7 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
  * Rules only, pure. When in doubt it says 'dudoso': the question goes on to whoever can read it.
  */
 export type NoEs='ajeno'|'dudoso';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/₡/g,' ').replace(/\b(?:q|k|ke)\b(?! ?\d)/g,'que').replace(/\s+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>sinComillas(x).replace(/₡/g,' ').replace(/\b(?:q|k|ke)\b(?! ?\d)/g,'que').replace(/\s+/g,' ').trim(),200);
 const MES='(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|aug|sept?|oct|nov|dec)';
 /** What a number can be besides an amount; each one is taken out of the message. */
 const OTROS:RegExp[]=[
@@ -27,7 +28,7 @@ const OTROS:RegExp[]=[
  /\b\d+ (?:dias|semanas|meses|days|weeks|months) (?:de garantia|de atraso|tarde|late|of warranty|warranty|ago|atras|para (?:que|la|el))\b/g,/\b(?:hace|en|dentro de|faltan|me atrase|tarda\w*|dura\w*|in|for|garantia de|le doy|esperar) \d+ (?:dias|semanas|meses|days|weeks|months)\b/g,
 ];
 /** The same message without what is not an amount, for whoever reads it line by line (cuenta-de-la-charla.ts). */
-export const sinOtros=(x:string):string=>{let q=x;for(const r of OTROS)q=q.replace(r,' ');return q;};
+export const sinOtros=unaVezPorTexto((x:string):string=>{let q=x;if(/\d/.test(x))for(const r of OTROS)q=q.replace(r,' ');return q;},100);
 /** Two offers, a range, a condition, a price of another time or person, what is not charged, and a question that is not the total. */
 const DUDAS:RegExp[]=[
  // Either one or the other.
@@ -74,7 +75,7 @@ function leerNoEs(texto:string):NoEs|null{
  for(const n of ns){const s=texto.slice(n.index,n.end);y+=texto.slice(i,n.index)+(/\d/.test(s)?s:String(n.valores[0]));i=n.end;}
  const t=llano(y+texto.slice(i));if(/\b(?:pays?|paga|pagan|pone|ponen) (?:solo |only )?(?:la mitad|half|menos|less|double|el doble|nothing|nada)(?: (?:de|of) (?:lo que|what)\b|$)|\b(?:half the time|la mitad del tiempo|half of what|la mitad de lo que)\b|\b(?:que sea|seria|repartid[oa]) por (?:arbol|casa|persona|metro|familia|cuarto|uso)\b/.test(t))return 'dudoso';
  if(!/\d/.test(t))return /\b(?:con|with) (?:el |the )?(?:iva|tax|vat) (?:o|or) (?:sin|without)\b/.test(t)?'dudoso':null;
- let q=t.replace(/[¿?¡!]/g,m=>m==='?'?'?':' ');for(const r of OTROS)q=q.replace(r,' ');
+ const q=sinOtros(t.replace(/[¿?¡!]/g,m=>m==='?'?'?':' '));
  if(!/\d/.test(q))return 'ajeno';
  // «Estuvo de 7 a 1130»: hours by the clock, and not a range of prices.
  const u=/\b(?:hora|hour|estuvo|trabaj\w*|worked|vino)\b/.test(t)?t.replace(/\b(?:de|from) (?:las )?\d{1,2}(?::\d\d)?(?: ?[ap]m)? (?:a|to|until|hasta) (?:las )?\d{1,2}(?::?[0-5]\d)?(?: ?[ap]m)?(?![\d.,]*\d| ?(?:mil|k|colones|%|la hora|an hour))/g,' '):t;

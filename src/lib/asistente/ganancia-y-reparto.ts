@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import type {NumeroDicho} from '@/lib/asistente/cuenta-leida';
 
@@ -9,7 +10,6 @@ import type {NumeroDicho} from '@/lib/asistente/cuenta-leida';
  */
 type L='es'|'en';
 type Linea={veces:number[];precio:number};
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const ENTRA=/\b(?:vend(?!edor)\w*|sold|sell\w*|sales|gan[aeo]\w*|earn\w*|made|make money|saqu?e|sacamos|ingres\w*|entraron|cobr[oe]|cobramos|i charge|me (?:pag|dieron)\w*|hice|profit|took in)\b/;
 const SALE=/\b(?:gast\w*|spen[dt]\w*|cost\w*|compr\w*|bought|buy\w*|pague|pagamos|i paid|inverti\w*|invest\w*|se me (?:fue|fueron)|se fueron|le (?:meti|puse)|materiales?|materials?|supplies|gasolina|ingredientes?|ingredients|expenses?)\b/;
 const QUEDA=/\b(?:gan[aeo]\w*|earn\w*|profit\w*|made?|make money|(?:me|nos) qued\w*|libres?|ganancia\w*|utilidad\w*|perd\w*|los[et]\w*|come out ahead|left (?:over|for me)|clear(?:ed)?)\b/;

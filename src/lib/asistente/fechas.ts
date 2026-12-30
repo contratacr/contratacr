@@ -1,4 +1,4 @@
-const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+import {plegado as fold} from '@/lib/asistente/plegar';
 export const addDays=(date:string,days:number)=>new Date(Date.parse(date+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
 const MESES=/\b\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre)\b|\b\d{1,2}\/\d{1,2}\b/;
 /** Fecha dicha con palabras («mañana», «el jueves», «pasado mañana», «hoy») calculada aquí, no por el modelo
