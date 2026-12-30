@@ -34,7 +34,9 @@ test("@seeded el cliente corrige su proyecto y el cambio queda", async ({ page }
     const descripcion = `Dos cámaras en la entrada del garaje. corregido ${Date.now()}`;
     await caja.fill(descripcion);
     await page.getByRole("button", { name: /Guardar cambios/ }).click();
-    const updated = page.getByText(descripcion, { exact: true }).filter({ visible: true }).first();
+    // Saved when the form closes: the text also sits in its own box, and a reload before that cut the save short.
+    await expect(caja).toHaveCount(0, { timeout: 15000 });
+    const updated = page.locator("main").getByText(descripcion, { exact: true }).filter({ visible: true }).first();
     await expect(updated).toBeVisible({ timeout: 15000 });
     await page.reload();
     await expect(updated).toBeVisible();

@@ -5,8 +5,11 @@ for (const route of ["/empleos", "/solicitudes", "/promociones"]) {
   test(`la foto de perfil se amplía sin navegar en ${route}`, async ({ page }) => {
     await gotoOK(page, route);
     await waitForInteractivePage(page);
-    if (route === "/promociones") {
-      const href = await page.locator('h2 a[href*="/promociones/"]').filter({ visible: true }).first().getAttribute("href");
+    // La tarjeta de promociones y la de solicitudes (fdf83f55) no llevan la foto: se amplía en la ficha.
+    if (route !== "/empleos") {
+      const tarjetas = page.locator(`h2 a[href*="${route}/"]`).filter({ visible: true });
+      const conFoto = route === "/solicitudes" ? page.locator("article").filter({ hasText: "Redes Bahía" }).locator(`a[href*="${route}/"]`).filter({ visible: true }) : tarjetas;
+      const href = await conFoto.first().getAttribute("href");
       expect(href).toBeTruthy();
       await gotoOK(page, href!);
       await waitForInteractivePage(page);

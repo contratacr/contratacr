@@ -12,12 +12,6 @@ const ONE_PIXEL_PNG = Buffer.from(
   "base64",
 );
 
-async function pickSelectMenu(page: Page, label: RegExp, option: RegExp) {
-  const trigger = page.getByRole("button", { name: label }).first();
-  await trigger.click();
-  await page.getByRole("option", { name: option }).first().click();
-}
-
 
 // Desktop edits inside a modal; the phone layout navigates to the edit page.
 // Either way the same form shows up with the saved values.
@@ -33,6 +27,34 @@ async function publicarYAbrirFicha(page: Page, seccion: "promociones" | "empleos
   const cuerpo = await (await respuesta).json() as { id?: string };
   await page.waitForURL(FICHA(seccion), { timeout: 45_000, waitUntil: "domcontentloaded" });
   return String(cuerpo.id ?? "");
+}
+
+// Los dos formularios van por pasos desde el 10-dic-2026 (GrupoDePaso): los campos son los mismos, uno a la vista por paso, y al
+// final un resumen con «Editar» en cada fila. Al corregir, el formulario abre en ese resumen.
+type Formulario = ReturnType<Page["locator"]>;
+async function alPaso(form: Formulario, destino: number) {
+  const paso = form.locator("[data-form-paso]");
+  for (let actual = Number(await paso.getAttribute("data-form-paso")); actual < destino; actual += 1) {
+    await form.locator("[data-pasos-siguiente]").click();
+    await expect(paso).toHaveAttribute("data-form-paso", String(actual + 1));
+  }
+}
+/** The service picker is a trigger button that reveals a search box. */
+async function elegirServicioDeOferta(page: Page) {
+  await page.locator("#offer-service").click();
+  await page.getByPlaceholder(/Ejemplo: Redes e internet/).fill("Desarrollo");
+  await page.locator("#offer-service-options").getByRole("option").first().click();
+}
+/** Abre la fila del resumen, cambia el campo y vuelve al resumen, que ya enseña lo nuevo. */
+async function corregir(form: Formulario, fila: string, campo: string, valor: string, enElResumen: RegExp | string = valor) {
+  await form.locator(`[data-resumen-editar="${fila}"]`).click();
+  await form.locator(campo).fill(valor);
+  const resumen = form.locator("[data-pasos-resumen]");
+  await expect(async () => {
+    if (!(await resumen.isVisible())) await form.locator("[data-pasos-siguiente]").click({ timeout: 2_000 });
+    await expect(resumen).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(form.locator(`[data-resumen-fila="${fila}"]`)).toContainText(enElResumen);
 }
 
 async function openOwnerEditor(page: Page, label: string, editPath: RegExp, boton: string | RegExp = label) {
@@ -193,21 +215,21 @@ test.describe("@seeded marketplace editors through the real screens", () => {
       await gotoOK(page, "/promociones/publicar");
       await expectVisibleText(page.locator("body"), /Publicar promoción/);
       await page.locator('input[name="title"]').fill(offerTitle);
-      // The service picker is a trigger button that reveals a search box.
-      await page.getByText(/^Seleccione un servicio$/).first().click();
-      const service = page.getByPlaceholder(/Ejemplo: Redes e internet/);
-      await service.fill("Desarrollo");
-      await page.locator("#offer-service-options").getByRole("option").first().click();
-      await page.locator('textarea[name="description"]').fill("Oferta publicada desde el formulario real por la regresión, con imagen, precio y cantidad.");
-      await page.locator('input[type="file"]').setInputFiles({ name: "e2e-offer.png", mimeType: "image/png", buffer: ONE_PIXEL_PNG });
-      // The picker decodes the file before it counts as attached; wait for the preview.
-      await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 15_000 });
+      await elegirServicioDeOferta(page);
+      const pasos = page.locator("main");
+      await alPaso(pasos, 3);
       await page.locator('input[name="price_now"]').fill("45000");
       await page.locator('input[name="price_before"]').fill("60000");
       // Moneda, unidad y cantidad viven plegadas en «Más opciones» (2a32a250):
       // hay que abrir el pliegue antes de escribir la cantidad.
       await page.getByText(/^Más opciones/).click();
       await page.locator('input[name="quantity_available"]').fill("3");
+      await alPaso(pasos, 5);
+      await page.locator('textarea[name="description"]').fill("Oferta publicada desde el formulario real por la regresión, con imagen, precio y cantidad.");
+      await page.locator('input[type="file"]').setInputFiles({ name: "e2e-offer.png", mimeType: "image/png", buffer: ONE_PIXEL_PNG });
+      // The picker decodes the file before it counts as attached; wait for the preview.
+      await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 15_000 });
+      await alPaso(pasos, 7);
       created.offerId = await publicarYAbrirFicha(page, "promociones", /^Publicar promoción$/);
     }
     await expectVisibleText(page.locator("body"), offerTitle);
@@ -217,8 +239,8 @@ test.describe("@seeded marketplace editors through the real screens", () => {
     // Owner actions on the detail lead to the edit form with the saved values.
     const offerEditor = await openOwnerEditor(page, "Editar promoción", /\/promociones\/[^/?#]+\/editar/, /^Editar$/);
     await expect(offerEditor.locator('input[name="title"]')).toHaveValue(offerTitle);
-    await offerEditor.locator('input[name="title"]').fill(`${offerTitle} editada`);
-    await offerEditor.locator('input[name="price_now"]').fill("40000");
+    await corregir(offerEditor, "que", 'input[name="title"]', `${offerTitle} editada`);
+    await corregir(offerEditor, "precio", 'input[name="price_now"]', "40000", /40[\s.,]?000/);
     await offerEditor.getByRole("button", { name: /^Guardar cambios$/ }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 45_000 });
     await page.waitForURL(FICHA("promociones"), { timeout: 45_000, waitUntil: "domcontentloaded" });
@@ -277,13 +299,17 @@ test.describe("@seeded marketplace editors through the real screens", () => {
     // Antes de publicar se ve a cuántos les llegará el aviso y de qué servicio:
     // así un servicio mal elegido salta a la vista (caso del 6-oct-2026).
     await expect(page.locator("[data-destinatarios-vacante]")).toContainText(/Se le avisar. a \d+ profesional(?:es)? de Desarrollo web/);
-    // Employment type and experience keep their defaults; the workplace select
-    // shows its current value ("Presencial") as its accessible name.
-    await pickSelectMenu(page, /^Presencial$/, /^Remoto$/);
+    // Employment type and experience keep their defaults.
+    const pasos = page.locator("main");
+    await alPaso(pasos, 4);
+    await page.getByRole("radio", { name: /^Remoto$/ }).click();
+    await alPaso(pasos, 5);
+    await page.locator('input[name="openings"]').fill("2");
+    await alPaso(pasos, 6);
     await page.locator('textarea[name="description"]').fill("Empleo publicado desde el formulario real por la regresión para validar edición y cierre de vacante.");
     await page.getByLabel(/Responsabilidades 1/).fill("Completar el trabajo descrito");
     await page.getByLabel(/Requisitos 1/).fill("Experiencia demostrable");
-    await page.locator('input[name="openings"]').fill("2");
+    await alPaso(pasos, 8);
     created.jobId = await publicarYAbrirFicha(page, "empleos", /^Publicar empleo$/);
     await expectVisibleText(page.locator("body"), jobTitle);
     await expectVisibleText(page.locator("body"), /Remoto/);
@@ -291,8 +317,8 @@ test.describe("@seeded marketplace editors through the real screens", () => {
 
     const jobEditor = await openOwnerEditor(page, "Editar empleo", /\/empleos\/[^/?#]+\/editar/, /^Editar(?: empleo)?$/);
     await expect(jobEditor.locator('input[name="title"]')).toHaveValue(jobTitle);
-    await jobEditor.locator('input[name="title"]').fill(`${jobTitle} editado`);
-    await jobEditor.locator('input[name="openings"]').fill("1");
+    await corregir(jobEditor, "puesto", 'input[name="title"]', `${jobTitle} editado`);
+    await corregir(jobEditor, "vacantes", 'input[name="openings"]', "1", /^\D*1 /);
     await jobEditor.getByRole("button", { name: /^Guardar cambios$/ }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 45_000 });
     await page.waitForURL(FICHA("empleos"), { timeout: 45_000, waitUntil: "domcontentloaded" });
@@ -339,8 +365,12 @@ test.describe("@seeded marketplace editors through the real screens", () => {
     await page.locator("text=/Ej\\.: fontanería|E\\.g\\. plumbing/").first().click();
     await page.getByPlaceholder(/Buscar servicio|Search service/).fill("Desarrollo web");
     await page.getByRole("button", { name: /^Desarrollo web$/ }).first().click();
-    await pickSelectMenu(page, /^Presencial$/, /^Remoto$/);
+    const pasos = page.locator("main");
+    await alPaso(pasos, 4);
+    await page.getByRole("radio", { name: /^Remoto$/ }).click();
+    await alPaso(pasos, 6);
     await page.locator('textarea[name="description"]').fill("Empleo publicado solo con los campos obligatorios para validar el camino mínimo.");
+    await alPaso(pasos, 8);
     await expect(page.locator('input[name="title"]')).toHaveValue(titulo);
     const id = await publicarYAbrirFicha(page, "empleos", /^Publicar empleo$/);
     await expectVisibleText(page.locator("body"), titulo);
@@ -351,15 +381,28 @@ test.describe("@seeded marketplace editors through the real screens", () => {
     await ensureRegressionSeed();
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
     await gotoOK(page, "/promociones/publicar");
-    await page.waitForTimeout(1500);
+    await waitForInteractivePage(page);
+    // El aviso va en el paso de la descripción (5), que es donde se escribe.
+    const pasos = page.locator("main");
     await page.locator('input[name="title"]').fill("Operario en techos");
+    await elegirServicioDeOferta(page);
+    await alPaso(pasos, 3);
+    await page.locator('input[name="price_now"]').fill("45000");
+    await alPaso(pasos, 5);
     await page.locator('textarea[name="description"]').fill("Ocupo un operario con experiencia comprobable, tiempo completo, salario quincenal.");
     await page.waitForTimeout(600);
     const aviso = page.getByText(/parece una vacante/i);
     await expect(aviso).toBeVisible();
     await expect(page.getByRole("link", { name: /Publicarlo como empleo/i })).toBeVisible();
     // Y una oferta de verdad NO lo dispara.
+    await page.locator('textarea[name="description"]').fill("");
+    const anterior = page.locator('[data-pasos-atras], button[data-native-back="offer-form"]').filter({ visible: true }).first();
+    for (let paso = 4; paso >= 1; paso -= 1) {
+      await anterior.click();
+      await expect(pasos.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", String(paso));
+    }
     await page.locator('input[name="title"]').fill("2x1 en mantenimiento de aire acondicionado");
+    await alPaso(pasos, 5);
     await page.locator('textarea[name="description"]').fill("Promoción de setiembre: limpieza y recarga de gas con 20% de descuento.");
     await page.waitForTimeout(600);
     await expect(page.getByText(/parece una vacante/i)).toHaveCount(0);
