@@ -104,7 +104,7 @@ Cada área pasa completa: última copia, comparar, mandar. Se regresa vaciando e
 
 ## 6. Cómo funciona (etapa 0, hecha en local el 30 de diciembre de 2026)
 
-`accountsFetch` → `src/lib/datos/puerta.ts` → Worker del motor (`cloudflare-worker-datos.js`, enlace `DATOS`) → D1. Todo está apagado: sin `DATA_DOOR_D1=1` no hay ni una consulta de más, y ningún flujo publica todavía ese Worker.
+`accountsFetch` → `src/lib/datos/puerta.ts` → Worker del motor (`cloudflare-worker-datos.js`, enlace `DATOS`) → D1. Todo está apagado: sin `DATA_DOOR_D1=1` no hay ni una consulta de más. El flujo publica ese Worker solo en test y solo con esa variable.
 
 | Estado en `datos_areas` | Leer | Escribir |
 |---|---|---|
@@ -113,10 +113,12 @@ Cada área pasa completa: última copia, comparar, mandar. Se regresa vaciando e
 | `d1` | D1 | D1, y el espejo lleva la fila a Supabase |
 | `volviendo` | D1 | nadie: 503 |
 
-- **Dos a la vez:** cada lectura de una decisión se repite dentro del mismo `batch`. Si algo cambió, no se guarda nada y se decide otra vez.
+- **Dos a la vez:** cada lectura de una decisión se repite dentro del mismo `batch`. Si algo cambió, no se guarda nada y se decide otra vez, y lo que se pregunta a Supabase se vuelve a preguntar.
 - **Contacto y códigos:** van primero a la base cifrada; en D1 queda una referencia. Lo que no llegó a usarse se borra al minuto.
 - **Quién pide** (`quien.ts`): el sitio, nadie o una persona con la sesión comprobada, la cuenta abierta y su segundo factor. Si no se puede saber, 503.
-- **Espejo** (987): con el área en D1, Supabase apaga los triggers de esas tablas y rechaza con 503 (`datos_cerrada`) a quien escriba por fuera. Al volver quedan como estaban.
+- **Espejo** (987): con el área en D1, Supabase apaga los triggers de esas tablas y rechaza con 503 (`datos_cerrada`) a quien escriba por fuera. Al volver quedan como estaban. Cada pasada lleva un número de viaje: una que llega tarde ni abre ni cierra. Cada minuto se confirma que lo que está en `d1` siga cerrado.
+- **Fila que Supabase no acepta** por lo que dice: en `d1` queda en `datos_espejo` con su `motivo` y se reintenta. Al regresar pasa entera a `datos_apartadas` y los demás no la esperan.
+- **Tablas compartidas:** un envío de recibos nuevos no apaga triggers. Con filas cambiadas o borradas sí: detiene a quien escribe en esa tabla unos 15 ms por cada 100 filas (medido en local).
 
 **Las tres pruebas de riesgo** (`node scripts/datos/riesgo.mjs`): espejo sin triggers, 200 rondas de cupo con choques iguales a Postgres, y cortes entre las dos bases sin restos. Pasan en local.
 
@@ -150,20 +152,33 @@ El ejemplo completo es `listas`. Solo se tocan los archivos de su área y las l�
 | `src/lib/datos/<área>/index.ts` | las funciones y `olvida` (qué pasa al borrar una cuenta) |
 | `src/lib/datos/areas.ts` y `registro.ts` | una línea cada uno |
 | `cloudflare/d1/datos/migrations/NNNN_….sql` | tablas `datos_<tabla>` completas, índices, `insert into datos_areas(area) values('<área>')` |
-| `supabase/migrations/NNN_….sql` | al inicio de línea, `insert into public.datos_tablas(tabla,area,compartida) values(…);` y su reverso en `docs/infra/rollback/` |
+| `supabase/migrations/NNN_….sql` | al inicio de línea, `insert into public.datos_tablas(tabla,area) values(…);`, los triggers que deben seguir con el espejo (`siguen`: los que avisan a las copias o llevan un total de una tabla que sigue allá) y su reverso en `docs/infra/rollback/` |
 | `tests/datos/areas/<área>.mjs` | `LLAMADAS`, `TABLAS`, `CAMBIOS`; si hace falta, `AJENAS` (filas de otras tablas) y `COPIAS` (migraciones de copias que lee, como `"0012"`) |
 | `docs/infra/datos-personales-en-d1.md`, sección 4 | las columnas nuevas con texto |
 | `docs/testing-notes.md` | qué probar a mano |
 
 ### Reglas
 
-- **Permisos:** sin `lee` ni `escribe`, nadie entra salvo el sitio. Cada función dice quién la llama en `pueden`. Copie lo que dicen las políticas y los `grant` de Postgres, no lo que parece razonable.
+- **Permisos por columna:** `permisos` dice qué columnas puede leer, meter y cambiar cada rol. Lo que no está ahí se niega a `anon` y `authenticated`. Cópielo de las **migraciones**, no de la base local, que está más abierta: el comparador arma su Postgres con las migraciones y falla si difieren. Pruébelo con `select=*`, un filtro, un orden y un embebido sobre una columna escondida.
+- **Permisos por fila:** `lee` y `escribe` son las políticas. Nunca `lee: true` para salir del paso. Cada función dice quién la llama en `pueden`.
+  - `{columna: valor}`, y varias columnas a la vez. `$y` todas, `$o` alguna, `$no` lo contrario, `$es` compara, `$hay` existe una fila en otra tabla de D1.
+  - Lo que lleva `$` va solo. `{owner_id: x, $o: […]}` es un error: se escribe `{$y: [{owner_id: x}, {$o: […]}]}`.
+  - Un nulo no cumple nada, tampoco dentro de `$no`, como en Postgres.
+  - `$hay` obedece la regla `lee` y los permisos de la otra tabla, como una política. `libre: true` los salta: solo si en Postgres es una función `security definer`.
+- **Reglas que miran algo que sigue en Supabase:** la tabla declara `sabe` y lo recibe como `s`.
+  - `misFichas`: las fichas de quien pide, **sin las retiradas**. Es la de las 23 políticas que nombran `professionals`: Postgres les aplica `moderation_visibility` también a su dueño.
+  - `todasMisFichas`: con las retiradas. Ninguna política la usa hoy; solo lo que en Postgres es `security definer`, como la moderación al guardar y el borrado de cuenta.
+  - `professional_slug_aliases` es distinta: mira si la ficha está bloqueada, no de quién es, y necesita su propio `sabe`. En `professional_follows` la regla va con `$no`.
+- **Cuentas cerradas y bloqueadas:** las políticas de `professionals` no las esconden, y el motor tampoco. Cada pantalla pide `is_banned` y `profiles(is_disabled)` y las quita, como hoy. Un embebido que no se pudo leer llega en `null`: también se trata como escondido.
+- **Valores:** todo lo que acepte D1 lo tiene que aceptar Postgres, o el espejo no podría mandarlo. Declare el tipo exacto: `texto(80)`, `numero(10,2)`, `corto`, `entero`, `grande`. Los `check` van en `revisa`.
+- **Llave contra repetidos:** cada función que escribe recibe un `actionId` y guarda su recibo. El mismo pedido dos veces, también a la vez, contesta lo mismo. En una tabla compartida use `recibo()` de `directorio.ts` (o `c.deOtra`): si esa clave ya es de otra área, contesta "Action id reused" como la función SQL.
+- **Preguntar a Supabase al decidir:** `antes` de una función, o `c.fuera` dentro de un trigger. Solo lectura, y se pregunta otra vez en cada repetición. Entre preguntar y guardar queda un instante sin cubrir: **un área que decide por una suspensión o por dinero no pasa hasta que esa tabla esté en D1**, donde se lee por `c` y se comprueba dentro del mismo `batch`.
 - **Funciones que escriben:** todo por `c` (`una`, `filas`, `cuenta`, `lee`, `inserta`, `cambia`, `borra`). Nada de `fetch`, correos ni otra base: se pueden repetir. Primero lea y después escriba; el motor rechaza leer una tabla ya escrita en ese paso.
 - **Candados:** `for update` y `advisory lock` no se traducen. Basta leer por `c` lo que protegían, incluido el conteo del cupo.
 - **Avisos:** siempre `c.avisa({user_id,type,title,message,data,llave})`, nunca una fila en `notifications`. La puerta los entrega con `avisar()`, que da cada `llave` una sola vez. Es igual para todas las áreas.
 - **Errores:** `new Falla(código, mensaje, {hint})`, con los de la función SQL. "Cambió, recargue" es `PT409`.
 - **Cifrado:** teléfonos, correos, nombres de clientes, direcciones y códigos de enlaces van en `selladas`. Solo un código al azar puede ir en `huellas`; nunca un teléfono.
-- **Tabla compartida:** si otras áreas la escriben, `compartida` en Supabase y `parte` en el motor, con el filtro de sus filas.
+- **Tabla compartida:** si otras áreas la escriben, `compartida` y `parte` (SQL sobre `d`) en `datos_tablas`, y el mismo filtro en `parte` del motor. Si varias áreas guardan su parte en D1, cada una con su nombre y `alla` con el de Supabase. Números automáticos: `desde`, distinto por área, para que no choquen. Una fila de otra área con la misma clave no se pisa: queda apartada y se ve. Pruébelo. En `siguen` van las funciones de trigger que deben correr con el espejo; sin eso, cada envío apaga triggers y detiene a los demás.
 - **Límites:** 100 parámetros, 1000 filas por respuesta, 1,9 MB por paso y 5000 filas al ordenar por texto.
 
 ### Qué rechaza el motor
@@ -171,21 +186,23 @@ El ejemplo completo es `listas`. Solo se tocan los archivos de su área y las l�
 Contesta 501 `DATOS1` y lo registra; nunca una lista vacía:
 
 - `gt` o `lt` sobre texto; igualdad contra un JSON entero; `cd`, texto completo y expresiones regulares.
-- Orden o tope dentro de un embebido; `Range` por cabecera que no empiece en 0.
+- Orden por texto dentro de un embebido; `Range` por cabecera que no empiece en 0.
 - Conversiones (`::`), `...tabla`, sumas y promedios, CSV.
 - `ilike` con varios pedazos en el medio, `_` en el medio o letras que no son del español.
 - Filtrar u ordenar por algo cifrado, salvo igualdad de un código al azar.
-- Embebidos con una tabla que no está en D1, como `profiles(…)`: se lee aparte o se espera a su área.
-- Filtros sobre lo que devuelve una función, o llamarla con GET.
+- Embebidos con una tabla que no está en D1 ni en `fuera.ts` (`profiles`, `professionals`, `employer_profiles`, sin contacto y sin `*`). Los de `fuera.ts` se preguntan a Supabase en el momento.
+- Filtros sobre una función que no declara `filas`, o llamarla con GET.
+- Embebidos o pedazos de un json en lo que devuelve un borrado. Todo lo que no se sabe devolver se rechaza **antes** de guardar.
 - Cambiar la clave de una fila; cambiar o borrar con orden o tope.
 
 ### Pruebas que la dan por terminada
 
-1. `node scripts/datos/comparador.mjs <área> --graba`: **0 distintas**. Hacen falta OrbStack y la base local, que solo se lee. `LLAMADAS` tiene cada llamada que hace el sitio, cada error, y los rechazos con `ana`, `luis`, `anon` y `eva` (sin segundo factor).
+1. `node scripts/datos/comparador.mjs <área> --graba`: **0 distintas**. También escribe `scripts/datos/permisos.json`, con lo que las migraciones dejan tocar a cada rol: la publicación lo compara con el Supabase de test. Hacen falta OrbStack y la base local, que solo se lee. `LLAMADAS` tiene cada llamada que hace el sitio, cada error, y los rechazos con `ana`, `luis`, `anon` y `eva` (sin segundo factor).
 2. `CAMBIOS`: un error puesto adrede por cada permiso y cada tope, y las pruebas lo notan.
 3. Con cupo o dinero: sus rondas en `tests/datos/<área>.test.mjs` y en `scripts/datos/riesgo.mjs`, como `cupos` en `_riesgo.mjs`. Ahí también las cuentas cerradas, si la función no es solo del sitio.
 4. `node --test --test-concurrency=1 tests/datos/*.test.mjs`, `tests/direct-chat` y tsc.
-5. `dependencias.mjs` otra vez: ninguna función que quede en Supabase escribe esas tablas.
+5. Dos pasadas de la ida y dos envíos del espejo cruzados ya se prueban para todas en `revision.test.mjs`. Si su área agrega una tabla compartida o `siguen`, su prueba va ahí.
+6. `dependencias.mjs` otra vez: ninguna función que quede en Supabase escribe esas tablas.
 
 ### Números de migración reservados
 
@@ -197,16 +214,108 @@ Contesta 501 `DATOS1` y lo registra; nunca una lista vacía:
 
 Son pocos en Supabase a propósito: las migraciones se ordenan como texto y `1000` iría antes que `987`. Mientras nadie la haya aplicado en un ambiente alojado, un agente suma sus áreas a la misma migración.
 
-### Encender y regresar
+### El directorio: qué pasa junto
 
-Lo hace quien coordina, primero en test:
+Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 funciones de todas las áreas y `dir_moderation_log` toda la moderación: son compartidas y cada área guarda solo su parte.
 
-1. Aplicar 987 y las del área; publicar el Worker del motor con `DATOS_D1`, `CONTACTO_D1`, `SUPABASE_SERVICE_ROLE_KEY`, `CONTACT_KEYS` y `NEXT_PUBLIC_SUPABASE_URL`. **Falta ese paso en el flujo**, que además debe poner `DATOS_WORKER`.
-2. `DATA_DOOR_D1=1` en `D1_SWITCHES`. Sin el Worker publicado, la publicación se detiene.
-3. Apagar el camino viejo del área y esperar su cola vacía. Para `listas`: `SAVED_D1_READ`, `SAVED_D1_WRITE` y `SAVED_D1_SYNC`, y 0 filas en `pending_writes` con `area='guardados'`. El espejo no alimenta esas copias.
-4. Ir: `update datos_areas set estado='yendo',desde=0,paso=null,aviso=null where area='<área>' and estado='base'`. En uno o dos minutos, más si hay muchas filas, queda en `d1`. Si algo no cuadra, no pasa y lo dice en `aviso`.
-5. Regresar: lo mismo con `volviendo`, desde `d1`. Manda lo pendiente, abre Supabase y queda en `base`. No se copia nada, porque el espejo está al día. **Necesita que Supabase conteste.**
-6. Arrepentirse a mitad de la ida (`yendo`): `update datos_areas set paso='cancela' where area='<área>' and estado='yendo'`. Nunca se escribe `d1` ni `base` a mano: D1 lo rechaza.
+| Área | Tablas propias | Qué la ata |
+|---|---|---|
+| `preguntas` | `dir_questions` `dir_answers` `dir_qa_flags` | Nada más. Quién administra el negocio y su rol se preguntan a Supabase |
+| `resenas` | `dir_reviews` `dir_review_flags` `dir_review_helpful_votes` `dir_review_reply_history` | El promedio vive en `dir_places`, y lo sigue sumando `dir_reviews_aggregate` con el espejo. Las reseñas de invitado escriben `dir_place_contacts`; fotos y conversaciones apuntan a la reseña |
+| precios y datos de la gente | por revisar | `dir_admin_report_resolve` escribe `dir_places` |
+| `negocios` | `dir_places`, horario, descripción, fotos, reclamos, administradores e historial | `dir_place_mutate`, `dir_claim_place_set`, `dir_place_without_manager` y `dir_account_erase_drafts` escriben `dir_places`: **pasan juntas**. Al pasar, el promedio de las reseñas se suma en D1 |
+| reservas y espera | por revisar | Contacto de clientes: cifrado |
+| anuncios | por revisar | Contacto de interesados: cifrado |
+
+Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
+
+### Encender `listas` en test
+
+Lo hace quien coordina. Desde la carpeta del repositorio, en la rama `test`. Cada paso termina antes del siguiente.
+
+```
+D="npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command"
+```
+
+1. **Base cifrada.** Si `cloudflare/d1/contacto/wrangler.jsonc` todavía tiene el id que empieza con ceros: `datos-de-contacto.md`, pasos 1 y 2 de "Encender", y un commit con el id.
+2. **Tablas de D1**, en las dos bases:
+
+```
+npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc
+npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
+```
+
+3. **Supabase:** primero el ensayo, después de verdad. Con más áreas, sus números van en `only`, separados por coma.
+
+```
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987 -f dry_run=true
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987 -f dry_run=false
+```
+
+4. **La llave**, en el Worker del motor. Si pregunta si crea el Worker, sí:
+
+```
+security find-generic-password -a contratacr-test -s CONTACT_KEYS -w | npx wrangler secret put CONTACT_KEYS --name contratacr-datos-motor-preview
+```
+
+5. **Apagar el camino viejo** y publicar. En `D1_SWITCHES` van `SAVED_D1_WRITE=0 SAVED_D1_READ=1 SAVED_D1_SYNC=1` hasta que la cola quede en 0; después `SAVED_D1_READ=0 SAVED_D1_SYNC=0`. `REVIEWS_D1_SYNC=1` se queda: el motor lee los negocios de esa copia. `gh variable set` reemplaza todo el valor: copie lo que ya dice y cambie solo eso.
+
+```
+gh variable get D1_SWITCHES --env test
+gh variable set D1_SWITCHES --env test -b "<lo que decía, con ese cambio>"
+gh workflow run cloudflare-compatibility.yml --ref test -f mode=deploy-preview -f target_environment=test -f worker_name=contratacr-preview
+$=D "select count(*) n from pending_writes where area='guardados'"
+```
+
+6. **Encender la puerta:** lo mismo, agregando `DATA_DOOR_D1=1`. El registro dice `data engine: … bound` y tres veces `data door: … bound`. Si falta la base cifrada, una migración, la llave, o un permiso no es el de las migraciones, se detiene, dice cuál, y lo publicado sigue igual. Hasta aquí nada cambia: `listas` está en `base`.
+7. **Ir:**
+
+```
+$=D "update datos_areas set estado='yendo',desde=0,paso=null,aviso=null where area='listas' and estado='base'"
+$=D "select area,estado,paso,aviso from datos_areas"
+```
+
+   En uno o dos minutos queda en `d1`. Mientras tanto las listas se leen y no se guardan (503). Si algo no cuadra no pasa, y `aviso` lo dice.
+8. **Mirar:** crear, cambiar y compartir una lista; borrar una cuenta de prueba. Los dos números tienen que volver a 0:
+
+```
+$=D "select (select count(*) from datos_espejo) por_enviar,(select count(*) from datos_apartadas) apartadas"
+```
+
+**Arrepentirse a mitad de la ida:**
+
+```
+$=D "update datos_areas set paso='cancela' where area='listas' and estado='yendo'"
+```
+
+### Regresar
+
+1. Desde `d1`:
+
+```
+$=D "update datos_areas set estado='volviendo',desde=0,paso=null,aviso=null where area='listas' and estado='d1'"
+$=D "select area,estado,paso,aviso from datos_areas"
+```
+
+   Manda lo pendiente, compara fila por fila, manda otra vez lo distinto y lo que falte, abre Supabase y queda en `base`.
+2. Esperar `base`. **Nunca antes:** con el área en `d1`, quitar la variable deja al sitio escribiendo en tablas cerradas (503).
+3. Quitar `DATA_DOOR_D1=1` de `D1_SWITCHES` y publicar como en el paso 5. Si se quiere, volver a poner las de `SAVED_D1`.
+
+`d1` y `base` los pone solo el viaje. **No los escriba a mano:** D1 rechaza `base` a `d1` y `d1` a `base`, pero acepta `yendo` a `d1` y `volviendo` a `base`, y ahí se perderían filas.
+
+### Si algo sale mal
+
+- **Supabase no contesta en `volviendo`:** el área se lee y no se guarda, y sigue sola cuando Supabase vuelva. Si va a tardar, se puede dejar otra vez en `d1`: `update datos_areas set estado='d1',paso=null where area='listas' and estado='volviendo'`. Al volver Supabase, el minuto la cierra si había quedado abierta.
+- **Fila que Supabase no acepta**, con el área en `d1`: `select tabla,clave,motivo,intentos from datos_espejo where motivo is not null`. `23505` es un valor único que ya está, `23503` falta la fila de la que depende, `DATO3` la clave es de otra área. Se corrige la fila en D1, o la que estorba en Supabase, y sale sola en el minuto siguiente.
+- **Sacar una fila apartada**, ya en `base`: `select tabla,clave,motivo,fila,refs from datos_apartadas`. Lo cifrado aparece en `null` o como referencia. Se arregla en Supabase lo que haga falta y se borra con `delete from datos_apartadas where tabla='…' and clave='…'`; lo cifrado se borra solo. Si la persona borra su cuenta, se va con ella.
+- **Restaurar D1 a un momento anterior.** Supabase tiene lo último que mandó el espejo, así que el área se trae otra vez de allá. Lo que no se había mandado se pierde. Primero, en Supabase: `select max(v) from public.datos_versiones`. Con ese número en lugar de `<mayor>`:
+
+```
+npx wrangler d1 time-travel restore contratacr-datos-test --timestamp=<momento> -c cloudflare/d1/datos/wrangler.jsonc
+$=D "insert into datos_numeros(tabla,n) values('espejo',<mayor>) on conflict(tabla) do update set n=max(n,excluded.n); delete from datos_espejo; delete from datos_areas where area='listas'; insert into datos_areas(area,estado) values('listas','yendo')"
+```
+
+   La restauración afecta a toda la base, también a las copias. Entre las dos líneas, D1 vuelve a decir lo de antes: hágalas seguidas. Si alguien olvida el número, el espejo lo nota con la primera fila atrasada, lo sube y la manda otra vez.
 
 ### Quién no pasa por la puerta
 
