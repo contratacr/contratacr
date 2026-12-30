@@ -27,7 +27,7 @@ Del 1 al 3 se puede avanzar ya. También la conexión de Pro contra un Postgres 
 
 1. **Dónde viven los datos de contacto.** Decidido el 2026-12-27: una base aparte en Cloudflare, en clave (`datos-de-contacto.md`).
 2. **Dónde vive Pro.** Recomendación: otro Postgres, gratis mientras no se abra al público (`pro-a-cloudflare.md`, sección 5). Hay que abrir la cuenta.
-3. **Pasos en sus paneles, para las cuentas:** confirmar correo, llave de firma, y la dirección de regreso en Google y Apple (`cuentas-d1.md`, sección 12).
+3. **Pasos en sus paneles, para las cuentas:** cinco ratos cortos, escritos uno por uno (`cuentas-d1.md`, sección 12, "Los pasos del dueño").
 4. **La noche y las horas de mantenimiento.** Lo local tarda minutos; lo alojado no se ha medido.
 
 **No se hace esa noche si** falta algo de la sección 5: permisos entre cuentas, respaldo restaurado, 0 diferencias y cada forma de entrar probada en un teléfono.
