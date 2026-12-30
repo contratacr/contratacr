@@ -2,6 +2,7 @@
  * DOLLARS TO COLONES, AFTER THEIR OWN ACCOUNT (round 122). With the rate they say, never one of our own; without it, it is asked. The amount is the
  * total written above, or the one they dictated; when it cannot be added for sure, the total is asked. «Y súmele el IVA» goes on from there. Pure.
  */
+import {enDosMonedas} from '@/lib/asistente/cuenta-mixta';
 type L='es'|'en';
 type Turno={role:string;content:string};
 const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -29,6 +30,7 @@ export function aColones(texto:string,historia:readonly Turno[],l:L,/** Adds up 
  const t=llano(texto),es=l==='es',ult=historia.findLast(h=>h.role==='assistant')?.content??'',iva=IVA.test(t),pide=PIDE.test(t)&&!NO_ES.test(t),tasa=tasaDe(texto,ult),corto=t.split(/\s+/).length<=12;
  /* Half now, or between several: the whole account has its own way (cuenta-de-la-charla.ts). */if([...historia.filter(h=>h.role==='user').map(h=>h.content),texto].some(x=>/\b(?:half|mitad|up ?front|adelanto|anticipo|deposit|split|dividi\w*|entre (?:los|las|dos|tres|cuatro|\d))\b/.test(llano(x))))return null;
  /* Then it is not only a conversion: the account is redone by whoever redoes accounts. */if(cambia(texto))return null;
+ /* Dollars and colones in the same account: its total is not the one in dollars (cuenta-mixta.ts). */if(enDosMonedas([...historia.filter(h=>h.role==='user').map(h=>h.content),texto].map(x=>/\b(?:cambio|rate)\b/i.test(x)?'':x)))return null;
  const hecha=ult.startsWith(MARCA[l]),esperaTasa=FALTA_TASA.test(ult),esperaTotal=FALTA_TOTAL.test(ult);
  /* «Y súmele el IVA», on the colones just given. */
  if(hecha&&iva&&!tasa&&corto&&!/\b(?:sin|no|without)\b/.test(t)){

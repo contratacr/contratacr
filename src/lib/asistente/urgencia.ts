@@ -48,7 +48,7 @@ export function paginasDeSalud(lugar:string,l:'es'|'en',secciones:readonly strin
 /** `avisos`: what the assistant already said. `solas`: fixed answers that stay as they are (call 9-1-1 now). */
 /** Health, but not of what hurts them (round 56): a burn was sent to dentists by the word «atienden». */
 const DE_OTRO_CUERPO:[RegExp,RegExp][]=[[/\/(?:odontologia|ortodoncia)\b/,/\b(?:dientes?|muelas?|dental\w*|dentist\w*|odontolog\w*|encias?|boca|cordal\w*|calza|brackets?|frenillos|tooth|teeth|molar|gums?|mouth|braces|wisdom)\b/],[/\/(?:psicologia|nutricion|estetica|masajes|barberias?|belleza)\b/,/\b(?:psicolog\w*|ansiedad|nutri\w*|estetic\w*|masaj\w*|pelo|therapist|anxiety|massage|hair)\b/]];
-export function sinSolicitud(replies:readonly AsistenteReply[],o:{/** What they told, folded or not. */textos?:readonly string[];locale:'es'|'en';lugar:string;avisos:string;solas:readonly string[];secciones:readonly string[]}):AsistenteReply[]{
+export function sinSolicitud(replies:readonly AsistenteReply[],o:{/** It is a text they asked for, to be sent: the warning goes apart, and never inside it (round 123). */escrito?:boolean;/** What they told, folded or not. */textos?:readonly string[];locale:'es'|'en';lugar:string;avisos:string;solas:readonly string[];secciones:readonly string[]}):AsistenteReply[]{
  if(replies.some(r=>'text' in r&&!!r.text&&o.solas.includes(r.text)))return [...replies];
  const paginas=paginasDeSalud(o.lugar,o.locale,o.secciones),salida=replies.map((r):AsistenteReply=>{
   // «In Upala», said after the fever: what is looked for there is already known. Nor is a guess offered to somebody who is sick.
@@ -69,6 +69,7 @@ export function sinSolicitud(replies:readonly AsistenteReply[],o:{/** What they 
   if(hay){
    if(!r.items!.some(x=>/\/farmacias/.test(x.href)))salida[i]={...r,text:aviso?`${aviso}\n${r.text}`:r.text,followUps:[...(r.followUps??[]),...paginas.filter(x=>/kind=hospital|farmacias/.test(x.href)).map(x=>({label:x.title,text:x.title}))].slice(0,3)};
   // Nobody found, or an answer with no list: where care is.
+  }else if(o.escrito&&r.text&&!r.items?.length){if(aviso)salida[i]={...r,text:`${r.text}\n\n${aviso}`,href:null,ctaLabel:null,followUps:[]};
   }else if(!/\/(?:cotizar|dashboard|empleos)/.test(r.href??''))salida[i]={...r,text:[r.items?.length?'':r.text,AQUI[o.locale],AVISO[o.locale]].filter(Boolean).join(' '),items:paginas,href:null,ctaLabel:null,followUps:[]};
  }
  return salida.filter(x=>x.kind!=='answer'||!!x.text||!!x.items?.length);

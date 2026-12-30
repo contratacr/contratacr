@@ -34,7 +34,7 @@ test('what the client buys is not added, and what the client pays is still a pay
 });
 test('two currencies are never one figure, unless they say the rate',async()=>{
  for(const x of (await turnos('en',EN,'pumps are 200 dollars and 2 hoses at 15 dollars each','install is 60 thousand colones','total')).slice(2)){assert.match(x,/\$230\b.*₡60,000/);assert.doesNotMatch(x,/60,230/);}
- assert.match(await ultima('es',ES,'el refrigerante 80 dólares, mano de obra 35 mil','el tipo de cambio es 500','cuánto es todo'),/₡40\.000 \+ ₡35\.000 = ₡75\.000/);
+ assert.match(await ultima('es',ES,'el refrigerante 80 dólares, mano de obra 35 mil','el tipo de cambio es 500','cuánto es todo'),/₡40\.000[\s\S]*₡35\.000[\s\S]*Total: ₡75\.000/);
  // The same thing told again in the other currency is a change: no figure.
  assert.doesNotMatch(await ultima('es','hacer una cotización','visita $50 y repuesto 35 mil','la visita es 25 mil colones','cuánto es'),/60\.000/);
 });

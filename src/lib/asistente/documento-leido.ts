@@ -98,6 +98,13 @@ function textoDe(dicho:string,p:Persona):string[]{
  const m=/:\n"([^"]{8,})("|$)/.exec(dicho);if(!m)return [];const xs=enOraciones(m[1]!),ys=!m[2]&&!/[.!?]$/.test(m[1]!.trim())?xs.slice(0,-1):xs,n=llano(p.nombre??'').replace(/[^a-z ]/g,'');
  return ys.map(x=>p.telefono?x.replace(p.telefono,'').trim():x).filter(x=>/\p{L}{2}/u.test(x)&&!(n&&llano(x).replace(/[^a-z ]/g,'').trim()===n)&&!/^\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,3}$/u.test(x));
 }
+/** «From 2020 to 2024, 2020 til 2024», the same sentence twice, or «[Jess]» with the name known (round 123). */
+export function sinDosVeces(texto:string,nombre:string|null):string{
+ const RANGO_2=/((?:19|20)\d\d)([^."]{1,25}?)((?:19|20)\d\d)(?:, |\. )(?:(?:from|de|del) )?(?:\p{L}{3,10}\.? )?\1 ?(?:till?|to|a|al|hasta|until|[-–]) ?(?:\p{L}{3,10}\.? )?\3(?=[.,]|$)/giu;
+ let y=texto.replace(RANGO_2,'$1$2$3');if(nombre&&/\p{L}{2}/u.test(nombre)){const n=nombre.replace(/(^|\s)\p{Ll}/gu,c=>c.toUpperCase());y=y.replace(/\[([^\]]{2,40})\]/g,(todo,z:string)=>llano(z)===llano(nombre)||/^(?:su nombre|mi nombre|your name|my name)$/.test(llano(z))?n:todo);}
+ const vistas=new Set<string>();
+ return y.split('\n').map(r=>r.split(/(?<=[.!?])\s+/).filter(o=>{const c=llano(o).replace(/\btill?\b/g,'to').replace(/\buntil\b/g,'to').replace(/[^a-z0-9ñ ]+/g,'').trim();const an=/^(?:from |de |del )?[a-z]{0,10} ?((?:19|20)\d\d) (?:to|a|al|hasta) [a-z]{0,10} ?((?:19|20)\d\d)$/.exec(c);if(an&&y.split(an[1]!).length>2&&y.split(an[2]!).length>2)return false;if(c.split(' ').length<5)return true;if(vistas.has(c))return false;vistas.add(c);return true;}).join(' ')).join('\n');
+}
 export type DelDocumento={doc:'cv'|'carta';/** All they wrote, the last message too. */dichos:readonly string[];/** The chat before the last message. */turnos:readonly {role:string;content:string}[];crudo:string;l:L;/** What the rules took of it. */k:{datos:readonly {parte:string;texto:string}[];nombre:string|null;puesto:string|null;lugar?:string|null}|null;/** A place or a trade. */ajeno:(x:string)=>boolean};
 /** What the reading does not have to decide: who it is, and whether they only pass, or are done. `previo`: the text they already had. */
 export function deEsteTurno(o:DelDocumento):{persona:Persona;previo:string[];pasa:boolean;fin:boolean;soloEso:boolean}{
@@ -117,7 +124,7 @@ export function completarDocumento(d:DocLeido|null,o:DelDocumento,e=deEsteTurno(
   if(i>=0)base[i]=base[i]!.replace(new RegExp(`${q}(?: (?:position|job|role))?`,'i'),m=>`${m} ${es?'en':'at'} ${lugar}`);else base.splice(/^(?:estimad|dear|hola|hello|buen)/.test(llano(base[0]!))?1:0,0,es?`Me interesa trabajar en ${lugar}.`:`I am interested in working at ${lugar}.`);}
  /* «Me interesa trabajar en una clínica», and the position they asked for was in no sentence. Round 93. */if(o.doc==='carta'&&o.k?.puesto&&idioma&&!llano(base.join(' ')).includes(llano(o.k.puesto).slice(0,7))){const q=o.k.puesto.replace(/^(?:an?|una?|el|la|the) /i,'');base=base.map(x=>x.replace(/^Me interesa trabajar en /,`Me interesa el puesto de ${q} en `).replace(/^I am interested in working (at|in|for) /,(_,p:string)=>`I am interested in the ${q} position ${p==='for'?'at':p} `));}
  const quiere=fin?'estado':d?.quiere??'dato',dichoAntes=o.turnos.filter(t=>t.role==='assistant').map(t=>t.content),yaDicho=llano(dichoAntes.join(' '));
- return {quiere,texto:conQuienEs(base,p,o.doc),falta:loQueFalta(d?.falta??[],p,{dichos:dichoAntes,final:quiere!=='dato',l:o.l,conPuesto:!!o.k?.puesto}),confirmar:(d?.confirmar??[]).filter(x=>!/^(?:(?:yo )?no (?:me acuerdo|recuerdo|se)|(?:i )?(?:dont|cant) remember)(?: \S+){0,2}$/.test(llano(x))&&(quiere!=='dato'||!yaDicho.includes(`"${llano(x)}"`)))};
+ return {quiere,texto:sinDosVeces(conQuienEs(base,p,o.doc),p.nombre??null),falta:loQueFalta(d?.falta??[],p,{dichos:dichoAntes,final:quiere!=='dato',l:o.l,conPuesto:!!o.k?.puesto}),confirmar:(d?.confirmar??[]).filter(x=>!/^(?:(?:yo )?no (?:me acuerdo|recuerdo|se)|(?:i )?(?:dont|cant) remember)(?: \S+){0,2}$/.test(llano(x))&&(quiere!=='dato'||!yaDicho.includes(`"${llano(x)}"`)))};
 }
 /** The final text of the rules (documento-en-curso.ts), with who it is. */
 export function conSuEncabezado(texto:string,o:DelDocumento):string{

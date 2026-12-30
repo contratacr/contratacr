@@ -80,7 +80,7 @@ function sumaSuelta(dichos:readonly string[],l:L):General|null{
  */
 const BUSCA_A=/\b(?:busc\w*|ocupo|necesito|recomiend\w*|looking for|i need|need (?:a|an|someone)|find|hire|contrat\w*|cotiz\w*|quote|quien (?:me |lo |la )?(?:arregl|repar|hac|pint|pued)\w*|who (?:can|does|fixes))\b/;
 /** «Whats 13% on 46500»: the percent alone, and the amount with it. */
-const PORCENTAJE=/^(?:(?:y|and|ok|so|hi|hola|oiga|hey) )*(?:(?:whats|what is|how much is|calculate|cuanto (?:es|seria|da)|cual es|calcul\w*|saque\w*) )?(?:the |el |un )?(\d{1,2}(?:[.,]\d{1,2})?) ?(?:%|percent|por ?ciento) (?:of|on|de|sobre|a|para) (?:the |los |las |un total de )?([$₡]? ?\d[\d.,]*(?: ?(?:k|mil))?)( (?:colones|crc|dolares|dollars?|usd|bucks))?$/;
+const PORCENTAJE=/^(?:(?:y|and|ok|so|hi|hola|oiga|hey|like|como|por ejemplo|digamos|say|for example) )*(?:(?:whats|what is|how much is|calculate|cuanto (?:es|seria|da)|cual es|calcul\w*|saque\w*) )?(?:the |el |un )?(\d{1,2}(?:[.,]\d{1,2})?) ?(?:%|percent|por ?ciento) (?:of|on|de|sobre|a|para) (?:the |los |las |un total de )?([$₡]? ?\d[\d.,]*(?: ?(?:k|mil))?)( (?:colones|crc|dolares|dollars?|usd|bucks))?$/;
 function porcentaje(text:string,l:L):General|null{
  const t=llano(text).replace(/[?!¿¡]+/g,' ').replace(/[.,]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim(),m=PORCENTAJE.exec(t);if(!m)return null;
  const p=Number(m[1]!.replace(',','.')),v=numerosDichos(m[2]!.replace(/\$/,'').trim())[0]?.valores[0],usd=/\$/.test(m[2]!)||/dolar|dollar|usd|bucks/.test(m[3]??''),crc=/₡|mil/.test(m[2]!)||/colones|crc/.test(m[3]??'');if(!v||!p||usd&&crc)return null;

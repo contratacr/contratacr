@@ -21,10 +21,12 @@ const T={
  salir:{es:'Sí, salgan de las partes donde vayan a aplicar el producto, también las mascotas, hasta que se cumpla el plazo que indique quien fumiga y esté ventilado. Pregunte antes si hay que desocupar toda la casa: depende del producto.',en:'Yes, everyone leaves the areas where the product is applied, pets too, until the time given by whoever does it has passed and it is aired. Ask beforehand whether the whole house has to be empty: it depends on the product.'},
 } satisfies Record<string,Par>;
 /** What is said of it with pest control on screen. null = it is another thing. */
+/** «Is vinegar safe on granite»: of a cleaning product or a surface, not of the spraying (round 123). */
+const DE_OTRA_COSA=/\b(?:vinegar|vinagre|bleach|cloro|baking soda|bicarbonato|detergente?s?|soap|jabon|granit\w*|granite|marble|marmol|quartz|cuarzo|wood|madera|counter\w*|stainless|acero)\b/;
 export function trasFumigar(text:string,o:{que:string;antes:readonly string[];dichos:readonly string[];l:L}):string|null{
  if(!DE_FUMIGAR.test(o.que))return null;
  /* A snake in the yard is not sprayed, whatever list is on screen. */if(deMonte(o.antes)&&!o.antes.some(x=>DE_FUMIGAR.test(x)))return null;
- const t=fold(text),n=t.split(' ').length;if(!t||n>18||/\b(?:cuanto (?:cobr\w*|cuesta|sale|vale)|how much|precio|price|busco|pediatr\w*|veterinari\w*|looking for|vomit\w*|convuls\w*|se tomo|swallow\w*)\b/.test(t))return null;
+ const t=fold(text),n=t.split(' ').length;if(!t||n>18||/\b(?:cuanto (?:cobr\w*|cuesta|sale|vale)|how much|precio|price|busco|pediatr\w*|veterinari\w*|looking for|vomit\w*|convuls\w*|se tomo|swallow\w*)\b/.test(t)||DE_OTRA_COSA.test(t))return null;
  if(CUANTO.test(t))return T.cuanto[o.l];
  if(COSAS.test(t)&&(/[?¿]/.test(text)||/\b(?:que|como|what|do|should|hay)\b/.test(t)))return T.cosas[o.l];
  if(SALIR.test(t))return T.salir[o.l];
