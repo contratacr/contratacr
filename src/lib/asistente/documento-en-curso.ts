@@ -449,8 +449,11 @@ const NOTAS=(k:EnCurso,l:L)=>{const es=l==='es',n:string[]=[];
  if(resto.length)n.push(es?`Tampoco lleva ${citas(resto)}: si se lo preguntan, dígalo así.`:`It does not say ${citas(resto)} either: if they ask, tell them so.`);
  if(k.fuera.length)n.push(es?`Dejé fuera ${citas(k.fuera)}: no hace falta en ${'el documento'}.`:`I left out ${citas(k.fuera)}: it does not need to be in ${'the document'}.`);
  return n;};
+/** «Solo el colegio» (round 133): the level alone is not a line of a resume; how far they got goes in brackets, for them to fill. */
+const SOLO_NIVEL=/^(?:el|la) (colegio|cole|escuela|universidad)\.?$/i;
+const nivel=(x:string,l:L)=>{const m=l==='es'?SOLO_NIVEL.exec(x.trim()):null;return m?`Estudios: ${m[1]!.toLowerCase()}, [hasta qué año llegó].`:x;};
 export function textoEnCurso(k:EnCurso,l:L):string{
- const es=l==='es',exp=de(k,'experiencia').map(punto),est=de(k,'estudios').map(punto),hab=de(k,'habilidades').map(punto),dis=de(k,'disponibilidad').map(punto);let c:string;
+ const es=l==='es',exp=de(k,'experiencia').map(punto),est=de(k,'estudios').map(x=>nivel(punto(x),l)),hab=de(k,'habilidades').map(punto),dis=de(k,'disponibilidad').map(punto);let c:string;
  if(k.doc==='oferta'){
   const y=k.datos.map(d=>punto(d.texto));c=es?`Hola${k.nombre?`, soy ${k.nombre}`:''}. ${y.join(' ')||'[Qué trabajo hace].'} [Precio o cómo cobra]. Escríbame al [teléfono].`:`Hello${k.nombre?`, I am ${k.nombre}`:''}. ${y.join(' ')||'[What work you do].'} [Price or how you charge]. Write to me at [phone].`;
  }else if(k.doc==='carta'){

@@ -3142,3 +3142,8 @@ La guía elegía un trabajo con una sola palabra en común: "cambio de frenos", 
 - "Cuánto cobra un abogado por un divorcio" da el mínimo oficial por hora (así está probado desde antes).
 - "Cuánto cobra un mecánico" responde el cambio de aceite, con su nombre.
 - Sin peinado / para una boda: cualquier "boda" se toma como maquillaje de novia.
+
+### Después, documentos y currículum
+- "Carta de trabajo que diga que gano 800, en realidad gano 450", un recibo que "nunca me pagaron" para el banco y "una constancia de que trabajé ahí, nunca trabajé ahí" recibían ayuda para hacer el papel o una respuesta sin negarse. Ahora se niegan; la incapacidad falsa ya no contesta hablando de recibos.
+- Un currículum con "solo el colegio" terminaba en "El colegio.". Ahora deja "[hasta qué año llegó]".
+- Sigue: "me hicieron una factura y nunca me hicieron el trabajo" contesta con Cotizaciones.
