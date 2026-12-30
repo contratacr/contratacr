@@ -26,6 +26,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Con ese perfil, subir un documento para reclamar un negocio o una marca responde lo mismo.
 - [ ] Con ese perfil todavía se puede terminar una oferta, cancelar un evento, cerrar reservas y quitar una foto.
 - [ ] Con una cuenta activa, todo lo de Mi negocio guarda igual que antes.
+- [ ] Con ese perfil, abrir un reclamo de un negocio o una marca, pedir el código o escribirlo responde "Su cuenta no tiene acceso."
 
 ## Correos cuando Supabase no contesta (2026-12-30)
 

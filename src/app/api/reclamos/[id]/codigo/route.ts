@@ -12,6 +12,7 @@ import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk,dirPepper} from '@/lib/directory/public-route';
 import {claimLocalEcho} from '@/lib/directory/claim-local-echo';
 import {refuseClosed} from '@/lib/session/closed';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 
 // LOCAL PRO ONLY (multivertical F3, development only): send the one-time code of a claim → dir_claim_send_code.
 // The code is generated and HMAC-hashed here (pepper DIR_CLAIM_OTP_PEPPER, server only); only the hash reaches the
@@ -28,6 +29,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;if(!z.string().uuid().safeParse(id).success)return dirFail(404,'not_found');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const closed=await refuseClosed(user,req);if(closed)return closed;
+ const suspended=await suspendedBusiness(req,user.id);if(suspended)return suspended;
  let raw:unknown;try{raw=await proBoundedJson(req,1024);}catch{return dirFail(400,'invalid');}
  const parsed=claimSendCodeSchema.safeParse({...(raw&&typeof raw==='object'?raw:{}),claimId:id});if(!parsed.success)return dirFail(400,'invalid');
  const db=createAdminClient();
