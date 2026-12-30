@@ -1,5 +1,6 @@
 import { writeArea } from "@/lib/data-d1";
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
+import type { Resultado } from "@/lib/moderation/decision-d1";
 import { revalidatePath } from "next/cache";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { avisarVacanteAProfesionales } from "@/lib/jobs/aviso-de-vacante";
@@ -234,7 +235,9 @@ export async function PATCH(request: Request) {
  if(!["jobs","offers"].includes(p.kind)||!p.id||typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indique publicación, estado y motivo."},{status:400});
  // With the service key: the session of the team does not see a job that is still in review, and then nobody was told of the decision.
  const antes=p.kind==="jobs"?(await createAdminClient().from("job_posts").select(`status, title, updated_at, service_category_id${await embedEmpleadorCliente()}` as "*").eq("id",p.id).maybeSingle()).data as {status?:string;title?:string|null;updated_at?:string|null;service_category_id?:string|null;employer_profiles?:{profile_id?:string}|{profile_id?:string}[]|null}|null:null;
- const {error}=await writeArea(["tableros", "empleos"], () => access.db.rpc("admin_publication_state",{p_kind:p.kind==="jobs"?"job":"offer",p_id:p.id,p_status:p.status,p_reason:p.reason}));
+ const kind=p.kind==="jobs"?"job":"offer",guarda=()=>access.db.rpc("admin_publication_state",{p_kind:kind,p_id:p.id,p_status:p.status,p_reason:p.reason});
+ const {error}:Resultado=await writeArea<Resultado>(["tableros", "empleos"], process.env.DATA_DOOR_D1==="1"?async()=>(await import("@/lib/moderation/decision-d1")).decidir(access.db,{kind,id:String(p.id),action:"publication_state",status:String(p.status),reason:p.reason,actor:access.admin.id},guarda):guarda);
+ if(error?.status)return NextResponse.json({error:error.message,aMedias:!!error.aMedias},{status:error.status});
  if(error)return NextResponse.json({error:"No se guardó el estado y su auditoría; comprueba si existe un retiro de moderación."},{status:409});
  // Empleo de cliente en revisión (migración 775): al APROBARLO sale el aviso a los
  // profesionales del servicio; al rechazarlo queda el motivo para el dueño.

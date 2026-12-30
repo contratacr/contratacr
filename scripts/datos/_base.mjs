@@ -45,6 +45,8 @@ async function prende() {
   sql("alter role authenticator with login password 'ensayo'", "supabase_admin");
   // With the user of the migrations, who is not a superuser either on a hosted project.
   sql(text("987_data_door.sql")); sql(PG);
+  // Waiting for its night, and needed before the promotions and the jobs are turned on: with it a session does not read the number of a publication.
+  sql(readFileSync(join(root, "docs/infra/por-aplicar/802_publication_contact_column.sql"), "utf8"));
   // The ones of the areas that came later.
   for (const f of migs) if (parseInt(f, 10) > 987 && /public\.datos_tablas/.test(text(f))) sql(text(f));
   if (sql("select usesuper from pg_user where usename=current_user") !== "f") throw new Error("the user of the migrations is a superuser here: nothing would be proved");

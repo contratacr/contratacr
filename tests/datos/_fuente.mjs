@@ -29,4 +29,4 @@ export async function fuente() {
   return { url: `http://127.0.0.1:${server.address().port}`, llave: LLAVE, publica: PUBLICA, pedidas, state, filas: all, cierra: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
 }
 /** What the tables put by themselves, for the columns that the seeds do not say. */
-const PERSONALES = { profiles: { avatar_url: null }, professionals: { business_name: null, public_business_name_only: false } };
+const PERSONALES = { profiles: { avatar_url: null }, professionals: { business_name: null, public_business_name_only: false, verification_status: "pending" } };

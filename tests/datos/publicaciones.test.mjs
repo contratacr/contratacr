@@ -1,14 +1,11 @@
 // Run: node --test tests/datos/*.test.mjs
 // What the areas of docs/infra/puerta-de-datos-publicaciones.md promise besides answering as Postgres: two at once, a call that is repeated because its answer was lost, what is encrypted and what is left of an account. Everybody is invented.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createServer } from "node:http";
 import test, { after, before } from "node:test";
-import { PGlite } from "@electric-sql/pglite";
-import { enSql } from "./_api.mjs";
 import { ANA, LUIS } from "./_llamadas.mjs";
 import { cliente, de, motor, SITIO, uid } from "./_motor.mjs";
 import { siembra } from "./_siembra.mjs";
+import { migracion, supabase } from "./_supabase.mjs";
 
 /** The same row, whatever the order of what is inside. */
 const canonica = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
@@ -51,19 +48,9 @@ const TABLAS = `create table professionals(id uuid primary key,profile_id uuid n
  create table whatsapp_contact_followups(id uuid primary key default gen_random_uuid(),professional_id uuid not null,client_id uuid,anonymous_token_hash text,professional_name text not null,service_name text,status text not null default 'contacted',contacted_at timestamptz not null default now(),follow_up_at timestamptz not null default now()+interval '5 days',responded_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),contact_method text not null default 'whatsapp');
  create table trabajos_reportados(id uuid primary key default gen_random_uuid(),professional_id uuid not null,semana date not null,contactos integer not null default 0,cerrados integer,enviado_en timestamptz not null default now(),respondido_en timestamptz,unique(professional_id,semana));
  create table publication_rules(rule text primary key,state text not null default 'off',since timestamptz,updated_at timestamptz not null default now());create table publication_round_log(id uuid primary key default gen_random_uuid(),rule text not null,action text not null,ref_id uuid not null,episode text not null default '',person_id uuid not null,via text not null default 'ninguno',at timestamptz not null default now(),unique(rule,action,ref_id,episode,person_id));`;
-async function supabase() {
-  const pg = new PGlite(), lee = (f) => readFileSync(`supabase/migrations/${f}`, "utf8"); await pg.exec(`set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create function auth.uid() returns uuid language sql as 'select null::uuid';${TABLAS}`);
-  await pg.exec(lee("987_data_door.sql").replace(/^insert into public\.datos_tablas[^;]*;/gm, "")); for (const [q] of lee("992_data_publications.sql").matchAll(/^insert into public\.datos_tablas[^;]*;/gm)) await pg.exec(q);
-  const server = createServer(async (q, s) => { let cuerpo = ""; for await (const c of q) cuerpo += c; const u = new URL(q.url, "http://x"), que = u.pathname.replace("/rest/v1/", ""), p = u.searchParams, da = (n, v, h = {}) => { s.writeHead(n, { "content-type": "application/json", ...h }); s.end(v === undefined ? undefined : JSON.stringify(v)); };
-    try {
-      if (que.startsWith("rpc/")) { const a = JSON.parse(cuerpo), k = Object.keys(a); return da(200, (await pg.query(`select public.${que.slice(4)}(${k.map((x, i) => `${x}=>$${i + 1}`)}) j`, k.map((x) => (typeof a[x] === "object" ? JSON.stringify(a[x]) : a[x])))).rows[0].j); }
-      if (q.method === "HEAD") return da(200, undefined, { "content-range": `*/${(await pg.query(`select count(*) n from public.${que} where ${enSql(p)}`)).rows[0].n}` });
-      da(200, (await pg.query(`select to_jsonb(t) j from (select ${p.get("select") ?? "*"} from public.${que} where ${enSql(p)}${p.get("order") ? ` order by ${p.get("order").replaceAll(".", " ")}` : ""} limit ${p.get("limit") ?? 1000}) t`)).rows.map((r) => r.j));
-    } catch (e) { da(400, { code: e.code, message: e.message }); } });
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); return { pg, server, url: `http://127.0.0.1:${server.address().port}` };
-}
+const conEllas = () => supabase({ antes: TABLAS, despues: [...migracion("992_data_publications.sql").matchAll(/^insert into public\.datos_tablas[^;]*;/gm)].map(([q]) => q) });
 test("there with the real 987 and 992, and an account that is deleted leaves nothing here nor in Supabase; the others stay whole", { timeout: 120_000 }, async () => {
-  const { pg, server, url } = await supabase(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
+  const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
   try {
     const yo = persona(6000), otra = persona(6001), ficha = persona(6002), suya = persona(6003), T = "whatsapp_contact_followups", todas = ["cv_documents", "professional_cv_files", "job_application_drafts", T, "trabajos_reportados", "publication_rules", "publication_round_log"];
     await pg.exec(`insert into publication_rules(rule) values('jobs');insert into moderation_holds values('professional','${ficha}',true)`);
@@ -80,5 +67,5 @@ test("there with the real 987 and 992, and an account that is deleted leaves not
     // The public one changes, and Supabase, with its unique index, takes it.
     const e = cliente(n, de(otra)), nuevo = documento(otra); bien(await e.from("cv_documents").insert(nuevo)); assert.equal(bien(await e.rpc("set_public_cv_document", { p_id: nuevo.id })), true); await n.claro("minuto", [], { ms: ms += 20_000 }); await n.claro("minuto", [], { ms: ms += 20_000 });
     assert.deepEqual((await pg.query("select id from cv_documents where publico")).rows, [{ id: nuevo.id }]); assert.deepEqual(await n.filas("select * from datos_espejo"), []);
-  } finally { await n.stop(); server.close(); await pg.close(); }
+  } finally { await n.stop(); await cierra(); }
 });

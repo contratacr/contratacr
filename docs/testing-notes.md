@@ -7361,3 +7361,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con `listas` en `d1`: crear, agregar, compartir, abrir el enlace sin sesión y borrar. Con dos pestañas, la segunda dice que recargue.
 - [ ] Regresar a `base`: las listas siguen iguales y se pueden cambiar.
 - [ ] Borrar una cuenta de prueba que tenga una lista compartida: el enlace deja de abrir.
+
+### Promociones y moderación por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: detener, volver a publicar y borrar una promoción propia; con otra cuenta, dice que no tiene permiso.
+- [ ] En test, con `moderacion` y `promociones` en `d1`: publicar una promoción con su propio WhatsApp; corregirla; detenerla; republicar una vencida.
+- [ ] Desde el panel, retirar esa promoción: desaparece de la lista y de su enlace, y su dueño no la puede publicar. Restaurarla: vuelve como estaba. El historial tiene una línea por cada acción.
+- [ ] Restringir una cuenta 7 días: no puede publicar. Quitar la restricción: puede de una vez.
+- [ ] "Reportes y moderación" no muestra "Decisiones a medias" si no hay ninguna. Con una a medias (se puede armar en la base), "Terminar la decisión" la termina y el bloque se va.

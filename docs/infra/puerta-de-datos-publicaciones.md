@@ -9,14 +9,15 @@ Es la parte de `puerta-de-datos.md` (sección 7) de estas áreas. Nada está enc
 | `curriculum` | `cv_documents` `professional_cv_files` `job_application_drafts` | Cerrada: 139 llamadas, 0 distintas |
 | `seguimientos` | `whatsapp_contact_followups` `trabajos_reportados` | Cerrada: 69 llamadas, 0 distintas |
 | `rondas` | `publication_rules` `publication_round_log` | Cerrada: 44 llamadas, 0 distintas |
-| Promociones | `professional_offers` | Espera (sección 6) |
-| Empleos | `job_posts` `job_applications` `employer_profiles` | Espera (sección 6) |
-| Solicitudes | `projects` `proposals` `request_whatsapp_backup` | Espera (sección 6) |
+| `moderacion` | `moderation_marks` | Cerrada: 23 llamadas, 0 distintas, y sus cortes (`moderacion-en-d1.md`) |
+| `promociones` | `professional_offers` | Cerrada: 136 llamadas, 0 distintas |
+| Empleos | `job_posts` `job_applications` `employer_profiles` | Sigue |
+| Solicitudes | `projects` `proposals` `request_whatsapp_backup` | Sigue |
 | Cotizaciones | `quotes` `quote_answers` | Pasa junto con Pro (sección 3) |
 
 `dismissed_opportunities` no la usa el sitio. De `professional_follows` el sitio solo lee cuántos son: va con la ficha profesional.
 
-D1: 0100 a 0102. Supabase: 992, con su reversa.
+D1: 0100 a 0104. Supabase: 992 y 993, con sus reversas.
 
 ## 2. Qué pasa junto
 
@@ -25,7 +26,7 @@ D1: 0100 a 0102. Supabase: 992, con su reversa.
 - **Rondas:** cada cosa se toma antes de hacerla. Los avisos salen después, como hoy.
 - **Empleos:** la postulación, su conversación y el aviso a quien publicó. El borrador se borra después; si falla, solo queda guardado.
 - **Solicitudes:** elegir una propuesta cambia la solicitud y todas sus propuestas en un paso, con sus avisos.
-- **Promociones:** se puede pasar sola, menos la moderación, que comparte con empleos (sección 6).
+- **Promociones:** se puede pasar sola, después de `moderacion`.
 
 ## 3. Cotizaciones: pasa con Mi negocio
 
@@ -46,6 +47,11 @@ Si pasa antes, la primera escritura de Mi negocio encuentra la tabla cerrada. Pa
 3. `curriculum` no espera a la ficha profesional: los triggers que avisan a la copia de los perfiles siguen corriendo con el espejo (`siguen`, en la 992).
 4. Al borrar una cuenta, cada área pregunta a Supabase cuáles son sus fichas (`antesDeOlvidar`). Cuentan todas, también una retirada por moderación: por eso no usa `misFichas`.
 
+5. **La 802 antes de `promociones` y de empleos** (`por-aplicar/802_…`). En D1 una sesión no lee `contact_whatsapp`; hoy, sin la 802, cualquiera puede leer esa columna en Supabase con la llave pública.
+6. `src/lib/asistente/flujos/cuenta/servidor.ts` pide `select('*')` de empleos y promociones con la sesión: con la 802 o con D1 recibe un 42501 y el asistente dice que no encontró la publicación. Falta que nombre sus columnas.
+7. **Empleos antes que `curriculum`; al regresar, `curriculum` primero.** Con `curriculum` en D1 y los empleos en Supabase, borrar un empleo que tenga un borrador de postulación da error: el borrado en cadena toca una tabla cerrada.
+8. Borrar una cuenta quita antes, en Supabase, los avisos y guardados de otras personas sobre lo que publicó (`account_deletion_refs`, 993). Después de pasar por D1 ya no se sabría cuáles eran.
+
 ## 5. Permisos y llaves contra repetidos
 
 Los permisos salen de las migraciones, no de la base local, que está más abierta.
@@ -57,6 +63,8 @@ Los permisos salen de las migraciones, no de la base local, que está más abier
 | `job_application_drafts` | nada | sus filas: leer, crear, cambiar, borrar | 660 |
 | `whatsapp_contact_followups`, `trabajos_reportados` | ninguna fila | ninguna fila | 134, 234 |
 | `publication_rules`, `publication_round_log` | nada | nada | 936, 937 |
+| `professional_offers` | leer todo menos `contact_whatsapp`; publicadas | igual, y las suyas: leer, crear, cambiar, borrar | 151, 802 |
+| `moderation_marks` | nada | nada | 993 |
 | `job_applications` | nada | leer | 660 |
 | `employer_profiles` | leer sin `whatsapp` | leer sin `whatsapp`; crear y cambiar sus columnas | 775 |
 | `projects` | nada | leer las columnas de 941; no escribe | 941, 942 |
@@ -71,10 +79,13 @@ Si la respuesta se pierde después de guardar, repetir la llamada da lo siguient
 | `set_public_cv_document`, `publication_rule_set` | Queda igual; `since` no cambia |
 | Guardar un documento | Su id viene del navegador: 23505, y queda uno |
 | Contacto | La ruta busca primero el mismo contacto |
+| Publicar una promoción | **Sin llave:** el formulario no manda id. Quedarían dos, como hoy con Supabase |
+| Cambiar, detener o borrar una promoción | Queda igual |
+| Decidir sobre una publicación | Un número por decisión: una línea de historial |
 | Semana y ronda | `ignoreDuplicates`: no se repite, pero quien repite recibe una lista vacía y **no manda** ese correo. Con Supabase pasa lo mismo |
 | Documento creado por el asistente | **Sin llave:** `redactar_cv.ts` y `redactar_carta.ts` no mandan id y quedarían dos. Falta que manden uno |
 
-## 6. Lo que espera promociones, empleos y solicitudes
+## 6. Reglas de promociones, empleos y solicitudes
 
 ### Qué políticas ven una ficha retirada
 
@@ -93,15 +104,9 @@ Una política que busca en `professionals` lo hace con los permisos de quien pre
 
 La regla de postulaciones mezcla una columna (`applicant_id`) con `$o` y `$hay`, y su `$hay` necesita la regla `lee` de `job_posts`. La de propuestas necesita la de `projects`.
 
-### Moderación: falta decidir cómo
+### Moderación
 
-`moderate_content` y `admin_publication_state` cambian la publicación, la retención y el historial en un solo paso de Postgres. Con la publicación en D1, encuentran la tabla cerrada: **un administrador no podría retirar nada**. Propuesta para promociones, empleos y solicitudes, que siempre falla hacia "escondido":
-
-- **Retirar:** leer el estado en D1; Supabase guarda la retención, ese estado y el historial; después D1 la pausa. Si lo último falla, ya nadie la ve, y se repite.
-- **Restaurar:** D1 devuelve el estado; después Supabase quita la retención. Si lo último falla, sigue escondida, y se repite.
-- `moderate_content` queda igual para reseñas, perfiles y cuentas.
-
-**Restricciones.** `enforce_moderation_write` rechaza a una cuenta restringida o una publicación retirada en el mismo paso. Lo que se pregunta a Supabase antes de decidir es una foto: entre la pregunta y el guardado puede entrar una restricción. Hace falta que el motor lo cierre, o aceptar esos milisegundos por escrito.
+Resuelta en `moderacion-en-d1.md`: va antes que las tres áreas.
 
 `admin_moderation_signals`, `is_own_marketplace_interaction` y `get_account_activity` leen las tres tablas juntas: seguirían con el espejo, unos segundos atrás.
 
