@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { placeOf, WAITING } from "./routes";
 import { coreOn } from "./switch";
+import { proName } from "../moved";
 
 /** They ask the object by themselves (assistant-today.ts, work-tracking-today.ts); what is left in their hand is for the account and its settings. */
 const BY_THEMSELVES = new Set(["/api/pro/assistant", "/api/pro/work-tracking"]);
@@ -10,7 +11,7 @@ export const businessDb = async (today: Db, owner: string): Promise<Db> => (core
 /** The same, by the path that was asked; null when that route cannot work with the switch on (routes.ts). */
 export async function routeDb(today: Db, owner: string, req: Request): Promise<Db | null> {
   if (!coreOn()) return today;
-  const path = new URL(req.url).pathname.replace(/\/$/, ""), place = placeOf(path);
+  const path = proName(new URL(req.url).pathname.replace(/\/$/, "")), place = placeOf(path);
   if (BY_THEMSELVES.has(path)) return today;
   return place === "waits" ? null : place === "object" ? businessDb(today, owner) : today;
 }

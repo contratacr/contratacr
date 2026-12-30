@@ -42,7 +42,7 @@ const bundle = async (contents) => {
   return import(file);
 };
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export {refreshAreas,writeArea} from './src/lib/data-d1';export * from './src/lib/directory/d1/listings';
- export * as photo from './src/app/api/anuncios/foto/[id]/route';export * as mine from './src/app/api/pro/dir-listings/route';export * as photos from './src/app/api/pro/dir-listing-photos/route';export * as financing from './src/app/api/pro/dir-listing-financing/route';
+ export * as photo from './src/app/api/anuncios/foto/[id]/route';export * as mine from './src/app/api/negocio/anuncios/route';export * as before from './src/app/api/pro/dir-listings/route';export * as photos from './src/app/api/pro/dir-listing-photos/route';export * as financing from './src/app/api/pro/dir-listing-financing/route';
  export {generateMetadata as vehiclePage} from './src/app/[locale]/vehiculos/v/[slug]/page';export {generateMetadata as propertyPage} from './src/app/[locale]/inmuebles/i/[slug]/page';`;
 let app = await bundle(SOURCE);
 const TABLES = app.AREAS.anuncios.tables;
@@ -151,7 +151,7 @@ const meta = (kind, slug) => app[kind]({ params: Promise.resolve({ locale: "es",
 const shown = async () => ({ pages: await Promise.all([...Object.keys(PUBLIC), ...Object.keys(HIDDEN), "zzzzz2"].map(page)), agency: await ofPlace("vehiculos", "agencia"), houses: await ofPlace("inmuebles", "casas"), none: await ofPlace("vehiculos", "casas"),
   photos: await Promise.all([701, 702, 703, 704, 705, 706, 707, 708, 799].map((n) => photo(n))), small: await photo(701, 320), car: await meta("vehiclePage", "x-aaaaa2"), house: await meta("propertyPage", "x-aaaaa4"), crossed: await meta("vehiclePage", "x-aaaaa4"), hidden: await meta("vehiclePage", "x-aaaaa6") });
 const fromDatabase = async (work) => { const kept = process.env.LISTINGS_D1_READ; delete process.env.LISTINGS_D1_READ; try { return await work(); } finally { if (kept) process.env.LISTINGS_D1_READ = kept; } };
-const post = (body) => new Request("https://site.test/x", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const MINE = "/api/negocio/anuncios", post = (body, path = "/x") => new Request(`https://site.test${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 test("the lists of tables and columns are the same, and what nobody may see never leaves the database", async () => {
   const listed = (await pg.query("select tbl,cols from area_sync_tables where area='anuncios'")).rows; assert.deepEqual(listed.map((r) => r.tbl).sort(), [...TABLES].sort());
@@ -195,8 +195,28 @@ test("every change reaches the copy with the next minute, and only the listings 
 test("what the seller changes is seen at once, and is withdrawn from the copy at once", async () => {
   await admin("update dir_listing_limits set value=1 where key='min_photos_publish'"); await on(); globalThis.__user = { id: SELLER }; const done = async (r) => { assert.equal(r.status, 200, await r.clone().text()); return r.json(); }, act = uid(9001);
   await done(await app.photos.POST(post({ action: "remove", actionId: act, listingId: uid(601), mediaId: uid(702) }))); assert.equal((await page("aaaaa2")).photo_count, 1); assert.equal(await app.listingPhotoFromCopy(uid(702)), null);
-  const revision = (await one("select revision from dir_listings where id=$1", [uid(601)])).revision; await done(await app.mine.POST(post({ action: "status", actionId: uid(9002), listingId: uid(601), revision, status: "sold" }))); assert.equal(await page("aaaaa2"), null); assert.ok(!rowsOf("dir_listing_pages").some((r) => r.code === "aaaaa2")); assert.equal((await photo(701))[0], 200, "its seller"); globalThis.__user = null; assert.equal((await photo(701))[0], 404);
+  const revision = (await one("select revision from dir_listings where id=$1", [uid(601)])).revision; await done(await app.mine.POST(post({ action: "status", actionId: uid(9002), listingId: uid(601), revision, status: "sold" }, MINE))); assert.equal(await page("aaaaa2"), null); assert.ok(!rowsOf("dir_listing_pages").some((r) => r.code === "aaaaa2")); assert.equal((await photo(701))[0], 200, "its seller"); globalThis.__user = null; assert.equal((await photo(701))[0], 404);
   globalThis.__user = { id: DEALER }; await done(await app.financing.POST(post({ actionId: uid(9003), placeId: AGENCY, revision: 1, financing: null }))); assert.equal((await page("aaaaa3")).financing, null);
+});
+
+test("the inventory at its address in the main Worker: the answers of the old one, only for its seller, and repeating changes nothing twice", async () => {
+  await admin("update dir_listing_limits set value=1 where key='min_photos_publish'"); await on();
+  const read = async (at, path) => { const r = await app[at].GET(new Request(`https://site.test${path}?vertical=vehiculos`)); return [r.status, r.status === 200 ? await r.json() : null]; };
+  const both = async () => { const now = await read("mine", MINE); assert.deepEqual(plain(now), plain(await read("before", "/api/pro/dir-listings"))); return now; };
+  const change = (n, revision, action = 9101) => post({ action: "status", actionId: uid(action), listingId: uid(n), revision, status: "sold" }, MINE), revision = async (n) => (await one("select revision,status from dir_listings where id=$1", [uid(n)]));
+  const first = await revision(601);
+  globalThis.__user = null; assert.equal((await both())[0], 401); assert.equal((await app.mine.POST(change(601, first.revision))).status, 401);
+  globalThis.__user = { id: DEALER }; assert.ok(!JSON.stringify(await both()).includes(uid(601)), "nobody sees the listings of another"); assert.equal((await app.mine.POST(change(601, first.revision))).status, 404); assert.deepEqual(await revision(601), first);
+  globalThis.__user = { id: SELLER }; const [status, list] = await both(); assert.equal(status, 200); assert.ok(JSON.stringify(list).includes(uid(601)));
+  const foreign = change(601, first.revision); assert.equal((await app.mine.POST(new Request(foreign, { headers: { "content-type": "application/json", origin: "https://otro.test" } }))).status, 403);
+  // The database fails in the middle: nothing is kept, and the same send goes in later, once.
+  const db = globalThis.__db; globalThis.__db = new Proxy(db, { get: (t, k) => (k === "rpc" ? (name, a) => (name === "dir_listing_mutate" ? Promise.reject(new TypeError("network")) : t.rpc(name, a)) : typeof t[k] === "function" ? t[k].bind(t) : t[k]) });
+  assert.equal((await app.mine.POST(change(601, first.revision))).status, 503); globalThis.__db = db; assert.deepEqual(await revision(601), first);
+  const said = await app.mine.POST(change(601, first.revision)); assert.equal(said.status, 200, await said.clone().text()); const after = await revision(601); assert.equal(after.status, "sold");
+  const again = await app.mine.POST(change(601, first.revision)); assert.equal(again.status, 200); assert.deepEqual(plain(await again.json()), plain(await said.json())); assert.deepEqual(await revision(601), after);
+  assert.equal((await app.before.POST(change(601, first.revision))).status, 200, "a screen that was open repeats it at the old address"); assert.deepEqual(await revision(601), after);
+  assert.equal((await app.mine.POST(change(601, first.revision, 9102))).status, 409);
+  for (const path of ["/api/negocio/%61nuncios", "/api/negocio/anuncios%2F"]) { assert.equal((await app.mine.GET(new Request(`https://site.test${path}?vertical=vehiculos`))).status, 404, path); assert.equal((await app.mine.POST(post({}, path))).status, 404, path); }
 });
 
 test("an incomplete, old, foreign, held or broken copy is not used", async () => {

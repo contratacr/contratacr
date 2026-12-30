@@ -14,7 +14,7 @@ Fecha: 2026-12-24. Segundo grupo del paso 2 de `salida-de-supabase.md`. **Apagad
 |---|---|---|
 | Persona con sesión: crear, renombrar, borrar, compartir, dejar de compartir, agregar, quitar | `/api/listas` | `dir_saved_list_mutate` |
 | Persona con sesión: guardar o quitar un anuncio | `/api/anuncios/[code]/guardar` | `dir_listing_save_set` |
-| Vendedor: cambia o retira su anuncio, o sube una foto que lo manda a revisión | `/api/pro/dir-listings`, `/api/pro/dir-listing-photos` | `dir_listing_mutate`, `dir_listing_media_mutate` |
+| Vendedor: cambia o retira su anuncio, o sube una foto que lo manda a revisión | `/api/negocio/anuncios` (antes `/api/pro/dir-listings`), `/api/pro/dir-listing-photos` | `dir_listing_mutate`, `dir_listing_media_mutate` |
 
 **Siguen en Supabase, a propósito:** lo que decide una escritura (dueño, revisión, topes, repetidos), el registro de cambios de las listas, las estadísticas del vendedor (cuántos guardaron) y las sugerencias de "¿Ya ha estado aquí?", que son la búsqueda. Los favoritos de profesionales, empleos y ofertas (`/api/saved`) no son del directorio: van con el paso 7 general.
 

@@ -7283,3 +7283,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Después de una corrida, en test no queda ninguna cuenta `uso-real-…`, y la búsqueda de profesionales no muestra "Disposable Regression".
 - [ ] En producción, la mañana siguiente a cada noche: la tabla de `encender-en-produccion-por-noches.md`, sección 4.
 - [ ] Noche 1, en un teléfono: categorías de la portada; un negocio con reseñas y sus órdenes; votar y quitar el voto; con otra cuenta, ese voto no sale como propio.
+
+### Inventario de vehículos e inmuebles en su dirección nueva (2026-12-30)
+
+- [ ] Mi negocio, Inventario: la lista abre; crear un borrador, cambiarlo, publicarlo y marcarlo como vendido.
+- [ ] Con una pantalla abierta desde antes de publicar esta versión, guardar un cambio sigue funcionando.
+- [ ] Con una cuenta que no es del equipo, mientras Mi negocio esté cerrado: `/api/negocio/anuncios?vertical=vehiculos` contesta 404.

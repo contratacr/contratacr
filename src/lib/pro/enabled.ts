@@ -18,7 +18,8 @@ export const PRO_ROUTE_PREFIXES=[
  '/dashboard/pro','/admin/pro','/pro-preview','/contratacr-pro','/pagar','/sitio','/baja-pro','/confirmar-pro','/licitacion-proveedor','/orden-proveedor',
  '/formulario-contacto','/dashboard/cotizaciones','/dashboard/subcontratista','/dashboard/unirse-proyecto','/dashboard/mi-proyecto',
 ] as const;
-export const PRO_API_PREFIXES=['/api/pro'] as const;
+/** The second is a route of Pro served by the main Worker (./moved.ts; written here too because scripts load this file alone, and a test compares them). */
+export const PRO_API_PREFIXES=['/api/pro','/api/negocio/anuncios'] as const;
 export function isProOnlyPath(pathWithoutLocale:string):boolean{
  const hit=(p:string)=>pathWithoutLocale===p||pathWithoutLocale.startsWith(p+'/');
  return PRO_ROUTE_PREFIXES.some(hit)||PRO_API_PREFIXES.some(hit);

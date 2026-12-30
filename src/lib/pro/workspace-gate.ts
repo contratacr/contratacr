@@ -3,6 +3,7 @@ import {accountsFetch} from '@/lib/cuentas/puerta';
 import {NextResponse,type NextRequest} from 'next/server';
 import type {GateFacts} from './request-gate';
 import {coreOn} from './core/switch';
+import {proName} from './moved';
 
 /** Round 7C: cookie with the company (owner id) a team member chose to work in. */
 export const PRO_WS_COOKIE='ccr_pro_ws';
@@ -57,7 +58,7 @@ export const workspaceOwner=(path:string,cookie:string|undefined,member:string)=
  */
 export async function proWorkspaceGate(request:NextRequest,facts?:GateFacts|'lost'|null):Promise<NextResponse|null>{
  for(const name of Object.values(PRO_WS_HEADERS))request.headers.delete(name);
- const path=request.nextUrl.pathname;
+ const path=proName(request.nextUrl.pathname);
  if(!path.startsWith('/api/pro/')||AS_ONESELF.test(path))return null;
  const chosen=request.cookies.get(PRO_WS_COOKIE)?.value,owner=coreOn()?chosen?.toLowerCase():chosen;
  if(!owner||!UUID.test(owner))return null;

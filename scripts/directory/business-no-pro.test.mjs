@@ -14,10 +14,10 @@ const root=new URL('../../',import.meta.url).pathname;
 async function files(dir){const out=[];for(const e of await readdir(join(root,dir),{withFileTypes:true})){const p=join(dir,e.name);if(e.isDirectory())out.push(...await files(p));else if(/\.tsx?$/.test(e.name))out.push(p);}return out;}
 
 test('PRO_ENABLED=false: Pro closed, «Mi negocio» paths open',()=>{
- const code=`import('${join(root,'src/lib/pro/enabled.ts')}').then(m=>console.log(JSON.stringify({on:m.PRO_ENABLED,paths:['/dashboard/negocio','/dashboard/negocio/menu','/api/negocio','/api/negocio/respuestas','/dashboard/pro/menu','/api/pro/menu'].map(p=>m.isProOnlyPath(p))})))`;
+ const code=`import('${join(root,'src/lib/pro/enabled.ts')}').then(m=>console.log(JSON.stringify({on:m.PRO_ENABLED,paths:['/dashboard/negocio','/dashboard/negocio/menu','/api/negocio','/api/negocio/respuestas','/dashboard/pro/menu','/api/pro/menu','/api/negocio/anuncios'].map(p=>m.isProOnlyPath(p))})))`;
  const r=spawnSync(process.execPath,['--input-type=module','-e',code],{encoding:'utf8',env:{...process.env,PRO_ENABLED:'false',NODE_ENV:'production'}});
  assert.equal(r.status,0,r.stderr);
- assert.deepEqual(JSON.parse(r.stdout),{on:false,paths:[false,false,false,false,true,true]});
+ assert.deepEqual(JSON.parse(r.stdout),{on:false,paths:[false,false,false,false,true,true,true]});
 });
 
 test('«Mi negocio» code never goes through the Pro gates',async()=>{

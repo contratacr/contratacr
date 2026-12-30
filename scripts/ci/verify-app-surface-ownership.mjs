@@ -128,6 +128,7 @@ const handlerRules = [
   [/^\/api\/lugar\/\[slug\]\/(?:reclamo|contacto|resenas)$/, "pro-dir-claims-reviews.spec.ts"],
   [/^\/api\/reclamos\/\[id\]\/(?:codigo|verificar|buzon-prueba)$/, "pro-dir-claims-reviews.spec.ts"],
   [/^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests|dir-listing-financing|dir-listing-metrics)$/, "pro-dir-listings.spec.ts"],
+  [/^\/api\/negocio\/anuncios$/, "pro-dir-listings.spec.ts"],
   [/^\/api\/anuncios\/(?:\[code\]\/(?:solicitud|vista|guardar)|foto\/\[id\]|guardados)$/, "pro-dir-listings.spec.ts"],
   [/^\/api\/pro\/menu$/, "pro-dir-menu.spec.ts"],
   [/^\/api\/pro\/assistant$/, "pro-assistant-unit.spec.ts"],
