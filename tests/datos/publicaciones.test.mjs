@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import test, { after, before } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { enSql } from "./_api.mjs";
 import { ANA, LUIS } from "./_llamadas.mjs";
 import { cliente, de, motor, SITIO, uid } from "./_motor.mjs";
 import { siembra } from "./_siembra.mjs";
@@ -53,13 +54,11 @@ const TABLAS = `create table professionals(id uuid primary key,profile_id uuid n
 async function supabase() {
   const pg = new PGlite(), lee = (f) => readFileSync(`supabase/migrations/${f}`, "utf8"); await pg.exec(`set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create function auth.uid() returns uuid language sql as 'select null::uuid';${TABLAS}`);
   await pg.exec(lee("987_data_door.sql").replace(/^insert into public\.datos_tablas[^;]*;/gm, "")); for (const [q] of lee("992_data_publications.sql").matchAll(/^insert into public\.datos_tablas[^;]*;/gm)) await pg.exec(q);
-  const cmp = (s) => s.replace(/(\w+)\.(gt|eq)\.([^,()]+)/g, (_, c, o, v) => `${c}${o === "gt" ? ">" : "="}'${v}'`);
   const server = createServer(async (q, s) => { let cuerpo = ""; for await (const c of q) cuerpo += c; const u = new URL(q.url, "http://x"), que = u.pathname.replace("/rest/v1/", ""), p = u.searchParams, da = (n, v, h = {}) => { s.writeHead(n, { "content-type": "application/json", ...h }); s.end(v === undefined ? undefined : JSON.stringify(v)); };
     try {
       if (que.startsWith("rpc/")) { const a = JSON.parse(cuerpo), k = Object.keys(a); return da(200, (await pg.query(`select public.${que.slice(4)}(${k.map((x, i) => `${x}=>$${i + 1}`)}) j`, k.map((x) => (typeof a[x] === "object" ? JSON.stringify(a[x]) : a[x])))).rows[0].j); }
-      if (q.method === "HEAD") return da(200, undefined, { "content-range": `*/${(await pg.query(`select count(*) n from public.${que}`)).rows[0].n}` });
-      const or = p.get("or"), de = p.get("profile_id"), w = de ? `profile_id='${de.replace("eq.", "")}'` : or ? cmp(or).replace(/,and\(([^)]*)\)/, (_, x) => ` or (${x.replace(",", " and ")})`) : "true";
-      da(200, (await pg.query(`select to_jsonb(t) j from (select ${p.get("select") ?? "*"} from public.${que} where ${w}${p.get("order") ? ` order by ${p.get("order").replaceAll(".", " ")}` : ""} limit ${p.get("limit") ?? 1000}) t`)).rows.map((r) => r.j));
+      if (q.method === "HEAD") return da(200, undefined, { "content-range": `*/${(await pg.query(`select count(*) n from public.${que} where ${enSql(p)}`)).rows[0].n}` });
+      da(200, (await pg.query(`select to_jsonb(t) j from (select ${p.get("select") ?? "*"} from public.${que} where ${enSql(p)}${p.get("order") ? ` order by ${p.get("order").replaceAll(".", " ")}` : ""} limit ${p.get("limit") ?? 1000}) t`)).rows.map((r) => r.j));
     } catch (e) { da(400, { code: e.code, message: e.message }); } });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); return { pg, server, url: `http://127.0.0.1:${server.address().port}` };
 }

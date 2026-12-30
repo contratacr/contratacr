@@ -159,10 +159,11 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `pro_index` | — | — | `key` `owner` `person` |
 | `pro_index_closed` | — | — | `owner` |
 | `pro_tasks` | — | — | `owner` `topic` `key` `value` |
-| `datos_areas` | — | — | `area` `estado` `paso` `aviso` |
-| `datos_espejo` | — | — | `tabla` `clave` |
+| `datos_areas` | — | — | `area` `estado` `paso` `aviso` `turno` |
+| `datos_espejo` | — | — | `tabla` `clave` `de` `motivo` |
+| `datos_apartadas` | — | `fila` | `tabla` `clave` `refs` `motivo` |
 | `datos_sobras` | — | — | `ref` |
-| `datos_avisos` | — | — | `cuerpo` `cuerpo_h` |
+| `datos_avisos` | — | — | `cuerpo` |
 | `datos_numeros` | — | — | `tabla` |
 | `datos_dir_saved_lists` | — | `name` | — |
 | `datos_dir_place_actions` | — | `input` | — |
@@ -174,7 +175,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_publication_rules` | — | — | `rule` `state` |
 | `datos_publication_round_log` | — | — | `rule` `action` `episode` `via` |
 
-Las tablas `datos_…` son del motor (`puerta-de-datos.md`). Lo que un área declara en `selladas` está en la base cifrada: aquí solo queda una referencia al azar, y en `_h` la marca de un código al azar. `cuerpo` de `datos_avisos` también es una referencia. El `titulo` y los `datos` de un currículum o una carta, y lo escrito en una postulación, van siempre cifrados. `path` es la dirección de un archivo en un depósito privado: ids, sin nombre.
+Las tablas `datos_…` son del motor (`puerta-de-datos.md`). Lo que un área declara en `selladas` está en la base cifrada: aquí solo queda una referencia al azar, y en `_h` la marca de un código al azar. `cuerpo` de `datos_avisos` también es una referencia. El `titulo` y los `datos` de un currículum o una carta, y lo escrito en una postulación, van siempre cifrados. `path` es la dirección de un archivo en un depósito privado: ids, sin nombre. `datos_apartadas` guarda las filas que Supabase no aceptó al regresar un área, con lo cifrado como referencia; se borran a mano o al borrar la cuenta.
 
 En `phone_seen`, `t`, `u` y `s` son marcas que solo el servidor puede calcular: de ellas no se saca el código del teléfono ni la cuenta. Se borran a los dos días.
 

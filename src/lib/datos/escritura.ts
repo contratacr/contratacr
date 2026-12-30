@@ -1,6 +1,6 @@
 import type {Cambio} from './decidir';
 import {Falla,NoSabe} from './errores';
-import {columnaDe,deRegla,puede,sabe,Valores} from './filtros';
+import {columnaDe,deRegla,puede,reglaDe,sabe,sola,Valores} from './filtros';
 import {donde,type Contextos} from './lectura';
 import type {Consulta} from './peticion';
 import type {Fila,Regla,Tabla} from './tipos';
@@ -11,7 +11,7 @@ import {compara,guarda,leeCuerpo,valorDe} from './valores';
 const esFila=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 /** Whether a row, that may not be saved yet, is one of those that a rule allows; null, as in Postgres, is not. The same as deRegla (filtros.ts), over what the row will be. */
 async function cumple(c:Cambio,t:Tabla,r:Regla,f:Fila):Promise<boolean|null>{
- if(typeof r==='boolean')return r;
+ if(typeof r==='boolean')return r;sola(r);
  const es=(k:string,s:string,v:unknown):boolean|null=>{
   const col=columnaDe(t,k),x=guarda(col.tipo,f[k]);if(t.selladas?.includes(k))throw new NoSabe('a rule over something encrypted');if(s==='nula')return x===null;if(s==='llena')return x!==null;if(x===null||v==null)return null;
   if(s==='en')return (v as unknown[]).some(y=>guarda(col.tipo,valorDe(col,y))===x);const y=guarda(col.tipo,valorDe(col,v));if(s==='=')return x===y;if(s==='<>')return x!==y;
@@ -21,8 +21,8 @@ async function cumple(c:Cambio,t:Tabla,r:Regla,f:Fila):Promise<boolean|null>{
  if('$o' in r){const all=await Promise.all((r.$o as Regla[]).map(x=>cumple(c,t,x,f)));return all.includes(true)?true:all.includes(null)?null:false;}
  if('$es' in r){const [k,s,v]=r.$es as [string,string,unknown];return es(k,s,v);}
  if('$hay' in r){
-  const {tabla,une,y:mas=true}=r.$hay as {tabla:string;une:Record<string,string>;y?:Regla},p=new Valores(),child=c.busca(tabla);if(!child||child.fuera||c.busca(tabla)?.copia)throw new NoSabe(`a rule that looks at ${tabla}`);const read=new Set([child.en]);
-  const w=Object.entries(une).map(([k,x])=>f[x]==null?'0':`h0.${k}=${p.pone(guarda(columnaDe(child,k).tipo,f[x]))}`),more=deRegla(child,'h0',mas,{p,busca:c.busca,toca:x=>{read.add(x.en);}});
+  const {tabla,une,y:mas=true,libre}=r.$hay as {tabla:string;une:Record<string,string>;y?:Regla;libre?:true},p=new Valores(),child=c.busca(tabla);if(!child||child.fuera||c.busca(tabla)?.copia)throw new NoSabe(`a rule that looks at ${tabla}`);const read=new Set([child.en]);
+  const w=Object.entries(une).map(([k,x])=>f[x]==null?'0':`h0.${k}=${p.pone(guarda(columnaDe(child,k).tipo,f[x]))}`),more=deRegla(child,'h0',{$y:[mas,reglaDe(child,c.quien,libre,...Object.keys(une))]},{p,quien:c.quien,busca:c.busca,toca:x=>{read.add(x.en);}});
   return (await c.lee([...read],['hay'],`select exists(select 1 from ${child.en} h0 where ${[...w,...more?[more]:[]].join(' and ')}) c0`,...p.v))[0]!.hay===1;
  }
  const all=Object.entries(r);return all.length?y(all.map(([k,v])=>es(k,'=',v))):false;

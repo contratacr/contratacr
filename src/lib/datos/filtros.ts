@@ -9,7 +9,7 @@ import {guarda,listaDe,valor} from './valores';
 export class Valores{
  readonly v:unknown[]=[];private otros=0;
  /** A name for one more table of this question. */
- alias():string{return `h${++this.otros}`;}
+ alias():string{if(this.otros>20)throw new NoSabe('rules that look at each other');return `h${++this.otros}`;}
  pone(x:unknown):string{this.v.push(x);if(this.v.length>100)throw new NoSabe('more than 100 values in one question');return `?${this.v.length}`;}
 }
 /** `toca`: each table that is read. */
@@ -103,11 +103,15 @@ export function sabe(t:Tabla,q:Quien):Fila{if(!t.sabe)return {};const s=q.sabe?.
 export function permiso(t:Tabla,a:string,c:Contexto):string|null{
  puede(t,c.quien,'select');return c.quien.rol==='service_role'?null:deRegla(t,a,t.lee?.(c.quien,sabe(t,c.quien))??false,c);
 }
-type Otras={p:Valores;busca:Contexto['busca'];toca:Contexto['toca']};
+type Otras={p:Valores;busca:Contexto['busca'];toca:Contexto['toca'];quien:Quien};
+/** `$…` goes alone: `{owner_id:x,$o:[…]}` would say two things, and only one would be looked at. */
+export const sola=(r:object)=>{const k=Object.keys(r);if(k.length>1&&k.some(x=>x[0]==='$'))throw new NoSabe('a rule with $ next to something else: put them together with $y');};
+/** What a person sees of the other table of `$hay`: a policy that looks at another table looks with its policies too, unless it does it with a function that skips them (`libre`). */
+export const reglaDe=(t:Tabla,q:Quien,libre:unknown,...cols:string[]):Regla=>{if(libre===true||q.rol==='service_role')return true;puede(t,q,'select',...cols);return t.lee?.(q,sabe(t,q))??false;};
 const SIGNOS:Record<string,string>={'=':'=','<>':'<>','<':'<','<=':'<=','>':'>','>=':'>='};
 /** A rule as a condition. Null: every row. As in Postgres, what compares with a null is null, also after `$no`. */
 export function deRegla(t:Tabla,a:string,r:Regla,c:Otras):string|null{
- if(r===true)return null;if(r===false)return '0';
+ if(r===true)return null;if(r===false)return '0';sola(r);
  const de1=(x:Regla)=>deRegla(t,a,x,c)??'1',col=(k:string)=>{if(t.selladas?.includes(k))throw new NoSabe('a rule over something encrypted');return columnaDe(t,k).tipo;};
  if('$y' in r)return `(${(r.$y as Regla[]).map(de1).join(' and ')||'1'})`;if('$o' in r)return `(${(r.$o as Regla[]).map(de1).join(' or ')||'0'})`;if('$no' in r)return `(not ${de1(r.$no as Regla)})`;
  if('$es' in r){
@@ -115,8 +119,8 @@ export function deRegla(t:Tabla,a:string,r:Regla,c:Otras):string|null{
   if(s==='en')return `(${e} in(select value from json_each(${c.p.pone(JSON.stringify((v as unknown[]).map(x=>guarda(tipo,valor(tipo,x)))))})))`;
   if(!SIGNOS[s]||(!['=','<>'].includes(s)&&['texto','json','lista'].includes(tipo)))throw new NoSabe(`the rule ${s} over ${t.nombre}.${k}`);return v==null?'null':`(${e}${SIGNOS[s]}${c.p.pone(guarda(tipo,valor(tipo,v)))})`;
  }
- if('$hay' in r){const {tabla,une,y=true}=r.$hay as {tabla:string;une:Record<string,string>;y?:Regla},child=c.busca(tabla);if(!child||child.fuera)throw new NoSabe(`a rule that looks at ${tabla}`);c.toca(child);
-  const b=c.p.alias(),more=deRegla(child,b,y,c);return `exists(select 1 from ${child.en} ${b} where ${Object.entries(une).map(([k,x])=>{columnaDe(child,k);col(x);return `${b}.${k}=${a}.${x}`;}).join(' and ')}${more?` and ${more}`:''})`;}
+ if('$hay' in r){const {tabla,une,y=true,libre}=r.$hay as {tabla:string;une:Record<string,string>;y?:Regla;libre?:true},child=c.busca(tabla);if(!child||child.fuera)throw new NoSabe(`a rule that looks at ${tabla}`);c.toca(child);
+  const b=c.p.alias(),more=deRegla(child,b,{$y:[y,reglaDe(child,c.quien,libre,...Object.keys(une))]},c);return `exists(select 1 from ${child.en} ${b} where ${Object.entries(une).map(([k,x])=>{columnaDe(child,k);col(x);return `${b}.${k}=${a}.${x}`;}).join(' and ')}${more?` and ${more}`:''})`;}
  const all=Object.entries(r);if(!all.length)return '0';
  return `(${all.map(([k,v])=>{const tipo=col(k);return v==null?'null':`${a}.${k}=${c.p.pone(guarda(tipo,valor(tipo,v)))}`;}).join(' and ')})`;
 }

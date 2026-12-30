@@ -69,7 +69,7 @@ test("the list of the site, the engine, the tables of D1 and the ones of Supabas
   const { rows } = await pg.query("select tabla,area,compartida from datos_tablas where area<>'prueba'");
   for (const a of real) {
     const mine = app.AREAS[a.nombre]; assert.deepEqual([...mine.tablas].sort(), a.tablas.filter((t) => !t.parte).map((t) => t.nombre).sort(), a.nombre); assert.deepEqual(mine.funciones, Object.fromEntries(Object.entries(a.funciones).map(([n, f]) => [n, "escribe" in f ? "escribe" : "lee"])));
-    assert.deepEqual(rows.filter((r) => r.area === a.nombre).map((r) => [r.tabla, r.compartida]).sort(), a.tablas.map((t) => [t.nombre, !!t.parte]).sort());
+    assert.deepEqual(rows.filter((r) => r.area === a.nombre).map((r) => [r.tabla, r.compartida]).sort(), a.tablas.map((t) => [t.alla ?? t.nombre, !!t.parte]).sort());
     for (const t of a.tablas) {
       const cols = (await m.datos.prepare(`select name,"notnull" n,pk from pragma_table_info('${t.en}')`).all()).results; assert.deepEqual(cols.map((c) => c.name).sort(), Object.keys(t.columnas).flatMap((c) => (t.huellas?.includes(c) ? [c, `${c}_h`] : [c])).sort(), t.en);
       assert.deepEqual(cols.filter((c) => c.pk).sort((x, y) => x.pk - y.pk).map((c) => c.name), [...t.clave]); for (const c of cols) if (t.columnas[c.name] && !c.pk) assert.equal(!c.n, t.columnas[c.name].nula, `${t.en}.${c.name}`);

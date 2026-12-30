@@ -1,5 +1,5 @@
 import {razon} from './errores';
-import {deClave,filasPorClave,pide,quedan,reflejaTodo,tablasDelArea} from './espejo';
+import {aparta,porApartar,deClave,filasPorClave,pide,quedan,reflejaTodo,tablasDelArea} from './espejo';
 import {guardaSellos,caja,huellaDe,type Nuevo} from './sellos';
 import type {D1Statement} from '../directory/d1/read';
 import type {Estado} from './motor';
@@ -10,20 +10,21 @@ import {claveDe} from './decidir';
 // The trip of an area (docs/infra/puerta-de-datos.md). Somebody writes `yendo` or `volviendo` in datos_areas; each minute this does a part, and it goes on where it was.
 //  yendo      Supabase closes its tables (987), its rows come here by pages, every one is compared with the one there, and `d1`.
 //             With `paso` = 'cancela', back to `base` without having moved.
-//  volviendo  nobody writes; what waits is sent, every row is compared with the one there, Supabase opens its tables, and `base`. What is different is sent again. The rows here are deleted.
+//  volviendo  nobody writes; what waits is sent, every row is compared with the one there, Supabase opens its tables, and `base`. What is different or missing is sent again; what Supabase will never
+//             take is put aside (datos_apartadas). The rows here are deleted.
 // Two passes at once (a minute that takes longer than a minute): only the one with the turn. And each step is one batch that asks for its state, its turn and the step before it: a pass that lost its
 // turn, or a person who changed their mind, stops it without anything half done.
 
-const PAGINA=500,ESPERA_MS=15_000,TURNO_MS=90_000;
-type Paso={i:number;/** The key of the last row that came. */tras:unknown[]|null;cerrada?:boolean;n:number;/** Now they are compared. */compara?:boolean;/** Rows that were different and were sent again. */otra?:number};
+const PAGINA=500,BUSCA=50,ESPERA_MS=15_000,TURNO_MS=90_000;
+type Paso={i:number;/** The key of the last row that came. */tras:unknown[]|null;cerrada?:boolean;n:number;/** Now they are compared. */compara?:boolean;/** Of each table, the rows of there that were put aside here. */s?:Record<string,number>;/** Rows that were different and were sent again. */otra?:number;/** The rows of a table here are looked for there: some are missing. */busca?:boolean};
 class SinTurno extends Error{}
 /** The turn of an area, and its steps. */
 class Viaje{
  paso:string|null;
- constructor(readonly e:Entorno,readonly area:string,readonly estado:Estado,paso:string|null,readonly turno:string){this.paso=paso;}
+ constructor(readonly e:Entorno,readonly area:string,readonly estado:Estado,paso:string|null,readonly turno:string,/** The number of this pass: Supabase does not listen to one that is before the last (datos_cerrar). */readonly viaje:number){this.paso=paso;}
  static async toma(e:Entorno,area:string,estado:Estado,now:number):Promise<{v:Viaje;desde:number}|null>{
-  const turno=crypto.randomUUID(),{results:[r]}=await e.db.prepare('update datos_areas set turno=?2,turno_hasta=?3+?4 where area=?1 and estado=?5 and (turno is null or turno_hasta<?3) returning paso,desde').bind(area,turno,now,TURNO_MS,estado).all<{paso:string|null;desde:number}>();
-  return r?{v:new Viaje(e,area,estado,r.paso,turno),desde:Number(r.desde)}:null;
+  const turno=crypto.randomUUID(),{results:[r]}=await e.db.prepare('update datos_areas set turno=?2,turno_hasta=?3+?4,viaje=max(viaje+1,?3) where area=?1 and estado=?5 and (turno is null or turno_hasta<?3) returning paso,desde,viaje').bind(area,turno,now,TURNO_MS,estado).all<{paso:string|null;desde:number;viaje:number}>();
+  return r?{v:new Viaje(e,area,estado,r.paso,turno,Number(r.viaje)),desde:Number(r.desde)}:null;
  }
  /** What is given and the next step, or nothing. */
  async da(all:readonly D1Statement[],estado:Estado,paso:Paso|null,mas:{desde?:number;aviso?:string|null}={}):Promise<void>{
@@ -35,7 +36,8 @@ class Viaje{
  }
  async suelta(){await this.e.db.prepare('update datos_areas set turno=null,turno_hasta=0 where area=?1 and turno=?2').bind(this.area,this.turno).run();}
 }
-const cierra=async(e:Entorno,area:string,si:boolean)=>{const r=await pide(e,'rpc/datos_cerrar',{method:'POST',body:JSON.stringify({p_area:area,p_cerrada:si})});if(!r.ok)throw new Error(`datos: datos_cerrar answered ${r.status}`);};
+const cierra=async({e,area,viaje}:Viaje,si:boolean)=>{const r=await pide(e,'rpc/datos_cerrar',{method:'POST',body:JSON.stringify({p_area:area,p_cerrada:si,p_viaje:viaje})});
+ if(!r.ok&&(await r.clone().json().catch(()=>null) as {code?:string}|null)?.code==='DATO4')throw new SinTurno();if(!r.ok)throw new Error(`datos: datos_cerrar answered ${r.status}`);};
 /** After this key, in its order, as a filter of the API. */
 const despues=(c:readonly string[],v:readonly unknown[]):string=>c.length===1?`${c[0]}.gt.${String(v[0])}`:`${c[0]}.gt.${String(v[0])},and(${c[0]}.eq.${String(v[0])},${c.length===2?`${c[1]}.gt.${String(v[1])}`:`or(${despues(c.slice(1),v.slice(1))})`})`;
 
@@ -62,10 +64,11 @@ async function pagina(v:Viaje,t:Tabla,p:Paso,at:number):Promise<Paso>{
  await v.da(rows.length?[e.db.prepare(`insert into ${t.en}(${names.join(',')}) select ${names.map((_,i)=>`value->>'$[${i}]'`).join(',')} from json_each(?1)`).bind(JSON.stringify(values))]:[],'yendo',next);return next;
 }
 /** One page is compared, whole. Which keys are different. */
-async function distintas(e:Entorno,t:Tabla,tras:unknown[]|null):Promise<{claves:string[];n:number;tras:unknown[]|null}>{
+async function distintas(e:Entorno,t:Tabla,tras:unknown[]|null):Promise<{claves:string[];n:number;tras:unknown[]|null;aparte:number}>{
  const rows=await deAlla(e,t,tras),{filas}=await filasPorClave(e,t,rows.map(f=>t.clave.map(c=>f[c]))),out:string[]=[];
  for(const f of rows){const k=deClave(t,f),mine=filas.get(k);for(const c of Object.keys(t.generadas??{}))delete f[c];if(!mine||canonica(mine)!==canonica(f))out.push(k);}
- return {claves:out,n:rows.length,tras:rows.length?sigue(t,rows):null};
+ const aparte=out.length?new Set((await e.db.prepare('select clave from datos_apartadas where tabla=?1 and clave in(select value from json_each(?2))').bind(t.nombre,JSON.stringify(out)).all<{clave:string}>()).results.map(r=>r.clave)):new Set<string>();
+ return {claves:out.filter(k=>!aparte.has(k)),aparte:aparte.size,n:rows.length,tras:rows.length?sigue(t,rows):null};
 }
 /** The rows of an area that is not here any more, with what they had encrypted: nobody would take them away when an account is deleted. */
 function vacia(e:Entorno,tablas:readonly Tabla[],at:number):D1Statement[]{
@@ -76,21 +79,34 @@ async function cuantas(e:Entorno,t:Tabla):Promise<[aqui:number,alla:number,mayor
  const r=await pide(e,`${t.alla??t.nombre}?${q}`,{method:'HEAD',headers:{prefer:'count=exact'}}),n=Number(/\/(\d+)$/.exec(r.headers.get('content-range')??'')?.[1]??NaN);
  const {results}=await e.db.prepare(`select count(*) n,${t.auto?`max(${t.auto})`:'0'} m from ${t.en}`).all<{n:number;m:number|null}>();return [Number(results[0]!.n),n,Number(results[0]!.m??0)];
 }
+/** Some rows of here, after a key: which ones are not there. */
+async function faltan(e:Entorno,t:Tabla,tras:unknown[]|null):Promise<{claves:string[];tras:unknown[]|null}>{
+ const cs=t.clave,{results}=await e.db.prepare(`select ${cs.join(',')} from ${t.en}${tras?` where (${cs.join(',')})>(${cs.map((_,i)=>`?${i+1}`).join(',')})`:''} order by ${cs.join(',')} limit ${BUSCA}`).bind(...tras??[]).all<Fila>();if(!results.length)return {claves:[],tras:null};
+ const v=(x:unknown)=>`"${String(x).replace(/[\\"]/g,'\\$&')}"`,q=new URLSearchParams({select:cs.join(','),limit:String(BUSCA)});
+ if(cs.length===1)q.set(cs[0]!,`in.(${results.map(r=>v(r[cs[0]!])).join(',')})`);else q.set('or',`(${results.map(r=>`and(${cs.map(c=>`${c}.eq.${v(r[c])}`).join(',')})`).join(',')})`);if(t.parte)q.append(...parteDe(t.parte));
+ const r=await pide(e,`${t.alla??t.nombre}?${q}`);if(!r.ok)throw new Error(`datos: ${t.nombre} answered ${r.status}`);
+ const there=new Set((await r.json() as Fila[]).map(f=>deClave(t,Object.fromEntries(cs.map(c=>[c,valorDe(t.columnas[c]!,f[c])])))));
+ return {claves:results.map(f=>deClave(t,f)).filter(k=>!there.has(k)),tras:results.length<BUSCA?null:cs.map(c=>results.at(-1)![c])};
+}
+/** Again to Supabase, with a new number. */
+const otraVez=(e:Entorno,t:Tabla,claves:readonly string[],now:number):D1Statement[]=>claves.length?[e.db.prepare("insert into datos_numeros(tabla,n) values('espejo',1) on conflict(tabla) do update set n=n+1"),e.db.prepare("insert into datos_espejo(tabla,clave,v,at) select ?1,value,(select n from datos_numeros where tabla='espejo'),?3 from json_each(?2) where 1 on conflict(tabla,clave) do update set v=excluded.v,at=excluded.at,intentos=0,motivo=null").bind(t.nombre,JSON.stringify(claves),now)]:[];
 /** Every row, one by one, and how many there are. False: there is more to compare in the next pass. With something different, throws; coming back, it is also sent again. */
 async function compara(v:Viaje,tablas:readonly Tabla[],p:Paso,partes:number):Promise<Paso|null>{
  const {e}=v,{estado}=v;
  for(let k=0;k<partes&&p.i<tablas.length;k++){
-  const t=tablas[p.i]!,d=await distintas(e,t,p.tras),now=(e.ahora??Date.now)();let otra=p.otra??0;
+  if(p.busca){const t=tablas[p.i]!,f=await faltan(e,t,p.tras),otra=(p.otra??0)+f.claves.length;await v.da(otraVez(e,t,f.claves,(e.ahora??Date.now)()),estado,p={...p,tras:f.tras,otra});if(!f.tras)break;continue;}
+  const t=tablas[p.i]!,d=await distintas(e,t,p.tras),now=(e.ahora??Date.now)();let otra=p.otra??0;if(d.aparte)p={...p,s:{...p.s,[t.nombre]:(p.s?.[t.nombre]??0)+d.aparte}};
   if(d.claves.length){
    if(estado==='yendo'){await v.da(vacia(e,tablas,now),'yendo',null);throw new Error(`datos: ${t.nombre} came with ${d.claves.length} different rows: it begins again`);}
    otra+=d.claves.length;
-   await v.da([e.db.prepare("insert into datos_numeros(tabla,n) values('espejo',1) on conflict(tabla) do update set n=n+1"),e.db.prepare("insert into datos_espejo(tabla,clave,v,at) select ?1,value,(select n from datos_numeros where tabla='espejo'),?3 from json_each(?2) where 1 on conflict(tabla,clave) do update set v=excluded.v,at=excluded.at,intentos=0").bind(t.nombre,JSON.stringify(d.claves),now)],estado,p={...p,tras:d.tras,i:d.tras?p.i:p.i+1,n:p.n+d.n,otra});continue;
+   await v.da(otraVez(e,t,d.claves,now),estado,p={...p,tras:d.tras,i:d.tras?p.i:p.i+1,n:p.n+d.n,otra});continue;
   }
   await v.da([],estado,p={...p,tras:d.tras,i:d.tras?p.i:p.i+1,n:p.n+d.n});
  }
- if(p.i<tablas.length)return p;
+ if(p.busca?p.tras:p.i<tablas.length)return p;
  if(p.otra){await v.da([],estado,null);throw new Error(`datos: ${p.otra} rows were different in Supabase: they are sent again and compared once more`);}
- for(const t of tablas){const [aqui,alla]=await cuantas(e,t);if(aqui!==alla){
+ for(const [i,t] of tablas.entries()){const [aqui,cs]=await cuantas(e,t),alla=cs-(p.s?.[t.nombre]??0);if(aqui!==alla){
+  if(estado==='volviendo'&&aqui>alla&&!p.busca){await v.da([],estado,p={i,tras:null,n:0,compara:true,busca:true});return p;}
   await v.da(estado==='yendo'?vacia(e,tablas,(e.ahora??Date.now)()):[],estado,null);throw new Error(`datos: ${t.nombre}: ${aqui} rows here and ${alla} there`);}}
  return null;
 }
@@ -99,18 +115,21 @@ async function pasada(v:Viaje,desde:number,partes:number):Promise<Estado>{
  const {e,area,estado}=v,now=(e.ahora??Date.now)(),tablas=tablasDelArea(area),names=tablas.map(t=>t.nombre);
  if(!tablas.length)throw new Error('datos: the engine does not know this area');
  // Somebody changed their mind on the way: Supabase never stopped being the good one.
- if(v.paso==='cancela'){await cierra(e,area,false);await v.da(vacia(e,tablas,now),'base',null,{desde:now});return 'base';}
+ if(v.paso==='cancela'){await cierra(v,false);await v.da(vacia(e,tablas,now),'base',null,{desde:now});return 'base';}
  let p:Paso=v.paso?JSON.parse(v.paso):{i:0,tras:null,n:0};
  if(estado==='volviendo'){
   // `desde` 0: somebody has just written the mark by hand. A request that had begun may still be saving.
   if(!desde){await v.da([],'volviendo',null,{desde:now});return 'volviendo';}if(now-desde<ESPERA_MS)return 'volviendo';
-  if(!p.compara){if(!await reflejaTodo(e)&&await quedan(e.db,names)||await quedan(e.db,names))throw new Error('datos: there are rows that Supabase has not taken');await v.da([],'volviendo',p={i:0,tras:null,n:0,compara:true});}
+  if(!p.compara){
+   for(let i=0;i<50&&!await reflejaTodo(e)&&await porApartar(e.db,names);i++);
+   const aside=await aparta(e,tablas,now);if(aside.length)await v.da(aside,'volviendo',v.paso?p:null);
+   if(await quedan(e.db,names))throw new Error('datos: there are rows that Supabase has not taken');await v.da([],'volviendo',p={i:0,tras:null,n:0,compara:true});}
   if(await compara(v,tablas,p,partes))return 'volviendo';
-  await cierra(e,area,false);await v.da(vacia(e,tablas,now),'base',null,{desde:now});return 'base';
+  await cierra(v,false);await v.da(vacia(e,tablas,now),'base',null,{desde:now});return 'base';
  }
  if(!p.cerrada){
   if(await quedan(e.db,names))throw new Error('datos: there are rows of the last time that Supabase has not taken');
-  await cierra(e,area,true);await v.da(vacia(e,tablas,now),'yendo',p={i:0,tras:null,n:0,cerrada:true},{desde:desde||now});
+  await cierra(v,true);await v.da(vacia(e,tablas,now),'yendo',p={i:0,tras:null,n:0,cerrada:true},{desde:desde||now});
  }
  if(!p.compara){
   let k=0;for(;k<partes&&p.i<tablas.length;k++)p=await pagina(v,tablas[p.i]!,p,now);
@@ -131,6 +150,18 @@ export async function viaja(e:Entorno,partes=10):Promise<Fue[]>{
    if(x instanceof SinTurno){out.push({area:a.area,estado:a.estado});continue;}
    const aviso=razon(x).replace(/^datos: /,'');await e.db.prepare('update datos_areas set aviso=?2 where area=?1 and turno=?3').bind(a.area,aviso,t.v.turno).run();out.push({area:a.area,estado:a.estado,aviso});
   }finally{await t.v.suelta();}
+ }
+ return out;
+}
+/** Each minute: what is saved here has to be closed there. A table that somebody opened (or a restored Supabase) would take changes that nobody sees: it is closed again, and the log says it. */
+export async function vigila(e:Entorno):Promise<string[]>{
+ const {results}=await e.db.prepare("select area from datos_areas where estado='d1'").all<{area:string}>();if(!results.length)return [];
+ const r=await pide(e,'rpc/datos_abiertas',{method:'POST',body:JSON.stringify({p_areas:results.map(a=>a.area)})});if(!r.ok)throw new Error(`datos: datos_abiertas answered ${r.status}`);
+ const out:string[]=[];
+ for(const area of await r.json() as string[]){
+  // With a turn: if it is already coming back, this does not close it.
+  const t=await Viaje.toma(e,area,'d1',(e.ahora??Date.now)());if(!t)continue;
+  try{await cierra(t.v,true);out.push(area);console.error(JSON.stringify({datos:'abierta',area}));}catch(x){if(!(x instanceof SinTurno))console.error(JSON.stringify({datos:'abierta',area,why:razon(x)}));}finally{await t.v.suelta();}
  }
  return out;
 }
