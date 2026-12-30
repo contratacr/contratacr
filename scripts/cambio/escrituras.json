@@ -1,0 +1,1113 @@
+[
+{
+ "nombre": "Solo leen",
+ "estado": "lectura",
+ "escrituras": {
+  "función account_deletion_storage_objects": {
+   "src/lib/account-deletion/process.ts": 1
+  },
+  "función admin_chat_access_history": {
+   "src/app/api/admin/conversaciones/route.ts": 1
+  },
+  "función admin_chat_case_metadata": {
+   "src/app/api/admin/conversaciones/route.ts": 1
+  },
+  "función admin_chat_waiting": {
+   "src/app/api/admin/conversaciones/route.ts": 1
+  },
+  "función admin_moderation_signals": {
+   "src/app/api/admin/moderacion/route.ts": 1
+  },
+  "función admin_publication_state": {
+   "src/app/api/admin/marketplace/route.ts": 1
+  },
+  "función admin_staff_directory": {
+   "src/app/api/admin/permisos/route.ts": 1
+  },
+  "función auth_providers_for_email": {
+   "src/app/api/auth/method/route.ts": 1,
+   "src/app/api/check-availability/route.ts": 1
+  },
+  "función get_account_activity": {
+   "src/app/api/dashboard/activity/route.ts": 1
+  },
+  "función get_admin_runtime_analytics": {
+   "src/lib/admin/reports.ts": 1
+  },
+  "función get_my_profile": {
+   "src/app/api/auth/registration-state/route.ts": 1,
+   "src/app/api/me/professional/route.ts": 1,
+   "src/app/api/me/profile/route.ts": 1,
+   "src/app/auth/callback/route.ts": 1,
+   "src/lib/asistente/tools/crear/_comun.ts": 1,
+   "src/middleware.ts": 1
+  },
+  "función por variable": {
+   "src/lib/counters/server.ts": 1,
+   "src/lib/directory/d1/business.ts": 1,
+   "src/lib/directory/d1/claims.ts": 2,
+   "src/lib/directory/d1/comparator.ts": 1,
+   "src/lib/directory/d1/contacts.ts": 1,
+   "src/lib/directory/d1/listings.ts": 1,
+   "src/lib/directory/d1/place.ts": 1,
+   "src/lib/directory/d1/prices.ts": 2,
+   "src/lib/directory/d1/questions.ts": 1,
+   "src/lib/directory/d1/queues.ts": 1,
+   "src/lib/directory/d1/reviews.ts": 1,
+   "src/lib/directory/d1/saved.ts": 1,
+   "src/lib/directory/facts-write.ts": 1,
+   "src/lib/directory/read-directory.ts": 1,
+   "src/lib/edge-cache/public-rpc.ts": 2,
+   "src/lib/professionals/d1/index.ts": 1
+  },
+  "función verification_email_candidate": {
+   "src/lib/verification-notify.ts": 2
+  }
+ }
+},
+{
+ "nombre": "La cola misma",
+ "estado": "cola",
+ "escrituras": {
+  "función app_rate_limit_take": {
+   "src/lib/rate-limit.ts": 1
+  },
+  "función claim_email_delivery": {
+   "src/lib/email/outbox.ts": 1
+  },
+  "función claim_notification_push_outbox": {
+   "src/lib/push/cola.ts": 1,
+   "src/lib/push/worker.ts": 1
+  },
+  "función finish_email_delivery": {
+   "src/lib/email/outbox.ts": 1
+  },
+  "función finish_notification_push_outbox": {
+   "src/lib/push/cola.ts": 1,
+   "src/lib/push/worker.ts": 1
+  },
+  "función por variable": {
+   "src/lib/contact/first.ts": 1,
+   "src/lib/data-d1/copy.ts": 1,
+   "src/lib/support/envio.ts": 1
+  },
+  "función save_messages_from_object": {
+   "src/lib/direct-chat/buzon.ts": 1
+  },
+  "función send_direct_message_atomic": {
+   "src/lib/jobs/contar-postulacion.ts": 1
+  },
+  "tabla direct_conversations insert": {
+   "src/lib/jobs/contar-postulacion.ts": 1
+  },
+  "tabla direct_conversations update": {
+   "src/lib/jobs/contar-postulacion.ts": 1
+  },
+  "tabla direct_messages update": {
+   "src/lib/direct-chat/voz-r2.ts": 1
+  },
+  "tabla email_deliveries update": {
+   "src/lib/email/outbox.ts": 3
+  },
+  "tabla job_applications update": {
+   "src/lib/jobs/contar-postulacion.ts": 1
+  },
+  "tabla notification_push_outbox update": {
+   "src/lib/push/cola.ts": 2,
+   "src/lib/push/directo.ts": 1
+  },
+  "tabla whatsapp_contact_followups update": {
+   "src/lib/reviews/contar-resena.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Asistente dentro de Mi negocio",
+ "estado": "mi-negocio",
+ "escrituras": {
+  "función por variable": {
+   "src/lib/asistente/tools/negocio/_servidor.ts": 1
+  },
+  "función pro_direct_project_quote_create": {
+   "src/lib/asistente/tools/negocio/crear_cotizacion.ts": 1
+  },
+  "función pro_invoice_extras_save": {
+   "src/lib/asistente/tools/negocio/crear_factura.ts": 1
+  },
+  "función pro_patch_core": {
+   "src/lib/asistente/tools/negocio/_servidor.ts": 1
+  },
+  "tabla pro_work_tracking insert": {
+   "src/lib/asistente/tools/negocio/actualizar_trabajo.ts": 1
+  },
+  "tabla pro_work_tracking update": {
+   "src/lib/asistente/tools/negocio/actualizar_trabajo.ts": 3
+  },
+  "tabla pro_work_tracking_events insert": {
+   "src/lib/asistente/tools/negocio/actualizar_trabajo.ts": 3
+  }
+ }
+},
+{
+ "nombre": "Cuenta, perfil y verificación",
+ "estado": "cuentas",
+ "escrituras": {
+  "función dir_account_erase_leftovers": {
+   "src/lib/account-deletion/process.ts": 1
+  },
+  "función finalize_account_deletion": {
+   "src/lib/account-deletion/process.ts": 1
+  },
+  "función record_registration_platform": {
+   "src/lib/analytics/registration-platform.ts": 1
+  },
+  "función request_my_account_deletion": {
+   "src/app/api/account/delete/route.ts": 1
+  },
+  "tabla account_deletion_requests insert": {
+   "src/app/api/admin/users/route.ts": 1
+  },
+  "tabla account_deletion_requests update": {
+   "src/lib/account-deletion/process.ts": 1
+  },
+  "tabla por variable update": {
+   "src/app/api/admin/users/[id]/datos/route.ts": 1
+  },
+  "tabla professionals insert": {
+   "src/app/api/register/professional/route.ts": 2
+  },
+  "tabla professionals update": {
+   "src/app/api/add-cedula/route.ts": 1,
+   "src/app/api/admin/categories/route.ts": 1,
+   "src/app/api/admin/providers/[id]/decision/route.ts": 1,
+   "src/app/api/admin/users/[id]/datos/route.ts": 1,
+   "src/app/api/admin/users/[id]/identity/route.ts": 1,
+   "src/app/api/me/professional/route.ts": 1,
+   "src/app/api/register/professional/route.ts": 2,
+   "src/app/api/verification/documents/route.ts": 1,
+   "src/lib/asistente/flujos/cuenta/servidor.ts": 1,
+   "src/lib/asistente/tools/crear/configurar_perfil.ts": 1,
+   "src/lib/moderation/foto-de-caso.ts": 1,
+   "src/lib/verification/account-identity.ts": 2,
+   "src/lib/verification/manual-review.ts": 1,
+   "src/lib/verification/run-verification.ts": 1
+  },
+  "tabla profiles delete": {
+   "src/lib/auth/reconcile-profile-email.ts": 1
+  },
+  "tabla profiles update": {
+   "src/app/api/account/disable/route.ts": 1,
+   "src/app/api/add-cedula/route.ts": 1,
+   "src/app/api/admin/providers/[id]/decision/route.ts": 2,
+   "src/app/api/admin/users/[id]/datos/route.ts": 1,
+   "src/app/api/admin/users/[id]/identity/route.ts": 1,
+   "src/app/api/attribution/claim/route.ts": 1,
+   "src/app/api/me/profile/route.ts": 1,
+   "src/app/api/projects/route.ts": 2,
+   "src/app/api/register/professional/route.ts": 1,
+   "src/app/auth/callback/route.ts": 2,
+   "src/lib/auth/reconcile-profile-email.ts": 1,
+   "src/lib/verification/admin-review.ts": 1,
+   "src/lib/verification/profile-name.ts": 1,
+   "src/lib/verification/run-verification.ts": 2
+  },
+  "tabla profiles upsert": {
+   "src/app/api/projects/route.ts": 1,
+   "src/app/api/register/client/route.ts": 3,
+   "src/app/api/register/professional/route.ts": 3
+  },
+  "tabla projects update": {
+   "src/app/api/admin/providers/[id]/decision/route.ts": 1,
+   "src/app/api/admin/users/[id]/identity/route.ts": 1,
+   "src/lib/verification/admin-review.ts": 1,
+   "src/lib/verification/run-verification.ts": 1
+  },
+  "tabla provider_appeals update": {
+   "src/app/api/admin/providers/[id]/decision/route.ts": 1
+  },
+  "tabla provider_appeals upsert": {
+   "src/lib/verification/manual-review.ts": 1
+  },
+  "tabla provider_verification_log insert": {
+   "src/app/api/add-cedula/route.ts": 1,
+   "src/app/api/admin/providers/[id]/decision/route.ts": 1,
+   "src/app/api/admin/providers/contacted/route.ts": 1,
+   "src/app/api/admin/users/[id]/identity/route.ts": 1,
+   "src/lib/verification/run-verification.ts": 2
+  },
+  "tabla support_ticket_messages upsert": {
+   "src/app/api/verification/documents/route.ts": 1,
+   "src/lib/verification/manual-review.ts": 1
+  },
+  "tabla support_tickets update": {
+   "src/app/api/admin/providers/[id]/decision/route.ts": 1,
+   "src/lib/verification/manual-review.ts": 1
+  },
+  "tabla support_tickets upsert": {
+   "src/app/api/verification/documents/route.ts": 1,
+   "src/lib/verification/manual-review.ts": 1
+  },
+  "tabla user_media_assets delete": {
+   "src/lib/account-deletion/process.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Decisiones del equipo sobre negocios",
+ "estado": "falta",
+ "peso": "Una por decisión. Es lo que más usa el equipo",
+ "falta": "Puerta que repita el rol y el segundo paso; el registro (`dir_moderation_log`) se escribe en la misma transacción",
+ "escrituras": {
+  "función dir_admin_photo_moderate": {
+   "src/app/api/admin/directorio/route.ts": 1
+  },
+  "función dir_admin_place_create": {
+   "src/app/api/admin/directorio/route.ts": 1
+  },
+  "función dir_place_mutate": {
+   "src/app/api/admin/directorio/route.ts": 1
+  },
+  "función por variable": {
+   "src/app/api/admin/directorio/route.ts": 2
+  }
+ }
+},
+{
+ "nombre": "Reportes, sanciones y moderación",
+ "estado": "falta",
+ "peso": "Una por decisión",
+ "falta": "Lo mismo; además retira contenido y archivos",
+ "escrituras": {
+  "función admin_case_update": {
+   "src/app/api/admin/reports/route.ts": 1
+  },
+  "función admin_chat_review": {
+   "src/app/api/admin/conversaciones/route.ts": 1
+  },
+  "función admin_portfolio_action": {
+   "src/app/api/admin/providers/[id]/moderate/route.ts": 1
+  },
+  "función moderate_content": {
+   "src/app/api/admin/moderacion/route.ts": 1,
+   "src/app/api/admin/providers/[id]/moderate/route.ts": 1,
+   "src/app/api/admin/reviews/route.ts": 1
+  },
+  "función moderate_reported_file": {
+   "src/app/api/admin/moderacion/archivos/route.ts": 1
+  },
+  "función review_photo_moderate": {
+   "src/app/api/admin/reviews/fotos/route.ts": 1
+  },
+  "tabla job_posts update": {
+   "src/app/api/admin/marketplace/route.ts": 1
+  },
+  "tabla projects update": {
+   "src/app/api/admin/projects/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Soporte contestado por el equipo",
+ "estado": "falta",
+ "peso": "Una por respuesta",
+ "falta": "Puerta con el rol; la respuesta avisa por correo",
+ "escrituras": {
+  "tabla support_ticket_messages insert": {
+   "src/app/api/admin/support/route.ts": 2
+  },
+  "tabla support_tickets delete": {
+   "src/app/api/admin/support/route.ts": 1
+  },
+  "tabla support_tickets update": {
+   "src/app/api/admin/support/route.ts": 2
+  }
+ }
+},
+{
+ "nombre": "Ajustes del panel",
+ "estado": "falta",
+ "peso": "Pocas al mes",
+ "falta": "Bajo: permisos, costos, aseguradoras, catálogo y correcciones de publicaciones",
+ "escrituras": {
+  "función admin_set_staff": {
+   "src/app/api/admin/permisos/route.ts": 1
+  },
+  "función request_service_clarification": {
+   "src/app/api/admin/categories/clarification/route.ts": 1
+  },
+  "tabla admin_campaign_sends update": {
+   "src/app/api/admin/campanas/recuperar/route.ts": 1
+  },
+  "tabla admin_cost_entries delete": {
+   "src/app/api/admin/costs/route.ts": 1
+  },
+  "tabla admin_cost_entries insert": {
+   "src/app/api/admin/costs/route.ts": 1
+  },
+  "tabla admin_cost_services upsert": {
+   "src/app/api/admin/costs/route.ts": 1
+  },
+  "tabla categories delete": {
+   "src/app/api/admin/categories/route.ts": 1
+  },
+  "tabla categories upsert": {
+   "src/app/api/admin/categories/route.ts": 2
+  },
+  "tabla category_groups update": {
+   "src/app/api/admin/categories/route.ts": 1
+  },
+  "tabla category_groups upsert": {
+   "src/app/api/admin/categories/route.ts": 2
+  },
+  "tabla category_suggestions delete": {
+   "src/app/api/admin/categories/route.ts": 1
+  },
+  "tabla category_suggestions update": {
+   "src/app/api/admin/categories/route.ts": 2
+  },
+  "tabla category_suggestions upsert": {
+   "src/app/api/admin/categories/route.ts": 1
+  },
+  "tabla employer_profiles upsert": {
+   "src/app/api/admin/projects/convert-to-job/route.ts": 1
+  },
+  "tabla insurers update": {
+   "src/app/api/admin/insurers/route.ts": 1
+  },
+  "tabla job_posts insert": {
+   "src/app/api/admin/projects/convert-to-job/route.ts": 1
+  },
+  "tabla por variable update": {
+   "src/app/api/admin/publication-edit/route.ts": 1
+  },
+  "tabla projects update": {
+   "src/app/api/admin/projects/convert-to-job/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Correos de campaña",
+ "estado": "falta",
+ "peso": "Solo cuando hay campaña",
+ "falta": "Es una cola que se toma una vez; se muda entera",
+ "escrituras": {
+  "función claim_outreach_email": {
+   "src/lib/email/campaign-delivery.ts": 1
+  },
+  "función registrar_envio_de_correo": {
+   "src/lib/email/cuota.ts": 1
+  },
+  "tabla admin_campaign_sends delete": {
+   "src/lib/email/campaign-delivery.ts": 1
+  },
+  "tabla admin_campaign_sends insert": {
+   "src/lib/email/campaign-delivery.ts": 1
+  },
+  "tabla admin_campaign_sends update": {
+   "src/app/api/webhooks/brevo/route.ts": 1,
+   "src/lib/email/campaign-delivery.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Respuesta del proveedor de correo y bajas",
+ "estado": "falta",
+ "peso": "Una por correo devuelto o baja",
+ "falta": "Que la baja se guarde primero: es un derecho de la persona",
+ "escrituras": {
+  "función record_email_delivery_event": {
+   "src/app/api/webhooks/brevo/route.ts": 1
+  },
+  "tabla email_bajas upsert": {
+   "src/app/api/email/baja/route.ts": 1,
+   "src/app/api/webhooks/brevo/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Reclamar con código, documentos o marca",
+ "estado": "falta",
+ "peso": "Pocas al día; de 1 a 3 llamadas cada una",
+ "falta": "El código lo crea y lo compara Supabase; los documentos son privados",
+ "escrituras": {
+  "función dir_brand_claim_open": {
+   "src/app/api/marca/[slug]/reclamo/route.ts": 1
+  },
+  "función dir_claim_open": {
+   "src/app/api/lugar/[slug]/reclamo/route.ts": 1
+  },
+  "función dir_claim_send_code": {
+   "src/app/api/reclamos/[id]/codigo/route.ts": 1
+  },
+  "función dir_claim_upload_record": {
+   "src/app/api/lugar/[slug]/reclamo/documentos/route.ts": 1,
+   "src/app/api/marca/[slug]/reclamo/documentos/route.ts": 1
+  },
+  "función dir_claim_verify_code": {
+   "src/app/api/reclamos/[id]/verificar/route.ts": 1
+  },
+  "función dir_owner_phone_send_code": {
+   "src/app/api/negocio/crear/codigo/route.ts": 1
+  },
+  "función dir_owner_phone_verify": {
+   "src/app/api/negocio/crear/verificar/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Mensajes con negocios",
+ "estado": "falta",
+ "peso": "Una por mensaje",
+ "falta": "Un objeto por conversación, como en los mensajes directos",
+ "escrituras": {
+  "función dir_place_message_reply": {
+   "src/app/api/mis-mensajes/route.ts": 1
+  },
+  "función dir_place_message_send": {
+   "src/app/api/lugar/[slug]/mensajes/route.ts": 1,
+   "src/app/api/preguntar-a-negocios/route.ts": 1
+  },
+  "función dir_place_message_to_reviewer": {
+   "src/app/api/negocio/mensajes/route.ts": 1
+  },
+  "función dir_place_thread_read": {
+   "src/app/api/mis-mensajes/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Lista de espera, ajustes y cancelar una reserva",
+ "estado": "falta",
+ "peso": "Pocas al día",
+ "falta": "Cancelar comparte la revisión con decidir: misma puerta que 960",
+ "escrituras": {
+  "función dir_reservation_customer_cancel": {
+   "src/app/api/reservas/[token]/route.ts": 1
+  },
+  "función dir_reservation_settings_mutate": {
+   "src/app/api/negocio/reservas/route.ts": 1
+  },
+  "función dir_waitlist_join": {
+   "src/app/api/lugar/[slug]/reservas/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Reportar contenido",
+ "estado": "falta",
+ "peso": "Pocas al día, también sin cuenta",
+ "falta": "Puerta propia; el tope por aparato se cuenta en Supabase",
+ "escrituras": {
+  "función dir_place_photo_flag_create": {
+   "src/app/api/fotos-lugar/[id]/route.ts": 1
+  },
+  "función dir_qa_flag_create": {
+   "src/app/api/lugar/[slug]/preguntas/route.ts": 1
+  },
+  "función dir_report_create": {
+   "src/app/api/lugar/[slug]/reporte/route.ts": 1
+  },
+  "función dir_review_flag_create": {
+   "src/app/api/lugar/[slug]/resenas/reporte/route.ts": 1
+  },
+  "tabla reports insert": {
+   "src/app/api/block/route.ts": 1,
+   "src/app/api/direct-chat/route.ts": 1,
+   "src/app/api/report/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Fotos de un negocio y de reseñas",
+ "estado": "falta",
+ "peso": "Una por foto, además del archivo",
+ "falta": "El archivo va antes que la fila: si espera, hay que mostrarla y poder borrarla",
+ "escrituras": {
+  "función dir_place_photo_add": {
+   "src/lib/directory/place-photo-add.ts": 1
+  },
+  "función dir_place_photo_remove": {
+   "src/app/api/lugar/[slug]/fotos/route.ts": 2
+  },
+  "función review_photo_add": {
+   "src/app/api/reviews/fotos/route.ts": 1
+  },
+  "función review_photo_remove": {
+   "src/app/api/reviews/fotos/[id]/route.ts": 1
+  },
+  "tabla dir_place_media update": {
+   "src/app/api/lugar/[slug]/fotos/route.ts": 3
+  }
+ }
+},
+{
+ "nombre": "Interesados, guardar, agente y financiamiento de un anuncio",
+ "estado": "falta",
+ "peso": "Una por acción",
+ "falta": "Un interesado lleva datos de contacto: solo por la base cifrada",
+ "escrituras": {
+  "función dir_listing_assign_agent": {
+   "src/lib/directory/inventory-route.ts": 1
+  },
+  "función dir_listing_financing_set": {
+   "src/app/api/pro/dir-listing-financing/route.ts": 1
+  },
+  "función dir_listing_request_create": {
+   "src/app/api/anuncios/[code]/solicitud/route.ts": 1
+  },
+  "función dir_listing_request_set_status": {
+   "src/app/api/pro/dir-listing-requests/route.ts": 1
+  },
+  "función dir_listing_save_set": {
+   "src/app/api/anuncios/[code]/guardar/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Datos de un negocio que da la gente",
+ "estado": "falta",
+ "peso": "Pocas al día",
+ "falta": "Precios vistos, características y enlaces de pedido",
+ "escrituras": {
+  "función dir_order_link_mutate": {
+   "src/app/api/negocio/lugar/route.ts": 1
+  },
+  "función dir_place_attribute_answer": {
+   "src/app/api/lugar/[slug]/atributos/route.ts": 1
+  },
+  "función price_observation_record": {
+   "src/app/api/lugar/[slug]/precios/reporte/route.ts": 1
+  },
+  "tabla dir_place_street_view update": {
+   "src/app/api/vista-calle/[placeId]/route.ts": 2
+  }
+ }
+},
+{
+ "nombre": "Publicar, corregir y borrar promociones",
+ "estado": "falta",
+ "peso": "3 a 5 por publicación",
+ "falta": "Va con las cuentas: lee la ficha del profesional",
+ "escrituras": {
+  "tabla professional_offers delete": {
+   "src/app/api/offers/route.ts": 1
+  },
+  "tabla professional_offers insert": {
+   "src/app/api/offers/route.ts": 1
+  },
+  "tabla professional_offers update": {
+   "src/app/api/offers/route.ts": 2
+  }
+ }
+},
+{
+ "nombre": "Publicar y corregir empleos",
+ "estado": "falta",
+ "peso": "3 a 5 por publicación",
+ "falta": "Va con las cuentas: empresa que publica",
+ "escrituras": {
+  "tabla employer_profiles insert": {
+   "src/app/api/jobs/posts/route.ts": 1
+  },
+  "tabla employer_profiles update": {
+   "src/app/api/jobs/posts/route.ts": 1
+  },
+  "tabla job_application_drafts delete": {
+   "src/app/api/jobs/applications/route.ts": 1
+  },
+  "tabla job_application_drafts upsert": {
+   "src/app/api/jobs/applications/route.ts": 1
+  },
+  "tabla job_posts delete": {
+   "src/app/api/jobs/posts/route.ts": 1
+  },
+  "tabla job_posts insert": {
+   "src/app/api/jobs/posts/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Publicar y borrar solicitudes",
+ "estado": "falta",
+ "peso": "4 por publicación",
+ "falta": "Va con las cuentas: lleva datos de contacto",
+ "escrituras": {
+  "tabla projects delete": {
+   "src/app/api/projects/route.ts": 1
+  },
+  "tabla projects insert": {
+   "src/app/api/projects/route.ts": 2
+  },
+  "tabla proposals delete": {
+   "src/app/api/projects/route.ts": 1
+  },
+  "tabla request_whatsapp_backup insert": {
+   "src/lib/projects/respaldo-whatsapp.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Cotizaciones: crear, corregir y contestar",
+ "estado": "falta",
+ "peso": "2 a 4 por cotización",
+ "falta": "Montos y datos de contacto: solo por la base cifrada",
+ "escrituras": {
+  "función pro_request_quote_create": {
+   "src/app/api/quotes/route.ts": 1
+  },
+  "función pro_request_quote_respond": {
+   "src/app/api/quotes/route.ts": 1
+  },
+  "función quote_business_answer": {
+   "src/app/api/quotes/own-answer/route.ts": 1
+  },
+  "función quote_link_answer": {
+   "src/lib/quote-answers.ts": 1
+  },
+  "tabla quotes insert": {
+   "src/app/api/quotes/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Abrir una conversación y dejar de usarla",
+ "estado": "falta",
+ "peso": "1 a 3 por conversación nueva",
+ "falta": "Que el objeto pueda crear la conversación sin la fila",
+ "escrituras": {
+  "tabla direct_conversations insert": {
+   "src/app/api/direct-chat/route.ts": 2,
+   "src/lib/projects/project-conversation.ts": 2
+  },
+  "tabla direct_conversations update": {
+   "src/app/api/block/route.ts": 1,
+   "src/app/api/direct-chat/mensaje/route.ts": 2,
+   "src/app/api/direct-chat/route.ts": 10,
+   "src/lib/direct-chat/bloqueo.ts": 1,
+   "src/lib/projects/project-conversation.ts": 2
+  },
+  "tabla direct_messages update": {
+   "src/lib/projects/project-conversation.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Soporte sin cuenta, con archivos o por silencio",
+ "estado": "falta",
+ "peso": "Pocas al día",
+ "falta": "Falta el enlace del visitante y los archivos",
+ "escrituras": {
+  "tabla support_ticket_messages insert": {
+   "src/app/api/support/guest/[id]/route.ts": 1,
+   "src/lib/support/cierre-por-silencio.ts": 1
+  },
+  "tabla support_tickets update": {
+   "src/app/api/support/guest/[id]/route.ts": 1,
+   "src/lib/support/cierre-por-silencio.ts": 1,
+   "src/lib/support/claim-guest-tickets.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Seguimiento contestado",
+ "estado": "falta",
+ "peso": "Una por respuesta",
+ "falta": "Pasa a la misma cola que el contacto nuevo",
+ "escrituras": {
+  "tabla whatsapp_contact_followups update": {
+   "src/app/api/contact/follow-up/route.ts": 7,
+   "src/app/api/reviews/route.ts": 1,
+   "src/lib/contact/seguimientos-escritura.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Apelar una decisión",
+ "estado": "falta",
+ "peso": "Muy pocas",
+ "falta": "Va con las sanciones del equipo",
+ "escrituras": {
+  "función request_moderation_appeal": {
+   "src/app/api/moderation/decisions/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Currículum",
+ "estado": "falta",
+ "peso": "2 por documento, además del archivo",
+ "falta": "Datos personales y archivo: base cifrada o R2",
+ "escrituras": {
+  "función set_public_cv_document": {
+   "src/app/api/cv/documento/route.ts": 1
+  },
+  "tabla cv_documents delete": {
+   "src/app/api/cv/documento/route.ts": 1
+  },
+  "tabla cv_documents insert": {
+   "src/app/api/cv/documento/route.ts": 1,
+   "src/lib/asistente/flujos/documentos/servidor.ts": 1,
+   "src/lib/asistente/tools/crear/redactar_carta.ts": 1,
+   "src/lib/asistente/tools/crear/redactar_cv.ts": 1
+  },
+  "tabla cv_documents update": {
+   "src/app/api/cv/documento/route.ts": 1,
+   "src/lib/asistente/flujos/documentos/servidor.ts": 1
+  },
+  "tabla professional_cv_files delete": {
+   "src/app/api/professional-cv/route.ts": 1
+  },
+  "tabla professional_cv_files insert": {
+   "src/app/api/professional-cv/route.ts": 1
+  },
+  "tabla professional_cv_files update": {
+   "src/app/api/professional-cv/route.ts": 2
+  }
+ }
+},
+{
+ "nombre": "Sugerir un servicio",
+ "estado": "falta",
+ "peso": "Pocas al día",
+ "falta": "Escribe el catálogo; se muda con él",
+ "escrituras": {
+  "tabla categories update": {
+   "src/app/api/categories/suggest/route.ts": 1
+  },
+  "tabla categories upsert": {
+   "src/app/api/categories/suggest/route.ts": 1
+  },
+  "tabla category_suggestions update": {
+   "src/app/api/categories/suggest/route.ts": 2
+  },
+  "tabla category_suggestions upsert": {
+   "src/app/api/categories/suggest/route.ts": 2
+  },
+  "tabla service_suggestion_requests update": {
+   "src/app/api/categories/requests/route.ts": 1
+  },
+  "tabla service_suggestion_requests upsert": {
+   "src/app/api/categories/suggest/route.ts": 2
+  }
+ }
+},
+{
+ "nombre": "Teléfono con la aplicación",
+ "estado": "falta",
+ "peso": "Una vez al día por teléfono con `PHONE_SEEN_D1`",
+ "falta": "El código del teléfono es una llave: base cifrada",
+ "escrituras": {
+  "función deactivate_user_push_token": {
+   "src/app/api/push/register/route.ts": 1
+  },
+  "función register_user_push_token": {
+   "src/app/api/push/register/route.ts": 2
+  },
+  "tabla user_push_tokens update": {
+   "src/app/api/push/register/route.ts": 1,
+   "src/lib/push/send.ts": 1,
+   "src/lib/push/worker.ts": 1
+  },
+  "tabla user_push_tokens upsert": {
+   "src/app/api/push/register/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Privacidad y publicidad",
+ "estado": "falta",
+ "peso": "Una por decisión; la conversión, una por evento",
+ "falta": "La decisión de privacidad debe quedar siempre",
+ "escrituras": {
+  "función claim_growth_conversions": {
+   "src/app/api/internal/meta/drain/route.ts": 1
+  },
+  "función expire_growth_conversion_payloads": {
+   "src/app/api/internal/meta/drain/route.ts": 1
+  },
+  "función record_privacy_choice": {
+   "src/app/api/privacy/choices/route.ts": 1
+  },
+  "tabla growth_conversion_events insert": {
+   "src/lib/analytics/growth-server.ts": 1
+  },
+  "tabla growth_conversion_events update": {
+   "src/app/api/internal/meta/drain/route.ts": 1,
+   "src/app/api/privacy/advertising/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Errores y registro de acciones",
+ "estado": "falta",
+ "peso": "Una por error o acción",
+ "falta": "Se pueden mandar en grupo, como los eventos",
+ "escrituras": {
+  "tabla client_errors insert": {
+   "src/app/api/client-error/route.ts": 1,
+   "src/lib/errors/report-server-error.ts": 1
+  },
+  "tabla user_action_audit insert": {
+   "src/lib/audit/user-action.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Instagram y archivos de la persona",
+ "estado": "falta",
+ "peso": "Pocas",
+ "falta": "La conexión lleva una llave: no va a D1 en claro",
+ "escrituras": {
+  "tabla instagram_connections delete": {
+   "src/lib/integrations/instagram/server.ts": 1
+  },
+  "tabla instagram_connections upsert": {
+   "src/lib/integrations/instagram/server.ts": 1
+  },
+  "tabla instagram_media_imports upsert": {
+   "src/lib/integrations/instagram/server.ts": 1
+  },
+  "tabla user_media_assets delete": {
+   "src/lib/cloudinary-ownership.ts": 1
+  },
+  "tabla user_media_assets upsert": {
+   "src/lib/cloudinary-ownership.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Horario de atención",
+ "estado": "falta",
+ "peso": "Muy pocas",
+ "falta": "Un dato propio sin riesgo: el más fácil de esta lista",
+ "escrituras": {
+  "tabla pro_appointment_schedules insert": {
+   "src/app/api/horario-de-atencion/route.ts": 1
+  },
+  "tabla pro_appointment_schedules update": {
+   "src/app/api/horario-de-atencion/route.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Lo que dejan las tareas programadas",
+ "estado": "falta",
+ "peso": "Lo escribe la tarea, no una persona",
+ "falta": "Se mudan con la tarea que las usa",
+ "escrituras": {
+  "función exclude_admin_analytics": {
+   "src/lib/analytics/event-store.ts": 1
+  },
+  "función notice_dues_take": {
+   "src/lib/notifications/del-sitio.ts": 1
+  },
+  "tabla job_posts update": {
+   "src/lib/publications/ronda-empleos.ts": 1
+  },
+  "tabla notice_dues delete": {
+   "src/lib/notifications/del-sitio.ts": 1
+  },
+  "tabla por variable delete": {
+   "src/lib/publications/registro.ts": 1
+  },
+  "tabla por variable update": {
+   "src/lib/contact/no-response-server.ts": 1,
+   "src/lib/publications/registro.ts": 1
+  },
+  "tabla por variable upsert": {
+   "src/lib/contact/no-response-server.ts": 2,
+   "src/lib/publications/registro.ts": 1
+  },
+  "tabla projects update": {
+   "src/lib/projects/cerrar-quietas.ts": 1
+  },
+  "tabla trabajos_reportados update": {
+   "src/lib/notifications/resumen-semanal.ts": 1
+  },
+  "tabla trabajos_reportados upsert": {
+   "src/lib/notifications/resumen-semanal.ts": 1
+  }
+ }
+},
+{
+ "nombre": "Con camino",
+ "estado": "camino",
+ "escrituras": {
+  "función dir_answer_post": {
+   "src/app/api/lugar/[slug]/preguntas/route.ts": 1
+  },
+  "función dir_claim_open_reviewed": {
+   "src/app/api/lugar/[slug]/reclamo/route.ts": 1
+  },
+  "función dir_event_mutate": {
+   "src/lib/directory/place-write.ts": 1
+  },
+  "función dir_listing_media_mutate": {
+   "src/lib/directory/listing-photos-route.ts": 2
+  },
+  "función dir_listing_mutate": {
+   "src/lib/directory/inventory-route.ts": 1
+  },
+  "función dir_owner_offer_write": {
+   "src/lib/directory/place-write.ts": 1
+  },
+  "función dir_owner_place_about_write": {
+   "src/lib/directory/place-write.ts": 1
+  },
+  "función dir_owner_place_attributes_write": {
+   "src/lib/directory/facts-write.ts": 1
+  },
+  "función dir_owner_place_update": {
+   "src/lib/directory/facts-write.ts": 2
+  },
+  "función dir_place_checkin": {
+   "src/app/api/lugar/[slug]/checkin/route.ts": 1
+  },
+  "función dir_place_contact_record": {
+   "src/app/api/lugar/[slug]/contacto/route.ts": 1,
+   "src/lib/directory/resena-sin-cuenta.ts": 1
+  },
+  "función dir_place_mutate": {
+   "src/app/api/negocio/solicitud/route.ts": 1
+  },
+  "función dir_place_owner_create": {
+   "src/app/api/negocio/crear/route.ts": 1
+  },
+  "función dir_question_ask": {
+   "src/app/api/lugar/[slug]/preguntas/route.ts": 1
+  },
+  "función dir_reservation_decide": {
+   "src/app/api/negocio/reservas/route.ts": 1
+  },
+  "función dir_reservation_request": {
+   "src/app/api/lugar/[slug]/reservas/route.ts": 1
+  },
+  "función dir_review_helpful_vote": {
+   "src/lib/directory/review-votes-write.ts": 1
+  },
+  "función dir_review_reply_write": {
+   "src/lib/directory/reply-write.ts": 1
+  },
+  "función dir_review_submit": {
+   "src/app/api/lugar/[slug]/resenas/route.ts": 2
+  },
+  "función dir_saved_list_mutate": {
+   "src/lib/directory/saved-lists-write.ts": 1
+  },
+  "función enqueue_email_delivery": {
+   "src/lib/email/outbox.ts": 1
+  },
+  "función pro_menu_mutate": {
+   "src/lib/directory/menu-write.ts": 1
+  },
+  "función record_app_usage": {
+   "src/lib/analytics/event-store.ts": 1
+  },
+  "función remove_user_block": {
+   "src/lib/direct-chat/bloqueo.ts": 1
+  },
+  "función review_helpful_vote": {
+   "src/lib/directory/review-votes-write.ts": 1
+  },
+  "función review_react": {
+   "src/lib/directory/review-votes-write.ts": 1
+  },
+  "función send_direct_message_atomic": {
+   "src/lib/direct-chat/envio.ts": 2
+  },
+  "función send_direct_message_once": {
+   "src/lib/direct-chat/envio.ts": 1
+  },
+  "función send_direct_voice_message_atomic": {
+   "src/lib/direct-chat/envio.ts": 1
+  },
+  "tabla app_journey_events upsert": {
+   "src/lib/analytics/event-store.ts": 1
+  },
+  "tabla direct_messages update": {
+   "src/app/api/direct-chat/mensaje/route.ts": 3,
+   "src/app/api/direct-chat/route.ts": 4
+  },
+  "tabla interaction_events insert": {
+   "src/lib/analytics/event-store.ts": 1
+  },
+  "tabla interaction_events upsert": {
+   "src/lib/analytics/event-store.ts": 1
+  },
+  "tabla job_applications insert": {
+   "src/app/api/jobs/applications/route.ts": 1
+  },
+  "tabla job_applications update": {
+   "src/app/api/jobs/applications/route.ts": 2
+  },
+  "tabla job_posts update": {
+   "src/app/api/jobs/posts/route.ts": 2
+  },
+  "tabla notifications delete": {
+   "src/app/api/notifications/route.ts": 1
+  },
+  "tabla notifications update": {
+   "src/app/api/direct-chat/mensaje/route.ts": 1,
+   "src/app/api/notifications/route.ts": 1
+  },
+  "tabla notifications upsert": {
+   "src/lib/notifications/avisar.ts": 1
+  },
+  "tabla projects update": {
+   "src/app/api/projects/proposals/route.ts": 2,
+   "src/app/api/projects/route.ts": 5
+  },
+  "tabla proposals insert": {
+   "src/app/api/projects/proposals/route.ts": 1
+  },
+  "tabla proposals update": {
+   "src/app/api/projects/proposals/route.ts": 4,
+   "src/app/api/projects/route.ts": 1
+  },
+  "tabla quotes update": {
+   "src/app/api/quotes/route.ts": 5
+  },
+  "tabla reviews insert": {
+   "src/app/api/reviews/route.ts": 2
+  },
+  "tabla reviews update": {
+   "src/app/api/reviews/route.ts": 1
+  },
+  "tabla saved_items delete": {
+   "src/lib/asistente/flujos/cuenta/servidor.ts": 1,
+   "src/lib/saved/escritura.ts": 2
+  },
+  "tabla saved_items upsert": {
+   "src/lib/asistente/flujos/cuenta/servidor.ts": 1,
+   "src/lib/saved/escritura.ts": 1
+  },
+  "tabla saved_professionals delete": {
+   "src/lib/asistente/flujos/cuenta/servidor.ts": 1,
+   "src/lib/saved/escritura.ts": 1
+  },
+  "tabla saved_professionals upsert": {
+   "src/lib/asistente/flujos/cuenta/servidor.ts": 1,
+   "src/lib/saved/escritura.ts": 1
+  },
+  "tabla support_ticket_messages insert": {
+   "src/app/api/contact/route.ts": 1,
+   "src/app/api/support/route.ts": 2
+  },
+  "tabla support_tickets insert": {
+   "src/app/api/contact/route.ts": 2
+  },
+  "tabla support_tickets update": {
+   "src/app/api/support/route.ts": 5
+  },
+  "tabla user_blocks delete": {
+   "src/lib/direct-chat/bloqueo.ts": 1
+  },
+  "tabla user_blocks upsert": {
+   "src/lib/direct-chat/bloqueo.ts": 1
+  },
+  "tabla whatsapp_contact_followups insert": {
+   "src/lib/contact/seguimientos-escritura.ts": 1
+  }
+ }
+}
+]
