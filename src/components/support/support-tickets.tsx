@@ -660,7 +660,7 @@ export function SupportTickets({
                         <span className={`w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLOR[tk.status] ?? ""}`}>{statusLabel(tk.status)}</span>
                       )}
                       {tk.topic === "pro" && (
-                        <span data-tiquete-negocio className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full border border-[#d7e1ea] text-[#526277]">{locale === "en" ? "My business" : "Mi negocio"}</span>
+                        <span data-tiquete-negocio className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full border border-[#d7e1ea] text-[#526277]">{t("businessTag")}</span>
                       )}
                       {hasNew && (
                         <span className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EBF5FB] text-[#0077a8]">{t("newReply")}</span>

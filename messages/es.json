@@ -2048,6 +2048,7 @@
     "cancel": "Cancelar"
   },
   "supportTickets": {
+    "businessTag": "Mi negocio",
     "notSavedEmail": {
       "subject": "Su mensaje a soporte no se guardó | ContrataCR",
       "title": "Su mensaje no se guardó",
