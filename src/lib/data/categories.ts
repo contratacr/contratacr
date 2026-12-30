@@ -275,7 +275,7 @@ const BASE_CATEGORY_GROUPS: CategoryGroup[] = [
       { id: "alquiler_mobiliario", label: "Alquiler de mobiliario", keywords: ["mesas", "sillas", "manteleria", "mobiliario para eventos", "alquiler de sillas"] },
       { id: "maestro_ceremonias", label: "Maestro de ceremonias", keywords: ["animador", "presentador", "MC", "moderador", "protocolo"] },
       { id: "floristeria", label: "Floristería", keywords: ["flores", "arreglos florales", "ramos", "decoracion floral", "florista"] },
-      { id: "animacion_infantil", label: "Animación infantil", keywords: ["payaso", "show infantil", "mago", "pinata", "cumpleanos", "shows para ninos"] },
+      { id: "animacion_infantil", label: "Animación infantil", keywords: ["payaso", "pintacaritas", "pinta caritas", "show infantil", "mago", "pinata", "cumpleanos", "shows para ninos"] },
       { id: "bartending", label: "Bartending", keywords: ["bartender", "cocteles", "barra de bebidas", "barman", "cocteleria"] },
     ],
   },
