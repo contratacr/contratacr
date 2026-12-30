@@ -30,10 +30,10 @@ const ask = async <T = Row>(sql: string, ...values: (string | number)[]): Promis
 const ruled = (part: Part, act: string, actor: string, id: string, change: Row, args: Row, rule: string, set: string): Ruled => ({
   rule,
   act: {
-    act, input: JSON.stringify({ actor, change }), wait: true, args: { ...args, actor }, keys: [`json_array('${TABLE[part]}',?1)`],
+    act, input: JSON.stringify({ actor, change }), wait: true, /* `try`: of this attempt only. The hour does not tell two taps of the same millisecond apart. */ args: { ...args, actor, try: crypto.randomUUID() }, keys: [`json_array('${TABLE[part]}',?1)`],
     when: `exists(select 1 from copy_state s where s.area='estados' and s.k='${part}' and s.v='1') and ${rule}`,
     steps: [(done) => `update ${TABLE[part]} set _h='',${set} where id=?1 and ${done}`],
-    answer: `select json_object('at',${arg("at")})`,
+    answer: `select json_object('at',${arg("at")},'try',${arg("try")})`,
   },
 });
 
@@ -103,8 +103,8 @@ export async function changeState(part: Part, actor: string, id: string, make: (
   if (r.error?.code === "22023") return usual();
   if (r.error || !change || !row) return null;
   if (await refusedNow(actor, part, id, change.act.act)) return usual();
-  const at = String((r.value as Row).at);
-  return { before: row, at, again: at !== change.act.args.at };
+  const done = r.value as Row;
+  return { before: row, at: String(done.at), again: done.try !== change.act.args.try };
 }
 
 /** What is saved in D1 and Supabase does not have yet, of these. Nothing, not even a question, while D1 was never first. */

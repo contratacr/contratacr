@@ -168,6 +168,12 @@ test("a closed account gains nothing: what waited of it is refused when it arriv
   assert.deepEqual([(await at(1)).s, (await at(2)).x], ["sent", false]); await minute(); await same(); assert.equal((await act(ANA, "accept", 3)).status, 403); assert.equal((await at(3)).s, "sent");
 });
 
+test("two taps in the same millisecond are noted once", async (t) => {
+  await on(); const now = Date.now(); t.mock.method(Date, "now", () => now);
+  for (const r of [...await Promise.all([reopen(ANA, 1), reopen(ANA, 1)]), await reopen(ANA, 1)]) assert.equal(r.status, 200);
+  assert.equal(globalThis.__audit.filter((a) => a[0] === "support.reopen").length, 1);
+});
+
 test("a double tap, a retry and a lost answer are one, for the client and the professional", async () => {
   await on(); const twice = await Promise.all([act(ANA, "accept", 1), act(ANA, "accept", 1)]); assert.ok(twice.some((r) => r.status === 200)); assert.deepEqual(await at(1), { s: "accepted", c: ANA, p: JOB, a: true, d: false, x: false });
   for (const cut of [lost, never]) { await start(); await on(); cut(); assert.equal((await reopen(ANA, 1)).status, 200); assert.equal((await reopen(ANA, 1)).status, 200); await settle(); await reopen(ANA, 1); assert.deepEqual(await kase(1), { s: "in_progress", u: false, r: "user", m: 2 }); assert.equal(globalThis.__audit.filter((a) => a[0] === "support.reopen").length, 1); await minute(); await same(); }
