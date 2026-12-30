@@ -37,9 +37,11 @@ async function removes(s) {
   const { owner } = await open(), put = (key) => c.w.datos.prepare("insert into pro_tasks(owner, life, n, topic, key, value, at, next) values(?, 1, ?, 'file', ?, 'null', ?, 0)").bind(owner, Number(uid().slice(-6)) + 9000, key, Date.now()).run(), [gone, back, other] = [`${owner}/x/a`, `${owner}/x/b`, `${uid()}/x/c`];
   await s.doTasks(all.db); for (const key of [gone, back, other]) { files.set(key, new Uint8Array([1])); await put(key); }
   await c.w.of(owner).sqlOf("insert into files(id, entity, entity_id, name, mime, size, sha256, object_key, created_at) values(?, 'lead', 'x', 'n', 'm', 1, ?, ?, 1)", uid(), "a".repeat(64), back);
-  seen.silent = true; try { assert.equal(await s.doTasks(all.db), 0); } finally { seen.silent = false; } assert.equal(files.size, 3, "without an answer nothing is deleted");
-  assert.equal(await s.doTasks(all.db, Date.now() + HOUR), 2); assert.deepEqual([...files.keys()], [back, other], "one that was put there again stays, and nothing of another business goes");
-  await c.w.of(owner).sqlOf("delete from files");
+  // Also when the scene stops half way (a mistake that is noticed): with PASE=1 every business is taken to another object at the end, and this row stands on nothing.
+  try {
+    seen.silent = true; try { assert.equal(await s.doTasks(all.db), 0); } finally { seen.silent = false; } assert.equal(files.size, 3, "without an answer nothing is deleted");
+    assert.equal(await s.doTasks(all.db, Date.now() + HOUR), 2); assert.deepEqual([...files.keys()], [back, other], "one that was put there again stays, and nothing of another business goes");
+  } finally { await c.w.of(owner).sqlOf("delete from files"); }
 }
 async function minute(s) {
   await open(); const asked = [], run = (e = { DATOS_D1: d1.db, PUSH_WORKER_SECRET: "x" }) => s.runBusinessTasks(async (r) => { asked.push(await r.json()); await s.doTasks(all.db); return new Response("{}"); }, e, {});
