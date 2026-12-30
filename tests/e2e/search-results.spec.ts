@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "playwright/test";
 import { getCategoryLabel } from "../../src/lib/data/categories";
 import { expectHealthyPage, expectNoHorizontalOverflow, directoryEnabled, directoryPhoneSearchEntry, firstProfessionalHref, gotoOK, isMobileProject, waitForInteractivePage } from "./helpers";
+import { cleanupDisposableAccount, createDisposableAccount } from "./disposable-account";
 import { canRunSeededRegression, E2E_USERS, ensureRegressionSeed, regressionAdminClient } from "./seed";
 
 async function openFiltersIfNeeded(page: Page, testInfo: TestInfo) {
@@ -133,7 +134,7 @@ test.describe("@seeded search results", () => {
     await expect(card).toBeVisible();
     const experience = card.getByTestId("professional-card-mobile-experience");
     await expect(experience).toBeVisible();
-    await expect(experience).toContainText(/año(?:s)? experiencia|year(?:s)? experience/i);
+    await expect(experience).toHaveText(/^\d+\s*(?:años? de experiencia|years? of experience)$/i);
   });
   test("long mobile service labels stay readable instead of showing two truncated chips", async ({ page }, testInfo) => {
     if (!isMobileProject(testInfo)) return;
@@ -198,8 +199,10 @@ test.describe("@seeded search results", () => {
     await page.evaluate(() => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/profesionales?q=nutricion"));
     await expect.poll(() => new URL(page.url()).searchParams.get("q"), { timeout: 20_000 }).toBe("nutricion");
     await page.waitForLoadState("networkidle");
+    // El conteo lleva el nombre del oficio («2 nutricionistas en Costa Rica», dueño 2026-12-23); sin nadie, lo dice con palabras.
+    await expect(page.locator("[data-search-pending], [data-results-streaming]")).toHaveCount(0, { timeout: 20_000 });
     const { total, enPantalla, deMas } = await page.evaluate(() => ({
-      total: Number(document.body.innerText.match(/(\d+) (?:profesionales?|professionals?) (?:en|in) /)?.[1] ?? "-1"),
+      total: Number(document.body.innerText.match(/(?:^|\n)\s*(\d+) [^\n\d]+ (?:en|in) [^\n]+/)?.[1] ?? (/No encontramos resultados|No results found/.test(document.body.innerText) ? "0" : "-1")),
       enPantalla: document.querySelectorAll("[data-pro-id]:not([data-result-id] [data-pro-id])").length,
       deMas: document.querySelectorAll("[data-result-id]").length,
     }));
@@ -297,23 +300,34 @@ test.describe("@seeded search results", () => {
   });
 
   test("filters expose the current search controls and retired controls stay gone", async ({ page }, testInfo) => {
-    await gotoOK(page, "/profesionales?categoria=desarrollo_web");
+    test.skip(!canRunSeededRegression(), "Needs a professional of its own.");
+    // A filter offers only what would change THIS list (owner 2026-12-22, opciones-de-filtro.ts): the language needs somebody
+    // who speaks another one beside the seeded professional.
+    const bilingue = await createDisposableAccount({ prefix: "filtro-idioma", professional: true, publicDiscoverable: true, categoryId: "desarrollo_web" });
+    try {
+    await regressionAdminClient().from("professionals").update({ languages: ["es", "fr"] }).eq("id", bilingue.professionalId!).throwOnError();
+    await gotoOK(page, `/profesionales?categoria=desarrollo_web&regression=${Date.now()}`);
     await waitForInteractivePage(page);
     await openFiltersIfNeeded(page, testInfo);
 
     const body = page.locator("body");
-    // El MISMO control en el teléfono y en computadora: una pastilla que abre su
-    // hoja. Antes, de 1280 px en adelante, computadora tenía un panel lateral
-    // con etiquetas y desplegables; se retiró porque repetía el buscador de la
-    // barra y dejaba a los resultados con un tercio de la pantalla.
-    const languageChip = page.getByTestId("mobile-language-filter").filter({ visible: true }).first();
-    await expect(languageChip).toHaveText(/Idioma|Language/i);
-    await expect(languageChip).not.toHaveText(/Espa[nñ]ol|Spanish/i);
-    await languageChip.click();
-    const languageDialog = page.getByRole("dialog", { name: /Idioma de atenci[oó]n|Service language/i });
-    await expect(languageDialog).toBeVisible();
-    await expect(languageDialog.getByRole("button", { name: /^Espa[nñ]ol$|^Spanish$/i })).toBeVisible();
-    await expect(languageDialog.getByRole("button", { name: /Ver resultados|Show results/i })).toBeVisible();
+    // Los mismos grupos en los dos: en el teléfono dentro de la hoja «Filtros» (dueño, 2026-12-10); en computadora, a la vista.
+    // Sin el español, que lo hablan todos, y sin ningún idioma marcado de entrada.
+    const telefono = isMobileProject(testInfo);
+    const donde = telefono ? page.getByRole("dialog", { name: /^(Filtros|Filters)$/i }) : page.locator("main");
+    await expect(donde).toBeVisible();
+    const idiomas = donde.locator('[data-filter-group="language"]').filter({ visible: true });
+    await expect(idiomas).toHaveCount(1);
+    await expect(idiomas).toContainText(/Idioma|Language/i);
+    await expect(idiomas.locator('[data-filter-option="es"]')).toHaveCount(0);
+    const frances = idiomas.locator('[data-filter-option="fr"]');
+    await expect(frances).toHaveText(/Francés|French/);
+    await expect(frances).toHaveAttribute("aria-pressed", "false");
+    if (telefono) await expect(donde.getByRole("button", { name: /Ver \d+ resultados?|Show \d+ results?/i })).toBeVisible();
+    await frances.click();
+    await expect(page).toHaveURL(/[?&]idioma=fr(?:&|$)/);
+    await expect(frances).toHaveAttribute("aria-pressed", "true");
+    if (telefono) await expect(donde.getByRole("button", { name: /Ver 1 resultado$|Show 1 result$/i })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(body).not.toContainText(/Solo verificados|Only verified/i);
     await expect(body).not.toContainText(/Buscar profesionales cerca de m[ií]|Find professionals near me/i);
@@ -321,6 +335,7 @@ test.describe("@seeded search results", () => {
     await expect(page.getByRole("button", { name: /^(?:Anterior|Siguiente|Previous|Next)$/i })).toHaveCount(0);
     await expect(page.getByText(/^(?:P[aá]gina \d+ de \d+|Page \d+ of \d+)$/i)).toHaveCount(0);
     await expectHealthyPage(page);
+    } finally { await cleanupDisposableAccount(bilingue); }
   });
 
   test("completed searches keep the selected service and location in the mobile search header", async ({ page }, testInfo) => {
@@ -379,7 +394,7 @@ test.describe("@seeded search results", () => {
       await expect(card).toContainText(/Videoconsulta|Video consultation/i);
       await expect(card).toContainText(/I\.V\.A\.I\.|VAT included/i);
       await expect(card).not.toContainText(/Atenas|Alajuela/i);
-      await expect(card.locator('a[href*="/profesionales/"]').first()).toBeVisible();
+      await expect(card.locator('a[href*="/profesionales/"]').filter({ visible: true }).first()).toBeVisible();
       await expectHealthyPage(page);
     }
   });

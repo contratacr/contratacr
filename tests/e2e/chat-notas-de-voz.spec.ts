@@ -16,8 +16,11 @@ const CUENTAS = join(homedir(), "contratacr-archivo", "cuentas-de-prueba.md");
 
 test.use({
   trace: "off", video: "off", screenshot: "off",
-  permissions: ["microphone"],
-  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] },
+  // Solo Chromium conoce estos argumentos; WebKit ni abría con ellos (y ahí la prueba se salta sola, más abajo).
+  permissions: async ({ browserName }, poner) => { await poner(browserName === "chromium" ? ["microphone"] : []); },
+  launchOptions: async ({ browserName, launchOptions }, poner) => {
+    await poner(browserName === "chromium" ? { ...launchOptions, args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] } : launchOptions);
+  },
 });
 test.describe.configure({ mode: "serial" });
 

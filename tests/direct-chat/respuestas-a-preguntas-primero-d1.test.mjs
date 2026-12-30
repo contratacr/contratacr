@@ -51,7 +51,7 @@ test("the same answers, rows and pages off, copying, with the switch of D1 off a
 });
 
 test("off, nothing new is asked, and D1 is not touched", async () => {
-  const ask = async (f) => { s.asked.length = 0; await f(); return [...s.asked]; }, usual = ["session:profiles", "admin:profiles", "admin:dir_questions", "admin:dir_places", "dir_answer_post"];
+  const ask = async (f) => { s.asked.length = 0; await f(); return [...s.asked]; }, usual = ["session:profiles", "admin:professionals", "admin:profiles", "admin:dir_questions", "admin:dir_places", "dir_answer_post"];
   const off = await ask(() => answer(ANA, 1, "Una")); assert.deepEqual(off.filter((x) => !x.startsWith("session:")), usual.slice(1)); assert.equal(globalThis.__d1.queries, 0);
   const flag = await ask(() => send(EVA, { type: "flag", flagId: uid(7001), targetKind: "answer", targetId: A(1), reason: "spam" }, "soda-uno")); assert.deepEqual(flag.filter((x) => !x.startsWith("session:")), ["admin:dir_answers", "dir_qa_flag_create"]); assert.equal(globalThis.__d1.queries, 0);
   assert.deepEqual(await b.app.unsavedChanges(ANA, ["answers"]), []); assert.equal(globalThis.__d1.queries, 0);
@@ -59,8 +59,8 @@ test("off, nothing new is asked, and D1 is not touched", async () => {
 
 test("D1 first: one question instead of four; the same one asked twice, at once, after or having gone back, is one answer", async () => {
   const cost = async (who = ANA, n = 1) => { s.asked.length = 0; assert.equal((await answer(who, n, "Una")).status, 200); return s.asked.filter((x) => !x.startsWith("session:")); };
-  assert.equal((await cost()).length, 4); await start(); await on({ write: false }); assert.equal((await cost()).length, 6); assert.equal((await cost(EVA, 7)).length, 6); await start();
-  await on(); assert.deepEqual(await cost(), ["area_apply"]); const other = await cost(EVA, 7); assert.equal(other.length, 6); assert.ok(other.includes("dir_answer_post"), "anybody else, in the database"); await same();
+  assert.equal((await cost()).length, 5); await start(); await on({ write: false }); assert.equal((await cost()).length, 7); assert.equal((await cost(EVA, 7)).length, 7); await start();
+  await on(); assert.deepEqual(await cost(), ["admin:professionals", "area_apply"]); const other = await cost(EVA, 7); assert.equal(other.length, 7); assert.ok(other.includes("dir_answer_post"), "anybody else, in the database"); await same();
   const twice = { type: "answer", ...ids(), questionId: Q(7), body: "Una sola" }, r = await Promise.all([send(ANA, twice, "soda-uno"), send(ANA, twice, "soda-uno")]); assert.deepEqual(r[0], r[1]); assert.deepEqual(r[0], { status: 200, body: { answerId: twice.answerId, isOwner: true, status: "published" } });
   assert.deepEqual(await send(ANA, twice, "soda-uno"), r[0]); assert.equal((await send(ANA, { ...twice, body: "Otra" }, "soda-uno")).status, 400);
   process.env[WRITE] = "0"; for (const inD1 of [true, false]) { if (!inD1) globalThis.__d1.sql.exec("delete from first_actions"); assert.deepEqual(await send(ANA, twice, "soda-uno"), r[0]); }

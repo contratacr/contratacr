@@ -11,6 +11,7 @@ import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk,dirPepper} from '@/lib/directory/public-route';
 import {isMissingFunction,ownerPhoneCodeKey} from '@/lib/directory/owner-create';
 import {refuseClosed} from '@/lib/session/closed';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {sealedFirst} from '@/lib/contact/parts';
 
 // «Crear mi negocio», Paso 2 (owner 2026-12-09): POST {placeId} → a one-time code to the phone (or WhatsApp) of a place
@@ -27,6 +28,7 @@ export async function POST(req:Request){
  const pepper=dirPepper('DIR_CLAIM_OTP_PEPPER');if(!pepper)return dirFail(503,'unavailable','Los códigos no están disponibles en este momento.');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const closed=await refuseClosed(user,req);if(closed)return closed;
+ const suspended=await suspendedBusiness(req,user.id);if(suspended)return suspended;
  let raw:unknown;try{raw=await proBoundedJson(req,512);}catch{return dirFail(400,'invalid');}
  const parsed=body.safeParse(raw);if(!parsed.success)return dirFail(400,'invalid');
  const {placeId}=parsed.data,code=generateClaimCode(),key=ownerPhoneCodeKey(placeId);

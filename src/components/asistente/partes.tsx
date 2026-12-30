@@ -48,7 +48,7 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
   const closed = state === "done" || state === "cancelled" || state === "replaced";
   const cierre = state === "done" ? t("Confirmado", "Confirmed") : state === "replaced" ? t("Hay un resumen más reciente abajo", "There is a newer summary below") : t("Cancelado: no se guardó nada", "Cancelled: nothing was saved");
   return (
-    <section data-asistente-confirm data-estado={state} aria-label={card.title} className="@container overflow-hidden rounded-2xl border border-[#cfe3f0] bg-white shadow-[0_4px_16px_-12px_rgba(15,35,60,0.35)]">
+    <section data-asistente-confirm data-estado={state} aria-label={card.title} className="@container overflow-hidden rounded-2xl border border-[#cfe3f0] bg-white">
       <h3 className="break-words border-b border-[#eef2f6] px-4 py-3 text-[15px] font-extrabold leading-snug text-[#162543]">{card.title}</h3>
       <dl className="divide-y divide-[#eef2f6]">
         {card.fields.map((field, index) => (
@@ -64,9 +64,9 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
           {cierre}
         </p>
       ) : (
-        <div className={cn("gap-2 border-t border-[#eef2f6] p-3", card.flujo ? "flex flex-wrap" : "grid grid-cols-3")}>
+        <div className="flex flex-wrap gap-2 border-t border-[#eef2f6] p-3 [&>button>svg]:shrink-0">
           <button type="button" data-asistente-confirmar disabled={state === "saving"} onClick={onConfirm}
-            className="ccr-boton-tactil inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-3 text-[14px] font-extrabold text-white transition-colors hover:bg-[#008fca] disabled:opacity-70">
+            className="ccr-boton-tactil inline-flex min-h-11 basis-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-3 @sm:basis-auto text-[14px] font-extrabold text-white transition-colors hover:bg-[#008fca] disabled:opacity-70">
             {state === "saving" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Check aria-hidden className="h-4 w-4" />}
             {card.pideSesion ? t("Iniciar sesión y seguir", "Sign in and continue") : card.confirmLabel || t("Confirmar", "Confirm")}
           </button>
@@ -84,14 +84,14 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
   );
 }
 
-/** De dos en dos, izquierda y derecha, del mismo ancho (dueño 2026-12-26); si sobra uno, ocupa toda la fila. `label` es lo que se lee en el botón; `text`, el mensaje completo que se envía (se entiende sin lo anterior). */
+/** Pastillas compactas en línea, cada una del ancho de su texto (dueño 2026-12-30; antes, dos columnas iguales). `label` es lo que se lee en el botón; `text`, el mensaje completo que se envía (se entiende sin lo anterior). */
 export function QuestionChips({ chips: entrada, disabled, onPick }: { chips: (string | Chip)[]; disabled?: boolean; onPick: (text: string) => void }) {
   const chips = entrada.map((chip) => typeof chip === "string" ? { label: chip, text: chip } : chip);
   return (
-    <div data-asistente-chips className="grid grid-cols-2 gap-2">
+    <div data-asistente-chips className="flex flex-wrap gap-1.5">
       {chips.map((chip) => (
         <button key={chip.text} type="button" disabled={disabled} onClick={() => onPick(chip.text)}
-          className="ccr-boton-tactil flex min-h-11 min-w-0 items-center justify-center break-words rounded-2xl border border-[#bfe3f3] bg-white px-1 py-2 text-center text-[13.5px] font-bold leading-snug tracking-tight text-[#00688f] last:odd:col-span-2 transition-colors hover:bg-[#eef9fd] disabled:opacity-60">
+          className="ccr-boton-tactil inline-flex min-h-10 min-w-0 max-w-full items-center break-words rounded-[20px] border border-[#bfe3f3] bg-white px-3.5 py-1.5 text-left text-[13.5px] font-bold leading-snug text-[#00688f] transition-colors hover:bg-[#eef9fd] disabled:opacity-60">
           {chip.label}
         </button>
       ))}

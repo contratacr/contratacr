@@ -27,7 +27,7 @@ import { SupportForm } from "@/components/support/support-form";
 // pone la propia franja, así que el cuerpo no lo repite. En el teléfono sí se
 // conserva: ahí la franja va fija y el contenido necesita ese hueco para no
 // quedar debajo de ella.
-export function SupportModal({ onClose, onSubmitted }: { onClose: () => void; onSubmitted?: (email: string) => void }) {
+export function SupportModal({ onClose, onSubmitted, negocio, conSugerencia }: { onClose: () => void; onSubmitted?: (email: string) => void; negocio?: boolean; conSugerencia?: boolean }) {
   const t = useTranslations("soporte");
   const { user } = useAuth();
   const [doneEmail, setDoneEmail] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function SupportModal({ onClose, onSubmitted }: { onClose: () => void; on
   return (
     <Modal historial={false} onClose={onClose} title={t("headerTitle")} subtitle={t("headerSubtitle")} size="lg" closeLabel={t("close")} mobilePresentation="fullscreen" bodyClassName="bg-white py-5 sm:pb-0">
       {doneEmail === null ? (
-        <SupportForm onCancel={onClose} onSuccess={(email) => (onSubmitted ? onSubmitted(email) : setDoneEmail(email))} />
+        <SupportForm negocio={negocio} conSugerencia={conSugerencia} onCancel={onClose} onSuccess={(email) => (onSubmitted ? onSubmitted(email) : setDoneEmail(email))} />
       ) : (
         <PantallaDeExito
           titulo={t("successTitle")}

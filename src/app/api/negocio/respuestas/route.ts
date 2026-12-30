@@ -8,6 +8,7 @@ import {mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
 import {reviewReplyWriteSchema} from '@/lib/directory/moderation-schemas';
 import {tellReplied,writeReply} from '@/lib/directory/reply-write';
 import {businessContext} from '@/lib/directory/business-access';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // Launch without Pro (2026-11-18): public reply of the business to a review of its place (moved out of
@@ -40,6 +41,8 @@ export async function POST(req:Request){
    }
   }
  }
+ // Whoever writes and, from a team, the account they write for.
+ const suspended=await suspendedBusiness(req,user,actor);if(suspended)return suspended;
  const result=await writeReply(db,actor,member,body.data);
  if(result.error)return dirDbError(result.error);
  await tellReplied(db,body.data.reviewId,result.noted);

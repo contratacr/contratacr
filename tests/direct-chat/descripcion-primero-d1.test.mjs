@@ -35,7 +35,7 @@ test("the same answers, texts and rows off, copying, with the switch of D1 off a
 test("D1 first: one call takes it to Supabase, and opening it asks nothing", async () => {
   const ask = async (f) => { s.asked.length = 0; assert.equal((await f()).status, 200); return s.asked.filter((x) => !/profiles$/.test(x)); }, both = async () => [await ask(() => write(ANA, 3, "Nueva")), await ask(() => list(ANA))];
   const before = await both(); await start(); await on({ write: false }); const copying = await both(); await start(); await on(); const now = await both(); await same();
-  assert.deepEqual(before, [["dir_owner_place_about_write"], ["dir_owner_place_about_read"]]); assert.deepEqual(copying.map((x) => x.length), [3, 1]); assert.deepEqual(now, [["area_apply"], []]); assert.equal(await count("area_sync_log"), 0);
+  assert.deepEqual(before, [["admin:professionals", "dir_owner_place_about_write"], ["dir_owner_place_about_read"]]); assert.deepEqual(copying.map((x) => x.length), [4, 1]); assert.deepEqual(now, [["admin:professionals", "area_apply"], []]); assert.equal(await count("area_sync_log"), 0);
 });
 
 test("another account cannot read it to edit it or change it: a client, another professional, whoever no longer manages it, an administrator, nobody", async () => {

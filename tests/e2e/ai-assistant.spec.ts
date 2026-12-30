@@ -739,7 +739,8 @@ test("phone browser: the message box sits at the bottom, without the app bar's e
   await gotoOK(page, "/asistente");
   const caja = page.locator("[data-assistant-form]");
   await expect(caja).toBeVisible();
-  expect(await caja.evaluate((el) => innerHeight - el.querySelector("textarea")!.getBoundingClientRect().bottom)).toBeLessThan(40);
+  // Measured from the last line of the form, the notice under the box: in some fonts it takes two lines.
+  expect(await caja.evaluate((el) => innerHeight - el.querySelector("[data-asistente-aviso]")!.getBoundingClientRect().bottom)).toBeLessThan(20);
   expect(await page.locator("html").evaluate((html) => { html.classList.add("ccr-native-app"); return parseFloat(getComputedStyle(document.querySelector("[data-assistant-form]")!).paddingBottom); }), "the app keeps the room for its bar").toBeGreaterThan(90);
 });
 

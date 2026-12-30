@@ -50,7 +50,7 @@ test("web: a refusal saved earlier is not overridden by browsing", async ({ page
   expect((await choices(page))[1]?.choice).toBe("declined");
 });
 
-test("native app: browsing and the X never accept, only Continuar does", async ({ page, context, baseURL }) => {
+test("native app: browsing and the X never accept (the X refuses and closes), only Continuar does", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "ccr_platform", value: "native", url: baseURL! }]);
   await page.addInitScript(() => localStorage.setItem("ccr:native-first-run-onboarding:v12", "1"));
   await gotoOK(page, "/privacidad");
@@ -58,6 +58,18 @@ test("native app: browsing and the X never accept, only Continuar does", async (
   const banner = page.locator("[data-cookie-banner]");
   await expect(banner).toBeVisible();
   await page.locator("footer a[href$='/terminos']").first().click().catch(() => undefined);
-  await page.getByRole("button", { name: /^(Cerrar|Close)$/ }).click();
   expect(await choices(page)).toEqual([null, null]);
+  // The X saves the same refusal as unchecking both boxes, and the notice goes away (owner 2026-12-21, closeNotice).
+  await banner.getByRole("button", { name: /^(Cerrar|Close)$/ }).click();
+  await expect(banner).toHaveCount(0);
+  expect((await choices(page)).map(c => c?.choice)).toEqual(["declined", "declined"]);
+  await gotoOK(page, "/privacidad");
+  await waitForInteractivePage(page);
+  await expect(banner).toHaveCount(0);
+  await page.evaluate(() => { for (const purpose of ["analytics", "advertising"]) localStorage.removeItem(`contratacr:consent:${purpose}:v1`); });
+  await gotoOK(page, "/privacidad");
+  await waitForInteractivePage(page);
+  await banner.locator("[data-cookie-continue]").click();
+  await expect(banner).toHaveCount(0);
+  expect((await choices(page)).map(c => c?.choice)).toEqual(["accepted", "accepted"]);
 });

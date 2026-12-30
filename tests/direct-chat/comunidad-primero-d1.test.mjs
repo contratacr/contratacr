@@ -63,9 +63,10 @@ test("the same answers, rows and pages off, copying, comparing and with D1 first
 
 test("what each one asks of Supabase; off, D1 is not touched", async () => {
   const each = async () => { const out = []; for (const f of [() => askIt(EVA, "¿Una?"), () => reply(MARTA, Q(1), "Una"), () => visit(EVA)]) { s.asked.length = 0; assert.equal((await f()).status, 200); out.push(cost().length); } return out; };
-  assert.deepEqual(await each(), [2, 4, 1]); assert.equal(globalThis.__d1.queries, 0);
-  await start(); await on({ write: false, mode: "0" }); assert.deepEqual(await each(), [4, 6, 3]); await start(); await on({ mode: "0" }); assert.deepEqual(await each(), [4, 6, 3]); assert.deepEqual(d1("select * from first_actions"), []);
-  await start(); await on(); assert.deepEqual(await each(), [1, 1, 1]); assert.ok(asked("area_apply")); await minute(); await same();
+  // An answer also asks whether the account is suspended.
+  assert.deepEqual(await each(), [2, 5, 1]); assert.equal(globalThis.__d1.queries, 0);
+  await start(); await on({ write: false, mode: "0" }); assert.deepEqual(await each(), [4, 7, 3]); await start(); await on({ mode: "0" }); assert.deepEqual(await each(), [4, 7, 3]); assert.deepEqual(d1("select * from first_actions"), []);
+  await start(); await on(); assert.deepEqual(await each(), [1, 2, 1]); assert.ok(asked("area_apply")); await minute(); await same();
 });
 
 test("nobody without a session, from another site, or with a closed account; whoever is not closed goes on", async () => {

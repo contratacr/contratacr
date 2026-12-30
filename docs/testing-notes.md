@@ -5,6 +5,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Cuentas suspendidas en Mi negocio (2026-12-30)
+
+- [ ] Con un perfil suspendido que administra un negocio, publicar o editar responde "Su cuenta no tiene acceso."
+- [ ] Con ese perfil todavía se puede terminar una oferta, cancelar un evento, cerrar reservas y quitar una foto.
+- [ ] Con una cuenta activa, todo lo de Mi negocio guarda igual que antes.
+
 ## Correos cuando Supabase no contesta (2026-12-30)
 
 Apagado: nada cambia hasta encender `MAIL_D1_WRITE` (`docs/infra/correo-do.md`, sección 8).
@@ -7343,3 +7349,63 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] `/guias-de-precios/maquillaje` abre, en español y en inglés, con el precio estimado de un maquillaje para un evento y sin nombres ni enlaces de las fuentes.
 - [ ] `/guias-de-precios/pestanas`: lifting y volumen medio muestran un precio típico. `/guias-de-precios/unhas`: el pedicure sin gel no.
 - [ ] `/guias-de-precios/mecanica` sigue sin precios, y el asistente no da un monto para "cuánto cuesta un cambio de aceite".
+
+### Batería completa: fallas viejas (2026-12-30)
+
+- [ ] iPhone, Safari: con una página abierta durante una publicación, tocar "Iniciar sesión". Si falta un archivo, la página se recupera y el ingreso queda activo.
+- [ ] Teléfono, con el directorio encendido: abrir un perfil desde "Ver reseñas". La pestaña marcada es "Reseñas", no "Casos de éxito".
+- [ ] Teléfono: el final de un perfil cuya última sección es CV deja 90 px vacíos sobre los botones; la regla es de 16 a 40. Pendiente de decidir.
+
+## Ojo de la contraseña en el teléfono (30-dic)
+
+- Con el teclado abierto, tocar el ojo muestra u oculta la contraseña y el teclado sigue abierto. Probar en ingresar, crear cuenta y cambiar contraseña.
+
+### Regresión completa de 68dc86cc: ocho fallas revisadas (2026-12-30)
+
+- [ ] Teléfono, Profesionales, Filtros, "Más cercanos" sin dar permiso de ubicación: el aviso sale completo debajo del orden, sin que la línea divisora lo cruce.
+- [ ] Sin cambio visible (solo pruebas): menú de categorías, promociones de Mi panel, barra de Mi panel, caja del asistente.
+
+## Sin aviso para instalar el sitio (30-dic)
+
+- En ninguna pantalla sale «Para instalar ContrataCR: toque Compartir…» ni un botón «Instalar». El aviso de «Sin conexión» sigue igual.
+- En Android, Chrome ya no ofrece instalar el sitio como app: la app es la de Google Play.
+
+## Mensajes del asistente: estética (30-dic)
+
+- Ventana, /asistente y Mi negocio, teléfono y computadora, es y en: burbuja sin borde ni sombra, avatar pequeño, hora con copiar y escuchar pegadas al mensaje.
+- Las opciones son pastillas en línea, del ancho de su texto y con el texto completo (ya no dos columnas iguales).
+- "Publicar solicitud", "Abrir WhatsApp" y "Solicitar cotización" son botones compactos.
+- Tarjeta "Confirmar" en inglés y en un teléfono angosto: los tres botones se ven con su ícono; si no caben, pasan a otra línea.
+- Tarjeta de profesional: el nombre se lee con todos sus espacios.
+
+
+## Barra de «Mi negocio» solo en la app (30-dic)
+
+- [ ] App descargada: la barra de Mi negocio va abajo, se retira al deslizar hacia abajo y vuelve al subir, igual que la de ContrataCR.
+- [ ] Navegador del teléfono: no flota ninguna barra; el menú está en el ícono del encabezado y abajo no queda un espacio vacío.
+- [ ] En ambos: avisos y botones fijos al pie no quedan tapados.
+
+## Primer ingreso a Mi panel sin parpadeo (30-dic)
+
+- [ ] Sesión limpia (navegador y app, cuenta profesional y de cliente), con datos móviles lentos: tras ingresar, se ve el esqueleto y luego el panel completo de una sola vez; nada cambia de texto ni salta.
+- [ ] La pantalla de ingreso no muestra la campana ni cambia la barra de abajo mientras se envía.
+- [ ] Sin comprobar: ingreso con Google o Apple, y teléfonos reales.
+
+## Verificación en dos pasos, presentación (30-dic)
+
+- [ ] Mi panel, Cuenta: la tarjeta dice "Activada" o "Desactivada" sin cambiar de alto al volver a entrar.
+- [ ] Al activar: tres pasos; en el teléfono la clave con "Copiar clave" va antes del QR.
+- [ ] Ingresar con la verificación activada: la pantalla del código se ve centrada, con logo y explicación.
+- [ ] Una cuenta de administrador no puede quitarla.
+
+## Un solo soporte en Mi panel y Mi negocio (30-dic)
+
+- [ ] Los mismos casos se ven en los dos lados; los abiertos desde Mi negocio llevan la etiqueta "Mi negocio".
+- [ ] Abrir, responder, marcar resuelto y reabrir desde Mi negocio, en teléfono y computadora, sin salirse de Mi negocio.
+- [ ] Un integrante de equipo no ve los casos del dueño.
+- [ ] Ya no se muestran prioridad ni plazos de respuesta.
+- [ ] Al contactar soporte, en Mi panel y en Mi negocio: "Tengo una sugerencia" pide qué le gustaría tener y para qué; llega como un caso con asunto "Sugerencia: …". La página pública /soporte no lo muestra.
+
+## Precio de las promociones (30-dic)
+
+- No deja publicar una promoción con menos de ₡100 (₡1 para saltarse el campo). Probar publicar, editar, volver a publicar una cerrada y publicar con el asistente.

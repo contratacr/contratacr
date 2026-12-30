@@ -5,6 +5,7 @@ import {avisarHilosDeNegocio} from '@/lib/realtime/emitir';
 import {writeArea} from '@/lib/data-d1';
 import {readContacts} from '@/lib/directory/d1/contacts';
 import {businessContext} from '@/lib/directory/business-access';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {MESSAGE_REFUSED,messageTextOk,reviewerMessageSchema} from '@/lib/directory/place-messages';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -29,6 +30,7 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
  const body=reviewerMessageSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
+ const suspended=await suspendedBusiness(req,actor);if(suspended)return suspended;
  const r=await writeArea('contactos',()=>db.rpc('dir_place_message_to_reviewer',{p_actor:actor,p_input:body.data}));
  if(!r.error)avisarHilosDeNegocio(db,[(r.data as {threadId?:unknown}|null)?.threadId],actor);
  return r.error?dirDbError(r.error):dirOk(r.data);

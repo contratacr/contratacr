@@ -36,6 +36,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <button
           type="button"
           tabIndex={-1}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => setReveal((v) => !v)}
           aria-label={t(reveal ? "hidePassword" : "showPassword")}
           className="text-[#162543] hover:text-[#374151] transition-colors"

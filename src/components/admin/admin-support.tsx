@@ -70,6 +70,7 @@ const TOPIC_LABEL: Record<string, string> = {
   verification_appeal: "Apelación de verificación",
   verification_documents: "Documentos de verificación",
   service_suggestion: "Aclaración de servicio",
+  pro: "Mi negocio",
   subject0: "Problema técnico en la plataforma",
   subject1: "Cuenta, inicio de sesión o datos",
   subject2: "Reportar usuario o contenido",

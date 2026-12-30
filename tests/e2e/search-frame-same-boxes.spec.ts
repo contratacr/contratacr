@@ -2,6 +2,8 @@ import { expect, test } from "playwright/test";
 import { originalDeMiniatura, fotoDeFicha } from "../../src/lib/r2-image-url";
 import { waitForInteractivePage } from "./helpers";
 
+// The category tapped is that of the seeded professional: the first one of the list may have nobody, and then there are no cards to
+// compare and the sheet opens higher.
 // Owner 2026-12-22: the loading frame of a search and the results are the same boxes. Measured from the tap to the results.
 const medir = (marco: boolean) => {
   const caja = (s: string) => {
@@ -17,7 +19,7 @@ test("the frame and the results share the card, the sheet and the filters button
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/servicios"); await waitForInteractivePage(page);
   await page.route("**/*", async (r) => { if (r.request().headers()["rsc"]) await new Promise((z) => setTimeout(z, 1200)); await r.continue().catch(() => {}); });
-  await page.evaluate(() => { [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click(); });
+  await page.evaluate(() => { document.querySelector<HTMLAnchorElement>('a[href="/profesionales/redes-internet"]')!.click(); });
   await expect(page.locator("[data-search-pending]")).toBeVisible();
   const antes = await page.evaluate(medir, true);
   await expect(page.locator("[data-search-pending]")).toHaveCount(0, { timeout: 15_000 });
@@ -52,7 +54,7 @@ test("in the app the loading sheet and the results have the same height, from an
       requestAnimationFrame(mirar);
     };
     mirar();
-    [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click();
+    document.querySelector<HTMLAnchorElement>('a[href="/profesionales/redes-internet"]')!.click();
   });
   await expect(page.locator("[data-search-pending]")).toBeVisible();
   await expect(page.locator("[data-search-pending]")).toHaveCount(0, { timeout: 15_000 });
@@ -75,7 +77,7 @@ for (const [nombre, ancho, alto] of [["computer", 1440, 900], ["phone", 390, 844
         requestAnimationFrame(mirar);
       };
       mirar();
-      [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click();
+      document.querySelector<HTMLAnchorElement>('a[href="/profesionales/redes-internet"]')!.click();
     });
     const caja = (s: string) => page.evaluate((sel) => {
       const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length);

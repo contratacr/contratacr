@@ -44,7 +44,26 @@ test("every route with an account that writes looks at the account, or says here
   for (const [name] of HANDLERS) assert.ok(!Object.hasOwn(FREE, name), name);
 });
 
-const names = [...new Set(HANDLERS.map(([name]) => name))];
+/** What a suspended professional would publish or send as the business they manage; and what they may still do there: stop it. */
+const P = uid(60), A = { actionId: J, placeId: P }, EVENT = { title: "Feria de prueba", startsAt: "2027-01-10T18:00:00Z" };
+const AS_BUSINESS = [
+  ["negocio/ofertas", "POST", "", { op: "create", offerId: J, placeId: P, title: "Dos por uno", terms: "Solo hoy", startsOn: "2027-01-01", endsOn: "2027-01-02", onCheckin: false }],
+  ["negocio/perfil", "POST", "", { ...A, revision: 1, action: "about", about: "Somos una soda." }], ["negocio/perfil", "POST", "", { ...A, revision: 1, action: "hours", hours: [] }],
+  ["negocio/perfil", "POST", "", { ...A, revision: 1, action: "contact", place: { phone: "22223333" } }], ["negocio/perfil", "POST", "", { ...A, revision: 1, action: "attributes", attributes: { parking: true } }],
+  ["negocio/lugar", "POST", "", { op: "event", input: { action: "create", actionId: J, eventId: J, placeId: P, event: EVENT } }], ["negocio/lugar", "POST", "", { op: "order", input: { ...A, revision: 0, channel: "phone", value: "22223333" } }],
+  ["negocio/menu", "POST", "", { ...A, action: "settings", revision: 0, pricesIncludeIva: true, pricesIncludeService: false, serviceCharge: false }],
+  ["negocio/reservas", "POST", "", { op: "settings", input: { ...A, revision: 0, enabled: true, waitlistEnabled: false, partyMax: 4, horizonDays: 10, minNoticeMinutes: 0, slots: [] } }],
+  ["negocio/respuestas", "POST", "", { actionId: J, reviewId: J, replyRevision: 0, reply: "Gracias por venir." }], ["negocio/mensajes", "POST", "", { actionId: J, reviewId: J, body: "Gracias por su reseña." }],
+  ["lugar/[slug]/preguntas", "POST", "", { type: "answer", actionId: J, answerId: J, questionId: J, body: "Sí, abrimos los domingos." }], ["lugar/[slug]/fotos", "POST", "", { action: "cover", mediaId: J }], ["integrations/instagram/import", "POST"],
+  ["mis-mensajes", "POST", "", { actionId: J, threadId: J, body: "Con gusto le atendemos." }], ["negocio/crear", "POST"], ["negocio/crear/codigo", "POST"], ["negocio/crear/verificar", "POST"],
+];
+const STOPS = [
+  ["negocio/ofertas", "POST", "", { op: "end", offerId: J, placeId: P }], ["negocio/lugar", "POST", "", { op: "event", input: { action: "cancel", actionId: J, eventId: J, revision: 1 } }],
+  ["negocio/lugar", "POST", "", { op: "order", input: { ...A, revision: 1, channel: null, value: null } }], ["lugar/[slug]/fotos", "POST", "", { action: "remove", actionId: J, mediaId: J }],
+  ["negocio/reservas", "POST", "", { op: "settings", input: { ...A, revision: 1, enabled: false, waitlistEnabled: false, partyMax: 4, horizonDays: 10, minNoticeMinutes: 0, slots: [] } }],
+];
+
+const names = [...new Set([...HANDLERS, ...AS_BUSINESS].map(([name]) => name))];
 const PEOPLE = "const p=async()=>globalThis.__person;export const knownPerson=p,livePerson=p,readingPerson=p,safeGetUser=p,personAtDoor=async()=>({person:await p(),error:null}),knownSession=async()=>null,liveSession=async()=>null,liveSessionOf=async()=>null;";
 let app; const load = async () => (app ??= await bundler({
   "@/lib/supabase/get-user": PEOPLE, "@/lib/session/gateway": PEOPLE, "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__base('admin');", "@/lib/supabase/server": "export const createClient=async()=>globalThis.__base('session');",
@@ -64,6 +83,9 @@ globalThis.__base = () => {
         if (!LOOKS.has(`${table}:${cols.replace(/^(is_disabled), .*/, "$1")}`) && !(table === "professionals" && kind === "select")) touched.push(`${kind}:${table}`);
         if (state.down) return Promise.resolve({ data: null, error: { message: "down" } }).then(ok, no);
         const profile = { is_disabled: state.closed, full_name: "Persona Prueba" };
+        if (state.thread && table === "dir_place_threads") return Promise.resolve({ data: { customer_id: globalThis.__person.id }, error: null }).then(ok, no);
+        if (state.manager && table === "dir_places") return Promise.resolve({ data: { id: uid(60), slug: "soda-uno", name: "Soda", claim_status: "claimed" }, error: null }).then(ok, no);
+        if (state.manager && table === "dir_place_managers") return Promise.resolve({ data: { id: uid(61), place_id: uid(60) }, error: null }).then(ok, no);
         return Promise.resolve({ data: table === "profiles" ? profile : table === "professionals" && state.pro ? { id: uid(50), profile_id: globalThis.__person.id, is_banned: state.banned, business_name: "Taller", profiles: profile } : null, error: null }).then(ok, no);
       };
       return (...args) => { if (op === "select" && kind === "select") cols = args[0] ?? "*"; else if (["insert", "update", "delete", "upsert"].includes(op)) kind = op; return chain; };
@@ -79,7 +101,7 @@ const ask = async ([name, method, query = "", body = {}]) => {
   return (await load())[`r${names.indexOf(name)}`][method](req, params);
 };
 const quiet = async (work) => { const { error, warn } = console; console.error = console.warn = () => {}; try { return await work(); } finally { Object.assign(console, { error, warn }); } };
-const as = (pro, more = {}) => { Object.assign(state, { closed: false, banned: false, down: false, pro }, more); globalThis.__person = { id: uid(pro ? 2 : 1), email: "persona@correo.test" }; };
+const as = (pro, more = {}) => { Object.assign(state, { closed: false, banned: false, down: false, manager: false, thread: false, pro }, more); globalThis.__person = { id: uid(pro ? 2 : 1), email: "persona@correo.test" }; };
 
 test("a closed account, of a client or of a professional, is refused before anything of anybody is read or written", async () => {
   const wrong = [];
@@ -106,4 +128,13 @@ test("a suspended professional is not given a phone, does not publish, nor chang
   for (const h of [["contact/project-lead", "POST", "", { projectId: J }], ["projects/proposals", "POST", "", { projectId: J }], ["offers", "POST", "", { professional_id: uid(50) }], ["jobs/posts", "POST", "", { employer_id: uid(50) }]]) {
     as(true, { banned: true }); const r = await quiet(() => ask(h)); assert.equal(r.status, 403, h[0]); assert.ok(!touched.some((t) => /^(insert|update|upsert|delete):(?!analytics)/.test(t)), `${h[0]} ${touched}`);
   }
+});
+
+test("a suspended professional does not publish nor write as the business they manage, and may still stop what is published", async () => {
+  const wrong = [], writes = () => touched.filter((t) => !/^select:/.test(t));
+  for (const h of AS_BUSINESS) { as(true, { banned: true, manager: true }); const r = await quiet(() => ask(h)); const got = await r.json().catch(() => null); if (r.status !== 403 || got?.reason !== "forbidden" || writes().length) wrong.push([h[0], h[3].action ?? h[3].op ?? h[3].type, r.status, got?.reason, ...writes()]); }
+  assert.deepEqual(wrong, []);
+  for (const h of STOPS) { as(true, { banned: true, manager: true }); const r = await quiet(() => ask(h)); assert.notEqual((await r.json().catch(() => null))?.error, "Su cuenta no tiene acceso.", h[0]); assert.ok(writes().length, `${h[0]} did not reach the database`); }
+  // Writing as a customer is not writing as a business.
+  as(true, { banned: true, thread: true }); await quiet(() => ask(AS_BUSINESS.find(([name]) => name === "mis-mensajes"))); assert.ok(writes().includes("dir_place_message_reply"));
 });

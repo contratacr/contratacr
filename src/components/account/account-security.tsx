@@ -341,7 +341,7 @@ export function AccountSecuritySection({ showHeading = true }: { showHeading?: b
       </div>
 
       <SignInMethods />
-      <TwoFactorSecurity />
+      <TwoFactorSecurity accountId={user?.id} />
 
       {/* Password */}
       <div data-security-group="password" className="border-t border-[#e5e7eb] pt-6">
@@ -380,7 +380,7 @@ export function AccountSecuritySection({ showHeading = true }: { showHeading?: b
                 onChange={(e) => setNewPw(e.target.value)}
               />
               {newPw && (
-                <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#162543] hover:text-[#374151]">
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#162543] hover:text-[#374151]">
                   {showPw ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
                 </button>
               )}

@@ -1060,7 +1060,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       {/* Only the breathing room at the end, never with «!»: when the page scrolls inside main (address without
           /profesionales/, coming back in the app), globals.css adds the height of the bottom buttons here, and an important
           class hid the last row behind them (owner 2026-12-23). */}
-      <main className="flex-1 pb-8 pt-4 lg:pt-8 [.ccr-native-app_&]:!pt-0 [.ccr-native-app_&]:pb-6">
+      <main className={cn("flex-1 pb-8 pt-4 lg:pt-8 [.ccr-native-app_&]:!pt-0 [.ccr-native-app_&]:pb-6", !similaresIniciales?.length && "max-lg:pb-4")}>
         <div className="mx-auto max-w-7xl px-4 pt-0 sm:px-6 lg:px-8 [.ccr-native-app_&]:pt-4">
 
           {/* Preview mode → a clear way back to the panel. Otherwise, back to search. */}
@@ -1385,7 +1385,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 </>)}
 
                 {/* Tab content */}
-                <div className={unaPagina ? cn("flex flex-col pb-2 lg:[&_h2]:text-xl lg:[&_h2]:font-extrabold lg:[&_h2]:tracking-tight lg:[&_h2]:text-[#162543]", PROFILE_SECTIONS) : "p-6"}>
+                <div className={unaPagina ? cn("flex flex-col pb-2 lg:[&_h2]:text-xl lg:[&_h2]:font-extrabold lg:[&_h2]:tracking-tight lg:[&_h2]:text-[#162543]", PROFILE_SECTIONS, /* Nothing below: the page ends where its last section does. */ !similaresIniciales?.length && "max-lg:pb-0 max-lg:[&>*:last-child]:!pb-0") : "p-6"}>
 
                   {/* ── TAB: Sobre mí ── */}
                   {montada("sobre") && <div id="perfil-sobre" data-profile-section="sobre" hidden={!unaPagina && tabEfectiva !== "sobre"} className={unaPagina ? "scroll-mt-36" : undefined}>{unaPagina ? informacionUnaPagina() : (() => {

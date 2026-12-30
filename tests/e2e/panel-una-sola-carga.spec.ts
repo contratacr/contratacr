@@ -23,6 +23,12 @@ async function vigilar(page: Page) {
     requestAnimationFrame(paso);
   });
 }
+// «Mis citas» belongs to Pro open to everybody (src/lib/pro/enabled-client.ts): on in local development, and in a build only when
+// both variables say so. Without it the panel has no such row and its address opens «Mis solicitudes».
+const construida = process.env.PLAYWRIGHT_LOCAL_PRODUCTION === "1";
+const encendida = (valor: string | undefined, si: string, no: string) => valor === si || (valor !== no && !construida);
+const conCitas = encendida(process.env.NEXT_PUBLIC_PRO_ENABLED, "true", "false") && encendida(process.env.NEXT_PUBLIC_PRO_ACCESS, "all", "admins");
+const SIN_SOLICITUDES = "Todavía no ha pedido ningún profesional";
 const cargas = (page: Page) => page.evaluate(() => (window as unknown as { __cargas: string[] }).__cargas);
 const lento = (page: Page, ruta: string, ms: number) => page.route(ruta, async (r) => { await new Promise((ok) => setTimeout(ok, ms)); await r.continue(); });
 
@@ -73,6 +79,14 @@ test("Mis citas pinta cotizaciones y citas juntas", async ({ page, context, base
     await lento(page, "**/api/pro/appointment-requests**", 1600);
     await gotoOK(page, "/dashboard/profesional?tab=home");
     const fila = page.getByTestId("panel-tab-appointments").filter({ visible: true });
+    if (!conCitas) {
+      await expect(page.getByTestId("panel-tab-sent_projects").filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+      await expect(fila).toHaveCount(0);
+      await gotoOK(page, "/dashboard/profesional?tab=appointments");
+      await expect(page.getByText(SIN_SOLICITUDES).filter({ visible: true })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText("Todavía no tiene citas")).toHaveCount(0);
+      return;
+    }
     await expect(fila).toBeVisible({ timeout: 30_000 });
     await vigilar(page);
     await fila.click();
@@ -107,7 +121,7 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
   try {
     cuenta = await createDisposableAccount({ prefix: "una-carga-directa" });
     await entrar(context, baseURL!, cuenta);
-    const listas = { appointments: page.getByText("Todavía no tiene citas"), soporte: page.getByText("Todavía no tiene casos"), cv: page.getByText("¿Cómo quiere empezar?") };
+    const listas = { appointments: page.getByText(conCitas ? "Todavía no tiene citas" : SIN_SOLICITUDES), soporte: page.getByText("Todavía no tiene casos"), cv: page.getByText("¿Cómo quiere hacer su CV?") };
     for (const seccion of Object.keys(listas)) await gotoOK(page, `/dashboard/profesional?tab=${seccion}`); // compiled before measuring
     await page.addInitScript(() => {
       const w = window as unknown as { __formas: string[]; __ruedas: number; __sinTitulo: number; __huesosArriba: number };
@@ -146,25 +160,27 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
 
 // The two pages between signing in and the panel: an existing account saw a blank page at /onboarding, and
 // /completar-perfil turned a wheel on an empty screen.
-test("después de entrar no hay pantalla en blanco ni rueda: /onboarding y /completar-perfil", async ({ page, context, baseURL }) => {
+test("después de entrar no hay pantalla en blanco ni rueda: /onboarding y /completar-perfil", async ({ page: pestana, context, baseURL }) => {
   test.skip(process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321", "local stack only");
   test.setTimeout(150_000);
   let cuenta: DisposableAccount | undefined;
   try {
     cuenta = await createDisposableAccount({ prefix: "una-carga-entrar" });
     await entrar(context, baseURL!, cuenta);
-    await page.goto("/completar-perfil"); await expect(page.locator('input[type="tel"]')).toBeVisible({ timeout: 60_000 }); // compiled first
-    await page.goto("/onboarding"); await page.waitForURL(/\/dashboard\//, { timeout: 60_000 });
+    await pestana.goto("/completar-perfil"); await expect(pestana.locator('input[type="tel"]')).toBeVisible({ timeout: 60_000 }); // compiled first
+    await pestana.goto("/onboarding"); await pestana.waitForURL(/\/dashboard\//, { timeout: 60_000 });
     let soltar = () => {};
     const retenido = new Promise<void>((ok) => { soltar = ok; });
-    await page.route("**/api/me/profile", async (r) => { await retenido; await r.continue().catch(() => {}); });
+    await context.route("**/api/me/profile", async (r) => { await retenido; await r.continue().catch(() => {}); });
+    // Each one in its own tab: leaving /onboarding cuts its held question, and in Safari it answered by going to the panel over the next page.
+    const otra = await context.newPage();
     try {
-      for (const ruta of ["/onboarding", "/completar-perfil"]) {
+      for (const [ruta, page] of [["/onboarding", otra], ["/completar-perfil", pestana]] as const) {
         await page.goto(ruta);
         await expect(page.locator(".ccr-skeleton-shimmer").filter({ visible: true }).first(), ruta).toBeVisible({ timeout: 15_000 });
         await expect(page.locator(".animate-spin").filter({ visible: true }), ruta).toHaveCount(0);
       }
     } finally { soltar(); }
-    await expect(page.locator('input[type="tel"]')).toBeVisible({ timeout: 30_000 });
+    await expect(pestana.locator('input[type="tel"]')).toBeVisible({ timeout: 30_000 });
   } finally { await cleanupDisposableAccount(cuenta); }
 });

@@ -31,19 +31,19 @@ test.describe("@seeded interaction surfaces", () => {
       // hacer y dónde, en lenguaje llano.
       /.Qu. necesita\?|What do you need\?|Cuéntenos qu. hay que hacer|Tell us what needs doing|.D.nde\?|Where\?|T.tulo|Descripci.n|Provincia|Cant.n/i,
     );
-    const submit = dialog.getByRole("button", { name: /Publicar|Publish/i });
+    // The first of its steps asks for the service (e7ae5b84, 2026-12-28): it cannot be left without one.
+    await expect(dialog.locator('[data-publicar-paso="1"]')).toBeVisible();
+    const submit = dialog.getByRole("button", { name: /^(Siguiente|Next)$/ });
+    // Sin servicio el botón espera (antes se tocaba y avisaba junto al campo): escribir la frase no alcanza, elegirlo sí.
+    await expect(submit).toBeDisabled();
+    await dialog.locator("#publicar-frase").fill("Zqx");
+    await expect(submit).toBeDisabled();
+    const lista = dialog.getByText(/^¿Qué servicio necesita\?$|^What service do you need\?$/);
+    await expect(lista).toBeVisible();
+    const opcion = dialog.locator("[data-servicio-opcion]").first();
+    await opcion.click();
     await expect(submit).toBeEnabled();
-    await submit.click();
-    // Lo que falta se avisa JUNTO AL CAMPO (el servicio es lo primero que el
-    // formulario pide); la franja roja de abajo queda para los errores que no
-    // pertenecen a un campo concreto.
-    const validationNotice = dialog.getByTestId("category-field-error").or(dialog.getByTestId("project-form-error")).first();
-    await expect(validationNotice).toBeVisible();
-    await expect(validationNotice).toContainText(/categor.a|category|servicio|service/i);
-    const [noticeBox, submitBox] = await Promise.all([validationNotice.boundingBox(), submit.boundingBox()]);
-    expect(noticeBox, "The project validation notice needs visible geometry").not.toBeNull();
-    expect(submitBox, "The project submit action needs visible geometry").not.toBeNull();
-    expect(noticeBox!.y + noticeBox!.height).toBeLessThanOrEqual(submitBox!.y + 1);
+    await expect(dialog.locator('[data-publicar-paso="1"]')).toBeVisible();
     await expectHealthyPage(page);
   });
 
@@ -111,7 +111,8 @@ test.describe("@seeded interaction surfaces", () => {
       await loginAs(page, account.email, account.password);
       await gotoOK(page, "/en/dashboard/profesional?tab=saved&mode=use");
 
-      for (const label of [/^Professionals ?0?$/i, /^Promotions ?0?$/i, /^Jobs ?0?$/i]) {
+      // The first tab is «Profiles» when businesses can be saved too (0c34d956).
+      for (const label of [/^(?:Professionals|Profiles) ?0?$/i, /^Promotions ?0?$/i, /^Jobs ?0?$/i]) {
         await expect(page.getByRole("button", { name: label }).filter({ visible: true }).first()).toBeVisible();
       }
       await expect(page.getByRole("button", { name: /^All(?: 0)?$/i })).toHaveCount(0);

@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1724,
-    "controls": 7216,
+    "files": 1725,
+    "controls": 7217,
     "pages": 165,
     "handlers": 511,
     "components": 951,
-    "hooks": 40,
-    "specs": 810
+    "hooks": 41,
+    "specs": 811
   },
   "dashboardTabs": [
     "pro_tools",
@@ -2284,7 +2284,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1855,
+          "line": 1856,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n          if (tab === \"guides\") { setGuiasAbiertas(true); return; }\n          if ((tab === \"jobs\" && !esProfesional) || tab === \"pro_tools\") { requestUnsavedAction(() => openPanelDestination(tab)); return; }\n          // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.\n          requestUnsavedAction(() => conTransicion(\"fila\", null, () => openPanelDestination(tab)));\n        }}",
@@ -2292,7 +2292,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1968,
+          "line": 1969,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2300,7 +2300,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1995,
+          "line": 1996,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2308,7 +2308,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2015,
+          "line": 2016,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => {\n          if (tab === \"home\") {\n            setMobilePanelOpen(true);\n            scrollDashboardToPageTop();\n            return;\n          }\n          if (tab === \"guides\") { setGuiasAbiertas(true); return; }\n          if ((tab === \"jobs\" && !esProfesional) || tab === \"pro_tools\") { requestUnsavedAction(() => openPanelDestination(tab)); return; }\n          // Movimiento fase 2: la fila tocada se transforma en la cabecera de su pantalla.\n          const fila = e.currentTarget;\n          requestUnsavedAction(() => conTransicion(\"fila\", fila, () => openPanelDestination(tab)));\n        }}",
@@ -2316,7 +2316,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2106,
+          "line": 2110,
           "tag": "button",
           "label": "{pc(\"editProfile\")}",
           "handler": "{() => openPanelDestination(\"profile\")}",
@@ -2324,7 +2324,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2148,
+          "line": 2152,
           "tag": "Link",
           "label": "{pc(\"viewPublicProfile\")}",
           "handler": "{openInNewTabOnDesktop}",
@@ -2332,7 +2332,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2160,
+          "line": 2164,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShareKitTab(activeTab)}",
@@ -2340,7 +2340,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2177,
+          "line": 2181,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openInNewTabOnDesktop}",
@@ -2348,7 +2348,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2191,
+          "line": 2195,
           "tag": "Link",
           "label": "{pc(\"viewPublicProfile\")}",
           "handler": "{openInNewTabOnDesktop}",
@@ -2356,7 +2356,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2200,
+          "line": 2204,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShareKitTab(activeTab)}",
@@ -2364,7 +2364,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2254,
+          "line": 2245,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => fetchPro()}",
@@ -2372,7 +2372,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2266,
+          "line": 2257,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(withBar(\"/registro/profesional\"))}",
@@ -2380,7 +2380,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2280,
+          "line": 2271,
           "tag": "button",
           "label": "{t(\"backToPanel\")}",
           "handler": "{() => requestUnsavedAction(volverDeSeccion)}",
@@ -2388,7 +2388,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2324,
+          "line": 2315,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=soporte`)}",
@@ -2396,7 +2396,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2403,
+          "line": 2394,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2404,7 +2404,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2412,
+          "line": 2403,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => signOutToHome(locale)}",
@@ -2412,7 +2412,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2564,
+          "line": 2555,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}",
@@ -2420,7 +2420,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2576,
+          "line": 2567,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}",
@@ -2428,7 +2428,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2614,
+          "line": 2605,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => setPublicacionTipo(id as Publicacion)}",
@@ -2459,6 +2459,7 @@
       ],
       "directReferences": [
         "tests/e2e/dashboard-surfaces.spec.ts",
+        "tests/e2e/primer-ingreso-sin-parpadeo.spec.ts",
         "tests/e2e/pro-simplified-navigation.spec.ts",
         "tests/e2e/profile-header-consistency.spec.ts"
       ],
@@ -3680,7 +3681,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 530,
+          "line": 538,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit(onSubmit)}",
@@ -3688,7 +3689,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 554,
+          "line": 562,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3696,7 +3697,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 561,
+          "line": 569,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3704,7 +3705,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 583,
+          "line": 591,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { void handleApple(); }}",
@@ -3712,7 +3713,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 604,
+          "line": 612,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleGoogle}",
@@ -3720,7 +3721,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 623,
+          "line": 631,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleGoogle}",
@@ -3728,7 +3729,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 644,
+          "line": 652,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3736,7 +3737,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 646,
+          "line": 654,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3744,7 +3745,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 652,
+          "line": 660,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5510,7 +5511,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 382,
+          "line": 383,
           "tag": "input",
           "label": "{t(\"confirmPlaceholder\")}",
           "handler": "{(e) => { setConfirmPassword(e.target.value); limpiar(\"confirm\"); }}",
@@ -5518,7 +5519,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 394,
+          "line": 395,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShowConfirm((s) => !s)}",
@@ -5526,7 +5527,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 413,
+          "line": 415,
           "tag": "PhoneInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(v) => { setPhone(v); limpiar(\"phone\"); }}",
@@ -5534,7 +5535,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 437,
+          "line": 439,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5542,7 +5543,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 443,
+          "line": 445,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -19688,10 +19689,26 @@
       "methods": [],
       "controls": [
         {
-          "line": 37,
+          "line": 65,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => {\n        if (!state) { setChecking(true); void refresh().catch(() => { setError(true); setChecking(false); }); }\n        else setMode(state.enrolled ? \"disable\" : \"enable\");\n      }}",
+          "handler": "{() => { setError(false); void refresh().catch(() => setError(true)); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 67,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => setMode(\"enable\")}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 68,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => setMode(\"disable\")}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -21760,7 +21777,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 78,
+          "line": 68,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{verify}",
@@ -21768,7 +21785,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 80,
+          "line": 70,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event => setCode(event.target.value.replace(/\\D/g, \"\").slice(0, 6))}",
@@ -21776,7 +21793,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 82,
+          "line": 72,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -21784,7 +21801,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 83,
+          "line": 99,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => void copyKey(setup.secret)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 109,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void startSetup()}",
@@ -21792,7 +21817,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 84,
+          "line": 116,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onCancel}",
@@ -21800,7 +21825,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 84,
+          "line": 116,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{async () => { await createClient().auth.signOut({ scope: \"local\" }); window.location.assign(en ? \"/en/login\" : \"/login\"); }}",
@@ -22950,7 +22975,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 202,
+          "line": 203,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrarHilo}",
@@ -22958,7 +22983,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 229,
+          "line": 230,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22966,7 +22991,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 237,
+          "line": 238,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void removeTicket()}",
@@ -22974,7 +22999,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 244,
+          "line": 245,
           "tag": "select",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => changeStatus(e.target.value)}",
@@ -22982,7 +23007,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 268,
+          "line": 269,
           "tag": "input",
           "label": "\"motivo-cierre\"",
           "handler": "{() => { setMotivo(r.id); setCierreError(\"\"); }}",
@@ -22990,7 +23015,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 276,
+          "line": 277,
           "tag": "textarea",
           "label": "\"Nota adicional (opcional): se agrega debajo del mensaje.\"",
           "handler": "{(e) => setNotaCierre(e.target.value)}",
@@ -22998,7 +23023,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 286,
+          "line": 287,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void cerrarCaso()}",
@@ -23006,7 +23031,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 289,
+          "line": 290,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setCerrando(false); setCierreError(\"\"); }}",
@@ -23014,7 +23039,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 343,
+          "line": 344,
           "tag": "AdminFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setStatus}",
@@ -23022,7 +23047,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 360,
+          "line": 361,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => openTicket(t.id)}",
@@ -27277,6 +27302,7 @@
       "exports": [
         "PanelMisListas",
         "PanelMisReservas",
+        "warmTieneReservas",
         "useTieneReservas"
       ],
       "methods": [],
@@ -30473,7 +30499,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 248,
+          "line": 244,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alEnviar}",
@@ -30481,7 +30507,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 250,
+          "line": 246,
           "tag": "CajaDeTexto",
           "label": "{t.placeholder}",
           "handler": "{setBorrador}",
@@ -30489,7 +30515,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 255,
+          "line": 251,
           "tag": "button",
           "label": "{t.enviar}",
           "handler": "",
@@ -30497,7 +30523,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 268,
+          "line": 264,
           "tag": "button",
           "label": "{t.cerrar}",
           "handler": "{() => setPanel(false)}",
@@ -30505,7 +30531,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 270,
+          "line": 266,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{nuevaConversacion}",
@@ -30513,7 +30539,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 275,
+          "line": 271,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => abrirConversacion(c)}",
@@ -30521,7 +30547,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 276,
+          "line": 272,
           "tag": "button",
           "label": "{t.borrar}",
           "handler": "{() => borrarConversacion(c.id)}",
@@ -30529,7 +30555,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 281,
+          "line": 277,
           "tag": "button",
           "label": "{t.cerrar}",
           "handler": "{() => setPanel(false)}",
@@ -38530,6 +38556,7 @@
       "group": "Asistente",
       "route": null,
       "exports": [
+        "Escribiendo",
         "localizedDestination",
         "AssistantMessageBubble",
         "flujoAbierto",
@@ -38540,7 +38567,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 278,
+          "line": 297,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onNavigate(result.profileHref)}",
@@ -38548,7 +38575,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 289,
+          "line": 308,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onNavigate(result.actionHref)}",
@@ -38556,7 +38583,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 336,
+          "line": 366,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => avisarWhatsappAbierto(message.action!.href)}",
@@ -38564,7 +38591,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 339,
+          "line": 369,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onNavigate(message.action!.href)}",
@@ -38572,7 +38599,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 345,
+          "line": 375,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onSuggest(index, message.suggestedService!)}",
@@ -38580,7 +38607,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 888,
+          "line": 914,
           "tag": "button",
           "label": "{copy.closedLabel}",
           "handler": "{() => setOpen(true)}",
@@ -38588,7 +38615,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 951,
+          "line": 977,
           "tag": "button",
           "label": "{lang === \"en\" ? \"Open menu\" : \"Abrir menú\"}",
           "handler": "{() => window.dispatchEvent(new Event(\"ccr:open-mobile-menu\"))}",
@@ -38596,7 +38623,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 960,
+          "line": 986,
           "tag": "Link",
           "label": "\"ContrataCR\"",
           "handler": "{(event) => {\n                  // El logo SIEMPRE deja al usuario en la portada: cierra esta\n                  // ventana y, si la ruta de abajo no era la portada, navega.\n                  // Sin esto, abierto desde la portada era un no-viaje mudo.\n                  event.preventDefault();\n                  dismissAssistant();\n                  const enPortada = /^\\/(?:es|en)?\\/?$/.test(window.location.pathname);\n                  if (!enPortada) router.push(\"/\");\n                }}",
@@ -38604,7 +38631,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 980,
+          "line": 1006,
           "tag": "button",
           "label": "{lang === \"en\" ? \"Back\" : \"Atrás\"}",
           "handler": "{onBack}",
@@ -38612,7 +38639,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 996,
+          "line": 1022,
           "tag": "button",
           "label": "{copy.reset}",
           "handler": "{resetConversation}",
@@ -38620,7 +38647,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1009,
+          "line": 1035,
           "tag": "button",
           "label": "{copy.minimize}",
           "handler": "{cerrarDesdeLaVentana}",
@@ -38628,7 +38655,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1013,
+          "line": 1039,
           "tag": "button",
           "label": "{copy.close}",
           "handler": "{cerrarDesdeLaVentana}",
@@ -38636,7 +38663,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1053,
+          "line": 1072,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submitDraft}",
@@ -38644,7 +38671,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1054,
+          "line": 1073,
           "tag": "CajaDeTexto",
           "label": "{copy.placeholder}",
           "handler": "{setDraft}",
@@ -38652,7 +38679,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1058,
+          "line": 1077,
           "tag": "button",
           "label": "{copy.send}",
           "handler": "",
@@ -41380,8 +41407,10 @@
         "tests/e2e/search-results.spec.ts",
         "tests/e2e/sin-parpadeo-navegacion.spec.ts"
       ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/map-pin-glyphs-unit.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -42379,7 +42408,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 415,
+          "line": 273,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -42387,7 +42416,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 445,
+          "line": 303,
           "tag": "Link",
           "label": "{tNav(\"searchAria\")}",
           "handler": "{(event) => irA(event, \"/profesionales\")}",
@@ -42395,7 +42424,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 451,
+          "line": 309,
           "tag": "Link",
           "label": "{tNav(\"messages\")}",
           "handler": "{(event) => { if (user) irA(event, \"/mensajes\"); }}",
@@ -42403,7 +42432,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 464,
+          "line": 322,
           "tag": "button",
           "label": "{tNav(\"create\")}",
           "handler": "{() => { window.dispatchEvent(new Event(\"ccr:close-native-search\")); setCreateFrom(createDestination); }}",
@@ -42411,7 +42440,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 473,
+          "line": 331,
           "tag": "button",
           "label": "{tNav(\"assistant\")}",
           "handler": "{() => { window.dispatchEvent(new Event(\"ccr:close-native-search\")); window.dispatchEvent(new Event(asistenteAbierto ? \"contratacr:close-ai\" : \"contratacr:open-ai\")); }}",
@@ -42419,7 +42448,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 480,
+          "line": 338,
           "tag": "Link",
           "label": "{tNav(\"panel\")}",
           "handler": "{(event) => irA(event, nativePanelHref)}",
@@ -42427,7 +42456,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 494,
+          "line": 352,
           "tag": "Link",
           "label": "{t(\"login\")}",
           "handler": "",
@@ -45797,7 +45826,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 31,
+          "line": 37,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(null)}",
@@ -45805,7 +45834,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 39,
+          "line": 45,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(item)}",
@@ -45813,7 +45842,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 44,
+          "line": 50,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{abrirMenu}",
@@ -50783,7 +50812,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 150,
+          "line": 151,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{retry}",
@@ -50791,7 +50820,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 174,
+          "line": 175,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_projects')}",
@@ -50799,7 +50828,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 178,
+          "line": 179,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>pushProParams({plantillaServicios:'1'})}",
@@ -50807,7 +50836,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 182,
+          "line": 183,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>pushProParams({descuentoCatalogo:'1'})}",
@@ -50815,7 +50844,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 197,
+          "line": 198,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{open}",
@@ -50823,7 +50852,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 201,
+          "line": 202,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{open}",
@@ -50831,7 +50860,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 212,
+          "line": 213,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>openImport('articulos')}",
@@ -50839,7 +50868,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 215,
+          "line": 216,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>openImport('contactos')}",
@@ -50847,7 +50876,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 226,
+          "line": 227,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -50855,7 +50884,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 226,
+          "line": 227,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>pushProPath((en?'/en':'')+'/dashboard/profesional?tab=profile')}",
@@ -50863,7 +50892,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 228,
+          "line": 229,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('statistics')}",
@@ -50871,7 +50900,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 236,
+          "line": 237,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -50879,7 +50908,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 236,
+          "line": 237,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_leads')}",
@@ -50887,7 +50916,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 236,
+          "line": 237,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_agenda')}",
@@ -66891,24 +66920,7 @@
         "ProAppSupport"
       ],
       "methods": [],
-      "controls": [
-        {
-          "line": 37,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>{const p=prompt;setPrompt(null);void p.prompt().then(()=>p.userChoice).catch(()=>undefined);}}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 38,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{dismiss}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
+      "controls": [],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/auth-support.spec.ts",
@@ -77020,6 +77032,7 @@
       "route": null,
       "exports": [
         "rememberedProAccess",
+        "warmProAccess",
         "useLocalProAccess"
       ],
       "methods": [],
@@ -89201,7 +89214,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 124,
+          "line": 127,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>go(tab.id)}",
@@ -90063,8 +90076,7 @@
         "tests/e2e/publication-access.spec.ts"
       ],
       "directReferences": [
-        "tests/e2e/client-project-identity.spec.ts",
-        "tests/e2e/interaction-surfaces.spec.ts"
+        "tests/e2e/client-project-identity.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -90348,8 +90360,7 @@
         "tests/e2e/publication-access.spec.ts"
       ],
       "directReferences": [
-        "tests/e2e/client-project-identity.spec.ts",
-        "tests/e2e/interaction-surfaces.spec.ts"
+        "tests/e2e/client-project-identity.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -90399,10 +90410,8 @@
         "tests/e2e/seeded-regression.spec.ts",
         "tests/e2e/publication-access.spec.ts"
       ],
-      "directReferences": [
-        "tests/e2e/interaction-surfaces.spec.ts"
-      ],
-      "evidence": "Referencia estática detectada; verificar assertions",
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -92564,10 +92573,8 @@
         "tests/e2e/contact-channel-stability.spec.ts",
         "tests/e2e/search-progressive-loading.spec.ts"
       ],
-      "directReferences": [
-        "tests/e2e/search-results.spec.ts"
-      ],
-      "evidence": "Referencia estática detectada; verificar assertions",
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -93260,7 +93267,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 240,
+          "line": 242,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit}",
@@ -93268,7 +93275,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 247,
+          "line": 249,
           "tag": "input",
           "label": "{t(\"namePlaceholder\")}",
           "handler": "{(e) => update(\"name\", e.target.value)}",
@@ -93276,7 +93283,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 255,
+          "line": 257,
           "tag": "input",
           "label": "{t(\"emailPlaceholder\")}",
           "handler": "{(e) => update(\"email\", e.target.value)}",
@@ -93284,7 +93291,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 265,
+          "line": 267,
           "tag": "SelectMenu",
           "label": "{t(\"subjectPlaceholder\")}",
           "handler": "{updateTopic}",
@@ -93292,7 +93299,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 281,
+          "line": 283,
           "tag": "textarea",
           "label": "{t(\"messagePlaceholder\")}",
           "handler": "{(e) => update(\"message\", e.target.value)}",
@@ -93300,7 +93307,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 307,
+          "line": 309,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => removeAttachment(i)}",
@@ -93308,7 +93315,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 317,
+          "line": 319,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => fileInputRef.current?.click()}",
@@ -93316,7 +93323,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 327,
+          "line": 329,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => { void handleFileChange(event); }}",
@@ -93324,7 +93331,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 368,
+          "line": 370,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onCancel}",
@@ -93332,7 +93339,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 372,
+          "line": 374,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -93453,7 +93460,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 484,
+          "line": 488,
           "tag": "button",
           "label": "{t(\"backToTickets\")}",
           "handler": "{closeThread}",
@@ -93461,7 +93468,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 551,
+          "line": 555,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => ticketAction(\"confirm\")}",
@@ -93469,7 +93476,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 554,
+          "line": 558,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => ticketAction(\"reopen\")}",
@@ -93477,7 +93484,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 592,
+          "line": 596,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openNewTicket}",
@@ -93485,7 +93492,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 603,
+          "line": 607,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setFilter}",
@@ -93493,7 +93500,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 620,
+          "line": 624,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => load()}",
@@ -93501,7 +93508,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 630,
+          "line": 634,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openNewTicket}",
@@ -93509,7 +93516,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 644,
+          "line": 648,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => openTicket(tk.id)}",
@@ -93517,7 +93524,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 677,
+          "line": 684,
           "tag": "SupportModal",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -94179,7 +94186,6 @@
         "tests/e2e/search-progressive-loading.spec.ts"
       ],
       "directReferences": [
-        "tests/e2e/interaction-surfaces.spec.ts",
         "tests/e2e/native-edge-back.spec.ts",
         "tests/e2e/project-intent.spec.ts"
       ],
@@ -94999,7 +95005,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 65,
+          "line": 66,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleChange}",
@@ -95575,6 +95581,7 @@
       "route": null,
       "exports": [
         "PanelSkeleton",
+        "PanelIdentitySkeleton",
         "PanelSkeletonBody",
         "IdentidadEnEspera",
         "RegistroSkeleton",
@@ -96708,6 +96715,24 @@
       "priority": "P1"
     },
     {
+      "file": "src/hooks/use-barra-que-se-retira.ts",
+      "kind": "Hook",
+      "group": "Otros: clasificación manual pendiente",
+      "route": null,
+      "exports": [
+        "useBarraQueSeRetira"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Contrato/integración + carreras, limpieza y navegación",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/hooks/use-cached-resource.ts",
       "kind": "Hook",
       "group": "Estados de carga y errores",
@@ -96989,6 +97014,7 @@
       "group": "Otros: clasificación manual pendiente",
       "route": null,
       "exports": [
+        "warmMyBusinesses",
         "useMyBusinesses",
         "useManagesBusiness"
       ],
@@ -98145,23 +98171,23 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 421,
+          "line": 425,
           "title": "\"verification badge matches every account shown in the pending queue\""
         },
         {
-          "line": 422,
+          "line": 426,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 445,
+          "line": 449,
           "title": "\"the verification queue records who was already written to by WhatsApp\""
         },
         {
-          "line": 446,
+          "line": 450,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 455,
+          "line": 459,
           "title": "!target"
         }
       ]
@@ -98307,11 +98333,11 @@
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 746,
+          "line": 747,
           "title": "\"keyboard open: the message box sits right above it, in the browser and in the app\""
         },
         {
-          "line": 747,
+          "line": 748,
           "title": "!isMobileProject(testInfo)"
         }
       ]
@@ -98632,23 +98658,23 @@
       "file": "tests/e2e/app-surface-ownership.spec.ts",
       "cases": [
         {
-          "line": 477,
+          "line": 482,
           "title": "\"every page route is owned by an active or explicitly parked regression surface\""
         },
         {
-          "line": 484,
+          "line": 489,
           "title": "\"every route handler has a regression owner\""
         },
         {
-          "line": 491,
+          "line": 496,
           "title": "\"the default web suite only excludes temporary drafts, parked chat, the app-only shell and the local Pro suite\""
         },
         {
-          "line": 511,
+          "line": 516,
           "title": "\"the CI ownership script and this contract share the same rules\""
         },
         {
-          "line": 524,
+          "line": 529,
           "title": "\"GitHub result verification rejects retries and skips\""
         }
       ]
@@ -98674,11 +98700,11 @@
       "file": "tests/e2e/archivo-que-falta.spec.ts",
       "cases": [
         {
-          "line": 18,
+          "line": 19,
           "title": "\"a missing file is asked again by itself and the sign-in works\""
         },
         {
-          "line": 24,
+          "line": 25,
           "title": "\"it reloads only once when the file never comes\""
         }
       ]
@@ -98695,11 +98721,11 @@
           "title": "true"
         },
         {
-          "line": 60,
+          "line": 62,
           "title": "\"la pantalla de espera coincide y se oculta al abrir el registro profesional\""
         },
         {
-          "line": 75,
+          "line": 77,
           "title": "\"con la cookie de la app el servidor manda la cabecera sin acciones de la web\""
         }
       ]
@@ -98897,7 +98923,7 @@
         },
         {
           "line": 53,
-          "title": "\"native app: browsing and the X never accept, only Continuar does\""
+          "title": "\"native app: browsing and the X never accept (the X refuses and closes), only Continuar does\""
         }
       ]
     },
@@ -98944,15 +98970,15 @@
       "file": "tests/e2e/barra-de-voz.spec.ts",
       "cases": [
         {
-          "line": 16,
+          "line": 52,
           "title": "\"the microphone becomes one bar: cancel, stop to review, send\""
         },
         {
-          "line": 72,
+          "line": 108,
           "title": "\"near me uses the phone's position; without it the provinces remain; answers can be copied\""
         },
         {
-          "line": 116,
+          "line": 156,
           "title": "\"a voice note is recorded, cancelled and reviewed with the same bar\""
         }
       ]
@@ -98969,19 +98995,19 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 81,
+          "line": 84,
           "title": "`@seeded the top bar answers after windows, sheets and coming back (${modo})`"
         },
         {
-          "line": 82,
+          "line": 85,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 146,
+          "line": 149,
           "title": "\"@seeded a tap on the menu button that produces no click is repeated by the page\""
         },
         {
-          "line": 147,
+          "line": 150,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -99353,67 +99379,67 @@
           "title": "\"lo nuevo de octubre está traducido: portada, proyecto, cotización y registro\""
         },
         {
-          "line": 125,
+          "line": 130,
           "title": "\"las cabeceras de protección van en cada respuesta\""
         },
         {
-          "line": 138,
+          "line": 143,
           "title": "\"sin sesión: administración, datos privados y tareas internas responden «no»\""
         },
         {
-          "line": 157,
+          "line": 162,
           "title": "\"una cuenta normal no entra a la administración\""
         },
         {
-          "line": 158,
+          "line": 163,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 174,
+          "line": 179,
           "title": "\"ningún enlace de regreso saca a la persona del sitio\""
         },
         {
-          "line": 189,
+          "line": 194,
           "title": "\"lo que se escribe en la búsqueda nunca se ejecuta como código\""
         },
         {
-          "line": 206,
+          "line": 211,
           "title": "\"las páginas públicas responden dentro del presupuesto, en teléfono y computadora\""
         },
         {
-          "line": 207,
+          "line": 212,
           "title": "!medirTiempos()"
         },
         {
-          "line": 231,
+          "line": 236,
           "title": "\"la portada no carga más código del necesario\""
         },
         {
-          "line": 232,
+          "line": 237,
           "title": "!medirTiempos()"
         },
         {
-          "line": 263,
+          "line": 269,
           "title": "\"las páginas que llegan pintadas del servidor nunca muestran esqueleto\""
         },
         {
-          "line": 285,
+          "line": 292,
           "title": "\"una cuenta sin nada no se queda «cargando»: ve el vacío, no un esqueleto\""
         },
         {
-          "line": 286,
+          "line": 293,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 305,
+          "line": 312,
           "title": "\"volver a una sección del panel ya visitada no muestra esqueleto\""
         },
         {
-          "line": 306,
+          "line": 313,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 332,
+          "line": 339,
           "title": "\"cada página pública declara una imagen para compartir que de verdad es una imagen\""
         }
       ]
@@ -99694,23 +99720,23 @@
       "file": "tests/e2e/chat-notas-de-voz.spec.ts",
       "cases": [
         {
-          "line": 52,
+          "line": 55,
           "title": "\"cliente.manual envía una nota de voz y profesional.manual la reproduce\""
         },
         {
-          "line": 53,
+          "line": 56,
           "title": "!LIVE"
         },
         {
-          "line": 54,
+          "line": 57,
           "title": "info.project.name !== \"chromium-desktop\""
         },
         {
-          "line": 57,
+          "line": 60,
           "title": "!cli || !pro"
         },
         {
-          "line": 64,
+          "line": 67,
           "title": "!conversationId"
         }
       ]
@@ -99797,11 +99823,11 @@
       "file": "tests/e2e/contact-gate.spec.ts",
       "cases": [
         {
-          "line": 17,
+          "line": 18,
           "title": "\"guests get flags, never numbers, and the contact endpoints refuse them\""
         },
         {
-          "line": 45,
+          "line": 46,
           "title": "\"un invitado contacta de un solo toque, sin ventana de por medio\""
         }
       ]
@@ -99844,7 +99870,7 @@
       "file": "tests/e2e/cookie-notice-page-reach.spec.ts",
       "cases": [
         {
-          "line": 6,
+          "line": 7,
           "title": "\"while the notice is open, the end of the page scrolls above it and stays clickable\""
         }
       ]
@@ -100441,11 +100467,11 @@
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 622,
+          "line": 625,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 623,
+          "line": 626,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -101012,28 +101038,32 @@
       "file": "tests/e2e/filtros-cierran-con-atras.spec.ts",
       "cases": [
         {
-          "line": 30,
+          "line": 31,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 35,
+          "line": 36,
           "title": "`${seccion}: back closes the filters and keeps what was chosen`"
         },
         {
-          "line": 69,
+          "line": 70,
           "title": "\"reloading with the sheet open keeps the filter and leaves nothing behind\""
         },
         {
-          "line": 75,
+          "line": 76,
           "title": "!elegida"
         },
         {
-          "line": 83,
+          "line": 84,
           "title": "\"back before the filtered results arrive: the sheet closes and the filter still applies\""
         },
         {
-          "line": 90,
+          "line": 91,
           "title": "true"
+        },
+        {
+          "line": 103,
+          "title": "\"«Más cercanos» without permission: the notice sits below the order, clear of its line\""
         }
       ]
     },
@@ -101082,11 +101112,11 @@
       "file": "tests/e2e/final-de-pantalla.spec.ts",
       "cases": [
         {
-          "line": 53,
+          "line": 57,
           "title": "\"el final de cada pantalla con franja: sin scroll al vacío y a la misma distancia del botón\""
         },
         {
-          "line": 54,
+          "line": 58,
           "title": "!isMobileProject(testInfo)"
         }
       ]
@@ -101973,7 +102003,7 @@
       "file": "tests/e2e/map-pin-glyphs-unit.spec.ts",
       "cases": [
         {
-          "line": 7,
+          "line": 8,
           "title": "'pins: numbered list keeps rank and numbered label; mixed map drops rank and keeps vertical'"
         }
       ]
@@ -101982,27 +102012,27 @@
       "file": "tests/e2e/mapa-app-sin-franja.spec.ts",
       "cases": [
         {
-          "line": 20,
+          "line": 35,
           "title": "`app map screen ${ruta}: the map fills from the top under the floating card, no white band`"
         },
         {
-          "line": 21,
+          "line": 36,
           "title": "test.info().project.name !== 'chromium-mobile'"
-        },
-        {
-          "line": 60,
-          "title": "`phone map framing ${ruta}${app ? ' (app)' : ''}: the first view puts the pins between the search card and the sheet`"
-        },
-        {
-          "line": 61,
-          "title": "test.info().project.name !== 'chromium-mobile'"
-        },
-        {
-          "line": 74,
-          "title": "'phone map framing after back from a profile: the pins stay in the visible band'"
         },
         {
           "line": 75,
+          "title": "`phone map framing ${ruta}${app ? ' (app)' : ''}: the first view puts the pins between the search card and the sheet`"
+        },
+        {
+          "line": 76,
+          "title": "test.info().project.name !== 'chromium-mobile'"
+        },
+        {
+          "line": 89,
+          "title": "'phone map framing after back from a profile: the pins stay in the visible band'"
+        },
+        {
+          "line": 90,
           "title": "test.info().project.name !== 'chromium-mobile'"
         }
       ]
@@ -102024,23 +102054,23 @@
       "file": "tests/e2e/marketplace-editors.spec.ts",
       "cases": [
         {
-          "line": 155,
+          "line": 177,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 180,
+          "line": 202,
           "title": "\"publishes an offer from the form, edits it, pauses and republishes it from the manager\""
         },
         {
-          "line": 262,
+          "line": 284,
           "title": "\"publishes a remote job from the form, edits it and closes the vacancy from the manager\""
         },
         {
-          "line": 328,
+          "line": 354,
           "title": "\"publica un empleo solo con los campos obligatorios\""
         },
         {
-          "line": 350,
+          "line": 380,
           "title": "\"publicar oferta avisa cuando en realidad es una vacante\""
         }
       ]
@@ -102312,15 +102342,15 @@
           "title": "\"follow-up records a hire only on the client's explicit confirmation\""
         },
         {
-          "line": 199,
+          "line": 200,
           "title": "\"declined or missing statistics never reach analytics storage\""
         },
         {
-          "line": 214,
+          "line": 215,
           "title": "\"native advertising configuration does not require statistics and cleanup is same-origin HttpOnly\""
         },
         {
-          "line": 228,
+          "line": 229,
           "title": "\"requested contacts remain in connections without optional interaction events\""
         }
       ]
@@ -102693,7 +102723,7 @@
           "title": "(page.viewportSize()?.width??1280)>=1024"
         },
         {
-          "line": 42,
+          "line": 43,
           "title": "'home artwork permits browser reuse while page and session data remain fresh'"
         }
       ]
@@ -103010,43 +103040,43 @@
       "file": "tests/e2e/panel-una-sola-carga.spec.ts",
       "cases": [
         {
-          "line": 29,
+          "line": 35,
           "title": "\"las secciones de Mi panel cargan una sola vez y la lista no brinca\""
         },
         {
-          "line": 30,
+          "line": 36,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\""
         },
         {
-          "line": 64,
+          "line": 70,
           "title": "\"Mis citas pinta cotizaciones y citas juntas\""
         },
         {
-          "line": 65,
+          "line": 71,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\" || process.env.NEXT_PUBLIC_PRO_ENABLED === \"false\""
         },
         {
-          "line": 85,
+          "line": 99,
           "title": "\"Mensajes dice su nombre en la cabecera del teléfono, en los dos idiomas\""
         },
         {
-          "line": 86,
+          "line": 100,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\""
         },
         {
-          "line": 102,
+          "line": 116,
           "title": "\"abrir la dirección de una sección enseña un solo esqueleto, sin ruedas\""
         },
         {
-          "line": 103,
+          "line": 117,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\" || process.env.NEXT_PUBLIC_PRO_ENABLED === \"false\""
         },
         {
-          "line": 149,
+          "line": 163,
           "title": "\"después de entrar no hay pantalla en blanco ni rueda: /onboarding y /completar-perfil\""
         },
         {
-          "line": 150,
+          "line": 164,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\""
         }
       ]
@@ -103102,88 +103132,84 @@
       "file": "tests/e2e/perfil-volver-a-resultados.spec.ts",
       "cases": [
         {
-          "line": 86,
+          "line": 95,
           "title": "'app: el gesto vuelve a los mismos resultados, a la misma altura, sin crecer el historial'"
         },
         {
-          "line": 90,
+          "line": 99,
           "title": "await page.locator(TARJETA).count() < 4 || !(await lista.count())"
         },
         {
-          "line": 95,
+          "line": 104,
           "title": "!tarjeta"
         },
         {
-          "line": 107,
+          "line": 116,
           "title": "'app: de un perfil a otro y atrás dos veces vuelve al primero y luego a los resultados'"
         },
         {
-          "line": 110,
+          "line": 119,
           "title": "await page.locator(TARJETA).count() < 2"
         },
         {
-          "line": 117,
+          "line": 126,
           "title": "!hrefs.length"
         },
         {
-          "line": 136,
+          "line": 145,
           "title": "'app: después de volver una vez con el historial, la flecha del perfil no abre otra lista'"
         },
         {
-          "line": 139,
+          "line": 148,
           "title": "await page.locator(TARJETA).count() < 1"
         },
         {
-          "line": 150,
+          "line": 159,
           "title": "'computadora: la flecha del navegador vuelve a los resultados con su dirección'"
         },
         {
-          "line": 151,
+          "line": 160,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 154,
+          "line": 163,
           "title": "await page.locator(TARJETA).count() < 1"
         },
         {
-          "line": 171,
+          "line": 180,
           "title": "`${width} px: las pestañas van en una fila que se desliza y dice por dónde hay más`"
         },
         {
-          "line": 208,
+          "line": 217,
           "title": "!revisadas"
         },
         {
-          "line": 212,
+          "line": 221,
           "title": "'la foto de perfil abre la foto de perfil, la portada abre la portada, y sus botones se ven'"
         },
         {
-          "line": 250,
+          "line": 259,
           "title": "!conFoto && !sinFoto"
         },
         {
-          "line": 253,
+          "line": 262,
           "title": "'portada: el mismo diseño con y sin fotos; sin fotos, los colores de marca'"
         },
         {
-          "line": 274,
+          "line": 283,
           "title": "!conFotos && !sinFotos"
         },
         {
-          "line": 278,
+          "line": 287,
           "title": "'computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título'"
         },
         {
-          "line": 279,
+          "line": 288,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 283,
-          "title": "!href"
-        },
-        {
-          "line": 287,
-          "title": "!(await barra.count())"
+          "line": 289,
+          "title": "!canRunSeededRegression()"
         }
       ]
     },
@@ -103200,107 +103226,107 @@
       "file": "tests/e2e/portada-y-menu.spec.ts",
       "cases": [
         {
-          "line": 40,
+          "line": 60,
           "title": "\"sin sesión, la cabecera del teléfono solo lleva el logo y el menú\""
         },
         {
-          "line": 41,
+          "line": 61,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 48,
+          "line": 68,
           "title": "\"el menú se abre a pantalla completa y se cierra con la X\""
         },
         {
-          "line": 49,
+          "line": 69,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 71,
+          "line": 91,
           "title": "\"cada marca de la cinta enlaza al perfil de su negocio\""
         },
         {
-          "line": 78,
-          "title": "\"perfil que no existe: la flecha vuelve y no hay «···»\""
+          "line": 98,
+          "title": "\"perfil que no existe: se puede volver al inicio y no hay «···»\""
         },
         {
-          "line": 79,
+          "line": 99,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 89,
+          "line": 111,
           "title": "\"en la app, volver con la flecha no parpadea (cabecera, carga y barra de abajo)\""
         },
         {
-          "line": 90,
+          "line": 112,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 123,
+          "line": 145,
           "title": "\"en la app, Mensajes está en la barra de abajo y sin sesión pide entrar\""
         },
         {
-          "line": 124,
+          "line": 146,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 134,
+          "line": 158,
           "title": "\"los videos de la guía están silenciados y corren solos\""
         },
         {
-          "line": 150,
+          "line": 174,
           "title": "\"el video activo de la guía nunca queda invisible y la imagen fija va encima\""
         },
         {
-          "line": 177,
+          "line": 201,
           "title": "\"las secciones de abajo de la portada se ven al bajar\""
         },
         {
-          "line": 185,
-          "title": "\"la foto del inicio empieza bajo la cabecera y no cambia de tamaño al abrir\""
-        },
-        {
-          "line": 186,
-          "title": "!isMobileProject(test.info())"
-        },
-        {
           "line": 209,
-          "title": "\"el menú se abre y se cierra deslizando, siempre opaco\""
+          "title": "\"la foto del inicio empieza bajo la cabecera y no cambia de tamaño al abrir\""
         },
         {
           "line": 210,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 237,
+          "line": 239,
+          "title": "\"el menú se abre y se cierra deslizando, siempre opaco\""
+        },
+        {
+          "line": 240,
+          "title": "!isMobileProject(test.info())"
+        },
+        {
+          "line": 268,
           "title": "\"con el teclado abierto, la hoja de búsqueda llega justo hasta el teclado\""
         },
         {
-          "line": 238,
+          "line": 269,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 264,
+          "line": 295,
           "title": "\"los logos de la cinta están cargados desde el principio (ninguno en blanco)\""
         },
         {
-          "line": 272,
+          "line": 305,
           "title": "\"al tocar un enlace del menú no se ve el inicio entre medio: el menú se queda hasta que llega la sección\""
         },
         {
-          "line": 273,
+          "line": 306,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 299,
+          "line": 332,
           "title": "\"en la app, tocar Notificaciones nada más llegar a Proyectos la abre (2-oct-2026)\""
         },
         {
-          "line": 303,
+          "line": 336,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 304,
+          "line": 337,
           "title": "!process.env.E2E_TEST_PASSWORD"
         }
       ]
@@ -103373,6 +103399,19 @@
         {
           "line": 77,
           "title": "\"price guides: the request form shows a typical price only for a job with 5 or more sources\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/primer-ingreso-sin-parpadeo.spec.ts",
+      "cases": [
+        {
+          "line": 36,
+          "title": "`The first entry to Mi panel after signing in is painted once (${app ? \"app\" : \"browser\"}, ${professional ? \"professional\" : \"client\"})`"
+        },
+        {
+          "line": 37,
+          "title": "info.project.name.includes(\"desktop\")"
         }
       ]
     },
@@ -103681,27 +103720,35 @@
       "file": "tests/e2e/pro-barra-y-menu.spec.ts",
       "cases": [
         {
-          "line": 17,
+          "line": 20,
           "title": "'The menu follows a project from the request to the money, and names nothing that does not work'"
         },
         {
-          "line": 30,
+          "line": 33,
           "title": "`A phone: home, header, menu and bar [${en?'en':'es'}]`"
         },
         {
-          "line": 76,
+          "line": 81,
           "title": "`A computer: the column has the whole menu and there is no bar [${en?'en':'es'}]`"
         },
         {
-          "line": 88,
+          "line": 93,
+          "title": "'In the app the bar slides away while reading down and comes back on the way up, like the one of ContrataCR'"
+        },
+        {
+          "line": 107,
+          "title": "'In the browser of a phone no bar floats: the menu is in the header and no room is left at the foot'"
+        },
+        {
+          "line": 118,
           "title": "'The home with nothing pending says so'"
         },
         {
-          "line": 93,
+          "line": 123,
           "title": "'The account menu has «Mi negocio» only for who can open it, with no question of its own'"
         },
         {
-          "line": 109,
+          "line": 139,
           "title": "'A member sees in the menu and in the bar only what its role opens'"
         }
       ]
@@ -106846,23 +106893,23 @@
       "file": "tests/e2e/pro-menu-first-paint.spec.ts",
       "cases": [
         {
-          "line": 29,
+          "line": 31,
           "title": "'Only an account with access receives the menu in the page'"
         },
         {
-          "line": 44,
+          "line": 46,
           "title": "'The menu is there before any answer, works at once and does not move or blink when the panel arrives'"
         },
         {
-          "line": 45,
+          "line": 47,
           "title": "(page.viewportSize()?.width??0)>=1024"
         },
         {
-          "line": 63,
+          "line": 66,
           "title": "'The bar tapped before the panel arrives opens its section'"
         },
         {
-          "line": 64,
+          "line": 67,
           "title": "(page.viewportSize()?.width??0)>=1024"
         }
       ]
@@ -108314,7 +108361,7 @@
       "cases": [
         {
           "line": 7,
-          "title": "`Round 13: training marks and Pro support [${language}]`"
+          "title": "`Round 13: training marks and one support for both spaces [${language}]`"
         }
       ]
     },
@@ -110240,39 +110287,39 @@
           "title": "\"long professional names remain readable on responsive profile headers\""
         },
         {
-          "line": 69,
+          "line": 70,
           "title": "\"verification stays beside the last word of wrapped profile names\""
         },
         {
-          "line": 70,
+          "line": 71,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 101,
+          "line": 102,
           "title": "\"reviews never freeze navigation back to results or home\""
         },
         {
-          "line": 137,
+          "line": 138,
           "title": "\"profile reviews use a compact inline form instead of an isolated modal\""
         },
         {
-          "line": 138,
+          "line": 139,
           "title": "!seed"
         },
         {
-          "line": 171,
+          "line": 188,
           "title": "\"a late profile refresh preserves the section chosen after opening reviews\""
         },
         {
-          "line": 172,
+          "line": 189,
           "title": "!seed"
         },
         {
-          "line": 199,
-          "title": "\"reviews are the second profile section and do not label review provenance\""
+          "line": 217,
+          "title": "\"reviews keep their place among the profile sections and do not label review provenance\""
         },
         {
-          "line": 222,
+          "line": 246,
           "title": "\"no puedo guardarme a mí mismo aunque pulse apenas abre\""
         }
       ]
@@ -110294,7 +110341,7 @@
       "file": "tests/e2e/profile-header-consistency.spec.ts",
       "cases": [
         {
-          "line": 27,
+          "line": 33,
           "title": "\"panel and public profile share readable identity sizes and immediately adopt the saved official name\""
         }
       ]
@@ -110386,7 +110433,7 @@
           "title": "`project fields explain that a client needs a professional (${locale})`"
         },
         {
-          "line": 20,
+          "line": 23,
           "title": "`project board keeps its section name without the explanatory subtitle (${locale})`"
         }
       ]
@@ -110571,11 +110618,11 @@
       "file": "tests/e2e/publication-access.spec.ts",
       "cases": [
         {
-          "line": 6,
-          "title": "'a client can open project publishing but cannot publish jobs or offers without a professional profile'"
+          "line": 7,
+          "title": "'a client can open project and job publishing but cannot publish offers, nor jobs as a professional, without a professional profile'"
         },
         {
-          "line": 7,
+          "line": 8,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -110584,15 +110631,15 @@
       "file": "tests/e2e/publication-refresh-runtime.spec.ts",
       "cases": [
         {
-          "line": 59,
+          "line": 61,
           "title": "\"publishing then navigating refreshes the destination even if the source already refreshed\""
         },
         {
-          "line": 71,
+          "line": 73,
           "title": "\"immediate navigation cancels the delayed refresh of the previous screen\""
         },
         {
-          "line": 81,
+          "line": 83,
           "title": "`${domain}: a mounted panel reloads on its publication event without an app restart`"
         }
       ]
@@ -110707,19 +110754,19 @@
           "title": "\"web test keeps the production navbar, WhatsApp flow and footer at both viewports\""
         },
         {
-          "line": 91,
+          "line": 98,
           "title": "\"professional registration is turquoise text for client-only accounts and hidden for providers\""
         },
         {
-          "line": 153,
+          "line": 164,
           "title": "\"every three-dot panel menu is vertical, visible and closes by Escape/outside click\""
         },
         {
-          "line": 174,
+          "line": 185,
           "title": "\"paired actions keep equal geometry and compact dialogs stay centered\""
         },
         {
-          "line": 236,
+          "line": 247,
           "title": "\"brand loading mark uses the breathing animation without remount flicker\""
         }
       ]
@@ -111042,23 +111089,23 @@
       "file": "tests/e2e/search-frame-same-boxes.spec.ts",
       "cases": [
         {
-          "line": 16,
+          "line": 18,
           "title": "\"the frame and the results share the card, the sheet and the filters button\""
         },
         {
-          "line": 34,
+          "line": 36,
           "title": "\"in the app the loading sheet and the results have the same height, from any screen\""
         },
         {
-          "line": 66,
+          "line": 68,
           "title": "`the skeleton cards and the results are the same size (${nombre})`"
         },
         {
-          "line": 99,
+          "line": 101,
           "title": "\"a search from the home shows the loading frame at once\""
         },
         {
-          "line": 110,
+          "line": 112,
           "title": "\"the small copy of an older photo, and the way back to the original\""
         }
       ]
@@ -111150,31 +111197,31 @@
       "file": "tests/e2e/search-progressive-loading.spec.ts",
       "cases": [
         {
-          "line": 29,
+          "line": 30,
           "title": "`search loads twenty near the actual list end; ${slow ? \"slow\" : \"fast\"} feedback`"
         },
         {
-          "line": 80,
+          "line": 81,
           "title": "`${native ? \"native\" : \"web\"} next twenty cards finish the full-card skeleton with their contact channel ready`"
         },
         {
-          "line": 81,
+          "line": 82,
           "title": "!canRunSeededRegression()"
-        },
-        {
-          "line": 154,
-          "title": "`first search card has its ${hasApp === \"blocked\" ? \"blocked chat\" : hasApp ? \"chat\" : \"WhatsApp\"} channel before browser lookup`"
         },
         {
           "line": 155,
+          "title": "`first search card has its ${hasApp === \"blocked\" ? \"blocked chat\" : hasApp ? \"chat\" : \"WhatsApp\"} channel before browser lookup`"
+        },
+        {
+          "line": 156,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 181,
+          "line": 182,
           "title": "\"a shared second page continues after its twenty cards\""
         },
         {
-          "line": 196,
+          "line": 197,
           "title": "\"an exhausted batch stops loading even when the displayed total is stale\""
         }
       ]
@@ -111204,79 +111251,83 @@
       "file": "tests/e2e/search-results.spec.ts",
       "cases": [
         {
-          "line": 29,
+          "line": 30,
           "title": "\"search results render professional cards with primary actions\""
         },
         {
-          "line": 45,
+          "line": 46,
           "title": "\"card keeps favorite at the outer edge without colliding with price\""
         },
         {
-          "line": 80,
+          "line": 81,
           "title": "\"mobile cards keep services above the review row and the price on the location row\""
         },
         {
-          "line": 127,
+          "line": 128,
           "title": "\"mobile experience sort shows experience metric on result cards\""
         },
         {
-          "line": 138,
+          "line": 139,
           "title": "\"long mobile service labels stay readable instead of showing two truncated chips\""
         },
         {
-          "line": 180,
+          "line": 181,
           "title": "\"a new search without reloading drops the cards the previous search had loaded\""
         },
         {
-          "line": 195,
+          "line": 196,
           "title": "cargadas === 0"
         },
         {
-          "line": 210,
+          "line": 213,
           "title": "\"search query can navigate from the header to filtered results\""
         },
         {
-          "line": 229,
+          "line": 232,
           "title": "\"mobile no-results state uses the full-width search sheet layout\""
         },
         {
-          "line": 249,
+          "line": 252,
           "title": "\"location search suggests Costa Rica provinces and cantons\""
         },
         {
-          "line": 299,
+          "line": 302,
           "title": "\"filters expose the current search controls and retired controls stay gone\""
         },
         {
-          "line": 326,
-          "title": "\"completed searches keep the selected service and location in the mobile search header\""
-        },
-        {
-          "line": 340,
-          "title": "\"mobile search uses spare width for the full province before shortening location\""
-        },
-        {
-          "line": 341,
-          "title": "!isMobileProject(testInfo)"
-        },
-        {
-          "line": 342,
-          "title": "await directoryEnabled(page.request)"
-        },
-        {
-          "line": 365,
-          "title": "\"nationwide video consultations survive a different physical location filter\""
-        },
-        {
-          "line": 366,
+          "line": 303,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 387,
+          "line": 341,
+          "title": "\"completed searches keep the selected service and location in the mobile search header\""
+        },
+        {
+          "line": 355,
+          "title": "\"mobile search uses spare width for the full province before shortening location\""
+        },
+        {
+          "line": 356,
+          "title": "!isMobileProject(testInfo)"
+        },
+        {
+          "line": 357,
+          "title": "await directoryEnabled(page.request)"
+        },
+        {
+          "line": 380,
+          "title": "\"nationwide video consultations survive a different physical location filter\""
+        },
+        {
+          "line": 381,
+          "title": "!canRunSeededRegression()"
+        },
+        {
+          "line": 402,
           "title": "\"whole-province coverage survives canton and resolved-address searches\""
         },
         {
-          "line": 388,
+          "line": 403,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -111779,7 +111830,7 @@
           "title": "\"@seeded la fila de pestañas no cambia después de cargar\""
         },
         {
-          "line": 30,
+          "line": 31,
           "title": "\"@seeded la foto de perfil no se esconde para volver a aparecer\""
         }
       ]
@@ -111909,11 +111960,11 @@
           "title": "\"Safari uses native opening metadata without the competing bottom store redirect\""
         },
         {
-          "line": 82,
+          "line": 84,
           "title": "`iPhone ${browserToken} uses only our translated notice`"
         },
         {
-          "line": 83,
+          "line": 85,
           "title": "test.info().project.name!=='webkit-mobile'"
         }
       ]
@@ -112539,7 +112590,7 @@
       "cases": [
         {
           "line": 4,
-          "title": "\"native home shows nearby professionals even if scroll observers never fire\""
+          "title": "\"native home shows its last section even if scroll observers never fire\""
         }
       ]
     }

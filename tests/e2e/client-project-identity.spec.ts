@@ -2,7 +2,7 @@ import { test, expect } from "playwright/test";
 import { gotoOK, loginAs, expectNoHorizontalOverflow, waitForInteractivePage } from "./helpers";
 import { createDisposableAccount, cleanupDisposableAccount } from "./disposable-account";
 import { canRunSeededRegression, regressionAdminClient } from "./seed";
-import { answerGuidedQuestions } from "./guided-request";
+import { requestToReview } from "./guided-request";
 
 test.describe("client and professional identity", () => {
   test.skip(!canRunSeededRegression(), "Requires an isolated regression database.");
@@ -20,11 +20,11 @@ test.describe("client and professional identity", () => {
         expect(missing.status()).toBe(400);
         expect((await missing.json()).error).toContain("identificación");
         await gotoOK(page, `/publicar-solicitud?categoria=${category!.id}`);
+        await waitForInteractivePage(page);
+        await requestToReview(page, "Necesito reparar una puerta");
         const identification = page.locator("#cedula-del-proyecto");
         await expect(identification).toBeVisible();
         await expect(page.locator('label[for="cedula-del-proyecto"]')).toContainText("*");
-        await answerGuidedQuestions(page);
-        await page.locator("textarea").fill("Necesito reparar una puerta");
         await page.locator('button[type="submit"]').click();
         await expect(identification).toHaveAttribute("aria-invalid", "true");
         await expect(page.getByTestId("project-form-error")).toContainText("Ingrese un número de identificación válido.");
@@ -47,10 +47,10 @@ test.describe("client and professional identity", () => {
           await dialog.getByRole("button", { name: "Entendido", exact: true }).click();
         }
         await gotoOK(page, `/publicar-solicitud?categoria=${category!.id}`);
+        await waitForInteractivePage(page);
+        await requestToReview(page, "Necesito reparar una puerta — prueba aislada");
         await expect(page.locator('input[type="tel"]').first()).toHaveValue(/7000/);
         await expect(page.locator("#cedula-del-proyecto")).toHaveCount(0);
-        await answerGuidedQuestions(page);
-        await page.locator("textarea").fill("Necesito reparar una puerta — prueba aislada");
         const [published] = await Promise.all([
           page.waitForResponse(response => response.url().endsWith("/api/projects") && response.request().method() === "POST"),
           page.locator('button[type="submit"]').click(),

@@ -4,7 +4,7 @@ import { Check, Copy, Loader2, Play, Square } from "lucide-react";
 import { copiarTexto } from "@/lib/copiar-texto";
 import { alternarLectura, detenerLectura, estadoDeLectura, suscribirLectura } from "@/lib/voz/leer-en-voz-alta";
 
-const BOTON = "relative grid h-8 w-8 place-items-center rounded-full text-[#5b6b80] transition after:absolute after:-inset-1.5 after:content-[''] hover:bg-[#eef3f7] hover:text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]";
+const BOTON = "relative grid h-7 w-7 place-items-center rounded-full text-[#5b6b80] transition after:absolute after:-inset-x-1.5 after:-inset-y-2 after:content-[''] hover:bg-[#eef3f7] hover:text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]";
 const noSubscribe = () => () => {};
 
 function useCopiar(texto: string) {
@@ -27,13 +27,13 @@ export function AccionesDeRespuesta({ texto, lang }: { texto: string; lang: "es"
   const activo = fase !== "quieto";
   const en = lang === "en";
   return (
-    <span className="-ml-1.5 inline-flex items-center gap-2.5" data-acciones-de-mensaje>
+    <span className="-ml-1.5 inline-flex items-center gap-3" data-acciones-de-mensaje>
       <button type="button" data-copiar-mensaje onClick={() => void copiar()} aria-label={copiado ? (en ? "Copied" : "Copiado") : en ? "Copy answer" : "Copiar respuesta"} className={BOTON}>
-        {copiado ? <Check className="h-[17px] w-[17px] text-[#007bb0]" aria-hidden /> : <Copy className="h-[17px] w-[17px]" aria-hidden />}
+        {copiado ? <Check className="h-[15px] w-[15px] text-[#007bb0]" aria-hidden /> : <Copy className="h-[15px] w-[15px]" aria-hidden />}
       </button>
       {enCliente && (
         <button type="button" data-escuchar-mensaje onClick={() => alternarLectura(id, texto, lang)} aria-pressed={activo} aria-busy={fase === "esperando"} aria-label={activo ? (en ? "Stop reading" : "Detener la lectura") : en ? "Listen to the answer" : "Escuchar respuesta"} className={BOTON}>
-          {fase === "esperando" ? <Loader2 className="h-[17px] w-[17px] animate-spin motion-reduce:animate-none" aria-hidden /> : activo ? <Square className="h-[15px] w-[15px] fill-current" aria-hidden /> : <Play className="h-[17px] w-[17px]" aria-hidden />}
+          {fase === "esperando" ? <Loader2 className="h-[15px] w-[15px] animate-spin motion-reduce:animate-none" aria-hidden /> : activo ? <Square className="h-[13px] w-[13px] fill-current" aria-hidden /> : <Play className="h-[15px] w-[15px]" aria-hidden />}
         </button>
       )}
     </span>

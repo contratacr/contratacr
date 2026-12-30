@@ -1,7 +1,7 @@
 import { test, expect } from "playwright/test";
 import { gotoOK, expectNoHorizontalOverflow, waitForInteractivePage } from "./helpers";
 
-test("native home shows nearby professionals even if scroll observers never fire", async ({ page, context }) => {
+test("native home shows its last section even if scroll observers never fire", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await context.addCookies([{ name: "ccr_platform", value: "native", url: test.info().project.use.baseURL as string }]);
   await page.addInitScript(() => {
@@ -22,24 +22,29 @@ test("native home shows nearby professionals even if scroll observers never fire
     } as unknown as typeof IntersectionObserver;
   });
   await gotoOK(page, "/");
-  const zones = page.locator(".ccr-fin-de-portada");
-  await zones.scrollIntoViewIfNeeded();
-  const heading = zones.getByRole("heading", { name: "Encuentre servicios cerca de usted", exact: true });
+  // The end of the home is «Así funciona» since the province map left it (owner 2026-12-22, 81a6c77c): the zones are chosen in the
+  // search itself. What this guards is the same: nothing down there waits for a scroll observer to be seen or tapped.
+  const end = page.locator(".ccr-fin-de-portada");
+  await end.scrollIntoViewIfNeeded();
+  const heading = end.getByRole("heading", { name: /^Así funciona/ });
   await expect(heading).toBeVisible();
-  const invisibleAncestors = await heading.evaluate((el) => {
+  const invisibleAncestors = (el: Element) => {
     for (let node: Element | null = el; node; node = node.parentElement) {
       if (getComputedStyle(node).opacity === "0") return true;
     }
     return false;
-  });
-  expect(invisibleAncestors).toBe(false);
-  const map = zones.getByRole("group", { name: "Mapa de Costa Rica por provincia", exact: true });
-  await expect(map).toBeVisible();
-  expect(await map.getByRole("button").count()).toBe(7);
+  };
+  expect(await heading.evaluate(invisibleAncestors)).toBe(false);
   await waitForInteractivePage(page);
-  await map.getByRole("button", { name: "Heredia", exact: true }).click();
-  await expect(map.getByRole("button", { name: "Heredia", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const finalControl = zones.getByRole("button", { name: "Usar mi ubicación", exact: true });
+  // Phones show the four sections as tabs; wider screens, as buttons with their sentence.
+  const section = (name: RegExp) => end.getByRole("tab", { name }).or(end.getByRole("button", { name })).filter({ visible: true });
+  for (const name of [/^(Servicios$|Busque servicios)/, /^(Solicitudes$|Publique su solicitud)/, /^Promociones/, /^Empleos/]) {
+    const tab = section(name);
+    await expect(tab).toBeVisible();
+    expect(await tab.evaluate(invisibleAncestors)).toBe(false);
+  }
+  await section(/^(Solicitudes$|Publique su solicitud)/).click();
+  const finalControl = end.getByRole("link", { name: "Publicar una solicitud", exact: true }).filter({ visible: true });
   await finalControl.scrollIntoViewIfNeeded();
   await expect(finalControl).toBeVisible();
   await expect.poll(() => finalControl.evaluate((el) => {

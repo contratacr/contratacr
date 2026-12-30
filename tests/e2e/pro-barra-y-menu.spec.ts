@@ -1,4 +1,4 @@
-import {test,expect,type Page} from 'playwright/test';
+import {test,expect,type BrowserContext,type Page} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {ownerFixture,local,login,origin,shot} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
@@ -13,6 +13,9 @@ const HIDDEN=/Próximamente|Coming soon|factura(?:ción)? electrónica|electroni
 const label=(prefix:string)=>prefix+randomBytes(3).toString('hex');
 const settled=(page:Page)=>expect.poll(()=>page.evaluate(()=>[...document.querySelectorAll('[data-panel-loading],.animate-pulse')].some(e=>e.getClientRects().length)),{timeout:90000}).toBe(false);
 const bar=(page:Page)=>page.locator('[data-barra-negocio]');
+/** The bar is of the downloaded app only (owner 2026-12-30): the class it reads is on the page before the first paint. */
+const asApp=async(context:BrowserContext)=>{await context.addCookies([{name:'ccr_platform',value:'native',url:origin}]);await context.addInitScript(()=>localStorage.setItem('ccr:native-first-run-onboarding:v12','1'));};
+const offset=(page:Page)=>bar(page).evaluate(node=>new DOMMatrixReadOnly(getComputedStyle(node).transform).m42);
 
 test('The menu follows a project from the request to the money, and names nothing that does not work',()=>{
  for(const en of [false,true])for(const simple of [false,true]){
@@ -28,7 +31,7 @@ test.describe('the panel',()=>{
  test.beforeEach(({},info)=>{local(info.project.use.baseURL);test.setTimeout(600000);});
 
  for(const en of [false,true])test(`A phone: home, header, menu and bar [${en?'en':'es'}]`,async({page})=>{
-  await page.setViewportSize({width:390,height:844});const prefix=en?'/en':'/es',language=en?'en':'es',day=crTodayISO();
+  await page.setViewportSize({width:390,height:844});await asApp(page.context());const prefix=en?'/en':'/es',language=en?'en':'es',day=crTodayISO();
   const f=await ownerFixture(page.context(),label('barra'),(document,{clientId})=>{document.work.push({id:crypto.randomUUID(),clientId,client:'Cliente de hoy',service:'Visita de hoy',stage:'scheduled',start:day+'T09:00:00-06:00',end:day+'T10:00:00-06:00',cancelled:false});});
   try{
    await page.goto(`${origin}${prefix}/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(bar(page)).toBeVisible({timeout:90000});await expect(page.locator('[data-pro-hoy="listo"]')).toHaveCount(1,{timeout:90000});await settled(page);
@@ -49,9 +52,11 @@ test.describe('the panel',()=>{
     await expect(page.locator('[data-negocio-cabecera] [data-native-back]')).toBeVisible();await settled(page);
     // The last thing of the page ends above the bar.
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(300);
-    const gap=await page.evaluate(()=>{const top=document.querySelector('[data-barra-negocio] > div')!.getBoundingClientRect().top,last=[...document.querySelectorAll('#contenido :is(a,button,p,li,h2,h3)')].filter(node=>node.getClientRects().length&&getComputedStyle(node).position!=='fixed'&&!node.closest('.ccr-barra-accion,[data-boton-flotante]')).map(node=>node.getBoundingClientRect().bottom);return top-Math.max(...last);});
+    const gap=await page.evaluate(()=>{const node=document.querySelector<HTMLElement>('[data-barra-negocio]')!,top=innerHeight-node.offsetHeight+node.querySelector<HTMLElement>(':scope > div')!.offsetTop,last=[...document.querySelectorAll('#contenido :is(a,button,p,li,h2,h3)')].filter(node=>node.getClientRects().length&&getComputedStyle(node).position!=='fixed'&&!node.closest('.ccr-barra-accion,[data-boton-flotante]')).map(node=>node.getBoundingClientRect().bottom);return top-Math.max(...last);});
     if(await bar(page).isVisible())expect(gap,key+': covered by the bar').toBeGreaterThanOrEqual(0);
     await shot(page,key+'-'+language,'390');
+    // Back at the top the bar is there again.
+    await page.evaluate(()=>window.scrollTo(0,0));await expect.poll(()=>offset(page)).toBe(0);
    }
    // With the keyboard open the bar gives its place.
    // (Read in the same turn: viewport-environment.tsx puts the attribute back with the real keyboard.)
@@ -85,6 +90,31 @@ test.describe('the panel',()=>{
   }finally{await f.cleanup();}
  });
 
+ test('In the app the bar slides away while reading down and comes back on the way up, like the one of ContrataCR',async({page})=>{
+  await page.setViewportSize({width:390,height:844});await asApp(page.context());const f=await ownerFixture(page.context(),label('retira'));
+  try{
+   await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(bar(page)).toBeVisible({timeout:90000});await expect(page.locator('[data-pro-hoy="listo"]')).toHaveCount(1,{timeout:90000});await settled(page);
+   // A long page, whatever this account has today.
+   await page.evaluate(()=>{const space=document.createElement('div');space.style.height='2000px';document.querySelector('#contenido')!.appendChild(space);});
+   await page.mouse.move(195,400);for(let i=0;i<6;i++){await page.evaluate(()=>window.scrollBy(0,80));await page.waitForTimeout(30);}
+   await expect.poll(()=>offset(page)).toBeGreaterThan(44);await expect(page.locator('body')).toHaveClass(/ccr-barra-negocio-oculta/);
+   await shot(page,'barra-retirada','390');
+   for(let i=0;i<5;i++){await page.evaluate(()=>window.scrollBy(0,-40));await page.waitForTimeout(16);}
+   await expect.poll(()=>offset(page)).toBe(0);await expect(page.locator('body')).not.toHaveClass(/ccr-barra-negocio-oculta/);
+  }finally{await f.cleanup();}
+ });
+
+ test('In the browser of a phone no bar floats: the menu is in the header and no room is left at the foot',async({page})=>{
+  await page.setViewportSize({width:390,height:844});const f=await ownerFixture(page.context(),label('navegador'));
+  try{
+   await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(page.locator('[data-pro-hoy="listo"]')).toHaveCount(1,{timeout:120000});await settled(page);
+   await expect(bar(page)).toBeHidden();await expect(page.locator('[data-negocio-menu]')).toBeVisible();
+   expect(await page.locator('#contenido').evaluate(node=>parseFloat(getComputedStyle(node).paddingBottom))).toBeLessThanOrEqual(32);
+   await shot(page,'navegador-inicio','390');
+   await page.locator('[data-negocio-menu]').click();await expect(page.locator('[data-negocio-menu-abierto]')).toBeVisible();
+  }finally{await f.cleanup();}
+ });
+
  test('The home with nothing pending says so',async({page})=>{
   await page.setViewportSize({width:390,height:844});const f=await ownerFixture(page.context(),label('calma'));
   try{await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(page.locator('[data-pro-hoy-vacio]')).toContainText('Hoy no tiene pendientes',{timeout:120000});await settled(page);await shot(page,'inicio-sin-pendientes','390');}finally{await f.cleanup();}
@@ -108,6 +138,7 @@ test.describe('the panel',()=>{
 
  test('A member sees in the menu and in the bar only what its role opens',async({page,browser})=>{
   const f=await ownerFixture(page.context(),label('rol')),db=regressionAdminClient(),person=await createDisposableAccount({prefix:'rol-miembro'}),context=await browser.newContext({baseURL:origin}),other=await context.newPage();
+  await asApp(context);
   try{
    await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',person.id).throwOnError();await login(context,person);
    await db.from('pro_company_members').insert({owner_id:f.owner.id,member_user_id:person.id,member_name:'Persona del equipo',member_email:person.email,role:'member'}).throwOnError();

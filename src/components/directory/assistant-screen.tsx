@@ -1,7 +1,6 @@
 "use client";
 
 import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
-import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -22,6 +21,7 @@ import { escribirHistorial, leerHistorial as leerConversaciones, type Conversaci
 import {
   ASSISTANT_COPY,
   AssistantMessageBubble,
+  Escribiendo,
   localizedDestination,
   useAssistantChat,
   type ChatMessage, mensajeDelFlujo } from "@/components/landing/ai-concierge";
@@ -220,7 +220,7 @@ function AssistantScreenContent() {
             )}
           </div>
         ) : (
-          <div className="space-y-5 px-4 py-5">
+          <div className="space-y-4 px-4 py-5">
             {messages.map((m, i) => (
               <AssistantMessageBubble key={`${m.role}-${i}`} message={m} index={i} copy={copy} lang={lang} nativeApp={nativeApp}
                 suggestingIndex={suggestingIndex} onNavigate={navegar} onSuggest={suggestService}
@@ -228,19 +228,15 @@ function AssistantScreenContent() {
                 onEdit={(index) => { const texto = editCard(index); if (texto) { setBorrador(texto.slice(0, MENSAJE_MAX)); inputRef.current?.focus(); } }} />
             ))}
             {mostrarCotizar && (
-              <div className="ml-11 max-w-[82%]">
+              <div className="ml-10 pr-3">
                 <button type="button" data-assistant-quote onClick={() => navegar(hrefCotizar)}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#009FD9] px-4 text-sm font-extrabold text-white hover:bg-[#008fca] active:scale-[0.99]">
+                  className="ccr-boton-tactil inline-flex min-h-10 max-w-full items-center gap-2 rounded-full bg-[#009FD9] px-4 text-left text-[13.5px] font-extrabold text-white hover:bg-[#008fca] active:scale-[0.99]">
                   <ClipboardList className="h-4 w-4" />{t.cotizar}
                 </button>
                 <p className="mt-1.5 text-xs text-[#5b6b80]">{t.cotizarAyuda}</p>
               </div>
             )}
-            {loading && (
-              <div className="inline-flex items-center gap-2 rounded-[22px] rounded-bl-md border border-[#dbe7f0] bg-white px-4 py-3 text-sm font-semibold text-[#607693]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#009FD9]" /><TextoDeEspera texto={copy.thinking} flujo={espera} lang={lang} />
-              </div>
-            )}
+            {loading && <Escribiendo texto={copy.thinking} flujo={espera} lang={lang} />}
           </div>
         )}
       </div>

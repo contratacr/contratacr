@@ -18,7 +18,7 @@ export function dashboardBootstrapKey(userId: string) {
   return `dashboard:bootstrap:${userId}`;
 }
 
-async function loadDashboardBootstrap(userId: string, force = false) {
+export async function loadDashboardBootstrap(userId: string, force = false) {
   return loadDashboardCache<DashboardBootstrap>(
     dashboardBootstrapKey(userId),
     async () => {

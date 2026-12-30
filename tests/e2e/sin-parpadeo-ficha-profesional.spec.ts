@@ -10,14 +10,15 @@ const FICHA = "/profesionales/redes-bahia-988428c7a0";
 test("@seeded la fila de pestañas no cambia después de cargar", async ({ page, request }) => {
   // Lo que pinta el servidor tiene que ser ya la lista completa.
   const html = await (await request.get(FICHA)).text();
-  const delServidor = [...html.matchAll(/role="tab"[^>]*>([^<]{2,40})</g)].map((m) => m[1]);
+  // Una sola página (dueño, 2026-12-10): la fila es la barra de secciones, con botones en vez de pestañas.
+  const delServidor = [...html.matchAll(/<button[^>]*(?:role="tab"|data-spy-tab="([^"]+)")[^>]*>/g)].map((m) => m[1] ?? m[0]);
   expect(delServidor.length, "el servidor tiene que pintar todas las pestañas").toBeGreaterThan(5);
 
   await page.goto(FICHA);
-  await expect(page.getByRole("tab", { name: "Servicios", exact: true })).toBeVisible();
+  await expect(page.locator('[data-spy-tab], [role="tab"]').filter({ hasText: "Servicios", visible: true }).first()).toBeVisible();
   const tira: string[] = [];
   for (let i = 0; i < 20; i++) {
-    tira.push(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[role=tab]")].filter((t) => t.getClientRects().length > 0 && getComputedStyle(t).visibility !== "hidden").map((t) => t.innerText.trim()).join(",")));
+    tira.push(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-spy-tab], [role=tab]")].filter((t) => t.getClientRects().length > 0 && getComputedStyle(t).visibility !== "hidden").map((t) => t.dataset.spyTab ?? t.innerText.trim()).join(",")));
     await page.waitForTimeout(90);
   }
   // Next streaming can retain a hidden S:* segment beside the live tree.
