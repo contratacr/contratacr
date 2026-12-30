@@ -98302,11 +98302,11 @@
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 746,
+          "line": 747,
           "title": "\"keyboard open: the message box sits right above it, in the browser and in the app\""
         },
         {
-          "line": 747,
+          "line": 748,
           "title": "!isMobileProject(testInfo)"
         }
       ]
@@ -98964,19 +98964,19 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 81,
+          "line": 84,
           "title": "`@seeded the top bar answers after windows, sheets and coming back (${modo})`"
         },
         {
-          "line": 82,
+          "line": 85,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 146,
+          "line": 149,
           "title": "\"@seeded a tap on the menu button that produces no click is repeated by the page\""
         },
         {
-          "line": 147,
+          "line": 150,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -100436,11 +100436,11 @@
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 622,
+          "line": 625,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 623,
+          "line": 626,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -101007,28 +101007,32 @@
       "file": "tests/e2e/filtros-cierran-con-atras.spec.ts",
       "cases": [
         {
-          "line": 30,
+          "line": 31,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 35,
+          "line": 36,
           "title": "`${seccion}: back closes the filters and keeps what was chosen`"
         },
         {
-          "line": 69,
+          "line": 70,
           "title": "\"reloading with the sheet open keeps the filter and leaves nothing behind\""
         },
         {
-          "line": 75,
+          "line": 76,
           "title": "!elegida"
         },
         {
-          "line": 83,
+          "line": 84,
           "title": "\"back before the filtered results arrive: the sheet closes and the filter still applies\""
         },
         {
-          "line": 90,
+          "line": 91,
           "title": "true"
+        },
+        {
+          "line": 103,
+          "title": "\"«Más cercanos» without permission: the notice sits below the order, clear of its line\""
         }
       ]
     },
