@@ -35,7 +35,7 @@ import {cobraMasDeNoche,pideColgar} from '@/lib/asistente/del-pedido';
 import {IGUAL,comoLeDecia,elegirRespuesta,enVezDeRepetir,esDelTrabajo,preguntaDelTrabajo,esFlojo,esVerificada,porRegla,reglaDeMas,textoVerificado,vieneAlCaso} from '@/lib/asistente/elegir-respuesta';
 import {cuentaAlgo,esPregunta} from '@/lib/asistente/es-pregunta';
 import {VERIFICADAS} from '@/lib/asistente/respuestas-verificadas';
-import {conCantidadCorregida,deLaCasa,loQueQueda,notaEscolar} from '@/lib/asistente/de-la-casa';
+import {conCantidadCorregida,deLaCasa,ivaSoloEnLaObra,loQueQueda,notaEscolar} from '@/lib/asistente/de-la-casa';
 import {noEsDelUso,pareceDelUso,pideQueDecir,usoDeLaApp} from '@/lib/asistente/uso-de-la-app';
 import {DE_MI_NEGOCIO_PRO,elegirPantalla,esDelPerfil,esPantalla,pantallaPorRegla,siguePantalla,textoDePantalla} from '@/lib/asistente/pantallas-de-la-app';
 import {conOtraCantidad,conSusPalabras,esOtraCuenta,loContado,PIDE_MENSAJE,pidioIncluir} from '@/lib/asistente/dato-del-trabajo';
@@ -101,7 +101,7 @@ import {sinOficioPrestado} from '@/lib/asistente/oficio-prestado';
 import {pideSubirNivel,sinFormulaCruda,sinSubirNivel} from '@/lib/asistente/nivel-dicho';
 import {permiso} from '@/lib/asistente/permisos';
 import {arancel,requisitos} from '@/lib/asistente/arancel';
-import {textoFinal,pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
+import {contratoDeAlquiler,textoFinal,pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
 import {aTiempo,PLAZO_MS} from '@/lib/asistente/a-tiempo';
 import {avisoSinPoner,conLoDeAntes,esDeAntes,sinPoner,textoDado} from '@/lib/asistente/lo-ultimo';
 import {conPrecioNuevo,decirDictada,leerContada,leerDictada} from '@/lib/asistente/cotizacion-dictada';
@@ -816,7 +816,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    console.log('[asistente] propose',JSON.stringify({path:'pantalla',id}));return Response.json({replies:[{kind:'answer',text:ya?comoLeDecia(v.texto,l):v.texto,...(v.ruta&&v.ir?{href:`${prefijoDeIdioma(l)}${v.ruta}`,ctaLabel:v.ir}:{followUps:masOpciones(copia)})}],group:'general'},{headers});
   };
   const deSuNegocio=DIR_ENABLED&&contexto==='publico'&&!!user&&!!temaDeDueno(String(raw.text??''))&&(pareceDelUso(String(raw.text??''))||usoDeLaApp(String(raw.text??'')))&&(await susNegocios(user.id)).negocios.length>0,/* With their business known, the button goes to the screen of that business (mi-negocio.ts). */deUnaPantalla=!deSuNegocio&&contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)&&!contextoDeApertura(raw.context).slug&&/* A paper or a sum on screen: it is about that. */!aLaVista(larga.findLast(h=>h.role==='assistant')?.content??'')&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio),/* The rules cost nothing and go with the order off too (round 124); choosing from the list takes a model. */pantallas=modeloPrimero()&&deUnaPantalla;
-  if(deUnaPantalla&&!noEsDelUso(String(raw.text??''))){const ultima=larga.findLast(h=>h.role==='assistant')?.content??'',id=siguePantalla(String(raw.text??''),larga.filter(h=>h.role==='assistant').slice(-2).map(h=>h.content))??pantallaPorRegla(String(raw.text??''),esDelPerfil(ultima)),r=id?dePantalla(id,true):null;if(r)return r;}
+  if(deUnaPantalla&&!noEsDelUso(String(raw.text??''))){const ultima=larga.findLast(h=>h.role==='assistant')?.content??'',id=siguePantalla(String(raw.text??''),larga.filter(h=>h.role==='assistant').slice(-2).map(h=>h.content))??pantallaPorRegla(String(raw.text??''),esDelPerfil(ultima)),/* With the order off, the screens of a business already have their answers, with the button to theirs. */suya=!modeloPrimero()&&!!temaDeDueno(String(raw.text??''))&&(!!user||/^(?:app_negocio|app_responder_resena|neg_|res_)/.test(id??'')),r=id&&!suya?dePantalla(id,true):null;if(r)return r;}
   // The model answers, with the whole chat, and the code checks it (modelo-primero.ts). Off unless ASISTENTE_ORDEN=modelo. Danger went before; what the app
   // knows for sure (a search that is clear, a published price, the site, a button, a place for the list on screen) is not of the model, and costs no call.
   if(modeloPrimero()&&contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)&&/* Until when the marchamo is paid: the date is verified, and the model said it had none (round 116). */!/^(?=.*\bmarchamo\b)(?=.*\b(?:cuando|hasta que (?:dia|fecha)|fecha limite|vence|deadline|due|when|last day)\b)/.test(fold(String(raw.text??'')))&&/* How much the aguinaldo of their helper is: the law says it, and the model did not. */!/^(?=.*\baguinaldo\b)(?=.*\b(?:cuanto se (?:le )?(?:paga|da)|cuanto le (?:toca|pago|doy|corresponde))\b)/.test(fold(String(raw.text??'')))){
@@ -870,9 +870,10 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const crudo=String(raw.text??''),todo=[...(dicho.todo??[]).slice(-11),crudo],ultima=larga.findLast(h=>h.role==='assistant')?.content??'',sigue=esOtroEscrito(ultima)||esDeAntes(ultima)&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio);
    /* With no model: a message told in English, a reference letter or a receipt, in pieces (recado-y-carta.ts). */
    const aMano=recadoEnIngles(todo,locale)??cartaDeReferencia(todo,locale)??renuncia(todo,locale)??constancia(todo,locale)??recibo(todo,locale);
-   if(aMano||valeLeerEscrito(todo,sigue)&&!(pideCifra(crudo)&&valeLeerla(todo))){dicho.leyoCarta=true;
+   if(aMano||!sigue&&!!contratoDeAlquiler(crudo,locale)||valeLeerEscrito(todo,sigue)&&!(pideCifra(crudo)&&valeLeerla(todo))){dicho.leyoCarta=true;
     const run=await modeloDeFlujo(req)(),x=run?await escritoDe(todo,locale,run,modelEnv,sigue,enPalabras(ctx.today.date),sigue?textoDado(ultima)??'':''):null,texto=x?.tipo==='otro'?decirEscrito(x,locale,!nombraPapel(todo)||larga.slice(-7).some(h=>h.role==='assistant'&&esOtroEscrito(h.content))):null;/* What was written by code is not replaced by the empty form. */if(!x&&!aMano)dicho.sinCarta=escritoSinModelo(todo,locale,sigue);
     /* No model, or it did not answer: what can be put together from their words. All of it is rebuilt, so a name put right is not something lost. */if(!x&&aMano){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano'}));return Response.json({replies:[{kind:'answer',text:aMano,followUps:masOpciones(copia)}],group:'general'},{headers});}
+    /* A draft of a contract to rent, with its gaps: never the tool of cover letters nor a search. */if(!x&&dicho.sinCarta&&/(?:Entre \[nombre de quien alquila|Between \[name of the owner)/.test(dicho.sinCarta)){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:dicho.sinCarta,followUps:masOpciones(copia)}],group:'general'},{headers});}
     // The reading did not come and there was a text: that one, with what is missing from it (lo-ultimo.ts).
     const deAntes=!x&&sigue?conLoDeAntes(ultimoDicho(raw.history),crudo,locale):null;if(deAntes){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'otro_escrito',modelo:false,clave:'de_antes'}));return Response.json({replies:[{kind:'answer',text:deAntes,followUps:masOpciones(copia)}],group:'general'},{headers});}
     // The reading did not come: two lines for the boss are not lost for that, and never «I cannot help with that».
@@ -924,6 +925,8 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    else if(g?.clave==='genCadaCuanto'&&process.env.ASISTENTE_CONSULTA?.trim()!=='off')sinDato=g;
    else if(g){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'general',clave:g.clave}));return Response.json({replies:[enGeneral(g,copia,locale)],group:'general'},{headers});}
   }
+  // «The VAT only on the labor»: it was put on all of it (de-la-casa.ts, round 124).
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()){const t=ivaSoloEnLaObra(losDeLaCuenta(),locale);if(t){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'cuenta_en_el_texto',que:'iva_en_la_obra'}));return Response.json({replies:[{kind:'answer',text:t,followUps:masOpciones(copia)}],group:'general'},{headers});}}
   // The change, a tip between people, what one of them already put: with every number in its place, no model is asked (cuenta-en-el-texto.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
    const losSuyos=sinLoQuePoneElCliente(losDeLaCuenta()),delTexto=cuentaEnElTexto(losSuyos,locale),texto=delTexto??cuentaCorta(losSuyos,locale);if(texto){dicho.sigue=true;/* Every number has its place: it is not held against what the first model said. */if(!delTexto)dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'cuenta_en_el_texto'}));return Response.json({replies:[texto.endsWith('?')?{kind:'question',text:texto,chips:[]}:{kind:'answer',text:texto,followUps:masOpciones(copia)}],group:'general'},{headers});}

@@ -7166,6 +7166,17 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En modo sencillo salen menos guías y dicen "Trabajos" y "Cobros y pagos", como el menú.
 - [ ] En inglés, el menú, las cabeceras, los avisos y las guías no muestran textos en español.
 
+### Asistente: ronda 124 (2026-12-30)
+
+- [ ] Con el orden apagado y encendido: "cómo comparto mi perfil" y luego "y en whatsapp?"; "can i hide my profile for a while" y luego "will i lose my reviews": contestan eso, con su botón cuando lo hay.
+- [ ] Con un negocio en la cuenta, "cómo cambio el horario de mi negocio" y "cómo contesto las reseñas de mi negocio": el botón abre ese negocio.
+- [ ] "gano 420 mil al mes, como hago un presupuesto" y "pago 150 de alquiler y 60 de prestamo": quedan ₡210.000, y no ofrece una cotización.
+- [ ] "12 horas de soldadura a 6500", "materiales 47800", "el iva solo en la mano de obra": ₡135.940. Con "me dieron 30 mil adelantado, cuanto falta": ₡105.940.
+- [ ] "cómo le explico sumar 1/3 + 1/4": 7/12, con los pasos.
+- [ ] "35 personas a 4200", "transporte 15000", "y ahora son 42 personas": ₡191.400.
+- [ ] "how do i find a plumber on here" y "can i see reviews before i contact them": dice dónde se leen, no cómo dejar una.
+- [ ] Carta de renuncia sin decir la fecha: no sale la de hoy como último día.
+
 ### Asistente: ronda 123 (2026-12-29)
 
 - [ ] Cotización con "pintura $200 y mano de obra 80000 colones": da los dos totales aparte y pide el tipo de cambio. Con "a 500" da ₡180.000, y "con IVA" da ₡203.400.

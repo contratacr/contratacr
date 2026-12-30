@@ -2730,3 +2730,45 @@ Antes `dd7dc2d5`. 22 conversaciones nuevas (`charlas/ronda123-2026-12-29.json`) 
 - Pasar una cotización del modelo de solo dólares a colones todavía muestra botones generales y no el de Cotizaciones.
 - "Póngame uno para practicar" después de una pregunta de porcentajes no da un ejercicio.
 - Sin navegador ni cuenta iniciada.
+
+## Ronda 124, uso de la app con el orden apagado, reserva no vista y recomendación (2026-12-30)
+
+Antes `51c56dc2`. 32 conversaciones nuevas (`charlas/ronda124-2026-12-30.json`) y 24 de reserva (`-reserva`, 10 en inglés, escritas por otro agente sin ver el código), las dos guardadas en `b111b79e` antes de corregir. Sin fuentes de precios. Neuronas de la ronda: 9 992 de 10 000 (una corrida con tope de 45 gastó 101, porque las llamadas en curso se cuentan al terminar). Las últimas correcciones se hicieron sin modelo.
+
+### Qué se hizo
+- Las respuestas ya comprobadas sobre cómo se usa la app salen por regla también con el orden apagado. Las de la página de un negocio quedan como estaban, con el botón a la de esa persona. Con el orden encendido, además, se elige de la lista con el modelo, como antes.
+- `de-la-casa.ts`, por código: lo que queda del salario (antes sumaba los gastos al salario), "son 35 personas" y "eran 7.5 horas, no 6" sobre la cantidad anterior, IVA solo en la mano de obra (antes lo ponía sobre todo), suma y resta de dos fracciones con sus pasos, comida cocinada en la refri, qué preguntar al final de una entrevista, constancia para la escuela.
+- Currículum: el nombre dicho con "me llamo" o "name is", y más formas de pedir el texto ("otra vez completo", "write it out", "can you give me the final text now").
+- Escritos: "Mr." ya no parte la frase; la fecha de hoy no sale como último día si nadie la dijo; un monto corregido entra en el texto anterior cuando el modelo no contesta; el contrato de alquiler sin modelo da un borrador con espacios y no la herramienta de carta.
+- "¿Puedo ver reseñas antes?" ya no contesta cómo dejar una, y "¿cómo aplico?" dice cómo se postula.
+
+### Medición (lectores aparte, sin saber cuál era cuál, de 1 a 5)
+Encendido frente a apagado, mismo código y mismas condiciones; todas las conversaciones:
+
+| Conversaciones | Apagado | Encendido | Con 1 o 2 | Con algo inventado |
+|---|---|---|---|---|
+| Nuevas, antes (32) | 2,53 | 4,28 | 17 / 1 | 2 / 0 |
+| Nuevas, después (32) | 3,66 | 4,78 | 5 / 0 | 0 / 0 |
+| Reserva, antes (24) | 2,63 | 4,13 | 10 / 1 | 4 / 2 |
+| Reserva, después (24) | 2,46 | 4,21 | 13 / 1 | 4 / 2 |
+
+- **Antes y después no se comparan con esa tabla cuando está apagado.** La corrida que va primero espera al modelo y pierde respuestas por tiempo; la que va después las lee de lo guardado. En nuevas eso favorece al "después" y en reserva al "antes". Es probable que tablas de rondas anteriores hechas en ese orden tengan lo mismo; no se revisó.
+- Repetido con lo guardado para las dos, hasta donde alcanzaron las neuronas: nuevas apagado 2,79 a 3,42 (19 conversaciones); nuevas encendido 4,31 a 4,73 (26); reserva encendido 4,13 a 4,21 (24, solo dos cambian). Reserva apagado: solo 5 conversaciones, no alcanza para decir nada.
+- O sea: las primeras correcciones mejoran lo que ya se había visto y casi nada de lo no visto. La diferencia entre encendido y apagado sí se mantiene en las cuatro filas.
+- "Después" es `a27ed236`. Lo que mostró la reserva se corrigió luego, con pruebas y a la vista, sin volver a calificar ni pasar por el modelo. La reserva ya no cuenta como no vista.
+- Charlas anteriores sin modelo (5 650 conversaciones, 16 620 turnos): cambian 66 turnos con el orden apagado y 19 encendido.
+- Pruebas: 1 900 del asistente bien, sin cambiar ninguna anterior; `tsc`, `text:check`, `lint:i18n` y el almacenamiento del navegador bien. La suite completa atrapó siete fallas de estas correcciones (sobre todo, el dueño perdía el botón a su negocio); corregidas.
+- Tamaño: los archivos cambiados crecen unos 9 KiB comprimidos, así que el Worker aux quedaría cerca de 4 558 de 4 800. Es una estimación, no la compilación completa del Worker aux.
+
+### Recomendación
+Encender `ASISTENTE_ORDEN` la noche del 30-dic. Lo que puede empeorar o seguir mal:
+- Con 5 mensajes por minuto para el primer modelo, en un minuto cargado el resto contesta como apagado, y una misma conversación puede pasar de un documento completo a una respuesta floja.
+- El primer modelo todavía supone alguna cosa (puso "colocación" a una cerámica) y a veces dice que no sabe algo de la app.
+- "Factura para X" puede poner a X como quien la emite, y no dice que aquí no se hacen facturas.
+- Tarda más por respuesta (mediana de 1,9 s en la ronda 120; no se midió de nuevo).
+
+### Abierto
+- Apagado, currículums y cotizaciones siguen saliendo en un párrafo o solo con la cuenta.
+- Si pagan doble un feriado: apagado no contesta. Falta una respuesta con fuente oficial.
+- La comida en la refri (3 a 4 días) sale de una búsqueda que cita al USDA; la página oficial no abrió.
+- Sin navegador ni cuenta iniciada. En la próxima ronda, correr "antes" y "después" los dos con lo guardado.
