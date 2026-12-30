@@ -7294,3 +7294,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] iPhone, Safari: con una página abierta durante una publicación, tocar "Iniciar sesión". Si falta un archivo, la página se recupera y el ingreso queda activo.
 - [ ] Teléfono, con el directorio encendido: abrir un perfil desde "Ver reseñas". La pestaña marcada es "Reseñas", no "Casos de éxito".
 - [ ] Teléfono: el final de un perfil cuya última sección es CV deja 90 px vacíos sobre los botones; la regla es de 16 a 40. Pendiente de decidir.
+
+## Ojo de la contraseña en el teléfono (30-dic)
+
+- Con el teclado abierto, tocar el ojo muestra u oculta la contraseña y el teclado sigue abierto. Probar en ingresar, crear cuenta y cambiar contraseña.
