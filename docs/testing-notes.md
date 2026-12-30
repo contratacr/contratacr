@@ -32,6 +32,15 @@ Apagado: nada cambia hasta encender `RESERVATIONS_D1_WRITE` (`docs/infra/reserva
 - [ ] Llenar una hora: la siguiente persona ve que ya no hay campo.
 - [ ] Con otra cuenta o en otro teléfono, esa reserva no se ve ni se decide.
 - [ ] Cancelar desde el enlace y la lista de espera siguen igual.
+## Asistente, ronda 128: montos correctos (2026-12-30)
+
+- [ ] "Quote: lumber $640, labor $900", luego "make the labor 850" y "total?": $1,490, no $2,390.
+- [ ] "Cotizar una fiesta: animador 60 mil, inflable 45 mil, algodón de azúcar 25 mil", luego "el inflable no lo quieren" y "cuánto queda en total": 85.000.
+- [ ] "Cotización: cambiar llavín 18 mil", luego "para otro cliente: portón 240 mil y control 15 mil" y "cuánto es": 255.000, sin el llavín.
+- [ ] "Recibo para Ana Ejemplo cédula 1 1111 1111 por 45 mil de clases": la cédula sale como cédula y el monto es 45.000.
+- [ ] "Carta de cobro para Mario Inventado, me debe 145 mil desde el 3 de noviembre": sale la carta, no la herramienta Cotizaciones.
+- [ ] "Cuánto cobra un abogado por una consulta": sigue saliendo el mínimo oficial con su fuente y su nota de timbres.
+
 ## Asistente, ronda 127: igual, pero más rápido (2026-12-30)
 
 Nada debe verse distinto. Detalle en `docs/asistente/rondas.md`.

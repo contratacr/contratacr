@@ -74,6 +74,15 @@ test('opening the tool is still only that, and what they pay to others is not a 
  assert.doesNotMatch(await di(['Make a quote for John Sample, two doors at 25000 each'],'en'),/50,000/,o);
  assert.doesNotMatch(await di(['me cobraron la limpieza del sillon 27mil','y el colchon 18mil']),/Esta es la cuenta/,o);
 }));
+test('found with the talks kept apart: who does not want a line, the next client, half of a payment told in words, and «abono» of a garden',()=>dice([
+ ['es',['ocupo cotizar una fiesta: animador 60 mil, inflable 45 mil, algodón de azúcar 25 mil','el inflable no lo quieren','cuánto queda en total'],/Total: ₡85\.000/,/130\.000/],
+ ['en',['quote: haircut 12, color 45, blow dry 15, all dollars','she doesnt want the color','whats the total'],/Total: \$27/,/72/],
+ ['es',['cotización: cambiar llavín 18 mil','para otro cliente: portón eléctrico 240 mil y control 15 mil','cuánto es este último'],/₡255\.000/,/273\.000/],
+ ['en',['quote for Mr. Sample: gutters 60000 colones and roof patch 95000 colones','new customer, Ms. Demo: painting 120000 colones','total for her'],/₡120,000/,/275,000/],
+ ['en',['materials $210 and labor $300, they pay 40% now and the rest when i finish. how much is each'],/\$204[\s\S]*\$306/],
+ ['es',['pintar dos cuartos a 45 mil cada uno','quite uno','total'],/₡45\.000/],
+ ['es',['trabajo de jardín 48 mil, abono 12 mil'],/₡60\.000/,/Adelanto|36\.000/],
+]));
 /* Last: a route with a model takes the place of the one with none. */
 const conModelo=(t,ia)=>con('1',async()=>(await charlaLocal(await rutaLocal({guiada:true,ia:async()=>({choices:[{message:{content:ia}}],usage:{}})}),t,'es')).at(-1));
 test('a false total of the model does not go out, and a true one is not touched',async()=>{

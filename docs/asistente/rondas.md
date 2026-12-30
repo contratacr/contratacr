@@ -2885,3 +2885,53 @@ Con 120 mensajes largos de conversaciones guardadas, la mediana baja de unos 22 
 ### Abierto
 - Falta ver el tiempo en GitHub. La mejora se midió solo en esta Mac.
 - El peso está en las reglas y los textos, no en código repetido: quedan unos 22 KB repetidos sin comprimir en todo lo revisado. Para bajar de verdad habría que sacar datos o reglas del Worker.
+
+## Ronda 128, montos y datos falsos (2026-12-30)
+
+Antes `3f16af94`. Cero llamadas a Workers AI: las respuestas malas del modelo se inventaron en la prueba. Tema: cotizaciones, facturas simples, recibos, cobros y cartas con plata.
+
+### Qué se arregló
+- `cuenta-exacta.ts` (nuevo): antes de contestar, vuelve a leer toda la cuenta de la charla, pieza por pieza. Si una pieza no se entiende, no da total. Si la respuesta traía otro total, sale el correcto, lo haya escrito el modelo o el código.
+- Causas que cubre: un precio o cantidad corregido que se sumaba como renglón nuevo; un renglón quitado que seguía en el total; el cliente siguiente sumado con el anterior; teléfono, cédula, fecha, hora o año leídos como monto; adelanto, saldo, pagos por partes, descuento de un solo renglón, por metro, hora o día, y dos monedas sin tipo de cambio.
+- "Cincuenta rojos", "2 y medio millones" y "two and a half million" se leen como montos.
+- Recibo: cédula, teléfono y fecha van como tales. Carta de cobro: ya no manda a Cotizaciones; sale con el monto y desde cuándo.
+- `price-guides/official.ts` y `officials.json`: el asistente cargaba la guía de precios completa, con todas sus fuentes, solo para las tarifas oficiales. Ahora carga una lista pequeña que escribe el mismo `build-price-guides.mjs`. Una prueba compara trabajo por trabajo con la guía completa.
+
+### Primera tanda: 60 conversaciones, con lo esperado escrito antes
+| | Apagado | Encendido |
+|---|---|---|
+| Antes | 30 bien, 5 con monto falso | 28 bien, 3 con monto falso |
+| Después | 53 bien, 0 falsos | 53 bien, 0 falsos |
+
+Las 7 que faltan (m02, m12, m14, m30, m31, m41, m60) son una cotización en un solo mensaje, sin pedir el total: solo se abre la herramienta, como exige `solo_guia.test.mjs`. Una versión intermedia daba 59, pero rompía esa regla.
+
+### Segunda tanda: 30 nuevas, con el código congelado en `0142f9e1`
+| | Apagado | Encendido |
+|---|---|---|
+| Antes | 20 bien, 5 falsos | 18 bien, 4 falsos |
+| Después | 23 bien, 5 falsos | 23 bien, 4 falsos |
+
+- Generaliza menos que la primera. El calificador automático marcaba mal r08 y r18; esos se corrigieron leyéndolos, en las dos versiones.
+- r08 empeoró: "trabajo de jardín 48 mil, abono 12 mil" tomaba el abono como adelanto. Antes sumaba bien.
+- Los otros falsos ya existían: "el inflable no lo quieren", "she doesnt want the color", "para otro cliente: …" y "new customer, Ms. Demo".
+- Lector ciego (otro agente, A y B al azar, sin saber qué se esperaba), sobre esa misma versión: antes 3,43, después 3,82 de 5. Encendido 3,37 a 3,83; apagado 3,50 a 3,80. Subieron 12 de 60, bajó r08 en los dos órdenes.
+
+### Después de medir
+Las causas de esos fallos se corrigieron en un segundo cambio. Las 30 quedan bien, pero esa nota ya no vale como tanda aparte: el código se tocó después de verlas. Tampoco la leyó el lector.
+
+### Conversaciones guardadas
+- 17 046 turnos en 5 816 conversaciones, con cada orden. Los primeros cambios de cada conversación son 187 (172 distintos) y los que siguen por arrastre, 136. Se leyeron uno por uno; el segundo cambio no movió ninguno.
+- Casi todos dan la cuenta donde antes se mandaba a la herramienta o no se podía, o agregan "Con eso, la cuenta va en…" al dictado.
+- Corrigen totales falsos: tinte y corte 67.000 a 42.000, empanadas 28.800 a 30.600, "2 more hours" de 14 a 164 pendientes.
+- Quedan peor o igual de mal unos pocos: "me adelante la mitad" y "client pays half now" pueden terminar en "no pude agregar eso"; "el mae ya me debía 40000" pasa de la herramienta a "No le entendí".
+
+### Comprobaciones
+- Tamaño: la lectura nueva pesa unos 13 KB comprimidos y la guía pequeña ahorra unos 22. La ruta sola, armada con esbuild, queda unos 8 KB comprimidos más liviana que antes. Es una estimación; no se compiló el Worker auxiliar.
+- 1 933 pruebas del asistente (el inventario va dentro) y las 23 de guías de precios, sin aflojar ninguna; `tsc`, `text:check`, `lint:i18n` y `security:smoke` bien.
+- `verify-display-quotes.mjs` no corrió: esta Mac no tiene el programa `rg`.
+- Tiempo de `modelo-primero.test.mjs`, la prueba de 60 ms, alternando antes y después. Cuatro pares con el código congelado: 384,8 a 384,0 ms de promedio. Tres pares tras el segundo cambio: 384,8 a 387,4. Los últimos cuatro, con la Mac ocupada, no sirven para decidir: 470 a 488, con saltos de 100 ms entre corridas iguales.
+
+### Abierto
+- Nada de esto se probó con el modelo real ni en test.
+- Una charla que llega cortada no se vuelve a leer completa.
+- Hace falta una tercera tanda nueva para medir el segundo cambio.
