@@ -7,6 +7,7 @@ import { UUID, validSession, type CoreSession, type Signed } from "./session";
 import { fingerprint, Store, type Host, type Value } from "./store";
 import { nameOf } from "./command";
 import { dropHandovers } from "./handover";
+import { dropCrew } from "./crewtalk";
 import * as reminders from "./reminders";
 import { dropMessages } from "./messages";
 import { dropLead } from "./opportunity";
@@ -73,6 +74,7 @@ export class Core {
     const before = store.one<{ hash: string; result: string }>("select hash, result from receipts where person = ? and id = ?", person, id);
     if (before) {
       if (before.hash !== hash) refuse("22023", "Action id reused");
+      command.again?.(ctx, args);
       return { ok: true, value: { ...(JSON.parse(before.result) as object), replayed: true }, repeated: true };
     }
     const value = command.run(ctx, args);
@@ -128,7 +130,7 @@ export class Core {
       for (const table of ["members", "receipts", "notices", "notice_settings", "notice_channels", "notice_extras"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
       // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) { dropLead(this.store, this.host.now(), "request", id); dropMessages(this.store, this.host.now(), id); }
-      dropHandovers(this.store, this.host.now(), person);
+      dropHandovers(this.store, this.host.now(), person); dropCrew({ store: this.store, now: this.host.now() }, person);
       this.store.run("delete from requests where client = ?", person);
       this.store.run("delete from job_invites where accepted_by = ?", person);
       this.store.run("delete from link_consents where client = ?", person);

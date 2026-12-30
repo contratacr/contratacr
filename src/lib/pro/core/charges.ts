@@ -2,6 +2,7 @@ import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, cents, day, isObject, isPlain, isRevision, isText, omit, only, uuid } from "./input";
 import { jobOf } from "./jobs";
+import { mayStandAgain } from "./billed";
 import { mayRestore } from "./plans";
 import { fiscalOf } from "./client-fiscal";
 import { accountOf, appliedId, entryOf, FISCAL, lastFirst, markIn, matches, METHODS, MOST_CENTS, owedOf, receivedIn, receiverOf, record, saidOf, say, usedOf, voidOf, type Entry } from "./ledger";
@@ -134,7 +135,7 @@ function shelved(ctx: Context, args: Args): Charge {
   only(args, ["id", "managementRevision", "revision"], "Invalid charge action"); const c = chargeOf(ctx, args.id) ?? refuse("22023", "Charge unavailable");
   return c.revision === args.revision && c.shelf_revision === args.managementRevision ? c : refuse("40001", "Charge changed");
 }
-function shelve(ctx: Context, args: Args, archived: 0 | 1) { const c = shelved(ctx, args); if (!archived && c.archived) mayRestore(ctx, c.id); ctx.store.run("update charges set archived = ?, shelf_revision = shelf_revision + 1 where id = ?", archived, c.id); return { id: c.id }; }
+function shelve(ctx: Context, args: Args, archived: 0 | 1) { const c = shelved(ctx, args); if (!archived && c.archived) { mayRestore(ctx, c.id); mayStandAgain(ctx, c.id); } ctx.store.run("update charges set archived = ?, shelf_revision = shelf_revision + 1 where id = ?", archived, c.id); return { id: c.id }; }
 
 // ---- Which payment covers it
 /** The payments that can cover a charge: those of its job, or those of its client that are of no job. */

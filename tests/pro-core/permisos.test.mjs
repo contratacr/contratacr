@@ -62,9 +62,9 @@ test("whoever must not, cannot: every command, by everybody else, and nothing is
     "a session with a piece missing": (k) => change(good(owner, k), (x) => { delete x.session.owner.banned; }), "no session": (k) => change(good(owner, k), (x) => { x.session = null; }),
   };
   for (const [command, route] of Object.entries(routes)) for (const [name, ask] of Object.entries(intruders)) {
-    const asked = ask(command); if (command === "team.authorize") asked.args = { method: "POST", path: "/api/pro/lead-center" }; if (command === "team.may") asked.args = { capability: "read", path: "/api/lugar/fotos" };
+    const asked = ask(command); if (command === "team.authorize") asked.args = { method: "POST", path: "/api/pro/lead-center" }; if (command === "team.may") asked.args = { capability: "read", path: "/api/lugar/fotos" }; if (command === "crewtalk.inbox") asked.args = { status: "all" }; if (["crew.action", "crewtalk.marked"].includes(command)) asked.args = { actionId: uid() };
     const a = await of.ask(asked), where = `${command} by ${name}`;
-    if (route === "question" && a.ok) assert.ok(a.value === null || a.value.allowed === false, where);
+    if (route === "question" && a.ok) assert.ok(a.value === null || a.value.allowed === false || a.value.items?.length === 0, where);
     // What a public profile shows anybody sees, and whoever has a link answers it; without a link that opens something, nothing is written (below). Whoever asks a business for something needs only their account, and has nothing here.
     else if (route === "public" || route === "link") assert.ok(a.ok || a.code === "42501" || a.code === "22023", where);
     else if (route === "client" && !["closed account", "deleted owner", "suspended owner", "an old session", "a session from later", "no session", "the owner of another in the session", "a session with a piece missing", "a business that is not of this object"].includes(name)) assert.ok(a.ok ? a.value.items?.length === 0 : ["42501", "22023", "P0002"].includes(a.code), `${where}: ${JSON.stringify(a)}`);

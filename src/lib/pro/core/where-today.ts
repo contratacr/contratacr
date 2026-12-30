@@ -26,7 +26,7 @@ async function known<T>(sql: string, ...values: unknown[]): Promise<Known<T>> {
 const MOST_BUSINESSES = 30;
 export const businessesOf = (person: string) => known<{ owner: string }>(`select owner from pro_index where person = ?1 and kind = 'member' and live = 1${there()} order by place limit ?2`, person, MOST_BUSINESSES);
 /** What somebody asked for or was given. */
-export type Kind = "request" | "quote" | "given";
+export type Kind = "request" | "quote" | "given" | "crew";
 export const businessOf = (kind: Kind, key: string, person: string) => known<{ owner: string }>(`select owner from pro_index where kind = ?1 and key = ?2 and person = ?3 and live = 1${there()} limit 1`, kind, key, person);
 /** Whose a quote is, for the server itself: whoever asks this has already been answered by that business. */
 export const businessOfQuote = (key: string) => known<{ owner: string }>(`select owner from pro_index where kind = 'quote' and key = ?1 and live = 1${there()} limit 1`, key);

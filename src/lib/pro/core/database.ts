@@ -2,6 +2,8 @@ import { askCore } from "./client";
 import { INVITES } from "./database-invites";
 import { BUDGETS } from "./database-budget";
 import { PLANS } from "./database-plans";
+import { CREW, planned } from "./database-crew";
+import { REPEATED } from "./database-repeated";
 import { LISTS } from "./database-lists";
 import { CONTACTS } from "./database-contacts";
 import { NOTICES } from "./database-notices";
@@ -28,7 +30,7 @@ const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
   ...LISTS,
-  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...FILE_VERSIONS, ...INVITES, ...PLANS, ...BUDGETS,
+  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...FILE_VERSIONS, ...INVITES, ...PLANS, ...BUDGETS, ...REPEATED, ...CREW,
   // Clients.
   pro_client_fiscal_read: async ({ ask }, p) => orNull(await ask("client_fiscal.read", { clientId: p.p_client })),
   pro_client_fiscal_save: async ({ ask }, p) => told(await ask("client_fiscal.save", { clientId: p.p_client, revision: p.p_revision, receiver: p.p_receiver })),
@@ -88,9 +90,8 @@ const RPC: Record<string, Rpc> = {
   pro_work_tasks_read: async ({ ask }, p) => orNull(await (p.p_task ? ask("jobtasks.read", { workId: p.p_work, taskId: p.p_task }) : ask("jobtasks.list", given({ workId: p.p_work, status: p.p_status, after: p.p_after, archived: p.p_archived })))),
   pro_work_tasks_mutate: change(prefixed("jobtasks", "create", "update", "complete", "reopen", "archive", "restore")),
   // Nobody is given a single job in the object: whoever works in the business works in all of it.
-  pro_work_task_assignees: async ({ ask }, p) => orNull(await ask("agenda.item", { id: p.p_work }), () => ({ workId: p.p_work, members: [], others: [], assignments: {} })),
-  pro_work_schedule_read: async ({ ask }, p) => { if (p.p_grant) return no(); const args = given({ workId: p.p_work, after: p.p_after }); return orNull(await (p.p_options ? ask("schedule.options", { ...args, q: p.p_query }) : ask("schedule.read", args))); },
-  pro_work_milestones_read: async ({ ask }, p) => (p.p_grant ? no() : orNull(await ask("milestones.list", given({ workId: p.p_work, status: p.p_status, after: p.p_after })))),
+  pro_work_schedule_read: async (work, p) => { const { ask } = work; if (p.p_grant) return planned(work, p.p_grant, p.p_options ? "options" : "schedule", given({ after: p.p_after, ...(p.p_options ? { q: p.p_query } : {}) })); const args = given({ workId: p.p_work, after: p.p_after }); return orNull(await (p.p_options ? ask("schedule.options", { ...args, q: p.p_query }) : ask("schedule.read", args))); },
+  pro_work_milestones_read: async (work, p) => (p.p_grant ? planned(work, p.p_grant, "milestones", given({ status: p.p_status, after: p.p_after })) : orNull(await work.ask("milestones.list", given({ workId: p.p_work, status: p.p_status, after: p.p_after })))),
   pro_work_schedule_mutate: change({ phase_save: "phases.save", phase_archive: "phases.archive", task_plan: "schedule.plan", task_clear: "schedule.clear" }),
   pro_work_milestones_mutate: change({ milestone_save: "milestones.save", milestone_archive: "milestones.archive", milestone_restore: "milestones.restore" }),
   pro_work_schedule_action_v2_read: async ({ ask }, p) => orNull(await ask("receipts.read", { id: p.p_action }), (v) => (/^(phases|schedule|milestones)\./.test(v.command as string) && (v.args as Json).workId === p.p_work ? v.result : null)),
@@ -113,14 +114,14 @@ const RPC: Record<string, Rpc> = {
 
   // Hours, costs and what is bought.
   pro_time_read: async ({ ask }, p) => orNull(await ask("hours.read", { workId: p.p_work, from: p.p_from, to: p.p_to })),
-  pro_time_people: async ({ owner, today }) => {
-    const r = await today.from("profiles").select("full_name").eq("id", owner).maybeSingle();
-    return r.error ? no() : yes(r.data ? [{ grantId: null, name: (r.data.full_name as string | null)?.trim() || "Propietario", self: true }] : []);
+  pro_time_people: async ({ ask, owner, today }, p) => {
+    const [r, crew] = await Promise.all([today.from("profiles").select("full_name").eq("id", owner).maybeSingle(), ask("crew.people", { workId: p.p_work })]); if (r.error || !crew.ok) return r.error || crew.ok ? no() : told(crew);
+    return yes(r.data ? [{ grantId: null, name: (r.data.full_name as string | null)?.trim() || "Propietario", self: true }, ...(crew.value as { people: Json[] }).people] : []);
   },
   // The clock of each person is the one of work-timers; the one of before, of the whole account, is not in the object.
   pro_time_mutate_person: async (work, p) => {
     const { personGrantId, ...v } = input(p.p_input);
-    return personGrantId ? no() : change({ manual: "hours.add", void: "hours.void", activity_save: "activities.save", activity_archive: "activities.archive", activity_restore: "activities.restore" })(work, { p_input: v });
+    return personGrantId && v.action !== "manual" ? no() : change({ manual: "hours.add", void: "hours.void", activity_save: "activities.save", activity_archive: "activities.archive", activity_restore: "activities.restore" })(work, { p_input: personGrantId ? { ...v, personGrantId } : v });
   },
   pro_time_report_read: async ({ ask }, p) => told(await ask("hours.report", p.p_filters as Json)),
   pro_work_timer_read: async ({ ask }) => told(await ask("timers.read")),

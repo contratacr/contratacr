@@ -49,8 +49,7 @@ export async function readBusiness(db: Db, owner: string): Promise<Tables | null
 async function elsewhere(db: Db, owner: string): Promise<string[]> {
   const found = await some(Object.entries(ELSEWHERE), async ([name, what]) => {
     for (const c of ["owner_id", "user_id"]) {
-      // The charges of an installment travel with their plan (transfer.ts); the others of this table stay.
-      const all = db.from(name).select(c).eq(c, owner), { data, error } = await (name === "pro_invoice_billing_items" ? all.neq("source_type", "installment") : all).limit(1);
+      const { data, error } = await db.from(name).select(c).eq(c, owner).limit(1);
       if (!error) return data?.length ? what : null;
       if (error.code !== "42703") throw new Error(`${name}: ${error.code || "unavailable"}`);
     }

@@ -1,6 +1,7 @@
 import type { Command } from "./command";
 import { appointments } from "./appointments";
 import { budgets } from "./budget";
+import { billing } from "./billing";
 import { budgetExtras } from "./budget-extras";
 import { charges } from "./charges";
 import { clientFiscal } from "./client-fiscal";
@@ -30,6 +31,10 @@ import { origins } from "./origins";
 import { overview } from "./overview";
 import { pipeline, privateStages } from "./pipeline";
 import { plans } from "./plans";
+import { crew } from "./crew";
+import { crewtalk } from "./crewtalk";
+import { punchlist } from "./punchlist";
+import { templates } from "./templates";
 import { quoteJobs } from "./quote-jobs";
 import { quoteVersions } from "./quote-versions";
 import { quotes } from "./quotes";
@@ -41,6 +46,6 @@ import { time } from "./time";
 import { tracking } from "./tracking";
 import { work } from "./work";
 
-const ALL: Record<string, Command> = { ...team, ...clients, ...clientFiscal, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...quickQuote, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders, ...handover, ...jobquotes, ...jobinvites, ...plans, ...budgets, ...budgetExtras, ...privateLeads, ...privateStages, ...leadQuotes, ...inbox, ...home, ...taskdetail, ...fileversions };
+const ALL: Record<string, Command> = { ...team, ...crew, ...crewtalk, ...clients, ...clientFiscal, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...quickQuote, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders, ...handover, ...jobquotes, ...jobinvites, ...plans, ...budgets, ...budgetExtras, ...privateLeads, ...privateStages, ...leadQuotes, ...inbox, ...home, ...taskdetail, ...fileversions, ...billing, ...punchlist, ...templates };
 /** Everything a business can be asked. A command without its `route` does not compile, and tests/pro-core asks each one as somebody else. */
 export const COMMANDS: Readonly<Record<string, Command>> = Object.freeze({ ...ALL, ...receipts((name) => (Object.hasOwn(ALL, name) ? ALL[name] : undefined)) });

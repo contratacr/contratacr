@@ -3,6 +3,7 @@ import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, cents, day, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, type Job } from "./jobs";
+import { billedIn, expenseNotBilled, lineNotBilled } from "./billed";
 import { accountOf } from "./ledger";
 import { within } from "./opportunity";
 import { dayInCostaRica, iso, token } from "./store";
@@ -43,6 +44,7 @@ export function addTime(ctx: Context, job: Job, id: string, on: string, minutes:
   return id;
 }
 export function voidTime(ctx: Context, line: Line, reason: string, id: string = crypto.randomUUID()): void {
+  lineNotBilled(ctx, line.id);
   write(ctx, { id, job_id: line.job_id, kind: "time_void", day: dayInCostaRica(ctx.now), minutes: line.minutes, hourly_cents: line.hourly_cents, amount_cents: line.amount_cents, note: reason, reversal_id: line.id });
 }
 export const costsMoved = (ctx: Context) => advance(ctx, "costs");
@@ -89,6 +91,7 @@ const detailsOf = (ctx: Context, id: string) => ctx.store.one<Details>("select *
 function describe(ctx: Context, id: string, args: Args, whole = false): void {
   if (!SAID.some((k) => k in args)) return; const d = detailsOf(ctx, id)!, old = whole ? { billable: false, paymentMethod: null, vatRateBps: null, category: null } : { billable: d.billable === 1, paymentMethod: d.payment_method, vatRateBps: d.vat_rate_bps, category: d.category }, { billable, paymentMethod, vatRateBps, category } = { ...old, ...Object.fromEntries(SAID.filter((k) => k in args).map((k) => [k, args[k]])) } as Record<string, unknown>;
   const one = (v: unknown, all: unknown[]) => v === null || all.includes(v); if (typeof billable !== "boolean" || !one(paymentMethod, PAID_BY) || !one(vatRateBps, RATES) || !one(category, KINDS)) refuse("22023", "Invalid expense metadata");
+  if (billable !== (d.billable === 1) || vatRateBps !== d.vat_rate_bps) expenseNotBilled(ctx, id);
   ctx.store.run("update expense_details set billable = ?, payment_method = ?, vat_rate_bps = ?, category = ? where expense_id = ?", billable ? 1 : 0, paymentMethod as string | null, vatRateBps as number | null, category as string | null, id);
 }
 const metaOut = (id: string, d: Details) => ({ expenseId: id, ref: d.ref, taxable: d.taxable === 1, revision: d.revision });
@@ -96,7 +99,7 @@ function expenseOut(ctx: Context, e: Expense) {
   const paid = paidOf(ctx, e.id), d = detailsOf(ctx, e.id)!, rate = d.vat_rate_bps, net = rate === null ? null : Number((BigInt(e.amount_cents) * BigInt(20_000) + BigInt(10_000 + rate)) / BigInt(2 * (10_000 + rate)));
   const r = ctx.store.one<Receipt>("select * from expense_receipts where expense_id = ? and archived = 0", e.id);
   return { id: e.id, supplierId: e.supplier_id, supplierName: e.supplier_name, date: e.day, dueDate: e.due, currency: "CRC", concept: e.concept, amountCents: e.amount_cents, paidCents: paid, balanceCents: e.amount_cents - paid, status: paid === 0 ? "pending" : paid === e.amount_cents ? "paid" : "partial", workId: e.job_id,
-    billable: d.billable === 1, paymentMethod: d.payment_method, vatRateBps: rate, category: d.category, netCents: net, vatCents: net === null ? null : e.amount_cents - net, invoicedDraftId: null, receipt: r ? { id: r.id, name: r.name, mimeType: r.mime, sizeBytes: r.size, createdAt: iso(r.created_at) } : null };
+    billable: d.billable === 1, paymentMethod: d.payment_method, vatRateBps: rate, category: d.category, netCents: net, vatCents: net === null ? null : e.amount_cents - net, invoicedDraftId: billedIn(ctx, "expense", e.id), receipt: r ? { id: r.id, name: r.name, mimeType: r.mime, sizeBytes: r.size, createdAt: iso(r.created_at) } : null };
 }
 const supplierOut = (s: Supplier) => ({ id: s.id, name: s.name, identification: s.identification, email: s.email, phone: s.phone, archived: s.archived === 1 });
 function putExpense(ctx: Context, v: { id: string; supplierId: unknown; date: string; dueDate: string | null; concept: unknown; amountCents: unknown }): Expense {
@@ -106,6 +109,7 @@ function putExpense(ctx: Context, v: { id: string; supplierId: unknown; date: st
   if (before && (amount < paidOf(ctx, v.id) || store.one("select 1 x from expense_payments where expense_id = ? and day < ?", v.id, v.date))) refuse("22023", "Expense below payments or invalid date");
   // The name stays as it was when it was bought.
   const row = { supplier_id: s.id, supplier_name: before?.supplier_id === s.id ? before.supplier_name : s.name, day: v.date, due: v.dueDate, concept, amount_cents: amount };
+  if (before && (before.amount_cents !== amount || before.day !== v.date || before.concept !== concept)) expenseNotBilled(ctx, v.id);
   if (before) store.run(`update expenses set ${Object.keys(row).map((k) => `${k} = ?`).join(", ")} where id = ?`, ...Object.values(row), v.id);
   else {
     store.insert("expenses", { id: v.id, ...row, created_at: now }); const n = Number(store.meta("expense_refs") ?? 0) + 1;
@@ -174,7 +178,7 @@ export const costs = commands({
     return done(ctx);
   } },
   "costs.unlink_expense": { write: true, route: COSTED, run(ctx, args) {
-    const job = open(ctx, args, ["entryId", "reason"]), reason = reasonOf(args.reason), l = standingLine(ctx, job, args.entryId, "expense"), e = expenseOf(ctx, l.expense_id!)!;
+    const job = open(ctx, args, ["entryId", "reason"]), reason = reasonOf(args.reason), l = standingLine(ctx, job, args.entryId, "expense"), e = expenseOf(ctx, l.expense_id!)!; expenseNotBilled(ctx, e.id);
     write(ctx, { id: ctx.id, job_id: job.id, kind: "expense_unlink", day: dayInCostaRica(ctx.now), amount_cents: e.amount_cents, note: reason, expense_id: e.id, supplier_name: e.supplier_name, reversal_id: l.id });
     ctx.store.run("update expenses set job_id = null, line_id = null where id = ?", e.id);
     return done(ctx);

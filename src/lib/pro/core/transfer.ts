@@ -225,9 +225,9 @@ same("job_costs", "pro_work_cost_requests", USER, "id*=made replaces_id=replaced
 Object.assign(TABLES.get("pro_work_cost_requests")!.kinds, { made: "x", replaced: "x" });
 same("activities", "pro_time_activities", OWNER, "id* name rate_cents cost_cents billable:b archived:b revision");
 same("time_entries", "pro_time_entries", OWNER, "id* job_id=work_id activity_id minutes day=recorded_on billable:b rate_cents cost_cents note line_id=cost_entry_id revision created_at:m", {
-  only: (r) => r.status !== "discarded", needs: [(r) => (r.status === "stopped" ? null : "still running"), ofJob, of("pro_time_activities", "activity_id"), of("pro_work_cost_entries", "cost_entry_id")], more: (_, { owner }) => ({ person: owner, person_name: "" }), extra: () => ({ source: "manual", status: "stopped" }),
+  only: (r) => r.status !== "discarded", needs: [(r) => (r.status === "stopped" ? null : "still running"), ofJob, of("pro_time_activities", "activity_id"), of("pro_work_cost_entries", "cost_entry_id")], more: (_, { owner }) => ({ person: owner, person_name: "", crew_id: null }), extra: () => ({ source: "manual", status: "stopped" }),
 });
-same("time_entries", "pro_time_entry_people", OWNER, "id*=entry_id person_name=name", { needs: [of("pro_time_entries", "entry_id")], where: (r) => r.person_name !== "" });
+same("time_entries", "pro_time_entry_people", OWNER, "id*=entry_id person_name=name crew_id=grant_id", { needs: [of("pro_time_entries", "entry_id")], where: (r) => r.person_name !== "", more: (r, all) => { const g = r.grant_id ? all.rows("pro_team_grants").find((x) => x.id === r.grant_id) : undefined; return (g ? { person: str(g.member_user_id) } : {}) as Row; } });
 same("timers", "pro_work_timers", OWNER, "id* person=person_id person_name job_id=work_id activity_id billable:b note status started_at:m stopped_at:m entry_id=time_entry_id revision", { needs: [ofJob, of("pro_time_activities", "activity_id"), of("pro_time_entries", "time_entry_id")] });
 const FILE = "pro_work_files";
 same("files", FILE, OWNER, "id* entity_id=work_id name mime=mime_type size=size_bytes sha256 object_key=object_path created_at:m", { is: { entity: "job" }, needs: [ofJob], more: () => ({ purpose: "file", deleted_at: null }) });
@@ -432,12 +432,11 @@ same("plan_acceptances", "pro_payment_plan_acceptances", OWNER, "plan_id* revisi
 same("plan_history", "pro_payment_plan_history", OWNER, "action_id* actor*=actor_id plan_id job_id=work_id action revision at:m", { needs: [ofPlan], order: "id", extra: () => ({ after_state: {} }) });
 same("plan_reminders", "pro_payment_plan_reminders", OWNER, "id* plan_id revision seq job_id=work_id kind channel status due=due_date pending_cents days_overdue created_at:m sent_at:m provider_ref", { needs: [ofPlan], at: (r) => finely(str(r.created_at)) });
 same("plan_client_notices", "pro_client_installment_notices", OWNER, "plan_id* revision*=plan_revision seq* due*=due_date action* client*=recipient_id request_id created_at:m", { needs: [ofPlan, ofRequest] });
-/** Which charge is of which installment: the only hours and expenses already charged that the object has. It counts while its charge is not put away. */
-table("pro_invoice_billing_items", USER, ["draft_id", "item_number", "source_type"], { active: "" }, { only: (r) => r.source_type === "installment" });
-same("plan_charges", "pro_invoice_billing_items", USER, "charge_id*=draft_id job_id=work_id source_key amount_cents description", {
-  db: { source_type: "installment", item_number: 1 }, needs: [ofCharge, ofJob], only: (r) => r.source_type === "installment",
-  also: (r, all) => ({ active: all.rows("charges").find((c) => c.id === r.charge_id)?.archived !== 1 }),
-});
+/** Which charge asks for what: an installment, or a part of the job, its hours and its expenses. It counts while its charge is not put away. */
+const BILLED = "pro_invoice_billing_items", stands = (r: Raw, all: All) => ({ active: all.rows("charges").find((c) => c.id === r.charge_id)?.archived !== 1 });
+table(BILLED, USER, ["draft_id", "item_number", "source_type"], { active: "" }, { needs: [ofCharge, ofJob] });
+same("plan_charges", BILLED, USER, "charge_id*=draft_id job_id=work_id source_key amount_cents description", { db: { source_type: "installment", item_number: 1 }, also: stands });
+for (const type of ["estimate_line", "agreement", "time", "expense"]) same("charge_items", BILLED, USER, "charge_id*=draft_id n*=item_number job_id=work_id source_key percent_bps amount_cents description", { is: { type }, db: { source_type: type }, also: stands });
 
 // ---- What is kept of each client besides who they are
 const FIELD = "pro_contact_field_defs", ofClient = of("pro_clients", "client_id");
@@ -483,6 +482,32 @@ same("file_comment_events", "pro_work_file_comment_history", OWNER, "comment_id*
 same("file_purges", "pro_file_purge_receipts", OWNER, "id*=action_id job_id=work_id files=purged_files folders=purged_folders kept=kept_files bytes=bytes_freed items:j at:m", { only: (r) => r.scope === "work" && r.mode === "expired", extra: () => ({ scope: "work", mode: "expired", input_hash: "0".repeat(32) }) });
 for (const subject of ["folder", "file"]) past(`job_${subject}_order`, "pro_work_file_organizer_history", "subject_id", { before: "before_row", after: "after_row" }, { db: { subject } });
 
+// ---- What is left to finish in a job, and the lists of tasks that are used again
+const PUNCH = "pro_work_punch_items";
+same("punch_items", PUNCH, OWNER, "task_id* job_id*=work_id photo_file_id photo_required:b revision created_at:m updated_at:m", { needs: [ofTask(), of(FILE, "photo_file_id")] });
+past("punch_item", "pro_work_punch_history", "task_id", { before: "before_item", after: "after_item" }, { needs: [on(PUNCH, (r) => [r.task_id, r.work_id])] });
+same("task_templates", "pro_task_templates", OWNER, "id* name notes revision archived:b");
+const ofTemplate = of("pro_task_templates", "template_id");
+same("task_template_rows", "pro_task_template_rows", OWNER, "template_id* id* position title details assignee due_offset", { needs: [ofTemplate] });
+same("task_template_tags", "pro_task_template_tags", OWNER, "template_id* tag*", { needs: [ofTemplate], more: (r) => ({ key: str(r.tag).toLowerCase() }) });
+
+// ---- The people of only one job, what they do and what is said about a task with them
+const CREW = "pro_team_grants", CREW_TALK = "pro_team_task_comments", CREW_FILE = "pro_team_task_files", ofComment = of(CREW_TALK, "comment_id");
+same("crew", CREW, OWNER, "id* job_id=work_id person=member_user_id name=member_name role active:b revision invite_id=source_invite_id created_at:m updated_at:m", { needs: [ofJob] });
+same("crew_invites", "pro_team_invites", OWNER, "id* job_id=work_id email=recipient_email role code_hash=token_sha256 status revision created_at:m expires_at:m accepted_by crew_id=grant_id accept_id=accept_action_id", { needs: [ofJob] });
+same("crew_events", "pro_team_events", OWNER, "id* job_id=work_id person=actor_id person_name=actor_name action_id action task_id title crew_id=grant_id role before=before_projected:j after=after_projected:j at:m", { needs: [ofJob] });
+same("crew_notes", "pro_team_comments", OWNER, "id* job_id=work_id person=actor_id person_name=actor_name body=text at:m", { needs: [ofJob] });
+same("task_crew", "pro_team_task_assignments", OWNER, "task_id* crew_id=grant_id invite_id=source_invite_id name=display_name updated_at:m", { needs: [ofTask()], extra: (r, all) => jobOfTask(r, all) });
+same("crew_comments", CREW_TALK, OWNER, "id* task_id person=actor_id person_name=actor_name body=text at:m", { needs: [ofTask()], extra: (r, all) => jobOfTask(r, all) });
+same("crew_mentions", "pro_team_task_mentions", OWNER, "comment_id* person*=recipient_id name crew_id=recipient_grant_id invite_id=recipient_source_invite_id", { needs: [ofComment], extra: (r, all) => { const task = all.rows("crew_comments").find((c) => c.id === r.comment_id)?.task_id; return { task_id: task, ...jobOfTask({ task_id: task }, all) }; } });
+same("crew_notices", "pro_team_task_notices", OWNER, "id* person=recipient_id comment_id job_id=work_id task_id actor=actor_id actor_name crew_id=recipient_grant_id invite_id=recipient_source_invite_id open_crew_id=open_grant_id task_title service created_at:m read_at:m", { needs: [ofComment] });
+same("files", CREW_FILE, OWNER, "id* entity_id=task_id name mime=mime_type size=size_bytes sha256 object_key=object_path created_at:m", { is: { entity: "crew" }, needs: [ofTask()], more: () => ({ purpose: "file", deleted_at: null }) });
+same("crew_files", CREW_FILE, OWNER, "file_id*=id job_id=work_id person=actor_id person_name=actor_name crew_id=grant_id invite_id=source_invite_id source_name raw_sha256 ready:b", { more: () => ({ revision: 0 }) });
+same("crew_files", "pro_team_task_file_meta", OWNER, "file_id* shown_name=display_name trashed_at:m revision changed_at=updated_at:m", { needs: [of(CREW_FILE, "file_id")], where: (r) => Number(r.revision) > 0, also: (r) => ({ trashed: r.trashed_at !== null }) });
+TABLES.get("pro_team_task_file_meta")!.kinds.trashed = "";
+same("crew_file_events", "pro_team_task_file_meta_history", OWNER, "file_id* id*=action_id person=actor_id action before=before_value:j after=after_value:j at:m", { needs: [of(CREW_FILE, "file_id")] });
+same("job_managers", "pro_project_managers", OWNER, "job_id*=work_id person*=member_user_id name=member_name", { needs: [ofJob] });
+
 // ---- What is handed over when a job is finished
 const PHOTO = "pro_work_delivery_photos";
 same("handover_drafts", "pro_work_delivery_drafts", OWNER, "job_id*=work_id revision content:j note=internal_note updated_at:m", { needs: [ofJob] });
@@ -503,12 +528,12 @@ same("job_invites", "pro_work_client_invitations", OWNER, "id* job_id=work_id co
 same("link_consents", "pro_work_client_link_consents", OWNER, "version_id*=publication_id client=client_user_id at:m request_id", { needs: [ofVersion], more: () => ({ client_name: "" }) });
 
 /** Of those, what somebody of outside, or its own route, may still write with the business in its object, and that changes jobs, customers or payments in the database: those rows would be lost. */
-export const WRITES_BEHIND = new Set(["contracts", "credit notes", "changes of a job", "selections", "allowances", "purchase orders", "bids", "people of only one job", "forms", "old quotes"]);
+export const WRITES_BEHIND = new Set(["contracts", "credit notes", "changes of a job", "selections", "allowances", "purchase orders", "bids", "forms", "old quotes"]);
 export const ELSEWHERE: Record<string, string> = {
-  pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job", pro_work_punch_items: "pending items of a job",
-  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids", pro_team_grants: "people of only one job",
+  pro_contracts: "contracts", pro_credits: "credit notes", pro_products: "products", pro_daily_logs: "daily logs", pro_work_updates: "updates of a job", pro_work_changes: "changes of a job",
+  pro_work_selection_items: "selections", pro_work_allowances: "allowances", pro_purchase_orders: "purchase orders", pro_bid_packages: "bids",
   pro_payable_bills: "bills to pay", pro_work_file_comment_mentions: "mentions in what is said of a file", pro_work_file_comparisons: "comparisons of files", pro_file_annotations: "notes on files", pro_client_presentations: "the presentation of a job for its client", pro_company_files: "files of the business", pro_mood_boards: "boards", pro_floor_plans: "plans", pro_meetings: "meetings",
-  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_invoice_billing_items: "hours and expenses already charged", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person", pro_manual_lead_quotes: "quotes of the public tool made from an opportunity",
+  pro_contact_forms: "forms", pro_service_packages: "packages of services", pro_einvoice_documents: "tax documents", pro_legacy_quotes: "old quotes", pro_time_activity_members: "rates of a person", pro_manual_lead_quotes: "quotes of the public tool made from an opportunity",
 };
 
 // ---- Going
@@ -594,7 +619,7 @@ function literal(kind: Kind, v: unknown): string {
 }
 /** The tables where a new row says also of whom it is in another column, and how the database calls it. */
 const JOB_OF: Record<string, (r: Raw, all: ObjectTables) => unknown> = {
-  pro_work_task_history: (r, all) => all.job_tasks?.find((t) => t.id === r.task_id)?.job_id, pro_project_note_history: (r, all) => all.job_notes?.find((n) => n.id === r.note_id)?.job_id,
+  pro_work_task_history: (r, all) => all.job_tasks?.find((t) => t.id === r.task_id)?.job_id, pro_work_punch_history: (r, all) => all.job_tasks?.find((t) => t.id === r.task_id)?.job_id, pro_project_note_history: (r, all) => all.job_notes?.find((n) => n.id === r.note_id)?.job_id,
 };
 /** Its last change says when it was made, and the screens compare both: one that changed in the object keeps that hour as the object counts it. */
 const finer = new Set(["pro_lead_center_records"]);

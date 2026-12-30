@@ -1,3 +1,4 @@
+import { byParts } from "./billed";
 import { direct } from "./charges";
 import { announce, commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
@@ -30,7 +31,7 @@ export function mayRestore(ctx: Context, charge: string): void {
   const c = ctx.store.one<{ job_id: string; source_key: string }>("select job_id, source_key from plan_charges where charge_id = ?", charge); if (!c) return;
   const [plan, n] = c.source_key.split(":"), p = planOf(ctx, plan);
   if (!p || p.job_id !== c.job_id || p.status !== "active" || p.revision !== Number(n)) refuse("23505", "Installment no longer in the current plan");
-  if (billed(ctx, c.source_key)) refuse("23505", "Installment already billed");
+  if (billed(ctx, c.source_key)) refuse("23505", "Installment already billed"); if (byParts(ctx, c.job_id)) refuse("23505", "Job already billed by another method");
 }
 
 /** Payments of a job written after the plan started, without the ones that were taken back. */
@@ -236,7 +237,7 @@ export const plans = commands({
     const { job, plan } = going(ctx, args, ["seq", "language"]); if (!active(ctx, job)) bad("Inactive job");
     const { seq, language } = args; if (!isRevision(seq) || seq > 99 || (language !== "es" && language !== "en")) return bad("Invalid installment");
     const items = itemsOf(ctx, plan.id, plan.revision), it = items.find((i) => i.seq === seq) ?? bad("Invalid installment"), key = `${plan.id}:${plan.revision}:${seq}`, en = language === "en";
-    if (billed(ctx, key)) refuse("23505", "Installment already billed");
+    if (billed(ctx, key)) refuse("23505", "Installment already billed"); if (byParts(ctx, job.id)) refuse("23505", "Job already billed by another method");
     const due = itemOut(ctx, job.id, it).dueDate, short = (v: string, most: number) => [...v].slice(0, most).join(""), count = items.filter((i) => i.kind === "installment").length;
     const label = `${short(job.service, 120)} — ${it.kind === "down" ? (en ? "Down payment" : "Prima") : `${en ? "Installment" : "Cuota"} ${seq}${en ? " of " : " de "}${count}`}${due === null ? "" : `${en ? " · due " : " · vence "}${due}`}`;
     const price = `${Math.floor(it.amount_cents / 100)}${it.amount_cents % 100 ? `.${String(it.amount_cents % 100).padStart(2, "0").replace(/0$/, "")}` : ""}`;
