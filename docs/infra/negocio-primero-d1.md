@@ -1,0 +1,72 @@
+# Crear, corregir y reclamar un negocio, primero en D1
+
+Fecha: 2026-12-30. Escrito y probado en local. **Nada aplicado ni encendido.** Sigue a `datos-de-contacto.md` (la base cifrada) y a `escrituras-d1.md` (el patrón de las demás áreas).
+
+## 1. Qué hace
+
+Estas escrituras llevan teléfono, correo o documentos, y eso no puede quedar en `contratacr-datos`. Por eso se guardan primero en la **base cifrada** (`contratacr-contacto`): la llamada entera, cerrada con `CONTACT_KEYS`.
+
+1. Lo que las copias dicen que está claramente permitido se cierra y se guarda en `sealed_writes`.
+2. En la misma solicitud se manda a Supabase, que decide con la misma función de siempre (`dir_first_apply`, 955). Si contesta, la persona recibe esa respuesta y la fila se borra.
+3. Si Supabase no contesta en 6 segundos, la fila espera y la persona recibe la misma respuesta que siempre. Cada minuto se vuelve a mandar.
+4. Si Supabase la rechaza después, la persona recibe un aviso en su campana, una sola vez y sin el dato de contacto.
+
+Todo lo dudoso va a Supabase como siempre, y esa es la que contesta.
+
+| Parte | Variable | Interruptor (`contact_state`) | Qué cubre |
+|---|---|---|---|
+| Negocios | `BUSINESS_D1_WRITE` | `first:places` | "Crear mi negocio", "Agregar mi empresa", y el teléfono, la web, el correo y la dirección en "Mi negocio" |
+
+El interruptor vale `0`, `compare` o `1`, y cuenta de inmediato. En `compare` guarda Supabase, como siempre, y se anota si D1 habría dicho lo mismo: `…_same`; `…_db_no`, D1 lo habría aceptado y Supabase no; `…_d1_no`, al revés, y eso habría ido a Supabase sin perder nada.
+
+## 2. Reglas
+
+- **Quién:** la persona de la sesión. Va dentro del cierre: una fila pasada a otra cuenta no abre. Supabase vuelve a revisar el permiso y que la cuenta siga abierta.
+- **Repetir no duplica:** la fila es de la persona y su acción; en Supabase responde el recibo de siempre. Con la misma acción y otro contenido, se rechaza.
+- **Orden:** lo que espera de un negocio se manda antes que cualquier otro cambio suyo: contacto de otro administrador, horario, servicios o código. Si no se puede, "intente de nuevo" y no se escribe nada. Lo que espera pide la revisión que conocía: nunca pisa algo más nuevo.
+- **Quién lo ve:** solo quien lo guardó. Su negocio nuevo sale como borrador y su formulario con lo último. A los demás no les cambia nada.
+- **Cuenta eliminada:** lo que esperaba se borra con ella, también con todo apagado, y una solicitud atrasada ya no guarda (`p_until`, 20 segundos).
+- **Fuera del cierre** solo queda quién, qué negocio y cuándo. Nunca un resumen del contenido, del que se podría sacar un teléfono. Los registros no llevan el detalle.
+
+**No pasa por aquí:** enviar o revisar el código por mensaje, la descripción (ya es de `ficha`), y lo que decide el equipo.
+
+**Límite:** hacen falta copias recientes (diez minutos). En una caída más larga de Supabase, o si antes falló un cambio de los que van por el camino de siempre, crear o corregir vuelve a decir "intente de nuevo"; lo ya aceptado sigue esperando.
+
+## 3. Encender en test
+
+Necesita la base cifrada ya puesta (`datos-de-contacto.md`: base, llave y `CONTACT_D1=1`) y las copias `negocio`, `reclamos`, `colas` y `avisos`.
+
+1. Publicar el código. No cambia nada.
+2. Supabase: **955**. No enciende nada.
+3. La base cifrada: **0004** (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
+4. `BUSINESS_D1_WRITE=1` en `D1_SWITCHES`, y publicar. Con el interruptor en `0`, todo sigue igual.
+5. Comparar:
+
+```
+d1c() { npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc --command "$1"; }
+d1c "update contact_state set v='compare' where k='first:places'"
+node scripts/cambio/uso-real-en-test.mjs --env=<archivo> --areas=negocios
+```
+
+6. Con 10 iguales o más y ninguna distinta: `d1c "update contact_state set v='1' where k='first:places'"`, y correr el guion otra vez.
+
+`d1_no` puede subir por una persona que crea un negocio después de contestar "No es ninguno": siempre va a Supabase. No impide encender, pero se mira.
+
+Qué espera: `d1c "select part,refused,count(*) n,min(at) desde,max(tries) intentos from sealed_writes group by 1,2"`.
+
+## 4. Volver
+
+- **De inmediato:** `update contact_state set v='0' where k like 'first:%'`. Lo siguiente va a Supabase, después de lo que esperaba de ese negocio. Lo demás sale solo, cada minuto.
+- **La variable** pasa a `0`, no se quita, hasta que `sealed_writes` esté vacía: con ella vacía, quien espera deja de ver lo suyo, aunque igual se manda.
+- **No quitar `CONTACT_D1=1` ni `CONTACT_KEYS`** con filas en espera: solo están ahí.
+- **SQL:** con la tabla vacía, `docs/infra/rollback/955_first_apply.sql` y `docs/infra/rollback/d1_contacto_0004_sealed_writes.sql`.
+
+## 5. Producción
+
+La base cifrada **no existe en producción**, y `contact-d1-binding.mjs` se niega fuera de test. Estas partes van en la noche 15 (`encender-en-produccion-por-noches.md`), después de crear esa base.
+
+## 6. Pruebas
+
+`node --test tests/direct-chat/negocio-primero-d1.test.mjs` (12): las rutas y el SQL reales en memoria. Las mismas respuestas y las mismas filas con todo apagado, en `0`, comparando y encendido; otra cuenta no puede; repetir y dos toques a la vez; respuesta perdida; rechazo tardío; volver con algo en espera; cuenta eliminada; sin base, llave, tabla ni 955. La 955 se aplicó además en una copia de la base local.
+
+**Sin comprobar:** nada alojado; las pantallas en un teléfono.

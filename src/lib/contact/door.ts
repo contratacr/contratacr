@@ -168,4 +168,6 @@ export async function forgetPerson(env:ContactEnv,person:string,now=Date.now()):
  const db=env.CONTACTO_D1;if(!db)return;
  await db.batch([db.prepare('insert into contact_gone(owner,at) values(?1,?2) on conflict(owner) do nothing').bind(person,now),
   db.prepare('delete from contacts where owner=?1').bind(person),db.prepare('delete from contact_reads where owner=?1 or reader=?1').bind(person)]);
+ // What waited to be sent (first.ts), where its migration is.
+ await db.prepare('delete from sealed_writes where actor=?1').bind(person).run().catch(e=>{if(!/no such table/i.test(String(e)))throw e;});
 }

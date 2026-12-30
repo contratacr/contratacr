@@ -5,6 +5,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Crear o corregir un negocio, primero en Cloudflare (2026-12-30)
+
+Apagado: nada cambia hasta encender `BUSINESS_D1_WRITE` (`docs/infra/negocio-primero-d1.md`).
+
+- [ ] Crear un negocio, tocar dos veces el botón: queda uno solo, en "Mi negocio", pendiente de verificación.
+- [ ] Un nombre que ya existe en el mismo cantón sigue mostrando la lista de parecidos.
+- [ ] Corregir teléfono, correo, web y dirección, y volver a abrir: sale lo último. Después, corregir el horario.
+- [ ] Con otra cuenta, no se ve ni se corrige ese negocio.
+- [ ] Volver el interruptor a `0` a mitad de la prueba: lo guardado sigue ahí.
+
 ## Mi negocio: Proyectos y demás secciones (2026-12-29)
 
 - [ ] Ningún control queda debajo del robot: al llegar al final de cualquier sección queda espacio libre.

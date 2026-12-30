@@ -1,0 +1,20 @@
+-- What a person saved with contact details in it and Supabase does not have yet (docs/infra/negocio-primero-d1.md): the whole call, encrypted. It leaves as soon as Supabase answers.
+-- `act` is the one that whoever saved it sent: repeated, it is the same row. `item`, the business it is about: what waits for one goes in order. Never anything that is worked out from what it says.
+create table sealed_writes(
+ actor text not null,
+ act text not null,
+ part text not null,
+ item text not null,
+ key_name text not null,
+ sealed text not null,
+ at integer not null,
+ next_at integer not null,
+ tries integer not null default 0,
+ lease integer not null default 0,
+ refused integer not null default 0 check(refused in(0,1)),
+ primary key(actor,act)
+) without rowid;
+create index sealed_writes_item on sealed_writes(item);
+create index sealed_writes_due on sealed_writes(next_at);
+-- `0` (Supabase saves, as always), `compare` (Supabase saves, and it is counted whether D1 would have said the same) or `1`. Only a person changes it, and it counts at once.
+insert into contact_state(k,v) values('first:places','0'),('first:claims','0');

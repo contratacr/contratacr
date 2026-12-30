@@ -6,7 +6,7 @@ export type Contact={phone:string|null;email:string|null;/** Only of a professio
 export type Kind='request'|'job'|'offer'|'account'|'professional'|'quote';
 /** The row of contact_state of each kind: those of requests came first and have no kind in their name. */
 export const stateKey=(kind:Kind,name:'mode'|'fresh'|'trust'|'pass'|'done')=>kind==='request'?name:`${name}:${kind}`;
-type Keys={last:string;all:Map<string,Uint8Array<ArrayBuffer>>};
+export type Keys={last:string;all:Map<string,Uint8Array<ArrayBuffer>>};
 const b64=(b:Uint8Array)=>btoa(String.fromCharCode(...b)),bytes=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
 /** Null when they are missing or any is wrong: then nothing is saved or opened here. */
@@ -23,13 +23,19 @@ const asKey=(raw:Uint8Array<ArrayBuffer>,what:'encrypt'|'decrypt')=>crypto.subtl
 /** Whose it is goes in the seal: a row moved to another request, or to another person, does not open. */
 const mark=(kind:string,item:string,owner:string)=>new TextEncoder().encode(JSON.stringify([kind,item,owner]));
 
-export async function seal(keys:Keys,kind:string,item:string,owner:string,contact:Contact):Promise<{key:string;sealed:string}>{
- const iv=crypto.getRandomValues(new Uint8Array(12)),said=new TextEncoder().encode(JSON.stringify([contact.phone,contact.email,...contact.call==null?[]:[contact.call]]));
- const out=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:mark(kind,item,owner)},await asKey(keys.all.get(keys.last)!,'encrypt'),said));
- return{key:keys.last,sealed:`${b64(iv)}.${b64(out)}`};
+/** Any text of `owner`, sealed as a contact is. Also what somebody saved with contact details in it (first.ts). */
+export async function sealText(keys:Keys,kind:string,item:string,owner:string,text:string):Promise<{key:string;sealed:string}>{
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const out=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:mark(kind,item,owner)},await asKey(keys.all.get(keys.last)!,'encrypt'),new TextEncoder().encode(text)));
+ let said='';for(let i=0;i<out.length;i+=8192)said+=String.fromCharCode(...out.subarray(i,i+8192));
+ return{key:keys.last,sealed:`${b64(iv)}.${btoa(said)}`};
 }
-export async function open(keys:Keys,kind:string,item:string,owner:string,key:string,sealed:string):Promise<Contact>{
+export async function openText(keys:Keys,kind:string,item:string,owner:string,key:string,sealed:string):Promise<string>{
  const raw=keys.all.get(key),[iv,said]=sealed.split('.');if(!raw||!iv||!said)throw new Error('unknown key');
- const [phone,email,call]=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv),additionalData:mark(kind,item,owner)},await asKey(raw,'decrypt'),bytes(said)))) as [string|null,string|null,string?];
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv),additionalData:mark(kind,item,owner)},await asKey(raw,'decrypt'),bytes(said)));
+}
+export const seal=(keys:Keys,kind:string,item:string,owner:string,contact:Contact)=>sealText(keys,kind,item,owner,JSON.stringify([contact.phone,contact.email,...contact.call==null?[]:[contact.call]]));
+export async function open(keys:Keys,kind:string,item:string,owner:string,key:string,sealed:string):Promise<Contact>{
+ const [phone,email,call]=JSON.parse(await openText(keys,kind,item,owner,key,sealed)) as [string|null,string|null,string?];
  return call===undefined?{phone,email}:{phone,email,call};
 }
