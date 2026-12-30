@@ -40,7 +40,7 @@ export async function refleja(e:Entorno):Promise<{enviadas:number;mal:number}>{
  let caida:string|null=null;
  for(const area of new Set(results.map(r=>areaDeTabla(r.tabla)))){
   const mine=results.map((x,i)=>({x,i})).filter(({x})=>areaDeTabla(x.tabla)===area);
-  const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:mine.map(({x})=>({t:x.tabla,k:JSON.parse(x.clave),r:filas.get(x.tabla)!.get(x.clave)??null}))})});
+  const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:mine.map(({x})=>({t:tablaDe(x.tabla)!.alla??x.tabla,k:JSON.parse(x.clave),r:filas.get(x.tabla)!.get(x.clave)??null}))})});
   if(!r.ok){caida=`datos: the mirror of ${area} answered ${r.status}`;for(const {i} of mine)mal.add(i);continue;}
   for(const b of await r.json() as {n:number;code:string}[]){mal.add(mine[b.n]!.i);console.error(JSON.stringify({datos:'espejo',tabla:mine[b.n]!.x.tabla,code:b.code}));}
  }

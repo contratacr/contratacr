@@ -1,4 +1,4 @@
-import {argumentos,columnas,type Area,type Tabla} from '../../src/lib/datos/tipos';
+import {argumentos,columnas,type Area,type Fila,type Tabla} from '../../src/lib/datos/tipos';
 import {Falla} from '../../src/lib/datos/errores';
 
 // An area that only the tests have (its tables in Postgres and in D1: _prueba.sql.mjs): every kind of column, rules by person, a parent with children, something encrypted and a quota.
@@ -15,7 +15,12 @@ export const hija:Tabla={
  nombre:'zz_hija',en:'datos_zz_hija',clave:['id'],auto:'id',columnas:columnas('id:entero padre_id:uuid texto:texto orden:entero?'),unicas:{zz_hija_padre_id_texto_key:['padre_id','texto']},
  relaciones:[{tabla:'zz_padre',aqui:'padre_id',alla:'id',uno:true,llave:'zz_hija_padre_id_fkey'}],lee:()=>true,
 };
-export const prueba:Area={nombre:'prueba',tablas:[padre,hija],funciones:{
+export const ficha:Tabla={
+ nombre:'zz_ficha',en:'datos_zz_ficha',clave:['id'],columnas:columnas('id:entero professional_id:uuid client_id:uuid? employer_id:uuid?'),lee:()=>true,
+ relaciones:[{tabla:'professionals',aqui:'professional_id',alla:'id',uno:true,llave:'zz_ficha_professional_id_fkey'},{tabla:'profiles',aqui:'client_id',alla:'id',uno:true,llave:'zz_ficha_client_id_fkey'},{tabla:'employer_profiles',aqui:'employer_id',alla:'id',uno:true,llave:'zz_ficha_employer_id_fkey'}],
+};
+export const prueba:Area={nombre:'prueba',tablas:[padre,hija,ficha],funciones:{
+ zz_lista:{args:argumentos('p_min:entero'),pueden:['service_role'],filas:columnas('id:entero texto:texto orden:entero?'),lee:async(x,{p_min})=>(await x.db.prepare('select id,texto,orden from datos_zz_hija where id>=?1 order by id').bind(p_min).all<Fila>()).results},
  // As a function with `for update`: takes `p_n` of the quota, or says that it is full; it gives a notice.
  zz_toma:{args:argumentos('p_id:uuid p_n:entero p_quien:texto?'),pueden:['service_role','authenticated'],escribe:async(c,{p_id,p_n,p_quien})=>{
   const p=await c.una(padre,{id:p_id});if(!p)throw new Falla('P0002','not found');

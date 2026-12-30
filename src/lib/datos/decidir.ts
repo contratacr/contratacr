@@ -22,6 +22,8 @@ export class Cambio{
  readonly ahora:string;
  private leidas:Leida[]=[];private leidasDe=new Set<string>();private puestos=new Map<string,Puesto>();private refs=new WeakMap<Fila,Record<string,string>>();
  readonly avisos:AvisoConLlave[]=[];
+ /** What this decision may do and a direct change may not, as the set_config that the triggers of Postgres look at: `antes` of a table asks for it. */
+ readonly marcas=new Set<string>();
  constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,private readonly busca:(n:string)=>Tabla|undefined){this.ahora=deMs(ms);}
  /** This moment plus or minus, as the tables keep it. */
  hace(ms:number){return deMs(this.ms-ms);}
@@ -54,7 +56,7 @@ export class Cambio{
 
  /** The next number of a table that gives its own, outside of the step, as a sequence does. */
  private async numero(t:Tabla):Promise<number>{
-  const {results:[r]}=await this.e.db.prepare('insert into datos_numeros(tabla,n) values(?1,1) on conflict(tabla) do update set n=n+1 returning n').bind(t.nombre).all<{n:number}>();return r!.n;
+  const {results:[r]}=await this.e.db.prepare('insert into datos_numeros(tabla,n) values(?1,?2+1) on conflict(tabla) do update set n=max(n,?2)+1 returning n').bind(t.nombre,t.desde??0).all<{n:number}>();return r!.n;
  }
  /** `null` in what is not there is not the same as leaving it out: only the second takes the value that the table puts. */
  async inserta(t:Tabla,datos:Fila):Promise<Fila>{
@@ -85,14 +87,14 @@ export class Cambio{
  /** A notice for a person, saved in this same step. The site gives it with avisar(), which gives each one once. */
  avisa(a:AvisoConLlave){this.avisos.push(a);}
 
- private escribe(t:Tabla){if(t.copia)throw new Error(`datos: ${t.nombre} is a copy: it is only read`);}
+ private escribe(t:Tabla){if(t.copia||t.fuera)throw new Error(`datos: ${t.nombre} is a copy: it is only read`);}
  private async revisa(t:Tabla,vieja:Fila|null,f:Fila):Promise<void>{
   for(const [k,g] of Object.entries(t.generadas??{}))f[k]=g(f);
   for(const [k,c] of Object.entries(t.columnas))if(!c.nula&&f[k]==null)throw new Falla('23502',`null value in column "${k}" of relation "${t.nombre}" violates not-null constraint`);
   const bad=t.revisa?.(f);if(bad)throw new Falla('23514',`new row for relation "${t.nombre}" violates check constraint "${bad}"`);
   for(const r of t.relaciones??[]){
    if(!r.uno||!r.llave||f[r.aqui]==null||(vieja&&vieja[r.aqui]===f[r.aqui]))continue;
-   const parent=this.busca(r.tabla);if(!parent)continue;
+   const parent=this.busca(r.tabla);if(!parent||parent.fuera)continue;
    if([...this.puestos.values()].some(p=>p.t===parent&&p.nueva?.[r.alla]===f[r.aqui]))continue;
    const v=guarda(columnaDe(parent,r.alla).tipo,f[r.aqui]);
    // Its own row may have changed in this step, but it is there: only that is asked.

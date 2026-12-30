@@ -14,9 +14,14 @@ create function public.zz_toma(p_id uuid,p_n integer,p_quien text default null) 
  if p.usados+p_n>p.cuota then raise exception 'full' using errcode='54000',hint='zz_full';end if;
  update zz_padre set usados=usados+p_n where id=p_id returning * into p;insert into zz_hija(padre_id,texto,orden) values(p_id,p_quien,p.usados);return jsonb_build_object('usados',p.usados);end $$;
 revoke all on function public.zz_toma(uuid,integer,text) from public,anon;grant execute on function public.zz_toma(uuid,integer,text) to service_role,authenticated;
-insert into public.datos_tablas(tabla,area) values('zz_padre','prueba'),('zz_hija','prueba');notify pgrst,'reload schema';`;
+create table public.zz_ficha(id integer primary key,professional_id uuid not null references public.professionals(id),client_id uuid references public.profiles(id),employer_id uuid references public.employer_profiles(id));
+alter table public.zz_ficha enable row level security;create policy todas on public.zz_ficha for select using(true);grant all on public.zz_ficha to anon,authenticated,service_role;
+create function public.zz_lista(p_min integer) returns table(id bigint,texto text,orden integer) language sql stable set search_path=public as $$select id,texto,orden from zz_hija where id>=p_min order by id$$;
+revoke all on function public.zz_lista(integer) from public,anon,authenticated;grant execute on function public.zz_lista(integer) to service_role;
+insert into public.datos_tablas(tabla,area) values('zz_padre','prueba'),('zz_hija','prueba'),('zz_ficha','prueba');notify pgrst,'reload schema';`;
 export const D1 = `create table datos_zz_padre(id text primary key,owner_id text not null,nombre text,estado text not null,activo integer not null,cuota integer not null,usados integer not null,monto real,datos text not null,etiquetas text not null,dia text,visto text,correo text,codigo text,codigo_h text,created_at text not null) without rowid;
 create unique index zz_padre_codigo_key on datos_zz_padre(codigo_h) where codigo_h is not null;
 create table datos_zz_hija(id integer primary key,padre_id text not null,texto text not null,orden integer);
 create unique index zz_hija_padre_id_texto_key on datos_zz_hija(padre_id,texto);
+create table datos_zz_ficha(id integer primary key,professional_id text not null,client_id text,employer_id text);
 insert into datos_areas(area) values('prueba');`;

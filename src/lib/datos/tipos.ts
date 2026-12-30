@@ -23,6 +23,8 @@ export type Tabla={
  pone?:Readonly<Record<string,(x:{ahora:string;fila:Fila})=>unknown>>;
  /** The database gives it: a number that grows. */
  auto?:string;
+ /** With `parte`, its numbers begin after this one: Supabase goes on giving its own to the other parts of the table. */
+ desde?:number;
  /** Worked out from the row; never written by anybody. */
  generadas?:Readonly<Record<string,(f:Fila)=>unknown>>;
  /** Contact details and links with a code: they are kept in the encrypted base. */
@@ -42,6 +44,10 @@ export type Tabla={
  despues?:(vieja:Fila|null,nueva:Fila|null,c:Cambio)=>void|Promise<void>;
  /** Only read here: the copy of that area (data-d1), which must be complete and recent. */
  copia?:string;
+ /** Its truth is in Supabase and it is asked there, only inside of another one (fuera.ts). `suya`: the column that says whose a row is, when each person sees their own besides the public ones. */
+ fuera?:true;suya?:string;
+ /** Its name in Supabase, when several areas keep their own part of the same table there: each part has its name here. */
+ alla?:string;
  /** Other areas write it in Supabase too: only these rows are of this one (a filter of the API), and it is never closed there. */
  parte?:string;
 };
@@ -52,16 +58,22 @@ export type Funcion={
  pueden:readonly Rol[];
  /** Tables of a copy that it reads. */
  copias?:readonly string[];
-}&({lee:(x:Lectura,args:Fila)=>Promise<unknown>}|{escribe:(c:Cambio,args:Fila)=>Promise<unknown>});
+ /** It gives rows with these columns: they may be ordered, narrowed or asked as only one, as with a table. */
+ filas?:Readonly<Record<string,Columna>>;
+ /** What it needs of Supabase, asked once, before deciding: what it gives is the third value of `escribe`. Only reads. */
+ antes?:(x:Fuera,args:Fila)=>Promise<unknown>;
+}&({lee:(x:Lectura,args:Fila)=>Promise<unknown>}|{escribe:(c:Cambio,args:Fila,antes:unknown)=>Promise<unknown>});
+/** What is still in Supabase: `lee`, rows of a table with a filter of the API; `llama`, a function that only reads. */
+export type Fuera={lee:(ruta:string)=>Promise<Fila[]>;llama:(nombre:string,args:Fila)=>Promise<unknown>};
 export type Lectura={db:D1Database;quien:Quien;ahora:string;abre:(tabla:Tabla,filas:Fila[])=>Promise<Fila[]>;huella:(v:string)=>Promise<string>};
 export type Area={nombre:string;tablas:readonly Tabla[];funciones:Readonly<Record<string,Funcion>>;
  /** An account is being deleted: what is left of it in this area. */
- olvida?:(c:Cambio,persona:string)=>Promise<void>};
+ olvida?:(c:Cambio,persona:string,antes:unknown)=>Promise<void>;/** What `olvida` needs of Supabase, before. */antesDeOlvidar?:(x:Fuera,persona:string)=>Promise<unknown>};
 export type Entorno={
  db:D1Database;/** The encrypted base and its keys. Without them, an area with something sealed does not work. */
  contacto?:D1Database;claves?:Keys|null;
  /** Supabase, for the mirror and the trip. */
- fuente?:{url:string;llave:string;fetcher:typeof fetch};
+ fuente?:{url:string;llave:string;/** The key of anybody. */publica?:string;fetcher:typeof fetch};
  ahora?:()=>number;
 };
 export type {AvisoConLlave};

@@ -16,10 +16,12 @@ const cierra=async(e:Entorno,area:string,si:boolean)=>{const r=await pide(e,'rpc
 /** After this key, in its order, as a filter of the API. */
 const despues=(c:readonly string[],v:readonly unknown[]):string=>c.length===1?`${c[0]}.gt.${String(v[0])}`:`${c[0]}.gt.${String(v[0])},and(${c[0]}.eq.${String(v[0])},${c.length===2?`${c[1]}.gt.${String(v[1])}`:`or(${despues(c.slice(1),v.slice(1))})`})`;
 
+const parteDe=(s:string):[string,string]=>[s.slice(0,s.indexOf('=')),s.slice(s.indexOf('=')+1)];
+
 async function pagina(e:Entorno,t:Tabla,p:Paso,at:number):Promise<unknown[]|null>{
  const cols=Object.keys(t.columnas),q=new URLSearchParams({select:cols.join(','),order:t.clave.map(c=>`${c}.asc`).join(','),limit:String(PAGINA)});
- if(p.tras)q.set('or',`(${despues(t.clave,p.tras)})`);if(t.parte){const i=t.parte.indexOf('=');q.set(t.parte.slice(0,i),t.parte.slice(i+1));}
- const r=await pide(e,`${t.nombre}?${q}`);if(!r.ok)throw new Error(`datos: ${t.nombre} answered ${r.status}`);
+ if(p.tras)q.set('or',`(${despues(t.clave,p.tras)})`);if(t.parte)q.set(...parteDe(t.parte));
+ const r=await pide(e,`${t.alla??t.nombre}?${q}`);if(!r.ok)throw new Error(`datos: ${t.nombre} answered ${r.status}`);
  const rows=await r.json() as Fila[];if(!rows.length)return null;
  const sellos:Nuevo[]=[],names=cols.flatMap(c=>t.huellas?.includes(c)?[c,`${c}_h`]:[c]);
  const values=await Promise.all(rows.map(async raw=>{const f=Object.fromEntries(cols.map(c=>[c,valor(t.columnas[c]!.tipo,raw[c])])),out:unknown[]=[];
@@ -37,7 +39,8 @@ async function vacia(e:Entorno,tablas:readonly Tabla[]):Promise<void>{
  if(tablas.some(t=>t.selladas?.length))await caja(e).db.prepare('delete from datos_sellados where tabla in(select value from json_each(?1))').bind(JSON.stringify(tablas.map(t=>t.nombre))).run();
 }
 async function cuantas(e:Entorno,t:Tabla):Promise<[aqui:number,alla:number,mayor:number]>{
- const r=await pide(e,`${t.nombre}?select=${t.clave[0]}${t.parte?`&${t.parte}`:''}`,{method:'HEAD',headers:{prefer:'count=exact'}}),n=Number(/\/(\d+)$/.exec(r.headers.get('content-range')??'')?.[1]??NaN);
+ const q=new URLSearchParams({select:t.clave[0]!});if(t.parte)q.set(...parteDe(t.parte));
+ const r=await pide(e,`${t.alla??t.nombre}?${q}`,{method:'HEAD',headers:{prefer:'count=exact'}}),n=Number(/\/(\d+)$/.exec(r.headers.get('content-range')??'')?.[1]??NaN);
  const {results}=await e.db.prepare(`select count(*) n,${t.auto?`max(${t.auto})`:'0'} m from ${t.en}`).all<{n:number;m:number|null}>();return [Number(results[0]!.n),n,Number(results[0]!.m??0)];
 }
 /** One part of the trips there are. `partes`: pages of this time. */
