@@ -7308,3 +7308,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - En ninguna pantalla sale «Para instalar ContrataCR: toque Compartir…» ni un botón «Instalar». El aviso de «Sin conexión» sigue igual.
 - En Android, Chrome ya no ofrece instalar el sitio como app: la app es la de Google Play.
+
+## Mensajes del asistente: estética (30-dic)
+
+- Ventana, /asistente y Mi negocio, teléfono y computadora, es y en: burbuja sin borde ni sombra, avatar pequeño, hora con copiar y escuchar pegadas al mensaje.
+- Las opciones son pastillas en línea, del ancho de su texto y con el texto completo (ya no dos columnas iguales).
+- "Publicar solicitud", "Abrir WhatsApp" y "Solicitar cotización" son botones compactos.
+- Tarjeta "Confirmar" en inglés y en un teléfono angosto: los tres botones se ven con su ícono; si no caben, pasan a otra línea.
+- Tarjeta de profesional: el nombre se lee con todos sus espacios.
