@@ -1,3 +1,4 @@
+import {pideOtraCosa} from '@/lib/asistente/volver-al-papel';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {derechoLaboral} from '@/lib/asistente/laboral';
 import {esDespido} from '@/lib/asistente/lo-delicado';
@@ -156,7 +157,7 @@ export function papelParaQuien(texto:string,l:L):{texto:string;empleo:string|nul
 }
 /** «Y que es urgente», after the text of two lines was given: it goes in the text. Only over the one of the rules, that ends in «Gracias». */
 export function masDelRecado(texto:string,ultimo:string,l:L):{texto:string;empleo:null}|null{
- const es=l==='es',abre=`${YO_NO_ENVIO[l]}\n"${es?'Hola. Le escribo para ':'Hello. I am writing to '}`,fin=es?' Gracias."':' Thank you."';if(!ultimo.startsWith(abre)||!ultimo.endsWith(fin)||/[?¿\n]/.test(texto)||PIDE_A_OTRO.test(plano(texto)))return null;
+ const es=l==='es',abre=`${YO_NO_ENVIO[l]}\n"${es?'Hola. Le escribo para ':'Hello. I am writing to '}`,fin=es?' Gracias."':' Thank you."';if(!ultimo.startsWith(abre)||!ultimo.endsWith(fin)||/[?¿\n]/.test(texto)||PIDE_A_OTRO.test(plano(texto))||pideOtraCosa(texto,l))return null;
  const m=(es?/^(?:y |ah y |y tambi[eé]n |tambi[eé]n |adem[aá]s |agr[eé]guele |p[oó]ngale |d[ií]gale )+(?:que )?(.{4,160})$/i:/^(?:and |also |oh and |add |tell (?:him|her|them) )+(?:that )?(.{4,160})$/i).exec(texto.trim().replace(/["“”]/g,'').replace(/[.\s]+$/,''));if(!m||/^(?:gracias|thanks|thank you|ya|listo|eso es todo|busco|ocupo|necesito|quiero|cuanto|how)\b/.test(plano(m[1]!)))return null;
  const dice=alQueLee(m[1]!,l);return {texto:`${ultimo.slice(0,-fin.length)} ${es?PEDIDO_ES.test(plano(dice))?`También le pido que ${dice}`:`Además, ${dice}`:`Also, ${dice.replace(/^i /i,'I ')}`}.${fin}`,empleo:null};
 }

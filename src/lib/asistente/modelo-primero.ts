@@ -29,7 +29,7 @@ type L='es'|'en';
 export type TurnoDeCharla={role:'user'|'assistant';content:string};
 export type Accion={tipo:'buscar';que:string;lugar:string}|{tipo:'abrir';que:Herramienta};
 export type Herramienta='curriculum'|'carta'|'cotizaciones'|'solicitud'|'empleos'|'precios';
-export type DelModelo={texto:string;accion:Accion|null;modelo:string;correcciones:number}|{falta:string;modelo:string;correcciones:number};
+export type DelModelo={texto:string;accion:Accion|null;modelo:string;correcciones:number;/** The model ran out of room: what they told may be missing from it (round 126). */cortado?:boolean}|{falta:string;modelo:string;correcciones:number};
 export const MODELO_PRIMERO='@cf/deepseek-ai/deepseek-v4.1-flash-1214',MODELO_DE_APOYO=MODELO_ACCION;
 /** ASISTENTE_ORDEN_APAGADO=1, a secret of the aux Worker, turns it off in seconds and without a deploy (docs/asistente/rondas.md, round 103). */
 export const modeloPrimero=()=>process.env.ASISTENTE_ORDEN_APAGADO?.trim()!=='1'&&['modelo','1'].includes(process.env.ASISTENTE_ORDEN?.trim()??'');
@@ -405,11 +405,11 @@ export const sinNegarLaLista=(t:string):string=>t.split('\n').map(r=>r.split(/(?
 /** «Carpintería en todo Costa Rica:», the heading of a list that the page puts under an answer: the model does not see it, or it writes one with no list. */
 const sinTitulo=(x:string)=>x.replace(/\n+[^\n]{3,90}(?: en | in )[^\n]{3,60}:\s*$/,'').trim();
 /** One model, once: null when it does not come in time or fails. */
-async function pedir(run:AiRunner,modelo:string,mensajes:unknown[],ms:number):Promise<string|null>{
+async function pedir(run:AiRunner,modelo:string,mensajes:unknown[],ms:number,corte:{si:boolean}={si:false}):Promise<string|null>{
  if(ms<400)return null;let reloj:ReturnType<typeof setTimeout>|undefined;
  try{
   const x=await Promise.race([Promise.resolve().then(()=>run(modelo,{...(EXTRA_POR_MODELO[modelo]??{}),messages:mensajes,temperature:0.2,max_tokens:700})),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ms);})]) as {response?:unknown;choices?:{message?:{content?:unknown};finish_reason?:unknown}[]}|null;
-  const t=x?.choices?.[0]?.message?.content??x?.response;return typeof t==='string'&&t.trim()?x?.choices?.[0]?.finish_reason==='length'?sinFraseCortada(t.trim(),true):t.trim():null;
+  const t=x?.choices?.[0]?.message?.content??x?.response;corte.si=x?.choices?.[0]?.finish_reason==='length';return typeof t==='string'&&t.trim()?x?.choices?.[0]?.finish_reason==='length'?sinFraseCortada(t.trim(),true):t.trim():null;
  }catch{return null;}finally{clearTimeout(reloj);}
 }
 /** The room of each environment per minute, out of the 20 that Cloudflare gives the whole account: test must not use up what production needs. */
@@ -423,22 +423,22 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
  const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
- let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora())):null;
+ const corte={si:false};let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora()),corte):null;
  if(!crudo&&o.apoyo===false)return null;
- if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora());}
+ if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora(),corte);}
  if(!crudo)return null;
  /* A sentence of advice that should not be there goes out with no other call; a paper is written again. */
  const serios=(x:ReturnType<typeof revisar>)=>({...x,fallos:x.fallos.filter(f=>!f.leve)}),quitar=(x:ReturnType<typeof revisar>)=>{if(!x.fallos.length||!x.fallos.every(f=>f.trozos?.length))return x;/* The sentence that asks for something stays, whatever word is in it. */const pide=papelDe(llano(suyo.join(' . ')),x.texto)?laQuePide(x.texto,x.fallos.flatMap(f=>f.trozos!)):null;if(pide)for(const f of x.fallos){f.trozos=f.trozos!.filter(z=>z!==pide);if(f.palabras)f.palabras=f.palabras.filter(p=>p.x!==pide);}const cortas=new Map(x.fallos.flatMap(f=>f.palabras??[]).map(p=>[p.x,sinClausulas(p.x,p.mal)])),otros=new Set(x.fallos.filter(f=>!f.palabras).flatMap(f=>f.trozos!));let entero=x.texto;for(const [a,b] of cortas)if(b&&!otros.has(a))entero=entero.replace(a,()=>b);const t=sinEso(entero,x.fallos.flatMap(f=>f.trozos!));if(t)for(const f of x.fallos)f.cuidado?.forEach(c=>quito.add(c));return t?{...x,texto:t,fallos:[]}:x;};
  let r=revisar(crudo,charla,l),correcciones=0;if(!r.fallos.some(f=>/^(?:La persona no dijo|La cifra|"\d)/.test(f.que)))r=quitar(r);
  if(r.fallos.length&&o.hasta-ahora()>900&&(modelo!==MODELO_PRIMERO||await o.primero())){
-  correcciones=1;const otra=await pedir(run,modelo,[...mensajes,{role:'assistant',content:crudo},{role:'user',content:`[Revisión de la página, no de la persona] Escriba otra vez su respuesta completa, ${l==='es'?'en español':'in English'}, sin hablar de esta revisión. Corrija:\n${r.fallos.slice(0,6).map(f=>`- ${f.que}`).join('\n')}`}],o.hasta-ahora());
+  correcciones=1;const otroCorte={si:false},otra=await pedir(run,modelo,[...mensajes,{role:'assistant',content:crudo},{role:'user',content:`[Revisión de la página, no de la persona] Escriba otra vez su respuesta completa, ${l==='es'?'en español':'in English'}, sin hablar de esta revisión. Corrija:\n${r.fallos.slice(0,6).map(f=>`- ${f.que}`).join('\n')}`}],o.hasta-ahora(),otroCorte);if(otra)corte.si=otroCorte.si;
   if(otra){const dos=quitar(serios(revisar(otra,charla,l)));/* What was only worth improving did not come out better: the first one stays. */r=dos.fallos.length&&!serios(r).fallos.length?serios(r):dos;}
   /* It did not come in time: what can go out of the first one goes, and the answer is not lost. */else r=quitar(serios(r));
  }
  r=serios(r);r={...r,texto:sin911DeAnimal(r.texto)};/* What the check took out can leave half a sentence. */if(DOCUMENTO.test(llano(charla.filter(c=>c.role==='user').map(c=>c.content).join(' . '))))r={...r,texto:sinCojas(r.texto)};
  if(!papelDe(llano(suyo.join(' . ')),r.texto))r={...r,texto:sinFraseCortada(r.texto)};
  r={...r,texto:cobroComoSeDijo(r.texto,suyo,antes,l)};
- if(!r.fallos.length)return {texto:papelDe(llano(suyo.join(' . ')),r.texto)?r.texto:conCuidado(r.texto,suyo,antes,[...quito],l),accion:r.accion,modelo,correcciones};
+ if(!r.fallos.length)return {texto:papelDe(llano(suyo.join(' . ')),r.texto)?r.texto:conCuidado(r.texto,suyo,antes,[...quito],l),accion:r.accion,modelo,correcciones,...(corte.si?{cortado:true}:{})};
  /* What is left still sends them there: the fixed sentence, and nothing of the model. */const peligroso=r.fallos.flatMap(f=>f.cuidado??[]);if(peligroso.length)return {texto:[...new Set(peligroso)].map(c=>textoFijo(c,suyo,l)).join(' '),accion:r.accion,modelo,correcciones};
  /* They ask again for a figure that was already given and checked: that one, and not «write me the numbers». */const ya=r.fallos.some(f=>f.monto!==undefined)?loYaDicho(charla,l):null;if(ya)return {texto:sinTitulo(ya),accion:null,modelo,correcciones};
  return r.fallos.some(f=>f.monto!==undefined)?{falta:FALTA(l),modelo,correcciones}:null;

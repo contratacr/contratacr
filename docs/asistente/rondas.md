@@ -2811,3 +2811,38 @@ Los 2 de 24 eran "colocación" de una cerámica y un adelanto sacado de un preci
 - Sin modelo, algunas notas pegan la corrección como frase ("no era mañana, es el jueves"), y "write a note in Spanish saying…" sale en inglés.
 - Con el orden encendido y sin cupo, "fueron 7 horas, no 6" pide escribir la cuenta otra vez.
 - "Los 185 ya traen el IVA", como corrección, todavía no se entiende sin modelo.
+
+## Ronda 126, cambiar de tema y volver, sin modelo (2026-12-30)
+
+Antes `bc01e021`. Cero llamadas a Workers AI. 40 conversaciones nuevas de dos a cuatro mensajes, mitad en inglés, 20 de ellas escritas por otro agente sin ver el código (`charlas/ronda126-2026-12-30.json` y `-reserva`), guardadas en `16b22511` antes de corregir. Con el orden apagado y encendido. Las respuestas se revisaron a ojo.
+
+### Lo que quedó de la 125
+- "Mensaje para el dueño, hay una gotera" y "nota para la maestra" con el dentista salen como mensaje para copiar. Si la nota habla de fiebre, sale la nota con el aviso del 9-1-1 y no la lista de hospitales.
+- "Mi jefe no me quiere dar la constancia": cómo pedirla por escrito, con un mensaje para copiar, y preguntar en el Ministerio de Trabajo.
+- "Fueron 7 horas, no 6", con el orden encendido y sin modelo, da la cuenta corregida.
+
+### Cambio de tema (`volver-al-papel.ts`)
+- "Y la carta de antes, con fecha del 15" vuelve a ese escrito sin lo que hubo en medio. "Volvamos al currículum", sin nada más, sigue como estaba.
+- Una cuenta completa o una pregunta de la cuenta de la persona, con un escrito abierto, se contesta aparte. "Find me a plumber in Heredia" o "cómo borro la cuenta" ya no entran en el mensaje.
+- Si en medio hubo una urgencia, no se quita nada.
+
+### Currículums a medias
+Con un modelo simulado (cortado a dos alturas, tardío y con error), orden encendido:
+- Cortado: se quita el título que quedó vacío y se agrega lo contado que falta. Antes terminaba en "Estudios" y perdía estudios, idiomas y licencia.
+- Tardío o con error, y todo contado en el primer mensaje: sale el texto completo por código. Antes salía solo la herramienta.
+- El nombre dicho en el primer mensaje ya no se pierde, con los dos órdenes.
+- En 2 038 respuestas guardadas ninguna venía cortada por largo: el corte se probó solo simulado.
+
+### Choques entre reglas
+5 864 conversaciones sin modelo. De rondas anteriores cambian 25 turnos con el orden apagado y 33 encendido, leídos todos: 21 son notas y mensajes que antes buscaban un oficio o no se entendían, 3 llevan ahora el nombre en el currículum, 1 es la constancia, y los 8 que solo cambian encendido son cantidades corregidas que ahora dan la cuenta. Se deshicieron cambios propios que empeoraban ("volvamos al currículum" perdía el resumen; "half now, how much is that" perdía la cuenta).
+
+### Comprobaciones
+- 1 920 pruebas del asistente, sin cambiar ninguna anterior; `tsc`, `text:check`, `lint:i18n`, `security:smoke` e inventario bien.
+- Tamaño: los archivos cambiados crecen unos 5 KiB comprimidos; el Worker aux quedaría cerca de 4 580 de 4 800. Es una estimación, no la compilación.
+
+### Abierto
+- Nada de esto se probó con el modelo real ni en test.
+- Orden apagado, currículum contado en un solo mensaje: el primer turno da solo la herramienta, o un consejo sobre el nivel de inglés que no viene al caso. "Escríbalo" sí da el texto completo.
+- Sin modelo, la carta para el banco abre la carta de presentación; "the quote again but 6 hours" se anota y no cambia la cuenta.
+- "Y dónde era lo de la foto", después de una nota, pregunta por fotografía (apagado) o dice que no pudo (encendido). "Firme Laura" entra como frase y no como firma. "Can I edit the review later" explica cómo dejar una reseña, no si se puede editar.
+- "Mensaje para pedirle a mi hermano que me preste 50 mil" sigue sin entenderse: una prueba de la 118 fija que no salga como cobro.

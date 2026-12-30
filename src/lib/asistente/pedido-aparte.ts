@@ -10,11 +10,12 @@ const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 const CORTESIA='(?:(?:hola|buenas|hi|hello|hey|y|and|ok|okay|mae|oiga|ahora|now|tambien|also|bueno|gracias|muchas|thanks|listo|perfecto|aparte|ademas|por cierto|by the way|otra cosa|one more thing) )*';
 const BUSCA=new RegExp(`^${CORTESIA}(?:(?:yo )?(?:(?:estoy|ando) )?(?:busco|buscamos|buscando)|donde (?:hay|encuentro|consigo|puedo encontrar)|(?:me )?(?:recomiend[ea]\\w*|busque(?:me)?|consiga(?:me)?|muestre(?:me)?)|(?:i ?a?m |we are |were )?looking for|(?:can you )?find me|show me|where (?:can i (?:find|get)|is there))\\b ?`);
 const NECESITA=new RegExp(`^${CORTESIA}(?:(?:yo )?(?:ocupo|ocupamos|necesito|necesitamos|me urge)|(?:i|we) (?:also |now )?need)\\b ?(?!\\w+(?:ar|er|ir)\\b)(?=\\w)`);
+/** «Y un fontanero en Desamparados»: with no verb, only with its place. */const SIN_PEDIR=new RegExp(`^${CORTESIA}(?:un|una|an?) (?=\\w)`);
 const DEL_PAPEL=/\b(?:trabajo|trabajos|trabajar|empleo|brete|puesto|job|jobs|work|position|carta|texto|mensaje|curriculum|cv|resume|letter|message|text|cotizacion|proforma|quote|factura|invoice|recibo|receipt|constancia|contrato|contract|motivo|razon|reason|porque|because|mas|another|extra|adicional|otr[oa]s?)\b/;
 /** `carta`: a letter or a message is on screen, where «necesito un plomero» alone may be what it says. */
 export function pedidoAparte(texto:string,l:L,carta=false):boolean{
  const t=llano(texto);if(t.length>140||DEL_PAPEL.test(t)||/\d/.test(t))return false;
- const busca=BUSCA.exec(t),pide=busca??NECESITA.exec(t);if(!pide)return false;
- const lugar=lugarEnFrase(texto),que=(lugar?` ${t} `.replace(` ${lugar.frase} `,' ').trim():t).slice(pide[0].length).replace(/ (?:en|in|cerca de|near)$/,'').trim();
+ const busca=BUSCA.exec(t),lugar=lugarEnFrase(texto),pide=busca??NECESITA.exec(t)??(lugar?SIN_PEDIR.exec(t):null);if(!pide)return false;
+ const que=(lugar?` ${t} `.replace(` ${lugar.frase} `,' ').trim():t).slice(pide[0].length).replace(/ (?:en|in|cerca de|near)$/,'').trim();
  return !!que&&(!!busca||!!lugar||!carta)&&(certezaDe(que,l)==='segura'||certezaDe(texto,l)==='segura');
 }

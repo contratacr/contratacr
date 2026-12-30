@@ -5,6 +5,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Asistente, ronda 126: cambiar de tema y volver (2026-12-30)
+
+- [ ] "Carta de renuncia, soy Pablo Prueba", luego "cuánto es 25 mil por 6", luego "y la carta de antes, con fecha del 15": da la cuenta y después la carta con la fecha.
+- [ ] "Mensaje para el dueño, hay una gotera" y luego "búsqueme un plomero en Heredia": primero el mensaje; después pregunta si busca fontanería y, con "Sí, eso", da la lista.
+- [ ] "Hágame una nota para la escuela, mi hija no va mañana porque tiene fiebre": la nota y el aviso del 9-1-1.
+- [ ] "6 horas a 8000 y 12 mil de transporte", luego "fueron 7 horas, no 6": 68.000.
+- [ ] Un currículum largo contado en un solo mensaje: sale completo, con nombre, estudios, idiomas y licencia.
+
 ## Crear o corregir un negocio, primero en Cloudflare (2026-12-30)
 
 Apagado: nada cambia hasta encender `BUSINESS_D1_WRITE` (`docs/infra/negocio-primero-d1.md`).

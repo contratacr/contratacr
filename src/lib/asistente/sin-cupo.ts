@@ -1,6 +1,7 @@
 import {soloPideElTexto,termino} from '@/lib/asistente/conserva-lo-dicho';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {pideCifra} from '@/lib/asistente/otra-carta';
+import {conCantidadCorregida} from '@/lib/asistente/de-la-casa';
 import type {TurnoDeCharla} from '@/lib/asistente/modelo-primero';
 
 /**
@@ -71,6 +72,7 @@ export function frenteALoDicho(todo:readonly TurnoDeCharla[],respuesta:string,/*
  const que=aLaVista(antes.content);if(!que)return 'sigue';
  if(que==='papel')return perdida||!DE_PAPEL.test(respuesta)?'perdida':'sigue';
  const dan=figuras(respuesta);if(!dan.length)return perdida?'perdida':'sigue';
+ /* «Fueron 7 horas, no 6»: the same sum with the amount put right, which the code just did (round 126). */if(pendiente.length===0){const xs=charla.flatMap(c=>c.role==='user'?[c.content]:[]);if(xs.length>1&&conCantidadCorregida(xs).length<xs.length&&conCantidadCorregida(xs.slice(0,-1)).length===xs.length-1)return 'sigue';}
  /* One step from what was said, with the numbers of this message: «me dio 20 mil», «más el IVA», «entre 4». Any other figure is another sum. */
  const dichas=charla.slice(0,-1).flatMap(c=>[...numerosDichos(c.content).flatMap(n=>n.valores),...figuras(c.content)]),nuevas=[suyo.content,...pendiente].flatMap(x=>numerosDichos(x).flatMap(n=>n.valores)),total=figuras(antes.content),iva=/\b(?:iva|vat|tax)\b/.test(llano(suyo.content));
  const vale=new Set([...dichas,...nuevas]);for(const p of total){if(iva)for(const v of [p*1.13,p*0.13])vale.add(v);for(const n of nuevas)for(const v of [p+n,p-n,p*n,p/n,p*n/100,p*(1-n/100),p*(1+n/100)])vale.add(v);}
