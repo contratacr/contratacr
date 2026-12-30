@@ -7303,3 +7303,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - [ ] Teléfono, Profesionales, Filtros, "Más cercanos" sin dar permiso de ubicación: el aviso sale completo debajo del orden, sin que la línea divisora lo cruce.
 - [ ] Sin cambio visible (solo pruebas): menú de categorías, promociones de Mi panel, barra de Mi panel, caja del asistente.
+
+## Sin aviso para instalar el sitio (30-dic)
+
+- En ninguna pantalla sale «Para instalar ContrataCR: toque Compartir…» ni un botón «Instalar». El aviso de «Sin conexión» sigue igual.
