@@ -37,13 +37,13 @@ for(const width of [390,1280,1440])test(`«Mi negocio» is its own panel at ${wi
   await expect(page.locator('[data-pro-kept="pro_tools"]')).toHaveCount(1,{timeout:90000});
   await frame(page).evaluate(node=>{(node as HTMLElement).dataset.sameFrame='1';});
   if(phone){
-   await page.locator('[data-barra-negocio-opcion="menu"]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);await shot(page,'menu',String(width));
+   await page.locator('[data-negocio-menu]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);await shot(page,'menu',String(width));
    await page.goBack();await expect(menu).toHaveCount(0);await expect(page).toHaveURL(/tab=pro_tools$/);
-   await page.locator('[data-barra-negocio-opcion="menu"]').click();await menu.locator('[data-pro-hub-entry="customers"]').click();
+   await page.locator('[data-negocio-menu]').click();await menu.locator('[data-pro-hub-entry="customers"]').click();
   }else await page.locator('[data-negocio-lateral] [data-pro-hub-entry="customers"]').click();
   await expect(title(page)).toHaveText('Clientes');await expect(page.locator('[data-same-frame]')).toHaveCount(1);await settled(page);
   await back(page).click();await expect(title(page)).toHaveText('Mi negocio');await expect(page).toHaveURL(/tab=pro_tools$/);
-  if(phone)await page.locator('[data-barra-negocio-opcion="menu"]').click();await page.locator('[data-negocio-salir]').filter({visible:true}).click();
+  if(phone)await page.locator('[data-negocio-menu]').click();await page.locator('[data-negocio-salir]').filter({visible:true}).click();
   await expect(page).toHaveURL(/\/dashboard\/profesional/,{timeout:90000});await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible({timeout:90000});
   // The old addresses open the section in the new panel, without a stop in the history.
   await page.goto(`${origin}/es/dashboard/profesional?tab=pro_clients`,{timeout:180000});
@@ -64,9 +64,9 @@ for(const width of [390,1280])for(const en of [false,true])test(`The project and
  const mismatches:string[]=[];page.on('console',message=>{if(message.type()!=='error'||!/hydrat/i.test(message.text()))return;/* The picture of the test hides the caret with an inline style, and React lists its own advice with «- ». */const differences=message.text().split('\n').filter(line=>/^\s*[+-] {3,}\S/.test(line)&&!line.includes('caret-color'));if(differences.length)mismatches.push(differences.join('\n').slice(0,1500));});
  const mark=()=>frame(page).evaluate(node=>{(node as HTMLElement).dataset.sameFrame='1';}),same=()=>expect(page.locator('[data-same-frame]')).toHaveCount(1);
  const fits=async(name:string)=>expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),name+': sideways scroll').toBeLessThanOrEqual(0);
- const go=async(key:string)=>{if(phone){await page.locator('[data-barra-negocio-opcion="menu"]').click();await page.locator(`[data-negocio-menu-abierto] [data-pro-hub-entry="${key}"]`).click();}else await page.locator(`[data-negocio-lateral] [data-pro-hub-entry="${key}"]`).click();};
+ const go=async(key:string)=>{if(phone){await page.locator('[data-negocio-menu]').click();await page.locator(`[data-negocio-menu-abierto] [data-pro-hub-entry="${key}"]`).click();}else await page.locator(`[data-negocio-lateral] [data-pro-hub-entry="${key}"]`).click();};
  /** The section marked in the menu: always in the page on a computer, behind the ☰ on a phone. */
- const current=async(text:string)=>{if(!phone)return expect(page.locator('[data-negocio-lateral] nav [aria-current="page"]')).toHaveText(text);await page.locator('[data-barra-negocio-opcion="menu"]').click();await expect(page.locator('[data-negocio-menu-abierto] nav [aria-current="page"]')).toHaveText(text);await page.keyboard.press('Escape');await expect(page.locator('[data-negocio-menu-abierto]')).toHaveCount(0);};
+ const current=async(text:string)=>{if(!phone)return expect(page.locator('[data-negocio-lateral] nav [aria-current="page"]')).toHaveText(text);await page.locator('[data-negocio-menu]').click();await expect(page.locator('[data-negocio-menu-abierto] nav [aria-current="page"]')).toHaveText(text);await page.keyboard.press('Escape');await expect(page.locator('[data-negocio-menu-abierto]')).toHaveCount(0);};
  try{
   // The home shows today's work, which the panel already had.
   await page.goto(`${origin}${prefix}/dashboard/pro?tab=pro_tools`,{timeout:180000});await settled(page);

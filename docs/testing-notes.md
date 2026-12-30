@@ -7307,3 +7307,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Sin aviso para instalar el sitio (30-dic)
 
 - En ninguna pantalla sale «Para instalar ContrataCR: toque Compartir…» ni un botón «Instalar». El aviso de «Sin conexión» sigue igual.
+
+## Barra de «Mi negocio» solo en la app (30-dic)
+
+- [ ] App descargada: la barra de Mi negocio va abajo, se retira al deslizar hacia abajo y vuelve al subir, igual que la de ContrataCR.
+- [ ] Navegador del teléfono: no flota ninguna barra; el menú está en el ícono del encabezado y abajo no queda un espacio vacío.
+- [ ] En ambos: avisos y botones fijos al pie no quedan tapados.
