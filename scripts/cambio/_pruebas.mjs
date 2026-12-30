@@ -63,6 +63,18 @@ const settled = (v) => {
   if (Array.isArray(v)) { const l = v.map(settled); return l.every((x) => x && typeof x === "object" && x.id && x.created_at) ? l.map((x, i) => [x, i]).sort(([a, i], [b, j]) => (a.created_at === b.created_at ? String(a.id).localeCompare(String(b.id)) : i - j)).map(([x]) => x) : l; }
   return v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "categoryFlags" ? [...x].sort((a, b) => a.id.localeCompare(b.id)) : settled(x)])) : v;
 };
+/** What only pages read, for every business that is published: the function of the database against the copy, which has to answer. */
+export async function readPages({ site, rows, rpc, areas }) {
+  const { copiaFicha, copiaNegocio, copiaAnuncios, copiaPrecios } = site.libs, wrong = new Map(), n = {}, slugs = rows("select slug from public.dir_places where status='published' order by slug").map((r) => r.slug);
+  const of = { ficha: [copiaFicha.placeFromCopy, [...slugs.flatMap((p_slug) => ["dir_order_link_public", "dir_place_about_public", "dir_place_brand_public", "dir_place_events_public", "dir_place_offers_public", "dir_place_menu_public", "dir_reservation_public_config"].map((f) => [f, { p_slug }])),
+      ["dir_events_public", { p_from: null, p_province: null, p_vertical: null, p_limit: 30, p_offset: 0 }]]],
+    negocio: [copiaNegocio.businessFromCopy, slugs.flatMap((p_slug) => [["dir_place_hours_source", { p_slug }], ["dir_place_attribute_state", { p_slug, p_actor: null }]])],
+    precios: [copiaPrecios.pricesFromCopy, [null, ...slugs].map((p_place_slug) => ["public_price_current", { p_place_slug, p_item_slug: null }])] };
+  for (const area of areas) if (of[area]) { const [copy, list] = of[area]; n[area] = 0; for (const [f, args] of list) { n[area]++; const bad = await twice(async () => { const want = await rpc(f, args), got = await copy(f, args); for (const x of [want, got?.data]) if (x?.asOf) delete x.asOf; /* when it was asked */ return got ? where(settled(want), settled(got.data)) : "not answered"; }); if (bad) wrong.set(`${f}: ${bad}`, (wrong.get(`${f}: ${bad}`) ?? 0) + 1); } }
+  if (areas.includes("anuncios")) { n.anuncios = 0; const db = { rpc: async () => ({ data: null, error: "asked" }) }; for (const { code } of rows("select code from public.dir_listing_pages order by code")) { n.anuncios++; const bad = await twice(async () => { const want = await rpc("dir_listing_public", { p_code: code }), got = await copiaAnuncios.readListings(db).rpc("dir_listing_public", { p_code: code }); return got.error ? "not answered" : where(settled(want), settled(got.data)); }); if (bad) wrong.set(`dir_listing_public: ${bad}`, 1); } }
+  return { wrong: [...wrong].map(([k, x]) => `${k} · ${x}`), says: Object.entries(n).map(([k, x]) => `${k} ${x}`).join(", ") || "ninguna de estas áreas" };
+}
+
 /** What each account reads of its own and of others, with the copies off and on: the same answer. `copied`: the columns of a request that go to D1; the others (contact, budget, identity) are left out on purpose. `set(on)`: switches them. */
 export async function readAsEveryone({ site, rows, set, copied }) {
   const wrong = new Map(), all = people(rows), n = { off: 0, on: 0, reads: 0 }, answered = new Set(), some = (q) => rows(q).map((r) => r.id), slugs = some("select slug id from public.dir_places where status='published' order by claim_status,slug limit 3");

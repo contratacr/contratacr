@@ -1,6 +1,6 @@
 # Producción por partes
 
-Fecha: 2026-12-27. Ensayado en local. **Nada aplicado en producción.** Es el paso 3 de `salida-de-supabase.md`.
+Fecha: 2026-12-27. Ensayado en local. **Nada aplicado en producción.** Es el paso 3 de `salida-de-supabase.md`. **Qué se enciende cada noche, y en qué orden: `encender-en-produccion-por-noches.md`** (2026-12-30): las cuatro primeras no necesitan ninguna de estas partes.
 
 Producción tiene el SQL hasta la 844 y, sueltas, 922, 928, 929, 930 y 940. Lo demás va en seis partes, en este orden y una por noche. Aplicar una parte no enciende nada. La lista vive en `scripts/ci/partes-produccion.json`.
 
