@@ -21,6 +21,7 @@ console.error = console.warn = () => {};
 // ── The application, with its database, its session and its Worker replaced ──
 const USER = "globalThis.__user";
 const STUBS = {
+  "@/lib/directory/reserva-primero": "", "./reserva-primero": "", // only where RESERVATIONS_D1_WRITE was set
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1,DIRECTORIO_D1:globalThis.__dir}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>({});", "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};export const knownPerson=safeGetUser;`,

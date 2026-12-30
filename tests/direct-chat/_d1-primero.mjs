@@ -56,7 +56,7 @@ export function client(s, who, source) {
           const count = o.count ? Number((await many(`select count(*) n from public.${table} t${w}`, args))[0].n) : null;
           if (o.head) return { data: null, count, error: null };
           const embed = /profiles(?::(\w+))?\(([^)]*)\)/.exec(cols), object = (list, a) => `jsonb_build_object(${list.split(",").map((c) => c.trim()).filter(Boolean).map((c) => { const [, as, what] = /^(?:(\w+):)?(.+)$/.exec(c); return a === "t" && /->|:/.test(c) ? `'${as ?? what}',${col(what)}` : `'${c}',${a}.${c}`; }).join(",")})`;
-          const pick = object(cols.replace(/,?\s*profiles(?::\w+)?\([^)]*\)/, ""), "t") + (embed ? `||jsonb_build_object('profiles',(select ${object(embed[2], "p")} from profiles p where p.id=t.${embed[1] ?? "profile_id"}))` : "");
+          const pick = cols === "*" ? "to_jsonb(t)" : object(cols.replace(/,?\s*profiles(?::\w+)?\([^)]*\)/, ""), "t") + (embed ? `||jsonb_build_object('profiles',(select ${object(embed[2], "p")} from profiles p where p.id=t.${embed[1] ?? "profile_id"}))` : "");
           const rows = (await many(`select ${pick} j from public.${table} t${w}${order.length ? ` order by ${order}` : ""}${max}`, args)).map((r) => r.j);
           return { data: single ? rows[0] ?? null : rows, count, error: null };
         } catch (e) { return wrong(e); }

@@ -325,7 +325,7 @@ test("with 815, the reservations of a deleted account lose the person in the cop
 
 test("only these files read the copy, and every write of these tables passes through it", async () => {
   const files = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(`src/${f}`, "utf8")]);
-  assert.deepEqual(files.filter(([, t]) => /contacts-copy'/.test(t)).map(([f]) => f), ["lib/directory/d1/contacts.ts"]); assert.deepEqual(files.filter(([f, t]) => (/(readArea|queryArea)\(\s*["']contactos["']/.test(t) || TABLES.some((x) => t.includes(x))) && !f.startsWith("lib/data-d1/")).map(([f]) => f), ["lib/directory/d1/contacts-copy.ts"]);
+  assert.deepEqual(files.filter(([, t]) => /contacts-copy'/.test(t)).map(([f]) => f), ["lib/directory/reserva-primero.ts", "lib/directory/d1/contacts.ts"]); assert.deepEqual(files.filter(([f, t]) => (/(readArea|queryArea)\(\s*["']contactos["']/.test(t) || TABLES.some((x) => t.includes(x))) && !f.startsWith("lib/data-d1/")).map(([f]) => f), ["lib/directory/d1/contacts-copy.ts"]);
   const WRITES = /'(dir_reservation_(?:request|decide|customer_cancel|settings_mutate)|dir_waitlist_join|dir_place_(?:message_\w+|thread_read))'/, lines = files.flatMap(([, t]) => t.split("\n")).filter((l) => /rpc\(/.test(l) && WRITES.test(l)); assert.equal(lines.length, 11); for (const l of lines) assert.match(l, /writeArea\((?:'contactos'|\['ficha','contactos'\])/);
   // Nobody else changes these tables, except the deletion of an account.
   assert.deepEqual(files.filter(([, t]) => /from\(["']dir_(?:reservations|reservation_settings|place_threads|place_thread_messages)["']\)\s*\.(?:insert|update|upsert|delete)/.test(t)).map(([f]) => f), []);

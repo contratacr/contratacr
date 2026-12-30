@@ -25,18 +25,37 @@ const date=(v:unknown):string=>{
 };
 const hhmm=(v:unknown)=>typeof v==='string'?v.slice(0,5):null;
 
-/** dir_reservation_availability: only how many seats are left at each time, never who has the others. */
-async function availability(a:Args){
- const slug=slugOf(a.p_slug),day=date(a.p_day),here=`(select p.id from dir_places p where p.slug=?1 and ${PUBLIC} and p.status='published' and p.claim_status='claimed' and ${DINING})`;
- const got=await queryArea('contactos','availability',[{sql:`select s.horizon_days,s.min_notice_minutes,s.slots from dir_reservation_settings s where s.place_id=${here} and s.enabled=1`,args:[slug]},
-  {sql:`select r.slot_time,sum(r.party_size) seats from dir_reservation_book r where r.place_id=${here} and r.day=?2 and r.kind='booking' and r.status in('pending','confirmed') group by r.slot_time`,args:[slug,day]}]);
- const s=got?.[0]![0];if(!s)return undefined;
+type Query={sql:string;args:readonly unknown[]};
+/** What a place still has free on a day, with its rules. `more`: other questions of the same moment. Null: it takes no reservations, or the copy does not know. */
+async function freeDay(slug:string,day:string,more:readonly Query[]=[]){
+ const here=`(select p.id from dir_places p where p.slug=?1 and ${PUBLIC} and p.status='published' and p.claim_status='claimed' and ${DINING})`;
+ const got=await queryArea('contactos','availability',[{sql:`select s.place_id,s.party_max,s.horizon_days,s.min_notice_minutes,s.slots,(select p.name from dir_places p where p.id=s.place_id) name from dir_reservation_settings s where s.place_id=${here} and s.enabled=1`,args:[slug]},
+  {sql:`select r.slot_time,sum(r.party_size) seats from dir_reservation_book r where r.place_id=${here} and r.day=?2 and r.kind='booking' and r.status in('pending','confirmed') group by r.slot_time`,args:[slug,day]},...more]);
+ const s=got?.[0]![0];if(!s)return null;
  const now=Date.now(),today=costaRica(now).slice(0,10),last=new Date(Date.parse(today)+Number(s.horizon_days)*1440*MINUTE).toISOString().slice(0,10);
- if(day<today||day>last)return [];
- const taken=new Map(got![1]!.map(r=>[hhmm(r.slot_time),Number(r.seats)])),from=costaRica(now+Number(s.min_notice_minutes)*MINUTE),weekday=new Date(day+'T00:00:00Z').getUTCDay();
- return (JSON.parse(s.slots as string) as {weekday:number;time:string;capacity:number}[]).filter(x=>Number(x.weekday)===weekday&&`${day}T${x.time}:00.000`>=from)
-  .sort((x,y)=>x.time<y.time?-1:1).map(x=>({time:x.time,left:Math.max(Number(x.capacity)-(taken.get(x.time)??0),0)}));
+ const taken=new Map(got![1]!.map(r=>[hhmm(r.slot_time),Number(r.seats)])),weekday=new Date(day+'T00:00:00Z').getUTCDay();
+ /** `spare`: minutes more than the notice that the business asks for. */
+ const times=(spare=0)=>{const from=costaRica(now+(Number(s.min_notice_minutes)+spare)*MINUTE);
+  return day<today||day>last?[]:(JSON.parse(s.slots as string) as {weekday:number;time:string;capacity:number}[]).filter(x=>Number(x.weekday)===weekday&&`${day}T${x.time}:00.000`>=from)
+   .sort((x,y)=>x.time<y.time?-1:1).map(x=>({time:x.time,left:Math.max(Number(x.capacity)-(taken.get(x.time)??0),0)}));};
+ return{placeId:s.place_id as string,name:String(s.name),partyMax:Number(s.party_max),times,more:got!.slice(2)};
 }
+/** dir_reservation_availability: only how many seats are left at each time, never who has the others. */
+const availability=async(a:Args)=>(await freeDay(slugOf(a.p_slug),date(a.p_day)))?.times();
+
+/** Before a booking is saved first in the encrypted base (docs/infra/reservas-primero-d1.md): the place, how many seats that time has, with an hour to spare, and whether this person, or
+ * the place, is near a limit. A visitor cannot be counted here: whose their other bookings are is not in the copy. */
+export async function bookingFacts(actor:string|null,slug:string,day:string,time:string):Promise<{placeId:string;name:string;partyMax:number;left:number;limited:boolean}|null>{
+ try{
+  const now=Date.now(),since=new Date(now-1440*MINUTE).toISOString().slice(0,19),place='(select p.id from dir_places p where p.slug=?1)';
+  const f=await freeDay(slugOf(slug),date(day),[{sql:`select(select count(*) from dir_reservation_book r where r.place_id=${place} and r.kind='booking' and r.status in('pending','confirmed') and r.day>=?3 and r.customer_id=?2) mine,
+   (select count(*) from dir_reservation_book r where r.customer_id=?2 and r.created_at>=?4) lately,(select count(*) from dir_reservation_book r where r.place_id=${place} and r.created_at>=?4) here`,args:[slug,actor,costaRica(now).slice(0,10),since]}]);
+  const n=f?.more[0]![0];if(!f||!n)return null;
+  return{placeId:f.placeId,name:f.name,partyMax:f.partyMax,left:f.times(60).find(x=>x.time===time)?.left??0,limited:Number(n.mine)>=3||Number(n.lately)>=10||Number(n.here)>=300};
+ }catch(e){if(e instanceof Ask)return null;throw e;}
+}
+/** The state of a reservation of a business that `actor` manages, before it is decided. */
+export const reservationToDecide=async(actor:string,id:string)=>(await queryArea('contactos','reservation to decide',[{sql:`select r.kind,r.status,r.revision,p.slug,p.name from dir_reservation_book r join dir_places p on p.id=r.place_id where r.id=?2 and ${MANAGED}`,args:[uuid(actor),uuid(id)]}]))?.[0]?.[0]??null;
 
 /** dir_reservation_owner_read, for who manages the place and acts as themselves. The role of an employee is checked by the database. */
 async function ownerDay(a:Args){

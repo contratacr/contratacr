@@ -17,6 +17,7 @@ import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
+import { sealedFirst } from "@/lib/contact/parts";
 import { REOPEN_TEXT, replyDigest, replyOnce } from "@/lib/support/envio";
 
 // Guest→account linking: when a user with a VERIFIED email views/uses support,
@@ -48,6 +49,9 @@ async function syncUserTicketEmail(db: SupabaseClient, user: User, email: string
 /** What D1 saved of these cases and Supabase does not have yet (docs/infra/estados-primero-d1.md). */
 const comoEstan = async <T extends Record<string, unknown>>(casos: T[]) => (areaWasFirst("estados") ? (await import("@/lib/account/estados-primero")).casesNow(casos) : casos);
 
+/** What this account wrote to support that Supabase does not have yet (docs/infra/soporte-primero-d1.md). */
+const enEspera = async (db: SupabaseClient, userId: string) => (sealedFirst("support") ? (await import("@/lib/support/soporte-primero")).supportWaiting(db, userId) : null);
+
 // GET /api/support — the logged-in user's tickets.
 // GET /api/support?id=… — one of THEIR tickets + its message thread.
 export async function GET(req: Request) {
@@ -62,7 +66,10 @@ export async function GET(req: Request) {
   const db = createAdminClient();
   const id = new URL(req.url).searchParams.get("id");
 
+  const espera = await enEspera(db, user.id);
   if (id) {
+    const abierto = espera?.opened.find((o) => o.ticket.id === id.toLowerCase());
+    if (abierto) return NextResponse.json({ ticket: abierto.ticket, messages: await firmarAdjuntos(db, abierto.messages) }, { headers: { "Cache-Control": "no-store" } });
     await claimGuestTickets(db, user);
     const contact = await getCanonicalProfileContact(db, user);
     if (contact.email && contact.email !== user.email) {
@@ -77,7 +84,8 @@ export async function GET(req: Request) {
       .eq("ticket_id", id)
       .order("created_at", { ascending: true });
     const current = await withCurrentSupportNames(db, ticket ? [ticket] : [], messages ?? []);
-    return NextResponse.json({ ticket: (await comoEstan(current.tickets))[0] ?? null, messages: await firmarAdjuntos(db, current.messages) }, { headers: { "Cache-Control": "no-store" } });
+    const casos = await comoEstan(current.tickets);
+    return NextResponse.json({ ticket: (espera?.now(casos) ?? casos)[0] ?? null, messages: await firmarAdjuntos(db, [...current.messages, ...espera?.written(id) ?? []]) }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const selectUserTickets = () => db
@@ -90,7 +98,8 @@ export async function GET(req: Request) {
   const { data: existingTickets } = await selectUserTickets();
   if ((existingTickets?.length ?? 0) > 0) {
     const current = await withCurrentSupportNames(db, existingTickets ?? []);
-    return NextResponse.json({ tickets: await comoEstan(current.tickets) }, { headers: { "Cache-Control": "no-store" } });
+    const casos = await comoEstan(current.tickets);
+    return NextResponse.json({ tickets: espera?.all(casos) ?? casos }, { headers: { "Cache-Control": "no-store" } });
   }
 
   await claimGuestTickets(db, user);
@@ -102,7 +111,8 @@ export async function GET(req: Request) {
 
   const { data } = await selectUserTickets();
   const current = await withCurrentSupportNames(db, data ?? []);
-  return NextResponse.json({ tickets: await comoEstan(current.tickets) }, { headers: { "Cache-Control": "no-store" } });
+  const casos = await comoEstan(current.tickets);
+  return NextResponse.json({ tickets: espera?.all(casos) ?? casos }, { headers: { "Cache-Control": "no-store" } });
 }
 
 // POST /api/support — the user replies in one of THEIR ticket threads.
@@ -116,14 +126,34 @@ export async function POST(req: Request) {
 
   const sent = await req.json() as Enviado;
   if (!sent.ticketId) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+  // "Solved" or "not solved" goes after what they had written and still waits.
+  if (sealedFirst("support") && sent.action && !await (await import("@/lib/contact/first")).settleItem(String(sent.ticketId))) return sinGuardar(req);
   if (areaWasFirst("estados")) {
     if (sent.action === "confirm" || sent.action === "reopen") return estadoPrimero(req, user, sent);
     // What was done with the case goes before what is written now. If it cannot be sent, this is saved all the same: it is the last word of the person.
     await settleArea("estados", [String(sent.ticketId).toLowerCase()], true);
   }
-  return contestar(req, user, sent);
+  return sealedFirst("support") && !sent.action ? respuestaPrimero(req, user, sent) : contestar(req, user, sent);
 }
 
+const sinGuardar = (req: Request) => NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos guardar el cambio. Inténtelo de nuevo.", en: "We could not save the change. Please try again." }) }, { status: 503 });
+/** What the account writes in its case, saved first in the encrypted base (docs/infra/soporte-primero-d1.md). What does not have its key, or is not clearly right, as always. */
+async function respuestaPrimero(req: Request, user: User, sent: Enviado): Promise<Response> {
+  const usual = () => contestar(req, user, sent), ticketId = String(sent.ticketId).toLowerCase(), key = sendKey(sent.sendKey);
+  const body = limitTrimmedText(sent.body, SUPPORT_MESSAGE_MAX_LENGTH), attachments = adjuntosValidos(sent.attachments, ticketId);
+  if (!key || exceedsTrimmedLength(sent.body, SUPPORT_MESSAGE_MAX_LENGTH) || (!body && !attachments.length)) return usual();
+  const r = await (await import("@/lib/support/soporte-primero")).replyFirst(user.id, { key, ticketId, body, attachments, name: (user.user_metadata?.full_name as string) || null }, usual);
+  if ("response" in r) return r.response;
+  if ("error" in r) return r.error.code === "22023" ? otroMensaje(req) : r.error.code === "P0002" ? noEsta(req) : !r.error.code ? sinGuardar(req) : respuestaDeFallo(req, "support", r.error);
+  const db = createAdminClient();
+  // Its files are shown when their links can be made; the message is saved all the same.
+  const [message] = await firmarAdjuntos(db, [r.message]).catch(() => [r.message]);
+  if (r.audit) despuesDeResponder(r.audit(db, req), "support.reply:audit");
+  return NextResponse.json({ ok: true, message, status: r.status });
+}
+
+const noEsta = (req: Request) => NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado", en: "Ticket not found" }) }, { status: 404 });
+const otroMensaje = (req: Request) => NextResponse.json({ error: mensajeDeError(req, { es: "No se envió el mensaje. Inténtelo de nuevo.", en: "The message was not sent. Try again." }), code: "send-key-reused" }, { status: 409 });
 type Enviado = { ticketId?: string; body?: unknown; action?: unknown; attachments?: unknown; sendKey?: unknown };
 /** "It is solved" and "it is not", without anything written, change only the state of the case: D1 saves it first (docs/infra/estados-primero-d1.md). With a text, as always. */
 async function estadoPrimero(req: Request, user: User, sent: Enviado): Promise<Response> {
@@ -134,7 +164,7 @@ async function estadoPrimero(req: Request, user: User, sent: Enviado): Promise<R
     ? row.last_reply_at ? caseAct(actor, id, { action: "confirm", seen: String(row.last_reply_at) }) : null
     : caseAct(actor, id, { action: "reopen", key: key!, content: replyDigest(REOPEN_TEXT, [], true) })) : null, () => contestar(req, user, sent));
   if (r instanceof Response) return r;
-  if (!r) return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos guardar el cambio. Inténtelo de nuevo.", en: "We could not save the change. Please try again." }) }, { status: 503 });
+  if (!r) return sinGuardar(req);
   const status = confirma ? "resolved" : "in_progress";
   if (!r.again) despuesDeResponder(auditUserAction(createAdminClient(), req, {
     actorUserId: user.id, actorRole: "user", action: confirma ? "support.confirm_resolved" : "support.reopen", entityTable: "support_tickets", entityId: id, entityOwnerUserId: user.id,
@@ -189,8 +219,8 @@ async function contestar(req: Request, user: User, { ticketId: pedido, body, act
     const saved = key ? await replyOnce(db, { side: "account", sender: user.id, key, ticketId, name: senderName, ...input }) : null;
     if (!saved) return null;
     if (saved.data) return { data: saved.data, failed: null };
-    if (keyOfAnotherMessage(saved.error)) return { data: null, failed: NextResponse.json({ error: mensajeDeError(req, { es: "No se envió el mensaje. Inténtelo de nuevo.", en: "The message was not sent. Try again." }), code: "send-key-reused" }, { status: 409 }) };
-    if (saved.error?.code === "P0002") return { data: null, failed: NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado", en: "Ticket not found" }) }, { status: 404 }) };
+    if (keyOfAnotherMessage(saved.error)) return { data: null, failed: otroMensaje(req) };
+    if (saved.error?.code === "P0002") return { data: null, failed: noEsta(req) };
     return { data: null, failed: respuestaDeFallo(req, "support", saved.error) };
   };
 

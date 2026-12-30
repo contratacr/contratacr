@@ -9,6 +9,7 @@ import { getSupportAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { DOC_KINDS, IMAGE_KINDS, MIME_FOR, validateUpload } from "@/lib/upload-validation";
 import { BUCKET_SOPORTE } from "@/lib/support/adjuntos";
+import { sealedFirst } from "@/lib/contact/parts";
 import { cleanImageUpload } from "@/lib/media/clean-image-upload";
 import { mensajeDeError } from "@/lib/api-errors";
 
@@ -46,9 +47,11 @@ export async function POST(req: Request) {
   if (file.size > MAX_BYTES) return NextResponse.json({ error: mensajeDeError(req, { es: "El archivo debe pesar 4 MB o menos.", en: "The file must be 4 MB or less." }) }, { status: 400 });
 
   const db = createAdminClient();
-  const { data: ticket } = await db.from("support_tickets").select("id, user_id").eq("id", ticketId).maybeSingle();
-  if (!ticket) return NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado.", en: "Ticket not found." }) }, { status: 404 });
-  if (ticket.user_id !== user.id && !(await getApiAdmin())) {
+  const { data: ticket, error: unread } = await db.from("support_tickets").select("id, user_id").eq("id", ticketId).maybeSingle();
+  // One that this account opened and Supabase does not have, or cannot say (docs/infra/soporte-primero-d1.md).
+  const own = ticket ? ticket.user_id === user.id : sealedFirst("support") && await (await import("@/lib/support/soporte-primero")).ownsCase(user.id, ticketId, !!unread);
+  if (!ticket && !own) return NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado.", en: "Ticket not found." }) }, { status: 404 });
+  if (!own && !(await getApiAdmin())) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado.", en: "Ticket not found." }) }, { status: 404 });
   }
 

@@ -6,6 +6,7 @@ import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {ReservationStatus} from '@/components/directory/reservation-status';
 import {reservationAccessHash} from '@/lib/directory/reservation-access';
+import {sealedFirst} from '@/lib/contact/parts';
 import type {CustomerReservation} from '@/lib/directory/place-features';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
@@ -15,6 +16,8 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 export const dynamic='force-dynamic';
 async function load(token:string){
  const hash=reservationAccessHash(token);if(!hash)return null;
+ // One that Supabase does not have yet (docs/infra/reservas-primero-d1.md).
+ const waits=sealedFirst('reservations')?await (await import('@/lib/directory/reserva-primero')).reservationAt(hash):null;if(waits)return waits;
  const r=await createAdminClient().rpc('dir_reservation_by_access',{p_access_hash:hash});
  return r.error||!r.data?null:r.data as CustomerReservation;
 }

@@ -44,7 +44,10 @@ const SWITCHES = {
   // In the encrypted base (docs/infra/negocio-primero-d1.md). `_d1_no` does not stop it: it goes to Supabase as always, and a request sent twice gives one, since its receipt is only there.
   "contacto.places": { same: "first:places_same", bad: ["first:places_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:places'" },
   "contacto.claims": { same: "first:claims_same", bad: ["first:claims_db_no"], min: 8, from: "contact_state", on: "update contact_state set v='1' where k='first:claims'" },
+  "contacto.reservations": { same: "first:reservations_same", bad: ["first:reservations_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:reservations'" },
+  "contacto.support": { same: "first:support_same", bad: ["first:support_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:support'" },
 };
+const STAFF = "c0a7f0e5-0000-4000-8000-000000000536";
 /** Its switches and counts. Without that base, or without its 0004, there is nothing to look at. */
 const sealed = async () => new Map((await d1("select k,v from contact_state where k like 'first:%'", "contacto").catch(() => [])).map((r) => [r.k, r.v]));
 async function counts() {
@@ -98,7 +101,8 @@ async function again() {
 }
 /** One request at a time, as a browser sends it. */
 async function ask(who, method, path, body) {
-  const r = await fetch(SITE + path, { method, redirect: "manual", headers: { origin: SITE, accept: "application/json", "user-agent": "contratacr-uso-real-en-test", ...(who ? { cookie: who.cookie } : {}), ...(body ? { "content-type": "application/json" } : {}) }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+  const form = body instanceof FormData;
+  const r = await fetch(SITE + path, { method, redirect: "manual", headers: { origin: SITE, accept: "application/json", "user-agent": "contratacr-uso-real-en-test", ...(who ? { cookie: who.cookie } : {}), ...(body && !form ? { "content-type": "application/json" } : {}) }, body: form ? body : body && JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
   const t = await r.text(); let json = null; try { json = JSON.parse(t); } catch { /* a page */ }
   return { status: r.status, body: json };
 }
@@ -195,13 +199,27 @@ const PARTS = {
     await same("estado de las cotizaciones", "quote_states", ["id", "professional_id", "maker_id", "client_id", "project_id", "status", "valid_until", "accepted_at", "declined_at", "updated_at"], "id", q);
 
     const now = new Date().toISOString(), cases = await must(db.from("support_tickets").insert(Array.from({ length: 4 }, () => ({ user_id: ana.id, name: "Cuenta de prueba", email: ana.email, subject: "Caso de prueba", message: "Creado por el guion de uso real.", status: "resolved", last_reply_at: now, last_reply_role: "support" }))).select("id"));
-    state.cases = cases.map((c) => c.id); save(); await ready("case_states", state.cases, "");
-    const c = state.cases, support = (who, action, ticketId) => ask(who, "POST", "/api/support", { ticketId, action, ...(action === "reopen" ? { sendKey: randomUUID() } : {}) });
+    const c = cases.map((x) => x.id); state.cases.push(...c); save(); await ready("case_states", c, "");
+    const support = (who, action, ticketId) => ask(who, "POST", "/api/support", { ticketId, action, ...(action === "reopen" ? { sendKey: randomUUID() } : {}) });
     await refused("confirmar el caso de otra cuenta", support(beto, "confirm", c[0])); await refused("reabrir el caso de otra cuenta", support(beto, "reopen", c[1])); await refused("confirmar sin sesión", support(null, "confirm", c[0]));
     check("otra cuenta no ve el caso", (await ask(beto, "GET", `/api/support?id=${c[0]}`)).status === 404);
     for (const [action, id] of [["confirm", c[0]], ["reopen", c[1]], ["confirm", c[2]], ["reopen", c[3]]]) await good(`caso: ${action}`, support(ana, action, id));
     await same("estado de los casos", "case_states", ["id", "user_id", "status", "user_confirmed", "last_reply_at", "last_reply_role"], "id", c);
     const rows = await must(db.from("case_states").select("id,status,user_confirmed").in("id", c)); check("casos en Supabase", [0, 2].every((i) => rows.find((r) => r.id === c[i])?.user_confirmed) && [1, 3].every((i) => rows.find((r) => r.id === c[i])?.status === "in_progress"));
+  },
+  /** Support cases that are opened, and what is written in them. No e-mail leaves: the addresses are of an ending that nothing is sent to, and none has files when it is opened. */
+  async soporte({ ana, beto }) {
+    const open = async (who, more = {}) => { const body = { name: "Cuenta de prueba", email: who?.email ?? "sin-cuenta@contratacr.test", topic: "subject5", locale: "es", subject: "Caso de prueba", message: "Creado por el guion de uso real.", sendKey: randomUUID(), ...more }, r = await ask(who, "POST", "/api/contact", body); await wait(13_000); return { ...r, sent: body }; };
+    const mark = `Caso de prueba ${randomUUID().slice(0, 8)}`, keep = async () => { state.cases = [...new Set([...state.cases, ...(await must(db.from("support_tickets").select("id").eq("subject", mark))).map((c) => c.id)])]; save(); return state.cases; };
+    const first = await good("abrir un caso", open(ana, { subject: mark })); await good("el mismo caso, otra vez", open(ana, first.sent)); await good("otro caso", open(ana, { subject: mark })); await good("abrir un caso sin cuenta", open(null, { subject: mark })); await keep();
+    const mine = ((await good("ver mis casos", ask(ana, "GET", "/api/support"))).body?.tickets ?? []).filter((c) => c.subject === mark); if (!check("son dos, con su número", mine.length === 2 && mine.every((c) => c.case_number))) return;
+    check("otra cuenta no los ve", !JSON.stringify((await ask(beto, "GET", "/api/support")).body).includes(mark)); const ids = mine.map((c) => c.id); await ready("case_states", ids, "");
+    const say = async (who, ticketId, body, more = {}) => { const sent = { ticketId, body, sendKey: randomUUID(), ...more }, r = await ask(who, "POST", "/api/support", sent); await wait(6_500); return { ...r, sent }; };
+    const up = new FormData(); up.append("ticketId", ids[0]); up.append("file", new File(["%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF"], "prueba.pdf", { type: "application/pdf" })); const file = (await good("subir un archivo", ask(ana, "POST", "/api/support/adjuntos", up))).body?.attachment;
+    const one = await good("escribir", say(ana, ids[0], "Primero")); await good("lo mismo, otra vez", say(ana, ids[0], "Primero", one.sent)); await good("escribir con un archivo", say(ana, ids[0], "Segundo", { attachments: file ? [file] : [] })); for (const text of ["Tercero", "Cuarto", "Quinto"]) await good("escribir", say(ana, ids[1], text));
+    await refused("escribir en el caso de otra cuenta", say(beto, ids[0], "No")); await refused("escribir sin sesión", say(null, ids[0], "No")); await refused("un mensaje vacío", say(ana, ids[0], " "));
+    const texts = async (id) => ((await ask(ana, "GET", `/api/support?id=${id}`)).body?.messages ?? []).filter((m) => m.sender_role === "user").map((m) => m.body).slice(1).join(); check("los mensajes están una vez y en orden", await texts(ids[0]) === "Primero,Segundo" && await texts(ids[1]) === "Tercero,Cuarto,Quinto");
+    await same("estado de los casos", "case_states", ["id", "user_id", "status", "user_confirmed", "last_reply_at", "last_reply_role"], "id", ids);
   },
   /** A business that is created, asked for and corrected, with contact details of its own that say nothing. They stay as drafts: nobody else sees them. */
   async negocios({ ana, beto }) {
@@ -253,6 +271,29 @@ const PARTS = {
     await same("reclamos en espera", "dir_claim_states", ["id", "place_id", "claimant_id", "method", "status"], "id", made.map((m) => m.body.claimId));
     check("nadie administra nada por reclamar", !(await must(db.from("dir_place_managers").select("id").in("user_id", [ana.id, beto.id]).in("place_id", free.map((p) => p.id)))).length);
   },
+  /** Tables of a restaurant of its own, which is published only while this runs. By phone, never by e-mail: no message leaves. The bookings stay as history, with the name and the number of a test. */
+  async reservas({ ana, beto }) {
+    const made = await good("crear el restaurante", ask(ana, "POST", "/api/negocio/crear", { actionId: randomUUID(), place: { vertical: "restaurant", adminArea1: "Guanacaste", adminArea2: "Hojancha", phone: "2000-0000", name: `Negocio de prueba ${randomUUID().slice(0, 8)}` } })), id = made.body?.placeId;
+    if (!check("tiene su identificador", !!id)) return; state.places.push(id); save();
+    for (let i = 0; i < 8 && !(await must(db.from("dir_places").select("id").eq("id", id))).length; i++) await wait(15_000);
+    const place = (await must(db.from("dir_places").select("slug,revision").eq("id", id)))[0]; await must(db.rpc("dir_place_mutate", { p_actor: STAFF, p_input: { actionId: randomUUID(), placeId: id, revision: place.revision, source: { id: "contratacr" }, action: "status", status: "published" } }));
+    const slots = [0, 1, 2, 3, 4, 5, 6].flatMap((weekday) => ["12:00", "19:00"].map((time) => ({ weekday, time, capacity: 12 }))), own = "/api/negocio/reservas", day = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    await good("recibir reservas", ask(ana, "POST", own, { op: "settings", input: { actionId: randomUUID(), placeId: id, revision: 0, enabled: true, waitlistEnabled: false, partyMax: 6, horizonDays: 30, minNoticeMinutes: 60, slots } }));
+    for (let i = 0; ; i++) { if ((await d1(`select count(*) n from dir_reservation_settings s join dir_places p on p.id=s.place_id where s.place_id='${id}' and s.enabled=1 and p.status='published'`))[0].n) break; if (i === 10) throw new Error("the restaurant did not arrive to D1"); await wait(15_000); }
+    const book = async (who, more = {}) => { const body = { kind: "booking", actionId: randomUUID(), reservationId: randomUUID(), day, time: "12:00", partySize: 1, name: "Reserva de prueba", phone: "2000-0000", ...more }, r = await ask(who, "POST", `/api/lugar/${place.slug}/reservas`, body); await wait(6_500); return { ...r, sent: body }; };
+    const list = []; for (const who of [beto, beto, null, null, null]) { const r = await good(who ? "reservar" : "reservar sin cuenta", book(who)); if (r.status === 200) list.push(r); } if (!check("cinco reservas", list.length === 5)) return;
+    const twice = await good("la misma reserva, otra vez", book(beto, list[0].sent)); check("es la misma", twice.body?.reference === list[0].body.reference);
+    await refused("una hora que no ofrece", book(beto, { time: "13:00" })); await refused("más personas de las que acepta", book(beto, { partySize: 9 }));
+    const see = await good("abrir su enlace", ask(null, "GET", `/api/reservas/${list[2].body.accessToken}`)); check("el enlace la muestra, sin el teléfono", see.body?.reference === list[2].body.reference && !JSON.stringify(see.body).includes("2000-0000")); await refused("un enlace inventado", ask(null, "GET", `/api/reservas/${"x".repeat(43)}`), [404]);
+    const decide = (who, r, action, revision) => ask(who, "POST", own, { op: "decide", input: { actionId: randomUUID(), reservationId: r.sent.reservationId, revision, action } });
+    await refused("confirmar con otra cuenta", decide(beto, list[0], "confirm", 1)); await refused("confirmar sin sesión", decide(null, list[0], "confirm", 1)); await refused("ver las reservas con otra cuenta", ask(beto, "GET", `${own}?placeId=${id}&day=${day}`));
+    for (const r of list.slice(0, 3)) await good("confirmar", decide(ana, r, "confirm", 1)); await good("rechazar", decide(ana, list[3], "decline", 1)); await good("anotar que llegó", decide(ana, list[0], "seated", 2)); await refused("confirmar con una revisión vieja", decide(ana, list[1], "cancel", 1));
+    await good("cancelar por el enlace", ask(null, "POST", `/api/reservas/${list[4].body.accessToken}`, { actionId: randomUUID(), revision: 1 }));
+    const now = (await good("ver el día", ask(ana, "GET", `${own}?placeId=${id}&day=${day}`))).body?.items ?? [], how = (r) => now.find((i) => i.id === r.sent.reservationId)?.status; check("el negocio las ve como quedaron", JSON.stringify(list.map(how)) === JSON.stringify(["seated", "confirmed", "confirmed", "declined", "cancelled"]), String(list.map(how)));
+    const mine = JSON.stringify((await ask(beto, "GET", "/api/mis-reservas")).body); check("cada quien ve las suyas", mine.includes(list[0].body.reference) && !mine.includes(list[2].body.reference));
+    await same("reservas", "dir_reservation_book", ["id", "place_id", "status", "revision", "party_size"], "id", list.map((r) => r.sent.reservationId));
+    await good("dejar de recibir", ask(ana, "POST", own, { op: "settings", input: { actionId: randomUUID(), placeId: id, revision: 1, enabled: false, waitlistEnabled: false, partyMax: 6, horizonDays: 30, minNoticeMinutes: 60, slots } }));
+  },
   /** Messages, with the list read while each one is on its way: only then there is something to compare. */
   async mensajes({ ana, beto, pro }) {
     const first = await good("abrir una conversación", ask(ana, "POST", "/api/direct-chat", { professionalId: pro.professionalId, message: "Buenas, ¿me puede ayudar con una instalación?" })), id = first.body?.conversationId ?? first.body?.conversation?.id;
@@ -288,7 +329,7 @@ async function clean(people = []) {
   // A business keeps its history: it is not deleted, it is taken out, and nobody sees it.
   for (const id of state.places) {
     const p = (await must(db.from("dir_places").select("revision,status").eq("id", id)))[0]; if (!p || p.status === "removed") continue;
-    const actor = "c0a7f0e5-0000-4000-8000-000000000536", source = { id: "contratacr" }, step = (revision, more) => must(db.rpc("dir_place_mutate", { p_actor: actor, p_input: { actionId: randomUUID(), placeId: id, revision, source, ...more } }));
+    const actor = STAFF, source = { id: "contratacr" }, step = (revision, more) => must(db.rpc("dir_place_mutate", { p_actor: actor, p_input: { actionId: randomUUID(), placeId: id, revision, source, ...more } }));
     const r = await step(p.revision, { action: "update", place: { phone: null, addressLine: null } }); await step(r.revision, { action: "status", status: "removed" });
   }
   for (const a of state.accounts) await accounts.cleanupDisposableAccount(a);

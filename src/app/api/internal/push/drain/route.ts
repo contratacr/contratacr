@@ -45,7 +45,7 @@ async function handleDrain(request: Request, limit: unknown, checkOnly = false, 
     // What the businesses in objects left to do (docs/infra/negocio-en-objetos.md, section 9).
     if (negocios) return NextResponse.json({ ok: true, negocios: await (await import("@/lib/pro/core/tasks-today")).doTasks((await import("@/lib/supabase/admin")).createAdminClient()) });
     // What was saved first in the encrypted base and Supabase does not have yet (docs/infra/negocio-primero-d1.md).
-    if (sellados) return NextResponse.json({ ok: true, sellados: await (await import("@/lib/contact/first")).drainSealed((await import("@/lib/supabase/admin")).createAdminClient()) });
+    if (sellados) return NextResponse.json({ ok: true, sellados: await (await import("@/lib/contact/after")).drainAll((await import("@/lib/supabase/admin")).createAdminClient()) });
     // The pushes that D1 gave to their objects and have not reached them (docs/infra/push-directo.md).
     if (pushes) return NextResponse.json({ ok: true, pushes: await (await import("@/lib/push/directo")).atenderDirectos() });
     // The notices that the site gives instead of a trigger and were left for later (docs/infra/avisos-del-sitio.md).
