@@ -58,3 +58,7 @@ test('after the reading: the rate told loosely, no second copy of the question, 
  assert.equal(sinAndamio('ok asi nomas, juntelo todo').texto,'hágalo');assert.equal(sinAndamio('ponga que hablo inglés fluido').texto,'ponga que hablo inglés fluido');
  const t='Receptionist at a clinic in Escazú, and some tutoring experience.';assert.equal(sinOficioPrestado(t,['receptionist 2 years','i also did some tutoring']),t);
 });
+test('what follows «para mi cv:» is theirs and stays with the second job',async()=>{
+ const r=await charlaLocal(ruta,['para mi cv: fui guarda de seguridad en un condominio del 2021 al 2024','y tambien hice de chofer','escribalo ya porfa']);
+ assert.match(r[2],/guarda de seguridad en un condominio[\s\S]*Hice de chofer/);
+});

@@ -24,6 +24,7 @@ const dolaresEn=(x:string):number[]=>[...llano(x).matchAll(/\$ ?(\d[\d.,]*\d|\d)
 const totalEscrito=(d:string,l:L):number|null=>{const m=[...d.matchAll(/(?:Total: |Monto: |Amount: | = |\): )\$(\d[\d.,]*\d|\d)/g)].at(-1)?.[1];return m?Number(l==='es'?m.replace(/\./g,'').replace(',','.'):m.replace(/,/g,'')):null;};
 export function aColones(texto:string,historia:readonly Turno[],l:L,/** Adds up what they dictated: an account with its total, or null. */suma:(dichos:string[])=>string|null):string|null{
  const t=llano(texto),es=l==='es',ult=historia.findLast(h=>h.role==='assistant')?.content??'',iva=IVA.test(t),pide=PIDE.test(t)&&!NO_ES.test(t),tasa=tasaDe(texto,ult),corto=t.split(/\s+/).length<=12;
+ /* Half now, or between several: the whole account has its own way (cuenta-de-la-charla.ts). */if([...historia.filter(h=>h.role==='user').map(h=>h.content),texto].some(x=>/\b(?:half|mitad|up ?front|adelanto|anticipo|deposit|split|dividi\w*|entre (?:los|las|dos|tres|cuatro|\d))\b/.test(llano(x))))return null;
  const hecha=ult.startsWith(MARCA[l]),esperaTasa=FALTA_TASA.test(ult),esperaTotal=FALTA_TOTAL.test(ult);
  /* «Y súmele el IVA», on the colones just given. */
  if(hecha&&iva&&!tasa&&corto&&!/\b(?:sin|no|without)\b/.test(t)){

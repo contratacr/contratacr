@@ -11,10 +11,12 @@ const IN_PART=/^\W*(?:(?:and|also|now|then)[\s,]+)*(?:under|for|in|on) (?:the )?
 const ARMELO=/[\s,.;]+(?:(?:y|and) )?(?:ya )?(?:[aá]rmel[oa]|[aá]rmemel[oa]|arm[ea] (?:eso|todo)|(?:j[uú]nte(?:me)?l[oa]|haga el documento)(?: todo)?)(?: ya| as[ií]| pues| porfa| por favor)?\s*[.!]*$/i;
 /** «De estudios: bachillerato», «después le pone que…», «ah y apunte que…», «primero el nombre: X». «Ponga que» stays: it asks for a claim. */
 const SOLO_PARTE=new RegExp(`^\\W*(?:de )?(${PARTE})\\s*:\\s*(?=\\S)`,'i'),APUNTE=/^\W*(?:(?:y|ah|despu[eé]s|luego|tambi[eé]n)[\s,]+)*(?:le pone|ap[uú]nte(?:me|le)?|an[oó]te(?:me|le)?) que\s+(?=\S)/i,EL_NOMBRE=/^\W*(?:primero )?(?:(?:el|mi) )?nombre\s*:\s*(?=\p{Lu})/iu;
+/** «Para mi cv: fui guarda…»: what follows the colon is theirs, not part of the asking. */
+const PARA_EL_PAPEL=/^(\W*(?:(?:para|en) (?:mi |el )?(?:cv|curr[ií]culum|hoja de vida)|(?:for )?(?:my )?(?:resume|cv)))(?: help)?\s*:\s*(?=\S)/i;
 const nombre=(p:string):Dictado['parte']=>/^(?:estudio|educa|educat|stud)/i.test(p)?'estudios':/^experi/i.test(p)?'experiencia':'habilidades';
 export function sinAndamio(x:string):Dictado{
  if(/^\W*(?:(?:ok|okay|listo|bueno|ya|as[ií](?: nom[aá]s| no m[aá]s)?)[\s,]+)*(?:[aá]rm(?:e|a)(?:me)?l[oa]|j[uú]nte(?:me)?l[oa](?: todo)?|haga el documento)(?: ya| as[ií]| porfa| por favor)?\W*$/i.test(x))return {texto:'hágalo'};
  if(/^\W*nada m[aá]s,? con eso\W*$/i.test(x))return {texto:'con eso'};
- const y=x.replace(EL_NOMBRE,'me llamo ').replace(ORDINAL,'').replace(APUNTE,'').replace(ARMELO,', hágalo'),m=EN_PARTE.exec(y)??IN_PART.exec(y)??SOLO_PARTE.exec(y);
+ const y=x.replace(PARA_EL_PAPEL,'$1. ').replace(EL_NOMBRE,'me llamo ').replace(ORDINAL,'').replace(APUNTE,'').replace(ARMELO,', hágalo'),m=EN_PARTE.exec(y)??IN_PART.exec(y)??SOLO_PARTE.exec(y);
  return m?{texto:y.slice(m[0].length),parte:nombre(m[1]!)}:{texto:y};
 }
