@@ -2622,7 +2622,7 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   visibility: visible;
   transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
-.ccr-menu-corte { flex: none; height: 17px; background: linear-gradient(#cbd5e1, #cbd5e1) center / 100% 1px no-repeat; }
+.ccr-menu-corte { flex: none; height: 17px; background: linear-gradient(#e5e9ee, #e5e9ee) center / 100% 1px no-repeat; }
 .ccr-menu-completo .ccr-menu-fila:has(+ .ccr-menu-corte) { border-bottom-color: transparent; }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; container-type: size; }
 /* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 72 px.
