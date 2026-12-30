@@ -13429,9 +13429,7 @@
       "exports": [
         "POST"
       ],
-      "methods": [
-        "POST"
-      ],
+      "methods": [],
       "controls": [],
       "testIds": [],
       "relatedSpecs": [
@@ -13471,7 +13469,10 @@
       "kind": "API / handler",
       "group": "Otros: clasificación manual pendiente",
       "route": "/api/pro/dir-listings",
-      "exports": [],
+      "exports": [
+        "GET",
+        "POST"
+      ],
       "methods": [],
       "controls": [],
       "testIds": [],
@@ -22876,7 +22877,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 168,
+          "line": 171,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22884,7 +22885,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 198,
+          "line": 202,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22892,7 +22893,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 201,
+          "line": 205,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22900,7 +22901,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 231,
+          "line": 235,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22908,7 +22909,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 234,
+          "line": 238,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -93493,7 +93494,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 484,
+          "line": 486,
           "tag": "button",
           "label": "{t(\"backToTickets\")}",
           "handler": "{closeThread}",
@@ -93501,7 +93502,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 551,
+          "line": 555,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => ticketAction(\"confirm\")}",
@@ -93509,7 +93510,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 554,
+          "line": 558,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => ticketAction(\"reopen\")}",
@@ -93517,7 +93518,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 592,
+          "line": 596,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openNewTicket}",
@@ -93525,7 +93526,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 603,
+          "line": 607,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setFilter}",
@@ -93533,7 +93534,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 620,
+          "line": 624,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => load()}",
@@ -93541,7 +93542,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 630,
+          "line": 634,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openNewTicket}",
@@ -93549,7 +93550,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 644,
+          "line": 648,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => openTicket(tk.id)}",
@@ -93557,7 +93558,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 677,
+          "line": 681,
           "tag": "SupportModal",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",

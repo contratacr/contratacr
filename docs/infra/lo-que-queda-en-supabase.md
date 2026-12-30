@@ -168,7 +168,7 @@ La lista completa, archivo por archivo, es `scripts/cambio/escrituras.json`; `no
 
 | Qué es | Escrituras | Tablas y funciones | Archivos | Qué pesa | Qué falta |
 |---|---|---|---|---|---|
-| Decisiones del equipo sobre negocios | 4 | `dir_admin_photo_moderate`, `dir_admin_place_create`, `dir_place_mutate` | `app/api/admin/directorio/route.ts` | Una por decisión. Es lo que más usa el equipo | Puerta que repita el rol y el segundo paso; el registro (`dir_moderation_log`) se escribe en la misma transacción |
+| Otras decisiones del equipo sobre negocios | 4 | `dir_admin_photo_moderate`, `dir_admin_place_create`, `dir_place_mutate` | `app/api/admin/directorio/route.ts` | Una por decisión | Fotos, precios, preguntas, eventos, marcas, permisos y negocios que agrega el equipo: la misma puerta 986 que ya reciben reclamos, reseñas y reportes (`equipo-primero-d1.md`) |
 | Reportes, sanciones y moderación | 10 | `admin_case_update`, `admin_chat_review`, `admin_portfolio_action`, `moderate_content`, `moderate_reported_file`, `review_photo_moderate`, `job_posts`, `projects` | `app/api/admin/reports/route.ts`, `app/api/admin/conversaciones/route.ts`, `app/api/admin/providers/[id]/moderate/route.ts` y 6 más | Una por decisión | Lo mismo; además retira contenido y archivos |
 | Soporte contestado por el equipo | 3 | `support_ticket_messages`, `support_tickets` | `app/api/admin/support/route.ts` | Una por respuesta | Puerta con el rol; la respuesta avisa por correo |
 | Ajustes del panel | 18 | `admin_set_staff`, `request_service_clarification`, `admin_campaign_sends`, `admin_cost_entries`, `admin_cost_services`, `categories`, `category_groups`, `category_suggestions`, `employer_profiles`, `insurers`, `job_posts`, `projects` | `app/api/admin/permisos/route.ts`, `app/api/admin/categories/clarification/route.ts`, `app/api/admin/campanas/recuperar/route.ts` y 5 más | Pocas al mes | Bajo: permisos, costos, aseguradoras, catálogo y correcciones de publicaciones |
@@ -217,6 +217,8 @@ La lista completa, archivo por archivo, es `scripts/cambio/escrituras.json`; `no
 | Preguntar, contestar sin ser el negocio y "Estoy aquí" (`comunidad-primero-d1.md`) | `QUESTIONS_D1_WRITE`, y `asks` y `visits` en D1 | apagado: faltan la 920, la 921 y la 0065 |
 | Contacto nuevo | `FOLLOWUPS_D1_WRITE` | sin confirmar |
 | Avisos, por persona | `NOTICES_D1_WRITE` | sin confirmar |
+| Anuncios propios y sus fotos (`anuncios-primero-d1.md`) | `LISTINGS_D1_WRITE` y `first:listings` | apagado: faltan la 985, la 0076 y la 0009 de la base cifrada |
+| Decisiones del equipo sobre reclamos, reseñas y reportes (`equipo-primero-d1.md`) | `TEAM_D1_WRITE` y `first:team` | apagado: faltan la 986 y la 0010 de la base cifrada |
 | Mensaje de texto, en el objeto de su conversación | `MENSAJES_DO_WRITE` | sin confirmar |
 
 "Sin confirmar": está construido y nace apagado; esta página no revisó la variable en test. Si Supabase rechaza después una reseña o un cierre, la persona recibe un aviso (`escrituras-d1.md`, sección 12).

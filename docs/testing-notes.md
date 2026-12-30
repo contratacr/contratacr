@@ -5,6 +5,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Decisiones del equipo en el directorio, y el menú de Administración (2026-12-30)
+
+Guardar primero está apagado hasta encender `TEAM_D1_WRITE` (`docs/infra/equipo-primero-d1.md`). Lo demás se ve desde ya.
+
+- [ ] En Administración, los números del menú van después del nombre y no tapan el icono ni las letras, en teléfono y computadora.
+- [ ] Al pasar rápido de una sección a otra, los números no desaparecen.
+- [ ] En "Negocios (directorio)": aprobar un reclamo, ocultar una reseña y rechazar un reporte. Cada uno queda en el historial con su motivo, una vez.
+- [ ] Una reserva detenida lo dice arriba, antes de los datos, y su nota no habla de cancelar.
+- [ ] Un caso de soporte detenido lo dice en la lista y dentro de la conversación.
+- [ ] Una reseña detenida no muestra debajo "Aún no hay reseñas".
+
 ## Anuncios propios, primero en Cloudflare (2026-12-30)
 
 Apagado: nada cambia hasta encender `LISTINGS_D1_WRITE` (`docs/infra/anuncios-primero-d1.md`). La dirección a la que se suben las fotos sí cambió.

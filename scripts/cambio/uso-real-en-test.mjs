@@ -48,6 +48,7 @@ const SWITCHES = {
   "contacto.support": { same: "first:support_same", bad: ["first:support_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:support'" },
   "contacto.guests": { same: "first:guests_same", bad: ["first:guests_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:guests'" },
   "contacto.listings": { same: "first:listings_same", bad: ["first:listings_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:listings'" },
+  "contacto.team": { same: "first:team_same", bad: ["first:team_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:team'" },
 };
 const STAFF = "c0a7f0e5-0000-4000-8000-000000000536";
 /** Its switches and counts. Without that base, or without its 0004, there is nothing to look at. */

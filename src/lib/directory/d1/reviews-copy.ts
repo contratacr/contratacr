@@ -2,6 +2,7 @@ import 'server-only';
 import {queryArea} from '@/lib/data-d1';
 import {withReplies} from './replies-first';
 import {ACTIVE_MANAGER,Ask,PUBLIC,answer,person,slugOf,uuid} from './private-copy';
+import type {ReviewToModerate} from './reviews';
 
 // The reviews of the directory from their private copy in Cloudflare D1 (docs/infra/resenas-d1.md): the same answers as the SQL
 // functions of migrations 274, 277, 604 and 720. Off unless REVIEWS_D1_SYNC and REVIEWS_D1_READ are 1. The copy has no RLS and no
@@ -90,3 +91,6 @@ export async function reviewsByFromCopy(actor:string,limit:number):Promise<Row[]
  const got=await queryArea('resenas','my reviews',[{sql:"select r.id,r.rating,r.comment,r.created_at,r.revision,r.owner_reply,r.owner_reply_status,r.owner_reply_revision,p.name,p.slug from dir_reviews r join dir_places p on p.id=r.place_id where r.author_id=?1 and r.moderation_status='published' order by r.created_at desc limit ?2",args:[actor,limit]}]);
  return got&&(await withReplies(got[0]!)).map(({name,slug,owner_reply_revision:_revision,edited_at:_edited,...r})=>({...r,dir_places:{name,slug}}));
 }
+/** Nobody moderates what they wrote: whoever manages the place may have written its answer. */
+export const reviewToModerate=async(actor:string,id:string):Promise<ReviewToModerate|null>=>((await queryArea('resenas','review to moderate',[{sql:`select p.name,r.moderation_status status,r.owner_reply_status reply,r.owner_reply is not null answered
+ from dir_reviews r join dir_places p on p.id=r.place_id where r.id=?1 and r.author_id is not ?2 and not ${ACTIVE_MANAGER('r.place_id','?2')}`,args:[uuid(id),uuid(actor)]}]))?.[0]?.[0] as ReviewToModerate|undefined)??null;

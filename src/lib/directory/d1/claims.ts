@@ -38,3 +38,5 @@ export function readOwnBrands<T extends Client>(db:T):Pick<T,'rpc'>{
  };
  return {rpc} as unknown as Pick<T,'rpc'>;
 }
+/** A claim that the team may clearly decide, or null: ask the database. Not one of `actor` (from getApiAdmin), nor one that takes the place away from somebody. */
+export const claimToDecideFromCopy=async(actor:string,id:string):Promise<{name:string;created_at:string}|null>=>copy(m=>m.claimToDecide(actor,id));

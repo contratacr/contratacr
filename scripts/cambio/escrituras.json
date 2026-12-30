@@ -253,10 +253,10 @@
  }
 },
 {
- "nombre": "Decisiones del equipo sobre negocios",
+ "nombre": "Otras decisiones del equipo sobre negocios",
  "estado": "falta",
- "peso": "Una por decisión. Es lo que más usa el equipo",
- "falta": "Puerta que repita el rol y el segundo paso; el registro (`dir_moderation_log`) se escribe en la misma transacción",
+ "peso": "Una por decisión",
+ "falta": "Fotos, precios, preguntas, eventos, marcas, permisos y negocios que agrega el equipo: la misma puerta 986 que ya reciben reclamos, reseñas y reportes (`equipo-primero-d1.md`)",
  "escrituras": {
   "función dir_admin_photo_moderate": {
    "src/app/api/admin/directorio/route.ts": 1

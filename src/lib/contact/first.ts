@@ -14,12 +14,12 @@ import {keysOf,openText,sealText,type Keys} from './seal';
 
 // What a person saves with contact details in it, first in the encrypted base and then in Supabase (docs/infra/negocio-primero-d1.md): a business that is created or corrected, a claim, a table that is booked (docs/infra/reservas-primero-d1.md), what is written to support (docs/infra/soporte-primero-d1.md), a review without an account (docs/infra/resenas-sin-cuenta-primero-d1.md), and the vehicles and properties of a seller (docs/infra/anuncios-primero-d1.md).
 // The whole call is sealed, sent at once, and leaves with the answer of Supabase; what Supabase could never keep is not sealed; only when Supabase does not answer it waits, and whoever saved it is told that it was saved. Supabase goes on
-// knowing: the same function as always decides, with the receipt of `act`, so that sent twice it is done once (955, 960, 961, 963, 980 and 985).
+// knowing: the same function as always decides, with the receipt of `act`, so that sent twice it is done once (955, 960, 961, 963, 980, 985 and 986).
 // Nothing of what it says goes to a log, and nothing is worked out from it outside the seal. `actor` always comes from the session.
 type Rpc=Pick<SupabaseClient,'rpc'>;
 type Admin=Pick<SupabaseClient,'rpc'|'from'>;
 export type Wrong={code?:string;hint?:string;message:string};
-export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed'|'dir_reservation_request'|'dir_reservation_decide'|'support_open_once'|'support_reply_once'|'enqueue_email_delivery'|'dir_place_contact_record'|'dir_review_submit'|'dir_listing_mutate'|'dir_listing_media_mutate';
+export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed'|'dir_reservation_request'|'dir_reservation_decide'|'support_open_once'|'support_reply_once'|'enqueue_email_delivery'|'dir_place_contact_record'|'dir_review_submit'|'dir_listing_mutate'|'dir_listing_media_mutate'|'dir_admin_claim_decide'|'dir_admin_review_moderate'|'dir_admin_report_resolve';
 type Said={call:Call;input:Record<string,unknown>;/** What whoever saved it was told. */answer:unknown;/** The business, to tell them later if it is refused. */name:string|null;/** What is needed to finish or to tell it later, and Supabase does not get. */more?:Record<string,unknown>;/** What Supabase answered, once it has it and what follows is still to be done. */result?:unknown};
 export type Waiting=Said&{actor:string;act:string;item:string;/** Put aside for the team (0004): whoever saved it was told and still sees it, and it holds nobody. */parked?:true};
 type Row={actor:string;act:string;part:Part;item:string;key_name:string;sealed:string;at:number;next_at:number;tries:number;lease:number;refused:number;/** 0005: they already know that it was refused, and it only stays for its private link. */told?:number;/** 0005: Supabase has it, and what follows from it is still to be done (after.ts). */arrived?:number;/** 0004: how many times in its turn the database answered and did not take it. */answered:number;/** 0004: since when, without a silence in between; of one that arrived or was refused, since when it is to be told. */since:number;/** 0004: put aside for the team. */parked:number;/** 0004: whoever saved it was told that it is detained. */warned:number;link?:string|null};
@@ -51,12 +51,15 @@ const rest=(ms:number)=>new Promise<void>(ok=>setTimeout(ok,Math.max(0,ms)));
 const live=(r:Row)=>!r.refused&&!r.arrived&&!r.parked;
 const inTime=<T>(p:Promise<T>)=>withPromiseTimeout(p,DB_MS,'sealed-writes-timeout');
 const noted=(what:string,e?:unknown)=>console.error('[sealed]',what,e instanceof Error?e.name:'');// never a detail: it could carry a contact
+/** Those that the route of the team changes. */
+const TEAM:Area[]=['resenas','negocio','preguntas','reclamos','colas'];
 /** The copies that each one changes. */
 const AREAS:Record<Call,()=>Area[]>={dir_place_owner_create:()=>['resenas','negocio','reclamos'],dir_place_mutate:()=>['resenas','negocio'],dir_claim_open_reviewed:()=>['resenas','negocio','reclamos'],
  dir_reservation_request:()=>['contactos'],dir_reservation_decide:()=>['contactos'],support_open_once:()=>['estados'],support_reply_once:()=>['estados'],enqueue_email_delivery:()=>[],dir_place_contact_record:()=>[],dir_review_submit:()=>['resenas'],dir_listing_mutate:()=>['guardados','anuncios','inventario'],dir_listing_media_mutate:()=>['guardados','anuncios','inventario'],
+ dir_admin_claim_decide:()=>TEAM,dir_admin_review_moderate:()=>TEAM,dir_admin_report_resolve:()=>TEAM,
  dir_owner_place_update:()=>areaWasFirst('horarios')?['negocio','horarios']:['negocio']};
 /** The function that receives each one, when it is not that of 955. */
-const DOOR:Partial<Record<Call,string>>={dir_reservation_request:'dir_first_apply_reservation',dir_reservation_decide:'dir_first_apply_reservation',support_open_once:'support_first_apply',support_reply_once:'support_first_apply',enqueue_email_delivery:'mail_first_apply',dir_place_contact_record:'dir_first_apply_guest',dir_review_submit:'dir_first_apply_guest',dir_listing_mutate:'dir_first_apply_listing',dir_listing_media_mutate:'dir_first_apply_listing'};
+const DOOR:Partial<Record<Call,string>>={dir_reservation_request:'dir_first_apply_reservation',dir_reservation_decide:'dir_first_apply_reservation',support_open_once:'support_first_apply',support_reply_once:'support_first_apply',enqueue_email_delivery:'mail_first_apply',dir_place_contact_record:'dir_first_apply_guest',dir_review_submit:'dir_first_apply_guest',dir_admin_claim_decide:'dir_first_apply_team',dir_admin_review_moderate:'dir_first_apply_team',dir_admin_report_resolve:'dir_first_apply_team',dir_listing_mutate:'dir_first_apply_listing',dir_listing_media_mutate:'dir_first_apply_listing'};
 
 type Base={db:D1Database;keys:Keys};
 async function base():Promise<Base|null>{
@@ -298,6 +301,7 @@ export async function putAside():Promise<number|null>{
 
 /** How to tell somebody that what they saved was refused later. */
 function told(w:Waiting){
+ if(w.call.startsWith('dir_admin_'))return{que:'decision' as const,link:'/admin/directorio'};
  if(w.call==='support_open_once'||w.call==='support_reply_once')return{que:'caso' as const,link:'/soporte'};
  if(w.call==='dir_reservation_request')return{que:'reserva' as const,link:`/negocios/${encodeURIComponent(String(w.input.slug))}`};
  if(w.call==='dir_reservation_decide')return{que:'reserva_negocio' as const,link:`/dashboard/negocio/reservas?lugar=${encodeURIComponent(String(w.more?.slug))}`};
@@ -306,7 +310,7 @@ function told(w:Waiting){
  return w.call==='dir_owner_place_update'?{que:'contacto_negocio' as const,link:'/dashboard/negocio/perfil'}:{que:'negocio' as const,link:'/dashboard/negocio'};
 }
 /** The same, of one that does not open. */
-const OF_PART:Partial<Record<Part,{que:ReturnType<typeof told>['que'];link:string}>>={places:{que:'negocio',link:'/dashboard/negocio'},claims:{que:'reclamo',link:'/dashboard/negocio'},reservations:{que:'reserva',link:'/mis-reservas'},support:{que:'caso',link:'/soporte'},listings:{que:'anuncio',link:'/dashboard/pro'}};
+const OF_PART:Partial<Record<Part,{que:ReturnType<typeof told>['que'];link:string}>>={places:{que:'negocio',link:'/dashboard/negocio'},claims:{que:'reclamo',link:'/dashboard/negocio'},reservations:{que:'reserva',link:'/mis-reservas'},support:{que:'caso',link:'/soporte'},listings:{que:'anuncio',link:'/dashboard/pro'},team:{que:'decision',link:'/admin/directorio'}};
 /** One that arrived, to finish what follows from it: what Supabase answered went with it. Another round may have it. */
 async function there({db,keys}:Base,r:Row):Promise<Sent|{how:'busy'}>{
  const now=Date.now(),mine=await inTime(db.prepare('update sealed_writes set lease=?3 where actor=?1 and act=?2 and lease<=?4 returning act').bind(r.actor,r.act,now+LEASE_MS,now).all());
@@ -316,7 +320,7 @@ async function there({db,keys}:Base,r:Row):Promise<Sent|{how:'busy'}>{
  * `stays`: until when its private link goes on saying that it was refused. */
 export type After={arrived:(admin:Admin,w:Waiting,data:unknown)=>Promise<boolean>;tell?:(w:Waiting,held?:true)=>void|Promise<void>;stays?:(w:Waiting)=>number;/** What a refused one left behind. It may be asked again. */refused?:(admin:Admin,w:Waiting)=>Promise<void>};
 /** In each lap, at most these of each one, in this order: what somebody is waiting for goes out although thousands of others wait. Of the e-mails, what is before the number says what they are for. */
-const TURNS:[Part,string?][]=[['mail','security:'],['reservations'],['mail','support:'],['support'],['places'],['claims'],['mail'],['listings'],['guests']],TURN=5;
+const TURNS:[Part,string?][]=[['mail','security:'],['reservations'],['mail','support:'],['support'],['team'],['places'],['claims'],['mail'],['listings'],['guests']],TURN=5;
 const /** How long a round goes on, lap after lap. */ROUND_MS=25_000,/** One after another without an answer: it is away, and the rest is for the next minute. */SILENCES=3,/** It is not looked at again until somebody changes it. */NEVER=8_640_000_000_000_000;
 async function dueNow(db:D1Database):Promise<Row[]>{
  const now=Date.now(),got=await db.batch<Row>(TURNS.map(([part,mark])=>db.prepare(`select * from sealed_writes where part=?1 and next_at<=?2 and lease<=?2${mark?' and substr(item,1,length(?3))=?3':''} order by next_at limit ${TURN}`).bind(part,now,...mark?[mark]:[])));

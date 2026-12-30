@@ -98,7 +98,7 @@ No se tocó ninguna de las 45 rutas de `/api/admin`, ni la verificación de dos 
 | Moderar y sancionar | `reports`, `moderation_actions`, `moderation_holds`, `moderation_restrictions`, `profiles`, `admin_moderation_signals` | `moderate_content` | solo el resultado: `sanctioned_accounts`, `held_content` |
 | Reportes | `reports`, `reviews`, `professionals`, `profiles` | `admin_case_update`, `reports` | no |
 | Archivos retenidos | `moderation_files`, `moderation_retention_state` | `moderate_reported_file` | `held_files` |
-| Directorio | reclamos, fotos, reportes, reseñas y negocios | esas mismas tablas | colas, fotos, reportes y reseñas; los reclamos solo sin el contacto |
+| Directorio (tres decisiones ya se pueden guardar primero: `equipo-primero-d1.md`) | reclamos, fotos, reportes, reseñas y negocios | esas mismas tablas | colas, fotos, reportes y reseñas; los reclamos solo sin el contacto |
 | Soporte | `support_tickets`, `support_ticket_messages`, `profiles` | mensaje, estado, quién atiende | solo el estado (`case_states`) |
 | Proveedores e identidad | `professionals`, `provider_verification_log`, `provider_appeals`, documentos | decisión, bitácora | no; lleva documentos |
 | Usuarios y cuentas | `profiles`, `professionals`, `account_deletion_requests`, `user_action_audit` | datos de la cuenta, eliminación | no |

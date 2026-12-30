@@ -47,3 +47,6 @@ export async function brandsOfManager(actor:unknown):Promise<Record<string,unkno
  return rows.sort((x,y)=>textOrder(x.name,y.name)).map(b=>({id:b.id,slug:b.slug,name:b.name,wikidata:b.wikidata,status:b.status,mergedInto:b.merged_into,website:b.website,descriptionEs:b.description_es,
   descriptionEn:b.description_en,claimStatus:b.claim_status,revision:b.revision,branches:b.n}));
 }
+/** What dir_claim_review looks at (272): it waits for the team, it is of somebody else, and nobody manages the place. */
+export const claimToDecide=async(actor:string,id:string)=>((await ask('claim to decide',`select p.name,c.created_at from dir_claim_states c join dir_places p on p.id=c.place_id where c.id=?1 and c.claimant_id<>?2 and c.${TO_REVIEW}
+ and not exists(select 1 from dir_place_managers m where m.place_id=c.place_id and m.status='active')`,[uuid(id),uuid(actor)]))?.[0] as {name:string;created_at:string}|undefined)??null;
