@@ -7313,3 +7313,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] App descargada: la barra de Mi negocio va abajo, se retira al deslizar hacia abajo y vuelve al subir, igual que la de ContrataCR.
 - [ ] Navegador del teléfono: no flota ninguna barra; el menú está en el ícono del encabezado y abajo no queda un espacio vacío.
 - [ ] En ambos: avisos y botones fijos al pie no quedan tapados.
+
+## Primer ingreso a Mi panel sin parpadeo (30-dic)
+
+- [ ] Sesión limpia (navegador y app, cuenta profesional y de cliente), con datos móviles lentos: tras ingresar, se ve el esqueleto y luego el panel completo de una sola vez; nada cambia de texto ni salta.
+- [ ] La pantalla de ingreso no muestra la campana ni cambia la barra de abajo mientras se envía.
+- [ ] Sin comprobar: ingreso con Google o Apple, y teléfonos reales.

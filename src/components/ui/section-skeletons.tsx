@@ -100,8 +100,33 @@ export function PanelSkeleton({ seccion = false, tab }: { seccion?: boolean; tab
  */
 export const PanelBodyReady = createContext<ReactNode>(null);
 
+/** The identity card of Mi panel on a phone: photo and name, then (who offers services) the two buttons and the pending steps. */
+export function PanelIdentitySkeleton({ ofrece = true }: { ofrece?: boolean }) {
+  return (
+    <>
+      <div className="flex min-h-[72px] items-center gap-3">
+        <Hueso className="h-[72px] w-[72px] shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <Hueso className="h-5 w-44 max-w-full rounded-full" />
+          <Hueso className="h-4 w-28 rounded-full" />
+        </div>
+      </div>
+      {ofrece && <>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Hueso className="h-11 rounded-full" />
+          <Hueso className="h-11 rounded-full" />
+        </div>
+        <div className="mt-6 border-t border-[#eef2f6] pt-3">
+          <Hueso className="h-1.5 rounded-full" />
+          <span className="mt-1.5 block h-4" />
+        </div>
+      </>}
+    </>
+  );
+}
+
 /** The body alone, for a screen that already draws the header (mi-panel.tsx keeps its own bar mounted while it loads). */
-export function PanelSkeletonBody({ seccion = false, tab }: { seccion?: boolean; tab?: string | null } = {}) {
+export function PanelSkeletonBody({ seccion = false, tab, ofrece = true }: { seccion?: boolean; tab?: string | null; ofrece?: boolean } = {}) {
   // Counted as a mounted skeleton, so the section's own skeleton that takes over shows without a wait too.
   useEsqueletoInmediato(true);
   if (seccion) {
@@ -124,25 +149,23 @@ export function PanelSkeletonBody({ seccion = false, tab }: { seccion?: boolean;
       {/* Hasta 1023px: la forma del teléfono (una columna). De 1024px en
           adelante: tarjeta de cabecera a lo ancho, columna de navegación de
           260px y la tarjeta de contenido. */}
-      <div className="mx-auto w-full max-w-xl space-y-6 px-4 pt-16 lg:max-w-[75.5rem] lg:space-y-4 lg:px-8 lg:pt-8">
-        <div className="rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:p-5">
-          <div className="flex items-center gap-3">
+      {/* The same top, card and rows as the panel of a phone, so nothing moves when it takes this place. */}
+      <div className="mx-auto w-full max-w-xl space-y-6 px-4 pt-6 lg:max-w-[75.5rem] lg:space-y-4 lg:px-8 lg:pt-8">
+        <div data-panel-skeleton-card className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm lg:px-6">
+          <div className="lg:hidden"><PanelIdentitySkeleton ofrece={ofrece} /></div>
+          <div className="hidden items-center gap-5 lg:flex">
             <Hueso className="h-[72px] w-[72px] shrink-0 rounded-full" />
             <div className="min-w-0 flex-1 space-y-2.5">
               <Hueso className="h-5 w-44 max-w-full rounded-full" />
               <Hueso className="h-5 w-32 rounded-full" />
             </div>
-            <Hueso className="hidden h-11 w-40 rounded-full lg:block" />
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 lg:hidden">
-            <Hueso className="h-11 rounded-full" />
-            <Hueso className="h-11 rounded-full" />
+            <Hueso className="h-11 w-40 rounded-full" />
           </div>
         </div>
         <div className="lg:flex lg:items-start lg:gap-5">
           <div className="space-y-3 lg:w-[260px] lg:shrink-0 lg:space-y-1 lg:rounded-[22px] lg:border lg:border-[#e5e7eb] lg:bg-white lg:p-3">
             {[0, 1, 2, 3, 4, 5].map((fila) => (
-              <div key={fila} className="flex min-h-[62px] items-center gap-3 rounded-3xl border border-[#e5e7eb] bg-white px-4 lg:min-h-[44px] lg:border-0 lg:px-3">
+              <div key={fila} className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 lg:min-h-[44px] lg:border-0 lg:px-3">
                 <Hueso className="h-10 w-10 shrink-0 rounded-full lg:h-7 lg:w-7" />
                 <Hueso className={cn("h-4 rounded-full", ["w-36", "w-16", "w-32", "w-20", "w-28", "w-28"][fila])} />
               </div>

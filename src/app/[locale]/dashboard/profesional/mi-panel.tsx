@@ -96,7 +96,7 @@ import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
-import { PanelSkeletonBody } from "@/components/ui/section-skeletons";
+import { PanelIdentitySkeleton, PanelSkeletonBody } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { EsqueletoQueSale, PildoraDelMenu, useSalidaDeEsqueleto } from "@/components/dashboard/movimiento-panel";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
@@ -1678,7 +1678,7 @@ export default function DashboardPage() {
   const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
   // La forma sale solo de la URL: la preferencia del teléfono no existe en el servidor y romper la hidratación rehacía
   // toda la página.
-  const cuerpoEnEspera = <PanelSkeletonBody seccion={!cabeceraEnEspera.raiz} tab={requestedTab} />;
+  const cuerpoEnEspera = <PanelSkeletonBody seccion={!cabeceraEnEspera.raiz} tab={requestedTab} ofrece={!user || canOffer(user)} />;
   // The one that fades out over the content starts below the bar, which is the real one and stays.
   const esqueletoDelPanel = hiloDeSoporteEnEspera ? <SupportThreadSkeleton fullPage /> : <><div className="ccr-navbar-spacer h-16" aria-hidden />{cuerpoEnEspera}</>;
   if (isSigningOut()) return null;
@@ -1815,7 +1815,8 @@ export default function DashboardPage() {
     if(labels[tab]&&(proEnabled||tab.startsWith("pro_")))return simpleCopy(labels[tab]);
     // Quien ofrece servicios tiene una sola sección «Solicitudes» con dos pestañas (dueño, 2026-12-24: «como Empleos»).
     if(tab==="received_requests"||(tab==="sent_projects"&&esProfesional))return t("solicitudes");
-    if(tab==="jobs"&&!esProfesional)return tSecciones("myJobs");
+    // While the record is on its way, an account that offers services already reads its final name (it changed on screen).
+    if(tab==="jobs"&&!esProfesional&&!panelAlInstante)return tSecciones("myJobs");
     return PANEL_TAB_LABELS[tab]?.[idiomaDe(locale)] ?? t(`tabs.${tab}`);
   }
 
@@ -2100,7 +2101,10 @@ export default function DashboardPage() {
                 su CSS, y una rejilla sin columnas reparte tres iguales —el
                 nombre quedaba en el centro de la tarjeta—. En el teléfono el
                 contenedor es flex y esta plantilla no aplica. */}
-            <div style={{ gridTemplateColumns: "auto minmax(0, 1fr)" }} className="flex min-w-0 flex-col flex-wrap items-start gap-x-2 gap-y-3 text-left min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-x-3 sm:grid sm:items-center sm:gap-5">
+            {/* The record is still on its way (entry without the sign-in screen): its shape waits, and the name, the photo, the rating
+                and the buttons appear once, in their place. Painted before, they moved when the rating arrived (owner 2026-12-30). */}
+            {panelAlInstante && <div data-panel-instant aria-busy="true" className="sm:hidden"><PanelIdentitySkeleton /></div>}
+            <div style={{ gridTemplateColumns: "auto minmax(0, 1fr)" }} className={cn(panelAlInstante && "max-sm:hidden", "flex min-w-0 flex-col flex-wrap items-start gap-x-2 gap-y-3 text-left min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-x-3 sm:grid sm:items-center sm:gap-5")}>
               <div className={`relative shrink-0 sm:self-center ${profileIdentityAvatarClass}`}>
                 {/* Owner 2026-12-22: the pencil opens «Mi perfil» to edit all of it; the photo is changed there, in one place. */}
                 <button
@@ -2205,19 +2209,6 @@ export default function DashboardPage() {
                   >
                     {pc("share")}
                   </button>
-                </div>
-              )}
-              {panelAlInstante && (
-                <div data-panel-instant aria-busy="true" className="w-full sm:hidden">
-                  <div className="mt-1 grid w-full grid-cols-2 gap-2">
-                    {[pc("viewProfile"), pc("share")].map((label) => (
-                      <span key={label} aria-disabled="true" className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[13px] font-bold text-[#162543]">{label}</span>
-                    ))}
-                  </div>
-                  <div className="mt-6 border-t border-[#eef2f6] pt-3">
-                    <span className="block h-1.5 rounded-full bg-[#edf4f8]" />
-                    <span className="mt-1.5 block h-4" />
-                  </div>
                 </div>
               )}
               {showProfileCompletion && proForCompletion && (

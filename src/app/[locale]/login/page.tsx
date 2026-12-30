@@ -2,6 +2,7 @@
 
 import { withBar } from "@/components/layout/tap-feedback";
 import { rememberSignIn, readLastSignIn } from "@/lib/auth/last-sign-in";
+import { warmPanelBeforeOpening } from "@/lib/warm-panel";
 import { useTranslations, useLocale } from "next-intl";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { Link } from "@/i18n/navigation";
@@ -218,13 +219,18 @@ export default function LoginPage() {
       }
     }
     setPostLoginPrompt(resolvedUser?.id);
+    // What Mi panel draws is asked for while the button still says «Ingresando…», so it opens complete (warm-panel.ts).
+    const openPanel = async (url: string) => {
+      if (resolvedUser && /\/dashboard\/profesional(?:[?#]|$)/.test(url)) await warmPanelBeforeOpening(resolvedUser.id);
+      window.location.replace(withBar(withPostLoginActivity(url)));
+    };
     // Entrar lleva al panel, siempre. Antes, una cuenta con el registro
     // profesional a medias caía en el formulario en cada inicio de sesión y no
     // había forma de llegar a su propio panel sin terminarlo.
     if (redirect && redirect !== "projects") {
       const dest = /^\/(es|en)(\/|$)/.test(redirect) ? redirect : rutaConIdioma(locale, redirect);
       // Replaces the sign-in screen in the history: «atrás» from where the person lands must not show it again.
-      window.location.replace(withBar(withPostLoginActivity(dest)));
+      await openPanel(dest);
       return;
     }
 
@@ -235,7 +241,7 @@ export default function LoginPage() {
         // lista, y conserva de dónde venía para la flecha de atrás.
         ? `/dashboard/profesional?tab=sent_projects&openPublish=1${desde === "proyectos" ? "&returnTo=/solicitudes" : ""}`
         : "/dashboard/profesional";
-    window.location.replace(withBar(withPostLoginActivity(rutaConIdioma(locale, dest))));
+    await openPanel(rutaConIdioma(locale, dest));
   }
 
   async function onSubmit(data: FormData) {
@@ -454,9 +460,11 @@ export default function LoginPage() {
   );
   const browserRuntime = runtime === "browser";
   // Read only this device's successful-login cookie after hydration.
+  // Read once: signing in saves the method, and the badge then popped up over the busy button (owner 2026-12-30).
+  const firstSignIn = useRef<{ method: ReturnType<typeof readLastSignIn> } | null>(null);
   const lastSignIn = useSyncExternalStore(
     () => () => {},
-    readLastSignIn,
+    () => (firstSignIn.current ??= { method: readLastSignIn() }).method,
     () => null,
   );
   function lastUsed(method: "email" | "google" | "apple") {

@@ -34,7 +34,10 @@ export function NativeBottomNav() {
   const locale = useLocale();
   const t = useTranslations("header");
   const tNav = useTranslations("bottomNav");
-  const { user, avatarUrl } = useAuth();
+  const sesion = useAuth();
+  // While signing in the screen is about to be replaced: the bar does not change under the button (owner 2026-12-30).
+  const entrando = pathname === "/login";
+  const user = entrando ? null : sesion.user, avatarUrl = entrando ? null : sesion.avatarUrl;
   const mensajesPorLeer = useDirectMessageUnread(!!user);
   const isPro = canOffer(user);
   const { mode } = useMode(isPro);
