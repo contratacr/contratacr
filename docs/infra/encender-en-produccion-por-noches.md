@@ -185,7 +185,7 @@ Con las catorce noches hechas, **Supabase todavía no se puede apagar**: seguir�
 |---|---|---|---|
 | 1 | Las catorce noches de arriba | S cada una; unas cuatro semanas de calendario | aprobar cada noche |
 | 2 | **Cuentas:** conectadas en el código y apagadas. Falta crear la base de test, encender, y probar en web y en los dos teléfonos: clave, Google, Apple, código por correo, segundo factor, recuperar y eliminar | L | pasos de Isaac en los paneles (`cuentas-d1.md`, sección 12) |
-| 3 | **Mi negocio.** Dos caminos sin decidir. (a) Objetos de Cloudflare: construido lo principal (clientes, agenda, trabajos, solicitudes, cotizaciones, cobros, equipo) y apagado; quedan 136 rutas sin conectar, y contratos, notas de crédito, productos y compras; el pase de un negocio nunca corrió contra una base alojada. (b) Otro Postgres: menos código, pero sigue habiendo un Postgres | (a) L; (b) M | decisión de Isaac |
+| 3 | **Mi negocio.** Decidido el 2026-12-27: objetos de Cloudflare, sin otro Postgres, y solo la parte sencilla (clientes, cotizaciones, citas, trabajos y cobros); lo demás queda guardado y apagado. Construido lo principal y apagado; de las 136 rutas sin conectar hay que separar las que pertenecen a esa parte. El pase de un negocio nunca corrió contra una base alojada | L | — |
 | 4 | **Datos de contacto** en su base cifrada: solo en test. Faltan soporte, reservas y reseñas sin cuenta, y publicar desde ahí solicitudes, empleos y promociones | M | — |
 | 5 | Reclamos, reservas, anuncios propios, y crear o corregir un negocio: se escriben solo en Supabase | L | 4 |
 | 6 | Panel del equipo, permisos y consentimientos, que hoy decide la base | M | 2 y 4 |
