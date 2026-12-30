@@ -140,6 +140,8 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `screen_queue` | — | `events` | `n` `viewer` |
 | `chat_unread_state` | — | — | `k` `v` |
 | `chat_unread_marks` | — | — | `person` `token` |
+| `pro_place` | — | — | `owner` `place` `token` |
+| `pro_place_people` | — | — | `person` `owner` |
 | `message_outbox` | — | — | `v` |
 | `proposal_tells` | — | `data` | — |
 | `application_tells` | — | `data` | — |
