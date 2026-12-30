@@ -5,15 +5,19 @@ import type {Cambio} from './decidir';
 
 // What an area says of its tables and functions (docs/infra/puerta-de-datos.md, "Cómo se pasa un área"). Nothing here knows of Next nor of a route.
 
-/** `texto` cannot be ordered nor compared with > <: Postgres does it by the rules of a language. `hora`: with its zone, kept as the API writes it, in UTC. `lista`: an array of Postgres. */
-export type Tipo='uuid'|'texto'|'entero'|'numero'|'si'|'json'|'hora'|'dia'|'lista';
-export type Columna={tipo:Tipo;nula:boolean};
+/** `corto`, `entero` and `grande`: smallint, integer and bigint; what does not fit is refused, because the mirror could not take it to Postgres. `texto` cannot be ordered nor compared with > <: Postgres does it by the rules of a language. `hora`: with its zone, kept as the API writes it, in UTC. `lista`: an array of Postgres. */
+export type Tipo='uuid'|'texto'|'corto'|'entero'|'grande'|'numero'|'si'|'json'|'hora'|'dia'|'lista';
+/** `medida`: varchar(80) is texto(80); numeric(3,2) is numero(3,2). */
+export type Columna={tipo:Tipo;nula:boolean;medida?:readonly [number,number?]};
 export type Fila=Record<string,unknown>;
 export type Rol='anon'|'authenticated'|'service_role';
 /** Who asks, already checked by the door (quien.ts). Only `service_role` is the site itself. */
 export type Quien={rol:Rol;persona:string|null;/** The account is closed. */cerrada?:boolean;/** Its second factor is missing. */sinFactor?:boolean};
-/** `true`: every row. `false`: none. An object: only the rows with these values. */
-export type Regla=boolean|Fila;
+/** Which rows. `true`: every one. `false`: none. `{owner_id:x}`: the ones with these values (a null matches nobody). And together: `$y`, all of them; `$o`, any; `$no`, the opposite;
+ * `$es`, a column compared; `$hay`, there is a row in another table whose columns (`une`: theirs to ours) are the same and that `y` allows. */
+export type Regla=boolean|Fila|{$y:Regla[]}|{$o:Regla[]}|{$no:Regla}|{$es:[columna:string,signo:'nula'|'llena'|'='|'<>'|'<'|'<='|'>'|'>='|'en',valor?:unknown]}|{$hay:{tabla:string;une:Readonly<Record<string,string>>;y?:Regla}};
+/** `true`: every column. A list: only those. Absent: none. */
+export type Permisos={select?:true|readonly string[];insert?:true|readonly string[];update?:true|readonly string[];delete?:true};
 export type Relacion={/** How the site names it in an embed. */tabla:string;aqui:string;alla:string;/** One row, or a list. */uno:boolean;/** The name of the foreign key, for `tabla!llave`. With it and `uno`, the other row must exist. */llave?:string;/** In a list: what happens to it when this row is deleted (cascade, no action, set null). Without it, this row is not deleted. */alBorrar?:'borra'|'impide'|'suelta'};
 export type Tabla={
  nombre:string;/** Its name in D1. */en:string;columnas:Record<string,Columna>;clave:readonly string[];/** The name of its primary key, when it is not `<nombre>_pkey`. */pk?:string;
@@ -32,8 +36,10 @@ export type Tabla={
  /** Of those, the ones that may be looked for by their exact value. Only random codes: a phone is guessed from its mark. */
  huellas?:readonly string[];
  relaciones?:readonly Relacion[];
- /** Which rows `anon` and `authenticated` read. Without it: none, as a table with RLS and no policy. `negado`: not even asked, as a table without a grant. */
- lee?:(q:Quien)=>Regla;negado?:true;
+ /** What each one may touch, column by column, as the GRANT of the migrations. `anon` and `authenticated`: what is not said is refused. The site: everything, unless it is said. The comparator checks it against Postgres. */
+ permisos?:Partial<Record<Rol,Permisos>>;
+ /** Which rows `anon` and `authenticated` read, as the policies. Without it: none. */
+ lee?:(q:Quien)=>Regla;
  /** The same for what they write; the new row has to fit too. */
  escribe?:(q:Quien,que:'insert'|'update'|'delete')=>Regla;
  /** The checks of the table: the name of the first one that fails. */
@@ -48,7 +54,7 @@ export type Tabla={
  fuera?:true;suya?:string;
  /** Its name in Supabase, when several areas keep their own part of the same table there: each part has its name here. */
  alla?:string;
- /** Other areas write it in Supabase too: only these rows are of this one (a filter of the API), and it is never closed there. */
+ /** Other areas write it in Supabase too: only these rows are of this one (a filter of the API; the same as `parte` of datos_tablas), and it is never closed there. */
  parte?:string;
 };
 export type Argumento={tipo:Tipo;/** It may be left out. */opcional:boolean};
@@ -78,6 +84,6 @@ export type Entorno={
 };
 export type {AvisoConLlave};
 
-/** 'id:uuid name:texto? total:numero': with `?`, it may be null. */
-export const columnas=(s:string):Record<string,Columna>=>Object.fromEntries(s.trim().split(/\s+/).map(x=>{const [n,t]=x.split(':') as [string,string];return [n,{tipo:t.replace('?','') as Tipo,nula:t.endsWith('?')}];}));
+/** 'id:uuid name:texto(80)? total:numero(10,2)': with `?`, it may be null. */
+export const columnas=(s:string):Record<string,Columna>=>Object.fromEntries(s.trim().split(/\s+/).map(x=>{const m=/^(\w+):([a-z]+)(?:\((\d+)(?:,(\d+))?\))?(\?)?$/.exec(x);if(!m)throw new Error(`datos: the column ${x}`);return [m[1]!,{tipo:m[2] as Tipo,nula:!!m[5],...m[3]?{medida:[+m[3],...m[4]?[+m[4]]:[]] as [number,number?]}:{}}];}));
 export const argumentos=(s:string):Record<string,Argumento>=>Object.fromEntries(Object.entries(columnas(s)).map(([k,c])=>[k,{tipo:c.tipo,opcional:c.nula}]));

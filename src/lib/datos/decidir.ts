@@ -5,7 +5,7 @@ import {columnaDe,Valores} from './filtros';
 import {abre,caja,guardaSellos,huellaDe,type Nuevo} from './sellos';
 import type {Sellado} from './lectura';
 import type {AvisoConLlave,Entorno,Fila,Quien,Tabla} from './tipos';
-import {deMs,guarda,saca,valor} from './valores';
+import {deMs,guarda,saca,valor,valorDe} from './valores';
 
 // Read, decide, and one step that saves everything or nothing (docs/infra/puerta-de-datos.md). It takes the place of `for update` and the advisory locks: every reading of a decision is read
 // again inside of the step, and if anything is different nothing is saved and it is decided again, from the beginning. What was read and is the same is what the locks promised.
@@ -24,7 +24,9 @@ export class Cambio{
  readonly avisos:AvisoConLlave[]=[];
  /** What this decision may do and a direct change may not, as the set_config that the triggers of Postgres look at: `antes` of a table asks for it. */
  readonly marcas=new Set<string>();
- constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,private readonly busca:(n:string)=>Tabla|undefined){this.ahora=deMs(ms);}
+ /** The account that is being deleted (`olvida`): its rows are waited for before the account goes. */
+ persona:string|null=null;
+ constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,readonly busca:(n:string)=>Tabla|undefined){this.ahora=deMs(ms);}
  /** This moment plus or minus, as the tables keep it. */
  hace(ms:number){return deMs(this.ms-ms);}
 
@@ -62,14 +64,14 @@ export class Cambio{
  async inserta(t:Tabla,datos:Fila):Promise<Fila>{
   this.escribe(t);const fila:Fila={};
   for(const k of Object.keys(datos))if(!de(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});else if(t.generadas&&de(t.generadas,k))throw new Falla('428C9',`cannot insert a non-DEFAULT value into column "${k}"`,{details:`Column "${k}" is a generated column.`});
-  for(const [k,{tipo}] of Object.entries(t.columnas))if(de(datos,k)&&datos[k]!==undefined)fila[k]=valor(tipo,datos[k]);
+  for(const [k,col] of Object.entries(t.columnas))if(de(datos,k)&&datos[k]!==undefined)fila[k]=valorDe(col,datos[k]);
   for(const k of Object.keys(t.columnas))if(!de(fila,k))fila[k]=k===t.auto?await this.numero(t):t.pone&&de(t.pone,k)?t.pone[k]!({ahora:this.ahora,fila}):null;
   const ready=t.antes?await t.antes(null,fila,this):fila;if(!ready)return fila;
   await this.revisa(t,null,ready);return this.pone(t,null,ready);
  }
  async cambia(t:Tabla,vieja:Fila,parche:Fila):Promise<Fila>{
   this.escribe(t);const nueva={...vieja};
-  for(const [k,v] of Object.entries(parche)){if(!de(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});if(t.generadas&&de(t.generadas,k))throw new Falla('428C9',`column "${k}" can only be updated to DEFAULT`,{details:`Column "${k}" is a generated column.`});if(v!==undefined)nueva[k]=valor(columnaDe(t,k).tipo,v);}
+  for(const [k,v] of Object.entries(parche)){if(!de(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});if(t.generadas&&de(t.generadas,k))throw new Falla('428C9',`column "${k}" can only be updated to DEFAULT`,{details:`Column "${k}" is a generated column.`});if(v!==undefined)nueva[k]=valorDe(columnaDe(t,k),v);}
   const ready=t.antes?await t.antes(vieja,nueva,this):nueva;if(!ready)return vieja;
   if(claveDe(t,ready)!==claveDe(t,vieja))throw new NoSabe(`changing the key of ${t.nombre}`);
   await this.revisa(t,vieja,ready);return this.pone(t,vieja,ready);
@@ -119,6 +121,10 @@ export class Cambio{
   return new Falla('23505',`duplicate key value violates unique constraint "${name}"`,{details:f?`Key (${cols.join(', ')})=(${cols.map(c=>String(f[c])).join(', ')}) already exists.`:null});
  }
 
+ /** Whether what was read is still so. A "no" decided over something that changed meanwhile is not a "no": the same request, sent twice at once, gets the answer of the first. */
+ async sigueIgual():Promise<boolean>{
+  if(!this.leidas.length)return true;const db=this.e.db,r=await db.batch<{x:number}>(this.leidas.map(l=>db.prepare(`select (${l.sql}) is ?${l.valores.length+1} x`).bind(...l.valores,l.dio)));return r.every(x=>x.results[0]?.x===1);
+ }
  get vacio(){return !this.puestos.size&&!this.avisos.length;}
  get cambiadas(){return [...this.puestos.values()];}
  /** All or nothing. False: something that was read has changed, and it has to be decided again. */
@@ -155,7 +161,11 @@ export class Cambio{
    if(g.cambios.length)add(db.prepare(`update ${t.en} set ${cols.map((c,i)=>t.clave.includes(c)?'':`${c}=j.${at(i)}`).filter(Boolean).join(',')} from json_each(?1) j where ${t.clave.map(c=>`${t.en}.${c}=j.${at(cols.indexOf(c))}`).join(' and ')}`).bind(json(g.cambios)),{t,filas});
    if(g.nuevas.length)add(db.prepare(`insert into ${t.en}(${cols.join(',')}) select ${cols.map((_,i)=>at(i)).join(',')} from json_each(?1)`).bind(json(g.nuevas)),{t,filas});
   }
-  if(espejo.length)add(db.prepare(`insert into datos_espejo(tabla,clave,v,at) select ${at(0)},${at(1)},1,?2 from json_each(?1) where 1 on conflict(tabla,clave) do update set v=v+1,at=excluded.at,intentos=0`).bind(json(espejo),this.ms));
+  if(espejo.length){
+   // One number for every change of this base: a row that is sent twice, or late, never goes back (datos_versiones, 987).
+   add(db.prepare("insert into datos_numeros(tabla,n) values('espejo',1) on conflict(tabla) do update set n=n+1"));
+   add(db.prepare(`insert into datos_espejo(tabla,clave,v,at,de) select ${at(0)},${at(1)},(select n from datos_numeros where tabla='espejo'),?2,?3 from json_each(?1) where 1 on conflict(tabla,clave) do update set v=excluded.v,at=excluded.at,intentos=0,de=coalesce(excluded.de,de)`).bind(json(espejo),this.ms,this.persona));
+  }
   if(sobras.length)add(db.prepare('insert or ignore into datos_sobras(ref,at) select value,?2 from json_each(?1)').bind(json(sobras),this.ms));
   if(avisos.length)add(db.prepare(`insert or ignore into datos_avisos(id,cuerpo,at) select ${at(0)},${at(1)},?2 from json_each(?1)`).bind(json(avisos),this.ms));
   try{await db.batch(all);return true;}
@@ -173,8 +183,10 @@ export class Cambio{
 /** Decides as many times as it takes: another one may have been first. */
 export async function decide<T>(e:Entorno,area:string,quien:Quien,busca:(n:string)=>Tabla|undefined,work:(c:Cambio)=>Promise<T>):Promise<{dio:T;c:Cambio;veces:number}>{
  for(let n=1;;n++){
-  const c=new Cambio(e,area,quien,(e.ahora??Date.now)(),busca),dio=await work(c);
-  if(await c.guarda())return {dio,c,veces:n};
+  const c=new Cambio(e,area,quien,(e.ahora??Date.now)(),busca);let dio:T|undefined,no:unknown=null;
+  try{dio=await work(c);}catch(x){no=x;}
+  if(no!==null){if(!(no instanceof Falla)||no instanceof NoSabe||no instanceof Detenida||await c.sigueIgual())throw no;}
+  else if(await c.guarda())return {dio:dio as T,c,veces:n};
   if(n>=VECES)throw new Detenida('Too many changes of the same at once. Try again.');
   await new Promise(r=>setTimeout(r,Math.random()*Math.min(ESPERA_MAX_MS,ESPERA_MS*n)));
  }

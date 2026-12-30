@@ -1,8 +1,8 @@
 import type {D1Database} from '../directory/d1/read';
 import {copias} from './copias';
 import {decide,claveDe} from './decidir';
-import {Detenida,estadoDe,Falla,NoSabe} from './errores';
-import {escribe} from './escritura';
+import {Detenida,estadoDe,Falla,NoSabe,razon} from './errores';
+import {escribe,fuera,laVe} from './escritura';
 import {Valores} from './filtros';
 import {lee as leeFuera,llama,trae} from './fuera';
 import {MAXIMO,planea,type Contextos,type Luego,type Sellado} from './lectura';
@@ -10,7 +10,7 @@ import {lee,type Campo,type Consulta,type Peticion} from './peticion';
 import {areaDeTabla,funcionDe,tablaDe} from './registro';
 import {abre,caja,huellaDe} from './sellos';
 import type {Columna,Entorno,Fila,Lectura,Quien,Tabla} from './tipos';
-import {compara,deMs,guarda,valor} from './valores';
+import {compara,deMs,guarda,leeCuerpo,valor} from './valores';
 
 // The engine (docs/infra/puerta-de-datos.md): a request that supabase-js makes to /rest/v1, answered from D1 with the shape, the permissions and the errors of the API. It does not know who
 // asks: the door says it, already checked. What it does not know how to answer is an error, never an empty answer.
@@ -68,9 +68,12 @@ async function tabla(e:Entorno,p:Peticion,quien:Quien,t:Tabla,area:string):Promi
  }
  const no=await base(e,area,true,[]);if(no)return no;
  entra(quien);const q=lee(p),h=await huellas(t,q);
+ if(q.devuelve&&q.uno&&q.campos.some(f=>'hija' in f&&f.adentro))throw new NoSabe('only one, with an embed that must exist');
  if(q.devuelve)planea(t,q,()=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:()=>{}}),false);// what cannot be given back is refused before it is saved
  const {dio,c}=await decide(e,area,quien,tablaDe,async c=>{
-  const w=await escribe(c,t,m,q,p.cuerpo,v=>({p:v,huella:h,quien,busca:tablaDe,toca:x=>{if(x!==t)throw new NoSabe('a change that looks at another table');}}));
+  const w=await escribe(c,t,m,q,p.cuerpo,v=>({p:v,huella:h,quien,busca:tablaDe,toca:x=>{if(areaDeTabla(x.nombre)!==area)throw new NoSabe('a change that looks at another area');}}));
+  // As RETURNING: whoever does not see what is being saved does not save it either.
+  if(q.devuelve&&m!=='DELETE')for(const f of w.filas)if(!await laVe(c,t,f))throw fuera(t);
   if(q.uno&&q.devuelve)uno(w.filas);return w;
  });
  let filas:Fila[]=[];
@@ -81,7 +84,6 @@ async function tabla(e:Entorno,p:Peticion,quien:Quien,t:Tabla,area:string):Promi
    if(t.clave.length!==1)throw new NoSabe('embeds in what was saved with a key of two columns');
    const k=t.clave[0]!,again:Consulta={...q,filtros:[...q.filtros.filter(x=>x.en.length),{en:[],f:{columna:k,camino:[],op:'in',v:dio.filas.map(f=>String(f[k]))}}],orden:[],tope:null,desde:0,cuenta:false,uno:false};
    const r=await filasDe(e,t,again,quien,false,null);if('paso' in r)throw new Detenida();filas=r.filas;
-   if(filas.length!==dio.filas.length)throw new Falla('42501',`new row violates row-level security policy for table "${t.nombre}"`);
   }
  }
  const estado=m==='POST'?q.repetidas&&!dio.nuevas?200:201:q.devuelve?200:204;
@@ -115,7 +117,7 @@ async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Res
  if(p.metodo!=='POST')throw new NoSabe('a function asked with GET');
  const q=lee(p),solo=!q.filtros.length&&!q.orden.length&&q.tope===null&&!q.desde&&!q.uno&&!q.cuenta&&'todo' in q.campos[0]!;if(Object.keys(q.extra).length||q.dentro.length||(!solo&&!f.filas))throw new NoSabe(`narrowing the answer of ${name}`);
  const da=(v:unknown,mas:Partial<Extract<Respuesta,{estado:number}>>={}):Respuesta=>({...solo?ok(200,v??null):recorta(name,f.filas!,(v??[]) as Fila[],q),...mas});
- let body:unknown;try{body=JSON.parse(p.cuerpo||'{}');}catch{throw new Falla('PGRST102','Empty or invalid json',{status:400});}
+ const body=leeCuerpo(p.cuerpo,'{}');
  const given=body as Fila,names=Object.keys(f.args),args:Fila={};
  if(typeof body!=='object'||!body||Array.isArray(body)||Object.keys(given).some(k=>!Object.hasOwn(f.args,k))||names.some(k=>!f.args[k]!.opcional&&!Object.hasOwn(given,k)))
   throw new Falla('PGRST202',`Could not find the function public.${name}(${Object.keys(given??{}).sort().join(', ')}) in the schema cache`,{status:404});
@@ -138,8 +140,8 @@ export async function atiende(e:Entorno,p:Peticion,quien:Quien,log:(line:string)
   const mine=what?funcionDe(what)?.area.nombre:area;if(mine&&!(x instanceof Detenida)){const no=await base(e,mine,false,[]).catch(()=>null);if(no)return no;}
   const f=x instanceof Falla?x:new Falla('XX000','The data engine could not do it',{status:503});
   // Without what was asked nor for whom: only the shape.
-  if(!(x instanceof Falla)||x instanceof NoSabe||x instanceof Detenida)log(JSON.stringify({datos:shape,code:f.code,why:x instanceof Falla?x.message:x instanceof Error?x.message.slice(0,200):'failed'}));
-  return ok(estadoDe(f,quien.rol),{code:f.code,details:f.mas.details??null,hint:f.mas.hint??null,message:f.message});
+  if(!(x instanceof Falla)||x instanceof NoSabe||x instanceof Detenida)log(JSON.stringify({datos:shape,code:f.code,why:razon(x)}));
+  return ok(estadoDe(f,quien.rol),p.metodo==='HEAD'?undefined:{code:f.code,details:f.mas.details??null,hint:f.mas.hint??null,message:f.message});
  }
 }
 /** Where an area is, for the memory of the door. */

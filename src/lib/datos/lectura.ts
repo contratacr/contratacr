@@ -1,8 +1,8 @@
 import {Falla,NoSabe} from './errores';
-import {columnaDe,comoJson,comoTexto,condicion,permiso,rutaDe,type Contexto} from './filtros';
+import {columnaDe,comoJson,comoTexto,condicion,permiso,puede,rutaDe,type Contexto} from './filtros';
 import {pideDe,type Ajeno} from './fuera';
 import type {Campo,Consulta,Dentro,Filtro} from './peticion';
-import type {Fila,Quien,Relacion,Tabla,Tipo} from './tipos';
+import type {Fila,Relacion,Tabla,Tipo} from './tipos';
 import {compara,saca} from './valores';
 
 // A reading of the API as one question to SQLite, with what it embeds, and its rows back in the shape of the API.
@@ -14,7 +14,7 @@ const PARA_ORDENAR=5000;
 export type Busca=(nombre:string)=>Tabla|undefined;
 /** Something encrypted in a row: where it goes when it is opened. */
 export type Sellado={en:Fila;k:string;tipo:Tipo;tabla:string;columna:string;ref:string;clave:string};
-export type Contextos=Contexto&{quien:Quien;busca:Busca;/** Each table that is read. */toca:(t:Tabla)=>void};
+export type Contextos=Contexto;
 /** What is not known yet when the rows arrive: what is encrypted, and people who are still in Supabase. */
 export type Luego={sellos:Sellado[];ajenos:Ajeno[]};
 type Lector=(v:unknown[],l:Luego)=>Fila;
@@ -36,7 +36,7 @@ export function columnasDe(t:Tabla,a:string,campos:readonly Campo[],filtros:Nive
  const sql:string[]=[],pasos:((v:unknown[],o:Fila,l:Luego)=>void)[]=[];
  const add=(e:string)=>sql.push(e)-1;
  const columna=(k:string,name:string)=>{
-  const {tipo}=columnaDe(t,name);
+  const {tipo}=columnaDe(t,name);puede(t,c.quien,'select',name);
   if(!t.selladas?.includes(name)){const i=add(`${a}.${name}`);pasos.push((v,o)=>{o[k]=saca(tipo,v[i]);});return;}
   const i=add(`${a}.${name}`),j=add(`json_array(${t.clave.map(x=>`${a}.${x}`).join(',')})`);
   pasos.push((v,o,l)=>{o[k]=null;if(v[i]!==null)l.sellos.push({en:o,k,tipo,tabla:t.nombre,columna:name,ref:v[i] as string,clave:v[j] as string});});
@@ -46,11 +46,11 @@ export function columnasDe(t:Tabla,a:string,campos:readonly Campo[],filtros:Nive
   if('cuenta' in f)throw new NoSabe('a total as a column');
   if('columna' in f){
    if(!f.camino.length){columna(f.k,f.columna);continue;}
-   if(columnaDe(t,f.columna).tipo!=='json')throw new NoSabe(`a path of ${f.columna}`);
+   if(columnaDe(t,f.columna).tipo!=='json')throw new NoSabe(`a path of ${f.columna}`);puede(t,c.quien,'select',f.columna);
    const text=f.camino.at(-1)!.startsWith('->>'),i=add((text?comoTexto:comoJson)(`${a}.${f.columna}`,rutaDe(f.camino)));
    pasos.push((v,o)=>{o[f.k]=v[i]==null?null:text?v[i]:JSON.parse(v[i] as string);});continue;
   }
-  const {r,t:child}=relacionDe(t,f.hija,f.pista,c.busca),b=`t${++n.n}`,own=deAdentro(filtros,f);
+  const {r,t:child}=relacionDe(t,f.hija,f.pista,c.busca),b=`t${++n.n}`,own=deAdentro(filtros,f);puede(t,c.quien,'select',r.aqui);if(!child.fuera)puede(child,c.quien,'select',r.alla);
   if(child.fuera){
    if(!r.uno||own.length)throw new NoSabe(`narrowing ${t.nombre} by ${f.hija}, that is in another place`);
    const pide=pideDe(child,f.campos),i=add(`${a}.${r.aqui}`);pasos.push((v,o,l)=>{o[f.k]=null;if(v[i]!==null)l.ajenos.push({en:o,k:f.k,t:child,alla:r.alla,valor:v[i] as string,pide});});continue;
@@ -63,7 +63,7 @@ export function columnasDe(t:Tabla,a:string,campos:readonly Campo[],filtros:Nive
   }
   const inner=columnasDe(child,b,f.campos,own,c,n),where=donde(child,b,own,f.campos,c,n,`${b}.${r.alla}=${a}.${r.aqui}`);
   if(r.uno&&suyo&&(suyo.desde||suyo.tope===0))throw new NoSabe(`the limit of ${f.hija}, that is only one`);
-  const by=[...(suyo?.orden??[]).map(o=>{const {tipo}=columnaDe(child,o.columna);if(!r.uno&&(child.selladas?.includes(o.columna)||['texto','json','lista'].includes(tipo)))throw new NoSabe(`the order by ${o.columna} inside ${t.nombre}`);return `${b}.${o.columna} ${o.baja?'desc':'asc'} nulls ${o.nulosPrimero?'first':'last'}`;}),...child.clave.filter(k=>!suyo?.orden.some(o=>o.columna===k)).map(k=>`${b}.${k}`)].join(',');
+  const by=[...(suyo?.orden??[]).map(o=>{const {tipo}=columnaDe(child,o.columna);puede(child,c.quien,'select',o.columna);if(!r.uno&&(child.selladas?.includes(o.columna)||['texto','json','lista'].includes(tipo)))throw new NoSabe(`the order by ${o.columna} inside ${t.nombre}`);return `${b}.${o.columna} ${o.baja?'desc':'asc'} nulls ${o.nulosPrimero?'first':'last'}`;}),...child.clave.filter(k=>!suyo?.orden.some(o=>o.columna===k)).map(k=>`${b}.${k}`)].join(',');
   const i=add(r.uno?`(select ${cadena(inner.sql)} from ${child.en} ${b} where ${where} limit 1)`
    :`(select json_group_array(json(x)) from(select ${cadena(inner.sql)} x from ${child.en} ${b} where ${where} order by ${by} limit ${Math.min(suyo?.tope??MAXIMO,MAXIMO)}${suyo?.desde?` offset ${suyo.desde}`:''}))`);
   pasos.push((v,o,l)=>{const x=v[i] as string|null;o[f.k]=r.uno?x===null?null:inner.lee(deCadena(x),l):(JSON.parse(x??'[]') as unknown[][][]).map(y=>inner.lee(y.flat(),l));});
@@ -72,7 +72,7 @@ export function columnasDe(t:Tabla,a:string,campos:readonly Campo[],filtros:Nive
 }
 /** What narrows a level: the permission, its filters and the embeds that must exist. */
 export function donde(t:Tabla,a:string,filtros:Nivel,campos:readonly Campo[],c:Contextos,n:{n:number},junta?:string):string{
- c.toca(t);const out=junta?[junta]:[],who=permiso(t,a,c.quien,c.p);if(who)out.push(`(${who})`);
+ c.toca(t);const out=junta?[junta]:[],who=permiso(t,a,c);if(who)out.push(`(${who})`);
  const hijas=campos.filter(f=>'hija' in f);
  for(const x of filtros){
   if(!x.en.length){if('f' in x)out.push(condicion(t,a,x.f,c));}
@@ -95,7 +95,7 @@ export function planea(t:Tabla,q:Consulta,nuevo:()=>Contextos,soloCuenta:boolean
  const cuenta=(()=>{if(!q.cuenta)return null;const c=nuevo();const w=donde(t,'t0',nivel,q.campos,c,{n:0});return {sql:`select count(*) n from ${t.en} t0 where ${w}`,valores:c.p.v};})();
  if(soloCuenta){if(!cuenta)columnasDe(t,'t0',q.campos,nivel,nuevo(),{n:0});return {filas:cuenta?null:{sql:`select 1 x from ${t.en} t0 where 0`,valores:[]},cuenta,lee:()=>[]};}
  const c=nuevo(),n={n:0},cols=columnasDe(t,'t0',q.campos,nivel,c,n),where=donde(t,'t0',nivel,q.campos,c,n),tope=Math.min(q.tope??MAXIMO,MAXIMO);
- const orden=q.orden.map(o=>{const {tipo}=columnaDe(t,o.columna);if(t.selladas?.includes(o.columna)||tipo==='json'||tipo==='lista')throw new NoSabe(`the order by ${o.columna}`);return {...o,tipo};}),aqui=orden.some(o=>o.tipo==='texto');
+ const orden=q.orden.map(o=>{const {tipo}=columnaDe(t,o.columna);puede(t,c.quien,'select',o.columna);if(t.selladas?.includes(o.columna)||tipo==='json'||tipo==='lista')throw new NoSabe(`the order by ${o.columna}`);return {...o,tipo};}),aqui=orden.some(o=>o.tipo==='texto');
  // What does not say its order comes by its key: always the same.
  const by=[...orden.map(o=>`t0.${o.columna} ${o.baja?'desc':'asc'} nulls ${o.nulosPrimero?'first':'last'}`),...t.clave.filter(k=>!orden.some(o=>o.columna===k)).map(k=>`t0.${k}`)].join(',');
  const extra=aqui?orden.map((o,i)=>`t0.${o.columna} o${i}`):[];

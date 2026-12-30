@@ -2,21 +2,25 @@
 -- The tables of an area are apart, each one in its own file, with the prefix `datos_`: the partial copies already have the names of Supabase.
 
 -- `base` Supabase. `yendo` nobody writes, its rows are coming. `d1` here. `volviendo` nobody writes, the last changes are going back. `paso`: where that trip is (src/lib/datos/pase.ts).
-create table datos_areas(area text primary key,estado text not null default 'base' check(estado in('base','yendo','d1','volviendo')),desde integer not null default 0,paso text,aviso text) without rowid;
+-- `turno`: the pass that is doing it; another one waits.
+create table datos_areas(area text primary key,estado text not null default 'base' check(estado in('base','yendo','d1','volviendo')),desde integer not null default 0,paso text,aviso text,
+ turno text,turno_hasta integer not null default 0) without rowid;
 -- The mark is written by hand: only the trip itself skips a step. From `yendo` straight to `volviendo` a half copied area would be read; from `d1` to `base`, what Supabase does not have yet would be lost.
 create trigger datos_areas_orden before update of estado on datos_areas when old.estado||'>'||new.estado in('base>d1','base>volviendo','yendo>volviendo','d1>base','d1>yendo') begin select raise(abort,'not a step of this trip');end;
 
--- Rows that Supabase does not have yet as they are here. The row is read when it is sent. `v`: once more for each change.
-create table datos_espejo(tabla text not null,clave text not null,v integer not null default 1,at integer not null,intentos integer not null default 0,primary key(tabla,clave)) without rowid;
+-- Rows that Supabase does not have yet as they are here. The row is read when it is sent. `v`: the number of the change, one for all the tables, that never goes down (`espejo` of datos_numeros).
+-- `de`: the account that is being deleted, if this change is of that.
+create table datos_espejo(tabla text not null,clave text not null,v integer not null,at integer not null,intentos integer not null default 0,de text,primary key(tabla,clave)) without rowid;
 create index datos_espejo_orden on datos_espejo(intentos,at);
+create index datos_espejo_de on datos_espejo(de) where de is not null;
 
 -- Refs of the encrypted base that no row uses any more.
 create table datos_sobras(ref text primary key,at integer not null) without rowid;
 create index datos_sobras_orden on datos_sobras(at);
 
 -- Notices of something that was saved, in the same step; the site gives them (avisar) and takes them away. What they say is encrypted, in the other base.
-create table datos_avisos(id text primary key,cuerpo text not null,cuerpo_h text,at integer not null) without rowid;
-create index datos_avisos_orden on datos_avisos(at);
+create table datos_avisos(id text primary key,cuerpo text not null,at integer not null,intentos integer not null default 0) without rowid;
+create index datos_avisos_orden on datos_avisos(intentos,at);
 
 -- The number that a table gives by itself, as a sequence: it may jump, never repeat.
 create table datos_numeros(tabla text primary key,n integer not null) without rowid;

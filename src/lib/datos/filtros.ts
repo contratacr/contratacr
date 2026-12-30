@@ -1,18 +1,27 @@
 import {Falla,NoSabe} from './errores';
 import type {Filtro} from './peticion';
-import type {Fila,Quien,Tabla} from './tipos';
+import type {Permisos,Quien,Regla,Tabla} from './tipos';
 import {guarda,listaDe,valor} from './valores';
 
 // A filter of the API as a condition of SQLite. Every value is a parameter; the names come from the definition of the table, never from the request.
 
 /** D1 takes 100 values in a statement. */
 export class Valores{
- readonly v:unknown[]=[];
+ readonly v:unknown[]=[];private otros=0;
+ /** A name for one more table of this question. */
+ alias():string{return `h${++this.otros}`;}
  pone(x:unknown):string{this.v.push(x);if(this.v.length>100)throw new NoSabe('more than 100 values in one question');return `?${this.v.length}`;}
 }
-export type Contexto={p:Valores;huella:(v:string)=>string};
+/** `toca`: each table that is read. */
+export type Contexto={p:Valores;huella:(v:string)=>string;quien:Quien;busca:(nombre:string)=>Tabla|undefined;toca:(t:Tabla)=>void};
 const de=(o:object,k:string)=>Object.hasOwn(o,k);
 export const columnaDe=(t:Tabla,c:string)=>{if(!de(t.columnas,c))throw new Falla('42703',`column ${t.nombre}.${c} does not exist`);return t.columnas[c]!;};
+/** Whether this one may touch these columns of a table, as the GRANT of Postgres: with one that may not, the whole request is refused. Without columns: any of them. */
+export function puede(t:Tabla,q:Quien,que:keyof Permisos,...cols:string[]):void{
+ const p=t.permisos?.[q.rol],mine=p?p[que]:q.rol==='service_role';
+ if(mine===true||(mine&&(cols.length?cols.every(c=>mine.includes(c)):mine.length)))return;
+ throw new Falla('42501',`permission denied for table ${t.alla??t.nombre}`);
+}
 /** `'$."a"[0]'`: only letters, digits, - and _ arrive here (peticion.ts). */
 const ruta=(c:readonly string[])=>`'$${c.map(x=>x.replace(/^->>?/,'')).map(x=>/^\d+$/.test(x)?`[${x}]`:`."${x}"`).join('')}'`;
 /** What `->>` gives in Postgres: always text. */
@@ -62,7 +71,7 @@ export function condicion(t:Tabla,a:string,f:Filtro,c:Contexto):string{
  const p=c.p,no=(s:string)=>f.no?`(not ${s})`:s;
  if('y' in f)return no(`(${f.y.map(x=>condicion(t,a,x,c)).join(' and ')})`);
  if('o' in f)return no(`(${f.o.map(x=>condicion(t,a,x,c)).join(' or ')})`);
- const col=columnaDe(t,f.columna),v=f.v,raw=`${a}.${f.columna}`;
+ const col=columnaDe(t,f.columna);puede(t,c.quien,'select',f.columna);const v=f.v,raw=`${a}.${f.columna}`;
  if(f.op==='is'){
   const w=String(v).toLowerCase();if(f.camino.length&&w!=='null')throw new NoSabe('is of something inside a JSON');
   const e=f.camino.length?(f.camino.at(-1)!.startsWith('->>')?comoTexto(raw,ruta(f.camino)):comoJson(raw,ruta(f.camino))):raw;
@@ -89,14 +98,23 @@ export function condicion(t:Tabla,a:string,f:Filtro,c:Contexto):string{
 }
 
 /** What a person sees of a table. */
-export function permiso(t:Tabla,a:string,q:Quien,p:Valores):string|null{
- if(q.rol==='service_role')return null;
- if(t.negado)throw new Falla('42501',`permission denied for table ${t.nombre}`);
- return deRegla(t,a,t.lee?.(q)??false,p);
+export function permiso(t:Tabla,a:string,c:Contexto):string|null{
+ puede(t,c.quien,'select');return c.quien.rol==='service_role'?null:deRegla(t,a,t.lee?.(c.quien)??false,c);
 }
-export function deRegla(t:Tabla,a:string,r:boolean|Fila,p:Valores):string|null{
+type Otras={p:Valores;busca:Contexto['busca'];toca:Contexto['toca']};
+const SIGNOS:Record<string,string>={'=':'=','<>':'<>','<':'<','<=':'<=','>':'>','>=':'>='};
+/** A rule as a condition. Null: every row. As in Postgres, what compares with a null is null, also after `$no`. */
+export function deRegla(t:Tabla,a:string,r:Regla,c:Otras):string|null{
  if(r===true)return null;if(r===false)return '0';
- // A rule with a null matches nobody, as in Postgres.
- const all=Object.entries(r);if(!all.length||all.some(([,v])=>v===null||v===undefined))return '0';
- return all.map(([c,v])=>{if(t.selladas?.includes(c))throw new NoSabe('a rule over something encrypted');return `${a}.${c}=${p.pone(guarda(columnaDe(t,c).tipo,v))}`;}).join(' and ');
+ const de1=(x:Regla)=>deRegla(t,a,x,c)??'1',col=(k:string)=>{if(t.selladas?.includes(k))throw new NoSabe('a rule over something encrypted');return columnaDe(t,k).tipo;};
+ if('$y' in r)return `(${(r.$y as Regla[]).map(de1).join(' and ')||'1'})`;if('$o' in r)return `(${(r.$o as Regla[]).map(de1).join(' or ')||'0'})`;if('$no' in r)return `(not ${de1(r.$no as Regla)})`;
+ if('$es' in r){
+  const [k,s,v]=r.$es as [string,string,unknown],tipo=col(k),e=`${a}.${k}`;if(s==='nula')return `(${e} is null)`;if(s==='llena')return `(${e} is not null)`;
+  if(s==='en')return `(${e} in(select value from json_each(${c.p.pone(JSON.stringify((v as unknown[]).map(x=>guarda(tipo,valor(tipo,x)))))})))`;
+  if(!SIGNOS[s]||(!['=','<>'].includes(s)&&['texto','json','lista'].includes(tipo)))throw new NoSabe(`the rule ${s} over ${t.nombre}.${k}`);return v==null?'null':`(${e}${SIGNOS[s]}${c.p.pone(guarda(tipo,valor(tipo,v)))})`;
+ }
+ if('$hay' in r){const {tabla,une,y=true}=r.$hay as {tabla:string;une:Record<string,string>;y?:Regla},child=c.busca(tabla);if(!child||child.fuera)throw new NoSabe(`a rule that looks at ${tabla}`);c.toca(child);
+  const b=c.p.alias(),more=deRegla(child,b,y,c);return `exists(select 1 from ${child.en} ${b} where ${Object.entries(une).map(([k,x])=>{columnaDe(child,k);col(x);return `${b}.${k}=${a}.${x}`;}).join(' and ')}${more?` and ${more}`:''})`;}
+ const all=Object.entries(r);if(!all.length)return '0';
+ return `(${all.map(([k,v])=>{const tipo=col(k);return v==null?'null':`${a}.${k}=${c.p.pone(guarda(tipo,valor(tipo,v)))}`;}).join(' and ')})`;
 }
