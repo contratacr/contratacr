@@ -57,6 +57,7 @@ import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqu
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
 import {conPreguntarAntes,esDeTienda,siLoTienen} from '@/lib/asistente/donde-consigo';
+import {dudaAlPublicar} from '@/lib/asistente/duda-al-publicar';
 import {noEsCierto} from '@/lib/asistente/no-es-cierto';
 import {cartaDeCobro,cartaDeReferencia,renuncia,llenarHueco,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo,constancia,datoSinpe,papelFalso} from '@/lib/asistente/recado-y-carta';
 import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
@@ -644,6 +645,15 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!riesgoDe(String(raw.text??''),anteriores)){
    const no=noEsCierto(String(raw.text??''),anteriores,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale);
    if(no){dicho.sigue=true;dicho.completa=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'no_es_cierto'}));return Response.json({replies:[{kind:'answer',text:no}],group:'general'},{headers});}
+  }
+  // «Why can't I use dollars?» with a promotion open, «¿cobran?» with a job: answered, and the form stays (duda-al-publicar.ts, round 134).
+  if(enFlujo){const d=dudaAlPublicar(enFlujo.flujo.id,String(raw.text??''),locale);
+   if(d){dicho.sigue=true;dicho.completa=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'duda_al_publicar'}));return Response.json({replies:[{kind:'answer',text:d}],group:'general'},{headers});}
+  }
+  // «¿Cuánto es el IVA de un trabajo de 226 mil, ya incluido?» is a sum, not a tax adviser nor a job search (ronda 134).
+  if(contexto==='publico'&&!enFlujo&&/\b(?:iva|vat|tax)\b/i.test(String(raw.text??''))){
+   const c=cuentaSimple(String(raw.text??''),locale);
+   if(c?.pide){dicho.sigue=true;dicho.completa=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'iva'}));return Response.json({replies:[{kind:'answer',text:c.texto}],group:'general'},{headers});}
   }
   // What the rules and the model answered badly and cannot wait (sin-esperar.ts, round 101). Fixed texts.
   if(contexto==='publico'&&!enFlujo){

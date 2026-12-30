@@ -28,13 +28,23 @@ import { empleador, nombreYResto, pareceCargo } from "./nombres";
 const NADA = "-";
 const anio = (ctx: Pick<ToolContext, "today">) => Number(ctx.today.date.slice(0, 4));
 const OMITIR = [dicho("Omitir", "Skip")];
-const NO_TIENE = /^(omitir|skip|no recuerdo|no me acuerdo|no se|ninguno|ninguna|nada|no|nop|nope|none|nothing|nothing else|(?:eso )?nada mas(?: eso)?|(?:solo )?eso(?: es todo)?|eso no ?mas|that'?s (?:it|all)|n\/a|no tengo|i don'?t remember|not sure|-)$/;
+const NO_TIENE = /^(omitir|skip|no recuerdo|no me acuerdo|no se|ninguno|ninguna|nada|no|nop|nope|none|nothing|nothing else|(?:eso )?nada mas(?: eso)?|(?:solo )?eso(?: es todo)?|eso no ?mas|that'?s (?:it|all)|n\/a|no tengo|i don'?t remember|not sure|-|ya|listo|(?:ya )?asi(?: esta bien| dejelo| nomas)?|dejelo asi|that'?s fine|nah)$/;
 /** «Sí» where a position was asked says none. */
 const SOLO_SI = /^(?:si|sip|claro|correcto|ok|okay|yes|yep|yeah|sure|asi es)$/;
 const oNada = (f: (t: string) => string | null) => (t: string) => (NO_TIENE.test(plano(t)) ? NADA : f(t));
 /** «Pues yo he hecho de todo», «se me fue la luz»: a sentence, not the name of a position. It is asked again instead of kept. */
 const ES_FRASE = /^(?:con|desde|since) |^(?:entonces|perdon|sorry|disculpe|ah no|oh|wait|no ponga|quite\w*|pongale|please|great|thanks|gracias|tengo|i have|dont|do not) |\b(?:perdon|sorry)\b|^(?:(?:pues|bueno|ay|mae|diay|vea|mire|fijese(?: que)?|es que|well|so) )*(?:yo|he|me|se|le|no|ya|nunca|jamas|es que|esta|estan|estoy|porque|todavia|ojala|i|we|they|he|she|it|my|never|because)\b(?! (?:chef|dj)\b)|\b(?:he|ha|i|i ve|we) (?:de todo|hecho|done|had|did|got|have)\b|\b(?:me|nos|se me) (?:esta|estan|cayo|fue|dejo)\b/;
-const esPuesto = (t: string) => !ES_FRASE.test(plano(t).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim());
+/** «Actually leave the barista part out»: what to take out is never something to put (ronda 134). */
+const ORDEN_DE_QUITAR = /^(?:(?:actually|mejor|y|ok|no) )*(?:leave\b.*\bout|quite\w*|remove|take\b.*\bout|no (?:lo |la )?ponga)\b/;
+/** Laughter, a filler, an order about the paper or a price question is not the name of a position (ronda 134). */
+const NO_ES_CARGO = /^(?:(?:ok|bueno|ya|pues|mmm+|em+) )*(?:mm+|em+|ya|listo|nada|idk|asi|that s fine|thats fine|it s fine|fine|no se que mas)$|\b(?:jaja\w*|jeje\w*|haha\w*|bonito)\b|^(?:(?:actually|mejor|y|ok|no|aparte|antes) )*(?:pongal\w*|ponga|quite\w*|leave|dejel\w*|hagal\w*|haga)\b|\b(?:cuanto (?:vale|cuesta|cobran|sale)|how much)\b/;
+/** «Leave the barista part out»: the job it names comes off; null = it is not that. */
+const quitado = (t: string, d: Datos): Datos | null => {
+  if (!ORDEN_DE_QUITAR.test(t)) return null;
+  const hay = (Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[], queda = hay.filter((x) => ![x.puesto, x.lugar].some((v) => v && plano(v).length > 3 && t.includes(plano(v))));
+  return queda.length < hay.length ? { ...d, trabajos: queda } : null;
+};
+const esPuesto = (t: string) => { const x = plano(t).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); return !ES_FRASE.test(x) && !NO_ES_CARGO.test(x); };
 /** «Trabajé en una bananera»: the sentence says no position, but its place counts. */
 const DE_TRABAJO = /\b(?:traba[jg]\w*|labor\w*|estuve|estoy|work(?:ed)?|taught|started|weekends|waited|served|cooked|cleaned|drove|managed|atendi\w*|cocin(?:e|aba)|limpi(?:e|aba)|manej(?:e|aba))\b/;
 /** «I want to work as a tour guide», «me sirve de mensajero»: what goes before the position. */
@@ -113,6 +123,12 @@ export function datosPropios(t0: string, d: Datos, clave: string): Datos | null 
     const suyos = trabajosDichos(t0).filter((x) => x.puesto);
     if (suyos.length) return { ...d, trabajos: [...((Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[]), ...suyos.map(aFila)].slice(0, 12) };
   }
+  // «Before that barista in Portland 1 year»: another job, whatever was asked.
+  const previo = /^\s*(?:y\s+|and\s+)?(?:antes(?:\s+de\s+(?:eso|esto))?|before\s+that)[,\s]+(?:(?:fui|trabaj[eé]\s+(?:de|como)|i\s+was(?:\s+an?)?|i\s+worked\s+as(?:\s+an?)?)\s+)?(.{4,160})$/i.exec(t0)?.[1];
+  if (previo) {
+    const suyos = trabajosDichos(previo).filter((x) => x.puesto);
+    if (suyos.length) return { ...d, trabajos: [...((Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[]), ...suyos.map(aFila)].slice(0, 12) };
+  }
   // «Español», «manejo mezcladora y sé leer planos» where something else was asked.
   const partes = listaDicha(t0, 6);
   if (clave !== "idiomas" && clave !== "habilidades" && t.split(" ").length <= 9 && partes.length && partes.every((x) => IDIOMA.test(plano(x).replace(/^(?:hablo|i speak) /, "")))) return { ...d, idiomas: [...new Set([...lista(d.idiomas), ...partes.map((x) => mayuscula(x.replace(/^\s*(?:hablo|i speak)\s+/i, "")))])].slice(0, 6) };
@@ -176,7 +192,7 @@ const estudios: Campo = {
   clave: "estudios", tipo: "grupo", obligatorio: false, max: 12, etiqueta: dicho("Estudios", "Education"),
   extraer: (t, ctx) => { const x = datosDe(t, /^(?:saqu|estudi|me gradu|i (?:studied|graduated))/i).flatMap((y) => estudiosDichos(y, anio(ctx), ctx.locale === "en")); return x.length ? x : null; },
   pregunta: dicho("¿Qué estudió?", "What did you study?"), otra: dicho("¿Agrega otro estudio o curso?", "Do you want to add another study or course?"),
-  leer: (t, ctx) => { if (NO_TIENE.test(plano(t)) || /\?\s*$/.test(t)) return null; const l = estudiosDichos(t, anio(ctx), ctx.locale === "en"); return l.length ? l : null; },
+  leer: (t, ctx) => { if (NO_TIENE.test(plano(t)) || ORDEN_DE_QUITAR.test(plano(t)) || /\?\s*$/.test(t)) return null; const l = estudiosDichos(t, anio(ctx), ctx.locale === "en"); return l.length ? l : null; },
   sigue: (l) => l.some(incompleta),
   filaEntera: (t, f, ctx) => contestaEstudio(t, f, anio(ctx), ctx.locale === "en"),
   seguro: (t, f, ctx) => contestaEstudio(t, f, anio(ctx), ctx.locale === "en", true),
@@ -311,6 +327,9 @@ export function cambiarPor(d: Datos, era: string, es: string): Datos | null {
 }
 export async function corregirCv(texto: string, d: Datos, ctx: ToolContext): Promise<Datos | null> {
   const t = plano(texto), trabajo = (Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[], estudio = (Array.isArray(d.estudios) ? d.estudios : []) as Fila[];
+  // «Póngalo bonito» is about the look. «Leave the barista part out» takes that job off (ronda 134).
+  if (/\b(?:bonit[oa]|que (?:no )?se (?:vea|oiga|lea)|make it (?:look|sound))\b/.test(t)) return null;
+  const sinEse = quitado(t, d); if (sinEse) return sinEse;
   const mas = /^(?:y )?(?:agreg|sum|anad|inclu|pong|add|also|include)\w*\s/.test(t) || /^(?:tambien|also)\b/.test(t);
   const resto = sinPunto(texto.replace(/^\s*(?:y\s+)?(?:(?:agreg|sum|a[ñn]ad|inclu|pong)\w*|add|also|include|tambi[eé]n)\s+(?:tambi[eé]n\s+)?(?:que\s+|that\s+)?/i, "").replace(/^(?:(?:otro|otra|un|una|el|la|mi|another|an?|the|my)\s+)?(?:trabajo|experiencia|estudio|curso|habilidad(?:es)?|idiomas?|job|experience|study|skills?|languages?)\s*(?:de|como|:|as)?\s*/i, ""));
   if (mas && resto) {
@@ -380,7 +399,7 @@ export default definirFlujo({
   reglas: reglasDeCv,
   deReglas: ["corrige", "nombre_dudoso", "suelto"],
   lector: leerCv,
-  siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t)) && !precioDeUnServicio(t)) return { datos: d, aviso: ES_GRATIS }; if (/\?\s*$/.test(t) && /\b(?:cedula|dimex|pasaporte|passport|id number|identificacion)\b/.test(plano(t))) return { datos: d, aviso: SIN_CEDULA }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },
+  siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t)) && !precioDeUnServicio(t)) return { datos: d, aviso: ES_GRATIS }; if (/\?\s*$/.test(t) && /\b(?:cedula|dimex|pasaporte|passport|id number|identificacion)\b/.test(plano(t))) return { datos: d, aviso: SIN_CEDULA }; const n = quitado(plano(t), d) ?? datosPropios(t, d, clave); return n ? { datos: n } : null; },
   async preparar(d0, ctx0) {
     const desde = lenguaDe(d0, ctx0), a = idiomaDe(d0, ctx0), d: Datos = { ...(await escribirResumen(d0, enLengua(ctx0, desde))), lengua: desde };
     return conTraduccion(d, piezasDeCv(d, desde, a), a, desde, ctx0);

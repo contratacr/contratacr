@@ -32,3 +32,14 @@ test('insisting gets the same answer; real facts go on',()=>{
  assert.equal(noEsCierto('ok entonces ponga 420 mil, lo real',[],no,'es'),null);
  assert.equal(noEsCierto('busco un contador',[],no,'es'),null);
 });
+
+const {lineasDichas}=await import(new URL('../../src/lib/asistente/flujos/documentos/lineas.ts',import.meta.url).href);
+for(const [texto,cantidad,precio] of [['ceramica: 40 metros a 7 mil la mano de obra',40,7000],['pintura 85 m2 a 3500',85,3500],['pagina web 300 mil y hosting 6 mil al mes por un año',12,6000]])
+ test(`quantity of a measured or monthly price: ${texto}`,()=>assert.ok(lineasDichas(texto).lineas.some(l=>l.cantidad===cantidad&&l.precio===precio),JSON.stringify(lineasDichas(texto).lineas)));
+test('a whole job with its metres is not multiplied',()=>assert.deepEqual(lineasDichas('ceramica: 40 metros a 280 mil la mano de obra').lineas.map(l=>l.cantidad),[1]));
+const {dudaAlPublicar}=await import(new URL('../../src/lib/asistente/duda-al-publicar.ts',import.meta.url).href);
+test('why-questions with a promotion or a job open are answered; anything else goes on',()=>{
+ assert.match(dudaAlPublicar('publicar_promocion',"why can't I use dollars?",'en'),/₡100/);assert.match(dudaAlPublicar('publicar_promocion','porque no se puede?','es'),/₡100/);
+ assert.match(dudaAlPublicar('publicar_empleo','cobran?','es'),/gratis/);
+ assert.equal(dudaAlPublicar('publicar_promocion','Limpieza de sillones','es'),null);assert.equal(dudaAlPublicar('crear_cv','cobran?','es'),null);
+});
