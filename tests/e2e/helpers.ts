@@ -887,3 +887,27 @@ export async function marcarFila(fila: Locator, en: boolean, titulo?: string) {
   if (await casilla.count()) await casilla.check(); else await accionDeFila(fila, en ? "Select" : "Seleccionar");
   await expect(casilla).toBeChecked();
 }
+
+/**
+ * The sections of a professional's profile. Directory on (owner 2026-12-10): one page with every section and a bar that follows the
+ * scroll (SpyTabs, plain buttons); off: tabs. `marcada` is the one the bar points at.
+ */
+export function seccionesDelPerfil(page: Page) {
+  const todas = page.locator('[data-spy-tab], [role="tablist"] [role="tab"]').filter({ visible: true });
+  return {
+    todas,
+    seccion: (nombre: string | RegExp) => todas.filter({ hasText: nombre }).first(),
+    marcada: page.locator('[data-spy-tab][aria-current="true"], [role="tablist"] [role="tab"][aria-selected="true"]').filter({ visible: true }),
+  };
+}
+
+/**
+ * The name a person sees on a professional's profile: over the cover (owner 2026-12-10 and 2026-12-11), where the page's h1 stays for
+ * screen readers only; without a cover, the h1 itself.
+ */
+export async function nombreEnLaFicha(page: Page) {
+  const h1 = page.getByTestId("professional-profile-name").filter({ visible: true });
+  await expect(h1).toHaveCount(1); // one h1, whatever the width
+  const portada = page.locator("[data-cover-hero], [data-desktop-cover]").filter({ visible: true });
+  return (await portada.count()) ? portada.locator("[data-inline-identity-name]") : h1;
+}

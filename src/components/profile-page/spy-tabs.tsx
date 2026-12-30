@@ -16,6 +16,8 @@ import './movimiento-perfil.css';
 /** Always the full label, never cut with an ellipsis: the bar slides sideways instead (owner 2026-12-24). */
 export type SpyTab={id:string;label:string;phoneOnly?:boolean};
 const OFFSET=64+48+8;
+/** The sections' `scroll-mt-36` (144 px) against that offset. */
+const MARGEN_DE_ENLACE=144-OFFSET+1;
 /** Where a section counts as reached: under the app bar and this bar (its real height is read; without the bar measured,
  *  the classic 48 px). */
 /** Where the bar sticks, from the top of the screen. In the app `main` scrolls, not the window: the bar sticks to its edge. */
@@ -62,7 +64,8 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
    let current=tabs[0]?.id??'';
    const offset=offsetOf(nav.current);
    for(const tab of tabs){const el=document.getElementById(tab.id);if(!el||el.offsetParent===null)continue;
-    if(el.getBoundingClientRect().top-offset<=1)current=tab.id;}
+    // A link leaves the section it asks for under its own scroll margin, a little lower than a tap does: it is that one.
+    if(el.getBoundingClientRect().top-offset<=(tab.id===pedida.current?MARGEN_DE_ENLACE:1))current=tab.id;}
    // At the very bottom the last section may be too short to reach the bar: it counts as reached.
    const caja=contenedorQueSeDesplaza(nav.current);
    if(caja?caja.scrollTop>0&&caja.clientHeight+caja.scrollTop>=caja.scrollHeight-2:window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});const objetivo=pedida.current?document.getElementById(pedida.current):null;if(objetivo&&objetivo.offsetParent!==null&&objetivo.getBoundingClientRect().top<window.innerHeight)current=pedida.current!;else if(last)current=last.id;}

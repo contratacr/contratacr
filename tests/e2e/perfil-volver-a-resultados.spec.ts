@@ -1,5 +1,7 @@
 import { test, expect, type Page } from 'playwright/test';
 import { waitForInteractivePage } from './helpers';
+import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from './disposable-account';
+import { canRunSeededRegression } from './seed';
 
 // Volver desde un perfil (dueño, 2026-12-21, app de iPhone): el gesto del borde y la flecha vuelven EXACTAMENTE a la
 // pantalla de la que se vino (resultados con sus filtros y su altura, o el perfil anterior), por el historial, sin
@@ -8,6 +10,13 @@ import { waitForInteractivePage } from './helpers';
 // También: las pestañas del perfil (una fila que se desliza) y la portada, con su foto de perfil y su visor.
 
 const RESULTADOS = '/profesionales/electricidad';
+// La base de regresión no trae electricistas: la lista tiene los suyos (dos, para ir de un perfil a otro).
+const propios: DisposableAccount[] = [];
+test.beforeAll(async () => {
+  if (!canRunSeededRegression()) return;
+  for (const n of [1, 2]) propios.push(await createDisposableAccount({ prefix: `volver-electricista-${n}`, professional: true, publicDiscoverable: true, categoryId: 'electricidad' }));
+});
+test.afterAll(async () => { for (const cuenta of propios.splice(0)) await cleanupDisposableAccount(cuenta); });
 const TARJETA = 'a[href*="/profesionales/"][href*="from="]:not([href*="#"])';
 const PERFIL = /\/(?:profesionales\/)?[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{8,12}(?:[?#]|$)/;
 
