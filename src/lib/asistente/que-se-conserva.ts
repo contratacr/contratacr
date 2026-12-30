@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {certezaDe,esUnaClaseDe,loQueQueda,objetivoDe} from '@/lib/asistente/objetivo';
 import {pidePrecio} from '@/lib/asistente/limites';
 import {hayNegocio} from '@/lib/asistente/para-un-negocio';
@@ -18,7 +19,6 @@ import type {Memoria} from '@/lib/asistente/memoria';
  *   something about the need → kept as a detail (continuar.ts)
  * The words are looked up one by one, in any order: there is no rule per sentence. Rules only, pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const palabras=(x:string)=>new Set(x.split(/\s+/));
 /** Past this a message tells more than what changes, and is read whole by the rest. */
 const CORTO=160;

@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {pideDecirle,pideOtroTono} from '@/lib/asistente/otra-carta';
 import {YA_SIN_MAS} from '@/lib/asistente/sin-cupo';
 import {preguntaDelDocumento,SALIDA,SALUD} from '@/lib/asistente/documento-en-curso';
@@ -8,7 +9,6 @@ import {preguntaDelDocumento,SALIDA,SALUD} from '@/lib/asistente/documento-en-cu
  * reading did not come, the text of before is given again with that part, in place of starting over. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 /** Words that say nothing of the fact: «también trabajé…» is in any resume. */
 const VACIA=/^(?:tambien|ademas|tengo|tenia|tuve|puedo|podria|quiero|trabaj\w*|para|pero|como|desde|hasta|donde|cuando|porque|entonces|bueno|ahora|este|esta|esto|eso|unos|unas|todo|toda|todos|todas|solo|algo|anos?|anitos|mes|meses|work\w*|also|have|had|with|that|this|then|well|just|some|from|been|years?|yrs?|months?|there|they|them|really|about|would|could|like|want|mae|diay)$/;
 /** It asks for the text, takes something out or doubts: not one more fact. */

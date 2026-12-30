@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
@@ -8,7 +9,6 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
  * answer and the other readers go on. The operation is shown. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 /** Each number of the message as «#3800», whatever way it was written. */
 export const conNumeros=(x:string):string=>{let r='',i=0;for(const n of numerosDichos(x)){r+=`${x.slice(i,n.index)} #${n.valores[0]} `;i=n.end;}return llano(r+x.slice(i)).replace(/[₡$]/g,' ').replace(/\b(?:colon(?:es)?|dolar(?:es)?|dollars?|bucks|usd|crc)\b/g,' ').replace(/\bcada +#1\b/g,'cada uno').replace(/\beach +#1\b/g,'each').replace(/(?<!\b(?:si|if) +)#1 +(?=(?:(?:de (?:ellos|ellas|nosotros)|of (?:us|them)) )?(?:(?:ya|solo|already|only) )*(?:puso|pago|dio|aporto|paid|put|gave|chipped)\b)/g,'uno ').replace(/\buno (?:de (?:ellos|ellas|nosotros)|of (?:us|them)) /g,'uno ').replace(/(#\d+) s\b/g,'$1').replace(/ +/g,' ').replace(/ ([,.;:!?%])/g,'$1').trim();};
 const AJENO=/\b(?:busc\w*|ocup\w*|necesit\w*|recomiend\w*|need|looking for|donde|where|iva|vat|tax(?:es)?|impuestos?|descuento|discount|off|rebaj\w*|incluid[oa]|included|adelant\w*|abon\w*|prima|deposit\w*|cuotas?|payments|cotiz\w*|quote|proforma|factura|invoice|por hora|an hour|la hora|metros?|cada noche|noches?|nights?|km)\b/;

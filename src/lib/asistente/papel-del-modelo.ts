@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {deMas,type Papel} from '@/lib/asistente/solo-lo-dicho';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 
@@ -8,7 +9,6 @@ import {objetivoDe} from '@/lib/asistente/objetivo';
  * a message, a whole clause without one word of theirs. What can be taken out without touching the grammar is; the rest is told to the model, once. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 const lista=(x:string)=>new Set(x.trim().split(/\s+/));
 /** What a model writes around the facts, and no document of before did. It does not say how anybody is, what they did, or how something was left. */
 const FORMULA=lista(`

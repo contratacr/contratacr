@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 
 /**
@@ -5,7 +6,6 @@ import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
  * 2 años», «mis gemelas de 2 años»); the town of an old job written as where they live; a sentence cut in half by the check («Cualquier cosa que necesite
  * antes de esa hora.»); and papers that were finished with blanks nobody was going to fill, their headings and their dates. Nothing is added here. Pure.
  */
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 const EN_LETRAS=['','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez'],EN_INGLES=['','one','two','three','four','five','six','seven','eight','nine','ten'];
 const numero=(w:string):number=>{const x=llano(w),i=EN_LETRAS.indexOf(x),j=EN_INGLES.indexOf(x);return /^\d+$/.test(x)?Number(x):x==='una'?1:i>0?i:j;};
 const formas=(n:number)=>`(?:${[n,EN_LETRAS[n],EN_INGLES[n],n===1?'una':''].filter(Boolean).join('|')})`;

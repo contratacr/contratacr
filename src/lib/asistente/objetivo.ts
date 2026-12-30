@@ -1,6 +1,6 @@
-import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {unaVezPorTexto,unaVezConTodo} from '@/lib/asistente/una-vez';
 import {sinCondiciones} from '@/lib/asistente/condiciones';
-import {ALL_CATEGORIES,getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
+import {ALL_CATEGORIES,getAllCategories,getCategoryLabel,getCustomCategories,normalizeText,resolveStrongCategoryIntent,versionDelCatalogo} from '@/lib/data/categories';
 import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
 import {CATEGORY_TREE} from '@/lib/directory/category-tree';
 import {TREE_SECTIONS,headingRows,placeRowHref,placeRowLabel,treeServicePlace,type Bilingual,isMixedSection,mainRowOf,SECTION_LABELS,type TreeRow} from '@/lib/directory/group-tree';
@@ -33,7 +33,7 @@ const sinReserva=(t:string)=>t.replace(/\bboxes\b/gi,'cartons').replace(/(\b(?:w
 /** Articles and «my» change nothing: «bañar un perrito», «bañar al perro» and «bañar a mi perro» are the same need. «A/C» keeps its a. */
 const ARTICULO=/^(?:a|al|el|la|los|las|un|una|unos|unas|mi|mis|su|sus|the|an|my|our)$/;
 const sinArticulos=(w:string[])=>{const r=w.filter((x,i)=>!ARTICULO.test(x)||x==='a'&&w[i+1]==='c');return r.length?r:w;};
-const clave=(t:string)=>sinArticulos(fold(conUnas(t)).replace(/\bstores?\b/g,'shop').replace(/\bcall centers?\b/g,'callcenter').replace(/\bdel\b/g,'de').split(' ').filter(Boolean)).map(raiz).join(' ');
+const clave=unaVezPorTexto((t:string)=>sinArticulos(fold(conUnas(t)).replace(/\bstores?\b/g,'shop').replace(/\bcall centers?\b/g,'callcenter').replace(/\bdel\b/g,'de').split(' ').filter(Boolean)).map(raiz).join(' '),200);
 
 /** Sayings that no list of the site has. A service id, or `section?filter` of the category tree. */
 const DICHOS:Record<string,string[]>={
@@ -192,7 +192,7 @@ export function gruposDelCatalogo():Map<string,string>{
  const de=getCustomCategories();if(grupos?.de!==de)grupos={de,por:new Map(getAllCategories().map(c=>[c.id,c.groupId]))};
  return grupos.por;
 }
-let indice:{de:object;entradas:Map<string,Entrada>;/** The whole name of a category, as the lists show it. */nombres:Map<string,Destino>;cosas:Set<string>;max:number}|null=null;
+let indice:{de:object;entradas:Map<string,Entrada>;/** The whole name of a category, as the lists show it. */nombres:Map<string,Destino>;cosas:Set<string>;/** The first word of each phrase, with the most words a phrase of it has. */largo:Map<string,number>;max:number}|null=null;
 function terminos(){
  // One array per catalogue: getAllCategories() makes new objects on every call, and the index was built again each time.
  const de=getCustomCategories();if(indice?.de===de&&indice.entradas.size)return indice;
@@ -239,7 +239,8 @@ function terminos(){
   const mezcla=isMixedSection(section),f=mezcla&&section!=='tours'?FILAS.find(x=>x.row===mainRowOf(section)):filaDe(section);
   for(const w of palabras){const propia=mezcla?placeOfWord(w,section,TREE_SECTIONS):null,x=(propia&&FILAS.find(y=>y.href===propia.href))||f;if(x)pon(w,1.5,{fila:{...x.vista,...x.label}});}
  }
- indice={de,entradas,nombres,cosas,max:6};
+ const largo=new Map<string,number>();for(const k of entradas.keys()){const w=k.split(' ');largo.set(w[0]!,Math.max(largo.get(w[0]!)??0,w.length));}
+ indice={de,entradas,nombres,cosas,largo,max:6};
  return indice;
 }
 
@@ -255,11 +256,12 @@ function frase(text:string,conObjetos=false):Entrada|null{
 /** The same text is looked up from many rules in one answer. It belongs to that index: with another one it starts again. */
 let FRASES:{de:unknown;ya:Map<string,Entrada|null>}={de:null,ya:new Map()};
 function leerFrase(text:string,conObjetos:boolean):Entrada|null{
- const {entradas,cosas,max}=terminos(),w=clave(text).split(' ');
+ const {entradas,cosas,largo,max}=terminos(),w=clave(text).split(' ');
  let mejor:Entrada|null=null;
  for(let n=Math.min(max,w.length);n>=1;n--){
   let deEste:Entrada|null=null;
   for(let i=0;i+n<=w.length;i++){
+   if((largo.get(w[i]!)??0)<n)continue;
    const k=w.slice(i,i+n).join(' '),e=!conObjetos&&cosas.has(k)?undefined:entradas.get(k);
    if(!e||(mejor&&!masEstrecha(e,mejor)))continue;
    if(!deEste||masEstrecha(e,deEste)||(e.prioridad>deEste.prioridad&&!masEstrecha(deEste,e)))deEste=e;
@@ -484,7 +486,7 @@ const CON_OFICIO=/^(.*\b(?:electricistas?|fontaner[oa]s?|plomer[oa]s?|carpinter[
 const elOficio=(text:string):string|null=>{const t=fold(text),x=CON_OFICIO.exec(t);return x&&!/\b(?:y|and|o|or|carros?|autos?|motos?|cars?|trucks?|vehicul\w*)\b/.test(t)&&!/\b(?:no|not|ni)\b/.test(x[1]!)&&frase(x[1]!)?x[1]!:null;};
 /** How much a match can be trusted. `dudosa`: a loose keyword or a guessed spelling inside a longer message («clean my airbnb», «puedo
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
-export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
+function leerCertezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
  if(nombreEntero(dice))return 'segura';
  // «No, perdón, un plomero»: what they correct with is not part of the need.
  const text=sinCondiciones(dice).replace(/^\s*(?:(?:no|perd[oó]n|disculpe|digo|mejor|sorry|wait|actually|i mean|not (?:that|those)(?: one)?|es[oae]s?)[\s,.]+)+(?=(?:una?|an?|el|la)\s)/i,'');
@@ -497,13 +499,15 @@ export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|n
  const suyas=new Set(e.clave.split(' ')),resto=clave(t).split(' ').filter(x=>!suyas.has(x)&&!SUELTAS.has(x));
  return resto.length||/^(?:no|ya|si|is|are|do|does|can|puedo|sera|cual|que|para)\b/.test(t)?'dudosa':'segura';
 }
+export const certezaDe=unaVezConTodo(leerCertezaDe,200,versionDelCatalogo);
 /** What the message says besides the name the rules matched, without the words that go around any need. A strong word inside a longer story
  *  («50 camisetas con el logo de la soda») is only a mention: with anything left here, the rules do not decide alone. */
-export function loQueQueda(dice:string):string[]{
+function leerLoQueQueda(dice:string):string[]{
  const text=sinCondiciones(dice),base=fold(conUnas(text)),e=frase(foco(base)||base);
  const suyas=new Set(e?.clave.split(' ')??[]);
  return clave(text).split(' ').filter(x=>x.length>1&&!suyas.has(x)&&!SUELTAS.has(x));
 }
+export const loQueQueda=unaVezConTodo(leerLoQueQueda,200,versionDelCatalogo);
 /** «¿Cuánto cuesta un pintor?» in the middle of a letter: the price of that service, not of the document. */
 export const precioDeUnServicio=(text:string)=>{const t=fold(text);return /\b(?:un|una|el|la|an?|the) \w/.test(t)&&!/\b(?:carta|curriculum|cv|hoja|pdf|documento|letter|resume|document|cotizacion|quote|servicio|service)\b/.test(t)&&certezaDe(text)!==null;};
 /** Said around any need, in the form `clave` leaves them («necesito» loses its «-ito», like a diminutive: «neces»). */
@@ -525,7 +529,7 @@ export function tecnicoSinCategoria(dice:string,l:'es'|'en'='es'):string|null{
 }
 /** «Busco consultoría para negocios de alimentos»: the whole of what they ask for is the name of a category, before any piece of it is set aside. */
 const nombreEntero=(dice:string):Destino|null=>{const t=fold(dice);return terminos().nombres.get(t)??terminos().nombres.get(t.replace(/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|i need|we need|looking for|un|una|an?|el|la|los|las|the) )+/,''))??null;};
-export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
+function leerObjetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
  const nombre=nombreEntero(dice);if(nombre)return nombre.fila?deFila(nombre.fila):deServicio(nombre.servicio!);
  const entero=sinReserva(sinCondiciones(dice)),oficio=elOficio(entero),text=oficio??entero;
  if(fold(text).length<2)return null;
@@ -550,6 +554,7 @@ export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
  const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;
  return hit?deServicio(hit.id):null;
 }
+export const objetivoDe=unaVezConTodo(leerObjetivoDe,200,versionDelCatalogo);
 let suyas:{de:object;por:Map<string,Set<string>>}|null=null;
 export const raizDe=raiz;
 const NINGUNA=new Set<string>(),sinTildes=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');

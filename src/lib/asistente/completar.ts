@@ -1,3 +1,4 @@
+import {palabrasSueltas as fold} from '@/lib/asistente/plegar';
 import {pideFactura,temaDeCuenta} from '@/lib/asistente/limites';
 import {noEraEso} from '@/lib/asistente/correccion';
 import {objetivoDe} from '@/lib/asistente/objetivo';
@@ -7,7 +8,6 @@ import {conLugar,esNombreDeLugar,lugarDe,lugarDudoso,lugarEnFrase,planBusqueda,y
  * A message that only means something after the one before, written in full: «Poás» after «un plomero en San Pedro», «y también el correo»
  * after «cambiar mi teléfono», «Pavas» alone. The rest of the assistant reads the full one, and never guesses from the loose words. Pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** Said around a place and nothing else: «no, el de Poás», «it's the one in Barva». */
 const ALREDEDOR=/^(?:(?:no|si|es|era|seria|perdon|disculpe|digo|mejor|el|la|lo|que|esta|queda|de|del|en|por|canton|provincia|distrito|barrio|yes|its|it|is|sorry|i|mean|meant|the|one|in|at|from|near|canton|province|y|and|pero|but|a|al|to)(?: |$))*$/;
 const soloAlrededor=(t:string,frase:string)=>ALREDEDOR.test(` ${fold(t)} `.replace(` ${frase} `,' ').replace(/\s+/g,' ').trim());

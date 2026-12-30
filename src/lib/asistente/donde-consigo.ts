@@ -3,6 +3,8 @@
  * before going, and a «¿ellos sí tienen?» after it is answered the same way. Hardware stores and car parts stores also get «Preguntar a
  * los negocios», only with ASK_BUSINESSES_ENABLED.
  */
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {plegado} from '@/lib/asistente/plegar';
 import {PROVINCES} from '@/lib/data/cr-geography';
 import {ASK_RUBROS,type AskRubro} from '@/lib/directory/ask-businesses';
 import {ASK_BUSINESSES_ENABLED} from '@/lib/directory/feature-flags';
@@ -12,7 +14,7 @@ import type {AsistenteReply} from './respuesta';
 import {lugarEnFrase} from './tools/buscar/entender';
 
 type Idioma='es'|'en';
-const llano=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9ñ]+/g,' ').trim();
+const llano=unaVezPorTexto((t:string)=>plegado(t).replace(/[^a-z0-9ñ]+/g,' ').trim(),200);
 const DONDE=/\b(?:(?:donde|where|quien(?:es)?|who|que (?:ferreteria|tienda))\b(?: \w+){0,4}? (?:consig\w*|consegu\w*|compr\w*|vend\w*|encuentr\w*|hay|buy|sells?|get|find|has)|venden)\b/;
 /** What is looked for is the shop itself, a job or clients: not a thing that the shop may or may not have. */
 const NO_ES_COSA=/\b(?:consig\w*|consegu\w*|encuentr\w*|hay|find|get|is|are) (?:(?:un|una|unas|unos|el|la|las|los|a|an|the|some) )?(?:ferreterias?|farmacias?|supermercados?|veterinarias?|pulperias?|tiendas?(?! de repuest)|talleres|taller|pharmac\w*|hardware stores?|stores?|shops?|supermarkets?|vets?|trabajos?|empleos?|brete|clientes?|jobs?|work|clients?)\b/;

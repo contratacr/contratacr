@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 /**
  * A PAPER KEEPS WHAT IT IS FOR, AND AN ANSWER ENDS (28-Dec-2026, round 100). Four causes, whatever the paper is:
  * - what was told after asking for a letter is its reason, and got advice about the job instead of the letter;
@@ -7,7 +8,6 @@
  * And what led to a line that the page took out («If you want someone to check on it,») goes with it. Nothing is added here. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 
 /** Something that happened to them, of their job, their money or their home. */
 const LE_PASO=/\b(?:rebaj\w*|baj(?:o|aron|e)|reduj\w*|recort\w*|(?<!\b(?:mas|muy|poco|algo|lo|bien) )cort(?:o|aron)|despid\w*|despedi\w*|sin (?:trabajo|empleo|brete)|jornada|salario|sueldo|horas|incapacita\w*|enferm\w*|operaron|accident\w*|naci\w*|murio|fallecio|cut|lost|laid off|fired|hours|shifts?|wages?|salary|sick|surgery|born|passed away)\b/;

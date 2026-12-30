@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras} from '@/lib/asistente/plegar';
 import {certezaDe} from '@/lib/asistente/objetivo';
 import {laHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {respuestaFija,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
@@ -16,7 +18,7 @@ import type {ToolContext} from '@/lib/asistente/types';
  *   - `mejorTema`: the few questions that were being answered with the text of another one, read by their parts.
  * Danger, passwords, rules, private data and health have their own detectors (temaFijo): those are never dropped here. Pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bq\b/g,'que');
+const fold=unaVezPorTexto((t:string)=>palabras(t).replace(/\bq\b/g,'que'),200);
 type Prueba={/** Beginnings of words: one has to be there. */de:RegExp;/** And one of these too. */y?:RegExp;/** With one of these it is something else. */no?:RegExp};
 const w=(x:string)=>new RegExp(`\\b(?:${x})`);
 const RESENA=w('resen|review|calific|estrell|stars?\\b|rating|rate\\b|opinion|comentari|comment|feedback|puntu|recomend|recommend|notas?\\b|grade');

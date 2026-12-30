@@ -1,3 +1,4 @@
+import {plegado as llano} from '@/lib/asistente/plegar';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
@@ -6,7 +7,6 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
  * and its price if they said it. The model only says which number is which (cuenta-leida.ts); every number has to be of the person. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const enPlural=(x:string,k:number,l:L)=>k===1||/s$/.test(x)?x:l==='es'?x.replace(/ón$/,'on')+(/[aeiouáéó]$/.test(x)?'s':'es'):x+(/(?:x|ch|sh)$/.test(x)?'es':'s');
 export function cuantasUnidades(crudo:unknown,dichos:readonly string[],l:L):string|null{
  const o=crudo as Record<string,unknown>|null;if(!o||o.clase!=='cantidad')return null;

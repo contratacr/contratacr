@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {esLaboral} from '@/lib/asistente/laboral';
 
 /**
@@ -7,7 +8,6 @@ import {esLaboral} from '@/lib/asistente/laboral';
  * ended. Whether a given cut is valid is not decided here: the Ministry of Labor confirms it. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 export const esDespido=(t:string):boolean=>/\b(?:(?:me|nos|la|lo) (?:despidieron|echaron|corrieron|van a (?:despedir|echar))|despedid[oa]s?|despido|ya no (?:volviera|vuelva|fuera)|(?:got|was|been|were|get|getting|im|i am) (?:just )?(?:fired|laid off|let go|dismissed)|^(?:fired|laid off|let go))\b/.test(llano(t).trim());
 export const esRebajo=(t:string):boolean=>{const x=llano(t);return /\b(?:rebaj\w*|descont\w*|descuent\w*|quit\w*|dock\w*|deduct\w*|cut\w*|took|taking)\b/.test(x)&&/\b(?:tarde|tardias?|tardanzas?|minutos|marcar|marque|marca|late|lateness|minutes)\b/.test(x)&&/\b(?:salario|sueldo|quincena|jornada|pago|patron\w*|jef[ea]|trabajo|dia|pay\w*|salary|wages?|boss|employer|day|hours?)\b/.test(x);};
 /** The sentences that give a rule for that cut that nobody checked. What they said themselves may be repeated. */

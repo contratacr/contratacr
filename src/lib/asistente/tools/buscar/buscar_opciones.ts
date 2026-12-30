@@ -1,3 +1,4 @@
+import {plegado} from '@/lib/asistente/plegar';
 import {sinPrecioDe} from '@/lib/asistente/sin-precio';
 import {getProfessionalDisplayName} from '@/lib/display-name';
 import {z} from 'zod';
@@ -35,7 +36,7 @@ export function ordenarOpciones(opciones:readonly Opcion[],compara:(a:Opcion,b:O
 }
 /** The rest of the province, nearest canton first (owner 2026-12-26). An unknown canton goes after the known ones. */
 export function porCercania<T extends {canton?:string|null}>(lista:readonly T[],lugar:Pick<Lugar,'provinciaId'|'cantonId'>):T[]{
- const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(),desde=areaView(`canton:${lugar.cantonId}`)?.center;if(!desde)return [...lista];
+ const llano=(x:string)=>plegado(x).trim(),desde=areaView(`canton:${lugar.cantonId}`)?.center;if(!desde)return [...lista];
  const km=new Map(getCantonsByProvince(lugar.provinciaId).map(c=>{const a=areaView(`canton:${c.id}`)?.center;return [llano(c.name),a?haversineKm(desde[1],desde[0],a[1],a[0]):9999] as const;}));
  const lejos=(x:T)=>km.get(llano(x.canton??''))??9999;
  return [...lista].sort((a,b)=>lejos(a)-lejos(b));

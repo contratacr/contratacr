@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {CIERRELO,SALTA,TERMINO,QUITA} from '@/lib/asistente/documento-por-partes';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
 /**
@@ -8,7 +9,6 @@ import {esDePila} from '@/lib/asistente/nombres-de-pila';
  */
 type L='es'|'en';
 type Turno={role:string;content:string};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const solo=(x:string)=>llano(x).replace(/[^a-z0-9ñ]+/g,' ').trim();
 const CIFRA:Record<string,string>={uno:'1',una:'1',un:'1',one:'1',dos:'2',two:'2',tres:'3',three:'3',cuatro:'4',four:'4',cinco:'5',five:'5',seis:'6',six:'6',siete:'7',seven:'7',ocho:'8',eight:'8',nueve:'9',nine:'9',diez:'10',ten:'10'};
 /** Words that say nothing of the fact. */

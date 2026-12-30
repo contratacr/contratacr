@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {soloPideElTexto,termino} from '@/lib/asistente/conserva-lo-dicho';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {pideCifra} from '@/lib/asistente/otra-carta';
@@ -11,7 +12,6 @@ import type {TurnoDeCharla} from '@/lib/asistente/modelo-primero';
  * for, and if not, that it could not be done now and that what was said still holds. No figure is ever new here. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const SALUDA=/(?:^|\n|["“:] ?)(?:Estimad|Hola|Buen[oa]s|Dear|Hi\b|Hello|To whom|A quien)/,MONTO=/= ?[₡$]?\d|[₡$] ?\d/;
 /** What is on screen, of the last answer: a paper, a sum, or neither. */
 export function aLaVista(dicho:string):'papel'|'cuenta'|null{

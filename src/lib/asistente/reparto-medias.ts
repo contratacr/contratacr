@@ -1,3 +1,4 @@
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {cuantosPonen} from '@/lib/asistente/papel-final';
 import {leer} from '@/lib/asistente/reparto-desigual';
@@ -8,7 +9,6 @@ import {leer} from '@/lib/asistente/reparto-desigual';
  * sum, so it is done here: what was already paid comes off, and what is left is divided among the others. Anything not said for sure = null. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 const N:Record<string,number>={un:1,una:1,uno:1,one:1,a:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10},C='(\\d{1,2}|un|una|uno|one|a|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten)',num=(w:string)=>N[w]??Number(w);
 const MENOR='(?:nin[oa]s?|chiquit[oa]s?|menores|kids?|children|child)',MITAD='(?:la mitad|half|a mitad de (?:precio|tarifa)|(?:a )?medio precio|half[- ]price)';
 /** «Two kids», «4 adultos»: people, and never an amount. */

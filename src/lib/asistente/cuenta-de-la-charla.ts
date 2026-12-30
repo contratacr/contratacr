@@ -1,3 +1,5 @@
+import {unaVezConTodo,unaVezLeido} from '@/lib/asistente/una-vez';
+import {enLinea as llano} from '@/lib/asistente/plegar';
 import {conCambiosDeIdea,REGALO} from '@/lib/asistente/cambia-de-idea';
 import {conRebajaResuelta} from '@/lib/asistente/rebaja';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
@@ -17,9 +19,8 @@ type Num={v:number;monto:boolean;dol:boolean;pct:boolean;/** «un tucán», told
 type Linea={q:number;p:number;de:string;/** One price for several of them, and how many. */junto?:string};
 type Lectura={ls:Linea[];pagado:number;dado:number;adel:number;extra:number;desc:number;rebaja:number;iva:boolean;cuotas:number;entre:number;pct:number;tomados:string[];pendientes:string[];/** Amounts that another one took the place of. */viejos:number[];dol:boolean;crc:boolean;tarifa:{p:number;u:string;trozo:string}|null;suelta:{q:number;u:string;trozo?:string}|null;/** How many they are, said without asking to split it. */gente:number;/** Of how much the bills are, before saying how many. */billete:number;/** How many of the payments are made. */hechas:number;/** «What is left after gas»: that expense, taken out. */resta:number;/** It is not a sum. */nada:boolean};
 export type DeLaCharla={/** What was not understood, in their words. */falta:string}|{texto:string;/** What the lines add up to, as it is written. */suma:string;/** The prices that another one took the place of. */cambiados:string[];billetes:boolean;/** Split in payments or between people: the other readers may leave it out. */partes:number};
-const llano=(x:string)=>x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/\s+/g,' ').trim();
 /** Money as it is said here: «dos tucanes» are 10 000, «cinco tejas» 500, «un rojo» 1000, «twenty grand». */
-export const conJerga=(x:string,tomados:string[])=>x
+const leerJerga=unaVezLeido((x:string):{y:string;tomados:string[]}=>{const tomados:string[]=[],y=x
  .replace(/\b(daughters?|my|her|mi|su|la|fiesta de) quince(?:s|anera)?\b(?! (?:mil|colones|dias|dolares|horas|metros|tejas?|rojos?|tucanes|personas|cada))/g,'$1 fiesta').replace(/\bthou\b/g,'thousand').replace(/\brojitos\b/g,'rojos').replace(/(\d) ?mil ?(\d{3})(?!\d)/g,'$1$2').replace(/\b(\d{1,2}) hundred(?: (?:and|n|&) (\d{1,2}))? (?:thousand|k|mil)\b/g,(_,a:string,b?:string)=>String((Number(a)*100+Number(b??0))*1000)).replace(/\b(\d{1,3}) (?:mil|thousand) (\d) hundred\b/g,(_,a:string,b:string)=>String(Number(a)*1000+Number(b)*100))
  .replace(/\b(\d{1,3}) (quinientos|doscientos|trescientos|cuatrocientos|seiscientos|setecientos|ochocientos|novecientos)\b/g,(_,a:string,b:string)=>String(Number(a)*1000+numerosDichos(b)[0]!.valores[0]!))
  // «7 rojos y 5 tejas».
@@ -30,7 +31,9 @@ export const conJerga=(x:string,tomados:string[])=>x
  .replace(/\bun(?:os)? (?:rojo|rojito|mil)\b/g,'1000 colones').replace(/\bmedio rojo\b/g,'500 colones').replace(/\bmil pesos\b/g,'mil').replace(/\brojitos\b/g,'rojos')
  .replace(/\b([a-z]+|\d+) rojos?\b/g,(m,a:string)=>/^\d+$/.test(a)||numerosDichos(a).length?`${a} mil`:m)
  .replace(/\b(\d{1,2}) (?:and a half|y medi[oa]) (?=(?:hours?|hrs?|days?|weeks?|months?|horas?|dias?|semanas?|metros?|meters?|yards?)\b)/g,'$1.5 ').replace(/\b(\d{1,2}) (horas?|dias?|semanas?|metros?|kilos?|hours?|days?|weeks?) (?:y medi[oa]|and a half)\b/g,'$1.5 $2') .replace(/\ba grand and a half\b/g,'1500').replace(/((?:\b[a-z]+[ -]){0,2}(?:\b[a-z]+|\d+)) (?:and a half (?:thousand|grand|k)|(?:thousand|grand) and a half)\b/g,(m,a:string)=>{const n=numerosDichos(a).at(-1);return n&&n.end===a.length?`${a.slice(0,n.index)}${(n.valores[0]!+0.5)*1000}`:m;}).replace(/\ba grand\b/g,'1 thousand').replace(/\bgrand\b/g,'thousand').replace(/\ba thousand\b/g,'one thousand')
- .replace(/(\d)\s*(?:mil|k)\b/g,'$1 mil').replace(/(\d)([a-z])/g,'$1 $2');
+ .replace(/(\d)\s*(?:mil|k)\b/g,'$1 mil').replace(/(\d)([a-z])/g,'$1 $2');return {y,tomados};},100);
+/** `tomados`: here goes what each word was read as. */
+export const conJerga=(x:string,tomados:string[]):string=>{const r=leerJerga(x);tomados.push(...r.tomados);return r.y;};
 /** A word for money that no number goes with: somebody said an amount, and it was not read. */
 const PLATA_SIN_LEER=/\b(?:un(?:os|as|a)?|a|par de|couple(?: of)?|medi[oa]|and|y) (?:tucan\w*|tejas?|rojos?|grand|fiver|tenner|quinientos|cincuenton|millon\w*|melon(?:es)? y medio|hundred|thousand|miles)\b/;
 const UNIDAD='(?:horas?|hours?|hrs?|dias?|days?|noches?|nights?|semanas?|weeks?|mes(?:es)?|months?|personas?|people|metros?|m2|mts?|meters?|clases?|lessons?|visitas?|visits?|viajes?|trips?|cuartos?|rooms?|libras?|kilos?|pounds?|litros?|galon(?:es)?|gallons?|piezas?|unidad(?:es)?|pares?|bolsas?|bags?|sacos?|sacks?|rollos?|rolls?|docenas?|dozens?|laminas?|sheets?|loads?|cajas?|boxes|box)';
@@ -300,12 +303,13 @@ const conIdea=(xs:readonly string[]):string[]=>{const c=conCambiosDeIdea(xs);if(
 const conDeuda=(xs:readonly string[]):string[]=>{let debe=false;return xs.map(x=>{const t=llano(x);if(/\b(?:debo|debia|quede debiendo|i owe|i owed)\b/.test(t))debe=true;return debe?x.replace(/(?<!\p{L})(?:ya )?(?:pagu[eé]|abon[eé]|di|deposit[eé])(?= (?:como )?[₡$]?\d)/giu,'ya he pagado').replace(/\bi(?: already)? paid(?= \$?\d)|\b(?:already )?paid(?= \$?\d)/gi,'have already paid'):x;});};
 /** «I'll throw in the edging for free»: with no price told for it, the sum stays as it was. */
 export const conRegalo=(xs:readonly string[]):string[]=>xs.map((x,i)=>{const w=REGALO.exec(llano(x).replace(/[.!]+$/,''))?.[1];if(!w||i===xs.length-1)return x;const r=w.split(' ').at(-1)!.slice(0,6);return xs.slice(0,i).some(y=>/\d/.test(y)&&llano(y).includes(r))?`${w} is free`:'';});
-export function conPorcentajes(xs1:readonly string[]):string[]{
+function leerConPorcentajes(xs1:readonly string[]):string[]{
  const xs=conCambios(conRegalo(conIdea(conRebajaResuelta(conDeuda(xs1))))).map(enMetros);
  const iva=xs.some(x=>/\b(?:iva|vat|tax|impuesto)\b/i.test(x)),no='(?![\\d.,]*\\d|\\s*(?:%|por ?ciento|percent|pct|mil|k\\b|rojos?|colones|d[oó]lar|dollar|usd|horas?|hours?|d[ií]as?|days?|metros?|cuotas?|pagos?))';
  /* Round 69: «falta agregarle el 13», with no word for the tax, was ₡13 000. A bare 13 that is added is the tax; «13 mil» or «13 metros» are not. */const SUMA_13=new RegExp(`\\b((?:agreg|sum|p[oó]ng|pon[eg]|falta|aplic|c[aá]rg|add|plus)\\w*(?: \\w+){0,3} (?:el|the) )13${no}(?! (?:de|of|\\p{L}+s)\\b)`,'iu');
  return xs.map(x0=>{const x=iva?x0:x0.replace(SUMA_13,'$113 % de iva');let y=x.replace(new RegExp(`\\b((?:un|el|con|a|del?|the|hago) )(\\d{1,2})${no}(?= (?:de |in |of )?(?:descuento|rebaja|menos|off|discount)\\b)`,'gi'),'$1$2 %').replace(new RegExp(`\\b((?:descuento|discount|rebaja) (?:del?|of) (?:un )?)(\\d{1,2})${no}`,'gi'),'$1$2 %');if(iva&&!/%/.test(y))y=y.replace(new RegExp(`\\b((?:con|m[aá]s|plus|with|el|the) (?:el |the )?)13${no}(?! \\p{L}+s\\b)`,'iu'),/\b(?:iva|vat|tax)\b/i.test(x)?'$113 %':'$113 % de iva');return y;});
 }
+export const conPorcentajes=unaVezConTodo(leerConPorcentajes,40);
 /** Counted to be charged: «5 sacos de cemento», and not «3 cuartos» of the house that is painted. */
 const SE_CUENTA=/^(?:y |and |mas |plus )?\d+ (?!(?:cuartos?|rooms?|bedrooms?|personas?|people|dias?|days?|horas?|hours?|semanas?|weeks?|meses|months)\b)[a-z]+(?: (?:de|of) [a-z ]+)?$/;
 const sonDeBilletes=(xs:readonly string[])=>xs.some(x=>DE_BILLETES.test(enPiezas(x,[]).t));

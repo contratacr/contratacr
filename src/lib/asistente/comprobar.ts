@@ -1,3 +1,4 @@
+import {palabras as fold} from '@/lib/asistente/plegar';
 import {certezaDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {nombraDia,pideDia} from '@/lib/asistente/dias';
@@ -12,7 +13,6 @@ import {objetivoDe} from '@/lib/asistente/objetivo';
  * asking for others, «open now» is not «on Sundays», deleting the account needs an account in the message, and what is on screen (the ratings) is
  * not denied. What does not pass goes to what it can be, or to the model when only the rules said it. Pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const PREGUNTA=/\?\s*$/;
 /** They want others: said with one of these words, or by turning down the ones shown. */
 const PIDE_OTROS=/\b(?:otr[oa]s?|mas|more|others?|another|else|different|distint[oa]s?|diferentes?|alternativas?|alternatives?|opcion(?:es)?|options?|ningun[oa]?|none|neither|nobody|nothing|nada|nadie|no (?:hay|me|sirven?|es|son|quiero)|(?:dont|didnt|not) (?:like|want|trust|work|it|that|these|those|this)|too (?:far|expensive|pricey|big|small|busy|old|fancy|much)|muy|demasiado|ya (?:los |las |lo |la )?(?:vi|llame|escribi|probe|fui|conozco)|(?:already|ive) (?:saw|seen|called|tried)|aparte|besides|other than|any(?:one|thing) (?:cheaper|closer|better|like)|any$)\b/;

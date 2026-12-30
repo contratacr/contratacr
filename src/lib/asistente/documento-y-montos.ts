@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {money} from '@/lib/price-guides/format';
 
@@ -9,7 +11,7 @@ import {money} from '@/lib/price-guides/format';
  */
 type L='es'|'en';
 export type DocAbierto='cotizacion'|'cv'|'carta';
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9%₡$]+/g,' ').trim().replace(/\bq\b/g,'que');
+const fold=unaVezPorTexto((t:string)=>sinComillas(t).replace(/[^a-z0-9%₡$]+/g,' ').trim().replace(/\bq\b/g,'que'),200);
 export type Renglon={cantidad:number;precio:number;/** «5 lámparas»: the quantity was said. */contado:boolean;/** What there are 5 of. */cosa?:string[];/** How many of them are not charged. */gratis?:number;/** Added after a discount in percent was said: it is not taken from this one, and that is said (round 59). */tras?:boolean};
 export type Cuenta={renglones:Renglon[];dolares:boolean};
 /** With its cents in dollars: «$775 − $388 = $388» does not add up (round 56). */

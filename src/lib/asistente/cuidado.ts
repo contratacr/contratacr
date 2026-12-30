@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 /**
  * NO ANSWER INVITES TO WHAT CAN KILL (28-Dec-2026, round 98). «How do I clean the water tank» got «air it before entering», «do not go in alone» and «if you
  * still need to look, with a rope»: a no with a condition is a yes. Here, of what the model writes about an enclosed space (a water or septic tank, a cistern,
@@ -8,7 +9,6 @@
  */
 type L='es'|'en';
 export type Cuidado='cerrado'|'altura'|/** Something electric that hangs from the ceiling (round 99): both dangers at once. */'colgado'|'electrico'|'quimico'|/** A trench somebody goes into (round 101). */'zanja'|/** A poison put in another container (round 101). */'envase';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 /* «As well», «the gas tank of my car», «el tanque del inodoro»: none of them is a place to go into. */
 const CERRADO=/\b(?:cisternas?|cisterns?|pozos?|fosas?(?: septicas?)?|tanques? septicos?|septic(?: tanks?)?|(?:water|storage|holding) tanks?|tanques? (?:de|del|para) (?:el )?agua|tanques? (?:elevad\w+|subterrane\w+|enterrad\w+)|silos?|alcantarillas?|manholes?|trampas? de grasa|grease traps?|sumps?|(?:my|the|our|a|that|this|old|dug|deep|water) well(?! (?:known|done|enough))|(?:down|into|inside) (?:a|the|my) well|tanques?(?= (?:tiene|esta|huele|sucio)))\b/;
 const OTRO_TANQUE=/\b(?:tanques? (?:de |del |para )?(?:gas\w*|inodoro|sanitario|servicio|carro|moto|combustible|diesel|oxigeno|peces)|(?:gas|fuel|toilet|fish|propane|oxygen) tanks?|tank tops?)\b/g;

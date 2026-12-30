@@ -1,3 +1,4 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import type {AiRunner} from '@/lib/asistente/router';
 import {chooseModel} from '@/lib/asistente/router';
 import {IR,RUTAS as R,VERIFICADAS} from '@/lib/asistente/respuestas-verificadas';
@@ -79,7 +80,7 @@ const REGLAS_YA:[string,RegExp][]=[
  ['per_verificar',/^(?:(?:y|and|pero) )*(?:como|how|quiero|i want to) (?:me |do i |can i |puedo |hago para )*(?:verific\w*|get (?:verified|the (?:blue )?(?:badge|check))|verify (?:my (?:identity|profile|account)|myself))(?: (?:mi (?:identidad|perfil|cuenta)|aqui|en contratacr|here))?$/],
  ['neg_reclamar',/\b(?:reclam|claim)\w* (?:mi|el|la|este|ese|my|the|this) (?:negocio|local|pagina|business|page|shop|listing)\b(?!.*\b(?:garantia|warranty|seguro|insurance)\b)|\b(?:mi negocio|my (?:business|shop))\b.{0,60}\b(?:l[oa] reclamo|reclamarl[oa]|claim it)\b/],
 ];
-const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim(),200);
 export const DE_MI_NEGOCIO_PRO={pro_cliente:'cliente',pro_cita:'cita',pro_cobro:'pagos'} as const;
 /** «¿Y las fotos?», after how a service is added. */
 const SIGUE:[string,RegExp][]=[['per_casos',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:las |mis |the |my )?(?:fotos|photos|pictures)$/],['app_precio',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:el |los |mis |the |my )?(?:precios?|prices?)$/],['app_horario',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:el |mi |the |my )?(?:horario|hours)$/],['app_zonas',/^(?:(?:y|and) )?(?:(?:what|how) about )?(?:las |mis |the |my )?(?:zonas|areas|(?:provincias|cantones|lugares|provinces|places)(?: (?:donde|en (?:que|las que)|where) (?:yo |i )?(?:trabajo|atiendo|work))?)$/]];

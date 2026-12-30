@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras} from '@/lib/asistente/plegar';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import type {Clave} from '@/lib/asistente/temas';
 
@@ -7,7 +9,7 @@ import type {Clave} from '@/lib/asistente/temas';
  * writes» was explained how to register one. The state is read in this message or in the ones before it, and what they ask inside it gives the
  * answer: where to see it, why it may not show, how it is corrected. Who only wants to do it goes on to the rest. Rules only, pure.
  */
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\b(?:q|k|ke)\b/g,'que').replace(/\bsolisitud/g,'solicitud').replace(/\baser\b/g,'hacer').replace(/\bcurr?i[ck]ul[aou]m?\b/g,'curriculum').replace(/\b(?:recena|resenia|reseña)\b/g,'resena');
+const fold=unaVezPorTexto((t:string)=>palabras(t).replace(/\b(?:q|k|ke)\b/g,'que').replace(/\bsolisitud/g,'solicitud').replace(/\baser\b/g,'hacer').replace(/\bcurr?i[ck]ul[aou]m?\b/g,'curriculum').replace(/\b(?:recena|resenia|reseña)\b/g,'resena'),200);
 const w=(x:string)=>new RegExp(`\\b(?:${x})\\b`);
 export type Cosa='negocio'|'cv'|'mensaje'|'escrito'|'ajeno'|'perfil'|'solicitud'|'empleo'|'postulacion'|'cuenta'|'foto'|'acceso'|'correo'|'resena'|'propuesta';
 export type Estado='hecho'|'quiere'|'fallo';

@@ -1,9 +1,11 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {plegado} from '@/lib/asistente/plegar';
 /**
  * THE LEVEL OF A LANGUAGE IS THE ONE THEY SAID (round 121). After «hablo un poco de inglés», no text says «fluido», «avanzado» or «bilingüe»,
  * whoever wrote it; asked to, it is said why. Saying it as a fact of their own («en realidad hablo fluido») does change it. Pure.
  */
 type L='es'|'en';
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'');
+const llano=unaVezPorTexto((x:string)=>plegado(x).replace(/['’]/g,''),200);
 const IDIOMAS:readonly {re:RegExp;es:string;en:string}[]=[
  {re:/\b(?:ingles|english)\b/,es:'inglés',en:'English'},{re:/\b(?:espanol|spanish)\b/,es:'español',en:'Spanish'},{re:/\b(?:frances|french)\b/,es:'francés',en:'French'},
  {re:/\b(?:aleman|german)\b/,es:'alemán',en:'German'},{re:/\b(?:portugues|portuguese)\b/,es:'portugués',en:'Portuguese'}];

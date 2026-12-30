@@ -1,3 +1,4 @@
+import {sinComillas as llano} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 
 /**
@@ -10,7 +11,6 @@ import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
  * Also what a paper states with no greeting («hago constar», «I declare»), and blanks that already say something. Pure.
  */
 type L='es'|'en';type Turno={role:'user'|'assistant';content:string};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`]/g,'');
 
 /** «[[final]]», alone: the model read that they are done with the paper. */
 export const MARCA_FINAL=/\[\[\s*final\s*\]\]\s*/gi;

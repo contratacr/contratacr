@@ -1,3 +1,5 @@
+import {versionDelCatalogo} from '@/lib/data/categories';
+import {unaVezPorTexto,unaVezConTodo} from '@/lib/asistente/una-vez';
 import {fold} from '@/lib/asistente/flujos/leer';
 import {herramientaDeFlujo} from '@/lib/asistente/flujos/motor';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
@@ -33,8 +35,8 @@ export function esTrabajoPorHacer(texto:string):boolean{
  const o=objetivoDe(que.replace(/ (?:en|in|para|for) .*$/,''),'es');return !!o?.servicio&&acceptsRequests(o.servicio)&&certezaDe(que.replace(/ (?:en|in|para|for) .*$/,''))==='segura';
 }
 /** The name of a document as people write it: «curiculo», «oja de vida», «resme», «cotizasion», «qoute», «carta pa pedir». Only the name is mended, never what they tell. */
-export const conBuenaLetra=(t:string)=>t.replace(/\bcurr?[iu]c?[uo]l(?!ar)\w*/g,'curriculum').replace(/\bh?oja (?:de|d) [vb]ida\b/g,'hoja de vida').replace(/\b(?:resme|resumme|rezume|resumee|reusme)\b/g,'resume')
- .replace(/\b(?:cotisacion|cotizasion|cotisasion|cotizacio|cotizaicon|cotisazion|cotizazion)\b/g,'cotizacion').replace(/\b(?:nesesito|nececito|nesecito|necesit|nesecsito)\b/g,'necesito').replace(/\b(?:qoute|quoute|qute)\b/g,'quote').replace(/\b(?:refrence|referance|refernce)(?= letter\b)/g,'reference').replace(/\b(?:aser|acer|haser)(?= (?:un|una|el|la|mi)\b)/g,'hacer').replace(/\bhaceme\b/g,'hagame').replace(/\barmame\b/g,'armeme').replace(/\bescribime\b/g,'escribame').replace(/\b(carta|cotizacion|curriculum) pa\b/g,'$1 para');
+export const conBuenaLetra=unaVezPorTexto((t:string)=>t.replace(/\bcurr?[iu]c?[uo]l(?!ar)\w*/g,'curriculum').replace(/\bh?oja (?:de|d) [vb]ida\b/g,'hoja de vida').replace(/\b(?:resme|resumme|rezume|resumee|reusme)\b/g,'resume')
+ .replace(/\b(?:cotisacion|cotizasion|cotisasion|cotizacio|cotizaicon|cotisazion|cotizazion)\b/g,'cotizacion').replace(/\b(?:nesesito|nececito|nesecito|necesit|nesecsito)\b/g,'necesito').replace(/\b(?:qoute|quoute|qute)\b/g,'quote').replace(/\b(?:refrence|referance|refernce)(?= letter\b)/g,'reference').replace(/\b(?:aser|acer|haser)(?= (?:un|una|el|la|mi)\b)/g,'hacer').replace(/\bhaceme\b/g,'hagame').replace(/\barmame\b/g,'armeme').replace(/\bescribime\b/g,'escribame').replace(/\b(carta|cotizacion|curriculum) pa\b/g,'$1 para'),100);
 /** «Quote: airport shuttle $95 one way»: with its price it is the one they make, not one they ask for. */
 const CON_DOLARES=/^\s*(?:cotizaci[oó]n|proforma|quote|estimate)\b(?!.*\b(?:under|less than|below|budget|max\w*|menos de|presupuesto)\b).*(?:\$\s?\d|\d\s?\$)/i;
 export const esDocumento=(id:string)=>id==='hacer_cv'||id==='hacer_carta';
@@ -48,8 +50,9 @@ export function documentoNombrado(texto:string):'hacer_cv'|'hacer_carta'|null{
 }
 /** With one document half done, naming the other («está en mi currículum») does not change to it: only asking for it does. */
 export const pideDocumento=(texto:string)=>/^(?:(?:mejor|ahora|no|perdon|disculpe|ok|bueno|now|actually|instead|please|por favor|primero|first) )*(?:(?:me|le) )?(?:hac\w+|hag\w+|haz|cre[ae]\w*|arm[ae]\w*|prepar\w*|redact\w*|escrib\w*|quiero|necesito|ocupo|make|create|write|build|prepare|i (?:want|need)|need|want)\b.{0,24}\b(?:curricul\w*|cv|hoja de vida|resume|carta|cover letter)\b/.test(conBuenaLetra(fold(texto)));
-export function flujoDe(texto:string):Flujo|null{const t=conBuenaLetra(fold(texto)),primero=FLUJOS.find(x=>x.empieza.test(t))??(CON_DOLARES.test(texto)?hacer_cotizacion:null);
+function leerFlujo(texto:string):Flujo|null{const t=conBuenaLetra(fold(texto)),primero=FLUJOS.find(x=>x.empieza.test(t))??(CON_DOLARES.test(texto)?hacer_cotizacion:null);
  // «Ayúdeme con la carta para este trabajo».
  if(!primero&&documentoNombrado(texto)==='hacer_carta'&&/\b(?:trabajo|puesto|empleo|vacante|brete|aplicar|postular\w*|job|position|apply\w*)\b/.test(t)&&/\b(?:ayud\w*|necesit\w*|ocup\w*|quier\w*|hac\w*|hag\w*|para|help|need|want|write|make|for)\b/.test(t))return hacer_carta;
  const f=primero&&esDocumento(primero.id)?documentoNombrado(texto)==='hacer_carta'?hacer_carta:documentoNombrado(texto)==='hacer_cv'&&hacer_cv.empieza.test(t)?hacer_cv:primero:primero;
  return f===publicar_empleo&&esTrabajoPorHacer(texto)?crear_solicitud:f;}
+export const flujoDe=unaVezConTodo(leerFlujo,100,versionDelCatalogo);

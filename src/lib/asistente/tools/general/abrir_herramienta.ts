@@ -1,3 +1,5 @@
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinSignos} from '@/lib/asistente/plegar';
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -31,7 +33,7 @@ const COPIA:Record<Pantalla,Copia>={
 /** Public screens need no account; the rest send the person to sign in first, on their own. */
 const CON_CUENTA=new Set<Pantalla>(['cv','carta','favoritos','mis_solicitudes','mensajes','cuenta','perfil','servicios']);
 
-const fold=(t:string)=>` ${t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()} `;
+const fold=unaVezPorTexto((t:string)=>` ${sinSignos(t)} `,200);
 /** «Hágame un currículum», «publish a promotion» → the screen. Rules only (0 neurons); null = it is something else. */
 const PEDIDOS:[Pantalla,RegExp][]=[
  // Whoever asks for «hacer un CV» may also be looking for a person who writes them: that reads «busco quien haga…».

@@ -4,12 +4,14 @@
  * about, so that a short «¿cuánto dura?» is of the review and not of a visit. Every fact was read in the code of its screen
  * (docs/asistente/rondas.md, round 56); what the site does not say is not said. Rules only, pure.
  */
+import {unaVezConTodo,unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {palabras} from '@/lib/asistente/plegar';
 import {asuntoVerificado,comienzo} from '@/lib/asistente/respuestas-verificadas';
 type L='es'|'en';type Par=Record<L,string>;
 export type Asunto='cv'|'carta'|'empleo'|'vacante'|'solicitud'|'mensajes'|'borrada'|'apagada'|'negocio'|'ficha'|'entrar'|'sitio';
 export const COMO_SUBO_FOTOS=/^(?:(?:y|and|ok|bueno|hola|buenas|oiga|pero|una pregunta(?: mas)?) )*(?:como (?:subo|agrego|pongo|meto) (?:las |unas )?fotos|how do i (?:upload|add) (?:photos|pictures))$/;
 export type Duda={/** The question, folded. */si:RegExp;no?:RegExp;/** What has to be open; without it, the question says it all. */en?:readonly Asunto[];texto:Par;ruta?:string;ir?:Par;/** Words at most. */max?:number;/** The other readers take it for something else: it is read before them. */primero?:true};
-const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\bq\b/g,'que').replace(/\bxq\b/g,'porque');
+const fold=unaVezPorTexto((t:string)=>palabras(t).replace(/\bq\b/g,'que').replace(/\bxq\b/g,'porque'),200);
 const CV='/dashboard/profesional?tab=cv',CARTA='/dashboard/profesional?tab=carta',CUENTA='/dashboard/profesional?tab=cuenta',EMPLEOS='/dashboard/profesional?tab=jobs',MIAS='/dashboard/profesional?tab=sent_projects';
 const irCv:Par={es:'Ir a mi currículum',en:'Open my resume'},irCarta:Par={es:'Ir a mi carta',en:'Open my letter'},irCuenta:Par={es:'Ir a mi cuenta',en:'Open my account'},irSoporte:Par={es:'Ir a soporte',en:'Go to support'};
 const DOC=['cv','carta'] as const;
@@ -145,7 +147,7 @@ const DEL_DOCUMENTO=new Set(DUDAS_DEL_DOCUMENTO.flatMap(d=>[comienzo(d.texto.es)
 /** One of the answers about the resume or the letter: the document is still what is open. */
 export const esDudaDelDocumento=(dicho:string):boolean=>DEL_DOCUMENTO.has(comienzo(dicho));
 /** What is being talked about: this message first, then the last answer, then what they told before. */
-export function asuntoDe(texto:string,antes:readonly string[],dichos:readonly string[]):Asunto|null{
+function leerAsuntoDe(texto:string,antes:readonly string[],dichos:readonly string[]):Asunto|null{
  const t=fold(texto);/* The review of a profile has its own answer (cuenta-y-perfil.ts). */if(/\bperfil|profile\b/.test(fold(antes.at(-1)??''))&&/\b(?:aprob\w*|approv\w*)/.test(fold(antes.at(-1)??''))&&!/negocio|business/.test(fold(antes.at(-1)??'')))return null;const de=(x:string)=>EN.find(([,r])=>r.test(x))?.[0]??null,propio=de(t);if(propio)return propio;
  let doc=false;
  for(let i=1,cuenta=0;cuenta<3&&i<=8;i++){
@@ -154,6 +156,7 @@ export function asuntoDe(texto:string,antes:readonly string[],dichos:readonly st
  }
  return doc?'cv':null;
 }
+export const asuntoDe=unaVezConTodo(leerAsuntoDe,40);
 /** «Llevo 8 meses buscando trabajo», with the resume open: told of oneself, though it has the words of who looks for a job. */
 const SIN_EMPLEO=/\b(?:llevo|llevaba|sin (?:trabajo|empleo|brete|trabajar|encontrar|conseguir)|desemplead[oa]|unemployed|jobless|out of work|(?:been )?looking for (?:a )?(?:work|job) (?:for|since))\b/;
 /** Started another day, and now it is looked for. */

@@ -1,3 +1,4 @@
+import {entera as V} from '@/lib/asistente/plegar';
 import {plano,documentoHablado} from '@/lib/asistente/del-hilo';
 import {YO_NO_ENVIO} from '@/lib/asistente/texto-para-copiar';
 import {recadoDeDia} from '@/lib/asistente/recado-de-dia';
@@ -9,7 +10,6 @@ import {recadoDeDia} from '@/lib/asistente/recado-de-dia';
  */
 type L='es'|'en';type Par=Record<L,string>;
 export type Asunto={caso:string;verificada?:string;texto?:string;doc?:'cv'|'carta';ruta?:'empleos'|'registro';/** Read this instead. */di?:string};
-const V=(...x:string[])=>new RegExp(`(?<![a-z0-9])(?:${x.join('|')})(?![a-z0-9])`);
 const PONGO=V('pong\\w*','pon\\w*','poner\\w*','incluy\\w*','inclu(?:de|ding)','mencion\\w*','mention','put','list','add','agreg\\w*','digo','diga','decir','dice','say','write','escrib\\w*','lleva','va','hace falta','ocup\\w*','necesit\\w*','need\\w*','tell','cuento','should i','do i','can i','puedo','debo','sirve','importa','matter\\w*','with','con','sin','and a','y (?:la|una|mi)');
 const NO_ES_ASI=V('invent(?:ar(?:me|lo|la|le|nos)?|o|e|ado|ando|emos|ed|ing)?','mentir\\w*','miento','lie','lying','exager\\w*','fake','falso','falsa','falsas','make up','made up','copi\\w*','copy','inflar\\w*','agrandar\\w*','round up','stretch','haga(?:n|mos)? como que','(?:se (?:ve|oye)|suena|queda) (?:mejor|mas \\w+)','(?:looks?|sounds?) better','ponerle mas','le subo','le pongo mas','add a (?:few|couple)(?: more)? years','nadie (?:revisa|se da cuenta|sabe)','no ?one (?:checks|will know)','nobody (?:checks|will know)');
 /** Each matter of a document: the ideas that have to be there. `sola`: it is of a document although none was named. */

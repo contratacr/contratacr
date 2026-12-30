@@ -1,10 +1,12 @@
+import {unaVezConTodo,unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {sinComillas} from '@/lib/asistente/plegar';
 import {conCantidades} from '@/lib/asistente/cantidad-que-cambia';
 /**
  * THEY CHANGE THEIR MIND IN THE MIDDLE OF A QUOTE (27-Dec-2026, round 83). «Mejor cobro 35 mil», «solo va un ayudante», «forget the deck», «no es para
  * don Luis, es para doña Marta» were one more line of the job, or a doubt, and the first figure stayed. What changes is written over what was told, so
  * that the text and the sum read the same thing. Only when there is a single place for it; if not, nothing is touched and the others ask. Pure.
  */
-const plano=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9%₡$.,]+/g,' ').replace(/[.,]+(?=\s|$)/g,'').trim();
+const plano=unaVezPorTexto((t:string)=>sinComillas(t).replace(/[^a-z0-9%₡$.,]+/g,' ').replace(/[.,]+(?=\s|$)/g,'').trim(),200);
 const N:Record<string,number>={un:1,una:1,uno:1,one:1,a:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10};
 const NUM='(?:\\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|two|three|four|five|six|seven|eight|nine|ten)',UNO=`(?:${NUM}|un|una|one)`,num=(w:string)=>N[w]??Number(w);
 const DUDA_ANTES='(?:(?:no|ah|ay|oh|ok|bueno|perdon|sorry|wait|y|and|pero|but|mejor|actually|al final|ya|then) )*';
@@ -29,7 +31,7 @@ const SIN_REBAJA=new RegExp(`^${DUDA_ANTES}(?:sin (?:el |la )?(?:descuento|rebaj
 const OTRO_CLIENTE=/^\W*(?:(?:ah|y|and|no|pero|but|sorry|perd[oó]n|oh|wait|actually)[\s,]+)*(?:no es|it'?s not|not)(?: (?:para|for))? (.{2,40}?)[,;]?\s+(?:es|sino|it'?s|but|but it'?s)(?: (?:para|for))? (.{2,50}?)[.!]*$/iu,SOLO_NOMBRE=/^\W*(?:(?:ah|no|sorry|perd[oó]n|oh|wait|digo|i mean|actually)[\s,]+)+(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,2})[.!]*$/u;
 const NOMBRE=/(?:(?:se llama|client[ea]|customer|name)(?:'s name)?(?: (?:es|is|se llama))?|para|for|a nombre de)\s+((?:don|do[nñ]a|mrs?\.?|ms\.?)?\s*\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,2})/u;
 export type Cambios={xs:string[];/** What the last message changed, as it is left; '' when something went out. */ultimo:string|null;/** One of them was read here. */hubo:boolean};
-export function conCambiosDeIdea(dichos:readonly string[]):Cambios{
+function leerConCambiosDeIdea(dichos:readonly string[]):Cambios{
  const doble=conDobleCambio(dichos),xs=[...doble.xs];let ultimo:string|null=null,hubo=doble.ultimo>=0;if(hubo&&doble.ultimo===dichos.length-1)ultimo=xs.findLast((y,j)=>y!==dichos[j]&&!!y)?.trim()||xs[doble.ultimo-1]?.trim()||null;
  doble.xs.forEach((x,i)=>{
   const t=plano(x);if(!i||!t||t.split(' ').length>14||/\?\s*$/.test(x))return;const antes=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&o.y.trim());
@@ -55,10 +57,11 @@ export function conCambiosDeIdea(dichos:readonly string[]):Cambios{
  });
  return {xs,ultimo,hubo};
 }
+export const conCambiosDeIdea=unaVezConTodo(leerConCambiosDeIdea,40);
 
 /** «Perdón, 6 puertas y a 30 mil», «no sorry, 4 rooms at 95»: how many and at what price, both over the line that was told (round 89). */
 const DOBLE=/^(?:(?:no|ah|ay|oh|perdon|sorry|wait|mejor|actually|digo|mentira|espere|i mean) )+(?:(?:son|eran|its|it is|make it|serian) )?(\d{1,3}) ([a-z]{4,})(?: (?:[a-z]+ )?)?(?:y )?(?:a|at|de) ([₡$]?\d[\d.,]*(?: ?(?:mil|k|colones|dolares|dollars?|bucks))?)(?: (?:cada un[oa]|each))?$/;
-export function conDobleCambio(dichos:readonly string[],pelada=false):{xs:string[];/** The last message of that kind; -1, none. */ultimo:number}{
+function leerConDobleCambio(dichos:readonly string[],pelada=false):{xs:string[];/** The last message of that kind; -1, none. */ultimo:number}{
  /* «Day 3 is only half a day», «una ventana menos»: how many there are. */const cantidad=conCantidades(dichos,pelada),xs=[...cantidad.xs];let ultimo=cantidad.ultimo;
  dichos.forEach((x,i)=>{
   const m=DOBLE.exec(plano(x));if(!m||!i||/^(?:mil|colones|dolares|dollars|bucks)$/.test(m[2]!))return;const raiz=m[2]!.replace(/(?:es|s)$/,'').slice(0,6),c=xs.map((y,j)=>({y,j})).filter(o=>o.j<i&&new RegExp(`\\d[\\d.,]* ${raiz}[a-z]*\\b.*\\d`).test(plano(o.y)));if(c.length!==1)return;
@@ -68,3 +71,4 @@ export function conDobleCambio(dichos:readonly string[],pelada=false):{xs:string
  });
  return {xs,ultimo};
 }
+export const conDobleCambio=unaVezConTodo(leerConDobleCambio,40);

@@ -1,5 +1,6 @@
-import {unaVezPorTexto} from '@/lib/asistente/una-vez';
-import {getAllCategories} from '@/lib/data/categories';
+import {unaVezConTodo} from '@/lib/asistente/una-vez';
+import {palabrasSueltas as fold} from '@/lib/asistente/plegar';
+import {getAllCategories,versionDelCatalogo} from '@/lib/data/categories';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -9,7 +10,6 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
  * SOMEBODY IS SICK OR HURT NOW (25-Dec-2026). Posting a request and waiting for proposals is never the way out of that: the answer is
  * hospitals, clinics and pharmacies of the directory, or 9-1-1. `sinSolicitud` goes over the finished answer, whoever wrote it. Pure.
  */
-const fold=unaVezPorTexto((t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim());
 const CUERPO='(?:mano|dedo|pie|pierna|brazo|cabeza|cara|codo|rodilla|tobillo|muneca|espalda|boca|ojo|nariz|labio|cuello|costilla|hand|finger|foot|leg|arm|head|face|elbow|knee|ankle|wrist|back|mouth|eye|nose|lip|neck|rib|cadera|hombro|hip|shoulder)s?';
 const HERIDA=new RegExp(`\\b(?:se|me|le|nos|he|she|i|my \\w+) (?:\\w+ ){0,2}(?:cort|quem|quebr|fractur|golpe|lastim|abri(?!r)|torci|dobl|cut|burn|br[eo]k|sprain|twist|hit|hurt|smash)\\w*(?: \\w+){0,3} ${CUERPO}\\b`);
 const SINTOMA=/\b(?:(?:me|se|le) (?:queme|quemo) con (?:\w+ )?(?:aceite|agua|cafe|acido|la plancha|la olla|el sarten|sol|fuego|cera)|(?:bad|serious|terrible|nasty) burn|burn(?:ed|t) (?:myself|himself|herself)|no (?:se )?(?:puede|puedo|aguanta|aguanto) (?:ni )?(?:mover (?:la|el|las|los) (?:cadera|pierna|brazo|mano|cuello|espalda|pie)s?|moverse|pararse|levantarse|caminar|tragar|respirar)|(?:cant|cannot|couldnt|unable to|hard to|trouble|hard time|difficulty) (?:walk\w*|get up|stand up|swallow\w*|breath\w*|move (?:his|her|my|the) (?:hip|leg|arm|hand|neck|back|foot))|(?:cuesta|costando) (?:mucho )?tragar|(?:me|le) duele (?:demasiado|muchisimo|horrible)|in a lot of pain|fiebres?|calentura|fever|feverish|high temperature|vomit\w*|throwing up|threw up|diarrea|diarrhea|deshidrat\w*|dehydrat\w*|(?<!(?:examen(?:es)?|analisis|prueba|pruebas|tipo|donar|de) (?:de )?)sangr(?:e|a|ando|ado)|bleed\w*|(?:se|me) (?:desmay[eo]|intoxic[oeu]\w*)|(?:se (?:me )?|me |le )?hinch(?:o|ada|ado|ando)|swollen|swelling|ronchas|rash|hives|alergi(?:a|ca) (?:fuerte|muy|a)|reaccion alergica|allergic reaction|(?:cuesta|costando|trouble|hard time|hard to|dificultad\w*(?: para)?) (?:respirar|breath\w*)|short of breath|(?:me|le|lo|la) (?:pico|picaron|mordio) (?:un|una|el|la)|(?:stung|bitten|bit) (?:by|me|him|her|my)|dolor (?:muy |bien |super )?(?:fuerte|horrible|insoportable|intenso)|(?:severe|terrible|bad|awful) (?:pain|stomach|headache|migraine)|muy (?:enferm[oa]|decaid[oa])|(?:really|very) sick|food poisoning|intoxicacion|dengue|se (?:siente|sintio) (?:muy |bien |super )?mal|me siento (?:muy |bien |super )?mal|(?:feel|feels|feeling) (?:really |very |so )?(?:sick|awful|terrible))\b/;
@@ -28,7 +28,7 @@ const sintoma=(text:string)=>{const t=fold(text).replace(PARTE_DE_UNA_COSA,'').r
 /** This message, or the ones just before while they go on about the same («estoy en Los Chiles»). */
 /** «Me siento mal, cómo se lo cuento», «i feel awful, did i do something»: sorry, not sick. */
 const PENA=/\b(?:me siento (?:muy |re |tan )?(?:mal|fatal)|i feel (?:so |really |very )?(?:bad|terrible|awful|guilty))\b.*\b(?:se l[oa]s? (?:cuento|digo|explico|confieso)|(?:tell|say|explain) (?:it|her|him|them|this)|(?:her|him|them) about it|did i do|my fault|was it me|sera (?:mi )?culpa|hice algo|culpa mia|por (?:haber|no haber))\b/;
-export function saludUrgente(text:string,antes:readonly string[],l:'es'|'en'):boolean{
+function leerSaludUrgente(text:string,antes:readonly string[],l:'es'|'en'):boolean{
  if(PENA.test(fold(text)))return false;
  const cerca=antes.slice(-3).map(fold);
  // «Está vomitando», after the dog ate chocolate: the vet's.
@@ -37,6 +37,7 @@ export function saludUrgente(text:string,antes:readonly string[],l:'es'|'en'):bo
  // Another need after it ends it.
  return ![text,...antes.slice(-3).slice(i+1)].some(x=>ANIMAL.test(fold(x))||certezaDe(x,l)==='segura'&&deSalud(x,l)===false);
 }
+export const saludUrgente=unaVezConTodo(leerSaludUrgente,40,versionDelCatalogo);
 const PUBLICAR=/\b(?:solicitud|request)\b/i,sinFrase=(t:string)=>t.replace(/[^.!?\n]*\b(?:solicitud|request)\b[^.!?\n]*[.!?]?(?: (?:Es gratis|It is free)\.)?/gi,'').replace(/[ \t]+$/gm,'').trim();
 const AVISO={es:'Si es grave o empeora, vaya a emergencias o llame al 9-1-1.',en:'If it is serious or gets worse, go to the emergency room or call 9-1-1.'};
 const AQUI={es:'Aquí están los hospitales, las clínicas y las farmacias.',en:'Here are the hospitals, clinics and pharmacies.'};

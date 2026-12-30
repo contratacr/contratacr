@@ -4,10 +4,12 @@
  * and the whole account is done again with the rate they said. One piece that is not understood = null, and the others answer: never a total that
  * leaves something out. Pure; nothing is saved.
  */
+import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {plegado,cifra} from '@/lib/asistente/plegar';
 import {conTildes} from '@/lib/asistente/documento-en-curso';
 type L='es'|'en';type Linea={que:string;n:number;v:number;usd:boolean};
 type Estado={lineas:Linea[];tasa:number;pct:number;monto:{v:number;usd:boolean}|null;iva:boolean;adelanto:number;a:'crc'|'usd'|null;/** Something besides the first list and the conversion. */cambio:boolean;/** What the last message did. */hizo:boolean};
-const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’´`"]/g,'').replace(/\s+/g,' ').trim();
+const llano=unaVezPorTexto((x:string)=>plegado(x).replace(/['’´`"]/g,'').replace(/\s+/g,' ').trim(),200);
 const num=(x:string)=>Number(x.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'));
 const N='\\d[\\d.,]*\\d|\\d',VERBO='(?:(?:y|and|ok|okay|bueno|ahora si|ahora|now|then|entonces|luego|diay|di|tambien|also|ah|oh|pero|but|mejor|actually|please|porfa|por favor) )*';
 /** An amount, with its currency said. A bare number is of colones from ten thousand up, or from a thousand where the others are. */
@@ -84,7 +86,6 @@ function lee(k:Estado,texto:string,primero:boolean):boolean{
  }
  return true;
 }
-const cifra=(v:number,l:L)=>{const [e,d]=(Math.round(v*100)/100).toFixed(2).split('.') as [string,string];return `${e.replace(/\B(?=(\d{3})+$)/g,l==='es'?'.':',')}${d==='00'?'':`${l==='es'?',':'.'}${d}`}`;};
 /** Whether it is worth reading: two amounts or a change, with dollars somewhere. Most messages stop here. */
 const CON_DOLARES=/\$ ?\d|\d ?(?:usd|d[oó]lares|dollars?|bucks)\b/i,CON_MONTO=/[$₡] ?\d|\d ?(?:usd|d[oó]lares|dollars?|bucks|colones|crc|mil)\b/i;
 export function cuentaMixta(texto:string,antes:readonly string[],l:L):string|null{
