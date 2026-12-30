@@ -84,7 +84,8 @@ import {afinar,avisoSolo,soloBusca,conHumo,conZona,enPeligro,noEsPeligro,oficioD
 import {abreElDocumento,anotaEnCurso,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,completarCortado,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
 import {pedidoAparte} from '@/lib/asistente/pedido-aparte';
 import {comoCantidad,noMeLaDan,ponerFecha,productoSolo,sinElPapel,volverA} from '@/lib/asistente/volver-al-papel';
-import {abreCuenta,cobroDe,dePlata,esDePlata,siNoSeEntendio,montoAjeno,sinMonto} from '@/lib/asistente/cuenta-o-herramienta';
+import {abreCuenta,cobroDe,dePlata,esDePlata,siNoSeEntendio,montoAjeno,sinMonto,otroTonoDeCobro,valeLeerla} from '@/lib/asistente/cuenta-o-herramienta';
+import {leerCuenta,mensajeConCuenta} from '@/lib/asistente/cuenta-leida';
 import {cuentaSimple} from '@/lib/asistente/cuenta-simple';
 import {cvEnOrden} from '@/lib/asistente/cv-en-orden';
 import {loSabido} from '@/lib/asistente/lo-sabido';
@@ -92,7 +93,7 @@ import {sinOficioPrestado} from '@/lib/asistente/oficio-prestado';
 import {pideSubirNivel,sinFormulaCruda,sinSubirNivel} from '@/lib/asistente/nivel-dicho';
 import {permiso} from '@/lib/asistente/permisos';
 import {arancel,requisitos} from '@/lib/asistente/arancel';
-import {contratoDeAlquiler,textoFinal,pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
+import {ESPERA_MS,contratoDeAlquiler,textoFinal,pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
 import {aTiempo,PLAZO_MS} from '@/lib/asistente/a-tiempo';
 import {avisoSinPoner,conLoDeAntes,esDeAntes,sinPoner,textoDado} from '@/lib/asistente/lo-ultimo';
 import {cuidadosDe,respuestaCuidada} from '@/lib/asistente/cuidado';
@@ -710,8 +711,12 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   /* A whole request for something else, with a paper or a sum on screen: it leaves it (pedido-aparte.ts, round 125). */const alaVista=contexto==='publico'&&!enFlujo&&!flujosDelChat()?larga.findLast(h=>h.role==='assistant')?.content??'':'',conPapel=!!alaVista&&(esOtroEscrito(alaVista)||esDeAntes(alaVista)||aLaVista(alaVista)==='papel'),aparte=!!alaVista&&/* «Un anuncio», «un mensaje»: what they look for is what it says. */(!/\b(?:anuncio|mensaj\w*|publicacion|post|ad|message|text)\b/.test(fold(anteriores.at(-1)??''))||/^(?:find me|show me|busqueme|gracias|thanks)\b/.test(fold(String(raw.text??'')))||/* The message is already written. */esMensajeEscrito(limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??''))&&pedidoAparte(String(raw.text??''),locale,conPapel),sinAparte=(xs:readonly string[])=>xs.filter(y=>!pedidoAparte(y,locale,true));
   // Money (cuenta-o-herramienta.ts, round 130): one simple sum has its result here, and any other account goes to the tool. Nothing after this adds up.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)&&!esPapelDeAqui()&&!deUnPapelFalso()){
-   const doc=documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)?.doc,k=dePlata(String(raw.text??''),{antes:dicho.todo??anteriores,dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),l:locale,papel:doc==='cv'||doc==='carta'||conPapel});
-   /* To collect one amount: the message or the letter, with that amount as they said it. */if(k?.uno){const crudo=String(raw.text??''),dichos=larga.filter(h=>h.role==='assistant').map(h=>h.content),t=[cartaDeCobro([crudo],locale),mensajeParaAlguien(crudo,{antes:anteriores,dichos,lista:false,l:locale})].find(x=>x?.includes(k.uno!))??cobroDe(k.uno,locale);dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:t,followUps:masOpciones(copia)}],group:'general'},{headers});}
+   const doc=documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)?.doc,suyos=larga.filter(h=>h.role==='assistant').map(h=>h.content),tono=otroTonoDeCobro(String(raw.text??''),suyos.at(-1)??''),k=tono?null:dePlata(String(raw.text??''),{antes:dicho.todo??anteriores,dichos:suyos,l:locale,papel:doc==='cv'||doc==='carta'||conPapel});
+   if(tono){dicho.sigue=dicho.fuente=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'de_plata',que:'otro_tono'}));return Response.json({replies:[{kind:'answer',text:tono,followUps:masOpciones(copia)}],group:'general'},{headers});}
+   /* To collect one amount: the message or the letter, with that amount as they said it. */if(k?.uno){const crudo=String(raw.text??''),dichos=larga.filter(h=>h.role==='assistant').map(h=>h.content),t=[cartaDeCobro([crudo],locale),/* With what for or since when, it is said. */(y=>/Puede copiar este mensaje:\n.*(?: por el pago de \S+ por |pendiente desde)|copy this message:\n.*(?:payment of \S+ for |due since)/.test(y)?y:null)(cobroDe(k.uno,locale,crudo)),mensajeParaAlguien(crudo,{antes:anteriores,dichos,lista:false,l:locale})].find(x=>x?.includes(k.uno!))??cobroDe(k.uno,locale,crudo);dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:t,followUps:masOpciones(copia)}],group:'general'},{headers});}
+   /* A short sum said in other words: the model says what goes with what, once, and the code checks it and adds up (cuenta-leida.ts, round 131). */
+   const crudo=String(raw.text??''),M=(k?.que==='cuenta'||k?.que==='cotizacion')&&valeLeerla(crudo,{antes:dicho.todo??anteriores,dichos:suyos})?mensajeConCuenta(crudo,locale):null,run=M?await modeloDeFlujo(req,true)():null;
+   if(M&&run){const x=await leerCuenta(M,crudo,locale,run,modelEnv,Math.min(ESPERA_MS,plazoDe(req)-Date.now()));console.log('[asistente] propose',JSON.stringify({path:'cuenta_leida',que:typeof x==='string'?x:'resultado'}));if(typeof x!=='string'){dicho.sigue=dicho.fuente=true;dicho.sinPrimero=undefined;return Response.json({replies:[{kind:'answer',text:x.texto,followUps:masOpciones(copia)}],group:'general'},{headers});}}
    if(k){dicho.sigue=dicho.fuente=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'de_plata',que:k.que}));return Response.json({replies:[k.herramienta?conCotizaciones(k.texto,locale):{kind:'answer',text:k.texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // A blank of the text on screen, told afterwards, and what an official paper costs: by code, model or not (round 117).

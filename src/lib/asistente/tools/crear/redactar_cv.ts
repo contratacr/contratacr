@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {defineTool,params,texto} from '@/lib/asistente/define';
 import type {ToolContext} from '@/lib/asistente/types';
-import {l,SESION,lista,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
+import {guardarUnaVez,INTENTO,l,SESION,lista,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 
 /**
  * Borrador de currículum en español, en primera persona (regla del dueño: el texto del CV y de la carta va en primera
@@ -17,6 +17,7 @@ const input=z.object({
  educacion:texto(3000),
  habilidades:texto(800),
  idiomas:texto(300),
+ id:INTENTO,
 });
 type Entrada=z.infer<typeof input>;
 type Entrada3={title:string;organization:string;period:string;description:string};
@@ -74,7 +75,7 @@ export default defineTool({
    tool:'redactar_cv',
    title:i.titular?l(ctx,`Borrador de currículum: ${i.titular}`,`Draft résumé: ${i.titular}`):l(ctx,'Borrador de currículum','Draft résumé'),
    fields:[...a.secciones.map(([label,value])=>({label,value})),{label:l(ctx,'Antes de usarlo','Before you use it'),value:l(ctx,'Revise que todo sea correcto. Si lo guarda, queda como un currículum nuevo en Mi panel, donde puede editarlo y descargarlo en PDF.','Check that everything is correct. If you save it, it becomes a new résumé in My panel, where you can edit it and download it as a PDF.')}],
-   input:i,
+   input:{...i,id:crypto.randomUUID()},
    confirmLabel:l(ctx,'Guardar en mi currículum','Save to my résumés'),
   }};
  },
@@ -88,7 +89,7 @@ export default defineTool({
   const base=prellenar({nombre:cuenta.nombre,correo:cuenta.correo,cv:{experience:a.exp,education:a.edu,skills:a.habilidades}},ctx.locale);
   const cv={...base,titular:i.titular||base.titular,resumen:i.resumen.slice(0,LIMITES.resumen),idiomas:a.idiomas};
   const titulo=(i.titular?`${l(ctx,'Currículum','Résumé')}: ${i.titular}`:l(ctx,'Currículum del asistente','Résumé from the assistant')).slice(0,120);
-  const {error}=await db.from('cv_documents').insert({tipo:'cv',titulo,datos:{cv,carta:cartaInicial(cv),etiqueta:titulo}});
+  const error=await guardarUnaVez(db,'cv_documents',i.id,{tipo:'cv',titulo,datos:{cv,carta:cartaInicial(cv),etiqueta:titulo}});
   if(error)return {ok:false,error:/cv_documents_limit/.test(String(error.message??''))?l(ctx,'Ya llegó al máximo de currículums y cartas guardados. Borre uno en Mi panel para guardar este.','You reached the maximum of saved résumés and letters. Delete one in My panel to save this one.'):l(ctx,'No se pudo guardar el currículum. Intente de nuevo.','The résumé could not be saved. Try again.')};
   return {ok:true,text:l(ctx,'Listo: el currículum quedó guardado en Mi panel. Ahí puede editarlo y descargarlo en PDF.','Done: the résumé is saved in My panel. You can edit it there and download it as a PDF.'),href:`${prefijo(ctx)}/dashboard/profesional?tab=cv`};
  },

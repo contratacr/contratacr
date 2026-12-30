@@ -1,4 +1,5 @@
 import {enLinea as llano} from '@/lib/asistente/plegar';
+import {MAS_AMABLE,MAS_FIRME} from '@/lib/asistente/tono';
 import {jsonDe} from '@/lib/asistente/json-del-modelo';
 import {enSuIdioma,sinLoDicho} from '@/lib/asistente/falta';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
@@ -184,7 +185,6 @@ function conCortesia(x:OtroEscrito|null,dichos:readonly string[]):OtroEscrito|nu
  return {...x,texto:`${x.texto} ${/\b(?:the|and|you|your|i)\b/.test(llano(x.texto))?'I hope you understand.':'Espero que me entienda.'}`};
 }
 /** «Más fuerte», «nicer please»: the same facts, said another way. */
-const MAS_FIRME=/\b(?:mas (?:fuerte|firme|serio|seria|dur[oa]|direct[oa])|(?:firmer|stronger|tougher|more (?:firm|serious|direct))|(?:bit|little|more) (?:firm|strong)\w*)\b/,MAS_AMABLE=/\b(?:mas (?:amable|suave|bonit\w*|cordial|educad\w*|tranquil\w*)|nicer|softer|kinder|politer|friendlier|gentler|more (?:polite|friendly|kind)|(?:dont|not|less|sin|no|menos) (?:\w+ ){0,3}(?:angry|rude|harsh|mean|enojad\w*|grosero|feo|brava?|bravo))\b/;
 export const pideOtroTono=(x:string):boolean=>MAS_FIRME.test(llano(x))||MAS_AMABLE.test(llano(x));
 /** It came back word for word: one line that adds no fact. */
 function conTono(x:OtroEscrito|null,dichos:readonly string[],previo:string):OtroEscrito|null{

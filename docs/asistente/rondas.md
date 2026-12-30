@@ -3056,3 +3056,52 @@ La lista completa, con qué pedía y qué pide cada una, está en `docs/asistent
 - El recibo con cédula o fecha en el mensaje se vuelve a pedir, y "que sea más suave" pierde el nombre y el monto.
 - Una palabra suelta todavía cambia el tema: "adelanto del mueble" pregunta si busca muebles.
 - La versión final no se probó con el modelo real ni en test.
+
+## Ronda 131, el modelo entiende la frase y el código comprueba y calcula (2026-12-30)
+
+Antes `64874603`. Cero llamadas a Workers AI: todo va con respuestas inventadas. **No se ha probado con el modelo real**; el programa para medirlo queda listo, sin correr.
+
+### Qué cambió
+- `cuenta-leida.ts` (nuevo): si la lista corta de la 130 no alcanza y el mensaje pide una cifra, una sola llamada (el mismo modelo, tope, reloj y registro de siempre) devuelve qué se pide, los datos con su trozo exacto y las operaciones. Nunca un resultado; si trae uno, no se mira.
+- El código la acepta solo si cada trozo está en el mensaje y se lee igual; todos los números están usados o son teléfono, cédula, fecha, hora o medida según el propio código; hay una moneda; las operaciones son de una lista cerrada, con 4 datos como máximo; el resultado tiene sentido; y **las palabras del mensaje dicen esa misma operación** (lo que se resta se pagó o se rebajó, un precio se multiplica solo por aquello de lo que es precio). Una palabra que puede cambiar la cuenta ("uno no paga", "perdón", "la primera hora") la descarta sin llamar al modelo.
+- La respuesta enseña la cuenta: "Así lo entendí: ₡50.000 − ₡36.800 = ₡13.200 de vuelto."
+- Si no se acepta: la herramienta, con "Esa cuenta sale mejor por partes. Escríbame una a la vez…". Ya no dice "aquí solo saco cuentas cortas".
+- Sin modelo, por código: horas por día × días × precio por hora, y el IVA que ya va dentro de un precio.
+- Recibo: lee la cédula y la fecha en palabras, en el mismo mensaje, en partes o después, y no las vuelve a pedir.
+- Cobro: el mensaje lleva nombre, monto, motivo y desde cuándo. "Más suave" y "más firme" lo reescriben sin perder nada, y agregan el SINPE si lo dan.
+- "Adelanto del mueble" es plata y no una búsqueda.
+- `redactar_cv` y `redactar_carta`: la tarjeta lleva una llave. Confirmar dos veces la misma deja un solo documento.
+
+### Ataque (`_ataque131.mjs`, `charlas/ronda131-ataque.json`)
+Para cada mensaje se arman todas las estructuras posibles de la lista cerrada, buenas y malas, y cada total que pasa se compara con el correcto.
+
+| Mensajes | Antes de corregir: mensajes donde alguna estructura mala pasaba | Código final | Con resultado correcto posible |
+|---|---|---|---|
+| 218 propios (sirvieron para construir) | no se cuenta | 0 | 104 |
+| 150 de otro agente | 8 | 0 | 40 |
+| 200 de otro agente | 18 | 0 | 44 |
+| 200 de otro agente | 8 | 0 | 57 |
+
+- Los tres grupos ajenos se usaron después para corregir, así que el 0 del código final **no** dice que con mensajes nuevos sea 0. El dato honesto es el de la última tanda antes de corregirla: en 8 de 200 mensajes, 7 de ellos escritos para engañar, había al menos una estructura mala que pasaba. Para que salga un total falso, el modelo tendría que equivocarse justo de esa manera.
+- De los 80 mensajes sencillos de esa última tanda, 56 podían dar resultado antes de corregir.
+- Aparte, por la ruta entera y en los dos órdenes: valores cambiados, trozos que no están o a medias, dato repetido o de más, operación equivocada o inventada, motivo falso, JSON roto, un resultado metido en la respuesta, instrucciones dentro del mensaje y un modelo que no contesta. Ningún total falso y una llamada por mensaje.
+
+### Gasto
+Una llamada: unos 640 a 750 tokens de entrada, estimados por letras, y unos 150 de salida: **unas 10 a 11 neuronas**; con toda la salida permitida (330), unas 16. En los mensajes de cuentas de las tandas ajenas se llama en 310 de 550; en lo demás, nunca. Lo real se sabrá al medir.
+
+### Regresión sin modelo
+6 409 conversaciones guardadas, en los dos órdenes, contra `64874603`: cambian 27 turnos en cada uno. Son los cambios de arriba, más 3 turnos de "15% of 8000" que empeoraban y se corrigieron después.
+
+### Comprobaciones
+- 1 891 pruebas del asistente; `tsc`, `text:check`, `lint:i18n`, `security:smoke` e inventario bien. No se aflojó ninguna: `_plata.mjs` cambia la frase vieja por la nueva.
+- `verify-display-quotes.mjs` no corrió: esta Mac no tiene el programa `rg`.
+- Tamaño: 1 685 729 bytes (antes 1 670 942; límite 1 700 000). Quedan 14 271.
+- Tiempo sin modelo, 1 603 conversaciones alternadas: unos 11,9 s ahora y 12,4 antes, con otras cosas usando la Mac: sin diferencia que se note.
+
+### Para medir, desde las 6:00 p. m.
+`node scripts/asistente/medir-ronda131.mjs --nueva <commit>`. Corre las 40 conversaciones de `charlas/ronda131-2026-12-30.json`, escritas por otro agente y sin leer al construir, con `3f16af94`, `64874603` y la nueva, encendido. Máximo 4 000 neuronas cada una y 12 000 en total: no hace una llamada cuyo costo máximo no quepa. Antes de esa hora se niega. Deja en `~/contratacr-archivo/asistente-medicion/r131` lo del lector (`ciego/leer.md`) y, aparte, la clave. Probado en seco con un modelo inventado: completo, repetido sin volver a gastar y cortado por el tope (11 700).
+
+### Abierto
+- Falta la medida con el modelo real y el lector ciego.
+- Si el modelo tarda, la persona espera hasta 4,6 s antes de ver la herramienta.
+- Algunas cuentas claras no llegan a la llamada, sobre todo en inglés sin signo de moneda.

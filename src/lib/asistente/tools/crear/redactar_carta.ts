@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 import type {ToolContext} from '@/lib/asistente/types';
-import {l,SESION,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
+import {guardarUnaVez,INTENTO,l,SESION,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 
 /**
  * Carta de presentación en español y en primera persona (regla del dueño), solo con lo que la persona contó.
@@ -11,7 +11,7 @@ import {l,SESION,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
  */
 const PARRAFO_MAX=900; // tope de cada parte en el editor de la carta
 const CARTA_MAX=2200; // LIMITES.carta
-const input=z.object({puesto:textoObligatorio(160),lugar_trabajo:texto(160),destinatario:texto(160),carta:texto(6000)});
+const input=z.object({puesto:textoObligatorio(160),lugar_trabajo:texto(160),destinatario:texto(160),carta:texto(6000),id:INTENTO});
 type Entrada=z.infer<typeof input>;
 
 function partes(i:Entrada){
@@ -54,7 +54,7 @@ export default defineTool({
     {label:l(ctx,'Carta','Letter'),value:r.parrafos.join('\n\n')},
     {label:l(ctx,'Antes de usarla','Before you use it'),value:l(ctx,'Revise que todo sea correcto. Si la guarda, queda como una carta nueva en Mi panel, donde puede editarla, firmarla y descargarla en PDF.','Check that everything is correct. If you save it, it becomes a new letter in My panel, where you can edit it, sign it and download it as a PDF.')},
    ],
-   input:i,
+   input:{...i,id:crypto.randomUUID()},
    confirmLabel:l(ctx,'Guardar carta en Mi panel','Save letter in My panel'),
   }};
  },
@@ -79,7 +79,7 @@ export default defineTool({
    cierre:p.length>1?p[p.length-1]!:'',
   };
   const titulo=[i.puesto,i.lugar_trabajo].filter(Boolean).join(' · ').slice(0,120);
-  const {error}=await db.from('cv_documents').insert({tipo:'carta',titulo,datos:{cv,carta}});
+  const error=await guardarUnaVez(db,'cv_documents',i.id,{tipo:'carta',titulo,datos:{cv,carta}});
   if(error)return {ok:false,error:/cv_documents_limit/.test(String(error.message??''))?l(ctx,'Ya llegó al máximo de currículums y cartas guardados. Borre uno en Mi panel para guardar esta.','You reached the maximum of saved résumés and letters. Delete one in My panel to save this one.'):l(ctx,'No se pudo guardar la carta. Intente de nuevo.','The letter could not be saved. Try again.')};
   return {ok:true,text:l(ctx,'Listo: la carta quedó guardada en Mi panel. Ahí puede editarla y descargarla en PDF.','Done: the letter is saved in My panel. You can edit it there and download it as a PDF.'),href:`${prefijo(ctx)}/dashboard/profesional?tab=carta`};
  },

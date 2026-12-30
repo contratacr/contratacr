@@ -32,6 +32,18 @@ Apagado: nada cambia hasta encender `RESERVATIONS_D1_WRITE` (`docs/infra/reserva
 - [ ] Llenar una hora: la siguiente persona ve que ya no hay campo.
 - [ ] Con otra cuenta o en otro teléfono, esa reserva no se ve ni se decide.
 - [ ] Cancelar desde el enlace y la lista de espera siguen igual.
+## Asistente, ronda 131: cuentas dichas con naturalidad (2026-12-30)
+
+Falta probarla con el modelo real.
+
+- [ ] "Le di 50 rojos al fontanero y el trabajo eran 36.800, cuánto me tiene que devolver": "Así lo entendí: ₡50.000 − ₡36.800 = ₡13.200 de vuelto."
+- [ ] "Somos 5 pero uno no paga y la cuenta es 40 mil, cuánto pone cada uno": ningún total; pide escribirla por partes.
+- [ ] "Trabajé 8 horas al día por 5 días a 2000 la hora": 80.000. "120 mil con IVA incluido, cuánto es sin IVA": 106.195 y 13.805.
+- [ ] "Recibo para Ana Prueba por 45 mil de pintura", "la cédula es 1-1111-1111", "la fecha es 15 de diciembre": el recibo queda con las dos y no las vuelve a pedir.
+- [ ] "Mensaje para cobrarle a doña Rosa 45 mil de la pintura", "más suave", "más firme": conserva nombre, monto y motivo.
+- [ ] "Adelanto del mueble": no pregunta si busca muebles.
+- [ ] Con cuenta, guardar un currículum del asistente tocando dos veces "Guardar": queda uno solo.
+
 ## Asistente, ronda 130: cuentas simples o la herramienta (2026-12-30)
 
 Reemplaza los totales que pedían las rondas 128 y 129: con varios renglones ya no se dice un total.
@@ -41,7 +53,6 @@ Reemplaza los totales que pedían las rondas 128 y 129: con varios renglones ya 
 - [ ] "whats 20 off of 35k" y "35 con 5 de descuento cuánto queda": no da resultado ni busca promociones.
 - [ ] "Escriba un mensaje para cobrarle 45 mil a un cliente": lleva 45.000. Con "ya me dio 20 mil", no resta: deja el espacio para el monto.
 - [ ] "Hágame un recibo, don Eladio Prueba me pagó 75000 en efectivo por la poda": sale el recibo completo.
-- [ ] Pendiente conocido: "le di 50 rojos al fontanero y el trabajo eran 36.800, cuánto me devuelve" pide escribirla de otra forma.
 
 ## Asistente, ronda 129: si algo no se entiende, se pregunta (2026-12-30)
 

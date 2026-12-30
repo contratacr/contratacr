@@ -54,3 +54,15 @@ test('apply: another session or the document limit fail cleanly',async()=>{
  const r=await applyConfirmed({tool:'redactar_cv',input:base},ctxDe(cliente));
  assert.equal(r.ok,false);assert.match(r.error,/máximo/);
 });
+
+test('a resume or a letter saved twice with the same card is one document',async()=>{
+ for(const [tool,input,tipo] of [['redactar_cv',{titular:'Cocinera',resumen:'Cocino desde hace 5 años.',experiencia:'Cocinera en Soda Prueba',educacion:'',habilidades:'',idiomas:''},'cv'],['redactar_carta',{puesto:'Cocinera',lugar_trabajo:'',destinatario:'',carta:'Tengo 5 años de cocinar en restaurantes pequeños y me encargo de las compras, la limpieza y el menú de cada semana.\n\nMe gustaría trabajar con ustedes porque busco un puesto fijo cerca de mi casa y puedo empezar de inmediato, también los fines de semana.'},'carta']]){
+  /* The table with its key, and the read that only sees one's own rows. */const filas=new Map(),ajenas=new Set(),db=dbFalsa({userId:cliente.id,tablas:{profiles:{full_name:'Ana Prueba'}}}),de=db.from;let vuelta=0;
+  db.from=t=>{const q=de(t);if(t!=='cv_documents')return q;q.insert=async p=>{vuelta++;const id=p.id??`x${vuelta}`;if(filas.has(id)||ajenas.has(id))return {data:null,error:{code:'23505',message:'duplicate key'}};filas.set(id,p);return {data:null,error:null};};
+   const f={};q.eq=(k,v)=>{f[k]=v;return q;};q.maybeSingle=async()=>{const x=filas.get(f.id);return {data:x&&x.tipo===f.tipo?{id:f.id}:null,error:null};};return q;};
+  conServidor({db});const ctx=ctxDe(cliente),r=await proponer(tool,{...input,id:'no-es-una-llave'},ctx),card=r.card;assert.ok(card,JSON.stringify(r));assert.match(card.input.id,/^[0-9a-f-]{36}$/,tool);
+  const a=await applyConfirmed({tool,input:card.input},ctx),b=await applyConfirmed({tool,input:card.input},ctx);assert.equal(a.ok,true,JSON.stringify(a));assert.deepEqual(b,a);assert.equal(filas.size,1);
+  /* Another draft is another document, and the key of somebody else is not «saved». */const otra=(await proponer(tool,input,ctx)).card;assert.notEqual(otra.input.id,card.input.id);assert.equal((await applyConfirmed({tool,input:otra.input},ctx)).ok,true);assert.equal(filas.size,2);
+  const suya='00000000-0000-4000-8000-000000000009';ajenas.add(suya);assert.equal((await applyConfirmed({tool,input:{...card.input,id:suya}},ctx)).ok,false);assert.equal([...filas.values()].every(x=>x.tipo===tipo),true);
+ }
+});

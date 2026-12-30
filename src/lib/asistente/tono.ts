@@ -1,0 +1,4 @@
+import {plegado} from '@/lib/asistente/plegar';
+/** «Más fuerte», «nicer please»: the same facts, said another way. Pure: the readers with a model and the texts written by code use the same words. */
+export const MAS_FIRME=/\b(?:mas (?:fuerte|firme|serio|seria|dur[oa]|direct[oa])|(?:firmer|stronger|tougher|more (?:firm|serious|direct))|(?:bit|little|more) (?:firm|strong)\w*)\b/,MAS_AMABLE=/\b(?:mas (?:amable|suave|bonit\w*|cordial|educad\w*|tranquil\w*)|nicer|softer|kinder|politer|friendlier|gentler|more (?:polite|friendly|kind)|(?:dont|not|less|sin|no|menos) (?:\w+ ){0,3}(?:angry|rude|harsh|mean|enojad\w*|grosero|feo|brava?|bravo))\b/;
+export const tonoPedido=(x:string):'firme'|'suave'|null=>{const t=plegado(x).replace(/['’]/g,'');return MAS_AMABLE.test(t)?'suave':MAS_FIRME.test(t)?'firme':null;};
