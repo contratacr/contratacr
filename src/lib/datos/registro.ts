@@ -11,4 +11,6 @@ for(const a of REGISTRO)for(const t of a.tablas){if(tablas.has(t.nombre))throw n
 export const tablaDe=(n:string):Tabla|undefined=>tablas.get(n)?.t;
 export const areaDeTabla=(n:string):string|null=>tablas.get(n)?.area??null;
 export const funcionDe=(n:string):{area:Area;f:Funcion}|undefined=>{for(const area of REGISTRO)if(Object.hasOwn(area.funciones,n))return {area,f:area.funciones[n]!};};
+/** The parts that other areas keep here of the same table of Supabase. */
+export const hermanas=(t:Tabla):Tabla[]=>REGISTRO.flatMap(a=>a.tablas).filter(x=>x!==t&&!!x.parte&&(x.alla??x.nombre)===(t.alla??t.nombre));
 export const areaDeNombre=(n:string)=>REGISTRO.find(a=>a.nombre===n);

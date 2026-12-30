@@ -19,7 +19,7 @@ export type Ajeno={en:Fila;k:string;t:Tabla;alla:string;valor:string;pide:string
 export function pideDe(t:Tabla,campos:readonly Campo[]):string{
  return campos.map(f=>{
   if('todo' in f||'cuenta' in f)throw new NoSabe(`all of ${t.nombre}: say which columns`);
-  if('columna' in f){if(f.camino.length||!Object.hasOwn(t.columnas,f.columna))throw new NoSabe(`${f.columna} of ${t.nombre} from another area (contact details are asked apart)`);return f.k===f.columna?f.k:`${f.k}:${f.columna}`;}
+  if(f.k==='_k')throw new NoSabe('the name _k in an embed of another area');if('columna' in f){if(f.camino.length||!Object.hasOwn(t.columnas,f.columna))throw new NoSabe(`${f.columna} of ${t.nombre} from another area (contact details are asked apart)`);return f.k===f.columna?f.k:`${f.k}:${f.columna}`;}
   const r=t.relaciones?.find(x=>(x.tabla===f.hija||x.aqui===f.hija)&&(!f.pista||f.pista===x.llave||f.pista===x.aqui)),child=r&&ajenas.find(x=>x.nombre===r.tabla);if(!r||!child)throw new NoSabe(`${f.hija} inside ${t.nombre}`);
   return `${f.k}:${child.nombre}!${r.llave}(${pideDe(child,f.campos)})`;
  }).join(',');
@@ -53,13 +53,18 @@ export async function trae(e:Entorno,all:readonly Ajeno[],quien:Quien):Promise<v
  }));
 }
 
-/** What a request asks of Supabase, each thing once although it is decided several times. */
+/** What a decision asks of Supabase, each thing once. Deciding again asks again: what changed meanwhile may be that (decidir.ts). */
 export function memoria(e:Entorno):Fuera{
  const m=new Map<string,Promise<unknown>>(),una=<T>(k:string,f:()=>Promise<T>)=>{let p=m.get(k) as Promise<T>|undefined;if(!p)m.set(k,p=f());return p;};
  return {lee:r=>una(r,()=>lee(e,r)),llama:(n,a)=>una(`${n} ${JSON.stringify(a)}`,()=>llama(e,n,a))};
 }
-/** For `sabe` of a table: the public profiles of who asks. */
-export const misFichas=async(x:Fuera,q:Quien):Promise<string[]>=>q.persona?(await x.lee(`professionals?select=id&profile_id=eq.${q.persona}`)).map(r=>String(r.id)):[];
+/** The public profiles of a person, also the ones that moderation took down. Only for what in Postgres is a function `security definer`; no policy of today is. */
+export const todasMisFichas=async(x:Fuera,q:Quien):Promise<string[]>=>q.persona?(await x.lee(`professionals?select=id&profile_id=eq.${q.persona}`)).map(r=>String(r.id)):[];
+/** For `sabe` of a table: the public profiles of who asks, as the policies see them. `exists(select 1 from professionals …)` obeys moderation_visibility: one that was taken down is not there, not even for its owner. */
+export async function misFichas(x:Fuera,q:Quien):Promise<string[]>{
+ const all=await todasMisFichas(x,q);if(!all.length)return all;
+ const held=new Set((await x.lee(`moderation_holds?select=target_id&target_type=eq.professional&active=is.true&target_id=in.(${all.join(',')})`)).map(r=>String(r.target_id)));return all.filter(id=>!held.has(id));
+}
 /** And what moderation took down of a kind (content_is_held). There are few; with more than these, nothing is answered. */
 export async function retirados(x:Fuera,kind:string):Promise<string[]>{
  const out:string[]=[];for(let i=0;i<5;i++){const r=await x.lee(`moderation_holds?select=target_id&target_type=eq.${encodeURIComponent(kind)}&active=is.true&order=target_id&limit=1000&offset=${i*1000}`);out.push(...r.map(y=>String(y.target_id)));if(r.length<1000)return out;}

@@ -1,9 +1,10 @@
 import type {D1Statement} from '../directory/d1/read';
 import {idDeAviso} from './avisos';
-import {Detenida,Falla,NoSabe} from './errores';
+import {Detenida,Falla,Falta,NoSabe} from './errores';
 import {columnaDe,Valores} from './filtros';
 import {abre,caja,guardaSellos,huellaDe,type Nuevo} from './sellos';
 import {memoria} from './fuera';
+import {hermanas} from './registro';
 import type {Sellado} from './lectura';
 import type {AvisoConLlave,Entorno,Fila,Fuera,Quien,Tabla} from './tipos';
 import {deMs,guarda,saca,valor,valorDe} from './valores';
@@ -30,9 +31,8 @@ export class Cambio{
  /** The API changing a table by itself, not a function: to somebody with a session Postgres does not say which value was repeated or missing. */
  directo=false;
  private get calla(){return this.directo&&this.quien.rol!=='service_role';}
- /** What is still in Supabase and the decision needs (a restriction of moderation, before saving): each thing is asked once in a request. */
- get fuera():Fuera{return this.e.ajeno??=memoria(this.e);}
- constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,readonly busca:(n:string)=>Tabla|undefined){this.ahora=deMs(ms);}
+ /** `fuera`: what is still in Supabase and the decision needs. Each thing is asked once in this decision, and again if it is decided again. */
+ constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,readonly busca:(n:string)=>Tabla|undefined,readonly fuera:Fuera=memoria(e)){this.ahora=deMs(ms);}
  /** This moment plus or minus, as the tables keep it. */
  hace(ms:number){return deMs(this.ms-ms);}
 
@@ -126,6 +126,14 @@ export class Cambio{
  async llaveLibre(t:Tabla,f:Fila):Promise<void>{
   if((await this.filas(t,Object.fromEntries(t.clave.map(c=>[c,f[c]])))).length)throw this.repetida(t,t.clave,f);
  }
+ /** Whether another area already has this key in the table that they share: here, or in Supabase. It could never get in there. */
+ async deOtra(t:Tabla,clave:Fila):Promise<boolean>{
+  if(!t.parte)return false;const vals=t.clave.map(k=>guarda(columnaDe(t,k).tipo,clave[k]));
+  for(const x of hermanas(t))if((await this.lee([x.en],['si'],`select 1 c0 from ${x.en} t where ${t.clave.map((k,i)=>`t.${k}=?${i+1}`).join(' and ')}`,...vals)).length)return true;
+  const q=new URLSearchParams({select:t.clave.join(','),...Object.fromEntries(t.clave.map((k,i)=>[k,`eq.${String(vals[i])}`]))}),ruta=`${t.alla??t.nombre}?${q}`;if(!(await this.fuera.lee(ruta)).length)return false;
+  // It is there: ours, that the mirror has just taken, or of another one.
+  const i=t.parte.indexOf('=');return !(await this.fuera.lee(`${ruta}&${new URLSearchParams([[t.parte.slice(0,i),t.parte.slice(i+1)]])}`)).length;
+ }
  private repetida(t:Tabla,cols:readonly string[],f:Fila|null){
   const name=cols.every(c=>t.clave.includes(c))&&cols.length===t.clave.length?t.pk??`${t.nombre}_pkey`:Object.entries(t.unicas??{}).find(([,c])=>c.length===cols.length&&c.every(x=>cols.includes(x)))?.[0]??`${t.nombre}_${cols.join('_')}_key`;
   return new Falla('23505',`duplicate key value violates unique constraint "${name}"`,{details:f&&!this.calla?`Key (${cols.join(', ')})=(${cols.map(c=>String(f[c])).join(', ')}) already exists.`:null});
@@ -196,8 +204,13 @@ export class Cambio{
 /** Decides as many times as it takes: another one may have been first. */
 export async function decide<T>(e:Entorno,area:string,quien:Quien,busca:(n:string)=>Tabla|undefined,work:(c:Cambio)=>Promise<T>):Promise<{dio:T;c:Cambio;veces:number}>{
  for(let n=1;;n++){
-  const c=new Cambio(e,area,quien,(e.ahora??Date.now)(),busca);let dio:T|undefined,no:unknown=null;
-  try{dio=await work(c);}catch(x){no=x;}
+  // Nothing that was asked of Supabase is kept from one time to the next one: it may be what changed.
+  const fuera=memoria(e),sabe=new Map<Tabla,Fila>();let c:Cambio,dio:T|undefined,no:unknown;
+  for(;;){
+   c=new Cambio(e,area,{...quien,sabe},(e.ahora??Date.now)(),busca,fuera);dio=undefined;no=null;
+   try{dio=await work(c);}catch(x){no=x;}
+   const t=no instanceof Falta?no.tabla as Tabla:null;if(!t?.sabe||sabe.has(t))break;sabe.set(t,await t.sabe(fuera,quien));
+  }
   if(no!==null){if(!(no instanceof Falla)||no instanceof NoSabe||no instanceof Detenida||await c.sigueIgual())throw no;}
   else if(await c.guarda())return {dio:dio as T,c,veces:n};
   if(n>=VECES)throw new Detenida('Too many changes of the same at once. Try again.');

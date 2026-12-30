@@ -1,5 +1,6 @@
 // Supabase for the engine in the tests: the few questions that src/lib/datos/fuera.ts makes, answered from the seeds (AJENAS). Not a test. With the real one they are compared by scripts/datos/comparador.mjs.
 import { createServer } from "node:http";
+import { filtra } from "./_api.mjs";
 
 const LLAVE = "llave-del-sitio-de-prueba", PUBLICA = "llave-de-cualquiera";
 /** `pedidas`: what was asked. `corta`: it does not answer. */
@@ -20,7 +21,7 @@ export async function fuente() {
     try {
       if (what.startsWith("rpc/")) { const f = fs[what.slice(4)]; return f ? answer(200, f(JSON.parse(Buffer.concat(body)), all)) : answer(404, {}); }
       let rows = (all[what] ?? []).filter((r) => site || visible[what]?.(r));
-      for (const [k, v] of u.searchParams) { if (["select", "limit", "order", "offset"].includes(k)) continue; const m = /^(eq|in|is)\.\(?([^)]*)\)?$/.exec(v); if (!m) throw new Error(`the filter ${k}=${v}`); const vs = m[1] === "in" ? m[2].split(",") : [m[2]]; rows = rows.filter((r) => vs.includes(String(r[k]))); }
+      rows = filtra(u.searchParams, rows);
       rows = rows.slice(+(u.searchParams.get("offset") ?? 0)).slice(0, +(u.searchParams.get("limit") ?? 1000)); answer(200, rows.map((r) => shape(what, r, u.searchParams.get("select"), site)));
     } catch (e) { console.error(`tests/datos/_fuente.mjs: ${e.message}`); answer(500, {}); }
   });

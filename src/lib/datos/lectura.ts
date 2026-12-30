@@ -22,7 +22,8 @@ type Nivel=({en:string[];f:Filtro}|Dentro)[];
 const deAdentro=(filtros:Nivel,f:{k:string;hija:string}):Nivel=>filtros.filter(x=>x.en[0]===f.k||x.en[0]===f.hija).map(x=>({...x,en:x.en.slice(1)}));
 
 const cadena=(xs:string[]):string=>{const g:string[]=[];for(let i=0;i<xs.length;i+=30)g.push(`json_array(${xs.slice(i,i+30).join(',')})`);return `json_array(${g.join(',')})`;};// a function of D1 takes 32 values
-const deCadena=(s:string)=>(JSON.parse(s) as unknown[][]).flat();
+/** Inside of another one SQLite may give it already open. */
+const deCadena=(s:unknown)=>((typeof s==='string'?JSON.parse(s):s) as unknown[][]).flat();
 
 export function relacionDe(t:Tabla,hija:string,pista:string|undefined,busca:Busca):{r:Relacion;t:Tabla}{
  const all=(t.relaciones??[]).filter(r=>(r.tabla===hija||r.aqui===hija)&&(!pista||pista===r.llave||pista===r.aqui||pista===r.alla));
@@ -66,7 +67,7 @@ export function columnasDe(t:Tabla,a:string,campos:readonly Campo[],filtros:Nive
   const by=[...(suyo?.orden??[]).map(o=>{const {tipo}=columnaDe(child,o.columna);puede(child,c.quien,'select',o.columna);if(!r.uno&&(child.selladas?.includes(o.columna)||['texto','json','lista'].includes(tipo)))throw new NoSabe(`the order by ${o.columna} inside ${t.nombre}`);return `${b}.${o.columna} ${o.baja?'desc':'asc'} nulls ${o.nulosPrimero?'first':'last'}`;}),...child.clave.filter(k=>!suyo?.orden.some(o=>o.columna===k)).map(k=>`${b}.${k}`)].join(',');
   const i=add(r.uno?`(select ${cadena(inner.sql)} from ${child.en} ${b} where ${where} limit 1)`
    :`(select json_group_array(json(x)) from(select ${cadena(inner.sql)} x from ${child.en} ${b} where ${where} order by ${by} limit ${Math.min(suyo?.tope??MAXIMO,MAXIMO)}${suyo?.desde?` offset ${suyo.desde}`:''}))`);
-  pasos.push((v,o,l)=>{const x=v[i] as string|null;o[f.k]=r.uno?x===null?null:inner.lee(deCadena(x),l):(JSON.parse(x??'[]') as unknown[][][]).map(y=>inner.lee(y.flat(),l));});
+  pasos.push((v,o,l)=>{const x=v[i];o[f.k]=r.uno?x===null?null:inner.lee(deCadena(x),l):((typeof x==='string'?JSON.parse(x):x??[]) as unknown[][][]).map(y=>inner.lee(y.flat(),l));});
  }
  return {sql,lee:(v,l)=>{const o:Fila={};for(const p of pasos)p(v,o,l);return o;}};
 }

@@ -14,8 +14,9 @@ export type Rol='anon'|'authenticated'|'service_role';
 /** Who asks, already checked by the door (quien.ts). Only `service_role` is the site itself. */
 export type Quien={/** The answers of `sabe`, in this request. */sabe?:Map<Tabla,Fila>;rol:Rol;persona:string|null;/** The account is closed. */cerrada?:boolean;/** Its second factor is missing. */sinFactor?:boolean};
 /** Which rows. `true`: every one. `false`: none. `{owner_id:x}`: the ones with these values (a null matches nobody). And together: `$y`, all of them; `$o`, any; `$no`, the opposite;
- * `$es`, a column compared; `$hay`, there is a row in another table whose columns (`une`: theirs to ours) are the same and that `y` allows. */
-export type Regla=boolean|Fila|{$y:Regla[]}|{$o:Regla[]}|{$no:Regla}|{$es:[columna:string,signo:'nula'|'llena'|'='|'<>'|'<'|'<='|'>'|'>='|'en',valor?:unknown]}|{$hay:{tabla:string;une:Readonly<Record<string,string>>;y?:Regla}};
+ * `$es`, a column compared; `$hay`, there is a row in another table whose columns (`une`: theirs to ours) are the same and that `y` allows, among the ones that who asks sees there; `libre`: among all, as a function `security definer`.
+ * One with `$` goes alone: to put it next to columns, `$y`. */
+export type Regla=boolean|Fila|{$y:Regla[]}|{$o:Regla[]}|{$no:Regla}|{$es:[columna:string,signo:'nula'|'llena'|'='|'<>'|'<'|'<='|'>'|'>='|'en',valor?:unknown]}|{$hay:{tabla:string;une:Readonly<Record<string,string>>;y?:Regla;libre?:true}};
 /** `true`: every column. A list: only those. Absent: none. */
 export type Permisos={select?:true|readonly string[];insert?:true|readonly string[];update?:true|readonly string[];delete?:true};
 export type Relacion={/** How the site names it in an embed. */tabla:string;aqui:string;alla:string;/** One row, or a list. */uno:boolean;/** The name of the foreign key, for `tabla!llave`. With it and `uno`, the other row must exist. */llave?:string;/** In a list: what happens to it when this row is deleted (cascade, no action, set null). Without it, this row is not deleted. */alBorrar?:'borra'|'impide'|'suelta'};
@@ -40,7 +41,7 @@ export type Tabla={
  permisos?:Partial<Record<Rol,Permisos>>;
  /** Which rows `anon` and `authenticated` read, as the policies. Without it: none. */
  lee?:(q:Quien,s:Fila)=>Regla;
- /** What those rules need to know of what is still in Supabase (which is my public profile, what moderation took down): asked once in each request, never for the site, and never kept. It is `s` above
+ /** What those rules need to know of what is still in Supabase (which is my public profile, what moderation took down): asked in each decision, never for the site, and never kept. It is `s` above
   * and below (misFichas and retirados, fuera.ts). */
  sabe?:(x:Fuera,q:Quien)=>Promise<Fila>;
  /** The same for what they write; the new row has to fit too. */
@@ -69,7 +70,7 @@ export type Funcion={
  copias?:readonly string[];
  /** It gives rows with these columns: they may be ordered, narrowed or asked as only one, as with a table. */
  filas?:Readonly<Record<string,Columna>>;
- /** What it needs of Supabase, asked once, before deciding: what it gives is the third value of `escribe`. Only reads. */
+ /** What it needs of Supabase, asked each time it is decided: what it gives is the third value of `escribe`. Only reads. */
  antes?:(x:Fuera,args:Fila)=>Promise<unknown>;
 }&({lee:(x:Lectura,args:Fila)=>Promise<unknown>}|{escribe:(c:Cambio,args:Fila,antes:unknown)=>Promise<unknown>});
 /** What is still in Supabase: `lee`, rows of a table with a filter of the API; `llama`, a function that only reads. */

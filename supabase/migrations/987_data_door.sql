@@ -14,7 +14,11 @@ create table public.datos_tablas(tabla text not null,area text not null,comparti
  check((parte is not null)=compartida));
 create unique index datos_tablas_de_una on public.datos_tablas(tabla) where not compartida;
 -- The number of the last change of each row that arrived from D1. It never goes down: a delivery that comes late does not put back what there was before.
-create table public.datos_versiones(tabla text not null,clave jsonb not null,v bigint not null,primary key(tabla,clave));
+-- `clave`: the mark of the key, not the key: a deleted account leaves nothing here that names it.
+create table public.datos_versiones(tabla text not null,clave text not null,v bigint not null,primary key(tabla,clave));
+-- The last pass of a trip that was listened to, by area: one that comes late neither opens nor closes.
+create table public.datos_viajes(area text primary key,n bigint not null);
+alter table public.datos_viajes enable row level security;revoke all on public.datos_viajes from public,anon,authenticated,service_role;
 alter table public.datos_tablas enable row level security;alter table public.datos_versiones enable row level security;
 revoke all on public.datos_tablas,public.datos_versiones from public,anon,authenticated,service_role;
 
@@ -33,7 +37,7 @@ create function public.datos_triggers(p_tabla text,p_solo_nuevas boolean default
 -- `p_filas`: [{"a":area,"t":table,"k":{key},"r":row or null,"v":number of the change}], each one whole and as it is now. Answers which ones it could not take, by their place. One older than what
 -- there is counts as taken: it is not needed any more.
 create function public.datos_espejo(p_filas jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare x record;cols text;sets text;keys text;cond text;pend integer[];bad jsonb;t text;g text;d record;suelta jsonb:='{}';before integer:=null;hay boolean;suyo boolean;
+declare x record;cols text;sets text;keys text;cond text;pend integer[];bad jsonb;t text;g text;d record;suelta jsonb:='{}';before integer:=null;hay boolean;suyo boolean;top bigint;viejas jsonb;
 begin
  if jsonb_typeof(p_filas)<>'array' or jsonb_array_length(p_filas)>500 then raise exception 'Invalid mirror' using errcode='22023';end if;
  perform set_config('lock_timeout','3s',true);
@@ -57,14 +61,18 @@ begin
  perform set_config('datos.espejo','1',true);
  -- Again while some of the ones that failed get in: a row may need another one of the same delivery, or a value that must be unique passes from one to another.
  loop
-  bad:='[]';
+  bad:='[]';viejas:=coalesce(viejas,'[]');
   for x in select e.v,e.n::integer n from jsonb_array_elements(p_filas) with ordinality e(v,n) where pend is null or e.n::integer=any(pend) order by e.n loop
    begin
     t:=x.v->>'t';
     if (x.v->>'v')::bigint is null then raise exception 'No number' using errcode='22023';end if;
     -- Also the turn of this row: another delivery of the same one waits here.
-    insert into public.datos_versiones as o(tabla,clave,v) values(t,x.v->'k',(x.v->>'v')::bigint) on conflict(tabla,clave) do update set v=excluded.v where o.v<excluded.v;
-    if not found then continue;end if;
+    insert into public.datos_versiones as o(tabla,clave,v) values(t,encode(sha256(convert_to((x.v->'k')::text,'UTF8')),'hex'),(x.v->>'v')::bigint) on conflict(tabla,clave) do update set v=excluded.v where o.v<excluded.v;
+    if not found then
+     -- The same one twice is taken. An older one says which there is: D1 knows whether its numbers went back.
+     select o.v into top from public.datos_versiones o where o.tabla=t and o.clave=encode(sha256(convert_to((x.v->'k')::text,'UTF8')),'hex');
+     if top>(x.v->>'v')::bigint then viejas:=viejas||jsonb_build_object('n',x.n-1,'code','DATO5','v',top);end if;continue;
+    end if;
     select string_agg(format('d.%1$I is not distinct from w.%1$I',k),' and ') into cond from jsonb_object_keys(x.v->'k') k;
     if cond is null then raise exception 'No key' using errcode='22023';end if;
     select y.parte into g from public.datos_tablas y where y.tabla=t and y.area=x.v->>'a';
@@ -91,14 +99,19 @@ begin
  end loop;
  perform set_config('datos.espejo','',true);
  for t in select jsonb_object_keys(suelta) loop for g in select jsonb_array_elements_text(suelta->t) loop execute format('alter table public.%I enable trigger %I',t,g);end loop;end loop;
- return bad;
+ return bad||coalesce(viejas,'[]');
 end $$;
 
-create function public.datos_cerrar(p_area text,p_cerrada boolean) returns integer language plpgsql security definer set search_path='' as $$
+-- `p_viaje`: the number of the pass that asks. Without it, somebody by hand.
+create function public.datos_cerrar(p_area text,p_cerrada boolean,p_viaje bigint default null) returns integer language plpgsql security definer set search_path='' as $$
 declare d record;c text;g text;s text;n integer:=0;top bigint;
 begin
  if p_cerrada is null then raise exception 'Invalid' using errcode='22023';end if;
  perform set_config('lock_timeout','5s',true);
+ if p_viaje is not null then
+  insert into public.datos_viajes as o(area,n) values(p_area,p_viaje) on conflict(area) do update set n=excluded.n where o.n<=excluded.n;
+  if not found then raise exception 'A later pass was already here' using errcode='DATO4';end if;
+ end if;
  for d in select * from public.datos_tablas y where y.area=p_area and not y.compartida order by y.tabla for update loop
   n:=n+1;
   if p_cerrada then
@@ -121,9 +134,13 @@ begin
  if n=0 then raise exception 'No such area' using errcode='22023';end if;
  return n;
 end $$;
-revoke all on function public.datos_espejo(jsonb),public.datos_cerrada(),public.datos_triggers(text,boolean),public.datos_cerrar(text,boolean) from public,anon,authenticated;
+-- Which of these areas are not closed as they should be.
+create function public.datos_abiertas(p_areas jsonb) returns jsonb language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(distinct y.area),'[]') from public.datos_tablas y where p_areas ? y.area and not y.compartida and (not y.cerrada or public.datos_triggers(y.tabla)<>'{}'
+  or (select count(*) from pg_catalog.pg_trigger g where g.tgrelid=format('public.%I',y.tabla)::regclass and g.tgname in('datos_cerrada','datos_cerrada_entera') and g.tgenabled<>'D')<>2) $$;
+revoke all on function public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrada(),public.datos_triggers(text,boolean),public.datos_cerrar(text,boolean,bigint) from public,anon,authenticated;
 revoke all on function public.datos_triggers(text,boolean) from service_role;
-grant execute on function public.datos_espejo(jsonb),public.datos_cerrar(text,boolean) to service_role;
+grant execute on function public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrar(text,boolean,bigint) to service_role;
 
 -- The first area: the saved lists. The receipts of its actions are in a table that the whole directory writes.
 insert into public.datos_tablas(tabla,area) values('dir_saved_lists','listas'),('dir_saved_list_items','listas'),('dir_saved_list_changes','listas');

@@ -1,8 +1,9 @@
 import type {Cambio} from '../decidir';
 import {dirPlaces,PUBLICO} from '../copias';
+import {recibo} from '../directorio';
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Lectura} from '../tipos';
-import {canonica,intentaUuid} from '../valores';
+import {intentaUuid} from '../valores';
 import {cambios,items,listas as tabla,recibos} from './tablas';
 
 const HORA=3_600_000,NUEVAS={cambios:300,activas:50,alDia:30,lugares:500};
@@ -18,8 +19,7 @@ async function cambiaLista(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  const aid=intentaUuid(text('actionId')),lid=intentaUuid(text('listId')),rev=input.revision as number,name=(text('name')??'').replace(/\s+/g,' ').replace(/^ +| +$/g,''),long=[...name].length;
  if(act!=='create'&&(!Number.isInteger(rev)||Math.abs(rev)>2147483647))throw mal();
  if(!aid||!lid||(['create','rename'].includes(act)&&(long<1||long>80||/https?:\/\/|www\./i.test(name)))||['add','remove'].includes(act)!==has('slug')||(!['create','rename'].includes(act)&&has('name')))throw mal();
- const prior=await c.una(recibos,{actor_id:actor,action_id:aid});
- if(prior){if(canonica(prior.input)!==canonica(input))throw new Falla('22023','Action id reused');return prior.result;}
+ const prior=await recibo(c,recibos,actor,aid,input);if(prior)return prior;
  if(await c.cuenta(cambios,'t.actor_id=?1 and t.at>?2',actor,c.hace(HORA))>=NUEVAS.cambios)throw tope('Too many changes');
  let l:Fila,pid:string|null=null;
  if(act==='create'){

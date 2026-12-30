@@ -94,9 +94,9 @@ test("what the rules refuse is not saved, and a change that hides the row from w
   } finally { padre.lee = lee; }
   for (const raro of [{ rol: "otro", persona: ANA }, {}]) assert.equal((await pideA(X, e, "GET", "zz_padre", undefined, { quien: raro, consulta: "?select=id" })).estado, 403);
 });
-test("a receipt of another area with the same key is not touched, and it is seen", () => callado(async () => {
-  const e = entorno(X), quien = uid(60), clave = uid(90_070); await pg.exec(`insert into dir_place_actions(actor_id,action_id,input,result) values('${quien}','${clave}','{"placeId":"p","action":"claim"}','{"claim":"aprobado"}')`);
-  assert.equal((await muta(e, quien, { actionId: clave, action: "create", listId: uid(90_071), name: "x" })).estado, 200); await X.espejo.reflejaTodo(e); assert.deepEqual(await uno(`select result from dir_place_actions where action_id='${clave}'`), { result: { claim: "aprobado" } });
+test("a receipt of another area that arrived at the same moment is not touched, and it is seen", () => callado(async () => {
+  const e = entorno(X), quien = uid(60), clave = uid(90_070), otra = () => pg.exec(`insert into dir_place_actions(actor_id,action_id,input,result) values('${quien}','${clave}','{"placeId":"p","action":"claim"}','{"claim":"aprobado"}')`);
+  assert.equal((await muta(e, quien, { actionId: clave, action: "create", listId: uid(90_071), name: "x" })).estado, 200); await otra(); await X.espejo.reflejaTodo(e); assert.deepEqual(await uno(`select result from dir_place_actions where action_id='${clave}'`), { result: { claim: "aprobado" } });
   assert.equal(await cola("tabla='dir_place_actions'"), 1); assert.ok(await uno(`select 1 from ${L} where id='${uid(90_071)}'`)); await m.datos.prepare("delete from datos_dir_place_actions where action_id=?1").bind(clave).run();
 }));
 test("an area that is in Supabase does not fall with the accounts", { timeout: 60_000 }, async () => {
@@ -112,7 +112,7 @@ test("a hundred notices that nobody can give do not hide the others", { timeout:
 test("987: closed is closed also to truncate, a delivery is of its area, and the triggers that must go on do", { timeout: 60_000 }, async () => {
   await assert.rejects(pg.exec("truncate dir_saved_list_changes"), /saved in another place/); const send = (o) => pg.query("select datos_espejo($1) j", [JSON.stringify([o])]).then((r) => r.rows[0].j);
   const fila = { id: uid(90_090), owner_id: ANA, name: "x", status: "active", revision: 1, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }; await assert.rejects(send({ a: "prueba", t: L, k: { id: fila.id }, r: fila, v: 9e9 }), /Not a table of the mirror/); assert.equal((await send({ a: "listas", t: L, k: { id: fila.id }, r: fila }))[0].code, "22023");
-  assert.deepEqual(await send({ a: "listas", t: L, k: { id: fila.id }, r: fila, v: 9e9 }), []); assert.deepEqual(await send({ a: "listas", t: L, k: { id: fila.id }, r: { ...fila, name: "vieja" }, v: 5 }), []); assert.equal((await uno(`select name from ${L} where id='${fila.id}'`)).name, "x");
+  assert.deepEqual(await send({ a: "listas", t: L, k: { id: fila.id }, r: fila, v: 9e9 }), []); assert.deepEqual(await send({ a: "listas", t: L, k: { id: fila.id }, r: { ...fila, name: "vieja" }, v: 5 }), [{ n: 0, code: "DATO5", v: 9e9 }]); assert.ok(!(await uno("select string_agg(clave,'') s from datos_versiones")).s.includes(fila.id)); assert.equal((await uno(`select name from ${L} where id='${fila.id}'`)).name, "x");
   assert.equal((await send({ a: "listas", t: "dir_place_actions", k: { actor_id: ANA, action_id: uid(90_091) }, r: { actor_id: ANA, action_id: uid(90_091), input: { placeId: "p" }, result: {}, created_at: fila.created_at }, v: 9e9 }))[0].code, "DATO3");
   await cierra("prueba", false); await pg.exec("update datos_tablas set siguen='{zz_avisa}' where tabla='zz_hija';delete from zz_ruido"); await cierra("prueba", true);
   await pg.exec(`set datos.espejo='1';insert into zz_padre(id,owner_id) values('${uid(90_092)}','${ANA}');set datos.espejo=''`); assert.equal(Number((await uno("select count(*) n from zz_ruido")).n), 0);

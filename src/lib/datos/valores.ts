@@ -13,8 +13,12 @@ export function hora(v:unknown):string{
  const m=typeof v==='string'?/^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,9}))?)?\s*(Z|[+-]\d\d(?::?\d\d)?)?)?$/i.exec(v.trim()):null;if(!m)return mal('hora',v);
  const [,y,mo,d,h='0',mi='0',s='0',f='',z='Z']=m,micros=Math.round(Number(`0.${f||0}`)*1e6),zone=/^z$/i.test(z)?0:(z[0]==='-'?-1:1)*(Number(z.slice(1,3))*60+Number(z.slice(3).replace(':','')||0));
  const dia=new Date(Date.UTC(+y!,+mo!-1,+d!));if(y==='0000'||dia.getUTCFullYear()!==+y!||dia.getUTCMonth()!==+mo!-1||dia.getUTCDate()!==+d!||+h>24||(h==='24'&&(+mi||+s||Number(f)))||+mi>59||+s>60)throw new Falla('22008',`date/time field value out of range: "${String(v)}"`);
- return conMicros(Date.UTC(+y!,+mo!-1,+d!,+h,+mi-zone,+s)+Math.floor(micros/1e6)*1000,micros%1e6);
+ if(Math.abs(zone)>=960||Number(z.slice(3).replace(':','')||0)>59)throw new Falla('22009',`time zone displacement out of range: "${String(v)}"`);
+ const ms=Date.UTC(+y!,+mo!-1,+d!,+h,+mi-zone,+s)+Math.floor(micros/1e6)*1000;if(ms<DESDE||ms>HASTA)throw new Falla('22008',`date/time field value out of range: "${String(v)}"`);
+ return conMicros(ms,micros%1e6);
 }
+/** Years 1 to 9999: outside of them the API writes other things (BC, five digits), that text does not order. */
+const DESDE=Date.parse('0001-01-01T00:00:00Z'),HASTA=Date.parse('9999-12-31T23:59:59Z');
 const conMicros=(ms:number,micros:number)=>`${new Date(ms).toISOString().slice(0,19)}${micros?`.${String(micros).padStart(6,'0').replace(/0+$/,'')}`:''}+00:00`;
 export const deMs=(ms:number)=>conMicros(Math.floor(ms/1000)*1000,(ms-Math.floor(ms/1000)*1000)*1000);
 const dia=(v:unknown):string=>{const m=typeof v==='string'?/^(\d{4}-\d\d-\d\d)(?:[T ].*)?$/.exec(v.trim()):null;if(!m)return mal('dia',v);hora(m[1]);return m[1]!;};
@@ -37,7 +41,7 @@ export function listaDe(v:string):(string|null)[]{
 /** Postgres does not keep half of a character nor the character zero: neither in a text nor inside of a JSON. */
 function cabeTexto(s:string,json=false):string{
  if(!s.isWellFormed())throw new Falla(json?'22P02':'22021',json?'invalid input syntax for type json':'invalid byte sequence for encoding "UTF8"');
- if(s.includes('\0'))throw new Falla(json?'22P05':'22021',json?'unsupported Unicode escape sequence':'invalid byte sequence for encoding "UTF8": 0x00',json?{details:'\\u0000 cannot be converted to text.'}:{});
+ if(s.includes('\0'))throw new Falla(json?'22P05':'22021',json?'unsupported Unicode escape sequence':'invalid byte sequence for encoding "UTF8": 0x00',json?{details:`${String.fromCharCode(92)}u0000 cannot be converted to text.`}:{});
  return s;
 }
 /** The body of a request. Half of a character is refused before anything looks at it, as the API does. */

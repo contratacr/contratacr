@@ -5,6 +5,7 @@ import { modulo, motor, uid } from "./_motor.mjs";
 import { ANA, LUIS } from "./_llamadas.mjs";
 import { PG } from "./_prueba.sql.mjs";
 import { siembra } from "./_siembra.mjs";
+import { enSql } from "./_api.mjs";
 
 export const SUPA = "https://demo.supabase.co", SERVICE = "llave-del-sitio", part = (x) => Buffer.from(JSON.stringify(x)).toString("base64url"), token = (sub, aal = "aal1") => `${part({ alg: "ES256" })}.${part({ sub, aal })}.x`;
 export let m, app, asked, engine, pg, people; export const read = (f) => readFileSync(f, "utf8");
@@ -16,10 +17,9 @@ async function api(q) {
   try {
     if (what.startsWith("rpc/")) { const a = await q.json(), k = Object.keys(a), { rows: [r] } = await pg.query(`select public.${what.slice(4)}(${k.map((x, i) => `${x}=>$${i + 1}`)}) j`, k.map((x) => (typeof a[x] === "object" ? JSON.stringify(a[x]) : a[x]))); return Response.json(r.j); }
     if (q.method === "POST") { const b = await q.json(); await pg.query(`insert into public.${what} select * from jsonb_populate_record(null::public.${what},$1)`, [JSON.stringify(b)]); return new Response(null, { status: 201 }); }
-    // `(a.gt.x)` or `(a.gt.x,and(a.eq.x,b.gt.y))`: the page after a key.
-    const cmp = (s) => s.replace(/(\w+)\.(gt|eq)\.([^,()]+)/g, (_, c, o, v) => `${c}${o === "gt" ? ">" : "="}'${v}'`), or = p.get("or"), w = or ? cmp(or).replace(/,and\(([^)]*)\)/, (_, x) => ` or (${x.replace(",", " and ")})`) : "true", mine = p.get("input->>listId") ? "input->>'listId' is not null" : "true";
-    if (q.method === "HEAD") { const { rows: [r] } = await pg.query(`select count(*) n from public.${what} where ${mine}`); return new Response(null, { headers: { "content-range": `*/${r.n}` } }); }
-    const { rows } = await pg.query(`select to_jsonb(t) j from (select ${p.get("select") ?? "*"} from public.${what} where ${w} and ${mine}${p.get("order") ? ` order by ${p.get("order").replaceAll(".", " ")}` : ""} limit ${p.get("limit") ?? 1000}) t`); return Response.json(rows.map((r) => r.j));
+    const w = enSql(p);
+    if (q.method === "HEAD") { const { rows: [r] } = await pg.query(`select count(*) n from public.${what} where ${w}`); return new Response(null, { headers: { "content-range": `*/${r.n}` } }); }
+    const { rows } = await pg.query(`select to_jsonb(t) j from (select ${p.get("select") ?? "*"} from public.${what} where ${w}${p.get("order") ? ` order by ${p.get("order").replaceAll(".", " ")}` : ""} limit ${p.get("limit") ?? 1000}) t`); return Response.json(rows.map((r) => r.j));
   } catch (e) { return Response.json({ code: e.code, message: e.message }, { status: e.code === "PT503" ? 503 : 400 }); }
 }
 export async function prende() {
@@ -51,7 +51,7 @@ export const L = "dir_saved_lists";
 
 
 // The engine in this same process, over the same two D1, so that a test can stop it in the middle of a step.
-const real = new WeakMap(), DENTRO = "export * from './src/lib/datos/motor';export {viaja} from './src/lib/datos/pase';export * as espejo from './src/lib/datos/espejo';export {tablaDe} from './src/lib/datos/registro';export {keysOf} from './src/lib/contact/seal'";
+const real = new WeakMap(), DENTRO = "export * from './src/lib/datos/motor';export {viaja,vigila} from './src/lib/datos/pase';export {hora} from './src/lib/datos/valores';export {misFichas,todasMisFichas} from './src/lib/datos/fuera';export * as minuto from './src/lib/datos/trabajador';export * as espejo from './src/lib/datos/espejo';export {tablaDe} from './src/lib/datos/registro';export {keysOf} from './src/lib/contact/seal'";
 export const dentro = (cambios) => modulo(DENTRO, {}, cambios);
 /** `antes` and `despues` are waited for around each operation: (all, run or batch; its SQL). */
 const gancho = (base, antes, despues) => {
