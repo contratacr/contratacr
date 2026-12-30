@@ -213,7 +213,30 @@ gh variable list --env test --limit 100
 
 La segunda dice qué `_SYNC`, `_READ` y `_WRITE` hay, porque D1 no las conoce. La columna "Estado" de abajo es lo último anotado en estos documentos, **sin mirar la base**. En todas: su copia con `completa` en 1 y pocos minutos, y `compare.mjs` de sus áreas en `0 differences`.
 
-**Comparando: solo falta leer las cuentas**
+**No se espera el uso real: lo hace un guion** (2026-12-30). Tres cuentas desechables usan el sitio de test, un pedido a la vez (la lista de mensajes, hasta seis); comparan sus filas en las dos bases, prueban que otra cuenta y nadie no pueden, y se eliminan solas. No enciende nada: escribe el comando.
+
+```
+node scripts/cambio/uso-real-en-test.mjs --env=<archivo con las llaves de test> --areas=preguntas,votos
+node scripts/cambio/uso-real-en-test.mjs --env=<archivo> --ver
+node scripts/cambio/uso-real-en-test.mjs --env=<archivo> --copias=todas
+```
+
+Áreas: `preguntas`, `votos`, `push`, `estados`, `mensajes`, `sesiones`; dos o tres por corrida, de 2 a 6 minutos. Las preguntas y respuestas no se pueden borrar con la llave del servidor: quedan ocultas y sin texto ni nombre, como las de quien elimina su cuenta. `--copias` es `compare.mjs` con esas llaves; usa la sesión de `wrangler`, así que `CLOUDFLARE_API_TOKEN` no hace falta.
+
+| Interruptor (2026-12-30) | Iguales | Distintas | Se puede encender en test |
+|---|---|---|---|
+| `preguntas.visits` | 19 | 0 | sí, `1` |
+| `preguntas.asks` | 18 | 0 | sí, `1` |
+| `avisos.push` | 12 | 0 | sí, `1`; después, un aviso a un teléfono de verdad |
+| `sesiones.doors` | 49 | 0 | sí, `on` |
+| `mensajes.list` | 1 | 0 | no todavía. Solo compara si se abre la lista en la fracción de segundo en que un mensaje espera a Supabase: 48 mensajes dieron 1. Lo cubren las 17 pruebas de `mensajes-do.md`, sección 22 |
+| `estados.quotes`, `estados.cases` | 14 y 4, de antes | 0 | ya encendidos; el guion los usó y las filas quedaron iguales |
+| `votos.scope` | no compara | — | sus tres tablas, iguales; se decide con `votos-d1.md`, sección 6 |
+| `tareas.hour` | 0 | 0 | no: solo cuenta con las tareas programadas, que no corren contra test |
+
+`--copias=todas`: 107 de 108 tablas iguales, 11 371 filas. La otra es `client_errors` (1 313), que en test no se copia: no tiene `EVENTS_D1_SYNC`.
+
+**Comparando**
 
 | Interruptor | Encender si | Con qué se enciende |
 |---|---|---|

@@ -4,7 +4,7 @@ Fecha: 2026-12-22. Conteos leídos del código (`src/`) y de las migraciones, no
 
 ## Resumen: qué falta para la noche del cambio (2026-12-27)
 
-Casi todo lo que se puede copiar o guardar primero en Cloudflare está construido y apagado, y el cambio completo se ensayó en local, ida y regreso. **Todavía no se puede apagar Supabase:** faltan tres mudanzas (datos de contacto, cuentas y Pro), y las tres esperan una decisión.
+Casi todo lo que se puede copiar o guardar primero en Cloudflare está construido y apagado, y el cambio completo se ensayó en local, ida y regreso. **Todavía no se puede apagar Supabase:** faltan tres mudanzas (datos de contacto, cuentas y Pro), y las tres esperan una decisión. Las noches de producción y la lista de lo que falta, al 2026-12-30: `encender-en-produccion-por-noches.md`, secciones 2 y 7.
 
 **En orden**
 

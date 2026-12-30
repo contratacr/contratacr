@@ -19,7 +19,8 @@ const ROUTES = ["saved", "listas", "notifications", "client/connections", "quote
 /** The ones of the API say only what comes after it. */
 const pathOf = (r) => (r.startsWith("/") ? r : `/api/${r}`);
 const LIBS = { equipo: "./src/lib/pro/workspace-gate", profesionales: "./src/lib/queries/professionals", ofertas: "./src/lib/queries/publicaciones-del-profesional", horas: "./src/lib/work-hours-server", contacto: "./src/lib/contact/redact", tarjetas: "./src/lib/directory/card-extras", cerca: "./src/lib/directory/near-places",
-  buscador: "./src/lib/directory/d1/read", paginas: "./src/lib/directory/d1/pages", secciones: "./src/lib/directory/d1/encode", mantenimiento: "./src/lib/maintenance", visitas: "./src/lib/counters/visit-queue", origen: "./src/lib/directory/d1/sync" };
+  buscador: "./src/lib/directory/d1/read", paginas: "./src/lib/directory/d1/pages", secciones: "./src/lib/directory/d1/encode", mantenimiento: "./src/lib/maintenance", visitas: "./src/lib/counters/visit-queue", origen: "./src/lib/directory/d1/sync",
+  copiaFicha: "./src/lib/directory/d1/place", copiaNegocio: "./src/lib/directory/d1/business", copiaAnuncios: "./src/lib/directory/d1/listings", copiaPrecios: "./src/lib/directory/d1/prices" };
 const STUBS = { "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>globalThis.__sitio.context;",
   "next/headers": "export const cookies=async()=>globalThis.__sitio.jar();export const headers=async()=>new Headers(globalThis.__sitio.headers());",
   "next/cache": "export const unstable_cache=f=>f,revalidateTag=()=>{},revalidatePath=()=>{},updateTag=()=>{},unstable_noStore=()=>{};", "react": "export const cache=f=>f;export default {cache};",

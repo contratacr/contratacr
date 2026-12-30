@@ -7189,3 +7189,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Inicio: los pasos y los tres botones salen de una vez; lo de hoy, los seguimientos y las sugerencias aparecen juntos. Si algo tarda más de 6 segundos, sale lo que ya llegó, con un esqueleto debajo.
 - [ ] Menú, Configuración: "Etiquetas" ("Tags" en inglés), antes "Categorías". El mismo nombre en su pantalla, en "Administrar etiquetas" y en el campo del producto.
 - [ ] Guías tiene "Ordenar con etiquetas".
+
+### Traspaso a Cloudflare: uso de test y ensayo por noches (2026-12-30)
+
+- [ ] `uso-real-en-test.mjs --ver`: ninguna línea dice "mirar las distintas".
+- [ ] Después de una corrida, en test no queda ninguna cuenta `uso-real-…`, y la búsqueda de profesionales no muestra "Disposable Regression".
+- [ ] En producción, la mañana siguiente a cada noche: la tabla de `encender-en-produccion-por-noches.md`, sección 4.
+- [ ] Noche 1, en un teléfono: categorías de la portada; un negocio con reseñas y sus órdenes; votar y quitar el voto; con otra cuenta, ese voto no sale como propio.
