@@ -7328,3 +7328,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Después de una corrida, en test no queda ninguna cuenta `uso-real-…`, y la búsqueda de profesionales no muestra "Disposable Regression".
 - [ ] En producción, la mañana siguiente a cada noche: la tabla de `encender-en-produccion-por-noches.md`, sección 4.
 - [ ] Noche 1, en un teléfono: categorías de la portada; un negocio con reseñas y sus órdenes; votar y quitar el voto; con otra cuenta, ese voto no sale como propio.
+
+### Guías de precios: ronda 132 (2026-12-30)
+
+- [ ] `/guias-de-precios/maquillaje` abre, en español y en inglés, con el precio estimado de un maquillaje para un evento y sin nombres ni enlaces de las fuentes.
+- [ ] `/guias-de-precios/pestanas`: lifting y volumen medio muestran un precio típico. `/guias-de-precios/unhas`: el pedicure sin gel no.
+- [ ] `/guias-de-precios/mecanica` sigue sin precios, y el asistente no da un monto para "cuánto cuesta un cambio de aceite".

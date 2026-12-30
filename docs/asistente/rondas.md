@@ -3105,3 +3105,16 @@ Una llamada: unos 640 a 750 tokens de entrada, estimados por letras, y unos 150 
 - Falta la medida con el modelo real y el lector ciego.
 - Si el modelo tarda, la persona espera hasta 4,6 s antes de ver la herramienta.
 - Algunas cuentas claras no llegan a la llamada, sobre todo en inglés sin signo de moneda.
+
+## Ronda 132 (30 de diciembre de 2026): fuentes de las guías de precios
+
+Solo datos; `src/lib/asistente` no cambió y no hubo llamadas al modelo. El detalle, con enlaces y sitios excluidos, está en `docs/directory/guias-de-precios.md`, "Ronda 132".
+
+- Maquillaje para un evento vuelve a tener guía (1 a 3 fuentes); pedicure sin gel, 2 a 4; lifting, 4 a 5, y volumen medio, 3 a 5: estos dos ya con precio típico. Pestañas clásicas, 7 a 8.
+- De 10 temas flojos, 6 no consiguieron fuente nueva publicable: tapicería, pintura, veterinaria, cámaras, tutoría y revisión de electrodomésticos.
+- Relectura al azar: 3 de 10, las 3 coinciden.
+- Pruebas: 2 182 del asistente y las guías. En `ronda19-2026-12-24.json` cambió una expectativa: el lifting ahora tiene precio típico con 5 fuentes.
+
+### Abierto
+- **Con una guía de un solo trabajo, el asistente da ese precio para otro parecido.** Al publicar el aceite (2 fuentes), "cambio de frenos", "alinear el carro" y "aceite de moto" recibían ese monto. Por eso el aceite quedó anotado sin publicar.
+- Parecido, con el nombre del trabajo a la vista: "maquillaje con peinado" recibe el de sin peinado; "pedicure con gel", el de sin gel; "tinte de pestañas", el del lifting con tinte.

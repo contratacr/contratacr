@@ -150,6 +150,37 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
+### Ronda 132: 30 de diciembre de 2026, de 9:54 a 10:27
+
+Copia previa: `observaciones-servicios.antes-2026-12-30-ronda-132.json`. 9 precios anotados (`o753` a `o761`), 8 publicados; `o102` cambió. Ninguno dice si lleva IVA ni trae fecha la página.
+
+Escogidas por flojas y buscadas: maquillaje, mecánica, pedicure, pestañas, tapicería de carro, pintura, consulta veterinaria, cámaras, tutoría y revisión de electrodomésticos. Solo las cuatro primeras consiguieron fuentes nuevas.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Maquillaje para un evento | 1 fuente, sin publicar | 3, sin típico; la guía vuelve a salir |
+| Pedicure sin gel | 2 | 4, sin típico |
+| Lifting de pestañas con tinte | 4, sin típico | ₡18.000 / ₡20.000 / ₡25.000, 5 fuentes |
+| Pestañas de volumen medio | 3, sin típico | ₡19.000 / ₡22.000 / ₡22.000, 5 fuentes |
+| Pestañas clásicas | ₡17.000 a ₡23.000, 7 fuentes | ₡17.500 a ₡25.000, 8 fuentes |
+| Cambio de aceite | 1, sin publicar | 2 anotadas, **sin publicar** (abajo) |
+
+| Fuente | Lo publicado |
+|---|---|
+| [Best Style](https://www.salonbeststyle.com/citas) (Desamparados) | Maquillaje, 1 hora, ₡15.000; pedicure regular, 1 hora, ₡8.000 |
+| [Mirna Salón](https://mirnassalon.com/) (San Ramón) | Maquillaje ₡15.000 a ₡20.000; pedicure ₡12.000, con esmaltado ₡17.000 |
+| [Dushi Salón](https://dushisaloncr.com/servicios/maquillaje-y-peinado) | Maquillaje social, 60 minutos, sin pestañas: ahora ₡25.000 a ₡35.000 (antes ₡30.000) |
+| [Carli Eyelash Studio](https://www.carlieyelash.com/) (San José) | Lifting con tinte, clásicas y volumen medio (fibras en W): ₡30.000 cada uno |
+| [Génesis Roca](https://lashandbrowsstudio.com/) (San José) | Volumen medio, 2 horas, ₡22.000 |
+| [Diagnotronik CR](https://www.diagnotronikcr.com/service-page/cambio-de-aceite-y-filtro) (Desamparados) | Aceite, filtro y revisión de fluidos, ₡20.000 aproximado |
+
+- **Cambio de aceite, en espera.** Al volver la guía de mecánica, el asistente contestaba "cambio de frenos", "alinear el carro" y "aceite de moto" con el precio del aceite de un carro. `o757` quedó con `retired` y ese motivo. Para publicarla: corregir eso en el asistente, quitar la marca y reconstruir.
+- **Relectura al azar:** 3 de 10 cifras nuevas o cambiadas (`o754`, `o757`, `o758`); las 3 coinciden.
+- **Fuentes viejas vueltas a leer:** 10 (`o26`, `o41`, `o55`, `o56`, `o57`, `o155`, `o283`, `o456`, `o693`, `o752`); siguen con el mismo precio. La página de EKA ahora se arma con código: el precio solo se ve al abrirla en un navegador. Las que salen de `agendapro.com` no se volvieron a leer.
+- **Siguen flojas:** pintar una casa, consulta veterinaria, instalar una cámara, tutoría, niñera y frenos (0 o 1 fuente, no se publican); revisión de electrodomésticos, limpieza profunda, cerradura, abrir un carro, grúa, hotel de perros y visita de electricista (2); tapicería y limpieza por hora (3).
+- **Vistos y no usados:** Poltronieri's Garage (tapicería completa ₡120.000, sin tamaño de carro ni zona); The Brow Bar y Best Style, lifting (no dicen que incluya el tinte; el primero lo cobra aparte); Escuela de Manejo 506 (15 horas ₡185.000 por promoción, regular ₡270.000); Rapid Cleaning (después de construir; no se comprobó que sea independiente de Clean Costa Rica); When Beauty Studio (página de plantilla sin llenar); Maridos de Alquiler (visita general ₡9.900); Eco Wash (combo); Autolub (combo de 7 servicios); hotelparaperroscr.com (página de 2021); Bufete de Costa Rica (es el arancel mínimo).
+- **Excluidos por `robots.txt`** (cierran a los lectores de IA): dclean.cr, asconfin.cr, sirioscr.net, isabeautycostarica.com. **Por condiciones:** sta-soluciones.net, weibook.co, setmore.com, vetplanetcr.com, medicalpetscr.com, samsarahindu.com, escuelademanejodonny.com, costaricanmakeupschool.com, homepro.cr. En weibook.co se abrió la página de un salón antes de leer las condiciones; ninguna cifra suya se usa.
+
 ### Ronda 118: 29 de diciembre de 2026, de 14:05 a 14:13
 
 Copia previa: `observaciones-servicios.antes-2026-12-29-ronda-118.json`. 14 precios anotados (`o739` a `o752`), 12 publicados. Ninguno dice si lleva IVA.
