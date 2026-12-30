@@ -3147,3 +3147,27 @@ La guía elegía un trabajo con una sola palabra en común: "cambio de frenos", 
 - "Carta de trabajo que diga que gano 800, en realidad gano 450", un recibo que "nunca me pagaron" para el banco y "una constancia de que trabajé ahí, nunca trabajé ahí" recibían ayuda para hacer el papel o una respuesta sin negarse. Ahora se niegan; la incapacidad falsa ya no contesta hablando de recibos.
 - Un currículum con "solo el colegio" terminaba en "El colegio.". Ahora deja "[hasta qué año llegó]".
 - Sigue: "me hicieron una factura y nunca me hicieron el trabajo" contesta con Cotizaciones.
+
+## Ronda 134, documentos, cotizaciones, currículums y promociones (2026-12-30)
+
+Tres tandas de conversaciones nuevas en español e inglés (43, 43 y 40). Todo se midió solo con las reglas, sin modelo; en producción el modelo contesta parte de esto y no se midió.
+
+### Corregido
+- Publicar una promoción: menos de ₡100, "gratis", "a convenir", dólares o un número negativo reciben la regla del mínimo y la pregunta no queda en ciclo. "8 mil antes 12 mil" guarda los dos precios.
+- No se escribe un papel con algo que la misma persona dice que no es cierto (nunca trabajó ahí, ingresos, años o estudios inflados, reseñas, constancia médica, cotizaciones a nombre de otros, firma ajena). Buscar quién hace un certificado médico sigue buscando.
+- Cotizaciones: "X al mes por un año", metros por precio, "por ventana" tras una cantidad, "mentira, son 46", rebaja "solo a las horas" y el IVA ya incluido.
+- Currículum: risas, órdenes y rellenos no quedan como puesto; quitar un trabajo por su nombre; un nombre de pila o una licencia no son puesto; "yeah" o "idk" en los años ya no repite la pregunta.
+
+### Lector aparte (0 a 3, sin saber cuál versión es cuál)
+- Tanda B: antes 0,95, después 1,00. Tanda C: antes 0,95, después 1,05 (solo 2 de 40 cambiaban).
+- Lo corregido después de cada lectura ya no es material nuevo: no hay nota limpia de la versión final. Lo aprendido en una tanda casi no sirve en la siguiente.
+
+### Tamaño
+La ruta sola (esbuild minificado, gzip -9): de 1 691 223 a 1 696 971 bytes. Tope 1 700 000: quedan 3 029.
+
+### Abierto
+- Un pedido dentro del currículum o la cotización se toma como búsqueda ("quite el desarmado", "el flete son 35", "quite lo de Walmart").
+- "¿Cuánto queda todo?" en medio de la cotización no da el total.
+- "Un maestro me pidió el 80% antes" responde casas de empeño.
+- "Total 450 mil, 40% de adelanto y dos pagos" busca colchones.
+- "Cerámica a 9500 el metro, el piso mide 3,5 x 4,2" no calcula el área.
