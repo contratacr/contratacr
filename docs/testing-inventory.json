@@ -41380,8 +41380,10 @@
         "tests/e2e/search-results.spec.ts",
         "tests/e2e/sin-parpadeo-navegacion.spec.ts"
       ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/map-pin-glyphs-unit.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -89201,7 +89203,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 124,
+          "line": 127,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>go(tab.id)}",
@@ -90063,8 +90065,7 @@
         "tests/e2e/publication-access.spec.ts"
       ],
       "directReferences": [
-        "tests/e2e/client-project-identity.spec.ts",
-        "tests/e2e/interaction-surfaces.spec.ts"
+        "tests/e2e/client-project-identity.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -90348,8 +90349,7 @@
         "tests/e2e/publication-access.spec.ts"
       ],
       "directReferences": [
-        "tests/e2e/client-project-identity.spec.ts",
-        "tests/e2e/interaction-surfaces.spec.ts"
+        "tests/e2e/client-project-identity.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -90399,10 +90399,8 @@
         "tests/e2e/seeded-regression.spec.ts",
         "tests/e2e/publication-access.spec.ts"
       ],
-      "directReferences": [
-        "tests/e2e/interaction-surfaces.spec.ts"
-      ],
-      "evidence": "Referencia estática detectada; verificar assertions",
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -92564,10 +92562,8 @@
         "tests/e2e/contact-channel-stability.spec.ts",
         "tests/e2e/search-progressive-loading.spec.ts"
       ],
-      "directReferences": [
-        "tests/e2e/search-results.spec.ts"
-      ],
-      "evidence": "Referencia estática detectada; verificar assertions",
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -94179,7 +94175,6 @@
         "tests/e2e/search-progressive-loading.spec.ts"
       ],
       "directReferences": [
-        "tests/e2e/interaction-surfaces.spec.ts",
         "tests/e2e/native-edge-back.spec.ts",
         "tests/e2e/project-intent.spec.ts"
       ],
@@ -98145,23 +98140,23 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 421,
+          "line": 425,
           "title": "\"verification badge matches every account shown in the pending queue\""
         },
         {
-          "line": 422,
+          "line": 426,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 445,
+          "line": 449,
           "title": "\"the verification queue records who was already written to by WhatsApp\""
         },
         {
-          "line": 446,
+          "line": 450,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 455,
+          "line": 459,
           "title": "!target"
         }
       ]
@@ -98632,23 +98627,23 @@
       "file": "tests/e2e/app-surface-ownership.spec.ts",
       "cases": [
         {
-          "line": 477,
+          "line": 482,
           "title": "\"every page route is owned by an active or explicitly parked regression surface\""
         },
         {
-          "line": 484,
+          "line": 489,
           "title": "\"every route handler has a regression owner\""
         },
         {
-          "line": 491,
+          "line": 496,
           "title": "\"the default web suite only excludes temporary drafts, parked chat, the app-only shell and the local Pro suite\""
         },
         {
-          "line": 511,
+          "line": 516,
           "title": "\"the CI ownership script and this contract share the same rules\""
         },
         {
-          "line": 524,
+          "line": 529,
           "title": "\"GitHub result verification rejects retries and skips\""
         }
       ]
@@ -98674,11 +98669,11 @@
       "file": "tests/e2e/archivo-que-falta.spec.ts",
       "cases": [
         {
-          "line": 18,
+          "line": 19,
           "title": "\"a missing file is asked again by itself and the sign-in works\""
         },
         {
-          "line": 24,
+          "line": 25,
           "title": "\"it reloads only once when the file never comes\""
         }
       ]
@@ -98695,11 +98690,11 @@
           "title": "true"
         },
         {
-          "line": 60,
+          "line": 62,
           "title": "\"la pantalla de espera coincide y se oculta al abrir el registro profesional\""
         },
         {
-          "line": 75,
+          "line": 77,
           "title": "\"con la cookie de la app el servidor manda la cabecera sin acciones de la web\""
         }
       ]
@@ -98897,7 +98892,7 @@
         },
         {
           "line": 53,
-          "title": "\"native app: browsing and the X never accept, only Continuar does\""
+          "title": "\"native app: browsing and the X never accept (the X refuses and closes), only Continuar does\""
         }
       ]
     },
@@ -98944,15 +98939,15 @@
       "file": "tests/e2e/barra-de-voz.spec.ts",
       "cases": [
         {
-          "line": 16,
+          "line": 52,
           "title": "\"the microphone becomes one bar: cancel, stop to review, send\""
         },
         {
-          "line": 72,
+          "line": 108,
           "title": "\"near me uses the phone's position; without it the provinces remain; answers can be copied\""
         },
         {
-          "line": 116,
+          "line": 156,
           "title": "\"a voice note is recorded, cancelled and reviewed with the same bar\""
         }
       ]
@@ -99353,67 +99348,67 @@
           "title": "\"lo nuevo de octubre está traducido: portada, proyecto, cotización y registro\""
         },
         {
-          "line": 125,
+          "line": 130,
           "title": "\"las cabeceras de protección van en cada respuesta\""
         },
         {
-          "line": 138,
+          "line": 143,
           "title": "\"sin sesión: administración, datos privados y tareas internas responden «no»\""
         },
         {
-          "line": 157,
+          "line": 162,
           "title": "\"una cuenta normal no entra a la administración\""
         },
         {
-          "line": 158,
+          "line": 163,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 174,
+          "line": 179,
           "title": "\"ningún enlace de regreso saca a la persona del sitio\""
         },
         {
-          "line": 189,
+          "line": 194,
           "title": "\"lo que se escribe en la búsqueda nunca se ejecuta como código\""
         },
         {
-          "line": 206,
+          "line": 211,
           "title": "\"las páginas públicas responden dentro del presupuesto, en teléfono y computadora\""
         },
         {
-          "line": 207,
+          "line": 212,
           "title": "!medirTiempos()"
         },
         {
-          "line": 231,
+          "line": 236,
           "title": "\"la portada no carga más código del necesario\""
         },
         {
-          "line": 232,
+          "line": 237,
           "title": "!medirTiempos()"
         },
         {
-          "line": 263,
+          "line": 269,
           "title": "\"las páginas que llegan pintadas del servidor nunca muestran esqueleto\""
         },
         {
-          "line": 285,
+          "line": 292,
           "title": "\"una cuenta sin nada no se queda «cargando»: ve el vacío, no un esqueleto\""
         },
         {
-          "line": 286,
+          "line": 293,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 305,
+          "line": 312,
           "title": "\"volver a una sección del panel ya visitada no muestra esqueleto\""
         },
         {
-          "line": 306,
+          "line": 313,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 332,
+          "line": 339,
           "title": "\"cada página pública declara una imagen para compartir que de verdad es una imagen\""
         }
       ]
@@ -99694,23 +99689,23 @@
       "file": "tests/e2e/chat-notas-de-voz.spec.ts",
       "cases": [
         {
-          "line": 52,
+          "line": 55,
           "title": "\"cliente.manual envía una nota de voz y profesional.manual la reproduce\""
         },
         {
-          "line": 53,
+          "line": 56,
           "title": "!LIVE"
         },
         {
-          "line": 54,
+          "line": 57,
           "title": "info.project.name !== \"chromium-desktop\""
         },
         {
-          "line": 57,
+          "line": 60,
           "title": "!cli || !pro"
         },
         {
-          "line": 64,
+          "line": 67,
           "title": "!conversationId"
         }
       ]
@@ -99797,11 +99792,11 @@
       "file": "tests/e2e/contact-gate.spec.ts",
       "cases": [
         {
-          "line": 17,
+          "line": 18,
           "title": "\"guests get flags, never numbers, and the contact endpoints refuse them\""
         },
         {
-          "line": 45,
+          "line": 46,
           "title": "\"un invitado contacta de un solo toque, sin ventana de por medio\""
         }
       ]
@@ -99844,7 +99839,7 @@
       "file": "tests/e2e/cookie-notice-page-reach.spec.ts",
       "cases": [
         {
-          "line": 6,
+          "line": 7,
           "title": "\"while the notice is open, the end of the page scrolls above it and stays clickable\""
         }
       ]
@@ -101082,11 +101077,11 @@
       "file": "tests/e2e/final-de-pantalla.spec.ts",
       "cases": [
         {
-          "line": 53,
+          "line": 57,
           "title": "\"el final de cada pantalla con franja: sin scroll al vacío y a la misma distancia del botón\""
         },
         {
-          "line": 54,
+          "line": 58,
           "title": "!isMobileProject(testInfo)"
         }
       ]
@@ -101973,7 +101968,7 @@
       "file": "tests/e2e/map-pin-glyphs-unit.spec.ts",
       "cases": [
         {
-          "line": 7,
+          "line": 8,
           "title": "'pins: numbered list keeps rank and numbered label; mixed map drops rank and keeps vertical'"
         }
       ]
@@ -101982,27 +101977,27 @@
       "file": "tests/e2e/mapa-app-sin-franja.spec.ts",
       "cases": [
         {
-          "line": 20,
+          "line": 35,
           "title": "`app map screen ${ruta}: the map fills from the top under the floating card, no white band`"
         },
         {
-          "line": 21,
+          "line": 36,
           "title": "test.info().project.name !== 'chromium-mobile'"
-        },
-        {
-          "line": 60,
-          "title": "`phone map framing ${ruta}${app ? ' (app)' : ''}: the first view puts the pins between the search card and the sheet`"
-        },
-        {
-          "line": 61,
-          "title": "test.info().project.name !== 'chromium-mobile'"
-        },
-        {
-          "line": 74,
-          "title": "'phone map framing after back from a profile: the pins stay in the visible band'"
         },
         {
           "line": 75,
+          "title": "`phone map framing ${ruta}${app ? ' (app)' : ''}: the first view puts the pins between the search card and the sheet`"
+        },
+        {
+          "line": 76,
+          "title": "test.info().project.name !== 'chromium-mobile'"
+        },
+        {
+          "line": 89,
+          "title": "'phone map framing after back from a profile: the pins stay in the visible band'"
+        },
+        {
+          "line": 90,
           "title": "test.info().project.name !== 'chromium-mobile'"
         }
       ]
@@ -102024,23 +102019,23 @@
       "file": "tests/e2e/marketplace-editors.spec.ts",
       "cases": [
         {
-          "line": 155,
+          "line": 177,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 180,
+          "line": 202,
           "title": "\"publishes an offer from the form, edits it, pauses and republishes it from the manager\""
         },
         {
-          "line": 262,
+          "line": 284,
           "title": "\"publishes a remote job from the form, edits it and closes the vacancy from the manager\""
         },
         {
-          "line": 328,
+          "line": 354,
           "title": "\"publica un empleo solo con los campos obligatorios\""
         },
         {
-          "line": 350,
+          "line": 380,
           "title": "\"publicar oferta avisa cuando en realidad es una vacante\""
         }
       ]
@@ -102312,15 +102307,15 @@
           "title": "\"follow-up records a hire only on the client's explicit confirmation\""
         },
         {
-          "line": 199,
+          "line": 200,
           "title": "\"declined or missing statistics never reach analytics storage\""
         },
         {
-          "line": 214,
+          "line": 215,
           "title": "\"native advertising configuration does not require statistics and cleanup is same-origin HttpOnly\""
         },
         {
-          "line": 228,
+          "line": 229,
           "title": "\"requested contacts remain in connections without optional interaction events\""
         }
       ]
@@ -102693,7 +102688,7 @@
           "title": "(page.viewportSize()?.width??1280)>=1024"
         },
         {
-          "line": 42,
+          "line": 43,
           "title": "'home artwork permits browser reuse while page and session data remain fresh'"
         }
       ]
@@ -103010,43 +103005,43 @@
       "file": "tests/e2e/panel-una-sola-carga.spec.ts",
       "cases": [
         {
-          "line": 29,
+          "line": 35,
           "title": "\"las secciones de Mi panel cargan una sola vez y la lista no brinca\""
         },
         {
-          "line": 30,
+          "line": 36,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\""
         },
         {
-          "line": 64,
+          "line": 70,
           "title": "\"Mis citas pinta cotizaciones y citas juntas\""
         },
         {
-          "line": 65,
+          "line": 71,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\" || process.env.NEXT_PUBLIC_PRO_ENABLED === \"false\""
         },
         {
-          "line": 85,
+          "line": 99,
           "title": "\"Mensajes dice su nombre en la cabecera del teléfono, en los dos idiomas\""
         },
         {
-          "line": 86,
+          "line": 100,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\""
         },
         {
-          "line": 102,
+          "line": 116,
           "title": "\"abrir la dirección de una sección enseña un solo esqueleto, sin ruedas\""
         },
         {
-          "line": 103,
+          "line": 117,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\" || process.env.NEXT_PUBLIC_PRO_ENABLED === \"false\""
         },
         {
-          "line": 149,
+          "line": 163,
           "title": "\"después de entrar no hay pantalla en blanco ni rueda: /onboarding y /completar-perfil\""
         },
         {
-          "line": 150,
+          "line": 164,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\""
         }
       ]
@@ -103102,88 +103097,84 @@
       "file": "tests/e2e/perfil-volver-a-resultados.spec.ts",
       "cases": [
         {
-          "line": 86,
+          "line": 95,
           "title": "'app: el gesto vuelve a los mismos resultados, a la misma altura, sin crecer el historial'"
         },
         {
-          "line": 90,
+          "line": 99,
           "title": "await page.locator(TARJETA).count() < 4 || !(await lista.count())"
         },
         {
-          "line": 95,
+          "line": 104,
           "title": "!tarjeta"
         },
         {
-          "line": 107,
+          "line": 116,
           "title": "'app: de un perfil a otro y atrás dos veces vuelve al primero y luego a los resultados'"
         },
         {
-          "line": 110,
+          "line": 119,
           "title": "await page.locator(TARJETA).count() < 2"
         },
         {
-          "line": 117,
+          "line": 126,
           "title": "!hrefs.length"
         },
         {
-          "line": 136,
+          "line": 145,
           "title": "'app: después de volver una vez con el historial, la flecha del perfil no abre otra lista'"
         },
         {
-          "line": 139,
+          "line": 148,
           "title": "await page.locator(TARJETA).count() < 1"
         },
         {
-          "line": 150,
+          "line": 159,
           "title": "'computadora: la flecha del navegador vuelve a los resultados con su dirección'"
         },
         {
-          "line": 151,
+          "line": 160,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 154,
+          "line": 163,
           "title": "await page.locator(TARJETA).count() < 1"
         },
         {
-          "line": 171,
+          "line": 180,
           "title": "`${width} px: las pestañas van en una fila que se desliza y dice por dónde hay más`"
         },
         {
-          "line": 208,
+          "line": 217,
           "title": "!revisadas"
         },
         {
-          "line": 212,
+          "line": 221,
           "title": "'la foto de perfil abre la foto de perfil, la portada abre la portada, y sus botones se ven'"
         },
         {
-          "line": 250,
+          "line": 259,
           "title": "!conFoto && !sinFoto"
         },
         {
-          "line": 253,
+          "line": 262,
           "title": "'portada: el mismo diseño con y sin fotos; sin fotos, los colores de marca'"
         },
         {
-          "line": 274,
+          "line": 283,
           "title": "!conFotos && !sinFotos"
         },
         {
-          "line": 278,
+          "line": 287,
           "title": "'computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título'"
         },
         {
-          "line": 279,
+          "line": 288,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 283,
-          "title": "!href"
-        },
-        {
-          "line": 287,
-          "title": "!(await barra.count())"
+          "line": 289,
+          "title": "!canRunSeededRegression()"
         }
       ]
     },
@@ -103200,107 +103191,107 @@
       "file": "tests/e2e/portada-y-menu.spec.ts",
       "cases": [
         {
-          "line": 40,
+          "line": 60,
           "title": "\"sin sesión, la cabecera del teléfono solo lleva el logo y el menú\""
         },
         {
-          "line": 41,
+          "line": 61,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 48,
+          "line": 68,
           "title": "\"el menú se abre a pantalla completa y se cierra con la X\""
         },
         {
-          "line": 49,
+          "line": 69,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 71,
+          "line": 91,
           "title": "\"cada marca de la cinta enlaza al perfil de su negocio\""
         },
         {
-          "line": 78,
-          "title": "\"perfil que no existe: la flecha vuelve y no hay «···»\""
+          "line": 98,
+          "title": "\"perfil que no existe: se puede volver al inicio y no hay «···»\""
         },
         {
-          "line": 79,
+          "line": 99,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 89,
+          "line": 111,
           "title": "\"en la app, volver con la flecha no parpadea (cabecera, carga y barra de abajo)\""
         },
         {
-          "line": 90,
+          "line": 112,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 123,
+          "line": 145,
           "title": "\"en la app, Mensajes está en la barra de abajo y sin sesión pide entrar\""
         },
         {
-          "line": 124,
+          "line": 146,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 134,
+          "line": 158,
           "title": "\"los videos de la guía están silenciados y corren solos\""
         },
         {
-          "line": 150,
+          "line": 174,
           "title": "\"el video activo de la guía nunca queda invisible y la imagen fija va encima\""
         },
         {
-          "line": 177,
+          "line": 201,
           "title": "\"las secciones de abajo de la portada se ven al bajar\""
         },
         {
-          "line": 185,
-          "title": "\"la foto del inicio empieza bajo la cabecera y no cambia de tamaño al abrir\""
-        },
-        {
-          "line": 186,
-          "title": "!isMobileProject(test.info())"
-        },
-        {
           "line": 209,
-          "title": "\"el menú se abre y se cierra deslizando, siempre opaco\""
+          "title": "\"la foto del inicio empieza bajo la cabecera y no cambia de tamaño al abrir\""
         },
         {
           "line": 210,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 237,
+          "line": 239,
+          "title": "\"el menú se abre y se cierra deslizando, siempre opaco\""
+        },
+        {
+          "line": 240,
+          "title": "!isMobileProject(test.info())"
+        },
+        {
+          "line": 268,
           "title": "\"con el teclado abierto, la hoja de búsqueda llega justo hasta el teclado\""
         },
         {
-          "line": 238,
+          "line": 269,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 264,
+          "line": 295,
           "title": "\"los logos de la cinta están cargados desde el principio (ninguno en blanco)\""
         },
         {
-          "line": 272,
+          "line": 305,
           "title": "\"al tocar un enlace del menú no se ve el inicio entre medio: el menú se queda hasta que llega la sección\""
         },
         {
-          "line": 273,
+          "line": 306,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 299,
+          "line": 332,
           "title": "\"en la app, tocar Notificaciones nada más llegar a Proyectos la abre (2-oct-2026)\""
         },
         {
-          "line": 303,
+          "line": 336,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 304,
+          "line": 337,
           "title": "!process.env.E2E_TEST_PASSWORD"
         }
       ]
@@ -110240,39 +110231,39 @@
           "title": "\"long professional names remain readable on responsive profile headers\""
         },
         {
-          "line": 69,
+          "line": 70,
           "title": "\"verification stays beside the last word of wrapped profile names\""
         },
         {
-          "line": 70,
+          "line": 71,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 101,
+          "line": 102,
           "title": "\"reviews never freeze navigation back to results or home\""
         },
         {
-          "line": 137,
+          "line": 138,
           "title": "\"profile reviews use a compact inline form instead of an isolated modal\""
         },
         {
-          "line": 138,
+          "line": 139,
           "title": "!seed"
         },
         {
-          "line": 171,
+          "line": 188,
           "title": "\"a late profile refresh preserves the section chosen after opening reviews\""
         },
         {
-          "line": 172,
+          "line": 189,
           "title": "!seed"
         },
         {
-          "line": 199,
-          "title": "\"reviews are the second profile section and do not label review provenance\""
+          "line": 217,
+          "title": "\"reviews keep their place among the profile sections and do not label review provenance\""
         },
         {
-          "line": 222,
+          "line": 246,
           "title": "\"no puedo guardarme a mí mismo aunque pulse apenas abre\""
         }
       ]
@@ -110294,7 +110285,7 @@
       "file": "tests/e2e/profile-header-consistency.spec.ts",
       "cases": [
         {
-          "line": 27,
+          "line": 33,
           "title": "\"panel and public profile share readable identity sizes and immediately adopt the saved official name\""
         }
       ]
@@ -110386,7 +110377,7 @@
           "title": "`project fields explain that a client needs a professional (${locale})`"
         },
         {
-          "line": 20,
+          "line": 23,
           "title": "`project board keeps its section name without the explanatory subtitle (${locale})`"
         }
       ]
@@ -110571,11 +110562,11 @@
       "file": "tests/e2e/publication-access.spec.ts",
       "cases": [
         {
-          "line": 6,
-          "title": "'a client can open project publishing but cannot publish jobs or offers without a professional profile'"
+          "line": 7,
+          "title": "'a client can open project and job publishing but cannot publish offers, nor jobs as a professional, without a professional profile'"
         },
         {
-          "line": 7,
+          "line": 8,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -110584,15 +110575,15 @@
       "file": "tests/e2e/publication-refresh-runtime.spec.ts",
       "cases": [
         {
-          "line": 59,
+          "line": 61,
           "title": "\"publishing then navigating refreshes the destination even if the source already refreshed\""
         },
         {
-          "line": 71,
+          "line": 73,
           "title": "\"immediate navigation cancels the delayed refresh of the previous screen\""
         },
         {
-          "line": 81,
+          "line": 83,
           "title": "`${domain}: a mounted panel reloads on its publication event without an app restart`"
         }
       ]
@@ -110707,19 +110698,19 @@
           "title": "\"web test keeps the production navbar, WhatsApp flow and footer at both viewports\""
         },
         {
-          "line": 91,
+          "line": 98,
           "title": "\"professional registration is turquoise text for client-only accounts and hidden for providers\""
         },
         {
-          "line": 153,
+          "line": 164,
           "title": "\"every three-dot panel menu is vertical, visible and closes by Escape/outside click\""
         },
         {
-          "line": 174,
+          "line": 185,
           "title": "\"paired actions keep equal geometry and compact dialogs stay centered\""
         },
         {
-          "line": 236,
+          "line": 247,
           "title": "\"brand loading mark uses the breathing animation without remount flicker\""
         }
       ]
@@ -111042,23 +111033,23 @@
       "file": "tests/e2e/search-frame-same-boxes.spec.ts",
       "cases": [
         {
-          "line": 16,
+          "line": 18,
           "title": "\"the frame and the results share the card, the sheet and the filters button\""
         },
         {
-          "line": 34,
+          "line": 36,
           "title": "\"in the app the loading sheet and the results have the same height, from any screen\""
         },
         {
-          "line": 66,
+          "line": 68,
           "title": "`the skeleton cards and the results are the same size (${nombre})`"
         },
         {
-          "line": 99,
+          "line": 101,
           "title": "\"a search from the home shows the loading frame at once\""
         },
         {
-          "line": 110,
+          "line": 112,
           "title": "\"the small copy of an older photo, and the way back to the original\""
         }
       ]
@@ -111150,31 +111141,31 @@
       "file": "tests/e2e/search-progressive-loading.spec.ts",
       "cases": [
         {
-          "line": 29,
+          "line": 30,
           "title": "`search loads twenty near the actual list end; ${slow ? \"slow\" : \"fast\"} feedback`"
         },
         {
-          "line": 80,
+          "line": 81,
           "title": "`${native ? \"native\" : \"web\"} next twenty cards finish the full-card skeleton with their contact channel ready`"
         },
         {
-          "line": 81,
+          "line": 82,
           "title": "!canRunSeededRegression()"
-        },
-        {
-          "line": 154,
-          "title": "`first search card has its ${hasApp === \"blocked\" ? \"blocked chat\" : hasApp ? \"chat\" : \"WhatsApp\"} channel before browser lookup`"
         },
         {
           "line": 155,
+          "title": "`first search card has its ${hasApp === \"blocked\" ? \"blocked chat\" : hasApp ? \"chat\" : \"WhatsApp\"} channel before browser lookup`"
+        },
+        {
+          "line": 156,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 181,
+          "line": 182,
           "title": "\"a shared second page continues after its twenty cards\""
         },
         {
-          "line": 196,
+          "line": 197,
           "title": "\"an exhausted batch stops loading even when the displayed total is stale\""
         }
       ]
@@ -111204,79 +111195,83 @@
       "file": "tests/e2e/search-results.spec.ts",
       "cases": [
         {
-          "line": 29,
+          "line": 30,
           "title": "\"search results render professional cards with primary actions\""
         },
         {
-          "line": 45,
+          "line": 46,
           "title": "\"card keeps favorite at the outer edge without colliding with price\""
         },
         {
-          "line": 80,
+          "line": 81,
           "title": "\"mobile cards keep services above the review row and the price on the location row\""
         },
         {
-          "line": 127,
+          "line": 128,
           "title": "\"mobile experience sort shows experience metric on result cards\""
         },
         {
-          "line": 138,
+          "line": 139,
           "title": "\"long mobile service labels stay readable instead of showing two truncated chips\""
         },
         {
-          "line": 180,
+          "line": 181,
           "title": "\"a new search without reloading drops the cards the previous search had loaded\""
         },
         {
-          "line": 195,
+          "line": 196,
           "title": "cargadas === 0"
         },
         {
-          "line": 210,
+          "line": 213,
           "title": "\"search query can navigate from the header to filtered results\""
         },
         {
-          "line": 229,
+          "line": 232,
           "title": "\"mobile no-results state uses the full-width search sheet layout\""
         },
         {
-          "line": 249,
+          "line": 252,
           "title": "\"location search suggests Costa Rica provinces and cantons\""
         },
         {
-          "line": 299,
+          "line": 302,
           "title": "\"filters expose the current search controls and retired controls stay gone\""
         },
         {
-          "line": 326,
-          "title": "\"completed searches keep the selected service and location in the mobile search header\""
-        },
-        {
-          "line": 340,
-          "title": "\"mobile search uses spare width for the full province before shortening location\""
-        },
-        {
-          "line": 341,
-          "title": "!isMobileProject(testInfo)"
-        },
-        {
-          "line": 342,
-          "title": "await directoryEnabled(page.request)"
-        },
-        {
-          "line": 365,
-          "title": "\"nationwide video consultations survive a different physical location filter\""
-        },
-        {
-          "line": 366,
+          "line": 303,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 387,
+          "line": 341,
+          "title": "\"completed searches keep the selected service and location in the mobile search header\""
+        },
+        {
+          "line": 355,
+          "title": "\"mobile search uses spare width for the full province before shortening location\""
+        },
+        {
+          "line": 356,
+          "title": "!isMobileProject(testInfo)"
+        },
+        {
+          "line": 357,
+          "title": "await directoryEnabled(page.request)"
+        },
+        {
+          "line": 380,
+          "title": "\"nationwide video consultations survive a different physical location filter\""
+        },
+        {
+          "line": 381,
+          "title": "!canRunSeededRegression()"
+        },
+        {
+          "line": 402,
           "title": "\"whole-province coverage survives canton and resolved-address searches\""
         },
         {
-          "line": 388,
+          "line": 403,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -111779,7 +111774,7 @@
           "title": "\"@seeded la fila de pestañas no cambia después de cargar\""
         },
         {
-          "line": 30,
+          "line": 31,
           "title": "\"@seeded la foto de perfil no se esconde para volver a aparecer\""
         }
       ]
@@ -111909,11 +111904,11 @@
           "title": "\"Safari uses native opening metadata without the competing bottom store redirect\""
         },
         {
-          "line": 82,
+          "line": 84,
           "title": "`iPhone ${browserToken} uses only our translated notice`"
         },
         {
-          "line": 83,
+          "line": 85,
           "title": "test.info().project.name!=='webkit-mobile'"
         }
       ]
@@ -112539,7 +112534,7 @@
       "cases": [
         {
           "line": 4,
-          "title": "\"native home shows nearby professionals even if scroll observers never fire\""
+          "title": "\"native home shows its last section even if scroll observers never fire\""
         }
       ]
     }

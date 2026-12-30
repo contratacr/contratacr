@@ -7288,3 +7288,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Después de una corrida, en test no queda ninguna cuenta `uso-real-…`, y la búsqueda de profesionales no muestra "Disposable Regression".
 - [ ] En producción, la mañana siguiente a cada noche: la tabla de `encender-en-produccion-por-noches.md`, sección 4.
 - [ ] Noche 1, en un teléfono: categorías de la portada; un negocio con reseñas y sus órdenes; votar y quitar el voto; con otra cuenta, ese voto no sale como propio.
+
+### Batería completa: fallas viejas (2026-12-30)
+
+- [ ] iPhone, Safari: con una página abierta durante una publicación, tocar "Iniciar sesión". Si falta un archivo, la página se recupera y el ingreso queda activo.
+- [ ] Teléfono, con el directorio encendido: abrir un perfil desde "Ver reseñas". La pestaña marcada es "Reseñas", no "Casos de éxito".
+- [ ] Teléfono: el final de un perfil cuya última sección es CV deja 90 px vacíos sobre los botones; la regla es de 16 a 40. Pendiente de decidir.
