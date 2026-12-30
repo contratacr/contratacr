@@ -201,6 +201,8 @@ const NUMERO=/\b(?:numero|telefono|whatsapp|phone number|number)\b/,CAMBIA=/\b(?
 /** Questions about one's own account and requests that the search must not read as a need. */
 /** «Hágame una factura»: here quotes are made, not electronic invoices. Who gives them, or a program that makes them, is something else. */
 const HACER_FACTURA=/^(?:(?:hola|buenas|please|por favor|me|puede|puedo|podria|can you|can i|could you|help me|ayudeme a|quiero|quisiera|necesito|ocupo|i need to|i want to|need to) )*(?:hacer(?:le|me)?|haga(?:me|le)?|haz(?:me)?|crear|cree(?:me)?|generar|genere(?:me)?|emitir|emita|enviar(?:le)?|mandar(?:le)?|make|create|write|generate|issue|send|do)(?: me)? (?:una? |otra |la |el |an? |the |my )?(?:factura|recibo|invoice|receipt)(?: electronica)?\b|^(?:(?:necesito|ocupo|quiero|i need|i want|need) )?(?:una? |an? )?(?:factura|recibo|invoice|receipt)(?: electronica)?(?: (?:para|a|for) (?:un |una |mi |mis |el |a |my |the )?(?:client\w*|inquilin\w*|tenants?|customers?|trabajo|work|job|servicio))?$/;
+/** With its lines and prices the first model has what it takes to write it (round 124); without it, quotes are what is made here. */
+export const facturaConMontos=(text:string):boolean=>pideFactura(text)&&/\d.*\b(?:a|at|por|for|mas|plus|y|and|cada|each)\b.*\d/.test(fold(text));
 export const pideFactura=(text:string)=>{const t=fold(text);return HACER_FACTURA.test(t)&&!/\b(?:quien|alguien|contador\w*|accountant|software|programa|sistema|proforma|luz|agua|telefono|contratacr|perdi\w*|lost)\b/.test(t);};
 export function temaDeCuenta(text:string):'telefono'|'cedula'|'sin_respuesta'|'salario_minimo'|'cuenta_correo'|'cuenta_clave'|'hacer_factura'|null{
  const t=fold(text);

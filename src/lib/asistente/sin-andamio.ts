@@ -13,10 +13,12 @@ const ARMELO=/[\s,.;]+(?:(?:y|and) )?(?:ya )?(?:[aá]rmel[oa]|[aá]rmemel[oa]|ar
 const SOLO_PARTE=new RegExp(`^\\W*(?:de )?(${PARTE})\\s*:\\s*(?=\\S)`,'i'),APUNTE=/^\W*(?:(?:y|ah|despu[eé]s|luego|tambi[eé]n)[\s,]+)*(?:le pone|ap[uú]nte(?:me|le)?|an[oó]te(?:me|le)?) que\s+(?=\S)/i,EL_NOMBRE=/^\W*(?:primero )?(?:(?:el|mi) )?nombre\s*:\s*(?=\p{Lu})/iu;
 /** «Para mi cv: fui guarda…»: what follows the colon is theirs, not part of the asking. */
 const PARA_EL_PAPEL=/^(\W*(?:(?:para|en) (?:mi |el )?(?:cv|curr[ií]culum|hoja de vida)|(?:for )?(?:my )?(?:resume|cv)))(?: help)?\s*:\s*(?=\S)/i;
+/** «Cv largo por favor. Luis…» (round 124): how they want it is not a fact. */
+const COMO_LO_QUIERE=/^\W*(?:(?:quiero|ocupo|necesito|i need|i want) )?(?:(?:un|una|mi|a|my) )?(?:cv|curr[ií]culum|hoja de vida|resume) (?:largo|larga|complet[oa]|cort[oa]|sencill[oa]|long|short|simple|full)?(?:[ ,]*(?:por favor|porfa|please))?\s*[.:;]\s*(?=\S)/i;
 const nombre=(p:string):Dictado['parte']=>/^(?:estudio|educa|educat|stud)/i.test(p)?'estudios':/^experi/i.test(p)?'experiencia':'habilidades';
 export function sinAndamio(x:string):Dictado{
  if(/^\W*(?:(?:ok|okay|listo|bueno|ya|as[ií](?: nom[aá]s| no m[aá]s)?)[\s,]+)*(?:[aá]rm(?:e|a)(?:me)?l[oa]|j[uú]nte(?:me)?l[oa](?: todo)?|haga el documento)(?: ya| as[ií]| porfa| por favor)?\W*$/i.test(x))return {texto:'hágalo'};
  if(/^\W*nada m[aá]s,? con eso\W*$/i.test(x))return {texto:'con eso'};
- const z=x.replace(PARA_EL_PAPEL,'$1. ').replace(EL_NOMBRE,'me llamo '),/* Both look at every place of the text: only when their word is in it. */w=(/primer|first|para empezar|to start/i.test(z)?z.replace(ORDINAL,''):z).replace(APUNTE,''),y=/rmel|rmemel|arm[ea] |j[uú]nte|haga el documento/i.test(w)?w.replace(ARMELO,', hágalo'):w,m=EN_PARTE.exec(y)??IN_PART.exec(y)??SOLO_PARTE.exec(y);
+ const z=x.replace(COMO_LO_QUIERE,'').replace(PARA_EL_PAPEL,'$1. ').replace(EL_NOMBRE,'me llamo '),/* Both look at every place of the text: only when their word is in it. */w=(/primer|first|para empezar|to start/i.test(z)?z.replace(ORDINAL,''):z).replace(APUNTE,''),y=/rmel|rmemel|arm[ea] |j[uú]nte|haga el documento/i.test(w)?w.replace(ARMELO,', hágalo'):w,m=EN_PARTE.exec(y)??IN_PART.exec(y)??SOLO_PARTE.exec(y);
  return m?{texto:y.slice(m[0].length),parte:nombre(m[1]!)}:{texto:y};
 }
