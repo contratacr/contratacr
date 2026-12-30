@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test, { after, before } from "node:test";
 import { cliente, de, fijo, modulo, motor, NADIE, SITIO, uid } from "./_motor.mjs";
 import { ANA, corre, deArea, EVA, grabado, LUIS, NOMBRES_DE_AREAS } from "./_llamadas.mjs";
-import { cortes, cupos, listas } from "./_riesgo.mjs";
+import { cortes, cupos, listas, preguntas } from "./_riesgo.mjs";
 import { siembra } from "./_siembra.mjs";
 
 const AREAS = ["motor", ...NOMBRES_DE_AREAS], postgres = (area) => JSON.parse(readFileSync(grabado(area), "utf8"));
@@ -29,6 +29,7 @@ for (const area of AREAS) test(`${area}: a mistake on purpose is noticed`, async
 test("two people at once: 200 rounds over a quota, and nobody goes over it", { timeout: 300_000 }, async () => {
   const d = cliente(m, SITIO, { suelto: true }); assert.equal((await cupos(d, 200)).length, 200);
   for (const x of await listas(d, 5)) assert.deepEqual(x, [3, 50, ["PT409", "sí"], [2, 2]]);
+  for (const x of await preguntas(d, 5, () => m.datos.prepare("update datos_dir_questions set created_at='2020-01-01T00:00:00+00:00'").run())) assert.deepEqual(x, [2, ["published", "published"], 3, 2, 2]);
   // Without the check of what was read, it does happen: the rounds are a real race.
   const other = await abre({ cambios: [["decidir.ts", "for(const l of this.leidas)", "for(const l of [] as Leida[])"]] }); try { await assert.rejects(cupos(cliente(other, SITIO, { suelto: true }), 60)); } finally { await other.stop(); }
 });

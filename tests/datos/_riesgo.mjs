@@ -56,3 +56,28 @@ export async function cortes(m, pide) {
   }
   await m.llama(null, [], { ms: 0, corte: null }); return out;
 }
+/** The caps of questions, answers and reports, with several at once, in `soda-uno`. `ayer`: leaves its questions as of two days ago, so that the 30 of a business do not stop the next round. */
+export async function preguntas(sitio, rondas, ayer) {
+  const out = [], si = (all) => { for (const a of all) if (a.error) assert.equal(a.error.code, "54000", JSON.stringify(a.error)); return all.filter((a) => !a.error).length; }, mete = async (t, rows) => assert.equal((await sitio.from(t).insert(rows)).error, null), varias = (n, f) => Promise.all(Array.from({ length: n }, (_, k) => f(k)));
+  for (let i = 0; i < rondas; i++) {
+    const id = (n) => uid((60_000 + i) * 1000 + n), quien = id(0), yo = id(1), ask = (who, n) => sitio.rpc("dir_question_ask", { p_actor: who, p_input: { actionId: id(500 + n), questionId: id(n), slug: "soda-uno", body: `¿Tienen esto ${n}?`, authorName: "Persona" } });
+    const q = (n, who) => ({ id: id(n), place_id: uid(101), author_id: who, author_name_snapshot: "Persona", body: `Pregunta ${n}` });
+    // Three of five; the same request twice at once; three answers to one question; eighteen of twenty reports.
+    await mete("dir_questions", [10, 11, 12].map((n) => q(n, quien))); const cinco = si(await varias(5, (k) => ask(quien, 20 + k))), doble = await varias(2, () => ask(id(2), 30));
+    const tres = si(await varias(5, (k) => sitio.rpc("dir_answer_post", { p_actor: yo, p_member: null, p_input: { actionId: id(600 + k), answerId: id(40 + k), questionId: id(10), body: "Sí", authorName: "Persona" } })));
+    await mete("dir_qa_flags", Array.from({ length: 18 }, (_, n) => ({ id: id(100 + n), target_kind: "question", target_id: id(200 + n), reporter_id: yo, reason: "fake" })));
+    const veinte = si(await varias(3, (k) => sitio.rpc("dir_qa_flag_create", { p_actor: yo, p_input: { flagId: id(150 + k), targetKind: "question", targetId: id(10 + k), reason: "spam" } })));
+    await ayer(); await mete("dir_questions", Array.from({ length: 28 }, (_, n) => q(300 + n, id(700 + n)))); const lugar = si(await varias(4, (k) => ask(id(800 + k), 50 + k))); await ayer();
+    out.push([cinco, doble.map((x) => x.error?.code ?? x.data.status), tres, veinte, lugar]);
+  }
+  return out;
+}
+/** What is left of a person who asked, answered (as anybody and as a business) and reported. `borra`: deletes the account. */
+export const cuenta = async (sitio, borra) => {
+  const yo = uid(70_001), otra = uid(70_002), id = (n) => uid(70_100 + n), ok = (r) => assert.equal(r.error, null), ask = (who, n) => sitio.rpc("dir_question_ask", { p_actor: who, p_input: { actionId: id(50 + n), questionId: id(n), slug: "soda-uno", body: `¿Tienen esto ${n}?`, authorName: who === yo ? "Persona Real" : "Vecina" } }).then(ok);
+  await ask(yo, 1); await ask(otra, 2); const r = (n, mas) => ({ id: id(n), question_id: id(2), author_id: yo, author_name_snapshot: "Persona Real", is_owner: false, body: "Yo digo que sí", ...mas });
+  ok(await sitio.from("dir_answers").insert([r(11, {}), r(12, { is_owner: true }), r(13, { is_owner: true, author_name_snapshot: "Otro nombre" }), r(14, { author_id: otra, member_id: yo, is_owner: true })]));
+  ok(await sitio.rpc("dir_qa_flag_create", { p_actor: yo, p_input: { flagId: id(21), targetKind: "question", targetId: id(2), reason: "other", message: "Esa persona es mi vecina" } })); await borra(yo);
+  const [q, a, f] = await Promise.all([sitio.from("dir_questions").select("*").in("id", [id(1), id(2)]).order("id"), sitio.from("dir_answers").select("*").eq("question_id", id(2)).order("id"), sitio.from("dir_qa_flags").select("*").eq("id", id(21))]); for (const x of [q, a, f]) ok(x);
+  return [q.data, a.data, f.data].map((l) => l.map(({ created_at: _, ...x }) => { void _; return x; }));
+};

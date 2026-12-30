@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { cliente, motor, NADIE, SITIO, uid } from "../../tests/datos/_motor.mjs";
 import { ANA } from "../../tests/datos/_llamadas.mjs";
-import { cortes, cupos, listas } from "../../tests/datos/_riesgo.mjs";
+import { cortes, cuenta, cupos, listas, preguntas } from "../../tests/datos/_riesgo.mjs";
 import { siembra } from "../../tests/datos/_siembra.mjs";
 import { CLIENTES, enciende, SERVICIO, sql, URL_REST } from "./_base.mjs";
 
@@ -19,14 +19,23 @@ try {
   // The same request twice at once: Postgres looks for the receipt before its lock, and the second one may be told to reload; here both get the answer.
   for (const x of lb) assert.deepEqual(x[3], [2, 2]); di("tope de 50 listas con candado por persona: igual en los dos", JSON.stringify(la[0]));
 
-  // From here both areas are of D1, and closed in Postgres, as the trip leaves them.
-  const suelto = sql("select string_agg(tgrelid::regclass||tgname||tgenabled::text,' ' order by tgrelid::regclass::text,tgname) from pg_trigger where not tgisinternal"); for (const p_area of ['prueba', 'listas']) assert.equal((await pg.rpc('datos_cerrar', { p_area, p_cerrada: true })).error, null);
+  const ya = "2020-01-01T00:00:00+00:00", pa = await preguntas(pg, 5, () => sql(`set session_replication_role=replica;update dir_questions set created_at='${ya}'`)), pb = await preguntas(d1, 20, () => m.datos.prepare("update datos_dir_questions set created_at=?1").bind(ya).run());
+  // In Postgres only the caps of questions and answers of a person have a lock: reports and the 30 of a business may go over with several at once, and the same request twice may be told to reload. Here none.
+  for (const [cinco, doble, tres] of pa) { assert.deepEqual([cinco, tres], [2, 3]); assert.ok(doble.includes("published")); } for (const x of pb) assert.deepEqual(x, [2, ["published", "published"], 3, 2, 2]); di("topes de preguntas, respuestas y denuncias, varias a la vez", `D1 exacto; Postgres deja pasar ${pa.map((x) => x[3])} denuncias de 2 y ${pa.map((x) => x[4])} preguntas del negocio de 2`);
+  // An account that is deleted: the same is left of it.
+  const alta = () => sql(`set session_replication_role=replica;insert into auth.users(id,email) values('${uid(70_001)}','p@ensayo.invalid') on conflict do nothing;insert into profiles(id,full_name,email) values('${uid(70_001)}','Persona Real','p@ensayo.invalid')`), baja = () => sql(`delete from profiles where id='${uid(70_001)}'`);
+  alta(); const ca = await cuenta(pg, baja); alta(); const cb = await cuenta(d1, (p) => m.claro("olvida", [p]).catch((e) => { if (!/does not have the last/.test(e.message)) throw e; })); assert.deepEqual(cb, ca); assert.ok(!JSON.stringify(cb).includes("Real")); di("borrar una cuenta: queda lo mismo en los dos");
+
+  // From here the areas are of D1, and closed in Postgres, as the trip leaves them.
+  const suelto = sql("select string_agg(tgrelid::regclass||tgname||tgenabled::text,' ' order by tgrelid::regclass::text,tgname) from pg_trigger where not tgisinternal"); for (const p_area of ['prueba', 'listas', 'preguntas']) assert.equal((await pg.rpc('datos_cerrar', { p_area, p_cerrada: true })).error, null);
   // a) The mirror: what D1 has goes to Postgres, and nothing runs there.
-  sql("set session_replication_role=replica;delete from zz_hija;delete from zz_padre;delete from zz_ruido;delete from area_sync_log;delete from dir_place_actions;delete from dir_saved_list_changes;delete from dir_saved_list_items;delete from dir_saved_lists");
+  sql("insert into area_sync_state(area,read_at) select a,now() from unnest(array['resenas','ficha','preguntas','listas','guardados','moderacion','colas']) a on conflict(area) do update set read_at=excluded.read_at;set session_replication_role=replica;delete from zz_hija;delete from zz_padre;delete from zz_ruido;delete from area_sync_log;delete from dir_answers;delete from dir_questions;delete from dir_qa_flags;delete from dir_place_actions;delete from dir_saved_list_changes;delete from dir_saved_list_items;delete from dir_saved_lists");
   for (let i = 0; i < 100; i++) { await m.claro("minuto"); if (!(await m.filas("select count(*) n from datos_espejo"))[0].n) break; }
-  const igual = async () => { for (const t of ["zz_padre", "zz_hija", "dir_saved_lists", "dir_saved_list_items", "dir_saved_list_changes"]) { const of = async (c) => { const all = []; for (let i = 0; ; i += 1000) { const { data, error } = await c.from(t).select("*").order(t === "dir_saved_list_items" ? "place_id" : "id").range(i, i + 999); assert.equal(error, null); all.push(...data); if (data.length < 1000) return all; } }; const [x, y] = [await of(pg), await of(d1)]; assert.deepEqual(y, x, t); di(`espejo de ${t}`, `${x.length} filas iguales`); } };
-  await igual(); assert.equal(ruido(), 0); assert.equal(sql("select count(*) from area_sync_log"), "0"); di("el espejo no disparó ningún trigger ni aviso de copia");
+  const igual = async () => { for (const t of ["zz_padre", "zz_hija", "dir_saved_lists", "dir_saved_list_items", "dir_saved_list_changes", "dir_questions", "dir_answers", "dir_qa_flags"]) { const of = async (c) => { const all = []; for (let i = 0; ; i += 1000) { const { data, error } = await c.from(t).select("*").order(t === "dir_saved_list_items" ? "place_id" : "id").range(i, i + 999); assert.equal(error, null); all.push(...data); if (data.length < 1000) return all; } }; const [x, y] = [await of(pg), await of(d1)]; assert.deepEqual(y, x, t); di(`espejo de ${t}`, `${x.length} filas iguales`); } };
+  await igual(); assert.equal(ruido(), 0); const avisadas = sql("select string_agg(distinct tbl,',' order by tbl) from area_sync_log"); assert.equal(avisadas, "dir_answers,dir_questions"); di("el espejo no disparó ningún trigger; solo avisa a las copias que siguen, las de preguntas");
   await d1.from("zz_padre").insert({ id: uid(77), owner_id: ANA, nombre: "x" }); await d1.from("zz_padre").update({ nombre: "y" }).eq("id", uid(77)); await d1.from("zz_padre").delete().eq("id", uid(10_000)); await m.claro("minuto"); await igual(); assert.equal(ruido(), 0);
+  // And with the tables closed, Supabase deletes the account by itself.
+  baja(); assert.equal(sql(`select count(*) from profiles where id='${uid(70_001)}'`), "0"); di("con las tablas cerradas, la cuenta se borra en Supabase");
   const anon = cliente(m, NADIE); assert.deepEqual((await anon.from("zz_padre").select("id")).data, []); assert.equal((await CLIENTES().ana.rpc("datos_espejo", { p_filas: [] })).error.code, "42501"); di("nadie más que el sitio puede llamar al espejo");
 
   // c) Cut between the encrypted base and the other one.
@@ -40,6 +49,6 @@ try {
   await m.estado("prueba", "yendo"); base.puerta.corta = true; await m.claro("minuto"); assert.equal((await estado()).estado, "yendo"); base.puerta.corta = false;
   let n = 0; while ((await estado()).estado === "yendo" && n++ < 20) { await m.claro("minuto", [], { ms: 20_000 * (n + 1) }); if (n === 1) { const w = await pg.from("zz_padre").insert({ id: uid(79), owner_id: ANA }); assert.deepEqual([w.status, w.error.code, w.error.hint], [503, "PT503", "datos_cerrada"]); } } assert.equal((await estado()).estado, "d1", JSON.stringify(await estado()));
   await igual(); const h = await d1.from("zz_hija").insert({ padre_id: uid(77), texto: "después" }).select("id").single(); assert.ok(h.data.id > next.data.id); di("ida con Supabase cortada a la mitad y alguien que escribía por fuera", `${n} minutos`);
-  await m.claro("minuto"); for (const p_area of ["prueba", "listas"]) await pg.rpc("datos_cerrar", { p_area, p_cerrada: false }); assert.equal(sql("select string_agg(tgrelid::regclass||tgname||tgenabled::text,' ' order by tgrelid::regclass::text,tgname) from pg_trigger where not tgisinternal"), suelto); di("los triggers quedaron exactamente como estaban");
+  await m.claro("minuto"); for (const p_area of ["prueba", "listas", "preguntas"]) await pg.rpc("datos_cerrar", { p_area, p_cerrada: false }); assert.equal(sql("select string_agg(tgrelid::regclass||tgname||tgenabled::text,' ' order by tgrelid::regclass::text,tgname) from pg_trigger where not tgisinternal"), suelto); di("los triggers quedaron exactamente como estaban");
   console.log("\nlas tres pasan");
 } finally { await m?.stop(); base.cierra(); }

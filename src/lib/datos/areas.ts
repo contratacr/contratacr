@@ -3,6 +3,7 @@
 export type Clase='lee'|'escribe';
 export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Record<string,Clase>>}>={
  listas:{tablas:['dir_saved_lists','dir_saved_list_items','dir_saved_list_changes'],funciones:{dir_saved_list_mutate:'escribe',dir_saved_lists_mine:'lee',dir_saved_list_public:'lee'}},
+ preguntas:{tablas:['dir_questions','dir_answers','dir_qa_flags'],funciones:{dir_question_ask:'escribe',dir_answer_post:'escribe',dir_qa_flag_create:'escribe',dir_admin_qa_moderate:'escribe',dir_place_questions_public:'lee',dir_admin_qa_queue:'lee'}},
 };
 /** What follows `/rest/v1/`: its area and whether it writes. Null: Supabase. */
 export function areaDe(ruta:string,metodo:string):{area:string;escribe:boolean}|null{

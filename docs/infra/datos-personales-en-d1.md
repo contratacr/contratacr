@@ -167,6 +167,11 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_numeros` | — | — | `tabla` |
 | `datos_dir_saved_lists` | — | `name` | — |
 | `datos_dir_place_actions` | — | `input` | — |
+| `datos_dir_questions` | `author_name_snapshot` `body` | `moderation_reason` | `status` |
+| `datos_dir_answers` | `author_name_snapshot` `body` | `moderation_reason` | `status` |
+| `datos_dir_qa_flags` | — | — | `target_kind` `reason` `message` `status` |
+| `datos_dir_place_actions_preguntas` | — | `input` | `result` |
+| `datos_dir_moderation_log_preguntas` | — | `reason` | `kind` `decision` `before` `after` |
 
 Las tablas `datos_…` son del motor (`puerta-de-datos.md`). Lo que un área declara en `selladas` está en la base cifrada: aquí solo queda una referencia al azar, y en `_h` la marca de un código al azar. `cuerpo` de `datos_avisos` también es una referencia. `datos_apartadas` guarda las filas que Supabase no aceptó al regresar un área, con lo cifrado como referencia; se borran a mano o al borrar la cuenta.
 

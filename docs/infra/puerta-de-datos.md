@@ -227,6 +227,12 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 | reservas y espera | por revisar | Contacto de clientes: cifrado |
 | anuncios | por revisar | Contacto de interesados: cifrado |
 
+**`preguntas`, completa y apagada** (988 y `0080`): 118 llamadas, 0 distintas. En D1 los topes son exactos; en Postgres, varias denuncias a la vez, o varias preguntas al mismo negocio, pueden pasarse. Antes de pasarla:
+
+- `QUESTIONS_D1_WRITE=0`, y esperar a que `pending_writes` no tenga nada de `preguntas`. Después `QUESTIONS_D1_READ=0`.
+- `QUESTIONS_D1_SYNC=1` se queda: las colas del equipo leen esa copia, y el espejo la sigue avisando.
+- Entre preguntar quién administra y guardar queda un instante: a quien le quitan el negocio justo entonces le puede quedar una respuesta como negocio. Se cierra cuando `negocios` esté en D1.
+
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 
 ### Encender `listas` en test

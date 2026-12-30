@@ -7351,3 +7351,6 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con `listas` en `d1`: crear, agregar, compartir, abrir el enlace sin sesión y borrar. Con dos pestañas, la segunda dice que recargue.
 - [ ] Regresar a `base`: las listas siguen iguales y se pueden cambiar.
 - [ ] Borrar una cuenta de prueba que tenga una lista compartida: el enlace deja de abrir.
+- [ ] Con `preguntas` en `d1`: preguntar en un negocio, responder como otra persona y como el negocio, denunciar, y esconder y devolver desde administración. Se ve de inmediato en la ficha.
+- [ ] Sexta pregunta del día con la misma cuenta: sale el aviso del tope, igual que hoy.
+- [ ] Borrar una cuenta que preguntó y respondió: lo suyo queda escondido y sin nombre; lo que respondió como negocio sigue, con el nombre del negocio.

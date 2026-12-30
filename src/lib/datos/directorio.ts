@@ -9,8 +9,12 @@ import {canonica,intentaUuid} from './valores';
 export const DIA=86_400_000;
 export const pone=(...cols:string[])=>Object.fromEntries(cols.map(c=>[c,(x:{ahora:string})=>x.ahora]));
 const nunca=()=>new Falla('23514','Directory history, receipts and provenance are immutable');
+/** A json as Postgres writes it: a space after each colon and comma, and its keys by length and then by their bytes. */
+const bytes=new TextEncoder();
+const porBytes=(a:Uint8Array,b:Uint8Array)=>{if(a.length!==b.length)return a.length-b.length;const i=a.findIndex((x,k)=>x!==b[k]);return i<0?0:a[i]!-b[i]!;};
+const enTexto=(v:unknown):string=>Array.isArray(v)?`[${v.map(enTexto).join(', ')}]`:typeof v==='object'&&v!==null?`{${Object.entries(v).map(([k,x])=>({k,x,b:bytes.encode(k)})).sort((x,y)=>porBytes(x.b,y.b)).map(({k,x})=>`${JSON.stringify(k)}: ${enTexto(x)}`).join(', ')}}`:JSON.stringify(v);
 /** `->>` */
-export const texto=(o:Fila,k:string):string|null=>o[k]==null?null:typeof o[k]==='object'?JSON.stringify(o[k]):String(o[k]);
+export const texto=(o:Fila,k:string):string|null=>o[k]==null?null:typeof o[k]==='object'?enTexto(o[k]):String(o[k]);
 /** btrim(): only spaces. */
 export const corta=(s:string)=>s.replace(/^ +| +$/g,'');
 /** btrim(regexp_replace(…,'\s+',' ','g')) */
