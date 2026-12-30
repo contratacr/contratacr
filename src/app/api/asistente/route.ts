@@ -57,6 +57,7 @@ import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqu
 import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFlujo,sinLista} from '@/lib/asistente/memoria';
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
 import {conPreguntarAntes,esDeTienda,siLoTienen} from '@/lib/asistente/donde-consigo';
+import {noEsCierto} from '@/lib/asistente/no-es-cierto';
 import {cartaDeCobro,cartaDeReferencia,renuncia,llenarHueco,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo,constancia,datoSinpe,papelFalso} from '@/lib/asistente/recado-y-carta';
 import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
@@ -638,6 +639,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo){
    const humo=humoDeTomacorriente(String(raw.text??''),{antes:anteriores,dichos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),l:locale});
    if(humo){console.log('[asistente] propose',JSON.stringify({path:'peligro',abre:'humo'}));return Response.json({replies:[{kind:'answer',text:humo}],group:'general'},{headers});}
+  }
+  // A paper with something they themselves say is not true is not written, form open or not (no-es-cierto.ts, round 134).
+  if(contexto==='publico'&&!riesgoDe(String(raw.text??''),anteriores)){
+   const no=noEsCierto(String(raw.text??''),anteriores,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale);
+   if(no){dicho.sigue=true;dicho.completa=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'no_es_cierto'}));return Response.json({replies:[{kind:'answer',text:no}],group:'general'},{headers});}
   }
   // What the rules and the model answered badly and cannot wait (sin-esperar.ts, round 101). Fixed texts.
   if(contexto==='publico'&&!enFlujo){
