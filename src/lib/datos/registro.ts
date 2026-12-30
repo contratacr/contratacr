@@ -1,9 +1,12 @@
 import {copias} from './copias';
+import {curriculum} from './curriculum';
 import {listas} from './listas';
+import {rondas} from './rondas';
+import {seguimientos} from './seguimientos';
 import type {Area,Funcion,Tabla} from './tipos';
 
 // The areas that the engine knows. Being here moves nothing: datos_areas says where each one is. Only the Worker of the engine loads this file.
-export const REGISTRO:readonly Area[]=[listas];
+export const REGISTRO:readonly Area[]=[listas,curriculum,seguimientos,rondas];
 const tablas=new Map<string,{area:string|null;t:Tabla}>();
 for(const t of copias)tablas.set(t.nombre,{area:null,t});
 for(const a of REGISTRO)for(const t of a.tablas){if(tablas.has(t.nombre))throw new Error(`datos: ${t.nombre} twice`);tablas.set(t.nombre,{area:a.nombre,t});}

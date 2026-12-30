@@ -897,11 +897,10 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
       const publico = await createPublicClient();
       const [archivo, delPanel] = await Promise.all([
         publico.from("professional_cv_files").select("professional_id").eq("professional_id", pro.id).eq("visible", true).maybeSingle(),
-        // Un CV del panel elegido como público (20-nov-2026); sin la función
-        // (antes de la migración 291) simplemente no cuenta.
-        publico.rpc("has_public_cv_document", { p_professional: pro.id }),
+        // Un CV del panel elegido como público (20-nov-2026). Solo si lo hay: lo que dice nunca sale de aquí.
+        pro.profileId ? createAdminClient().from("cv_documents").select("id").eq("user_id", pro.profileId).eq("publico", true).eq("tipo", "cv").maybeSingle() : null,
       ]);
-      return (!archivo.error && !!archivo.data) || (!delPanel.error && delPanel.data === true);
+      return (!archivo.error && !!archivo.data) || (!!delPanel && !delPanel.error && !!delPanel.data);
     } catch { return false; }
   })();
   const [fila, contactEmail, hasCvFile] = await Promise.all([filaEnVivo, correo, archivoCv]);

@@ -170,6 +170,9 @@
   "tabla account_deletion_requests update": {
    "src/lib/account-deletion/process.ts": 1
   },
+  "tabla por variable delete": {
+   "src/lib/account-deletion/ficha.ts": 1
+  },
   "tabla por variable update": {
    "src/app/api/admin/users/[id]/datos/route.ts": 1
   },

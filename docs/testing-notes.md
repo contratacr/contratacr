@@ -5,6 +5,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Currículum, contactos y reglas de publicaciones por la puerta de datos (2026-12-30)
+
+Apagado: se guarda en Supabase hasta pasar cada área (`docs/infra/puerta-de-datos-publicaciones.md`). La ficha pública ya pregunta de otra forma si hay un currículum del panel.
+
+- [ ] En el perfil público de un profesional con un currículum del panel elegido como público, sale el botón de su currículum y abre. Al quitarlo, el botón desaparece.
+- [ ] En "Mi currículum": crear, corregir, elegir como público, cambiar por otro y borrar.
+- [ ] Al guardar el documento número 21 se dice que llegó al máximo.
+- [ ] Al postularse, lo escrito sigue ahí al volver a abrir la página.
+- [ ] Después de contactar a un profesional, la pregunta de si lo contrató sale una vez y se puede contestar.
+
 ## Decisiones del equipo en el directorio, y el menú de Administración (2026-12-30)
 
 Guardar primero está apagado hasta encender `TEAM_D1_WRITE` (`docs/infra/equipo-primero-d1.md`). Lo demás se ve desde ya.
