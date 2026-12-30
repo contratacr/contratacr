@@ -66,11 +66,12 @@ test('Pro navigation: standard panel plus everyday destinations, optional tools 
   await expect(page.locator('[data-private-estimates-workspace]')).toBeVisible();await expect(page.getByRole('button',{name:'Nueva cotización',exact:true}).first()).toBeEnabled();
   await proSpaceBack(page);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);await proOpenFromHome(page,'Productos y servicios');await page.locator('[data-catalog-frequent-services]').click();await expect(page).toHaveURL(/tab=pro_estimates&plantillaServicios=1/);const frequentServices=page.getByRole('dialog',{name:'Servicios frecuentes',exact:true});await expect(frequentServices).toBeVisible();await expect(frequentServices.getByRole('button',{name:'Nuevo servicio frecuente',exact:true})).toBeEnabled();await frequentServices.getByRole('button',{name:'Cerrar',exact:true}).click();await expect(frequentServices).toHaveCount(0);
   // Mobile section headers omit the bell. Desktop retains the authenticated
-  // global navbar bell, matching main's lg:flex NotificationBell contract.
+  // global navbar bell, matching main's lg:flex NotificationBell contract. The sections of the business have their own frame,
+  // without that navbar (2026-12-29).
   const sectionBellCount=(page.viewportSize()?.width??0)>=1024?1:0;
   const bell=page.getByRole('banner').getByRole('button',{name:'Notificaciones',exact:true});
   for(const [tab,title] of [['received_requests','Solicitudes'],['sent_projects','Solicitudes'],['jobs','Empleos'],['offers','Promociones'],['pro_agenda','Citas'],['pro_clients','Clientes'],['pro_quotes','Cotizaciones'],['pro_inventory','Productos y servicios'],['pro_expenses','Gastos'],['pro_payments','Pagos'],['pro_billing','Cobros']]){
-   await gotoOK(page,'/es/dashboard/profesional?tab='+tab);await expect(sectionTitle(title)).toBeVisible();await expect(bell).toHaveCount(sectionBellCount);
+   await gotoOK(page,'/es/dashboard/profesional?tab='+tab);await expect(sectionTitle(title)).toBeVisible();await expect(bell).toHaveCount(tab.startsWith('pro_')&&tab!=='pro_quotes'?0:sectionBellCount);
    const primaryLabels:Record<string,string>={pro_agenda:'Nueva cita',pro_clients:'Nuevo cliente',pro_inventory:'Nuevo producto o servicio',pro_quotes:'Nueva cotización',pro_expenses:'Nuevo gasto',pro_billing:'Nuevo cobro'};
    if(primaryLabels[tab])await expect(page.getByRole('button',{name:primaryLabels[tab],exact:true})).toBeEnabled();
    if(tab==='pro_clients')await expect(page.getByRole('heading',{name:'Cliente que se conserva',exact:true})).toBeVisible();
