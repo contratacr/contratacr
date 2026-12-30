@@ -35,7 +35,7 @@ import {cobraMasDeNoche,pideColgar} from '@/lib/asistente/del-pedido';
 import {IGUAL,comoLeDecia,elegirRespuesta,enVezDeRepetir,esDelTrabajo,preguntaDelTrabajo,esFlojo,esVerificada,porRegla,reglaDeMas,textoVerificado,vieneAlCaso} from '@/lib/asistente/elegir-respuesta';
 import {cuentaAlgo,esPregunta} from '@/lib/asistente/es-pregunta';
 import {VERIFICADAS} from '@/lib/asistente/respuestas-verificadas';
-import {conCantidadCorregida,deLaCasa,ivaSoloEnLaObra,loQueQueda,notaEscolar} from '@/lib/asistente/de-la-casa';
+import {deLaCasa,notaEscolar} from '@/lib/asistente/de-la-casa';
 import {noEsDelUso,pareceDelUso,pideQueDecir,usoDeLaApp} from '@/lib/asistente/uso-de-la-app';
 import {DE_MI_NEGOCIO_PRO,elegirPantalla,esDelPerfil,esPantalla,pantallaPorRegla,siguePantalla,textoDePantalla} from '@/lib/asistente/pantallas-de-la-app';
 import {conOtraCantidad,conSusPalabras,esOtraCuenta,loContado,PIDE_MENSAJE,pidioIncluir} from '@/lib/asistente/dato-del-trabajo';
@@ -58,7 +58,6 @@ import {busquedaDe,conBusqueda,esBusqueda,fichaDeEnlace,memoriaDe,memoriaDelFluj
 import {conSalida,masOpciones,opciones} from '@/lib/asistente/salida';
 import {conPreguntarAntes,esDeTienda,siLoTienen} from '@/lib/asistente/donde-consigo';
 import {cartaDeCobro,cartaDeReferencia,renuncia,llenarHueco,preguntaEnIngles,recadoEnEspanol,recadoEnIngles,recibo,constancia,datoSinpe,papelFalso} from '@/lib/asistente/recado-y-carta';
-import {compararOfertas,NO_SOLO_PRECIO} from '@/lib/asistente/comparar-ofertas';
 import {mejorTema,pideEmpleos,toca,tocaRespuesta} from '@/lib/asistente/toca';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
 import {aviso as avisoDePide,loQuePide,puestoSolo,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
@@ -70,37 +69,25 @@ import {parteDelPedido,pideGrua,pideTraslado} from '@/lib/asistente/del-pedido';
 import {leerEstado,yaLoHizo} from '@/lib/asistente/ya-lo-hizo';
 import {QUE_TRABAJO,manoDeObra,sinSeparar} from '@/lib/asistente/mano-de-obra';
 import {datoDelTrabajo} from '@/lib/asistente/dato-del-trabajo';
-import {areaDe,avisoDeCaro,cuentaDe,deLaCotizacionAjena,delDocumento,documentoAbierto,esDelDocumento,hayConstancia,leParecioCaro,quiereCobrar} from '@/lib/asistente/documento-y-montos';
+import {areaDe,avisoDeCaro,deLaCotizacionAjena,delDocumento,documentoAbierto,esDelDocumento,hayConstancia,leParecioCaro,quiereCobrar} from '@/lib/asistente/documento-y-montos';
 import {preguntaConcreta,respuestaConcreta} from '@/lib/asistente/pregunta-concreta';
 import {otraFrase} from '@/lib/asistente/sin-precio';
 import {conLoBienEscrito} from '@/lib/asistente/faltas';
 import {COMO_SUBO_FOTOS,sigueElRegistro,asuntoDe,esDudaDelDocumento,dudaDelUso} from '@/lib/asistente/dudas-del-uso';
-import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {tieneSuCaso,delCaso} from '@/lib/asistente/del-caso';
 import {ABIERTO,docDe,esDeAsunto,porAsunto,preguntaAlgo} from '@/lib/asistente/por-asunto';
-import {cuentaCorrida} from '@/lib/asistente/cuenta-corrida';
-import {conPorcentajes,conRegalo,SOLO_IVA,conAclaraciones,cuentaDeLaCharla,montoAMedias,montosQueFaltan,NO_SE_SUMA,preguntaPorLaParte} from '@/lib/asistente/cuenta-de-la-charla';
-import {deLaMismaCuenta,noEsCuenta} from '@/lib/asistente/no-es-cuenta';
 import {pideDe,type Pide} from '@/lib/asistente/documento-por-partes';
-import {abreSolo,cuentaEntre,delAdelanto,delHilo,documentoHablado,loDadoContraLoPactado,saldoDeLaCharla,masDelRecado,papelParaQuien,type DelHilo} from '@/lib/asistente/del-hilo';
+import {abreSolo,delHilo,documentoHablado,masDelRecado,papelParaQuien,type DelHilo} from '@/lib/asistente/del-hilo';
 import {esMensajeEscrito,esTextoDeDocumento,mensajeParaAlguien,textoDeDocumento} from '@/lib/asistente/texto-para-copiar';
-import {conExtras,conMoneda,cuentaClara,entreVarios,faltaMoneda,MONEDAS,parteDe,deLaCuentaDicha,libroDelChat,PREGUNTA_MONEDA,vueltoDe,type DelChat} from '@/lib/asistente/cuentas-claras';
 import {deLaPersona,enHerida,solasDeHerida} from '@/lib/asistente/herida';
 import {afinar,avisoSolo,soloBusca,conHumo,conZona,enPeligro,noEsPeligro,oficioDe,peligroDicho,TODOS,sinOficio as soloAviso,solasDePeligro,peligroDe,yaHerido,type Peligro} from '@/lib/asistente/peligro';
-import {casoDeCotizacion,sinLoQuePoneElCliente} from '@/lib/asistente/casos-de-cotizacion';
-import {comoLoDijo,loQueVaGratis} from '@/lib/asistente/como-lo-dijo';
-import {conCambiosDeIdea,conDobleCambio} from '@/lib/asistente/cambia-de-idea';
-import {conRebajaAcordada,conRebajaResuelta,rebajaPedida} from '@/lib/asistente/rebaja';
-import {PIDE_CUENTA,abreElDocumento,anotaEnCurso,avisoDeRebaja,vuelveALaCotizacion,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,completarCortado,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
-import {DE_VARIOS,numerosDeLaCuenta,RESULTADO,cifraLeida,comprobarLectura,daUnTotal,hacerComparacion,hacerCuenta,leerCuenta,pideLoQueFalta,SIN_TOTAL,valeLeerla} from '@/lib/asistente/cuenta-leida';
-import {aColones} from '@/lib/asistente/a-colones';
+import {abreElDocumento,anotaEnCurso,cuentaLoSuyo,documentoEnCurso,LO_SUYO,LO_SUYO_MAS,trozoDe,sigueElDocumentoEnCurso,completarCortado,type Doc,type RespuestaEnCurso} from '@/lib/asistente/documento-en-curso';
 import {pedidoAparte} from '@/lib/asistente/pedido-aparte';
 import {comoCantidad,noMeLaDan,ponerFecha,productoSolo,sinElPapel,volverA} from '@/lib/asistente/volver-al-papel';
-import {cuentaMixta} from '@/lib/asistente/cuenta-mixta';
-import {cuentaExacta,otroTotal,trae} from '@/lib/asistente/cuenta-exacta';
-import {cifrasDe,esDeLaCuenta,daUnaSuma,sinExplicar} from '@/lib/asistente/total-explicado';
+import {abreCuenta,cobroDe,dePlata,esDePlata,siNoSeEntendio,montoAjeno,sinMonto} from '@/lib/asistente/cuenta-o-herramienta';
+import {cuentaSimple} from '@/lib/asistente/cuenta-simple';
 import {cvEnOrden} from '@/lib/asistente/cv-en-orden';
-import {loSabido,sumaSeguida} from '@/lib/asistente/lo-sabido';
+import {loSabido} from '@/lib/asistente/lo-sabido';
 import {sinOficioPrestado} from '@/lib/asistente/oficio-prestado';
 import {pideSubirNivel,sinFormulaCruda,sinSubirNivel} from '@/lib/asistente/nivel-dicho';
 import {permiso} from '@/lib/asistente/permisos';
@@ -108,37 +95,28 @@ import {arancel,requisitos} from '@/lib/asistente/arancel';
 import {contratoDeAlquiler,textoFinal,pideDecirle,decirEscrito,DE_OTRO_TEMA,escritoDe,escritoSinModelo,esOtroEscrito,mensajeCorto,nombraPapel,pideCifra,pideMensaje,valeLeerEscrito} from '@/lib/asistente/otra-carta';
 import {aTiempo,PLAZO_MS} from '@/lib/asistente/a-tiempo';
 import {avisoSinPoner,conLoDeAntes,esDeAntes,sinPoner,textoDado} from '@/lib/asistente/lo-ultimo';
-import {conPrecioNuevo,decirDictada,leerContada,leerDictada} from '@/lib/asistente/cotizacion-dictada';
 import {cuidadosDe,respuestaCuidada} from '@/lib/asistente/cuidado';
 import {preguntaDelSitio} from '@/lib/asistente/pregunta-del-sitio';
 import {sueldoPorDia} from '@/lib/asistente/sueldo-por-dia';
 import {sinEsperar,solasSinEsperar} from '@/lib/asistente/sin-esperar';
 import {aparatoQuemado,avisoPara,avisoSeguro,conNoMezcle,reparaAparato} from '@/lib/asistente/aviso-seguro';
 import {noEspere} from '@/lib/asistente/no-espere';
-import {cuantasUnidades} from '@/lib/asistente/cuantas-unidades';
-import {comoSuma,entraYSale,FALTA_DE_GANANCIA,gananciaOReparto} from '@/lib/asistente/ganancia-y-reparto';
 import {aceptaEscribir,casoCon,mensajeDelCaso} from '@/lib/asistente/caso';
 import {yaLoTiene,casoPorReglas,cuentaSuCaso,type Caso,leerConsulta,soloApunta,valeConsulta,type Consulta} from '@/lib/asistente/consulta';
 import {loQueNoSe,respuestaGeneral,type General} from '@/lib/asistente/respuestas-generales';
 import {pideElPapel} from '@/lib/asistente/sin-cupo';
 import {pasa,quienEs,saca,termino} from '@/lib/asistente/conserva-lo-dicho';
 import {completarDocumento,conSuEncabezado,decirDocumento,deEsteTurno,esDocLeido,leerDocumento,pideElTexto,type DelDocumento} from '@/lib/asistente/documento-leido';
-import {deUnaParte} from '@/lib/asistente/cuenta-de-una-parte';
 import {CUPO_POR_MINUTO,delModelo,modeloPrimero,sinNegarLaLista,type TurnoDeCharla} from '@/lib/asistente/modelo-primero';
-import {repartoConMedias} from '@/lib/asistente/reparto-medias';
 import {cotizaElMismo,esDespido,loQueLeDeben} from '@/lib/asistente/lo-delicado';
 import {danoDeMueble,esMensaje,quienLoRepara} from '@/lib/asistente/nada-se-pierde';
 import {derechoLaboral,esLaboral,mandaAUnaOficina,pideAbogado} from '@/lib/asistente/laboral';
 import {aLaVista,AHORA_NO,frenteALoDicho,loYaDicho} from '@/lib/asistente/sin-cupo';
 import {sinLetrasAjenas} from '@/lib/asistente/letras-ajenas';
 import {noTodavia} from '@/lib/asistente/antes-de-volver';
-import {repartoDesigual} from '@/lib/asistente/reparto-desigual';
 import {preguntaConHilo} from '@/lib/asistente/pregunta-con-hilo';
 import {olorDeDesague} from '@/lib/asistente/olor-de-desague';
-import {cuentaEnElTexto} from '@/lib/asistente/cuenta-en-el-texto';
 import {PREGUNTA_SI_BUSCA,TEXTO_QUIZAS,quizasPeligro} from '@/lib/asistente/quizas-peligro';
-import {conCambiosPuestos} from '@/lib/asistente/dato-corregido';
-import {cuentaCorta} from '@/lib/asistente/cuentas-cortas';
 import {humoDeTomacorriente,sinDesviar} from '@/lib/asistente/sin-desviar';
 import {loNuevo,sigoCon,sigueLoAbierto} from '@/lib/asistente/sigue-lo-abierto';
 import {VARIOS,avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
@@ -293,7 +271,7 @@ const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|
 /** A letter or a statement, with its greeting: no list under it. */
 const ES_UN_PAPEL=/(?:^|\n)\s*["“]?(?:Estimad[oa]|Dear |To whom|A quien corresponda|(?:INVOICE|RECEIPT|FACTURA|RECIBO)\s*\n)/;
 const PAPEL_PARA=/^(?:(?:una?|la|ocupo|necesito|quiero|i need|write|a|the) )*(?:carta de )?(?:(?:recomendacion|referencia|constancia|recommendation|reference)(?: letter)? (?:para|for) (?:una?|la|el|mi|my|our|a|an|the) |(?:constancia|comprobante|proof|statement|letter) (?:de que|that|saying|stating) )/;
-type Dicho={/** Their messages, with each part that was asked again in its place (cuenta-de-la-charla.ts). */cuenta?:ReturnType<typeof conAclaraciones>;/** The chat that came is longer than what was sent. */cortado?:boolean;/** A model read the sum, and it was compared there. */leida?:boolean;/** The first model answered, and it was checked there. */delPrimero?:true;/** The first model was for this message and it did not answer: the chat, to not go against it (sin-cupo.ts). */sinPrimero?:TurnoDeCharla[];/** Its fixed text says it all (sin-esperar.ts): no warning on top. */completa?:boolean;/** A fixed answer that says to go now (no-espere.ts). */urgente?:boolean;/** A fixed warning that goes before what they asked for (aviso-seguro.ts). */seguro?:string;/** A message to fill in, when nothing better comes for somebody who has to write to another person. */corto?:string;/** They asked for a result of their numbers. */pideTotal?:boolean;/** Which document's tool was opened after each message of `todo`. */abrio?:readonly (Doc|null)[];/** What was asked before each message of `todo`, and before this one. */pidio?:readonly (Pide|null)[];/** Answered from what was open (sigue-lo-abierto.ts): nothing more general takes its place. */sigue?:boolean;/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean;/** A danger that no rule knew, read by the model in the question it was already asked. */peligro?:Peligro|null;/** The chat as it goes, only when there is no form open. */turnos?:{role:'user'|'assistant';content:string}[];profesional?:boolean;sesion?:boolean;/** All they wrote in this chat, not only the last messages. */todo?:string[];/** The reading of the sum was not sure: its figure, or null when the numbers are not of one sum (cuenta-leida.ts). */cifra?:string|null;/** No model said which letter it is: this goes in the place of the tool of cover letters, and of nothing else (otra-carta.ts). */sinCarta?:string|null;/** The model was already asked which document it is. */leyoCarta?:boolean;/** A model was asked about the sum. */leyo?:boolean};
+type Dicho={/** The last thing the assistant said. */ultima?:string;/** An amount in this answer is of a verified source: a fee, a law. */fuente?:boolean;/** The first model answered, and it was checked there. */delPrimero?:true;/** The first model was for this message and it did not answer: the chat, to not go against it (sin-cupo.ts). */sinPrimero?:TurnoDeCharla[];/** Its fixed text says it all (sin-esperar.ts): no warning on top. */completa?:boolean;/** A fixed answer that says to go now (no-espere.ts). */urgente?:boolean;/** A fixed warning that goes before what they asked for (aviso-seguro.ts). */seguro?:string;/** A message to fill in, when nothing better comes for somebody who has to write to another person. */corto?:string;/** Which document's tool was opened after each message of `todo`. */abrio?:readonly (Doc|null)[];/** What was asked before each message of `todo`, and before this one. */pidio?:readonly (Pide|null)[];/** Answered from what was open (sigue-lo-abierto.ts): nothing more general takes its place. */sigue?:boolean;/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean;/** A danger that no rule knew, read by the model in the question it was already asked. */peligro?:Peligro|null;/** The chat as it goes, only when there is no form open. */turnos?:{role:'user'|'assistant';content:string}[];profesional?:boolean;sesion?:boolean;/** All they wrote in this chat, not only the last messages. */todo?:string[];/** No model said which letter it is: this goes in the place of the tool of cover letters, and of nothing else (otra-carta.ts). */sinCarta?:string|null;/** The model was already asked which document it is. */leyoCarta?:boolean};
 /** Today as a letter says it, in both languages, so that «el 30» has its month. */
 const enPalabras=(fecha:string)=>(['es','en'] as const).map(l=>new Date(`${fecha}T12:00:00Z`).toLocaleDateString(l==='es'?'es-CR':'en-US',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})).join(', ');
 /** A text to copy, and under it what the last message said and it does not have (lo-ultimo.ts). */
@@ -357,14 +335,6 @@ async function conSuDocumento(r:Response,dicho:Dicho):Promise<Response>{
  const [ruta,ir]=PESTANA[doc],resto={kind:x.kind,...(x.busqueda?{busqueda:x.busqueda}:{}),...(x.followUps&&!perdido?{followUps:x.followUps}:{})};
  return Response.json({...cuerpo,replies:[...cuerpo.replies!.slice(0,-1),{...resto,text:perdido?copia('noEntendiDocumento'):x.text,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir[l]}]},{headers});
 }
-/** What the amounts of the quote add up to; null if one of them has no sure place, or something else changes the total. */
-function totalDicho(todo0:readonly string[],l:'es'|'en'):string|null{
- const todo=sinLoQuePoneElCliente(todo0);
- /* Something that goes free is not in the sum for sure, unless it is only a gift with no price. */if(conRegalo([...conCambiosDeIdea(todo).xs,'']).some(x=>/\b(?:gratis|por cuenta (?:mia|nuestra)|cortesia|sin costo|se l[oa]s? regalo|no (?:se )?l[eoa]s? (?:la )?cobro|waive\w*|on me|on the house|for free|free of charge|no charge)\b/.test(fold(x))))return null;
- const c=cuentaDeLaCharla([...conPorcentajes(conRebajaAcordada(todo,l)),l==='es'?'cuánto es el total':'how much is the total'],l,false);
- /* With a percent off, what is left is the total. */const menos=c&&'texto' in c?/(?:Con [\d,]+ % menos|With [\d.]+% off) \([^)]*\): ([₡$][\d.,]*\d)\.$/.exec(c.texto)?.[1]:null;if(menos)return menos;
- return c&&'texto' in c&&!/(?:% menos|% off|Con la rebaja|With the discount)/.test(c.texto)&&/[+×]/.test(c.texto)&&(c.texto.match(/=/g)??[]).length===1?c.suma:null;
-}
 /** An answer that took one word of what they were telling: a list, the menu, «in which province?», the same button again. */
 /** Only «I did not understand»: what is said of a list, or of what was noted, is an answer. */
 const NO_LEYO=/^(?:No le entend[ií]|Empecemos por algo sencillo|I did not quite (?:get|understand)|Let us start simple|Todav[ií]a no (?:encontr[eé]|identifiqu[eé])|I have not identified|I found no)/;
@@ -392,30 +362,12 @@ async function conEnCurso(r:Response,dicho:Dicho,tarde=false):Promise<Response>{
  const c=await r.json() as {replies?:AsistenteReply[]},x=c.replies?.[0],igual=()=>Response.json(c,{headers});
  if(!x||x.kind==='confirm'||x.kind==='draft'||!('text' in x)||x.text?.includes('9-1-1')&&!/No doy consejos m[eé]dicos|I do not give medical advice/.test(x.text))return igual();
  /* «Ando buscando brete y ocupo el currículum»: both were answered. */if(k.abre&&c.replies!.length>1)return igual();
- /* «Cuánto me tiene que dar en total», when it cannot be added up: that is the answer. */const cuentan=PIDE_CUENTA.test(fold(dicho.texto))||/^(?:y |and |entonces |so )*(?:cuanto|how much)\b/.test(fold(dicho.texto));if(cuentan&&/^(?:No se lo puedo sumar|I cannot add)/.test(x.text))return igual();
  const lista=esLista(x),ficha=textosDeFicha(l).some(f=>x.text!.startsWith(f))||/^(?:Las cotizaciones para sus clientes|Quotes for your clients)/.test(x.text),primera=!dicho.todo?.length,antes=primera?null:documentoEnCurso((dicho.todo??[]).slice(0,-1),dicho.todo!.at(-1)!,l,dicho.abrio,dicho.pidio?.slice(0,-1));
- /* «Cuido adultos mayores» is one more fact: the advice for another matter does not take it. */const dato=!!antes&&!cuentan&&(k.datos.length>antes.datos.length||k.dudas.length>antes.dudas.length&&/^(?:No se lo puedo|I cannot add)/.test(x.text))&&!esPregunta(dicho.texto)&&/^(?:Eso cuenta como experiencia|That counts as experience|Siga en este orden|Go on in this order|Ponga solo el a[nñ]o|Put only the year|No se lo puedo sumar con seguridad: alg|I cannot add it up safely: some)/.test(x.text);
- /* Another matter in the middle of the quote: its answer, and back to what was told, which is still there (round 82). */
- if(k.doc==='cotizacion'&&antes?.datos.length&&!lista&&!SIN_LEER.test(x.text)&&x.kind==='answer'){
-  const vuelve=k.dudas.length>antes.dudas.length&&rebajaPedida(dicho.texto)?avisoDeRebaja(k,l):esPregunta(dicho.texto)&&k.datos.length===antes.datos.length&&!/=|[₡$]\d|(?:cotizaci[oó]n sigue|quote is still|escríbalo|write it)/.test(x.text)?vuelveALaCotizacion(k,l):'';
-  if(vuelve&&!x.text.includes(vuelve)){const {opciones:_,...y}=x as typeof x&{opciones?:unknown};void _;return Response.json({...c,replies:[{...y,text:`${x.text}\n${vuelve}`,href:x.href??`${prefijoDeIdioma(l)}${PESTANA.cotizacion[0]}`,ctaLabel:x.href?x.ctaLabel:PESTANA.cotizacion[1][l]}]},{headers});}
- }
+ /* «Cuido adultos mayores» is one more fact: the advice for another matter does not take it. */const dato=!!antes&&k.datos.length>antes.datos.length&&!esPregunta(dicho.texto)&&/^(?:Eso cuenta como experiencia|That counts as experience|Siga en este orden|Go on in this order|Ponga solo el a[nñ]o|Put only the year)/.test(x.text);
  if(!lista&&!SIN_LEER.test(x.text)&&!(ficha&&antes&&!esPregunta(dicho.texto))&&!dato)return igual();
  /* «Plomero en Heredia», right after the button: that is what they are looking for. */if(lista&&x.kind==='answer'&&!antes?.datos.length&&/^\s*\p{L}+(?: \p{L}+)? (?:en|in) \p{Lu}\p{L}+(?: \p{L}+)?\s*$/u.test(dicho.texto))return igual();
  const d=anotaEnCurso(k,dicho.texto,{antes,dichos:dicho.turnos.filter(t=>t.role==='assistant').map(t=>t.content),l});if(!d||/* A failure that came after the first look: what they told is noted all the same. */(d.caso==='curso_nose')!==tarde&&!(tarde&&k.doc==='cv'&&/^(?:No pude responder|I could not answer)/.test(x.text))||d.caso==='curso_nose'&&'busqueda' in x&&!!x.busqueda&&x.kind==='answer')return igual();
  console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:d.caso}));return enCursoAReply(d,l);
-}
-/** The messages of the sum that is open, also the ones that are out of the last 8: back while they speak of amounts, with two others in between at most. */
-function deEstaCuenta<T extends {role:string;content:string}>(todo:readonly T[],ultimos:readonly T[]):readonly T[]{
- let i=todo.length-ultimos.length,vacios=0,desde=i;if(i<=0)return ultimos;
- for(i--;i>=0&&vacios<=2;i--){const h=todo[i]!;if(h.role!=='user')continue;const ns=numerosDichos(h.content);if(ns.some(n=>n.monto||n.valores[0]!>=100||/%|por ?ciento|percent|[$₡]|\b(?:dollars?|d[oó]lares|usd|bucks|colones|each|cada un[oa])\b/i.test(h.content))){vacios=0;desde=i;}else if(!ns.length)vacios++;}
- return todo.slice(desde);
-}
-/** Only what cannot be read another way: «plus 25 for parts», «they already gave me 50», «10 % de descuento», «it is in dollars». «La mano de obra es 110» may take the place of another amount: it is not added here. */
-function sigueLaCuenta(x:string):boolean{
- const t=fold(x).replace(/['’]/g,'').replace(/[.,!]+$/,'').trim();if(t.split(/\s+/).length>11||esPregunta(x)||/\b(?:no|not|mejor|perdon|sorry|actually|digo|wait|son|eran?|cobraba|busco|necesito|i need|si|if)\b/.test(t.replace(/^(?:ya|already) /,'')))return false;
- const n=numerosDichos(x).length;
- return n===1&&/^(?:y|and|mas|plus|also|tambien|ademas|agreg\w+|add|sum\w+) .*\b(?:de|por|for|en|del?)\b/.test(t)||n===1&&/\b(?:ya|already|adelant\w*|anticipo|deposit\w*|up front|sena|abono)\b/.test(t)&&/\b(?:me|they|he|she|client[ea]?|customer|le)\b.*\b(?:dio|dieron|pag\w+|gave|paid|deposit\w*|adelant\w*|abon\w*)\b/.test(t)||n===1&&/(?:%|por ?ciento|percent)/.test(t)&&/\b(?:descuento|rebaj\w*|discount|off|menos|baj(?:e|ar|arle|o)|lower)\b/.test(t)||!n&&/\b(?:en|in|son) (?:dolares|dollars|usd|bucks)\b/.test(t);
 }
 async function conVerificada(req:Request,r:Response,dicho:Dicho):Promise<Response>{
  const turnos=dicho.turnos,texto=dicho.texto.trim();
@@ -491,7 +443,7 @@ function oficioDelCatalogo(oficio:string,l:'es'|'en'):string{
 }
 const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|want|a|an|un|una|algun|looking for|el|the) )*(?:tecnicos?|reparador|technicians?|repair(?:man| guy| person)|tech)(?: (?:por favor|please|en|in|urgente?) ?.*)?$/;
 export async function POST(req:Request){
- const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await conCuentaExacta(await conDondeConsigo(await conLoYaDicho(await enUrgencia(await conSuDocumento(await conEnCurso(await conDocumento(await conOpciones(await conSentido(await conEnCurso(await conVerificada(req,await conCuentaSegura(req,atendida,dicho),dicho),dicho),dicho),dicho),dicho),dicho,true),dicho),dicho),dicho),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
+ const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await conMontosSuyos(await conDondeConsigo(await conLoYaDicho(await enUrgencia(await conSuDocumento(await conEnCurso(await conDocumento(await conOpciones(await conSentido(await conEnCurso(await conVerificada(req,await conCartaSegura(req,atendida,dicho),dicho),dicho),dicho),dicho),dicho),dicho,true),dicho),dicho),dicho),dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,deRegla=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null,riesgo=deRegla??dicho.peligro??null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
  const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',solo=!!riesgo&&(TODOS as readonly string[]).includes(riesgo)?avisoSolo(riesgo as Peligro,dicho.texto,dicho.locale,!deRegla):null,grave=!!solo,aviso=riesgo?solo??conHumo(avisoPara(riesgo,dicho.texto,dicho.locale),dicho.texto,dicho.locale):temaFijo(dicho.texto)==='emergencia'?(dicho.texto?enHerida(dicho.texto,{antes:dicho.antes,dichos:[],peligro:t=>!!peligroDe(t),certera:()=>false,l:dicho.locale})?.texto:null)??fija:'';
  /* It already says to go now: «take it today» on top would say less. */if(dicho.urgente&&(dicho.completa||!riesgo||/^animal/.test(riesgo)))return r;
@@ -504,45 +456,19 @@ export async function POST(req:Request){
  const cuerpo=await r.json() as {replies?:AsistenteReply[]};
  return Response.json({...cuerpo,replies:[{kind:'answer',text:aviso},...(cuerpo.replies??[]).filter(x=>x.kind!=='answer'||x.text!==fija&&x.text!==aviso)]},{headers});
 }
-/** The whole account read again (cuenta-exacta.ts, round 128): an answer with another total does not go out, whoever wrote it. */
-async function conCuentaExacta(r:Response,dicho:Dicho):Promise<Response>{
- if(!r.ok||!dicho.publico||!dicho.turnos||dicho.urgente||dicho.seguro||dicho.peligro||dicho.leida||flujosDelChat())return r;
- const l=dicho.locale,/* The beginning may be out of what was sent: then nothing is said. */aclaro=!!dicho.cuenta?.aclaro,suyos=aclaro?dicho.cuenta!.dichos:dicho.cuenta?.dichos.slice(0,-1)??dicho.antes,ahora=aclaro?l==='es'?'cuánto es el total':'how much is the total':dicho.texto,leida=dicho.cortado?null:cuentaExacta(ahora,suyos,l),k=leida&&sinExplicar(ahora,suyos,leida.texto,l)?null:leida;
- /* The discount the client asks for, right after the account: it is not agreed yet (round 82). */
- if(!k&&!dicho.delPrimero&&rebajaPedida(dicho.texto)&&/(?:con los montos que me dio|with the amounts you gave me):\n•/.test(dicho.turnos.at(-1)?.content??'')){const e=documentoEnCurso(dicho.todo??[],dicho.texto,l,dicho.abrio,dicho.pidio);if(e?.doc==='cotizacion')return Response.json({replies:[{kind:'answer',text:avisoDeRebaja(e,l)}],group:'general'},{headers});}
- if(riesgoDe(dicho.texto,dicho.antes))return r;if(!k)return conTotalExplicado(r,dicho,ahora,suyos);
+/** The last look (round 130): an amount that they did not say, and that is not of the short list of sums, is not shown. Only what the model or a text of theirs
+ *  brings: a price of the guide, a fee or a law has its source. */
+async function conMontosSuyos(r:Response,dicho:Dicho):Promise<Response>{
+ if(!r.ok||!dicho.publico||dicho.urgente||flujosDelChat())return r;
  const c=await r.json() as {replies?:AsistenteReply[]},x=c.replies?.[0],t=x&&'text' in x?x.text??'':'',igual=()=>Response.json(c,{headers});
- if(!x||x.kind==='confirm'||x.kind==='draft'||t.includes('9-1-1')||/* The example of that notice has amounts of its own. */!SIN_SUMA.test(t)&&trae(t,k))return igual();
- /* A summary, or a change that was noted, with another total: only that is put right. */if(!dicho.delPrimero&&/^(?:Todav[ií]a no|Not yet|Listo, lo cambi|Done, I changed)/.test(t))return Response.json({...c,replies:[{...x,text:t.replace(/\bTotal: [₡$]?[\d.,]*\d/,()=>k.total)},...c.replies!.slice(1)]},{headers});
- /* It already asks which currency, with its buttons. */if(k.texto.endsWith('?')&&/moneda|currency/i.test(t))return igual();
- /* Opening the tool is the whole answer (solo_guia.test.mjs), unless they ask how much it is. */if(abreElDocumento(t)==='cotizacion'&&k.pide!=='total')return igual();
- const otro=otroTotal(t,k)||/* Its amounts are of the account, and something is left out. */daUnaSuma(t)&&!!sinExplicar(ahora,suyos,t,l);/* Some price that was told, and no sum: nothing to say. */if(!otro&&!k.suya&&!SIN_SUMA.test(t))return igual();
- const nada=!dicho.delPrimero&&k.pide!=='texto'&&(esLista(x)||SIN_LEER.test(t)||SIN_CUENTA.test(t)||x.kind==='question'||c.replies!.some(esLista));
- if(!otro&&!nada&&k.pide!=='total'){
-  /* A quote that is being told: the change is noted as before, with what it adds up to. */if(dicho.delPrimero||!k.cambia||!k.va||!/^(?:Va en |It goes in |El cliente es |The client is )/.test(t))return igual();
-  return Response.json({...c,replies:[{...x,text:conLaSuma(t,k.va)},...c.replies!.slice(1)]},{headers});
- }
- if(dicho.delPrimero&&!otro)return igual();
- console.log('[asistente] propose',JSON.stringify({path:'cuenta_exacta',primero:!!dicho.delPrimero,otro}));const [ruta,ir]=PESTANA.cotizacion,vende=/\b(?:cotiz\w*|proforma|factura|client\w*|customer|cobro|le cobr\w*|i charge|quote|estimate|invoice)\b/.test(fold([...(dicho.todo??[]),dicho.texto].join(' ')));
- return Response.json({replies:[{kind:'answer',text:k.texto,...(vende?{href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:ir[l]}:{followUps:masOpciones(await getTranslations({locale:l,namespace:'asistenteApi'}))})}],group:'general'},{headers});
+ if(!x||dicho.fuente||t.includes('9-1-1'))return igual();
+ /* Money that nobody understood: how to do it, and not «no le entendí». */{const y=NO_LEYO.test(t)||SIN_LEER.test(t)?siNoSeEntendio(dicho.texto,{antes:dicho.todo??dicho.antes,ultima:dicho.ultima??'',l:dicho.locale}):null;if(y)return Response.json({replies:[conCotizaciones(y,dicho.locale)],group:'general'},{headers});}
+ if(!dicho.delPrimero&&!dicho.leyoCarta&&!dicho.sigue)return igual();
+ const suyos=[...(dicho.todo??dicho.antes),dicho.texto],ajeno=montoAjeno(t,suyos,cuentaSimple(dicho.texto,dicho.locale)?.resultados);if(ajeno===null)return igual();
+ console.log('[asistente] propose',JSON.stringify({path:'monto_ajeno',primero:!!dicho.delPrimero}));
+ return Response.json({replies:[conCotizaciones(sinMonto(dicho.locale),dicho.locale)],group:'general'},{headers});
 }
-/** No reading of the whole account: a total stands only if every number and every change of theirs has its place in it (total-explicado.ts). If not, that piece is asked. */
-async function conTotalExplicado(r:Response,dicho:Dicho,ahora:string,suyos:readonly string[]):Promise<Response>{
- const c=await r.json() as {replies?:AsistenteReply[]},x=c.replies?.[0],t=x&&'text' in x?x.text??'':'',l=dicho.locale,igual=()=>Response.json(c,{headers});if(!x||x.kind==='confirm'||x.kind==='draft'||t.includes('9-1-1'))return igual();
- const suma=daUnaSuma(t),/* The sum that was on the screen, when what they say now was not understood. */previa=suma||!(esLista(x)||SIN_LEER.test(t)||NO_PUDO.test(t)||x.kind==='question'&&!documentoEnCurso(dicho.todo??[],dicho.texto,l,dicho.abrio,dicho.pidio))?'':dicho.turnos?.findLast(h=>h.role==='assistant')?.content??'';
- if(!suma&&!daUnaSuma(previa))return igual();
- const vista=dicho.turnos?.findLast(h=>h.role==='assistant')?.content??'',/* The same result, said again with no operations. */repite=suma&&!/\d/.test(ahora)&&!/[×+÷]/.test(t)&&daUnaSuma(vista)&&cifrasDe(t).every(v=>cifrasDe(vista).includes(v)),falta=sinExplicar(ahora,suyos,suma?repite?`${vista}\n${t}`:t:previa,l);if(!falta||!suma&&(!dicho.texto.includes(falta)||!esDeLaCuenta(falta)||/* Another question, or something else they look for. */NO_ES_LA_CUENTA.test(fold(dicho.texto))&&!/\b(?:cuant[oa]s?|how much|total|whats? (?:left|the total))\b/.test(fold(dicho.texto))||/^(?:No puedo ayudar con|Con eso no|I cannot help with)/.test(t)))return igual();
- console.log('[asistente] propose',JSON.stringify({path:'sin_explicar',suma}));
- /* What was noted stays, without that total. */if(/^(?:Todav[ií]a no|Not yet|Listo, lo cambi|Done, I changed)/.test(t))return Response.json({...c,replies:[{...x,text:t.replace(/\n- Total: [^\n]*| ?\bTotal: [₡$]?[\d.,]*\d\.?/,'')},...c.replies!.slice(1)]},{headers});
- const pregunta=preguntaPorLaParte(falta,l),otraVez=dicho.turnos?.some(h=>h.role==='assistant'&&h.content===pregunta);
- return Response.json({replies:[{kind:'answer',text:otraVez?SIN_TOTAL[l]:pregunta,followUps:otraVez?[]:[{label:NO_SE_SUMA[l],text:NO_SE_SUMA[l]}]}],group:'general'},{headers});
-}
-const NO_ES_LA_CUENTA=/\b(?:quien|donde|consigo|ocupo|busco|recomiend\w*|como le|who|where|why|which|would|looking for|what kind|normal|decent)\b/,NO_PUDO=/^(?:Ahora mismo no pude agregar|I could not add that right now)/;
-/** Before the question it ends with, that the next message answers. */
-const conLaSuma=(t:string,va:string)=>{const q=t.indexOf('?'),i=q<0?-1:t.lastIndexOf('¿',q)>=0?t.lastIndexOf('¿',q):t.lastIndexOf('. ',q)+2;return i<2?`${t}\n${va}`:`${t.slice(0,i)}${va} ${t.slice(i)}`;};
-const SIN_SUMA=/^(?:No quiero darle un total|I do not want to give you a total|No se lo puedo sumar|I cannot add it up)/;
-/** Answers to a sum that give no sum. */
-const SIN_CUENTA=/^(?:No quiero darle un total|I do not want to give you a total|No se lo puedo sumar|I cannot add it up|Las cotizaciones para sus|Quotes for your|Ahora mismo no pude|I could not add|El precio lo decide|Each one sets|No tengo un precio|I do not have a pub|Por ahora no hay|There are no|Eso sirve|That helps|Unos montos est|¿Cu[aá]nto era lo|En Cotizaciones|In Quotes|Eso se escribe|Para hacerle la cuenta me falta)/;
+const conCotizaciones=(text:string,l:'es'|'en')=>({kind:'answer' as const,text,href:`${prefijoDeIdioma(l)}${PESTANA.cotizacion[0]}`,ctaLabel:PESTANA.cotizacion[1][l]});
 async function conDondeConsigo(r:Response,dicho:Dicho):Promise<Response>{
  // «¿Dónde consigo X?» (donde-consigo.ts): nobody here knows who has it.
  if(!r.ok||!dicho.publico||dicho.urgente||dicho.seguro)return r;
@@ -559,27 +485,21 @@ async function conLoYaDicho(r:Response,dicho:Dicho):Promise<Response>{
  if(dicho.sinPrimero&&x&&!dicho.urgente&&!dicho.seguro){
   const t='text' in x?x.text??'':'',como=frenteALoDicho(dicho.sinPrimero,t,NO_LEYO.test(t)||SIN_LEER.test(t)||esLista(x)),no=AHORA_NO[dicho.locale];
   if(como!=='sigue')console.log('[asistente] propose',JSON.stringify({path:'sin_primero',como}));
-  if(como!=='sigue')return Response.json({replies:[{kind:'answer',text:como==='otra_cifra'?SIN_TOTAL[dicho.locale]:no.texto,...(como==='perdida'?{followUps:[{label:no.otra,text:dicho.sinPrimero.at(-1)!.content}]}:{})}],group:'general'},{headers});
+  if(como!=='sigue')return Response.json({replies:[{kind:'answer',text:como==='otra_cifra'?sinMonto(dicho.locale):no.texto,...(como==='perdida'?{followUps:[{label:no.otra,text:dicho.sinPrimero.at(-1)!.content}]}:{})}],group:'general'},{headers});
  }
  return Response.json({...c,...(replies?{replies}:{})},{headers});
 }
-/** The reading of the sum was not sure (cuenta-leida.ts): a total of the rules stands only if it is the same figure. */
-async function conCuentaSegura(req:Request,r:Response,dicho:Dicho):Promise<Response>{
- if(!r.ok||!dicho.publico&&dicho.cifra===undefined&&!dicho.sinCarta&&!dicho.corto)return r;
+async function conCartaSegura(req:Request,r:Response,dicho:Dicho):Promise<Response>{
+ if(!r.ok||!dicho.publico&&!dicho.sinCarta&&!dicho.corto)return r;
  const c=await r.json() as {replies?:AsistenteReply[]},x=c.replies?.[0],t=x&&'text' in x?x.text??'':'',aCarta=!!c.replies?.some(y=>'href' in y&&/tab=carta\b/.test(String(y.href??'')));
  // Before opening the tool of cover letters: is it one? Unless they said so, or it is already open.
  if(aCarta&&!dicho.leyoCarta&&process.env.ASISTENTE_OTRA_CARTA?.trim()!=='off'&&!/cover letter|carta de presentaci[oó]n/i.test([...(dicho.todo??[]),dicho.texto].join(' '))&&!dicho.abrio?.includes('carta')){
   const todo=[...(dicho.todo??[]).slice(-11),dicho.texto],run=await modeloDeFlujo(req)(),k=run?await escritoDe(todo,dicho.locale,run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null;
   if(k?.tipo==='otro'){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:decirEscrito(k,dicho.locale,!nombraPapel(todo)),followUps:masOpciones(await getTranslations({locale:dicho.locale,namespace:'asistenteApi'}))}],group:'general'},{headers});}
  }
- // The rules took a small number as thousands, and the model did not confirm it.
- if(dicho.leyo&&!dicho.sigue&&dicho.cifra===undefined&&daUnTotal(t)&&/(?:Tomé|I took) "\d{1,3}"/.test(t))dicho.cifra=null;
  if(dicho.corto&&!dicho.sigue&&x&&!t.includes('9-1-1')&&(SIN_LEER.test(t)||esLista(x)||/^(?:Con eso no puedo ayudarle|I cannot help with that)/.test(t))){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:dicho.corto,followUps:masOpciones(await getTranslations({locale:dicho.locale,namespace:'asistenteApi'}))}],group:'general'},{headers});}
  /* «Carta para el casero», alone: it is a letter, whatever the rest looks like. */if(dicho.sinCarta&&(aCarta||/^(?:(?:una?|la|mi|a|the|my) )?(?:carta|cartica|letter)\b/.test(fold(dicho.texto)))){dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:dicho.sinCarta}],group:'general'},{headers});}
- if(dicho.cifra===undefined)return Response.json(c,{headers});
- /* «So what do i owe him total», with numbers that nobody could place: a list or «I did not understand» is not the answer. */const perdido=dicho.pideTotal&&!!x&&!daUnTotal(t)&&!t.includes('9-1-1')&&(SIN_LEER.test(t)||esLista(x));
- if(!perdido&&!daUnTotal(t)||!perdido&&dicho.cifra!==null&&new RegExp(`(?<![\\d.,])${dicho.cifra.replace(/[.]/g,'\\.')}(?![\\d]|[.,]\\d)`).test(t))return Response.json(c,{headers});
- dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_sin_seguridad'}));return Response.json({replies:[{kind:'answer',text:SIN_TOTAL[dicho.locale],followUps:masOpciones(await getTranslations({locale:dicho.locale,namespace:'asistenteApi'}))}],group:'general'},{headers});
+ return Response.json(c,{headers});
 }
 async function atender(req:Request,dicho:Dicho):Promise<Response>{
  plazoDe(req);
@@ -661,38 +581,10 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   // Safety is looked at on every message, also when the limit stops the rest.
   const larga=raw.flujo||!Array.isArray(raw.charla)?limpiarHistorial(raw.history):limpiarHistorial(raw.charla,CHARLA_MAX,CHARLA_LARGO);
-  Object.assign(dicho,{cortado:larga.length>=(Array.isArray(raw.charla)?CHARLA_MAX:8),todo:larga.filter(h=>h.role==='user').map(h=>h.content),/* The tool that was opened with each of their messages: «cotización para evento», and then «180 mil las 5 horas». */abrio:larga.flatMap((h,i)=>h.role!=='user'?[]:[abreElDocumento(larga[i+1]?.role==='assistant'?larga[i+1]!.content:'')]),pidio:(ps=>[...larga.flatMap((h,i)=>h.role==='user'?[ps(i)]:[]),ps(larga.length)])((i:number)=>larga[i-1]?.role==='assistant'?pideDe(larga[i-1]!.content):null),cuenta:conAclaraciones(larga,String(raw.text??'')),cliente:!!user&&!user.isProfessional,sesion:!!user,profesional:!!user?.isProfessional,turnos:raw.flujo||raw.action==='confirm'?undefined:limpiarHistorial(raw.history),lugar:contexto==='publico'?memoriaDe(raw.lista)?.input.lugar??'':'',publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
-  /** The messages of the sum that is open, with what was asked and answered about it. */
-  function losDeLaCuenta():string[]{return conCantidadCorregida(conPrecioNuevo(comoLoDijo(conAclaraciones(deEstaCuenta(larga,limpiarHistorial(raw.history)),String(raw.text??'')).dichos)));}
-  /** The sum read by the model and made by the code. null = not sure: the rules. */
-  const daUnaCifra=(xs:string[])=>numerosDeLaCuenta(xs).filter(n=>n.v>=5).length>1;
-  /** In a quote, what the rules are sure of (casos-de-cotizacion.ts) goes before any other reading of its amounts. */
-  function elCaso(dichos:readonly string[]):Response|null{
-   const c=casoDeCotizacion(losDeLaCuenta(),locale);if(!c)return null;console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:c.caso}));
-   if(c.chips)return Response.json({replies:[{kind:'question',text:c.texto,chips:c.chips.map(x=>({label:x,text:x}))}],group:'general'},{headers});
-   const h=laHerramienta('hacer_cotizacion',ctx);return Response.json({replies:[{kind:'answer',text:c.caso!=='cantidad_dudosa'&&h.kind==='answer'&&!dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d))?`${c.texto}\n${copia('montosSuyos')}`:c.texto,...(h.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});
-  }
+  Object.assign(dicho,{ultima:ultimoDicho(raw.history),todo:larga.filter(h=>h.role==='user').map(h=>h.content),/* The tool that was opened with each of their messages: «cotización para evento», and then «180 mil las 5 horas». */abrio:larga.flatMap((h,i)=>h.role!=='user'?[]:[abreElDocumento(larga[i+1]?.role==='assistant'?larga[i+1]!.content:'')]),pidio:(ps=>[...larga.flatMap((h,i)=>h.role==='user'?[ps(i)]:[]),ps(larga.length)])((i:number)=>larga[i-1]?.role==='assistant'?pideDe(larga[i-1]!.content):null),cliente:!!user&&!user.isProfessional,sesion:!!user,profesional:!!user?.isProfessional,turnos:raw.flujo||raw.action==='confirm'?undefined:limpiarHistorial(raw.history),lugar:contexto==='publico'?memoriaDe(raw.lista)?.input.lugar??'':'',publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
   /* A receipt or a certificate of work is written further down, by code: not a sum to read, nor a message to make up. */
+  /* «Que la factura diga 180, pero me pagó 120»: that one has its own answer. */const deUnPapelFalso=():boolean=>{const x=String(raw.text??'');return !!papelFalso(x,locale)||/^recibo/.test(porAsunto(x,{antes:anteriores,dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),lista:!!memoriaDe(raw.lista)?.items.length,l:locale})?.caso??'');};
   function esPapelDeAqui():boolean{const todo=[...anteriores.slice(-5),String(raw.text??'')];return !!(recibo(todo,locale)??constancia([String(raw.text??'')],locale));}
-  async function porCuenta(todos:string[]):Promise<Response|null>{
-   if(esPapelDeAqui())return null;
-    const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content);
-    if(documentoAbierto(dichos)==='cotizacion'||anteriores.slice(-6).some(quiereCobrar)||cotizaAqui(anteriores.slice(-8))){const c=elCaso(dichos);if(c){dicho.sigue=true;return c;}}
-    /* «The first class is free»: the total without knowing how much comes off is another one. */const gratis=loQueVaGratis(todos,locale);if(gratis){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_leida',que:'gratis'}));return Response.json({replies:[{kind:'answer',text:pideLoQueFalta(gratis,locale),followUps:masOpciones(copia)}],group:'general'},{headers});}
-    /* What the client buys and a figure that was changed are explained already: nobody reads them again as loose numbers. */const limpios=conDobleCambio(sinLoQuePoneElCliente(todos),true).xs.filter(x=>x.trim()),aclarados=limpios.length?limpios:todos;
-    const run=await modeloDeFlujo(req)(),crudo=run?(dicho.leyo=true,comoSuma(await leerCuenta(aclarados,run,modelEnv,locale),aclarados)):null,leida=comprobarLectura(crudo,aclarados,false,locale),da=(text:string,que:string,h?:ReturnType<typeof laHerramienta>|null)=>{dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cuenta_leida',que}));return Response.json({replies:[{kind:'answer',text,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{followUps:masOpciones(copia)})}],group:'general'},{headers});};
-    // What came in less what went out, and a split that is not equal (ganancia-y-reparto.ts).
-    const otra=gananciaOReparto(crudo,aclarados,numerosDeLaCuenta(aclarados),locale);if(otra)return 'falta' in otra?da(pideLoQueFalta(otra.falta,locale),'falta'):da(otra.texto,'ganancia');
-    dicho.leida=!!crudo;if(leida&&'falta' in leida)return da(pideLoQueFalta(leida.falta,locale),'falta');
-    if(leida&&'ofertas' in leida)return da(hacerComparacion(leida,locale),'comparar');
-    const texto=leida?hacerCuenta(leida,locale):null,unidades=texto?null:cuantasUnidades(crudo,aclarados,locale);if(unidades)return da(unidades,'unidades');
-    // Quotes only for who charges: not for who pays, splits or gets change.
-    if(texto){const h=/\b(?:me (?:cobran?|cotizar?on|pid(?:e|en))|charges?|they want|le (?:pago|di|doy)|voy a pagar|cobra|somos|nos)\b/.test(fold(aclarados.join(' ')))||/(?:Vuelto|Change|Menos ₡|Less |Entre|Split|no alcanza|not enough)/.test(texto)||!/\b(?:cotiz\w*|client\w*|customer\w*|quote|estimate|invoic\w*|cobr(?:o|ar|arle)|le cobro|i charge)\b/.test(fold(aclarados.join(' ')))?null:laHerramienta('hacer_cotizacion',ctx);return da(h&&!dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d))?`${texto}\n${copia('montosSuyos')}`:texto,'leida',h);}
-    // The two were told and nobody could place them: asked, and never the total of both, which is what the rules give.
-    if(!texto&&entraYSale(aclarados)&&daUnaCifra(aclarados))return da(pideLoQueFalta(FALTA_DE_GANANCIA[locale],locale),'falta');
-    const clase=(crudo as {clase?:unknown}|null)?.clase;if(typeof clase==='string'&&!/otra/.test(clase)){dicho.cifra=cifraLeida(crudo,aclarados,locale);dicho.pideTotal=RESULTADO.test(fold(String(raw.text??'')));}
-    return null;
-  }
   /** Each kind of message goes to who can answer it; null = the way of before, with the message whole when it leaned on the ones before it. */
   const nombraOficio=(x:string)=>!!certezaDe(x,locale);
   let consultada=false,/** «I have no period for that», of the rules: only if the reading of the whole chat has nothing better. */sinDato:General|null=null;
@@ -716,7 +608,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(!k||k.quiere==='otra'&&reglas)return suCaso(reglas!,k?.oficio??'');
    console.log('[asistente] propose',JSON.stringify({path:'consulta',quiere:k.quiere,de:k.de,quito:k.quito,hay:!!k.texto}));
    const /* A trade that matched by a loose word («técnico de refrigeración», IT support) does not count. */oficio=k.oficio&&certezaDe(k.oficio,'es')==='segura'?objetivoDe(k.oficio,'es')?.etiqueta[locale]??null:k.oficio&&certezaDe(k.completo,locale)?objetivoDe(k.completo,locale)?.etiqueta[locale]??null:null,busca=oficio?[{label:copia('buscarOtra',{que:oficio}),text:copia('buscoQue',{que:oficio})}]:masOpciones(copia),da=(text:string,followUps=busca)=>{dicho.sigue=true;return Response.json({replies:[{kind:'answer',text,followUps}],group:'general'},{headers});};
-   if(k.quiere==='cuenta')return porCuenta(losDeLaCuenta());
+   if(k.quiere==='cuenta')return null;
    if(k.quiere==='escribirle'){
     const todo=[...(dicho.todo??[]).slice(-11),crudo],x=await escritoDe(todo,locale,run!,modelEnv,false,enPalabras(ctx.today.date));
     if(x?.tipo!=='otro')return null;console.log('[asistente] propose',JSON.stringify({path:'otro_escrito',modelo:true}));return da(conAviso(decirEscrito(x,locale,!nombraPapel(todo)),crudo,locale),masOpciones(copia));
@@ -784,20 +676,11 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
    const crudo=String(raw.text??''),huele=olorDeDesague(crudo,anteriores,locale),que=huele?objetivoDe('plomería','es')?.etiqueta[locale]??'':'';
    if(huele){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'olor_de_desague'}));return Response.json({replies:[{kind:'answer',text:huele,...(que?{followUps:[{label:copia('buscarOtra',{que}),text:conZona(que,lugarEnFrase(crudo)?.lugar.etiqueta,locale)}]}:{})}],group:'general'},{headers});}
-   const medias=riesgoDe(crudo,anteriores)?null:repartoConMedias([...(dicho.todo??[]),crudo],locale);
-   if(medias){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'reparto_medias'}));return Response.json({replies:[{kind:'answer',text:medias,followUps:masOpciones(copia)}],group:'general'},{headers});}
-   const d=riesgoDe(crudo,anteriores)||documentoAbierto(limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content))?null:repartoDesigual([...(dicho.todo??[]),crudo],locale);
-   if(d){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'reparto_desigual',falta:!!d.falta}));return Response.json({replies:[d.chips?{kind:'question',text:d.texto,chips:d.chips.map(x=>({label:x,text:x}))}:{kind:'answer',text:d.texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // «If they pay me so much a month, how much is it a day» (sueldo-por-dia.ts, round 103): a division, in either order.
   if(contexto==='publico'&&!enFlujo&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
    const s=sueldoPorDia(String(raw.text??''),locale);
    if(s){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sueldo_por_dia'}));return Response.json({replies:[{kind:'answer',text:s,followUps:masOpciones(copia)}],group:'general'},{headers});}
-  }
-  // «Me dio 150 mil nada más, ¿cuánto falta?»: what was handed over against what was agreed (del-hilo.ts). Before the model, that took the first for the second.
-  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
-   const f=loDadoContraLoPactado(String(raw.text??''),anteriores,limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),locale)??saldoDeLaCharla(String(raw.text??''),anteriores,locale);
-   if(f){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'lo_dado'}));return Response.json({replies:[{kind:'answer',text:f,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // A plain question that is of what they were talking about: what to ask before hiring, «can I say no» (pregunta-con-hilo.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
@@ -822,20 +705,20 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   // get hurt is never sent to a screen. Every screen checks the access again.
   if(contexto==='publico'&&!enFlujo&&PRO_ENABLED&&user&&(!PRO_ADMINS_ONLY||cuenta?.isAdminPro)){
    const crudo=String(raw.text??''),tema=riesgoDe(crudo,anteriores)||temaFijo(crudo)==='emergencia'?null:temaDesdeMiNegocio(crudo,contextoDeApertura(raw.context).path);
-   if(tema&&!(/* A quote or a CV being dictated: «cambie el precio» is of the document. */esDelDictado(crudo,tema)&&documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio))){console.log('[asistente] propose',JSON.stringify({path:'desde_mi_negocio',tema}));return Response.json({replies:[respuestaPro(tema,locale)],group:'general'},{headers});}
+   if(tema&&!(/* A quote or a CV being dictated: «cambie el precio» is of the document. */esDelDictado(crudo,tema)&&(esDePlata(ultimoDicho(raw.history))||[...anteriores.slice(-3),crudo].some(abreCuenta)||documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)))){console.log('[asistente] propose',JSON.stringify({path:'desde_mi_negocio',tema}));return Response.json({replies:[respuestaPro(tema,locale)],group:'general'},{headers});}
   }
   /* A whole request for something else, with a paper or a sum on screen: it leaves it (pedido-aparte.ts, round 125). */const alaVista=contexto==='publico'&&!enFlujo&&!flujosDelChat()?larga.findLast(h=>h.role==='assistant')?.content??'':'',conPapel=!!alaVista&&(esOtroEscrito(alaVista)||esDeAntes(alaVista)||aLaVista(alaVista)==='papel'),aparte=!!alaVista&&/* «Un anuncio», «un mensaje»: what they look for is what it says. */(!/\b(?:anuncio|mensaj\w*|publicacion|post|ad|message|text)\b/.test(fold(anteriores.at(-1)??''))||/^(?:find me|show me|busqueme|gracias|thanks)\b/.test(fold(String(raw.text??'')))||/* The message is already written. */esMensajeEscrito(limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??''))&&pedidoAparte(String(raw.text??''),locale,conPapel),sinAparte=(xs:readonly string[])=>xs.filter(y=>!pedidoAparte(y,locale,true));
-  let cuentaDosMonedas:string|null=null;const daMixta=(x:string)=>{dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'cuenta_mixta'}));return Response.json({replies:[[...(dicho.todo??anteriores),String(raw.text??'')].some(y=>/\b(?:cotiz\w*|proforma|presupuesto|factura|quote|estimate|invoice)\b/i.test(y))?{...laHerramienta('hacer_cotizacion',ctx),text:x}:{kind:'answer',text:x}],group:'general'},{headers});};
+  // Money (cuenta-o-herramienta.ts, round 130): one simple sum has its result here, and any other account goes to the tool. Nothing after this adds up.
+  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)&&!esPapelDeAqui()&&!deUnPapelFalso()){
+   const doc=documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)?.doc,k=dePlata(String(raw.text??''),{antes:dicho.todo??anteriores,dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),l:locale,papel:doc==='cv'||doc==='carta'||conPapel});
+   /* To collect one amount: the message or the letter, with that amount as they said it. */if(k?.uno){const crudo=String(raw.text??''),dichos=larga.filter(h=>h.role==='assistant').map(h=>h.content),t=[cartaDeCobro([crudo],locale),mensajeParaAlguien(crudo,{antes:anteriores,dichos,lista:false,l:locale})].find(x=>x?.includes(k.uno!))??cobroDe(k.uno,locale);dicho.sigue=true;return Response.json({replies:[{kind:'answer',text:t,followUps:masOpciones(copia)}],group:'general'},{headers});}
+   if(k){dicho.sigue=dicho.fuente=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'de_plata',que:k.que}));return Response.json({replies:[k.herramienta?conCotizaciones(k.texto,locale):{kind:'answer',text:k.texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
+  }
   // A blank of the text on screen, told afterwards, and what an official paper costs: by code, model or not (round 117).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)){
    const crudo=String(raw.text??''),abierto=!!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),/* A resume or a letter being told keeps the name itself. */lleno=abierto?null:ponerFecha(limpiarHistorial(raw.history,8,6000).findLast(h=>h.role==='assistant')?.content??'',crudo,locale)??noMeLaDan(crudo,locale)??llenarHueco(/* Whole, as the browser sends it: the history read by the model is cut at 400, and a letter rewritten from that came back cut. */limpiarHistorial(raw.history,8,6000).findLast(h=>h.role==='assistant')?.content??'',crudo),/* With a resume open it is answered there. */tasa=lleno||abierto?null:arancel(crudo,locale)??requisitos(crudo,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale);
-   /* Two currencies, or a change after the conversion: the whole account again (round 123). */const mixta=lleno||tasa?null:cuentaMixta(crudo,dicho.todo?.length?dicho.todo:anteriores,locale);
-/* A whole quote of the model on screen, with its client: the model changes it, and this one stands if it does not answer. */if(mixta){if(modeloPrimero()&&/\[[^\]]{3,}\]|^(?:Cotización|Factura|Quote|Invoice)\b/m.test(limpiarHistorial(raw.history,8,6000).findLast(h=>h.role==='assistant')?.content??''))cuentaDosMonedas=mixta;else return daMixta(mixta);}
-   /* The sum goes on, or a short thing that is known (round 123). */const ultima=limpiarHistorial(raw.history,8,6000).findLast(h=>h.role==='assistant')?.content??'',sabido=lleno||tasa||abierto||mixta?null:sumaSeguida(crudo,ultima,locale)??loSabido(crudo,ultima,locale)??deLaCasa(crudo,ultima,locale)??productoSolo(crudo,locale),quedan=lleno||tasa||sabido?null:loQueQueda(crudo,anteriores,locale);
-   if(quedan){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'lo_que_queda'}));return Response.json({replies:[{kind:'answer',text:quedan,followUps:masOpciones(copia)}],group:'general'},{headers});}
+   /* The sum goes on, or a short thing that is known (round 123). */const ultima=limpiarHistorial(raw.history,8,6000).findLast(h=>h.role==='assistant')?.content??'',sabido=lleno||tasa||abierto?null:loSabido(crudo,ultima,locale)??deLaCasa(crudo,ultima,locale)??productoSolo(crudo,locale);
    if(sabido){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'lo_sabido'}));return Response.json({replies:[{kind:'answer',text:sabido,followUps:masOpciones(copia)}],group:'general'},{headers});}
-   /* Their account in dollars, put in colones with their rate (round 122). */const colones=lleno||tasa||mixta?null:aColones(crudo,limpiarHistorial(raw.history,8,6000),locale,xs=>{const c=xs.length?cuentaDeLaCharla([...conPorcentajes(xs),locale==='es'?'cuánto es el total':'how much is the total'],locale,false):null;return c&&'texto' in c?c.texto:null;});
-   if(colones){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'a_colones'}));return Response.json({replies:[{kind:'answer',text:colones}],group:'general'},{headers});}
    /* Who gives a permit, and a language put higher than they said it (round 121). */const fija=lleno||tasa?null:pideSubirNivel(anteriores,crudo,locale)??(abierto?null:permiso(crudo,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale));
    if(fija){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'nivel_o_permiso'}));return Response.json({replies:[{kind:'answer',text:fija,followUps:masOpciones(copia)}],group:'general'},{headers});}
    if(lleno||tasa){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:lleno?'hueco':'arancel'}));return Response.json({replies:[{kind:'answer',text:lleno??tasa!.texto,...(tasa?.manejo?{href:`${prefijoDeIdioma(locale)}/guias-de-precios/clases-manejo`,ctaLabel:copia('irAPrecios')}:{followUps:masOpciones(copia)})}],group:'general'},{headers});}
@@ -845,9 +728,8 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)){
    const crudo=String(raw.text??''),todo=[...anteriores.slice(-5),crudo];
    const falso=papelFalso(crudo,locale),escuela=falso||modeloPrimero()?null:notaEscolar(todo,locale),suyo=falso?null:datoSinpe(crudo,locale),hayRecibo=falso||suyo?null:recibo(todo,locale),/* Asked whole: the model changes it afterwards. */suya=falso||suyo||hayRecibo?null:constancia([crudo],locale)??contratoDeAlquiler(crudo,locale)??(modeloPrimero()||aparte?null:contratoDeAlquiler(sinAparte(todo),locale)??renuncia(sinAparte(todo),locale));
-   const comparadas=falso||suyo||hayRecibo||todo.slice(-4).some(x=>NO_SOLO_PRECIO.test(x))?null:compararOfertas(todo,locale,true);
-   const hecho=falso??escuela??(suyo&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)?suyo:null)??hayRecibo??suya??comparadas;
-   if(hecho){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:falso?'papel_falso':hayRecibo?'recibo':suya?'constancia':comparadas?'ofertas':'sinpe'}));return Response.json({replies:[{kind:'answer',text:hecho,followUps:masOpciones(copia)}],group:'general'},{headers});}
+   const hecho=falso??escuela??(suyo&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)?suyo:null)??hayRecibo??suya;
+   if(hecho){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:falso?'papel_falso':hayRecibo?'recibo':suya?'constancia':'sinpe'}));return Response.json({replies:[{kind:'answer',text:hecho,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // «¿Tengo que pagar algo?», of who offers their work here: what it costs is known.
   if(contexto==='publico'&&!enFlujo&&anteriores.slice(-3).some(x=>!!seOfrece(x,locale))&&/^(?:(?:y|and|pero|but|ok) )*(?:(?:tengo|hay|habria|do i|is there|hay que) (?:que |have to |anything to )?(?:pagar?|pay)\w*\b.{0,20}|(?:es|sale|is it|its) (?:gratis|free)|cuanto (?:cuesta|vale|cobran)|(?:me )?cobran(?: algo| comision)?|how much (?:is it|does it cost)|(?:is there|do you (?:charge|take)) (?:a |any )?(?:fee|cost|commission))$/.test(fold(String(raw.text??''))))return Response.json({replies:[respuestaFija('ccr_costo',locale)],group:'general'},{headers});
@@ -874,15 +756,14 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(pantallas&&!yaLaSabe&&(usoDeLaApp(crudo)||pareceDelUso(crudo,esPantalla(ultimaSuya),!!ultimaSuya))){const correr=await modeloDeFlujo(req,true)();leidaPantalla=!!correr;const id=correr?await elegirPantalla(crudo,turnosDeAntes,correr,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION}):null,r=id?dePantalla(id):null;if(r)return r;}
    const run=deLaApp?null:await modeloDeFlujo(req,true)();
    const charla:TurnoDeCharla[]=[...larga.map(h=>({role:h.role,content:h.content})),{role:'user',content:crudo}],x=run?await delModelo(charla,locale,run,{hasta:plazoDe(req),apoyo:process.env.ASISTENTE_APOYO?.trim()==='on',primero:async()=>CUPO_POR_MINUTO()>0&&!await enforceRateLimitKey('asistente-primero',CUPO_POR_MINUTO(),60000)}):null;
-   /* No room, late or it failed (sin-cupo.ts): what they ask for may be on screen already. */if(!x&&cuentaDosMonedas)return daMixta(cuentaDosMonedas);if(!x&&!deLaApp){const ya=loYaDicho(charla,locale);if(ya){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sin_primero',ya:true}));return Response.json({replies:[{kind:'answer',text:ya,followUps:masOpciones(copia)}],group:'general'},{headers});}dicho.sinPrimero=charla;}
+   /* No room, late or it failed (sin-cupo.ts): what they ask for may be on screen already. */if(!x&&!deLaApp){const ya=loYaDicho(charla,locale);if(ya){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sin_primero',ya:true}));return Response.json({replies:[{kind:'answer',text:ya,followUps:masOpciones(copia)}],group:'general'},{headers});}dicho.sinPrimero=charla;}
    /* What they are owed for their job, with no model: the right in general, and not what a lawyer costs. */if(!x&&leDeben)return Response.json({replies:[{kind:'answer',text:derechoLaboral([...anteriores.slice(-5).filter(y=>esDespido(y)),crudo].join('. '),locale),followUps:masOpciones(copia)}],group:'general'},{headers});
    /* It sent them to support: the list may know it. */if(x&&'texto' in x&&pantallas&&!leidaPantalla&&(!ultimaSuya||pareceDelUso(crudo,esPantalla(ultimaSuya),true))&&run&&!aLaVista(x.texto)&&/\b(?:soporte|support)\b/i.test(x.texto)&&!noEsDelUso(crudo)){const id=await elegirPantalla(crudo,turnosDeAntes,run,{ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION},plazoDe(req)-Date.now()-200),r=id?dePantalla(id):null;if(r)return r;}
-   /* The first model was asked and did not come, and the whole resume was told in this message: its text, and not only the tool (round 126). */if(!x&&run){const k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),d=k?.abre&&k.doc==='cv'&&k.datos.length>=2?sigueElDocumentoEnCurso(documentoEnCurso([...(dicho.todo??[]),crudo],locale==='es'?'escríbalo':'write it',locale)??k,locale==='es'?'escríbalo':'write it',{dichos:[],total:()=>null,l:locale}):null;
+   /* The first model was asked and did not come, and the whole resume was told in this message: its text, and not only the tool (round 126). */if(!x&&run){const k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),d=k?.abre&&k.doc==='cv'&&k.datos.length>=2?sigueElDocumentoEnCurso(documentoEnCurso([...(dicho.todo??[]),crudo],locale==='es'?'escríbalo':'write it',locale)??k,locale==='es'?'escríbalo':'write it',{dichos:[],l:locale}):null;
     if(d?.caso==='curso_texto'||d?.caso==='curso_fin'){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:'curso_sin_primero'}));return enCursoAReply({...d,texto:conSuEncabezado(d.texto,{doc:'cv',dichos:[...(dicho.todo??[]),crudo],turnos:larga,crudo,l:locale,k:k!,ajeno:y=>!!lugarSolo(y,locale)||certezaDe(y,locale)==='segura'})},locale);}}
    if(x&&'texto' in x&&x.cortado){const k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio);if(k?.doc==='cv')x.texto=completarCortado(x.texto,k,locale);}
    if(x){
     dicho.sigue=true;dicho.delPrimero=true;console.log('[asistente] propose',JSON.stringify({path:'modelo_primero',modelo:x.modelo.split('/').at(-1),correcciones:x.correcciones,falta:'falta' in x}));
-    /* Its total did not add up: the reading that the code adds (round 121). */if('falta' in x){const r=await porCuenta(losDeLaCuenta());if(r)return r;}
     if('falta' in x)return Response.json({replies:[{kind:'answer',text:x.falta,followUps:masOpciones(copia)}],group:'general'},{headers});
     /* A quote of theirs for a client: the tool, and not who does that work. */const cotiza=cotizaElMismo([...anteriores,crudo])&&!PIDE_A_ALGUIEN.test(t),a=cotiza&&(x.accion?.tipo==='buscar'||x.accion?.tipo==='abrir'&&x.accion.que==='solicitud')?{tipo:'abrir',que:'cotizaciones'} as const:x.accion,ID={curriculum:'hacer_cv',carta:'hacer_carta',cotizaciones:'hacer_cotizacion',solicitud:'crear_solicitud'} as const;
     if(a?.tipo==='buscar'&&/* Who cleans houses does not go into a tank. */!(cuidadosDe([...anteriores.slice(-4),crudo]).includes('cerrado')&&/^limpieza/i.test(objetivoDe(a.que,'es')?.etiqueta.es??''))&&!(deMonte([...anteriores,crudo])&&/fumig|plaga|pest/i.test(`${a.que} ${objetivoDe(a.que,locale)?.etiqueta.es??''}`))&&certezaDe(a.que,locale)==='segura'&&cabe(objetivoDe(a.que,locale)?.etiqueta[locale]??a.que,a.que,[...anteriores,crudo],locale)){
@@ -897,9 +778,9 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
     return Response.json({replies:[{kind:'answer',text:x.texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:a?.tipo==='buscar'?{followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}]}:{followUps:masOpciones(copia)})}],group:'general'},{headers});
    }
   }
-  // With no model or with none that answered: two offers to choose from are compared, not added, and a message is written from their words.
+  // With no model or with none that answered: a message is written from their words.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!dicho.seguro&&!riesgoDe(String(raw.text??''),anteriores)){
-   const todo=[...anteriores.slice(-5),String(raw.text??'')],hecho=compararOfertas(todo,locale)??recadoEnEspanol(todo,locale)??preguntaEnIngles(todo,locale);
+   const todo=[...anteriores.slice(-5),String(raw.text??'')],hecho=recadoEnEspanol(todo,locale)??preguntaEnIngles(todo,locale);
    if(hecho){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano'}));return Response.json({replies:[{kind:'answer',text:hecho,followUps:masOpciones(copia)}],group:'general'},{headers});}
   }
   // «Sí», after the offer to write it (caso.ts).
@@ -918,7 +799,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    const crudo=String(raw.text??''),todo=[...sinAparte((dicho.todo??[]).slice(-11)),crudo],ultima=larga.findLast(h=>h.role==='assistant')?.content??'',sigue=esOtroEscrito(ultima)||esDeAntes(ultima)&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio);
    /* With no model: a message told in English, a reference letter or a receipt, in pieces (recado-y-carta.ts). */
    const aMano=recadoEnIngles(todo,locale)??cartaDeReferencia(todo,locale)??renuncia(todo,locale)??contratoDeAlquiler(todo,locale)??constancia(todo,locale)??notaEscolar(todo,locale)??recibo(todo,locale)??cartaDeCobro(todo,locale);
-   if(aMano||valeLeerEscrito(todo,sigue)&&!(pideCifra(crudo)&&valeLeerla(todo))){dicho.leyoCarta=true;
+   if(aMano||valeLeerEscrito(todo,sigue)){dicho.leyoCarta=true;
     const run=await modeloDeFlujo(req)(),x=run?await escritoDe(todo,locale,run,modelEnv,sigue,enPalabras(ctx.today.date),sigue?textoDado(ultima)??'':''):null,texto=x?.tipo==='otro'?decirEscrito(x,locale,!nombraPapel(todo)||larga.slice(-7).some(h=>h.role==='assistant'&&esOtroEscrito(h.content))):null;/* What was written by code is not replaced by the empty form. */if(!x&&!aMano)dicho.sinCarta=escritoSinModelo(todo,locale,sigue);
     /* No model, or it did not answer: what can be put together from their words. All of it is rebuilt, so a name put right is not something lost; nor the last thing told, when the reading left it out (round 125). */if(aMano&&(!x||!!texto&&conAviso(texto,crudo,locale)!==texto)){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'a_mano'}));return Response.json({replies:[{kind:'answer',text:aMano,followUps:masOpciones(copia)}],group:'general'},{headers});}
     // The reading did not come and there was a text: that one, with what is missing from it (lo-ultimo.ts).
@@ -960,34 +841,18 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    let que=cual();if(que){await ensureServerCategoryCatalog();que=cual();}
    if(que){const leida=getCustomCategories().length>0;dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'sin_tecnico',leida}));return Response.json({replies:[{kind:'answer',text:copia(leida?'sinTecnico':'sinTecnicoSinLista',{que}),followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}]}],group:'buscar'},{headers});}
   }
-  // «Quote: garden cleanup 85, tree trimming 140»: their lines, added up, and the empty tool (cotizacion-dictada.ts).
-  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)){
-   const k=leerDictada([...(dicho.todo??[]),String(raw.text??'')])??leerContada([...(dicho.todo??[]),String(raw.text??'')]),h=k?laHerramienta('hacer_cotizacion',ctx):null;
-   if(k&&h){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'cotizacion_dictada',iva:k.iva}));return Response.json({replies:[{...h,text:decirDictada(k,locale)}],group:'general'},{headers});}
-  }
   // A plain question that has its answer: the aguinaldo, SINPE for a visitor, a septic tank, «a guy for stuff around the house» (respuestas-generales.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
    const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),trozos=(clave:string)=>copia(clave,{cuenta:'|',falta:'|',palabra:'|',ingles:'|',pct:'|',monto:'|',parte:'|',total:'|',sigue:'|',anio:'|'}).split('|').map(x=>x.slice(0,40)),g=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)||esDocLeido(dichos.at(-1)??'')||esOtroEscrito(dichos.at(-1)??'')?null:respuestaGeneral(crudo,{antes:dicho.todo??anteriores,dichos,l:locale,hoy:ctx.today.date,lista:!!memoriaDe(raw.lista)?.items.length,era:(d,clave)=>trozos(clave).every(x=>d.includes(x))});
    if(g?.di){const z=lugarEnFrase(crudo)?.lugar.etiqueta;raw={...raw,text:`${copia('genSepticoTexto')}${z?` ${locale==='es'?'en':'in'} ${z}`:''}`};}
    else if(g?.clave==='genCadaCuanto'&&process.env.ASISTENTE_CONSULTA?.trim()!=='off')sinDato=g;
-   else if(g){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'general',clave:g.clave}));return Response.json({replies:[enGeneral(g,copia,locale)],group:'general'},{headers});}
-  }
-  // «The VAT only on the labor»: it was put on all of it (de-la-casa.ts, round 124).
-  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()){const t=ivaSoloEnLaObra(losDeLaCuenta(),locale);if(t){dicho.sigue=true;dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'cuenta_en_el_texto',que:'iva_en_la_obra'}));return Response.json({replies:[{kind:'answer',text:t,followUps:masOpciones(copia)}],group:'general'},{headers});}}
-  // The change, a tip between people, what one of them already put: with every number in its place, no model is asked (cuenta-en-el-texto.ts).
-  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&!temaFijo(String(raw.text??''))&&!documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)){
-   const losSuyos=sinLoQuePoneElCliente(losDeLaCuenta()),delTexto=cuentaEnElTexto(losSuyos,locale),texto=delTexto??cuentaCorta(losSuyos,locale);if(texto){dicho.sigue=true;/* Every number has its place: it is not held against what the first model said. */if(!delTexto)dicho.sinPrimero=undefined;console.log('[asistente] propose',JSON.stringify({path:'cuenta_en_el_texto'}));return Response.json({replies:[texto.endsWith('?')?{kind:'question',text:texto,chips:[]}:{kind:'answer',text:texto,followUps:masOpciones(copia)}],group:'general'},{headers});}
-  }
-  // A sum of their own numbers: the model reads the lines and the code adds them up (cuenta-leida.ts); without a sure reading, or with no model, the rules below. Measured in rounds 68 and 69.
-  if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_CUENTA_LEIDA?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
-   const doc=documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)?.doc,aclarados=losDeLaCuenta();
-   if(doc!=='cv'&&doc!=='carta'&&valeLeerla(aclarados,/ = [₡$]?\d/.test(limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??''))){const r=await porCuenta(aclarados);if(r)return r;}
+   else if(g){dicho.sigue=dicho.fuente=true;console.log('[asistente] propose',JSON.stringify({path:'general',clave:g.clave}));return Response.json({replies:[enGeneral(g,copia,locale)],group:'general'},{headers});}
   }
   const /* A place or a trade is not a name. */esAjeno=(x:string)=>!!lugarSolo(x,locale)||certezaDe(x,locale)==='segura';
   // The resume or the letter they are telling, read whole by the model (documento-leido.ts); without it, or if the last message is not of it, the rules below.
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&process.env.ASISTENTE_DOCUMENTO_LEIDO?.trim()!=='off'&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
    const crudo=String(raw.text??''),k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio),doc=k&&!k.abre&&(k.doc==='cv'||k.doc==='carta')?k.doc:!k&&esDocLeido(larga.findLast(h=>h.role==='assistant')?.content??'')&&!DE_OTRO_TEMA.test(fold(crudo))?'cv':!k?pideElTexto([...(dicho.todo??[]),crudo]):null;
-   /* «Put fluent, it looks better», after «a little»: that answer is of the rules. */if(doc&&(!k||sigueElDocumentoEnCurso(k,crudo,{dichos:[],total:()=>null,l:locale})?.caso!=='curso_exagera')){
+   /* «Put fluent, it looks better», after «a little»: that answer is of the rules. */if(doc&&(!k||sigueElDocumentoEnCurso(k,crudo,{dichos:[],l:locale})?.caso!=='curso_exagera')){
     /* What the text had stays in it, and who it is goes on top (conserva-lo-dicho.ts). With nothing new to read, no model is asked. */
     const o:DelDocumento={doc,dichos:[...(dicho.todo??[]),crudo],turnos:larga,crudo,l:locale,k,ajeno:esAjeno},e=deEsteTurno(o),ya=e.soloEso&&e.previo.length?completarDocumento(null,o,e):null,llego:{si?:boolean}={},run=ya?null:await modeloDeFlujo(req)(),d=run?await leerDocumento(doc,[...(dicho.todo??[]).slice(-11),crudo],locale,run,modelEnv,llego):null,x=ya??(d?completarDocumento(d,o,e):null);
     /* The reading did not come: the text of before with what the rules took of the last message; and what is missing from it is said. */const otro=!x&&!llego.si&&e.previo.length?completarDocumento(null,o,e):null,entero=x??(otro&&!sinPoner(otro.texto,crudo).length&&!/* Nothing new in it: «y ahora en inglés» is for the rules. */larga.some(h=>h.content.includes(`"${otro.texto}"`))?otro:null),deAntes=!entero&&!llego.si?conLoDeAntes(ultimoDicho(raw.history),crudo,locale):null;if(deAntes){dicho.sigue=true;console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:'curso_de_antes'}));return enCursoAReply({caso:'curso_leido',doc,texto:deAntes,seguir:[locale==='es'?'Escríbalo':'Write it']},locale);}
@@ -997,7 +862,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''),anteriores)&&((x:string|null|undefined)=>!x||x==='limite-legal'||x==='gracias'||x==='cierre')(temaFijo(String(raw.text??'')))){
    const crudo=String(raw.text??''),k=documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio);
    let yaDicho:string|null=null;/* «Yendry», alone: it is the name, and it is not asked again. */if(k&&(k.doc==='cv'||k.doc==='carta')&&!k.abre&&!k.nombre){const p=quienEs(larga,crudo,null,esAjeno);if(p.nombre){yaDicho=p.ultimo?null:p.nombre;k.nombre=p.nombre;k.datos=k.datos.filter(x=>fold(x.texto)!==fold(p.nombre!));if(p.ultimo)k.parte=true;}}
-   const d=k&&sigueElDocumentoEnCurso(k,crudo,{dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),total:mas=>k.doc==='cotizacion'?totalDicho([...(dicho.todo??[]),...(mas?[mas]:[])],locale):null,l:locale});
+   const d=k&&sigueElDocumentoEnCurso(k,crudo,{dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),l:locale});
    /* Told bit by bit: it is of the document, whatever it looks like. */const parte=!d&&k?.parte&&!k.abre?anotaEnCurso(k,crudo,{antes:(a=>a&&yaDicho?{...a,nombre:yaDicho}:a)(documentoEnCurso((dicho.todo??[]).slice(0,-1),dicho.todo?.at(-1)??'',locale,dicho.abrio,dicho.pidio?.slice(0,-1))),dichos:larga.filter(h=>h.role==='assistant').map(h=>h.content),l:locale}):null;
    if(parte){console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:parte.caso}));return enCursoAReply(parte,locale);}
    if(d){console.log('[asistente] propose',JSON.stringify({path:'en_curso',caso:d.caso}));const de=d.doc;return enCursoAReply((d.caso==='curso_texto'||d.caso==='curso_fin')&&(de==='cv'||de==='carta')?{...d,texto:conAviso(conSuEncabezado(d.texto,{doc:de,dichos:[...(dicho.todo??[]),crudo],turnos:larga,crudo,l:locale,k,ajeno:esAjeno}),crudo,locale)}:d,locale);}
@@ -1017,7 +882,7 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // What they themselves said they were doing: the resume that is not finished, who lost the job, a message to somebody they know (del-hilo.ts).
   if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''),anteriores)&&(x=>!x||x==='limite-legal')(temaFijo(String(raw.text??'')))){
-   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista);let h=delHilo(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,oficio:x=>certezaDe(x,locale)?objetivoDe(x,locale)?.etiqueta[locale].toLowerCase()??null:null,lugar:x=>lugarEnFrase(x)?.lugar.etiqueta??'',l:locale});h=!h||h.caso==='doc_afirma'?porAsunto(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,solas:true,l:locale}) as DelHilo|null??h:h;/* «Did he owe me change?»: a sum, and not a debt. */if(h?.caso==='me_deben'&&(/\b(?:change|vuelto)\b/i.test(crudo)||deUnaParte([...(dicho.todo??[]).slice(-12),crudo],locale)))h=null;
+   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista);let h=delHilo(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,oficio:x=>certezaDe(x,locale)?objetivoDe(x,locale)?.etiqueta[locale].toLowerCase()??null:null,lugar:x=>lugarEnFrase(x)?.lugar.etiqueta??'',l:locale});h=!h||h.caso==='doc_afirma'?porAsunto(crudo,{antes:anteriores,dichos,lista:!!m?.items.length,solas:true,l:locale}) as DelHilo|null??h:h;/* «Did he owe me change?»: a sum, and not a debt. */if(h?.caso==='me_deben'&&(/\b(?:change|vuelto)\b/i.test(crudo)))h=null;
    if(h){
     console.log('[asistente] propose',JSON.stringify({path:'del_hilo',caso:h.caso}));
     if(h.di)raw={...raw,text:h.di};
@@ -1065,44 +930,15 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   }
   // A quote, a resume or a letter being dictated, its amounts, and the quote somebody gave them (documento-y-montos.ts).
   if(contexto==='publico'&&!enFlujo&&!flujosDelChat()&&!riesgoDe(String(raw.text??''))){
-   const escritos=[...anteriores,String(raw.text??'')],extras=conExtras(conPorcentajes(sinLoQuePoneElCliente(escritos))),monedas=conMoneda(extras)??(extras.some((x,i)=>x!==escritos[i])?extras:null),contados=monedas?.slice(0,-1)??anteriores,crudo=monedas?.at(-1)??String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),enCurso0=(k=>k&&!k.abre?k.doc:null)(documentoEnCurso(dicho.todo??[],String(raw.text??''),locale,dicho.abrio,dicho.pidio)),doc=documentoAbierto(dichos)??(enCurso0&&enCurso0!=='oferta'?enCurso0:null)??(memoriaDe(raw.lista)?.items.length?null:documentoHablado(anteriores)??abreSolo(String(raw.text??''))),cobra=anteriores.slice(-6).some(quiereCobrar)||cotizaAqui(anteriores.slice(-8));
+   const crudo=String(raw.text??''),dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),enCurso0=(k=>k&&!k.abre?k.doc:null)(documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)),doc=documentoAbierto(dichos)??(enCurso0&&enCurso0!=='oferta'?enCurso0:null)??(memoriaDe(raw.lista)?.items.length?null:documentoHablado(anteriores)??abreSolo(crudo)),cobra=anteriores.slice(-6).some(quiereCobrar)||cotizaAqui(anteriores.slice(-8)),turnos=limpiarHistorial(raw.history);
    // The text itself, when that is what they ask for, and the plain questions about the site and the documents (round 56).
-   const turnos=limpiarHistorial(raw.history),iBase=turnos.findLastIndex(h=>h.role==='assistant'&&!!deLaCuentaDicha(h.content)),delChat:DelChat={previos:deLaMismaCuenta(contados),llena:Array.isArray(raw.history)&&raw.history.length>=8,base:iBase<0||turnos.slice(iBase+1).some(h=>h.role==='user'&&noEsCuenta(h.content)==='dudoso')?null:deLaCuentaDicha(turnos[iBase]!.content),despues:deLaMismaCuenta(turnos.slice(iBase+1).filter(h=>h.role==='user').map(h=>h.content))},/* A date, a phone, two offers: no reader of amounts takes it (no-es-cuenta.ts). */ajena0=noEsCuenta(crudo);
-   // Every amount of the chat has a place, or there is no total: the part that was not understood is asked (cuenta-de-la-charla.ts).
-   const {dichos:dichosAsi,aclaro,abierta}=conAclaraciones(deEstaCuenta(larga,turnos).map(h=>h.role==='user'?{...h,content:sinLoQuePoneElCliente([h.content])[0]!}:h),String(raw.text??'')),aclarados=(xs=>{/* «Son 4 visitas», after «3 visitas de 22 mil»: the 3 is no longer said (round 104). A change in this very message has its own reader. */if(/\d/.test(xs.at(-1)??''))return xs;const ys=conCambiosPuestos(xs);return ys.map((y,i)=>i===ys.length-1?xs[i]!:y);})(conPrecioNuevo(comoLoDijo(dichosAsi))),decirCuenta=(texto:string,que:string)=>{const h=/\b(?:me (?:cobran?|cotizar?on|pid(?:e|en))|charges?|they want|le (?:pago|di|doy)|voy a pagar|cobra|somos|nos)\b/.test(fold(aclarados.join(' ')))||que==='falta'||/(?:Vuelto|Change|Menos ₡|Entre|Split|no alcanza|not enough)/.test(texto)?null:laHerramienta('hacer_cotizacion',ctx);console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que}));if(que==='falta')return Response.json({replies:[{kind:'question',text:texto,chips:[{label:NO_SE_SUMA[locale],text:NO_SE_SUMA[locale]}]}],group:'general'},{headers});return Response.json({replies:[{kind:'answer',text:h?.kind==='answer'&&!dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d))?`${texto}\n${copia('montosSuyos')}`:texto,...(h?.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});};
-   /* What the client buys, the hours of several people, two currencies and «3 cortinas 75 mil» (casos-de-cotizacion.ts). */
-   if((doc==='cotizacion'||cobra)&&!temaFijo(crudo)){const c=elCaso(dichos);if(c)return c;}
-   {const una=deUnaParte(aclarados,locale);if(una)return decirCuenta(una,'parte');}
-   /* «Me pagaron con un billete de 20 mil», with a sum open: the change. */const conCuenta=dichos.slice(-3).some(d=>!!deLaCuentaDicha(d)||/[₡$×] ?[\d.,]+.* = /.test(d)),pagoCon=conCuenta&&!esPregunta(crudo)&&/\b(?:billetes?|bills?|notes?)\b/i.test(crudo)&&/\b(?:pag\w*|dio|dieron|di|doy|gave|paid|hand\w*|con|with)\b/i.test(crudo);
-   const conPct=conPorcentajes(aclarados),charla=temaFijo(crudo)?null:pagoCon?cuentaDeLaCharla([...conPct,locale==='es'?'cuánto es el vuelto':'how much is the change'],locale):cuentaDeLaCharla(conPct,locale,aclaro),laCharla=()=>!charla?null:'falta' in charla?/* Asked again and still not clear: the tool, line by line. */aclaro&&dichos.at(-1)===preguntaPorLaParte(charla.falta,locale)?null:decirCuenta(preguntaPorLaParte(charla.falta,locale),'falta'):decirCuenta(charla.texto,'charla');
-   /* The discount was settled with this message: the sum with it, or without it. */if(charla&&'texto' in charla&&(conRebajaResuelta(aclarados).at(-1)!==aclarados.at(-1)||conCambiosDeIdea(aclarados).ultimo!==null)){const r=laCharla();if(r)return r;}
-   /** What another reader is about to say, unless it leaves out something they told. */
-   const siCuadra=(texto:string,deMas=0)=>{const parte=charla&&'texto' in charla&&charla.partes;if(parte&&!abierta&&!new RegExp(`(?<!\\d)${parte}(?!\\d)`).test(texto.replace(/[\d.,]{4,}/g,' ')))return decirCuenta((charla as {texto:string}).texto,'charla');if(!/\d/.test(texto)||!abierta&&montosQueFaltan(aclarados,texto)<=deMas&&(!charla||'falta' in charla||texto.includes(charla.suma)||!charla.cambiados.some(x=>texto.includes(x))))return null;const c=abierta?{falta:abierta}:charla??cuentaDeLaCharla(conPct,locale,aclaro,true);return c?decirCuenta('falta' in c?preguntaPorLaParte(c.falta,locale):c.texto,'falta' in c?'falta':'charla'):null;};
-   if(charla&&(aclaro||pagoCon||'texto' in charla&&(charla.billetes||SOLO_IVA.test(fold(crudo))||/\b(?:me (?:queda|falta) debiendo|quedan? debiendo|debe|still owe\w*|whats? left|left to pay)\b/.test(fold(crudo))&&/\b(?:quedan?|left)\b/.test(charla.texto)||/\b(?:total|sum[ae]\w*)\b.*\b(?:mand\w*|envi\w*|send\w*|pas[ae]\w*)\b/.test(fold(crudo))))){const r=laCharla();if(r)return r;}
-   const vuelto0=vueltoDe(crudo,contados,locale),/* Several lines and what was given, all in one: the other reader asked for what they had already said. */vuelto=vuelto0&&!/ − /.test(vuelto0)&&/\d/.test(crudo)?cuentaCorrida([...anteriores,crudo],locale)??vuelto0:vuelto0;
-   if(vuelto){const otra=!/\d/.test(vuelto)||!/ [−=] /.test(vuelto)?laCharla():siCuadra(vuelto);if(otra)return otra;console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:'vuelto'}));return Response.json({replies:[{kind:'answer',text:vuelto}],group:'general'},{headers});}
-   const reparto=cuentaEntre(crudo,{antes:anteriores,dichos,l:locale})??delAdelanto(crudo,anteriores,locale)??entreVarios(crudo,{dicho:dichos.at(-1)??'',antes:anteriores.slice(-2),l:locale})??parteDe(crudo,locale);
-   if(reparto){const otra=siCuadra(reparto,1);if(otra)return otra;console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:'reparto'}));return Response.json({replies:[{kind:'answer',text:reparto}],group:'general'},{headers});}
    {const fijo=temaFijo(crudo);if(!fijo||fijo==='limite-legal'){
-    const conLista=!!memoriaDe(raw.lista)?.items.length,yaDicho=doc==='cv'||doc==='carta'?delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc,constancia:hayConstancia(anteriores),previos:anteriores,l:locale}):null,copiar=!fijo&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)&&!(yaDicho&&!/^(?:Yo no l|I do not make)/.test(yaDicho.texto))&&(doc==='cv'||doc==='carta')?textoDeDocumento(crudo,{doc,antes:anteriores,dichos,l:locale}):null,mensaje=copiar||fijo?null:mensajeParaAlguien(crudo,{antes:anteriores,dichos,lista:conLista&&!temaAbierto(dichos),libro:()=>libroDelChat(numerosDichos(crudo).length?crudo:null,delChat),l:locale}),/* «Y si me paga en tres tractos», with a sum open: it is of that sum, and never the advice of who hires. */deLaSuma=/\b(?:tractos|pagos|cuotas|partes|payments|installments|parts)\b/i.test(crudo)&&dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d)),duda0=copiar||mensaje||deLaSuma?null:dudaDelUso(crudo,{antes:anteriores,dichos,primero:true,l:locale}),/* «Me despidieron, ¿lo cuento?», in a resume, is not a legal question. */duda=fijo&&duda0?.de!=='documento'?null:duda0,h=copiar?laHerramienta(`hacer_${doc as 'cv'|'carta'}`,ctx):null;
+    const conLista=!!memoriaDe(raw.lista)?.items.length,yaDicho=doc==='cv'||doc==='carta'?delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc,constancia:hayConstancia(anteriores),previos:anteriores,l:locale}):null,copiar=!fijo&&!documentoEnCurso(dicho.todo??[],crudo,locale,dicho.abrio,dicho.pidio)&&!(yaDicho&&!/^(?:Yo no l|I do not make)/.test(yaDicho.texto))&&(doc==='cv'||doc==='carta')?textoDeDocumento(crudo,{doc,antes:anteriores,dichos,l:locale}):null,mensaje=copiar||fijo?null:mensajeParaAlguien(crudo,{antes:anteriores,dichos,lista:conLista&&!temaAbierto(dichos),l:locale}),duda0=copiar||mensaje?null:dudaDelUso(crudo,{antes:anteriores,dichos,primero:true,l:locale}),/* «Me despidieron, ¿lo cuento?», in a resume, is not a legal question. */duda=fijo&&duda0?.de!=='documento'?null:duda0,h=copiar?laHerramienta(`hacer_${doc as 'cv'|'carta'}`,ctx):null;
     if(copiar||mensaje||duda){console.log('[asistente] propose',JSON.stringify({path:'texto_y_dudas',que:copiar?'documento':mensaje?'mensaje':duda!.de}));return Response.json({replies:[{kind:'answer',text:copiar??mensaje??duda!.texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:duda?.ruta?{href:`${prefijoDeIdioma(locale)}${duda.ruta}`,ctaLabel:duda.ir!}:{})}],group:'general'},{headers});}
    }}
-   const sumado=dichos.slice(-3).some(d=>/(?:montos que usted me dio|amounts you gave me)/.test(d)),libro=ajena0?null:cuentaClara(crudo,delChat,{abierta:doc==='cotizacion'||cobra,sumado,l:locale}),dudoso=ajena0?null:libro&&libro!=='duda'?{texto:libro.texto,dictado:true}:libro??((x=>x&&x!=='duda'&&x.dictado&&(delChat.llena||/* One amount without a sure place: the other reader does not add it up either. */!/(?:%|por ?ciento|percent) (?:de|of) /i.test(crudo)&&libroDelChat(crudo,delChat)===null)?'duda' as const:x)(cuentaDe(crudo,doc==='cotizacion'||cobra?anteriores.slice(-6):[],locale,sumado))),deOtro=!!libro&&libro!=='duda'&&libro.ajena;
-   if(libro&&libro!=='duda'){const otra=siCuadra(libro.texto);if(otra)return otra;}
-   if(dudoso==='duda'&&faltaMoneda([...contados.slice(-6),crudo]))return Response.json({replies:[{kind:'question',text:PREGUNTA_MONEDA[locale],chips:MONEDAS[locale].map(x=>({label:x,text:x}))}],group:'general'},{headers});
-   // «35 metros a 6500 el metro», and what follows of it, when the other readers have no answer (cuenta-corrida.ts).
-   if(ajena0==='dudoso'&&anteriores.some(x=>/\b(?:cotiza|proforma|quote\b|estimate\b)/i.test(x))&&/\d/.test(crudo)&&!esPregunta(crudo)){const h=laHerramienta('hacer_cotizacion',ctx);return Response.json({replies:[{kind:'answer',text:copia('montosDudosos'),...(h.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
-   const corrida0=/\b(?:cotiz\w*|proforma|presupuesto|quote|estimate|invoice|factura)\b/i.test(String(raw.text??''))&&!anteriores.length?null:!libro||libro==='duda'?!dudoso||dudoso==='duda'?cuentaCorrida(comoLoDijo(sinLoQuePoneElCliente([...anteriores,String(raw.text??'')])),locale):null:null,/* «We are 4» is not four dollars. */son=DE_VARIOS.exec(fold([...anteriores.slice(-4),String(raw.text??'')].join(' . ')))?.[0].match(/\d+/)?.[0],corrida=corrida0&&son&&new RegExp(`\\+ [$₡]?${son}(?![\\d.,]*\\d)`).test(corrida0)?null:corrida0;
-   if(corrida){/* «Ciento y resto»: the number in sight is not the amount, whoever adds it up. */const sin=!abierta&&(!charla||'falta' in charla)?charla??cuentaDeLaCharla(conPct,locale,aclaro,true):null,otra=sin&&'falta' in sin&&montoAMedias(sin.falta)&&!(aclaro&&dichos.at(-1)===preguntaPorLaParte(sin.falta,locale))?decirCuenta(preguntaPorLaParte(sin.falta,locale),'falta'):siCuadra(corrida);if(otra)return otra;const h=/\b(?:me (?:cobran?|cotizar?on|pid(?:e|en))|charges?|they want|le pago|voy a pagar|cobra)\b/.test(fold([...anteriores.slice(-4),String(raw.text??'')].join(' ')))?null:laHerramienta('hacer_cotizacion',ctx);console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:'corrida'}));return Response.json({replies:[{kind:'answer',text:h?.kind==='answer'&&!sumado?`${corrida}\n${copia('montosSuyos')}`:corrida,...(h?.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
-   if(!dudoso||dudoso==='duda'){const r=laCharla();if(r)return r;}
-   // One amount more, the currency or what they were paid, with a sum open: the same sum goes on.
-   if((!dudoso||dudoso==='duda')&&!charla&&conCuenta&&!ajena0&&sigueLaCuenta(crudo)){const c=cuentaDeLaCharla(conPct,locale,aclaro,true);if(c&&'texto' in c)return decirCuenta(c.texto,'charla');}
-   if(dudoso==='duda'){const h=laHerramienta('hacer_cotizacion',ctx);return Response.json({replies:[{kind:'answer',text:copia('montosDudosos'),...(h.kind==='answer'?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
-   const cuenta=dudoso,area=cuenta?null:areaDe(crudo,anteriores.slice(-5),locale),suyo=cuenta||area?null:delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc:doc??(cobra?'cotizacion':null),constancia:hayConstancia(anteriores),previos:anteriores,l:locale}),ajena=cuenta||area||suyo||doc==='cotizacion'?null:deLaCotizacionAjena(crudo,anteriores,locale);
-   const abrir=deOtro?null:cuenta?.dictado?'cotizacion':suyo?.abrir??null,h=abrir?laHerramienta(`hacer_${abrir}`,ctx):null;
-   const texto=cuenta?.dictado?`${cuenta.texto}${/(?:montos que usted me dio|amounts you gave me)/.test(dichos.at(-1)??'')?'':`\n${copia(deOtro?'montosAjenos':'montosSuyos')}`}`:cuenta?.texto??area??suyo?.texto??ajena;
-   if(cuenta?.dictado&&!deOtro){const otra=siCuadra(cuenta.texto);if(otra)return otra;}
-   if(texto){console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:cuenta?'cuenta':area?'area':suyo?'documento':'cotizacion_ajena'}));return Response.json({replies:[{kind:'answer',text:texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
+   const area=areaDe(crudo,anteriores.slice(-5),locale),suyo=area?null:delDocumento(crudo,{sigue:dichos.slice(-3).some(esDelDocumento),doc:doc??(cobra?'cotizacion':null),constancia:hayConstancia(anteriores),previos:anteriores,l:locale}),ajena=area||suyo||doc==='cotizacion'?null:deLaCotizacionAjena(crudo,anteriores,locale);
+   const abrir=suyo?.abrir??null,h=abrir?laHerramienta(`hacer_${abrir}`,ctx):null,texto=area??suyo?.texto??ajena;
+   if(texto){console.log('[asistente] propose',JSON.stringify({path:'documento_y_montos',que:area?'area':suyo?'documento':'cotizacion_ajena'}));return Response.json({replies:[{kind:'answer',text:texto,...(h?{href:h.href,ctaLabel:h.ctaLabel}:{})}],group:'general'},{headers});}
    // The matter they ask about, when nothing above had the answer (por-asunto.ts).
    const asunto=porRegla(crudo,asuntoDe('',anteriores,dichos),dichos.at(-1)??'',turnos.map(t=>t.content))?null:porAsunto(String(raw.text??''),{antes:anteriores,dichos,lista:!!memoriaDe(raw.lista)?.items.length,l:locale});
    if(asunto){
@@ -1493,9 +1329,6 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
   // Still telling the document after its button: the button again, not a search with those words.
   const sigueDictando=!otra&&!forzado&&!temaFijo(text)&&vaALaHerramienta('hacer_cotizacion')&&!flujoDe(text)?sigueElDocumento(text,history.findLast(h=>h.role==='assistant'&&!esDelDocumento(h.content)&&!esDudaDelDocumento(h.content)&&!esTextoDeDocumento(h.content))?.content??'',ctx):null;
   if(sigueDictando){
-   // The sum that is open goes on here too («el envío son 3000»).
-   const suma=/ × .* = /.test(anteriores.length?limpiarHistorial(raw.history).filter(h=>h.role==='assistant').at(-1)?.content??'':'')?cuentaCorrida([...anteriores,String(raw.text??'')],locale):null;
-   if(suma)return Response.json({replies:[{kind:'answer',text:suma}],group:'general'},{headers});
    console.log('[asistente] propose',JSON.stringify({path:'sigue_documento',surface:apertura.surface}));
    return Response.json({replies:[sigueDictando],group:'crear'},{headers});
   }

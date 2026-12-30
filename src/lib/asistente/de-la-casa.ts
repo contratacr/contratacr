@@ -1,54 +1,11 @@
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
-import {plegado,cifra} from '@/lib/asistente/plegar';
-import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {plegado} from '@/lib/asistente/plegar';
 /**
  * OF THE HOUSE, WITH NO MODEL (round 124): what is left of a salary after the expenses they told (it was read as a quote for a client, and the expenses were
  * added to the salary), cooked food in the fridge, what a fraction is for a child, and the note for the school of a child who was sick. Pure.
  */
 type L='es'|'en';
 const llano=unaVezPorTexto((x:string)=>plegado(x).replace(/['’´`"¿?¡!]/g,'').replace(/\s+/g,' ').trim(),200);
-
-// ---- What is left of a salary. Each part of each message is read alone: income, an expense with its name, a discount of the Caja, or something bought once.
-const GANA=/\b(?:gano|ganamos|me pagan|mi (?:salario|sueldo) es(?: de)?|i (?:make|earn)|my (?:salary|income) is)\b/,TAMBIEN_GANA=/\b(?:gana|makes|earns|comision\w*|extras?|bono)\b/,TEMA=/\b(?:presupuesto|budget|ahorr\w*|sav(?:e|ing)|gast\w*|spend\w*|(?:me|nos) (?:queda|alcanza|sobra)\w*|left over|is left|whats left|do i have left)\b/;
-const COSAS:[string,RegExp][]=[['casa',/\b(?:alquiler|casa|rent|mortgage|hipoteca)\b/],['comida',/\b(?:comida|super|supermercado|food|groceries)\b/],['transporte',/\b(?:pases|gasolina|gas|bus|buses|transporte?|transport)\b/],['deuda',/\b(?:deudas?|prestamo|loan|tarjeta|debt|cuota)\b/],['recibos',/\b(?:luz|agua|electricity|water|recibos|bills)\b/],['internet',/\b(?:internet|cable)\b/],['telefono',/\b(?:telefono|celular|phone)\b/]];
-const GASTO=/\b(?:pago|pagamos|gasto|gastamos|i (?:pay|spend))\b/,OTRO=/\b(?:client\w*|cotiz\w*|proforma|quote|estimate|hora|horas|hour|hourly|dia|diario|day|quincena\w*|biweekly|seman\w*|week\w*|aguinaldo|entre|split|vuelto|por [a-z]{2,}(?:ar|er|ir))\b/,CAJA=/\b(?:la caja|ccss|cargas sociales|rebaj\w*|deduccion\w*|deductions?|bruto|gross)\b/;
-const UNA_VEZ=/\b(?:compr\w*|moto|carro|viaje|buy|car|trip|vacation|pedir|cuesta|costs?|vale)\b/,CORRIGE_GASTO=/\b(?:no|not|ahora|subi\w*|baj[oa]\w*|actually|perdon|sorry|mejor|now|digo|cambi\w*|went up|wait)\b/;
-const QUEDA=/^(?:(?:y|and|entonces|so|ok) )*(?:cuanto (?:me |nos )?(?:queda|sobra)|(?:how much|what)(?: is|s| do i have)? (?:left(?: over)?))(?: (?:al mes|para gastar|entonces|then|a month|por mes|cada mes))?$/;
-const CUOTA:Record<L,string>={es:'La cuota depende de la tasa y del plazo, y esos los da el banco o la cooperativa: no se la puedo calcular sin ellos. Pregunte en más de un lugar cuánto es la cuota, cuánto pagaría en total al final y si cobran comisión. Después compare la cuota con lo que le sobra cada mes.',en:'The monthly payment depends on the rate and the term, and the bank or the cooperative sets them: I cannot work it out without them. Ask in more than one place what the payment is, how much you would pay in total by the end, and whether there is a fee. Then compare the payment with what you have left each month.'};
-export function loQueQueda(texto:string,antes:readonly string[],l:L):string|null{
- const es=l==='es',ult=llano(texto);if(texto.length>240)return null;
- if(/\b(?:prestamo|credito|loan)\b/.test(ult)&&/\b(?:cuanto (?:pagaria|pago|tendria que pagar|seria|me sale)|de cuota|la cuota|monthly payment|how much would i (?:pay|have to pay))\b/.test(ult)&&!/%|por ciento|percent|\b(?:ya|tengo) (?:un )?(?:pag|prestamo)/.test(ult))return CUOTA[l];
- const xs=[...antes.slice(-5),texto],ts=xs.map(llano),i=ts.findLastIndex(t=>GANA.test(t)&&/\d|\b(?:mil|millon)/.test(t));if(i<0||ts.slice(i).some(t=>OTRO.test(t))||!ts.slice(i).some(t=>TEMA.test(t)))return null;
- const suyos=xs.slice(i),todo=suyos.join(' '),usd=/\$|\b(?:d[oó]lares|dollars|usd)\b/i.test(todo),col=/[₡¢]|\bcolones\b|\d ?(?:mil|k)\b|\d{6}|\d[.,]000\b/i.test(todo),nada=!usd&&!col,m=usd?'$':nada?'':'₡',p=(v:number)=>`${m}${cifra(v,l)}`;
- const nombra=(t:string)=>COSAS.find(([,r])=>r.test(t))?.[0];if(i<xs.length-1&&!QUEDA.test(ult)&&!GASTO.test(ult)&&!nombra(ult)&&!CORRIGE_GASTO.test(ult))return null;
- const pide=QUEDA.test(ult)||TEMA.test(ult),DUDA=es?'No me queda claro qué es cada monto. Escríbame en un solo mensaje cuánto gana al mes y cuánto paga de cada cosa, y le hago la resta.':'It is not clear to me what each amount is. Write me in one message how much you earn a month and how much you pay for each thing, and I do the subtraction.';
- if(usd&&/[₡¢]|\bcolones\b|\d ?mil\b/i.test(todo))return pide?es?'Unos montos están en dólares y otros en colones. Escríbamelos todos en la misma moneda, con el tipo de cambio de su banco, y le hago la resta.':'Some amounts are in dollars and others in colones. Write me all of them in the same currency, with the rate of your bank, and I do the subtraction.':null;
- const ingresos:number[]=[],gastos:{que:string;v:number;k:number}[]=[];let pct=0,caja=false,aparte=0,nEs=false;
- for(const [k,x] of suyos.entries()){
-  let abierto='';const corrige=k>0&&CORRIGE_GASTO.test(llano(x));
-  for(const c0 of x.split(/[,;\n]+(?!\d)|\.(?=\s|$)|\s(?:y|and|plus|m[aá]s)\s(?!medi[oa]\b)/i)){
-   const t=llano(c0);if(!t)continue;const deCaja=CAJA.test(t);if(deCaja)caja=true;
-   const pc=/(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?) ?(%|por ciento|percent)?(?![\d.,]| ?(?:mil|k)\b)/.exec(t);if(deCaja&&pc&&(pc[2]||/[.,]/.test(pc[1]!))&&!pct){pct=Number(pc[1]!.replace(',','.'));continue;}
-   if(/%|por ciento|percent/.test(t))return pide?DUDA:null;
-   /* «Subió de 150 mil a 180 mil»: the last one. «Not 350» goes. */if(/^(?:no|not) [$₡]?\d/.test(t))continue;const cambio=/\b(?:de|from) .*\d.* (?:a|to) .*\d/.test(t);
-   let ns=numerosDichos(c0.replace(/¢/g,'₡')).filter(n=>n.valores.length===1).map(n=>n.valores[0]!);if(numerosDichos(c0).some(n=>n.valores.length>1))return pide?DUDA:null;
-   /* «Pago 200 de alquiler», of who earns 520 mil. */if(m==='₡')ns=ns.map(v=>v>=10&&v<1000&&(nombra(t)||GASTO.test(t)||abierto)?v*1000:v).filter(v=>v>=500);if(cambio&&ns.length===2)ns=ns.slice(1);
-   const que=nombra(t);if(!ns.length){if(que)abierto=que;continue;}if(ns.length>1)return pide?DUDA:null;const v=ns[0]!;
-   if(GANA.test(t)||TAMBIEN_GANA.test(t)&&!que){ingresos.push(v);nEs||=/\b(?:mi (?:espos[oa]|marido|mujer|pareja|novi[oa])|my (?:wife|husband|partner)|ganamos)\b/.test(t);continue;}
-   if(UNA_VEZ.test(t)&&!(que&&GASTO.test(t))){aparte+=v;continue;}
-   const suyo=que??abierto;if(!suyo&&!deCaja&&!GASTO.test(t))return pide?DUDA:null;
-   const ya=corrige?gastos.findLast(g=>g.que===(suyo||''))??(!suyo&&gastos.length===1?gastos[0]:undefined):undefined;if(ya&&suyo)ya.v=v;else gastos.push({que:deCaja?'caja':suyo||'',v,k});abierto='';
-  }
- }
- if(!ingresos.length||!GANA.test(ts[i]!))return null;const gana=ingresos.reduce((a,b)=>a+b,0),sumaGana=ingresos.map(p).join(' + ');
- if(caja&&!pct&&!gastos.some(g=>g.que==='caja'))return es?`Falta saber cuánto le rebajan: sale en su comprobante de pago, y el porcentaje vigente lo confirma la CCSS. Dígame el monto o el porcentaje, y se lo resto a ${p(gana)}.`:`What is missing is how much is taken out: it is on your pay slip, and the CCSS confirms the current percentage. Tell me the amount or the percentage and I take it from ${p(gana)}.`;
- const rebajo=Math.round(gana*pct)/100;
- if(!gastos.length&&!pct)return !TEMA.test(ult)||i<xs.length-1?null:es?`Haga una lista de lo que paga cada mes: casa, comida, recibos, transporte y deudas. Lo que sobra de ${p(gana)} es lo que puede ahorrar o usar en otras cosas. Dígame cuánto paga de cada cosa y le hago la resta.`:`List what you pay every month: housing, food, bills, transport and debts. What is left of ${p(gana)} is what you can save or use for other things. Tell me how much you pay for each and I do the subtraction.`;
- const total=gastos.reduce((a,b)=>a+b.v,0)+rebajo,queda=gana-total,resta=`${sumaGana}${pct?` − ${p(rebajo)}`:''}${gastos.map(g=>` − ${p(g.v)}`).join('')}`;
- const antesDe=pct?[es?`Rebajo del ${String(pct).replace('.',',')} %: ${p(rebajo)}.`:`${pct}% taken out: ${p(rebajo)}.`]:[],fuera=aparte?[es?`No conté ${p(aparte)}, porque no es un gasto de cada mes.`:`I did not count ${p(aparte)}, because it is not a monthly expense.`]:[],quien=nEs?'Les':'Le';
- if(queda<0)return [...antesDe,es?`Los gastos suman ${p(total)}, y son ${p(-queda)} más de lo que ${nEs?'ganan':'gana'} (${p(gana)}).`:`The expenses add up to ${p(total)}, which is ${p(-queda)} more than you earn (${p(gana)}).`,...fuera].join('\n');
- return [...antesDe,`${resta} = ${p(queda)}.`,es?`${quien} quedan ${p(queda)} al mes, sin contar otros gastos que no me haya dicho.`:`You have ${p(queda)} left a month, not counting other expenses you have not told me about.`,...fuera].join('\n');
-}
 
 // ---- Cooked food in the fridge: 3 to 4 days, and in within 2 hours (what the USDA says of leftovers, from a web search of 30-Dec-2026 that cites it: its page could not be opened)
 const SOBRAS={es:'La comida ya cocinada, como el arroz, dura de 3 a 4 días en la refri, si la guardó tapada antes de 2 horas de cocinada. Al calentarla, que quede bien caliente toda. Si pasó más tiempo afuera, o huele o se ve mal, bótela.',en:'Cooked food, rice included, keeps 3 to 4 days in the fridge if it went in, covered, within 2 hours of cooking. When you reheat it, make sure all of it is hot. If it sat out longer, or it smells or looks off, throw it out.'};
@@ -71,23 +28,6 @@ export function sumaDeFracciones(texto:string,l:L):string|null{
  const g=mcd(r,m),n=r/g,q=m/g,s=resta?'−':'+',es=l==='es',final=q===1?`${n}`:n>q?`${n}/${q}${es?', o sea':', that is'} ${Math.floor(n/q)} ${es?'y':'and'} ${n%q}/${q}`:`${n}/${q}`,F=(p:number,z:number,k:number)=>k===1?`${p}/${z}`:`${p}/${z} = ${p*k}/${m}`;
  const pasos=b===d?[es?`Las dos tienen el mismo número abajo (${b}): se ${resta?'restan':'suman'} solo los de arriba.`:`Both have the same number at the bottom (${b}): only the top ones are ${resta?'subtracted':'added'}.`]:es?[`1. Busque un número que sirva para ${b} y para ${d}: el ${m}.`,`2. Pase las dos fracciones a ese número: ${F(a,b,m/b)} y ${F(c,d,m/d)}.`,`3. ${resta?'Reste':'Sume'} solo los de arriba: el ${m} no se ${resta?'resta':'suma'}.`]:[`1. Find a number that works for ${b} and for ${d}: ${m}.`,`2. Change both fractions to that number: ${F(a,b,m/b)} and ${F(c,d,m/d)}.`,`3. ${resta?'Subtract':'Add'} only the top ones: the ${m} is not ${resta?'subtracted':'added'}.`];
  return [`${a}/${b} ${s} ${c}/${d} = ${final}.`,...pasos,`${x}/${m} ${s} ${y}/${m} = ${r}/${m}${g>1?` = ${final}`:''}.`].join('\n');
-}
-// ---- «El IVA solo en la mano de obra»: it was put on all of it
-const SOLO_EN=/\b(?:solo|solamente|nada mas|only|just)\b.{0,25}\b(?:mano de obra|labor)\b|\b(?:mano de obra|labor)\b.{0,12}\b(?:solo|solamente|nada mas|only)\b/,IMPUESTO=/\b(?:iva|vat|tax)\b/,OBRA=/\b(?:mano de obra|labor|horas?|hours?)\b/,PAGADO=/\b(?:adelant\w*|abon\w*|me (?:dio|dieron|pago|pagaron)|deposit|upfront|already paid|(?:he|she|they) (?:gave|paid)(?: me)?)\b/;
-const lineaDe=(x:string):number|null=>{const ns=numerosDichos(x).map(n=>n.valores[0]!);return ns.length===1?ns[0]!:ns.length===2&&/\b(?:a|at|x|por|each|cada)\b|\*|@/.test(llano(x))?ns[0]!*ns[1]!:null;};
-/** Each part with one amount: labour, the rest, or what was already paid. If a part cannot be placed it asks for the two amounts. null = it is not that. */
-export function ivaSoloEnLaObra(dichos:readonly string[],l:L):string|null{
- const ts=dichos.map(llano),i=ts.findLastIndex(t=>SOLO_EN.test(t)&&IMPUESTO.test(t));if(i<0||!/\d|\b(?:iva|vat|tax|falta|queda|total|saldo|left|balance|owe\w*|cuanto)\b/.test(ts.at(-1)!))return null;
- /* «Does it go only on the labour, or also on the materials?», with no amount anywhere: a question about the tax. */if(!dichos.some(x=>/\d/.test(x.replace(/\b13 ?(?:%|por ciento|percent)?/g,''))))return null;
- const es=l==='es',usd=/\$|\b(?:dolares|dollars|usd)\b/i.test(dichos.join(' ')),sinMoneda=!usd&&!/[₡¢]|\bmil\b|colones|\d{4}|\d[.,]\d{3}/i.test(dichos.join(' ')),p=(v:number)=>`${usd?'$':sinMoneda?'':'₡'}${cifra(v,l)}`,duda=es?'El IVA va solo sobre la mano de obra, como me dijo. Escríbame los dos montos aparte: cuánto es la mano de obra y cuánto lo demás, y le doy el total.':'The VAT goes only on the labor, as you told me. Write me the two amounts apart: how much the labor is and how much the rest is, and I give you the total.';
- let obra=0,resto=0,pago=0,pct=0;
- for(const x of dichos)for(const c of x.replace(/¢/g,'₡').split(/[,;:\n]+(?!\d)|\.(?=\s|$)|\s(?:y|and|plus|m[aá]s)\s(?!medi[oa]\b)/i)){
-  const t=llano(c);if(!/\d/.test(t.replace(/\b13 ?(?:%|por ciento|percent)?/g,'')))continue;
-  const a=/(\d{1,2}) ?(?:%|por ciento|percent)/.exec(t);if(a){if(/\b(?:adelant\w*|anticip\w*|deposit|upfront|advance)\b/.test(t)){pct=+a[1]!;continue;}return duda;}
-  const v=lineaDe(c);/* «12 mil la hora, duró 3 horas y media», «le di 70 mil»: a rate, a time and a payment are not amounts of the job. */if(v===null||/\b(?:la|por|an|per) (?:hora|hour)\b/.test(t)&&numerosDichos(c).length<2||/\b(?:horas?|hours?|metros?|meters?|dias?|days?)\b/.test(t)&&numerosDichos(c).length<2||/\b(?:le di|pago con|vuelto|change)\b/.test(t))return duda;if(PAGADO.test(t))pago+=v;else if(OBRA.test(t))obra+=v;else resto+=v;
- }
- if(!obra||!resto)return duda;const iva=Math.round(obra*13)/100,total=obra+resto+iva;if(pct&&!pago)pago=Math.round(total*pct)/100;
- return [es?`Mano de obra: ${p(obra)}. IVA del 13 % solo sobre eso: ${p(iva)}.`:`Labor: ${p(obra)}. 13% VAT only on that: ${p(iva)}.`,es?`Lo demás, sin sumarle IVA: ${p(resto)}.`:`The rest, with no VAT added: ${p(resto)}.`,`Total: ${p(total)}.`,...(pct?[es?`Adelanto del ${pct} %: ${p(pago)}. Quedan ${p(total-pago)}.`:`${pct}% in advance: ${p(pago)}. ${p(total-pago)} left.`]:pago&&pago<total?[es?`Menos ${p(pago)} que ya le dieron: faltan ${p(total-pago)}.`:`Less ${p(pago)} already paid: ${p(total-pago)} left.`]:[])].join('\n');
 }
 const OTRO_EJEMPLO=/^(?:(?:deme|digame|me da|give me|y|and) )*(?:otro|un|another|one more|an) (?:ejemplo|example)(?: mas)?(?: (?:porfa|por favor|please))?$/;
 export function deLaCasa(texto:string,ultima:string,l:L):string|null{

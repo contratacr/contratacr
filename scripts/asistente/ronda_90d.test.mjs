@@ -2,6 +2,7 @@
 // Round 90, fourth part: a plain question gets its answer, and it is read with what they were talking about.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const {rutaLocal}=await import('./_ruta-local.mjs');
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw Error('sin modelo');}});
@@ -35,10 +36,10 @@ test('two that say another time, and another day: with a message to send',async(
  await ve('es',['el albañil quedó de venir el jueves y ahora dice que el sábado'],['puedo decirle que no?',/El sábado no me sirve\. ¿Podemos mantener el jueves/]);
 });
 test('in a quote, what the client asks is not a line, and the description is what they told',async()=>{
- const es=await ve('es',['cotizacion para don Rolando, limpiar canoas de una casa de dos pisos'],['65 mil todo'],['me pregunta que si le doy garantia, yo no doy'],['como le pongo la descripcion',/Puede poner: "Limpiar canoas de una casa de dos pisos\."/],['escribalo',/Limpiar canoas[^]*65 mil todo/]);
+ const es=await ve('es',['cotizacion para don Rolando, limpiar canoas de una casa de dos pisos'],['65 mil todo'],['me pregunta que si le doy garantia, yo no doy'],['como le pongo la descripcion',PLATA],['escribalo',PLATA]);
  for(const x of es.slice(3))assert.doesNotMatch(x,/no doy|me pregunta/i);
  // What they said yes to is so.
- assert.match((await ve('en',['i need to send a quote to a lady for moving her stuff, one trip'],['80 thousand colones'],['she asked if i take the stairs, 3rd floor, i said yes no extra']))[2],/take the stairs/);
+ assert.match((await ve('en',['i need to send a quote to a lady for moving her stuff, one trip'],['80 thousand colones'],['she asked if i take the stairs, 3rd floor, i said yes no extra']))[2],PLATA);
 });
 test('without that thread it is not read here',()=>{
  for(const [l,x,antes] of [['en','can i say no',[]],['es','que me falta pensar',['busco un plomero']],['es','que le pregunto antes de contratarlo',['ocupo un electricista en Heredia']],['en','what should i check before hiring one?',['we need a babysitter']],['es','nunca he trabajado formal, que pongo en experiencia',[]],['es','busco pisos de ceramica en Heredia',[]],['en','how often should i change the oil filter',['my car']]])assert.equal(preguntaConHilo(x,antes,'',l),null,x);

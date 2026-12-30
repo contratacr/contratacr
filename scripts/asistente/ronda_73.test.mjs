@@ -10,8 +10,6 @@ const ruta=await rutaLocal({guiada:true,ia:async(_,i)=>{const t=i.messages.map(m
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
 const {charla}=await import('./_varios-turnos.mjs');
 const {comprobarConsulta,sePuedeDecir,soloApunta,valeConsulta}=await import('../../src/lib/asistente/consulta.ts');
-const {cuantasUnidades}=await import('../../src/lib/asistente/cuantas-unidades.ts');
-const {comprobarLectura,hacerCuenta}=await import('../../src/lib/asistente/cuenta-leida.ts');
 const {sinPasadoInventado}=await import('../../src/lib/asistente/documento-leido.ts');
 const {respuestaGeneral}=await import('../../src/lib/asistente/respuestas-generales.ts');
 const ultimo=async(t,l)=>(await charla(ruta,t,l)).at(-1).texto;
@@ -56,16 +54,6 @@ test('what the rules know does not ask, and ASISTENTE_CONSULTA=off leaves it as 
 });
 test('with no model there is always an answer',async()=>{
  lee=null;for(const t of [['se me pega el arroz en la olla nueva','por que sera'],['my ac drips water inside the house','is that bad']]){const x=await ultimo(t,t[0].startsWith('my')?'en':'es');assert.ok(x.length>20,x);}
-});
-test('unequal shares are worked out, and never guessed',()=>{
- const d=['entre 3 alquilamos un carro en 84 mil','uno lo usó la mitad de los días así que paga la mitad'],r=comprobarLectura({clase:'suma',renglones:[{que:'carro',precio:84000}],personas:3,partes:[1,1,.5],pide:'cada_uno'},d,false,'es');
- assert.deepEqual(r?.partes,[1,1,.5]);const x=hacerCuenta(r,'es');assert.match(JSON.stringify(x),/33\.600/);assert.match(JSON.stringify(x),/16\.800/);
- assert.ok(!comprobarLectura({clase:'suma',renglones:[{que:'carro',precio:84000}],personas:3,partes:[1,1,.5],pide:'cada_uno'},['entre 3 alquilamos un carro en 84 mil'],false,'es')?.partes);
-});
-test('how many boxes: rounded up, in plural, with numbers of the person only',()=>{
- const d=['una caja cubre 1,5 metros y el cuarto mide 13 metros','a 9 mil la caja'],x=cuantasUnidades({clase:'cantidad',necesita:[13],cubre:1.5,precio:9000,unidad:'caja'},d,'es');
- assert.match(x,/9 cajas/);assert.match(x,/₡81\.000/);assert.equal(cuantasUnidades({clase:'cantidad',necesita:[14],cubre:1.5},d,'es'),null);
- assert.match(cuantasUnidades({clase:'cantidad',necesita:[140,2],cubre:35,unidad:'galon'},['un galon rinde 35 metros y tengo 140','son 2 manos'],'es'),/8 galones/);
 });
 test('a trade is not put in the past unless they said so',()=>{
  assert.match(sinPasadoInventado(['I was a chef for 14 years.'],['chef, 14 yrs'])[0],/14 years of experience as a chef/);

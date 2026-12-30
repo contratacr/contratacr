@@ -2992,3 +2992,67 @@ A mitad de la charla, 26 falsos antes y 0 ahora. El cero vale para las formas qu
 - El problema principal ahora es otro: muchas cuentas dictadas se toman como búsqueda de un servicio o como "no le entendí".
 - Pregunta por partes claras, y eso cansa. Falta que entienda más, no que calle más.
 - Nada se probó con el modelo real ni en test.
+
+## Ronda 130, el asistente guía y la herramienta suma (2026-12-30)
+
+Antes `1a009cfc`. Cero llamadas a Workers AI: el modelo va simulado. Sigue la decisión del dueño del 25 de diciembre.
+
+### Qué cambió
+- `cuenta-simple.ts` (nuevo): la única lista de cuentas con resultado. Una cantidad por un precio, un porcentaje, IVA o descuento, suma o resta de pocos montos sin nombre, y dividir en partes iguales. El mensaje entero tiene que ser una de esas formas, con todos los números usados. Si sobra una palabra que puede cambiar la cuenta, no hay resultado.
+- `cuenta-o-herramienta.ts` (nuevo): lo demás recibe una respuesta corta y el botón a Cotizaciones, o el texto del recibo o del cobro. No suma ni pregunta parte por parte.
+- Lo que hace de verdad Cotizaciones, visto en su código: cliente, renglones con cantidad y precio, total solo, IVA (incluido, sumado o sin), vigencia y nota; solo colones. No tiene campo de descuento ni de adelanto, y los textos lo dicen. No hay herramienta pública de recibos ni de cobros: el asistente escribe el texto.
+- Un cobro lleva solo el monto dicho. Un recibo completo en un mensaje sale escrito, con quien pagó.
+- `conMontosSuyos`: ninguna respuesta de plata, tampoco del modelo, muestra un monto que la persona no dijo o que no salió de la lista corta.
+- Se quitaron 22 módulos de lecturas. En `src`: 126 líneas agregadas y 3 378 quitadas en archivos que ya existían, más 281 en cuatro archivos nuevos.
+- Se dejaron a propósito el aguinaldo y el salario por día (de ley, con su fuente), los precios publicados y la suma de fracciones.
+
+### Tandas nuevas, escritas por otros agentes sin ver el código ni las anteriores
+| | Primera (40) | Segunda (40) | Tercera (40), código final |
+|---|---|---|---|
+| Montos falsos | 0 | 0 | 0 |
+| Resultado correcto, apagado | 4 | 3 | 0 |
+| Manda a una herramienta o escribe el texto | 32 | 30 | 34 |
+| Otra respuesta | 4 | 4 | 6 |
+| "No le entendí" | 0 | 3 | 0 |
+
+- "Manda a una herramienta" lo cuenta un programa y es generoso. Leída a mano, en la tercera tanda la respuesta sirve en unas 12 de 40. En las otras, sobre todo cuentas de quien paga, el botón a Cotizaciones ayuda poco.
+- La primera y la segunda sirvieron para corregir; ya no son nuevas. Ninguna corrección fue por un monto falso: fueron textos que no eran ciertos, recibos completos que se volvían a pedir, "20 off" tomado como búsqueda y cuentas simples rechazadas.
+- La tercera no se usó para corregir nada. De sus 12 cuentas cortas no resolvió ninguna: "le di 50 rojos al fontanero y el trabajo eran 36.800", "salieron en 86 mil entre 8 compas".
+
+### Lector ciego, A y B al azar, contra `3f16af94`
+| | `3f16af94` | Esta versión |
+|---|---|---|
+| Segunda tanda, nota | 1,93 | 1,12 |
+| Segunda tanda, montos falsos | 5 | 0 |
+| Tercera tanda, nota (código final) | 1,40 | 1,10 |
+| Tercera tanda, montos falsos | 1 | 0 |
+| Tercera tanda, termina sin que le entienda (de 41) | 27 | 21 |
+
+- La nota baja en las dos. En la tercera suben 18 (casi todas de 0 a 1) y bajan 10; 7 de esas 10 son cuentas claras que antes salían bien (5) y ahora mandan a escribirla de otra forma.
+- Lo que más molestó: "aquí solo saco cuentas cortas" ante una cuenta que ya es corta, y repetir Cotizaciones en cada mensaje.
+
+### Regresión
+- Tandas de la 128 (60 y 30) y de la 129 (40 y 30): 0 montos ajenos y 0 "no le entendí" en los dos órdenes.
+- Ataque de 300, semilla 130: 300 a la herramienta, 0 resultados, 0 falsos, en los dos órdenes. Como ninguna es simple, no prueba la lista corta. Aparte, 3 000 cuentas simples armadas por programa salieron bien, y ninguna dio resultado al agregarle una coletilla que cambia la cuenta (eso fue antes de aceptar quién cobra; después se repitió con palabras metidas en cada lugar de tres frases, sin resultados falsos).
+
+### Conversaciones guardadas
+5 976 conversaciones, 17 353 turnos. Primeros cambios contra `1a009cfc`:
+- 1 024 pasan de un total, una cuenta o el cotizador viejo a la herramienta sin monto (357, 328 y 339). Es el cambio pedido.
+- 582 más pasan a la herramienta: 318 de otra respuesta, 137 de una lista de profesionales y 127 de "no le entendí".
+- 169 siguen con resultado, con texto más corto; 9 cuentas y 4 respuestas más ahora también lo dan.
+- Unas 50 en grupos chicos. Varias eran falsas: años de un currículum sumados como plata.
+- Se perdió: horas por días, tipo de cambio, el IVA que ya viene dentro de un precio, repartos desiguales y "150 volantes a 85" (ahora no se entiende).
+
+### Pruebas
+La lista completa, con qué pedía y qué pide cada una, está en `docs/asistente/ronda130-pruebas.md`.
+
+### Comprobaciones
+- 1 879 pruebas del asistente (eran 1 941: se quitaron 78 enteras y entraron nuevas); `tsc`, `text:check`, `lint:i18n` y `security:smoke` bien.
+- Tamaño: la ruta sola, comprimida, pasa de 1 812 325 a 1 670 942 bytes (141 383 menos). No se compiló el Worker.
+- Tiempo de `modelo-primero.test.mjs`, 6 pares alternados: 1 925 ms ahora y 2 057 antes, en promedio.
+
+### Abierto
+- Decidir entre dejar la lista así de estricta o aceptar más maneras de decir una cuenta corta. Hoy no da montos falsos, pero ayuda menos que antes.
+- El recibo con cédula o fecha en el mensaje se vuelve a pedir, y "que sea más suave" pierde el nombre y el monto.
+- Una palabra suelta todavía cambia el tema: "adelanto del mueble" pregunta si busca muebles.
+- La versión final no se probó con el modelo real ni en test.

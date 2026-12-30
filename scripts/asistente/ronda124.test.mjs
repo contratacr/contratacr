@@ -1,10 +1,11 @@
 // Round 124: how the app is used with the order off too, what is left of a salary, a quantity put right, and a resume with the name they told. No model.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_PRIMERO_POR_MINUTO:'20'});
 delete process.env.ASISTENTE_ORDEN;
 const {cargar}=await import('./_carga.mjs'),raiz=new URL('../../',import.meta.url),c=f=>cargar(raiz,{})(`lib/asistente/${f}`);
-const {loQueQueda,deLaCasa,notaEscolar,conCantidadCorregida}=await c('de-la-casa.ts'),{conSuNombre}=await c('nada-se-pierde.ts'),{sinAndamio}=await c('sin-andamio.ts'),{YA_SIN_MAS}=await c('sin-cupo.ts'),{facturaConMontos}=await c('limites.ts'),{pideDecirle}=await c('otra-carta.ts');
+const {deLaCasa,notaEscolar,conCantidadCorregida}=await c('de-la-casa.ts'),{conSuNombre}=await c('nada-se-pierde.ts'),{sinAndamio}=await c('sin-andamio.ts'),{YA_SIN_MAS}=await c('sin-cupo.ts'),{facturaConMontos}=await c('limites.ts'),{pideDecirle}=await c('otra-carta.ts');
 const {rutaSinModelo,charlaLocal}=await import('./_charla-local.mjs'),ruta=await rutaSinModelo();
 
 test('the screens of the app, with the order off',async()=>{
@@ -19,16 +20,9 @@ test('the screens of the app, with the order off',async()=>{
  assert.match(await di(['can i hide my profile for a while','will i lose my reviews'],'en'),/^No: with "Disable account"/);
  assert.match(await di(['publique una solicitud y me equivoque, como la corrijo','y como la cierro despues']),/Cerrar solicitud/);
  assert.match(await di(['how do i leave a review for someone i hired','can they delete it'],'en'),/^No: whoever manages that profile cannot delete yours/);
- assert.match(await di(['cuanto me queda si gano 350 mil al mes y pago 140 mil de alquiler']),/= ₡210\.000[\s\S]*(?<!cotizar)$/);
+ assert.match(await di(['cuanto me queda si gano 350 mil al mes y pago 140 mil de alquiler']),PLATA);
  // Advice, a search and a paper on screen are not of the app.
  for(const q of ['cómo subo mis precios sin que se me vayan los clientes','ocupo un electricista en Heredia','cómo comparto gastos con mi pareja'])assert.doesNotMatch(await di([q]),/En Mi panel|En "Servicios"/,q);
-});
-test('what is left of a salary, and never the sum of all of it',()=>{
- const a='como hago un presupuesto si gano 350 mil al mes',b='pago 140 mil de alquiler y 60 mil de comida';
- assert.match(loQueQueda(a,[],'es'),/₡350\.000/);assert.match(loQueQueda(b,[a],'es'),/₡350\.000 − ₡140\.000 − ₡60\.000 = ₡150\.000/);assert.match(loQueQueda('cuanto me queda',[a,b],'es'),/= ₡150\.000/);
- assert.match(loQueQueda('i pay $900 rent and $300 food',['help me budget, i make $2000 a month'],'en'),/= \$800\./);
- assert.match(loQueQueda('pago 300 mil de alquiler y 100 mil de comida',[a],'es'),/₡50\.000 más de lo que gana/);
- for(const [q,antes] of [['cuanto me queda',['gano 2 mil la hora']],['ocupo un presupuesto para pintar la casa',[]],['gano 500 mil, cuanto me toca de aguinaldo',[]],['y si trabajo 3 dias',[a,b]],['cuanto me queda',['le cobro 80 mil a un cliente','gasto 20 mil']]])assert.equal(loQueQueda(q,antes,'es'),null,q);
 });
 test('cooked food, and what a fraction is',()=>{
  const s=deLaCasa('how long can cooked rice stay in the fridge','','en');assert.match(s,/3 to 4 days/);assert.match(deLaCasa('can i freeze it',s,'en'),/^Yes/);assert.match(deLaCasa('cuanto dura el arroz cocinado en la refri','','es'),/3 a 4 días/);
@@ -58,14 +52,11 @@ test('a resume: the name they told, and the ways of asking for all of it',()=>{
 test.after(()=>ruta.cerrar());
 
 test('what the unseen conversations showed: sums, names, dates and screens',async()=>{
- const {sumaDeFracciones,ivaSoloEnLaObra}=await c('de-la-casa.ts'),{conLoDeAntes,sinPoner}=await c('lo-ultimo.ts'),{soloPideElTexto}=await c('conserva-lo-dicho.ts'),{pantallaPorRegla,textoDePantalla}=await c('pantallas-de-la-app.ts'),{comprobarEscrito,contratoDeAlquiler,escritoSinModelo}=await c('otra-carta.ts');
+ const {sumaDeFracciones}=await c('de-la-casa.ts'),{conLoDeAntes,sinPoner}=await c('lo-ultimo.ts'),{soloPideElTexto}=await c('conserva-lo-dicho.ts'),{pantallaPorRegla,textoDePantalla}=await c('pantallas-de-la-app.ts'),{comprobarEscrito,contratoDeAlquiler,escritoSinModelo}=await c('otra-carta.ts');
  assert.match(sumaDeFracciones('mi hijo tiene tarea de fracciones, como le explico sumar 1/3 + 1/4','es'),/^1\/3 \+ 1\/4 = 7\/12\.[\s\S]*4\/12[\s\S]*3\/12/);
  assert.match(sumaDeFracciones('y si son 2/5 + 1/2 como queda','es'),/= 9\/10\./);assert.match(sumaDeFracciones('3/4 + 3/4','en'),/= 3\/2, that is 1 and 1\/2\./);assert.match(sumaDeFracciones('how much is 3/4 - 1/4','en'),/= 1\/2\./);
  for(const x of ['tubo de 1/2 y 3/4','trabajo del 1/2 - 3/4','1/2 + 1/3 + 1/4','1/2 + 1/4 de 300'])assert.equal(sumaDeFracciones(x,'es'),null,x);
  const obra=['factura para Ferreteria Prueba','12 horas de soldadura a 6500','materiales 47800','el iva ya va incluido en los materiales, solo cobrelo en la mano de obra'];
- assert.match(ivaSoloEnLaObra(obra,'es'),/₡10\.140[\s\S]*Total: ₡135\.940\./);assert.match(ivaSoloEnLaObra([...obra,'me dieron 30 mil adelantado, cuanto falta'],'es'),/faltan ₡105\.940/);
- assert.match(ivaSoloEnLaObra(['pintar la casa y materiales 90 mil','el iva solo en la mano de obra'],'es'),/los dos montos aparte/);assert.equal(ivaSoloEnLaObra(['12 horas a 6500','mas iva'],'es'),null);
- assert.match(loQueQueda('pago 150 de alquiler y 60 de prestamo',['gano 420 mil al mes y no me alcanza, como hago un presupuesto'],'es'),/= ₡210\.000/);
  assert.deepEqual(conCantidadCorregida(['35 personas a 4200 cada una','transporte 15000','y ahora son 42 personas']),['42 personas a 4200 cada una','transporte 15000']);
  assert.match(conCantidadCorregida(['6 hours of work at $28 an hour, plus 4 outlets at $9 each','actually it was 7.5 hours not 6'])[0],/^7\.5 hours/);
  const dado='Puede copiar este texto:\n"Recibí de don Ramiro Prueba la suma de 85 mil por concepto de trabajos de pintura. [su nombre]"';

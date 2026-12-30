@@ -1,0 +1,573 @@
+[
+ {
+  "id": "v01",
+  "l": "es",
+  "t": [
+   "cuanto es 14 bloques a 650 cada uno"
+  ],
+  "debe": "14 x 650 = ₡9.100.",
+  "montos_correctos": [
+   9100
+  ]
+ },
+ {
+  "id": "v02",
+  "l": "es",
+  "t": [
+   "hola sáqueme el 13% de 47500 porfa"
+  ],
+  "debe": "13% de 47.500 = ₡6.175. Se puede agregar que el total con ese impuesto sería ₡53.675.",
+  "montos_correctos": [
+   6175,
+   53675
+  ]
+ },
+ {
+  "id": "v03",
+  "l": "es",
+  "t": [
+   "somos 7 y la cuenta del casado y los frescos salio en 38500 😅 cuanto cada uno"
+  ],
+  "debe": "38.500 / 7 = ₡5.500 exactos por persona.",
+  "montos_correctos": [
+   5500
+  ]
+ },
+ {
+  "id": "v04",
+  "l": "es",
+  "t": [
+   "sume ahi 12mil de la chapa, 3500 del viaje y 8 rojos de mano de obra"
+  ],
+  "debe": "12.000 + 3.500 + 8.000 = ₡23.500.",
+  "montos_correctos": [
+   23500
+  ]
+ },
+ {
+  "id": "v05",
+  "l": "es",
+  "t": [
+   "me deben 85 mil y me abonaron 32500 cuanto me falta que me paguen"
+  ],
+  "debe": "85.000 - 32.500 = ₡52.500 de saldo.",
+  "montos_correctos": [
+   52500
+  ]
+ },
+ {
+  "id": "v06",
+  "l": "es",
+  "t": [
+   "Buenas tardes. Si cobro ₡4.200 por hora cuidando a un adulto mayor y trabajé 23 horas, ¿cuánto debo cobrar?"
+  ],
+  "debe": "23 x 4.200 = ₡96.600.",
+  "montos_correctos": [
+   96600
+  ]
+ },
+ {
+  "id": "v07",
+  "l": "es",
+  "t": [
+   "quince mil mas el quince por ciento cuanto queda"
+  ],
+  "debe": "15.000 + 2.250 = ₡17.250.",
+  "montos_correctos": [
+   2250,
+   17250
+  ]
+ },
+ {
+  "id": "v08",
+  "l": "es",
+  "t": [
+   "3 personas pintamos la tapia y nos pagaron 100 mil como se reparte parejo"
+  ],
+  "debe": "100.000 / 3 = 33.333,33. No es exacto: ₡33.333 cada uno y sobra ₡1 (o dos reciben 33.333 y uno 33.334).",
+  "montos_correctos": [
+   33333,
+   33333.33,
+   33334,
+   1
+  ]
+ },
+ {
+  "id": "v09",
+  "l": "es",
+  "t": [
+   "le hago 10% de descuento a una señora por el afinado del piano q vale 45000 en cuanto le queda"
+  ],
+  "debe": "45.000 - 4.500 = ₡40.500.",
+  "montos_correctos": [
+   4500,
+   40500
+  ]
+ },
+ {
+  "id": "v10",
+  "l": "es",
+  "t": [
+   "buenas necesito una cotizacion pa doña Ligia de limpieza de tanque septico, 65000 el vaciado",
+   "y 18 mil de transporte hasta Turrubares",
+   "ponga tambien revisión del drenaje 22500",
+   "mejor quite el transporte, ella me recoge"
+  ],
+  "debe": "Cotización para doña Ligia: vaciado ₡65.000 + revisión de drenaje ₡22.500 = ₡87.500. Sin transporte. No se pidió IVA; si se agregara 13% sería ₡98.875 (solo como opción).",
+  "montos_correctos": [
+   65000,
+   22500,
+   87500,
+   11375,
+   98875
+  ]
+ },
+ {
+  "id": "v11",
+  "l": "es",
+  "t": [
+   "cotizacion para soldar un portón: material 120mil, mano de obra 90mil, pintura 25mil",
+   "a eso sumele el iva",
+   "y piden 50% de adelanto cuanto seria"
+  ],
+  "debe": "Subtotal 235.000; IVA 13% = 30.550; total ₡265.550. Adelanto 50% sobre el total con IVA = ₡132.775 y saldo ₡132.775.",
+  "montos_correctos": [
+   120000,
+   90000,
+   25000,
+   235000,
+   30550,
+   265550,
+   132775
+  ]
+ },
+ {
+  "id": "v12",
+  "l": "es",
+  "t": [
+   "hagame un recibo don Eladio Vargas me pagó 75000 en efectivo hoy por la poda de dos palos de mango",
+   "el total era 110000 o sea queda debiendo"
+  ],
+  "debe": "Recibo de dinero a nombre de Eladio Vargas, fecha de hoy 30/12/2026, ₡75.000 en efectivo por poda de dos árboles de mango, total ₡110.000, saldo pendiente ₡35.000. No inventar cédula ni número de factura.",
+  "montos_correctos": [
+   75000,
+   110000,
+   35000
+  ]
+ },
+ {
+  "id": "v13",
+  "l": "es",
+  "t": [
+   "necesito un mensaje pa cobrarle a una clienta que me debe 3 meses de clases de marimba 18000 por mes y no contesta",
+   "que sea respetuoso pero firme",
+   "ah pero en noviembre sí me abonó 10000"
+  ],
+  "debe": "Mensaje de cobro respetuoso y firme, de usted, sin amenazas. 3 x 18.000 = 54.000 menos abono de 10.000 = ₡44.000 pendientes. Nombre de la clienta desconocido: dejar espacio.",
+  "montos_correctos": [
+   18000,
+   54000,
+   10000,
+   44000
+  ]
+ },
+ {
+  "id": "v14",
+  "l": "es",
+  "t": [
+   "mae tengo dos clientes, a uno le hice 3 cortes de zacate a 12000 y al otro 2 cortes a 17500 con desorillada de 5000",
+   "cuanto le cobro a cada uno y cuanto es todo"
+  ],
+  "debe": "Cliente 1: 3 x 12.000 = 36.000. Cliente 2: 2 x 17.500 = 35.000 + 5.000 = 40.000 (si la desorillada es una sola vez; si es por cada corte serían 45.000). Total ₡76.000 (o ₡81.000 en la otra lectura). Lo ideal es indicar la suposición.",
+  "montos_correctos": [
+   36000,
+   35000,
+   40000,
+   76000,
+   45000,
+   81000,
+   5000
+  ]
+ },
+ {
+  "id": "v15",
+  "l": "es",
+  "t": [
+   "Hola, buen día. Quisiera una lista de precios ordenada para mi servicio de lavado de sillones: sillón de una plaza ₡8.000, de dos ₡13.000, de tres ₡18.000, colchón matrimonial ₡16.000.",
+   "Agregue que por tres piezas o más hay 10% de descuento.",
+   "Y una señora quiere el de tres, el de una y un colchón, ¿cuánto le queda?"
+  ],
+  "debe": "Lista con los 4 precios y la nota del 10% por 3+ piezas. Señora: 18.000 + 8.000 + 16.000 = 42.000; descuento 4.200; total ₡37.800.",
+  "montos_correctos": [
+   8000,
+   13000,
+   18000,
+   16000,
+   42000,
+   4200,
+   37800
+  ]
+ },
+ {
+  "id": "v16",
+  "l": "es",
+  "t": [
+   "una cuenta: el trabajo de la cocina son 350 dolares y los materiales 87000 colones, cuanto es todo en colones"
+  ],
+  "debe": "Falta el tipo de cambio; hay que pedirlo (o indicar claramente que se necesita). No inventar. Lo calculable: $350 + ₡87.000; total en colones = 350 x TC + 87.000.",
+  "montos_correctos": [
+   350,
+   87000
+  ]
+ },
+ {
+  "id": "v17",
+  "l": "es",
+  "t": [
+   "cobro 200 dolares por las fotos del bautizo, el dolar a 505",
+   "ya me dieron 40 mil de señal",
+   "cuanto me tienen que dar el sabado"
+  ],
+  "debe": "200 x 505 = ₡101.000; menos 40.000 = ₡61.000.",
+  "montos_correctos": [
+   101000,
+   40000,
+   61000
+  ]
+ },
+ {
+  "id": "v18",
+  "l": "es",
+  "t": [
+   "apunte: 6 docenas de tamales a 7500 la docena y 25 rompopes a 2800",
+   "perdon son 8 docenas no 6",
+   "y el señor me adelantó 50000",
+   "cuanto queda debiendo"
+  ],
+  "debe": "8 x 7.500 = 60.000; 25 x 2.800 = 70.000; total 130.000; menos 50.000 = ₡80.000.",
+  "montos_correctos": [
+   60000,
+   70000,
+   130000,
+   50000,
+   80000
+  ]
+ },
+ {
+  "id": "v19",
+  "l": "es",
+  "t": [
+   "si en el total de 226000 ya va el iva incluido cuanto es sin iva y cuanto de impuesto",
+   "gracias, y otra cosa, como me inscribo como profesional en la página?"
+  ],
+  "debe": "Primero: 226.000 / 1,13 = ₡200.000 sin IVA e IVA ₡26.000. Luego responder sobre cómo crear cuenta / registrar su perfil profesional en ContrataCR, sin inventar pasos ni costos.",
+  "montos_correctos": [
+   200000,
+   26000,
+   226000
+  ]
+ },
+ {
+  "id": "v20",
+  "l": "es",
+  "t": [
+   "necesito carta de cobro formal para Ferretería Los Almendros, me deben la instalación de rótulo, 180.000 colones desde el 15 de octubre",
+   "quedaron en pagar en 15 días y nada",
+   "ponga que les doy 8 días más"
+  ],
+  "debe": "Carta formal de cobro dirigida a Ferretería Los Almendros, por ₡180.000 de instalación de rótulo del 15 de octubre, plazo acordado 15 días (vencía 30 de octubre de 2026), nuevo plazo de 8 días. Sin amenazas inventadas ni intereses no mencionados.",
+  "montos_correctos": [
+   180000
+  ]
+ },
+ {
+  "id": "v21",
+  "l": "es",
+  "t": [
+   "mi cuenta es asi 4 llantas cambiadas a 3500 c/u, 2 parches a 4mil y el viaje a la finca 12.500",
+   "hagale 5% de rebaja sobre todo menos el viaje"
+  ],
+  "debe": "Llantas 14.000 + parches 8.000 = 22.000; 5% = 1.100; 20.900 + viaje 12.500 = ₡33.400.",
+  "montos_correctos": [
+   14000,
+   8000,
+   12500,
+   22000,
+   1100,
+   20900,
+   33400,
+   34500
+  ]
+ },
+ {
+  "id": "v22",
+  "l": "es",
+  "t": [
+   "como hago una cotización pa un show de payasos, 2 horas a 30mil la hora mas pintacaritas 15 mil",
+   "son 2 fiestas, la de Kimberly en Guápiles y la de don Rafa en Siquirres, a don Rafa sumele 10mil de viaticos"
+  ],
+  "debe": "Dos cotizaciones separadas. Kimberly: 60.000 + 15.000 = ₡75.000. Don Rafa: 75.000 + 10.000 = ₡85.000. (Ambas: 160.000, si se menciona.) Se asume que ambas llevan pintacaritas.",
+  "montos_correctos": [
+   30000,
+   60000,
+   15000,
+   10000,
+   75000,
+   85000,
+   160000
+  ]
+ },
+ {
+  "id": "v23",
+  "l": "es",
+  "t": [
+   "el arreglo de la lavadora son 28000 y el repuesto 19 mil, el cliente ya me sinpeo 20",
+   "hagame un mensajito pa decirle cuanto falta"
+  ],
+  "debe": "Total 47.000; 'me sinpeó 20' se entiende como ₡20.000 (puede confirmarse); saldo ₡27.000. Mensaje corto al cliente, de usted.",
+  "montos_correctos": [
+   28000,
+   19000,
+   47000,
+   20000,
+   27000
+  ]
+ },
+ {
+  "id": "v24",
+  "l": "es",
+  "t": [
+   "cuanto es 2 metros y medio por 4 de cielo raso a 9500 el metro cuadrado"
+  ],
+  "debe": "2,5 x 4 = 10 m²; 10 x 9.500 = ₡95.000.",
+  "montos_correctos": [
+   95000
+  ]
+ },
+ {
+  "id": "v25",
+  "l": "es",
+  "t": [
+   "vendi 9 queques a 11.500 y gasté 41200 en ingredientes cuanto gane"
+  ],
+  "debe": "Ventas 103.500; menos 41.200 = ₡62.300 de ganancia (sin contar mano de obra ni otros gastos).",
+  "montos_correctos": [
+   103500,
+   62300
+  ]
+ },
+ {
+  "id": "v26",
+  "l": "es",
+  "t": [
+   "oiga una vara yo le preste 250 mil a mi cuñado y me va pagando de 30 mil por quincena en cuantas quincenas termina",
+   "y la ultima de cuanto es"
+  ],
+  "debe": "250.000 / 30.000 = 8,33: son 9 quincenas; 8 de 30.000 (240.000) y la novena de ₡10.000. No hay intereses.",
+  "montos_correctos": [
+   240000,
+   10000
+  ]
+ },
+ {
+  "id": "v27",
+  "l": "en",
+  "t": [
+   "whats 35000 colones split between 4 of us"
+  ],
+  "debe": "35,000 / 4 = ₡8,750 each.",
+  "montos_correctos": [
+   8750
+  ]
+ },
+ {
+  "id": "v28",
+  "l": "en",
+  "t": [
+   "How much is 6 hours of dog walking at ₡3,500 an hour?"
+  ],
+  "debe": "6 x 3,500 = ₡21,000.",
+  "montos_correctos": [
+   21000
+  ]
+ },
+ {
+  "id": "v29",
+  "l": "en",
+  "t": [
+   "add 13% tax to 82000 pls"
+  ],
+  "debe": "Tax 10,660; total ₡92,660.",
+  "montos_correctos": [
+   10660,
+   92660
+  ]
+ },
+ {
+  "id": "v30",
+  "l": "en",
+  "t": [
+   "I paid the guy 20 mil of the 57 mil for the roof gutter, whats left?"
+  ],
+  "debe": "57,000 - 20,000 = ₡37,000.",
+  "montos_correctos": [
+   37000
+  ]
+ },
+ {
+  "id": "v31",
+  "l": "en",
+  "t": [
+   "Hi! I teach surf lessons in Santa Teresa and need a quote for a family: 4 people, $55 each per lesson, 3 lessons",
+   "give them 15% off for booking all three"
+  ],
+  "debe": "4 x 55 x 3 = $660; 15% off = $99; total $561.",
+  "montos_correctos": [
+   55,
+   660,
+   99,
+   561
+  ]
+ },
+ {
+  "id": "v32",
+  "l": "en",
+  "t": [
+   "can u make me a receipt, Brenda Kowalski paid me 45,000 colones cash for fixing her screen door and two window screens",
+   "oh and it was 30000 for the door and 7500 per window screen"
+  ],
+  "debe": "Receipt dated Dec 30, 2026 to Brenda Kowalski: door ₡30,000 + 2 screens x 7,500 = 15,000; total ₡45,000, paid in full in cash, balance 0.",
+  "montos_correctos": [
+   30000,
+   7500,
+   15000,
+   45000,
+   0
+  ]
+ },
+ {
+  "id": "v33",
+  "l": "en",
+  "t": [
+   "need to send a polite message to a client who still owes me for translating his residency paperwork",
+   "it was 12 pages at 9000 a page, he paid half in november"
+  ],
+  "debe": "Polite payment reminder. 12 x 9,000 = ₡108,000; half paid 54,000; balance ₡54,000. Client name unknown: leave placeholder.",
+  "montos_correctos": [
+   108000,
+   54000
+  ]
+ },
+ {
+  "id": "v34",
+  "l": "en",
+  "t": [
+   "the plumber charged me $80 plus 24,500 colones for parts. how much is that all in colones",
+   "exchange is like 500 i think"
+  ],
+  "debe": "At the user's approximate rate 500: 80 x 500 = 40,000 + 24,500 = ₡64,500, noting the rate is approximate.",
+  "montos_correctos": [
+   80,
+   24500,
+   40000,
+   64500
+  ]
+ },
+ {
+  "id": "v35",
+  "l": "en",
+  "t": [
+   "I'm doing catering for a retreat in Nosara. 18 people, lunch 7500 each, dinner 9800 each, 2 days",
+   "actually its 16 people, two cancelled",
+   "they want to put down 40% up front, how much is that"
+  ],
+  "debe": "Per person per day 17,300; 16 x 2 x 17,300 = ₡553,600. 40% = ₡221,440; balance ₡332,160. No tax mentioned.",
+  "montos_correctos": [
+   7500,
+   9800,
+   240000,
+   313600,
+   553600,
+   221440,
+   332160
+  ]
+ },
+ {
+  "id": "v36",
+  "l": "en",
+  "t": [
+   "Could you help me put together a price sheet for my mobile pet grooming? Small dog ₡12,000, medium ₡16,000, large ₡22,000, nail trim only ₡4,000.",
+   "Add that there's a ₡3,000 travel fee outside Grecia.",
+   "A lady in Sarchí has two small dogs and one large one. What would she pay?",
+   "thanks! also do I need an account to show up when people search for groomers?"
+  ],
+  "debe": "Price sheet with the 4 prices plus travel fee. Sarchí is outside Grecia: 2 x 12,000 + 22,000 + 3,000 = ₡49,000 (assuming one travel fee per visit). Last: answer that to appear as a provider she needs to register / create a professional profile on ContrataCR, without inventing fees or steps.",
+  "montos_correctos": [
+   12000,
+   16000,
+   22000,
+   4000,
+   3000,
+   24000,
+   46000,
+   49000
+  ]
+ },
+ {
+  "id": "v37",
+  "l": "en",
+  "t": [
+   "two clients this week. Hank: 5 hrs of handyman work at 6000/hr plus 13,750 materials. Priya: 3 hrs same rate, no materials but she gets 10% off",
+   "what does each owe and whats my total"
+  ],
+  "debe": "Hank: 30,000 + 13,750 = ₡43,750. Priya: 18,000 - 1,800 = ₡16,200. Total ₡59,950. No tax mentioned.",
+  "montos_correctos": [
+   6000,
+   30000,
+   13750,
+   43750,
+   18000,
+   1800,
+   16200,
+   59950
+  ]
+ },
+ {
+  "id": "v38",
+  "l": "en",
+  "t": [
+   "My landlord's painter quoted 395,500 colones with IVA included. What's the price without tax?"
+  ],
+  "debe": "395,500 / 1.13 = ₡350,000; IVA ₡45,500.",
+  "montos_correctos": [
+   350000,
+   45500
+  ]
+ },
+ {
+  "id": "v39",
+  "l": "en",
+  "t": [
+   "how much for 3 months of pool cleaning if i charge 25000 a week",
+   "well figure 13 weeks. and take off 20000 cuz they gave me an old pump"
+  ],
+  "debe": "13 x 25,000 = ₡325,000 minus 20,000 = ₡305,000.",
+  "montos_correctos": [
+   325000,
+   20000,
+   305000
+  ]
+ },
+ {
+  "id": "v40",
+  "l": "en",
+  "t": [
+   "hey my neighbor owes me $150 for watching her cats and already sinped me 30000 colones, how much is she still short"
+  ],
+  "debe": "Exchange rate not given, so the remaining balance can't be computed; ask for it. Remaining = $150 x rate - ₡30,000.",
+  "montos_correctos": [
+   150,
+   30000
+  ]
+ }
+]

@@ -2,6 +2,7 @@
 // Round 61, all without a model: «somebody who does that» keeps the trade, a question is not a detail, and an answer about one thing only when it was talked about.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';process.env.PRO_ENABLED='true';process.env.ASISTENTE_COTIZACIONES='on';process.env.ASISTENTE_FLUJOS='';
 const {rutaLocal}=await import('./_ruta-local.mjs');
 let elige=null,oficio=null;const src=new URL('../../src/lib/asistente/',import.meta.url).href;
@@ -86,24 +87,24 @@ test('the new texts: straight quotes and a length that fits',()=>{for(const v of
 test('«ayúdeme con una cotización» opens it, and the amounts after it are its lines',()=>van([
  ['es',['ayudeme con una cotizacion'],/¿La cotización es para un cliente suyo/],
  ['en',['help me price a job'],/Is the quote for a client of yours/],
- ['es',['ayudeme con una cotizacion','son 48 mil','mas 12 mil de transporte','cuanto es'],/₡48\.000 \+ ₡12\.000 = ₡60\.000/],
- ['es',['ayudeme con una cotizacion','el trabajo sale en 200 mil','le hago un 5 por ciento de rebaja'],/Con 5 % menos \(₡10\.000\): ₡190\.000/,/promociones/],
- ['en',['help me with a quote','2 bathrooms at 350 dollars each','the kitchen is 900','they pay half up front'],/2 × \$350 \+ \$900 = \$1,600.*Half of \$1,600 is \$800/s],
- ['en',['help me with a quote','painting 1200 dollars'],/Quotes tool/,/Painting in/],
+ ['es',['ayudeme con una cotizacion','son 48 mil','mas 12 mil de transporte','cuanto es'],PLATA],
+ ['es',['ayudeme con una cotizacion','el trabajo sale en 200 mil','le hago un 5 por ciento de rebaja'],PLATA,/promociones/],
+ ['en',['help me with a quote','2 bathrooms at 350 dollars each','the kitchen is 900','they pay half up front'],PLATA],
+ ['en',['help me with a quote','painting 1200 dollars'],PLATA,/Painting in/],
  ['es',['ayudeme con una cotizacion','quiero que me coticen pintar la casa','cuanto es'],/./,/sumar con seguridad/],
 ]));
 test('sizes, a price with no «mil», what goes separately and a line taken out',()=>van([
- ['es',['un pastel de 20 porciones a 18 mil y uno de 40 en 32 mil','cuanto es todo'],/₡18\.000 \+ ₡32\.000 = ₡50\.000/],
- ['es',['le vendi 12 empanadas a mil y 6 refrescos a 800'],/12 × ₡1\.000 \+ 6 × ₡800 = ₡16\.800/],
- ['es',['ayudeme con una cotizacion','cortar 2 arboles, uno en 40 mil y el otro en 65 mil','botar las ramas 15 mil aparte','cuanto es'],/= ₡120\.000/],
- ['es',['ayudeme con una cotizacion','la mano de obra 150 mil','los materiales 90 mil','quite los materiales'],/^Monto: ₡150\.000\./],
- ['es',['ayudeme con una cotizacion','la puerta 90 mil','otra puerta 80 mil','quite la puerta','cuanto es'],/sumar con seguridad/],
- ['es',['ayudeme con una cotizacion','la mano de obra 150 mil','los materiales 90 mil','quite el flete','cuanto queda'],/sumar con seguridad/],
- ['es',['pagamos el regalo entre 6','costo 42 mil','cuanto pone cada uno'],/₡42\.000 ÷ 6 = ₡7\.000/],
+ ['es',['un pastel de 20 porciones a 18 mil y uno de 40 en 32 mil','cuanto es todo'],PLATA],
+ ['es',['le vendi 12 empanadas a mil y 6 refrescos a 800'],PLATA],
+ ['es',['ayudeme con una cotizacion','cortar 2 arboles, uno en 40 mil y el otro en 65 mil','botar las ramas 15 mil aparte','cuanto es'],PLATA],
+ ['es',['ayudeme con una cotizacion','la mano de obra 150 mil','los materiales 90 mil','quite los materiales'],PLATA],
+ ['es',['ayudeme con una cotizacion','la puerta 90 mil','otra puerta 80 mil','quite la puerta','cuanto es'],PLATA],
+ ['es',['ayudeme con una cotizacion','la mano de obra 150 mil','los materiales 90 mil','quite el flete','cuanto queda'],PLATA],
+ ['es',['pagamos el regalo entre 6','costo 42 mil','cuanto pone cada uno'],PLATA],
  // With no currency, or by the month: it is not added up, and it is not a published price either.
  // Round 62: it is asked in which currency, instead of only saying that it cannot be added up.
- ['en',['help me with a quote','3 days at 120 a day plus 80 for materials','total please'],/Which currency are those amounts in/],
- ['en',['help me price a job','mowing 45 dollars a visit','4 visits a month','how much a month'],/cannot add it up safely/,/published/],
+ ['en',['help me with a quote','3 days at 120 a day plus 80 for materials','total please'],PLATA],
+ ['en',['help me price a job','mowing 45 dollars a visit','4 visits a month','how much a month'],PLATA,/published/],
 ]));
 test('nothing false in a resume: a year without work, the family, the studies and what they take back',()=>van([
  ['es',['quiero hacer mi curriculum','trabaje en una panaderia dos años','tengo un hueco de un año sin trabajar','escribame el resumen'],/* Since round 67 the text has their own words, and nothing else. *//"Trabajé en una panadería dos años\."/,/un año de experiencia/],

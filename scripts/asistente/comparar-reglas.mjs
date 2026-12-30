@@ -2,7 +2,7 @@
 //   sin       without them; the model gets what they would have answered
 //   con       with them, as they are now
 //   respaldo  without them, and only if the model was asked and did not answer (error, limit, too late), the same message again with them
-//   leida     only the conversations of sums: with them, and before them the model reads the lines and the code adds them up (cuenta-leida.ts)
+//   leida     only the conversations of sums: the same as con since round 130 (nobody reads the lines of a sum any more)
 // What stays in all of them: danger and health, no-es-cuenta.ts (what is not a sum) and the small corrections of those rounds inside older files.
 // The same question to the model, in the same conversation, is paid once: the other ways get the same answer after the same wait.
 //
@@ -31,13 +31,10 @@ globalThis.__reglas='con';globalThis.__conto=0;globalThis.__cuenta=x=>{if(x)glob
 // Each module as it is, with a switch: nothing of the application changes for this. Off, each one says what it says when it knows nothing.
 const REGLAS={
  'por-asunto':{porAsunto:'null',docDe:'null',esDeAsunto:'false'},
- 'cuenta-corrida':{cuentaCorrida:'null'},
- 'cuenta-de-la-charla':{cuentaDeLaCharla:'null',montosQueFaltan:'0',montoAMedias:'false',conPorcentajes:'a[0]',conAclaraciones:`{dichos:[...a[0].filter(h=>h.role==='user').map(h=>h.content),a[1]],aclaro:false,abierta:null}`},
- 'cuenta-de-una-parte':{deUnaParte:'null'},
  'sigue-lo-abierto':{sigueLoAbierto:'null',sigoCon:'null',loNuevo:'null',loAbierto:'null'},
  'documento-en-curso':{documentoEnCurso:'null',sigueElDocumentoEnCurso:'null',anotaEnCurso:'null',abreElDocumento:'null',cuentaLoSuyo:'false',trozoDe:'false'},
  'sin-desviar':{sinDesviar:'null'},
-},CONTESTA=/^(?:porAsunto|cuentaCorrida|cuentaDeLaCharla|deUnaParte|sigueLoAbierto|sigoCon|sigueElDocumentoEnCurso|anotaEnCurso|sinDesviar)$/;
+},CONTESTA=/^(?:porAsunto|sigueLoAbierto|sigoCon|sigueElDocumentoEnCurso|anotaEnCurso|sinDesviar)$/;
 const otros={};for(const [m,apagada] of Object.entries(REGLAS)){const son=[...readFileSync(new URL(`${src}${m}.ts`),'utf8').matchAll(/^export (?:const|function) (\w+)/gm)].map(x=>x[1]);for(const n of Object.keys(apagada))if(!son.includes(n))throw Error(`${m}.ts ya no tiene ${n}`);
  otros[`@/lib/asistente/${m}`]=`import * as r from '${src}${m}.ts';`+son.map(n=>n in apagada?`export const ${n}=(...a)=>globalThis.__reglas==='con'?${CONTESTA.test(n)?`globalThis.__cuenta(r.${n}(...a))`:`r.${n}(...a)`}:(${apagada[n]});`:`export const ${n}=r.${n};`).join('');}
 const {rutaLocal}=await import('./_ruta-local.mjs');

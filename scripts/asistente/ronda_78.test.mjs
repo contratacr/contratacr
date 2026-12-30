@@ -12,7 +12,6 @@ const {rutaLocal}=await import('./_ruta-local.mjs'),ruta=await rutaLocal({guiada
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
 const {charla}=await import('./_varios-turnos.mjs'),src=new URL('../../src/lib/',import.meta.url).href;
 const {soloBusca}=await import(src+'asistente/peligro.ts'),{objetivoDe,tecnicoSinCategoria}=await import(src+'asistente/objetivo.ts'),{setCustomCategories}=await import(src+'data/categories.ts'),{conCatalogo,sinCatalogo}=await import('./_carga.mjs');
-const {cuentaEnElTexto}=await import(src+'asistente/cuenta-en-el-texto.ts');
 const dichos=async(t,l='es')=>(await charla(ruta,t,l)).map(x=>x.texto),dice1=async(t,l)=>(await dichos(t,l)).at(-1);
 const URGE=/9-1-1|Antes que nada|First of all/;
 
@@ -83,7 +82,4 @@ test('an electric shower is of an electrician; what has no category is said, and
  for(const [l,t,si] of [['es','busco quien instale una ducha electrica',/^Electricidad en/],['en','someone to install an electric shower',/^Electrical in/],['es','busco técnico de paneles solares en Heredia',/^Sistemas de energía solar en Heredia/],['en','looking for an elevator technician',/^Elevators & escalators in/],['es','busco tecnico de computadoras',/^Reparación de computadoras en/]])assert.match(await dice1([t],l),si,t);
  assert.match(await dice1(['tecnico de hornos industriales','y de drones']),/"drones"/);
  for(const t of ['tecnico de lavadoras','ocupo un tecnico','instalador de cielo raso','busco trabajo de tecnico de ascensores'])assert.equal(tecnicoSinCategoria(t),null,t);
-});
-test('several who already put the same, and the tip told in one sentence',()=>{
- for(const [l,t,si] of [['es','la cena fue 54 mil, somos 6, dos ya pusieron 9 mil cada uno',/Entre los otros 4: ₡36\.000 ÷ 4 = ₡9\.000/],['en','dinner was 180 dollars, 6 of us, two of us already paid 20 each',/the other 4: \$140 ÷ 4 = \$35/],['es','La cuenta fue 48000, somos 6 y queremos dejar 10% de propina, cuánto cada uno',/₡52\.800 ÷ 6 = ₡8\.800/],['en','bill was $90, 3 of us, want to leave a 20% tip, how much each one',/\$108 ÷ 3 = \$36/]])assert.match(cuentaEnElTexto([t],l),si,t);
 });

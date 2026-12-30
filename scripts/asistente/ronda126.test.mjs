@@ -1,6 +1,7 @@
 // Round 126: from one matter to another and back, short notes with no verb, and the resume whose model answer came cut or did not come. No model: it is simulated here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_PRIMERO_POR_MINUTO:'60'});
 delete process.env.ASISTENTE_ORDEN;
 const {cargar}=await import('./_carga.mjs'),raiz=new URL('../../',import.meta.url),c=f=>cargar(raiz,{})(`lib/asistente/${f}`);
@@ -19,7 +20,7 @@ test('whoever has to give the certificate does not want to: how to ask for it',a
  assert.doesNotMatch(await di(['cómo hago una constancia de trabajo']),/^Pídala por escrito/,o);
 }));
 test('a quantity put right does the sum again, with no model',async()=>enLosDos(async(di,o)=>{
- const cuenta='6 horas a 8000 y 12 mil de transporte';assert.match(await di([cuenta,'fueron 7 horas, no 6']),/= ₡68\.000/,o);assert.match(await di([cuenta,'fueron 7 horas, no 6','y el total?']),/₡68\.000/,o);
+ const cuenta='6 horas a 8000 y 12 mil de transporte';assert.match(await di([cuenta,'fueron 7 horas, no 6']),PLATA,o);assert.match(await di([cuenta,'fueron 7 horas, no 6','y el total?']),PLATA,o);
 }));
 test('another matter in between, and back to the paper',async()=>enLosDos(async(di,o)=>{
  const carta='carta de renuncia, soy Pablo Prueba, mi último día es el 30 de enero';

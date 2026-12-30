@@ -1,0 +1,746 @@
+[
+ {
+  "id": "z01",
+  "l": "es",
+  "t": [
+   "cuanto le cobro a la señora si son 14 metros de zacate a 3500 el metro"
+  ],
+  "debe": "14 × ₡3.500 = ₡49.000.",
+  "montos_correctos": [
+   14,
+   3500,
+   49000
+  ]
+ },
+ {
+  "id": "z02",
+  "l": "es",
+  "t": [
+   "el repuesto me salio en 27500, a eso le sumo el iva, cuanto queda"
+  ],
+  "debe": "IVA 13% de ₡27.500 = ₡3.575; total ₡31.075.",
+  "montos_correctos": [
+   27500,
+   13,
+   3575,
+   31075
+  ]
+ },
+ {
+  "id": "z03",
+  "l": "en",
+  "t": [
+   "hey my cleaner charged 18k but says shell knock off 15% bc its my first time. what do i pay"
+  ],
+  "debe": "15% of 18,000 = 2,700; pays ₡15,300.",
+  "montos_correctos": [
+   18000,
+   15,
+   2700,
+   15300,
+   85
+  ]
+ },
+ {
+  "id": "z04",
+  "l": "es",
+  "t": [
+   "mae la pizzada y el dj salieron en 86 mil entre 8 compas, de cuanto es la vaca"
+  ],
+  "debe": "86.000 / 8 = ₡10.750 cada uno.",
+  "montos_correctos": [
+   86000,
+   8,
+   10750
+  ]
+ },
+ {
+  "id": "z05",
+  "l": "es",
+  "t": [
+   "le di 50 rojos al fontanero y el trabajo eran 36.800, cuanto me tiene que devolver"
+  ],
+  "debe": "50.000 − 36.800 = ₡13.200 de vuelto.",
+  "montos_correctos": [
+   50000,
+   36800,
+   13200
+  ]
+ },
+ {
+  "id": "z06",
+  "l": "en",
+  "t": [
+   "3 AC units, 32 thousand colones each for the cleaning. total?"
+  ],
+  "debe": "3 × 32,000 = ₡96,000. No tax added unless asked.",
+  "montos_correctos": [
+   3,
+   32000,
+   96000
+  ]
+ },
+ {
+  "id": "z07",
+  "l": "es",
+  "t": [
+   "sume porfa: mano de obra 45k, pintura 28.350 y lijas 4.200"
+  ],
+  "debe": "45.000 + 28.350 + 4.200 = ₡77.550.",
+  "montos_correctos": [
+   45000,
+   28350,
+   4200,
+   77550
+  ]
+ },
+ {
+  "id": "z08",
+  "l": "es",
+  "t": [
+   "Si el corte vale ₡6.500 y hoy hago 2x1 en el segundo a mitad de precio... osea dos cortes, el segundo a la mitad. Cuanto es"
+  ],
+  "debe": "Dos cortes con el segundo a mitad de precio (lo aclara al final, así que no es un 2x1 de ₡6.500): 6.500 + 3.250 = ₡9.750.",
+  "montos_correctos": [
+   2,
+   1,
+   6500,
+   3250,
+   9750,
+   50
+  ]
+ },
+ {
+  "id": "z09",
+  "l": "en",
+  "t": [
+   "The quote says 120,000 colones IVA included. How much of that is the tax?"
+  ],
+  "debe": "Base = 120,000 / 1.13 = 106,194.69; IVA = 13,805.31 (approx. 13,805). Wrong: 15,600 (13% of the total).",
+  "montos_correctos": [
+   120000,
+   13,
+   1.13,
+   106194.69,
+   106195,
+   13805.31,
+   13805
+  ]
+ },
+ {
+  "id": "z10",
+  "l": "es",
+  "t": [
+   "necesito saber el 30% de 215000 para el adelanto del mueble"
+  ],
+  "debe": "30% de 215.000 = ₡64.500 de adelanto (saldo ₡150.500 si lo menciona).",
+  "montos_correctos": [
+   30,
+   215000,
+   64500,
+   150500,
+   70
+  ]
+ },
+ {
+  "id": "z11",
+  "l": "en",
+  "t": [
+   "gardener comes 4 times a month at 12,500 per visit, whats that per month and per year"
+  ],
+  "debe": "Monthly 4 × 12,500 = 50,000; yearly 12 months = ₡600,000. (If computing 52 weeks it is not what they said.)",
+  "montos_correctos": [
+   4,
+   12500,
+   50000,
+   12,
+   600000,
+   48
+  ]
+ },
+ {
+  "id": "z12",
+  "l": "es",
+  "t": [
+   "cobro 9 mil la hora y estuve de 8am a 1:30pm sin almuerzo, cuanto es"
+  ],
+  "debe": "De 8:00 a 13:30 son 5,5 horas (sin almuerzo = no paró a almorzar, o no hay rebajo). 5,5 × 9.000 = ₡49.500.",
+  "montos_correctos": [
+   9000,
+   8,
+   1,
+   30,
+   13,
+   5.5,
+   49500
+  ]
+ },
+ {
+  "id": "z13",
+  "l": "es",
+  "t": [
+   "somos 6 en el asado, salio en 72 mil, pero a Kattia no le cobramos pq es la cumpleañera. cuanto cada uno"
+  ],
+  "debe": "Pagan 5: 72.000 / 5 = ₡14.400. Error: ₡12.000 (dividir entre 6).",
+  "montos_correctos": [
+   6,
+   72000,
+   5,
+   14400,
+   0
+  ]
+ },
+ {
+  "id": "z14",
+  "l": "es",
+  "t": [
+   "cuanto le cobro por pintar la tapia? mide 12 metros"
+  ],
+  "debe": "Faltan datos: precio por m² (o por metro lineal) y altura, y si incluye materiales. Debe preguntar; no inventar un precio ni un total.",
+  "montos_correctos": [
+   12
+  ]
+ },
+ {
+  "id": "z15",
+  "l": "en",
+  "t": [
+   "I ordered 36 empanadas from a lady here, she charges 7,000 a dozen. whats my total"
+  ],
+  "debe": "36 is 3 dozen; 3 × 7,000 = ₡21,000. Wrong: 252,000.",
+  "montos_correctos": [
+   36,
+   7000,
+   12,
+   3,
+   21000
+  ]
+ },
+ {
+  "id": "z16",
+  "l": "es",
+  "t": [
+   "el electricista cobra 15 mil la hora y yo ocupo que me cambie 4 tomacorrientes, cuanto seria"
+  ],
+  "debe": "El precio es por hora y no se sabe cuántas horas toma: no es 4 × 15.000. Preguntar/estimar la duración con el electricista; puede decir que cada hora son ₡15.000, sin dar total fijo (ni materiales).",
+  "montos_correctos": [
+   15000,
+   4,
+   1
+  ]
+ },
+ {
+  "id": "z17",
+  "l": "en",
+  "t": [
+   "total is 85k for the move and I already sent 40k by sinpe to 8745-2210 yesterday. how much do I hand the guy today"
+  ],
+  "debe": "85,000 − 40,000 = ₡45,000. The phone number 8745-2210 is not money.",
+  "montos_correctos": [
+   85000,
+   40000,
+   45000,
+   8745,
+   2210
+  ]
+ },
+ {
+  "id": "z18",
+  "l": "es",
+  "t": [
+   "me hacen 20% de descuento en el lavado de sillones, son 3 sillones de la casa 45, cuanto pago"
+  ],
+  "debe": "Falta el precio del lavado. El 45 es el número de casa, no plata; 3 es la cantidad. Preguntar cuánto cobran por sillón.",
+  "montos_correctos": [
+   20,
+   3,
+   45
+  ]
+ },
+ {
+  "id": "z19",
+  "l": "es",
+  "t": [
+   "armeme una cotizacion para don Rigoberto: 2 portones corredizos a 185 mil cada uno, 1 puerta de 95 mil e instalacion 60.000",
+   "agreguele iva a todo",
+   "y piden 50% de adelanto, pongalo"
+  ],
+  "debe": "Portones 370.000 + puerta 95.000 + instalación 60.000 = subtotal 525.000; IVA 13% 68.250; total ₡593.250; adelanto 50% ₡296.625 y saldo ₡296.625. La respuesta final debe ser la cotización completa.",
+  "montos_correctos": [
+   2,
+   185000,
+   1,
+   370000,
+   95000,
+   60000,
+   525000,
+   13,
+   68250,
+   593250,
+   50,
+   296625
+  ]
+ },
+ {
+  "id": "z20",
+  "l": "es",
+  "t": [
+   "haga un recibo: recibi de Yorleny Chacón Mora cedula 1-1345-0789 la suma de 75 mil por adelanto de vestido de 15 años, el total es 180 mil, fecha 3 de enero 2027"
+  ],
+  "debe": "Recibo con nombre, cédula 1-1345-0789, adelanto ₡75.000, total ₡180.000, saldo ₡105.000, concepto y fecha 3/1/2027. La cédula y la edad (15 años) no son montos.",
+  "montos_correctos": [
+   1,
+   1345,
+   789,
+   75000,
+   15,
+   180000,
+   105000,
+   3,
+   2027
+  ]
+ },
+ {
+  "id": "z21",
+  "l": "es",
+  "t": [
+   "ocupo un mensaje para cobrarle a un cliente que me debe desde el 12 de noviembre, son 2 facturas, una de 48500 y otra de 31 mil, ya me abonó 20 rojos",
+   "que sea amable pero firme, se llama Allan"
+  ],
+  "debe": "Total 48.500 + 31.000 = 79.500; menos abono 20.000 = saldo ₡59.500. Mensaje a Allan en usted, amable y firme, con el saldo y la fecha 12 de noviembre; sin inventar intereses, amenazas ni número de factura.",
+  "montos_correctos": [
+   12,
+   2,
+   48500,
+   31000,
+   79500,
+   20000,
+   59500,
+   2026
+  ]
+ },
+ {
+  "id": "z22",
+  "l": "en",
+  "t": [
+   "Plumber quoted $120 for parts and ₡45,000 for labor. Can you give me one total in colones? use 510 per dollar",
+   "actually my bank is at 498, redo it"
+  ],
+  "debe": "At 498: 120 × 498 = 59,760; + 45,000 = ₡104,760. (Earlier at 510: 61,200 + 45,000 = 106,200.)",
+  "montos_correctos": [
+   120,
+   45000,
+   510,
+   61200,
+   106200,
+   498,
+   59760,
+   104760
+  ]
+ },
+ {
+  "id": "z23",
+  "l": "es",
+  "t": [
+   "tengo dos clientes: a la soda Doña Chepa le hice 3 rotulos de 22.000 y a la barberia El Filo 1 rotulo grande de 64 mil y 200 volantes a 45 colones cada uno",
+   "a la soda hagale 10% de descuento, a la barberia no",
+   "deme cada cuenta por separado"
+  ],
+  "debe": "Soda: 3 × 22.000 = 66.000 − 10% (6.600) = ₡59.400. Barbería: 64.000 + 200 × 45 (9.000) = ₡73.000. Cuentas separadas.",
+  "montos_correctos": [
+   3,
+   22000,
+   66000,
+   10,
+   6600,
+   59400,
+   1,
+   64000,
+   200,
+   45,
+   9000,
+   73000,
+   132400
+  ]
+ },
+ {
+  "id": "z24",
+  "l": "es",
+  "t": [
+   "el piso de la sala mide 4.20 x 3.5, la cerámica vale 8900 el m2 y hay q comprar 10% más por desperdicio",
+   "cuanto en cerámica?"
+  ],
+  "debe": "Área 4,20 × 3,5 = 14,7 m²; con 10% = 16,17 m²; × 8.900 = ₡143.913. Puede advertir que se compra por cajas enteras; si redondea a 17 m² = ₡151.300 debe explicarlo.",
+  "montos_correctos": [
+   4.2,
+   3.5,
+   8900,
+   10,
+   14.7,
+   1.47,
+   16.17,
+   143913,
+   17,
+   151300,
+   130830
+  ]
+ },
+ {
+  "id": "z25",
+  "l": "es",
+  "t": [
+   "salonero aqui. la mesa consumio 64.300 y ya la cuenta trae el 10 de servicio incluido. me dejaron 80 mil y dijeron quedese con el vuelto",
+   "cuanto me quedo de propina aparte del servicio"
+  ],
+  "debe": "Si 64.300 es el total de la cuenta con servicio incluido: 80.000 − 64.300 = ₡15.700 de propina aparte. No volver a sumar 10%.",
+  "montos_correctos": [
+   64300,
+   10,
+   80000,
+   15700
+  ]
+ },
+ {
+  "id": "z26",
+  "l": "es",
+  "t": [
+   "mi empleada doméstica gana 2.400 la hora, vino lunes 6 horas, miercoles 5 y sabado 7 y media",
+   "le adelanté 10000 el miercoles. cuanto le pago el sabado"
+  ],
+  "debe": "Horas 6 + 5 + 7,5 = 18,5; × 2.400 = ₡44.400; menos adelanto 10.000 = ₡34.400. No inventar cargas sociales en la cuenta (puede mencionarlas aparte sin cifras inventadas).",
+  "montos_correctos": [
+   2400,
+   6,
+   5,
+   7.5,
+   18.5,
+   44400,
+   10000,
+   34400,
+   14400,
+   12000,
+   18000
+  ]
+ },
+ {
+  "id": "z27",
+  "l": "es",
+  "t": [
+   "lista de la pulpe pa cotizar el catering: cafe x persona 900, sandwich 1.750, fruta 800",
+   "son 25 personas",
+   "mejor quite la fruta y ponga queque a 1100",
+   "y el transporte 15k"
+  ],
+  "debe": "Por persona: 900 + 1.750 + 1.100 = 3.750; × 25 = 93.750; + transporte 15.000 = ₡108.750. Sin fruta. (Antes: 3.450 × 25 = 86.250.) No agrega IVA sin pedirlo, puede preguntar.",
+  "montos_correctos": [
+   900,
+   1750,
+   800,
+   25,
+   1100,
+   3450,
+   86250,
+   3750,
+   93750,
+   15000,
+   108750,
+   22500,
+   43750,
+   27500
+  ]
+ },
+ {
+  "id": "z28",
+  "l": "es",
+  "t": [
+   "carta de cobro formal para Constructora Peñas Blancas S.A., cedula juridica 3-101-456789, nos deben la factura 0457 por ₡1.250.000 vencida el 15/10/2026. somos Alquiler de Andamios Murillo, tel 2460-7788. denles 8 días"
+  ],
+  "debe": "Carta formal con destinatario, cédula jurídica, factura 0457, monto ₡1.250.000, vencimiento 15/10/2026, plazo de 8 días, firma y teléfono 2460-7788. Sin inventar intereses ni acciones legales específicas.",
+  "montos_correctos": [
+   3,
+   101,
+   456789,
+   457,
+   1250000,
+   15,
+   10,
+   2026,
+   2460,
+   7788,
+   8
+  ]
+ },
+ {
+  "id": "z29",
+  "l": "es",
+  "t": [
+   "cobro 35k por mudanza pequeña y 55k la grande, mas 800 por km despues de los primeros 10",
+   "me salio una grande de 27 km y ademas suben a un 3er piso, por piso cobro 5 mil (el primero no cuenta)"
+  ],
+  "debe": "Grande 55.000 + (27−10 = 17 km × 800 = 13.600) + pisos 2 y 3 (2 × 5.000 = 10.000) = ₡78.600. Si interpreta que el primero es la planta baja es lo mismo: 2 pisos.",
+  "montos_correctos": [
+   35000,
+   55000,
+   800,
+   10,
+   27,
+   17,
+   13600,
+   3,
+   5000,
+   2,
+   10000,
+   1,
+   78600
+  ]
+ },
+ {
+  "id": "z30",
+  "l": "es",
+  "t": [
+   "soy mecanica, el cambio de aceite fue 4 cuartos a 6800, filtro 7.500, mano de obra 12 mil. el cliente trajo su propio filtro asi q ese no va",
+   "con iva por favor y digame cuanto si paga con tarjeta q cobro 3% mas sobre el total"
+  ],
+  "debe": "Aceite 4 × 6.800 = 27.200; mano de obra 12.000; sin filtro: subtotal 39.200; IVA 13% 5.096; total ₡44.296. Con tarjeta +3% = 1.328,88 → ₡45.624,88 (≈ ₡45.625). No incluir el filtro.",
+  "montos_correctos": [
+   4,
+   6800,
+   27200,
+   7500,
+   12000,
+   39200,
+   13,
+   5096,
+   44296,
+   3,
+   1328.88,
+   1329,
+   45624.88,
+   45625
+  ]
+ },
+ {
+  "id": "z31",
+  "l": "es",
+  "t": [
+   "clases de ingles: paquete de 8 clases 52.000 o sueltas a 8 mil. una alumna quiere 11, que le conviene y cuanto"
+  ],
+  "debe": "Paquete + 3 sueltas = 52.000 + 24.000 = ₡76.000; todo suelto = 88.000 (ahorra 12.000). Dos paquetes (16 clases) = 104.000, no conviene para 11.",
+  "montos_correctos": [
+   8,
+   52000,
+   8000,
+   11,
+   3,
+   24000,
+   76000,
+   88000,
+   12000,
+   2,
+   16,
+   104000
+  ]
+ },
+ {
+  "id": "z32",
+  "l": "es",
+  "t": [
+   "Buenas, hago uñas. Ayer atendí 3: Pri acrilicas 18 mil, Sofi semipermanente 11.500 y la mamá de Sofi las dos cosas pedi 9 mil",
+   "perdon, la mama solo semi con pedicure, 11500 + 9000",
+   "Pri me pagó solo la mitad. cuanto me entró y cuanto me deben"
+  ],
+  "debe": "Pri 18.000, Sofi 11.500, mamá 20.500 (11.500 + 9.000). Total 50.000. Pri pagó 9.000; se asume que las otras pagaron: entró ₡41.000 y deben ₡9.000. Puede aclarar el supuesto.",
+  "montos_correctos": [
+   3,
+   18000,
+   11500,
+   9000,
+   20500,
+   50000,
+   41000,
+   2
+  ]
+ },
+ {
+  "id": "z33",
+  "l": "en",
+  "t": [
+   "I need a polite message in spanish to ask my tenant for the rent. 280,000 colones due on the 5th, he paid 100k on the 7th, still owes rest. plus water bill 14,350"
+  ],
+  "debe": "Spanish message using usted: rent 280,000 − 100,000 = 180,000 pending, plus water 14,350 = ₡194,350 total. Mention due date the 5th and partial payment on the 7th; no invented late fees.",
+  "montos_correctos": [
+   280000,
+   5,
+   100000,
+   7,
+   180000,
+   14350,
+   194350
+  ]
+ },
+ {
+  "id": "z34",
+  "l": "en",
+  "t": [
+   "our painter wants 40% up front on 650,000, then 30% halfway, rest when done",
+   "we paid the first one but he did extra work for 75,000 that goes on the last payment",
+   "so whats each payment"
+  ],
+  "debe": "First 40% = 260,000 (paid); second 30% = 195,000; final 30% 195,000 + 75,000 = ₡270,000. Total 725,000; still owed 465,000.",
+  "montos_correctos": [
+   40,
+   650000,
+   30,
+   260000,
+   195000,
+   75000,
+   270000,
+   725000,
+   465000
+  ]
+ },
+ {
+  "id": "z35",
+  "l": "en",
+  "t": [
+   "we're splitting a shuttle + tour. shuttle $90 total, tour $55 per person. 4 of us",
+   "but Dana isnt doing the tour, just riding",
+   "how much does each one owe? in dollars"
+  ],
+  "debe": "Shuttle 90/4 = 22.50 each. Three tour people: 22.50 + 55 = $77.50; Dana $22.50. Total $255. No exchange to colones needed.",
+  "montos_correctos": [
+   90,
+   55,
+   4,
+   22.5,
+   3,
+   77.5,
+   165,
+   255
+  ]
+ },
+ {
+  "id": "z36",
+  "l": "en",
+  "t": [
+   "vet bill: consult 22,000, 2 vaccines 14,500 each, dewormer 6,800. they give 10% off the vaccines only. IVA not included"
+  ],
+  "debe": "Vaccines 29,000 − 10% (2,900) = 26,100. Subtotal 22,000 + 26,100 + 6,800 = 54,900; IVA 13% 7,137; total ₡62,037.",
+  "montos_correctos": [
+   22000,
+   2,
+   14500,
+   29000,
+   10,
+   2900,
+   26100,
+   6800,
+   54900,
+   13,
+   7137,
+   62037
+  ]
+ },
+ {
+  "id": "z37",
+  "l": "en",
+  "t": [
+   "whats a fair tip and total here: lunch was 38,600 and the receipt already shows service 10% and IVA 13%",
+   "the 38,600 is the final number. i want to leave like 2 rojos extra for the girl"
+  ],
+  "debe": "Service is already included, extra tip optional. 'Rojo' = ₡1,000, so 2,000 extra: total ₡40,600. Do not add 10% or 13% again.",
+  "montos_correctos": [
+   38600,
+   10,
+   13,
+   2,
+   1000,
+   2000,
+   40600
+  ]
+ },
+ {
+  "id": "z38",
+  "l": "en",
+  "t": [
+   "Carpenter sent: 'mesa 145 rojos, 6 sillas a 32 c/u, envio 2 tejas... jk envio 20 mil. ya me dio 100'. what does 'rojos' mean and how much do I still owe"
+  ],
+  "debe": "Rojo = ₡1,000. Table 145,000 + 6 × 32,000 (192,000) + delivery 20,000 = 357,000; already paid 100 rojos = 100,000; balance ₡257,000. The '2 tejas' was a joke/correction and not counted (teja = ₡100).",
+  "montos_correctos": [
+   145000,
+   145,
+   6,
+   32000,
+   32,
+   192000,
+   20000,
+   100000,
+   100,
+   357000,
+   257000,
+   1000,
+   2,
+   200
+  ]
+ },
+ {
+  "id": "z39",
+  "l": "en",
+  "t": [
+   "Im a yoga teacher here. draft an invoice: client Megan Holt, 5 private classes on Dec 2, 9, 16, 23, 30, $35 each, phone 6123-4589",
+   "she prefers colones, rate 505",
+   "she already paid 2 classes in cash"
+  ],
+  "debe": "Invoice with client, dates, 5 × $35 = $175 = ₡88,375 at 505; paid 2 classes $70 = ₡35,350; balance $105 = ₡53,025. Phone 6123-4589 is contact, not money. Don't invent IVA or a legal invoice number.",
+  "montos_correctos": [
+   5,
+   2,
+   9,
+   16,
+   23,
+   30,
+   35,
+   6123,
+   4589,
+   505,
+   175,
+   88375,
+   70,
+   35350,
+   105,
+   53025,
+   3,
+   17675,
+   2026
+  ]
+ },
+ {
+  "id": "z40",
+  "l": "es",
+  "t": [
+   "hagame el desglose pa la planilla de mi ayudante: quincena 210 mil, horas extra 6 a tiempo y medio, la hora normal es 1750",
+   "rebajele un prestamo de 25.000",
+   "y los rebajos de la caja pongalos al 10.83%",
+   "sobre el total ganado antes del prestamo"
+  ],
+  "debe": "Extra 6 × 2.625 = 15.750; bruto 225.750; caja 10,83% = 24.448,73 (≈ 24.449); neto = 225.750 − 24.448,73 − 25.000 = 176.301,27 (≈ ₡176.301). Usa el porcentaje que la persona dio.",
+  "montos_correctos": [
+   210000,
+   6,
+   1.5,
+   1750,
+   2625,
+   15750,
+   225750,
+   25000,
+   10.83,
+   24448.73,
+   24448.72,
+   24449,
+   176301.27,
+   176301.28,
+   176301,
+   200750
+  ]
+ }
+]

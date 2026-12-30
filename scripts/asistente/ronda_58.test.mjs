@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {PLATA} from './_plata.mjs';
 process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';process.env.PRO_ENABLED='true';process.env.ASISTENTE_COTIZACIONES='on';process.env.ASISTENTE_FLUJOS='';
 const {rutaLocal}=await import('./_ruta-local.mjs');
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw new Error('no model in this test');}});
@@ -19,20 +20,20 @@ test('compressions on a bed: start there, do not lose time',()=>van([
 ]));
 test('the measure of an edge is metres, not an area',()=>van([
  ['es',['cuanto rodapie ocupo para un cuarto de 4 por 3'],/14 metros/,/12 m²/],
- ['es',['quiero poner zacate en un patio de 8 por 5','cuantos metros son','y si le pongo una cerca alrededor'],/26 metros/],
+ ['es',['quiero poner zacate en un patio de 8 por 5','cuantos metros son','y si le pongo una cerca alrededor'],PLATA],
  ['es',['cuanta ceramica ocupo para un piso de 4 por 3'],/12 metros cuadrados/],
 ]));
 test('amounts one by one and split among people',()=>van([
- ['es',['pinte dos apartamentos, uno en 180 mil y el otro en 210'],/390[.,]?000/],
- ['es',['ayudeme con una cotizacion','3 puertas a 45 mil cada una'],/135[.,]?000/],
- ['es',['son 5 horas a 6 mil la hora','cuanto cobro'],/5 × ₡6.000 = ₡30.000/],
- ['es',['arregle dos refris, el primero 35 mil y el segundo 42 mil','sume las dos'],/= ₡77.000/],
- ['es',['entre 4 pagamos un alquiler de 320 mil','y si se va uno'],/₡320.000 ÷ 3/],
+ ['es',['pinte dos apartamentos, uno en 180 mil y el otro en 210'],PLATA],
+ ['es',['ayudeme con una cotizacion','3 puertas a 45 mil cada una'],PLATA],
+ ['es',['son 5 horas a 6 mil la hora','cuanto cobro'],PLATA],
+ ['es',['arregle dos refris, el primero 35 mil y el segundo 42 mil','sume las dos'],PLATA],
+ ['es',['entre 4 pagamos un alquiler de 320 mil','y si se va uno'],PLATA],
  ['es',['la mitad de 85 mil'],/₡42.500/],
  ['es',['cuanto es 13 por ciento de 200 mil'],/₡26.000/],
  ['es',['la mitad de 85 mil y le sumo 20'],/./,/₡42/],
  ['es',['necesito un mensaje para cobrarle a un cliente, me debe 50 mil'],/pendientes ₡50.000/],
- ['es',['somos 6 y la cena salio en 84 mil, cuanto le toca a cada uno'],/14[.,]?000/],
+ ['es',['somos 6 y la cena salio en 84 mil, cuanto le toca a cada uno'],PLATA],
 ]));
 test('to one person: a message for them, never a list of who does it',()=>van([
  ['es',['ocupo una señora que limpie en heredia','digale por favor a doña marta que mañana no venga'],/pedirle que mañana no venga/,/Cuánto me cobraría/],

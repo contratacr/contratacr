@@ -1,5 +1,5 @@
 import {enLinea as llano} from '@/lib/asistente/plegar';
-import {jsonDe} from '@/lib/asistente/cuenta-leida';
+import {jsonDe} from '@/lib/asistente/json-del-modelo';
 import {enSuIdioma,sinLoDicho} from '@/lib/asistente/falta';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
 import {valeEnCarta,valeTraducida} from '@/lib/asistente/flujos/documentos/entero';

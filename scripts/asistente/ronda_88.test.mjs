@@ -6,6 +6,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rutaLocal} from './_ruta-local.mjs';
 import {charla} from './_varios-turnos.mjs';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw new Error('no model');}});
 const {condicionPropia}=await import('../../src/lib/asistente/condicion-propia.ts');
@@ -25,8 +26,8 @@ test('their hours, transport, license and languages are a fact of the resume',as
 });
 test('and of the letter and the quote',async()=>{
  for(const [l,t] of [['es','y puedo entrar ya mismo'],['es','los fines de semana también puedo'],['en','I can do night shifts too']])assert.match(await ultima(l,...CARTA[l],t),/^(?:Eso sirve para la carta: "|That helps in the letter: ")/,t);
- assert.match(await ultima('es','cotización para pintar una casa','para don Luis','puedo empezar el lunes'),/^Va en las condiciones: "Puedo empezar el lunes"/);
- assert.match(await ultima('en','a quote for painting a house for my client','for Mr. Smith','I can start on Monday'),/^It goes in the terms: "I can start on Monday"/);
+ assert.match(await ultima('es','cotización para pintar una casa','para don Luis','puedo empezar el lunes'),PLATA);
+ assert.match(await ultima('en','a quote for painting a house for my client','for Mr. Smith','I can start on Monday'),PLATA);
 });
 test('a question, a search, a job and an errand are not that',async()=>{
  for(const t of ['puedo mandarlo por whatsapp','puedo turnos de noche?','ocupo un taxi de noche','trabajo de noche en una bodega','I drive a truck for a bakery','tengo una cita el lunes','I have an interview on Monday','tengo el carro varado','no puedo trabajar de noche','trabajé 3 años de noche','ando en el bus'])assert.equal(condicionPropia(t),null,t);

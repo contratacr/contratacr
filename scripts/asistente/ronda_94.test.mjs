@@ -5,6 +5,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rutaLocal} from './_ruta-local.mjs';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_ORDEN:'1',ASISTENTE_PRIMERO_POR_MINUTO:'60'});
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw Error('sin cupo');}});
 const L='../../src/lib/asistente/';
@@ -89,7 +90,7 @@ test('through the route, with every model down',async()=>{
  const carta=charla('carta para mi casero',CARTA);
  assert.equal((await pide(carta,'listo','es'))[0].text,CARTA);
  const no=await pide(carta,'me voy el 30 de enero','es');assert.ok(no.length&&!/hasta luego|que le vaya/i.test(no[0].text),JSON.stringify(no).slice(0,300));
- const c=await pide(charla('4 roommates, rent is 900','900 ÷ 4 = 225 each.'),'how much for each one','en');assert.match(c[0].text,/225/);
+ const c=await pide(charla('4 roommates, rent is 900','900 ÷ 4 = 225 each.'),'how much for each one','en');assert.match(c[0].text,PLATA);
 });
 test('it is cheap: under 60 ms of processor with long texts',()=>{
  const dichos=Array.from({length:12},(_,i)=>'trabajé en una bodega de Heredia y hago portones y cejas y cuido perros '.repeat(11)+i),ch=[...suyos('ocupo mi currículum',...dichos)];

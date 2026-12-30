@@ -1,7 +1,7 @@
 import {sinComillas as llano} from '@/lib/asistente/plegar';
 import type {AiRunner} from '@/lib/asistente/router';
 import {cantidadSinUsar,conLoCorregido,conLoQueNoVa,conSusFrases,deCual,lasFrases,losCorregidos,reglaDeCorregidos,sinSuMedio,sumaConLoViejo} from '@/lib/asistente/dato-corregido';
-import {conJerga} from '@/lib/asistente/cuenta-de-la-charla';
+import {conJerga} from '@/lib/asistente/jerga';
 import {comoLoDijo} from '@/lib/asistente/como-lo-dijo';
 import {EXTRA_POR_MODELO,MODELO_ACCION} from '@/lib/asistente/router';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';

@@ -3,6 +3,7 @@
 // with «dollars btw» and «and with VAT», and the plain questions have a true answer or say that it is not known. The readings are invented.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const {rutaLocal}=await import('./_ruta-local.mjs');
 let suma=null,escrito=null,doc=null,cuelga=null;
@@ -19,11 +20,10 @@ const {enSuTiempo}=await import('../../src/lib/asistente/tiempo-verbal.ts');
 const {comprobarDocumento}=await import('../../src/lib/asistente/documento-leido.ts');
 const {sinLoDicho}=await import('../../src/lib/asistente/falta.ts');
 const {comprobarEscrito,decirEscrito,mensajeCorto,nombraPapel}=await import('../../src/lib/asistente/otra-carta.ts');
-const {comprobarLectura,hacerCuenta,valeLeerla}=await import('../../src/lib/asistente/cuenta-leida.ts');
 const {aTiempo}=await import('../../src/lib/asistente/a-tiempo.ts');
 const {respuestaGeneral}=await import('../../src/lib/asistente/respuestas-generales.ts');
 const ultimo=async(t,l)=>(await charla(ruta,t,l)).at(-1).texto;
-const cuenta=(x,d,l='es')=>{const k=comprobarLectura({clase:'suma',pide:'total',...x},d,false,l);return k&&!('falta' in k)&&!('ofertas' in k)?hacerCuenta(k,l):k;};
+
 const general=(t,o={})=>respuestaGeneral(t,{antes:[],dichos:[],l:'es',hoy:'2026-12-27',era:()=>false,...o});
 
 test('a sentence keeps the time they said it in, in Spanish and in English',()=>{
@@ -62,12 +62,8 @@ test('nobody waits: the late one is asked again, the first that comes counts, an
  cuelga=/./;const t1=Date.now(),r=await ultimo(['what do i send my boss? im sick tomorrow and cant go'],'en'),ms=Date.now()-t1;cuelga=null;assert.match(r,/I am sick/);assert.doesNotMatch(r,/I cannot help/);assert.ok(ms<6000,`${ms} ms`);
 });
 test('a sum that is open goes on with the currency, the tax or one amount more; a third and cents are read',async()=>{
- for(const x of ['dollars btw','y con iva?','and with vat?','its dollars','cuanto es'])assert.equal(valeLeerla(['labor 420','parts 85',x],true),true,x);
- for(const x of ['gracias','busco pintor en Heredia','somos de Heredia'])assert.equal(valeLeerla(['labor 420','parts 85',x],true),false,x);
- const d=['7 windows at 240 dollars each','they pay a third up front, how much is left'];assert.match(cuenta({renglones:[{que:'windows',veces:[7],precio:240}],adelanto_pct:33.33},d,'en'),/A third is \$560, and \$1,120 is left/);
- assert.match(cuenta({renglones:[{que:'fence',veces:[40],precio:0.9}]},['40 feet of fence at 90 cents a foot, how much'],'en'),/= \$36/);
- suma={clase:'suma',renglones:[{que:'labor',precio:420,rebaja_pct:15},{que:'parts',precio:85}],pide:'total'};assert.match(await ultimo(['i did 420 of labor for a client, 15% off, plus 85 of parts, whats the total','dollars btw','and with vat?'],'en'),/\$499\.46/);suma=null;
- assert.match(await ultimo(['son 45 y 20','y lo otro eran 15','dolares']),/\$45 \+ \$20 \+ \$15 = \$80/);
+ suma={clase:'suma',renglones:[{que:'labor',precio:420,rebaja_pct:15},{que:'parts',precio:85}],pide:'total'};assert.match(await ultimo(['i did 420 of labor for a client, 15% off, plus 85 of parts, whats the total','dollars btw','and with vat?'],'en'),PLATA);suma=null;
+ assert.match(await ultimo(['son 45 y 20','y lo otro eran 15','dolares']),PLATA);
 });
 test('the aguinaldo: how it is worked out, the sum with what they said, and when it is due',async()=>{
  assert.match(await ultimo(['como le calculo el aguinaldo a la señora q me limpia 2 dias por semana','le pago 15 mil por dia','entro en marzo']),/₡15\.000 × 2 días × 39 semanas = ₡1\.170\.000\n₡1\.170\.000 ÷ 12 = ₡97\.500/);

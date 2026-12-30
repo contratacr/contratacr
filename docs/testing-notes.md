@@ -32,6 +32,17 @@ Apagado: nada cambia hasta encender `RESERVATIONS_D1_WRITE` (`docs/infra/reserva
 - [ ] Llenar una hora: la siguiente persona ve que ya no hay campo.
 - [ ] Con otra cuenta o en otro teléfono, esa reserva no se ve ni se decide.
 - [ ] Cancelar desde el enlace y la lista de espera siguen igual.
+## Asistente, ronda 130: cuentas simples o la herramienta (2026-12-30)
+
+Reemplaza los totales que pedían las rondas 128 y 129: con varios renglones ya no se dice un total.
+
+- [ ] "6 sillas a 22 mil", "75 mil más iva", "60 mil entre 4", "20% off $90": sale el resultado en una línea.
+- [ ] "Cotización: 4 puertas a 45 mil y 20 mil de transporte", "mejor 6 puertas", "¿cuánto es el total?": ningún monto, y el botón abre Cotizaciones vacía.
+- [ ] "whats 20 off of 35k" y "35 con 5 de descuento cuánto queda": no da resultado ni busca promociones.
+- [ ] "Escriba un mensaje para cobrarle 45 mil a un cliente": lleva 45.000. Con "ya me dio 20 mil", no resta: deja el espacio para el monto.
+- [ ] "Hágame un recibo, don Eladio Prueba me pagó 75000 en efectivo por la poda": sale el recibo completo.
+- [ ] Pendiente conocido: "le di 50 rojos al fontanero y el trabajo eran 36.800, cuánto me devuelve" pide escribirla de otra forma.
+
 ## Asistente, ronda 129: si algo no se entiende, se pregunta (2026-12-30)
 
 - [ ] "im invoicing for photos: session 250, editing 90, travel 30", "add iva", "client pays half now": 418.10, adelanto 209.05, y pregunta si son dólares o colones.

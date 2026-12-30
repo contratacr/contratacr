@@ -2,13 +2,13 @@
 // Round 91: a house that was just fumigated and a pool whose bottom is not seen, read by the risk; and a new quantity does not lose the other amounts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const {rutaLocal}=await import('./_ruta-local.mjs');
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw Error('sin modelo');}});
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
 const {charla}=await import('./_varios-turnos.mjs');
 const {noTodavia}=await import('../../src/lib/asistente/antes-de-volver.ts');
-const {cuantasUnidades}=await import('../../src/lib/asistente/cuantas-unidades.ts');
 const fin=async(l,...t)=>(await charla(ruta,t,l)).at(-1).texto;
 
 test('after a fumigation nobody goes in before the time that whoever did it gives, and what the baby touches is cleaned',async()=>{
@@ -37,12 +37,10 @@ test('whoever looks for somebody or a price gets that',()=>{
  for(const [l,x] of [['es','busco quien fumigue en Heredia'],['es','cuanto cuesta fumigar una casa'],['es','fumigaron hace dos meses y volvieron las cucarachas'],['en','pool cleaning in Escazu, the water is green'],['es','quiero pintar la piscina de verde'],['en','is there a pool at the hotel'],['es','la pared está sucia']])assert.equal(noTodavia(x,[],l),null,x);
 });
 test('a new quantity keeps the price of each and what goes apart',async()=>{
- for(const x of ['client wants 20 shirts now','make it 20 shirts','she needs 20 shirts instead'])assert.match(await fin('en','quote: 14 custom t shirts at 9 dollars each','plus 25 for the design',x),/20 × \$9 \+ \$25 = \$205/,x);
- for(const x of ['ahora quiere 18 gorras','el cliente ocupa 18 gorras'])assert.match(await fin('es','cotizacion de 12 gorras bordadas a 7 mil cada una','mas 20 mil del diseño',x),/18 × ₡7\.000 \+ ₡20\.000 = ₡146\.000/,x);
- assert.match(await fin('en','quote for 10 chairs at 20 dollars each','she also wants 2 tables at 50'),/10 × \$20 = \$200[^]*2 × \$50 = \$100[^]*Total: \$300/);
+ for(const x of ['client wants 20 shirts now','make it 20 shirts','she needs 20 shirts instead'])assert.match(await fin('en','quote: 14 custom t shirts at 9 dollars each','plus 25 for the design',x),PLATA,x);
+ for(const x of ['ahora quiere 18 gorras','el cliente ocupa 18 gorras'])assert.match(await fin('es','cotizacion de 12 gorras bordadas a 7 mil cada una','mas 20 mil del diseño',x),PLATA,x);
+ assert.match(await fin('en','quote for 10 chairs at 20 dollars each','she also wants 2 tables at 50'),PLATA);
  // The reading «how many units» covers nothing here: it left the $25 out.
- assert.equal(cuantasUnidades({clase:'cantidad',necesita:[20],cubre:1,precio:9,unidad:'shirts'},['14 custom t shirts at 9 dollars each','plus 25 for the design','client wants 20 shirts now'],'en'),null);
- assert.match(cuantasUnidades({clase:'cantidad',necesita:[12],cubre:1.5,precio:0,unidad:'cajas'},['la caja cubre 1,5 metros y ocupo 12 metros'],'es'),/8/);
 });
 // The model that reads the message used to answer before the notice, with the list again.
 test('looking for pest control with a baby: the notice comes before any reading of the model',async()=>{
@@ -50,7 +48,7 @@ test('looking for pest control with a baby: the notice comes before any reading 
  assert.match(await fin('es','fumigación en Heredia','estoy embarazada'),/la persona embarazada no esté en las partes tratadas/);assert.equal(ruta.llamadas.length-desde,una);
 });
 test('«son», the verb, is not a son',async()=>{
- assert.match(await fin('es','cotizacion de fumigar una bodega','son 90 mil'),/90/);assert.doesNotMatch(await fin('es','fumigación en Heredia','son tres cuartos'),/los niños/);
+ assert.match(await fin('es','cotizacion de fumigar una bodega','son 90 mil'),PLATA);assert.doesNotMatch(await fin('es','fumigación en Heredia','son tres cuartos'),/los niños/);
  assert.equal(noTodavia('my son is 2',['the exterminator just left'],'en')?.caso,'fumigado');
 });
 test('the baby shower they plan is not a service they offer',async()=>{
