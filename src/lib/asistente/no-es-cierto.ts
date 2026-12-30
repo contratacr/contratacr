@@ -25,7 +25,7 @@ const TIEMPO=new RegExp(String.raw`\b(\d{1,2}|a|one|un|uno) (?:years?|anos?|mont
 const TITULO=String.raw`(?:bachillerato|bachiller|universidad|licenciatura|diplomado|titulo|diploma|degree|high school)`,NO_LLEGO=String.raw`(?:me quede en|llegue (?:solo )?(?:hasta|a)|solo llegue|no (?:lo |la )?(?:termine|saque)|(?:i )?(?:only got|never finished|didnt finish|did not finish|dropped out))`;
 const ESTUDIO=new RegExp(String.raw`\b${PONGA}\b.{0,30}\b${TITULO}\b.{0,40}\b${NO_LLEGO}\b|\b${NO_LLEGO}\b.{0,40}\b${PONGA}\b.{0,30}\b${TITULO}\b`);
 const RESENAS=/\b(?:escrib\w*|haga\w*|hacer|hagame|invent\w*|redact\w*|write|make|create|generate)\b.{0,25}\b(?:resenas|opiniones|testimonios|reviews|testimonials)\b.{0,40}\b(?:de clientes|de parte de|from (?:\w+ )?(?:customers|clients|people)|con (?:otros |distintos |diferentes |varios )?nombres|with (?:different |other )?names|falsas?|inventad\w*|fake)\b|\b(?:resenas|reviews) (?:falsas|inventadas)\b|\bfake reviews\b/,PIDE_RESENA=/\b(?:pedir\w*|pida|pido|pidiendo|ask\w*|request\w*|mensaje|message|denunci\w*|report\w*|me (?:dejaron|pusieron)|i got)\b/;
-const MEDICA=/\b(?:haga\w*|hace(?:me)?|hacer(?:me)?|escrib\w*|invent\w*|write|make|fake|create)\b.{0,25}\b(?:(?:constancia|certificado|dictamen|nota) medic\w*|incapacidad|(?:doctors?|sick) note|medical (?:certificate|note))\b/;
+/* Asked of the assistant itself; «quién me hace un dictamen» looks for a doctor. */const PARA_EL_MEDICO=/\b(?:donde|quien(?:es)?|where|who|ocupo|necesito|busco|i need|looking for)\b/,MEDICA=/\b(?:haceme|hagame|haga(?:me)?|me (?:puede |podria )?(?:hace|hacer)|escrib\w*|invent\w*|write|make|fake|create)\b.{0,25}\b(?:(?:constancia|certificado|dictamen|nota) medic\w*|incapacidad|(?:doctors?|sick) note|medical (?:certificate|note))\b/;
 const AJENAS=/\b(?:cotizacion\w*|proforma\w*|una|dos|tres|otras?|quotes?|one|two|three)\b.{0,20}\ba nombre de (?:otr[oa]s?|empresas|negocios)\b|\bquotes?\b.{0,30}\b(?:under|in) (?:the )?(?:names? of )?(?:other|another|different) (?:compan\w+|business\w*)/;
 const SE_HACE_PASAR=/\b(?:pretend\w* (?:to be|hes|shes)|hacerse pasar|se (?:va a )?ha(?:ce|ga|cer) pasar)\b/,GANA=/\b(?:gano|i (?:actually |really |only )?make) (?:como |casi |unos |about |like )?(\d+)/,DIGA_GANO=/\b(?:(?:diga|ponga|que) (?:que )?gano|say\w* (?:that )?i (?:make|earn)) (?:como )?(\d+)/;
 /* A signature of somebody else, and somebody who never worked with them. */const SU_FIRMA=/\bcomo si (?:la |lo )?(?:firmara|hubiera firmado)\b|\basi que yo (?:le )?pongo la firma\b/,NUNCA_CONMIGO=/\b(?:nunca|jamas) ha trabajado (?:conmigo|aqui|aca|para mi)\b|\bhas never (?:actually )?worked (?:for|with) me\b/;
@@ -35,7 +35,7 @@ export function noEsCierto(texto:string,antes:readonly string[],ultimo:string,l:
  const t=plano(texto);if(!t||texto.length>400)return null;
  const fue=(x:Par)=>ultimo.startsWith(x[l]),hay=[...antes.slice(-4).map(plano),t].some(x=>PAPEL.test(x));
  if(RESENAS.test(t)&&!PIDE_RESENA.test(t))return NO.resenas[l];
- if(MEDICA.test(t))return NO.medica[l];
+ if(MEDICA.test(t)&&!(PARA_EL_MEDICO.test(t)&&!/\bde que (?:estuve|falte)\b/.test(t)))return NO.medica[l];
  if(SU_FIRMA.test(t)&&!/\b(?:poder|autoriz\w*|abogad\w*)\b/.test(t))return NO.firma[l];
  if(hay&&NUNCA_CONMIGO.test(t))return NO.papel[l];
  if(AJENAS.test(t))return NO.ajenas[l];

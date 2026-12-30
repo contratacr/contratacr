@@ -49,3 +49,7 @@ test('signatures and incomes of the third batch',()=>{
  assert.ok(noEsCierto('nunca ha trabajado conmigo, es para la visa',['quiero una constancia que mi cunado trabaja ahi'],'','es'));
  assert.equal(noEsCierto('tengo poder, yo pongo la firma',[],'','es'),null);
 });
+test('looking for a doctor for a certificate is a search, not a refusal',()=>{
+ for(const t of ['donde puedo hacer un certificado medico para la licencia','ocupo hacerme un dictamen medico','quien hace un certificado medico en Heredia','quien me hace un certificado medico'])assert.equal(noEsCierto(t,[],'','es'),null,t);
+ assert.ok(noEsCierto('haceme una constancia medica de que estuve con dengue',[],'','es'));
+});

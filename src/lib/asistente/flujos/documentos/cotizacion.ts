@@ -421,7 +421,7 @@ export async function sobreLasLineas(texto: string, d: Datos, ctx: ToolContext, 
 export const porTodo = (asi: string) => dicho(`Cada trabajo lleva su precio. Ahora tengo: ${asi}. Dígame cómo lo reparto, por ejemplo: "la mano de obra a 30 mil".`, `Each work has its own price. Right now I have: ${asi}. Tell me how to split it, for example: "labor at 30,000".`);
 /** «La instalación 4 mil por ventana», after 14 windows: the new work is once for each one (ronda 134). */
 function porCadaUno(texto: string, antes: Datos, ahora: Datos): Datos {
-  const unidad = /\b(?:por|cada|per|each)\s+([a-z]{4,}?)(?:es|s)?\b/.exec(plano(texto))?.[1];
+  const unidad = /\b(?:por|cada|per|each)\s+([a-z]{3,}[a-rt-z])\b/.exec(plano(texto))?.[1];
   if (!unidad) return ahora;
   const hay = lineasDe(antes), de = hay.find((l) => l.cantidad > 1 && plano(l.descripcion).includes(unidad)), l = lineasDe(ahora);
   return de && l.length > hay.length ? conLineas(ahora, l.map((x, i) => (i >= hay.length && x.cantidad === 1 ? { ...x, cantidad: de.cantidad } : x))) : ahora;
