@@ -23,6 +23,19 @@ Apagado: nada cambia hasta encender `CLAIMS_D1_WRITE` (`docs/infra/negocio-prime
 - [ ] Volver a abrir la página para reclamar ese negocio: regresa a su ficha.
 - [ ] Con otra cuenta, reclamar el mismo: dice que ya hay uno en proceso. Ninguna ve el reclamo de la otra.
 - [ ] El reclamo con código sigue igual.
+## Mi negocio en Cloudflare: cada negocio por su cuenta (2026-12-30)
+
+Apagado no cambia nada. Con `PRO_NEGOCIO_DO=1` en test y la cuenta de prueba pasada (pasos en `docs/infra/negocio-en-objetos.md`, sección 8):
+
+- [ ] Antes de pasar a nadie: "Mi negocio" abre y guarda igual en cualquier cuenta, sin espera nueva.
+- [ ] Durante el pase, guardar dice "Estamos pasando su negocio a un lugar más rápido. Intente de nuevo en unos segundos."; leer sí se puede. Otra cuenta guarda normal.
+- [ ] Una persona que trabaja en dos negocios, uno pasado y otro no: ve lo de cada uno y nada se mezcla.
+- [ ] Un cliente con citas en ambos las ve todas, una vez cada una, y puede cancelar cualquiera.
+- [ ] Negocio pasado: no se ven Proveedores, formulario de contacto, cobros recurrentes, reportes guardados, lista de control ni las demás partes que esperan. En una cuenta sin pasar siguen todas.
+- [ ] "Vista del cliente" de un negocio pasado ofrece solo archivos y plan de pagos; al cliente no le salen partes con error.
+- [ ] Archivo con versiones: subir otra, volver a una anterior, comentar, archivar el comentario; el cliente ve solo lo que se le compartió.
+- [ ] Regreso: lo hecho mientras tanto sigue ahí, y la cuenta vuelve a guardar.
+
 ## Mi negocio en Cloudflare: solicitudes, inicio, archivos y tareas (2026-12-30)
 
 Apagado no cambia nada. Con `PRO_NEGOCIO_DO=1`, en test y con una cuenta de prueba ya pasada:

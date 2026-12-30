@@ -1,6 +1,6 @@
 # Administrar mi negocio en objetos de Cloudflare
 
-Fecha: 2026-12-28. **Apagado y sin conectar:** solo lo nombran las páginas `/seguimiento` y `/cotizacion` (con su respuesta), `/api/pro/work-tracking` y el asistente del negocio, que con el interruptor apagado hacen lo de siempre. El flujo que lo despliega está escrito y apagado (sección 6), y no hay nada creado en Cloudflare.
+Fecha: 2026-12-30. **Apagado.** Con el interruptor apagado todo hace lo de siempre, sin una consulta de más. Encendido, cada negocio está en la base o en su objeto, según su propia marca (sección 5): encenderlo no pasa a nadie. El flujo que lo despliega está escrito y apagado (sección 6).
 
 ## 1. Qué es
 
@@ -21,7 +21,9 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `notes.ts` | Notas y llamadas de un trabajo |
 | `overview.ts`, `jobdetails.ts`, `hub.ts` | Las pantallas de un trabajo: encabezado y resumen; detalles, tipos y etiquetas; la lista con todo |
 | `work-tracking-today.ts`, `assistant-today.ts` | `/api/pro/work-tracking` y el asistente, con el interruptor encendido (sección 5) |
-| `waits.ts`, `gate-today.ts` | La puerta de `/api/pro` en `src/middleware.ts` |
+| `place-today.ts`, `place-change.ts` | Dónde está cada negocio: leer su marca, y cambiarla (solo el pase) |
+| `place-gate.ts`, `place-say.ts`, `gate-today.ts` | La puerta de `/api/pro` en `src/middleware.ts`, y lo que lee una persona si su negocio no se puede usar en ese momento |
+| `database-mixed.ts` | El cliente de una ruta cuando unos negocios están en la base y otros en su objeto |
 | `door.ts`, `database.ts`, `database-sales.ts`, `database-team.ts`, `database-tools.ts`, `lead-today.ts`, `routes.ts` | Las rutas de `/api/pro` con el interruptor encendido (sección 7) |
 | `quote-code.ts`, `quote-link.ts`, `quote-link-today.ts` | El enlace de una cotización y de dónde leen su página y su respuesta (sección 5) |
 | `notices.ts`, `showing.ts`, `database-notices.ts` | Los avisos de Mi negocio de cada persona, y lo que el negocio le muestra al cliente de un trabajo: qué partes y qué cobros |
@@ -46,6 +48,8 @@ Un Durable Object con SQLite por negocio, en un Worker propio (`cloudflare-worke
 | `tasks-today.ts` | Los avisos y los archivos por borrar que dejó cada negocio |
 | `role-today.ts` | El rol de una persona en el negocio de otra, fuera de `/api/pro` |
 | `client.ts`, `switch.ts` | Cómo llega una ruta, y el interruptor `PRO_NEGOCIO_DO` |
+
+En la pantalla: `src/lib/pro/parts-by-route.ts` y `src/components/pro/use-has-route.ts` esconden lo que un negocio pasado todavía no puede usar (sección 7).
 
 ## 2. Reglas
 
@@ -92,6 +96,7 @@ Todo: `node --test tests/pro-core/*.test.mjs`. Por partes, un archivo a la vez y
 | `invitaciones.test.mjs` | Códigos de invitación, lo que ve la cuenta invitada, desvincular, el consentimiento de una cotización, los límites; por comando y por ruta | 33 + 22 |
 | `planes.test.mjs` | Plan de pagos, su cobro, lo que ve y acepta el cliente, recordatorios y avisos de cuotas; por comando y por ruta | 6 + 5 |
 | `mensajes.test.mjs` | Mensajes de un trabajo y sus archivos, por comando y por ruta; quién puede; la cuenta de quien pidió, eliminada | 21 + 26 |
+| `lugar.test.mjs` | La marca, con dos negocios a la vez y una persona en ambos: nadie pasó, uno va y el otro no, falla a la mitad, no se sabe dónde está, regresa con cambios, dos pases a la vez, recordatorios, cuenta eliminada; ajenos y sin permiso | 9 + 18 |
 | `pase.test.mjs` | Un negocio va, se usa allá y regresa; lo que no cabe; lo que quedaría sin su fila; la ruta de administración | 4 + 5 |
 | `indice.test.mjs` | El índice en D1: qué se cuenta, repetido y fuera de orden, negocio borrado, cuenta eliminada, pase, sin tablas | 2 + 4 |
 | `personas.test.mjs` | Lo que una persona pidió y recibió de varios negocios, por las rutas | 4 + 8 |
@@ -161,6 +166,32 @@ Queridas, y descritas en el comparador:
 
 ## 5. Cómo convive con lo que usa gente de verdad
 
+**Dónde está cada negocio.** `PRO_NEGOCIO_DO` es de todo el ambiente y dice si se miran las marcas:
+
+| Valor | Qué hace |
+|---|---|
+| sin poner | Apagado: todo en la base, sin preguntar nada |
+| `pase` | Los objetos están, y solo los usa el pase (copiar y comparar). El sitio sigue en la base |
+| `1` | Cada negocio donde dice su marca |
+| `todos` | Todos en su objeto, sin marca. Solo para las pruebas y para el día en que no quede nadie en la base: el despliegue lo rechaza |
+
+La marca es una fila de `pro_place`, en D1 (migración 0075; reversa: `docs/infra/rollback/d1_0075_pro_place.sql`):
+
+| Marca | Se lee en | Se escribe en |
+|---|---|---|
+| sin fila | la base | la base |
+| `to_object` (va para allá) | la base | en ninguno |
+| `object` | su objeto | su objeto |
+| `to_base` (viene de regreso) | su objeto | en ninguno |
+
+- **Un negocio nuevo empieza en la base,** como todos, y ahí sigue hasta que alguien lo pase. Así un negocio nuevo nunca depende de una marca que no se pudo escribir. Se cambia el día que se decida que nadie más empieza ahí.
+- **En el camino:** quien quiere guardar lee "Estamos pasando su negocio a un lugar más rápido. Intente de nuevo en unos segundos." (503). Leer sí se puede.
+- **Si la marca no se puede leer:** "No se pudo comprobar su negocio. Intente de nuevo." (503), y no se escribe en ninguno. Sin la 0075 aplicada pasa eso con todos: **va antes de encender**.
+- **Cuesta una pregunta a D1 por cuenta,** que trae también los negocios ajenos donde participa, y se recuerda 5 segundos. El pase espera 15 antes de leer, así que nadie escribe con un recuerdo viejo.
+- **Un pase que se perdió** (más de 5 minutos en `to_object`) cuenta como en la base, y ya no puede llegar tarde.
+- **Un cliente o alguien del equipo** con cosas en varios negocios: cada cosa va a donde está el negocio que la tiene. Las listas juntan los dos lados; si uno no contesta, se dice, y no se da una lista incompleta. Las filas viejas de un negocio pasado nunca se muestran.
+- **No apagar con alguien pasado:** sin `1`, el sitio leería sus filas viejas. Primero regresan todos (sección 8).
+
 Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y el objeto no las escribe.
 
 | Pieza | Quién la usa | Relación con el objeto |
@@ -190,7 +221,7 @@ Hay tablas `pro_` que se usan fuera de "Administrar mi negocio". No se mueven y 
 - Apagado, las consultas de siempre. Encendido, todo al objeto y nada a la base: solo las cuentas (nombre del negocio, enlace de reseñas).
 - Clientes, trabajos, citas, tareas, notas y seguimiento funcionan. Pedir una cotización o un cobro dice que se haga en Administrar mi negocio, y no guarda nada: falta escribirlos con `quotes.save` y `charges.create`.
 - Sin respuesta del objeto se dice que no se pudo, nunca que el trabajo no existe.
-- No hay una mezcla de los dos: un negocio se pasa completo antes de encender.
+- Cada negocio se pasa completo; lo que dice la marca vale también aquí.
 
 Al pasar un negocio va cada enlace, de seguimiento y de cotización, tal como está, también los retirados: ya se dieron a clientes.
 
@@ -198,14 +229,14 @@ Al pasar un negocio va cada enlace, de seguimiento y de cotización, tal como es
 
 Lo hecho está apagado; lo demás falta:
 
-1. **Flujo de despliegue:** escrito, sin correr nunca. Con `PRO_NEGOCIO_DO=1`, en su propia variable del entorno de GitHub o dentro de `D1_SWITCHES` (test ya tiene sus 100 variables), `cloudflare-compatibility.yml` publica este Worker antes que los otros y `scripts/cloudflare/business-binding.mjs` pone el enlace y el interruptor en los tres. Si este Worker falla, **no sale ninguno** (los demás objetos sí dejan seguir): un sitio sin el enlace leería las filas viejas. Sin la variable no cambia nada (`tests/ci/negocio-en-el-flujo.test.mjs`).
-2. **`src/middleware.ts`:** hecho. Encendido, cierra las rutas de `waits` (`waits.ts`) y pregunta el rol a `team.authorize` (`gate-today.ts`); si el objeto no responde, 503. Con un negocio ajeno elegido no usa la pregunta única (`request-gate.ts`): su rol está en el objeto. Las páginas de Pro (`server-access.ts`, `page-workspace.ts`) preguntan `team.workspace`.
-3. **Índice en D1:** hecho (sección 9). Falta aplicar 0074 en cada base. Sin sus tablas nada se cae: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía.
-4. **Eliminar cuenta:** hecho (`src/lib/account-deletion/negocio.ts`). Borra su negocio con sus archivos y llama `accountDeleted` en cada uno donde trabaja o trabajó, o que le dio o recibió algo, según el índice. Si el índice o un negocio no contesta, la eliminación se detiene y se intenta de nuevo. Encendido necesita la 0074.
+1. **Flujo de despliegue:** escrito, sin correr nunca. Con `PRO_NEGOCIO_DO=1` o `pase`, en su propia variable del entorno de GitHub o dentro de `D1_SWITCHES` (test ya tiene sus 100 variables), `cloudflare-compatibility.yml` publica este Worker antes que los otros y `scripts/cloudflare/business-binding.mjs` pone el enlace y el interruptor en los tres. Si este Worker falla, **no sale ninguno** (los demás objetos sí dejan seguir): un sitio sin el enlace leería las filas viejas. Sin la variable no cambia nada (`tests/ci/negocio-en-el-flujo.test.mjs`).
+2. **`src/middleware.ts`:** hecho. Encendido, mira primero dónde está el negocio (`place-gate.ts`). A uno pasado le cierra las rutas de `waits` y pregunta su rol a `team.authorize` (`gate-today.ts`); si el objeto no responde, 503. Con un negocio ajeno elegido no usa la pregunta única (`request-gate.ts`): su rol está en el objeto. Las páginas de Pro (`server-access.ts`, `page-workspace.ts`) preguntan `team.workspace`.
+3. **Índice en D1:** hecho (sección 9). Falta aplicar 0074 y 0075 en cada base. Sin sus tablas nada se cae: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía.
+4. **Eliminar cuenta:** hecho (`src/lib/account-deletion/negocio.ts`). Borra su negocio con sus archivos y llama `accountDeleted` en cada uno donde trabaja o trabajó, o que le dio o recibió algo, según el índice. Si el índice o un negocio no contesta, la eliminación se detiene y se intenta de nuevo. Encendido necesita la 0074 y la 0075: si no se sabe dónde está un negocio, se detiene igual. Uno en camino espera a que termine.
 5. **Pruebas en el flujo:** puestas (sección 3).
 6. **Rutas** (sección 7; hechas las de clientes, agenda, trabajos con sus pantallas, solicitudes, cotizaciones, cobros y equipo): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
 7. **Quien pide citas:** hecho (sección 9): su lista, cada solicitud, lo que acepta o cancela, los cambios de día, la preparación y sus archivos. El máximo de cien al día se cuenta entre todos los negocios; sin el índice, solo dentro de cada uno.
-8. **Avisos de citas:** hecho (`tasks-today.ts`): el minuto de `cloudflare-worker.js` los da desde `pro_tasks`, con los mismos textos de hoy, así que llegan hasta un minuto después. Los de cotizaciones no dan aviso en el sitio, como hoy: su correo lo manda la ruta. Los recordatorios: hecho (`reminders.ts`, `reminders-today.ts`). Encendido, `appointment-reminders-tick` pregunta a cada negocio que los tiene permitidos (`pro_appointment_reminder_rollout`, hoy nadie) qué citas pedidas desde el sitio (`origin='booking'`) tocan ahora; el permiso, lo que cada persona eligió y las cuentas se leen en la base, y lo dado queda en el objeto (viaja en el pase). Antes de mandar mira también los recibos de la base. Con el interruptor, el minuto no le pregunta a la base si hay recordatorios. Falta aplicar 952 (reversa en `rollback/`) para que quien pidió una cita que solo está en el objeto pueda activarlos; lo demás funciona sin ella. El resumen simulado de avisos (`pro_notification_digest_tick`) también lee la base; no manda nada.
+8. **Avisos de citas:** hecho (`tasks-today.ts`): el minuto de `cloudflare-worker.js` los da desde `pro_tasks`, con los mismos textos de hoy, así que llegan hasta un minuto después. Los de cotizaciones no dan aviso en el sitio, como hoy: su correo lo manda la ruta. Los recordatorios: hecho (`reminders.ts`, `reminders-today.ts`). Encendido, `appointment-reminders-tick` pregunta a cada negocio que los tiene permitidos (`pro_appointment_reminder_rollout`, hoy nadie) qué citas pedidas desde el sitio (`origin='booking'`) tocan ahora; el permiso, lo que cada persona eligió y las cuentas se leen en la base, y lo dado queda en el objeto (viaja en el pase). Antes de mandar mira también los recibos de la base. Los negocios que siguen en la base los da la base, como siempre; con alguno pasado, por `pro_appointment_reminders_run_except` (970, reversa en `rollback/`), que deja fuera a los pasados: aplicarla antes del primer pase. Falta aplicar 952 (reversa en `rollback/`) para que quien pidió una cita que solo está en el objeto pueda activarlos; lo demás funciona sin ella. El resumen simulado de avisos (`pro_notification_digest_tick`) también lee la base; no manda nada.
 9. **Archivos de trabajos:** `jobfiles.reserve`, subir a R2 con la llave que devuelve, `jobfiles.ready`. Lo que ve el cliente sale por `bookings.file`.
 10. **Archivos de solicitudes:** hecho en `lead-files` y `lead-delete` (`lead-today.ts`). Los del tema `file` (también los de mensajes, que dicen en qué lugar están) los borra el mismo minuto, después de preguntar al negocio que nadie los volvió a subir.
 11. **Cotizaciones:** conectadas las del negocio y las de enlace. Quien las recibe con cuenta: hecho (sección 9), con lo que responde. `quotes/own-answer` no toca nada de esto: es de las cotizaciones de fuera de Pro (tabla `quotes`). Sus avisos salen por `notice`. Revisar que la cuenta del cliente siga abierta es de la ruta: el objeto no lo sabe.
@@ -243,7 +274,9 @@ De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center
 | 5 | Detalle de una tarea | `task-center-detail` | Conectada |
 | 6 | Versiones y comentarios de un archivo. Subir, abrir y ordenar funciona sin ella | `file-versions` | Conectada |
 
-Se pueden pedir después, sin cortar ningún recorrido: `contact-form` (el formulario del sitio del negocio), `work-billing` (cobrar por avance), `work-punchlist` y `team` (colaboradores de un solo trabajo). Las demás quedan guardadas y apagadas. Antes de encender hay que esconder los botones que llevan a ellas: hoy se ven y dicen que no está disponible.
+Se pueden pedir después, sin cortar ningún recorrido: `contact-form` (el formulario del sitio del negocio), `work-billing` (cobrar por avance), `work-punchlist` y `team` (colaboradores de un solo trabajo). Las demás quedan guardadas y apagadas. A un negocio pasado no se le muestran.
+
+**Lo que no se ve en un negocio pasado.** La página dice con sus primeros datos si el negocio está en su objeto, sin otra consulta, y cada botón, sección, pestaña o entrada del menú pregunta `has('<ruta>')` (`use-has-route.ts`; las del menú y las secciones de un trabajo, en `parts-by-route.ts`). Conectar una ruta la vuelve a mostrar sola. Vale también para el modo completo y para el cliente: el detalle de su cita dice `apart` cuando ese negocio está en su objeto, y no se le ofrecen finanzas, resumen, bitácora ni lo demás que espera. Lo revisan `tests/ci/pantalla-sencilla.test.mjs`, que falla si queda un camino hacia una ruta en `waits`, y `tests/e2e/pro-negocio-en-su-objeto.spec.ts`, en las pantallas. Una página que ya estaba abierta durante el pase conserva sus botones hasta que se vuelve a cargar: ahí todavía se lee que no está disponible.
 
 Lo que la bandeja, la papelera y el inicio dejan igual que hoy: los productos del catálogo, la marca de los documentos y lo que cada persona ya cerró en el inicio siguen en Supabase, y la papelera de la biblioteca del negocio (`scope=company`) también.
 
@@ -281,9 +314,9 @@ De esas, todavía se rechaza con 503:
 - en `quotes`, todo menos la lista de aceptadas de un cliente;
 - los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
 
-**Lo que le falta a la pantalla sencilla, por importancia.** Con el interruptor encendido, la pantalla abre y estas partes dicen "no se pudo". La lista sale del código de sus pantallas (`node scripts/ci/simple-screen-routes.mjs`; con el nombre de una ruta dice cómo se llega a ella) y `tests/ci/pantalla-sencilla.test.mjs` falla si una pantalla sencilla usa una ruta en `waits` que no esté aquí, o si aquí queda una ya conectada:
+**Lo que le falta a la pantalla sencilla, por importancia.** Un negocio pasado no ve estas partes. La lista sale del código de sus pantallas (`node scripts/ci/simple-screen-routes.mjs`; con el nombre de una ruta dice cómo se llega a ella) y `tests/ci/pantalla-sencilla.test.mjs` falla si una pantalla sencilla usa una ruta en `waits` que no esté aquí, o si aquí queda una ya conectada:
 
-| Qué deja de funcionar | Rutas |
+| Qué no se ve | Rutas |
 |---|---|
 | Cobrar por avance; las órdenes de compra | `work-billing` `purchase-orders` |
 | Listas y plantillas de una tarea; a quién se le asigna | `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
@@ -293,9 +326,9 @@ De esas, todavía se rechaza con 503:
 | Otros informes de Estadísticas | `saved-reports` `payables` `cash-flow` `income-statement` `selections-global` |
 | El tablero anterior de solicitudes; el formulario del sitio del negocio | `lead-pipeline` `contact-form` |
 
-No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`), lo que está "Próximamente", la factura electrónica (en pausa) ni las cotizaciones de fuera de Pro; el guion dice cuáles son y por qué. De las escondidas, "Más del proyecto" todavía tiene botón para contratos, cambios y actividad: `contracts`, `work-changes` y `work-activity` esperan.
+No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`), lo que está "Próximamente", la factura electrónica (en pausa) ni las cotizaciones de fuera de Pro; el guion dice cuáles son y por qué.
 
-Lo del cliente en su propia cuenta: `client-finances`, `client-project-overview`, `work-journal`.
+Lo del cliente en su propia cuenta, que tampoco se le ofrece: `client-finances`, `client-project-overview`, `work-journal`.
 
 Después, solo en el modo completo, en este orden: solicitudes (`contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
 
@@ -314,23 +347,38 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 | `go` | Lee dos veces las filas del negocio (si algo cambió en medio, no sigue) y las pone todas juntas en su objeto, o ninguna. Solo si el objeto está vacío, o tiene lo de un pase que nadie usó |
 | `compare` | Cuántas filas distintas hay por tabla, sin decir su contenido. Recién pasado: ninguna |
 | `back` | Lo que cambió en el objeto, como SQL para leer y correr a mano, en una sola transacción. Solo toca las filas y columnas que cambiaron. Al final revisa las referencias: si falta una, deshace todo |
-| `erase` | Borra lo que se llevó al objeto, para empezar otra vez |
+| `erase` | Borra lo que se llevó al objeto, para empezar otra vez. Con el negocio en su objeto se rechaza (`in_use`) |
+| `index` | Le cuenta otra vez al índice lo de este negocio (sección 9) |
 
-**Ensayo completo en esta computadora:** `node scripts/pro/ensayo-negocio-local.mjs --local`, con la base local encendida. Hace una cuenta desechable, le da un día de trabajo por las rutas del sitio, la pasa a un objeto local, compara, abre las mismas pantallas con el interruptor encendido, trabaja otro día ahí (también cambia una solicitud que ya venía de la base), regresa a la base, compara, sigue trabajando apagado y borra todo; al final busca la cuenta en todas las tablas y falla si quedó algo. Se niega si la dirección no es `http://127.0.0.1:54321` o si Docker está en otra computadora, y no lee ninguna llave (`tests/ci/ensayo-negocio-local.test.mjs`). El día incluye una venta completa: solicitud, cotización, aceptada, trabajo, cobro y dos pagos. En la ida y en el regreso, además de comparar fila por fila, cada lado suma por su cuenta lo cotizado, cobrado, pagado, aplicado y gastado, y tiene que dar lo mismo. La sesión, los archivos y los correos son de prueba: no ensaya el inicio de sesión, R2 ni el índice en D1.
+Con `1`, el pase cambia además la marca, y nada de esto pide publicar:
+
+| Paso | Qué hace |
+|---|---|
+| `where` | Dónde está el negocio y desde cuándo |
+| `go` | Revisa si puede ir; lo deja en solo lectura; espera 15 segundos; lee, copia, vuelve a leer y compara; llena el índice; y solo entonces lo abre en su objeto. Si algo falla, queda en la base y se borra lo copiado. Si no se sabe si llegó (`not_known`), no borra nada: `where` lo dice |
+| `return` | Lo deja en solo lectura en su objeto, para regresarlo |
+| `back` | El SQL del regreso. Solo después de `return` |
+| `finish` | Compara, y si dicen lo mismo lo abre en la base. Si no (`different`), sigue en solo lectura |
+| `cancel` | En lugar de regresar, se queda en su objeto |
+
+Dos `go` a la vez: el segundo recibe `already`. `go` rechaza (`still_written_outside`) a un negocio que usa algo que en la base todavía se escribe desde afuera: contratos, notas de crédito, cambios, selecciones, asignaciones, órdenes de compra, licitaciones, colaboradores de un solo trabajo, formularios o las cotizaciones de antes. `"anyway": true` no lo pasa; `"everything"` sí, y es solo para una cuenta de prueba.
+
+**Ensayo completo en esta computadora:** `node scripts/pro/ensayo-negocio-local.mjs --local`, con la base local encendida. Hace **dos negocios** desechables y una persona que trabaja en ambos, con un día de trabajo cada uno por las rutas del sitio, incluida una venta completa. Pasa uno y deja el otro: mientras va, ese se lee y no se escribe, y el otro sigue. Después compara, abre las mismas pantallas, trabaja otro día en los dos, revisa que nada se cruce, que con la marca sin respuesta no se escriba en ninguno, y que sin el objeto solo se detenga el pasado. Lo regresa, compara, sigue trabajando y borra todo; al final busca las cuentas en todas las tablas y falla si quedó algo. En la ida y en el regreso, cada lado suma por su cuenta lo cotizado, cobrado, pagado, aplicado y gastado, y tiene que dar lo mismo. Se niega si la dirección no es `http://127.0.0.1:54321` o si Docker está en otra computadora, y no lee ninguna llave (`tests/ci/ensayo-negocio-local.test.mjs`). La sesión, los archivos y los correos son de prueba, y D1 es una base en memoria: no ensaya el inicio de sesión ni R2.
 
 **Ensayo con la cuenta demo, en test:**
 
-1. En el entorno de test de GitHub, agregar ` PRO_NEGOCIO_PASE=1` al final de `D1_SWITCHES` (es lo mismo que la variable `PRO_NEGOCIO_DO=pase`), y publicar. El objeto queda puesto y el interruptor **apagado**: el sitio sigue en la base.
-2. Con la sesión de administración abierta en test, desde ese mismo sitio: `POST /api/admin/negocio-en-objetos` con `{"owner": "<cuenta>", "action": "go"}`. Si responde `it_waits`, dice qué usa ese negocio que el objeto no tiene; para ensayar igual, `"anyway": true`.
-3. `compare`: tiene que dar `same: true`.
-4. En `D1_SWITCHES`, cambiar `PRO_NEGOCIO_PASE=1` por `PRO_NEGOCIO_DO=1` (los dos juntos detienen la publicación), publicar, y usar las pantallas de la sección 7 con esa cuenta. **Es para todo test:** los demás negocios, sin pasar, se verán vacíos. Con `1`, `go` y `erase` se rechazan.
-5. Para regresar: otra vez `PRO_NEGOCIO_PASE=1` en lugar de `PRO_NEGOCIO_DO=1`, publicar, `back`, guardar el SQL fuera del repositorio (tiene datos), leerlo, correrlo en la base de test, `compare` otra vez (`same: true`) y `erase`. Mientras tanto nadie usa esa cuenta.
+1. Aplicar en test las migraciones de D1 0074 y 0075, y la 970 de Supabase.
+2. En el entorno de test de GitHub, agregar ` PRO_NEGOCIO_DO=1` al final de `D1_SWITCHES` (si está `PRO_NEGOCIO_PASE=1`, en su lugar: los dos juntos detienen la publicación), y publicar. **Es la única publicación.** Todos siguen en la base: revisar que "Mi negocio" de cualquier cuenta abre y guarda igual.
+3. Con la sesión de administración abierta en test, desde ese mismo sitio: `POST /api/admin/negocio-en-objetos` con `{"owner": "<cuenta>", "action": "go"}`. Dura unos 20 segundos. Si responde `it_waits` o `still_written_outside`, dice qué usa esa cuenta que el objeto no tiene; para la demo, `"anyway": "everything"`.
+4. `where` dice `object`; `compare` tiene que dar `same: true`.
+5. Usar las pantallas de la sección 7 con esa cuenta, y a la vez otra cuenta sin pasar.
+6. Para regresar: `return`; `back`, guardar el SQL fuera del repositorio (tiene datos), leerlo y correrlo en la base de test; `finish`, que tiene que dar `place: "base"`; y `erase`. Entre `return` y `finish` esa cuenta se lee y no se escribe. Para no seguir, `cancel`.
 
-Sin usar nada, regresar es apagar: las filas de la base no se tocan nunca al ir.
+Si nadie cambió nada en el objeto, `back` sale sin cambios y basta `return` y `finish`: las filas de la base no se tocan nunca al ir.
 
 **Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras, menciones y notas en archivos, cotizaciones pegadas a una solicitud y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
 
-**Recordatorios al regresar:** los dados en el objeto vuelven como recibos, así no se mandan otra vez. Desde que se publica `PRO_NEGOCIO_PASE=1` hasta que se corre el SQL, la base no sabe de las citas hechas en el objeto: un recordatorio cuyos 15 minutos caigan ahí no sale. Correr `back` enseguida.
+**Recordatorios al regresar:** los dados en el objeto vuelven como recibos, así no se mandan otra vez. Desde `finish` ya los da la base. Entre `return` y `finish`, un recordatorio cuyos 15 minutos caigan ahí puede no salir: correr el SQL enseguida.
 
 **Lo que no viaja o llega distinto:**
 
@@ -346,7 +394,7 @@ El pase también llena el índice (sección 9): su equipo, sus invitaciones abie
 
 ## 9. El índice en D1
 
-Migración 0074 de `contratacr-datos` (reversa: `docs/infra/rollback/d1_0074_pro_index.sql`). Dice **a qué negocio preguntar**, nunca si alguien puede: eso lo decide el objeto en cada pedido. Solo identificadores, estado y horas: ni textos, ni nombres, ni correos, ni teléfonos, ni montos.
+Dónde está cada negocio (0075) se explica en la sección 5; esto es otra cosa. Migración 0074 de `contratacr-datos` (reversa: `docs/infra/rollback/d1_0074_pro_index.sql`). Dice **a qué negocio preguntar**, nunca si alguien puede: eso lo decide el objeto en cada pedido. Solo identificadores, estado y horas: ni textos, ni nombres, ni correos, ni teléfonos, ni montos.
 
 | Tabla | Qué tiene |
 |---|---|
