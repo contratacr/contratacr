@@ -44,6 +44,18 @@ async function all<T>(query: (start: number, end: number) => PromiseLike<{ data:
     if ((data ?? []).length < 1000) return rows;
   }
 }
+/** Each page starts after the last id of the one before: by position (`range`) every page walks again over the earlier rows. */
+async function allById<T extends {id:string}>(query: (after: string | null) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const rows: T[] = [];
+  for (let after: string | null = null; ; ) {
+    const page: { data: T[] | null; error: unknown } = await query(after);
+    if (page.error) throw page.error;
+    const data = page.data ?? [];
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+    after = data[data.length - 1].id;
+  }
+}
 export async function runLifecycleEmails(db: Admin, simulate = true) {
   const origin = process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com";
   if (!simulate && !["contratacr.com","www.contratacr.com"].includes(new URL(origin).hostname))
@@ -53,7 +65,10 @@ export async function runLifecycleEmails(db: Admin, simulate = true) {
     all<LifecycleProfessional>((a,b) => db.from("professionals").select(PRO_FIELDS).order("id").range(a,b)),
     all<CampaignHistory>((a,b) => db.from("admin_campaign_sends").select("profile_id,email,campana,status,enviado_en,rebote_en,click_en").order("id").range(a,b)),
     all<{correo:string}>((a,b) => db.from("email_bajas").select("correo").order("correo").range(a,b)),
-    all<{client_id:string}>((a,b) => db.from("projects").select("client_id").order("id").range(a,b)),
+    allById<{id:string;client_id:string}>((after) => {
+      const page = db.from("projects").select("id,client_id").order("id").limit(1000);
+      return after ? page.gt("id",after) : page;
+    }),
     signupSignalsByAccount(db),
     mobileUsageAccounts(db),
   ]);

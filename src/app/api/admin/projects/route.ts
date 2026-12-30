@@ -100,8 +100,9 @@ export async function GET(req: Request) {
 
   const rows: ProjectRow[] = [];
   const batchSize = 1000;
-  for (let from = 0; ; from += batchSize) {
-    const { data, error } = await db
+  // Each page starts after the last id of the one before (by position every page walks again over the earlier rows); the order of the list, newest first, is set after.
+  for (let after: string | null = null; ; ) {
+    const page = db
       .from("projects")
       .select(`
         id, title, description, status, category_id, provincia_id, canton_id,
@@ -112,8 +113,9 @@ export async function GET(req: Request) {
         for_someone_else, beneficiary_name, beneficiary_dob,
         profiles:client_id(full_name, avatar_url)
       `)
-      .order("created_at", { ascending: false }).order("id")
-      .range(from, from + batchSize - 1);
+      .order("id")
+      .limit(batchSize);
+    const { data, error } = await (after ? page.gt("id", after) : page);
 
     if (error) {
       console.error("[admin/projects] list error:", error);
@@ -122,7 +124,9 @@ export async function GET(req: Request) {
 
     rows.push(...((data ?? []) as unknown as ProjectRow[]));
     if ((data ?? []).length < batchSize) break;
+    after = rows[rows.length - 1].id;
   }
+  rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? -1 : 1));
 
   const acceptedIds = [...new Set(rows.map((row) => row.accepted_professional_id).filter((id): id is string => !!id))];
   const professionalMap = new Map<string, ProfessionalRow>();

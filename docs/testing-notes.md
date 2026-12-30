@@ -7428,3 +7428,8 @@ Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/
 - [ ] Cobro que se repite: crear el del mes dos veces deja uno solo.
 - [ ] Archivos del negocio: no sale "Usar en proyecto". Con un negocio sin pasar, sí sale y funciona.
 - [ ] Un negocio con contratos o bitácora no se pasa, y el mensaje dice por qué.
+
+### Listas completas de administración y correos, de a páginas por identificador (2026-12-30)
+
+- [ ] Administración, Empleos, Promociones y Solicitudes: salen todas, de la más nueva a la más vieja, y el total no cambia.
+- [ ] Administración, Campañas: la simulación de correos automáticos da las mismas cifras que antes.

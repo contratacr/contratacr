@@ -1,5 +1,5 @@
 import { writeArea } from "@/lib/data-d1";
-import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
+import { readAllAdminRows, readAllRowsAfter, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
 import type { Resultado } from "@/lib/moderation/decision-d1";
 import { revalidatePath } from "next/cache";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
@@ -119,22 +119,28 @@ export async function GET(request: Request) {
   const db = createAdminClient();
   const clientesListos = await empleosDeClientesDisponibles();
 
+  // Each page starts after the last id of the one before (by position every page walks again over the earlier rows); the order of the list, newest first, is set here.
   const listRes = kind === "jobs"
-    ? await readAllAdminRows((from, to) => db
-      .from("job_posts")
-      .select(`id, employer_id, ${clientesListos ? "employer_profile_id, " : ""}title, description, status, employment_type, workplace_type, provincia_id, canton_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, openings, application_deadline, service_category_id, created_at, updated_at` as "*")
-      .order("created_at", { ascending: false }).order("id").range(from, to))
-    : await readAllAdminRows((from, to) => db
-      .from("professional_offers")
-      .select("id, professional_id, title, description, status, offer_type, service_label, service_category_id, image_urls, price_now, price_before, currency, price_unit, location_label, valid_until, quantity_available, created_at, updated_at")
-      .order("created_at", { ascending: false }).order("id").range(from, to));
+    ? await readAllRowsAfter<{ id: string }>((after, limit) => {
+      const pagina = db.from("job_posts")
+        .select(`id, employer_id, ${clientesListos ? "employer_profile_id, " : ""}title, description, status, employment_type, workplace_type, provincia_id, canton_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, openings, application_deadline, service_category_id, created_at, updated_at` as "*")
+        .order("id").limit(limit);
+      return after === null ? pagina : pagina.gt("id", after);
+    }, (row) => row.id)
+    : await readAllRowsAfter<{ id: string }>((after, limit) => {
+      const pagina = db.from("professional_offers")
+        .select("id, professional_id, title, description, status, offer_type, service_label, service_category_id, image_urls, price_now, price_before, currency, price_unit, location_label, valid_until, quantity_available, created_at, updated_at")
+        .order("id").limit(limit);
+      return after === null ? pagina : pagina.gt("id", after);
+    }, (row) => row.id);
 
   if (listRes.error) {
     console.error(`[admin/marketplace] ${kind}`, listRes.error.message);
     return NextResponse.json({ error: "No se pudo cargar el marketplace." }, { status: 500 });
   }
 
-  const rows = (listRes.data ?? []) as unknown as Array<JobRow | OfferRow>;
+  const rows = ((listRes.data ?? []) as unknown as Array<JobRow | OfferRow>)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? -1 : 1));
   const held=await readAllAdminRows((from,to)=>db.from("moderation_holds").select("target_id").eq("target_type",kind==="jobs"?"job":"offer").eq("active",true).order("target_id").range(from,to));
   if(held.error)return NextResponse.json({error:"No se pudo comprobar el estado de moderación."},{status:503});
   const heldIds=new Set((held.data??[]).map(row=>row.target_id));

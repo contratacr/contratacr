@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { deArea, EVA, NOMBRES_DE_AREAS } from "./_llamadas.mjs";
 import { cliente, de, motor, NADIE, SITIO, uid } from "./_motor.mjs";
 import { siembra } from "./_siembra.mjs";
+import { REALES } from "./_reales.mjs";
 
 const N = 100_000, DOS = uid(102), B = "'2026-02-01T00:00:00.000+00:00'";
 /** A code of its own for each number: `k` says of what. */
@@ -12,8 +13,8 @@ const id = (k, n = "n") => `printf('${k}%07x-0000-4000-9000-%012x',${n},${n})`, 
 const serie = (n) => `with recursive s(n) as(select 1 union all select n+1 from s where n<${n})`, H = "printf('%064x',n)";
 /** Less than the smallest of those tables: one that is walked whole goes over it. "The most useful" counts the votes of every review of that business. */
 const TOPE = 7_000, UTILES = 19_000;
-/** Only of these tests: the site always says of whom, of which one or since when. */
-const SIN_FILTRO = /^(?:(?:empleo|postulación|solicitud|propuesta): cuáles ve|propuesta: (?:con su solicitud|solo de las abiertas)|solicitud: sin categoría|empleo: ese se quita|promoción: esa se quita|contacto: los de prueba se quitan)$/;
+/** Calls of the comparator that ask without saying of whom or of which one, to see what each person sees: they walk the table. What the site reads of a whole table is in _reales.mjs. */
+const SIN_FILTRO = /^(?:(?:postulación|solicitud|propuesta): cuáles ve|propuesta: (?:con su solicitud|solo de las abiertas)|solicitud: sin categoría|empleo: ese se quita|promoción: esa se quita|contacto: los de prueba se quitan)$/;
 const LLENA = [
   // The publications of the people: few of them open, as they are. What is encrypted stays empty, or is a reference to nothing.
   ...[["datos_job_posts", "employer_id"], ["datos_professional_offers", "professional_id"]].map(([t, own]) => `insert into ${t}(id,${own},title,description,status,created_at,updated_at,currency,service_category_id,${own === "employer_id" ? "responsibilities,requirements,benefits,employment_type,workplace_type,salary_period,show_salary,openings,experience_level,screening_questions" : "offer_type,image_urls,price_unit"}) ${serie(20_000)} select ${id(1)},${id(2)},'Uno','Otro',iif(n<=300,'published','closed'),${dia},${dia},'CRC','pintura',${own === "employer_id" ? "'[]','[]','[]','contract','remote','monthly',1,1,'any','[]'" : "'product','[]','total'"} from s`),
@@ -50,6 +51,7 @@ test("100 000 businesses: no call walks a whole table", { timeout: 900_000 }, as
     const llama = m.llama; let read = []; m.llama = async (...a) => { const r = await llama(...a); read.push(...r.leido ?? []); return r; };
     const who = { sitio: cliente(m, SITIO), anon: cliente(m, NADIE), ana: cliente(m, de(uid(1))), luis: cliente(m, de(uid(2))), eva: cliente(m, de(EVA, { sinFactor: true })) }, all = [];
     for (const area of NOMBRES_DE_AREAS.filter((a) => a !== "motor")) for (const [name, w, f] of (await deArea(area)).LLAMADAS) { read = []; try { await f(who[w]); } catch { /* some of them have to fail */ } all.push({ area, name, preguntas: read.length, filas: read.reduce((n, r) => n + r[2], 0), peor: read.toSorted((a, b) => b[2] - a[2])[0] }); }
+    for (const [name, f] of REALES) { read = []; const r = await f(who.sitio); assert.equal(r.error, null, `${name}: ${r.error?.message}`); all.push({ area: "real", name, preguntas: read.length, filas: read.reduce((n, x) => n + x[2], 0), peor: read.toSorted((a, b) => b[2] - a[2])[0] }); }
     all.sort((a, b) => b.filas - a.filas); if (process.env.TABLA) for (const x of all.slice(0, +process.env.TABLA > 1 ? +process.env.TABLA : 40)) console.log(`${x.filas}\t${x.preguntas}\t${x.area}\t${x.name}\t${x.peor?.[2]}\t${x.peor?.[1].slice(0, 160)}`);
     assert.ok(all.length > 300); assert.deepEqual(all.filter((x) => !SIN_FILTRO.test(x.name) && x.filas > (/orden utiles/.test(x.name) ? UTILES : TOPE)).map((x) => `${x.name}: ${x.filas}`), []);
   } finally { await m.stop(); }

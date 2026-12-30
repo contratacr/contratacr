@@ -50,7 +50,7 @@ Si pasa antes, la primera escritura de Mi negocio encuentra la tabla cerrada. Pa
 4. Al borrar una cuenta, cada área pregunta a Supabase cuáles son sus fichas (`antesDeOlvidar`). Cuentan todas, también una retirada por moderación: por eso no usa `misFichas`.
 
 5. **La 802 antes de `promociones` y de empleos** (`por-aplicar/802_…`). En D1 una sesión no lee `contact_whatsapp`; hoy, sin la 802, cualquiera puede leer esa columna en Supabase con la llave pública.
-6. `src/lib/asistente/flujos/cuenta/servidor.ts` pide `select('*')` de empleos y promociones con la sesión: con la 802 o con D1 recibe un 42501 y el asistente dice que no encontró la publicación. Falta que nombre sus columnas.
+6. Resuelto en `cf1b4ebe`: `src/lib/asistente/flujos/cuenta/servidor.ts` nombra sus columnas de empleos y promociones.
 7. **`empleos` antes que `curriculum`, el mismo día; al regresar, `curriculum` primero.** Con `curriculum` en D1 y los empleos en Supabase, borrar un empleo que tenga un borrador de postulación da error: el borrado en cadena toca una tabla cerrada.
 8. Borrar una cuenta quita antes, en Supabase, los avisos y guardados de otras personas sobre lo que publicó (`account_deletion_refs`, 993). Después de pasar por D1 ya no se sabría cuáles eran.
 9. Antes de pasar `empleos`: quitar `JOBS_D1_WRITE` y esperar a que su cola quede en 0. Después no vuelve a encenderse: `apply_job_posts` y `apply_job_applications` encuentran la tabla cerrada. Las copias que leen (`JOBS_D1_READ`, tableros) pueden seguir: se llenan con lo que trae el espejo.
