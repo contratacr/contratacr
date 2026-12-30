@@ -37,9 +37,9 @@ export async function openCaseFirst(input: Open, more: { locale: "es" | "en"; fi
 }
 
 const stateOf = async (actor: string, id: string) => (await queryArea("estados", "own case", [{ sql: "select status from case_states where id=?1 and user_id=?2", args: [id, actor.toLowerCase()] }]))?.[0]?.[0]?.status as string | undefined;
-const opening = async (actor: string, id: string, aside = false) => (await waitingOf(actor, "support", id)).some((w) => w.call === "support_open_once" && (aside || !w.parked));
+const opening = async (actor: string, id: string) => (await waitingOf(actor, "support", id)).some((w) => w.call === "support_open_once");
 /** Whether a case that the database did not give is of this account: it has just opened it, or, when nobody could be asked (`down`), its state says so. */
-export const ownsCase = async (actor: string, id: string, down: boolean) => UUID.test(id) && (await opening(actor, id, true) || (down && !!await stateOf(actor, id.toLowerCase()).catch(() => null)));
+export const ownsCase = async (actor: string, id: string, down: boolean) => UUID.test(id) && (await opening(actor, id) || (down && !!await stateOf(actor, id.toLowerCase()).catch(() => null)));
 
 const message = (w: Pick<Waiting, "actor" | "act" | "input">, at: string): Row & { attachments: Files } => {
   const i = w.input as unknown as Reply;
@@ -120,13 +120,13 @@ export async function caseArrived(admin: Admin, w: Waiting, data: unknown): Prom
   });
   return true;
 }
-/** A case without an account that was refused later: there is no bell, so it is told where they asked to be answered. */
-export async function tellGuest(w: Waiting): Promise<void> {
+/** A case without an account that was refused later, or is detained: there is no bell, so it is told where they asked to be answered. */
+export async function tellGuest(w: Waiting, held?: true): Promise<void> {
   const c = w.input.case as Row & { email: string }, locale = localeOf(w), subject = String(c.subject);
   try {
-    const t = await getTranslations({ locale, namespace: "supportTickets.notSavedEmail" });
+    const t = await getTranslations({ locale, namespace: held ? "supportTickets.heldEmail" : "supportTickets.notSavedEmail" });
     await sendBrevoEmail({
-      to: c.email, purpose: "support", eventKey: `support-not-saved:${w.act}`, subject: t("subject"),
+      to: c.email, purpose: "support", eventKey: `${held ? "support-held" : "support-not-saved"}:${w.act}`, subject: t("subject"),
       html: brandedEmailDocument({ title: t("title"), bodyHtml: `<p>${escaparHtml(t("body", { subject }))}</p><p><a href="${site()}/${locale}/soporte">${escaparHtml(t("open"))}</a></p>` }),
     });
   } catch { /* the e-mail is the only way to tell them: there is nothing else to try */ }

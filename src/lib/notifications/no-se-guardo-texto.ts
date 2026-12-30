@@ -60,3 +60,15 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };
 }
+
+const DETENIDO: Partial<Record<NoSeGuardo, [string, string]>> = {
+  caso: ["Lo último que escribió a soporte", "The last thing you wrote to support"], negocio: ["Su negocio", "Your business"], contacto_negocio: ["El cambio en el contacto de su negocio", "The change to the contact details of your business"],
+  reclamo: ["Su reclamo", "Your claim"], reserva: ["Su reserva", "Your reservation"], reserva_negocio: ["Lo último que hizo con una reserva", "The last thing you did with a reservation"],
+};
+/** One that is saved and could not be registered after many tries: it was not refused, and the team looks at it. */
+export function detenidoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
+  const cosa = (DETENIDO[que] ?? ["Lo último que guardó", "The last thing you saved"])[en ? 1 : 0] + (nombre ? ` ("${nombre}")` : ""), mesa = que === "reserva";
+  return en
+    ? { title: "Something you saved is on hold", message: `${cosa} is saved, but we have not been able to register it yet. Our team is looking into it. You do not need to send it again.${mesa ? " Do not take it as confirmed." : ""}` }
+    : { title: "Algo que guardó está detenido", message: `${cosa} se guardó, pero todavía no pudimos registrar${mesa ? "la" : "lo"}. Nuestro equipo lo está revisando. No hace falta enviar${mesa ? "la" : "lo"} de nuevo.${mesa ? " No la tome como confirmada." : ""}` };
+}

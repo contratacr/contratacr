@@ -12,16 +12,17 @@ Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_P
 export const said = []; for (const k of ["error", "warn", "log"]) console[k] = (...a) => said.push(a.map(String).join(" "));
 const AREAS = ["resenas", "ficha", "negocio", "preguntas", "colas", "reclamos", "contactos"], SWITCHES = ["REVIEWS", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CLAIMS", "CONTACTS", "NOTICES"].flatMap((a) => [`${a}_D1_SYNC`, `${a}_D1_READ`]);
 export const VARS = ["BUSINESS_D1_WRITE", "CLAIMS_D1_WRITE", "RESERVATIONS_D1_WRITE", "GUEST_REVIEWS_D1_WRITE"];
-const bundle = bundler({
-  "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1,CONTACTO_D1:globalThis.__sealed,CONTACT_KEYS:globalThis.__keys},ctx:{waitUntil(){}}});",
+const STUBS = {
+  "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1,CONTACTO_D1:globalThis.__sealed,CONTACT_KEYS:globalThis.__keys,LIMITES:globalThis.__limits},ctx:{waitUntil(){}}});",
   "@/lib/pro/route-common": "export const proSameOrigin=()=>!globalThis.__foreign;export const proBoundedJson=(r)=>r.json();export const proBoundedForm=(r)=>r.formData();export class ProBodyError extends Error{};export const proRouteHeaders={};export const sniffImage=()=>null;export const proActor=async()=>({error:new Response('{}',{status:401})});",
   "@/lib/directory/d1": "export const renewDirectoryPage=async()=>{},renewDirectoryPlace=async(id)=>{globalThis.__renewed.push(id)},readDirectoryCopy=async()=>null,hideFromDirectoryCopy=async()=>{},directoryDatabase=async()=>null;",
   "@/lib/directory/hacienda-claim": "export const lookupJuridica=async()=>({status:'matched',officialName:'NEGOCIO DE PRUEBA SA',score:1});",
   "@/lib/session/closed": "export const refuseClosed=async(u)=>globalThis.__closed === u.id ? new Response('{}',{status:403}) : null;export const openAccount=async(u)=>({refused:await refuseClosed(u),profile:()=>globalThis.__db.from('profiles').select('full_name').eq('id',u.id).maybeSingle()});",
+  "@/lib/email/send": "export const EMAIL_LOGO_DARK_MODE_STYLES='',emailLogoMarkup=()=>'',brandedEmailDocument=(o)=>o.bodyHtml;export const sendBrevoEmail=async(o)=>{(globalThis.__mail??=[]).push([o.eventKey??null,o.to,o.subject,o.html]);return{ok:true};};",
   "next-intl/server": "export const getTranslations=async()=>(k)=>k;",
   "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who;export const knownPerson=safeGetUser;",
   "next/headers": "export const cookies=async()=>({set(k,v){if(globalThis.__cookies)globalThis.__cookies[k]=v;},delete(k){if(globalThis.__cookies)delete globalThis.__cookies[k];},has:()=>false,get:(k)=>globalThis.__cookies?.[k]&&{value:globalThis.__cookies[k]}});", "next/cache": "export const revalidateTag=()=>{},revalidatePath=()=>{},unstable_cache=(f)=>f;",
-});
+}, bundle = bundler(STUBS);
 const place = (n, slug, name, more = {}) => { const r = { id: P(n), slug, name, vertical_id: "restaurant", status: "published", claim_status: "claimed", admin_area_1: "Alajuela", admin_area_2: "Grecia", phone: "8888-7777", email: `negocio${n}@correo.test`, address_line: "Calle 1", ...more }; return `insert into dir_places(${Object.keys(r)}) values(${Object.values(r).map((v) => `'${v}'`)});`; };
 const manages = (k, n, who) => `insert into dir_place_managers(id,place_id,user_id,role,granted_by) values('${uid(400 + k)}','${P(n)}','${who}','manager','${ADMIN}');`;
 const SEED = `insert into auth.users select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid from generate_series(1,9) n;insert into profiles(id) select id from auth.users;update profiles set is_disabled=true where id='${MARTA}';
@@ -46,8 +47,8 @@ const base = await (async () => {
   const without = await pg.dumpDataDir("none"); await pg.exec(migration("955")); await pg.exec(migration("960")); await pg.exec(migration("980")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { without, dir };
 })();
 
-/** `more`: what else the application of this test exports. `s.next`: what happens to the next calls of 955: `down` (nothing arrives), `lost` (it is done and the answer does not arrive), or a function, whose answer, if it gives one, is that of the database. */
-export async function sealedSite(more) {
+/** `own`: what it replaces besides. `more`: what else the application of this test exports. `s.next`: what happens to the next calls of 955: `down` (nothing arrives), `lost` (it is done and the answer does not arrive), or a function, whose answer, if it gives one, is that of the database. */
+export async function sealedSite(more, own) {
   const s = { pg: null, asked: [], down: false, next: [] }, b = { s, app: null };
   const db = () => { const c = client(s, "admin", "profiles"); return { ...c, auth: { admin: { getUserById: async (id) => ({ data: { user: { id, email: `cuenta-${id.slice(-1)}@correo.test` } } }) } }, rpc: async (name, a) => {
     if (!name.startsWith("dir_first_apply")) return c.rpc(name, a);
@@ -65,9 +66,9 @@ export async function sealedSite(more) {
   b.start = async ({ sql = true, d1: withD1 = true } = {}) => {
     [...SWITCHES, ...VARS].forEach((k) => delete process.env[k]); Object.assign(s, { asked: [], down: false, next: [] }); said.length = 0;
     await s.pg?.close(); s.pg = new PGlite({ loadDataDir: sql ? base.dir : base.without }); await s.pg.exec("set timezone='UTC'"); await s.pg.exec(`set session_replication_role=replica;${SEED};set session_replication_role=origin;set role service_role`);
-    Object.assign(globalThis, { __d1: d1(["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims"]), __sealed: d1(["0001_contact","0002_more_kinds","0003_quotes", ...withD1 ? ["0004_sealed_writes", "0005_sealed_links", "0008_guest_reviews"] : []], "contacto"),
-      __keys: `k1:${randomBytes(32).toString("base64")}`, __db: db(), __who: null, __session: sessionOf(client(s, "session", "profiles")), __foreign: false, __closed: null, __renewed: [], __cookies: null });
-    b.app = await bundle(`export * from './src/lib/data-d1/sync';export * as first from './src/lib/contact/first';export * as after from './src/lib/contact/after';export {runSealedWrites} from './src/lib/contact/minute';export {forgetPerson} from './src/lib/contact/door';export * as drainRoute from './src/app/api/internal/push/drain/route';
+    Object.assign(globalThis, { __d1: d1(["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims"]), __sealed: d1(["0001_contact","0002_more_kinds","0003_quotes", ...withD1 ? ["0004_sealed_writes", "0005_sealed_links", "0006_support_first", "0007_mail_waits", "0008_guest_reviews"] : []], "contacto"),
+      __keys: `k1:${randomBytes(32).toString("base64")}`, __db: db(), __who: null, __session: sessionOf(client(s, "session", "profiles")), __foreign: false, __closed: null, __renewed: [], __cookies: null, __mail: [] });
+    b.app = await (own ? bundler({ ...STUBS, ...own }) : bundle)(`export * from './src/lib/data-d1/sync';export * as first from './src/lib/contact/first';export * as after from './src/lib/contact/after';export {runSealedWrites} from './src/lib/contact/minute';export {forgetPerson} from './src/lib/contact/door';export * as drainRoute from './src/app/api/internal/push/drain/route';
      export {shownPlaces} from './src/lib/directory/business-access';export {openClaims} from './src/lib/directory/open-claims';${more}`);
   };
   b.copies = async () => { for (const a of AREAS) { for (let i = 0; i < 8; i++) { const t = Date.now() + i * 60_000, r = await b.app.syncArea(globalThis.__d1, rpc, a, HOST, () => t); assert.equal(r.reason, undefined, a); if (r.complete) break; } globalThis.__d1.sql.prepare("update copy_state set v=? where area=? and k='fresh_at'").run(String(Date.now()), a); } };

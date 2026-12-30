@@ -49,15 +49,15 @@ export async function decisionFirst(actor:string,input:Decision,en:boolean,usual
 }
 /** What the business sees while the answer that this same person gave waits. For anybody else, nothing changes. */
 export async function dayNow(actor:string,read:()=>PromiseLike<Result>):Promise<Result>{
- const left=(await waitingOf(actor,'reservations')).filter(w=>w.call==='dir_reservation_decide'&&!w.parked),r=await read(),day=r.data as OwnerReservationDay|null;
+ const left=(await waitingOf(actor,'reservations')).filter(w=>w.call==='dir_reservation_decide'),r=await read(),day=r.data as OwnerReservationDay|null;
  if(r.error||!day?.items||!left.length)return r;
- return{...r,data:{...day,items:day.items.map(i=>{const w=left.find(x=>x.item===i.id&&x.input.revision===i.revision);return w?{...i,status:(w.answer as {status:typeof i.status}).status,revision:i.revision+1}:i;})}};
+ return{...r,data:{...day,items:day.items.map(i=>{const w=left.find(x=>x.item===i.id&&x.input.revision===i.revision);return w?{...i,status:(w.answer as {status:typeof i.status}).status,revision:w.parked?i.revision:i.revision+1}:i;})}};
 }
 
 const view=(w:Waiting&{at:number},refused:boolean):CustomerReservation=>{
  const b=w.input as unknown as Booking,at=new Date(w.at).toISOString();
  return{reference:reference(b.reservationId),kind:'booking',status:refused?'declined':'pending',revision:1,day:b.day,time:b.time,partySize:b.partySize,name:b.name.trim().replace(/\s+/g,' '),placeName:w.name??'',placeSlug:b.slug,position:null,
-  canCancel:!refused&&!w.parked,createdAt:at,timeline:[{action:'request',status:'pending',at}]};
+  canCancel:!refused&&!w.parked,createdAt:at,timeline:[{action:'request',status:'pending',at}],...(w.parked&&!refused?{held:true as const}:{})};
 };
 /** The private link of a booking that Supabase does not have: waiting, or refused. Null: Supabase knows. */
 export async function reservationAt(hash:string):Promise<CustomerReservation|null>{
@@ -80,10 +80,11 @@ export async function reservationArrived(admin:Admin,w:Waiting,data:unknown):Pro
   link:token?new URL(reservationLink(token,en?'en':'es'),process.env.NEXT_PUBLIC_APP_URL||'https://contratacr.com').toString():undefined},en);
  return true;
 }
-/** A booking without an account that was refused later. */
-export function tellVisitor(w:Waiting):void{
+/** A booking without an account that was refused later, or is detained. */
+export async function tellVisitor(w:Waiting,held?:true):Promise<void>{
  const b=w.input as unknown as Booking;
- sendReservationNoticeMock({kind:'declined',channel:channel(b),to:b.email??b.phone??'',reference:reference(b.reservationId),day:b.day,time:b.time,partySize:b.partySize,placeName:w.name??undefined},w.more?.en===true);
+ const en=w.more?.en===true,token=held?await reservationAccessToken(b.reservationId):null;
+ sendReservationNoticeMock({kind:held?'held':'declined',link:token?new URL(reservationLink(token,en?'en':'es'),process.env.NEXT_PUBLIC_APP_URL||'https://contratacr.com').toString():undefined,channel:channel(b),to:b.email??b.phone??'',reference:reference(b.reservationId),day:b.day,time:b.time,partySize:b.partySize,placeName:w.name??undefined},en);
 }
 /** Until when the private link of one that was refused goes on saying so: the end of its day in Costa Rica. */
 export const staysUntil=(w:Waiting)=>w.call==='dir_reservation_request'?Date.parse(`${(w.input as unknown as Booking).day}T00:00:00Z`)+30*3_600_000:0;

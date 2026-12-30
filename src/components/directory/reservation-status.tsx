@@ -67,7 +67,8 @@ export function ReservationStatus({token,locale,initial}:{token:string;locale:st
    {r.kind==='waitlist'&&r.status==='waiting'&&r.position!=null&&<div className="sm:col-span-2"><dt className="text-sm text-slate-700">{t('Su puesto en la lista','Your place in line')}</dt>
     <dd className="text-2xl font-extrabold" data-reservation-position>{r.position}</dd></div>}
   </dl>
-  {r.status==='pending'&&<p className="text-slate-800">{t('El negocio todavía no ha confirmado. Le avisaremos cuando lo haga.','The business has not confirmed yet. We will let you know when it does.')}</p>}
+  {r.held&&<p role="status" data-reservation-held className="text-slate-800">{t('Su reserva está guardada, pero todavía no le llegó al negocio. Nuestro equipo lo está revisando. No la tome como confirmada.','Your reservation is saved, but it has not reached the business yet. Our team is looking into it. Do not take it as confirmed.')}</p>}
+  {r.status==='pending'&&!r.held&&<p className="text-slate-800">{t('El negocio todavía no ha confirmado. Le avisaremos cuando lo haga.','The business has not confirmed yet. We will let you know when it does.')}</p>}
   {r.status==='notified'&&<p className="font-semibold text-emerald-900">{t('Por favor acérquese a la entrada del negocio.','Please come to the entrance of the business.')}</p>}
   {msg&&<p role={msg.ok?'status':'alert'} data-reservation-cancel-msg={msg.ok?'ok':'error'} className={`rounded-xl p-3 text-sm font-semibold ${msg.ok?'bg-emerald-50 text-emerald-950':'bg-red-50 text-red-900'}`}>{msg.text}</p>}
   {r.canCancel&&<div className="space-y-3 rounded-2xl border border-[#d7e1ea] p-5">

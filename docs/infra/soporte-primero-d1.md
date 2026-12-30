@@ -17,7 +17,8 @@ Variable `SUPPORT_D1_WRITE`, interruptor `first:support` (`0`, `compare` o `1`).
 ## 2. Reglas propias
 
 - **En orden:** varios mensajes del mismo caso esperan en fila. Uno no llega antes que el anterior, y escribir no hace esperar a la persona por el que acaba de fallar.
-- **Lo que no se puede guardar:** `negocio-primero-d1.md`, sección 3. Un mensaje apartado no detiene los siguientes del mismo caso.
+- **Lo que no se puede guardar:** `negocio-primero-d1.md`, sección 3. Un mensaje apartado no detiene los siguientes del mismo caso. Un caso apartado sí: lo que se escribe en él se acepta y va después.
+- **Tope:** 10 en espera por persona. El siguiente responde "intente de nuevo"; nunca se adelanta.
 - **El mismo caso antes y después:** su identificador es la llave de su envío (961). Con el de un caso ajeno no se toca nada: Supabase lo rechaza. Si la copia dice que ese identificador ya existe, no espera aquí.
 - **De quién es:** lo dice `case_states`, y Supabase lo pregunta otra vez. El nombre y el correo de una cuenta son los de su perfil al llegar, no los escritos en el formulario.
 - **"Se resolvió" y "sigue el problema"** (`estados-primero-d1.md`) van después de lo escrito. Si eso no se puede mandar, "inténtelo de nuevo".
@@ -29,6 +30,8 @@ Variable `SUPPORT_D1_WRITE`, interruptor `first:support` (`0`, `compare` o `1`).
 ## 3. Encender en test
 
 Necesita la base cifrada (`datos-de-contacto.md`) y el área `estados`. No necesita 955 ni 960.
+
+**Antes que nada, `RATE_LIMIT_DO=on`** en ese ambiente (`docs/pro/rate-limits.md`, *Turn on*). Con los límites en Supabase, una caída responde 503 antes de llegar aquí. Sin eso, la publicación se detiene al poner la variable.
 
 1. Publicar el código. No cambia nada.
 2. Supabase: **961**.
@@ -45,7 +48,7 @@ Un `_db_no` puede salir de una llave repetida con otro texto; cualquier otro hay
 
 ## 5. Pruebas
 
-`node --test tests/direct-chat/soporte-primero-d1.test.mjs` (16), con las rutas y el SQL reales en memoria: iguales con todo apagado, en `0`, comparando y encendido; sin respuesta, en orden, y respuesta perdida; con cuenta, sin ella y con archivos; otra cuenta, sin sesión y una fila pasada a otra persona; rechazo tardío; volver con algo en espera; dos toques; cuenta eliminada; sin base, llave, 0006 ni 961.
+`node --test tests/direct-chat/soporte-primero-d1.test.mjs` (18), con las rutas y el SQL reales en memoria: iguales con todo apagado, en `0`, comparando y encendido; sin respuesta, en orden, y respuesta perdida; con cuenta, sin ella y con archivos; otra cuenta, sin sesión y una fila pasada a otra persona; rechazo tardío; volver con algo en espera; dos toques; cuenta eliminada; sin base, llave, 0006 ni 961.
 
 **Sin comprobar:** nada alojado; las pantallas en un teléfono; un correo de verdad.
 

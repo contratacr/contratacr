@@ -55,12 +55,12 @@ export async function contactFirst(actor:string,input:ContactWrite,usual:()=>Pro
 }
 /** What its form shows while the contact that this same person saved waits. For anybody else, nothing changes. */
 export async function contactNow(actor:string,placeId:string,read:()=>Promise<Result>):Promise<Result>{
- const left=(await waitingOf(actor,'places',placeId)).filter(w=>w.call==='dir_owner_place_update'&&!w.parked),r=await read();
+ const left=(await waitingOf(actor,'places',placeId)).filter(w=>w.call==='dir_owner_place_update'),r=await read();
  if(r.error||!r.data)return r;
  let data=r.data as Input;
  for(const w of left){
   const c=w.input as unknown as ContactWrite;if(Number(data.revision)!==c.revision)continue;
-  data={...data,...('phone' in data?clean(c.place):{}),revision:c.revision+1};
+  data={...data,...('phone' in data?clean(c.place):{}),/* One that was put aside is not on its way: what is saved now goes over what Supabase has. */revision:w.parked?c.revision:c.revision+1};
  }
  return{...r,data};
 }

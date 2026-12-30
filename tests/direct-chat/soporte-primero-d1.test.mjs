@@ -22,7 +22,7 @@ const bundle = bundler({
   "@/lib/audit/user-action": "export const auditUserAction=async(_d,_r,a)=>{globalThis.__audit.push([a.action,a.actorUserId,a.entityId,a.metadata?.waited??false]);};",
   "@/lib/support-notify": "export const supportTicketCreatedAutoMessage=(l)=>l==='en'?'We received it':'Lo recibimos';export const notifyUserTicketCreated=async(o)=>{globalThis.__mail.push(['created',o.toEmail,o.locale,o.ticketRef]);};export const notifyUserOfReply=async()=>{};",
   "@/lib/email/send": "export const EMAIL_LOGO_DARK_MODE_STYLES='',emailLogoMarkup=()=>'';export const brandedEmailDocument=(o)=>o.bodyHtml;export const sendBrevoEmail=async(o)=>{globalThis.__mail.push([o.eventKey?.split(':')[0]??null,o.to,o.attachments?.length??0]);globalThis.__html=o.html;return{ok:true};};",
-  "@/lib/notifications/avisar": "export const avisar=async(_db,n)=>{globalThis.__notices.push([n.user_id,n.data.no_se_guardo,n.data.link]);return{error:null};};export const empujarGuardado=async()=>{};",
+  "@/lib/notifications/avisar": "export const avisar=async(_db,n)=>{globalThis.__notices.push([n.user_id,n.data.no_se_guardo??`detenido:${n.data.detenido}`,n.data.link]);return{error:null};};export const empujarGuardado=async()=>{};",
   "@/lib/files": "export const fileBucket=()=>({upload:async(path)=>{globalThis.__files.push(path);return{error:null};},createSignedUrl:async()=>({data:null})});",
   "@/lib/moderation/files": "export const scanUpload=async()=>{},quarantinedPaths=async()=>new Set();", "@/lib/moderation/admin": "export const getSupportAdmin=async()=>null;",
   "@/lib/directory/reserva-primero": "", "@/lib/directory/resena-sin-cuenta": "", "@/lib/directory/d1": "export const renewDirectoryPlace=async()=>{},directoryDatabase=async()=>null;",
@@ -206,11 +206,21 @@ test("a text that cannot be kept is refused at once, without waiting here, and w
 });
 test("one that the database never takes is put aside and holds nobody; with its switch in 0 neither", async () => {
   await on(); s.next = [LOCK]; const K = next(); assert.equal((await open(ANA, K)).status, 200); for (let i = 0; i < 14; i++) { age(); s.next = [LOCK]; await drain(); } assert.equal(waits()[0].parked, 1); s.next = [];
-  assert.ok((await list(ANA)).some((c) => c.id === K), "they still see it"); assert.equal((await say(ANA, C(1), "Otro caso")).status, 200); assert.equal((await say(ANA, K, "Detras")).status, 404); assert.equal(waits().length, 1); s.asked.length = 0; age(); assert.equal(await drain(), 0); assert.equal(asked("support_first_apply"), 0);
+  assert.ok((await list(ANA)).some((c) => c.id === K), "they still see it"); assert.equal((await say(ANA, C(1), "Otro caso")).status, 200); assert.deepEqual(globalThis.__notices, [[ANA, "detenido:caso", "/soporte"]]); assert.deepEqual(globalThis.__mail.filter((m) => /^sealed/.test(m[0])), [["sealed-aside", "soporte@contratacr.com", 0]]);
+  const D = (await say(ANA, K, "Detras")).status; assert.equal(D, 200); assert.equal(waits().length, 2); s.asked.length = 0; age(); assert.equal(await drain(), 0); assert.equal(asked("support_first_apply"), 0);
   // The team lets it go on.
-  globalThis.__sealed.sql.exec("update sealed_writes set parked=0,answered=0,since=0,next_at=0"); await drain(); assert.equal((await cases()).filter((c) => c.id === K).length, 1);
+  globalThis.__sealed.sql.exec("update sealed_writes set parked=0,answered=0,since=0,next_at=0"); await drain(); await drain(); assert.equal((await cases()).filter((c) => c.id === K).length, 1); assert.ok((await thread(K)).some((m) => m[2] === "Detras")); assert.equal(globalThis.__notices.length, 1);
   await start(); await on(); s.next = [LOCK]; await say(ANA, C(1), "Uno"); set("0"); s.next = [LOCK]; assert.equal((await say(ANA, C(1), "Dos")).status, 200); assert.deepEqual((await thread(C(1))).map((m) => m[2]), ["Listo", "Dos"]); age(); await drain(); assert.equal((await thread(C(1))).length, 3);
 });
 test("the id of a case that is already there is for the database, also when it does not answer", async () => {
   await on(); s.next = ["down"]; await open(LUIS, C(1)); assert.deepEqual(waits(), []); assert.equal((await upload(LUIS, C(1))).status, 404);
+});
+
+test("the eleventh of a person in a case never goes ahead of the ten that wait: it is tried again", async () => {
+  await on(); s.next = Array(10).fill("down"); for (let i = 1; i <= 10; i++) assert.equal((await say(ANA, C(1), `m${i}`)).status, 200);
+  for (const x of ["down", LOCK]) { s.next = Array(12).fill(x); assert.equal((await say(ANA, C(1), "m11")).status, 503); } s.next = []; for (let i = 0; i < 12; i++) { age(); await drain(); }
+  assert.deepEqual((await thread(C(1))).map((m) => m[2]), ["Listo", ...Array.from({ length: 10 }, (_, i) => `m${i + 1}`)]); assert.deepEqual(waits(), []);
+});
+test("a case of a visitor that is put aside: one e-mail, and it does not say that it was refused", async () => {
+  await on(); s.next = [LOCK]; const K = next(); await open(null, K); for (let i = 0; i < 14; i++) { age(); s.next = [LOCK]; await drain(); } assert.equal(waits()[0].parked, 1); assert.deepEqual(globalThis.__mail.map((m) => m[0]).filter((k) => /^support-(held|not)/.test(k)), ["support-held"]);
 });

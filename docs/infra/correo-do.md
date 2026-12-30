@@ -93,14 +93,15 @@ Hoy, si Supabase no contesta al anotar un correo, ese correo se pierde: no queda
 - **Su tiempo cuenta desde que se pidió:** media hora lo de seguridad, dos días los avisos. Pasado eso no sale: un código vencido no sirve.
 - **No esperan** las campañas ni los recordatorios de verificación, que se vuelven a pedir solos, ni un correo con archivos que juntos no caben en una fila (cerca de 700 KB).
 - **Lo que no se puede guardar y lo apartado:** `negocio-primero-d1.md`, sección 3.
-- **Cuenta eliminada:** se borra lo que espera para su dirección.
+- **Que Supabase no contestó** lo dice la misma regla de lo demás (`src/lib/contact/answered.ts`): caída, arrancando, llena o sin tiempo, espera; si contestó, no.
+- **Cuenta eliminada:** se borra lo que espera para su dirección, leído por tandas.
 - Solo en el Worker principal, el único con la base cifrada. Lo que manda Pro sigue igual.
 
-**Encender en test.** Publicar; Supabase: **962** y **963** (independientes entre sí); base cifrada: **0007**, después de 0004 a 0006; `MAIL_D1_WRITE=1` y publicar; `update contact_state set v='1' where k='first:mail'`. No tiene modo de comparar, porque solo actúa cuando Supabase falla, ni parte en `uso-real-en-test.mjs`: ese guion usa direcciones a las que no se manda nada, y no puede hacer fallar a Supabase. Se revisa que `select count(*) from sealed_writes where part='mail'` quede en cero.
+**Encender en test.** Antes, `RATE_LIMIT_DO=on` (`docs/pro/rate-limits.md`): sin eso la publicación se detiene al poner la variable. Publicar; Supabase: **962** y **963** (independientes entre sí); base cifrada: **0007**, después de 0004 a 0006; `MAIL_D1_WRITE=1` y publicar; `update contact_state set v='1' where k='first:mail'`. No tiene modo de comparar, porque solo actúa cuando Supabase falla, ni parte en `uso-real-en-test.mjs`: ese guion usa direcciones a las que no se manda nada, y no puede hacer fallar a Supabase. Se revisa que `select count(*) from sealed_writes where part='mail'` quede en cero.
 
 **Volver.** `v='0'`, de inmediato. La variable pasa a `0`, no se quita, hasta que esa cuenta sea cero. Reversas: `962_email_quota_one_read.sql`, `963_mail_from_d1.sql` y `d1_contacto_0007_mail_waits.sql`, en `docs/infra/rollback`.
 
-**Pruebas:** `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` (10), con el proveedor inventado. No se envió ningún correo.
+**Pruebas:** `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` (12), con el proveedor inventado. No se envió ningún correo.
 
 ## 9. Los avisos que nacen en SQL
 

@@ -11,7 +11,9 @@ Apagado: nada cambia hasta encender cada parte (`docs/infra/negocio-primero-d1.m
 
 - [ ] Dos personas reservan a la vez la misma hora: si hay campo, las dos quedan; por el último lugar, una sola.
 - [ ] Mientras alguien reserva, el dueño guarda su teléfono y su horario sin errores.
-- [ ] En Administración, "Salud operativa" muestra "Guardado sin registrar" en 0.
+- [ ] En Administración, "Salud operativa" muestra "Guardado sin registrar" en 0, y el menú no lleva número ahí.
+- [ ] Algo que quedó detenido se avisa una vez, dice que el equipo lo revisa y se sigue viendo como en espera (negocio, reserva, caso y reseña).
+- [ ] La página de una reserva detenida, en teléfono y en inglés, se lee completa.
 - [ ] Los anuncios de "Mi negocio" abren y guardan igual, con sesión y sin ella.
 
 ## Reseñar sin cuenta, primero en Cloudflare (2026-12-30)

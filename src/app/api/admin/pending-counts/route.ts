@@ -4,6 +4,7 @@ import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readArea } from "@/lib/data-d1";
 import { claimsToReviewFromCopy } from "@/lib/directory/d1/claims";
+import { PARTS, sealedFirst, type Part } from "@/lib/contact/parts";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 
 // GET /api/admin/pending-counts — ONE call that returns the "needs attention"
@@ -22,6 +23,8 @@ import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 //                    reports, open review flags and uploaded photos awaiting approval (same filters
 //                    as the /admin/directorio queues). Best effort: if the directory tables cannot be
 //                    read the key is left out, so the other badges keep working.
+//  • salud         — what was accepted in the encrypted base and the database did not take after many tries
+//                    (docs/infra/negocio-primero-d1.md, section 3). Left out where nothing is saved there first.
 //  • resenas       — photos of the reviews of professionals awaiting approval (940).
 export async function GET() {
   const admin = await getApiAdmin();
@@ -54,14 +57,16 @@ export async function GET() {
   const proProfileIds = new Set((proProfiles.data ?? []).map((row) => row.profile_id).filter(Boolean));
   const clientOnlyPending = (pendingClientProfiles.data ?? []).filter((row) => !proProfileIds.has(row.id)).length;
 
-  const [directorio, reviewPhotos] = await Promise.all([
+  const [directorio, reviewPhotos, salud] = await Promise.all([
     DIR_ENABLED ? directoryPending(db) : null,
     // Without the migration, or if it cannot be read, the key is left out.
     db.from("review_photos").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    (Object.keys(PARTS) as Part[]).some(sealedFirst) ? import("@/lib/contact/first").then((m) => m.putAside()).catch(() => null) : null,
   ]);
 
   return NextResponse.json({
     ...(directorio === null ? {} : { directorio }),
+    ...(salud === null ? {} : { salud }),
     ...(reviewPhotos.error ? {} : { resenas: reviewPhotos.count ?? 0 }),
     verificacion: (verificacionPros.count ?? 0) + clientOnlyPending,
     reportes: reportes.count ?? 0,

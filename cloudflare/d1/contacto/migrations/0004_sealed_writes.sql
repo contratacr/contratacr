@@ -13,13 +13,16 @@ create table sealed_writes(
  lease integer not null default 0,
  refused integer not null default 0 check(refused in(0,1)),
  -- How many times in its turn the database answered and did not take it, and since when; a silence does not count. After too many it is put aside (`parked`): it is not sent, it holds nobody, and it
- -- stays until the team decides.
+ -- stays until the team decides. `warned`: whoever saved it was told, once, that it is detained.
  answered integer not null default 0,
  since integer not null default 0,
  parked integer not null default 0 check(parked in(0,1)),
+ warned integer not null default 0 check(warned in(0,1)),
  primary key(actor,act)
 ) without rowid;
 create index sealed_writes_item on sealed_writes(item);
 create index sealed_writes_due on sealed_writes(next_at);
+-- Each minute takes some of each part, so that many of one do not hold the others.
+create index sealed_writes_turn on sealed_writes(part,next_at);
 -- `0` (Supabase saves, as always), `compare` (Supabase saves, and it is counted whether D1 would have said the same) or `1`. Only a person changes it, and it counts at once.
 insert into contact_state(k,v) values('first:places','0'),('first:claims','0');

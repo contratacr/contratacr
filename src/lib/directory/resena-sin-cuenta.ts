@@ -20,8 +20,8 @@ type Rpc=Pick<SupabaseClient,'rpc'>;
 type Result={data?:unknown;error:Wrong|null};
 export type Device={slug:string;hash:string;/** DIR_VISITOR_PEPPER. */pepper:string};
 type Review={actionId:string;reviewId:string;slug:string;revision:number;rating:number;comment:string;authorName:string;contactId:string;visitorHash:string};
-export type Shown={estado:'espera'|'rechazada';rating:number;comment:string};
-const DAY=86_400_000,/** Supabase takes it for 90 days after the contact (274); two are left for it to arrive. */VALID_MS=88*DAY,/** How long the page says that it was refused. */TOLD_MS=30*DAY;
+export type Shown={estado:'espera'|'detenida'|'rechazada';rating:number;comment:string};
+const DAY=86_400_000,/** Supabase takes it for 90 days after the contact (274); two are left for it to arrive. */VALID_MS=88*DAY,/** How long the page says that it was refused. */TOLD_MS=30*DAY,/** Of the contacts, which anybody can make without an account, at most these wait. */CONTACTS=500;
 const ok=(a:Result)=>!a.error?true:saidNo(a.error.code)?false:null;
 const proofName=(slug:string)=>`ccr_dir_prueba_${slug.replace(/-/g,'_').slice(0,60)}`;
 const uuidFrom=(hex:string)=>`${hex.slice(0,8)}-${hex.slice(8,12)}-8${hex.slice(13,16)}-a${hex.slice(17,20)}-${hex.slice(20,32)}`;
@@ -45,7 +45,7 @@ async function keepProof(d:Device,contactId:string,facts:unknown){
 /** dir_place_contact_record. One that this device does not have yet may wait here: nobody is told anything of it, and a review waits for it. */
 export async function contactFirst(db:Rpc,d:Device,c:{contactId:string;channel:string;isNew:boolean}):Promise<Result>{
  const input={contactId:c.contactId,channel:c.channel,visitorHash:d.hash},item=await reviewIdOf(d);
- const r=await firstHere<Result>({part:'guests',actor:visitorActor(d.hash),act:c.contactId,item,call:'dir_place_contact_record',input:{...input,slug:d.slug},ok,
+ const r=await firstHere<Result>({part:'guests',actor:visitorActor(d.hash),act:c.contactId,item,call:'dir_place_contact_record',input:{...input,slug:d.slug},most:CONTACTS,ok,
   usual:()=>db.rpc('dir_place_contact_record',{p_actor:null,p_slug:d.slug,p_input:input}),
   judge:async()=>c.isNew&&await placeOf(d.slug)?{answer:null,name:null}:null});
  if('error' in r)return{error:r.error};
@@ -83,7 +83,7 @@ export async function guestReviewFirst(d:Device,input:Review,usual:()=>PromiseLi
 export async function guestReviewShown(d:Device):Promise<Shown|null>{
  const w=await waitingAt(await linkOf(d));
  if(!w){(await cookies()).delete(guestReviewMark(d.slug));return null;}
- return{estado:w.refused?'rechazada':'espera',rating:Number(w.input.rating),comment:String(w.input.comment)};
+ return{estado:w.refused?'rechazada':w.parked?'detenida':'espera',rating:Number(w.input.rating),comment:String(w.input.comment)};
 }
 
 /** What its route does after answering, for one that arrived later. */

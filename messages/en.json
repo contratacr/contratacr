@@ -2048,6 +2048,12 @@
     "cancel": "Cancel"
   },
   "supportTickets": {
+    "heldEmail": {
+      "subject": "Your message to support is on hold | ContrataCR",
+      "title": "Your message is on hold",
+      "body": "Your message \"{subject}\" is saved, but we have not been able to register it yet. Our team is looking into it. You do not need to send it again.",
+      "open": "Open support"
+    },
     "notSavedEmail": {
       "subject": "Your message to support was not saved | ContrataCR",
       "title": "Your message was not saved",

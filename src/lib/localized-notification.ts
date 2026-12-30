@@ -1,7 +1,7 @@
 import { endSentence } from "@/lib/text/sentence";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 import { avisoDeRegla, esAvisoDeRegla } from "@/lib/publications/avisos-texto";
-import { esNoSeGuardo, noSeGuardoTexto } from "@/lib/notifications/no-se-guardo-texto";
+import { detenidoTexto, esNoSeGuardo, noSeGuardoTexto } from "@/lib/notifications/no-se-guardo-texto";
 import { textoCompletarPerfil, type FaltaDelPerfil } from "@/lib/notifications/completar-perfil-texto";
 import {appointmentNotificationCopy, isAppointmentNotification} from './pro/appointment-notification';
 import {appointmentReminderCopy, isAppointmentReminder} from './pro/appointment-reminder-notification';
@@ -255,6 +255,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   const normalizedMessage = normalizeLegacyNotificationText(notification.message);
   const title = localizedTitle(notification.type, language, notification.title);
   if (esAvisoDeRegla(data?.regla)) { const { title, message } = avisoDeRegla(data.regla, stringData(data, "nombre"), en); return { title, message }; }
+  if (esNoSeGuardo(data?.detenido)) return detenidoTexto(data.detenido, stringData(data, "nombre") || null, en);
   if (esNoSeGuardo(data?.no_se_guardo)) return noSeGuardoTexto(data.no_se_guardo, stringData(data, "nombre") || null, en);
 
   if (notification.type === "counterparty_account_deleted") {

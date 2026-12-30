@@ -124,3 +124,58 @@ test("the private link of a booking that is already there is not given to whoeve
   // One that waits, asked for at another hour, neither.
   const other = next(); s.next = ["down"]; await book(EVA, { reservationId: other }); s.next = ["down"]; const r = await book(LUIS, { reservationId: other, time: "19:00" }); assert.equal(r.status, 503); assert.equal(r.body.accessToken, undefined); assert.equal(waits().length, 1);
 });
+
+const held = () => many("select user_id u,title,message m from notifications where data->>'detenido' is not null"), team = () => globalThis.__mail.filter((m) => String(m[0]).startsWith("sealed-aside:"));
+/** Twelve answers of the database without taking it. */
+const park = async (code = LOCK) => { for (let i = 0; i < 14; i++) { globalThis.__sealed.sql.exec("update sealed_writes set lease=0,next_at=0 where arrived=0 and parked=0"); s.next = [code]; await drain(); } s.next = []; };
+test("one that is put aside is told once, to whoever saved it and to the team, as detained and not as refused, and they still see it as waiting", async () => {
+  await start(); await on(); s.next = [LOCK]; await contact(ANA); await park(); assert.equal(waits()[0].parked, 1); await drain(); await drain();
+  let h = await held(); assert.deepEqual(h.map((x) => x.u), [ANA]); assert.match(h[0].title, /detenido/); assert.match(h[0].m, /equipo lo está revisando/); assert.deepEqual(await notices(), []); assert.equal(team().length, 1); assert.ok(!JSON.stringify(team()).includes("7012")); assert.equal(await b.app.first.putAside(), 1);
+  assert.match(JSON.stringify((await call(ANA, b.app.profile.GET, null, { method: "GET", query: `?placeId=${P(1)}` })).body), /7012-3456/, "the form shows what they saved");
+  // An account that books, and a visitor in the private link.
+  for (const who of [EVA, null]) { await start(); await on(); s.next = [LOCK]; const r = await book(who); await park(); const see = await call(null, b.app.link.GET, null, { method: "GET", params: { token: r.body.accessToken } }); assert.equal(see.body.status, "pending"); assert.equal(see.body.held, true); assert.equal((await held()).length, who ? 1 : 0); assert.deepEqual(await notices(), []);
+    assert.equal((await call(null, b.app.link.POST, { actionId: next(), revision: 1 }, { params: { token: r.body.accessToken } })).status, 503); }
+  // The business still sees its decision.
+  await start(); await on(); const id = await booking(); s.next = [LOCK]; await decide(ANA, id, "confirm"); await park(); assert.match(JSON.stringify((await call(ANA, b.app.own.GET, null, { method: "GET", query: `?placeId=${P(1)}&day=${DAY}` })).body), /"status":"confirmed"/);
+  // The notice could not be given: later.
+  await start(); await on(); s.next = [LOCK]; await contact(ANA); globalThis.__sealed.sql.exec("update sealed_writes set parked=1,next_at=0"); const { from } = globalThis.__db; globalThis.__db.from = () => { throw new Error("away"); }; await drain(); globalThis.__db.from = from; assert.equal((await held()).length, 0); globalThis.__sealed.sql.exec("update sealed_writes set next_at=0"); await drain(); assert.equal((await held()).length, 1);
+});
+
+/** Four days later: the hour of the table has passed. */
+const later = async (go) => { const { now } = Date; Date.now = () => now() + 4 * 86_400_000; try { return await go(); } finally { Date.now = now; } };
+test("a table for an hour that has passed was not done, and it is told", async () => {
+  for (const parked of [0, 1]) { await start(); await on(); s.next = [LOCK]; await book(EVA); globalThis.__sealed.sql.exec(`update sealed_writes set parked=${parked},warned=${parked},lease=0,next_at=0`); s.next = [LOCK]; await later(drain); s.next = []; assert.deepEqual((await notices()).map((x) => x.u), [EVA], String(parked)); assert.equal(waits().filter((x) => !x.refused).length, 0); assert.equal(await count("dir_reservations"), 0); }
+  // Without an answer it may be there: it is not said.
+  await start(); await on(); s.next = ["down"]; await book(EVA); age(); s.next = ["down"]; await later(drain); assert.deepEqual(await notices(), []); assert.equal(waits()[0].refused, 0);
+});
+
+test("saved again after it was put aside, it is one and nothing is left; the number of somebody else says nothing", async () => {
+  const id = next(), actionId = next(), again = () => book(EVA, { reservationId: id, actionId }); await on(); s.next = [LOCK]; await again(); await park(); assert.equal((await again()).status, 200); assert.equal(await count("dir_reservations"), 1); assert.deepEqual(waits().filter((x) => x.parked), []); assert.equal(await b.app.first.putAside(), 0);
+  for (const state of ["parked=0", "parked=1", "refused=1"]) { await start(); await on(); s.next = [LOCK]; await book(EVA, { reservationId: id }); globalThis.__sealed.sql.exec(`update sealed_writes set ${state}`); for (const who of [LUIS, null]) { const r = await book(who, { reservationId: id, name: "Otro" }); assert.equal(r.status, 400, state); assert.ok(!/accessToken|Eva/.test(JSON.stringify(r.body)), state); } assert.equal((await many("select name from dir_reservations where name='Otro'")).length, 0); }
+});
+
+test("without its SQL, or without its key, it is put aside and counted; an answer without a code is later", async () => {
+  await on(); s.next = ["down"]; await contact(ANA); await park(says("PGRST202", 404)); assert.equal(waits()[0].parked, 1);
+  for (const status of [400, 413, 414, 422]) { await start(); await on(); s.next = [says("", status)]; assert.equal((await contact(ANA)).status, 200, String(status)); age(); s.next = [says("", status)]; await drain(); assert.deepEqual([waits()[0].refused, waits()[0].parked], [0, 0]); assert.deepEqual(await notices(), []); s.next = []; age(); await drain(); assert.deepEqual(waits(), []); }
+  // The key goes away: one that waits, and one that arrived and whose notices are still to be given.
+  for (const arrived of [0, 1]) { await start(); await on(); s.next = ["down"]; await book(EVA); globalThis.__sealed.sql.exec(`update sealed_writes set arrived=${arrived}`); globalThis.__keys = globalThis.__keys.replace("k1:", "k2:"); for (let i = 0; i < 14; i++) { globalThis.__sealed.sql.exec("update sealed_writes set lease=0,next_at=0 where parked=0"); await drain(); } assert.equal(waits()[0].parked, 1, String(arrived)); assert.equal(await b.app.first.putAside(), 1); assert.equal(team().length > 0, true); assert.equal((await held()).length, arrived ? 0 : 1); }
+});
+
+test("reading stops at the first silence", async () => {
+  await on(); for (const time of ["12:00", "19:00"]) { s.next = ["down"]; await book(EVA, { time }); } s.next = ["down"]; await book(EVA, {}, "soda-dos"); assert.equal(waits().length, 3); age(); s.next = Array(9).fill("down"); s.asked.length = 0; assert.equal((await b.app.first.waitingOf(EVA, "reservations")).length, 3); assert.equal(s.asked.filter((x) => /first_apply/.test(x)).length, 1);
+});
+
+/** Contacts of visitors that wait since before. */
+const crowd = async (n) => { const first = b.app.first; for (let i = 0; i < n; i++) { const made = await first.keepSealed({ part: "guests", actor: first.visitorActor(`crowd${i}`), act: next(), item: next(), call: "dir_place_contact_record", answer: null, name: null, input: { contactId: next(), channel: "whatsapp", visitorHash: "a".repeat(64), slug: "soda-uno" } }); assert.equal(made, true); if (i % 400 === 399) globalThis.__sealed.sql.exec("update sealed_writes set parked=1 where part='guests'"); } globalThis.__sealed.sql.exec("update sealed_writes set parked=0,lease=0,at=1,next_at=1 where part='guests'"); };
+test("behind 600 contacts of visitors, a booking and a security e-mail go out in the first round, and some of each part", async () => {
+  await on(); process.env.MAIL_D1_WRITE = "1"; set("mail", "1"); await crowd(600); assert.equal(waits().length, 600);
+  s.next = ["down"]; await book(EVA); globalThis.__sealed.sql.exec("update sealed_writes set lease=0"); const first = b.app.first, order = [];
+  assert.equal(await first.keepSealed({ part: "mail", actor: first.visitorActor("mail"), act: next(), item: "security:x", call: "enqueue_email_delivery", answer: null, name: null, input: { key: "k" } }), true); globalThis.__sealed.sql.exec("update sealed_writes set lease=0,next_at=min(next_at,1000)");
+  const { rpc } = globalThis.__db; globalThis.__db.rpc = async (name, a) => { if (/first_apply/.test(name)) order.push(name); return name === "mail_first_apply" ? { data: { ok: true, result: null }, error: null } : rpc(name, a); };
+  await drain(); assert.equal(order[0], "mail_first_apply"); assert.equal(order[1], "dir_first_apply_reservation"); assert.equal(await count("dir_reservations"), 1); assert.ok(order.length > 20, "it goes on while it is answered"); assert.deepEqual(waits().filter((x) => x.part !== "guests"), []);
+  // Away, a round does not go through them all.
+  await start(); await on(); await crowd(600); delete process.env.MAIL_D1_WRITE; s.asked.length = 0; s.next = Array(700).fill("down"); await drain(); assert.ok(s.asked.filter((x) => /first_apply/.test(x)).length <= 3);
+});
+test("over so many contacts of visitors that wait, the next is as without this, and the others still wait", async () => {
+  await on(); await crowd(499); s.next = ["down"]; await tap(); assert.equal(waits().length, 500); globalThis.__cookies = { ccr_dir_device: uid(8002) }; s.next = ["down"]; assert.equal((await tap()).status, 200); assert.equal(waits().length, 500); s.next = ["down"]; assert.equal((await book(null)).status, 200); assert.equal(waits().length, 501);
+});

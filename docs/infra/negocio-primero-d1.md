@@ -39,10 +39,14 @@ El interruptor vale `0`, `compare` o `1`, y cuenta de inmediato. En `compare` gu
 Vale para las seis partes: negocios, reclamos, reservas, soporte, reseñas sin cuenta y correos.
 
 - **Texto que ninguna base guarda:** se revisa en un solo lugar, antes de cerrar. La persona recibe la respuesta de un formulario inválido y no queda nada en espera.
-- **Rechazo definitivo:** los errores de datos (SQLSTATE 22, 23 y 54, lo que rechaza una función y los 4xx que no son de sesión, límite ni disponibilidad). Se contesta en el momento, o se avisa después por el camino de siempre. No se reintenta.
-- **Más tarde:** todo lo demás. Se reintenta, de cada minuto a cada 15.
-- **Tope:** cuenta solo si la base **contestó** y no la tomó, en su turno: 12 veces, o 6 horas seguidas con 3 o más. Mientras Supabase esté caído no cuenta nada, dure lo que dure.
-- **Apartada:** la que llega al tope no se manda ni frena a nadie, y no se borra. Quien la guardó la sigue viendo en espera. El equipo ve cuántas hay en Administración, "Salud operativa" ("Guardado sin registrar"), y en los registros como `[sealed] put aside`.
+- **Rechazo definitivo:** los errores de datos (SQLSTATE 22, 23 y 54, lo que rechaza una función y una petición mal formada, siempre con un código de la base o de su API). Se contesta en el momento, o se avisa después por el camino de siempre. No se reintenta.
+- **Más tarde:** todo lo demás, también un 400, 413, 414 o 422 sin código, que no lo escribió la base. Se reintenta, de cada minuto a cada 15.
+- **Tope:** cuenta solo si la base **contestó** y no la tomó, en su turno: 12 veces, o 6 horas seguidas con 3 o más. Que falte su función también cuenta, y una fila que ya no abre porque se retiró su llave. Mientras Supabase esté caído no cuenta nada, dure lo que dure. La regla está en `src/lib/contact/answered.ts`, y es la misma para los correos.
+- **Apartada:** la que llega al tope no se manda ni frena a nadie, y no se borra. Quien la guardó la sigue viendo en espera, y se le avisa **una vez** que está detenida y que el equipo la revisa: en la campana; sin cuenta, por correo si lo dejó, y en su enlace o en la ficha. Si no se puede avisar, se repite.
+- **El equipo** recibe un correo en soporte, uno por día aunque haya varias y sin datos de nadie. El número sale en el menú de Administración junto a "Salud operativa", en el resumen y en esa pantalla ("Guardado sin registrar"). En los registros, `[sealed] put aside`.
+- **Repetir lo apartado:** si esta vez se guarda, la fila apartada se retira. El número de una fila de otra persona se rechaza sin decir nada de ella.
+- **Por turnos:** cada vuelta toma hasta 5 de cada parte, con los correos de seguridad y las reservas primero, y se repite mientras la base conteste, hasta 25 segundos. Tres silencios seguidos terminan la ronda. Al leer lo propio, el primer silencio basta.
+- **Tope de contactos sin cuenta:** 500 en espera. Los siguientes van como hoy, sin la cola.
 - **Dos a la vez:** al guardar se exige, en la misma instrucción, que no haya entrado otra desde que se juzgó. Si entró, se juzga de nuevo.
 - **Guardada sin respuesta de D1:** se busca antes de seguir por el camino de siempre, y una que llegue tarde ya no entra.
 
@@ -51,7 +55,7 @@ Qué hacer con las apartadas (`d1c` está en la sección 4). La lista no muestra
 ```
 d1c "select actor,act,part,tries,answered,at from sealed_writes where parked=1"
 # Corregida la causa, mandarla otra vez:
-d1c "update sealed_writes set parked=0,answered=0,since=0,next_at=0 where parked=1 and act='<act>'"
+d1c "update sealed_writes set parked=0,warned=0,answered=0,since=0,next_at=0 where parked=1 and act='<act>'"
 # Darla por rechazada: se le avisa a la persona como en cualquier rechazo.
 d1c "update sealed_writes set parked=0,refused=1,since=unixepoch()*1000,next_at=0 where parked=1 and act='<act>'"
 ```
@@ -60,9 +64,11 @@ d1c "update sealed_writes set parked=0,refused=1,since=unixepoch()*1000,next_at=
 
 Necesita la base cifrada ya puesta (`datos-de-contacto.md`: base, llave y `CONTACT_D1=1`) y las copias `negocio`, `reclamos` y `avisos`.
 
+**Antes que nada, `RATE_LIMIT_DO=on`** en ese ambiente (`docs/pro/rate-limits.md`, *Turn on*). Con los límites en Supabase, una caída responde 503 antes de llegar aquí. Sin eso, la publicación se detiene al poner la variable.
+
 1. Publicar el código. No cambia nada.
 2. Supabase: **955**. No enciende nada.
-3. La base cifrada: **0004** (con las columnas `answered`, `since` y `parked`) y 0005 (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
+3. La base cifrada: **0004** (con las columnas `answered`, `since`, `parked` y `warned`) y 0005 (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
 4. `BUSINESS_D1_WRITE=1` en `D1_SWITCHES`, y publicar. Con el interruptor en `0`, todo sigue igual.
    Para los reclamos, `CLAIMS_D1_WRITE=1`. Las dos partes son independientes; se recomienda encender primero la de negocios.
 5. Comparar (con `first:claims` y `--areas=reclamos` para los reclamos):
@@ -94,6 +100,6 @@ La base cifrada **no existe en producción**, y `contact-d1-binding.mjs` se nieg
 
 `node --test tests/direct-chat/negocio-primero-d1.test.mjs` (12): las rutas y el SQL reales en memoria. `node --test tests/direct-chat/reclamo-primero-d1.test.mjs` (9): lo mismo con los reclamos. Las mismas respuestas y las mismas filas con todo apagado, en `0`, comparando y encendido; otra cuenta no puede; repetir y dos toques a la vez; respuesta perdida; rechazo tardío; volver con algo en espera; cuenta eliminada; sin base, llave, tabla ni 955. La 955 se aplicó además en una copia de la base local.
 
-`node --test tests/direct-chat/cola-sin-trabas-d1.test.mjs` (13): la sección 3 en cada parte, con la base sana, caída y contestando errores; dos personas a la vez; interruptor en `0`; apartadas. Soporte y correos la prueban en sus archivos.
+`node --test tests/direct-chat/cola-sin-trabas-d1.test.mjs` (20): la sección 3 en cada parte, con la base sana, caída y contestando errores; dos personas a la vez; interruptor en `0`; apartadas y sus avisos; 600 contactos delante de una reserva y de un correo de seguridad. Soporte y correos la prueban en sus archivos. `limite-antes-de-la-cola.test.mjs` (2): el límite real antes de la cola, con Supabase caído.
 
 **Sin comprobar:** nada alojado; las pantallas en un teléfono.

@@ -40,7 +40,7 @@ export const RESERVATION_TOKEN_RE=/^[A-Za-z0-9_-]{43}$/;
 export const reservationCancelSchema=z.object({actionId:uuid,revision:z.number().int().min(1)}).strict();
 export type CustomerReservation={reference:string;kind:'booking'|'waitlist';status:'pending'|'confirmed'|'declined'|'cancelled'|'seated'|'no_show'|'waiting'|'notified'|'left';
  revision:number;day:string;time:string|null;partySize:number;name:string;placeName:string;placeSlug:string;position:number|null;canCancel:boolean;createdAt:string;
- timeline:{action:string;status:string;at:string}[]};
+ timeline:{action:string;status:string;at:string}[];/** Saved, and the business does not have it: the team is looking at it. */held?:true};
 export type ReservationConfig={partyMax:number;horizonDays:number;minNoticeMinutes:number;today:string;lastDay:string;weekdays:number[];waitlistOpen:boolean};
 export type ReservationSettings={enabled:boolean;waitlistEnabled:boolean;partyMax:number;horizonDays:number;minNoticeMinutes:number;slots:z.infer<typeof reservationSlotSchema>[];revision:number};
 export type OwnerReservation={id:string;kind:'booking'|'waitlist';reference:string;day:string;time:string|null;partySize:number;name:string;phone:string|null;email:string|null;note:string|null;

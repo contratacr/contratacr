@@ -59,6 +59,11 @@ const unknown = together.filter(([, key]) => !known.has(key)).map(([, key]) => k
 if (unknown.length) { console.error(`data D1 copy: no such switch in D1_SWITCHES: ${unknown.join(" ")}`); process.exit(1); }
 const text = readFileSync(file, "utf8");
 if (text.includes('"DATOS_D1"')) { console.error(`data D1 copy: already bound in ${file}`); process.exit(1); }
+// While Supabase does not answer, the limits in Postgres answer 503 before a route reaches its queue (docs/pro/rate-limits.md): what D1 saves first needs them in their Durable Object, which
+// rate-limit-binding.mjs has just written in this same file. Not these three: they only count visits and screens, and their limits let the request go on.
+const COUNTS = ["VISITS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE"];
+const first = switches.filter(([key, value]) => value === "1" && key.endsWith("_D1_WRITE") && !COUNTS.includes(key)).map(([key]) => key);
+if (first.length && !/"RATE_LIMIT_DO":\s*"1"/.test(text)) { console.error(`data D1 copy: ${first.join(", ")} without RATE_LIMIT_DO=1 in ${file}: set RATE_LIMIT_DO=on first`); process.exit(1); }
 if (!/"vars":\s*\{/.test(text)) { console.error(`data D1 copy: blocks not found in ${file}`); process.exit(1); }
 const next = text.replace(/"d1_databases":\s*\[/, (m) => `${m}\n    ${JSON.stringify({ binding: "DATOS_D1", database_name: name, database_id: id })},`)
   .replace(/"vars":\s*\{/, (m) => `${m}${switches.length ? `\n    "DATOS_D1_INTERRUPTORES": "${switches.map(([key, value]) => `${key}=${value}`).join(" ")}",` : ""}`);

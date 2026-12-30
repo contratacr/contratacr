@@ -35,7 +35,7 @@ export async function POST(req:Request,{params}:{params:Promise<{token:string}>}
  const body=reservationCancelSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  // Cancelled once Supabase has it: until then nobody can say that it did not arrive.
  const waits=sealedFirst('reservations')?await (await import('@/lib/directory/reserva-primero')).reservationAt(hash):null;
- if(waits)return waits.canCancel?dirFail(503,'unavailable'):dirFail(409,'reservation_cancel_closed');
+ if(waits)return waits.canCancel||waits.held?dirFail(503,'unavailable'):dirFail(409,'reservation_cancel_closed');
  const db=createAdminClient();
  const r=await writeArea('contactos',()=>db.rpc('dir_reservation_customer_cancel',{p_input:{...body.data,accessHash:hash}}));
  if(r.error)return dirDbError(r.error);

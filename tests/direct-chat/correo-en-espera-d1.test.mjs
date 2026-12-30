@@ -100,7 +100,20 @@ test("962 and 963: only for the service, the quota is read once, and both go and
 test("an e-mail that cannot be kept does not wait, one that is refused leaves, and one that is never taken is put aside without holding the others", async () => {
   for (const bad of ["x\u0000", "x \ud800"]) { s.next = ["down"]; assert.equal((await mail("a", { html: bad })).status, "skipped"); assert.deepEqual(waits(), []); }
   const says = (code, status) => ({ error: { code, message: "x" }, status }); s.next = ["down", says("22P05", 400)]; await mail("a"); await drain(); assert.deepEqual(waits(), []); assert.deepEqual(sent, []);
-  s.next = ["down"]; await mail("b"); for (let i = 0; i < 14; i++) { age(); s.next = [says("55P03", 500)]; await drain(); } assert.equal(waits()[0].parked, 1); s.next = ["down"]; await mail("c"); await drain(); age(); await drain(); assert.deepEqual(sent.map((m) => m.subject), ["c"]); assert.equal(waits().length, 1);
+  s.next = ["down"]; await mail("b"); for (let i = 0; i < 14; i++) { age(); s.next = [says("55P03", 500)]; await drain(); } assert.equal(waits()[0].parked, 1);
+  // The team hears once, without anything of what it says.
+  const team = sent.splice(0); assert.deepEqual(team.map((m) => m.to[0].email), ["soporte@contratacr.com"]); assert.match(team[0].subject, /^\[Salud operativa\]/); assert.ok(!JSON.stringify(team).includes(MAIL)); s.next = ["down"]; await mail("c"); await drain(); age(); await drain(); assert.deepEqual(sent.map((m) => m.subject), ["c"]); assert.equal(waits().length, 1);
   // Away for as long as it is, none is put aside.
   await start(); s.next = ["down"]; await mail("d"); for (let i = 0; i < 40; i++) { age(); s.next = [i % 2 ? "down" : says("PGRST002", 503)]; await drain(); } assert.deepEqual(waits().map((r) => [r.parked, r.answered]), [[0, 0]]); age(); s.next = []; await drain(); assert.deepEqual(sent.map((m) => m.subject), ["d"]);
+});
+
+test("every way of being away leaves it waiting; an answer about it does not", async () => {
+  const says = (code, status = 500) => ({ error: { code, message: "x" }, status });
+  for (const code of ["PGRST000", "PGRST001", "PGRST002", "PGRST003", "57P03", "53300", "57014", "08006", "25006", ""]) { await start(); s.next = [says(code, 503)]; assert.equal((await mail("a")).status, "queued", code); assert.equal(waits().length, 1, code); await drain(); assert.equal(sent.length, 1, code); }
+  for (const [code, status] of [["22P05", 400], ["23514", 400], ["P0001", 400], ["42501", 403], ["PGRST202", 404], ["", 413]]) { await start(); s.next = [says(code, status)]; assert.equal((await mail("a")).status, "skipped", code); assert.deepEqual(waits(), [], code); }
+});
+test("a deleted account with many that wait: they are read a few at a time, and none of its own stays", async () => {
+  for (let i = 0; i < 45; i++) { s.next = ["down"]; await (i % 9 ? mail(`m${i}`) : app.sendBrevoEmail({ to: "otra@correo.cr", subject: `o${i}`, html: "x" })); } assert.equal(waits().length, 45);
+  const { prepare } = globalThis.__sealed; let most = 0; globalThis.__sealed.prepare = (t) => { const p = prepare(t); return /^select \* from sealed_writes where part='mail'/.test(t) ? { bind: (...v) => { const x = p.bind(...v); return { ...x, all: async () => { const r = await x.all(); most = Math.max(most, r.results.length); return r; } }; } } : p; };
+  await app.forgetKeptMail(MAIL); assert.equal(waits().length, 5); assert.ok(most > 0 && most <= 20, String(most));
 });

@@ -9,7 +9,7 @@ import {sendLaunchEmail,type LaunchEmailKind} from './launch-email';
 // (dir_reservation_notices); the browser only learns the kind and the channel, never the destination.
 // Pending fixes round (2026-11-17): 'received' carries the customer's private link (/reserva/<token>); the business is
 // told when the customer cancels by that link ('customer_cancelled', to the managers' account e-mail, also MOCK only).
-export type ReservationNoticeKind='received'|'confirmed'|'changed'|'declined'|'table_ready'|'customer_cancelled';
+export type ReservationNoticeKind='received'|'confirmed'|'changed'|'declined'|'table_ready'|'customer_cancelled'|'held';
 export type ReservationNotice={kind:ReservationNoticeKind;channel:'email'|'sms';to:string;name?:string;reference?:string;day?:string;time?:string|null;partySize?:number;placeName?:string;link?:string;waitlist?:boolean};
 export type ReservationOutboxEntry={reference:string|null;kind:ReservationNoticeKind;channel:'email'|'sms';to:string;text:string;sentAt:string};
 const KEY='__ccrDirReservationOutbox',MAX=200;
@@ -26,13 +26,15 @@ export function reservationNoticeText(n:ReservationNotice,en:boolean){
   case 'confirmed':return en?`${who} confirmed your table for ${n.partySize} on ${when}. Reference ${n.reference}.`:`${who} confirmó su mesa para ${n.partySize} el ${when}. Referencia ${n.reference}.`;
   case 'changed':return en?`${who} changed your reservation: party of ${n.partySize} on ${when}. Reference ${n.reference}.`:`${who} cambió su reserva: ${n.partySize} personas el ${when}. Referencia ${n.reference}.`;
   case 'declined':return en?`${who} could not take your reservation for ${when}. Reference ${n.reference}.`:`${who} no pudo aceptar su reserva del ${when}. Referencia ${n.reference}.`;
+  case 'held':{const link=n.link?(en?` See it here: ${n.link}`:` Véala aquí: ${n.link}`):'';
+   return (en?`Your reservation at ${who} for ${when} is saved, but it has not reached the business yet. Our team is looking into it. Do not take it as confirmed. Reference ${n.reference}.`:`Su reserva en ${who} del ${when} está guardada, pero todavía no le llegó al negocio. Nuestro equipo lo está revisando. No la tome como confirmada. Referencia ${n.reference}.`)+link;}
   case 'table_ready':return en?`Your table at ${who} is ready. Please come to the entrance. Reference ${n.reference}.`:`Su mesa en ${who} está lista. Por favor acérquese a la entrada. Referencia ${n.reference}.`;
  }
 }
 // 2026-11-18: e-mail notices ALSO go through the provider adapter (src/lib/email/provider.ts) when it resolves to
 // «sandbox» or «live» (never in mock/dev by default). Fired after the response; the outbox above stays as the record.
 const LAUNCH_KIND:Record<ReservationNoticeKind,(n:ReservationNotice)=>LaunchEmailKind>={
- received:()=>'reservation_received',confirmed:()=>'reservation_confirmed',changed:()=>'reservation_changed',declined:()=>'reservation_declined',
+ received:()=>'reservation_received',confirmed:()=>'reservation_confirmed',changed:()=>'reservation_changed',declined:()=>'reservation_declined',held:()=>'reservation_held',
  table_ready:()=>'waitlist_ready',customer_cancelled:n=>n.waitlist?'waitlist_left_business':'reservation_cancelled_business'};
 function deliverByProvider(n:ReservationNotice,en:boolean){
  if(n.channel!=='email'||resolveEmailMode()==='mock'||!n.reference)return;

@@ -26,7 +26,7 @@ Lo que no se puede guardar y lo apartado: `negocio-primero-d1.md`, sección 3.
 
 ## 3. Cómo se avisa un rechazo tardío
 
-Casi no puede pasar: queda el caso de que el negocio deje de estar publicado en esos minutos. Quien escribe no deja correo ni teléfono, y pedírselo solo para esto no vale la pena. **Se le dice en la misma ficha, en el mismo aparato, durante 30 días:** "No pudimos publicar su reseña", con lo que escribió para que no lo pierda. Si no vuelve a esa ficha, o borra las cookies, no se entera.
+Casi no puede pasar: queda el caso de que el negocio deje de estar publicado en esos minutos. Quien escribe no deja correo ni teléfono, y pedírselo solo para esto no vale la pena. **Se le dice en la misma ficha, en el mismo aparato, durante 30 días:** "No pudimos publicar su reseña", con lo que escribió para que no lo pierda. Si no vuelve a esa ficha, o borra las cookies, no se entera. Si quedó apartada, la ficha dice que está guardada y que el equipo la revisa.
 
 Otro aparato no ve nada. La cookie que la página sí lee (`ccr_dir_espera_…`) solo dice que hay algo que preguntar.
 
@@ -37,6 +37,8 @@ Con la variable puesta, repetir el mismo envío devuelve la misma reseña. Hoy r
 ## 5. Encender en test
 
 Necesita la base cifrada (`datos-de-contacto.md`) y las copias `resenas`, `ficha` y `negocio`. No necesita 955, 960 ni 961.
+
+**Antes que nada, `RATE_LIMIT_DO=on`** en ese ambiente (`docs/pro/rate-limits.md`, *Turn on*). Con los límites en Supabase, una caída responde 503 antes de llegar aquí. Sin eso, la publicación se detiene al poner la variable.
 
 1. Publicar el código. No cambia nada.
 2. Supabase: **980**.

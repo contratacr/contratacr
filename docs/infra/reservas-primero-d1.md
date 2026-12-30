@@ -15,6 +15,8 @@ Variable `RESERVATIONS_D1_WRITE`, interruptor `first:reservations` (`0`, `compar
 
 **Sin cuenta** no hay campana. Si Supabase la rechaza después, se le escribe al correo que dejó, y su enlace dice "Rechazada" hasta que termina ese día. Con cuenta, un aviso en la campana y lo mismo en el enlace. Si solo dejó teléfono, queda el enlace.
 
+**Si pasa la hora de la mesa** y la base contesta sin tomarla, se da por no hecha y se avisa, también si estaba apartada. Una apartada dice en su enlace que está detenida y que no se tome como confirmada; mientras tanto no se puede cancelar.
+
 ## 2. Reglas propias
 
 - **Campos:** se acepta aquí solo si la copia dice que hay lugar, con una hora más de la anticipación que pide el negocio. Las que esperan del mismo día y hora se restan de los campos: si todavía cabe, se acepta sin esperar a las otras; si no cabe, se mandan antes y decide Supabase. Así dos personas no reciben el mismo lugar, tampoco a la vez.
@@ -31,6 +33,8 @@ Lo que no se puede guardar y lo apartado: `negocio-primero-d1.md`, sección 3.
 ## 3. Encender en test
 
 Necesita la base cifrada (`datos-de-contacto.md`) y las copias `resenas`, `ficha`, `contactos` y `avisos`. No necesita la 955.
+
+**Antes que nada, `RATE_LIMIT_DO=on`** en ese ambiente (`docs/pro/rate-limits.md`, *Turn on*). Con los límites en Supabase, una caída responde 503 antes de llegar aquí. Sin eso, la publicación se detiene al poner la variable.
 
 1. Publicar el código. No cambia nada.
 2. Supabase: **960**.

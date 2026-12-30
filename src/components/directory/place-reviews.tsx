@@ -93,7 +93,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   fromHash();window.addEventListener('hashchange',fromHash);return()=>window.removeEventListener('hashchange',fromHash);
  },[]);
  // Written without an account and not published yet: only the device that wrote it has the mark, and only then is it asked.
- const [unpublished,setUnpublished]=useState<{estado:'espera'|'rechazada';rating:number;comment:string}|null>(null);
+ const [unpublished,setUnpublished]=useState<{estado:'espera'|'detenida'|'rechazada';rating:number;comment:string}|null>(null);
  useEffect(()=>{
   if(signedIn||!document.cookie.includes(`${guestReviewMark(slug)}=1`))return;
   fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas?propia=1`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:{propia?:typeof unpublished}|null)=>{if(d)setUnpublished(d.propia??null);}).catch(()=>{});
@@ -141,7 +141,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
      // Owner 2026-11-27: the photo invitation right after the stars, before the text; optional, reviewed before publishing.
      extra={signedIn?<div data-place-review-photos><ReviewPhotoFields title={t('Agregue una foto y ayude a otros a conocer este lugar','Add a photo and help others get to know this place')} files={photos} onFiles={setPhotos} rights={rights} onRights={setRights} en={en}/></div>:null}/>
     {unpublished&&<div role="status" className="mt-3 space-y-1 rounded-2xl bg-[#f3f9fc] p-4 text-sm text-[#526277]" data-place-review-unpublished={unpublished.estado}>
-     <p className="font-semibold text-[#162543]">{unpublished.estado==='espera'?t('Su reseña quedó guardada. La publicaremos en unos minutos.','Your review was saved. We will publish it in a few minutes.'):t('No pudimos publicar su reseña.','We could not publish your review.')}</p>
+     <p className="font-semibold text-[#162543]">{unpublished.estado==='espera'?t('Su reseña quedó guardada. La publicaremos en unos minutos.','Your review was saved. We will publish it in a few minutes.'):unpublished.estado==='detenida'?t('Su reseña está guardada, pero todavía no pudimos publicarla. Nuestro equipo lo está revisando. No hace falta enviarla de nuevo.','Your review is saved, but we have not been able to publish it yet. Our team is looking into it. You do not need to send it again.'):t('No pudimos publicar su reseña.','We could not publish your review.')}</p>
      <p className="break-words">&quot;{unpublished.comment}&quot;</p>
      {unpublished.estado==='rechazada'&&<><p>{t('Puede enviarla de nuevo o escribir a soporte si necesita ayuda.','You can send it again, or contact support if you need help.')}</p>
       <button type="button" onClick={closeOwn} className="min-h-11 font-semibold text-[#0083b0]">{t('Entendido','Got it')}</button></>}

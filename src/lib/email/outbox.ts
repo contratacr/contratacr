@@ -3,6 +3,7 @@ import { hasVerificationDocuments } from "@/lib/verification/documents";
 import { queuedCampaignEligible, queuedActivityEligible } from "./revalidate-campaign";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { databaseAnswered } from "@/lib/contact/answered";
 import { sealedFirst } from "@/lib/contact/parts";
 import type { EmailResult } from "./send";
 import type { NivelDeCorreo } from "./cuota";
@@ -26,12 +27,12 @@ export async function deliverRecordedEmail(input: RecordedEmail): Promise<EmailR
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || /\.(test|invalid|example|localhost|local)$/.test(recipient))
     return { ok: false, status: "skipped", detail: "Recipient is not deliverable" };
   const key = input.eventKey ?? createHash("sha256").update(JSON.stringify([recipient, input.purpose, input.payload])).digest("hex");
-  const { data: id, error } = await db.rpc("enqueue_email_delivery", {
+  const { data: id, error, status } = await db.rpc("enqueue_email_delivery", {
     p_key: key, p_recipient: recipient, p_subject: input.subject, p_purpose: input.purpose,
     p_level: input.level, p_payload: input.payload, p_campaign: input.campaign ?? null,
     p_professional: input.professionalId ?? null, p_sequence: input.verificationSequence ?? null,
   });
-  if (error && await keepForLater(error, key, recipient, input)) return queued;
+  if (error && await keepForLater(error, status, key, recipient, input)) return queued;
   if (error || !id) return { ok: false, status: "skipped", detail: "No se pudo reservar el envío o ya no corresponde" };
   let result = await processEmailDelivery(id);
   if (input.purpose !== "security" && input.purpose !== "support") return result;
@@ -43,15 +44,13 @@ export async function deliverRecordedEmail(input: RecordedEmail): Promise<EmailR
   return result;
 }
 
-/** With a code of the database or of its API, it answered: it is not registered, and asking later gives the same. */
-const ANSWERED = /^(PGRST\d+|[0-9A-Z]{5})$/;
-/** The database did not answer: it may be registered or not, and with its key it is once. It waits encrypted, and is registered when the database answers (docs/infra/correo-do.md, section 8).
+/** The database did not answer (contact/answered.ts; if it did, it is not registered, and asking later gives the same): it may be registered or not, and with its key it is once. It waits encrypted, and is registered when the database answers (docs/infra/correo-do.md, section 8).
  * Not a campaign nor a reminder: whoever sends them asks again by itself. */
-async function keepForLater(error: { code?: string }, key: string, recipient: string, input: RecordedEmail): Promise<boolean> {
-  if (!sealedFirst("mail") || ANSWERED.test(error.code ?? "") || !["security", "support", "activity"].includes(input.purpose)) return false;
+async function keepForLater(error: { code?: string }, status: number | undefined, key: string, recipient: string, input: RecordedEmail): Promise<boolean> {
+  if (!sealedFirst("mail") || databaseAnswered(error.code ?? "", status) || !["security", "support", "activity"].includes(input.purpose)) return false;
   const h = createHash("sha256").update(`${recipient}\n${key}`).digest("hex"), act = `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
   const { keepSealed, visitorActor } = await import("@/lib/contact/first");
-  return keepSealed({ part: "mail", actor: visitorActor("mail"), act, item: act, call: "enqueue_email_delivery", answer: null, name: null,
+  return keepSealed({ part: "mail", actor: visitorActor("mail"), act, item: `${input.purpose}:${act}`, call: "enqueue_email_delivery", answer: null, name: null,
     input: { key, recipient, subject: input.subject, purpose: input.purpose, level: input.level, payload: input.payload, at: new Date().toISOString() } });
 }
 

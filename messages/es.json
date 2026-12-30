@@ -2048,6 +2048,12 @@
     "cancel": "Cancelar"
   },
   "supportTickets": {
+    "heldEmail": {
+      "subject": "Su mensaje a soporte está detenido | ContrataCR",
+      "title": "Su mensaje está detenido",
+      "body": "Su mensaje \"{subject}\" está guardado, pero todavía no pudimos registrarlo. Nuestro equipo lo está revisando. No hace falta enviarlo de nuevo.",
+      "open": "Abrir soporte"
+    },
     "notSavedEmail": {
       "subject": "Su mensaje a soporte no se guardó | ContrataCR",
       "title": "Su mensaje no se guardó",
