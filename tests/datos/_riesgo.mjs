@@ -125,3 +125,11 @@ export async function atributos(sitio, rondas) {
   }
   return out;
 }
+/** The caps of `vitrina` with several at once, on a business that ANA manages: offers in force, events of the day, and one "about" of the same version. How many got in of each. */
+export async function vitrina(sitio, lugar, base) {
+  const id = (n) => uid(base + n), dia = (n) => new Date(Date.now() - 6 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10), varias = (n, f) => Promise.all(Array.from({ length: n }, (_, k) => f(k))), si = (all) => all.filter((a) => !a.error).length;
+  const ofertas = si(await varias(9, (k) => sitio.rpc("dir_owner_offer_write", { p_actor: ANA, p_member: null, p_input: { op: "create", offerId: id(k), placeId: lugar, title: `Oferta ${k}`, terms: "x", startsOn: dia(0), endsOn: dia(5), onCheckin: false } })));
+  const eventos = si(await varias(13, (k) => sitio.rpc("dir_event_mutate", { p_actor: ANA, p_member: null, p_input: { actionId: id(100 + k), action: "create", eventId: id(200 + k), placeId: lugar, event: { title: `Evento ${k}`, startsAt: `${dia(5)}T18:00:00Z` } } })));
+  const acerca = si(await varias(3, (k) => sitio.rpc("dir_owner_place_about_write", { p_actor: ANA, p_member: null, p_input: { actionId: id(300 + k), placeId: lugar, revision: 0, about: `Texto ${k}` } })));
+  return [ofertas, eventos, acerca];
+}

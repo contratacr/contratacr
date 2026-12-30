@@ -246,8 +246,9 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 
 **`atributos`, completa y apagada** (988 y `0082`): 63 llamadas, 0 distintas. El tope de 60 al día es exacto en D1. Antes de pasarla: sin nada pendiente de `negocio` en la cola vieja, y `BUSINESS_D1_SYNC=1` se queda, porque la ficha lee de esa copia lo que el negocio dice. Al borrar una cuenta sus respuestas siguen contando, pero con un código al azar; hoy Supabase les deja el de la cuenta.
 
-**`vitrina`, completa y apagada** (996 y `0083`): ofertas, "Sobre el negocio" y eventos con su historia; 210 llamadas, 0 distintas. Los topes (5 ofertas, 10 eventos al día, 60 por delante) son exactos en D1. Antes de pasarla:
+**`vitrina`, completa y apagada** (996 y `0083`): ofertas, "Sobre el negocio" y eventos con su historia; 210 llamadas, 0 distintas. Los topes (5 ofertas, 10 eventos al día, 60 por delante) son exactos en D1. En Postgres, varias a la vez, las ofertas pueden pasar de 5 (`riesgo.mjs` vio 8). Antes de pasarla:
 
+- Primero las migraciones `0083` (D1) y 996 (Supabase, después de 987 y 988): `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas.
 - `PLACE_D1_WRITE=0`, y esperar a que no quede nada pendiente de `ficha` (eso apaga también el primer guardado del menú). `PLACE_D1_SYNC=1` se queda: la ficha lee de esa copia y el espejo la avisa. `REVIEWS_D1_SYNC=1` también: el motor lee los negocios de esa copia.
 - Quién administra, el estado del negocio y el rol del equipo se preguntan a Supabase antes de guardar; queda un instante, como en `preguntas`, hasta que `negocios` esté en D1.
 - Al borrar una cuenta, `dir_account_erase_drafts` quita el "Sobre el negocio" de sus borradores: el motor lo quita antes, con la regla de `dir_account_draft_places` (996). Si cambia una, cambie la otra.
