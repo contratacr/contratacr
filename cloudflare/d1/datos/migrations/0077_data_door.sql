@@ -3,8 +3,9 @@
 
 -- `base` Supabase. `yendo` nobody writes, its rows are coming. `d1` here. `volviendo` nobody writes, the last changes are going back. `paso`: where that trip is (src/lib/datos/pase.ts).
 -- `turno`: the pass that is doing it; another one waits. `viaje`: its number, that never goes down: Supabase refuses to open or close for an older one.
+-- `restaurada`: Supabase had later numbers than this base: it was restored to an earlier moment, and what is here is older than what is there. Its rows have to come again before it can go back.
 create table datos_areas(area text primary key,estado text not null default 'base' check(estado in('base','yendo','d1','volviendo')),desde integer not null default 0,paso text,aviso text,
- turno text,turno_hasta integer not null default 0,viaje integer not null default 0) without rowid;
+ turno text,turno_hasta integer not null default 0,viaje integer not null default 0,restaurada integer not null default 0) without rowid;
 -- The mark is written by hand: only the trip itself skips a step. From `yendo` straight to `volviendo` a half copied area would be read; from `d1` to `base`, what Supabase does not have yet would be lost.
 create trigger datos_areas_orden before update of estado on datos_areas when old.estado||'>'||new.estado in('base>d1','base>volviendo','yendo>volviendo','d1>base','d1>yendo') begin select raise(abort,'not a step of this trip');end;
 
