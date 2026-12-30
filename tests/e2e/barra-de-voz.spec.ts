@@ -2,7 +2,43 @@ import { test, expect, type Page } from "playwright/test";
 import { gotoOK, isMobileProject, loginAs } from "./helpers";
 import { cleanupDisposableAccount, createDisposableAccount } from "./disposable-account";
 
-test.use({ permissions: ["microphone"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } });
+// Only Chromium knows these arguments (WebKit did not even start with them).
+test.use({
+  permissions: async ({ browserName }, poner) => { await poner(browserName === "chromium" ? ["microphone"] : []); },
+  launchOptions: async ({ browserName, launchOptions }, poner) => {
+    await poner(browserName === "chromium" ? { ...launchOptions, args: [...(launchOptions.args ?? []), "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } : launchOptions);
+  },
+});
+
+// Playwright's WebKit has neither a fake microphone nor a clipboard to read: the browser's two doors are answered here, with a real
+// audio track (a tone), and everything after them is the site's own code.
+test.beforeEach(async ({ page, browserName }) => {
+  if (browserName === "chromium") return;
+  await page.addInitScript(() => {
+    // On the prototype: WebKit drops what is written on the navigator.mediaDevices object itself.
+    const devices = navigator.mediaDevices ? MediaDevices.prototype : {};
+    if (!navigator.mediaDevices) Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: devices });
+    Object.defineProperty(devices, "getUserMedia", { configurable: true, value: async () => {
+      const audio = new AudioContext(), tone = audio.createOscillator(), out = audio.createMediaStreamDestination();
+      tone.connect(out); tone.start(); void audio.resume();
+      return out.stream;
+    } });
+    if (!("MediaRecorder" in window)) {
+      class Recorder extends EventTarget {
+        static isTypeSupported = (type: string) => type.startsWith("audio/mp4");
+        state = "inactive"; mimeType = "audio/mp4"; ondataavailable: ((e: unknown) => void) | null = null; onstop: (() => void) | null = null;
+        constructor(public stream: MediaStream) { super(); }
+        start() { this.state = "recording"; }
+        requestData() { this.entregar(); }
+        entregar() { const e = Object.assign(new Event("dataavailable"), { data: new Blob([new Uint8Array(4096)], { type: this.mimeType }) }); this.ondataavailable?.(e); this.dispatchEvent(e); }
+        stop() { if (this.state === "inactive") return; this.state = "inactive"; setTimeout(() => { this.entregar(); this.onstop?.(); this.dispatchEvent(new Event("stop")); }); }
+      }
+      Object.defineProperty(window, "MediaRecorder", { configurable: true, value: Recorder });
+    }
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { copied = text; }, readText: async () => copied } });
+  });
+});
 
 // Owner 2026-12-23: tapping the microphone turns the whole row into one bar (X · waves · square · arrow). Chromium's fake
 // microphone records for real; only the answer of the server (audio to text) is written by the test.
@@ -69,14 +105,14 @@ async function abrir(page: Page, info: Parameters<typeof isMobileProject>[0]) {
   return dialog;
 }
 
-test("near me uses the phone's position; without it the provinces remain; answers can be copied", async ({ page, context }, info) => {
+test("near me uses the phone's position; without it the provinces remain; answers can be copied", async ({ page, context, browserName }, info) => {
   const enviados: string[] = [];
   await page.route("**/api/asistente", (route) => {
     const { text } = route.request().postDataJSON();
     enviados.push(text);
     return route.fulfill({ json: { replies: [/ en | in /.test(text) ? { kind: "answer", text: "Ferreterías en Escazú.", action: null } : { kind: "question", text: "Ferreterías: ¿en qué provincia o cantón?", chips: PROVINCIAS }] } });
   });
-  await context.grantPermissions(["geolocation", "clipboard-read", "clipboard-write"]);
+  await context.grantPermissions(browserName === "chromium" ? ["geolocation", "clipboard-read", "clipboard-write"] : ["geolocation"]);
   await context.setGeolocation({ latitude: 9.9189, longitude: -84.1399 });
   const dialog = await abrir(page, info), caja = dialog.getByRole("textbox"), enviar = dialog.getByRole("button", { name: "Enviar", exact: false }).last();
   if (isMobileProject(info)) {
@@ -104,6 +140,10 @@ test("near me uses the phone's position; without it the provinces remain; answer
   await caja.fill("Ferreterías");
   await enviar.click();
   await context.clearPermissions();
+  // WebKit leaves the question unanswered instead of refusing: the refusal is the browser's, what the site says about it is not.
+  if (browserName !== "chromium") await page.evaluate(() => {
+    Geolocation.prototype.getCurrentPosition = (_ok, refused) => { setTimeout(() => refused?.({ code: 1, message: "denied", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError)); };
+  });
   await dialog.getByRole("button", { name: "Usar mi ubicación" }).click();
   await expect(dialog).toContainText("No tengo permiso para ver su ubicación");
   await expect(dialog.getByRole("button", { name: "Alajuela" }).last()).toBeVisible();
