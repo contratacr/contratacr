@@ -151,6 +151,7 @@ jobs:
           npm run verify:local:regression
           npm run seed:local:relations
           npm run verify:local:relations
+          npm run seed:local:businesses
           # En este mismo paso GITHUB_ENV todavía no rige: la contraseña va directa.
           CLIENTE_TEST_PASSWORD='ClientePruebas2026!' node scripts/seed-cuenta-cliente.js
 
@@ -216,7 +217,7 @@ jobs:
         run: NODE_OPTIONS="--max-old-space-size=7168" npx tsc --noEmit
 
       - name: Lint regression contracts
-        run: npx eslint tests/e2e playwright.config.ts scripts/ci/verify-app-surface-ownership.mjs scripts/seed-local-regression-foundation.js scripts/verify-local-regression-foundation.js
+        run: npx eslint tests/e2e playwright.config.ts scripts/ci/verify-app-surface-ownership.mjs scripts/seed-local-regression-foundation.js scripts/seed-local-regression-businesses.js scripts/verify-local-regression-foundation.js
 
       - name: Reject new hard-coded bilingual strings
         run: npm run lint:i18n
