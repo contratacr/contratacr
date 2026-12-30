@@ -55,3 +55,17 @@ test('the only service of the account is taken when the promotion is about it, a
  setCustomCategories(getAllCategories().filter(x=>['electricidad','fotografia'].includes(x.id)).map(x=>({...x,groupId:undefined})),[]);
  assert.equal(await servicio(['electricidad'],'publicar promoción: sesión de fotos a 5 mil'),undefined);
 });
+// Ronda 134: the promotion needs a real price (₡100 or more). It is said when asked, and no answer goes around in circles.
+for(const [locale,abre,titulo,tipo,malos,bueno] of [
+ ['es','publicar una promoción','Limpieza de sillones','Servicio',['1','₡0','50 colones','gratis','a convenir','10 dólares'],'5 mil'],
+ ['en','publish a promotion','Sofa cleaning','Service',['1','$0','50 colones','free','to be agreed','10 dollars'],'5,000'],
+])for(const malo of malos)test(`price under ₡100 (${locale}): ${malo}`,async()=>{
+ con();const c=conversar(motor,flujo,ctxDe(pro,{locale}));await c.abre(abre);await c.dice(titulo);await c.dice(tipo);
+ assert.match(c.ultima.text,/₡100/,'the question says the minimum');
+ await c.dice(malo);assert.match(c.ultima.text,/(de ₡100 en adelante|₡100 or more)/);assert.equal(c.estado.campo,'precio');assert.equal(c.estado.datos.precio,undefined);
+ // Said again: the price is left for the end, and the previous price is not asked without it.
+ await c.dice(malo);assert.equal(c.estado.campo,'vence');assert.doesNotMatch(c.ultima.text,/(costaba antes|much was it before)/);
+ for(const p of ['omitir','Incluye lavado y secado de un sillón.','omitir'])await c.dice(p);
+ await c.dice('',foto);assert.equal(c.estado.campo,'precio');assert.match(c.ultima.text,/₡100/);
+ await c.dice(bueno);assert.equal(c.estado.datos.precio,'5000');
+});
