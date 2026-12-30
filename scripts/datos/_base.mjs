@@ -1,4 +1,4 @@
-// A Postgres and a PostgREST of its own for scripts/datos (names `datos-ensayo-*`, ports 55960 and 55961), deleted at the end. Its tables, functions and PERMISSIONS are the ones of the migrations, applied
+// A Postgres and a PostgREST of its own for scripts/datos (names `datos-ensayo-*`, two ports from 55100 on), deleted at the end. Its tables, functions and PERMISSIONS are the ones of the migrations, applied
 // one by one: the local stack has the permissions more open. From it only what is of Supabase is read (auth, storage), with pg_dump and without rows.
 // Everybody is invented, the key too. It takes no address, no key and no env file: it cannot reach a hosted database.
 import { execFileSync } from "node:child_process";
@@ -12,14 +12,15 @@ import { ANA, EVA, LUIS } from "../../tests/datos/_llamadas.mjs";
 import { PG } from "../../tests/datos/_prueba.sql.mjs";
 import { ajenas } from "../../tests/datos/_siembra.mjs";
 
-const root = resolve(import.meta.dirname, "../.."), DB = "datos-ensayo-db", REST = "datos-ensayo-rest", NET = "datos-ensayo", FROM = "supabase_db_contratacr-local", SECRET = "ensayo-local-ensayo-local-ensayo-local";
+// Each checkout has its own: two of them at once do not take down each other's.
+const root = resolve(import.meta.dirname, "../.."), MARCA = createHash("sha256").update(root).digest(), PUERTO = 55_100 + (MARCA.readUInt16BE(0) % 400) * 2, NET = `datos-ensayo-${MARCA.toString("hex").slice(4, 10)}`, DB = `${NET}-db`, REST = `${NET}-rest`, FROM = "supabase_db_contratacr-local", SECRET = "ensayo-local-ensayo-local-ensayo-local";
 const docker = (args, input) => execFileSync("docker", args, { encoding: "utf8", input, maxBuffer: 2 ** 29, stdio: ["pipe", "pipe", "pipe"] }).trim(), quiet = (f) => { try { return f(); } catch { return null; } };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f) => { for (let i = 0; i < 120; i++) { try { if (await f()) return; } catch { /* not yet */ } await pause(500); } throw new Error("did not start"); };
 export const apaga = () => { for (const n of [REST, DB]) quiet(() => docker(["rm", "-f", "-v", n])); quiet(() => docker(["network", "rm", NET])); };
 export const sql = (q, user = "postgres") => docker(["exec", "-i", "-e", "PGPASSWORD=ensayo", DB, "psql", "-X", "-U", user, "-h", "127.0.0.1", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt"], q);
 const part = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
 export const ficha = (c) => { const head = `${part({ alg: "HS256", typ: "JWT" })}.${part({ exp: Math.floor(Date.now() / 1000) + 7_200, ...c })}`; return `${head}.${createHmac("sha256", SECRET).update(head).digest("base64url")}`; };
-export const URL_REST = "http://127.0.0.1:55960", SERVICIO = ficha({ role: "service_role" }), ANON = ficha({ role: "anon" });
+export const URL_REST = `http://127.0.0.1:${PUERTO}`, SERVICIO = ficha({ role: "service_role" }), ANON = ficha({ role: "anon" });
 
 export async function enciende() { try { return await prende(); } catch (e) { apaga(); throw e; } }
 async function prende() {
@@ -54,10 +55,10 @@ async function prende() {
   // Only what must be there; the rules of those tables are not what is tried.
   sql(`do $$ declare r record;begin for r in select conrelid::regclass t,conname from pg_constraint where contype='c' and conrelid =any(array[${Object.keys(seed).map((t) => `'public.${t}'::regclass`)}]) loop execute format('alter table %s drop constraint %I',r.t,r.conname);end loop;end $$;set session_replication_role=replica;insert into auth.users(id,email) values('${ANA}','ana@ensayo.invalid'),('${LUIS}','luis@ensayo.invalid'),('${EVA}','eva@ensayo.invalid');insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values(gen_random_uuid(),'${EVA}','totp','verified',now(),now());${Object.entries(seed).map(([t, r]) => all(t, r)).join("")}`, "supabase_admin");
   const env = (o) => Object.entries(o).flatMap(([k, v]) => ["-e", `${k}=${v}`]);
-  docker(["run", "-d", "--name", REST, "--network", NET, "-p", "127.0.0.1:55961:3000", "--memory", "300m", ...env({ PGRST_DB_URI: `postgres://authenticator:ensayo@${DB}:5432/postgres`, PGRST_DB_SCHEMAS: "public", PGRST_DB_ANON_ROLE: "anon", PGRST_JWT_SECRET: SECRET, PGRST_DB_PRE_REQUEST: "public.enforce_session_mfa", PGRST_DB_MAX_ROWS: "1000", PGRST_DB_POOL: "20" }), "public.ecr.aws/supabase/postgrest:v16.5"]);
+  docker(["run", "-d", "--name", REST, "--network", NET, "-p", `127.0.0.1:${PUERTO + 1}:3000`, "--memory", "300m", ...env({ PGRST_DB_URI: `postgres://authenticator:ensayo@${DB}:5432/postgres`, PGRST_DB_SCHEMAS: "public", PGRST_DB_ANON_ROLE: "anon", PGRST_JWT_SECRET: SECRET, PGRST_DB_PRE_REQUEST: "public.enforce_session_mfa", PGRST_DB_MAX_ROWS: "1000", PGRST_DB_POOL: "20" }), "public.ecr.aws/supabase/postgrest:v16.5"]);
   // The API answers without /rest/v1; `corta` leaves the site without Supabase.
-  const puerta = { corta: false }, server = createServer((q, s) => { if (puerta.corta) { q.resume(); s.writeHead(503).end("{}"); return; } const p = request({ host: "127.0.0.1", port: 55961, method: q.method, path: q.url.replace("/rest/v1", ""), headers: q.headers }, (r) => { s.writeHead(r.statusCode, r.headers); r.pipe(s); }); p.on("error", () => s.destroy()); q.pipe(p); });
-  await new Promise((ok) => server.listen(55960, "127.0.0.1", ok)); await until(async () => (await fetch(`${URL_REST}/rest/v1/zz_padre?limit=1`, { headers: { authorization: `Bearer ${SERVICIO}` } })).ok);
+  const puerta = { corta: false }, server = createServer((q, s) => { if (puerta.corta) { q.resume(); s.writeHead(503).end("{}"); return; } const p = request({ host: "127.0.0.1", port: PUERTO + 1, method: q.method, path: q.url.replace("/rest/v1", ""), headers: q.headers }, (r) => { s.writeHead(r.statusCode, r.headers); r.pipe(s); }); p.on("error", () => s.destroy()); q.pipe(p); });
+  await new Promise((ok) => server.listen(PUERTO, "127.0.0.1", ok)); await until(async () => (await fetch(`${URL_REST}/rest/v1/zz_padre?limit=1`, { headers: { authorization: `Bearer ${SERVICIO}` } })).ok);
   return { puerta, cierra: () => { server.closeAllConnections?.(); server.close(); apaga(); } };
 }
 const FILL = { path_es: "/x", path_en: "/x", currency: "CRC", country_code: "CR", schema_type: "x", icon: "x", sort: 1 };

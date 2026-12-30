@@ -138,12 +138,21 @@ end $$;
 create function public.datos_abiertas(p_areas jsonb) returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(distinct y.area),'[]') from public.datos_tablas y where p_areas ? y.area and not y.compartida and (not y.cerrada or public.datos_triggers(y.tabla)<>'{}'
   or (select count(*) from pg_catalog.pg_trigger g where g.tgrelid=format('public.%I',y.tabla)::regclass and g.tgname in('datos_cerrada','datos_cerrada_entera') and g.tgenabled<>'D')<>2) $$;
-revoke all on function public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrada(),public.datos_triggers(text,boolean),public.datos_cerrar(text,boolean,bigint) from public,anon,authenticated;
+-- Who may touch the tables of the areas, as they are here: before the engine is deployed it is compared with what the migrations leave (scripts/cloudflare/data-engine.mjs). Nothing of what they hold.
+create function public.datos_permisos() returns jsonb language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_object_agg(t.tabla,jsonb_build_object('areas',t.areas,'rls',c.relrowsecurity,
+  'permisos',(select jsonb_object_agg(r.rol,(select jsonb_object_agg(q.que,case when q.que='DELETE' then to_jsonb(pg_catalog.has_table_privilege(r.rol,c.oid,'DELETE'))
+    else (select coalesce(jsonb_agg(a.attname order by a.attname),'[]') from pg_catalog.pg_attribute a where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped and pg_catalog.has_column_privilege(r.rol,c.oid,a.attnum,q.que)) end)
+    from (values('SELECT'),('INSERT'),('UPDATE'),('DELETE')) q(que))) from (values('anon'),('authenticated'),('service_role')) r(rol)),
+  'politicas',(select coalesce(jsonb_agg(jsonb_build_object('nombre',p.policyname,'permite',p.permissive,'para',p.cmd,'roles',p.roles::text,'usa',p.qual,'revisa',p.with_check) order by p.policyname),'[]') from pg_catalog.pg_policies p where p.schemaname='public' and p.tablename=t.tabla))),'{}')
+ from (select y.tabla,jsonb_agg(y.area order by y.area) areas from public.datos_tablas y group by y.tabla) t join pg_catalog.pg_class c on c.oid=format('public.%I',t.tabla)::regclass $$;
+revoke all on function public.datos_permisos(),public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrada(),public.datos_triggers(text,boolean),public.datos_cerrar(text,boolean,bigint) from public,anon,authenticated;
 revoke all on function public.datos_triggers(text,boolean) from service_role;
-grant execute on function public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrar(text,boolean,bigint) to service_role;
+grant execute on function public.datos_permisos(),public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrar(text,boolean,bigint) to service_role;
 
 -- The first area: the saved lists. The receipts of its actions are in a table that the whole directory writes.
 insert into public.datos_tablas(tabla,area) values('dir_saved_lists','listas'),('dir_saved_list_items','listas'),('dir_saved_list_changes','listas');
-insert into public.datos_tablas(tabla,area,compartida,parte) values('dir_place_actions','listas',true,'d.input->>''listId'' is not null');
+-- What tells the copies goes on, so that a delivery with new rows turns nothing off there: turning off stops whoever writes any receipt of the directory until it ends.
+insert into public.datos_tablas(tabla,area,compartida,parte,siguen) values('dir_place_actions','listas',true,'d.input->>''listId'' is not null','{area_sync_note_view}');
 notify pgrst,'reload schema';
 commit;

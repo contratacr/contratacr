@@ -652,6 +652,22 @@ jobs:
           if [ "$live" != "$tag" ]; then bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.negocio.jsonc --name "$BUSINESS_WORKER" --tag "$tag"; fi
           echo "NEGOCIO_WORKER=$BUSINESS_WORKER" >> "$GITHUB_ENV"
 
+      # The data engine (docs/infra/puerta-de-datos.md): OFF until D1_SWITCHES has DATA_DOOR_D1=1. ONLY in test: in production nothing here runs, and with the switch on the deploy stops in
+      # data-door-binding.mjs. Before the other three, which bind to it. Without the encrypted base, a migration, its key or the permissions of the migrations it stops here, and the site that is live goes on.
+      - name: "Data engine (test): check what it needs and deploy its Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' && contains(format(' {0} ', vars.D1_SWITCHES), ' DATA_DOOR_D1=1 ') }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          export DATOS_SECRETS="$RUNNER_TEMP/datos-secrets.json"
+          trap 'rm -f "$DATOS_SECRETS"' EXIT
+          node scripts/cloudflare/data-engine.mjs wrangler.datos.jsonc
+          bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.datos.jsonc --name contratacr-datos-motor-preview --secrets-file "$DATOS_SECRETS"
+          echo "DATOS_WORKER=contratacr-datos-motor-preview" >> "$GITHUB_ENV"
+
       # The Pro and aux Workers go first, with their secrets, so they are ready before the main Worker forwards to them.
       - name: "Split Workers: deploy the Pro Worker and its secrets"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' }}
