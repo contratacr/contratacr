@@ -25,6 +25,9 @@ const cadena=(xs:string[]):string=>{const g:string[]=[];for(let i=0;i<xs.length;
 /** Inside of another one SQLite may give it already open. */
 const deCadena=(s:unknown)=>((typeof s==='string'?JSON.parse(s):s) as unknown[][]).flat();
 
+/** The key of a row, written as claveDe writes it (decidir.ts): it is what the encrypted value was closed with. Inside of another one it comes already open. */
+const llaveDe=(k:unknown)=>JSON.stringify(typeof k==='string'?JSON.parse(k):k);
+
 export function relacionDe(t:Tabla,hija:string,pista:string|undefined,busca:Busca):{r:Relacion;t:Tabla}{
  const all=(t.relaciones??[]).filter(r=>(r.tabla===hija||r.aqui===hija)&&(!pista||pista===r.llave||pista===r.aqui||pista===r.alla));
  if(all.length>1)throw new Falla('PGRST201',`Could not embed because more than one relationship was found for '${t.nombre}' and '${hija}'`,{status:300});
@@ -40,7 +43,7 @@ export function columnasDe(t:Tabla,a:string,campos:readonly Campo[],filtros:Nive
   const {tipo}=columnaDe(t,name);puede(t,c.quien,'select',name);
   if(!t.selladas?.includes(name)){const i=add(`${a}.${name}`);pasos.push((v,o)=>{o[k]=saca(tipo,v[i]);});return;}
   const i=add(`${a}.${name}`),j=add(`json_array(${t.clave.map(x=>`${a}.${x}`).join(',')})`);
-  pasos.push((v,o,l)=>{o[k]=null;if(v[i]!==null)l.sellos.push({en:o,k,tipo,tabla:t.nombre,columna:name,ref:v[i] as string,clave:v[j] as string});});
+  pasos.push((v,o,l)=>{o[k]=null;if(v[i]!==null)l.sellos.push({en:o,k,tipo,tabla:t.nombre,columna:name,ref:v[i] as string,clave:llaveDe(v[j])});});
  };
  for(const f of campos){
   if('todo' in f){for(const k of Object.keys(t.columnas))columna(k,k);continue;}
