@@ -21,7 +21,7 @@ async function pro(ctx:ToolContext):Promise<{id:string;servicios:string[]}|null>
 const afin=(a:string,b:string)=>{const g=(id:string)=>getAllCategories().find(c=>c.id===id)?.groupId;return a===b||guidedSetFor(a).id===guidedSetFor(b).id||!!g(a)&&g(a)===g(b)&&g(a)!=='hogar';};
 const limpio=(t:string)=>t.replace(/₡|colones/gi,' ').replace(/\b[245678]\d{3}-?\d{4}\b/g,' ');
 /** «A 15 mil, antes 20 mil»: the amount after «antes» is the previous price. */
-const ANTES=/\b(?:antes|precio anterior|en vez de|en lugar de|before|was|regular|instead of)\b[^\d₡]{0,16}(₡?\s?\d[\d.,]*(?:\s\d{3}\b)*\s*(?:mil\b|k\b)?)/i;
+const ANTES=/\b(?:antes|precio anterior|precio viejo|old price|previous price|en vez de|en lugar de|before|was|regular|instead of)\b[^\d₡]{0,16}(₡?\s?\d[\d.,]*(?:\s\d{3}\b)*\s*(?:mil\b|k\b)?)/i;
 const antesDe=(t:string)=>{const m=ANTES.exec(t),n=m?montos(limpio(m[1]!))[0]:null;return n?String(n):null;};
 const ahora=(t:string)=>{const sin=t.replace(ANTES,' ');if(!/₡|\bcolones\b|\d\s*mil\b|\d\s*k\b|\d{1,3}[ .,]\d{3}\b|\d{4,}/i.test(sin))return null;const n=montos(limpio(sin)).find(x=>x>=500);return n?String(n):null;};
 const rango=(v:unknown)=>Number(v)>=1&&Number(v)<=MAX_MONEY_AMOUNT?null:{es:'Escriba un monto válido en colones.',en:'Enter a valid amount in colones.'};
@@ -41,8 +41,10 @@ const CAMPOS:Campo[]=[
   // The only service is taken when the promotion does not name another one («corte de cabello» is not electrical work).
   deLaCuenta:async(ctx,d)=>{const s=(await pro(ctx))?.servicios??[],titulo=typeof d.titulo==='string'?d.titulo:'',suyo=titulo?objetivoDe(titulo,ctx.locale)?.servicio:null;return titulo&&s.length===1&&(!suyo||afin(suyo,s[0]!))?s[0]!:null;}},
  {clave:'tipo',tipo:'opcion',etiqueta:{es:'Tipo',en:'Type'},opciones:TIPO,pregunta:{es:'¿Es un servicio, un producto o un paquete?',en:'Is it a service, a product or a package?'},extraer:t=>/\b(combo|paquete|package|bundle)\b/i.test(t)?'package':/\b(producto|product)\b/i.test(t)?'product':null},
- {clave:'precio',tipo:'monto',alias:['precio','price'],etiqueta:{es:'Precio de promoción',en:'Promotion price'},pregunta:{es:'¿Cuál es el precio de la promoción, en colones? (mínimo ₡100)',en:'What is the promotion price, in colones? (at least ₡100)'},extraer:ahora,noEntendi:PRECIO_REAL,alPausar:{es:'El precio tiene que ser de ₡100 o más.',en:'The price has to be ₡100 or more.'},validar:v=>rango(v)??(Number(v)<100?PRECIO_REAL:null)},
- {clave:'antes',tipo:'monto',etiqueta:{es:'Precio anterior',en:'Previous price'},pregunta:{es:'¿Cuánto costaba antes? Sirve para mostrar el descuento.',en:'How much was it before? It is used to show the discount.'},obligatorio:false,extraer:antesDe,aplica:d=>!!d.precio||!!d.antes,
+ {clave:'precio',tipo:'monto',alias:['precio','price'],etiqueta:{es:'Precio de promoción',en:'Promotion price'},pregunta:{es:'¿Cuál es el precio de la promoción, en colones? (mínimo ₡100)',en:'What is the promotion price, in colones? (at least ₡100)'},extraer:ahora,noEntendi:PRECIO_REAL,
+  // «8 mil antes 12 mil»: both prices at once.
+  desvio:t=>{const antes=antesDe(t),precio=ahora(t);return antes&&precio&&Number(antes)>Number(precio)?{datos:{precio,antes}}:null;},alPausar:{es:'El precio tiene que ser de ₡100 o más.',en:'The price has to be ₡100 or more.'},validar:v=>rango(v)??(Number(v)<100?PRECIO_REAL:null)},
+ {clave:'antes',tipo:'monto',alias:['old price','precio viejo','precio de antes'],etiqueta:{es:'Precio anterior',en:'Previous price'},pregunta:{es:'¿Cuánto costaba antes? Sirve para mostrar el descuento.',en:'How much was it before? It is used to show the discount.'},obligatorio:false,extraer:antesDe,aplica:d=>!!d.precio||!!d.antes,
   validar:(v,d)=>rango(v)??(d.precio&&Number(v)<Number(d.precio)?{es:'El precio anterior tiene que ser mayor que el de la promoción.',en:'The previous price must be higher than the promotion price.'}:null)},
  {clave:'unidad',tipo:'opcion',etiqueta:{es:'El precio es',en:'The price is'},opciones:UNIDAD,pregunta:{es:'¿El precio es total, por hora, por sesión o por mes?',en:'Is the price total, per hour, per session or per month?'},callado:true},
  {clave:'vence',tipo:'fecha',etiqueta:{es:'Vence',en:'Ends'},pregunta:{es:'¿Hasta qué fecha dura? Si es hasta agotar existencias, toque Omitir.',en:'Until what date? If it is while supplies last, tap Skip.'},obligatorio:false},

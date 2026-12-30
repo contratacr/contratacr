@@ -69,3 +69,10 @@ for(const [locale,abre,titulo,tipo,malos,bueno] of [
  await c.dice('',foto);assert.equal(c.estado.campo,'precio');assert.match(c.ultima.text,/₡100/);
  await c.dice(bueno);assert.equal(c.estado.datos.precio,'5000');
 });
+test('both prices in one answer, and the old one is changed without touching the price',async()=>{
+ for(const [locale,abre,titulo,tipo,dos,cambia] of [['es','publicar una promoción','Limpieza de sillones','Servicio','8 mil antes 12 mil','cambiar precio anterior a 15000'],['en','publish a promotion','Sofa cleaning','Service','fine, 8000, old price 12000','actually make the old price 15000']]){
+  con();const c=conversar(motor,flujo,ctxDe(pro,{locale}));await c.abre(abre);await c.dice(titulo);await c.dice(tipo);await c.dice(dos);
+  assert.deepEqual([c.estado.datos.precio,c.estado.datos.antes],['8000','12000']);
+  await c.dice(cambia);assert.deepEqual([c.estado.datos.precio,c.estado.datos.antes],['8000','15000']);
+ }
+});

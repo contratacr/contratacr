@@ -495,7 +495,9 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,previo:Estado
  }
  const omitidos=e.omitidos.filter(x=>x!==c.clave),sin={...datos};delete sin[c.clave];
  // «Cambiar precio a 30 mil»: the new answer is already there.
- const nuevo=/\b(?:a|por|para|es|to|is|for)\s+(.+)$/i.exec(resto)?.[1];
+ const nuevo=/\b(?:a|por|para|es|to|is|for)\s+(.+)$/i.exec(resto)?.[1]
+  // «Make the old price 30000»: an amount closes the order.
+  ??(c.tipo==='monto'?/\s(₡?\s?\d[\d.,]*(?:\s*(?:mil|k))?)(?:\s*colones)?[.!]?$/i.exec(resto)?.[1]:undefined);
  if(nuevo&&c.tipo!=='grupo'&&c.tipo!=='archivo'){
   const v=c.leer?await c.leer(nuevo,ctx,datos):leerValor(c,nuevo,ctx,await opcionesDe(c,datos,ctx));
   if(v!==null&&!await problemaDe(c,v,sin,ctx))return seguir(f,{...e,veces:previo.veces,datos:{...datos,[c.clave]:v},campo:null,omitidos,fila:null,otra:false,cual:undefined,indice:undefined},ctx,previo.campo?await anotado(campos,datos,{...datos,[c.clave]:v},ctx):'');
