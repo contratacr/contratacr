@@ -438,7 +438,8 @@ function loQueCambio(antes: Datos, ahora: Datos): Texto2 | undefined {
 }
 const EN_COLONES = dicho("La cotización va en una sola moneda. Dígame ese monto en la misma moneda de los demás.", "The quote goes in a single currency. Tell me that amount in the same currency as the others.");
 async function leerCambio(texto: string, { datos: d, pregunta, clave }: { datos: Datos; pregunta: string; clave?: string }, ctx: ToolContext): Promise<Lectura | null> {
-  texto = enDias(texto);
+  // «Mentira, son 46»: how people here take something back. What follows is the change.
+  texto = enDias(texto).replace(/^\s*(?:mentiras?|me equivoqu[eé])[,.:;\s]+(?=\S)/i, "");
   const hay = lineasDe(d), quien = clienteDe(d), e = extrasEn(d);
   const asiVa = () => dicho(`Así va: ${enUnaLinea(d)}.`, `This is what I have: ${enUnaLinea(d)}.`);
   const queda = (x: Datos, aviso?: Texto2): Lectura => { const datos: Datos = { ...x, dichos: conDichos(d, x, texto) }; if (clave === "pendiente" && (verLineas(x) !== verLineas(d) || x.iva !== d.iva || x.rebaja_de !== d.rebaja_de)) { delete datos.sin_aplicar; delete datos.pendiente; } return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
@@ -541,7 +542,7 @@ function vezEnLineas(texto: string, hay: LineaC[], cliente: string): { cliente: 
   const van = hay.flatMap((l, i) => { const x = reemplazo(l.descripcion, v.era, v.es); return x ? [{ i, x }] : []; }); return van.length === 1 ? pone(van[0].i, { ...hay[van[0].i], descripcion: van[0].x.slice(0, QUOTE_MAX_DESCRIPTION) }) : null;
 }
 async function corregirEnColones(texto: string, d: Datos, ctx: ToolContext): Promise<Datos | null> {
-  texto = enDias(texto);
+  texto = enDias(texto).replace(/^\s*(?:mentiras?|me equivoqu[eé])[,.:;\s]+(?=\S)/i, "");
   const t = plano(texto), hay = lineasDe(d), quien = clienteDe(d), montos = montosDe(soloTrabajo(texto, quien.nombre)), e = extrasGuardados(d);
   const poner = (x: Extras): Datos => ({ ...d, extras: JSON.stringify(x) });
   const nota = /\b(nota|note|garantia|warranty|plazo|forma de pago|adelanto|deposit)\b/.test(t), contacto = telefonoEn(texto) || correoEn(texto);
