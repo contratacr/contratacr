@@ -96,9 +96,11 @@ const MUEBLE=/\b(?:mueble\w*|mesas?|sillas?|sillon(?:es)?|sofas?|camas?|roperos?
 export const danoDeMueble=(suyo:readonly string[]):boolean=>{const t=llano(suyo.join(' . '));return MUEBLE.test(t)&&DANO.test(t)&&!/\b(?:comprar(?:me)? (?:otr|un)\w*|quiero (?:otr[oa]|comprar)|buy (?:a|an)(?:other| new)|new one)\b/.test(t);};
 export const quienLoRepara=(suyo:readonly string[]):'tapiceria'|'carpinteria'=>/\b(?:sillon\w*|sofas?|cuero|tela|couch|leather|fabric|tapiz\w*|upholster\w*)\b/.test(llano(suyo.join(' . ')))?'tapiceria':'carpinteria';
 const SU_NOMBRE=/^\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){1,3}(?=$|[\s,]+[\d+(]|, ?\S+@)/u,HUECO_NOMBRE=/\[(?:su |your |mi |my )?(?:nombre(?: completo)?|(?:full )?name)\]/i;
+/** «My name is Daniel Sample», «me llamo ana mora y vivo en Grecia» (round 124): the final resume came out with [Your name]. */
+const ME_LLAMO=/\b(?:me llamo|mi nombre es|my name is|my name's)\s+(\p{L}{2,}(?: \p{L}{2,}){0,3}?)(?=\s*(?:$|[,.;\n])|\s+(?:y|and|vivo|soy|tengo|from|i|i'm|im|live)\s)/iu;
 /** Their name goes on top, once: it came out as a reference, or again at the end like the signature of a letter. */
 export function conSuNombre(papel:string,suyo:readonly string[],antes:string):string{
- const nombre=suyo.map(x=>SU_NOMBRE.exec(x.trim())?.[0]).find(Boolean);if(!nombre)return papel;
+ const nombre=suyo.map(x=>SU_NOMBRE.exec(x.trim())?.[0]).find(Boolean)??suyo.map(x=>ME_LLAMO.exec(x)?.[1]?.replace(/(^|\s)\p{Ll}/gu,c=>c.toUpperCase())).find(Boolean);if(!nombre)return papel;
  const pidioReferencia=/(?:referenc|reference)[^?\n]*\?\s*$/i.test(antes)||/\b(?:referencias?|references?)\b/.test(llano(suyo.join(' . ')));let rs=papel.split('\n');
  /* «Bodeguero» over the name: the name goes first. */const uno=rs.findIndex(r=>r.trim()),dos=rs.findIndex((r,i)=>i>uno&&r.trim());if(dos>0&&!/^(?:curr[ií]culum|curriculum vitae|hoja de vida|resume|cv)\b/i.test(rs[uno]!.trim())&&rs[uno]!.trim().split(/\s+/).length<=5&&!/[[\d]/.test(rs[uno]!)&&(llano(rs[dos]!).trim()===llano(nombre)||HUECO_NOMBRE.test(rs[dos]!)&&/^\s*\[[^\]]*\]\s*$/.test(rs[dos]!)))[rs[uno],rs[dos]]=[rs[dos]!,rs[uno]!];
  const arriba=rs.findIndex(r=>r.trim()&&!/^(?:curr[ií]culum(?: vitae)?|hoja de vida|resume|cv)$/i.test(r.trim())),hueco=HUECO_NOMBRE.test(rs[arriba]??'');

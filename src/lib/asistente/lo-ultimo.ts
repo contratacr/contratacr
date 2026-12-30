@@ -26,7 +26,7 @@ export function sinPoner(texto:string,ultimo:string):string[]{
  const t=llano(texto),suyas=new Set(palabras(t)),u=llano(ultimo);if(!t||ultimo.length>400||/[?¿]/.test(ultimo))return [];
  // Another language: the words cannot be compared.
  if(u.split(' ').length>3&&esIngles(u)!==esIngles(t))return [];
- const partes=ultimo.split(/[,;\n]+|\.(?=\s|$)|\s(?:y(?! medi[oa]\b)|and(?! a half\b)|pero|but)\s/i).map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean),faltan=partes.filter(x=>{
+ const partes=ultimo.split(/[,;\n]+|(?<!\b(?:mr|mrs|ms|dr|dra|sr|sra|srta|lic|ing|prof|st))\.(?=\s|$)|\s(?:y(?! medi[oa]\b)|and(?! a half\b)|pero|but)\s/i).map(x=>x.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean),faltan=partes.filter(x=>{
   const p=llano(x),ws=palabras(p);return ws.length>0&&!(preguntaDelDocumento(x)&&!/^(?:i )?can (?:start|begin|work|travel|do|cover)\b/.test(p))&&!pideDecirle(x)&&!pideOtroTono(x)&&!SOLO_PIDE(p)&&!CIERRA.test(p)&&!YA_SIN_MAS.test(p)&&!NO_ES_DATO.test(p)&&!NEGADO.test(p)&&!SALUD.test(p)&&!SALIDA.test(p)&&!ws.some(w=>suyas.has(w));
  });
  /* «Tengo el curso pero se me venció»: all of it, as they wrote it. */return faltan.length>1&&faltan.length===partes.length&&ultimo.length<=160?[ultimo.replace(/["“”«»]/g,'').replace(/\s+/g,' ').trim()]:faltan.slice(0,3);
@@ -36,9 +36,15 @@ const citas=(xs:readonly string[],l:L)=>xs.map(x=>`"${x}"`).join(l==='es'?' y ':
 export const avisoSinPoner=(xs:readonly string[],l:L):string=>!xs.length?'':l==='es'?`No puse esto último que me contó: ${citas(xs,l)}. Si va en el texto, agréguelo usted al copiarlo.`:`I did not put in this last thing you told me: ${citas(xs,l)}. If it goes in the text, add it yourself when you copy it.`;
 /** The text to copy of an answer; null if it has none, or it came cut. */
 export const textoDado=(dicho:string):string|null=>/:\n"([^"]{20,})"/.exec(dicho)?.[1]??null;
+/** «No, perdón, fueron 95 mil», and the text of before said 85: the new amount goes in it when there is only one in each; if not, it is told. */
+const CORRIGE=/\b(?:perdon|digo|mentira|me equivoque|sorry|actually|i meant?|wait|en realidad)\b|^(?:ah |ay |oh )?no\b/,MONTO=/[₡$] ?\d[\d.,]*\d|\b\d[\d.,]*(?: ?mil\b| ?colones\b| ?dollars\b| ?d[oó]lares\b)/gi;
+function conMontoNuevo(texto:string,ultimo:string):string|null{
+ if(!CORRIGE.test(llano(ultimo)))return null;const viejos=texto.match(MONTO)??[],nuevos=ultimo.match(MONTO)??[];return viejos.length===1&&nuevos.length===1&&viejos[0]!==nuevos[0]?texto.replace(viejos[0]!,nuevos[0]!):null;
+}
 /** The reading did not come: the text of before, with what is missing from it. null = there was no text, or the last message has nothing to add. */
 export function conLoDeAntes(previo:string,ultimo:string,l:L):string|null{
- /* Twice in a row: what was missing before is still missing. */const texto=textoDado(previo),antes=esDeAntes(previo)?[...previo.split(/[;.] (?:Este es el texto|This is the text)/)[0]!.matchAll(/"([^"]+)"/g)].map(m=>m[1]!):[],nuevas=texto?sinPoner(texto,ultimo):[],xs=[...new Set([...antes,...nuevas])].slice(-4);if(!texto||!nuevas.length)return null;
+ /* Twice in a row: what was missing before is still missing. */const dado=textoDado(previo),texto=dado&&(conMontoNuevo(dado,ultimo)??dado),antes=esDeAntes(previo)?[...previo.split(/[;.] (?:Este es el texto|This is the text)/)[0]!.matchAll(/"([^"]+)"/g)].map(m=>m[1]!):[],nuevas=texto?sinPoner(texto,ultimo):[],xs=[...new Set([...antes,...nuevas])].slice(-4);if(!texto||!nuevas.length&&texto===dado)return null;
+ if(!xs.length)return l==='es'?`Puede copiar este texto, ya con el cambio:\n"${texto}"`:`You can copy this text, with the change in it:\n"${texto}"`;
  return l==='es'?`No alcancé a poner lo último que me contó: ${citas(xs,l)}. Este es el texto que ya tenía; agréguele eso al copiarlo, o escríbame "escríbalo" y lo intento otra vez:\n"${texto}"`:`I did not get to put in the last thing you told me: ${citas(xs,l)}. This is the text I already had; add that when you copy it, or tell me "write it" and I try again:\n"${texto}"`;
 }
 export const esDeAntes=(d:string):boolean=>/^(?:No alcancé a poner lo último|I did not get to put in the last thing)/.test(d);
