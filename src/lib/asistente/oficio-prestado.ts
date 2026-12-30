@@ -12,7 +12,8 @@ export function sinOficioPrestado(texto:string,dichos:readonly string[]):string{
  for(const d of dichos.slice(i+1)){
   const t=llano(d);/* One thing only: «sé usar Excel y manejo caja» is a list of what they know. */if(!TAMBIEN.test(t)||CON_LO_SUYO.test(t)||t.length>45||/ (?:y|and) |,/.test(t.replace(TAMBIEN,'')))continue;
   const raices=(t.match(/[a-z]{4,}/g)??[]).filter(w=>!RELLENO.test(w)).map(w=>w.slice(0,5));if(!raices.length||raices.some(r=>llano(dichos[i]!).includes(r)))continue;
-  const unido=new RegExp(`(?:\\s+(?:and|y|e)|\\s*[&/])\\s+(?:(?:also|tambien|también)\\s+)?(?:\\p{L}+ )?(?:${raices.join('|')})\\p{L}*(?: de \\p{L}+)?`,'giu');
+  /* Only where what is left still reads: «cook and bartender with…», «…, [», the end of a line; never «…, and some tutoring experience». */
+  const unido=new RegExp(`(?<![,;\\s])\\s+(?:and|y|e)\\s+(?:also\\s+)?(?:${raices.join('|')})\\p{L}*(?: de \\p{L}+)?(?=\\s+(?:with|con)\\b|\\s*,\\s*\\[|\\s*—|\\s*$)`,'giu');
   let quito=false;
   y=y.split('\n').map(linea=>{const k=llano(linea),sano=k.replace(unido,'');/* Only in a line that has the years or a blank of that job. */if(sano===k||!/\d+ (?:anos|years)|\[|—/.test(k))return linea;quito=true;return linea.replace(unido,'');}).join('\n');
   const suya=d.trim().replace(/[.!]+$/,'');

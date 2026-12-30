@@ -6,15 +6,16 @@ type L='es'|'en';
 type Turno={role:string;content:string};
 const llano=(x:string)=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const PIDE=/\b(?:a|en|to|in|into) colones\b/,NO_ES=/\b(?:pag\w*|cobr\w*|pay|paid|charge\w*)(?: \w+)? (?:en|in) colones\b/,IVA=/\b(?:iva|vat|tax|impuesto)\b/;
-const MARCA={es:'En colones, con el tipo de cambio de ₡',en:'In colones, at the rate of ₡'},FALTA_TASA=/(?:¿A cuánto quiere el tipo de cambio\?|What exchange rate do you want to use\?)/,FALTA_TOTAL=/(?:necesito el total en dólares|I need the total in dollars)/;
+const MARCA={es:'En colones, con el tipo de cambio de ₡',en:'In colones, at the rate of ₡'},FALTA_TASA=/(?:¿A cuánto quiere el tipo de cambio\?|What exchange rate do you want to use\?|Cuando tenga el tipo de cambio|When you have the rate)/,FALTA_TOTAL=/(?:necesito el total en dólares|I need the total in dollars)/;
 /** «1,200», «1.200», «347.80»: three digits after a mark are thousands. */
 const num=(x:string)=>Number(x.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'));
 const cifra=(v:number,l:L)=>{const [e,d]=(Math.round(v*100)/100).toFixed(2).split('.') as [string,string];return `${e.replace(/\B(?=(\d{3})+$)/g,l==='es'?'.':',')}${d==='00'?'':`${l==='es'?',':'.'}${d}`}`;};
 const colon=(v:number,l:L)=>cifra(Math.round(v),l);
 /** The rate they say: «a 505», «use 498», «el tipo de cambio póngalo en 505», or the number alone. */
-function tasaDe(x:string):number|null{
+function tasaDe(x:string,/** The question that was just asked. */ult=''):number|null{
  const t=llano(x),m=/(?:tipo de cambio|\bcambio\b|exchange rate|\brate\b)[^\d$]{0,25}(\d{3}(?:[.,]\d{1,2})?)(?!\d)/.exec(t)
   ??/\b(?:a|al|at|use|usa|use el|con) (?:₡ ?)?(\d{3}(?:[.,]\d{1,2})?)(?![\d%]| ?(?:cada|each|c\/|mil\b|dolares|dollars|usd))/.exec(t)
+  ??(/¿A cuánto quiere el tipo|What exchange rate|Cuando tenga el tipo|When you have the rate/.test(ult)?/^\D{0,30}?(\d{3}(?:[.,]\d{1,2})?)(?: colones)?\D{0,12}$/.exec(t):null)
   ??/^\W*(?:(?:es|esta|como|its|it is|is) )?(?:(?:a|at) )?(?:₡ ?)?(\d{3}(?:[.,]\d{1,2})?)(?: colones)?(?: (?:por|el|per|a) (?:dolar|dollar))?\W*$/.exec(t),v=m?num(m[1]!):0;
  return v>=300&&v<=900?v:null;
 }
@@ -22,7 +23,7 @@ const dolaresEn=(x:string):number[]=>[...llano(x).matchAll(/\$ ?(\d[\d.,]*\d|\d)
 /** The last total in dollars of an account written above. */
 const totalEscrito=(d:string,l:L):number|null=>{const m=[...d.matchAll(/(?:Total: |Monto: |Amount: | = |\): )\$(\d[\d.,]*\d|\d)/g)].at(-1)?.[1];return m?Number(l==='es'?m.replace(/\./g,'').replace(',','.'):m.replace(/,/g,'')):null;};
 export function aColones(texto:string,historia:readonly Turno[],l:L,/** Adds up what they dictated: an account with its total, or null. */suma:(dichos:string[])=>string|null):string|null{
- const t=llano(texto),es=l==='es',ult=historia.findLast(h=>h.role==='assistant')?.content??'',iva=IVA.test(t),pide=PIDE.test(t)&&!NO_ES.test(t),tasa=tasaDe(texto),corto=t.split(/\s+/).length<=12;
+ const t=llano(texto),es=l==='es',ult=historia.findLast(h=>h.role==='assistant')?.content??'',iva=IVA.test(t),pide=PIDE.test(t)&&!NO_ES.test(t),tasa=tasaDe(texto,ult),corto=t.split(/\s+/).length<=12;
  const hecha=ult.startsWith(MARCA[l]),esperaTasa=FALTA_TASA.test(ult),esperaTotal=FALTA_TOTAL.test(ult);
  /* «Y súmele el IVA», on the colones just given. */
  if(hecha&&iva&&!tasa&&corto&&!/\b(?:sin|no|without)\b/.test(t)){
@@ -48,6 +49,8 @@ export function aColones(texto:string,historia:readonly Turno[],l:L,/** Adds up 
  if(!haber)return null;
  if(usd===null)return es?`Para pasarlo a colones${rate?` a ₡${cifra(rate,l)}`:''} necesito el total en dólares, porque no lo puedo sumar con seguridad. Escríbame ese total${rate?'':' y a cuánto quiere el tipo de cambio'}.`:`To put it in colones${rate?` at ₡${cifra(rate,l)}`:''}, I need the total in dollars, because I cannot add it up for sure. Write me that total${rate?'':' and the exchange rate you want'}.`;
  const masIva=iva&&!conIva&&!/\b(?:sin|without) (?:el )?(?:iva|vat|tax)\b/.test(t),llevaIva=conIva;
+ /* Asked already, and they do not have it: said shorter, not the same again. */
+ if(!rate&&esperaTasa)return es?`Cuando tenga el tipo de cambio, dígamelo y le paso $${cifra(usd,l)}${llevaIva?' (ya con el 13 % de IVA)':''} a colones.`:`When you have the rate, tell me and I put $${cifra(usd,l)}${llevaIva?' (13% VAT included)':''} in colones.`;
  if(!rate)return es?`¿A cuánto quiere el tipo de cambio? No le pongo uno por mi cuenta; puede usar el de su banco. Con ese dato le paso $${cifra(usd,l)}${llevaIva?' (ya con el 13 % de IVA)':''} a colones.`:`What exchange rate do you want to use? I do not set one myself; you can use your bank's. With it I put $${cifra(usd,l)}${llevaIva?' (13% VAT included)':''} in colones.`;
  const c=usd*rate,linea=`$${cifra(usd,l)} × ${cifra(rate,l)} = ₡${colon(c,l)}${llevaIva?es?' (ya con el 13 % de IVA)':' (13% VAT included)':''}.`;
  return `${MARCA[l]}${cifra(rate,l)}:\n${linea}${masIva?`\n${es?'Con el 13 % de IVA':'With the 13% VAT'} (₡${colon(c*.13,l)}): ₡${colon(Math.round(c)+Math.round(c*.13),l)}.`:''}`;

@@ -50,3 +50,11 @@ test('a second job does not take the years and the place of the first',()=>{
  assert.equal(sinOficioPrestado(lista,['cajera 3 años','tambien se usar excel y manejo caja']),lista);
  assert.equal(sinOficioPrestado('Cook and bartender with 3 years.',['cook 3 years','I also did bartending for 2 years']),'Cook and bartender with 3 years.');
 });
+test('after the reading: the rate told loosely, no second copy of the question, more ways of dictating, and nothing garbled',async()=>{
+ const r=await charlaLocal(ruta,['can you total this up: pool cleaning $65 and filter $40','whats that in colones','i dont know the rate tbh','ok my bank says 503'],'en');
+ assert.match(r[2],/When you have the rate/);assert.match(r[3],/\$105 × 503 = ₡52,815/);
+ assert.equal(sinAndamio('De estudios: bachillerato').texto,'bachillerato');assert.equal(sinAndamio('en experiencia va: montacarguista 3 años').texto,'montacarguista 3 años');
+ assert.equal(sinAndamio('despues le pone que soy puntual').texto,'soy puntual');assert.equal(sinAndamio('ah y apunte que manejo excel').texto,'manejo excel');
+ assert.equal(sinAndamio('ok asi nomas, juntelo todo').texto,'hágalo');assert.equal(sinAndamio('ponga que hablo inglés fluido').texto,'ponga que hablo inglés fluido');
+ const t='Receptionist at a clinic in Escazú, and some tutoring experience.';assert.equal(sinOficioPrestado(t,['receptionist 2 years','i also did some tutoring']),t);
+});
