@@ -27,8 +27,8 @@ async function cruzados(x, n) {
 }
 test("the mirror: a delivery that arrives late does not put back what there was", { timeout: 60_000 }, async () => {
   assert.deepEqual(await cruzados(X, 1), { name: "v2", revision: 2 }); assert.equal(await cola(), 0);
-  // With the numbers of before (one for each row, from 1) it does happen.
-  const mala = await dentro([["decidir.ts", "do update set v=excluded.v,at=excluded.at", "do update set v=0,at=excluded.at"]]); assert.deepEqual(await cruzados(mala, 2), { name: "v1", revision: 1 }); await pg.query(`delete from datos_versiones`);
+  // With the numbers of before (one for each row, from 1), and without saying which was the last one, it does happen.
+  const mala = await dentro([["decidir.ts", "do update set v=excluded.v,at=excluded.at", "do update set v=0,at=excluded.at"], ["espejo.ts", ",p_numero:n}", "}"]]); assert.deepEqual(await cruzados(mala, 2), { name: "v1", revision: 1 }); await pg.query(`delete from datos_versiones`);
 });
 test("coming back: what is different in Supabase is seen, and sent again, before it is the good one", { timeout: 60_000 }, async () => {
   const e = entorno(X, { ahora: () => at }), id = uid(90_010); let at = Date.now(); await muta(e, ANA, { actionId: uid(90_011), action: "create", listId: id, name: "buena" }); await X.espejo.reflejaTodo(e);
@@ -113,7 +113,7 @@ test("987: closed is closed also to truncate, a delivery is of its area, and the
   await assert.rejects(pg.exec("truncate dir_saved_list_changes"), /saved in another place/); const send = (o) => pg.query("select datos_espejo($1) j", [JSON.stringify([o])]).then((r) => r.rows[0].j);
   const fila = { id: uid(90_090), owner_id: ANA, name: "x", status: "active", revision: 1, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }; await assert.rejects(send({ a: "prueba", t: L, k: { id: fila.id }, r: fila, v: 9e9 }), /Not a table of the mirror/); assert.equal((await send({ a: "listas", t: L, k: { id: fila.id }, r: fila }))[0].code, "22023");
   assert.deepEqual(await send({ a: "listas", t: L, k: { id: fila.id }, r: fila, v: 9e9 }), []); assert.deepEqual(await send({ a: "listas", t: L, k: { id: fila.id }, r: { ...fila, name: "vieja" }, v: 5 }), [{ n: 0, code: "DATO5", v: 9e9 }]); assert.ok(!(await uno("select string_agg(clave,'') s from datos_versiones")).s.includes(fila.id)); assert.equal((await uno(`select name from ${L} where id='${fila.id}'`)).name, "x");
-  assert.equal((await send({ a: "listas", t: "dir_place_actions", k: { actor_id: ANA, action_id: uid(90_091) }, r: { actor_id: ANA, action_id: uid(90_091), input: { placeId: "p" }, result: {}, created_at: fila.created_at }, v: 9e9 }))[0].code, "DATO3");
+  assert.equal((await send({ a: "listas", t: "dir_place_actions", k: { actor_id: ANA, action_id: uid(90_091) }, r: { actor_id: ANA, action_id: uid(90_091), input: { placeId: "p" }, result: {}, created_at: fila.created_at }, v: 9e9 }))[0].code, "DATO6");
   await cierra("prueba", false); await pg.exec("update datos_tablas set siguen='{zz_avisa}' where tabla='zz_hija';delete from zz_ruido"); await cierra("prueba", true);
   await pg.exec(`set datos.espejo='1';insert into zz_padre(id,owner_id) values('${uid(90_092)}','${ANA}');set datos.espejo=''`); assert.equal(Number((await uno("select count(*) n from zz_ruido")).n), 0);
   assert.deepEqual(await send({ a: "prueba", t: "zz_hija", k: { id: 5 }, r: { id: 5, padre_id: uid(90_092), texto: "x", orden: null }, v: 9e9 }), []); assert.equal(Number((await uno("select count(*) n from zz_ruido")).n), 1); await cierra("prueba", false); await pg.exec("update datos_tablas set siguen='{}' where tabla='zz_hija'");

@@ -1,7 +1,7 @@
 import {keysOf} from '../contact/seal';
 import type {D1Database} from '../directory/d1/read';
 import {razon} from './errores';
-import {apartadas,avisosDados,avisosPendientes,limpiaSellos,quedan,refleja,reflejaTodo,tablasDelArea,type AvisoPendiente} from './espejo';
+import {apartadas,avisosDados,avisosPendientes,limpiaSellos,quedan,refleja,reflejaTodo,sueltaAjenas,tablasDelArea,type AvisoPendiente} from './espejo';
 import {decide} from './decidir';
 import {atiende,estadoDeArea,type Estado,type Respuesta} from './motor';
 import {viaja,vigila} from './pase';
@@ -32,7 +32,7 @@ export async function olvida(env:EnvDatos,persona:string):Promise<void>{
   const s=await estadoDeArea(e.db,a.nombre);if(s==='base'||!a.olvida)continue;
   await decide(e,a.nombre,{rol:'service_role',persona:null},tablaDe,async c=>{c.marcas.add('olvida');c.persona=persona;return a.olvida!(c,persona,a.antesDeOlvidar?await a.antesDeOlvidar(c.fuera,persona):null);});
   // Only its own rows are waited for; one of somebody else that does not get in does not stop this. If one of them needs another that is still waiting, everything is sent once.
-  const names=tablasDelArea(a.nombre).map(t=>t.nombre);await reflejaTodo(e,20,persona);if(await quedan(e.db,names,persona)){await reflejaTodo(e);await reflejaTodo(e,20,persona);}
+  const tablas=tablasDelArea(a.nombre),names=tablas.map(t=>t.nombre);await reflejaTodo(e,20,persona);await sueltaAjenas(e,tablas,persona);if(await quedan(e.db,names,persona)){await reflejaTodo(e);await reflejaTodo(e,20,persona);await sueltaAjenas(e,tablas,persona);}
   if(await quedan(e.db,names,persona))throw new Error(`datos: Supabase does not have the last of ${a.nombre}`);
  }
 }

@@ -117,7 +117,7 @@ Cada área pasa completa: última copia, comparar, mandar. Se regresa vaciando e
 - **Contacto y códigos:** van primero a la base cifrada; en D1 queda una referencia. Lo que no llegó a usarse se borra al minuto.
 - **Quién pide** (`quien.ts`): el sitio, nadie o una persona con la sesión comprobada, la cuenta abierta y su segundo factor. Si no se puede saber, 503.
 - **Espejo** (987): con el área en D1, Supabase apaga los triggers de esas tablas y rechaza con 503 (`datos_cerrada`) a quien escriba por fuera. Al volver quedan como estaban. Cada pasada lleva un número de viaje: una que llega tarde ni abre ni cierra. Cada minuto se confirma que lo que está en `d1` siga cerrado.
-- **Fila que Supabase no acepta** por lo que dice: en `d1` queda en `datos_espejo` con su `motivo` y se reintenta. Al regresar pasa entera a `datos_apartadas` y los demás no la esperan.
+- **Fila que Supabase no acepta** por lo que dice: en `d1` queda en `datos_espejo` con su `motivo` y se reintenta. Al regresar pasa entera a `datos_apartadas`, los demás no la esperan, y el área queda en `base` con un `aviso` que dice cuántas hay. Solo si Postgres contestó y va a contestar siempre igual: una caída, un candado, un permiso o una columna que falta se esperan.
 - **Tablas compartidas:** un envío de recibos nuevos no apaga triggers. Con filas cambiadas o borradas sí: detiene a quien escribe en esa tabla unos 15 ms por cada 100 filas (medido en local).
 
 **Las tres pruebas de riesgo** (`node scripts/datos/riesgo.mjs`): espejo sin triggers, 200 rondas de cupo con choques iguales a Postgres, y cortes entre las dos bases sin restos. Pasan en local.
@@ -297,7 +297,7 @@ $=D "update datos_areas set estado='volviendo',desde=0,paso=null,aviso=null wher
 $=D "select area,estado,paso,aviso from datos_areas"
 ```
 
-   Manda lo pendiente, compara fila por fila, manda otra vez lo distinto y lo que falte, abre Supabase y queda en `base`.
+   Manda lo pendiente, compara fila por fila, manda otra vez lo distinto y lo que falte, abre Supabase y queda en `base`. Si `aviso` dice que hay apartadas, véalas antes de seguir ("Si algo sale mal").
 2. Esperar `base`. **Nunca antes:** con el área en `d1`, quitar la variable deja al sitio escribiendo en tablas cerradas (503).
 3. Quitar `DATA_DOOR_D1=1` de `D1_SWITCHES` y publicar como en el paso 5. Si se quiere, volver a poner las de `SAVED_D1`.
 
@@ -306,16 +306,18 @@ $=D "select area,estado,paso,aviso from datos_areas"
 ### Si algo sale mal
 
 - **Supabase no contesta en `volviendo`:** el área se lee y no se guarda, y sigue sola cuando Supabase vuelva. Si va a tardar, se puede dejar otra vez en `d1`: `update datos_areas set estado='d1',paso=null where area='listas' and estado='volviendo'`. Al volver Supabase, el minuto la cierra si había quedado abierta.
-- **Fila que Supabase no acepta**, con el área en `d1`: `select tabla,clave,motivo,intentos from datos_espejo where motivo is not null`. `23505` es un valor único que ya está, `23503` falta la fila de la que depende, `DATO3` la clave es de otra área. Se corrige la fila en D1, o la que estorba en Supabase, y sale sola en el minuto siguiente.
+- **Fila que Supabase no acepta**, con el área en `d1`: `select tabla,clave,motivo,intentos from datos_espejo where motivo is not null`. `23505` es un valor único que ya está, `23503` falta la fila de la que depende, `DATO3` la clave es de otra área, `DATO6` la fila no cumple `parte`. Se corrige la fila en D1, o la que estorba en Supabase, y sale sola en el minuto siguiente.
 - **Sacar una fila apartada**, ya en `base`: `select tabla,clave,motivo,fila,refs from datos_apartadas`. Lo cifrado aparece en `null` o como referencia. Se arregla en Supabase lo que haga falta y se borra con `delete from datos_apartadas where tabla='…' and clave='…'`; lo cifrado se borra solo. Si la persona borra su cuenta, se va con ella.
-- **Restaurar D1 a un momento anterior.** Supabase tiene lo último que mandó el espejo, así que el área se trae otra vez de allá. Lo que no se había mandado se pierde. Primero, en Supabase: `select max(v) from public.datos_versiones`. Con ese número en lugar de `<mayor>`:
+- **RESTAURAR D1 A UN MOMENTO ANTERIOR: DESPUÉS HAY QUE TRAER OTRA VEZ LAS FILAS DE SUPABASE. NO SE REGRESA CON UNA D1 RESTAURADA:** Supabase quedaría como la copia vieja y se borraría lo creado después. Las dos líneas, seguidas, y la segunda por cada área que estaba en `d1`:
 
 ```
 npx wrangler d1 time-travel restore contratacr-datos-test --timestamp=<momento> -c cloudflare/d1/datos/wrangler.jsonc
-$=D "insert into datos_numeros(tabla,n) values('espejo',<mayor>) on conflict(tabla) do update set n=max(n,excluded.n); delete from datos_espejo; delete from datos_areas where area='listas'; insert into datos_areas(area,estado) values('listas','yendo')"
+$=D "delete from datos_espejo; delete from datos_areas where area='listas'; insert into datos_areas(area,estado) values('listas','yendo')"
 ```
 
-   La restauración afecta a toda la base, también a las copias. Entre las dos líneas, D1 vuelve a decir lo de antes: hágalas seguidas. Si alguien olvida el número, el espejo lo nota con la primera fila atrasada, lo sube y la manda otra vez.
+   - Supabase tiene lo último que mandó el espejo; lo que no se había mandado se pierde. Entre las dos líneas, D1 dice lo de antes. La restauración afecta a toda la base, también a las copias.
+   - Los números no se tocan a mano: al traer las filas, o con el primer cambio, el motor sube `datos_numeros` por encima del mayor de `datos_versiones`, y ninguno se repite.
+   - Si alguien olvida la segunda línea, `volviendo` se niega: el área vuelve a `d1`, `restaurada` queda en 1 y `aviso` lo dice. Se arregla con esa misma línea; ahí las filas de `datos_espejo` son cambios sin mandar: espere a que la cuenta esté en 0 antes de borrarla.
 
 ### Quién no pasa por la puerta
 

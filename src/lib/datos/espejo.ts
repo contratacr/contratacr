@@ -12,8 +12,9 @@ import {guarda,saca} from './valores';
 const POR_VEZ=100,INTENTOS=1000;
 /** From here on somebody has to look at it: it is counted in the log of each minute. */
 const APARTADA=5;
-/** What Postgres refuses of a row for what it says: a value, a key that is taken, a row that is missing. Neither a lock nor an outage. */
-const DE_LA_FILA=/^(22|23)|^DATO3$/;
+/** What Supabase refuses of a row for what it says, and always will: a value, a key that is taken, a row that is missing, a rule of its own. Only what Postgres itself answered (SQLSTATE), and neither what passes
+ * by itself (connection, lock, resources, somebody who stopped it) nor what is of the whole table (permissions, a column that is missing). */
+const DE_LA_FILA=/^(?!08|0A|25|28|3D|3F|40|42|53|55|57|58|F0|HV|PT|XX|DATO5)[0-9A-Z]{5}$/;
 type Espera={tabla:string;clave:string;v:number};
 /** These rows as they are kept, by their key. */
 async function crudas(e:Entorno,t:Tabla,claves:readonly unknown[][]):Promise<Fila[]>{
@@ -44,21 +45,34 @@ export async function pide(e:Entorno,path:string,init:RequestInit={}):Promise<Re
 export async function quedan(db:D1Database,tablas?:readonly string[],de?:string):Promise<number>{
  const {results}=await db.prepare('select count(*) n from datos_espejo where (?1 is null or tabla in(select value from json_each(?1))) and (?2 is null or de=?2)').bind(tablas?JSON.stringify(tablas):null,de??null).all<{n:number}>();return Number(results[0]!.n);
 }
+/** Supabase has this number, and D1 had not given it yet when it was asked. */
+class Atrasada extends Error{constructor(readonly mayor:number){super('datos: Supabase has later numbers');}}
+/** D1 was restored to an earlier moment: its areas are marked (they do not go back until their rows come again), and its numbers go on after the last one of Supabase, so that none is given twice. If it only was
+ * that another change came first, D1 has already given that number and nothing is done. */
+async function sube(e:Entorno,mayor:number):Promise<void>{
+ const es="(select coalesce(max(n),0) from datos_numeros where tabla='espejo')<?1",[r]=await e.db.batch<{area:string}>([e.db.prepare(`update datos_areas set restaurada=1 where estado in('d1','volviendo') and ${es} returning area`).bind(mayor),
+  e.db.prepare(`update datos_espejo set v=?1+1 where ${es}`).bind(mayor),e.db.prepare("insert into datos_numeros(tabla,n) values('espejo',?1+1) on conflict(tabla) do update set n=excluded.n where n<?1").bind(mayor)]);
+ if(r!.results.length)console.error(JSON.stringify({datos:'restaurada',areas:r!.results.map(a=>a.area)}));
+}
+/** Whether the numbers of D1 are the last ones, although there is nothing to send. */
+export async function compruebaNumeros(e:Entorno):Promise<void>{
+ const {results}=await e.db.prepare("select n from datos_numeros where tabla='espejo'").all<{n:number}>();try{await manda(e,[],Number(results[0]?.n??0));}catch(x){if(!(x instanceof Atrasada))throw x;await sube(e,x.mayor);}
+}
 type Envio={a:string;t:string;k:Fila;r:Fila|null;v:number};
 /** Which ones Supabase did not take. A delivery that it refuses whole is sent again in halves, until only the row that it cannot read is left out. Throws if it does not answer. */
-async function manda(e:Entorno,all:{i:number;x:Envio}[]):Promise<Map<number,string>>{
- const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:all.map(a=>a.x)})});
- if(r.ok)return new Map((await r.json() as {n:number;code:string;v?:number}[]).map(b=>[all[b.n]!.i,b.code==='DATO5'?`${b.code} ${b.v}`:b.code]));
+async function manda(e:Entorno,all:{i:number;x:Envio}[],n:number):Promise<Map<number,string>>{
+ const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:all.map(a=>a.x),p_numero:n})});
+ if(r.ok){const said=await r.json() as {n:number;code:string;v?:number}[]|{mayor:number};if(!Array.isArray(said))throw new Atrasada(said.mayor);return new Map(said.map(b=>[all[b.n]!.i,b.code==='DATO5'?`${b.code} ${b.v}`:b.code]));}
  if(![400,413,422].includes(r.status))throw new Error(`datos: the mirror of ${all[0]!.x.a} answered ${r.status}`);
  const code=String((await r.json().catch(()=>null) as {code?:string}|null)?.code??r.status);
  // It is not a row: the table is open, or it is not one of the mirror.
  if(['55000','42501','PGRST202'].includes(code))throw new Error(`datos: the mirror of ${all[0]!.x.a} answered ${code}`);
  if(all.length===1)return new Map([[all[0]!.i,code]]);
- const m=all.length>>1;return new Map([...await manda(e,all.slice(0,m)),...await manda(e,all.slice(m))]);
+ const m=all.length>>1;return new Map([...await manda(e,all.slice(0,m),n),...await manda(e,all.slice(m),n)]);
 }
 /** Sends what waits, a part. How many rows it sent; `mal`: how many Supabase did not take. They stay, and are tried again after the others. `de`: only of this account. */
 export async function refleja(e:Entorno,de?:string):Promise<{enviadas:number;mal:number;/** Of those, how many have to go again. */otra?:number}>{
- const {results}=await e.db.prepare('select tabla,clave,v from datos_espejo where (?2 is null or de=?2) order by intentos,at limit ?1').bind(POR_VEZ,de??null).all<Espera>();if(!results.length)return {enviadas:0,mal:0};
+ const {results}=await e.db.prepare("select tabla,clave,v,(select n from datos_numeros where tabla='espejo') n from datos_espejo where (?2 is null or de=?2) order by intentos,at limit ?1").bind(POR_VEZ,de??null).all<Espera&{n:number|null}>();if(!results.length)return {enviadas:0,mal:0};
  const mal=new Map<number,string>();
  // Each area apart: one that Supabase refuses whole does not stop the others.
  for(const area of new Set(results.map(r=>areaDeTabla(r.tabla)))){
@@ -69,8 +83,8 @@ export async function refleja(e:Entorno,de?:string):Promise<{enviadas:number;mal
     const t=tablaDe(name)!,rows=mine.filter(m=>m.x.tabla===name),{filas,malas}=await filasPorClave(e,t,rows.map(m=>{const o=JSON.parse(m.x.clave) as Fila;return t.clave.map(c=>o[c]);}));
     for(const {x,i} of rows)if(malas.has(x.clave))mal.set(i,'sealed');else envios.push({i,x:{a:area,t:t.alla??t.nombre,k:JSON.parse(x.clave) as Fila,r:filas.get(x.clave)??null,v:x.v}});
    }
-   envios.sort((x,y)=>x.i-y.i);if(envios.length)for(const [i,code] of await manda(e,envios))mal.set(i,code);
-  }catch(x){for(const {i} of mine)if(!mal.has(i))mal.set(i,'whole');console.error(JSON.stringify({datos:'espejo',area,why:razon(x)}));}
+   envios.sort((x,y)=>x.i-y.i);if(envios.length)for(const [i,code] of await manda(e,envios,Number(results[0]!.n??0)))mal.set(i,code);
+  }catch(x){if(x instanceof Atrasada){await sube(e,x.mayor);return {enviadas:0,mal:0,otra:results.length};}for(const {i} of mine)if(!mal.has(i))mal.set(i,'whole');console.error(JSON.stringify({datos:'espejo',area,why:razon(x)}));}
  }
  // Supabase already has a later change of these. Of one that is still waiting with this number, the numbers went back (D1 was restored): they go on after that one, and it is sent again.
  const pasadas=[...mal].filter(([,c])=>c.startsWith('DATO5')).map(([i,c])=>({x:results[i]!,v:Number(c.slice(6)),i}));for(const p of pasadas)mal.delete(p.i);
@@ -84,7 +98,7 @@ export async function refleja(e:Entorno,de?:string):Promise<{enviadas:number;mal
 }
 /** Until nothing waits, or it does not move. */
 export async function reflejaTodo(e:Entorno,partes=20,de?:string):Promise<boolean>{
- for(let i=0;i<partes;i++){const r=await refleja(e,de);if(!r.enviadas)return !r.mal;if(r.enviadas+r.mal<POR_VEZ&&!r.mal&&!r.otra)return true;}return false;
+ for(let i=0;i<partes;i++){const r=await refleja(e,de);if(!r.enviadas&&!r.otra)return !r.mal;if(r.enviadas+r.mal<POR_VEZ&&!r.mal&&!r.otra)return true;}return false;
 }
 /** What needs somebody to look at it: rows that Supabase has refused several times, and notices that nobody could give. */
 export async function apartadas(db:D1Database):Promise<{espejo:number;tablas:string[];avisos:number;aparte:number}>{
@@ -92,6 +106,14 @@ export async function apartadas(db:D1Database):Promise<{espejo:number;tablas:str
  return {espejo:a!.results.reduce((s,r)=>s+Number(r.n),0),tablas:a!.results.map(r=>r.tabla),avisos:Number(b!.results[0]!.n),aparte:Number(c!.results[0]!.n)};
 }
 
+/** The receipts of an account that is being deleted whose key is of another area there: that row is not this area's, so there is nothing of it to change in Supabase. They are deleted here and nobody waits for them. */
+export async function sueltaAjenas(e:Entorno,tablas:readonly Tabla[],persona:string):Promise<void>{
+ const {results}=await e.db.prepare("select distinct tabla from datos_espejo where de=?1 and motivo='DATO3'").bind(persona).all<{tabla:string}>();
+ for(const t of tablas.filter(x=>results.some(r=>r.tabla===x.nombre))){
+  const which=`from ${t.en} as t where exists(select 1 from datos_espejo s where s.tabla='${t.nombre}' and s.de=?1 and s.motivo='DATO3' and ${t.clave.map(c=>`t.${c}=s.clave->>'$.${c}'`).join(' and ')})`;
+  await e.db.batch([...(t.selladas??[]).map(c=>e.db.prepare(`insert or ignore into datos_sobras(ref,at) select t.${c},?2 ${which} and t.${c} is not null`).bind(persona,(e.ahora??Date.now)())),e.db.prepare(`delete ${which}`).bind(persona),e.db.prepare("delete from datos_espejo where tabla=?2 and de=?1 and motivo='DATO3'").bind(persona,t.nombre)]);
+ }
+}
 /** Whether a row is still being refused for what it says, not as many times as it takes. */
 export const porApartar=async(db:D1Database,tablas:readonly string[]):Promise<boolean>=>!!(await db.prepare(`select 1 x from datos_espejo where motivo is not null and intentos<${APARTADA} and tabla in(select value from json_each(?1)) limit 1`).bind(JSON.stringify(tablas)).all()).results.length;
 /** Coming back, a row that Supabase will never take does not keep everybody else waiting: it is put aside whole, with its reason, and somebody looks at it (datos_apartadas). What it has encrypted stays with it. */

@@ -16,6 +16,7 @@ create unique index datos_tablas_de_una on public.datos_tablas(tabla) where not 
 -- The number of the last change of each row that arrived from D1. It never goes down: a delivery that comes late does not put back what there was before.
 -- `clave`: the mark of the key, not the key: a deleted account leaves nothing here that names it.
 create table public.datos_versiones(tabla text not null,clave text not null,v bigint not null,primary key(tabla,clave));
+create index datos_versiones_mayor on public.datos_versiones(v desc);
 -- The last pass of a trip that was listened to, by area: one that comes late neither opens nor closes.
 create table public.datos_viajes(area text primary key,n bigint not null);
 alter table public.datos_viajes enable row level security;revoke all on public.datos_viajes from public,anon,authenticated,service_role;
@@ -36,10 +37,12 @@ create function public.datos_triggers(p_tabla text,p_solo_nuevas boolean default
 
 -- `p_filas`: [{"a":area,"t":table,"k":{key},"r":row or null,"v":number of the change}], each one whole and as it is now. Answers which ones it could not take, by their place. One older than what
 -- there is counts as taken: it is not needed any more.
-create function public.datos_espejo(p_filas jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+-- `p_numero`: the last number that D1 has given. If there is a later one here, D1 was restored to an earlier moment: nothing is taken and it answers {"mayor":number}.
+create function public.datos_espejo(p_filas jsonb,p_numero bigint default null) returns jsonb language plpgsql security definer set search_path='' as $$
 declare x record;cols text;sets text;keys text;cond text;pend integer[];bad jsonb;t text;g text;d record;suelta jsonb:='{}';before integer:=null;hay boolean;suyo boolean;top bigint;viejas jsonb;
 begin
  if jsonb_typeof(p_filas)<>'array' or jsonb_array_length(p_filas)>500 then raise exception 'Invalid mirror' using errcode='22023';end if;
+ if p_numero is not null then select max(o.v) into top from public.datos_versiones o;if top>p_numero then return jsonb_build_object('mayor',top);end if;end if;
  perform set_config('lock_timeout','3s',true);
  for d in select distinct e->>'t' t,e->>'a' a,y.* from jsonb_array_elements(p_filas) e left join public.datos_tablas y on y.tabla=e->>'t' and y.area=e->>'a' order by 1,2 loop
   t:=d.t;
@@ -80,7 +83,7 @@ begin
      -- A row of another part with the same key is not touched: somebody has to look at it.
      execute format('select coalesce(bool_and((%3$s) is true),true) from public.%1$I d,jsonb_populate_record(null::public.%1$I,$1) w where %2$s',t,cond,g) into suyo using x.v->'k';
      if not suyo then raise exception 'That row is of another area' using errcode='DATO3';end if;
-     if x.v->'r'<>'null'::jsonb then execute format('select (%2$s) from jsonb_populate_record(null::public.%1$I,$1) d',t,g) into suyo using x.v->'r';if suyo is not true then raise exception 'Not a row of this area' using errcode='DATO3';end if;end if;
+     if x.v->'r'<>'null'::jsonb then execute format('select (%2$s) from jsonb_populate_record(null::public.%1$I,$1) d',t,g) into suyo using x.v->'r';if suyo is not true then raise exception 'Not a row of this area' using errcode='DATO6';end if;end if;
     end if;
     if x.v->'r'='null'::jsonb then
      execute format('delete from public.%1$I d using jsonb_populate_record(null::public.%1$I,$1) w where %2$s',t,cond) using x.v->'k';
@@ -146,9 +149,9 @@ create function public.datos_permisos() returns jsonb language sql stable securi
     from (values('SELECT'),('INSERT'),('UPDATE'),('DELETE')) q(que))) from (values('anon'),('authenticated'),('service_role')) r(rol)),
   'politicas',(select coalesce(jsonb_agg(jsonb_build_object('nombre',p.policyname,'permite',p.permissive,'para',p.cmd,'roles',p.roles::text,'usa',p.qual,'revisa',p.with_check) order by p.policyname),'[]') from pg_catalog.pg_policies p where p.schemaname='public' and p.tablename=t.tabla))),'{}')
  from (select y.tabla,jsonb_agg(y.area order by y.area) areas from public.datos_tablas y group by y.tabla) t join pg_catalog.pg_class c on c.oid=format('public.%I',t.tabla)::regclass $$;
-revoke all on function public.datos_permisos(),public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrada(),public.datos_triggers(text,boolean),public.datos_cerrar(text,boolean,bigint) from public,anon,authenticated;
+revoke all on function public.datos_permisos(),public.datos_abiertas(jsonb),public.datos_espejo(jsonb,bigint),public.datos_cerrada(),public.datos_triggers(text,boolean),public.datos_cerrar(text,boolean,bigint) from public,anon,authenticated;
 revoke all on function public.datos_triggers(text,boolean) from service_role;
-grant execute on function public.datos_permisos(),public.datos_abiertas(jsonb),public.datos_espejo(jsonb),public.datos_cerrar(text,boolean,bigint) to service_role;
+grant execute on function public.datos_permisos(),public.datos_abiertas(jsonb),public.datos_espejo(jsonb,bigint),public.datos_cerrar(text,boolean,bigint) to service_role;
 
 -- The first area: the saved lists. The receipts of its actions are in a table that the whole directory writes.
 insert into public.datos_tablas(tabla,area) values('dir_saved_lists','listas'),('dir_saved_list_items','listas'),('dir_saved_list_changes','listas');
