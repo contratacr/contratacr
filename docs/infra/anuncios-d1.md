@@ -21,14 +21,15 @@ Fecha: 2026-12-24. Grupo 9 de `resenas-d1.md`. **Apagado por defecto.** Mismo di
 
 No necesita otra área. Lo que la copia no conoce se pregunta a Supabase, que decide: por eso un código inexistente sigue costando una consulta.
 
-**Que el vendedor publique y corrija primero en D1: sin construir, con la decisión recomendada (2026-12-30).** Lleva datos que no pueden ir sin cifrar (ubicación exacta, placa, VIN, plano y folio), y su ruta corre en el Worker auxiliar, que no tiene la base cifrada. **Se recomienda pasar la ruta al principal, no darle la base cifrada al auxiliar:**
+**Que el vendedor publique y corrija primero en D1: sin construir. Su ruta ya está en el Worker principal (2026-12-30).** Un anuncio lleva datos que no pueden ir sin cifrar (ubicación exacta, placa, VIN, plano y folio), y solo el principal tiene la base cifrada. Por eso se movió la ruta y no la clave, que sigue en un solo Worker.
 
-- La clave queda en un solo Worker, como hoy. Una prueba lo exige.
-- Lo que se pasa es poco: `/api/pro/dir-listings`, unos 7 KB, sin librerías pesadas. El auxiliar es el que menos espacio libre tiene.
-- Las fotos (`/api/pro/dir-listing-photos`) se quedan en el auxiliar: no llevan esos datos.
-- La ruta nueva iría en `/api/negocio/anuncios`, porque todo `/api/pro` va al auxiliar, y la vieja se deja un tiempo para las pantallas ya abiertas.
+- El inventario del vendedor se pide en `/api/negocio/anuncios`. El código es uno solo, `src/lib/directory/inventory-route.ts`, y contesta igual que antes: sigue guardando en Supabase.
+- `/api/pro/dir-listings` sigue en el auxiliar, para las pantallas ya abiertas. Se puede quitar unas semanas después de publicar.
+- **Los permisos no cambian.** La dirección nueva no empieza con `/api/pro`, así que `src/lib/pro/moved.ts` le dice al middleware que la juzgue con su nombre de siempre: solo el equipo del sitio mientras Mi negocio esté cerrado, segundo paso, rol en el negocio de otra persona y actividad del equipo. Otra ruta que se mueva se anota ahí y en `PRO_API_PREFIXES`.
+- **Tamaño:** suma 9,8 KiB comprimidos al principal, de unos 289 libres. Medido con una construcción completa sin separar, contando lo que solo carga esa ruta; la cifra exacta la da "Worker size budget" al publicar, que detiene el despliegue si se pasa.
+- Las fotos, las solicitudes y las estadísticas (`/api/pro/dir-listing-*`) se quedan en el auxiliar: no llevan esos datos.
 
-No corre prisa: la sección está apagada en producción. Conviene hacerlo cuando se decida encenderla.
+Lo que sigue, cuando se decida encender la sección: el inventario primero en D1, cifrado, con el mecanismo de `soporte-primero-d1.md`.
 
 ## 2. Piezas
 
@@ -43,8 +44,10 @@ Pruebas en `tests/direct-chat/anuncios-d1.test.mjs`.
 | Solo entra lo que cualquiera puede ver | vistas de la 818, hechas con las lecturas públicas de la 310 y la 599 | "the lists of tables and columns are the same, and what nobody may see never leaves the database" |
 | Un anuncio vencido no se muestra aunque siga en la copia | `expires_at` en cada consulta de `listings-copy.ts` | "a listing and a declaration end by the clock…" |
 | La foto de un borrador solo la ve su vendedor, y lo decide Supabase | `/api/anuncios/foto/[id]` | "on: the same answers as the database…" |
-| Lo que el vendedor retira deja de verse de inmediato | `writeArea` en las rutas de `/api/pro/dir-listing*` | "what the seller changes is seen at once…" |
+| Lo que el vendedor retira deja de verse de inmediato | `writeArea` en `inventory-route.ts` y en las rutas de `/api/pro/dir-listing*` | "what the seller changes is seen at once…" |
 | Un solo archivo lee la copia, y toda escritura pasa por ella | | "only these files read the copy…" |
+| La dirección nueva contesta como la vieja; otra cuenta y sin sesión, no; repetir no cambia dos veces; una falla a la mitad no guarda nada | `inventory-route.ts` | "the inventory at its address in the main Worker…" |
+| La dirección nueva pasa por los mismos permisos | `moved.ts` | "a route of Pro at an address of the main Worker…", en `pro-permiso-en-el-middleware.test.mjs` |
 | Vistas y tablas | solo la llave de servicio | "the browser roles cannot read any of this…" |
 
 ## 4. Regresar

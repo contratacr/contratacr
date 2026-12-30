@@ -3,13 +3,14 @@
 //   pbpaste | node scripts/cuentas/llaves.mjs guardar resend    also google; and apple, with the .p8 file:  … guardar apple < AuthKey.p8
 //   node scripts/cuentas/llaves.mjs firma | pbcopy              the private key, to import it in Supabase
 //   node scripts/cuentas/llaves.mjs revisar <options>           that everything is there and is valid. Says the `kid`, which is public
-//   node scripts/cuentas/llaves.mjs secreto <options> | npx wrangler secret put ACCOUNTS_KEYS --name <worker>
-// Options, all public: --google=<web client> --ios=<iOS client> --apple=<services id> --app=<application id> --team=<team> --key=<key id>  and, if Supabase gave the key another name, --kid=<name>
+//   node scripts/cuentas/llaves.mjs poner <options>             the same check, and the secret in the three Workers of test. Off, nobody reads it
+//   node scripts/cuentas/llaves.mjs secreto <options> | npx wrangler secret put ACCOUNTS_KEYS --name <worker>      one by one
+// Options, all public: --google=<web client> --ios=<iOS client> --apple=<services id> --key=<key id>  and, if Supabase gave the key another name, --kid=<name>. --app and --team are the ones of the published application.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const [what, name] = process.argv.slice(2), option = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? "", fail = (why) => { console.error(why); process.exit(1); };
-const ACCOUNT = "contratacr-test", item = (n) => `ACCOUNTS_${n.toUpperCase()}`;
+const [what, name] = process.argv.slice(2), OURS = { app: "com.contratacr.app", team: "LPB3Q4LJ5Z" }, option = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) || OURS[k] || "", fail = (why) => { console.error(why); process.exit(1); };
+const WORKERS = ["contratacr-preview", "contratacr-pro-preview", "contratacr-aux-preview"], ACCOUNT = "contratacr-test", item = (n) => `ACCOUNTS_${n.toUpperCase()}`;
 // The value goes and comes in base64, so that the keychain gives back exactly what it got, and never in the arguments, which others can see.
 const read = (n) => { try { return Buffer.from(execFileSync("security", ["find-generic-password", "-a", ACCOUNT, "-s", item(n), "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(), "base64").toString("utf8"); } catch { return null; } };
 const keep = (n, value, replace = false) => { execFileSync("security", ["-i"], { input: `add-generic-password -a ${ACCOUNT} -s ${item(n)}${replace ? " -U" : ""} -w "${Buffer.from(value).toString("base64")}"\n`, stdio: ["pipe", "ignore", "ignore"] }); if (read(n) !== value) fail(`${item(n)}: the keychain did not keep it`); };
@@ -36,4 +37,10 @@ if (what === "crear") {
 } else if (what === "firma") { toProgram(read("sign") ?? fail("missing: crear")); }
 else if (what === "revisar") { console.log(`complete. kid: ${(await written()).sign.kid}`); }
 else if (what === "secreto") { toProgram(JSON.stringify(await written())); }
-else fail("crear | guardar resend|google|apple | firma | revisar | secreto");
+else if (what === "poner") {
+  const text = JSON.stringify(await written()), said = (args, input) => { try { return execFileSync("npx", ["wrangler", "secret", ...args], { encoding: "utf8", input, stdio: ["pipe", "pipe", "ignore"] }); } catch { return null; } };
+  // Each one is asked afterwards for the names that it has, never the values. One that fails does not hide the others, and the same command can be repeated.
+  const without = WORKERS.filter((w) => said(["put", "ACCOUNTS_KEYS", "--name", w], text) === null || !/"ACCOUNTS_KEYS"/.test(said(["list", "--name", w], "") ?? "")); for (const w of WORKERS) console.log(`${without.includes(w) ? "NO" : "ok"}  ${w}`);
+  if (without.length) fail("it is missing in some: repeat the same command");
+}
+else fail("crear | guardar resend|google|apple | firma | revisar | poner | secreto");

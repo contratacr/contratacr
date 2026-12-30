@@ -25,7 +25,7 @@ const bundle = bundler({
   "@/lib/notifications/avisar": "export const avisar=async(_db,n)=>{globalThis.__notices.push([n.user_id,n.data.no_se_guardo,n.data.link]);return{error:null};};export const empujarGuardado=async()=>{};",
   "@/lib/files": "export const fileBucket=()=>({upload:async(path)=>{globalThis.__files.push(path);return{error:null};},createSignedUrl:async()=>({data:null})});",
   "@/lib/moderation/files": "export const scanUpload=async()=>{},quarantinedPaths=async()=>new Set();", "@/lib/moderation/admin": "export const getSupportAdmin=async()=>null;",
-  "@/lib/directory/reserva-primero": "", "@/lib/directory/d1": "export const renewDirectoryPlace=async()=>{},directoryDatabase=async()=>null;",
+  "@/lib/directory/reserva-primero": "", "@/lib/directory/resena-sin-cuenta": "", "@/lib/directory/d1": "export const renewDirectoryPlace=async()=>{},directoryDatabase=async()=>null;",
 });
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as after from './src/lib/contact/after';export {forgetPerson} from './src/lib/contact/door';export * as contact from './src/app/api/contact/route';export * as support from './src/app/api/support/route';export * as files from './src/app/api/support/adjuntos/route';`;
 let app = await bundle(SOURCE);

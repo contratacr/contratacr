@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sealedFirst } from "@/lib/contact/parts";
 import { quarantinedPaths } from "@/lib/moderation/files";
 import { switchesOf } from "./mirror";
 
@@ -58,7 +59,9 @@ export async function mayReadSupportFile(db: Db, reader: SupportReader, raw: unk
   if (!file) return false;
   if ("guestOf" in reader && reader.guestOf.toLowerCase() !== file.owner.toLowerCase()) return false;
   const [ticket] = rowsOf<{ user_id: string | null; topic: string | null }>(await db.from("support_tickets").select("user_id, topic").eq("id", file.owner).limit(1));
-  if (!ticket) return false;
+  // A case that was opened while Supabase was failing waits in the encrypted base (docs/infra/soporte-primero-d1.md), which this Worker does not have. Who uploaded the
+  // file is in its path, written by the route that checked whose the case is: that person sees it, and nobody else until the case arrives.
+  if (!ticket) return "person" in reader && sealedFirst("support") && file.uploader === reader.person && archivoLibre(db, SUPPORT_BUCKET, file.path);
   const messages = rowsOf<{ sender_role: string }>(
     await db.from("support_ticket_messages").select("sender_role").eq("ticket_id", file.owner).contains("attachments", JSON.stringify([{ path: file.path }])).limit(5));
   const sent = messages.length > 0;

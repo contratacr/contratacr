@@ -13,7 +13,7 @@ Casi todo lo que se puede copiar o guardar primero en Cloudflare está construid
 | 1 | Aplicar en test el SQL y las tablas de D1 que falten, encender lo construido y medirlo (`encender-d1-en-test.md`) | no | S |
 | 2 | Archivos a R2: escribir en los dos lados, copiar, comparar, leer de R2 (`archivos-r2.md`, sección 4) | no | S |
 | 3 | Lo mismo en producción, por partes y de noche (`produccion-por-partes.md`: seis partes, la primera ensayada) | no | S |
-| 4 | Lugar para teléfonos, correos y demás datos de contacto. Sin eso no se mudan publicar, cotizaciones, soporte, reclamos, reservas ni correo. Decidido; construido y apagado, solo para test: solicitudes, empleos, promociones, perfil y ficha profesional (931 y 932), y el contacto del cliente en las cotizaciones (953). Las reservas y soporte tienen su camino cifrado, apagado (`reservas-primero-d1.md`, `soporte-primero-d1.md`). Faltan las reseñas sin cuenta (`datos-de-contacto.md`) | no | M |
+| 4 | Lugar para teléfonos, correos y demás datos de contacto. Sin eso no se mudan publicar, cotizaciones, soporte, reclamos, reservas ni correo. Decidido; construido y apagado, solo para test: solicitudes, empleos, promociones, perfil y ficha profesional (931 y 932), y el contacto del cliente en las cotizaciones (953). Las reservas y soporte tienen su camino cifrado, apagado (`reservas-primero-d1.md`, `soporte-primero-d1.md`), y las reseñas sin cuenta también (`resenas-sin-cuenta-primero-d1.md`) | no | M |
 | 5 | Cuentas: **conectadas en el código y apagadas**; falta encender en test y probar cada forma de entrar (`cuentas-d1.md`, sección 12) | en parte: pasos en sus paneles | L |
 | 6 | Pro a otro Postgres. La pieza de conexión se puede hacer antes | **sí, decisión 2** | M |
 | 7 | Lo que hoy decide la base: panel del equipo, permisos, consentimientos, y los avisos y correos que nacen en SQL | no; va con 4 y 5 | M |
@@ -27,7 +27,7 @@ Del 1 al 3 se puede avanzar ya. También la conexión de Pro contra un Postgres 
 
 1. **Dónde viven los datos de contacto.** Decidido el 2026-12-27: una base aparte en Cloudflare, en clave (`datos-de-contacto.md`).
 2. **Dónde vive Pro.** Recomendación: otro Postgres, gratis mientras no se abra al público (`pro-a-cloudflare.md`, sección 5). Hay que abrir la cuenta.
-3. **Pasos en sus paneles, para las cuentas:** confirmar correo, llave de firma, y la dirección de regreso en Google y Apple (`cuentas-d1.md`, sección 12).
+3. **Pasos en sus paneles, para las cuentas:** cinco ratos cortos, escritos uno por uno (`cuentas-d1.md`, sección 12, "Los pasos del dueño").
 4. **La noche y las horas de mantenimiento.** Lo local tarda minutos; lo alojado no se ha medido.
 
 **No se hace esa noche si** falta algo de la sección 5: permisos entre cuentas, respaldo restaurado, 0 diferencias y cada forma de entrar probada en un teléfono.
@@ -323,7 +323,7 @@ Leído en el código. "Contacto": la fila lleva teléfono, correo o datos de otr
 | Cuentas | entrar, registrarse, perfil, ficha profesional, identidad, eliminar la cuenta | contacto, permiso, archivos |
 | Solicitudes, empleos y promociones | crear, volver a publicar, eliminar; editar empleos y promociones | contacto |
 | Seguimientos | contestar "¿lo contrató?", pasar lo anónimo a la cuenta | SQL: cierra también otros contactos |
-| Reseñas | sin cuenta; sus fotos | contacto, archivos |
+| Reseñas | sus fotos. Listo y apagado: sin cuenta (`resenas-sin-cuenta-primero-d1.md`) | archivos |
 | Mensajes | con `MENSAJES_DO_WRITE`, ninguno común; el reporte de un bloqueo | contacto |
 | Soporte y cotizaciones | crear una cotización o cambiarla; abrir un caso con archivos, y lo que escribe el equipo. Listo y apagado: abrir un caso y escribir en él (`soporte-primero-d1.md`) | contacto, archivos |
 | Directorio | mensajes a un negocio, reclamos con código y de una marca, lista de espera. Listos y apagados: su contacto, crear uno, los reclamos que revisa el equipo (`negocio-primero-d1.md`) y reservar una mesa (`reservas-primero-d1.md`) | contacto, permiso |

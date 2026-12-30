@@ -149,6 +149,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/lugar\/\[slug\]\/(?:reclamo|contacto|resenas)$/, owner: "pro-dir-claims-reviews.spec.ts" },
   { match: /^\/api\/reclamos\/\[id\]\/(?:codigo|verificar|buzon-prueba)$/, owner: "pro-dir-claims-reviews.spec.ts" },
   { match: /^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests|dir-listing-financing|dir-listing-metrics)$/, owner: "pro-dir-listings.spec.ts" },
+  { match: /^\/api\/negocio\/anuncios$/, owner: "pro-dir-listings.spec.ts" },
   { match: /^\/api\/anuncios\/(?:\[code\]\/(?:solicitud|vista|guardar)|foto\/\[id\]|guardados)$/, owner: "pro-dir-listings.spec.ts" },
   { match: /^\/api\/pro\/menu$/, owner: "pro-dir-menu.spec.ts" },
   { match: /^\/api\/pro\/assistant$/, owner: "pro-assistant-unit.spec.ts" },

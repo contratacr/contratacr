@@ -25,7 +25,7 @@ Fecha: 2026-12-24. Séptimo grupo del paso 2 de `salida-de-supabase.md`. **Apaga
 - Si queda campo al reservar, los topes y los permisos: deciden una escritura.
 - Un empleado que entra por Pro: su papel lo comprueba la función SQL.
 - A quién avisar en tiempo real, y a qué negocio pertenece la conversación de un aviso.
-- `dir_place_contacts`: el sitio la escribe y nadie la lee.
+- `dir_place_contacts`: no se copia. Solo decide si se puede reseñar sin cuenta (`resenas-sin-cuenta-primero-d1.md`).
 
 **Cuándo se ve un cambio.** Cada escritura espera a la copia, porque la otra persona recibe el aviso en ese momento y va a mirar.
 

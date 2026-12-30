@@ -1,9 +1,9 @@
 // Rehearsal of the night of the change (docs/infra/salida-de-supabase.md, section 9), only on this computer:
-//   node scripts/cambio/ensayo.mjs [--from=supabase_db_contratacr-local] [--extra=20000] [--detail] [--break=copia|buscador|cuentas|archivos]
+//   node scripts/cambio/ensayo.mjs [--from=supabase_db_contratacr-local] [--extra=20000] [--applied=936,…] [--detail] [--break=copia|buscador|cuentas|archivos]
 // It stops by itself at the first thing that is not as it must be, and says in which step. `--break`: something wrong on purpose, to see it stop.
 // The local stack is only read, once, with pg_dump. Its files are copied once, without writing in them. Everything else is made for this run and deleted at the end: a Postgres, a PostgREST and a
 // storage in Docker (names `cambio-ensayo-*`, ports 55994 to 55996) and a local D1 and R2 (workerd). It takes no address, no key and no env file: it cannot reach a hosted database. It prints quantities and names of
-// tables, never a row. `--extra`: rows that are added to the events, half before the first copy and half after it, so that the speed means something.
+// tables, never a row. `--applied`: SQL that somebody ran by hand in the local stack, which has it without noting it. `--extra`: rows that are added to the events, half before the first copy and half after it, so that the speed means something.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { createHmac } from "node:crypto";
@@ -63,7 +63,7 @@ async function run() {
     assert.deepEqual(off, [], "the restored backup is not the same"); return `${original.size} tablas, ${[...original.values()].reduce((x, y) => x + y, 0)} filas, 0 diferencias`;
   });
   await step("Aplicar el SQL que le falta a la base", async () => {
-    const has = new Set(rows("select version from supabase_migrations.schema_migrations").map((r) => r.version)), dir = `${root}/supabase/migrations/`, left = readdirSync(dir).filter((f) => f.endsWith(".sql") && !has.has(f.split("_")[0]) && Number(f.split("_")[0]) >= 800).sort();
+    const has = new Set([...rows("select version from supabase_migrations.schema_migrations").map((r) => r.version), ...arg("applied", "").split(",")]), dir = `${root}/supabase/migrations/`, left = readdirSync(dir).filter((f) => f.endsWith(".sql") && !has.has(f.split("_")[0]) && Number(f.split("_")[0]) >= 800).sort();
     for (const f of left) try { psql(DB, readFileSync(dir + f, "utf8"), "postgres"); } catch (e) { throw new Error(`${f}: ${String(e.stderr ?? e.message).slice(0, 300)}`); }
     sql("alter role authenticator with login password 'ensayo'"); return `${left.length} archivos${left.length ? `: ${left.map((f) => f.split("_")[0]).join(", ")}` : ""}`;
   });
@@ -91,7 +91,7 @@ async function run() {
   const rpc = code.supabaseRpc({ NEXT_PUBLIC_SUPABASE_URL: REST, SUPABASE_SERVICE_ROLE_KEY: key }, doFetch);
   await until(async () => (await fetch(`${REST}/provincias?limit=1`, { headers: { authorization: `Bearer ${key}` } })).ok);
 
-  mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "x", modules: true, script: "export default{fetch(){return new Response()}}", compatibilityDate: "2026-07-29", d1Databases: { DATOS: "ensayo-datos", DIRECTORIO: "ensayo-directorio" }, r2Buckets: { ARCHIVOS: "ensayo-archivos" } }] }));
+  mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "x", modules: true, script: "export default{fetch(){return new Response()}}", compatibilityDate: "2026-07-29", d1Databases: { DATOS: "ensayo-datos", DIRECTORIO: "ensayo-directorio" }, r2Buckets: { ARCHIVOS: "ensayo-archivos", FOTOS: "ensayo-fotos" } }] }));
   const db = await mf.getD1Database("DATOS"), dir = await mf.getD1Database("DIRECTORIO"), ask = async (q, ...v) => (await db.prepare(q).bind(...v).all()).results;
   await step("Crear las tablas en D1", async () => {
     let n = 0; for (const [d, name] of [[db, "datos"], [dir, "directorio"]]) for (const f of readdirSync(`${root}/cloudflare/d1/${name}/migrations`).sort()) { n++; try { await d.batch(statements(readFileSync(`${root}/cloudflare/d1/${name}/migrations/${f}`, "utf8")).map((x) => d.prepare(x))); } catch (e) { throw new Error(`${name}/${f}: ${e.message}`); } } return `${n} archivos`;
@@ -113,9 +113,9 @@ async function run() {
 
   // ── The night ──
   const r2 = await mf.getR2Bucket("ARCHIVOS"), local = breakable(r2);
-  let site; await step("Preparar el sitio con el código de hoy", async () => { site = await openSite({ root, rest: 55995, storage: 55996, port: 55994, secret: SECRET, datos: db, directorio: dir, archivos: local.r2 }); closing.push(site.close); return "rutas y lecturas de verdad, sin servidor"; });
+  let site; await step("Preparar el sitio con el código de hoy", async () => { site = await openSite({ root, rest: 55995, storage: 55996, port: 55994, secret: SECRET, datos: db, directorio: dir, archivos: local.r2, fotos: await mf.getR2Bucket("FOTOS") }); closing.push(site.close); return "rutas y lecturas de verdad, sin servidor"; });
   // Days before too, once each upload is already written in both; here because the copier goes through the door of the site.
-  const files = openFiles({ site, rows, sql, r2, local });
+  const files = openFiles({ site, rows, sql, r2, local, voices: await mf.getR2Bucket("FOTOS") });
   await step("Días antes: escribir los archivos en los dos lados, copiarlos y comparar", files.copy);
   await step("Archivos con errores puestos a propósito: se encuentran y se corrigen", files.wrong);
   const gate = (flag, cookie, pathname = "/es/empleos") => site.libs.mantenimiento.decideMaintenance({ flag, secret: "paso-del-ensayo", pathname, cookie, query: null });
@@ -212,7 +212,7 @@ async function run() {
 /** The hosted projects are never rehearsed on. Production has its own mark, and with it this only says what is done by hand: the rehearsal has no way to reach it. */
 function refuse() {
   const PRODUCTION = "kskueodxaksxvjrysouw", said = process.argv.slice(2).join(" "), env = [process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_URL, process.env.DATABASE_URL].filter(Boolean).join(" ");
-  const known = /^--(from=.*|extra=\d+|detail|break=\w+|production)$/, odd = process.argv.slice(2).filter((a) => !known.test(a)); if (odd.length) throw new Error(`I do not know ${odd.join(" ").replace(/=.*/, "=…")}`);
+  const known = /^--(from=.*|extra=\d+|detail|applied=[\d,]+|break=\w+|production)$/, odd = process.argv.slice(2).filter((a) => !known.test(a)); if (odd.length) throw new Error(`I do not know ${odd.join(" ").replace(/=.*/, "=…")}`);
   if (said.includes(PRODUCTION) || env.includes(PRODUCTION) || /supabase\.(co|com)/.test(said)) throw new Error("This rehearsal does not run against production nor any hosted database.");
   if (process.argv.includes("--production")) throw new Error("With --production nothing runs yet: that night is by hand, step by step (docs/infra/salida-de-supabase.md, section 9).");
   for (const k of Object.keys(process.env)) if (/SUPABASE|CLOUDFLARE|DATABASE_URL|_D1_|BREVO|RESEND|FIREBASE|^META_|^PRO_|^DIR_/.test(k)) delete process.env[k];

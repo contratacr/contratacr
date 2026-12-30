@@ -6,6 +6,7 @@ import {isSessionCookie} from '@/lib/session/cookie';
 import {readProPermission,type ProPermission} from './permission-answer';
 import {homeOf} from './core/place-today';
 import {coreOn} from './core/switch';
+import {proName} from './moved';
 import {PRO_WS_COOKIE,PRO_WS_HEADERS,proKnownSignature,workspaceOwner,type TeamAnswer} from './workspace-gate';
 
 // Everything a request to /api/pro asks about who makes it, in one question (docs/infra/pro-permiso-una-pregunta.md, section 9; migration 927). Off by default.
@@ -19,7 +20,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const plain=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 
 export async function askProGate(request:NextRequest,adminsOnly:boolean):Promise<GateFacts|'lost'|null>{
- const path=request.nextUrl.pathname;
+ const path=proName(request.nextUrl.pathname);
  if(!proGateOn()||!path.startsWith('/api/pro/')||!request.cookies.getAll().some(c=>isSessionCookie(c.name)))return null;
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!anon||!service)return null;

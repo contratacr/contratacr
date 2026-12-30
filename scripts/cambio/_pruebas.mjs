@@ -7,7 +7,9 @@ export const stable = (v) => (Array.isArray(v) ? `[${v.map(stable)}]` : v && typ
 export function where(a, b, path = "") {
   if (stable(a) === stable(b)) return null;
   if (a && b && typeof a === "object" && typeof b === "object") for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = where(a[k], b[k], `${path}.${Array.isArray(a) ? "*" : k}`); if (d) return d; }
-  return path || ".";
+  // Two moments are told as they are; anything else only by its place: it may be of somebody.
+  const moment = (x) => x === null || (typeof x === "string" && /^\d{4}-\d\d-\d\d[T ][\d:.+Z-]*$/.test(x));
+  return (path || ".") + (moment(a) && moment(b) ? ` [${a} / ${b}]` : "");
 }
 const twice = async (f) => { const first = await f(); return first ? f() : null; }; // a minute that ends between the two questions is not a difference
 
@@ -78,7 +80,7 @@ export async function readPages({ site, rows, rpc, areas }) {
 /** What each account reads of its own and of others, with the copies off and on: the same answer. `copied`: the columns of a request that go to D1; the others (contact, budget, identity) are left out on purpose. `set(on)`: switches them. */
 export async function readAsEveryone({ site, rows, set, copied }) {
   const wrong = new Map(), all = people(rows), n = { off: 0, on: 0, reads: 0 }, answered = new Set(), some = (q) => rows(q).map((r) => r.id), slugs = some("select slug id from public.dir_places where status='published' order by claim_status,slug limit 3");
-  const pros = some("select id from public.professionals order by id limit 3"), places = some("select distinct place_id id from public.dir_place_managers where status='active' order by 1 limit 3"), own = ["/api/saved?tipo=items", "/api/saved?tipo=profesionales", "/api/listas", "/api/notifications", "/api/notifications?vista=total", "/api/client/connections", "/api/quotes", "/api/support", "/api/projects?role=client",
+  const pros = some("select id from public.professionals order by id limit 3"), places = some("select distinct place_id id from public.dir_place_managers where status='active' order by 1 limit 3"), own = ["/api/saved?tipo=items", "/api/saved?tipo=profesionales", "/api/listas", "/api/notifications?limite=100", "/api/notifications?vista=total", "/api/client/connections", "/api/quotes", "/api/support", "/api/projects?role=client",
     "/api/projects?role=professional", "/api/projects/recibidas", "/api/jobs/posts?mine=1", "/api/jobs/applications", "/api/reviews?mine=1", "/api/dashboard/activity?days=30", "/api/negocio", "/api/mis-mensajes", "/api/mis-reservas", "/api/direct-chat", "/api/direct-chat?conteo=1", "/api/offers?mine=1", "/api/me/professional", "/api/me/profile", "/api/anuncios/guardados"];
   // With the ids of others: whoever may not see them must be told the same with the copies.
   const others = [...some("select id from public.quotes where deleted_at is null order by id limit 4").map((id) => `/api/quotes?id=${id}`), ...some("select id from public.support_tickets order by id limit 4").map((id) => `/api/support?id=${id}`), ...some("select id from public.direct_conversations order by id").map((id) => `/api/direct-chat?id=${id}`),

@@ -12,7 +12,7 @@ const logs = []; for (const k of ["error", "warn", "log"]) console[k] = (...a) =
 const ANA = uid(1), MAIL = "ana@correo.cr", s = { pg: null, asked: [], down: false, next: [] }, q = async (text, v) => (await s.pg.query(text, v)).rows;
 const app = await bundler({
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{CONTACTO_D1:globalThis.__sealed,CONTACT_KEYS:globalThis.__keys},ctx:{waitUntil(){}}});",
-  "@/lib/data-d1": "export const areaWasFirst=()=>false,refreshAreas=async(...a)=>{globalThis.__refreshed.push(a);},queryArea=async()=>null,readArea=(_a,db)=>db;", "@/lib/directory/reserva-primero": "", "@/lib/support/soporte-primero": "", "@/lib/directory/d1": "", "@/lib/notifications/no-se-guardo": "export const avisarNoSeGuardo=async()=>{throw new Error(\"an e-mail has no bell\")};",
+  "@/lib/data-d1": "export const areaWasFirst=()=>false,refreshAreas=async(...a)=>{globalThis.__refreshed.push(a);},queryArea=async()=>null,readArea=(_a,db)=>db;", "@/lib/directory/reserva-primero": "", "@/lib/directory/resena-sin-cuenta": "", "@/lib/support/soporte-primero": "", "@/lib/directory/d1": "", "@/lib/notifications/no-se-guardo": "export const avisarNoSeGuardo=async()=>{throw new Error(\"an e-mail has no bell\")};",
   "@/lib/privacy/marketing-consent": "export const hasMarketingConsent=async()=>true;", "@/lib/verification/documents": "export const hasVerificationDocuments=async()=>false;", "./revalidate-campaign": "export const queuedCampaignEligible=async()=>true,queuedActivityEligible=async()=>true;",
 })(`export {sendBrevoEmail} from './src/lib/email/send';export {drainAll} from './src/lib/contact/after';export {forgetKeptMail} from './src/lib/contact/first';`);
 

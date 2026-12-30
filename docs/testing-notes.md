@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Reseñar sin cuenta, primero en Cloudflare (2026-12-30)
+
+Apagado: nada cambia hasta encender `GUEST_REVIEWS_D1_WRITE` (`docs/infra/resenas-sin-cuenta-primero-d1.md`).
+
+- [ ] Sin sesión, tocar "Llamar" o "WhatsApp" en un negocio y reseñarlo: aparece una vez, y al negocio le llega un aviso.
+- [ ] Sin haberlo contactado: pide confirmar el correo, Google o Apple, como siempre.
+- [ ] Reseñar otra vez el mismo negocio desde el mismo aparato: no se crea otra.
+- [ ] Con sesión, reseñar sigue igual.
+
 ## Correos cuando Supabase no contesta (2026-12-30)
 
 Apagado: nada cambia hasta encender `MAIL_D1_WRITE` (`docs/infra/correo-do.md`, sección 8).
@@ -21,7 +30,7 @@ Apagado: nada cambia hasta encender `SUPPORT_D1_WRITE` (`docs/infra/soporte-prim
 - [ ] Escribir varios mensajes seguidos, uno con foto y otro con PDF: salen en orden y una vez, y el equipo los ve igual.
 - [ ] Marcar "Se resolvió" y volver a escribir: el caso vuelve a "En proceso".
 - [ ] Con otra cuenta, ese caso no se ve ni se contesta.
-- [ ] Abrir un caso con archivos y reseñar sin cuenta siguen igual.
+- [ ] Abrir un caso con archivos sigue igual.
 
 ## Reservar una mesa, primero en Cloudflare (2026-12-30)
 
@@ -672,6 +681,7 @@ Sin el SQL 940 todo sigue como antes y la opción no aparece.
 ## 27 dic: archivos desde R2 en test (`docs/infra/archivos-r2.md`, sección 4)
 
 - [ ] Con `FILES_R2_READ` en `todos`: abrir una foto, un PDF y una nota de voz en Mensajes y Soporte, en web y en el app. Se ven igual que antes.
+- [ ] Lo mismo con un caso de soporte recién abierto: quien lo abrió ve su adjunto; con otra cuenta, la misma dirección no abre.
 - [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta y sin cuenta: no abre.
 - [ ] Borrar un mensaje con foto: la dirección deja de abrir.
 - [ ] Un CV, un documento de reclamo y un archivo de un trabajo de Pro: abren para quien corresponde y no para otra cuenta.
@@ -7059,6 +7069,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña. Si la cuenta es de antes del cambio o ya tenía ficha, empleos u otra cosa, conserva los datos; si no, no queda ni el nombre ni el teléfono de quien la empezó, y los pide otra vez (cliente, profesional y la ventana de registro). En el mismo navegador, no los pide.
 - [ ] Registrar el mismo correo sin confirmar desde un segundo navegador: llega el código, y los datos del primer registro no cambian.
 - [ ] Agregar Google o Apple a la cuenta: aparece al volver, sin cerrar la sesión.
+- [ ] Entrar con la contraseña de siempre, sin haberla cambiado: sirve igual antes, durante y después.
+- [ ] Olvidó la contraseña: el enlace del correo sirve una vez, y los demás aparatos tienen que entrar de nuevo.
 
 ## Cotización por enlace, sin cuenta ni correo (2026-12-28; SQL 950, `src/lib/quote-answers.ts`)
 
@@ -7294,3 +7306,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Después de una corrida, en test no queda ninguna cuenta `uso-real-…`, y la búsqueda de profesionales no muestra "Disposable Regression".
 - [ ] En producción, la mañana siguiente a cada noche: la tabla de `encender-en-produccion-por-noches.md`, sección 4.
 - [ ] Noche 1, en un teléfono: categorías de la portada; un negocio con reseñas y sus órdenes; votar y quitar el voto; con otra cuenta, ese voto no sale como propio.
+
+### Inventario de vehículos e inmuebles en su dirección nueva (2026-12-30)
+
+- [ ] Mi negocio, Inventario: la lista abre; crear un borrador, cambiarlo, publicarlo y marcarlo como vendido.
+- [ ] Con una pantalla abierta desde antes de publicar esta versión, guardar un cambio sigue funcionando.
+- [ ] Con una cuenta que no es del equipo, mientras Mi negocio esté cerrado: `/api/negocio/anuncios?vertical=vehiculos` contesta 404.

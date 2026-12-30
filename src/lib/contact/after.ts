@@ -7,6 +7,7 @@ import type {Part} from './parts';
 // loads it, and no page or route carries the notices and e-mails of the others.
 const AFTER:Partial<Record<Part,()=>Promise<After>>>={
  reservations:()=>import('@/lib/directory/reserva-primero').then(m=>({arrived:m.reservationArrived,tell:m.tellVisitor,stays:m.staysUntil})),
+ guests:()=>import('@/lib/directory/resena-sin-cuenta').then(m=>({arrived:m.guestArrived,stays:m.guestStays})),
  support:()=>import('@/lib/support/soporte-primero').then(m=>({arrived:m.caseArrived,tell:m.tellGuest})),
  // Registered: it goes out now, and if not, with its queue (email-drain). Whoever gives it to one only is still the database.
  mail:async()=>({arrived:async(_admin,_w,id)=>{if(id)await(await import('@/lib/email/outbox')).processEmailDelivery(String(id));return true;}}),

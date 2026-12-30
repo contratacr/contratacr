@@ -2,10 +2,10 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1725,
-    "controls": 7216,
+    "files": 1726,
+    "controls": 7217,
     "pages": 165,
-    "handlers": 511,
+    "handlers": 512,
     "components": 952,
     "hooks": 40,
     "specs": 811
@@ -11053,6 +11053,25 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/api/negocio/anuncios/route.ts",
+      "kind": "API / handler",
+      "group": "Otros: clasificación manual pendiente",
+      "route": "/api/negocio/anuncios",
+      "exports": [
+        "GET",
+        "POST"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/api/negocio/buscar/route.ts",
       "kind": "API / handler",
       "group": "Búsqueda y profesionales",
@@ -13452,14 +13471,8 @@
       "kind": "API / handler",
       "group": "Otros: clasificación manual pendiente",
       "route": "/api/pro/dir-listings",
-      "exports": [
-        "GET",
-        "POST"
-      ],
-      "methods": [
-        "GET",
-        "POST"
-      ],
+      "exports": [],
+      "methods": [],
       "controls": [],
       "testIds": [],
       "relatedSpecs": [],
@@ -34436,7 +34449,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 144,
+          "line": 147,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{closeOwn}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 159,
           "tag": "ReviewSortControl",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{changeSort}",
@@ -34444,7 +34465,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 168,
           "tag": "ReviewReactions",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{next=>setReactions(prev=>prev&&{...prev,[r.id]:next})}",
@@ -98651,23 +98672,23 @@
       "file": "tests/e2e/app-surface-ownership.spec.ts",
       "cases": [
         {
-          "line": 477,
+          "line": 478,
           "title": "\"every page route is owned by an active or explicitly parked regression surface\""
         },
         {
-          "line": 484,
+          "line": 485,
           "title": "\"every route handler has a regression owner\""
         },
         {
-          "line": 491,
+          "line": 492,
           "title": "\"the default web suite only excludes temporary drafts, parked chat, the app-only shell and the local Pro suite\""
         },
         {
-          "line": 511,
+          "line": 512,
           "title": "\"the CI ownership script and this contract share the same rules\""
         },
         {
-          "line": 524,
+          "line": 525,
           "title": "\"GitHub result verification rejects retries and skips\""
         }
       ]

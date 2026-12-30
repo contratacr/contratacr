@@ -10,6 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { migration, read } from "./_d1-primero.mjs";
 import { network, pgliteRest, proBundle, serve, uid } from "./_pro-permiso.mjs";
 
+const { MOVED_PREFIXES, proName } = await import("../../src/lib/pro/moved.ts"), { PRO_API_PREFIXES } = await import("../../src/lib/pro/enabled.ts");
 console.error = console.warn = () => {};
 const totp = [{ factor_type: "totp", status: "verified" }], GATE = "POST rest:rpc/pro_request_gate", TEAM = "POST rest:rpc/pro_team_route_authorize", STEP = "POST rest:rpc/session_mfa_satisfied";
 // who: [role, is_disabled, grant, suspended, session]
@@ -81,6 +82,14 @@ test("who gets in, said once: owner, member with and without permission, removed
   assert.equal(await st("closed"), 403); assert.equal(await st("closedMember"), 403); assert.equal(await st("suspended"), 403); assert.equal(await st("member", "closed"), 403); assert.equal(await st("stranger"), 403); assert.equal(await st("sessionClosed"), 401);
   for (const who of ["owner", "member", "stranger", "adminClosed", "adminNoStep"]) assert.notEqual((await ask(who, { mode: "admins", ws: who === "member" ? "owner" : undefined })).said.status ?? "in", "in", `only the team of the site · ${who}`);
   assert.equal((await ask("siteAdmin", { mode: "admins" })).said.admin, true);
+});
+
+test("a route of Pro at an address of the main Worker is judged as the one it was, with the switch on and off", async () => {
+  const WAS = "/api/pro/dir-listings"; let same = 0, closed = 0; assert.deepEqual(MOVED_PREFIXES.map(proName), [WAS]); for (const path of MOVED_PREFIXES) { assert.ok(PRO_API_PREFIXES.includes(path)); assert.equal(proName(`${path}/`), WAS); } assert.equal(proName("/api/negocio/menu"), "/api/negocio/menu"); assert.equal(PRO_API_PREFIXES.length, 1 + MOVED_PREFIXES.length);
+  for (const turn of [on, off]) { await turn(); for (const mode of ["all", "admins"]) for (const method of ["GET", "POST"]) for (const ws of [null, "owner", "closed"]) for (const who of ["owner", "member", "viewer", "removed", "stranger", "siteAdmin", "adminNoStep", "stepMissing", null]) for (const headers of [{}, { "x-pro-workspace-owner": ID.owner, "x-pro-workspace-role": "admin" }]) {
+    const o = { mode, method, ws, headers, gate: "proActor" }, was = await ask(who, { ...o, path: WAS }), now = await ask(who, { ...o, path: MOVED_PREFIXES[0] }); assert.deepEqual(now, was, JSON.stringify([who, o])); same++; if (mode === "admins" && now.said.status === 404) closed++;
+  } }
+  assert.ok(same > 200 && closed > 100, `${same} ${closed}`); await on(); await ask("member", { ws: "owner", path: MOVED_PREFIXES[0] }); assert.equal((await pg.query("select path from notes order by n desc limit 1")).rows[0].path, WAS, "the activity of the team keeps the name it had");
 });
 
 test("each request asks again: a member removed, an account disabled or a grant ended count in the next one", async () => {

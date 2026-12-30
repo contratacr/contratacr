@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {LISTING_CURRENCIES,LISTING_STATUSES,MODERATION_STATUSES,PROPERTY_AMENITIES,PROPERTY_TYPES} from './listing-schemas';
 
 // LOCAL PRO ONLY (multivertical V2/R2). Contract between the Pro inventory UI (src/components/pro/listing-inventory.tsx)
-// and the draft route /api/pro/dir-listings (scratchpad). SQL (directory-listings-local.sql): owner reader
+// and the draft route /api/negocio/anuncios (inventory-route.ts). SQL (directory-listings-local.sql): owner reader
 // `dir_listing_owner_list(p_actor,p_vertical,p_filter,p_cursor,p_limit)`, `dir_listing_assign_agent`,
 // `dir_listing_media_mutate` (V3 photos) and `dir_listing_financing_set` (declared financing per dealer place).
 // Private fields (plate, VIN, plano, folio, exact coordinates) are returned only to the seller of each listing

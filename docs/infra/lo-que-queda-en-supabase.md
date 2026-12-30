@@ -195,7 +195,7 @@ Lo que más se escribe:
 | Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos`. El contacto nuevo, primero en D1 con `FOLLOWUPS_D1_WRITE`; contestar, en Supabase |
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
 | Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí. Primero en D1: propuestas, cerrar y corregir con `REQUESTS_D1_WRITE`; postularse, cerrar y pausar con `JOBS_D1_WRITE`. Publicar, en Supabase |
-| Reseñas, votos y reacciones, de profesionales y de negocios | `reviews`, `dir_review_submit`, `review_helpful_vote`, `review_react` | Sí, `resenas` y `votos`. Primero en D1 con `REVIEW_VOTES_D1_WRITE` y `scope`; sin cuenta y las respuestas del dueño, en Supabase |
+| Reseñas, votos y reacciones, de profesionales y de negocios | `reviews`, `dir_review_submit`, `review_helpful_vote`, `review_react` | Sí, `resenas` y `votos`. Primero en D1 con `REVIEW_VOTES_D1_WRITE` y `scope`; sin cuenta, por la cola cifrada (`resenas-sin-cuenta-primero-d1.md`, apagado) |
 | Soporte y cotizaciones | sus tablas | Sí, `soporte` y `cotizaciones`. Abrir un caso y escribir en él pasan primero por la cola cifrada (`soporte-primero-d1.md`, apagado); las filas siguen en Supabase |
 | Reportes y currículums | sus tablas | No |
 | Teléfono con la aplicación, en cada arranque | `register_user_push_token` | No: el código del teléfono se queda allá. Con `PHONE_SEEN_D1`, una vez al día (`push-directo.md`, sección 8) |
