@@ -232,7 +232,7 @@ Lo hecho está apagado; lo demás falta:
 
 1. **Flujo de despliegue:** escrito, sin correr nunca. Con `PRO_NEGOCIO_DO=1` o `pase`, en su propia variable del entorno de GitHub o dentro de `D1_SWITCHES` (test ya tiene sus 100 variables), `cloudflare-compatibility.yml` publica este Worker antes que los otros y `scripts/cloudflare/business-binding.mjs` pone el enlace y el interruptor en los tres. Si este Worker falla, **no sale ninguno** (los demás objetos sí dejan seguir): un sitio sin el enlace leería las filas viejas. Sin la variable no cambia nada (`tests/ci/negocio-en-el-flujo.test.mjs`).
 2. **`src/middleware.ts`:** hecho. Encendido, mira primero dónde está el negocio (`place-gate.ts`). A uno pasado le cierra las rutas de `waits` y pregunta su rol a `team.authorize` (`gate-today.ts`); si el objeto no responde, 503. Con un negocio ajeno elegido no usa la pregunta única (`request-gate.ts`): su rol está en el objeto. Las páginas de Pro (`server-access.ts`, `page-workspace.ts`) preguntan `team.workspace`.
-3. **Índice en D1:** hecho (sección 9). Falta aplicar 0074, 0075 y 0076 en cada base. Sin sus tablas nada se cae: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía.
+3. **Índice en D1:** hecho (sección 9). Falta aplicar 0074, 0075 y 0079 en cada base. Sin sus tablas nada se cae: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía.
 4. **Eliminar cuenta:** hecho (`src/lib/account-deletion/negocio.ts`). Borra su negocio con sus archivos y llama `accountDeleted` en cada uno donde trabaja o trabajó, o que le dio o recibió algo, según el índice. Si el índice o un negocio no contesta, la eliminación se detiene y se intenta de nuevo. Encendido necesita la 0074, la 0075 y la 0076: si no se sabe dónde está un negocio, se detiene igual. Uno en camino espera a que termine.
 5. **Pruebas en el flujo:** puestas (sección 3).
 6. **Rutas** (sección 7; hechas las de clientes, agenda, trabajos con sus pantallas, solicitudes, cotizaciones, cobros y equipo): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
@@ -396,7 +396,7 @@ Dos `go` a la vez: el segundo recibe `already`. `go` rechaza (`still_written_out
 
 **Ensayo con la cuenta demo, en test:**
 
-1. Aplicar en test las migraciones de D1 0074, 0075 y 0076, y la 970 de Supabase.
+1. Aplicar en test las migraciones de D1 0074, 0075 y 0079, y la 970 de Supabase.
 2. En el entorno de test de GitHub, agregar ` PRO_NEGOCIO_DO=1` al final de `D1_SWITCHES` (si está `PRO_NEGOCIO_PASE=1`, en su lugar: los dos juntos detienen la publicación), y publicar. **Es la única publicación.** Todos siguen en la base: revisar que "Mi negocio" de cualquier cuenta abre y guarda igual.
 3. Con la sesión de administración abierta en test, desde ese mismo sitio: `POST /api/admin/negocio-en-objetos` con `{"owner": "<cuenta>", "action": "go"}`. Dura unos 20 segundos. Si responde `it_waits` o `still_written_outside`, dice qué usa esa cuenta que el objeto no tiene; para la demo, `"anyway": "everything"`.
 4. `where` dice `object`; `compare` tiene que dar `same: true`.
@@ -423,7 +423,7 @@ El pase también llena el índice (sección 9): su equipo, sus invitaciones abie
 
 ## 9. El índice en D1
 
-Dónde está cada negocio (0075) se explica en la sección 5; esto es otra cosa. Migraciones 0074 y 0076 de `contratacr-datos` (reversas: `docs/infra/rollback/d1_0074_pro_index.sql` y `d1_0076_pro_index_crew.sql`; la 0076 agrega a los colaboradores de un solo trabajo, `crew`). Dice **a qué negocio preguntar**, nunca si alguien puede: eso lo decide el objeto en cada pedido. Solo identificadores, estado y horas: ni textos, ni nombres, ni correos, ni teléfonos, ni montos.
+Dónde está cada negocio (0075) se explica en la sección 5; esto es otra cosa. Migraciones 0074 y 0079 de `contratacr-datos` (reversas: `docs/infra/rollback/d1_0074_pro_index.sql` y `d1_0079_pro_index_crew.sql`; la 0076 agrega a los colaboradores de un solo trabajo, `crew`). Dice **a qué negocio preguntar**, nunca si alguien puede: eso lo decide el objeto en cada pedido. Solo identificadores, estado y horas: ni textos, ni nombres, ni correos, ni teléfonos, ni montos.
 
 | Tabla | Qué tiene |
 |---|---|

@@ -1,4 +1,4 @@
--- Reversa de 0076: la misma tabla sin las filas `crew`. Solo con PRO_NEGOCIO_DO apagado.
+-- Reversa de 0079: la misma tabla sin las filas `crew`. Solo con PRO_NEGOCIO_DO apagado.
 delete from pro_index where kind='crew';
 create table pro_index_before(kind text not null check(kind in('member','invite','request','quote','given')),key text not null,owner text not null,person text,status text,place integer not null,
  live integer not null check(live in(0,1)),life integer not null,n integer not null,drop_at integer,primary key(kind,key,owner)) without rowid;
