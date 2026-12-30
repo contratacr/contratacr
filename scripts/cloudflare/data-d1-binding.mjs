@@ -53,6 +53,8 @@ known.add("PUSH_COLA_DO");
 known.add("FILES_R2");
 // Nor this one: contact-d1-binding.mjs (docs/infra/datos-de-contacto.md).
 known.add("CONTACT_D1");
+// Nor this one: data-door-binding.mjs (docs/infra/puerta-de-datos.md).
+known.add("DATA_DOOR_D1");
 // Nor these two: business-binding.mjs (docs/infra/negocio-en-objetos.md).
 known.add("PRO_NEGOCIO_DO").add("PRO_NEGOCIO_PASE");
 const unknown = together.filter(([, key]) => !known.has(key)).map(([, key]) => key);

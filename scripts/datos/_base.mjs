@@ -2,12 +2,13 @@
 // Everybody is invented, the key too. It takes no address, no key and no env file: it cannot reach a hosted database.
 import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { join, resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { ANA, EVA, LUGARES, LUIS, VERTICALES } from "../../tests/datos/_llamadas.mjs";
+import { ANA, EVA, LUIS } from "../../tests/datos/_llamadas.mjs";
 import { PG } from "../../tests/datos/_prueba.sql.mjs";
+import { ajenas } from "../../tests/datos/_siembra.mjs";
 
 const root = resolve(import.meta.dirname, "../.."), DB = "datos-ensayo-db", REST = "datos-ensayo-rest", NET = "datos-ensayo", FROM = "supabase_db_contratacr-local", SECRET = "ensayo-local-ensayo-local-ensayo-local";
 const docker = (args, input) => execFileSync("docker", args, { encoding: "utf8", input, maxBuffer: 2 ** 29, stdio: ["pipe", "pipe", "pipe"] }).trim(), quiet = (f) => { try { return f(); } catch { return null; } };
@@ -29,11 +30,14 @@ async function prende() {
   sql("alter role authenticator with login password 'ensayo'", "supabase_admin");
   // The local stack may have it already: it is applied here as it is today, with the user of the migrations, who is not a superuser either on a hosted project.
   sql(readFileSync(join(root, "docs/infra/rollback/987_data_door.sql"), "utf8").replace(/^do \$\$[\s\S]*?end \$\$;$/m, "")); sql(readFileSync(join(root, "supabase/migrations/987_data_door.sql"), "utf8")); sql(PG);
+  // The ones of the areas that came later.
+  for (const f of readdirSync(join(root, "supabase/migrations")).filter((x) => parseInt(x, 10) > 987).sort((x, y) => parseInt(x, 10) - parseInt(y, 10))) { const q = readFileSync(join(root, "supabase/migrations", f), "utf8"); if (/insert into public\.datos_tablas/.test(q)) sql(q); }
   if (sql("select usesuper from pg_user where usename=current_user") !== "f") throw new Error("the user of the migrations is a superuser here: nothing would be proved");
   const rows = (table, all) => `insert into ${table}(${Object.keys(all[0])}) select ${Object.keys(all[0])} from jsonb_populate_recordset(null::${table},'${JSON.stringify(all).replaceAll("'", "''")}');`;
   const all = (table, some) => { const names = sql(`select string_agg(quote_ident(column_name)||' '||'x',',') from information_schema.columns where table_schema='public' and table_name='${table}' and is_nullable='NO' and column_default is null and is_generated='NEVER'`).split(",").map((x) => x.split(" ")[0]).filter((c) => c && !(c in some[0])); return rows(`public.${table}`, some.map((r) => ({ ...r, ...Object.fromEntries(names.map((c) => [c, FILL[c] ?? "x"])) }))); };
+  const seed = await ajenas();
   // Only what must be there; the rules of those tables are not what is tried.
-  sql(`do $$ declare r record;begin for r in select conrelid::regclass t,conname from pg_constraint where contype='c' and conrelid in('public.dir_places'::regclass,'public.dir_verticals'::regclass) loop execute format('alter table %s drop constraint %I',r.t,r.conname);end loop;end $$;set session_replication_role=replica;insert into auth.users(id,email) values('${ANA}','ana@ensayo.invalid'),('${LUIS}','luis@ensayo.invalid'),('${EVA}','eva@ensayo.invalid');insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values(gen_random_uuid(),'${EVA}','totp','verified',now(),now());${all("dir_verticals", VERTICALES)}${all("dir_places", LUGARES)}`, "supabase_admin");
+  sql(`do $$ declare r record;begin for r in select conrelid::regclass t,conname from pg_constraint where contype='c' and conrelid =any(array[${Object.keys(seed).map((t) => `'public.${t}'::regclass`)}]) loop execute format('alter table %s drop constraint %I',r.t,r.conname);end loop;end $$;set session_replication_role=replica;insert into auth.users(id,email) values('${ANA}','ana@ensayo.invalid'),('${LUIS}','luis@ensayo.invalid'),('${EVA}','eva@ensayo.invalid');insert into auth.mfa_factors(id,user_id,factor_type,status,created_at,updated_at) values(gen_random_uuid(),'${EVA}','totp','verified',now(),now());${Object.entries(seed).map(([t, r]) => all(t, r)).join("")}`, "supabase_admin");
   const env = (o) => Object.entries(o).flatMap(([k, v]) => ["-e", `${k}=${v}`]);
   docker(["run", "-d", "--name", REST, "--network", NET, "-p", "127.0.0.1:55961:3000", "--memory", "300m", ...env({ PGRST_DB_URI: `postgres://authenticator:ensayo@${DB}:5432/postgres`, PGRST_DB_SCHEMAS: "public", PGRST_DB_ANON_ROLE: "anon", PGRST_JWT_SECRET: SECRET, PGRST_DB_PRE_REQUEST: "public.enforce_session_mfa", PGRST_DB_MAX_ROWS: "1000", PGRST_DB_POOL: "20" }), "public.ecr.aws/supabase/postgrest:v16.5"]);
   // The API answers without /rest/v1; `corta` leaves the site without Supabase.

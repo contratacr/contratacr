@@ -15,15 +15,15 @@ import {deMs,valor} from './valores';
 // asks: the door says it, already checked. What it does not know how to answer is an error, never an empty answer.
 
 export type Estado='base'|'yendo'|'d1'|'volviendo';
-/** `paso`: this area is not here; the door goes to Supabase. */
-export type Respuesta={paso:'base'}|{estado:number;cabeceras:Record<string,string>;cuerpo:string|null;/** Something was saved: there is something to send. */guardo?:boolean;/** There are notices to give. */avisos?:boolean};
+/** `paso`: this area is not here; the door goes to Supabase. With `yendo` it may be here in a moment: the door does not remember it. */
+export type Respuesta={paso:'base'|'yendo'}|{estado:number;cabeceras:Record<string,string>;cuerpo:string|null;/** Something was saved: there is something to send. */guardo?:boolean;/** There are notices to give. */avisos?:boolean};
 
 /** How old a copy may be. */
 const COPIA_MS=600_000;
 const ESTADO="select 'area' k,estado v from datos_areas where area=?1 union all select area||' '||k,v from copy_state where area in(select value from json_each(?2)) and k in('schema','complete','hold','fresh_at')";
-function mira(rows:Fila[],escribe:boolean,copias:readonly string[],now:number):'aqui'|'base'{
+function mira(rows:Fila[],escribe:boolean,copias:readonly string[],now:number):'aqui'|'base'|'yendo'{
  const s=new Map(rows.map(r=>[String(r.k),String(r.v)])),e=(s.get('area')??'base') as Estado;
- if(e==='base')return 'base';if(e==='yendo'){if(escribe)throw new Detenida();return 'base';}if(e==='volviendo'&&escribe)throw new Detenida();
+ if(e==='base')return 'base';if(e==='yendo'){if(escribe)throw new Detenida();return 'yendo';}if(e==='volviendo'&&escribe)throw new Detenida();
  for(const c of copias)if(s.get(`${c} schema`)!=='1'||s.get(`${c} complete`)!=='1'||s.get(`${c} hold`)!=='0'||!(Number(s.get(`${c} fresh_at`))>=now-COPIA_MS))throw new Detenida(`The copy ${c} is not up to date`);
  return 'aqui';
 }
@@ -45,11 +45,11 @@ const ok=(estado:number,cuerpo:unknown,cabeceras:Record<string,string>={}):Extra
 const uno=(filas:Fila[])=>{if(filas.length!==1)throw new Falla('PGRST116','Cannot coerce the result to a single JSON object',{status:406,details:`The result contains ${filas.length} rows`});return filas[0]!;};
 const rango=(desde:number,n:number,total:number|null)=>`${n?`${desde}-${desde+n-1}`:'*'}/${total??'*'}`;
 
-async function filasDe(e:Entorno,t:Tabla,q:Consulta,quien:Quien,solo:boolean,area:string|null):Promise<{filas:Fila[];total:number|null}|null>{
+async function filasDe(e:Entorno,t:Tabla,q:Consulta,quien:Quien,solo:boolean,area:string|null):Promise<{filas:Fila[];total:number|null}|{paso:'base'|'yendo'}>{
  const h=await huellas(t,q),copias=new Set<string>(),nuevo=():Contextos=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:x=>{if(x.copia)copias.add(x.copia);else if(area&&areaDeTabla(x.nombre)!==area)otras.add(areaDeTabla(x.nombre)!);}}),otras=new Set<string>();
  const plan=planea(t,q,nuevo,solo),db=e.db,now=(e.ahora??Date.now)(),all=[...area?[db.prepare(ESTADO).bind(area,JSON.stringify([...copias]))]:[],...otras.size?[db.prepare("select count(*) n from datos_areas where estado not in('d1','volviendo') and area in(select value from json_each(?1))").bind(JSON.stringify([...otras]))]:[],...[plan.cuenta,plan.filas].filter(x=>x!==null).map(x=>x.valores.length?db.prepare(x.sql).bind(...x.valores):db.prepare(x.sql))];
  const r=(await db.batch<Fila>(all)).map(x=>x.results);
- if(area&&mira(r.shift()!,false,[...copias],now)==='base')return null;
+ if(area){const m=mira(r.shift()!,false,[...copias],now);if(m!=='aqui')return {paso:m};}
  if(otras.size&&Number(r.shift()![0]!.n))throw new NoSabe(`${t.nombre} with an area that is not here`);
  const total=plan.cuenta?Number(r.shift()![0]!.n):null,sellos:Sellado[]=[],filas=plan.filas?plan.lee(r.shift()!,sellos):[];
  await abre(()=>caja(e),sellos);
@@ -60,12 +60,12 @@ const planos=(c:readonly Campo[])=>c.every(f=>'todo' in f||('columna' in f&&!f.c
 async function tabla(e:Entorno,p:Peticion,quien:Quien,t:Tabla,area:string):Promise<Respuesta>{
  const m=p.metodo.toUpperCase();
  if(m==='GET'||m==='HEAD'){
-  entra(quien);const q=lee(p),r=await filasDe(e,t,q,quien,m==='HEAD',area);if(!r)return {paso:'base'};
+  entra(quien);const q=lee(p),r=await filasDe(e,t,q,quien,m==='HEAD',area);if('paso' in r)return r;
   if(r.total!==null&&q.desde>r.total)throw new Falla('PGRST103','Requested range not satisfiable',{status:416,details:`An offset of ${q.desde} was requested, but there are only ${r.total} rows.`});
   const cuerpo=q.uno?uno(r.filas):r.filas,n=r.filas.length,head=m==='HEAD';
   return {...ok(r.total!==null&&!head&&n<r.total?206:200,head?undefined:cuerpo,{'content-range':head?`*/${r.total??'*'}`:rango(q.desde,n,r.total),...q.uno?{'content-type':'application/vnd.pgrst.object+json; charset=utf-8'}:{}})};
  }
- if(await base(e,area,true,[]))return {paso:'base'};
+ const no=await base(e,area,true,[]);if(no)return no;
  entra(quien);const q=lee(p),h=await huellas(t,q);
  if(q.devuelve)planea(t,q,()=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:()=>{}}),false);// what cannot be given back is refused before it is saved
  const {dio,c}=await decide(e,area,quien,tablaDe,async c=>{
@@ -79,20 +79,20 @@ async function tabla(e:Entorno,p:Peticion,quien:Quien,t:Tabla,area:string):Promi
   else{
    if(t.clave.length!==1)throw new NoSabe('embeds in what was saved with a key of two columns');
    const k=t.clave[0]!,again:Consulta={...q,filtros:[{en:[],f:{columna:k,camino:[],op:'in',v:dio.filas.map(f=>String(f[k]))}}],orden:[],tope:null,desde:0,cuenta:false,uno:false};
-   filas=(await filasDe(e,t,again,quien,false,null))!.filas;
+   const r=await filasDe(e,t,again,quien,false,null);if('paso' in r)throw new Detenida();filas=r.filas;
    if(filas.length!==dio.filas.length)throw new Falla('42501',`new row violates row-level security policy for table "${t.nombre}"`);
   }
  }
  const estado=m==='POST'?q.repetidas&&!dio.nuevas?200:201:q.devuelve?200:204;
  return {...ok(estado,q.devuelve?q.uno?uno(filas):filas:undefined,{'content-range':`*/${q.cuenta?dio.filas.length:'*'}`}),guardo:!c.vacio,avisos:c.avisos.length>0};
 }
-async function base(e:Entorno,area:string,escribe:boolean,copias:readonly string[]):Promise<boolean>{
- const {results}=await e.db.prepare(ESTADO).bind(area,JSON.stringify(copias)).all<Fila>();return mira(results,escribe,copias,(e.ahora??Date.now)())==='base';
+async function base(e:Entorno,area:string,escribe:boolean,copias:readonly string[]):Promise<{paso:'base'|'yendo'}|null>{
+ const {results}=await e.db.prepare(ESTADO).bind(area,JSON.stringify(copias)).all<Fila>();const m=mira(results,escribe,copias,(e.ahora??Date.now)());return m==='aqui'?null:{paso:m};
 }
 
 async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Respuesta>{
  const {area,f}=funcionDe(name)!,copias=tablasDeCopia(f.copias??[]);
- if(await base(e,area.nombre,'escribe' in f,copias))return {paso:'base'};
+ const no=await base(e,area.nombre,'escribe' in f,copias);if(no)return no;
  entra(quien);if(!f.pueden.includes(quien.rol))throw new Falla('42501',`permission denied for function ${name}`);
  if(p.metodo!=='POST')throw new NoSabe('a function asked with GET');
  const q=lee(p);if(Object.keys(q.extra).length||q.filtros.length||q.orden.length||q.tope!==null||q.uno||q.cuenta||!('todo' in q.campos[0]!))throw new NoSabe(`narrowing the answer of ${name}`);
@@ -116,7 +116,7 @@ export async function atiende(e:Entorno,p:Peticion,quien:Quien,log:(line:string)
   return what?await funcion(e,p,quien,what):await tabla(e,p,quien,t!,area!);
  }catch(x){
   // What is still in Supabase is never refused here.
-  const mine=what?funcionDe(what)?.area.nombre:area;if(mine&&!(x instanceof Detenida)&&await base(e,mine,false,[]).catch(()=>false))return {paso:'base'};
+  const mine=what?funcionDe(what)?.area.nombre:area;if(mine&&!(x instanceof Detenida)){const no=await base(e,mine,false,[]).catch(()=>null);if(no)return no;}
   const f=x instanceof Falla?x:new Falla('XX000','The data engine could not do it',{status:503});
   // Without what was asked nor for whom: only the shape.
   if(!(x instanceof Falla)||x instanceof NoSabe||x instanceof Detenida)log(JSON.stringify({datos:shape,code:f.code,why:x instanceof Falla?x.message:x instanceof Error?x.message.slice(0,200):'failed'}));

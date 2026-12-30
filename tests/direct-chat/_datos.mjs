@@ -10,9 +10,11 @@ export const listas = (doc, title, area) => Object.fromEntries(doc.split(`## ${t
   const cells = l.split("|").slice(1, -1).map((x) => [...x.matchAll(/`(\w+)`/g)].map((m) => m[1])), [t, publico, decidir, sin] = area ? cells.slice(1) : cells; return [t[0], { publico, decidir, sin }];
 }));
 /** What is wrong with the columns of a table: [] is nothing. `columns`: {name: whether it is text}. */
-export const revisar = (table, columns, allowed) => {
+/** `sealed`: columns that the engine of the data door keeps in the encrypted base; here they hold a reference (tests/datos/motor.test.mjs looks for the real values). */
+export const revisar = (table, columns, allowed, sealed = []) => {
   const l = allowed[table] ?? { publico: [], decidir: [], sin: [] }, all = [...l.publico, ...l.decidir, ...l.sin], wrong = [];
   for (const [c, text] of Object.entries(columns)) {
+    if (sealed.includes(c)) continue;
     if (CONTACT.test(c) && !l.publico.includes(c) && !NOT_CONTACT.includes(`${table}.${c}`)) wrong.push(`${table}.${c}: contact or a name of somebody, and nobody publishes it`);
     else if (text && !NEUTRAL.test(c) && !all.includes(c)) wrong.push(`${table}.${c}: text that is in no list`);
   }

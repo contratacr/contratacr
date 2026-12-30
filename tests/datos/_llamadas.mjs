@@ -1,7 +1,8 @@
-// What is asked, in order, to Postgres (scripts/datos/comparador.mjs, which writes the answers in grabado.json) and to D1 (motor.test.mjs, which has to give the same). [name, who, call].
+// What is asked, in order, to Postgres (scripts/datos/comparador.mjs, which writes the answers in grabado/) and to D1 (motor.test.mjs, which has to give the same). [name, who, call].
+import { readdirSync } from "node:fs";
 import { uid } from "./_motor.mjs";
 export const ANA = uid(1), LUIS = uid(2), EVA = uid(3);
-const P = (n) => uid(900 + n), L = (n) => uid(500 + n), A = (n) => uid(700 + n);
+const P = (n) => uid(900 + n);
 export const LUGARES = [["soda-uno", "restaurant", "published", "Soda Uno ñ", "Escazú", "San José", 4.25, 3], ["soda-dos", "restaurant", "published", "Soda Dos", null, "Heredia", null, 0], ["oculto", "restaurant", "hidden", "Oculto", null, null, null, 0], ["cerrado", "restaurant", "closed_permanently", "Cerrado", "Liberia", null, null, 0], ["farmacia", "pharmacy", "published", "Farmacia", null, null, null, 0], ["super", "grocery", "published", "Súper", null, null, null, 0]]
   .map(([slug, vertical_id, status, name, locality, admin_area_1, rating_avg, rating_count], i) => ({ id: uid(101 + i), slug, vertical_id, status, name, locality, admin_area_1, rating_avg, rating_count }));
 export const VERTICALES = [["restaurant", true, false], ["pharmacy", true, true], ["grocery", false, false]].map(([id, active, requires_license]) => ({ id, active, requires_license, name_es: `Es ${id}`, name_en: `En ${id}` }));
@@ -10,8 +11,7 @@ const NOMBRES = ["José", "jose", "Ñandú", "nube", "a b", "ab", "a-b", "Taller
 const padres = NOMBRES.map((nombre, i) => ({ id: P(i), owner_id: i % 2 ? LUIS : ANA, nombre, estado: i % 3 ? "abierto" : "cerrado", activo: i % 4 !== 0, cuota: 5 + i, usados: i % 5, monto: i % 3 ? i * 1.25 : null, datos: [{ kind: "x", n: i, si: i % 2 === 0, l: ["a", { k: i % 3 }] }, {}, { kind: null, otro: { b: [1, 2] } }][i % 3], etiquetas: [["rojo", "azul claro"], [], ["rojo"]][i % 3],
   dia: i % 2 ? `2026-0${1 + (i % 9)}-15` : null, visto: i % 3 ? null : `2026-05-01T10:00:0${i % 10}.${i}5+00:00`, correo: i % 2 ? `persona${i}@correo.test` : null, codigo: i < 3 ? String.fromCharCode(97 + i).repeat(32) : null, created_at: `2026-04-${10 + i}T08:00:00+00:00` }));
 const hijas = Array.from({ length: 9 }, (_, i) => ({ id: 1000 + i, padre_id: P(i % 4), texto: `hija ${i}`, orden: i % 2 ? i : null }));
-const t = (name, f, who = "sitio") => [name, who, f], z = (d) => d.from("zz_padre"), h = (d) => d.from("zz_hija"), l = (d, input, actor = ANA) => d.rpc("dir_saved_list_mutate", { p_actor: actor, p_input: input });
-const act = (n, action, mas = {}) => ({ actionId: A(n), action, listId: L(1), ...mas });
+const t = (name, f, who = "sitio") => [name, who, f], z = (d) => d.from("zz_padre"), h = (d) => d.from("zz_hija");
 const lecturas = (who) => [
   t("todo", (d) => z(d).select("*").order("id"), who), t("unas columnas", (d) => z(d).select("id,nombre,alias:estado").order("created_at", { ascending: false }).limit(3), who),
   t("maybeSingle", (d) => z(d).select("*").eq("id", P(0)).maybeSingle(), who), t("maybeSingle sin fila", (d) => z(d).select("*").eq("id", uid(5)).maybeSingle(), who), t("single sin fila", (d) => z(d).select("*").eq("id", uid(5)).single(), who), t("single con varias", (d) => z(d).select("id").single(), who),
@@ -41,26 +41,18 @@ export const LLAMADAS = [
   t("ajena no la cambia", (d) => z(d).update({ nombre: "Mía" }).eq("id", P(1)).select(), "ana"), t("la suya sí", (d) => z(d).update({ nombre: "Mía" }).eq("id", P(0)).select("nombre"), "ana"), t("no la regala", (d) => z(d).update({ owner_id: LUIS }).eq("id", P(0)), "ana"), t("no mete en nombre de otro", (d) => z(d).insert({ id: P(30), owner_id: LUIS }), "ana"), t("mete la suya", (d) => z(d).insert({ id: P(30), owner_id: ANA }).select("estado,activo,cuota,datos,etiquetas"), "ana"), t("sin sesión no mete", (d) => z(d).insert({ id: P(31), owner_id: ANA }), "anon"), t("hija sin permiso", (d) => h(d).insert({ id: 2001, padre_id: P(0), texto: "x" }), "ana"), t("sin segundo factor", (d) => z(d).select("id"), "eva"),
   t("borra con lo de adentro", (d) => z(d).delete().eq("id", P(1)).select("id,nombre")), t("ya no están", (d) => h(d).select("id").eq("padre_id", P(1))), t("borra ajena", (d) => z(d).delete().eq("id", P(3)).select(), "ana"),
   t("toma cupo", (d) => d.rpc("zz_toma", { p_id: P(5), p_n: 2, p_quien: "uno" })), t("cupo lleno", (d) => d.rpc("zz_toma", { p_id: P(5), p_n: 99, p_quien: "dos" })), t("sin permiso de la función", (d) => d.rpc("zz_toma", { p_id: P(5), p_n: 1 }), "anon"), t("un argumento que no hay", (d) => d.rpc("zz_toma", { p_id: P(5), p_nada: 1 })), t("un argumento malo", (d) => d.rpc("zz_toma", { p_id: "x", p_n: 1 })),
-
-  // The saved lists, as their route asks for them.
-  t("lista: sin persona", (d) => l(d, act(1, "create", { name: "x" }), null)), t("lista: la crea", (d) => l(d, act(1, "create", { name: "  Mi   lista \"ñ\" " }))), t("lista: el mismo pedido", (d) => l(d, act(1, "create", { name: "  Mi   lista \"ñ\" " }))), t("lista: otro con ese pedido", (d) => l(d, act(1, "create", { name: "otra" }))), t("lista: ese id otra vez", (d) => l(d, act(2, "create", { name: "otra" }))),
-  ...[{ name: "" }, { name: "x".repeat(81) }, { name: "vea www.x.com" }, { name: "x", slug: "a" }, { name: "x", otra: 1 }].map((m, i) => t(`lista: mal pedida ${i}`, (d) => l(d, { ...act(3, "create", m), listId: L(9) }))), t("lista: revisión rara", (d) => l(d, act(3, "rename", { name: "y", revision: 1.5 }))), t("lista: acción rara", (d) => l(d, act(3, "vacía", { revision: 1 }))),
-  t("lista: agrega", (d) => l(d, act(4, "add", { slug: "soda-uno", revision: 1 }))), t("lista: con revisión vieja", (d) => l(d, act(5, "add", { slug: "soda-dos", revision: 1 }))), t("lista: ya está", (d) => l(d, act(5, "add", { slug: "soda-uno", revision: 2 }))), t("lista: agrega otro", (d) => l(d, act(5, "add", { slug: "soda-dos", revision: 2 }))), t("lista: uno cerrado", (d) => l(d, act(6, "add", { slug: "cerrado", revision: 3 }))),
-  ...["oculto", "farmacia", "super", "nada"].map((slug, i) => t(`lista: no se puede agregar ${slug}`, (d) => l(d, act(20 + i, "add", { slug, revision: 4 })))), t("lista: quita", (d) => l(d, act(7, "remove", { slug: "soda-dos", revision: 4 }))), t("lista: quita lo que no está", (d) => l(d, act(8, "remove", { slug: "soda-dos", revision: 5 }))), t("lista: vuelve a agregar", (d) => l(d, act(8, "add", { slug: "soda-dos", revision: 5 }))),
-  t("lista: de otra cuenta", (d) => l(d, act(9, "rename", { name: "robada", revision: 6 }), LUIS)), t("lista: cambia el nombre", (d) => l(d, act(9, "rename", { name: "Otra", revision: 6 }))), t("lista: el mismo nombre", (d) => l(d, act(10, "rename", { name: "Otra", revision: 7 }))), t("lista: la comparte", (d) => l(d, act(10, "share_on", { revision: 7 }))), t("lista: ya compartida", (d) => l(d, act(11, "share_on", { revision: 8 }))),
-  t("lista: las mías", (d) => d.rpc("dir_saved_lists_mine", { p_actor: ANA, p_slug: "soda-uno" })), t("lista: las mías sin lugar", (d) => d.rpc("dir_saved_lists_mine", { p_actor: ANA })), t("lista: las de otro", (d) => d.rpc("dir_saved_lists_mine", { p_actor: LUIS, p_slug: null })),
-  ["lista: con el enlace", "sitio", async (d) => { const { data } = await d.from("dir_saved_lists").select("share_token").eq("id", L(1)).single(); const r = await d.rpc("dir_saved_list_public", { p_token: data.share_token }), by = await d.from("dir_saved_lists").select("id,shared").eq("share_token", data.share_token); return [r, by]; }], t("lista: un enlace cualquiera", (d) => d.rpc("dir_saved_list_public", { p_token: "ab".repeat(16) })), t("lista: un enlace malo", (d) => d.rpc("dir_saved_list_public", { p_token: "x" })),
-  t("lista: sin compartir", (d) => l(d, act(12, "share_off", { revision: 8 }))), t("lista: ya sin compartir", (d) => l(d, act(13, "share_off", { revision: 9 }))), t("lista: la borra", (d) => l(d, act(13, "delete", { revision: 9 }))), t("lista: borrada", (d) => l(d, act(14, "rename", { name: "z", revision: 10 }))), t("lista: el pedido viejo todavía contesta", (d) => l(d, act(10, "share_on", { revision: 7 }))),
-  ...["ana", "anon"].flatMap((who) => [t(`lista: ${who} no llama la función`, (d) => l(d, act(15, "create", { name: "x" })), who), t(`lista: ${who} no lee la tabla`, (d) => d.from("dir_saved_lists").select("id"), who), t(`lista: ${who} no escribe la tabla`, (d) => d.from("dir_saved_lists").insert({ id: L(5), owner_id: ANA, name: "x" }), who)]),
-  t("lista: nunca se borra", (d) => d.from("dir_saved_lists").delete().eq("id", L(1))), t("lista: el nombre para un aviso", (d) => d.from("dir_saved_lists").select("name").eq("id", L(1)).eq("owner_id", ANA).eq("status", "active").maybeSingle()),
 ];
 /** The rows at the end. */
-export const TABLAS = [["zz_padre", "id"], ["zz_hija", "id"], ["dir_saved_lists", "id"], ["dir_saved_list_items", "place_id"], ["dir_saved_list_changes", "action_id"]];
-export async function corre(clientes) {
-  const out = [];
+export const TABLAS = [["zz_padre", "id"], ["zz_hija", "id"]];
+/** What an area says of itself (tests/datos/areas/<area>.mjs); `motor` is the engine alone, with the invented tables of this file. */
+export const NOMBRES_DE_AREAS = readdirSync(new URL("./areas/", import.meta.url)).filter((f) => f.endsWith(".mjs")).map((f) => f.slice(0, -4)).sort();
+export const deArea = async (area) => (area === "motor" ? { LLAMADAS, TABLAS } : import(`./areas/${area}.mjs`));
+export const grabado = (area) => new URL(`./grabado/${area}.json`, import.meta.url);
+export async function corre(clientes, area) {
+  const out = [], { LLAMADAS: calls, TABLAS: tables } = await deArea(area);
   // Not the same, on purpose: the whole row in the error of a rule, what the API suggests for a function that is not there, and which one of several was repeated.
   const sin = (e, less) => less || ["23502", "23514", "PGRST202"].includes(e.code), corta = (r, less) => (Array.isArray(r) ? r.map((x) => corta(x, less)) : { status: r.status, data: r.data, error: r.error && { code: r.error.code, message: r.error.message, ...(sin(r.error, less) ? {} : { details: r.error.details, hint: r.error.hint }) }, count: r.count });
-  for (const [name, who, f, less] of LLAMADAS) { let r; try { r = corta(await f(clientes[who]), less); } catch (e) { r = { tiró: e.message }; } out.push([`${name} (${who})`, r]); }
-  for (const [table, key] of TABLAS) out.push([`filas de ${table}`, (await clientes.sitio.from(table).select("*").order(key)).data?.map((r) => (r.id < 1000 ? { ...r, id: "<número>" } : r))]);
+  for (const [name, who, f, less] of calls) { let r; try { r = corta(await f(clientes[who]), less); } catch (e) { r = { tiró: e.message }; } out.push([`${name} (${who})`, r]); }
+  for (const [table, key] of tables) out.push([`filas de ${table}`, (await clientes.sitio.from(table).select("*").order(key)).data?.map((r) => (r.id < 1000 ? { ...r, id: "<número>" } : r))]);
   return out;
 }

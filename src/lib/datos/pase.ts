@@ -43,15 +43,17 @@ async function cuantas(e:Entorno,t:Tabla):Promise<[aqui:number,alla:number,mayor
 export async function viaja(e:Entorno,partes=10):Promise<{area:string;estado:Estado;aviso?:string}[]>{
  const {results}=await e.db.prepare("select area,estado,desde,paso from datos_areas where estado in('yendo','volviendo')").all<{area:string;estado:Estado;desde:number;paso:string|null}>(),out:{area:string;estado:Estado;aviso?:string}[]=[];
  for(const a of results){
-  const now=(e.ahora??Date.now)(),set=(estado:Estado,paso:Paso|null,aviso:string|null=null,desde=now)=>e.db.prepare('update datos_areas set estado=?2,paso=?3,aviso=?4,desde=?6 where area=?1 and estado=?5').bind(a.area,estado,paso&&JSON.stringify(paso),aviso,a.estado,desde).run();
+  const now=(e.ahora??Date.now)(),set=(estado:Estado,paso:Paso|null,aviso:string|null=null,desde=a.desde||now)=>e.db.prepare('update datos_areas set estado=?2,paso=?3,aviso=?4,desde=?6 where area=?1 and estado=?5').bind(a.area,estado,paso&&JSON.stringify(paso),aviso,a.estado,desde).run();
   const tablas=tablasDelArea(a.area);
   try{
    if(a.estado==='volviendo'){
     // `desde` 0: somebody has just written the mark by hand. A request that had begun may still be saving.
     if(!a.desde||now-a.desde<ESPERA_MS){if(!a.desde)await set('volviendo',null);out.push({area:a.area,estado:'volviendo'});continue;}
     if(!await reflejaTodo(e)||await quedan(e.db,tablas.map(t=>t.nombre)))throw new Error('there are rows that Supabase has not taken');
-    await cierra(e,a.area,false);await set('base',null);await vacia(e,tablas);out.push({area:a.area,estado:'base'});continue;
+    await cierra(e,a.area,false);await set('base',null,null,now);await vacia(e,tablas);out.push({area:a.area,estado:'base'});continue;
    }
+   // The door believes "it is in Supabase" for ten seconds: before that nobody may find it here.
+   const espera=!a.desde||now-a.desde<ESPERA_MS;
    if(!tablas.length)throw new Error('the engine does not know this area');
    let p:Paso=a.paso?JSON.parse(a.paso):{i:0,tras:null,n:0};
    if(!p.cerrada){
@@ -61,10 +63,10 @@ export async function viaja(e:Entorno,partes=10):Promise<{area:string;estado:Est
     p={i:0,tras:null,n:0,cerrada:true};await set('yendo',p);
    }
    for(let k=0;k<partes&&p.i<tablas.length;k++){p.tras=await pagina(e,tablas[p.i]!,p,now);if(!p.tras)p.i++;await set('yendo',p);}
-   if(p.i<tablas.length){out.push({area:a.area,estado:'yendo'});continue;}
+   if(p.i<tablas.length||espera){out.push({area:a.area,estado:'yendo'});continue;}
    for(const t of tablas){const [aqui,alla,mayor]=await cuantas(e,t);if(aqui!==alla){await set('yendo',null);throw new Error(`${t.nombre}: ${aqui} rows here and ${alla} there`);}
     if(t.auto)await e.db.prepare('insert into datos_numeros(tabla,n) values(?1,?2) on conflict(tabla) do update set n=max(n,excluded.n)').bind(t.nombre,mayor).run();}
-   await set('d1',null);out.push({area:a.area,estado:'d1'});
+   await set('d1',null,null,now);out.push({area:a.area,estado:'d1'});
   }catch(x){const aviso=x instanceof Error?x.message.slice(0,300):'failed';await e.db.prepare('update datos_areas set aviso=?2 where area=?1').bind(a.area,aviso).run();out.push({area:a.area,estado:a.estado,aviso});}
  }
  return out;

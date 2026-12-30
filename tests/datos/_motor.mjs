@@ -17,13 +17,15 @@ export async function aplica(db, base, solo) { for (const f of readdirSync(`clou
 export const plugin = (cambios = []) => ({ name: "prueba", setup(b) {
   b.onLoad({ filter: /src\/lib\/datos\/.*\.ts$/ }, ({ path }) => {
     let contents = readFileSync(path, "utf8");
-    if (path.endsWith("/registro.ts")) { const with2 = contents.replace("[listas]", "[listas,prueba]"); assert.notEqual(with2, contents); contents = `import {prueba} from ${JSON.stringify(join(process.cwd(), "tests/datos/_prueba.ts"))};${with2}`; }
+    if (path.endsWith("/registro.ts")) { const with2 = contents.replace(/(REGISTRO:readonly Area\[\]=\[[^\]]*)\]/, "$1,prueba]"); assert.notEqual(with2, contents); contents = `import {prueba} from ${JSON.stringify(join(process.cwd(), "tests/datos/_prueba.ts"))};${with2}`; }
     for (const [file, from, to] of cambios) if (path.endsWith(file)) { assert.ok(contents.includes(from), `${file}: "${from}" is not there`); contents = contents.replace(from, to); }
     return { contents, loader: "ts" };
   });
 } });
 const KEYS = `k1:${Buffer.alloc(32, 7).toString("base64")}`;
 
+/** Migrations of copies that an area reads: COPIAS in tests/datos/areas/<area>.mjs, by their number. */
+const copias = readdirSync("tests/datos/areas").flatMap((f) => [...(/export const COPIAS = \[([^\]]*)\]/.exec(readFileSync(`tests/datos/areas/${f}`, "utf8"))?.[1] ?? "").matchAll(/"(\d{4})"/g)].map((m) => m[1]));
 export async function motor({ cambios = [], fuente = null } = {}) {
   const out = await build({ stdin: { resolveDir: process.cwd(), loader: "js", contents: `import Datos from "./cloudflare-worker-datos.js";
     // One operation of a base fails, before or after it was done: the cut in the middle.
@@ -38,8 +40,8 @@ export async function motor({ cambios = [], fuente = null } = {}) {
     } };` }, bundle: true, write: false, format: "esm", target: "es2022", external: ["cloudflare:workers"], tsconfig: "tsconfig.json", plugins: [plugin(cambios)] });
   const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "datos", modules: true, script: out.outputFiles[0].text, compatibilityDate: "2026-07-29", d1Databases: { DATOS_D1: "datos", CONTACTO_D1: "contacto" }, bindings: { CONTACT_KEYS: KEYS, ...(fuente ? { NEXT_PUBLIC_SUPABASE_URL: fuente.url, SUPABASE_SERVICE_ROLE_KEY: fuente.llave } : {}) } }] }));
   const datos = await mf.getD1Database("DATOS_D1"), contacto = await mf.getD1Database("CONTACTO_D1");
-  // Of the partial copies only the ones that the area reads.
-  await aplica(datos, "datos", (f) => /^(0001|0002|0003|0004|0077|0078)_/.test(f)); await aplica(contacto, "contacto", (f) => f.startsWith("0011_"));
+  // The copies that are read, and everything from the door on.
+  await aplica(datos, "datos", (f) => /^000[1-4]_/.test(f) || Number(f.slice(0, 4)) >= 77 || copias.some((c) => f.startsWith(c))); await aplica(contacto, "contacto", (f) => Number(f.slice(0, 4)) >= 11);
   for (const s of sentencias(PRUEBA)) await datos.prepare(s).run();
   const llama = async (que, args = [], mas = {}) => (await (await mf.dispatchFetch("http://datos/", { method: "POST", body: JSON.stringify({ que, args, ...mas }) })).json());
   const claro = async (...a) => { const r = await llama(...a); if (r.fallo) throw new Error(r.fallo); return r.v; };

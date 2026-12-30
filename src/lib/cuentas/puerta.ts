@@ -5,6 +5,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 //  Server   ACCOUNTS_D1=1 and, in D1, `leads`: it is asked each time, so changing it there is enough to go back, without deploying.
 //  Browser  it asks the site (/api/cuentas/v1), which answers, or says that Supabase leads (421) and then the browser goes there directly, as today.
 // Off, neither asks anything new.
+// What it asks to `/rest/v1` also goes through here, to the data that is saved in D1 (datos/puerta.ts), with a variable of its own.
 
 export const DOOR='/api/cuentas/v1';
 const BESIDE_MS=30_000,WAIT_MS=20_000;
@@ -26,7 +27,11 @@ function accountsPath(address:string):{path:string;query:string}|null{
 export function accountsFetch(next:typeof fetch=(i,o)=>fetch(i,o),session?:()=>string|null):typeof fetch{
  return async(input,init)=>{
   const asked=accountsPath(typeof input==='string'?input:input instanceof URL?input.href:input.url);
-  if(!asked)return next(input,init);
+  if(!asked){
+   // The areas that are saved in D1 (docs/infra/puerta-de-datos.md): only in the server and with the variable.
+   if(typeof window==='undefined'&&process.env.DATA_DOOR_D1==='1')return await (await import('../datos/puerta')).responde(input,init,accountsFetch(next))??next(input,init);
+   return next(input,init);
+  }
   if(typeof window==='undefined'){
    if(process.env.ACCOUNTS_D1!=='1')return next(input,init);
    const request=new Request(input,init),{answerHere}=await import('./entorno');

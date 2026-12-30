@@ -159,6 +159,15 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `pro_index` | — | — | `key` `owner` `person` |
 | `pro_index_closed` | — | — | `owner` |
 | `pro_tasks` | — | — | `owner` `topic` `key` `value` |
+| `datos_areas` | — | — | `area` `estado` `paso` `aviso` |
+| `datos_espejo` | — | — | `tabla` `clave` |
+| `datos_sobras` | — | — | `ref` |
+| `datos_avisos` | — | — | `cuerpo` `cuerpo_h` |
+| `datos_numeros` | — | — | `tabla` |
+| `datos_dir_saved_lists` | — | `name` | — |
+| `datos_dir_place_actions` | — | `input` | — |
+
+Las tablas `datos_…` son del motor (`puerta-de-datos.md`). Lo que un área declara en `selladas` está en la base cifrada: aquí solo queda una referencia al azar, y en `_h` la marca de un código al azar. `cuerpo` de `datos_avisos` también es una referencia.
 
 En `phone_seen`, `t`, `u` y `s` son marcas que solo el servidor puede calcular: de ellas no se saca el código del teléfono ni la cuenta. Se borran a los dos días.
 

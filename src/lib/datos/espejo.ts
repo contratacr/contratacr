@@ -1,7 +1,7 @@
 import type {D1Database} from '../directory/d1/read';
 import {claveDe} from './decidir';
 import type {Sellado} from './lectura';
-import {REGISTRO,tablaDe} from './registro';
+import {areaDeTabla,REGISTRO,tablaDe} from './registro';
 import {abre,caja,limpia} from './sellos';
 import type {AvisoConLlave,Entorno,Fila,Tabla} from './tipos';
 import {guarda,saca} from './valores';
@@ -36,13 +36,19 @@ export async function refleja(e:Entorno):Promise<{enviadas:number;mal:number}>{
  const {results}=await e.db.prepare('select tabla,clave,v from datos_espejo order by intentos,at limit ?1').bind(POR_VEZ).all<Espera>();if(!results.length)return {enviadas:0,mal:0};
  const filas=new Map<string,Map<string,Fila>>(),mal=new Set<number>();
  for(const name of new Set(results.map(r=>r.tabla))){const t=tablaDe(name);if(!t)throw new Error(`datos: ${name} waits and nobody knows it`);filas.set(name,await filasPorClave(e,t,results.filter(r=>r.tabla===name).map(r=>r.clave)));}
- const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:results.map(x=>({t:x.tabla,k:JSON.parse(x.clave),r:filas.get(x.tabla)!.get(x.clave)??null}))})});
- if(!r.ok)throw new Error(`datos: the mirror answered ${r.status}`);
- for(const b of await r.json() as {n:number;code:string}[]){mal.add(b.n);console.error(JSON.stringify({datos:'espejo',tabla:results[b.n]?.tabla,code:b.code}));}
+ // Each area apart: one that Supabase refuses whole does not stop the others.
+ let caida:string|null=null;
+ for(const area of new Set(results.map(r=>areaDeTabla(r.tabla)))){
+  const mine=results.map((x,i)=>({x,i})).filter(({x})=>areaDeTabla(x.tabla)===area);
+  const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:mine.map(({x})=>({t:x.tabla,k:JSON.parse(x.clave),r:filas.get(x.tabla)!.get(x.clave)??null}))})});
+  if(!r.ok){caida=`datos: the mirror of ${area} answered ${r.status}`;for(const {i} of mine)mal.add(i);continue;}
+  for(const b of await r.json() as {n:number;code:string}[]){mal.add(mine[b.n]!.i);console.error(JSON.stringify({datos:'espejo',tabla:mine[b.n]!.x.tabla,code:b.code}));}
+ }
  // Only if it has not changed since it was read.
  const done=JSON.stringify(results.filter((_,i)=>!mal.has(i)).map(x=>[x.tabla,x.clave,x.v])),bad=JSON.stringify(results.filter((_,i)=>mal.has(i)).map(x=>[x.tabla,x.clave]));
  await e.db.batch([e.db.prepare("delete from datos_espejo where exists(select 1 from json_each(?1) j where j.value->>'$[0]'=tabla and j.value->>'$[1]'=clave and j.value->>'$[2]'=v)").bind(done),
   e.db.prepare(`update datos_espejo set intentos=min(intentos+1,${INTENTOS}) where exists(select 1 from json_each(?1) j where j.value->>'$[0]'=tabla and j.value->>'$[1]'=clave)`).bind(bad)]);
+ if(caida)console.error(JSON.stringify({datos:'espejo',why:caida}));
  return {enviadas:results.length-mal.size,mal:mal.size};
 }
 /** Until nothing waits, or it does not move. */

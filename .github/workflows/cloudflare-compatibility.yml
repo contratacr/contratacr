@@ -676,6 +676,7 @@ jobs:
           node scripts/cloudflare/push-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/messages-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/business-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/data-door-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/accounts-d1-binding.mjs wrangler.pro.jsonc
@@ -705,6 +706,7 @@ jobs:
           node scripts/cloudflare/push-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/messages-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/business-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/data-door-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/accounts-d1-binding.mjs wrangler.aux.jsonc
@@ -750,6 +752,7 @@ jobs:
           node scripts/cloudflare/push-binding.mjs wrangler.jsonc
           node scripts/cloudflare/messages-binding.mjs wrangler.jsonc
           node scripts/cloudflare/business-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/data-door-binding.mjs wrangler.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/contact-d1-binding.mjs wrangler.jsonc; fi
