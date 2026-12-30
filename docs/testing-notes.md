@@ -58,6 +58,7 @@ Apagado: nada cambia hasta encender `GUEST_REVIEWS_D1_WRITE` (`docs/infra/resena
 ## Cuentas suspendidas en Mi negocio (2026-12-30)
 
 - [ ] Con un perfil suspendido que administra un negocio, publicar o editar responde "Su cuenta no tiene acceso."
+- [ ] Con ese perfil, subir un documento para reclamar un negocio o una marca responde lo mismo.
 - [ ] Con ese perfil todavía se puede terminar una oferta, cancelar un evento, cerrar reservas y quitar una foto.
 - [ ] Con una cuenta activa, todo lo de Mi negocio guarda igual que antes.
 
