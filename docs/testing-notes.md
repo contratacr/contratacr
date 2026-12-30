@@ -7361,6 +7361,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Con `listas` en `d1`: crear, agregar, compartir, abrir el enlace sin sesión y borrar. Con dos pestañas, la segunda dice que recargue.
 - [ ] Regresar a `base`: las listas siguen iguales y se pueden cambiar.
 - [ ] Borrar una cuenta de prueba que tenga una lista compartida: el enlace deja de abrir.
+- [ ] Con `preguntas` en `d1`: preguntar en un negocio, responder como otra persona y como el negocio, denunciar, y esconder y devolver desde administración. Se ve de inmediato en la ficha.
+- [ ] Sexta pregunta del día con la misma cuenta: sale el aviso del tope, igual que hoy.
+- [ ] Borrar una cuenta que preguntó y respondió: lo suyo queda escondido y sin nombre; lo que respondió como negocio sigue, con el nombre del negocio.
+- [ ] Con `resenas` en `d1`: hacer una reseña con cuenta y otra sin cuenta, cambiarla, votarla, denunciarla, responder como el negocio y cambiar la respuesta. El promedio de la ficha cambia de inmediato.
+- [ ] Administración: esconder y devolver una reseña y una respuesta; la cola de denuncias baja.
+- [ ] Borrar una cuenta que hizo una reseña, votó y denunció: la reseña queda escondida y sin nombre, y el voto deja de contar.
 
 ### Promociones y moderación por la puerta de datos, apagado (2026-12-30)
 

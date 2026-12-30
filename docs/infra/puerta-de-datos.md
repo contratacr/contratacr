@@ -227,7 +227,37 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 | reservas y espera | por revisar | Contacto de clientes: cifrado |
 | anuncios | por revisar | Contacto de interesados: cifrado |
 
+**`preguntas`, completa y apagada** (988 y `0080`): 118 llamadas, 0 distintas. En D1 los topes son exactos; en Postgres, varias denuncias a la vez, o varias preguntas al mismo negocio, pueden pasarse. Antes de pasarla:
+
+- `QUESTIONS_D1_WRITE=0`, y esperar a que `pending_writes` no tenga nada de `preguntas`. Después `QUESTIONS_D1_READ=0`.
+- `QUESTIONS_D1_SYNC=1` se queda: las colas del equipo leen esa copia, y el espejo la sigue avisando.
+- Entre preguntar quién administra y guardar queda un instante: a quien le quitan el negocio justo entonces le puede quedar una respuesta como negocio. Se cierra cuando `negocios` esté en D1.
+
+**`resenas`, completa y apagada** (988 y `0081`): 242 llamadas, 0 distintas. Los topes también son exactos en D1. El promedio de la ficha sale de las reseñas de D1, sin esperar la copia; en las listas de negocios llega con el espejo, como hoy. Antes de pasarla:
+
+- `REVIEWS_D1_WRITE=0` y `REVIEW_VOTES_D1_WRITE=0`, y esperar a que no quede nada pendiente de `resenas`. Después `REVIEWS_D1_READ=0` y `REVIEW_VOTES_D1_READ=0`. `REVIEWS_D1_SYNC=1` se queda.
+- **Es mejor esperar a que moderación esté en D1.** Si una cuenta tiene una restricción se pregunta a Supabase antes de guardar: a quien se la ponen en ese instante le puede entrar una reseña más. Lo mismo quien administra, hasta `negocios`.
+- Quién puede votar o responder se muestra con la copia de administradores, que tiene hasta un minuto; al guardar se pregunta de nuevo.
+- Las fotos, los mensajes a quien hizo la reseña y las estadísticas del dueño leen Supabase, que recibe la reseña por el espejo. Una foto mandada antes de que llegue responde que la reseña no existe.
+- Con la tabla cerrada, `dir_legacy_business_migrate` y su regreso no corren (503): no mover negocios viejos con el área en `d1`.
+
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
+
+### Tamaño
+
+`tests/datos/tamano.test.mjs` hace todas las llamadas de las áreas con 100 000 negocios, 300 000 reseñas, 100 000 preguntas, respuestas, votos y listas, y un negocio con 3 000 reseñas y 800 preguntas. Falla si una sola recorre una tabla. Con `TABLA=40` escribe lo que lee cada una. Sentencias (van juntas en pocas idas) y filas leídas:
+
+| Pantalla | Sentencias | Filas |
+|---|---|---|
+| Reseñas de un negocio normal | 3 | 32 a 65 |
+| Reseñas del negocio de 3 000 | 3 | 3 004; por estrellas, 3 770; "más útiles", 17 927 |
+| Preguntas de un negocio normal | 4 | 69 |
+| Preguntas del negocio de 800 | 4 | 1 094 |
+| Mis listas; una lista con enlace | 4; 8 | 47; 56 |
+| Hacer una reseña; votar; denunciar | 22; 17; 18 | 27; 27; 28 |
+| Cola de denuncias, con 300 abiertas | 4 | 1 669 reseñas, 1 970 preguntas |
+
+El promedio y "más útiles" leen todas las reseñas de ese negocio, no más. Si alguno llega a miles, conviene guardar la suma al pasar `negocios`.
 
 ### Encender `listas` en test
 

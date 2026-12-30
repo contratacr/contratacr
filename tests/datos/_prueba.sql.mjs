@@ -25,11 +25,13 @@ create policy mete on public.zz_nota for insert to authenticated with check(owne
 create policy cambia on public.zz_nota for update to authenticated using(owner_id=auth.uid() and (orden is null or orden<100) and not texto='no') with check(owner_id=auth.uid() and (orden is null or orden<100) and not texto='no');
 create function public.zz_lista(p_min integer) returns table(id bigint,texto text,orden integer) language sql stable set search_path=public as $$select id,texto,orden from zz_hija where id>=p_min order by id$$;
 revoke all on function public.zz_lista(integer) from public,anon,authenticated;grant execute on function public.zz_lista(integer) to service_role;
-insert into public.datos_tablas(tabla,area) values('zz_padre','prueba'),('zz_hija','prueba'),('zz_ficha','prueba'),('zz_nota','prueba');notify pgrst,'reload schema';`;
+insert into public.datos_tablas(tabla,area) values('zz_padre','prueba'),('zz_hija','prueba'),('zz_ficha','prueba'),('zz_nota','prueba');
+create table public.zz_clave(padre_id uuid not null references public.zz_padre(id) on delete cascade,cual text not null,nota text,respuestas jsonb,primary key(padre_id,cual));alter table public.zz_clave enable row level security;revoke all on public.zz_clave from anon,authenticated;grant all on public.zz_clave to service_role;insert into public.datos_tablas(tabla,area) values('zz_clave','prueba');notify pgrst,'reload schema';`;
 export const D1 = `create table datos_zz_padre(id text primary key,owner_id text not null,nombre text,estado text not null,activo integer not null,cuota integer not null,usados integer not null,monto real,datos text not null,etiquetas text not null,dia text,visto text,correo text,codigo text,codigo_h text,created_at text not null) without rowid;
 create unique index zz_padre_codigo_key on datos_zz_padre(codigo_h) where codigo_h is not null;
 create table datos_zz_hija(id integer primary key,padre_id text not null,texto text not null,orden integer);
 create unique index zz_hija_padre_id_texto_key on datos_zz_hija(padre_id,texto);
 create table datos_zz_ficha(id integer primary key,professional_id text not null,client_id text,employer_id text);
 create table datos_zz_nota(id integer primary key,padre_id text not null,owner_id text not null,texto text not null,visible integer not null,orden integer,precio real,secreto text,grande integer,ficha_id integer);
+create table datos_zz_clave(padre_id text not null,cual text not null,nota text,respuestas text,primary key(padre_id,cual)) without rowid;
 insert into datos_areas(area) values('prueba');`;

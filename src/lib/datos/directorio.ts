@@ -1,3 +1,4 @@
+import {md5} from '../pro/core/md5';
 import type {Cambio} from './decidir';
 import {Falla} from './errores';
 import {columnas,type Fila,type Fuera,type Tabla} from './tipos';
@@ -8,9 +9,13 @@ import {canonica,intentaUuid} from './valores';
 
 export const DIA=86_400_000;
 export const pone=(...cols:string[])=>Object.fromEntries(cols.map(c=>[c,(x:{ahora:string})=>x.ahora]));
-const nunca=()=>new Falla('23514','Directory history, receipts and provenance are immutable');
+export const nunca=()=>new Falla('23514','Directory history, receipts and provenance are immutable');
+/** A json as Postgres writes it: a space after each colon and comma, and its keys by length and then by their bytes. */
+const bytes=new TextEncoder();
+const porBytes=(a:Uint8Array,b:Uint8Array)=>{if(a.length!==b.length)return a.length-b.length;const i=a.findIndex((x,k)=>x!==b[k]);return i<0?0:a[i]!-b[i]!;};
+export const enTexto=(v:unknown):string=>Array.isArray(v)?`[${v.map(enTexto).join(', ')}]`:typeof v==='object'&&v!==null?`{${Object.entries(v).map(([k,x])=>({k,x,b:bytes.encode(k)})).sort((x,y)=>porBytes(x.b,y.b)).map(({k,x})=>`${JSON.stringify(k)}: ${enTexto(x)}`).join(', ')}}`:JSON.stringify(v);
 /** `->>` */
-export const texto=(o:Fila,k:string):string|null=>o[k]==null?null:typeof o[k]==='object'?JSON.stringify(o[k]):String(o[k]);
+export const texto=(o:Fila,k:string):string|null=>o[k]==null?null:typeof o[k]==='object'?enTexto(o[k]):String(o[k]);
 /** btrim(): only spaces. */
 export const corta=(s:string)=>s.replace(/^ +| +$/g,'');
 /** btrim(regexp_replace(…,'\s+',' ','g')) */
@@ -27,6 +32,8 @@ export function sinPersona(v:unknown):unknown{
  if(typeof v!=='object'||v===null||Array.isArray(v))return v;const o=Object.fromEntries(Object.entries(v).filter(([k])=>!PERSONALES.includes(k)));
  if(typeof o.photo==='object'&&o.photo&&!Array.isArray(o.photo)){const {caption:_,...photo}=o.photo as Fila;void _;o.photo=photo;}return o;
 }
+/** dir_derived_uuid: the same name for the same thing. */
+export const derivado=(base:string,label:string)=>{const h=md5(`ccr-dir:${base}:${label}`);return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;};
 /** The receipts of an area. `parte`: which ones, as in datos_tablas. */
 export const recibosDe=(area:string,parte:string):Tabla=>({permisos:{service_role:{select:true,insert:true}},
  nombre:`dir_place_actions_${area}`,alla:'dir_place_actions',en:`datos_dir_place_actions_${area}`,pk:'dir_place_actions_pkey',clave:['actor_id','action_id'],parte,

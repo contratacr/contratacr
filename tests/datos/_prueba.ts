@@ -11,7 +11,7 @@ export const padre:Tabla={permisos:abierta,
  columnas:columnas('id:uuid owner_id:uuid nombre:texto? estado:texto activo:si cuota:entero usados:entero monto:numero? datos:json etiquetas:lista dia:dia? visto:hora? correo:texto? codigo:texto? created_at:hora'),
  unicas:{zz_padre_codigo_key:['codigo']},selladas:['correo','codigo'],huellas:['codigo'],
  pone:{estado:()=>'abierto',activo:()=>true,cuota:()=>5,usados:()=>0,datos:()=>({}),etiquetas:()=>[],created_at:x=>x.ahora},
- relaciones:[{tabla:'zz_hija',aqui:'id',alla:'padre_id',uno:false,llave:'zz_hija_padre_id_fkey',alBorrar:'borra'},{tabla:'zz_nota',aqui:'id',alla:'padre_id',uno:false,llave:'zz_nota_padre_id_fkey',alBorrar:'borra'}],
+ relaciones:[{tabla:'zz_hija',aqui:'id',alla:'padre_id',uno:false,llave:'zz_hija_padre_id_fkey',alBorrar:'borra'},{tabla:'zz_nota',aqui:'id',alla:'padre_id',uno:false,llave:'zz_nota_padre_id_fkey',alBorrar:'borra'},{tabla:'zz_clave',aqui:'id',alla:'padre_id',uno:false,llave:'zz_clave_padre_id_fkey',alBorrar:'borra'}],
  lee:mia,escribe:mia,revisa:f=>Number(f.usados)>Number(f.cuota)?'zz_padre_cupo':null,
 };
 export const hija:Tabla={permisos:abierta,
@@ -33,7 +33,12 @@ export const ficha:Tabla={permisos:abierta,
  sabe:async(x,q)=>({retiradas:await retirados(x,'professional'),mias:await misFichas(x,q)}),lee:(_,s)=>({$no:{$es:['professional_id','en',s.retiradas]}}),escribe:(q,que,s)=>q.rol==='authenticated'&&que!=='delete'&&{$es:['professional_id','en',s.mias]},
  relaciones:[{tabla:'professionals',aqui:'professional_id',alla:'id',uno:true,llave:'zz_ficha_professional_id_fkey'},{tabla:'profiles',aqui:'client_id',alla:'id',uno:true,llave:'zz_ficha_client_id_fkey'},{tabla:'employer_profiles',aqui:'employer_id',alla:'id',uno:true,llave:'zz_ficha_employer_id_fkey'}],
 };
-export const prueba:Area={nombre:'prueba',tablas:[padre,hija,ficha,nota],funciones:{
+/** Something encrypted in a row whose key is of two columns. */
+export const clave:Tabla={permisos:{service_role:{select:true,insert:true,update:true,delete:true}},
+ nombre:'zz_clave',en:'datos_zz_clave',clave:['padre_id','cual'],columnas:columnas('padre_id:uuid cual:texto nota:texto? respuestas:json?'),selladas:['nota','respuestas'],
+ relaciones:[{tabla:'zz_padre',aqui:'padre_id',alla:'id',uno:true,llave:'zz_clave_padre_id_fkey'}],
+};
+export const prueba:Area={nombre:'prueba',tablas:[padre,hija,ficha,nota,clave],funciones:{
  zz_lista:{args:argumentos('p_min:entero'),pueden:['service_role'],filas:columnas('id:grande texto:texto orden:entero?'),lee:async(x,{p_min})=>(await x.db.prepare('select id,texto,orden from datos_zz_hija where id>=?1 order by id').bind(p_min).all<Fila>()).results},
  // As a function with `for update`: takes `p_n` of the quota, or says that it is full; it gives a notice.
  zz_toma:{args:argumentos('p_id:uuid p_n:entero p_quien:texto?'),pueden:['service_role','authenticated'],escribe:async(c,{p_id,p_n,p_quien})=>{

@@ -37,11 +37,15 @@ const lecturas = (who) => [
   t("el de arriba", (d) => h(d).select("texto,padre:zz_padre(nombre,datos,activo,monto)").order("id"), who), t("el de arriba por su columna", (d) => h(d).select("texto,p:padre_id(nombre)").order("id").limit(2), who), t("el de arriba por su llave", (d) => h(d).select("id,zz_padre!zz_hija_padre_id_fkey!inner(id)").eq("zz_padre.estado", "cerrado").order("id"), who),
   t("cuántas adentro", (d) => z(d).select("id,zz_hija(count)").order("id").limit(5), who), t("un pedazo del json", (d) => z(d).select("id,kind:datos->>kind,n:datos->n,si:datos->>si,k:datos->l->1->k").order("id"), who),
 ];
-const n = (d) => d.from("zz_nota");
+const n = (d) => d.from("zz_nota"), k = (d) => d.from("zz_clave"), CUALES = ["a", "con \"comillas\"", "ñ/é", "salto\n\ty \\", "😀", "\u2028x", "\b\f\u0001", "[1]"];
 const notas = [[0, ANA, "de ana", true, 1], [1, LUIS, "de luis", false, 2], [1, ANA, "ana en luis", false, null], [2, LUIS, "luis en ana", false, 3], [3, LUIS, "visible", true, null], [0, ANA, "cien", false, 100], [0, ANA, "no", false, 5]].map(([p, owner_id, texto, visible, orden], i) => ({ id: 1 + i, padre_id: P(p), owner_id, texto, visible, orden, precio: 10 + i / 8, secreto: `s${i}`, grande: 9_000_000_000, ficha_id: i < 5 ? 10 + i : null }));
 /** What each one may touch, column by column, and the rules with more than one part. */
 const porColumna = [
   t("mete notas", (d) => n(d).insert(notas).select("id,precio,grande")),
+  // What is encrypted opens only with the key of its row, also inside of another one, with a key of two columns, and with what JSON writes in more than one way.
+  t("cifradas con llave de dos", (d) => k(d).insert(CUALES.map((cual, i) => ({ padre_id: P(i), cual, nota: i === 2 ? null : `nota ${i} "ñ"`, respuestas: i % 2 ? null : [{ q: "¿Sí?", a: [1, "\n"] }] })))), t("cifradas, solas", (d) => k(d).select("*").order("padre_id")),
+  ...Object.entries({ "de abajo": (d) => z(d).select("id,correo,codigo,zz_clave(cual,nota,respuestas)").order("id").limit(12), "de abajo, sin su llave": (d) => z(d).select("id,zz_clave(nota)").order("id").limit(12), "de abajo, todo": (d) => z(d).select("id,zz_clave(*)").order("id").limit(12), "de arriba": (d) => k(d).select("nota,zz_padre(correo,codigo)").order("padre_id"), "de dos niveles": (d) => h(d).select("id,zz_padre(correo,zz_clave(respuestas,nota))").order("id"),
+    "de tres niveles": (d) => k(d).select("cual,zz_padre(id,zz_hija(id,zz_padre(correo,codigo,zz_clave(nota))))").order("padre_id"), "una sola": (d) => z(d).select("id,zz_clave(nota)").eq("id", P(1)).single(), "obligatoria": (d) => z(d).select("id,zz_clave!inner(nota)").order("id"), "al cambiar": (d) => z(d).update({ monto: 3 }).eq("id", P(1)).select("correo,zz_clave(cual,nota)") }).map(([x, f]) => t(`cifradas ${x}`, f)),
   ...["sitio", "anon", "ana", "luis"].flatMap((who) => Object.entries({ "todo": (q) => q.select("*").order("id"), "lo suyo": (q) => q.select("id,texto,visible").order("id"), "la escondida": (q) => q.select("id,secreto"), "filtra por la escondida": (q) => q.select("id").eq("secreto", "s1"), "or por la escondida": (q) => q.select("id").or("id.eq.1,secreto.eq.s1"), "ordena por la escondida": (q) => q.select("id").order("grande"), "cuenta por la escondida": (q) => q.select("id", { count: "exact", head: true }).eq("secreto", "s1"), "cuenta": (q) => q.select("id", { count: "exact", head: true }), "la escondida del que es de alguien": (q) => q.select("id,orden").order("id") }).map(([x, f]) => t(`columnas: ${x}`, (d) => f(n(d)), who))),
   ...["ana", "luis"].flatMap((who) => [t("adentro, lo suyo", (d) => z(d).select("id,zz_nota(id,texto)").order("id").limit(4), who), t("adentro, la escondida", (d) => z(d).select("id,zz_nota(secreto)"), who), t("adentro, todo", (d) => z(d).select("id,zz_nota(*)"), who), t("adentro, filtra por la escondida", (d) => z(d).select("id,zz_nota(id)").eq("zz_nota.secreto", "s1"), who)]),
   t("adentro sin permiso de la llave", (d) => h(d).select("id,zz_padre(id,zz_nota(id))").order("id"), "anon"),
@@ -86,7 +90,7 @@ export const LLAMADAS = [
   t("toma cupo", (d) => d.rpc("zz_toma", { p_id: P(5), p_n: 2, p_quien: "uno" })), t("cupo lleno", (d) => d.rpc("zz_toma", { p_id: P(5), p_n: 99, p_quien: "dos" })), t("sin permiso de la función", (d) => d.rpc("zz_toma", { p_id: P(5), p_n: 1 }), "anon"), t("un argumento que no hay", (d) => d.rpc("zz_toma", { p_id: P(5), p_nada: 1 })), t("un argumento malo", (d) => d.rpc("zz_toma", { p_id: "x", p_n: 1 })),
 ];
 /** The rows at the end. */
-export const TABLAS = [["zz_padre", "id"], ["zz_hija", "id"], ["zz_ficha", "id"], ["zz_nota", "id"]];
+export const TABLAS = [["zz_padre", "id"], ["zz_hija", "id"], ["zz_ficha", "id"], ["zz_nota", "id"], ["zz_clave", "padre_id"]];
 /** What an area says of itself (tests/datos/areas/<area>.mjs); `motor` is the engine alone, with the invented tables of this file. */
 export const NOMBRES_DE_AREAS = readdirSync(new URL("./areas/", import.meta.url)).filter((f) => f.endsWith(".mjs")).map((f) => f.slice(0, -4)).sort();
 export const deArea = async (area) => (area === "motor" ? { LLAMADAS, TABLAS } : import(`./areas/${area}.mjs`));
