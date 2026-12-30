@@ -520,6 +520,13 @@ same("job_covers", "pro_client_presentations", OWNER, "job_id*=work_id headline 
 same("hidden_documents", "pro_client_hidden_documents", OWNER, "job_id*=work_id kind* item_id* created_at:m", { needs: [ofJob] });
 same("job_opens", "pro_client_dashboard_opens", OWNER, "job_id*=work_id client*=client_user_id first_at=first_opened_at:m last_at=last_opened_at:m times=open_count", { needs: [ofJob] });
 
+// Two photos side by side, what was written in the contact form of the site, and the folders of the library that each one opens.
+const PAIR = "pro_work_file_comparisons";
+same("comparisons", PAIR, OWNER, "id* job_id=work_id before_id=before_file_id after_id=after_file_id title caption shown=client_visible:b archived:b revision created_at:m updated_at:m", { needs: [ofJob, of(FILE, "before_file_id"), of(FILE, "after_file_id")] });
+past("comparison", "pro_work_file_comparison_events", "comparison_id", { before: "before_row", after: "after_row" }, { needs: [of(PAIR, "comparison_id")] });
+same("lead_answers", "pro_contact_form_submissions", OWNER, "id* lead_id form=form_public_id answers:j created_at:m");
+same("folder_access", "pro_company_folder_access", OWNER, "folder_id* person*=member_user_id level given_at=granted_at:m updated_at:m", { extra: (_, all) => ({ granted_by: all.owner }) });
+
 // ---- What is handed over when a job is finished
 const PHOTO = "pro_work_delivery_photos";
 same("handover_drafts", "pro_work_delivery_drafts", OWNER, "job_id*=work_id revision content:j note=internal_note updated_at:m", { needs: [ofJob] });
@@ -544,16 +551,17 @@ same("link_consents", "pro_work_client_link_consents", OWNER, "version_id*=publi
  */
 export const ELSEWHERE: Record<string, string> = {
   pro_contracts: "contratos", pro_credits: "notas de crédito", pro_daily_logs: "bitácora de obra", pro_work_updates: "avances de un trabajo", pro_work_changes: "cambios de obra", pro_work_selection_items: "selecciones", pro_work_allowances: "asignaciones",
-  pro_purchase_orders: "órdenes de compra", pro_bid_packages: "licitaciones", pro_payable_bills: "cuentas por pagar", pro_subcontractor_jobs: "subcontratistas", pro_work_file_comparisons: "comparaciones de archivos", pro_mood_boards: "tableros", pro_floor_plans: "planos",
-  pro_work_takeoff_plans: "medidas sobre planos", pro_room_scans: "escaneos de un espacio", pro_meetings: "reuniones", pro_ai_recordings: "grabaciones", pro_ai_meeting_notes: "resúmenes de reuniones", pro_contact_forms: "formularios del sitio", pro_einvoice_documents: "documentos tributarios",
+  pro_purchase_orders: "órdenes de compra", pro_bid_packages: "licitaciones", pro_payable_bills: "cuentas por pagar", pro_subcontractor_jobs: "subcontratistas", pro_mood_boards: "tableros", pro_floor_plans: "planos",
+  pro_work_takeoff_plans: "medidas sobre planos", pro_room_scans: "escaneos de un espacio", pro_meetings: "reuniones", pro_ai_recordings: "grabaciones", pro_ai_meeting_notes: "resúmenes de reuniones", pro_einvoice_documents: "documentos tributarios",
   pro_legacy_quotes: "cotizaciones anteriores", pro_request_quotes: "cotizaciones pegadas a una solicitud", pro_quote_choices: "cotizaciones con opciones", pro_estimate_proposals: "cotizaciones con portada", pro_manual_lead_quotes: "cotizaciones de la herramienta pública hechas desde una oportunidad",
   pro_payment_links: "enlaces de pago", pro_work_extras: "tarifas de un trabajo", pro_time_activity_members: "tarifas de una persona", pro_work_profit_settings: "margen mínimo de un trabajo", pro_work_schedule_baselines: "versiones guardadas del cronograma", pro_schedule_link_rules: "dependencias con días de espera en el cronograma",
   pro_lead_close_dates: "fechas de cierre de solicitudes", pro_lead_outcomes: "resultados de solicitudes", pro_lead_plan_templates: "plantillas en una solicitud",
+  pro_ad_campaigns: "campañas de anuncios", pro_esign_requests: "firmas electrónicas", pro_calendar_links: "calendario conectado",
 };
 /** The same, in the tables that do not say whose they are: only of which shared quote. */
 export const OF_A_QUOTE: Record<string, string> = { pro_quote_line_decisions: "cotizaciones aceptadas por líneas", pro_quote_line_responses: "cotizaciones aceptadas por líneas" };
 /** Of those, what somebody of outside, or its own route, may still write with the business in its object, and that changes jobs, customers or payments in the database: those rows would be lost. */
-export const WRITES_BEHIND = new Set(["pro_contracts", "pro_credits", "pro_work_changes", "pro_work_selection_items", "pro_work_allowances", "pro_purchase_orders", "pro_bid_packages", "pro_contact_forms", "pro_legacy_quotes", "pro_request_quotes", "pro_quote_choices", "pro_payment_links", "pro_subcontractor_jobs"].map((t) => ELSEWHERE[t]));
+export const WRITES_BEHIND = new Set(["pro_contracts", "pro_credits", "pro_work_changes", "pro_work_selection_items", "pro_work_allowances", "pro_purchase_orders", "pro_bid_packages", "pro_esign_requests", "pro_legacy_quotes", "pro_request_quotes", "pro_quote_choices", "pro_payment_links", "pro_subcontractor_jobs"].map((t) => ELSEWHERE[t]));
 
 // ---- Going
 export type Left = { table: string; why: string; rows: number };
@@ -620,6 +628,14 @@ export function compare(rows: Tables, object: ObjectTables, owner: string, now: 
     }
   }
   return { differences, left };
+}
+/** What the database decides and the object only has a copy of (`fixed`): the tables where that copy is an old one. Nothing of it comes back. */
+export function behindIn(rows: Tables, object: ObjectTables): string[] {
+  const said = (k: string) => object.meta?.find((m) => m.key === k)?.value, e = rows.pro_workspace_editions?.[0], modules = (list: Raw[], on: (r: Raw) => boolean) => canonical(list.map((r) => [r.module, on(r), r.source]).sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : 1)));
+  return [
+    ...((said("edition") ?? "servicios") !== (e?.edition ?? "servicios") || (said("tier") ?? "basico") !== (e?.tier ?? "basico") || (said("edition_active") ?? "1") !== (e && !e.active ? "0" : "1") ? ["pro_workspace_editions"] : []),
+    ...(modules(rows.pro_workspace_modules ?? [], (r) => r.enabled === true) !== modules(object.modules ?? [], (r) => r.enabled === 1) ? ["pro_workspace_modules"] : []),
+  ];
 }
 /** How many of each, without a word of what they say. */
 export const counted = (list: Difference[]) => { const all: Record<string, number> = {}; for (const d of list) { const k = `${d.table} ${d.what}`; all[k] = (all[k] ?? 0) + 1; } return all; };

@@ -31,13 +31,13 @@ const asks = (w, extra = {}) => async (command, args = {}, id) => { const a = aw
 /** What stands on something that travels and stays, and stops nobody. */
 const KEPT = [
   // Goes on being used from the database: the products, the library of the business and its people, the suppliers and the public profile.
-  "pro_products", "pro_product_details", "pro_company_file_copies", "pro_company_folder_access", "pro_company_vendor_profiles", "pro_company_vendor_history", "pro_portfolio_publications", "pro_time_activity_defaults",
+  "pro_products", "pro_product_details", "pro_company_file_copies", "pro_company_vendor_profiles", "pro_company_vendor_history", "pro_portfolio_publications", "pro_time_activity_defaults",
   // It travels in another way, or its row cannot travel and `left` says it.
   "pro_invoice_draft_copies", "pro_lead_origin_creates", "pro_project_catalog_history", "pro_invoice_materials", "pro_movements", "pro_quote_links", "pro_time_clock_details",
   // Of something that already keeps the business in the database.
   "pro_quote_line_decision_history", "pro_subcontractor_access", "pro_subcontractor_comments", "pro_work_allowance_surcharges", "pro_work_selection_areas", "pro_work_selection_history", "pro_work_takeoff_history", "pro_mood_board_history", "pro_estimate_proposal_history", "pro_estimate_proposal_snapshots", "pro_daily_log_duplicates",
   // Only what was done once: nothing is asked of it again. A quote given by a code that nobody used has to be sent by a link.
-  "pro_estimate_schedule_runs", "pro_private_estimate_destination_copies", "pro_private_estimate_publication_copies", "pro_private_estimate_publication_invites", "pro_email_outbox", "pro_inbox_messages", "pro_lead_attributions",
+  "pro_estimate_schedule_runs", "pro_private_estimate_destination_copies", "pro_private_estimate_publication_copies", "pro_private_estimate_publication_invites", "pro_email_outbox", "pro_inbox_messages",
 ];
 part("scenes", () => {
   test("there and back without a change; used there, only what changed comes back", async () => {

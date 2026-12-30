@@ -4,15 +4,18 @@ import { MIGRATIONS } from "./migrations";
 import { canonical } from "./store";
 import { arrive, leave, placeNow, remain, returned, stay, turn } from "./place-change";
 import { KEPT_MS } from "./place-today";
+import { editionNow } from "./edition-now";
+import { folderNames } from "./folders";
+import type { EditionNow } from "./core";
 import { coreAll, coreOn } from "./switch";
-import { backSql, compare, counted, ELSEWHERE, linksToSendAgain, OF_A_QUOTE, TABLES, toObject, WRITES_BEHIND, type ObjectTables, type Raw, type Tables } from "./transfer";
+import { backSql, behindIn, compare, counted, ELSEWHERE, linksToSendAgain, OF_A_QUOTE, TABLES, toObject, WRITES_BEHIND, type ObjectTables, type Raw, type Tables } from "./transfer";
 import type { Received } from "./transfer-store";
 
 // The transfer of one business with the database of today (docs/infra/negocio-en-objetos.md, section 8). It only reads Supabase: what comes back is a text that somebody
 // reads and runs. Where a business is it writes in D1 (place-change.ts). Nothing calls it but the route of the administration.
 
 type Db = ReturnType<typeof createAdminClient>;
-type Stub = { receive(all: { owner: string; tables: ObjectTables; version: number }): Promise<Received>; everything(all: { owner: string }): Promise<{ tables: ObjectTables; used: boolean; receivedAt: number | null } | null>; erase(all: { owner: string }): Promise<void>; retell(all: { owner: string }): Promise<boolean>; hold(all: { owner: string; on: boolean }): Promise<boolean>; outbox(limit: number): Promise<unknown[]> };
+type Stub = { receive(all: { owner: string; tables: ObjectTables; version: number }): Promise<Received>; everything(all: { owner: string }): Promise<{ tables: ObjectTables; used: boolean; receivedAt: number | null } | null>; erase(all: { owner: string }): Promise<void>; retell(all: { owner: string }): Promise<boolean>; hold(all: { owner: string; on: boolean }): Promise<boolean>; edition(all: { owner: string; now: EditionNow }): Promise<boolean>; outbox(limit: number): Promise<unknown[]> };
 const PAGE = 1000, IDS = 100, AT_ONCE = 6;
 /** How long the index is waited for. */
 const TELL_MS = 500, TOLD = 20;
@@ -73,7 +76,8 @@ export const QUIET_MS = KEPT_MS + 10_000;
 
 /**
  * `go`: there. `compare`: how many rows are different, without saying what they say. `back`: the text that puts them in the database. `erase`: what is in the object goes. `index`: the
- * index outside is told again all that it has to know of this business (section 9); it touches nothing of it.
+ * index outside is told again all that it has to know of this business (section 9), and the object what the database says that it is (edition-today.ts); it touches nothing else.
+ * `behind`, in the answers: what is decided in the database and the object has not heard. It does not stop the way back, where the database is the one that says it.
  * With each business where its mark says (switch in `1`), `go` also leaves it open there, and coming back is `return` (only to be read), `back`, somebody runs the text, and
  * `finish`; `cancel` leaves it in its object. `where` says where it is.
  * `anyway`: true, it goes knowing what is not there; "everything", also with what can still be written in the database from outside: only for an account of tests.
@@ -93,7 +97,7 @@ export async function transferBusiness(db: Db, owner: string, action: Action, an
     if (marked) { await pause(quiet); const now = await placeNow(owner); if (now.home !== "base") return no(409, "in_use", { place: now.home }); }
     await there.erase({ owner }); return ok();
   }
-  if (action === "index") return (await there.retell({ owner })) ? ok() : no(409, "not_told");
+  if (action === "index") return (await there.edition({ owner, now: await editionNow(db, owner) })) && (await there.retell({ owner })) ? ok() : no(409, "not_told");
   if (action === "return") {
     if (!(await turn(owner, crypto.randomUUID(), Date.now()))) return no(409, "not_there", { place: place!.home });
     // From here on nobody writes in it, whatever they remember of where it is.
@@ -112,13 +116,15 @@ export async function transferBusiness(db: Db, owner: string, action: Action, an
     return ok({ rows: got.rows, tables: total(tables), ...waits });
   }
   const here = await there.everything({ owner }); if (!here) return no(404, "not_there");
-  const { differences, left } = compare(rows, here.tables, owner, now), said = { used: here.used, receivedAt: here.receivedAt, differences: counted(differences), left, linksToSendAgain: linksToSendAgain(here.tables).length };
+  // The library stays in the database, where a folder may be deleted for good: who opened it goes with it.
+  const opened = here.tables.folder_access ?? [], folders = opened.length ? await folderNames(db, owner) : null, tables = folders ? { ...here.tables, folder_access: opened.filter((r) => folders.has(String(r.folder_id))) } : here.tables;
+  const { differences, left } = compare(rows, tables, owner, now), behind = behindIn(rows, tables), said = { used: here.used, receivedAt: here.receivedAt, differences: counted(differences), behind, left, linksToSendAgain: linksToSendAgain(tables).length };
   if (action === "finish") {
     // Only with the two saying the same: what is only in the object would be lost.
     if (differences.length) return no(409, "different", said);
     return (await returned(owner, place!.token!)) ? ok({ place: "base", ...said }) : no(409, "not_returning");
   }
-  return action === "compare" ? ok({ same: !differences.length, ...(place && { place: place.home }), ...said }) : ok({ ...said, sql: backSql(differences, here.tables, owner) });
+  return action === "compare" ? ok({ same: !differences.length && !behind.length, ...(place && { place: place.home }), ...said }) : ok({ ...said, sql: backSql(differences, tables, owner) });
 }
 /** Why it stays in the database, to be read by whoever asked. */
 const staying = (uses: string[], rows: boolean) => [uses.length ? `Este negocio se queda en la base porque usa partes que su objeto no tiene: ${uses.join(", ")}.` : "", rows ? `${uses.length ? "Además, tiene" : "Este negocio se queda en la base porque tiene"} filas que su objeto no puede recibir; \"left\" dice cuáles y por qué.` : "", "No se movió nada."].filter(Boolean).join(" ");

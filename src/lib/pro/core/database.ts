@@ -4,6 +4,7 @@ import { BUDGETS } from "./database-budget";
 import { PLANS } from "./database-plans";
 import { CREW, planned } from "./database-crew";
 import { REPEATED } from "./database-repeated";
+import { MORE } from "./database-more";
 import { LISTS } from "./database-lists";
 import { CONTACTS } from "./database-contacts";
 import { NOTICES } from "./database-notices";
@@ -30,7 +31,7 @@ const RPC: Record<string, Rpc> = {
   ...SALES,
   ...TEAM,
   ...LISTS,
-  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...FILE_VERSIONS, ...INVITES, ...PLANS, ...BUDGETS, ...REPEATED, ...CREW,
+  ...NOTICES, ...CONTACTS, ...TALKS, ...HANDOVERS, ...FILE_VERSIONS, ...INVITES, ...PLANS, ...BUDGETS, ...REPEATED, ...CREW, ...MORE,
   // Clients.
   pro_client_fiscal_read: async ({ ask }, p) => orNull(await ask("client_fiscal.read", { clientId: p.p_client })),
   pro_client_fiscal_save: async ({ ask }, p) => told(await ask("client_fiscal.save", { clientId: p.p_client, revision: p.p_revision, receiver: p.p_receiver })),

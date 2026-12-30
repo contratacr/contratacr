@@ -1,11 +1,13 @@
 import type { Command } from "./command";
 import { appointments } from "./appointments";
+import { arrivals } from "./arrivals";
 import { budgets } from "./budget";
 import { billing } from "./billing";
 import { budgetExtras } from "./budget-extras";
 import { charges } from "./charges";
 import { clientFiscal } from "./client-fiscal";
 import { clients } from "./clients";
+import { comparisons } from "./comparisons";
 import { contacts } from "./contacts";
 import { costs } from "./costs";
 import { home } from "./home";
@@ -15,6 +17,7 @@ import { jobdetails } from "./jobdetails";
 import { jobfiles } from "./jobfiles";
 import { jobinvites } from "./jobinvites";
 import { fileversions } from "./fileversions";
+import { folderAccess } from "./folder-access";
 import { handover } from "./handover";
 import { jobquotes } from "./job-quotes";
 import { jobfolders } from "./jobfolders";
@@ -40,6 +43,7 @@ import { filementions } from "./filementions";
 import { projectview } from "./projectview";
 import { punchlist } from "./punchlist";
 import { templates } from "./templates";
+import { quoteCopies } from "./quote-copies";
 import { quoteJobs } from "./quote-jobs";
 import { quoteVersions } from "./quote-versions";
 import { quotes } from "./quotes";
@@ -51,6 +55,6 @@ import { time } from "./time";
 import { tracking } from "./tracking";
 import { work } from "./work";
 
-const ALL: Record<string, Command> = { ...team, ...crew, ...crewtalk, ...filementions, ...projectview, ...cover, ...recurring, ...filenotes, ...clients, ...clientFiscal, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...quickQuote, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders, ...handover, ...jobquotes, ...jobinvites, ...plans, ...budgets, ...budgetExtras, ...privateLeads, ...privateStages, ...leadQuotes, ...inbox, ...home, ...taskdetail, ...fileversions, ...billing, ...punchlist, ...templates };
+const ALL: Record<string, Command> = { ...team, ...crew, ...crewtalk, ...filementions, ...projectview, ...cover, ...recurring, ...filenotes, ...clients, ...clientFiscal, ...clientHistory, ...contacts, ...jobs, ...appointments, ...leads, ...quickQuote, ...pipeline, ...leadwork, ...origins, ...work, ...jobdetails, ...hub, ...overview, ...time, ...costs, ...jobfiles, ...tracking, ...quotes, ...quoteVersions, ...quoteJobs, ...ledger, ...charges, ...notes, ...lists, ...notices, ...showing, ...clientbook, ...messages, ...jobfolders, ...handover, ...jobquotes, ...jobinvites, ...plans, ...budgets, ...budgetExtras, ...privateLeads, ...privateStages, ...leadQuotes, ...inbox, ...home, ...taskdetail, ...fileversions, ...billing, ...punchlist, ...templates, ...arrivals, ...comparisons, ...folderAccess, ...quoteCopies };
 /** Everything a business can be asked. A command without its `route` does not compile, and tests/pro-core asks each one as somebody else. */
 export const COMMANDS: Readonly<Record<string, Command>> = Object.freeze({ ...ALL, ...receipts((name) => (Object.hasOwn(ALL, name) ? ALL[name] : undefined)) });

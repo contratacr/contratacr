@@ -11,7 +11,7 @@ import {readUtm} from '@/lib/pro/ads-tracking';
  */
 type Section<T extends SiteSection['type']>=Extract<SiteSection,{type:T}>;
 const stars=(n:number)=>'★★★★★'.slice(0,Math.round(n))+'☆☆☆☆☆'.slice(0,5-Math.round(n));
-export function SitePage({site,preview=false}:{site:PublicSite;preview?:boolean}){
+export function SitePage({site,preview=false,marketing=true}:{site:PublicSite;preview?:boolean;/** The business has lists for advertising, to ask for that consent. */marketing?:boolean}){
  const en=site.content.language==='en',t=(es:string,english:string)=>en?english:es,tk=siteThemeTokens[site.theme];
  const style={'--site-bg':tk.bg,'--site-surface':tk.surface,'--site-ink':tk.ink,'--site-muted':tk.muted,'--site-accent':tk.accent,'--site-accent-ink':tk.accentInk,'--site-border':tk.border,background:tk.bg,color:tk.ink} as CSSProperties;
  const enabled=site.content.sections.filter(s=>s.enabled),get=<T extends SiteSection['type']>(type:T)=>enabled.find(s=>s.type===type) as Section<T>|undefined;
@@ -34,7 +34,7 @@ export function SitePage({site,preview=false}:{site:PublicSite;preview?:boolean}
    {enabled.filter(s=>s.type!=='hero'&&s.type!=='contact').map(section=><SiteSectionView key={section.type} section={section} site={site} en={en}/>)}
    {contact&&<section id="contacto" aria-labelledby="site-contact" data-site-section="contact" className="scroll-mt-4 rounded-3xl border p-5 sm:p-8" style={{borderColor:tk.border,background:tk.surface}}>
     <h2 id="site-contact" className="text-2xl font-bold">{contact.heading}</h2>{contact.text&&<p className="mt-1 text-sm" style={{color:tk.muted}}>{contact.text}</p>}
-    <SiteRequestForm site={site} preview={preview} en={en}/>
+    <SiteRequestForm site={site} preview={preview} en={en} marketing={marketing}/>
    </section>}
   </main>
   <footer className="border-t" style={{borderColor:tk.border}}>
@@ -61,7 +61,7 @@ function SiteSectionView({section,site,en}:{section:SiteSection;site:PublicSite;
  if(section.type==='area')return section.text?<section aria-labelledby="site-area" data-site-section="area" className="space-y-2">{heading}<p style={{color:tk.muted}}>{section.text}</p></section>:null;
  return null;
 }
-function SiteRequestForm({site,preview,en}:{site:PublicSite;preview:boolean;en:boolean}){
+function SiteRequestForm({site,preview,en,marketing}:{site:PublicSite;preview:boolean;en:boolean;marketing:boolean}){
  const t=(es:string,english:string)=>en?english:es,tk=siteThemeTokens[site.theme];
  const [state,setState]=useState<'idle'|'sending'|'sent'|'error'>('idle'),[error,setError]=useState(''),submission=useRef<string|null>(null),tracking=useRef<{utm:Record<string,string>;code:string|null}>({utm:{},code:null});
  useEffect(()=>{
@@ -93,7 +93,7 @@ function SiteRequestForm({site,preview,en}:{site:PublicSite;preview:boolean;en:b
   <label className="block text-sm font-semibold sm:col-span-2">{t('Zona o dirección (opcional)','Area or address (optional)')}<input name="area" maxLength={200} autoComplete="address-level2" className={field} style={fieldStyle}/></label>
   <label className="block text-sm font-semibold sm:col-span-2">{t('Cuéntenos su proyecto','Tell us about your project')}<textarea name="message" required minLength={5} maxLength={2000} rows={4} className={field+' py-2'} style={fieldStyle}/></label>
   <label className="sr-only" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" defaultValue=""/></label>
-  <label className="flex min-h-11 items-start gap-3 text-sm sm:col-span-2"><input type="checkbox" name="marketing" data-site-marketing className="mt-1 h-5 w-5 shrink-0" style={{accentColor:tk.accent}}/><span>{siteConsentText(site.business??site.content.title,en)} <span style={{color:tk.muted}}>{t('(Opcional: su solicitud se envía igual sin marcarlo.)','(Optional: your request is sent the same without it.)')}</span></span></label>
+  {marketing&&<label className="flex min-h-11 items-start gap-3 text-sm sm:col-span-2"><input type="checkbox" name="marketing" data-site-marketing className="mt-1 h-5 w-5 shrink-0" style={{accentColor:tk.accent}}/><span>{siteConsentText(site.business??site.content.title,en)} <span style={{color:tk.muted}}>{t('(Opcional: su solicitud se envía igual sin marcarlo.)','(Optional: your request is sent the same without it.)')}</span></span></label>}
   <p id="site-form-privacy" className="text-xs sm:col-span-2" style={{color:tk.muted}}>{t(`Sus datos se usan solo para responder esta solicitud y los recibe ${site.business??''} a través de ContrataCR (Ley 8968).`,`Your details are only used to answer this request and are received by ${site.business??''} through ContrataCR (Costa Rica Law 8968).`)}</p>
   {error&&<p role="alert" className="text-sm font-semibold text-red-700 sm:col-span-2" style={{background:'#fff',borderRadius:8,padding:'4px 8px'}}>{error}</p>}
   <div className="sm:col-span-2"><button type="submit" disabled={preview||state==='sending'} className="inline-flex min-h-12 items-center rounded-full px-6 font-bold disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{background:tk.accent,color:tk.accentInk,outlineColor:tk.accent}}>{state==='sending'?t('Enviando…','Sending…'):t('Enviar solicitud','Send request')}</button></div>

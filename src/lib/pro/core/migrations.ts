@@ -457,5 +457,14 @@ const again = [
   `create table job_opens(job_id text not null references jobs(id), client text not null, first_at integer not null, last_at integer not null, times integer not null default 1 check(times > 0), primary key(job_id, client)) strict, without rowid`,
 ];
 
+/** What arrives from the pages of the business, two photos of a job side by side, and which folders of the library each person of the team opens. */
+const arrived = [
+  `create table lead_answers(id text primary key, lead_id text, form text not null, answers text not null, created_at integer not null) strict, without rowid`,
+  `create index lead_answers_lead on lead_answers(lead_id, created_at)`,
+  `create table comparisons(id text primary key, job_id text not null references jobs(id), before_id text not null references files(id), after_id text not null references files(id), title text check(length(title) between 1 and 120), caption text check(length(caption) between 1 and 300), shown integer not null default 0 check(shown in (0, 1)), archived integer not null default 0 check(archived in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null, check(before_id <> after_id)) strict, without rowid`,
+  `create index comparisons_job on comparisons(job_id, created_at)`,
+  `create table folder_access(folder_id text not null, person text not null, level text not null check(level in ('view', 'edit')), given_at integer not null, updated_at integer not null, primary key(folder_id, person)) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned, byparts, repeated, crew, mentioned, again];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned, byparts, repeated, crew, mentioned, again, arrived];

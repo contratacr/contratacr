@@ -75,7 +75,7 @@ export const team = commands({
 
   /** One capability, for what the business has outside of /api/pro: its photos, its answers. `path`: where something is about to change, for the activity of the team. */
   "team.may": { write: false, route: "question", run(ctx, args) {
-    only(args, ["capability", "path"], "Invalid capability"); const { capability, path } = args, { who, owner, session } = ctx;
+    only(args, "path" in args ? ["capability", "path"] : ["capability"], "Invalid capability"); const { capability, path } = args, { who, owner, session } = ctx;
     if (!CAPABILITIES.includes(capability as Capability) || (path !== undefined && (typeof path !== "string" || !/^\/api\/[a-z/[\]-]{1,100}$/.test(path)))) return refuse("22023", "Invalid capability");
     const allowed = !!who && !who.owner && session.owner?.id === owner && who.capabilities.includes(capability as Capability);
     if (allowed && path !== undefined) ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: who.role, capability: capability as string, method: "POST", path });

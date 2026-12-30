@@ -17,7 +17,7 @@ test("every route is in the list once, and nothing else is", () => {
 });
 
 test("one that asks the object has a way to it, and a door that nobody knows is closed", () => {
-  for (const [name, place] of ROUTES) if (place === "object") assert.match(text(name), /\bbusinessDb\(|\bproApiAccess\(|\bproActor\(/, name);
+  for (const [name, place] of ROUTES) if (place === "object") assert.match(text(name), /\bbusinessDb\(|\bproApiAccess\(|\bproActor\(|\brouteDb\(|\bleftInBusiness\(/, name);
   assert.equal(placeOf("/api/pro/agenda"), "object"); assert.equal(placeOf("/api/pro/sub-portal/files/"), "waits"); assert.equal(placeOf("/api/pro/not-written-down"), "waits"); assert.equal(placeOf("/api/quotes"), null); assert.equal(placeOf("/api/problems"), null);
 });
 
