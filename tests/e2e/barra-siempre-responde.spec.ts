@@ -40,7 +40,10 @@ for (const modo of ["app", "web"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     if (modo === "app") await app(page, baseURL!);
     await loginAs(page, PRO.email, PRO.password);
-    await gotoOK(page, "/dashboard/profesional?tab=home");
+    // As a page opened from the site itself: an address from nowhere is the app's launch, and going back to it by history
+    // loaded it again under the launch cover (the panel changes without loading a page).
+    const referer = new URL("/", baseURL!).href;
+    await page.goto("/dashboard/profesional?tab=home", { referer });
     const fallos: string[] = [];
     const revisar = async (donde: string) => { for (const f of await tapados(page)) fallos.push(`${donde}: ${f}`); };
     const menu = async (donde: string) => {
@@ -59,7 +62,7 @@ for (const modo of ["app", "web"] as const) {
 
     for (const tab of ["profile", "services", "photos", "quotes", "cv", "carta", "jobs", "offers", "soporte", "tools", "saved"]) {
       const fila = page.locator(`main [data-panel-tab="${tab}"], main a[href*="tab=${tab}"]`).filter({ visible: true }).first();
-      if (await fila.count()) await fila.click().catch(() => {}); else await page.goto(`/dashboard/profesional?tab=${tab}`);
+      if (await fila.count()) await fila.click().catch(() => {}); else await page.goto(`/dashboard/profesional?tab=${tab}`, { referer });
       await page.waitForTimeout(450);
       await revisar(`${tab}, just opened`);
       await page.waitForTimeout(1_300);

@@ -7438,3 +7438,25 @@ Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/
 
 - Las rutas de `/api` del Worker principal se cargan con `require()` (`scripts/cloudflare/group-api-routes.mjs`): 7 214,89 → 7 021 KiB comprimidos. Probar en test que las APIs del sitio contestan igual y mirar el tiempo de CPU del primer pedido después de publicar.
 - `scripts/ci/partes-produccion.json`: 993, 994 y 995 esperan con `contacto` (usan funciones de 931/932). Moderación, empleos y solicitudes no se pueden encender en producción hasta decidir sobre 931/932.
+
+## Ojo de la contraseña en el teléfono (30-dic)
+
+- Con el teclado abierto, tocar el ojo muestra u oculta la contraseña y el teclado sigue abierto. Probar en ingresar, crear cuenta y cambiar contraseña.
+
+### Regresión completa de 68dc86cc: ocho fallas revisadas (2026-12-30)
+
+- [ ] Teléfono, Profesionales, Filtros, "Más cercanos" sin dar permiso de ubicación: el aviso sale completo debajo del orden, sin que la línea divisora lo cruce.
+- [ ] Sin cambio visible (solo pruebas): menú de categorías, promociones de Mi panel, barra de Mi panel, caja del asistente.
+
+## Sin aviso para instalar el sitio (30-dic)
+
+- En ninguna pantalla sale «Para instalar ContrataCR: toque Compartir…» ni un botón «Instalar». El aviso de «Sin conexión» sigue igual.
+- En Android, Chrome ya no ofrece instalar el sitio como app: la app es la de Google Play.
+
+## Mensajes del asistente: estética (30-dic)
+
+- Ventana, /asistente y Mi negocio, teléfono y computadora, es y en: burbuja sin borde ni sombra, avatar pequeño, hora con copiar y escuchar pegadas al mensaje.
+- Las opciones son pastillas en línea, del ancho de su texto y con el texto completo (ya no dos columnas iguales).
+- "Publicar solicitud", "Abrir WhatsApp" y "Solicitar cotización" son botones compactos.
+- Tarjeta "Confirmar" en inglés y en un teléfono angosto: los tres botones se ven con su ícono; si no caben, pasan a otra línea.
+- Tarjeta de profesional: el nombre se lee con todos sus espacios.

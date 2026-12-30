@@ -366,6 +366,7 @@ export default function RegisterClientPage() {
                       {password && (
                         <button
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={() => setShowPassword((s) => !s)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-[#162543] hover:text-[#374151] transition-colors"
                         >
@@ -393,6 +394,7 @@ export default function RegisterClientPage() {
                       {confirmPassword && (
                         <button
                           type="button"
+                          onMouseDown={(e) => e.preventDefault()}
                           onClick={() => setShowConfirm((s) => !s)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-[#162543] hover:text-[#374151] transition-colors"
                         >

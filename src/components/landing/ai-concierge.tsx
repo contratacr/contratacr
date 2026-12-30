@@ -229,7 +229,26 @@ function messageTime(createdAt?: string) {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
 }
 
-const BOTON_DE_ACCION = "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#009FD9] bg-[#eef9fd] px-4 py-2.5 text-center text-sm font-extrabold text-[#008dbf] transition hover:bg-[#dff5fc] active:scale-[0.99]";
+const BOTON_DE_ACCION = "ccr-boton-tactil inline-flex min-h-10 max-w-full items-center gap-2 self-start rounded-[22px] border border-[#009FD9] bg-white px-4 py-2 text-left text-[13.5px] font-extrabold leading-snug text-[#00688f] transition hover:bg-[#eef9fd] active:scale-[0.99] [&>svg]:shrink-0";
+
+// Una sola medida para los mensajes, en la ventana y en la pantalla completa: el avatar, la burbuja y la fila de «escribiendo».
+const BURBUJA = "w-fit max-w-full rounded-2xl px-3.5 py-2.5 text-[15px] leading-[22px]";
+const BURBUJA_DEL_ASISTENTE = "rounded-tl-md bg-[#f1f5f9] text-[#162543]";
+
+function AvatarDelAsistente() {
+  return <div data-asistente-avatar className="mt-1 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>;
+}
+
+export function Escribiendo({ texto, flujo, lang }: { texto: string; flujo: string | null; lang: "es" | "en" }) {
+  return (
+    <div className="flex items-start gap-2">
+      <AvatarDelAsistente />
+      <div className={cn(BURBUJA, BURBUJA_DEL_ASISTENTE, "inline-flex min-w-0 items-center gap-2 font-semibold text-[#5b6b80]")}>
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#009FD9]" /><TextoDeEspera texto={texto} flujo={flujo} lang={lang} />
+      </div>
+    </div>
+  );
+}
 function actionIcon(kind?: string | null) {
   if (kind === "publish_request") return <ClipboardList className="h-4 w-4" />;
   return <ArrowRight className="h-4 w-4" />;
@@ -254,7 +273,7 @@ function ProfessionalResult({ result, copy, onNavigate, nativeApp, lang }: {
   lang: "es" | "en";
 }) {
   return (
-    <article className="overflow-hidden rounded-xl border border-[#dce8ef] bg-white shadow-[0_4px_16px_-12px_rgba(15,35,60,0.35)]">
+    <article className="overflow-hidden rounded-2xl border border-[#dce8ef] bg-white">
       <div className="flex w-full gap-3 p-3 text-left">
         <div className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#edf7fb] text-xs font-extrabold text-[#009FD9]">
           {result.avatarUrl ? <Image src={result.avatarUrl} alt="" width={44} height={44} className="h-full w-full object-cover" /> : getInitials(result.name)}
@@ -274,7 +293,7 @@ function ProfessionalResult({ result, copy, onNavigate, nativeApp, lang }: {
           {result.price && <p className="mt-1.5 text-xs font-extrabold text-[#009FD9]">{result.price}</p>}
         </div>
       </div>
-      <div className="grid grid-cols-2 border-t border-[#eef2f6]">
+      <div className="grid grid-cols-2 border-t border-[#eef2f6] [&>*]:min-h-10">
         <button type="button" onClick={() => onNavigate(result.profileHref)} className="h-10 text-xs font-bold text-[#526277] hover:bg-[#f7fafc]">{copy.viewProfile}</button>
         {nativeApp ? (
           <MessageLauncher
@@ -300,18 +319,29 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
   onFotos?: (campo: string, urls: string[]) => void; /** The question waiting for its answer: only there the answers of a flow can be tapped. */ vigente?: boolean;
 }) {
   const textoDelMensaje = message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body;
+  // La hora y las acciones van pegadas a su mensaje; sin texto (un borrador solo), al final de la pieza.
+  const meta = (
+    <span className={cn("flex min-h-7 items-center gap-1 text-[11px] font-medium leading-4 text-[#6b7c93]", message.role === "user" && "min-h-0 pr-1")}>
+      {messageTime(message.createdAt)}
+      {message.role === "user" && <CheckCheck className="h-3.5 w-3.5 text-[#087df0]" />}
+      {message.role === "assistant" && message.body && <span className="ml-2.5"><AccionesDeRespuesta texto={textoDelMensaje} lang={lang} /></span>}
+    </span>
+  );
   return (
-            <div className={cn("flex items-end gap-2 sm:items-start sm:gap-3", message.role === "user" && "justify-end")}>
-              {message.role === "assistant" && <div className="mb-5 h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm sm:mb-0 sm:mt-1 sm:h-11 sm:w-11"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>}
-              <div className={cn("min-w-0 max-w-[82%] space-y-2.5", message.role === "user" && "flex flex-col items-end")}>
-                {message.body && <BurbujaConCopia texto={textoDelMensaje} lang={lang} className={cn(
-                  "whitespace-pre-line break-words rounded-[22px] px-4 py-3.5 text-[15px] leading-relaxed shadow-[0_8px_24px_-18px_rgba(15,45,80,0.55)]",
-                  message.role === "user"
-                    ? "rounded-br-md bg-[linear-gradient(135deg,#176eea_0%,#0789f4_100%)] font-medium text-white"
-                    : "rounded-bl-md border border-[#dbe7f0] bg-white text-[#173052]",
-                )}>
-                  {textoDelMensaje}
-                </BurbujaConCopia>}
+            <div data-mensaje={message.role} className={cn("flex items-start gap-2", message.role === "user" && "justify-end")}>
+              {message.role === "assistant" && <AvatarDelAsistente />}
+              <div className={cn("flex min-w-0 flex-col gap-2", message.role === "user" ? "max-w-[82%] items-end" : "flex-1 pr-3 sm:pr-6")}>
+                {message.body && (
+                  <div className={cn("flex max-w-full flex-col gap-0.5", message.role === "user" ? "items-end" : "items-start")}>
+                    <BurbujaConCopia texto={textoDelMensaje} lang={lang} className={cn(
+                      BURBUJA, "whitespace-pre-line break-words",
+                      message.role === "user" ? "rounded-br-md bg-[linear-gradient(135deg,#176eea_0%,#0789f4_100%)] font-medium text-white" : BURBUJA_DEL_ASISTENTE,
+                    )}>
+                      {textoDelMensaje}
+                    </BurbujaConCopia>
+                    {meta}
+                  </div>
+                )}
 
                 {message.card && (
                   <ConfirmCardView card={message.card} state={message.cardState ?? "pending"} lang={lang}
@@ -346,17 +376,13 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                     type="button"
                     disabled={message.suggestionSent || suggestingIndex === index}
                     onClick={() => onSuggest(index, message.suggestedService!)}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-xs font-extrabold text-white transition hover:bg-[#008fca] disabled:bg-[#dce8ed] disabled:text-[#718096]"
+                    className="ccr-boton-tactil inline-flex min-h-10 max-w-full items-center gap-1.5 self-start rounded-full bg-[#009FD9] px-4 text-xs font-extrabold text-white transition hover:bg-[#008fca] disabled:bg-[#dce8ed] disabled:text-[#718096]"
                   >
                     {suggestingIndex === index ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : message.suggestionSent ? <BadgeCheck className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
                     {message.suggestionSent ? copy.suggested : suggestingIndex === index ? copy.suggesting : copy.suggest}
                   </button>
                 )}
-                <span className={cn("flex items-center gap-1 text-[11px] font-medium text-[#7b8da7]", message.role === "user" && "pr-1")}>
-                  {messageTime(message.createdAt)}
-                  {message.role === "user" && <CheckCheck className="h-4 w-4 text-[#087df0]" />}
-                  {message.role === "assistant" && message.body && <span className="ml-2.5"><AccionesDeRespuesta texto={textoDelMensaje} lang={lang} /></span>}
-                </span>
+                {!message.body && meta}
               </div>
             </div>
   );
@@ -1015,7 +1041,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
           </div>
         </header>
 
-        <div ref={scrollRef} data-ai-concierge-messages data-quietos-hijos className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6", ventanaDePc && "sm:px-4")}>
+        <div ref={scrollRef} data-ai-concierge-messages data-quietos-hijos className={cn("min-h-0 flex-1 space-y-4 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6", ventanaDePc && "sm:px-4")}>
           {messages.map((message, index) => (
             <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService}
               busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={!loading && index === mensajeDelFlujo(messages)}
@@ -1039,14 +1065,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
             </div>
           )}
 
-          {loading && (
-            <div className="flex gap-3">
-              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>
-              <div className="inline-flex items-center gap-2 rounded-[22px] rounded-bl-md border border-[#dbe7f0] bg-white px-4 py-3 text-sm font-semibold text-[#607693] shadow-sm">
-                <Loader2 className="h-4 w-4 animate-spin text-[#0b7fe8]" /><TextoDeEspera texto={copy.thinking} flujo={espera} lang={lang} />
-              </div>
-            </div>
-          )}
+          {loading && <Escribiendo texto={copy.thinking} flujo={espera} lang={lang} />}
         </div>
 
         <footer className={cn("ccr-ai-composer shrink-0 border-t border-[#dfeaf2] bg-white px-4 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pb-4 sm:pt-3", ventanaDePc && "sm:px-4")}>
