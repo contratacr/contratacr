@@ -10,6 +10,7 @@ import {
   privateEstimateDestinationCopyContextSchema,privateEstimateDestinationCopyOptionsSchema,
   type PrivateEstimateDestinationCopyInput,type PrivateEstimateDestinationCopyResult,
 } from '@/lib/pro/private-estimate-destination-copy';
+import {routeDb} from '@/lib/pro/core/door';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -42,7 +43,9 @@ async function actor(req:Request,writing=false){
   const db=createAdminClient(),profile=await proProfile(db,user.id);
   if(profile.error)return{error:fail(503,'unavailable','No se pudo comprobar el acceso.')};
   if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'forbidden','Sin acceso.')};
-  return{user,db};
+  // The customer, the opportunity and the job that it is for are where the business is.
+  const mine=await routeDb(db,user.id,req);if(mine instanceof Response)return{error:mine};
+  return{user,db:mine};
 }
 function validResult(input:PrivateEstimateDestinationCopyInput,result:PrivateEstimateDestinationCopyResult,owner:string){
   return result.estimate.ownerId===owner&&privateEstimateDestinationCopyReceiptSchema.safeParse({receipt:{input,result}}).success;

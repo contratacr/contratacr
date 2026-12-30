@@ -6,6 +6,7 @@ import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {taskTemplateMutationSchema} from '@/lib/pro/task-templates';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {businessDb} from '@/lib/pro/core/door';
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'};
 const fail=(status:number,error:string)=>Response.json({error},{status,headers});
 const dbError=(error:{code?:string})=>fail(error.code==='40001'?409:error.code==='42501'?403:error.code==='54000'?429:['22023','22007','22008','23514','23505','22P02'].includes(error.code||'')?400:503,error.code==='40001'?'Los datos cambiaron. Actualice antes de guardar.':'No se pudo completar la operación.');
@@ -15,7 +16,7 @@ async function actor(req:Request){
  const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'No se pudo comprobar el acceso.')};
  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};
- return{user,db};
+ return{user,db:await businessDb(db,user.id)};
 }
 const id=z.string().uuid(),workId=z.string().min(1).max(160);
 const civil=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v&&v>='1900-01-01'&&v<='2100-12-31';});

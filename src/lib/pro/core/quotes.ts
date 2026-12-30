@@ -23,8 +23,8 @@ export const jobMark = (j: Job) => token(j);
 
 /** What a line costs the business is not told to whoever only works there. Every role that writes quotes sees it, so nobody erases what they do not see. */
 const lineOut = (ctx: Context, l: Line): Line => (internal(ctx) ? l : omit(l, "unitCostCents"));
-type Full = ReturnType<typeof whole>;
-function whole(ctx: Context, q: Quote) {
+export type Full = ReturnType<typeof whole>;
+export function whole(ctx: Context, q: Quote) {
   const client = JSON.parse(q.client) as Snapshot;
   return {
     kind: "private_estimate", id: q.id, ownerId: ctx.owner, revision: q.revision, status: q.archived ? "archived" : "draft", clientId: q.client_id, client, clientFingerprint: token(client), source: q.source === null ? null : (JSON.parse(q.source) as Record<string, unknown>),
@@ -32,7 +32,7 @@ function whole(ctx: Context, q: Quote) {
     subtotalCents: q.subtotal_cents, discountCents: q.discount_cents, taxCents: q.tax_cents, totalCents: q.total_cents,
   };
 }
-const shown = (ctx: Context, q: Full): Full => ({ ...q, lines: q.lines.map((l) => lineOut(ctx, l)) });
+export const shown = (ctx: Context, q: Full): Full => ({ ...q, lines: q.lines.map((l) => lineOut(ctx, l)) });
 
 // ---- Who sells
 export type Issuer = Record<"issuerName" | "issuerIdType" | "issuerId" | "issuerEmail" | "issuerPhone" | "issuerAddress" | "issuerActivity", string>;
@@ -76,7 +76,7 @@ function totalsOf(lines: Line[]) {
 }
 
 /** What a new one starts from: for whom, and the opportunity or the job that it is of. */
-function contextOf(ctx: Context, clientId: unknown, kind: unknown = null, id: unknown = null) {
+export function contextOf(ctx: Context, clientId: unknown, kind: unknown = null, id: unknown = null) {
   let client = clientId, title = "", source: Record<string, unknown> | null = null;
   if (kind === "manual") {
     const l = find(ctx, uuid(id)); if (!l || l.archived) return refuse("40001", "Opportunity changed");

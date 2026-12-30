@@ -14,7 +14,7 @@ export async function transfer(changes = []) {
 export async function rowsOf(q, t, owner) {
   const rows = {};
   for (const { name, owner: column, through } of t.TABLES.values()) {
-    const [text, values] = column ? [`select to_jsonb(x) r from ${name} x where ${column} = $1`, [owner]] : [`select to_jsonb(x) r from ${name} x where ${through[0]} = any($1::uuid[])`, [rows[through[1]].map((r) => r.id)]];
+    const [text, values] = column ? [`select to_jsonb(whole) r from ${name} whole where ${column} = $1`, [owner]] : [`select to_jsonb(whole) r from ${name} whole where ${through[0]} = any($1::uuid[])`, [rows[through[1]].map((r) => r.id)]];
     rows[name] = (await q(text, values)).map((r) => r.r);
   }
   return rows;

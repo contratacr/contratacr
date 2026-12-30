@@ -30,6 +30,8 @@ export type Command = {
   route: readonly [method: string, path: string] | "person" | "client" | "public" | "link" | "question";
   /** Only these roles, besides what the route asks. */
   roles?: readonly Role[];
+  /** What still has to be so for the answer of before to be given again; if not, it refuses. */
+  again?(ctx: Context, args: Args): void;
   run(ctx: Context, args: Args): unknown;
 };
 export const commands = <T extends Record<string, Command>>(all: T) => all;

@@ -17,6 +17,8 @@ type Composed=Parameters<typeof Composer>[0]['data'];
 type Mail={id:string;status:string;to:string[];subject:string;workId:string|null;createdAt:string};
 type Received={provider:string;remoteId:string;fromEmail:string;fromName:string|null;subject:string;snippet:string;receivedAt:string};
 export function WorkProjectEmail(props:Parameters<typeof WorkProjectEmailTool>[0]){
+ const has=useHasRoute();
+ if(!has('connectors'))return null;
  return <ComingSoonGate feature="project-email"><WorkProjectEmailTool {...props}/></ComingSoonGate>;
 }
 function WorkProjectEmailTool({workId}:{workId:string}){

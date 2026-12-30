@@ -1,6 +1,6 @@
 // "Administrar mi negocio" in objects, in the deploy (docs/infra/negocio-en-objetos.md): off nothing changes; on, all three Workers are bound to it or none goes out.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -52,4 +52,25 @@ test("its own Worker gets the private database of its environment, before what i
   assert.equal(run(text, {}), text); const test_ = run(text, { DATA_D1_DATABASE_ID: id }); assert.match(test_, /"binding":"DATOS_D1","database_name":"contratacr-datos-test"/); assert.match(run(text, { DATA_D1_DATABASE_ID: id, EFFECTIVE_TARGET_ENVIRONMENT: "production" }), /"database_name":"contratacr-datos"/);
   assert.throws(() => run(test_, { DATA_D1_DATABASE_ID: id })); assert.throws(() => run(text, { DATA_D1_DATABASE_ID: "x" }));
   const yml = readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), at = yml.indexOf("business-binding.mjs wrangler.negocio.jsonc"); assert.ok(at > 0 && at < yml.indexOf("wrangler deploy --dry-run -c wrangler.negocio.jsonc"));
+});
+// Turning the switch off (or down to `pase`) with a business in its object would show what it left behind: the deploy asks the marks first.
+test("off or in `pase`, with a business in its object nothing goes out; without marks, or without the objects, it does; when it is not known, it stops", () => {
+  const dir = mkdtempSync(join(tmpdir(), "negocio-npx-")), calls = join(dir, "calls");
+  writeFileSync(join(dir, "npx"), `#!/bin/sh\necho "$*" >> "${calls}"\ncase "$2" in versions) printf '%s' "$WORKER_SAYS"; exit "\${WORKER_CODE:-0}";; d1) printf '%s' "$D1_SAYS"; exit "\${D1_CODE:-0}";; esac\nexit 9\n`, { mode: 0o755 });
+  const ask = (env) => { writeFileSync(calls, ""); const r = spawnSync("node", ["scripts/cloudflare/business-binding.mjs", "--nobody-away"], { env: { PATH: `${dir}:${process.env.PATH}`, REINTENTO_ESPERA: "0", ...env }, encoding: "utf8" }); return { ok: r.status === 0, said: r.stdout + r.stderr, calls: readFileSync(calls, "utf8").split("\n").filter(Boolean) }; };
+  const n = (n) => JSON.stringify([{ results: [{ n }], success: true }]), gone = { WORKER_CODE: "1", WORKER_SAYS: "This Worker does not exist on your account. [code: 10007]" };
+  for (const off of [{}, { PRO_NEGOCIO_DO: "0" }, { PRO_NEGOCIO_DO: "pase" }, { D1_SWITCHES: "PRO_NEGOCIO_PASE=1" }, { PRO_NEGOCIO_DO: "0", D1_SWITCHES: "PRO_NEGOCIO_DO=1" }]) {
+    const two = ask({ ...off, D1_SAYS: n(2) }); assert.equal(two.ok, false, JSON.stringify(off)); assert.match(two.said, /2 business\(es\) are in their objects/);
+    assert.equal(ask({ ...off, D1_SAYS: n(0) }).ok, true); assert.equal(ask({ ...off, D1_CODE: "1", D1_SAYS: "no such table: pro_place: SQLITE_ERROR" }).ok, true);
+    const none = ask({ ...off, ...gone, D1_SAYS: n(2) }); assert.equal(none.ok, true); assert.equal(none.calls.length, 1, "without the objects the database is not asked");
+    for (const lost of [{ D1_CODE: "1", D1_SAYS: "Authentication error" }, { D1_SAYS: "[]" }, { D1_SAYS: "x" }, { WORKER_CODE: "1", WORKER_SAYS: "fetch failed" }]) assert.equal(ask({ ...off, ...lost }).ok, false, JSON.stringify(lost));
+  }
+  assert.equal(ask({ D1_CODE: "1", D1_SAYS: "fetch failed" }).calls.filter((c) => c.includes(" d1 ")).length, 3);
+  for (const [env, base, worker] of [[{}, "contratacr-datos-test", "contratacr-negocio-preview"], [{ EFFECTIVE_TARGET_ENVIRONMENT: "production" }, "contratacr-datos", "contratacr-negocio"]]) {
+    const { calls } = ask({ ...env, D1_SAYS: n(0) }); assert.ok(calls[0].includes(`--name ${worker} `)); assert.ok(calls[1].includes(`d1 execute ${base} --remote`)); assert.match(calls[1], /place <> 'to_object' or since > \d{13}/);
+  }
+  const on = ask({ PRO_NEGOCIO_DO: "1", D1_SAYS: n(2) }); assert.equal(on.ok, true); assert.equal(on.calls.length, 0);
+  // Before the first one that changes the site, for every deploy that has the three Workers.
+  const yml = readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8"), at = yml.indexOf("business-binding.mjs --nobody-away"), step = yml.slice(yml.lastIndexOf("- name:", at), at);
+  assert.ok(at > 0 && at < yml.indexOf("business-binding.mjs wrangler.negocio.jsonc") && at < yml.indexOf("business-binding.mjs wrangler.pro.jsonc")); assert.doesNotMatch(step, /continue-on-error|PRO_NEGOCIO/); assert.match(step, /EFFECTIVE_MODE == 'deploy-preview' && env\.EFFECTIVE_SPLIT == 'true' \}\}/);
 });

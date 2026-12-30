@@ -1,5 +1,6 @@
 import { commands, event, nameOf, type Args, type Context } from "./command";
 import { active, addTime, costsMoved, internal, liveLine, minutesOf, noteOf, over, pastDay, reasonOf, voidTime, type Line } from "./costs";
+import { billedIn } from "./billed";
 import { refuse } from "./errors";
 import { btrim, cents, day, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, type Job } from "./jobs";
@@ -12,7 +13,7 @@ import { jobFor } from "./work";
 
 const MOST_ACTIVITIES = 100, MOST_CENTS = 10_000_000_000, SHOWN = 200, REPORTED = 1000, DAY = 86_400_000, MINUTE = 60_000;
 type Activity = { id: string; name: string; rate_cents: number; cost_cents: number | null; billable: number; archived: number; revision: number };
-type Entry = { id: string; job_id: string; activity_id: string | null; minutes: number; day: string; billable: number; rate_cents: number | null; cost_cents: number | null; note: string; line_id: string; person: string; person_name: string; revision: number; created_at: number };
+type Entry = { id: string; job_id: string; activity_id: string | null; minutes: number; day: string; billable: number; rate_cents: number | null; cost_cents: number | null; note: string; line_id: string; person: string; person_name: string; crew_id: string | null; revision: number; created_at: number };
 type Timer = { id: string; person: string; person_name: string; job_id: string; activity_id: string | null; billable: number; note: string; status: "running" | "stopped" | "saved" | "discarded"; started_at: number; stopped_at: number | null; entry_id: string | null; revision: number };
 
 function without(v: unknown): unknown {
@@ -47,15 +48,15 @@ function entryOut(ctx: Context, e: Entry, live: Line | undefined = liveLine(ctx,
   const minutes = live?.minutes ?? e.minutes;
   return {
     id: e.id, workId: e.job_id, workTitle: jobOf(ctx, e.job_id)!.service, activityId: e.activity_id, activityName: activityOf(ctx, e.activity_id)?.name ?? null, source: "manual", status: "stopped", startedAt: null, stoppedAt: null, minutes, recordedOn: e.day, billable: e.billable === 1,
-    rateCents: e.rate_cents, costCents: e.cost_cents, note: e.note, costEntryId: e.line_id, billableCents: e.billable && e.rate_cents !== null ? over(minutes, e.rate_cents) : null, voided: !live, adjusted: !!live && live.id !== e.line_id, revision: e.revision, personGrantId: null, personName: e.person_name, invoicedDraftId: null,
+    rateCents: e.rate_cents, costCents: e.cost_cents, note: e.note, costEntryId: e.line_id, billableCents: e.billable && e.rate_cents !== null ? over(minutes, e.rate_cents) : null, voided: !live, adjusted: !!live && live.id !== e.line_id, revision: e.revision, personGrantId: e.crew_id, personName: e.person_name, invoicedDraftId: billedIn(ctx, "time", e.id),
   };
 }
 const entryOf = (ctx: Context, id: string) => ctx.store.one<Entry>("select * from time_entries where id = ?", id);
 /** Hours that somebody did: the entry, and its line in the costs of the job. */
-function record(ctx: Context, v: { id: string; job: Job; activity: Activity | null; billable: boolean; day: string; minutes: number; note: string; name: string }): Entry {
+function record(ctx: Context, v: { id: string; job: Job; activity: Activity | null; billable: boolean; day: string; minutes: number; note: string; name: string; crew?: { id: string; person: string } }): Entry {
   active(ctx, v.job);
   const line = addTime(ctx, v.job, crypto.randomUUID(), v.day, v.minutes, v.activity?.cost_cents ?? null, [v.activity?.name, v.note].filter(Boolean).join(" · ")); costsMoved(ctx);
-  ctx.store.insert("time_entries", { id: v.id, job_id: v.job.id, activity_id: v.activity?.id ?? null, minutes: v.minutes, day: v.day, billable: v.billable ? 1 : 0, rate_cents: v.activity?.rate_cents ?? null, cost_cents: v.activity?.cost_cents ?? null, note: v.note, line_id: line, person: ctx.session.person.id, person_name: v.name, created_at: ctx.now });
+  ctx.store.insert("time_entries", { id: v.id, job_id: v.job.id, activity_id: v.activity?.id ?? null, minutes: v.minutes, day: v.day, billable: v.billable ? 1 : 0, rate_cents: v.activity?.rate_cents ?? null, cost_cents: v.activity?.cost_cents ?? null, note: v.note, line_id: line, person: v.crew?.person ?? ctx.session.person.id, person_name: v.name, crew_id: v.crew?.id ?? null, created_at: ctx.now });
   return entryOf(ctx, v.id)!;
 }
 function entrySaved(ctx: Context, action: string, before: object | null, e: Entry) {
@@ -96,7 +97,7 @@ function hoursBetween(ctx: Context, from: string, to: string, job?: string): Hou
   const own = store.all<Entry>(`select * from time_entries where day between ? and ?${where}`, from, to, ...more).flatMap((e): Hour[] => {
     const line = liveLine(ctx, e.line_id); if (!line) return [];
     const minutes = line.minutes!;
-    return [{ id: e.id, workId: e.job_id, workTitle: title(e.job_id), date: e.day, minutes, billable: e.billable === 1, billableCents: e.billable && e.rate_cents !== null ? over(minutes, e.rate_cents) : null, costCents: line.hourly_cents === null ? null : line.amount_cents, activity: activityOf(ctx, e.activity_id)?.name ?? null, activityId: e.activity_id, personKey: `person:${e.person}`, personName: e.person_name, source: "manual", note: e.note, line, at: e.created_at }];
+    return [{ id: e.id, workId: e.job_id, workTitle: title(e.job_id), date: e.day, minutes, billable: e.billable === 1, billableCents: e.billable && e.rate_cents !== null ? over(minutes, e.rate_cents) : null, costCents: line.hourly_cents === null ? null : line.amount_cents, activity: activityOf(ctx, e.activity_id)?.name ?? null, activityId: e.activity_id, personKey: e.crew_id === null ? `person:${e.person}` : `grant:${e.crew_id}`, personName: e.person_name, source: "manual", note: e.note, line, at: e.created_at }];
   });
   const written = store.all<Line>(`select * from job_costs c where kind = 'time' and day between ? and ?${where} and not exists(select 1 from job_costs r where r.reversal_id = c.id)`, from, to, ...more).filter((l) => !ofEntry(ctx, l))
     .map((l): Hour => ({ id: l.id, workId: l.job_id, workTitle: title(l.job_id), date: l.day, minutes: l.minutes!, billable: false, billableCents: null, costCents: l.hourly_cents === null ? null : l.amount_cents, activity: null, activityId: null, personKey: "owner", personName: "Propietario", source: "ledger", note: l.note, line: l, at: l.created_at }));
@@ -127,10 +128,12 @@ export const time = commands({
     });
   } },
   "hours.add": { write: true, route: WRITE, run(ctx, args) {
-    only(args, ["activityId", "billable", "date", "entryId", "minutes", "note", "workId"], "Invalid time fields");
+    only(args, ["activityId", "billable", "date", "entryId", "minutes", "note", "workId", ...("personGrantId" in args ? ["personGrantId"] : [])], "Invalid time fields");
     const id = uuid(args.entryId), billable = flag(args.billable), note = noteOf(args.note), minutes = minutesOf(args.minutes), on = pastDay(ctx, args.date), job = active(ctx, jobFor(ctx, args.workId));
+    // Of somebody of only this job (crew.ts), whom the business writes it for.
+    const who = args.personGrantId == null ? undefined : ctx.store.one<{ id: string; person: string; name: string }>("select id, person, name from crew where id = ? and job_id = ? and active = 1", uuid(args.personGrantId), job.id) ?? refuse("40001", "Team member unavailable");
     if (entryOf(ctx, id)) refuse("22023", "Entry identity already exists");
-    return entrySaved(ctx, "manual", null, record(ctx, { id, job, activity: chosen(ctx, args.activityId), billable, day: on, minutes, note, name: nameOf(ctx) || "Propietario" }));
+    return entrySaved(ctx, "manual", null, record(ctx, { id, job, activity: chosen(ctx, args.activityId), billable, day: on, minutes, note, name: who ? btrim(who.name) || "Miembro" : nameOf(ctx) || "Propietario", crew: who }));
   } },
   "hours.void": { write: true, route: WRITE, run(ctx, args) {
     only(args, ["entryId", "reason", "revision"], "Invalid void");

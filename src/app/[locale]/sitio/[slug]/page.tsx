@@ -3,6 +3,8 @@ import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {SitePage} from '@/components/pro/site-page';
 import type {PublicSite} from '@/lib/pro/site';
+import {inItsObject} from '@/lib/pro/core/role-today';
+import {coreOn} from '@/lib/pro/core/switch';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 // Round 6D (row 69): public website of a professional, LOCAL development only (reserved path /sitio/<slug>,
@@ -11,6 +13,11 @@ async function load(slug:string){
  if(!/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/.test(slug))return null;
  const result=await createAdminClient().rpc('pro_site_public',{p_slug:slug});
  return result.error||!result.data?null:result.data as PublicSite;
+}
+/** The lists for advertising are not there with the business in its object: its page does not ask for that consent. */
+async function listsOf(slug:string){
+ if(!coreOn())return true;
+ const whose=await createAdminClient().from('pro_sites').select('owner_id').eq('slug',slug).maybeSingle();return !!whose.data&&await inItsObject(whose.data.owner_id)===false;
 }
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{
  if(!PRO_ENABLED)return {};
@@ -22,5 +29,5 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
 export default async function ProfessionalSitePage({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!PRO_ENABLED)notFound();
  const {slug}=await params,site=await load(slug);if(!site)notFound();
- return <SitePage site={site}/>;
+ return <SitePage site={site} marketing={await listsOf(slug)}/>;
 }

@@ -1,6 +1,6 @@
 import type { CoreResult } from "./client";
 import { CLOSED, HIDDEN, reach } from "./database-person";
-import { change, given, input, no, orNull, told, yes, type Json, type Rpc, type Table, type Work } from "./database-tools";
+import { change, given, input, no, orNull, told, yes, type Json, type Result, type Rpc, type Table, type Work } from "./database-tools";
 
 /** The conversations of a job and their files (messages.ts), as the routes of today ask for them. The same request may be of the business of whoever is signed in, or of another one that they asked. */
 const talk = async (work: Work, request: unknown, [ours, theirs]: readonly [string, string], args: Json, id?: string) => reach(work, "request", request as string, CLOSED, await work.ask(ours, args, { id }), (owner) => work.ask(theirs, args, { id, owner }), (r) => told(r, (v) => v));
@@ -19,6 +19,9 @@ export const TALKS: Record<string, Rpc> = {
 const VERSIONS: Record<string, string> = { add_version: "file_versions.add", restore: "file_versions.restore", comment_create: "file_comments.create", comment_edit: "file_comments.edit", comment_archive: "file_comments.archive", comment_restore: "file_comments.restore" };
 const SAID: Record<string, string> = { create: "bookings.file_comment", edit: "bookings.file_comment_edit", archive: "bookings.file_comment_archive" };
 export const FILE_VERSIONS: Record<string, Rpc> = {
+  // The files of the library of the business stay in the database, and what is written on them.
+  pro_file_annotations_read: async ({ ask, today }, p) => (p.p_scope === "work" ? orNull(await ask("file_notes.list", { workId: p.p_work, fileId: p.p_file })) : ((await today.rpc("pro_file_annotations_read", p)) as Result)),
+  pro_file_annotation_create: async ({ ask, today }, p) => { const { action: _, actionId: id, scope, ...args } = input(p.p_input); return scope === "work" ? told(await ask("file_notes.create", args, { id }), (v) => v) : ((await today.rpc("pro_file_annotation_create", p)) as Result); },
   pro_work_file_versions_index: async ({ ask }, p) => orNull(await ask("file_versions.index", { workId: p.p_work, files: p.p_files })),
   pro_work_file_versions_read: async ({ ask }, p) => {
     const at = { workId: p.p_work, fileId: p.p_file };

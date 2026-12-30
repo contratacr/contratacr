@@ -103,6 +103,8 @@ export class Negocio extends DurableObject {
   async receive({ owner, tables, version }) { const got = this.core.receive(owner, tables, version); if (got.ok) await this.tellSoon(); return got; }
   /** All that the index has to know of this business, again: for when its tables were made later, or made again. */
   async retell({ owner }) { const there = this.core.retell(owner); if (there) await this.tellSoon(); return there && !this.core.outbox(1).length; }
+  /** What the business is and its modules, when the database changes them (edition-today.ts). */
+  edition({ owner, now }) { return this.core.edition(owner, now); }
   /** On its way back to the database: only read. `on` false: it stays. */
   hold({ owner, on }) { return this.core.hold(owner, on); }
   everything({ owner }) { return this.core.everything(owner); }

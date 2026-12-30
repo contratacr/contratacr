@@ -9,7 +9,7 @@ import {CONTAINER, conversation, onlyHere, onlyThisDocker, reader} from './ensay
 const [flag,address='http://127.0.0.1:54321']=process.argv.slice(2);
 if (flag!=='--local') { console.error('Diga --local: escribe (y borra) una cuenta desechable en la base de esta computadora.'); process.exit(2); }
 const where=onlyHere(process.env.ENSAYO_URL??address); onlyThisDocker();
-const {worker}=await import('../../tests/pro-core/_comparador.mjs'), {site}=await import('../../tests/pro-core/_sitio.mjs'), {make}=await import('../../tests/pro-core/_indice.mjs'), {handsOf}=await import('../../tests/pro-core/_rutas.mjs');
+const {worker}=await import('../../tests/pro-core/_comparador.mjs'), {site}=await import('../../tests/pro-core/_sitio.mjs'), {make}=await import('../../tests/pro-core/_indice.mjs'), {handsOf}=await import('../../tests/pro-core/_rutas.mjs'), {APART,crowd,nothingLost}=await import('../../tests/pro-core/_simultaneos.mjs');
 
 const talk=conversation(); await talk.first; const {q,run}=talk, w=await worker([],{index:true}), owner=uid(), stays=uid(), member=uid(), other=uid(), MAIL=id=>`ensayo-${id}@contratacr.test`;
 await make(w.datos); const on=yes=>{ if (yes) process.env.PRO_NEGOCIO_DO='1'; else delete process.env.PRO_NEGOCIO_DO; };
@@ -33,7 +33,9 @@ async function erase(id) { await run(`delete from auth.users where id='${id}' an
 
 const ROUTES=['catalog','client-fiscal','agenda','projects','work-tasks','project-notes','work-costs','expenses','expense-meta','expense-receipts','client-contacts','client-contacts/fields','client-operations','client-balance','client-pending','invoice-drafts','invoice-payments','invoice-delivery','notifications','notification-channels','task-center','client-dashboard','reports','getting-started','field-flow','work-invoices','payment-overview','work-files','work-file-organizer','work-delivery','work-messages','payment-plan','payment-plan-reminders','project-planning','work-budget','work-budget-forecast','work-budget-sync','lead-private-core','lead-private-work','lead-private-stages','lead-inboxes','private-estimates','private-estimate-links','private-estimate-work','quote-acceptance','home-guide','finance-reports','task-center-detail','work-file-bulk','file-purge','quotes','invoice-issuer','lead-center','lead-followups'];
 const all=site({q,w,session}), PDF=Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
-const s=await all.load(`${ROUTES.map(n=>`export * as "${n.replaceAll('-','_')}" from "./src/app/api/pro/${n}/route";`).join('')} export { transferBusiness } from "./src/lib/pro/core/transfer-today"; export { placeNow } from "./src/lib/pro/core/place-change";`,{fakes:{'./index':`export const fileBucket=()=>${all.at}.bucket;`}});
+const entry=`${ROUTES.map(n=>`export * as "${n.replaceAll('-','_')}" from "./src/app/api/pro/${n}/route";`).join('')} export { transferBusiness } from "./src/lib/pro/core/transfer-today"; export { placeNow } from "./src/lib/pro/core/place-change";`, fakes={'./index':`export const fileBucket=()=>${all.at}.bucket;`}, s=await all.load(entry,{fakes});
+/** Another copy of the site, with its own memory of where each business is. */
+const apart=await all.load(entry,{fakes,changes:[APART]});
 const context=globalThis[Symbol.for('__cloudflare-context__')], asked=context.env.NEGOCIO, straight={idFromName:n=>n,get:n=>w.of(n)}; context.env.DATOS_D1=w.datos;
 /** The transfer, as the administration asks for it, with the methods that only the site has. */
 async function transfer(action) { context.env.NEGOCIO=straight; try { return await s.transferBusiness(reader(q),owner,action); } finally { context.env.NEGOCIO=asked; } }
@@ -112,6 +114,12 @@ const SUMS={
 const numbers=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Number(v)])), inBase=async(of=owner)=>numbers((await q(SUMS.base,[of]))[0]), inObject=async()=>numbers((await w.of(owner).sqlOf(SUMS.objeto))[0]);
 const inWords=t=>['acordado','cotizado','cobrado','pagado','aplicado','gastado'].map(k=>`${k} ${(t[k]/100).toFixed(2)}`).join(', ')+`; ${t.clientes} clientes, ${t.trabajos} trabajos, ${t.cotizaciones} cotizaciones, ${t.cobros} cobros`;
 
+/** Four saving at once in the one that goes, without waiting for anybody: the owner and somebody of the team, by two copies of the site. A charge with one line, whose id is the one that they give. */
+const chargeLine={kind:'service',productId:null,sku:'',description:'Visita',unit:'unidad',cabys:'',quantity:'1',unitPrice:'1000',discountType:'percent',discount:'0',discountReason:'',taxTreatment:'vat',taxRate:'13'};
+const saving=clientId=>crowd([s,apart].flatMap(site=>[{person:owner,owner},both(owner)].map(as=>async requestId=>(await handsOf(all,site,owner).post('invoice-drafts',{action:'create_direct',requestId,clientId,title:'A la vez',notes:'',lines:[chargeLine]},as)).status)),150);
+const chargesInBase=async()=>(await q("select id::text id from pro_invoice_drafts where user_id=$1 and title='A la vez'",[owner])).map(r=>r.id), chargesInObject=async()=>(await w.of(owner).left()).tables.length?(await w.of(owner).sqlOf("select id from charges where title = 'A la vez'")).map(r=>r.id):[];
+const count=({yes,no})=>`${yes} guardados y ${no} rechazados con "inténtelo de nuevo"`, waitFor=ms=>new Promise(r=>setTimeout(r,ms));
+
 const ACCOUNT=['profiles','professionals','pro_memberships','pro_document_branding','pro_home_memory','pro_products'];
 let failed=null;
 try {
@@ -141,6 +149,14 @@ try {
  const after=await inBase(); assert.deepEqual(after,await inObject(),'el dinero no suma lo mismo al regresar'); for (const k of ['cotizado','cobrado','pagado','aplicado','gastado']) assert.equal(after[k],2*before[k],`${k}: los dos días son iguales`); step(`Sumas iguales al regresar: ${inWords(after)}`);
  all.calls.object=0; same(latest,await look([first,second]),'la base dice otra cosa'); assert.equal(all.calls.object,0); on(false); same(latest,await look([first,second]),'apagado'); const third=await work(3); await look([first,second,third]); step('De vuelta en la base, y con el interruptor apagado, las pantallas dicen lo mismo y se sigue trabajando');
  on(true); assert.equal((await transfer('erase')).status,200); assert.equal((await transfer('compare')).body.error,'not_there'); step('El objeto quedó borrado');
+ // The whole trip again, with four saving at the same time all along, also in the seconds in which the place of before is still remembered.
+ let many=saving(first.client.id); await waitFor(1_000); const again=await transfer('go'), gone=Date.now(); assert.equal(again.status,200,JSON.stringify(again.body)); await waitFor(6_000); let said=await many.stop();
+ // The site takes at most five seconds to forget: from the reading on, nothing may be written in the old place.
+ const went=nothingLost(said,{there:await chargesInObject(),behind:await chargesInBase(),moved:gone-9_000}); assert.ok(said.some(x=>x.status===200&&x.from>gone),'se guarda en el objeto'); step(`Otra ida, con cuatro guardando a la vez: ${count(went)}; ninguno perdido ni en el lugar viejo`);
+ many=saving(first.client.id); await waitFor(1_000); const heldAt=Date.now(); assert.equal((await transfer('return')).status,200); const text=await transfer('back'); assert.equal(text.status,200); await run(text.body.sql.replace(/;\s*$/,'')).catch(async e=>{ await run('rollback'); throw e; });
+ const ended=await transfer('finish'); assert.deepEqual([ended.status,ended.body.place],[200,'base'],JSON.stringify(ended.body)); const cents=await inBase(); assert.deepEqual(cents,await inObject(),'el dinero no suma lo mismo al regresar'); const behind=await chargesInObject(); assert.equal((await transfer('erase')).status,200); await waitFor(6_000); said=said.concat(await many.stop());
+ const cameBack=nothingLost(said,{there:await chargesInBase(),behind,moved:heldAt+500}); assert.deepEqual(await chargesInObject(),[],'nadie escribe en el objeto borrado'); assert.ok(said.some(x=>x.status===200&&x.from>heldAt+1_000),'se vuelve a guardar en la base'); assert.equal((await inBase()).cobrado,cents.cobrado+113_000*said.filter(x=>x.status===200&&x.from>heldAt).filter(x=>!behind.includes(x.id)).length);
+ step(`Otro regreso, igual, borrando el objeto enseguida: ${count(cameBack)} en total; ${inWords(cents)}, igual en los dos lados`);
 } catch (e) { failed=e; } finally {
  on(false); await run('rollback').catch(()=>{});
  for (const id of [owner,stays,member,other]) { try { await erase(id); const left=await remains(id); if (left.length) throw new Error(`quedó algo de la cuenta desechable ${id}: ${left.join(', ')}`); } catch (e) { failed??=e; console.error(`! ${e.message}`); } }

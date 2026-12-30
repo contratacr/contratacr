@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {verifyStoredObject} from '@/lib/pro/storage-verify';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
+import {onlyInBase} from '@/lib/pro/core/door';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -67,6 +68,8 @@ export async function POST(req:Request){
  try{
   const a=await actor(req);if(a.error)return a.error;const limited=await enforceRateLimit(req,'company-files-'+a.user.id,60,60000);if(limited)return limited;
   let input;try{input=companyFileMutationSchema.parse(await bounded(req));}catch(cause){return fail(cause instanceof RangeError?413:400,'Revise los datos del archivo.');}
+  // A copy goes to a job: only while the jobs of the business are here and still.
+  if(input.action==='copy'){const closed=await onlyInBase(a.user.id,req);if(closed)return closed;}
   // Row 31: writes need "edit" on every folder involved (copy to a job only needs "view"); the root is the owner's.
   const involved=input.action==='upload'?{folders:input.folderId?[input.folderId]:[],root:!input.folderId}:input.action==='folder_save'?{folders:[...input.revision>0?[input.folderId]:[],...input.parentId?[input.parentId]:[]],root:!input.parentId}:input.action==='file_update'?{folders:input.folderId?[input.folderId]:[],files:[input.fileId],root:!input.folderId}:input.action==='folder_archive'||input.action==='folder_restore'?{folders:[input.folderId]}:'fileId' in input?{files:[input.fileId]}:{root:true};
   const denied=await libraryMemberGuard(a.db,a.user.id,{folders:'folders' in involved?involved.folders:[],files:'files' in involved?involved.files:[],level:input.action==='copy'?'view':'edit',ownerOnly:'root' in involved&&involved.root});if(denied)return denied;

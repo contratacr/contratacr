@@ -1,6 +1,7 @@
 import { proTeamInvite as en } from "../../../../messages/en.json";
 import { proTeamInvite as es } from "../../../../messages/es.json";
 import { announce, commands, event, history, nameOf, type Context } from "./command";
+import { endCrew } from "./crew";
 import { refuse } from "./errors";
 import { btrim, isObject, isRevision, isText, only, revision, size, uuid } from "./input";
 import { ACTIONS, authorize, CAPABILITIES, denies, isRole, matrix, MODULES, roleAllows, type Capability, type Denies, type Role } from "./permissions";
@@ -32,12 +33,13 @@ function closeInvite(ctx: Context, i: Invite, status: "accepted" | "cancelled"):
   tellInvite(ctx, after);
   return after;
 }
-/** Role and place of one member; whoever leaves also loses the invitations that were still waiting (930). Single jobs (929) come with the jobs. */
+/** Role and place of one member; whoever leaves also loses the invitations that were still waiting (930) and the jobs where they were on their own (929, crew.ts). */
 function changeMember(ctx: Context, m: Member, action: string, change: { role?: Role; active: boolean }) {
   ctx.store.run("update members set role = ?, active = ?, revision = revision + 1, updated_at = ? where id = ?", change.role ?? m.role, change.active ? 1 : 0, ctx.now, m.id);
   const after = member(ctx, m.id)!;
   if (!change.active) for (const i of ctx.store.all<Invite>("select * from invites where status = 'pending' and email in (?, ?) order by id", m.email.trim().toLowerCase(), m.account_email))
     event(ctx, "cancel_invite", "team", i.id, inviteOut(i, ctx.now), inviteOut(closeInvite(ctx, i, "cancelled"), ctx.now));
+  if (!change.active) endCrew(ctx, m.person, [m.email, m.account_email]);
   tellMember(ctx, after);
   event(ctx, action, "team", m.id, memberOut(m), memberOut(after));
   return { member: memberOut(after) };
@@ -61,6 +63,8 @@ export const team = commands({
     const m = who && !who.owner ? store.one<Member>("select * from members where person = ? and active = 1", session.person.id) : undefined; if (!m || !session.owner) return null;
     return { ownerId: owner, memberId: m.id, revision: m.revision, role: m.role, ownerName: btrim(session.owner.businessName) || [...btrim(session.owner.name)].slice(0, 160).join(""), since: m.created_at };
   } },
+  /** Whether whoever asks may lead a business here: its owner does. */
+  "team.manages": { write: false, route: "question", run: ({ who }) => (who ? { manages: true } : null) },
   /** The question of the gate for a route that is not in the object yet (pro_team_route_authorize), with its note; `note: false`, for one that is. */
   "team.authorize": { write: false, route: "question", run(ctx, args) {
     if (typeof args.method !== "string" || typeof args.path !== "string") return refuse("22023", "Invalid route");
@@ -71,7 +75,7 @@ export const team = commands({
 
   /** One capability, for what the business has outside of /api/pro: its photos, its answers. `path`: where something is about to change, for the activity of the team. */
   "team.may": { write: false, route: "question", run(ctx, args) {
-    only(args, ["capability", "path"], "Invalid capability"); const { capability, path } = args, { who, owner, session } = ctx;
+    only(args, "path" in args ? ["capability", "path"] : ["capability"], "Invalid capability"); const { capability, path } = args, { who, owner, session } = ctx;
     if (!CAPABILITIES.includes(capability as Capability) || (path !== undefined && (typeof path !== "string" || !/^\/api\/[a-z/[\]-]{1,100}$/.test(path)))) return refuse("22023", "Invalid capability");
     const allowed = !!who && !who.owner && session.owner?.id === owner && who.capabilities.includes(capability as Capability);
     if (allowed && path !== undefined) ctx.store.insert("activity", { at: ctx.now, person: ctx.session.person.id, person_name: nameOf(ctx), role: who.role, capability: capability as string, method: "POST", path });

@@ -123,10 +123,19 @@ Apagado no cambia nada. Con `PRO_NEGOCIO_DO=1` en test y la cuenta de prueba pas
 - [ ] Durante el pase, guardar dice "Estamos pasando su negocio a un lugar más rápido. Intente de nuevo en unos segundos."; leer sí se puede. Otra cuenta guarda normal.
 - [ ] Una persona que trabaja en dos negocios, uno pasado y otro no: ve lo de cada uno y nada se mezcla.
 - [ ] Un cliente con citas en ambos las ve todas, una vez cada una, y puede cancelar cualquiera.
-- [ ] Negocio pasado: no se ven Proveedores, formulario de contacto, cobros recurrentes, reportes guardados, lista de control ni las demás partes que esperan. En una cuenta sin pasar siguen todas.
+- [ ] Negocio pasado: no se ven Proveedores, conexiones, publicidad ni las demás partes que esperan. En una cuenta sin pasar siguen todas.
 - [ ] "Vista del cliente" de un negocio pasado ofrece solo archivos y plan de pagos; al cliente no le salen partes con error.
 - [ ] Archivo con versiones: subir otra, volver a una anterior, comentar, archivar el comentario; el cliente ve solo lo que se le compartió.
 - [ ] Regreso: lo hecho mientras tanto sigue ahí, y la cuenta vuelve a guardar.
+
+## Mi negocio en Cloudflare: sitio, edición, carpetas y aviso al cobrar (2026-12-30)
+
+- [ ] **Sin interruptor, en cualquier cuenta:** un trabajo con precio acordado y ya cobrado entero. Al hacer otro cobro (por avance o normal) sale "Con este cobro se pasa de lo acordado", con los montos, y se puede continuar. En inglés también. Un cobro que no se pasa no dice nada.
+- [ ] Negocio pasado: enviar una solicitud desde `/sitio/<nombre>` y desde el formulario de contacto, sin sesión. Aparece en Solicitudes una sola vez.
+- [ ] Negocio pasado: cambiar la edición; sus secciones cambian para el dueño y para su equipo.
+- [ ] Negocio pasado: dar una carpeta de la biblioteca a alguien del equipo; ve esa y las de adentro, y ninguna otra.
+- [ ] Negocio pasado: comparar dos fotos de un trabajo, y copiar una cotización a otro cliente.
+- [ ] Negocio pasado: en casos de éxito se ve lo publicado y se puede retirar, sin visitas ni publicar uno nuevo.
 
 ## Mi negocio en Cloudflare: solicitudes, inicio, archivos y tareas (2026-12-30)
 
@@ -7406,3 +7415,16 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Botón de WhatsApp de una propuesta: la clienta abre el del profesional; el profesional elegido, el de la clienta; uno no elegido no lo recibe.
 - [ ] En test, con `moderacion` y `solicitudes` en `d1`: publicar, corregir, recibir una propuesta y elegirla enseguida. La conversación se abre con la solicitud correcta.
 - [ ] Cerrar, publicar otra vez y borrar una solicitud con propuestas. Retirarla y restaurarla desde el panel.
+
+### Mi negocio en su propio lugar: más partes conectadas (2026-12-30)
+
+Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/negocio-en-objetos.md`, sección 8):
+
+- [ ] Cobrar por avance: elegir horas y un gasto, crear el cobro; esas horas ya no se pueden cobrar otra vez.
+- [ ] Lista de tareas y plantilla de tareas en un trabajo: crear, aplicar y marcar.
+- [ ] Invitar a alguien a un solo trabajo: entra con el código, ve solo ese trabajo y comenta una tarea. Al quitarlo, deja de verlo.
+- [ ] Con la cuenta del cliente: finanzas, resumen y presentación de su trabajo; con otra cuenta no se ven.
+- [ ] Mencionar a alguien en un archivo: le llega el aviso. Anotar en una foto y en un PDF.
+- [ ] Cobro que se repite: crear el del mes dos veces deja uno solo.
+- [ ] Archivos del negocio: no sale "Usar en proyecto". Con un negocio sin pasar, sí sale y funciona.
+- [ ] Un negocio con contratos o bitácora no se pasa, y el mensaje dice por qué.
