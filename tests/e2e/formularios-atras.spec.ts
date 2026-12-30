@@ -16,6 +16,8 @@ const ruta = (page: Page) => new URL(page.url()).pathname;
 
 /** Navegación dentro de la app: un enlace temporal, para que la pantalla anterior quede en el historial. */
 async function ir(page: Page, href: string) {
+  // The page before can still be arriving: without its body there is nowhere to put the link.
+  await page.waitForFunction(() => !!document.body);
   await page.evaluate((destino) => {
     const a = document.createElement('a');
     a.href = destino; a.id = 'qa-ir'; a.textContent = 'ir';

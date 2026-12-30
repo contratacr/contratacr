@@ -32,8 +32,7 @@ for (const locale of ["es", "en"] as const) test(`native assistant ${locale} kee
     professionals: [{ id: "00000000-0000-4000-8000-000000000001", name: "Profesional de prueba", avatarUrl: null, service: "Electricidad", location: "Atenas", verified: true, rating: null, reviewCount: 0, price: null, profileHref, actionHref: profileHref, requestHref: profileHref, actionLabel: "WhatsApp" }],
   }] } }));
   await page.goto(origin);
-  await page.getByRole("button", { name: /Abrir men[uú]|Open menu/i }).filter({ visible: true }).first().click();
-  await page.getByRole("dialog", { name: /Men[uú]|Menu/i }).getByRole("button", { name: locale === "es" ? "Asistente" : "Assistant", exact: true }).click();
+  await page.locator("[data-barra-asistente]").filter({ visible: true }).click();
   const dialog = page.getByRole("dialog", { name: locale === "es" ? "Asistente ContrataCR" : "ContrataCR Assistant" });
   await dialog.getByRole("textbox").fill("Busco electricista en Atenas");
   await dialog.getByRole("button", { name: locale === "es" ? "Enviar mensaje" : "Send message", exact: true }).click();

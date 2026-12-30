@@ -311,9 +311,11 @@ test.describe("@seeded dashboard surfaces", () => {
     if (isMobileProject(testInfo)) {
       await expect(page).not.toHaveURL(/tab=sent_projects/);
       await expect(page.getByTestId("panel-tab-tools").filter({ visible: true })).toHaveCount(1);
+      // The assistant is once in the header, beside the menu, and the menu does not repeat it.
+      await expect(page.locator("[data-asistente-cabecera]").filter({ visible: true })).toHaveCount(1);
       await page.getByRole("button", { name: /Abrir men|Open menu/i }).click();
-      // The assistant is one row of this menu, once.
-      await expect(page.getByText(/^Asistente$|^Assistant$/i).filter({ visible: true })).toHaveCount(1);
+      await expect(page.getByRole("dialog", { name: /Men[uú]|Menu/i })).toBeVisible();
+      await expect(page.getByText(/^Asistente$|^Assistant$/i).filter({ visible: true })).toHaveCount(0);
     } else {
       await expect(page.getByRole("button", { name: /Abrir asistente de ContrataCR|Open ContrataCR assistant/i })).toHaveCount(0);
     }
@@ -451,7 +453,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
     await gotoOK(page, "/dashboard/profesional?tab=services");
     await page.getByRole("button", { name: /Agregar servicio|Add service/i }).last().click();
-    await expectVisibleText(page.locator("main"), /Puede tener hasta 5 categorías/, 30_000);
+    await expectVisibleText(page.locator("main"), /Puede tener hasta 5 servicios/, 30_000);
     const nueva = await createDisposableAccount({ prefix: "picker-scroll", professional: true });
     try {
     await resetAuth(page);

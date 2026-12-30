@@ -98758,15 +98758,15 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 99,
+          "line": 98,
           "title": "`signed-in assistant Message opens ${existing ? \"an existing conversation\" : \"a new draft\"} and back restores the assistant`"
         },
         {
-          "line": 100,
+          "line": 99,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 144,
+          "line": 143,
           "title": "\"assistant return routes preserve root queries and hash in both languages\""
         }
       ]
@@ -100385,67 +100385,67 @@
           "title": "\"dashboard landing keeps core sections in the panel and shared tools in the navbar\""
         },
         {
-          "line": 324,
+          "line": 326,
           "title": "\"review email link opens the professional's ready-to-share review message\""
         },
         {
-          "line": 334,
+          "line": 336,
           "title": "\"review email link survives sign-in\""
         },
         {
-          "line": 341,
+          "line": 343,
           "title": "\"navbar hides professional registration for providers\""
         },
         {
-          "line": 357,
+          "line": 359,
           "title": "\"guides open in a window over the panel, without losing the section behind\""
         },
         {
-          "line": 376,
+          "line": 378,
           "title": "\"the old guides address still opens them\""
         },
         {
-          "line": 385,
+          "line": 387,
           "title": "\"favorites keep every saveable filter and connections show verification\""
         },
         {
-          "line": 396,
+          "line": 398,
           "title": "\"every populated dashboard filter works without clipping at 320, 390 and desktop widths\""
         },
         {
-          "line": 429,
+          "line": 431,
           "title": "\"guides open first what a professional wants to do, in both languages\""
         },
         {
-          "line": 448,
+          "line": 450,
           "title": "\"professional add-service picker keeps its scroll inside the modal\""
         },
         {
-          "line": 490,
+          "line": 492,
           "title": "\"client mode sections render without broken states\""
         },
         {
-          "line": 502,
+          "line": 504,
           "title": "\"English professional and client panels keep their sections translated\""
         },
         {
-          "line": 521,
+          "line": 523,
           "title": "\"every active authenticated page route is reachable in Spanish and English\""
         },
         {
-          "line": 563,
+          "line": 565,
           "title": "\"English favorites, connections, following and followers expose no Spanish controls\""
         },
         {
-          "line": 586,
+          "line": 588,
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 620,
+          "line": 622,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 621,
+          "line": 623,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -101264,55 +101264,55 @@
       "file": "tests/e2e/formularios-atras.spec.ts",
       "cases": [
         {
-          "line": 36,
+          "line": 38,
           "title": "'Solicitar cotización: un paso por atrás y ninguna entrada de más al cerrar'"
         },
         {
-          "line": 40,
+          "line": 42,
           "title": "true"
         },
         {
-          "line": 86,
+          "line": 88,
           "title": "'Publicar solicitud: editar vuelve a la revisión y cerrar no reabre el formulario'"
         },
         {
-          "line": 115,
+          "line": 117,
           "title": "'/cotizar: salir sin guardar vuelve a la página anterior y no deja el formulario detrás'"
         },
         {
-          "line": 128,
+          "line": 130,
           "title": "'/cotizar: atrás sube un paso; desde el primero pregunta y sale en un solo paso'"
         },
         {
-          "line": 130,
+          "line": 132,
           "title": "test.info().project.name.startsWith('webkit')"
         },
         {
-          "line": 169,
+          "line": 171,
           "title": "`${publicar}: atrás desde el primer paso sale en un solo paso y «Cancelar» no deja el formulario detrás`"
         },
         {
-          "line": 207,
+          "line": 209,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 209,
+          "line": 211,
           "title": "'registro profesional: atrás en el paso 2 va al paso 1'"
         },
         {
-          "line": 228,
+          "line": 230,
           "title": "'editar servicio: atrás vuelve a Servicios y pregunta si hay cambios'"
         },
         {
-          "line": 247,
+          "line": 249,
           "title": "'soporte del admin: atrás con un caso abierto vuelve a la lista'"
         },
         {
-          "line": 269,
+          "line": 271,
           "title": "'Enviar propuesta: un paso por atrás, editar vuelve a la revisión y lo escrito se conserva'"
         },
         {
-          "line": 270,
+          "line": 272,
           "title": "!canRunSeededRegression()"
         }
       ]
