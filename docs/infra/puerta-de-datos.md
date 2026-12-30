@@ -289,6 +289,8 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 - Primero `0084` (D1) y 997 (Supabase): `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas.
 - El lugar, quién administra, el equipo y la reseña de una foto se preguntan a Supabase antes de guardar; queda un instante, como en `preguntas`. Al pasar `dir_places` se leen en D1, dentro del mismo paso.
 - `account_deletion_place_photos` y `account_deletion_storage_objects` leen Supabase: una foto subida segundos antes de borrar la cuenta, sin llegar aún por el espejo, dejaría sus archivos sin dueño.
+- `REVIEWS_D1_SYNC=1` se queda, como con `vitrina`: el motor lee los negocios de esa copia. La llave de una foto a su negocio se mira ahí: a un negocio recién creado, que todavía no llegó a la copia, no se le puede subir una foto (23503). Se cierra al pasar `dir_places`.
+- Los guiones que escriben `dir_place_media` a mano dejan de guardar con el área en `d1`.
 - El origen de "media" que se guarda en D1 lleva números desde 4 000 000 000 000: en la atribución de fuentes gana al que Supabase anote después para ese mismo campo.
 
 **Falta:** grupos 2 a 5, con sus lecturas, `olvida` y la suma del promedio; que las demás áreas dejen de leer la copia de `dir_places` cuando esté en D1; y un camino para los guiones que escriben.
