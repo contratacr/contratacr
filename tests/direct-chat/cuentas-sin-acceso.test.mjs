@@ -56,6 +56,7 @@ const AS_BUSINESS = [
   ["negocio/respuestas", "POST", "", { actionId: J, reviewId: J, replyRevision: 0, reply: "Gracias por venir." }], ["negocio/mensajes", "POST", "", { actionId: J, reviewId: J, body: "Gracias por su reseña." }],
   ["lugar/[slug]/preguntas", "POST", "", { type: "answer", actionId: J, answerId: J, questionId: J, body: "Sí, abrimos los domingos." }], ["lugar/[slug]/fotos", "POST", "", { action: "cover", mediaId: J }], ["integrations/instagram/import", "POST"],
   ["mis-mensajes", "POST", "", { actionId: J, threadId: J, body: "Con gusto le atendemos." }], ["negocio/crear", "POST"], ["negocio/crear/codigo", "POST"], ["negocio/crear/verificar", "POST"],
+  ["lugar/[slug]/reclamo/documentos", "POST", "", {}], ["marca/[slug]/reclamo/documentos", "POST", "", {}],
 ];
 const STOPS = [
   ["negocio/ofertas", "POST", "", { op: "end", offerId: J, placeId: P }], ["negocio/lugar", "POST", "", { op: "event", input: { action: "cancel", actionId: J, eventId: J, revision: 1 } }],
