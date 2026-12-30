@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_PRIMERO_POR_MINUTO:'20'});
 delete process.env.ASISTENTE_ORDEN;
 const {cargar}=await import('./_carga.mjs'),raiz=new URL('../../',import.meta.url),c=f=>cargar(raiz,{})(`lib/asistente/${f}`);
-const {cuentaMixta}=await c('cuenta-mixta.ts'),{aColones}=await c('a-colones.ts'),{sinColgar,habilidadesEnSuLugar,sinFirmaEnCv,cvEnOrden}=await c('cv-en-orden.ts'),{sumaSeguida,loSabido}=await c('lo-sabido.ts'),{YA_SIN_MAS}=await c('sin-cupo.ts'),{sinSolicitud}=await c('urgencia.ts'),{trasFumigar}=await c('fumigacion.ts');
+const {cuentaMixta}=await c('cuenta-mixta.ts'),{aColones}=await c('a-colones.ts'),{sinColgar,habilidadesEnSuLugar,sinFirmaEnCv,cvEnOrden}=await c('cv-en-orden.ts'),{sumaSeguida,loSabido}=await c('lo-sabido.ts'),{YA_SIN_MAS}=await c('sin-cupo.ts'),{sinDosVeces}=await c('documento-leido.ts'),{sinPoner}=await c('lo-ultimo.ts'),{sinSolicitud}=await c('urgencia.ts'),{trasFumigar}=await c('fumigacion.ts');
 const {rutaSinModelo,charlaLocal}=await import('./_charla-local.mjs'),ruta=await rutaSinModelo();
 const cada=(t,l='es')=>t.map((x,i)=>cuentaMixta(x,t.slice(0,i),l));
 
@@ -65,6 +65,24 @@ test('a message about somebody sick keeps the warning apart, and granite is not 
  assert.equal(sinSolicitud(m,{...o,escrito:true,avisos:'llame al 9-1-1'})[0].text,m[0].text,'said once');assert.equal(sinSolicitud(m,o)[0].items.length,3);
  assert.match((await charlaLocal(ruta,['mi hijo tiene fiebre']))[0],/9-1-1|Farmacias|Hospitales/);
  assert.equal(trasFumigar('is vinegar safe on granite',{que:'Pest control',antes:['ants'],dichos:[],l:'en'}),null);assert.ok(trasFumigar('is it safe for my dog',{que:'Pest control',antes:['ants'],dichos:[],l:'en'}));
+});
+test('after the reading: loose ways of saying the rate, a line out with its reason, small amounts in colones, and the total asked again',()=>{
+ const r=cada(['pintar la sala 45000, pintar 2 cuartos a 30000 cada uno, y materiales 60 dolares','el dolar tomelo a 500','y metale el iva del 13','cuanto queda al final']);
+ assert.match(r[0],/Total: \$60 \+ ₡105\.000/);assert.match(r[1],/Total: ₡135\.000$/);assert.match(r[2],/Total: ₡152\.550$/);assert.equal(r[3],r[2]);
+ const f=cada(['diseño de logo $100, tarjetas $30, rotulo $150','pasemelo a colones con el cambio a 510','quitele las tarjetas que al final no las quiso','y hagale 10% de descuento']);assert.match(f[3],/Diseño de logo[\s\S]*Total: ₡114\.750$/);
+ const e=cada(['3 hrs cleaning at 6000 colones an hour, window cleaning 10000, supplies $8','exchange rate is 500','actually add a fridge cleaning for 7000','and add 13% tax'],'en');assert.match(e[2],/Total: ₡39,000$/);assert.match(e[3],/Total: ₡44,070$/);
+ assert.match(cada(['install $40, repair $85, parts 12000 colones','use 500 colones per dollar and give me the total in dollars','now 10% off the whole thing'],'en')[2],/Total: \$134\.10$/);
+});
+test('after the reading: dates and sentences once, their name without brackets, closings that are not facts, and no age when they said so',async()=>{
+ assert.equal(sinDosVeces('I was at Hotel Vista in Liberia from 2020 to 2024, 2020 til 2024.',null),'I was at Hotel Vista in Liberia from 2020 to 2024.');
+ assert.equal(sinDosVeces('I drove from January 2016 to December 2019. Jan 2016 to dec 2019. I paint.',null),'I drove from January 2016 to December 2019. I paint.');
+ assert.equal(sinDosVeces('I drove from January 2016 to December 2019. I paint houses. Jan 2016 to dec 2019.',null),'I drove from January 2016 to December 2019. I paint houses.');
+ assert.equal(sinDosVeces('I was a clerk at a hotel from 2020 til 2024. I was a clerk at a hotel from 2020 until 2024.',null),'I was a clerk at a hotel from 2020 til 2024.');
+ assert.equal(sinDosVeces('My name is [jess]. Sincerely, [Your name] at [company name]','jess'),'My name is Jess. Sincerely, Jess at [company name]');
+ assert.equal(sinDosVeces('Cajera de 2019 a 2021. Mesera de 2021 a 2023.',null),'Cajera de 2019 a 2021. Mesera de 2021 a 2023.');
+ for(const x of ['diay tirelo pa verlo','echelo asi como este','diay eso seria','ya no hay mas q contar','just whip somethin up w that'])assert.deepEqual(sinPoner('He ayudado en construcción.',x),[],x);
+ assert.deepEqual(sinPoner('He ayudado en construcción.','manejo montacargas'),['manejo montacargas']);
+ const r=await charlaLocal(ruta,['mi mamá quiere un cv, tiene 58 años y siempre ha cosido','cose uniformes de escuela en la casa','no ponga la edad','póngalo ya']);assert.doesNotMatch(r[3],/58/);assert.match(r[3],/iempre ha cosido/);
 });
 test('it is cheap: a long message is not read twice nor in full',()=>{
  const largo='pintura $200 y mano de obra 80000 colones y '.repeat(9).slice(0,395),antes=Array.from({length:11},()=>largo);let ms=Infinity;

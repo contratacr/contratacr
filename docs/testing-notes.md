@@ -7166,6 +7166,15 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En modo sencillo salen menos guías y dicen "Trabajos" y "Cobros y pagos", como el menú.
 - [ ] En inglés, el menú, las cabeceras, los avisos y las guías no muestran textos en español.
 
+### Asistente: ronda 123 (2026-12-29)
+
+- [ ] Cotización con "pintura $200 y mano de obra 80000 colones": da los dos totales aparte y pide el tipo de cambio. Con "a 500" da ₡180.000, y "con IVA" da ₡203.400.
+- [ ] Después de convertir, "quite ...", "agregue ..." o "10 % de descuento": la cuenta sale completa otra vez, en la misma moneda.
+- [ ] Currículum: "pásamelo", "póngalo ya" o "a ver cómo quedó" entregan el texto, y esa frase no sale adentro.
+- [ ] Currículum con un trabajo con lugar y años y luego otro sin ellos: el segundo no los toma. "Manejo excel" sale en "Habilidades".
+- [ ] "No ponga la edad" después de haberla dicho: la edad no sale.
+- [ ] Mensaje para avisar que un hijo tiene fiebre: sale el mensaje y, aparte, el aviso del 9-1-1 una sola vez.
+
 ### Asistente: ronda 122 (2026-12-29)
 
 - [ ] Cotización en dólares y "páseme a colones": pide el tipo de cambio; con "a 505" da el resultado, y "súmele el IVA" suma el 13 % sobre los colones. Con el tipo en el mismo mensaje, convierte de una vez.

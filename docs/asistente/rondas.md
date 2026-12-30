@@ -2694,3 +2694,39 @@ Antes `c9e69669`. 12 conversaciones nuevas (`charlas/ronda122-2026-12-29.json`) 
 - "Manejo excel" puede quedar en "Experiencia" y no en "Habilidades".
 - El modelo puede seguir juntando un segundo oficio de otra forma (por ejemplo "y algo de tutorías").
 - Sin navegador ni cuenta iniciada.
+
+## Ronda 123, cuentas en dos monedas, segundo oficio y formas de pedir el texto (2026-12-29)
+
+Antes `dd7dc2d5`. 22 conversaciones nuevas (`charlas/ronda123-2026-12-29.json`) y 20 de reserva (`-reserva`, escritas por otro agente sin ver el código), las dos guardadas en `f38dd342` antes de corregir. Sin fuentes de precios (solo de 8:00 a 17:00). Neuronas de la ronda: unas 6 360 de 10 000; el día queda en unas 48 960 de 60 000.
+
+### Qué se hizo
+- `cuenta-mixta.ts`: cuentas con dólares y colones, por código. Sin tipo de cambio da los dos totales aparte y lo pide; con el que diga la persona da uno solo. Cada cambio posterior (quitar o agregar un renglón, corregir un precio, descuento, IVA, adelanto) rehace la cuenta entera. Si algo no se entiende, no responde y sigue el camino de antes.
+- Con el orden encendido, si en pantalla hay una cotización completa del modelo, la cambia el modelo; la cuenta por código queda de respaldo.
+- `cv-en-orden.ts`: en el currículum del modelo, el segundo oficio no queda colgado del lugar ni de los años del primero, "manejo excel" va en "Habilidades" y no sale firma al final.
+- `sin-cupo.ts` y `lo-ultimo.ts`: más formas de pedir el texto ("pásamelo", "póngalo ya", "a ver cómo quedó", "échelo así"), y ninguna se toma como un dato.
+- `lo-sabido.ts`: sumas seguidas y unas pocas preguntas generales fijas (débito o crédito, pagar en línea, huevo duro).
+- `documento-leido.ts`: fechas y frases una sola vez, y el nombre ya dicho sin corchetes. "No ponga la edad" también quita la que ya se había dicho.
+- Aviso del 9-1-1 en un párrafo aparte cuando lo pedido es un mensaje sobre alguien enfermo; una pregunta de vinagre y granito ya no se toma como fumigación.
+
+### Medición (lector aparte, sin saber cuál era cuál, de 1 a 5; solo las conversaciones que cambiaron)
+| Conversaciones | Antes | Después | Con 1 o 2 | Con algo inventado |
+|---|---|---|---|---|
+| Nuevas, apagado (15) | 2,13 | 4,47 | 9 / 0 | 2 / 0 |
+| Nuevas, encendido (17) | 3,65 | 4,47 | 4 / 0 | 3 / 1 |
+| Reserva, apagado (14) | 2,50 | 3,00 | 7 / 4 | 3 / 1 |
+| Reserva, encendido (6) | 4,00 | 4,67 | 0 / 0 | 1 / 0 |
+
+- Iguales en las dos versiones: 7 y 5 de 22 nuevas, 6 y 14 de 20 de reserva (apagado y encendido).
+- Bajó una sola: s05 apagado, de 3 a 2.
+- Las notas son de la primera tanda de correcciones (`0b2db005`). Después se corrigió lo que mostró la reserva (el tipo de cambio dicho de otras formas, "quite ... que lo hace el cliente", montos desde 1 000 en colones, IVA y descuento dichos sueltos, fechas repetidas, cierres tomados como datos). Eso se revisó a la vista y con pruebas, sin volver a calificar. La reserva ya no cuenta como no vista.
+- Charlas anteriores sin modelo (5 608 conversaciones, 16 454 turnos): en cada orden cambian 14 turnos, todos de cuentas en dos monedas o de pedir el texto (y lo que sigue en esas mismas conversaciones). Ninguno empeora.
+- Pruebas: 1 893 del asistente bien; `tsc`, `text:check` y `lint:i18n` bien. En `ronda_89` se cambió la forma esperada de una cuenta (ahora sale por renglones), con los mismos montos.
+- Velocidad, con las dos pruebas de menos de 60 ms sin relajar: "what this order adds" entre 6,5 y 11,2 ms (antes entre 6,4 y 11,3) y "it is cheap" hasta 7,9 ms (antes hasta 8,1).
+- Tamaño: la ruta empaquetada sola crece unos 10 KiB comprimidos. Es una estimación: quedaría cerca de 4 549 de 4 800 KiB en el Worker aux, sin medirlo con la compilación completa.
+
+### Abierto
+- Con el orden apagado la reserva quedó en 3,00: el modelo pequeño todavía redacta flojo los currículums largos.
+- Quedó un caso con algo inventado en nuevas (encendido) y uno en reserva (apagado).
+- Pasar una cotización del modelo de solo dólares a colones todavía muestra botones generales y no el de Cotizaciones.
+- "Póngame uno para practicar" después de una pregunta de porcentajes no da un ejercicio.
+- Sin navegador ni cuenta iniciada.

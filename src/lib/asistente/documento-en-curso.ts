@@ -266,6 +266,7 @@ function leeTodo(doc:Doc,ys:readonly string[],l:L,pidio?:readonly (Pide|null)[])
  const limpia=(y:string)=>M(conTildes(y.replace(/^\W*(?:(?:el |la |the )?(?:client[ea]|customer)(?:'s name)? (?:es|is|se llama)|se llama)\s+/i,l==='es'?'cliente: ':'client: ').replace(/^\W*(?:son|es|its|it's|cotizar(?:le)?|(?:una? )?(?:cotizaci[oó]n|proforma)(?: (?:de|para))?|(?:a |an )?(?:quote|estimate)(?: (?:for|to))?)\s+/i,''),l));
  if(idea&&idea.ultimo!==null){k.cambiaAhora=true;k.quito=idea.ultimo?l==='es'?`Listo, lo cambié: "${limpia(idea.ultimo)}".`:`Done, I changed it: "${limpia(idea.ultimo)}".`:l==='es'?'Listo, eso queda fuera.':'Done, that stays out.';}
  const vistos=new Set<string>();k.datos=k.datos.filter(d=>{const y=plano(d.texto);if(vistos.has(y))return false;vistos.add(y);return true;});
+ /* «No ponga la edad»: it goes out of what was told before too (round 123). */if(doc!=='cotizacion'&&ys.some(y=>/\b(?:no (?:le )?(?:ponga|diga|incluya|mencione)|sin|(?:dont|do not) (?:put|say|include|mention)|without|leave out) (?:la |mi |su |my |her |his |the )?(?:edad|age)\b/.test(plano(y))))for(const d of k.datos)d.texto=M(d.texto.replace(/\b(?:tiene|tengo) \d{2} años(?: de edad)?(?:,? y (?=\S)|, )?|\b(?:i am|i'm|she is|he is|she's|he's) \d{2}(?: years? old)?(?:,? and (?=\S)|, )?/iu,'').trim()||d.texto);
  return k;
 }
 /** The first word that opens the document: «cover letter for a hotel, front desk». */
