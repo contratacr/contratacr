@@ -22,7 +22,7 @@ import { useRouter as useRouterDeNext } from "next/navigation";
 
 import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useTransition, type ReactNode } from "react";
 import { soltarFoco } from "@/lib/soltar-foco";
-import { Home, Sparkles,
+import { Download, Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
@@ -1382,7 +1382,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     const nav = filasDelMenu.current;
     if (!nav) return;
     nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
-    nav.style.setProperty("--titulos", String(nav.querySelectorAll(".ccr-menu-titulo").length));
+    nav.style.setProperty("--cortes", String(nav.querySelectorAll(".ccr-menu-corte").length));
   });
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
@@ -3039,12 +3039,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       {/* One short line for everyone (2026-12-30): a long business name took two. */}
                       <span className={mobileDrawerTextClass}>{t("myPanel")}</span>
                     </Link>
-                    {abreMiNegocio && (
-                      <Link href="/dashboard/pro" prefetch={false} data-drawer-pro onClick={cerrarCajon} className={claseCajon("/dashboard/pro")}>
-                        <DrawerIcon><BriefcaseBusiness /></DrawerIcon>
-                        <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, false)}</span>
-                      </Link>
-                    )}
                     {mostrarOfrecerServicios && (
                       <Link
                         href="/registro/profesional"
@@ -3069,7 +3063,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
                   </Link>
                 )}
-                <p className="ccr-menu-titulo">{t("menuExplore")}</p>
+                <div aria-hidden className="ccr-menu-corte" />
                 {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
                     assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
@@ -3093,7 +3087,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <DrawerIcon><ClipboardList /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
                   </Link>
-                <p className="ccr-menu-titulo">{t("menuMore")}</p>
+                <div aria-hidden className="ccr-menu-corte" />
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
                 {/* Pro on (test, owner 2026-12-10, «que se abra como Servicios»): Herramientas opens its own page, where the free
                     tools and «ContrataCR Pro» are shown together with the same rows. Production keeps the unfolding list. */}
@@ -3140,8 +3134,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{t("assistant")}</span>
                   </button>
                 )}
-                <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
-
                 <div>
                   <button
                     type="button"
@@ -3169,6 +3161,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <span className="min-w-0 flex-1 break-words">{t(o.k)}</span>
                         </Link>
                       ))}
+                      <MobileAppStoreMenuLink onClick={cerrarCajon} className="ccr-menu-sub-fila" icono={<span className={ROW_ICON_SM} aria-hidden="true"><Download className="h-4 w-4" /></span>} />
                       <SupportLink onNavigate={cerrarCajon} className="ccr-menu-sub-fila">
                         <SubIcon name="support" />
                         <span className="min-w-0 flex-1 break-words">{t("helpContact")}</span>

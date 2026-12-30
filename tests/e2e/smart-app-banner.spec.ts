@@ -60,6 +60,7 @@ test("Safari uses native opening metadata without the competing bottom store red
     // Directory on: the results give the navbar's place to the search card (testing-notes §2); the menu is on every other screen.
     if(await directoryEnabled(page.request)){await page.goto('/servicios');await waitForInteractivePage(page);}
     await page.getByRole('button',{name:/Abrir menú|Abrir menu/}).filter({visible:true}).first().click();
+    await page.getByRole('button',{name:'Ayuda y soporte'}).filter({visible:true}).click(); // «Descargar app» lives inside help (2026-12-30).
     await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toBeVisible();
     await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toHaveAttribute('href','/descargar');
     await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveCount(safari ? 1 : 0);

@@ -406,6 +406,8 @@ for (const locale of ['es', 'en'] as const) {
   await expect(notice.getByRole('button',{name:locale==='en'?'Dismiss app notice':'Cerrar aviso de la app'})).toBeVisible();
   if(android) await expect(notice).toContainText(locale==='en'?'for':'para');
   await page.getByRole('button',{name:/Abrir menú|Abrir menu|Open menu/}).filter({visible:true}).first().click();
+  // «Descargar app» lives inside help (2026-12-30).
+  await page.getByRole('button',{name:locale==='en'?'Help and support':'Ayuda y soporte'}).filter({visible:true}).click();
   await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toHaveText(locale==='en'?'Download app':'Descargar app');
   await page.getByRole('button',{name:locale==='en'?'Español':'English',exact:true}).filter({visible:true}).click();
   // The menu stays open, already in the other language (owner 2026-12-23); the notice is behind it.

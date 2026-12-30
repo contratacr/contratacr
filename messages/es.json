@@ -108,8 +108,6 @@
     "searchProfessionals": "Buscar servicios"
   },
   "header": {
-    "menuExplore": "Explorar",
-    "menuMore": "Más",
     "menuSearch": "Buscar",
     "searchServicesAndPlaces": "Servicios, restaurantes y más",
     "searchServiceLabel": "Servicio",

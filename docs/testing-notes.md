@@ -7360,4 +7360,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
 - La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
 - En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
-- Orden del menú del teléfono: Inicio, Mi panel, Mi negocio, Mensajes; «Explorar»: Buscar, Empleos, Promociones, Solicitudes; «Más»: Herramientas, Descargar app, Ayuda y soporte. Probar con y sin sesión, y en una pantalla pequeña.
+- Menú del teléfono: Inicio, Mi panel, Mensajes; línea; Buscar, Solicitudes, Empleos, Promociones; línea; Herramientas, Ayuda y soporte (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel. Probar con y sin sesión y en una pantalla pequeña.
