@@ -139,3 +139,12 @@ test("a suspended professional does not publish nor write as the business they m
   // Writing as a customer is not writing as a business.
   as(true, { banned: true, thread: true }); await quiet(() => ask(AS_BUSINESS.find(([name]) => name === "mis-mensajes"))); assert.ok(writes().includes("dir_place_message_reply"));
 });
+
+test("a suspended professional neither opens a claim nor verifies one", async () => {
+  const wrong = [];
+  for (const name of ["lugar/[slug]/reclamo", "marca/[slug]/reclamo", "reclamos/[id]/codigo", "reclamos/[id]/verificar"]) {
+    as(true, { banned: true }); const r = await quiet(() => ask([name, "POST"])), got = await r.json().catch(() => null), writes = touched.filter((t) => !/^select:/.test(t));
+    if (r.status !== 403 || got?.reason !== "forbidden" || writes.length) wrong.push([name, r.status, got?.reason, ...writes]);
+  }
+  assert.deepEqual(wrong, []);
+});
