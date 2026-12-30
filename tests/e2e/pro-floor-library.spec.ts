@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir,abrirPlegable} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Rows 63/64: library of custom 3D objects (manual + OBJ bounding box), placed in a plan with its own name/height/colour,
@@ -14,7 +14,7 @@ for(const language of ['es','en'] as const)test(`Rows 63/64: object library, cus
   await plans.locator('[data-floor-new]').click();await plans.locator('[data-floor-name]').fill(t('Sala','Living'));
   await plans.locator('[data-floor-rect="name"]').fill(t('Sala','Living'));await plans.locator('[data-floor-rect="width"]').fill('5');await plans.locator('[data-floor-rect="depth"]').fill('4');await plans.locator('[data-floor-rect-add]').click();
   // Library: by hand and from an OBJ (centimetres): 60 x 40 x 80 cm box.
-  const library=plans.locator('[data-floor-library]');await library.locator('summary').click();
+  const library=plans.locator('[data-floor-library]');await abrirPlegable(library);
   await library.locator('[data-floor-library-field="name"]').fill(t('Mesa de centro','Coffee table'));await library.locator('[data-floor-library-field="w"]').fill('1,2');await library.locator('[data-floor-library-field="d"]').fill('0,6');await library.locator('[data-floor-library-field="h"]').fill('0,45');
   await library.locator('[data-floor-library-add]').click();await expect(library.locator('[data-floor-library-notice]')).toBeVisible({timeout:60000});
   await expect(library.locator(`[data-floor-library-item="${t('Mesa de centro','Coffee table')}"]`)).toContainText('1.2 × 0.6 × 0.45');

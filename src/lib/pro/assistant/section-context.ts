@@ -28,37 +28,35 @@ const SPECS:Record<string,Spec>={
   actions:[[['Abrir Cobros','Open Invoices'],'pro_billing']],prompts:[['Anote una tarea: preparar el cobro de Juan Pérez el lunes','Add a task: prepare the invoice for Juan Pérez on Monday'],CHARGE,CLIENT]},
  payments:{title:['Pagos','Payments'],explain:['En Pagos lleva lo que sus clientes le deben y lo que ya le pagaron.','Payments tracks what your customers owe you and what they already paid.'],
   actions:[[['Abrir Pagos','Open Payments'],'pro_payments']],prompts:[CHARGE,['Cobrar ₡120.000 a Ana Solís el lunes','Collect ₡120,000 from Ana Solís on Monday'],['Anote en el proyecto de Ana Solís que pagó el adelanto','Note on Ana Solís\'s project that she paid the deposit']]},
- expenses:{title:['Gastos','Expenses'],explain:['En Gastos registra lo que compra para sus trabajos, con su comprobante, para saber cuánto gana de verdad.','Expenses records what you buy for your jobs, with the receipt, so you know what you really earn.'],
-  actions:[[['Abrir Gastos para registrar uno','Open Expenses to record one'],'pro_expenses']],prompts:[['Anote una tarea: comprar tubería para la obra de Pedro Mora mañana','Add a task: buy piping for Pedro Mora\'s job tomorrow'],['Anote en el proyecto de Ana Solís que compré pintura por ₡35.000','Note on Ana Solís\'s project that I bought paint for ₡35,000'],NOTE]},
+ expenses:{title:['Gastos','Expenses'],explain:['En Gastos registra lo que compra para sus trabajos, con su comprobante, para saber cuánto gana de verdad.','Expenses records what you buy for your projects, with the receipt, so you know what you really earn.'],
+  actions:[[['Abrir Gastos para registrar uno','Open Expenses to record one'],'pro_expenses']],prompts:[['Anote una tarea: comprar tubería para la obra de Pedro Mora mañana','Add a task: buy piping for Pedro Mora\'s project tomorrow'],['Anote en el proyecto de Ana Solís que compré pintura por ₡35.000','Note on Ana Solís\'s project that I bought paint for ₡35,000'],NOTE]},
  catalog:{title:['Productos y servicios','Products and services'],explain:['Aquí guarda los productos y servicios que ofrece, con su precio, para usarlos al cotizar.','Here you keep the products and services you offer, with their price, to use when quoting.'],
   actions:[[['Crear un producto o servicio','Create a product or service'],'pro_inventory',{nueva:'1'}]],prompts:[['Anote una tarea: actualizar los precios del catálogo el lunes','Add a task: update the catalog prices on Monday'],CALL,NOTE]},
- projects:{title:['Proyectos','Projects'],explain:['En Proyectos sigue cada trabajo: avances, archivos, tareas, cobros y bitácora.','Projects follows each job: progress, files, tasks, billing and the log.'],
+ projects:{title:['Proyectos','Projects'],explain:['En Proyectos sigue cada trabajo: avances, archivos, tareas, cobros y bitácora.','Projects follows each project: progress, files, tasks, billing and the log.'],
   actions:[[['Abrir Proyectos','Open Projects'],'pro_projects']],prompts:[NOTE,VISIT,CHARGE,CLIENT]},
- tasks:{title:['Tareas','Tasks'],explain:['En Tareas ve lo pendiente de todos sus trabajos y lo marca como hecho.','Tasks shows what is pending across all your jobs so you can mark it done.'],
-  actions:[[['Abrir Tareas','Open Tasks'],'pro_tasks']],prompts:[VISIT,CALL,CHARGE,['Anote una tarea: pedir material para la obra de Carlos Vega el martes','Add a task: order materials for Carlos Vega\'s job on Tuesday']]},
+ tasks:{title:['Tareas','Tasks'],explain:['En Tareas ve lo pendiente de todos sus trabajos y lo marca como hecho.','Tasks shows what is pending across all your projects so you can mark it done.'],
+  actions:[[['Abrir Tareas','Open Tasks'],'pro_tasks']],prompts:[VISIT,CALL,CHARGE,['Anote una tarea: pedir material para la obra de Carlos Vega el martes','Add a task: order materials for Carlos Vega\'s project on Tuesday']]},
  hours:{title:['Horas','Timesheets'],explain:['En Horas registra el tiempo trabajado por usted y su equipo.','Timesheets records the time worked by you and your team.'],
   actions:[[['Abrir Horas','Open Timesheets'],'pro_hours']],prompts:[['Anote en el proyecto de Ana Solís que hoy trabajé 6 horas','Note on Ana Solís\'s project that I worked 6 hours today'],VISIT,NOTE]},
  leads:{title:['Solicitudes','Leads'],explain:['En Solicitudes llegan las personas interesadas en sus servicios, para que les dé seguimiento.','Leads shows the people interested in your services so you can follow up.'],
   actions:[[['Abrir Solicitudes','Open Leads'],'pro_leads'],[['Crear un cliente','Create a customer'],'pro_clients',{nueva:'1'}]],prompts:[CALL,CLIENT,['Anote una tarea: dar seguimiento a la solicitud de Ana Solís mañana','Add a task: follow up on Ana Solís\'s request tomorrow']]},
  files:{title:['Archivos','Files'],explain:['En Archivos guarda fotos, planos y documentos de su negocio y de cada proyecto.','Files keeps photos, plans and documents for your business and each project.'],
-  actions:[[['Abrir Archivos','Open Files'],'pro_files']],prompts:[NOTE,['Anote una tarea: subir las fotos de la obra de Pedro Mora el viernes','Add a task: upload the photos of Pedro Mora\'s job on Friday']]},
+  actions:[[['Abrir Archivos','Open Files'],'pro_files']],prompts:[NOTE,['Anote una tarea: subir las fotos de la obra de Pedro Mora el viernes','Add a task: upload the photos of Pedro Mora\'s project on Friday']]},
  team:{title:['Equipo','Team'],explain:['En Equipo invita a su gente y decide qué puede ver y hacer cada persona.','Team lets you invite your people and choose what each person can see and do.'],
   actions:[[['Abrir Equipo','Open Team'],'pro_team']],prompts:[VISIT,CALL,['Anote una tarea: revisar los permisos del equipo el lunes','Add a task: review team permissions on Monday']]},
  notifications:{title:['Avisos y mensajes','Notifications and messages'],explain:['Aquí ve los avisos de su negocio y los comentarios de sus clientes.','Here you see your business notifications and customer comments.'],
   actions:[[['Abrir Avisos','Open Notifications'],'pro_notifications']],prompts:[CALL,VISIT,CLIENT]},
- statistics:{title:['Estadísticas','Statistics'],explain:['En Estadísticas ve cómo va su negocio: ventas, cobros y trabajos.','Statistics shows how your business is doing: sales, payments and jobs.'],
-  actions:[[['Abrir Estadísticas','Open Statistics'],'statistics']],prompts:[['Anote una tarea: revisar las estadísticas del mes el viernes','Add a task: review this month\'s statistics on Friday'],CHARGE]},
- company:{title:['Ajustes del negocio','Business settings'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y la ayuda.','Here you set up the public profile, contact form, website, branded documents and help.'],
-  actions:[[['Abrir el Centro de ayuda','Open the Help center'],'pro_company',{empresa:'ayuda'}]],prompts:[['Anote una tarea: completar el perfil público el lunes','Add a task: complete the public profile on Monday'],CALL]},
- editions:{title:['Edición de Pro','Pro edition'],explain:['Aquí ve qué incluye su edición de Pro y qué herramientas están activas.','Here you see what your Pro edition includes and which tools are active.'],
-  actions:[[['Abrir Edición de Pro','Open Pro edition'],'pro_editions']],prompts:[CALL,VISIT]},
+ reports:{title:['Estadísticas de mi negocio','My business statistics'],explain:['En Estadísticas de mi negocio ve cómo va su negocio: ventas, cobros y trabajos.','My business statistics shows how your business is doing: sales, payments and projects.'],
+  actions:[[['Abrir Estadísticas de mi negocio','Open My business statistics'],'pro_reports']],prompts:[['Anote una tarea: revisar las estadísticas del mes el viernes','Add a task: review this month\'s statistics on Friday'],CHARGE]},
+ company:{title:['Ajustes del negocio','Business settings'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y las guías.','Here you set up the public profile, contact form, website, branded documents and guides.'],
+  actions:[[['Abrir las guías','Open the guides'],'pro_company',{empresa:'ayuda'}]],prompts:[['Anote una tarea: completar el perfil público el lunes','Add a task: complete the public profile on Monday'],CALL]},
+ editions:{title:['Modo sencillo y módulos','Simple mode and modules'],explain:['Aquí ve qué herramientas están activas.','Here you see which tools are active.'],
+  actions:[[['Abrir Modo sencillo y módulos','Open Simple mode and modules'],'pro_editions']],prompts:[CALL,VISIT]},
 };
-const TAB_KEY:Record<string,string>={pro_tools:'home',pro_agenda:'agenda',pro_clients:'clients',quotes:'quotes',pro_estimates:'quotes',pro_billing:'billing',pro_payments:'payments',pro_expenses:'expenses',pro_inventory:'catalog',pro_projects:'projects',pro_tasks:'tasks',pro_hours:'hours',pro_leads:'leads',pro_files:'files',pro_team:'team',pro_notifications:'notifications',statistics:'statistics',pro_company:'company',pro_editions:'editions'};
+const TAB_KEY:Record<string,string>={pro_tools:'home',pro_agenda:'agenda',pro_clients:'clients',quotes:'quotes',pro_estimates:'quotes',pro_billing:'billing',pro_payments:'payments',pro_expenses:'expenses',pro_inventory:'catalog',pro_projects:'projects',pro_tasks:'tasks',pro_hours:'hours',pro_leads:'leads',pro_files:'files',pro_team:'team',pro_notifications:'notifications',pro_reports:'reports',pro_company:'company',pro_editions:'editions'};
 
 /** The assistant's context for a Mi panel tab; an unknown tab gets the general one («Mi negocio»). */
 export function proAssistantContext(tab:string,en:boolean):AssistantSectionContext{
  const key=TAB_KEY[tab]??'home',spec=SPECS[key]!,i=en?1:0;
  return {key,title:spec.title[i],explain:spec.explain[i],actions:spec.actions.map(([label,go,params])=>({label:label[i],tab:go,...(params?{params}:{})})),prompts:spec.prompts.map(p=>p[i])};
 }
-export const PRO_ASSISTANT_OPEN_EVENT='ccr:pro-assistant-open';
-export const PRO_ASSISTANT_SEEN_KEY='ccr:pro:assistant-fab-seen:v1';

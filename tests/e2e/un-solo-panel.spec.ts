@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "playwright/test";
-import { gotoOK, isMobileProject, loginAs } from "./helpers";
+import { gotoOK, isMobileProject, loginAs, proOpenFromHome } from "./helpers";
 
 // UN SOLO PANEL. El botón para cambiar entre panel cliente y profesional se
 // retiró, pero el modo seguía vivo por dentro: un enlace con ?mode=use metía a
@@ -43,13 +43,14 @@ test("Mi panel: la lista de producción y una sola fila «Mi negocio»", async (
   if (!conPro) return;
   await page.getByTestId("panel-tab-pro_tools").filter({ visible: true }).click();
   await expect(page).toHaveURL(/tab=pro_tools$/);
-  await page.locator('[data-pro-hub-group="sales"]').filter({ visible: true }).click();
-  await page.locator("[data-pro-tools]").getByRole("button", { name: "Citas", exact: true }).click();
+  // Es otro panel (2026-12-29): sin el menú ni la tarjeta de Mi panel.
+  await expect(page.locator("[data-negocio-panel]")).toBeVisible();
+  await expect(page.locator('[data-testid^="panel-tab-"], [data-dashboard-identity-card]')).toHaveCount(0);
+  await proOpenFromHome(page, "Citas");
   await expect(page).toHaveURL(/tab=pro_agenda/);
   await expect(page.locator("[data-appointment-preferences]").first()).toBeVisible();
-  if (!telefono) return;
   const volver = page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({ visible: true }).first();
-  for (const destino of [/tab=pro_tools&grupo=sales$/, /tab=pro_tools$/, /tab=home$/]) {
+  for (const destino of telefono ? [/tab=pro_tools&grupo=sales$/, /tab=pro_tools$/, /\/dashboard\/profesional/] : [/tab=pro_tools$/]) {
     await volver.click();
     await expect(page).toHaveURL(destino);
   }

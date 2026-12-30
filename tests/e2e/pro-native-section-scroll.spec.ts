@@ -4,13 +4,13 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack} from './helpers';
+import {gotoOK,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack,proOpenPhoneMenu} from './helpers';
 
 for(const language of ['es','en'] as const)test(`native shell sections open at top and keep app navigation [${language}]`,async({page,baseURL},testInfo)=>{
  test.skip((page.viewportSize()?.width ?? 1366)>=1024,'Mobile header contract; desktop brand covered separately.');
  test.setTimeout(180000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  // A compact phone viewport makes Tools genuinely scrollable before activation.
- await page.setViewportSize({width:page.viewportSize()!.width,height:640});
+ await page.setViewportSize({width:page.viewportSize()!.width,height:360});
  await page.addInitScript(()=>{
   localStorage.setItem('ccr:native-first-run-onboarding:v12','1');
   const runtime:Record<string,unknown>={isNativePlatform:()=>true};
@@ -24,23 +24,24 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
   const day=crTodayISO(),workspaceDocument=emptyBusiness();workspaceDocument.clients=[{id:'home-client',name:'Cliente del resumen',email:'',phone:'',notes:'Conservar',archived:false}];workspaceDocument.work=[{id:'home-work',clientId:'home-client',client:'Cliente del resumen',service:'Servicio de hoy',stage:'scheduled',start:day+'T09:00:00-06:00',end:day+'T10:00:00-06:00',cancelled:false}];await db.from('pro_workspaces').insert({user_id:owner.id,document:workspaceDocument,revision:1}).throwOnError();
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await page.context().addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL!,sameSite:'Lax' as const})));}}});expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
   for(const endpoint of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(endpoint,{timeout:45000})).status()).toBe(200);
-  for(const tab of ['pro_tools','jobs','offers','profile','received_requests','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics']) {
+  for(const tab of ['pro_tools','jobs','offers','profile','received_requests','pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','pro_reports','statistics']) {
    await gotoOK(page,`/${language}/dashboard/profesional?tab=home&mode=offer`);
    await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
    await expect(page.locator('nav.ccr-native-bottom-nav')).toBeVisible();
    await expect(page.locator('header .ccr-cabecera-acciones-web').getByRole('button').filter({visible:true})).toHaveCount(0);
-   const nested=['pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics'].includes(tab);
+   const nested=['pro_agenda','quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','pro_reports'].includes(tab);
    // 2026-12-11: «Herramientas en el panel» — ContrataCR Pro is one Mi panel row that enters Pro directly; its sections
-   // live inside Pro as groups → sections (like Mi panel). Nested tools: Pro row → Pro Inicio → group → section.
-   const tools=page.locator('[data-pro-tools]'),group=['pro_agenda','quotes','pro_clients','pro_payments'].includes(tab)?'sales':'business';
+   // live inside it; the screen of a group lists its sections as rows.
+   const tools=page.locator('[data-pro-tools]'),group=['pro_agenda','quotes','pro_clients'].includes(tab)?'sales':tab==='pro_inventory'?'business':'money';
    if(nested){
     // A tap before hydration is a no-op on a slow runner, so tap again until Pro Inicio shows its groups.
     await expect(async()=>{if(!await tools.isVisible())await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click({timeout:5000});await expect(tools).toBeVisible({timeout:8000});}).toPass({timeout:60000});
     await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
-    await tools.locator(`[data-pro-hub-group="${group}"]`).click();
+    // The rows of a group are on its own screen, by its address (2026-12-29: the home lists none).
+    await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools&grupo=${group}`);
     await expect(page.locator(`[data-pro-group-screen="${group}"]`)).toBeVisible({timeout:30000});
    }
-   const link=nested?tools.getByRole('button',{name:({pro_agenda:language==='en'?'Appointments':'Citas',quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
+   const link=nested?tools.getByRole('button',{name:({pro_reports:language==='en'?'My business statistics':'Estadísticas de mi negocio',pro_agenda:language==='en'?'Appointments':'Citas',quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
    await expect(link).toBeVisible();
    await page.evaluate(()=>{window.dispatchEvent(new Event('touchmove'));window.scrollTo({top:750,behavior:'instant'});document.querySelector('main')?.scrollTo({top:750,behavior:'instant'});});
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeGreaterThan(0);
@@ -53,11 +54,14 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    const independent=tab==='pro_tools'||nested;
    await expect(page).toHaveURL(tab==='pro_tools'?PRO_SPACE_HOME_URL:nested?proSpaceUrl(tab):new RegExp('tab='+tab+'(?:&|$)'));
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,window.document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
-   if(tab==='pro_tools')await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();else if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
+   if(tab==='pro_tools')await (await proOpenPhoneMenu(page)).locator('[data-negocio-salir]').click();else if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
    await expect(page).toHaveURL(nested?PRO_SPACE_HOME_URL:/tab=home(?:&|$)/);
    // Mi panel's list comes back at the height it was left at (owner 2026-12-23); the business home starts at the top.
    const height=()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0));
-   if(nested)await expect.poll(height).toBeLessThanOrEqual(1);
+   // «Mi negocio» is another main section since it is a panel of its own (secciones-principales.ts): leaving it opens Mi panel at its top.
+   // The exit is a step back that loads Mi panel: it ends when that screen is there, and only then another address is opened.
+   if(tab==='pro_tools')await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible({timeout:30000});
+   if(nested||tab==='pro_tools')await expect.poll(height).toBeLessThanOrEqual(1);
    else await expect.poll(async()=>Math.abs(await height()-heightLeft)).toBeLessThanOrEqual(2);
   }
   await page.screenshot({path:testInfo.outputPath('panel-after-return-'+language+'.png')});

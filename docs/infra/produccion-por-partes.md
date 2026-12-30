@@ -15,7 +15,7 @@ Producción tiene el SQL hasta la 844 y, sueltas, 922, 928, 929, 930 y 940. Lo d
 | 5 | `solicitudes` | 855, 858, 859, 900, 901, 904, 925 | **859:** una cuenta suspendida ya no envía ni corrige propuestas, ni se postula | 23 ms |
 | 6 | `negocios` | 905, 906, 909 a 914, 916, 917, 920, 921 | **906:** una cuenta suspendida no reseña negocios. **921:** una deshabilitada no marca "Estoy aquí" | 39 ms |
 
-Esperan una decisión: 846 (cuentas) y 851, 892 y 927 (Pro). La 931 y la 932 (contacto cifrado) son solo de test por ahora. La 933 y la 935 (página para seguir un trabajo) y la 934 (tableros sin lo de una cuenta deshabilitada; solo necesita la 820) van sueltas.
+Esperan una decisión: 846 (cuentas) y 851, 892 y 927 (Pro). La 931, la 932 y la 953 (contacto cifrado) son solo de test por ahora. La 933 y la 935 (página para seguir un trabajo) y la 934 (tableros sin lo de una cuenta deshabilitada; solo necesita la 820) van sueltas.
 
 **Cómo se midió:** 60 000 cuentas, 20 000 profesionales, 42 000 negocios, 300 000 avisos y 300 000 conversiones inventadas. El tiempo es dentro de la base; la red se suma.
 
@@ -45,6 +45,13 @@ El workflow aplicaba todo lo pendiente de `main`. Ahora, en producción, pide de
 **Si dice `lock timeout` o `deadlock detected`,** esa migración no dejó nada: repetir los pasos 2 y 4, y sigue donde quedó. Con otro error, parar.
 
 Una migración nueva que no está en ninguna parte se aplica con `parte=sueltas`.
+
+**Publicación del 28 de diciembre.** No usar `parte=sueltas`: incluiría la 942, que va después del código.
+
+1. Antes del código: respaldo en verde, ensayo y luego `only=936,937,938,941,950,951`.
+2. Publicar el código en todos los Workers.
+3. Solo entonces `only=942`. Antes de eso, publicar una solicitud se detendría. Para regresar el código a una versión anterior, primero `docs/infra/rollback/942_requests_by_the_site.sql`.
+4. Las reglas de `publication_rules` quedan apagadas; se encienden aparte.
 
 ## 3. Primera parte: visitas y teléfonos
 

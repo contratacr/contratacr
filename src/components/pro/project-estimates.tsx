@@ -1,5 +1,6 @@
 'use client';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {FileText} from 'lucide-react';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
@@ -20,9 +21,9 @@ const api='/api/pro/project-planning';
 function copy(en:boolean){
  return en?{
   title:'Quotes',intro:'Quotes prepared for this project and the customer’s quotes that are not assigned to any project.',
-  create:'New quote for this project',cancelled:'A cancelled job does not accept new quotes.',
+  create:'New quote for this project',cancelled:'A cancelled project does not accept new quotes.',
   project:'For this project',client:'Customer quotes without a project',
-  emptyProject:'This project has no quotes yet. Create one to price the work.',
+  emptyProject:'This project has no quotes yet.',emptyProjectHelp:'Create one to price the work.',
   open:'Open quote',contract:'Create contract',loading:'Loading quotes…',error:'Could not load the quotes.',retry:'Retry',more:'Show more quotes',
   states:Object.fromEntries((['draft','sent','accepted','declined','withdrawn'] as const).map(s=>[s,proQuoteStatus(s,true)])) as Record<ProjectEstimateStatus,string>,
   changesRequested:'Changes requested',unpublished:'Has changes not shared yet',agreement:'Agreement for this project',
@@ -31,7 +32,7 @@ function copy(en:boolean){
   title:'Cotizaciones',intro:'Cotizaciones preparadas para este proyecto y las del cliente que no están asignadas a ningún proyecto.',
   create:'Nueva cotización para este proyecto',cancelled:'Un trabajo cancelado no admite cotizaciones nuevas.',
   project:'De este proyecto',client:'Del cliente, sin proyecto asignado',
-  emptyProject:'Este proyecto aún no tiene cotizaciones. Cree una para presupuestar el proyecto.',
+  emptyProject:'Este proyecto aún no tiene cotizaciones.',emptyProjectHelp:'Cree una para presupuestar el proyecto.',
   open:'Abrir cotización',contract:'Crear contrato',loading:'Cargando cotizaciones…',error:'No se pudieron cargar las cotizaciones.',retry:'Reintentar',more:'Ver más cotizaciones',
   states:Object.fromEntries((['draft','sent','accepted','declined','withdrawn'] as const).map(s=>[s,proQuoteStatus(s,false)])) as Record<ProjectEstimateStatus,string>,
   changesRequested:'Cambios solicitados',unpublished:'Tiene cambios sin compartir',agreement:'Acuerdo de este proyecto',
@@ -103,7 +104,7 @@ function Estimates({actor,workId,clientId,cancelled,blocked=false}:Props){
    <h4 className="text-sm font-bold uppercase tracking-wide text-[#52627a]">{scope==='project'?c.project:c.client}{page?` (${page.counts[scope]})`:''}</h4>
    {error&&<div role="alert" className="space-y-2"><p className="text-sm text-red-700">{c.error}</p><Button type="button" variant="secondary" data-project-estimates-retry disabled={loading} onClick={retry}>{c.retry}</Button></div>}
    {!page&&loading&&<PanelListSkeleton compacto rows={3} />}
-   {page&&!page.items.length&&scope==='project'&&<p data-project-estimates-empty className="rounded-xl border border-dashed border-[#d7e1ea] bg-white p-4 text-sm text-[#52627a]">{c.emptyProject}</p>}
+   {page&&!page.items.length&&scope==='project'&&<div data-project-estimates-empty><PanelEmptyState tamano="compacto" icon={FileText} title={c.emptyProject} description={c.emptyProjectHelp}/></div>}
    {page&&scope==='project'&&page.items.length>0&&(()=>{
     const sum=summarizeEstimates(page.items),money=(cents:number,currency:string)=>privateEstimateMoney(cents,currency as 'CRC'|'USD',en),shown=filterEstimates(page.items,filter,query);
     return <>
@@ -118,10 +119,10 @@ function Estimates({actor,workId,clientId,cancelled,blocked=false}:Props){
   </section>;
  };
  return <section data-project-estimates className="space-y-4">
-  <div className="space-y-2">
-   <h3 className="text-lg font-bold text-[#162543]">{c.title}</h3>
-   <p className="text-sm text-[#52627a]">{c.intro}</p>
-   {cancelled?<p className="text-sm text-[#52627a]">{c.cancelled}</p>:<div data-project-estimate-create><PrivateEstimateAction actor={actor} clientId={clientId} workId={workId} disabled={blocked} label={c.create}/></div>}
+  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+   <h3 className="sr-only">{c.title}</h3>
+   <p className="min-w-0 text-sm text-[#52627a]">{c.intro}</p>
+   {cancelled?<p className="text-sm text-[#52627a]">{c.cancelled}</p>:<div data-project-estimate-create className="shrink-0 [&_button]:w-full sm:[&_button]:w-auto"><PrivateEstimateAction actor={actor} clientId={clientId} workId={workId} disabled={blocked} label={c.create}/></div>}
   </div>
   {section('project',project)}
   {section('client',client)}

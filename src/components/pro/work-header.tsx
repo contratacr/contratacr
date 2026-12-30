@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import type {WorkFacts} from '@/lib/pro/work-facts';
 import {useWorkFacts} from './use-work-facts';
+import {Skeleton} from '@/components/ui/content-loading';
 
 export type WorkPhase='cancelled'|'completed'|'in_progress'|'scheduled'|'contracted'|'estimate_accepted'|'contract_sent'|'quoting'|'new';
 type Facts=Omit<WorkFacts,'phase'>&{phase:WorkPhase};
@@ -12,16 +13,17 @@ const labels:Record<WorkPhase,[string,string]>={cancelled:['Cancelada','Cancelle
  * (pro_work_header), not only the stored stage. `fallback` is shown until the facts load.
  */
 export function WorkHeader({workId,fallbackStage,period,compact=false}:{workId:string;fallbackStage:string;period:{start:string;end:string;span:(start:string,end:string)=>string};compact?:boolean}){
- const en=useLocale()==='en',said=useWorkFacts(workId,[fallbackStage,period.start,period.end].join('|')).facts,facts=said as Facts|null;
+ const en=useLocale()==='en',{facts:said,failed}=useWorkFacts(workId,[fallbackStage,period.start,period.end].join('|')),facts=said as Facts|null,waiting=!facts&&!failed;
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
  const chips=[facts?.estimateAccepted&&facts.phase!=='estimate_accepted'?(en?'Quote accepted':'Cotización aceptada'):null,facts?.contractStatus==='accepted'&&facts.phase!=='contracted'?(en?'Contract accepted':'Contrato aceptado'):facts?.contractStatus==='shared'&&facts.phase!=='contract_sent'?(en?'Contract sent':'Contrato enviado'):null].filter(Boolean);
  const hasDates=!!(period.start||period.end);
  const periodText=hasDates?period.span(period.start,period.end):facts?.planStart&&facts.planEnd?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:(en?'Not scheduled':'Sin programar');
- // Round 9: one line on the job page — phase chip · milestones · dates.
+ // Round 9: one line on the job page. The dates come first: they are known from the row that was touched and must not move
+ // when the state arrives; the state is never drawn with a value that then changes (its place waits).
  if(compact)return <>
-  <span data-work-stage className="rounded-full bg-[#eaf7fb] px-2.5 py-0.5 text-xs font-bold text-[#008bb5]">{facts?labels[facts.phase][en?1:0]:fallbackStage}</span>
+  {waiting&&!hasDates?<Skeleton immediate className="h-5 w-28 rounded-full"/>:<span data-work-period className="text-[#52627a]">{periodText}</span>}
+  {waiting?<Skeleton immediate className="h-5 w-20 rounded-full"/>:<span data-work-stage className="rounded-full bg-[#eaf7fb] px-2.5 py-0.5 text-xs font-bold text-[#008bb5]">{facts?labels[facts.phase][en?1:0]:fallbackStage}</span>}
   {chips.length>0&&<span data-work-milestones>{chips.join(' · ')}</span>}
-  <span data-work-period className="text-[#52627a]">{periodText}</span>
  </>;
  return <>
   <p data-work-stage>{facts?labels[facts.phase][en?1:0]:fallbackStage}</p>

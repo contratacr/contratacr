@@ -8,7 +8,7 @@ export type {Contact};
 
 // The only door to the contact details of people that are in D1 (docs/infra/datos-de-contacto.md). Supabase still has everything and is the one that knows; copy.ts brings here what changes there.
 // Without the database or its key, with `mode` in another thing than `on`, or with a copy that is old or did not compare well, a read answers null and whoever asks goes on with Supabase.
-// Who may read something private is decided here again, each time, and nothing of it is given without being noted: both go in one transaction. Private: the contact of a request and that of an account.
+// Who may read something private is decided here again, each time, and nothing of it is given without being noted: both go in one transaction. Private: the contact of a request, that of an account and that of a quote.
 // The number of a publication and those of a professional profile are given by the site to whoever asks, with an hourly limit: they are not noted, and they are read here only where that saves a question to Supabase.
 export type ContactEnv={CONTACTO_D1?:D1Database;CONTACT_KEYS?:string};
 /** Who asks, as knownSession says it. */
@@ -132,11 +132,36 @@ export async function readAccounts(env:ContactEnv,who:Asker,bonds:readonly Bond[
  }catch(e){failed('read',e);return NONE;}
 }
 
+/** The phone and e-mail that whoever asks wrote in their own quotes, each one noted: nobody else gets them here. Whatever is not in the answer is as Supabase says. */
+export async function readQuoteContacts(env:ContactEnv,who:Asker,ids:readonly string[],now=Date.now()):Promise<ReadonlyMap<string,Contact>>{
+ const db=env.CONTACTO_D1,keys=keysOf(env.CONTACT_KEYS),wanted=ids.filter(i=>UUID.test(i));if(!db||!keys||!mayAct(who)||!wanted.length)return NONE;
+ try{
+  const list=JSON.stringify(wanted),from=(owner:string)=>`from contacts where kind='quote' and ${IN} and owner=${owner} and ${reads('quote')}`;
+  const [,rows]=await inTime(db.batch<Kept>([db.prepare(`insert into contact_reads(at,reader,kind,item,owner,given,why) select ?3,?4,kind,item,owner,1,'' ${from('?4')}`).bind(now-FRESH_MS,list,now,who.user.id),
+   db.prepare(`select item,owner,key_name,sealed ${from('?3')}`).bind(now-FRESH_MS,list,who.user.id)]));
+  return await opened(keys,'quote',rows?.results??[]);
+ }catch(e){failed('read',e);return NONE;}
+}
+
+/** What its maker has just saved in a quote: their list must not show the one from before. Never over the quote of another account. Without this, the copy brings it. */
+export async function saveQuoteContact(env:ContactEnv,who:Asker,id:string,contact:Contact,now=Date.now()):Promise<void>{
+ const db=env.CONTACTO_D1,keys=keysOf(env.CONTACT_KEYS);if(!db||!keys||!UUID.test(id)||!mayAct(who))return;
+ try{
+  if(!contact.phone&&!contact.email){await forget(env,'quote',who.user.id,id);return;}
+  const {key,sealed}=await seal(keys,'quote',id,who.user.id,contact);
+  await inTime(db.prepare(`insert into contacts(kind,item,owner,key_name,sealed,at) select 'quote',?1,?2,?3,?4,?5 where ${keeps('quote')} and not exists(select 1 from contact_gone where owner=?2)
+   on conflict(kind,item) do update set key_name=excluded.key_name,sealed=excluded.sealed,at=excluded.at where contacts.owner=excluded.owner`).bind(id,who.user.id,key,sealed,now).run());
+ }catch(e){failed('save',e);}
+}
+
 const forget=async(env:ContactEnv,kind:Kind,owner:string,id:string)=>{if(env.CONTACTO_D1)await inTime(env.CONTACTO_D1.prepare('delete from contacts where kind=?1 and item=?2 and owner=?3').bind(kind,id,owner).run());};
 /** With one's own request, when it is deleted. Throws; copy.ts also brings what was deleted. */
 export const forgetRequest=(env:ContactEnv,who:Asker,id:string):Promise<void>=>forget(env,'request',who.user.id,id);
 /** The same with a job or a promotion. */
 export const forgetPublication=(env:ContactEnv,kind:Publication,owner:string,id:string):Promise<void>=>forget(env,kind,owner,id);
+
+/** With one's own quote, when it is deleted. Never fails the deletion: copy.ts also brings what was deleted. */
+export const forgetQuote=(env:ContactEnv,who:Asker,id:string):Promise<void>=>forget(env,'quote',who.user.id,id).catch(e=>{failed('forget',e);});
 
 /** Everything of an account that leaves: its contacts, and who read them or what it read. For the job that deletes accounts, also with `mode` in `off`. Throws: it must be tried again. */
 export async function forgetPerson(env:ContactEnv,person:string,now=Date.now()):Promise<void>{

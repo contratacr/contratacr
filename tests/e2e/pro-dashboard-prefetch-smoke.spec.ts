@@ -6,7 +6,7 @@ import {expectHealthyPage,expectNoHorizontalOverflow,onAppPageError} from './hel
 
 for(const provider of [false,true])test(`Visible dashboard prefetch and soft navigation preserve a disposable ${provider?'provider without Pro':'client'}`,async({page,baseURL},info)=>{
  test.skip((info.project.use.viewport?.width??1366)<1024,'This focused smoke covers the existing desktop sidebar contract.');
- test.setTimeout(90000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(90000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const actor=await createDisposableAccount({prefix:'prefetch-smoke'}),db=regressionAdminClient(),errors:string[]=[],writes:string[]=[];let bodyError:unknown;
  onAppPageError(page,message=>errors.push(message));page.on('request',request=>{const path=new URL(request.url()).pathname;if(['POST','PUT','PATCH','DELETE'].includes(request.method())&&(path.startsWith('/api/pro/')||path==='/api/quotes'||path==='/api/projects'))writes.push(request.method()+' '+path);});
  try{

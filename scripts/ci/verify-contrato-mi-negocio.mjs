@@ -39,11 +39,13 @@ export const SECCIONES=[
  {id:'centro-negocio',nombre:'Centro del negocio (25 vistas: marketing, configuración, ayuda, próximamente)',raices:['company-hub.tsx']},
  {id:'edicion',nombre:'Edición de Pro',raices:['edition-settings.tsx']},
  {id:'trabajo-abierto',nombre:'Trabajo abierto (26 vistas)',raices:['pro-space.tsx','job-workspace.tsx']},
- {id:'asistente-viejo',nombre:'Asistente viejo',raices:['assistant/pro-assistant.tsx','assistant/pro-assistant-fab.tsx']},
+ {id:'asistente-viejo',nombre:'Asistente viejo',raices:['assistant/pro-assistant.tsx']},
 ];
 
 /** Reglas del contrato. Cada una: qué se busca y con qué se reemplaza. */
 export const REGLAS=[
+ {id:'opciones-perdidas',texto:'un componente dentro de <Desplegable> (la lista no ve sus opciones): use una función que devuelva los <option>',
+  cuenta:s=>[...s.matchAll(/<Desplegable\b[\s\S]*?<\/Desplegable>/g)].filter(m=>/<(?!Desplegable\b)[A-Z]\w+/.test(m[0])).length},
  {id:'boton-propio',texto:'<button> con estilo propio en vez de Button / BOTON_DECISION / TOOLS_ROW',
   cuenta:s=>cuentaEtiquetas(s,'button',cls=>/\b(?:bg-\[#|border-\[#|rounded-(?:xl|lg|full|md))/.test(cls)&&/\bpx-\d/.test(cls))},
  {id:'campo-propio',texto:'<input>/<textarea> a mano en vez de Input, PriceInput, PhoneInput, FutureDatePicker…',

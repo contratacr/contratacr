@@ -31,7 +31,7 @@ const ProReports=dynamic(()=>reconnectingImport(()=>import('./pro-reports')).the
 const LeadOriginMetrics=dynamic(()=>reconnectingImport(()=>import('./lead-origin-metrics')).then(module=>module.LeadOriginMetrics),{loading:SectionLoading});
 
 /** Mi panel tabs rendered here (pro_estimates = the Pro quotes; «quotes» in Mi panel is the classic section). */
-export const PANEL_PRO_SECTION_TABS=['pro_company','pro_projects','pro_files','pro_tasks','pro_hours','pro_notifications','pro_leads','pro_team','pro_editions','pro_estimates'] as const;
+export const PANEL_PRO_SECTION_TABS=['pro_company','pro_projects','pro_files','pro_tasks','pro_hours','pro_notifications','pro_leads','pro_team','pro_editions','pro_estimates','pro_reports'] as const;
 /** Ids of the header slots some sections fill with their own «+» or «…» (Mi panel renders the slot once). */
 export function panelProHeaderSlot(tab:string){return tab==='pro_files'?'pro-company-file-actions':tab==='pro_leads'?'pro-lead-actions':tab==='pro_estimates'?'pro-estimate-actions':null;}
 
@@ -48,6 +48,8 @@ export function PanelProSections({tab,accountId,proName,proSlug,professional}:{t
   {tab==='pro_files'&&<CompanyFiles key={accountId} headerActionsId="pro-company-file-actions"/>}
   {tab==='pro_team'&&<ProTeamSection key={accountId} accountId={accountId}/>}
   {tab==='pro_editions'&&<EditionSettings key={accountId}/>}
+  {/* «Estadísticas de mi negocio»: money and lead channels. Profile visits and contacts are «Estadísticas de mi perfil». */}
+  {tab==='pro_reports'&&<div className="space-y-6"><ProReports/><LeadOriginMetrics/></div>}
  </div>;
 }
 
@@ -59,10 +61,4 @@ export function PanelProExtras(){
   <div className="empty:hidden [&>div:not(:empty)]:mb-4"><RunningTimerIndicator/></div>
   <ProStackTables/><ProBlockedNavigationNotice/>
  </>;
-}
-
-/** Negocio › Estadísticas in Mi panel: the Pro reports and the lead channel metrics the former Pro space showed above
- * the profile statistics (lost when Pro moved into Mi panel, 2026-12-12; restored 2026-12-14). */
-export function PanelProStatistics(){
- return <div data-pro-panel className="mb-6 space-y-6"><ProReports/><LeadOriginMetrics/></div>;
 }

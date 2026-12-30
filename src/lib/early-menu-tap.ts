@@ -12,6 +12,21 @@ type TapWindow = { __ccrEarlyMenuTap?: EarlyTap | "ready" | null };
 
 export const EARLY_MENU_TAP_SCRIPT = `(function(w,d){d.addEventListener("click",function(e){if(w.__ccrEarlyMenuTap==="ready")return;var b=e.target&&e.target.closest&&e.target.closest("${MENU_BUTTONS}");w.__ccrEarlyMenuTap=b?{button:b,at:Date.now()}:null},true)})(window,document)`;
 
+/**
+ * The same for the back arrow of a section of the panel (Safari, 2026-12-28): tapped in the first instants of a fresh load it
+ * did nothing. Only if the address is still the one that was tapped, so it never goes back twice.
+ */
+export const EARLY_BACK_TAP_SCRIPT = `(function(w,d){d.addEventListener("click",function(e){if(w.__ccrEarlyBackTap==="ready")return;var b=e.target&&e.target.closest&&e.target.closest('[data-ccr-section-back],[data-native-back="dashboard-section"]');w.__ccrEarlyBackTap=b?{url:location.href,at:Date.now()}:null},true)})(window,document)`;
+
+/** Called once the panel listens. */
+export function replayEarlyBackTap(back: () => void): void {
+  const w = window as unknown as { __ccrEarlyBackTap?: { url: string; at: number } | "ready" | null };
+  const tap = w.__ccrEarlyBackTap;
+  w.__ccrEarlyBackTap = "ready";
+  if (!tap || tap === "ready" || Date.now() - tap.at > MAX_AGE_MS) return;
+  window.setTimeout(() => { if (window.location.href === tap.url) back(); }, 0);
+}
+
 /** Called once the navbar listens: from here on taps work by themselves. */
 export function replayEarlyMenuTap(): void {
   const w = window as unknown as TapWindow;

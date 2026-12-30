@@ -1,10 +1,13 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type FormEvent,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {pushProParams} from '@/lib/pro/navigation';
 import {addDays,baselineMutationSchema,baselineResultSchema,clientScheduleSchema,dayDiff,ganttSchema,type ClientSchedule,type Gantt,type GanttMilestone,type GanttPhase,type GanttTask} from '@/lib/pro/project-schedule';
 import {workScheduleMutationSchema,workScheduleResultSchema,workTimelineTaskCreateSchema,type WorkScheduleMutation,type WorkTimelineTaskCreate} from '@/lib/pro/work-schedule';
@@ -51,15 +54,15 @@ const readOnlyRole=()=>document.documentElement.dataset.proRole==='read_only';
 
 function copy(en:boolean){
  return en?{
-  title:'Schedule',intro:'Timeline of the job with its phases, tasks and key dates. Drag a bar to move it or its edges to change the dates, or open it to edit the dates; nothing is sent to anyone.',introReadOnly:'Timeline of the job with its phases, tasks and key dates. Read-only: you cannot change the schedule.',
+  title:'Schedule',intro:'Timeline of the project with its phases, tasks and key dates. Drag a bar to move it or its edges to change the dates, or open it to edit the dates; nothing is sent to anyone.',introReadOnly:'Timeline of the project with its phases, tasks and key dates. Read-only: you cannot change the schedule.',
   gantt:'Gantt',list:'List',calendar:'Calendar',viewLabel:'Schedule view',scaleLabel:'Time scale',day:'Days',week:'Weeks',month:'Months',today:'Today',todayMarker:'Today',
   period:'Planned period',noPeriod:'No planned dates yet',baseline:'Baseline',noBaseline:'No baseline saved. Save one to compare later changes.',comparing:(t:string,d:string)=>`Comparing with "${t}" (${d})`,
   saveBaseline:'Save baseline',baselineTitle:'Baseline name',baselineHelp:'Stores an unchangeable copy of today’s planned dates. Later changes show as days late or early.',baselineDefault:(d:string)=>`Baseline ${d}`,
   confirmBaseline:'Save copy of dates',cancel:'Cancel',saving:'Saving…',baselineSaved:'Baseline saved.',history:'Saved baselines',
   projectVariance:'Planned end vs baseline',late:(n:number)=>`${n} ${n===1?'day':'days'} late`,early:(n:number)=>`${n} ${n===1?'day':'days'} early`,onTime:'Same as baseline',
   shortLate:(n:number)=>`+${n} d`,shortEarly:(n:number)=>`−${n} d`,noPhase:'No phase',milestones:'Key dates',unscheduled:'Tasks without dates',schedule:'Schedule',edit:'Edit dates',
-  emptyTitle:'There is nothing to show yet',empty:'Add tasks with a planned period or key dates in Tasks › Job plan.',openPlan:'Open job plan',
-  start:'Start',end:'End',phase:'Phase',date:'Date',name:'Name',predecessors:'Predecessors',deadline:(d:string)=>`Due date: ${d}`,afterDeadline:'Ends after the due date',predecessorsHelp:'Predecessors are edited in Tasks › Job plan.',none:'None',duration:(n:number)=>`${n} ${n===1?'day':'days'}`,
+  emptyTitle:'There is nothing to show yet',empty:'Add tasks with a planned period or key dates in Tasks › Project plan.',openPlan:'Open project plan',
+  start:'Start',end:'End',phase:'Phase',date:'Date',name:'Name',predecessors:'Predecessors',deadline:(d:string)=>`Due date: ${d}`,afterDeadline:'Ends after the due date',predecessorsHelp:'Predecessors are edited in Tasks › Project plan.',none:'None',duration:(n:number)=>`${n} ${n===1?'day':'days'}`,
   saveDates:'Save dates',dateSaved:'Dates saved.',invalidPeriod:'The end cannot be before the start.',taskForm:(t:string)=>`Dates for ${t}`,milestoneForm:(t:string)=>`Key date: ${t}`,
   loading:'Loading schedule…',loadError:'Could not load the schedule.',retry:'Retry',conflict:'The plan changed in another window. Reload it before saving again.',reload:'Reload',
   uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',retrySame:'Retry the same save',failed:'It was not saved. Review the data.',
@@ -294,9 +297,11 @@ function ScheduleSession({accountId,workId,onStateChange}:{accountId:string;work
  const edit:EditApi={editable:canEdit,preview,onEdit:editDates,helpId:'gantt-help-'+workId,linkFrom,onLinkStart:startLink,onLinkPick:pickLink,onMilestoneMove:moveMilestone};
  const blockedChart=!idle;
  const undoText=lastChange?(lastChange.kind==='dates'?c.moved(lastChange.title,fmt(lastChange.prevStart,en),fmt(lastChange.prevEnd,en)):lastChange.title):'';
+ // Nothing planned yet: only creating and the explanation; views, baselines, exports and templates need something to work on.
+ const sinNada=empty&&!data.tasks.length&&!data.baselines.length;
  return <section ref={sectionRef} data-project-schedule data-gantt-editable={canEdit?'true':'false'} data-gantt-busy={busy?'true':'false'} className="min-w-0 max-w-full space-y-4">
   <header className="space-y-1"><h3 className="text-lg font-bold text-[#162543]">{c.title}{!canEdit&&<span data-gantt-read-only className="ml-2 inline-flex rounded-full bg-[#eef2f6] px-2 py-0.5 align-middle text-xs font-semibold text-[#52627a]">{c.readOnly}</span>}</h3><p className="text-sm text-[#52627a]">{canEdit?c.intro:c.introReadOnly}</p></header>
-  <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+  {!sinNada&&<><div className="grid min-w-0 gap-3 sm:grid-cols-2">
    <div data-schedule-period className="rounded-2xl border border-[#d7e1ea] bg-white p-3 text-sm"><p className="text-xs font-semibold uppercase tracking-wide text-[#52627a]">{c.period}</p><p className="mt-1 font-semibold text-[#162543]">{data.plannedStart&&data.plannedEnd?`${fmt(data.plannedStart,en)} – ${fmt(data.plannedEnd,en)}`:c.noPeriod}</p>{data.plannedStart&&data.plannedEnd&&<p className="text-[#52627a]">{c.duration(dayDiff(data.plannedStart,data.plannedEnd)+1)}</p>}</div>
    <div data-schedule-baseline className="rounded-2xl border border-[#d7e1ea] bg-white p-3 text-sm"><p className="text-xs font-semibold uppercase tracking-wide text-[#52627a]">{c.baseline}</p>{data.baseline?<><p className="mt-1 break-words text-[#162543]">{c.comparing(data.baseline.title,new Date(data.baseline.capturedAt).toLocaleDateString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium'}))}</p><p className="mt-1 flex flex-wrap items-center gap-2"><span className="text-[#52627a]">{c.projectVariance}:</span><VarianceBadge days={data.endVarianceDays} c={c}/></p></>:<p className="mt-1 text-[#52627a]">{c.noBaseline}</p>}</div>
   </div>
@@ -306,15 +311,15 @@ function ScheduleSession({accountId,workId,onStateChange}:{accountId:string;work
    {mode==='gantt'&&!empty&&<Button type="button" variant="secondary" className="min-h-11" onClick={scrollToday}>{c.today}</Button>}
    {canEdit&&<Button type="button" data-schedule-baseline-open data-pro-write="work.write" className="min-h-11 sm:ml-auto" disabled={!idle||empty||!scheduled.length&&!data.milestones.length} onClick={()=>{setBaselineDraft(c.baselineDefault(fmt(data.today,en)));setError('');setNotice('');}}>{c.saveBaseline}</Button>}
   </div>
-  <ScheduleActions data={data} workId={workId} accountId={accountId} disabled={!idle} canEdit={canEdit} onChanged={()=>void load()}/>
+  <ScheduleActions data={data} workId={workId} accountId={accountId} disabled={!idle} canEdit={canEdit} onChanged={()=>void load()}/></>}
   {/* Gap 13: editing toolbar (create, undo) and the assignee filter. */}
   <div data-gantt-toolbar className="flex min-w-0 flex-wrap items-end gap-2">
    {canEdit&&<><Button type="button" data-gantt-new="task" data-pro-write="work.write" className="min-h-11" disabled={!idle} onClick={()=>openCreate('task')}>{c.newTask}</Button>
     <Button type="button" data-gantt-new="phase" data-pro-write="work.write" variant="secondary" className="min-h-11" disabled={!idle} onClick={()=>openCreate('phase')}>{c.newPhase}</Button>
-    <Button type="button" data-gantt-undo data-pro-write="work.write" variant="secondary" className="min-h-11" disabled={!lastChange||!idle} aria-label={lastChange?c.undoLabel(undoText):c.undo} title={lastChange?c.undoLabel(undoText):undefined} onClick={undo}>{c.undo}</Button>
+    {(!sinNada||lastChange)&&<Button type="button" data-gantt-undo data-pro-write="work.write" variant="secondary" className="min-h-11" disabled={!lastChange||!idle} aria-label={lastChange?c.undoLabel(undoText):c.undo} title={lastChange?c.undoLabel(undoText):undefined} onClick={undo}>{c.undo}</Button>}
     <EstimateScheduleAction workId={workId} accountId={accountId} disabled={!idle} onApplied={message=>{void load().then(()=>setNotice(message));}}/></>}
-   {!!data.tasks.length&&<label className="block min-w-0 text-sm font-semibold sm:ml-auto">{en?'Status':'Estado'}<select data-schedule-status-filter value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)} className={field+' sm:min-w-[10rem]'}>{statusFilters.map(v=><option key={v} value={v}>{v==='all'?(en?'All items':'Todos'):v==='open'?(en?'Open':'Abiertos'):(en?'Completed':'Completados')}</option>)}</select></label>}
-   {!!data.tasks.length&&<label className="block min-w-0 text-sm font-semibold">{c.filter}<select data-gantt-assignee-filter value={filter} onChange={event=>setFilter(event.target.value)} className={field+' sm:min-w-[12rem]'}><option value="">{c.everyone}</option><option value={UNASSIGNED}>{c.unassigned}</option>{filterOptions.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}
+   {!!data.tasks.length&&<label className="block min-w-0 text-sm font-semibold sm:ml-auto">{en?'Status':'Estado'}<Desplegable className="mt-1" data-schedule-status-filter value={statusFilter} onChange={event=>setStatusFilter(event.target.value as StatusFilter)}>{statusFilters.map(v=><option key={v} value={v}>{v==='all'?(en?'All items':'Todos'):v==='open'?(en?'Open':'Abiertos'):(en?'Completed':'Completados')}</option>)}</Desplegable></label>}
+   {!!data.tasks.length&&<label className="block min-w-0 text-sm font-semibold">{c.filter}<Desplegable className="mt-1" data-gantt-assignee-filter value={filter} onChange={event=>setFilter(event.target.value)}><option value="">{c.everyone}</option><option value={UNASSIGNED}>{c.unassigned}</option>{filterOptions.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</Desplegable></label>}
   </div>
   <p data-schedule-share className="flex flex-wrap items-center gap-2 text-sm text-[#52627a]"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${data.showSchedule?'bg-[#eaf5fb] text-[#006e90]':'bg-[#eef2f6] text-[#52627a]'}`}>{data.showSchedule?c.shared:c.notShared}</span>{canEdit&&<button type="button" data-pro-write="work.write" disabled={dirty||busy} onClick={()=>pushProParams({vistaTrabajo:'client'})} className="min-h-11 font-semibold text-[#008bb5] underline-offset-2 hover:underline disabled:opacity-50">{c.configureShare}</button>}</p>
   {linkFrom&&<div role="status" data-gantt-link-banner className="flex flex-wrap items-center gap-2 rounded-xl border border-[#0089bb] bg-[#f7fbfd] p-3 text-sm"><span className="min-w-0 flex-1">{c.linkBanner(linkFrom.title)}</span><Button type="button" variant="secondary" className="min-h-11" onClick={()=>setLinkFrom(null)}>{c.linkCancel}</Button></div>}
@@ -335,7 +340,7 @@ function ScheduleSession({accountId,workId,onStateChange}:{accountId:string;work
    :mode==='calendar'?<ScheduleCalendar data={data} en={en} disabled={blockedChart} visible={visible} onTask={canEdit?openTask:undefined} onMilestone={canEdit?openMilestone:undefined}/>
    :<ScheduleList data={data} c={c} en={en} disabled={blockedChart} titles={titles} visible={visible} onTask={canEdit?openTask:undefined} onMilestone={canEdit?openMilestone:undefined}/>}
   {!!unscheduled.length&&<section data-schedule-unscheduled className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4"><h4 className="font-semibold text-[#162543]">{c.unscheduled} ({unscheduled.length})</h4><ul className="divide-y divide-[#eef2f6]">{unscheduled.map(task=><li key={task.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2"><span className="min-w-0 break-words text-sm">{task.title}{task.status==='done'&&<span className="ml-2 text-xs text-[#18573a]">{c.done}</span>}</span>{canEdit&&<Button type="button" data-pro-write="work.write" variant="secondary" size="sm" className="min-h-11" disabled={!idle} onClick={()=>openTask(task)}>{c.schedule}</Button>}</li>)}</ul></section>}
-  {data.baselines.length>1&&<details className="rounded-2xl border border-[#d7e1ea] bg-white p-3 text-sm"><summary className="min-h-11 cursor-pointer py-2 font-semibold">{c.history} ({data.baselines.length})</summary><ol className="mt-2 space-y-1">{data.baselines.map(b=><li key={b.id} className="break-words text-[#52627a]"><span className="font-semibold text-[#162543]">{b.title}</span> · {new Date(b.capturedAt).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',timeStyle:'short'})}</li>)}</ol></details>}
+  {data.baselines.length>1&&<FilaPlegable montada titulo={<>{c.history} ({data.baselines.length})</>}><ol className="mt-2 space-y-1">{data.baselines.map(b=><li key={b.id} className="break-words text-[#52627a]"><span className="font-semibold text-[#162543]">{b.title}</span> · {new Date(b.capturedAt).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',timeStyle:'short'})}</li>)}</ol></FilaPlegable>}
  </section>;
 }
 function isEditorDirty(editor:Editor){return editor.kind==='task'?editor.start!==(editor.task.plannedStart??'')||editor.end!==(editor.task.plannedEnd??'')||editor.phaseId!==(editor.task.phaseId??''):editor.title!==editor.milestone.title||editor.date!==editor.milestone.date;}
@@ -348,14 +353,14 @@ function CreateForm({draft,data,c,busy,saving,members,error,onChange,onSubmit,on
  const predecessors=data.tasks.filter(t=>t.plannedStart&&t.plannedEnd);
  return <form ref={ref} data-gantt-create={draft.kind} data-pro-write="work.write" aria-label={task?c.createTask:c.createPhase} onSubmit={onSubmit} className="space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
   <h4 className="font-semibold text-[#162543]">{task?c.createTask:c.createPhase}</h4>
-  <fieldset disabled={busy} className={`grid min-w-0 gap-3 ${task?'sm:grid-cols-2 lg:grid-cols-3':''}`}>
+  <fieldset disabled={busy} className={`grid min-w-0 gap-3 ${task?'sm:grid-cols-2':''}`}>
    <label className="block min-w-0 text-sm font-semibold">{task?c.taskName:c.phaseName}<input data-gantt-create-field="title" required maxLength={160} value={draft.title} onChange={e=>onChange({...draft,title:e.target.value})} className={field}/></label>
    {task&&<>
-    <label className="block min-w-0 text-sm font-semibold">{c.start}<input data-gantt-create-field="start" type="date" required min="1900-01-01" max="2100-12-31" value={draft.start} onChange={e=>onChange({...draft,start:e.target.value,end:draft.end&&draft.end<e.target.value?e.target.value:draft.end})} className={field}/></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.end}<input data-gantt-create-field="end" type="date" required min={draft.start||'1900-01-01'} max="2100-12-31" value={draft.end} onChange={e=>onChange({...draft,end:e.target.value})} className={field}/></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.phase}<select data-gantt-create-field="phase" value={draft.phaseId} onChange={e=>onChange({...draft,phaseId:e.target.value})} className={field}><option value="">{c.noPhase}</option>{data.phases.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.assignee}<select data-gantt-create-field="assignee" value={draft.assignee} onChange={e=>onChange({...draft,assignee:e.target.value})} className={field}><option value="">{c.noAssignee}</option>{members.filter(m=>m.canAssign).map(m=><option key={m.grantId} value={m.grantId}>{m.name||c.teamMember}</option>)}</select></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.dependsOn}<select data-gantt-create-field="dependency" value={draft.dependsOn} onChange={e=>onChange({...draft,dependsOn:e.target.value})} className={field}><option value="">{c.noDependency}</option>{predecessors.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.start}<CampoFecha data-gantt-create-field="start" required min="1900-01-01" max="2100-12-31" value={draft.start} onChange={e=>onChange({...draft,start:e.target.value,end:draft.end&&draft.end<e.target.value?e.target.value:draft.end})}/></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.end}<CampoFecha data-gantt-create-field="end" required min={draft.start||'1900-01-01'} max="2100-12-31" value={draft.end} onChange={e=>onChange({...draft,end:e.target.value})}/></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.phase}<Desplegable className="mt-1" data-gantt-create-field="phase" value={draft.phaseId} onChange={e=>onChange({...draft,phaseId:e.target.value})}><option value="">{c.noPhase}</option>{data.phases.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</Desplegable></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.assignee}<Desplegable className="mt-1" data-gantt-create-field="assignee" value={draft.assignee} onChange={e=>onChange({...draft,assignee:e.target.value})}><option value="">{c.noAssignee}</option>{members.filter(m=>m.canAssign).map(m=><option key={m.grantId} value={m.grantId}>{m.name||c.teamMember}</option>)}</Desplegable></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.dependsOn}<Desplegable className="mt-1" data-gantt-create-field="dependency" value={draft.dependsOn} onChange={e=>onChange({...draft,dependsOn:e.target.value})}><option value="">{c.noDependency}</option>{predecessors.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</Desplegable></label>
    </>}
   </fieldset>
   {!task&&<p className="text-sm text-[#52627a]">{c.phaseHelp}</p>}
@@ -372,10 +377,10 @@ function EditorForm({editor,data,c,en,calendar,busy,saving,titles,onChange,onSub
   const valid=!!editor.start&&!!editor.end&&editor.end>=editor.start,t=editor.task;
   return <form ref={ref} data-schedule-editor="task" aria-label={c.taskForm(t.title)} onSubmit={onSubmit} className="space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
    <h4 className="break-words font-semibold text-[#162543]">{c.taskForm(t.title)}</h4>
-   <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-3">
-    <label className="block min-w-0 text-sm font-semibold">{c.start}<input data-schedule-field="start" type="date" required min="1900-01-01" max="2100-12-31" value={editor.start} onChange={e=>onChange({...editor,start:e.target.value})} className={field}/></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.end}<input data-schedule-field="end" type="date" required min="1900-01-01" max="2100-12-31" value={editor.end} onChange={e=>onChange({...editor,end:e.target.value})} className={field}/></label>
-    <label className="block min-w-0 text-sm font-semibold">{c.phase}<select data-schedule-field="phase" value={editor.phaseId} onChange={e=>onChange({...editor,phaseId:e.target.value})} className={field}><option value="">{c.noPhase}</option>{data.phases.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
+   <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
+    <label className="block min-w-0 text-sm font-semibold">{c.start}<CampoFecha data-schedule-field="start" required min="1900-01-01" max="2100-12-31" value={editor.start} onChange={e=>onChange({...editor,start:e.target.value})}/></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.end}<CampoFecha data-schedule-field="end" required min="1900-01-01" max="2100-12-31" value={editor.end} onChange={e=>onChange({...editor,end:e.target.value})}/></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.phase}<Desplegable className="mt-1" data-schedule-field="phase" value={editor.phaseId} onChange={e=>onChange({...editor,phaseId:e.target.value})}><option value="">{c.noPhase}</option>{data.phases.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</Desplegable></label>
    </fieldset>
    {valid&&calendar&&(()=>{const working=workingDaysBetween(calendar,editor.start,editor.end),off=!isWorkingDay(calendar,editor.start)||!isWorkingDay(calendar,editor.end),adjusted=adjustPeriodToWorkingDays(calendar,editor.start,editor.end);
     return <p data-schedule-working-days className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#52627a]"><span>{en?`${working} working day${working===1?'':'s'}`:`${working} ${working===1?'día hábil':'días hábiles'}`}</span>
@@ -391,7 +396,7 @@ function EditorForm({editor,data,c,en,calendar,busy,saving,titles,onChange,onSub
   <h4 className="break-words font-semibold text-[#162543]">{c.milestoneForm(m.title)}</h4>
   <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
    <label className="block min-w-0 text-sm font-semibold">{c.name}<input required maxLength={160} value={editor.title} onChange={e=>onChange({...editor,title:e.target.value})} className={field}/></label>
-   <label className="block min-w-0 text-sm font-semibold">{c.date}<input data-schedule-field="date" type="date" required min="1900-01-01" max="2100-12-31" value={editor.date} onChange={e=>onChange({...editor,date:e.target.value})} className={field}/></label>
+   <label className="block min-w-0 text-sm font-semibold">{c.date}<CampoFecha data-schedule-field="date" required min="1900-01-01" max="2100-12-31" value={editor.date} onChange={e=>onChange({...editor,date:e.target.value})}/></label>
   </fieldset>
   {m.baselineDate&&<p className="text-sm text-[#52627a]">{c.baselineDay(fmt(m.baselineDate,en))}{editor.date&&<> · <VarianceBadge days={dayDiff(m.baselineDate,editor.date)} c={c}/></>}</p>}
   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={onCancel}>{c.cancel}</Button><Button type="submit" disabled={busy||!editor.title.trim()||!editor.date||!isEditorDirty(editor)}>{saving?c.saving:c.saveDates}</Button></div>
@@ -526,7 +531,7 @@ function ClientScheduleSession({accountId,requestId}:{accountId:string;requestId
  const load=useCallback(async()=>{const id=++sequence.current;setLoading(true);setError(false);try{const response=await fetch(api+'?'+new URLSearchParams({requestId}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(response.status===404){if(active.current&&id===sequence.current)setView({visible:false});return;}if(!response.ok)throw Error();const body=clientScheduleSchema.parse(await response.json());if(active.current&&id===sequence.current)setView(body);}catch{if(active.current&&id===sequence.current)setError(true);}finally{if(active.current&&id===sequence.current)setLoading(false);}},[accountId,requestId]);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
  useEffect(()=>{active.current=true;const timer=setTimeout(()=>void load(),0);return()=>{active.current=false;invalidate();clearTimeout(timer);};},[load,invalidate]);
- const t=en?{title:'Job schedule',error:'Could not load the schedule.',retry:'Retry',empty:'Your provider has not set dates yet.',general:'Other work',keyDates:'Key dates',progress:(d:number,n:number)=>`${d} of ${n} completed`,today:'Today',done:'Completed',inProgress:'In progress',upcoming:'Upcoming'}:{title:'Cronograma del proyecto',error:'No se pudo cargar el cronograma.',retry:'Reintentar',empty:'Su proveedor todavía no ha definido fechas.',general:'Otros proyectos',keyDates:'Fechas clave',progress:(d:number,n:number)=>`${d} de ${n} completadas`,today:'Hoy',done:'Completada',inProgress:'En curso',upcoming:'Próxima'};
+ const t=en?{title:'Project schedule',error:'Could not load the schedule.',retry:'Retry',empty:'Your provider has not set dates yet.',general:'Other work',keyDates:'Key dates',progress:(d:number,n:number)=>`${d} of ${n} completed`,today:'Today',done:'Completed',inProgress:'In progress',upcoming:'Upcoming'}:{title:'Cronograma del proyecto',error:'No se pudo cargar el cronograma.',retry:'Reintentar',empty:'Su proveedor todavía no ha definido fechas.',general:'Otros proyectos',keyDates:'Fechas clave',progress:(d:number,n:number)=>`${d} de ${n} completadas`,today:'Hoy',done:'Completada',inProgress:'En curso',upcoming:'Próxima'};
  if(error)return <div role="alert" data-client-schedule-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{t.error}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{t.retry}</Button></div>;
  if(!view||!view.visible)return null;
  const rows=[...view.phases.filter(p=>p.plannedStart),...(view.general?[{...view.general,title:t.general}]:[])];

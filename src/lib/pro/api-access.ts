@@ -5,6 +5,7 @@ import { getApiAdminKnown } from '@/lib/auth/admin-known';
 import { proPermission } from './permission';
 import { hasProAccess, proBannedFlag } from './access';
 import {PRO_ADMINS_ONLY,PRO_ENABLED} from '@/lib/pro/enabled';
+import {routeDb,waiting} from './core/door';
 /** `ask`: proModuleAccess also asks whether the edition of the account has that module; `has` is filled only when that came with the answer. */
 export async function proApiAccess(req: Request, adminOnly = false, ask?: { module: string; has?: boolean }) {
  if (!PRO_ENABLED) return { error: Response.json({error:'No disponible'}, {status:404}) };
@@ -25,11 +26,12 @@ export async function proApiAccess(req: Request, adminOnly = false, ask?: { modu
  if (PRO_ADMINS_ONLY && !isAdmin) return { error: Response.json({error:'No disponible'}, {status:404}) };
  if (!isAdmin) {
   const {data:grant,error:grantError}=known ? {data:known.grant,error:null} : await db.from('pro_memberships').select('status,expires_at').eq('user_id',user.id).maybeSingle();
-  if(grantError || !hasProAccess(profile,grant,banned)) return { error: Response.json({error:'Se requiere Pro activo'}, {status:403}) };
+  if(grantError || !hasProAccess(profile,grant,banned)) return { error: Response.json({error:'Active Mi negocio para continuar'}, {status:403}) };
  }
  if (ask && typeof known?.module === 'boolean') ask.has = known.module;
- return {user,db,isAdmin};
+ const mine=await routeDb(db,user.id,req);if(!mine)return {error:waiting()};
+ return {user,db:mine,isAdmin};
 }
 export function proDbFailure(error: {code?:string} | null) {
- return Response.json({error:error?.code==='40001'?'Los datos cambiaron. Recargue antes de guardar.':'No se pudo guardar. Revise la base local de Pro.'},{status:error?.code==='40001'?409:503});
+ return Response.json({error:error?.code==='40001'?'Los datos cambiaron. Recargue antes de guardar.':'No se pudo guardar. Intente de nuevo.'},{status:error?.code==='40001'?409:503});
 }

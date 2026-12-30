@@ -40,7 +40,7 @@ export default definirFlujo({
  async encabezado(datos,ctx){const p=await ficha(datos);return p?[{label:l(ctx,'Para','To'),value:nombreDe(p)}]:[];},
  async impide(datos,ctx){
   const p=await ficha(datos);
-  if(!p)return {text:l(ctx,'Abra el perfil de quien le interesa y pídame ahí la cotización. También puede publicar una solicitud para que le coticen varios.','Open the profile of the one you like and ask me for the quote there. You can also post a request so that several people quote.'),href:`${prefijo(ctx)}/servicios`,ctaLabel:l(ctx,'Ver categorías','See categories')};
+  if(!p)return {text:l(ctx,'Abra el perfil de quien le interesa y pídame ahí la cotización. También puede publicar una solicitud para que le coticen varios.','Open the profile of the one you like and ask me for the quote there. You can also post a request so that several people quote.'),href:`${prefijo(ctx)}/servicios`,ctaLabel:l(ctx,'Ver servicios','See services')};
   if(ctx.user&&p.profile_id===ctx.user.id)return {text:l(ctx,'Este es su propio perfil: no puede pedirse una cotización a usted mismo.','This is your own profile: you cannot request a quote from yourself.')};
   if(!servicios(p).length)return {text:l(ctx,'Este perfil no recibe pedidos de cotización. Escríbale o llámele desde su perfil.','This profile does not take quote requests. Message or call them from their profile.')};
   return null;

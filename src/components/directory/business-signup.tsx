@@ -136,7 +136,7 @@ function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel
  const provinceObj=PROVINCES.find(p=>p.name===province),cantons=provinceObj?getCantonsByProvince(provinceObj.id):[];
  const cantonObj=cantons.find(c=>c.name===canton),districts=cantonObj?DISTRICTS.filter(d=>d.cantonId===cantonObj.id).map(d=>d.name):[];
  const setDay=(d:number,patch:Partial<Hours>)=>{dirty();setHours(h=>({...h,[d]:{...h[d]!,...patch}}));};
- const reasons:Record<string,string>={name:t('Escriba el nombre del negocio.','Enter the business name.'),vertical:t('Elija la categoría.','Choose the category.'),
+ const reasons:Record<string,string>={name:t('Escriba el nombre del negocio.','Enter the business name.'),vertical:t('Elija el tipo de negocio.','Choose the type of business.'),
   zone:t('Elija la provincia y el cantón.','Choose the province and canton.'),phone:t('Escriba el teléfono o el WhatsApp del negocio.','Enter the business phone or WhatsApp.'),
   whatsapp:t('Revise el número de WhatsApp.','Check the WhatsApp number.'),hours:t('Revise el horario: la hora de cierre debe ser después de la de apertura.','Check the hours: closing time must be after opening time.'),
   lat:t('Revise el punto en el mapa.','Check the map pin.'),lng:t('Revise el punto en el mapa.','Check the map pin.'),
@@ -188,9 +188,9 @@ function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel
    <div className="grid gap-4 sm:grid-cols-2">
     <label className={`${label} sm:col-span-2`}>{t('Nombre del negocio','Business name')}
      <input name="name" className={field} value={name} maxLength={160} required autoComplete="organization" onChange={e=>{dirty();setName(e.target.value);}}/></label>
-    <label className={`${label} sm:col-span-2`}>{t('Categoría del negocio','Business category')}
+    <label className={`${label} sm:col-span-2`}>{t('Tipo de negocio','Type of business')}
      <select name="vertical" className={`${field} ${SELECT_CLASS}`} style={SELECT_STYLE} value={vertical} onChange={e=>{dirty();setVertical(e.target.value);}}>
-      <option value="">{t('Elija una categoría','Choose a category')}</option>
+      <option value="">{t('Elija el tipo de negocio','Choose the type of business')}</option>
       {sections.map(s=><option key={s.id} value={s.id}>{verticalName(s.id,en)}</option>)}
       {/* Ópticas (owner 2026-12-09): opticians can be created while Salud is off (health + kind optician); no other health kind. */}
       {!sections.some(s=>s.id==='health')&&<option value={OPTICA_VALUE}>{t('Ópticas','Opticians')}</option>}

@@ -16,7 +16,7 @@ const copy={
 
 for(const language of ['es','en'] as const)test(`Frequent services keep exact writes and verify confirmed recovery across reloads [${language}]`,async({page,baseURL},info)=>{
  test.setTimeout(180000);
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);
  expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'package-write-recovery'}),db=regressionAdminClient(),text=copy[language];
  const key='contratacr:service-package-attempt:'+owner.id,headers={origin:new URL(baseURL!).origin};

@@ -32,7 +32,7 @@ export function CompanyFileTagFilter({state,en,disabled,onPreview}:{state:TagSta
  if(!state.tags.length&&!state.filter)return null;
  return <section data-company-tag-filter aria-label={en?'Filter by tag':'Filtrar por etiqueta'} className="space-y-3">
   <p className="text-sm font-semibold">{en?'Tags':'Etiquetas'}</p>
-  <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={state.tags.map(item=>({id:item.tag}))} value={state.filter??''} onChange={tag=>state.setFilter(!tag||tag===state.filter?null:tag)} labelFor={tag=>companyFileTagLabel(tag,en)} counts={Object.fromEntries(state.tags.map(item=>[item.tag,item.count]))} variant="chips"/></fieldset>
+  <fieldset disabled={disabled} className="mx-0 mt-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={state.tags.map(item=>({id:item.tag}))} value={state.filter??''} onChange={tag=>state.setFilter(!tag||tag===state.filter?null:tag)} labelFor={tag=>companyFileTagLabel(tag,en)} counts={Object.fromEntries(state.tags.map(item=>[item.tag,item.count]))} variant="chips"/></fieldset>
   {state.filter&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>state.setFilter(null)}>{en?'Clear filter':'Quitar filtro'}</Button>}
   {state.error&&<p role="alert" className="text-sm text-red-700">{en?'Could not load the tags.':'No se pudieron cargar las etiquetas.'}</p>}
   {state.filter&&<ul data-company-tag-results className="space-y-2">{state.files.length?state.files.map(file=><li key={file.id} data-company-tag-result={file.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-[#f8fbfd] p-2">

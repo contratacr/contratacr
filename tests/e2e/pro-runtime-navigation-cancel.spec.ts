@@ -7,7 +7,7 @@ import {collectPageErrors,installRuntimeGuards,isNavigationCancellation,onAppPag
 // errors (uncaught exceptions, unhandled rejections) are still collected.
 // Everything is served by page.route on the loopback origin: no app data.
 test('navigation-cancelled fetches are not page errors; real errors still are',async({page,baseURL,browserName})=>{
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);
  const origin=new URL(baseURL!).origin,probe=origin+'/__runtime-probe';
  let releaseSlow:()=>void=()=>{};const slowStarted=new Promise<void>(resolve=>{releaseSlow=resolve;});
  await page.route(probe+'/slow**',async route=>{releaseSlow();await new Promise(resolve=>setTimeout(resolve,4000));await route.fulfill({status:200,contentType:'application/json',body:'{}'}).catch(()=>{});});

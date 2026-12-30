@@ -9,3 +9,19 @@ export async function register() {
     await registerRequestJournal();
   }
 }
+
+/**
+ * Next calls this for every error of a server render, route handler or action (also in the Worker: OpenNext requires this
+ * file in place of Next's dynamic load). It keeps one row in client_errors with the route pattern, the digest the person's
+ * screen shows and a scrubbed message. It never throws.
+ */
+export async function onRequestError(error: unknown, _request: unknown, context?: { routePath?: string }) {
+  try {
+    if (process.env.NEXT_RUNTIME === "nodejs") {
+      const { reportServerError } = await import("./lib/errors/report-server-error");
+      await reportServerError(error, context?.routePath ?? "");
+    }
+  } catch {
+    // Reporting must never add an error.
+  }
+}

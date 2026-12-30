@@ -57,6 +57,8 @@ export function ServicePackagePicker({onApply,disabled=false,priceLabel,previewP
  </div>}</FilaPlegable>;
 }
 
+// The first page of the active list, per account: opening the manager again paints it at once and refreshes behind it.
+const kept=new Map<string,{rows:ServicePackage[];cursor:string|null;revision:number}>();
 export function ServicePackageManager(){const {user}=useAuth();return user?<AccountServicePackageManager key={user.id} accountId={user.id}/>:null;}
 function AccountServicePackageManager({accountId}:{accountId:string}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),params=useProSearchParams(),open=params.get('plantillaServicios')==='1';
@@ -64,9 +66,9 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
  const [recoveryTick,setRecoveryTick]=useState(0);
  const [recoveryReady,setRecoveryReady]=useState(false),[recoveryBlocked,setRecoveryBlocked]=useState(false);
  const confirmedAttempt=useRef<ServicePackageAck|null>(null);
- const [filter,setFilter]=useState<'active'|'archived'>('active'),[search,setSearch]=useState(''),[rows,setRows]=useState<ServicePackage[]>([]),[cursor,setCursor]=useState<string|null>(null),[revision,setRevision]=useState<number|null>(null),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [filter,setFilter]=useState<'active'|'archived'>('active'),[search,setSearch]=useState(''),[rows,setRows]=useState<ServicePackage[]>(()=>kept.get(accountId)?.rows??[]),[cursor,setCursor]=useState<string|null>(()=>kept.get(accountId)?.cursor??null),[revision,setRevision]=useState<number|null>(()=>kept.get(accountId)?.revision??null),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [draft,setDraft]=useState<ServicePackageInput>(blank),[editing,setEditing]=useState<string|null>(null),[formOpen,setFormOpen]=useState(false),[dirty,setDirty]=useState(false),[catalogVersion,setCatalogVersion]=useState(0);
- const sequence=useRef(0),revisionRef=useRef<number|null>(null),pageBusy=useRef(false),lock=useRef(false),alive=useRef(true),allowExit=useRef(false),pending=useRef<{signature:string;requestId:string;id:string;revision:number;action:'save'|'archive'|'restore';targetId?:string;body:string}|null>(null);
+ const sequence=useRef(0),revisionRef=useRef<number|null>(kept.get(accountId)?.revision??null),pageBusy=useRef(false),lock=useRef(false),alive=useRef(true),allowExit=useRef(false),pending=useRef<{signature:string;requestId:string;id:string;revision:number;action:'save'|'archive'|'restore';targetId?:string;body:string}|null>(null);
  const invalidate=useCallback(()=>{sequence.current++;pageBusy.current=false;},[]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;invalidate();};},[invalidate]);
  useEffect(()=>{if(open)allowExit.current=false;},[open]);
@@ -88,9 +90,10 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
    if(!response.ok)throw Error();if(request!==sequence.current)return;
    if(after&&revisionRef.current!==body.revision){setError(t('Los servicios frecuentes cambiaron. Actualice antes de continuar.','Frequent services changed. Refresh before continuing.'));setRevision(null);setCursor(null);return;}
    revisionRef.current=body.revision;setRevision(body.revision);setRows(old=>after?[...old,...body.items.filter((row:ServicePackage)=>!old.some(item=>item.id===row.id))]:body.items);setCursor(body.nextCursor);
+   if(!after&&filter==='active'&&!search)kept.set(accountId,{rows:body.items,cursor:body.nextCursor,revision:body.revision});
   }catch{if(request===sequence.current){setError(t('No se pudieron cargar los servicios frecuentes.','Could not load frequent services.'));setRevision(null);}}
   finally{if(request===sequence.current){setLoading(false);pageBusy.current=false;}}
- },[filter,search,t,recoveryBlocked]);
+ },[filter,search,t,recoveryBlocked,accountId]);
  useEffect(()=>{if(!open)return;const timer=setTimeout(()=>void load(),150);return()=>{clearTimeout(timer);invalidate();};},[open,load,invalidate]);
  const discard=useCallback(async()=>!dirty||(await confirm({tone:'discard',title:t('¿Salir sin guardar?','Leave without saving?'),description:t('Los cambios de este servicio frecuente no se han guardado.','Changes to this frequent service have not been saved.'),confirmLabel:t('Descartar cambios','Discard changes'),cancelLabel:t('Seguir editando','Keep editing')})).confirmed,[dirty,confirm,t]);
  useEffect(()=>{
@@ -166,7 +169,7 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
     <ProSearchField label={t('Buscar servicios frecuentes','Search frequent services')} value={search} onChange={value=>{resetPage();setSearch(value);}}/>
    </fieldset>
    {rows.map(row=><article key={row.id} className="space-y-2 rounded-xl border border-[#e5e7eb] p-4"><h3 className="break-words font-bold">{row.name}</h3><p className="text-sm text-[#52627a]">{row.lines.length} {row.lines.length===1?t('línea','line'):t('líneas','lines')}</p><p className="break-words text-sm">{row.lines.map(line=>line.description).join(' · ')}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!recoveryReady||recoveryBlocked||loading||saving||uncertain||revision===null} onClick={()=>void edit(row)}>{t('Editar servicio frecuente','Edit frequent service')}</Button><CardActionsMenu keyboardNavigation itemClassName="min-h-11" label={t('Acciones del servicio frecuente','Frequent service actions')} triggerClassName="border-0 hover:border-transparent" actions={!recoveryReady||recoveryBlocked||loading||saving||uncertain||revision===null?[]:[{label:row.archived?t('Restaurar','Restore'):t('Archivar','Archive'),onClick:()=>void mutate(row.archived?'restore':'archive',row.id)}]}/></div></article>)}
-   {!rows.length&&!error&&(loading?<PanelListSkeleton compacto rows={3} />:<div role="status"><PanelEmptyState icon={Layers} tamano="compacto" title={t('No hay servicios frecuentes en esta vista.','No frequent services in this view.')}/></div>)}
+   {!rows.length&&!error&&(loading&&revision===null?<PanelListSkeleton compacto rows={3} />:<div role="status"><PanelEmptyState icon={Layers} tamano="compacto" title={t('No hay servicios frecuentes aquí.','There are no frequent services here.')}/></div>)}
    {cursor&&<Button type="button" variant="secondary" disabled={loading||saving||uncertain} onClick={()=>void load(cursor)}>{t('Ver más servicios frecuentes','Show more frequent services')}</Button>}
   </>}
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}{error&&<div role="alert" className="space-y-2 text-sm text-red-700"><p>{error}</p>{uncertain&&!recoveryBlocked?<Button type="button" disabled={saving} onClick={()=>{const request=pending.current;if(request)void mutate(request.action,request.targetId);}}>{t('Reintentar guardado','Retry save')}</Button>:<Button type="button" variant="secondary" disabled={loading||saving} onClick={()=>{if(recoveryBlocked)setRecoveryTick(value=>value+1);else void load();}}>{t('Actualizar servicios frecuentes','Refresh frequent services')}</Button>}</div>}

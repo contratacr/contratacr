@@ -27,7 +27,7 @@ test('155 mensajes que nombran un negocio y quieren otra cosa: lo que piden, sin
 test('lo que no existe se dice, y nunca abre algo ya escrito',async()=>{
  for(const [t,l] of [['local para poner una barbería','es'],['commercial space to open a cafe','en']])assert.match(dicho(await dice('visita',t,l)),/no tiene una lista de locales|has no list of premises/,t);
  for(const [t,l] of [['traspaso de una pulperia','es'],['buy an existing bar business','en']])assert.match(dicho(await dice('visita',t,l)),/negocios en venta|businesses for sale/,t);
- assert.match(dicho(await dice('visita','un horno para pizzeria')),/no tiene una categoría de equipo/);
+ assert.match(dicho(await dice('visita','un horno para pizzeria')),/no tiene una sección de equipo/);
  const r=await dice('visita','busco muchacha que atienda la pulpería');assert.match(JSON.stringify(r.replies),/"\/empleos\/publicar"/);
 });
 test('un pariente que administra el negocio va a soporte; quien busca una soda la recibe',async()=>{

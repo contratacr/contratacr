@@ -7,7 +7,7 @@ import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,warmLocalRoutes,elegir,esperarOpcion} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,warmLocalRoutes,elegir,esperarOpcion,opcionesDe,esperarElegido} from './helpers';
 import type {Gantt} from '../../src/lib/pro/project-schedule';
 
 // Gap 13 (Houzz parity walkthrough 3, 2026-11-17): the job Gantt (Trabajo › Cronograma) is editable —
@@ -96,7 +96,7 @@ for(const language of ['es','en'] as const)test(`Editable Gantt: create, drag, r
   await taskForm.locator('[data-gantt-create-field="title"]').fill(newTitle);
   await taskForm.locator('[data-gantt-create-field="start"]').fill(shift(today,1));await taskForm.locator('[data-gantt-create-field="end"]').fill(shift(today,3));
   await elegir(taskForm.locator('[data-gantt-create-field="phase"]'),phase);
-  await expect(taskForm.locator(`[data-gantt-create-field="assignee"] option[value="${grant.id}"]`)).toHaveCount(1,{timeout:60000});
+  await esperarOpcion(taskForm.locator('[data-gantt-create-field="assignee"]'),grant.id,{},{timeout:60000});
   await elegir(taskForm.locator('[data-gantt-create-field="assignee"]'),grant.id);
   await taskForm.locator('[data-gantt-create-submit]').click();
   await expect(notice).toContainText(tr('Tarea creada: ','Task created: ')+newTitle,{timeout:60000});await settled();
@@ -130,7 +130,7 @@ for(const language of ['es','en'] as const)test(`Editable Gantt: create, drag, r
   await page.keyboard.press('Alt+ArrowRight');await expect.poll(()=>dates(C.id),{timeout:60000}).toEqual([shift(today,1),shift(today,1)]);await settled();
   await expect(bar(C.id)).toHaveAttribute('data-gantt-bar-start',shift(today,1),{timeout:60000});
   // The visible date fields stay available: Enter opens the form with both dates.
-  await page.keyboard.press('Enter');const form=section.locator('[data-schedule-editor="task"]');await expect(form.locator('[data-schedule-field="start"]')).toHaveValue(shift(today,1));await form.getByRole('button',{name:tr('Cancelar','Cancel'),exact:true}).click();
+  await page.keyboard.press('Enter');const form=section.locator('[data-schedule-editor="task"]');await esperarElegido(form.locator('[data-schedule-field="start"]'),shift(today,1));await form.getByRole('button',{name:tr('Cancelar','Cancel'),exact:true}).click();
 
   // (6) Dependency rule: moving B to start on A's last day asks for confirmation; cancelling keeps the old dates.
   await reveal(bar(B.id));await bar(B.id).focus();await page.keyboard.press('ArrowLeft');
@@ -149,7 +149,7 @@ for(const language of ['es','en'] as const)test(`Editable Gantt: create, drag, r
   const filter=section.locator('[data-gantt-assignee-filter]');await esperarOpcion(filter,grant.id,{},{timeout:60000});
   await elegir(filter,grant.id);await expect(chart.locator('[data-schedule-bar]')).toHaveCount(2);await expect(bar(A.id)).toHaveCount(1);await expect(bar(created.id)).toHaveCount(1);
   await elegir(filter,'__none');await expect(chart.locator('[data-schedule-bar]')).toHaveCount(2);await expect(bar(B.id)).toHaveCount(1);await expect(bar(C.id)).toHaveCount(1);
-  await expect(filter.locator('option').nth(1)).toHaveText(tr('Sin asignar','Unassigned'));
+  expect((await opcionesDe(filter))[1]!.texto).toBe(tr('Sin asignar','Unassigned'));
   await elegir(filter,'');await expect(chart.locator('[data-schedule-bar]')).toHaveCount(4);
 
   // (8) CAS: another window changes the plan; the next drag gets 409, shows «Recargar» and overwrites nothing.

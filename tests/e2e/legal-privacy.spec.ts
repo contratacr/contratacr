@@ -96,8 +96,8 @@ test("native assistant sends a prompt without an extra permission step",async({p
  let requests=0;let consent:unknown;
  await page.route("**/api/asistente",async route=>{requests++;consent=route.request().postDataJSON().aiConsent;await route.fulfill({json:{replies:[{kind:"answer",text:"Respuesta de prueba: «Servicio».",action:"answer"}]}});});
  await gotoOK(page,"/");await waitForInteractivePage(page);
- await page.getByRole("button",{name:/Abrir men[uú]|Open menu/i}).filter({visible:true}).first().click();
- await page.getByRole("dialog",{name:/Men[uú]|Menu/i}).getByRole("button",{name:"Asistente",exact:true}).click();
+ // In the app the assistant opens from its icon of the bottom bar; it is not repeated in the menu.
+ await page.locator("[data-barra-asistente]").filter({visible:true}).click();
  const assistant=page.getByRole("dialog",{name:"Asistente ContrataCR"});
  await expect(assistant.locator("[data-ai-consent]")).toHaveCount(0);
  await assistant.getByRole("textbox").fill("Necesito electricidad");

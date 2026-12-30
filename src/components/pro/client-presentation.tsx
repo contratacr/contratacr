@@ -1,8 +1,10 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {accentTokens,presentationAccents,presentationClientSchema,presentationOwnerSchema,presentationResultSchema,weatherCities,weatherCityKeys,weatherLabel,weatherSchema,
  PRESENTATION_VIDEO_PATTERN,type PresentationAccent,type PresentationClient,type PresentationOwner,type Weather,type WeatherCity} from '@/lib/pro/client-presentation';
 
@@ -23,13 +25,13 @@ const COPY={
   openedTimes:(n:number)=>n===1?'Abierta 1 vez':`Abierta ${n} veces`,firstOpen:'Primera apertura',lastOpen:'Última apertura',notLinked:'Cuando el cliente esté vinculado al proyecto verá esta presentación y aquí aparecerá cuándo la abre.',
   videoInvalid:'El enlace debe ser de YouTube o Vimeo (https).'},
  en:{cover:'Cover',video:'Watch the project video',videoLabel:'Project video',weather:'Weather in',today:'Today',rain:'rain',noWeather:'The forecast is not available right now.',
-  title:'Presentation for the customer',intro:'Customize how your customer sees this job: cover, video, weather and documents. Hiding a document does not remove access: it is just not shown in their view.',
+  title:'Presentation for the customer',intro:'Customize how your customer sees this project: cover, video, weather and documents. Hiding a document does not remove access: it is just not shown in their view.',
   headline:'Cover title',subtitle:'Text under the title',accent:'Color',accentNames:{cyan:'Cyan',navy:'Navy',green:'Green',amber:'Amber',rose:'Rose',slate:'Slate'} as Record<string,string>,
-  videoUrl:'Video link (YouTube or Vimeo)',videoHelp:'Paste an https link from YouTube or Vimeo.',showWeather:'Show the weather at the job site',city:'Province',choose:'Choose a province',
+  videoUrl:'Video link (YouTube or Vimeo)',videoHelp:'Paste an https link from YouTube or Vimeo.',showWeather:'Show the weather at the project site',city:'Province',choose:'Choose a province',
   save:'Save presentation',saved:'Presentation saved.',failed:'Could not save. Try again.',changed:'The presentation changed in another tab. It was reloaded.',loadFailed:'Could not load the presentation.',retry:'Retry',loading:'Loading…',
   docs:'Documents visible to the customer',docsEmpty:'No contracts, quotes or files have been shared with the customer yet.',hide:'Hide',show:'Show',hiddenTag:'Hidden from the customer',
   kinds:{contract:'Contract',quote:'Quote',file:'File'} as Record<string,string>,opens:'Customer openings',neverOpened:'The customer has not opened this view yet.',
-  openedTimes:(n:number)=>n===1?'Opened once':`Opened ${n} times`,firstOpen:'First opened',lastOpen:'Last opened',notLinked:'When the customer is linked to the job they will see this presentation and you will see here when they open it.',
+  openedTimes:(n:number)=>n===1?'Opened once':`Opened ${n} times`,firstOpen:'First opened',lastOpen:'Last opened',notLinked:'When the customer is linked to the project they will see this presentation and you will see here when they open it.',
   videoInvalid:'The link must be from YouTube or Vimeo (https).'},
 };
 const useCopy=()=>{const l=useLocale()==='en'?'en':'es';return {c:COPY[l],en:l==='en',locale:l==='en'?'en-US':'es-CR'};};
@@ -93,7 +95,7 @@ function EditorSession({accountId,workId}:{accountId:string;workId:string}){
  return <section data-client-presentation-editor aria-label={c.title} className="mt-4 min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   <div><h3 className="text-base font-bold text-[#162543]">{c.title}</h3><p className="mt-0.5 max-w-prose text-xs text-[#52627a]">{c.intro}</p></div>
   {error&&<p role="alert" className="text-sm">{c.loadFailed} <Button size="sm" variant="outline" onClick={()=>void load()}>{c.retry}</Button></p>}
-  {!data&&!error&&<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>}
+  {!data&&!error&&<div role="status" aria-label={c.loading}><PanelListSkeleton compacto rows={2}/></div>}
   {msg&&<p role="status" data-client-presentation-notice className="text-sm text-[#1f6f43]">{msg}</p>}
   {data&&<>
    <div className="grid gap-3 sm:grid-cols-2">
@@ -104,8 +106,8 @@ function EditorSession({accountId,workId}:{accountId:string;workId:string}){
    <label className="block min-w-0 text-sm font-semibold text-[#162543]">{c.videoUrl}<input data-presentation-video aria-invalid={bad==='video'} className={field+(bad==='video'?' border-red-500':'')} type="url" inputMode="url" maxLength={300} value={video} disabled={busy} onChange={e=>{setVideo(e.target.value);if(bad==='video')setBad('');}}/>
     <span className="mt-1 block text-xs font-normal text-[#52627a]">{bad==='video'?c.videoInvalid:c.videoHelp}</span></label>
    <div className="space-y-2"><label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#162543]"><input data-presentation-weather type="checkbox" className="h-5 w-5" checked={showWeather} disabled={busy} onChange={e=>{setShowWeather(e.target.checked);setBad('');}}/>{c.showWeather}</label>
-    {showWeather&&<label className="block max-w-xs text-sm font-semibold text-[#162543]">{c.city}<select data-presentation-city aria-invalid={bad==='city'} className={field+(bad==='city'?' border-red-500':'')} value={city} disabled={busy} onChange={e=>{setCity(e.target.value as WeatherCity);setBad('');}}>
-     <option value="">{c.choose}</option>{weatherCityKeys.map(k=><option key={k} value={k}>{weatherCities[k][locale==='en-US'?'en':'es']}</option>)}</select></label>}</div>
+    {showWeather&&<label className="block max-w-xs text-sm font-semibold text-[#162543]">{c.city}<Desplegable className="mt-1" data-presentation-city aria-invalid={bad==='city'} value={city} disabled={busy} onChange={e=>{setCity(e.target.value as WeatherCity);setBad('');}}>
+     <option value="">{c.choose}</option>{weatherCityKeys.map(k=><option key={k} value={k}>{weatherCities[k][locale==='en-US'?'en':'es']}</option>)}</Desplegable></label>}</div>
    <Button type="button" data-pro-write="work.write" data-presentation-save disabled={busy} onClick={()=>void save()}>{c.save}</Button>
    <div><h4 className="text-sm font-bold text-[#162543]">{c.docs}</h4>
     {data.documents.length===0?<p className="mt-1 text-sm text-[#52627a]">{data.linked?c.docsEmpty:c.notLinked}</p>

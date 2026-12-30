@@ -79,7 +79,7 @@ test('Closing round: internal costs, accounting export and line decisions by com
   await expect(view.locator('[data-pro-cost-denied]').first()).toContainText('Su rol en este negocio no permite ver costos internos',{timeout:90000});
   await expect(view.getByText('No se pudieron cargar los costos del trabajo.',{exact:true})).toHaveCount(0);
   await expectNoHorizontalOverflow(view);if(shots){mkdirSync(shots,{recursive:true});await view.screenshot({path:join(shots,`costs-read-only-${info.project.name}.png`),fullPage:true});}
-  await gotoOK(view,`/en/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}`);
+  await gotoOK(view,`/en/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}/overview`);
   await expect(view.locator('[data-work-overview-costs-hidden]')).toContainText('Your role in this company does not allow viewing costs',{timeout:90000});
   await expect(view.locator('[data-work-overview-costs]')).toHaveCount(0);
   if(shots)await view.screenshot({path:join(shots,`overview-read-only-${info.project.name}.png`),fullPage:true});

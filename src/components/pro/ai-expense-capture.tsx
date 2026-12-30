@@ -1,4 +1,6 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useEffect,useRef,useState} from 'react';
 import {ComingSoonGate} from './coming-soon-gate';
 import {Button} from '@/components/ui/button';
@@ -20,7 +22,7 @@ const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1e
 type Draft={id:string;transcript:string|null;values:ExpensePrefill;confidence:string;photo:File|null};
 const RECEIPT_MAX_BYTES=3*1024*1024;
 export function AiExpenseCapture(props:Parameters<typeof AiExpenseCaptureTool>[0]){
- return <ComingSoonGate feature="ai-expense" title={{es:'Leer comprobantes con IA',en:'Read receipts with AI'}} text={{es:'Mientras tanto escriba los datos del gasto y adjunte la foto del comprobante.',en:'Meanwhile type the expense details and attach the receipt photo.'}}><AiExpenseCaptureTool {...props}/></ComingSoonGate>;
+ return <ComingSoonGate feature="ai-expense"><AiExpenseCaptureTool {...props}/></ComingSoonGate>;
 }
 function AiExpenseCaptureTool({onApply,disabled=false}:{onApply:(values:ExpensePrefill)=>void;disabled?:boolean}){
  const {en,t,errorText}=useAiCopy();
@@ -64,11 +66,11 @@ function AiExpenseCaptureTool({onApply,disabled=false}:{onApply:(values:ExpenseP
   {draft&&<div data-ai-expense-draft={draft.id} className="space-y-3"><AiLabel/>
    {draft.transcript&&<p data-ai-voice-transcript className="rounded-lg bg-white p-2 text-sm text-[#38485f]">&quot;{draft.transcript}&quot;</p>}
    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-    <label className="block min-w-0 text-sm font-medium">{t('Proveedor','Vendor')}<input data-ai-expense-field="vendor" className={field} maxLength={160} value={draft.values.vendor} onChange={event=>set({vendor:event.target.value})}/></label>
-    <label className="block min-w-0 text-sm font-medium">{t('Fecha','Date')}<input type="date" data-ai-expense-field="date" className={field} value={draft.values.date} onChange={event=>set({date:event.target.value})}/></label>
+    <label className="block min-w-0 text-sm font-medium">{t('Proveedor','Supplier')}<input data-ai-expense-field="vendor" className={field} maxLength={160} value={draft.values.vendor} onChange={event=>set({vendor:event.target.value})}/></label>
+    <label className="block min-w-0 text-sm font-medium">{t('Fecha','Date')}<CampoFecha data-ai-expense-field="date" value={draft.values.date} onChange={event=>set({date:event.target.value})}/></label>
     <label className="block min-w-0 text-sm font-medium">{t('Importe total ₡','Total amount ₡')}<input data-ai-expense-field="amount" inputMode="decimal" className={field} value={draft.values.amount} onChange={event=>set({amount:event.target.value.slice(0,14)})}/></label>
-    <label className="block min-w-0 text-sm font-medium">{t('IVA incluido','VAT included')}<select data-ai-expense-field="vat" className={field} value={draft.values.vatRateBps} onChange={event=>set({vatRateBps:event.target.value})}><option value="">{t('No separar','Do not split')}</option>{expenseVatRates.map(rate=><option key={rate} value={rate}>{(rate/100).toLocaleString(en?'en-US':'es-CR')+(en?'%':' %')}</option>)}</select></label>
-    <label className="block min-w-0 text-sm font-medium">{t('Medio de pago','Payment method')}<select data-ai-expense-field="method" className={field} value={draft.values.paymentMethod} onChange={event=>set({paymentMethod:event.target.value})}><option value="">{t('Sin indicar','Not stated')}</option>{expensePaymentMethods.map(value=><option key={value} value={value}>{expenseMethodLabel(value,en)}</option>)}</select></label>
+    <label className="block min-w-0 text-sm font-medium">{t('IVA incluido','VAT included')}<Desplegable data-ai-expense-field="vat" className="mt-1" value={draft.values.vatRateBps} onChange={event=>set({vatRateBps:event.target.value})}><option value="">{t('No separar','Do not split')}</option>{expenseVatRates.map(rate=><option key={rate} value={rate}>{(rate/100).toLocaleString(en?'en-US':'es-CR')+(en?'%':' %')}</option>)}</Desplegable></label>
+    <label className="block min-w-0 text-sm font-medium">{t('Medio de pago','Payment method')}<Desplegable data-ai-expense-field="method" className="mt-1" value={draft.values.paymentMethod} onChange={event=>set({paymentMethod:event.target.value})}><option value="">{t('Sin indicar','Not stated')}</option>{expensePaymentMethods.map(value=><option key={value} value={value}>{expenseMethodLabel(value,en)}</option>)}</Desplegable></label>
     <label className="block min-w-0 text-sm font-medium">{t('Concepto','Description')}<input data-ai-expense-field="concept" className={field} maxLength={300} value={draft.values.concept} onChange={event=>set({concept:event.target.value})}/></label>
    </div>
    {draft.values.vendor.trim()&&<label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5 accent-[#0089bb]" checked={draft.values.newSupplier} onChange={event=>set({newSupplier:event.target.checked})}/>{t('Crear un proveedor nuevo con este nombre (desmarque para elegir uno guardado)','Create a new supplier with this name (untick to choose a saved one)')}</label>}

@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -29,10 +30,10 @@ export function TemplatePicker({workLabel,onPick}:{workLabel:string;onPick:(subj
  if(!templates.length)return null;
  const today=new Intl.DateTimeFormat(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'long'}).format(new Date());
  return <label className="block min-w-0 text-sm font-bold sm:col-span-2">{t('Usar una plantilla','Use a template')}
-  <select data-email-template-pick className={field} defaultValue="" onChange={event=>{const template=templates.find(item=>item.id===event.target.value);if(!template)return;
+  <Desplegable data-email-template-pick className="mt-1" defaultValue="" onChange={event=>{const template=templates.find(item=>item.id===event.target.value);if(!template)return;
    const values={trabajo:workLabel,fecha:today};onPick(fillTemplate(template.subject,values),fillTemplate(template.body,values));event.target.value='';}}>
    <option value="">{t('Elegir…','Choose…')}</option>{templates.map(template=><option key={template.id} value={template.id}>{template.name}</option>)}
-  </select></label>;
+  </Desplegable></label>;
 }
 
 export function CompanyMailTools({providers,works}:{providers:Provider[];works:Work[]}){
@@ -68,7 +69,7 @@ export function CompanyMailTools({providers,works}:{providers:Provider[];works:W
    <p className="text-xs text-[#52627a]">{t('Puede usar estas variables: ','You can use these variables: ')}{TEMPLATE_VARIABLES.map(v=>`{{${v.key}}}`).join(' ')}. {t('Se completan al elegir la plantilla en el correo de proyecto; las que no se pueden completar quedan visibles para que las edite.','They are filled in when you pick the template in the project email; any that cannot be filled stay visible so you can edit them.')}</p>
    {draft&&<form data-template-form onSubmit={save} className="grid min-w-0 gap-3 rounded-xl border border-[#008fb8] bg-[#f7fbfd] p-3 sm:grid-cols-2">
     <label className="block min-w-0 text-sm font-bold">{t('Nombre','Name')}<input data-template-field="name" className={field} required maxLength={80} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
-    <label className="block min-w-0 text-sm font-bold">{t('Idioma','Language')}<select data-template-field="locale" className={field} value={draft.locale} onChange={e=>setDraft({...draft,locale:e.target.value as 'es'|'en'})}><option value="es">Español</option><option value="en">English</option></select></label>
+    <label className="block min-w-0 text-sm font-bold">{t('Idioma','Language')}<Desplegable data-template-field="locale" className="mt-1" value={draft.locale} onChange={e=>setDraft({...draft,locale:e.target.value as 'es'|'en'})}><option value="es">Español</option><option value="en">English</option></Desplegable></label>
     <label className="block min-w-0 text-sm font-bold sm:col-span-2">{t('Asunto','Subject')}<input data-template-field="subject" className={field} required maxLength={200} value={draft.subject} onChange={e=>setDraft({...draft,subject:e.target.value})}/></label>
     <label className="block min-w-0 text-sm font-bold sm:col-span-2">{t('Mensaje','Message')}<textarea data-template-field="body" className={field+' min-h-32 py-2'} required maxLength={20000} value={draft.body} onChange={e=>setDraft({...draft,body:e.target.value})}/></label>
     <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={busy} data-template-save>{t('Guardar plantilla','Save template')}</Button><Button type="button" variant="secondary" disabled={busy} onClick={()=>setDraft(null)}>{t('Cancelar','Cancel')}</Button></div>
@@ -90,8 +91,8 @@ export function CompanyMailTools({providers,works}:{providers:Provider[];works:W
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><strong className="min-w-0 break-words">{message.subject}</strong><span className="text-xs text-[#52627a]">{when(message.receivedAt)}</span></div>
     <p className="break-all text-xs text-[#52627a]">{message.fromName?message.fromName+' · ':''}{message.fromEmail}</p>
     {message.snippet&&<p className="break-words">{message.snippet}</p>}
-    <label className="block text-xs font-bold">{t('Proyecto vinculado','Linked job')}<select data-inbox-link className={field} disabled={busy} value={message.workId??''} onChange={e=>void post({action:'inbox_link',provider:message.provider,remoteId:message.remoteId,workId:e.target.value||null},t('Vínculo guardado.','Link saved.'))}>
-     <option value="">{t('Sin proyecto','No job')}</option>{works.map(work=><option key={work.id} value={work.id}>{work.label}</option>)}</select></label>
+    <label className="block text-xs font-bold">{t('Proyecto vinculado','Linked project')}<Desplegable data-inbox-link className="mt-1" disabled={busy} value={message.workId??''} onChange={e=>void post({action:'inbox_link',provider:message.provider,remoteId:message.remoteId,workId:e.target.value||null},t('Vínculo guardado.','Link saved.'))}>
+     <option value="">{t('Sin proyecto','No project')}</option>{works.map(work=><option key={work.id} value={work.id}>{work.label}</option>)}</Desplegable></label>
    </li>)}</ul>}
   </section>
  </div>;

@@ -66,7 +66,7 @@ async function inbox(context:BrowserContext,actor:DisposableAccount,status='unre
 async function globals(f:Fixture){const out:Record<string,unknown>={};for(const table of ['notifications','notification_push_outbox'])out[table]=(await f.db.from(table).select('*').in('user_id',f.accounts.map(a=>a.id)).order('id').throwOnError()).data;return out;}
 const pick=(target:Target)=>({userId:target.userId,grantId:target.grantId,sourceInviteId:target.sourceInviteId});
 
-test('File mentions API: job-scoped targets, verified recipients, idempotency and an inbox without file access',async({page,browser,baseURL})=>{
+test('File mentions API: project-scoped targets, verified recipients, idempotency and an inbox without file access',async({page,browser,baseURL})=>{
  test.setTimeout(300000);local(baseURL);const owner=page.context(),f=await fixture(browser,baseURL,owner);
  try{
   const before=await globals(f),fileId=await upload(owner,f,'plano cocina.png','#00a1ce');

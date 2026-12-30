@@ -80,7 +80,7 @@ for(const language of ['es','en'] as const)test(`Fix 14: board counters, Gantt l
   await rule.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await shot(page,`f14-gantt-rules-${language}`,project);
   // Plan list in date order; editing a task shows its form in place of its card (no second copy).
   await openPro(page,`${prefix}/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}/tasks`,en);
-  await page.getByRole('button',{name:tr('Plan del proyecto','Job plan'),exact:true}).or(page.getByRole('tab',{name:tr('Plan del proyecto','Job plan'),exact:true})).first().click({timeout:90000});
+  await page.getByRole('button',{name:tr('Plan del proyecto','Project plan'),exact:true}).or(page.getByRole('tab',{name:tr('Plan del proyecto','Project plan'),exact:true})).first().click({timeout:90000});
   const plan=page.locator('[data-work-plan]');await expect(plan.locator(`[data-work-plan-task="${t3}"]`)).toBeVisible({timeout:90000});
   expect(await plan.locator('[data-work-plan-task]').evaluateAll(els=>els.map(e=>(e as HTMLElement).dataset.workPlanTask))).toEqual([t1,t2,t3]);
   await plan.locator(`[data-work-plan-task="${t2}"]`).getByRole('button',{name:tr('Editar plan','Edit plan'),exact:true}).click();

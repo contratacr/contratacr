@@ -253,8 +253,8 @@ const OFFER_FORM_COPY = {
 
 // Con el directorio encendido (test), lo que clasifica una promoción se llama «Categoría», no «Servicio» (10-dic-2026).
 const CATEGORY_COPY = {
-  es: { service: "Categoría", filaServicio: "Categoría", selectService: "Seleccione una categoría", serviceNotFound: "No encontramos esa categoría.", serviceError: "Seleccione una categoría de ContrataCR de las sugerencias." },
-  en: { service: "Category", filaServicio: "Category", selectService: "Select a category", serviceNotFound: "We could not find that category.", serviceError: "Select a ContrataCR category from the suggestions." },
+  es: { service: "Servicio", filaServicio: "Servicio", selectService: "Seleccione un servicio", serviceNotFound: "No encontramos ese servicio.", serviceError: "Seleccione un servicio de las sugerencias." },
+  en: { service: "Service", filaServicio: "Service", selectService: "Select a service", serviceNotFound: "We could not find that service.", serviceError: "Select a service from the suggestions." },
 } as const;
 
 function RequiredLabel({ children }: { children: React.ReactNode }) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { CircleCheck, ClipboardList, Eye, FileText, MessageSquareText, Phone, Star, ChevronDown, ChevronRight } from "lucide-react";
+import { Eye, FileText, Phone, ChevronDown, ChevronRight } from "lucide-react";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { PANEL_SECTION_SURFACE } from "@/components/dashboard/profile-section-layout";
@@ -32,7 +32,6 @@ function Cifra({ icono: Icono, nombre, valor }: { icono: ComponentType<{ classNa
     <strong className="shrink-0 text-[22px] font-bold leading-none tabular-nums text-[#162543]">{valor}</strong>
   </div>;
 }
-const GRUPO = "pt-4 text-[13px] font-extrabold text-[#162543]";
 const PUBLICATION_SECTIONS = ["projects", "jobs", "offers"] as const;
 
 export function StatisticsPanel({ professional, callsEnabled }: { professional: boolean; callsEnabled: boolean }) {
@@ -107,20 +106,9 @@ export function StatisticsPanel({ professional, callsEnabled }: { professional: 
     {!activity && error && <p className="px-4 pb-6 pt-5 text-[13px] text-[#68778d] sm:px-5 lg:px-0" role="alert">{t("loadError")}</p>}
     {/* Mientras llega el dato, la forma del panel: filas de perfil (ícono, etiqueta
         y número) o filas de publicaciones (título, enlace y dos cifras). */}
-    {!activity && !error && <FilasDeEstadisticas professional={professional} rows={callsEnabled ? 8 : 7} />}
+    {!activity && !error && <FilasDeEstadisticas professional={professional} rows={callsEnabled ? 3 : 2} />}
     {activity && !activeSection && <p className="px-4 pb-6 pt-5 text-[13px] text-[#68778d] sm:px-5 lg:px-0">{t("empty")}</p>}
     {activity && activeSection === "profile" && <section className="px-4 pt-3 sm:px-5 lg:px-0" aria-label={t("overview")}>
-      {activity.app && <>
-        <h3 className={GRUPO}>{t("inApp")}</h3>
-        <div className="divide-y divide-[#eef2f6]" data-testid="statistics-in-app">
-          <Cifra icono={ClipboardList} nombre={t("requestsReceived")} valor={activity.app.requests} />
-          <Cifra icono={MessageSquareText} nombre={t("conversations")} valor={activity.app.conversations} />
-          <Cifra icono={FileText} nombre={t("proposalsSent")} valor={activity.app.proposalsSent} />
-          <Cifra icono={CircleCheck} nombre={t("proposalsAccepted")} valor={activity.app.proposalsAccepted} />
-          <Cifra icono={Star} nombre={t("reviewsTotal")} valor={activity.app.reviews} />
-        </div>
-      </>}
-      <h3 className={GRUPO}>{t("profile")}</h3>
       <div className="divide-y divide-[#eef2f6]">
         <Cifra icono={Eye} nombre={t("profileViews")} valor={activity.profile.views} />
         <Cifra icono={WhatsAppLogo} nombre={t("whatsapp")} valor={activity.profile.whatsapp} />

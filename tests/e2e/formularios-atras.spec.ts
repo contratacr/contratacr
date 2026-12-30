@@ -1,3 +1,4 @@
+import { answerGuidedQuestions } from "./guided-request";
 import { test, expect, type Page } from 'playwright/test';
 import { cleanupDisposableAccount, createDisposableAccount } from './disposable-account';
 import { canRunSeededRegression, regressionAdminClient } from './seed';
@@ -15,6 +16,8 @@ const ruta = (page: Page) => new URL(page.url()).pathname;
 
 /** Navegación dentro de la app: un enlace temporal, para que la pantalla anterior quede en el historial. */
 async function ir(page: Page, href: string) {
+  // The page before can still be arriving: without its body there is nowhere to put the link.
+  await page.waitForFunction(() => !!document.body);
   await page.evaluate((destino) => {
     const a = document.createElement('a');
     a.href = destino; a.id = 'qa-ir'; a.textContent = 'ir';
@@ -42,7 +45,7 @@ test('Solicitar cotización: un paso por atrás y ninguna entrada de más al cer
   const hasta = async (n: number) => {
     for (let k = Number(await form.getAttribute('data-cotizacion-paso')); k < n; k++) {
       // Marcar no avanza: solo «Siguiente» (dueño, 2026-12-23).
-      if (!(await form.locator('[aria-checked=true]').count())) await form.locator('[role=radio],[role=checkbox]').first().click();
+      await answerGuidedQuestions(page);
       await page.waitForTimeout(400); await paso(k);
       await page.locator('[data-cotizacion-siguiente]').click(); await paso(k + 1);
     }
@@ -52,7 +55,7 @@ test('Solicitar cotización: un paso por atrás y ninguna entrada de más al cer
   await expect(form.locator('[data-cotizacion-servicios]')).toHaveCount(0);
   await hasta(3);
   await page.locator(enTelefono(page) ? '[data-native-back="modal"]' : '[data-cotizacion-atras]').click(); await paso(2);
-  await expect(form.locator('[aria-checked=true]')).toHaveCount(1);
+  await expect(form.locator('[aria-checked=true]')).toHaveCount(await form.locator('[data-guided-question]').count());
   await hasta(3);
   await atras(page); await paso(2); await atras(page); await paso(1);
   await atras(page); await expect(form).toHaveCount(0); expect(ruta(page)).toBe('/profesionales/plomeria');
@@ -90,8 +93,7 @@ test('Publicar solicitud: editar vuelve a la revisión y cerrar no reabre el for
   const paso = (n: number) => expect(form).toHaveAttribute('data-publicar-paso', String(n));
   const siguiente = async () => {
     const n = await actual();
-    const opciones = form.locator('[role=radio],[role=checkbox]');
-    if (n > 1 && await opciones.count() && !(await form.locator('[aria-checked=true]').count())) await opciones.first().click();
+    if (n > 1) await answerGuidedQuestions(page);
     await page.locator('[data-publicar-siguiente]').click();
     await paso(n + 1);
   };
@@ -100,9 +102,9 @@ test('Publicar solicitud: editar vuelve a la revisión y cerrar no reabre el for
   while (!(await page.locator('[data-resumen-editar]').count())) await siguiente();
   const revision = await actual();
   const editar = page.locator('[data-resumen-editar="donde"]');
-  await editar.click(); await paso(revision - 2); await atras(page); await paso(revision);
+  await editar.click(); await paso(1); await atras(page); await paso(revision);
   await adelante(page); await expect.poll(() => profundidad(page)).toBe(revision - 1); await paso(revision);
-  await editar.click(); await paso(revision - 2); await page.locator('[data-publicar-siguiente]').click(); await paso(revision);
+  await editar.click(); await paso(1); await page.locator('[data-publicar-siguiente]').click(); await paso(revision);
   for (let n = revision - 1; n >= 1; n--) { await atras(page); await paso(n); }
   await atras(page); await expect.poll(() => ruta(page)).toBe('/solicitudes');
 

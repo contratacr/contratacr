@@ -326,7 +326,7 @@ test.describe("@seeded core regression", () => {
       has: page.locator(`a[href^="/profesionales/${seed.professionalSlug}"]`),
     }).filter({ visible: true }).first();
     await expect(resultCard).toBeVisible();
-    await expect(resultCard.getByRole("link", { name: new RegExp(`^${E2E_USERS.professional.fullName}`) }).first()).toBeVisible();
+    await expect(resultCard.getByRole("link", { name: new RegExp(`^(\\d+\\. )?${E2E_USERS.professional.fullName}`) }).first()).toBeVisible();
     await expect(resultCard).toContainText(categoryLabel);
     await expectNoHorizontalOverflow(page);
   });

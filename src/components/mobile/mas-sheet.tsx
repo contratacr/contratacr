@@ -11,7 +11,7 @@ import { rowIconTono } from "@/lib/visuals/row-icon";
 export type MasLink = { id: string; href: string; icon: LucideIcon; es: string; en: string; descEs: string; descEn: string };
 
 export const MAS_LINKS: readonly MasLink[] = [
-  { id: "profesionales", href: "/servicios", icon: LayoutGrid, es: "Categorías", en: "Categories", descEs: "Profesionales y negocios por categoría", descEn: "Professionals and businesses by category" },
+  { id: "profesionales", href: "/servicios", icon: LayoutGrid, es: "Servicios", en: "Services", descEs: "Profesionales y negocios por servicio", descEn: "Professionals and businesses by service" },
   ...(EMPLEOS_VISIBLE ? [{ id: "empleos", href: "/empleos", icon: Briefcase, es: "Empleos", en: "Jobs", descEs: "Ofertas de trabajo en Costa Rica", descEn: "Job openings in Costa Rica" }] : []),
   { id: "promociones", href: "/promociones", icon: Tag, es: "Promociones", en: "Promotions", descEs: "Ofertas de negocios y profesionales", descEn: "Offers from businesses and professionals" },
   { id: "solicitudes", href: "/solicitudes", icon: ClipboardList, es: "Solicitudes", en: "Requests", descEs: "Sus solicitudes y cotizaciones", descEn: "Your requests and quotes" },

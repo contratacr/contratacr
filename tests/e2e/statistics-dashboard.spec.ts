@@ -13,16 +13,11 @@ test("shows only the profile when the account has no publications", async ({ pag
   await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
   await page.goto("/dashboard/profesional?tab=statistics");
   const panel = page.getByTestId("statistics-panel");
-  await expect(panel.getByRole("heading", { name: "Su perfil" })).toBeVisible();
   await expect(panel.getByText("Visitas al perfil")).toBeVisible();
   await expect(panel.getByText("128", { exact: true })).toBeVisible();
-  // What happens inside the app comes first (owner 2026-12-24); a tap is called a tap, and nothing says a job was done.
-  await expect(panel.getByRole("heading", { name: "En ContrataCR" })).toBeVisible();
-  for (const [name, value] of [["Solicitudes de cotización recibidas", "6"], ["Conversaciones nuevas en Mensajes", "14"], ["Propuestas enviadas", "9"], ["Propuestas aceptadas", "2"], ["Reseñas en total", "17"]]) {
-    await expect(panel.getByTestId("statistics-in-app").locator("div").filter({ hasText: name }).getByText(value, { exact: true })).toBeVisible();
-  }
-  await expect(panel.getByText("Toques en WhatsApp", { exact: true })).toBeVisible();
-  await expect(panel).not.toContainText(/clics|completad/i);
+  // Owner 2026-12-29: only views and clicks, as before; requests and conversations are not shown, even when there are some.
+  await expect(panel.getByText("Clics en WhatsApp", { exact: true })).toBeVisible();
+  await expect(panel).not.toContainText(/Solicitudes de cotización|Conversaciones|Propuestas|Reseñas|completad/i);
   await expect(panel.locator("[data-status-filter-tabs]")).toHaveCount(0);
   await expect(panel.getByText("Vista previa · datos de ejemplo")).toHaveCount(0);
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import {CampoFechaHora} from './campo-fecha';
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
@@ -151,7 +152,7 @@ function NotesSession({accountId,workId,clientName,onStateChange}:{accountId:str
  const editor=form&&<form onSubmit={submit} data-project-note-form className="min-w-0 space-y-3 rounded-2xl border border-[#b8e4f2] bg-white p-4" aria-label={form.mode==='edit'?c.editTitle:form.draft.kind==='call'?c.createCall:c.createNote}>
   <h4 className="text-base font-semibold text-[#162543]">{form.mode==='edit'?c.editTitle:form.draft.kind==='call'?c.createCall:c.createNote}</h4>
   <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-   <div className="min-w-0"><label className={label}>{c.when}<input type="datetime-local" required={form.draft.kind==='call'} max={crNowMinute()} aria-describedby={formId+'-when'} value={form.draft.occurredAt} onChange={event=>patch({occurredAt:event.target.value})} className={field}/></label><p id={formId+'-when'} className="mt-1 text-xs text-[#52627a]">{c.whenHelp}</p></div>
+   <div className="min-w-0"><label className={label}>{c.when}<CampoFechaHora required={form.draft.kind==='call'} max={crNowMinute()} aria-describedby={formId+'-when'} value={form.draft.occurredAt} onChange={event=>patch({occurredAt:event.target.value})}/></label><p id={formId+'-when'} className="mt-1 text-xs text-[#52627a]">{c.whenHelp}</p></div>
    {form.draft.kind==='call'&&<label className={label}>{c.duration}<input type="number" inputMode="numeric" min={0} max={1440} step={1} required value={form.draft.duration} onChange={event=>patch({duration:event.target.value})} className={field}/></label>}
   </div>
   {form.draft.kind==='call'&&<div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -183,7 +184,7 @@ function NotesSession({accountId,workId,clientName,onStateChange}:{accountId:str
  const emptyText=state==='archived'?c.emptyArchived:counts&&counts.all+counts.archived>0?c.empty:c.emptyAll;
  return <section data-project-notes className="min-w-0 space-y-4">
   {dialogNode}
-  <div><h3 className="text-lg font-semibold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+  <div><h3 className="sr-only">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p></div>
   <div className="flex flex-wrap gap-2"><Button className="min-h-11" type="button" data-project-note-new="note" disabled={busy||!!form||conflict} onClick={()=>begin('note')}>{c.newNote}</Button><Button className="min-h-11" type="button" variant="secondary" data-project-note-new="call" disabled={busy||!!form||conflict} onClick={()=>begin('call')}>{c.newCall}</Button></div>
   {form?.mode==='create'&&editor}
   <div role="group" aria-label={c.filterLabel} className="flex flex-wrap gap-1.5 rounded-2xl bg-[#e9eff5] p-1.5">

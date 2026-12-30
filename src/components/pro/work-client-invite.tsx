@@ -22,16 +22,16 @@ const api='/api/pro/work-client-invitations',changedEvent='contratacr:work-clien
 type Fresh={token:string;invitationId:string;email?:TransactionalEmailView|null};
 function copy(en:boolean){
  return en?{
-  title:'Customer access',intro:'Invite your customer so they can follow this job from their account: customer view, contracts, files and idea boards you share.',
-  invite:'Invite customer to the job',inviting:'Creating invitation…',newInvite:'Create a new invitation',
+  title:'Customer access',intro:'Invite your customer so they can follow this project from their account: customer view, contracts, files and idea boards you share.',
+  invite:'Invite customer to the project',inviting:'Creating invitation…',newInvite:'Create a new invitation',
   linked:(name:string)=>`Customer account: ${name}`,linkedBooking:'Linked through an appointment booked by the customer.',
-  unlink:'Unlink customer',unlinkTitle:'Unlink this customer?',unlinkHint:'The job leaves their account and nothing new can be shared with them. What you already shared stays in their history. You can invite someone again later.',unlinkConfirm:'Unlink',cancel:'Cancel',
+  unlink:'Unlink customer',unlinkTitle:'Unlink this customer?',unlinkHint:'The project leaves their account and nothing new can be shared with them. What you already shared stays in their history. You can invite someone again later.',unlinkConfirm:'Unlink',cancel:'Cancel',
   readyTitle:'Invitation ready',readyHint:(days:number)=>`Copy the link or the code and send it to your customer yourself (WhatsApp, e-mail…). It works once and expires in ${days} ${days===1?"day":"days"}. It is only shown now.`,
   readySentHint:(days:number)=>`It works once and expires in ${days} ${days===1?"day":"days"}. It is only shown now.`,
   link:'Invitation link',code:'Invitation code',copyLink:'Copy link',copyCode:'Copy code',copied:'Copied.',copyFailed:'Could not copy. Select the text and copy it.',
   pending:(date:string)=>endSentence(`Open invitation, expires ${date}`),revoke:'Cancel invitation',revoked:'Invitation cancelled.',
   replayed:'The invitation was created, but the link is only shown once. Create a new one.',
-  profileMissing:'Complete your professional profile before inviting customers.',cancelledJob:'This job is cancelled; it cannot be shared.',
+  profileMissing:'Complete your professional profile before inviting customers.',cancelledJob:'This project is cancelled; it cannot be shared.',
   loading:'Loading customer access…',loadError:'Could not load customer access.',retry:'Retry',conflict:'This changed in another window. It was updated.',uncertain:'Could not confirm the result. Retry the same action.',failed:'Could not complete the action.',
   unlinked:'Customer unlinked.',
  }:{
@@ -109,12 +109,12 @@ export function ClientWorkAccess({clientId}:{clientId:string}){
  const load=useCallback(async()=>{if(!user)return;setFailed(false);try{const response=await fetch(api+'?'+new URLSearchParams({clientId}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}});if(!response.ok)throw Error();const body=await response.json() as {clientId:string;items:ClientJob[]};if(body.clientId===clientId)setItems(body.items);}catch{setFailed(true);}},[clientId,user]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);const refresh=()=>void load();window.addEventListener(changedEvent,refresh);return()=>{clearTimeout(timer);window.removeEventListener(changedEvent,refresh);};},[load]);
  if(!user)return null;
- return <section data-client-work-access className="space-y-3 rounded-xl border border-[#d7e1ea] p-4"><h3 className="font-semibold">{en?'Customer access to jobs':'Acceso del cliente a sus proyectos'}</h3>
-  <p className="text-sm text-[#52627a]">{en?'Invite this customer to a job so they can follow it from their account.':'Invite a este cliente a un proyecto para que lo siga desde su cuenta.'}</p>
-  {failed&&<div role="alert" className="space-y-2"><p className="text-sm">{en?'Could not load the jobs.':'No se pudieron cargar los proyectos.'}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>}
-  {items&&items.length===0&&<p className="text-sm text-[#68778d]">{en?'This customer has no jobs yet.':'Este cliente todavía no tiene trabajos.'}</p>}
+ return <section data-client-work-access className="space-y-3"><h3 className="sr-only">{en?'Customer access to projects':'Acceso del cliente a sus proyectos'}</h3>
+  <p className="text-sm text-[#52627a]">{en?'Invite this customer to a project so they can follow it from their account.':'Invite a este cliente a un proyecto para que lo siga desde su cuenta.'}</p>
+  {failed&&<div role="alert" className="space-y-2"><p className="text-sm">{en?'Could not load the projects.':'No se pudieron cargar los proyectos.'}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>}
+  {items&&items.length===0&&<p className="text-sm text-[#68778d]">{en?'This customer has no projects yet.':'Este cliente todavía no tiene trabajos.'}</p>}
   {items?.map(item=><div key={item.workId} data-client-work-access-item={item.workId} className="space-y-2 rounded-xl border border-[#e5e7eb] p-3"><p className="font-semibold [overflow-wrap:anywhere]">{item.service}</p>
-   <p className="text-sm text-[#52627a]">{item.linked?(en?`Linked customer: ${item.linked.name}`:`Cliente vinculado: ${item.linked.name}`):item.cancelled?(en?'Cancelled job':'Proyecto cancelado'):(en?'No linked account':'Sin cuenta vinculada')}</p>
-   {open===item.workId?<WorkClientInvite workId={item.workId} compact/>:!item.cancelled&&<Button type="button" variant="outline" onClick={()=>setOpen(item.workId)}>{item.linked?(en?'Manage access':'Gestionar acceso'):(en?'Invite customer to the job':'Invitar al cliente al proyecto')}</Button>}</div>)}
+   <p className="text-sm text-[#52627a]">{item.linked?(en?`Linked customer: ${item.linked.name}`:`Cliente vinculado: ${item.linked.name}`):item.cancelled?(en?'Cancelled project':'Proyecto cancelado'):(en?'No linked account':'Sin cuenta vinculada')}</p>
+   {open===item.workId?<WorkClientInvite workId={item.workId} compact/>:!item.cancelled&&<Button type="button" variant="outline" onClick={()=>setOpen(item.workId)}>{item.linked?(en?'Manage access':'Gestionar acceso'):(en?'Invite customer to the project':'Invitar al cliente al proyecto')}</Button>}</div>)}
  </section>;
 }

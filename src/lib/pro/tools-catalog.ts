@@ -11,7 +11,7 @@ export type ToolsGroup = { id: ToolsGroupId; label: string; icon: LucideIcon; to
 
 export const PRO_TOOL_ICONS: Record<string, LucideIcon> = {
   leads: Inbox, customers: UserRound, agenda: CalendarDays, quotes: FileSignature, projects: ClipboardList, tasks: ListChecks,
-  hours: Clock, preparation: MapPinned, payments: Wallet, expenses: Receipt, billing: ReceiptText, statistics: BarChart3,
+  hours: Clock, preparation: MapPinned, payments: Wallet, expenses: Receipt, billing: ReceiptText, reports: BarChart3,
   company: Building2, team: Users, suppliers: Truck, files: FolderOpen, catalog: Boxes, services: Repeat, editions: Layers,
   cv: FileText, letter: FileText, assistant: MessageSquareText,
 };
@@ -64,7 +64,7 @@ export function proToolGroups(en: boolean): ToolsGroup[] {
 }
 /** The one button that opens the Pro space. */
 export const PRO_OPEN_BUTTON = "flex min-h-12 w-full items-center justify-center rounded-full bg-[#0083b0] px-4 py-2 text-center text-[15px] font-bold leading-5 text-white";
-export const PRO_TOOLS_HEADING = { es: "ContrataCR Pro", en: "ContrataCR Pro" } as const;
+export const PRO_TOOLS_HEADING = { es: "Mi negocio", en: "My business" } as const;
 export const PRO_TOOLS_SUB = { es: "Herramientas para su negocio", en: "Tools for your business" } as const;
 /** The entry row says what it does, not a product name (owner 2026-12-11): «Pro» alone sounds paid and says nothing. */
 export const PRO_ROW_TITLE = { es: "Mi negocio", en: "My business" } as const;

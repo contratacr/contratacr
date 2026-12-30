@@ -12,7 +12,7 @@ import type {WorkTask,WorkTaskMutation,WorkTasksPage,WorkTaskDetail} from '../..
 import {stableSnapshotRows} from './stable-rows';
 
 const api='/api/pro/work-tasks';
-const origin='http://127.0.0.1:3185';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185';
 function assertLocal(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function fixture(context:BrowserContext){
  await stabilizeLocalProRuntime(context,origin);
@@ -84,7 +84,7 @@ for(const language of ['es','en'] as const)test(`Private work tasks: form, dates
   const form=tasks.locator('[data-work-task-form]');
   await form.getByLabel(en?'Task':'Tarea',{exact:true}).fill(title);
   const dirtyPath=page.url();
-  await workspace.getByRole('navigation').getByRole('button',{name:en?'Changes':'Extras y cambios',exact:true}).dispatchEvent('click');
+  await page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Changes':'Extras y cambios',exact:true,includeHidden:true}).dispatchEvent('click');
   await expect(page).toHaveURL(dirtyPath);await expect(form).toBeVisible();await expect(form.getByLabel(en?'Task':'Tarea',{exact:true})).toHaveValue(title);
   await form.getByLabel(en?'Due date (optional)':'Fecha límite (opcional)',{exact:true}).fill('2026-12-15');
   await elegir(form.getByLabel(assigneeLabel,{exact:true}),teamMember.id);
@@ -143,7 +143,7 @@ for(const language of ['es','en'] as const)test(`Private work tasks: form, dates
   const legacy=(await read(page,owner,workId)).items.find(item=>item.id===legacyId);expect(legacy).toMatchObject({title:'Legacy task kept',assignee:'Técnico local',revision:2});
   expect((await db.from('pro_team_task_assignments').select('task_id').eq('owner_id',owner.id).eq('task_id',legacyId).throwOnError()).data).toEqual([]);
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_agenda&cita=${otherWorkId}&vistaTrabajo=tasks`);await expect(tasks).toBeVisible({timeout:45000});await expect(tasks.locator('[data-work-task]')).toHaveCount(0);await expect(tasks).not.toContainText(changedTitle);
-  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_agenda&cita=${workId}`);const summary=page.locator('[data-work-tasks-summary]');await expect(summary).toBeVisible({timeout:45000});await expect(summary).toContainText(changedTitle);
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_agenda&cita=${workId}&vistaTrabajo=overview`);const summary=page.locator('[data-work-tasks-summary]');await expect(summary).toBeVisible({timeout:45000});await expect(summary).toContainText(changedTitle);
   await expectNoHorizontalOverflow(page);await summary.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('work-tasks-'+language+'.png'),fullPage:false});
   expect(runtime).toEqual([]);expect(await preserved()).toEqual(before);
  }finally{await page.goto('about:blank').catch(()=>{});await memberContext.close().catch(()=>{});await cleanupDisposableAccount(member);await cleanupDisposableAccount(owner);}

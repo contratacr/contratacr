@@ -1,4 +1,5 @@
 "use client";
+import { replayEarlyBackTap } from "@/lib/early-menu-tap";
 import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import {rememberedProAccess,useLocalProAccess} from "@/components/pro/use-local-pro-access";
@@ -6,17 +7,14 @@ import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 import dynamic from "next/dynamic";
 import { reconnectingImport } from "@/lib/reconnecting-import";
-import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
-import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
+import {backPro,navigatePro,proMayLeave,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
+import {panelProTitle} from "@/lib/pro/pro-menu";
 import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
-import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
-import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
-import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
+import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, irArriba, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
-import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
+import { proSpaceHref } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
-import { ProSectionLoading } from "@/components/pro/pro-section-loading";
 import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/professionals/profile-identity-name";
 
 
@@ -30,7 +28,7 @@ import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarS
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
-import { lazy, useContext, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
+import { lazy, useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -93,13 +91,12 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { isBusinessTab } from "@/lib/pro/business-tab";
 import { openInNewTabOnDesktop } from "@/lib/desktop-new-tab";
 import { useAuth } from "@/hooks/use-auth";
-import { ProAssistantFab } from "@/components/pro/assistant/pro-assistant-fab";
 import { scheduleVisibleIdlePrefetch } from "@/lib/visible-idle-prefetch";
 import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
-import { PanelBodyReady, PanelSkeletonBody } from "@/components/ui/section-skeletons";
+import { PanelSkeletonBody } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { EsqueletoQueSale, PildoraDelMenu, useSalidaDeEsqueleto } from "@/components/dashboard/movimiento-panel";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
@@ -115,7 +112,6 @@ import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/displ
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
-import { MenuFicha } from "@/components/ui/menu-ficha";
 import { rowIcon, rowIconTono } from "@/lib/visuals/row-icon";
 import { TONO_ENFASIS } from "@/lib/iconos-tonos";
 import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
@@ -132,7 +128,7 @@ type Tab =
   // Directory on only (owner, 2026-11-27): the old /mis-reservas page as a section of the panel.
   | "mis_reservas"
   // ContrataCR Pro inside Mi panel (owner 2026-12-12), Pro on only. «pro_estimates» = the Pro quotes («quotes» is the classic).
-  | "pro_company" | "pro_projects" | "pro_files" | "pro_tasks" | "pro_hours" | "pro_notifications" | "pro_leads" | "pro_team" | "pro_editions" | "pro_estimates";
+  | "pro_company" | "pro_projects" | "pro_files" | "pro_tasks" | "pro_hours" | "pro_notifications" | "pro_leads" | "pro_team" | "pro_editions" | "pro_estimates" | "pro_reports";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ProData = Record<string, any>;
@@ -145,14 +141,13 @@ const ALL_TABS = new Set<Tab>([
   "pro_tools", "pro_payments", "pro_expenses", "pro_billing", "pro_agenda", "pro_clients", "pro_inventory", "pro_social", "pro", "home", "profile", "services", "photos", "quotes", "verificacion",
   "jobs", "offers", "publicaciones", "completion", "received_requests", "sent_projects", "applications", "saved", "connections", "appointments",
   "chat", "notifications", "soporte", "cuenta", "guides", "statistics", "cv", "carta", "tools", "mis_reservas",
-  "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates",
+  "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports",
 ]);
 // Business sections that exist only with Pro on (production: an unknown ?tab=, as before).
-const PRO_PANEL_ONLY_TABS = new Set<Tab>(["pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates"]);
+const PRO_PANEL_ONLY_TABS = new Set<Tab>(["pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports"]);
 // Sections that exist only while the directory is on (production: an unknown ?tab=, which falls back to the panel home).
 const DIRECTORY_TABS = new Set<Tab>(["mis_reservas"]);
 
-const PRO_SALES_TABS = new Set<Tab>(["quotes","pro_billing","pro_payments"]);
 const LOCAL_APPOINTMENT_TABS=PRO_UI_ENABLED?['appointments']:[];
 
 const TAB_ICONS: Record<Tab, React.ReactNode> = {
@@ -203,6 +198,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   pro_team: <Users className="h-4 w-4" />,
   pro_editions: <Settings className="h-4 w-4" />,
   pro_estimates: <FileSignature className="h-4 w-4" />,
+  pro_reports: <ChartNoAxesColumn className="h-4 w-4" />,
 };
 
 // Toda sección abre con una línea que dice qué es. Va en el cuerpo, arriba de
@@ -291,9 +287,10 @@ function agruparPestanas(tabs: Tab[]): Tab[][] {
 
 const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = ETIQUETAS_DE_SECCION;
 
-// Computadora (dueño 2026-12-24): un solo botón claro, «Ver perfil», y lo demás en el «···» de toda la app (MenuFicha). Dos
-// pastillas iguales una junto a otra no decían cuál era la principal.
+// Computadora (dueño 2026-12-29): «Ver perfil» y «Compartir» a la vista, como en el teléfono y sin «···»; editar es el lápiz de
+// la foto. Solo el primero va lleno, para que se note cuál es el principal.
 const BOTON_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
+const BOTON_SEGUNDO_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-bold text-[#162543] transition-colors hover:bg-[#f6f9fb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
 
 // The navbar already publishes its acknowledgement on this external contract.
 // Subscribe instead of mirroring/resetting it in a layout effect.
@@ -325,21 +322,9 @@ const sinCambios = () => () => {};
 // Pro suite (agenda, clients, sales, work files), the CV builder and the statistics charts into the panel's first load:
 // 5 MB of minified client code before any tab painted, and a 49 MB development chunk that took minutes to compile and parse.
 const SectionLoading = () => <PanelListSkeleton rows={3} compacto />;
-// The shared loader (pro-workspace-lazy.tsx): one ProWorkspace chunk for Mi panel, the Pro space and quotes.
-const ProWorkspace = ProWorkspaceLazy;
-// Split Workers (docs/infra/pro-worker-split.md): in the main Worker this tab opens the Pro space; the condition stays
-// written out so the bundler drops the import there.
-const ProTools = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/simple-workspace")).then((m) => m.ProTools), { loading: ProSectionLoading });
-// Split Workers (docs/infra/pro-worker-split.md): in the main Worker this tab opens the Pro space; the condition stays
-// written out so the bundler drops the import there.
-const SalesWorkspace = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/sales-workspace")).then((m) => m.SalesWorkspace), { loading: ProSectionLoading });
-// ContrataCR Pro inside Mi panel (owner 2026-12-12): the business sections the panel did not have yet. Same split-Worker
-// rule as above: in the main Worker they open the same address at /dashboard/pro, which the Pro Worker serves (Mi panel).
-const PANEL_PRO_SECTION_TABS = new Set<string>(["pro_company","pro_projects","pro_files","pro_tasks","pro_hours","pro_notifications","pro_leads","pro_team","pro_editions","pro_estimates"]);
-const PanelProSections = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProSections), { loading: ProSectionLoading });
-const PanelProExtras = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => null) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProExtras));
-const PanelProStatistics = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => null) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProStatistics), { loading: ProSectionLoading });
-const PANEL_PRO_HEADER_SLOTS: Record<string, string> = { pro_files: "pro-company-file-actions", pro_leads: "pro-lead-actions", pro_estimates: "pro-estimate-actions" };
+// The sections of «Mi negocio» are drawn by its own panel (components/pro/negocio-panel.tsx, /dashboard/pro). Here only their names are
+// needed: the title while an old address goes there.
+const PANEL_PRO_SECTION_TABS = new Set<string>(["pro_company","pro_projects","pro_files","pro_tasks","pro_hours","pro_notifications","pro_leads","pro_team","pro_editions","pro_estimates","pro_reports"]);
 const AppointmentRequestsWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/appointment-requests-workspace")).then((m) => m.AppointmentRequestsWorkspace), { loading: SectionLoading });
 // Cotizaciones: the panel already downloads this module while idle to fill the quotes cache (cargarCotizaciones below).
 // Once it is here the section renders it directly: going through next/dynamic again would show SectionLoading, and React
@@ -440,6 +425,12 @@ export default function DashboardPage() {
   // /dashboard/pro stays out: the server let that account in, and it never sends anyone back.
   const sinNegocio = proAccessReady && !proEnabled && !/\/dashboard\/pro(?:\/|$)/.test(pathname) && isBusinessTab(searchParams.get("tab"));
   const rawRequestedTab = sinNegocio ? null : searchParams.get("tab")==="pro_quotes"?"quotes":searchParams.get("tab");
+  // «Mi negocio» is a panel of its own (owner 2026-12-29): one of its sections asked for here opens there, in this entry's place. With
+  // the access this device remembers it does not wait for the answer (the page checks it on the server).
+  const irANegocio = isBusinessTab(searchParams.get("tab")) && !sinNegocio && (proEnabled || (!proAccessReady && rememberedProAccess(user?.id)));
+  useLayoutEffect(() => {
+    if (irANegocio) window.location.replace(proSpaceHref(locale, window.location.search));
+  }, [irANegocio, locale]);
   useLayoutEffect(() => {
     // Replaced, not added: «atrás» must not come back to the old address.
     if (sinNegocio) window.history.replaceState(null, "", window.location.pathname);
@@ -1575,9 +1566,6 @@ export default function DashboardPage() {
   // The business space needs it for its first screen: it is asked for together with the access, not after it. The server
   // checks the access again on its own, and until the access is confirmed nothing of the business is shown.
   const modoSencillo = useProSimpleModeState(proPanelTab || (!!user && proSectionRequested && !proAccessReady)) === true;
-  // A section that puts its own «+» / «…» in the header gets ONE slot, in the header shown at this width.
-  const phoneLayout = useIsProPhone();
-  const proHeaderSlot = proPanelTab ? PANEL_PRO_HEADER_SLOTS[activeTab] ?? null : null;
   // The title does not wait for the Pro access check: «Categorías» never shows as «Negocio» while it loads.
   const proPanelTitle = activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab) ? panelProTitle(locale === "en", null, activeTab, searchParams, modoSencillo) : null;
   const mobileSectionHeaderTitle = activeTab === "home"
@@ -1588,7 +1576,7 @@ export default function DashboardPage() {
   // route behind the loading guard while fetchPro retries, then the effect
   // below sends the account straight to professional registration.
   const professionalRecordResolving = providerRecordPending;
-  const panelCargando = !panelAlInstante && (authLoading || loading || !user || professionalRecordResolving);
+  const panelCargando = irANegocio || !panelAlInstante && (authLoading || loading || !user || professionalRecordResolving);
   // THE HEADER DOES NOT WAIT FOR DATA (owner 2026-12-23). While the session or the record loads, the bar already says
   // where the person is: the name comes from the address alone (the section allowed for this account is not known yet),
   // and only the body below it is a skeleton. The same bar stays mounted when the content arrives.
@@ -1597,6 +1585,8 @@ export default function DashboardPage() {
   const tituloDeBarra = panelCargando ? cabeceraEnEspera.title : mobileSectionHeaderTitle;
   const barraEnRaiz = panelCargando ? cabeceraEnEspera.raiz : activeTab === "home";
   const sectionBackRef = useRef<(() => void) | null>(null);
+  // An arrow tapped while the section is still loading: there is nowhere to go back from yet, so it waits for it.
+  const backWaitingRef = useRef<string | null>(null);
   const stepBackRef = useRef<(() => boolean) | null>(null);
   // EL GESTO DE VOLVER (deslizar en iOS, el botón físico de Android, el atrás
   // del navegador) usa el HISTORIAL, que no sabe nada de los pasos que se abren
@@ -1652,8 +1642,13 @@ export default function DashboardPage() {
   const navbarHeader = useSyncExternalStore(subscribeNavbarHeader, acknowledgedNavbarHeader, emptyExternalSnapshot);
   const navbarOwnsHeader = navbarHeader !== null && navbarHeader === mobileSectionHeaderTitle;
   useLayoutEffect(() => {
-    const onBack = () => sectionBackRef.current?.();
+    const onBack = () => {
+      if (sectionBackRef.current) sectionBackRef.current();
+      else backWaitingRef.current = window.location.href;
+    };
     window.addEventListener("ccr:section-back", onBack);
+    // And one tapped before anything listened.
+    replayEarlyBackTap(onBack);
     return () => {
       window.removeEventListener("ccr:section-back", onBack);
     };
@@ -1680,9 +1675,7 @@ export default function DashboardPage() {
   }, [tituloDeBarra, barraEnRaiz, barraEnPaso]);
 
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
-  // With the real rows already on screen (PanelBodyReady) there is no skeleton to fade.
-  const cuerpoListo = useContext(PanelBodyReady);
-  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando && !(cuerpoListo && preferMobileMenuDefault));
+  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
   // La forma sale solo de la URL: la preferencia del teléfono no existe en el servidor y romper la hidratación rehacía
   // toda la página.
   const cuerpoEnEspera = <PanelSkeletonBody seccion={!cabeceraEnEspera.raiz} tab={requestedTab} />;
@@ -1832,12 +1825,21 @@ export default function DashboardPage() {
     // Inside a screen of the section (a Herramientas group, Mis listas), its row goes back to the section's root.
     if(tab===activeTab&&(toolsGroup||savedListsOpen)){const raiz=`${window.location.pathname}?tab=${tab}`;if(proEnabled)pushProPath(raiz);else window.history.pushState(null,"",raiz);scrollDashboardToPageTop();return;}
     if(tab===activeTab)return;
+    if(tab==="pro_tools"){abrirNegocio();return;}
     setTab(tab);
   }
 
+  /** «Mi negocio»: its own panel, another page (docs/infra/pro-worker-split.md). */
+  function abrirNegocio() {
+    window.dispatchEvent(new Event("ccr:navigating"));
+    window.location.assign(`${prefijoDeIdioma(locale)}/dashboard/pro?tab=pro_tools`);
+  }
+
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
-  // «Mi negocio» stays marked on its groups and sections.
-  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications" && esProfesional) || (tab === "received_requests" && activeTab === "sent_projects" && esProfesional) || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
+  // The sections of «Mi negocio», for the wait while their access is not known yet.
+  const delNegocio = (tab: Tab) => tab === "pro" || tab.startsWith("pro_");
+
+  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications" && esProfesional) || (tab === "received_requests" && activeTab === "sent_projects" && esProfesional) || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && delNegocio(activeTab));
 
   // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
   // The admin panel opens from here only, not from the header menus (owner 2026-12-22). The page checks the role itself.
@@ -1857,7 +1859,7 @@ export default function DashboardPage() {
         data-panel-fila-activa={tabActiva(tab) ? "" : undefined}
         onClick={() => {
           if (tab === "guides") { setGuiasAbiertas(true); return; }
-          if (tab === "jobs" && !esProfesional) { requestUnsavedAction(() => openPanelDestination(tab)); return; }
+          if ((tab === "jobs" && !esProfesional) || tab === "pro_tools") { requestUnsavedAction(() => openPanelDestination(tab)); return; }
           // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.
           requestUnsavedAction(() => conTransicion("fila", null, () => openPanelDestination(tab)));
         }}
@@ -1883,7 +1885,7 @@ export default function DashboardPage() {
     const chatReturn = chatReturnRef.current;
     if (chatReturn) {
       chatReturnRef.current = null;
-      router.push(withBar(chatReturn));
+      irArriba(chatReturn, () => router.push(withBar(chatReturn)));
       return;
     }
     if (hasActiveCompletionFlow()) {
@@ -1901,36 +1903,10 @@ export default function DashboardPage() {
     if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && volverAlOrigenDelPanel()) return;
     // The cover picker opened from «Mi perfil» goes back to it.
     if (activeTab === "photos" && window.history.state?.ccrPantallaDelPanel) { window.history.back(); return; }
-    // A business section goes up to its group's screen and a group's screen to the panel list (owner
-    // 2026-12-12); when that screen is the one it was opened from, it is a step back in the history.
-    // A business screen, even before the Pro access check answers (an early tap used to land on the panel list).
-    if (activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab)) {
-      // Section → its group → «Mi negocio» → where the person came from (owner 2026-12-12).
-      const toolsScreen = activeTab === "pro_tools" && searchParams.get("prepararVisita") !== "1";
-      if (toolsScreen && searchParams.get("grupo")) { proUp(null); return; }
-      if (toolsScreen) { if (!backPro()) { replaceProPath(`${window.location.pathname}?tab=home`); scrollDashboardToPageTop(); } return; }
-      // A view without its own menu entry (old addresses such as ?empresa=contactos) still goes up to «Negocio», never past the hub.
-      // '' = its row is on the home of «Mi negocio» itself (Modo sencillo).
-      const group = panelProGroup(locale === "en", null, activeTab, searchParams, modoSencillo) ?? (activeTab === "pro_tools" ? null : "business");
-      // An editor with unsaved changes keeps the screen (it shows its own notice), as any other move.
-      if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : group === "" ? { tab: "pro_tools" } : { tab: "home" })}`)) return;
-      // A step open inside the section (a customer, a quote, a filter…) closes first.
-      const step = [...searchParams.keys()].some((key) => !["tab", "mode", "empresa", "pestana"].includes(key));
-      if (step && backPro()) return;
-      if (group !== null) { proUp(group || null); return; }
-    }
-    if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
-    // «Estadísticas» is also an entry of «Mi negocio» › Negocio: inside the business space (/dashboard/pro) its «←» goes
-    // up to that group, as every other business section, also when it was opened by its address (audit 2026-12-25).
-    // Not gated on the Pro access check: an early tap, before it answers, used to land on the panel list.
-    if (activeTab === "statistics" && /\/dashboard\/pro$/.test(window.location.pathname)) {
-      if (!proMayLeave(`${window.location.pathname}?tab=pro_tools&grupo=${modoSencillo ? "more" : "business"}`)) return;
-      proUp(modoSencillo ? "more" : "business");
-      return;
-    }
+    if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["statistics","services","photos"].includes(activeTab))&&backPro())return;
     const volverA = externalReturnTo ?? returnToRef.current;
     if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "applications" || activeTab === "received_requests" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
-      router.push(withBar(volverA));
+      irArriba(volverA, () => router.push(withBar(volverA)));
       return;
     }
     if ((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) {
@@ -2047,7 +2023,7 @@ export default function DashboardPage() {
             return;
           }
           if (tab === "guides") { setGuiasAbiertas(true); return; }
-          if (tab === "jobs" && !esProfesional) { requestUnsavedAction(() => openPanelDestination(tab)); return; }
+          if ((tab === "jobs" && !esProfesional) || tab === "pro_tools") { requestUnsavedAction(() => openPanelDestination(tab)); return; }
           // Movimiento fase 2: la fila tocada se transforma en la cabecera de su pantalla.
           const fila = e.currentTarget;
           requestUnsavedAction(() => conTransicion("fila", fila, () => openPanelDestination(tab)));
@@ -2167,7 +2143,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="hidden min-w-0 max-w-full flex-nowrap items-center gap-0 sm:flex">
                   <ProfileIdentityName name={compactHeaderName} title={displayName} className="flex-1" badge={identityBadge()} />
-                  <div className="ml-auto flex shrink-0 items-center gap-1 pl-4">
+                  <div className="ml-auto flex shrink-0 items-center gap-2 pl-4">
                     {publicProfileHref && (
                       <Link
                         href={`${publicProfileHref}?from=${encodeURIComponent("/dashboard/profesional")}`}
@@ -2181,10 +2157,10 @@ export default function DashboardPage() {
                       </Link>
                     )}
                     {publicProfileHref && (
-                      <MenuFicha opciones={[
-                        { id: "compartir", icono: <Share2 className="h-[18px] w-[18px]" />, texto: pc("share"), onSelect: () => setShareKitTab(activeTab) },
-                        { id: "editar", icono: <Pencil className="h-[18px] w-[18px]" />, texto: pc("editProfile"), onSelect: () => openPanelDestination("profile") },
-                      ]} />
+                      <button type="button" data-testid="panel-compartir-perfil" onClick={() => setShareKitTab(activeTab)} className={BOTON_SEGUNDO_DE_CABECERA}>
+                        <Share2 className="h-4 w-4 shrink-0" aria-hidden />
+                        {pc("share")}
+                      </button>
                     )}
                   </div>
                 </div>
@@ -2306,6 +2282,10 @@ export default function DashboardPage() {
                     onClick={() => requestUnsavedAction(volverDeSeccion)}
                     ref={(node) => {
                       sectionBackRef.current = node ? () => node.click() : null;
+                      const waiting = backWaitingRef.current;
+                      if (!node || !waiting) return;
+                      backWaitingRef.current = null;
+                      window.setTimeout(() => { if (window.location.href === waiting) sectionBackRef.current?.(); }, 0);
                     }}
                     data-native-back="dashboard-section"
                     aria-label={t("backToPanel")}
@@ -2322,7 +2302,6 @@ export default function DashboardPage() {
                     <h2 data-panel-section-title className={tituloCabecera}>{mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
                   )}
                   <div className="flex shrink-0 items-center justify-self-end">
-                    {proHeaderSlot && phoneLayout && <div id={proHeaderSlot} className="h-11 w-11 shrink-0" />}
                     <div data-pro-section-actions-slot className="flex shrink-0" />
                   </div>
                 </div>
@@ -2379,17 +2358,9 @@ export default function DashboardPage() {
                       {activeTab !== "chat" && activeTab !== "home" && !singleSurfaceTab && <CardHeader data-ccr-vt-cabecera="" className="hidden border-b border-[#eef2f6] bg-white px-5 py-4 sm:px-6 lg:block">
                         <div className="relative">
                           <div className="flex min-w-0 items-center gap-2 pr-28">
-                            {/* Business screens go up one step at a time on a computer too (owner 2026-12-12): section →
-                                group → «Mi negocio». Its own screen is a row of the side menu. */}
-                            {proPanelTab && !(activeTab === "pro_tools" && !searchParams.get("grupo")) && (
-                              <button type="button" data-panel-desktop-back aria-label={t("backToPanel")} onClick={() => requestUnsavedAction(volverDeSeccion)} className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50">
-                                <ArrowLeft className={CABECERA_GLIFO} />
-                              </button>
-                            )}
                             <h2 data-panel-section-title className={CABECERA_TITULO}>{proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
                           </div>
                           <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center">
-                            {proHeaderSlot && !phoneLayout && <div id={proHeaderSlot} className="h-11 w-11 shrink-0" />}
                             <div data-pro-section-actions-slot className="flex items-center" />
                           </div>
                         </div>
@@ -2412,7 +2383,7 @@ export default function DashboardPage() {
                         {/* A section opened from the list swaps this area on a tap: its skeleton shows at once, never a
                             blank area first (skeleton-continuity.tsx). */}
                         <EsqueletosSinEspera>
-                        <Suspense fallback={cuerpoListo ?? <SectionLoading />}>
+                        <Suspense fallback={<SectionLoading />}>
                         {TABS_WITH_SUBTITLE.has(activeTab) && (
                           <SectionHeadline subtitulo={t(`subtitles.${activeTab}`)} className="mb-4" />
                         )}
@@ -2578,22 +2549,15 @@ export default function DashboardPage() {
                             onSaved={(intent) => handleSaved(intent ?? "section")}
                           />
                         )}
-                        {proPanelTab && <PanelProExtras />}
-                        {activeTab === "statistics" && proEnabled && <PanelProStatistics />}
                         {activeTab === "statistics" && <Suspense fallback={<EstadisticasCargando professional={!!pro} />}><StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} /></Suspense>}
-                        {activeTab === "pro_tools" && (proEnabled ? <ProTools taskCenter/> : proAccessPlaceholder)}
-                        {PANEL_PRO_SECTION_TABS.has(activeTab) && (proEnabled ? <PanelProSections tab={activeTab} accountId={user?.id ?? ""} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} professional={!!pro?.id} /> : proAccessPlaceholder)}
-                        {(["pro_agenda","pro_clients","pro_inventory","pro_social","pro_expenses"] as Tab[]).includes(activeTab) && (proEnabled?<ProWorkspace key={`${user?.id??"anonymous"}:${activeTab}`} server embedded section={activeTab==="pro_expenses"?"Gastos":activeTab==="pro_agenda"?"Agenda":activeTab==="pro_clients"?"Clientes":activeTab==="pro_inventory"?"Inventario":"Redes"}/>:proAccessPlaceholder)}
-                        {activeTab === "pro" && (proEnabled?<ProWorkspace server embedded/>:proAccessPlaceholder)}
-                        {PRO_SALES_TABS.has(activeTab) && (proAccessReady?
-                          proEnabled&&activeTab!=="quotes"?<SalesWorkspace key={user?.id??"anonymous"} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} puedeCrear={!!pro?.id}/>:activeTab==="quotes"?<QuotesSection
+                        {delNegocio(activeTab) && proAccessPlaceholder}
+                        {activeTab === "quotes" && (proAccessReady?<QuotesSection
                             proEnabled={false}
                             proName={professionalDisplayName}
                             proSlug={typeof pro?.slug === "string" ? pro.slug : null}
                             proId={typeof pro?.id === "string" ? pro.id : null}
                             puedeCrear={!!pro?.id}
-                          />:<p className="p-4">{t("salesProRequired")}</p>:<PanelListSkeleton rows={3} compacto/>
-                        )}
+                          />:<PanelListSkeleton rows={3} compacto/>)}
                         {/* "Usar servicios", the seek capability. */}
                         {esProfesional && (activeTab === "received_requests" || activeTab === "sent_projects") && (
                           <div className="mb-4" data-solicitudes-vistas>
@@ -2617,7 +2581,7 @@ export default function DashboardPage() {
                         {activeTab === "applications" && user && <MisPostulaciones userId={user.id} />}
                         {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" />)}
                         {activeTab === "mis_reservas" && directoryOn && <PanelMisReservas />}
-                        {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(() => navigatePro("pro_tools"))} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
+                        {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(abrirNegocio)} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
                         {activeTab === "tools" && !PRO_UI_ENABLED && <Herramientas esProfesional={esProfesional} alAbrir={(destino) => requestUnsavedAction(() => setTab(destino))} />}
                         {activeTab === "cv" && <CvBuilder pro={pro} documento="cv" alCambiarEditor={setCvEditorAbierto} />}
                         {activeTab === "carta" && <CvBuilder pro={pro} documento="carta" alCambiarEditor={setCvEditorAbierto} />}
@@ -2708,8 +2672,6 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
-      {/* Floating assistant in every Pro section of Mi panel (owner 2026-12-14); its panel loads only when opened. */}
-      {esProfesional&&(proPanelTab||(proEnabled&&activeTab==="statistics"))&&<ProAssistantFab tab={activeTab}/>}
 
       {avisoDelPanel.dialogNode}
     </div>

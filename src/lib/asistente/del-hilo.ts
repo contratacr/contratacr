@@ -1,4 +1,6 @@
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
+import {derechoLaboral} from '@/lib/asistente/laboral';
+import {esDespido} from '@/lib/asistente/lo-delicado';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
 import {PEDIDO_ES,dicta,esTextoDeDocumento,YO_NO_ENVIO} from '@/lib/asistente/texto-para-copiar';
@@ -219,7 +221,7 @@ export function delHilo(texto:string,o:Hilo):DelHilo|null{
  // ---- Lost the job.
  if(!doc){
   const perdio=SIN_BRETE.test(t),venia=p.slice(-4).some(x=>SIN_BRETE.test(x));
-  if(perdio&&!LEGAL.test(t)&&!/\b(?:empece|consegui|ya tengo otr\w*|started|found (?:a|another))\b/.test(t)){if(new RegExp(`\\b${PONER}\\b|\\b(?:que pongo|what do i put)\\b`).test(t))return {caso:'doc_despido',doc:'cv',texto:es?'Eso no va en el documento: ponga solo el puesto, las fechas y lo que hacía. Si se lo preguntan en la entrevista, diga la verdad en una frase, sin hablar mal de nadie, y cuente lo que aprendió.':'That does not go in the document: put only the job, the dates and what you did. If they ask in the interview, tell the truth in one sentence, without speaking badly of anyone, and say what you learned.'};if(/\b(?:se (?:de|hacer|cocinar|limpiar|manejar)|i (?:can|know how to))\b/.test(t))return {caso:'sin_brete_sabe',texto:`${es?'Lo siento.':'I am sorry.'} ${GEN.sabe[l]}`,seguir:es?['Ver empleos','Quiero ofrecer mis servicios','Hacer mi currículum']:['See jobs','I want to offer my services','Make my resume']};const b=BUSCA_EMPLEO.exec(t);if(b){const z=o.lugar(texto),q=/^ (?:de|como|as an?) (.+?)(?: (?:en|in) .*)?$/.exec(b[1]!)?.[1];return {caso:'sin_brete_busca',di:`${es?'empleos':'jobs'}${q?es?` de ${q}`:` as ${q}`:''}${z?es?` en ${z}`:` in ${z}`:''}`};}return {caso:'sin_brete',texto:GEN.sinBrete[l],ruta:'empleos'};}
+  if(perdio&&!LEGAL.test(t)&&!/\b(?:empece|consegui|ya tengo otr\w*|started|found (?:a|another))\b/.test(t)){if(new RegExp(`\\b${PONER}\\b|\\b(?:que pongo|what do i put)\\b`).test(t))return {caso:'doc_despido',doc:'cv',texto:es?'Eso no va en el documento: ponga solo el puesto, las fechas y lo que hacía. Si se lo preguntan en la entrevista, diga la verdad en una frase, sin hablar mal de nadie, y cuente lo que aprendió.':'That does not go in the document: put only the job, the dates and what you did. If they ask in the interview, tell the truth in one sentence, without speaking badly of anyone, and say what you learned.'};if(/\b(?:se (?:de|hacer|cocinar|limpiar|manejar)|i (?:can|know how to))\b/.test(t))return {caso:'sin_brete_sabe',texto:`${es?'Lo siento.':'I am sorry.'} ${GEN.sabe[l]}`,seguir:es?['Ver empleos','Quiero ofrecer mis servicios','Hacer mi currículum']:['See jobs','I want to offer my services','Make my resume']};const b=BUSCA_EMPLEO.exec(t);if(b){const z=o.lugar(texto),q=/^ (?:de|como|as an?) (.+?)(?: (?:en|in) .*)?$/.exec(b[1]!)?.[1];return {caso:'sin_brete_busca',di:`${es?'empleos':'jobs'}${q?es?` de ${q}`:` as ${q}`:''}${z?es?` en ${z}`:` in ${z}`:''}`};}return {caso:'sin_brete',texto:/* Fired: first what they are owed (laboral.ts). */esDespido(texto)?`${es?'Lo siento.':'I am sorry.'} ${derechoLaboral(es?'despido':'fired',l)}${es?' Si quiere, después vemos el currículum y los empleos publicados.':' If you like, after that we can go over your resume and the jobs that are posted.'}`:GEN.sinBrete[l],ruta:'empleos'};}
   if(COMPARA.test(t))return {caso:'compara_empleo',texto:GEN.compara[l],ruta:'empleos'};
   if(venia&&!o.lista&&SABE.test(t))return {caso:'sabe_hacer',texto:GEN.sabe[l],seguir:es?['Ver empleos','Quiero ofrecer mis servicios','Hacer mi currículum']:['See jobs','I want to offer my services','Make my resume']};
   if(venia&&PRIMERO.test(t))return {caso:'sin_brete_primero',texto:es?'Primero el currículum: sin eso cuesta postularse. Empiece por su último trabajo, con el puesto, las fechas y dos o tres cosas que hacía. Después mire los empleos y mándelo.':'The resume first: it is hard to apply without one. Start with your last job, with the title, the dates and two or three things you did. Then look at the jobs and send it.',doc:'cv'};
@@ -276,14 +278,80 @@ export function cuentaEntre(texto:string,o:{antes:readonly string[];dichos:reado
  return es?`A cada persona le tocan ${m(c)}. Quien puso ${m(x.v)}${tomado} puso ${m(mas)} de más: ${uno?`la otra persona se los debe`:`los otros ${otros} se los deben, ${m(mas/otros)} cada uno`}. Si nadie más ha pagado, para completar la cuenta faltan ${m(falta)}${uno?'':`, ${m(falta/otros)} de cada uno de esos ${otros}`}.`:`Each share is ${m(c)}. Whoever paid ${m(x.v)}${tomado} paid ${m(mas)} extra: ${uno?'the other person owes them that':`the other ${otros} owe them that, ${m(mas/otros)} each`}. If nobody else has paid, ${m(falta)} is still needed to cover the bill${uno?'':`, ${m(falta/otros)} from each of those ${otros}`}.`;
 }
 const ANTICIPO=/\b(?:adelant\w*|anticipo|up ?front|deposit|down payment|in advance|prima|sena)\b/,PCT=/(\d{1,2}(?:[.,]\d)?) ?(?:%|por ?ciento|percent)/i,LE_DI=/\b(?:ya )?(?:l[eo]s? (?:di|pague|adelante|deposite|abone|pase)|me (?:dio|dieron|pago|pagaron|adelanto|adelantaron|deposito|abono|abonaron)|i(?:ve)? (?:already )?(?:paid|gave|sent)|(?:he|she|they)(?:ve)? (?:already )?(?:paid|gave|sent))\b/,FALTA=/\b(?:cuanto|how much|whats)\b.*\b(?:falta\w*|queda\w*|debo|deben?|resta|left|owe\w*|missing|remaining|completar)\b/;
+/** A sum that was handed over: «me dio», «solo abonó», «me han pagado», «they only paid». */
+const ENTREGADO=/\b(?:(?:me|le|nos) (?:(?:solo|solamente|apenas|nada mas|ya|ha|han|a) )*(?:dio|dieron|dado|di|pago|pagaron|pagado|pague|abono|abonaron|abonado|deposito|depositaron|depositado|deposite|adelanto|adelantaron|adelantado|adelante|paso|pasaron|pasado|pase|transfirio|transfirieron|transferido|entrego|entregaron|entregado)|(?:solo|solamente|apenas|nada mas|ya) (?:abono|abonaron|dio|dieron|pago|pagaron|deposito|depositaron)|(?:he|she|they|client)(?:ve|s)? (?:(?:has|have|only|just|already) )*(?:paid|gave|sent|deposited|transferred)|i(?:ve)? (?:(?:only|just|already) )*(?:got|received|paid|gave|sent)|(?:paid|gave|sent) (?:(?:me|us) )?(?:only|just)|(?:only|just) (?:paid|gave|sent|got))\b/;
+const CIFRA_DESPUES='(?: \\w+){0,2} (?:[₡$] ?)?(?:\\d|medio\\b|mil\\b|un millon)';
+/** With no «me» and no subject: «pagó 150 mil», «el cliente abonó». Read with its accents: «el pago», «cuánto pago» are not it. */
+const EN_PASADO=/(?<![a-záéíóúñ])(?:pagó|abonó|depositó|transfirió|entregó|pagaron|abonaron|depositaron|transfirieron)(?![a-záéíóúñ])|^\s*(?:(?:el|la) (?:cliente|clienta|señora?|senora?|don|doña) )?(?:(?:solo|ya) )?(?:abono|deposito) [₡$]?\d/i;
+const entregado=(x:string)=>ENTREGADO.test(plano(x))||EN_PASADO.test(x);
+/** The sum they say is what is missing, or what went back, and not what was handed over: «me dio todo menos 150», «me debe 150». */
+const NO_ES_LO_DADO=new RegExp(`\\b(?:de menos|de mas|menos|sin pagar|short|less|except|all but|descuento|rebaj\\w*|discount|vuelto|de vuelta|back|devolv\\w*|devolvi\\w*|(?:falt\\w*|debe\\w*|deben|debiendo|owes?)${CIFRA_DESPUES})\\b`);
 /** «Piden la mitad de adelanto», «ya les di 150», «¿cuánto falta del adelanto y cuánto en total?»: two subtractions, both in sight. */
 export function delAdelanto(texto:string,antes:readonly string[],l:L):string|null{
- const todos=[...antes.slice(-5),texto],p=todos.map(plano),t=p.at(-1)!,es=l==='es',dado=p.findLastIndex(x=>LE_DI.test(x)&&/\d|\bmil\b/.test(x)&&!PCT.test(x));
- if(dado<1||!(dado===p.length-1||FALTA.test(t)&&dado>=p.length-3))return null;
+ const todos=[...antes.slice(-5),texto],p=todos.map(plano),t=p.at(-1)!,es=l==='es',dado=p.findLastIndex((x,i)=>(LE_DI.test(x)||entregado(todos[i]!))&&/\d|\bmil\b|\bmill/.test(x)&&!PCT.test(x));
+ if(dado<1||!(dado===p.length-1||FALTA.test(t)&&dado>=p.length-3)||NO_ES_LO_DADO.test(p[dado]!))return null;
+ /* A payment before this one: neither of the two is all that was paid. */if(p.slice(0,dado).some((x,i)=>(LE_DI.test(x)||entregado(todos[i]!))&&/\d/.test(x)&&!ANTICIPO.test(x)))return null;
  const pide=p.slice(0,dado).findLastIndex(x=>ANTICIPO.test(x)&&(PCT.test(x)||/\b(?:mitad|half)\b/.test(x)));if(pide<0||p.slice(pide+1,dado).some(x=>/\d/.test(x)))return null;
  const dol=todos.some(x=>/\$|\b(?:dolares|dollars|usd|bucks)\b/i.test(x));let T=0;
  for(const x of todos.slice(0,pide+1)){const ns=numerosDichos(x).filter(n=>(n.monto||dol&&!/^(?:un[oa]?|an?|one)$/i.test(x.slice(n.index,n.end).trim()))&&!/^\s*(?:%|por ?ciento|percent)/i.test(x.slice(n.end)));if(!ns.length)continue;if(T||ns.length!==1||ns[0]!.valores.length!==1||/\b(?:iva|tax|vat)\b/.test(plano(x)))return null;T=ns[0]!.valores[0]!;}
  const g=T?montoDe(todos[dado]!,dol,T):null;if(!g||g.v>=T)return null;
  const pct=PCT.exec(todos[pide]!),A=T*(pct?Number(pct[1]!.replace(',','.')):50)/100,m=(v:number)=>enCifras(dol?Math.round(v*100)/100:Math.round(v),dol,l),nota=g.tomado?es?`\nTomé ${g.v/1000} como ${m(g.v)}.`:`\nI took ${g.v/1000} as ${m(g.v)}.`:'';
  return `${g.v<A?es?`Del adelanto: ${m(A)} − ${m(g.v)} = ${m(A-g.v)} que faltan.`:`Of the advance: ${m(A)} − ${m(g.v)} = ${m(A-g.v)} left.`:es?`El adelanto de ${m(A)} ya está cubierto.`:`The advance of ${m(A)} is already covered.`}\n${es?`Del total: ${m(T)} − ${m(g.v)} = ${m(T-g.v)} que faltan.`:`Of the total: ${m(T)} − ${m(g.v)} = ${m(T-g.v)} left.`}${nota}`;
+}
+
+const PRECIO_DICHO=/\b(?:vale|valia|cuesta|costo|cobre|cobro|cobramos|cobra|quedamos|quedo en|precio|total|es de|son|vendi|costs?|charged?|agreed|price|is)\b/;
+const HAY_OTRA_CUENTA=/\b(?:somos|entre \d+|cada|each|split|por (?:metro|hora|dia)|iva|tax|descuento|rebaj\w*|discount|mas|plus)\b|\d x \d/;
+/**
+ * «Me dio 150 mil nada más, ¿cuánto falta?»: what was handed over, against what was agreed (round 107, the model said that the 150 were what was missing).
+ * Only with one sum of each, both clear. With no agreed sum anywhere in the chat, it is asked.
+ */
+export function loDadoContraLoPactado(texto:string,antes:readonly string[],dichos:readonly string[],l:L):string|null{
+ const t=plano(texto),es=l==='es',p=antes.map(plano);
+ if(!FALTA.test(t)&&!/\b(?:pendiente|saldo|balance|how much more)\b/.test(t))return null;
+ const enEste=entregado(texto),dado=enEste?texto:!/\d/.test(t)&&entregado(antes.at(-1)??'')?antes.at(-1)!:null;
+ if(!dado||!/\d|\bmil|\bmill/.test(plano(dado))||NO_ES_LO_DADO.test(plano(dado))||PCT.test(dado)||/\b(?:somos|entre \d+|split)\b/.test([...p,t].join(' . '))||dichos.some(d=>d.includes('÷')))return null;
+ const adelanto=delAdelanto(texto,antes,l);if(adelanto)return adelanto;
+ const previos=enEste?antes:antes.slice(0,-1),montos=(x:string)=>numerosDichos(x).filter(n=>!/^(?:un[oa]?|an?|one)$/i.test(x.slice(n.index,n.end).trim())&&!/^\s*(?:%|por ?ciento|percent|dias?\b|days?\b|metros?\b)/i.test(x.slice(n.end)));
+ const dol=[...antes,texto].some(x=>/\$|\b(?:dolares|dollars|usd|bucks)\b/i.test(x)),suyos=montos(dado);if(suyos.length!==1||suyos[0]!.valores.length!==1)return null;
+ const con=previos.filter(x=>montos(x).some(n=>n.monto||dol||n.valores[0]!>=1000)),m=(v:number)=>enCifras(dol?Math.round(v*100)/100:Math.round(v),dol,l);
+ if(!con.length){
+  const n=suyos[0]!,v=n.valores[0]!;if(!(n.monto||dol||v>=1000)||dichos.some(d=>/[₡$] ?\d/.test(d)))return null;
+  return es?`¿Cuánto era lo acordado en total (o de adelanto)? A eso le resto los ${m(v)} ya pagados y le digo cuánto falta.`:`What was the agreed amount (the total or the deposit)? I will take off the ${m(v)} already paid and tell you what is left.`;
+ }
+ if(con.length!==1)return null;
+ const de=montos(con[0]!),q=plano(con[0]!);if(de.length!==1||de[0]!.valores.length!==1||PCT.test(con[0]!)||HAY_OTRA_CUENTA.test(q)||entregado(con[0]!))return null;
+ const P=de[0]!.valores[0]!,g=montoDe(dado,dol,P),anticipo=ANTICIPO.test(q);if(!g||g.v>P||!anticipo&&!PRECIO_DICHO.test(q))return null;
+ const nota=g.tomado?es?`\nTomé ${g.v/1000} como ${m(g.v)}.`:`\nI took ${g.v/1000} as ${m(g.v)}.`:'',que=anticipo?es?'Del adelanto':'Of the advance':es?'Del total':'Of the total';
+ if(g.v===P)return `${es?`${que}: ${m(P)}, ya está cubierto.`:`${que}: ${m(P)}, already covered.`}${nota}`;
+ return `${que}: ${m(P)} − ${m(g.v)} = ${m(P-g.v)} ${es?'que faltan':'left'}.${nota}`;
+}
+
+/**
+ * The balance of a chat that told the price, or the deposit, and what has been handed over (round 111: «$240, paid 100, sent 60 more» came out as $300, and
+ * «the advance is 200, they gave 120» was added to the price). Each clause has one amount and says what it is; anything less clear is left to the others.
+ */
+const PIDE_SALDO=/^(?:(?:ok|bueno|y|and|so) )*(?:ahora|how much now|how much is it now|(?:del|en) total|(?:on |for )?the whole (?:job|thing))$/,PAGADO_SIN_ME=/\b(?:paid|sent|gave|deposited|transferred|pago|abono|deposito)\b/,PRECIO_O_TRABAJO=/\b(?:vale|cuesta|cobre|cobro|quedamos en|quedo en|precio|total|son|es de|era de|costs?|charged?|agreed on|price|job is)\b/;
+const PIDE_PAPEL=/\b(?:cotiza\w*|quote|estimate|mensaje|message|carta|letter|recibo|receipt|factura|invoice|escrib\w*|haga\w*|make|write|send)\b/,OTRA_VEZ=/\b(?:otr[oa]s?|another|more|mas|again)\b/;
+const OTRA_CUENTA=/\b(?:somos|entre \d+|cada|each|split|por (?:metro|hora|dia)|per|an hour|iva|vat|tax|descuento|rebaj\w*|discount|devolv\w*|devolvi\w*|refund\w*|vuelto|materiales aparte|cuotas?|semanal\w*|mensual\w*|weekly|monthly|me cobran|les? debo|le pague|i paid|i gave|i sent)\b|\d ?x ?\d/;
+export function saldoDeLaCharla(texto:string,antes:readonly string[],l:L):string|null{
+ const todos=[...antes.slice(-6),texto],t=plano(texto).replace(/[^a-z0-9ñ$₡%., ]+/g,'').replace(/[.?!]+$/,'').trim(),es=l==='es';
+ const pide=FALTA.test(t)||PIDE_SALDO.test(t),paga=entregado(texto),juntos=!pide&&!paga&&!/\?/.test(texto)&&t.split(' ').length<=20&&!PIDE_PAPEL.test(t);
+ if(!pide&&!paga&&!juntos)return null;
+ const dol=todos.some(x=>/\$|\b(?:dolares|dollars|usd|bucks)\b/i.test(x));let precio=0,adelanto=0,desde=false;const dados:number[]=[];
+/* The price and the deposit, only said: what is left after it, never the two added up. */
+ for(const x of juntos?[texto]:todos)for(const c of x.split(/[,;?!¿¡](?!\d)\s*|(?<!\b(?:mr|mrs|ms|dr|sr|sra))\.(?!\d)\s*|\s(?:y|and|pero|but)\s(?!medio\b)/i)){
+  const q=plano(c),ns=numerosDichos(c).filter(n=>!/^(?:un[oa]?|an?|one)$/i.test(c.slice(n.index,n.end).trim())&&!/^\s*(?:%|por ?ciento|percent|dias?\b|days?\b|metros?\b|anos?\b|years?\b|semanas?\b|weeks?\b)/i.test(c.slice(n.end)));
+  if(!ns.length){if(desde&&OTRA_CUENTA.test(q))return null;continue;}
+  if(ns.length!==1||ns[0]!.valores.length!==1||PCT.test(c)||OTRA_CUENTA.test(q)||NO_ES_LO_DADO.test(q))return null;
+  const pago=entregado(c)||PAGADO_SIN_ME.test(q)&&desde;let v=ns[0]!.valores[0]!;
+  if(!ns[0]!.monto&&!dol&&v<1000){if(!pago||(precio||adelanto)<10000)return null;v*=1000;}
+  /* The same payment said again is not another one. */if(pago){if(dados.includes(v)&&!OTRA_VEZ.test(q))return null;dados.push(v);}else if(ANTICIPO.test(q)){if(adelanto&&adelanto!==v)return null;adelanto=v;}else if(PRECIO_O_TRABAJO.test(q)){if(precio&&precio!==v)return null;precio=v;}else return null;
+  desde=true;
+ }
+ const dado=dados.reduce((a,b)=>a+b,0),m=(v:number)=>enCifras(dol?Math.round(v*100)/100:Math.round(v),dol,l);
+ if(juntos)return precio&&adelanto&&!dados.length&&adelanto<precio&&!antes.some(x=>/\d/.test(x))?`Total: ${m(precio)}. ${es?'Adelanto':'Advance'}: ${m(adelanto)}. ${es?'Después del adelanto quedan':'Left after the advance'}: ${m(precio)} − ${m(adelanto)} = ${m(precio-adelanto)}.`:null;
+ if(!pide&&dados.length<2)return null;
+ if(!dados.length||!precio&&!adelanto||dado>(precio||adelanto)||precio&&adelanto>precio)return null;
+ const menos=dados.map(m).join(' − '),una=(que:string,de:number)=>dado>=de?es?`${que}: ${m(de)}, ya está cubierto.`:`${que}: ${m(de)}, already covered.`:`${que}: ${m(de)} − ${menos} = ${m(de-dado)} ${es?'que faltan':'left'}.`;
+ return [adelanto?una(es?'Del adelanto':'Of the advance',adelanto):'',precio?una(es?'Del total':'Of the total',precio):''].filter(Boolean).join('\n');
 }

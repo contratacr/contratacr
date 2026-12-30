@@ -4,7 +4,7 @@ import { directoryEnabled, gotoOK, waitForInteractivePage } from "./helpers";
 // Los pasos de un formulario son rayitas finas bajo el título, dentro de su misma cabecera (dueño 2026-12-27). Miden 4 px, no
 // cambian el alto de la cabecera ni mueven el título, y están desde el primer cuadro. Sin sesión ni base: solo se mira.
 
-type Medida = { rayitas: string[]; alto: number; separacion: number; ancho: number; izquierda: number; arriba: number; abajo: number; hastaLaLinea: number; altoDeCabecera: number; titulo: { arriba: number; abajo: number; izquierda: number; centro: number; lineas: number }; ventana: number; desborde: number };
+type Medida = { barra: { izquierda: number; centro: number; sobra: number }; rayitas: string[]; alto: number; separacion: number; ancho: number; izquierda: number; arriba: number; abajo: number; hastaLaLinea: number; altoDeCabecera: number; titulo: { arriba: number; abajo: number; izquierda: number; centro: number; lineas: number }; ventana: number; desborde: number };
 const medir = (page: Page) => page.evaluate(() => {
   const visibles = [...document.querySelectorAll<HTMLElement>("[data-pasos-progreso]")].filter((e) => e.getClientRects().length > 0);
   if (visibles.length !== 1) throw new Error(`Se esperaba un solo grupo de rayitas a la vista y hay ${visibles.length}`);
@@ -16,6 +16,7 @@ const medir = (page: Page) => page.evaluate(() => {
     rayitas: [...grupo.children].map((e) => e.getAttribute("data-rayita")!),
     alto: r.height, separacion: partes[1].left - partes[0].right, ancho: r.width, izquierda: r.left, arriba: r.top, abajo: r.bottom,
     hastaLaLinea: cabecera.getBoundingClientRect().bottom - r.bottom, altoDeCabecera: cabecera.getBoundingClientRect().height,
+    barra: { izquierda: cabecera.getBoundingClientRect().left, centro: cabecera.getBoundingClientRect().left + cabecera.getBoundingClientRect().width / 2, sobra: innerWidth - cabecera.getBoundingClientRect().right },
     titulo: { arriba: t.top, abajo: t.bottom, izquierda: t.left, centro: t.left + t.width / 2, lineas: Math.round(t.height / parseFloat(getComputedStyle(titulo).lineHeight)) },
     ventana: document.documentElement.clientWidth, desborde: document.documentElement.scrollWidth - innerWidth,
   };
@@ -30,15 +31,18 @@ function comprobar(m: Medida, paso: number, total: number) {
   expect(m.desborde).toBeLessThanOrEqual(0);
   if (m.ventana >= 640) return;
   expect(m.titulo.lineas, "el título va en una sola línea").toBe(1);
-  expect(Math.abs(m.izquierda + m.ancho / 2 - m.ventana / 2), "al centro de la pantalla").toBeLessThanOrEqual(1);
-  expect(Math.abs(m.titulo.centro - m.ventana / 2), "el título sigue al centro").toBeLessThanOrEqual(1);
+  // The bar takes the whole width; only the scrollbar of a computer (15 px) may stand beside it.
+  expect(Math.abs(m.barra.izquierda)).toBeLessThanOrEqual(1);
+  expect(m.barra.sobra).toBeGreaterThanOrEqual(-1); expect(m.barra.sobra).toBeLessThanOrEqual(17);
+  expect(Math.abs(m.izquierda + m.ancho / 2 - m.barra.centro), "al centro de la pantalla").toBeLessThanOrEqual(1);
+  expect(Math.abs(m.titulo.centro - m.barra.centro), "el título sigue al centro").toBeLessThanOrEqual(1);
   expect(m.hastaLaLinea).toBeGreaterThanOrEqual(6.5);
   expect(m.hastaLaLinea).toBeLessThanOrEqual(8.5);
 }
 
 type Formulario = { nombre: string; ruta: string; total: number; avanzar?: (page: Page) => Promise<void> };
 const FORMULARIOS: Formulario[] = [
-  { nombre: "publicar solicitud", ruta: "/publicar-solicitud?categoria=plomeria", total: 7, avanzar: (page) => page.locator("[data-publicar-siguiente]").click() },
+  { nombre: "publicar solicitud", ruta: "/publicar-solicitud?categoria=plomeria", total: 4, avanzar: (page) => page.locator("[data-publicar-siguiente]").click() },
   {
     nombre: "cotización", ruta: "/cotizar", total: 4, avanzar: async (page) => {
       await page.getByRole("dialog").locator("input[aria-required]").filter({ visible: true }).first().fill("Ana Prueba");

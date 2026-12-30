@@ -67,6 +67,8 @@ const pageRules = [
   // Sections approved on 2026-11-17 (cafés split out of restaurants, corner stores, hardware, lodging, health, vets,
   // car services, beauty, gyms, tours, banks): listing, kind filter, policy notes and price limits per section.
   [/^\/\[locale\]\/(?:cafes|pulperias|ferreterias|hospedaje|salud|veterinarias|talleres|belleza|gimnasios|tours|bancos|parqueos|lavacar|atracciones|tiendas|centros-comerciales|mercados-y-carnicerias|tramites|educacion|transporte)$/, "pro-dir-verticals.spec.ts"],
+  // "Preguntar a los negocios" (2026-12-28); sending and privacy in tests/direct-chat/preguntar-a-negocios.test.mjs.
+  [/^\/\[locale\]\/preguntar-a-negocios$/, "preguntar-a-negocios.spec.ts"],
   // Price guides of services (2026-12-22): index and one page per service with published prices.
   [/^\/\[locale\]\/guias-de-precios(?:\/|$)/, "price-guides.spec.ts"],
   // P3: price comparison (supermarkets and OTC pharmacy products), /precios and /en/precios.
@@ -83,6 +85,7 @@ const pageRules = [
 ];
 
 const handlerRules = [
+  [/^\/api\/preguntar-a-negocios$/, "preguntar-a-negocios.spec.ts"],
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
@@ -378,6 +381,7 @@ const handlerRules = [
   [/^\/api\/pro\/person-workdays$/, "pro-person-workdays.spec.ts"],
   [/^\/api\/pro\/schedule-templates-apply$/, "pro-schedule-template-assignees.spec.ts"],
   [/^\/api\/pro\/(?:client-project-overview|getting-started)$/, "pro-round12-features.spec.ts"],
+  [/^\/api\/pro\/home-guide$/, "pro-home-guide.spec.ts"],
   // Round 13 (rows 68 and 74): portfolio publication and profile metrics; training progress and Pro support.
   [/^\/api\/pro\/company-portfolio$/, "pro-round13-portfolio.spec.ts"],
   [/^\/api\/pro\/(?:company-training|company-support)$/, "pro-round13-help-support.spec.ts"],
@@ -407,6 +411,8 @@ const handlerRules = [
   [/^\/api\/asistente(?:\/|$)/, "asistente-unico.spec.ts"],
   [/^\/api\/account(?:\/|$)/, "account-lifecycle.spec.ts"],
   [/^\/api\/auth(?:\/|$)/, "auth-support.spec.ts"],
+  // The accounts from D1 (docs/infra/cuentas-d1.md, section 12), off by default; covered by tests/direct-chat/cuentas-vivas.test.mjs.
+  [/^\/api\/cuentas\/v1\/\[\.\.\.ruta\]$/, "auth-support.spec.ts"],
   [/^\/api\/verification\/documents$/, "product-contract.spec.ts"],
   [/^\/api\/dashboard\/activity$/, "statistics-dashboard.spec.ts"],
   [/^\/api\/(?:projects|reviews|support|quotes)(?:\/|$)/, "seeded-regression.spec.ts"],

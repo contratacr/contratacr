@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -34,8 +35,8 @@ export function MeetingTypes(){
    <label className="block text-sm font-medium">{t('Nombre de la reunión','Meeting name')}<input data-meeting-type-field="name" maxLength={80} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})} className={field}/></label>
    <div className="grid gap-2 sm:grid-cols-3">
     <label className="block text-sm font-medium">{t('Duración (minutos)','Length (minutes)')}<input data-meeting-type-field="minutes" inputMode="numeric" value={draft.minutes} onChange={e=>setDraft({...draft,minutes:e.target.value.replace(/\D/g,'').slice(0,3)})} className={field}/></label>
-    <label className="block text-sm font-medium">{t('Lugar','Where')}<select data-meeting-type-field="kind" value={draft.locationKind} onChange={e=>{const k=e.target.value as Draft['locationKind'];setDraft({...draft,locationKind:k,videoApp:k==='video'?(draft.videoApp??'meet'):null});}} className={field}>{meetingLocationKinds.map(k=><option key={k} value={k}>{kinds[k]}</option>)}</select></label>
-    {draft.locationKind==='video'&&<label className="block text-sm font-medium">{t('Aplicación de video','Video app')}<select data-meeting-type-field="app" value={draft.videoApp??'meet'} onChange={e=>setDraft({...draft,videoApp:e.target.value as MeetingType['videoApp']})} className={field}>{meetingVideoApps.map(a=><option key={a} value={a}>{apps[a]}</option>)}</select></label>}</div>
+    <label className="block text-sm font-medium">{t('Lugar','Where')}<Desplegable className="mt-1" data-meeting-type-field="kind" value={draft.locationKind} onChange={e=>{const k=e.target.value as Draft['locationKind'];setDraft({...draft,locationKind:k,videoApp:k==='video'?(draft.videoApp??'meet'):null});}}>{meetingLocationKinds.map(k=><option key={k} value={k}>{kinds[k]}</option>)}</Desplegable></label>
+    {draft.locationKind==='video'&&<label className="block text-sm font-medium">{t('Aplicación de video','Video app')}<Desplegable data-meeting-type-field="app" value={draft.videoApp??'meet'} onChange={e=>setDraft({...draft,videoApp:e.target.value as MeetingType['videoApp']})} className="mt-1">{meetingVideoApps.map(a=><option key={a} value={a}>{apps[a]}</option>)}</Desplegable></label>}</div>
    <label className="block text-sm font-medium">{t('Descripción (opcional)','Description (optional)')}<textarea data-meeting-type-field="description" rows={2} maxLength={300} value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} className={field+' py-2'}/></label>
    <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" data-meeting-type-save disabled={busy||!valid} onClick={()=>void send({action:'save',id:draft.id,revision:draft.revision,name:draft.name,minutes:Number(draft.minutes),locationKind:draft.locationKind,videoApp:draft.locationKind==='video'?draft.videoApp:null,description:draft.description}).then(ok=>{if(ok)setDraft(null);})}>{t('Guardar','Save')}</Button><Button type="button" variant="ghost" className="min-h-11" onClick={()=>setDraft(null)}>{t('Cancelar','Cancel')}</Button></div>
   </div>}

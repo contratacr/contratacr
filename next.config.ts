@@ -21,8 +21,13 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // The one switch of electronic invoicing in "Mi negocio" (src/lib/pro/einvoice-switch.ts), mirrored for the browser.
-  env: { NEXT_PUBLIC_PRO_EINVOICE_ENABLED: process.env.PRO_EINVOICE_ENABLED === "true" ? "true" : "false" },
+  env: {
+    // The browser asks the site for the accounts (src/lib/cuentas/puerta.ts), with the same switch as the server. Off by default.
+    NEXT_PUBLIC_ACCOUNTS_DOOR: (process.env.D1_SWITCHES ?? "").split(/\s+/).includes("ACCOUNTS_D1=1") ? "1" : "",
+    // The one switch of electronic invoicing in "Mi negocio" (src/lib/pro/einvoice-switch.ts), mirrored for the browser.
+    NEXT_PUBLIC_PRO_MODULES: process.env.PRO_MODULES ?? "",
+    NEXT_PUBLIC_PRO_EINVOICE_ENABLED: process.env.PRO_EINVOICE_ENABLED === "true" ? "true" : "false",
+  },
   // Local Pro QA traverses more than the default five development entries.
   // Keep compiled modules between flows; never relax authentication timeouts
   // or change the production cache/data policy to accommodate compilation.
@@ -58,6 +63,11 @@ const nextConfig: NextConfig = {
       "pdfjs-dist": { browser: "pdfjs-dist/build/pdf.mjs", default: "./src/lib/pdf/browser-only-stub.ts" },
       // Reading the photo of a CV (src/lib/cv/leer-imagen.ts) also happens only in the browser.
       "tesseract.js": { browser: "tesseract.js/src/index.js", default: "./src/lib/pdf/browser-only-stub.ts" },
+      // The split builds only run on Cloudflare, where sharp (a native module) never loads: its JavaScript was dead weight
+      // (docs/infra/prod-worker-split.md, "Peso"). `next dev`, `next start` and unsplit builds keep the real one.
+      ...(process.env.NEXT_PUBLIC_CCR_WORKER ? { sharp: "./src/lib/cloudflare/sin-sharp.ts" } : {}),
+      // jspdf only asks for these three to draw HTML or SVG, which the server PDFs do not do. The aux Worker has no pages, so no browser gets this.
+      ...(process.env.NEXT_PUBLIC_CCR_WORKER === "aux" ? Object.fromEntries(["canvg", "html2canvas", "dompurify"].map((name) => [name, "./src/lib/pdf/browser-only-stub.ts"])) : {}),
     },
   },
   // Volver a una sección ya visitada no debe recargarla: el armazón de cada

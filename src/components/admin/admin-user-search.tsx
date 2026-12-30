@@ -123,7 +123,7 @@ export function AdminUserSearch({
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <span className={`text-[10px] uppercase tracking-wide ${u.professionalSignupIncomplete ? "text-[#c2410c]" : "text-gray-400"}`}>
-                    {u.isPro ? "Pro" : u.professionalSignupIncomplete ? "Pro incompleto" : "Cliente"}
+                    {u.isPro ? "Profesional" : u.professionalSignupIncomplete ? "Profesional incompleto" : "Cliente"}
                   </span>
 
                   {u.is_banned && <Ban className="h-4 w-4 text-red-500" />}

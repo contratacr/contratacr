@@ -1,27 +1,25 @@
 'use client';
-import {useEffect,useId,useRef,type ComponentProps} from 'react';
-import {ArrowLeft} from 'lucide-react';
-import {CABECERA_BOTON,CABECERA_GLIFO,CABECERA_TITULO} from '@/components/layout/cabecera';
+import {useEffect,useLayoutEffect,useRef,type ComponentProps} from 'react';
 import type {Modal} from '@/components/ui/modal';
+import {PRO_JOB_BACK} from '@/lib/pro/job-open';
+import {JobGate} from './job-opening';
+import {ProSectionActions} from './section-actions';
 
 /**
- * Round 9: the job page on its own route (/dashboard/pro/trabajo/<id>/<section>) is a page, not a
- * dialog. Same call shape as the shared Modal so the job content is written once: a back arrow that
- * leaves the job, the job name as the page heading, the content, and a pinned footer for the job's
- * actions (Editar trabajo / the active editor's buttons).
+ * A project open in the panel of «Mi negocio» (owner 2026-12-29): one more screen of the panel, not a page of its own. The
+ * name, the arrow and the «…» go in the header of the panel, which never moves; this draws the content and, when the open
+ * section has them, its pinned actions. Same call shape as the shared Modal so the content is written once.
  */
-export function JobPageFrame({title,ariaLabel,onBack,onClose,backLabel,footer,footerNotice,children}:ComponentProps<typeof Modal>){
- const id=useId(),heading=useRef<HTMLHeadingElement>(null);
- // Like a document load: the heading takes focus once (screen readers announce the job).
- useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
- return <article data-job-route aria-labelledby={id} className="min-w-0 rounded-2xl border border-[#e5e7eb] bg-white max-sm:-mx-4 max-sm:rounded-none max-sm:border-0">
-  <header className="flex min-w-0 items-center gap-2 border-b border-[#e5e7eb] px-3 py-3 sm:px-5">
-   <button type="button" onClick={onBack??onClose} data-native-back="page" aria-label={backLabel??'Volver'} className={CABECERA_BOTON}><ArrowLeft className={CABECERA_GLIFO}/></button>
-   <h1 id={id} ref={heading} tabIndex={-1} aria-label={ariaLabel} style={{outline:"none",boxShadow:"none"}} className={CABECERA_TITULO+' flex-1 text-center outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 sm:whitespace-normal sm:text-left sm:text-2xl'}>{title}</h1>
-   <span aria-hidden className="w-10 shrink-0 lg:hidden"/>
-  </header>
-  <div data-job-route-body className="min-w-0 px-3 py-4 sm:px-5 sm:py-5">{children}</div>
-  {footerNotice&&<div className="border-t border-[#eef2f6] px-3 pt-3 sm:px-5">{footerNotice}</div>}
-  {footer&&<div data-job-route-footer style={{paddingBottom:'calc(0.75rem + env(safe-area-inset-bottom))'}} className="sticky bottom-0 z-20 flex flex-wrap has-[[data-pro-form-footer-fallback]:empty]:hidden justify-end gap-3 rounded-b-2xl border-t border-[#e5e7eb] bg-white px-3 pt-3 sm:px-5">{footer}</div>}
+export function JobPageFrame({ariaLabel,title,onBack,onClose,footer,footerNotice,accionCabecera,children}:ComponentProps<typeof Modal>){
+ const back=useRef(onBack??onClose);useLayoutEffect(()=>{back.current=onBack??onClose;});
+ useEffect(()=>{
+  const answer=(event:Event)=>{event.preventDefault();back.current();};
+  window.addEventListener(PRO_JOB_BACK,answer);return()=>window.removeEventListener(PRO_JOB_BACK,answer);
+ },[]);
+ return <article data-job-route aria-label={ariaLabel??(typeof title==='string'?title:undefined)} className="min-w-0">
+  {accionCabecera&&<ProSectionActions>{accionCabecera}</ProSectionActions>}
+  <JobGate><div data-job-route-body className="min-w-0">{children}</div></JobGate>
+  {footerNotice&&<div className="pt-3">{footerNotice}</div>}
+  {footer&&<div data-job-route-footer style={{paddingBottom:'calc(0.75rem + env(safe-area-inset-bottom))'}} className="sticky bottom-0 z-20 mt-4 flex flex-wrap has-[[data-pro-form-footer-fallback]:empty]:hidden justify-end gap-3 border-t border-[#e5e7eb] bg-white pt-3">{footer}</div>}
  </article>;
 }

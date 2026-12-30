@@ -52,7 +52,9 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const place=await db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle();
  if(place.error)return dirFail(503,'unavailable');if(!place.data)return dirFail(404,'not_found');
  const placeId=place.data.id as string;
- const {actor,member,manager}=await placePhotoActor(db,user.id,placeId);
+ const {actor,member,manager,unknown}=await placePhotoActor(db,user.id,placeId);
+ // It is not kept as the photo of a visitor: it may be of the business.
+ if(unknown)return dirFail(503,'unavailable');
  const manages=manager&&place.data.claim_status==='claimed';
 
  if(req.headers.get('content-type')?.toLowerCase().startsWith('application/json')){

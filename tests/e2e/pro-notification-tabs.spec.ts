@@ -8,7 +8,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {commentEvents,notificationTabOf,inNotificationTab} from '../../src/lib/pro/notification-tabs';
 import {notificationEvents} from '../../src/lib/pro/round9';
 
-const origin='http://127.0.0.1:3185';
+const origin=process.env.PRO_LOCAL_ORIGIN||'http://127.0.0.1:3185';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}async function makePro(db:ReturnType<typeof regressionAdminClient>,owner:DisposableAccount){const account=await db.auth.admin.getUserById(owner.id);expect((await db.auth.admin.updateUserById(owner.id,{user_metadata:{...account.data.user!.user_metadata,is_provider:true,role:'professional'}})).error).toBeNull();await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',owner.id).throwOnError();await db.from('pro_memberships').insert({user_id:owner.id,status:'active'}).throwOnError();}
 
@@ -37,7 +37,9 @@ for(const language of ['es','en'] as const)test(`Notification tabs and Messages 
   await expectNoHorizontalOverflow(page);
   // The header flyout is gone (Pro lives inside Mi panel): «Mensajes» is a row of «Clientes y ventas» that opens the Comments tab.
   await proGoToSection(page,'pro_notifications',tr('Mensajes','Messages'),{en});
-  await expect(page).toHaveURL(/pestana=comments/);await expect(tab(page,tr('Mensajes','Messages'))).toHaveAttribute('aria-pressed','true',{timeout:30000});
+  // «Mensajes» is the section of what the customers wrote: only messages, with no tabs of the other notices.
+  await expect(page).toHaveURL(/pestana=comments/);const messages=page.locator('[data-notification-center]');await expect(messages.locator('[data-notification]')).toHaveCount(2,{timeout:30000});
+  await expect(messages.locator('[data-notification="task_due"],[data-notification="invoice_paid"]')).toHaveCount(0);await expect(messages.locator('[data-notification-tabs]')).toHaveCount(0);
   await page.screenshot({path:info.outputPath(`notification-tabs-${language}.png`)});
  }finally{await cleanupDisposableAccount(owner);}
 });

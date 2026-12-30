@@ -14,7 +14,8 @@ import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { guideFactors, guideQuestion } from "@/lib/price-guides/copy";
 import { dateLabel } from "@/lib/price-guides/format";
-import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuideId, priceGuidePath, RETIRED_GUIDES } from "@/lib/price-guides/guides";
+import { crDay, notExpired } from "@/lib/price-guides/official-minimum.mjs";
+import { PRICE_GUIDES, guideUpdated, money, priceGuideFromSlug, priceGuideId, priceGuidePath, officialInstead, RETIRED_GUIDES } from "@/lib/price-guides/guides";
 import { guideQuestions } from "@/lib/price-guides/questions";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
@@ -22,36 +23,36 @@ import { CategoryIcon } from "@/lib/visuals/section-icon";
 type Params = { params: Promise<{ locale: string; servicio: string }> };
 const COPY = {
   es: {
-    index: "Guías de precios", updated: "Actualizado el", jobs: "Más precios por trabajo",
-    referencesNote: "Cuando hay menos de cinco fuentes, o la mayoría es de una misma zona o publicación, mostramos cada precio publicado y no un precio típico.",
-    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", validFrom: "rige desde",
+    index: "Guías de precios", jobs: "Más precios por trabajo",
+    referencesNote: "Cuando hay pocos precios publicados, o la mayoría es de una misma zona, damos el precio estimado sin un precio típico.",
+    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", minimo: "Mínimo oficial", tarifa: "Tarifa oficial", validFrom: "rige desde", startsOn: "regirá desde", validTo: "hasta",
     factors: "Qué cambia el precio", how: "Cómo obtuvimos estos precios",
     howBody: [
-      "Leímos precios publicados en Costa Rica por negocios, medios y guías locales. Cada fuente cuenta una sola vez.",
-      "Con cinco fuentes o más mostramos tres cifras: la mitad de los precios está entre el bajo y el alto, y el típico es el del centro. Los montos están redondeados.",
-      "Ningún cantón, ninguna provincia fuera de la GAM y ninguna lista o nota pesa más de la mitad en el precio típico. Si alguno aporta más, contamos solo una parte de sus precios, repartida del más bajo al más alto. Si aun así no quedan cinco, no damos un precio típico.",
-      "Si una fuente publica un rango, usamos el punto medio. Si indica \"más IVA\", sumamos el 13 %. Muchos precios son \"desde\": el monto final puede ser mayor.",
-      "No usamos precios de otros países ni publicaciones de más de tres años. Si una página no indica su fecha, lo decimos junto al precio.",
+      "Usamos precios publicados en Costa Rica. No son precios de ContrataCR.",
+      "Con suficientes precios, la mitad de ellos está entre los dos montos del estimado y el precio típico es el del centro. Si no alcanzan, el estimado va del más bajo al más alto. Los montos están redondeados.",
+      "Ningún cantón, ninguna provincia fuera de la GAM y ningún editor de listas o notas pesa más de la mitad en el precio típico. Si alguno aporta más, contamos solo una parte de sus precios, repartida del más bajo al más alto. Si aun así no alcanzan, no damos un precio típico.",
+      "Si un precio se publica como rango, para el precio típico usamos el punto medio. Si indica \"más IVA\", sumamos el 13 %. Muchos precios son \"desde\": el monto final puede ser mayor.",
+      "No usamos precios de otros países ni publicaciones de más de tres años.",
       "Son una guía, no una cotización. Confirme el monto y lo que incluye antes de contratar.",
     ],
     professionals: "Ver profesionales de", request: "Publicar una solicitud", more: "Guías relacionadas", all: "Ver todas las guías", questions: "Preguntas frecuentes", pros: "Profesionales y negocios de",
-    description: "Precios publicados en Costa Rica, con la fuente y la fecha de cada uno.",
+    description: "Precios estimados a partir de precios publicados en Costa Rica.", officialDescription: "Mínimo oficial fijado por una institución, con el enlace a la fuente.",
   },
   en: {
-    index: "Price guides", updated: "Updated on", jobs: "More prices by job",
-    referencesNote: "With fewer than five sources, or when most are from one area or one publication, we show each published price instead of a typical one.",
-    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", validFrom: "in force since",
+    index: "Price guides", jobs: "More prices by job",
+    referencesNote: "When few prices are published, or most are from one area, we give the estimated price without a typical one.",
+    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", minimo: "Official minimum", tarifa: "Official fee", validFrom: "in force since", startsOn: "takes effect", validTo: "until",
     factors: "What changes the price", how: "How we got these prices",
     howBody: [
-      "We read prices published in Costa Rica by businesses, media and local guides. Each source counts once.",
-      "With five or more sources we show three figures: half of the prices fall between the low and the high, and the typical one is in the middle. Amounts are rounded.",
-      "No canton, no province outside the Greater Metropolitan Area and no list or article weighs more than half in the typical price. If one has more, we count only part of its prices, spread from the lowest to the highest. If that leaves fewer than five, we give no typical price.",
-      "When a source publishes a range, we use its midpoint. When it says \"plus VAT\", we add 13%. Many prices are \"from\": the final amount can be higher.",
-      "We use no prices from other countries and nothing published more than three years ago. If a page has no date, we say so next to the price.",
+      "We use prices published in Costa Rica. They are not prices of ContrataCR.",
+      "With enough prices, half of them fall between the two amounts of the estimate and the typical price is in the middle. Otherwise the estimate goes from the lowest to the highest. Amounts are rounded.",
+      "No canton, no province outside the Greater Metropolitan Area and no publisher of lists or articles weighs more than half in the typical price. If one has more, we count only part of its prices, spread from the lowest to the highest. If that is not enough, we give no typical price.",
+      "When a price is published as a range, the typical price uses its midpoint. When it says \"plus VAT\", we add 13%. Many prices are \"from\": the final amount can be higher.",
+      "We use no prices from other countries and nothing published more than three years ago.",
       "This is a guide, not a quote. Confirm the amount and what it includes before you hire.",
     ],
     professionals: "See professionals:", request: "Post a request", more: "Related guides", all: "See all the guides", questions: "Common questions", pros: "Professionals and businesses:",
-    description: "Prices published in Costa Rica, with the source and date of each one.",
+    description: "Estimated prices based on prices published in Costa Rica.", officialDescription: "Official minimum set by an institution, with the link to the source.",
   },
 } as const;
 const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es;
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const [{ locale, servicio }] = await Promise.all([params, ensureServerCategoryCatalog()]);
   const guide = priceGuideFromSlug(servicio);
   if (!guide) return {};
-  return metadatosDePantalla({ locale, ruta: priceGuidePath(guide.service), imagen: priceGuidePath(guide.service), titulo: `${guideQuestion(guide.service, locale)} | ContrataCR`, descripcion: `${getCategoryLabel(guide.service, locale)}. ${copyFor(locale).description}` });
+  return metadatosDePantalla({ locale, ruta: priceGuidePath(guide.service), imagen: priceGuidePath(guide.service), titulo: `${guideQuestion(guide.service, locale)} | ContrataCR`, descripcion: `${getCategoryLabel(guide.service, locale)}. ${copyFor(locale)[guide.jobs.every(officialInstead) ? "officialDescription" : "description"]}` });
 }
 
 export default async function PriceGuidePage({ params }: Params) {
@@ -77,7 +78,9 @@ export default async function PriceGuidePage({ params }: Params) {
   const c = copyFor(locale), en = locale === "en", name = getCategoryLabel(guide.service, locale), question = guideQuestion(guide.service, locale);
   // The jobs with a typical price come first in the data, so the first card is the best supported figure of the service.
   const [first, ...rest] = guide.jobs;
-  const hasReference = guide.jobs.some((j) => j.level === "reference");
+  const estimated = guide.jobs.filter((j) => !officialInstead(j));
+  const hasReference = estimated.some((j) => j.level === "reference");
+  const today = crDay(), officialList = notExpired(guide.official, today);
   const factors = guideFactors(guide.service, locale);
   const group = getCategoryGroupId(guide.service);
   const others = PRICE_GUIDES.filter((g) => g.service !== guide.service && getCategoryGroupId(g.service) === group);
@@ -93,7 +96,7 @@ export default async function PriceGuidePage({ params }: Params) {
     <DirectoryShell footer="full" section={{ title: c.index }}>
       <SectionHeaderTitle title={c.index} fallbackHref="/guias-de-precios" tambienEnLaWeb />
       <DatosEstructurados datos={guideBreadcrumbs(locale, [{ name: c.index, path: "/guias-de-precios" }, { name, path: priceGuidePath(guide.service) }])} />
-      <DatosEstructurados datos={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
+      <DatosEstructurados datos={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map(({ q, a, link }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: link ? `${a} ${link.name}: ${link.url}` : a } })) }} />
       <main id="contenido" data-price-guide-page={guide.service} className="mx-auto max-w-3xl space-y-9 px-4 pb-12 pt-5 text-[#162543] sm:pt-10">
         <header>
           <nav aria-label={en ? "Breadcrumbs" : "Migas de pan"} className="mb-3 hidden text-[14px] text-[#52627a] lg:block">
@@ -103,10 +106,9 @@ export default async function PriceGuidePage({ params }: Params) {
             <CategoryIcon id={guide.service} size="lg" className="mt-0.5" />
             <div className="min-w-0 flex-1">
               <h1 className="break-words text-[26px] font-extrabold leading-tight sm:text-4xl">{question}</h1>
-              <p className="mt-2 text-[14px] text-[#52627a]">{c.updated} {dateLabel(guideUpdated(guide), en)}</p>
             </div>
           </div>
-          <div className="mt-5"><PriceJobCard job={first} en={en} featured>{actions}</PriceJobCard></div>
+          <div className="mt-5"><PriceJobCard job={first} en={en} featured updated={guideUpdated(guide)}>{actions}</PriceJobCard></div>
           {hasReference && <p className="mt-3 text-[14px] leading-5 text-[#52627a]">{c.referencesNote}</p>}
         </header>
         {factors.length > 0 && (
@@ -121,14 +123,14 @@ export default async function PriceGuidePage({ params }: Params) {
             <div className="space-y-3">{rest.map((job) => <PriceJobCard key={job.id} job={job} en={en} />)}</div>
           </section>
         )}
-        {guide.official.length > 0 && (
+        {officialList.length > 0 && (
           <section aria-labelledby="guia-oficial" data-price-official>
             <h2 id="guia-oficial" className="text-xl font-extrabold">{c.official}</h2>
             <p className="mb-3 mt-1 text-[15px] leading-6 text-[#52627a]">{c.officialNote}</p>
             <ul className="space-y-3">
-              {guide.official.map((o) => (
-                <li key={o.es} className="text-[15px] leading-6">
-                  <span className="font-semibold">{o[en ? "en" : "es"]}:</span> <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}</span> {o[en ? "unitEn" : "unitEs"]}. <a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>{o.validFrom ? `, ${c.validFrom} ${dateLabel(o.validFrom, en)}` : ""}.
+              {officialList.map((o) => (
+                <li key={`${o.es} ${o.validFrom ?? ""}`} className="text-[15px] leading-6">
+                  <span className="font-semibold">{o[en ? "en" : "es"]}.</span> {c[o.kind]}: <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}{o.high ? ` ${en ? "to" : "a"} ${money(o.high, "CRC", en)}` : ""}</span> {o[en ? "unitEn" : "unitEs"]}. {o.noteEs ? `${o[en ? "noteEn" : "noteEs"]} ` : ""}<a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>{o.validFrom ? `, ${o.validFrom > today ? c.startsOn : c.validFrom} ${dateLabel(o.validFrom, en)}` : ""}{o.validTo ? ` ${c.validTo} ${dateLabel(o.validTo, en)}` : ""}.
                 </li>
               ))}
             </ul>
@@ -138,18 +140,18 @@ export default async function PriceGuidePage({ params }: Params) {
         <section aria-labelledby="guia-preguntas" data-price-questions>
           <h2 id="guia-preguntas" className="mb-1 text-xl font-extrabold">{c.questions}</h2>
           <div className="divide-y divide-[#e5e9ee]">
-            {questions.map(({ q, a }) => (
+            {questions.map(({ q, a, link }) => (
               <details key={q} className="group">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[16px] font-semibold leading-6 [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words">{q}</span><ChevronDown className="h-5 w-5 shrink-0 text-[#52627a] group-open:rotate-180" aria-hidden /></summary>
-                <p className="pb-4 text-[16px] leading-7 text-[#334155]">{a}</p>
+                <p className="pb-4 text-[16px] leading-7 text-[#334155]">{a}{link && <> <a href={link.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{link.name}</a></>}</p>
               </details>
             ))}
           </div>
         </section>
-        <section aria-labelledby="guia-metodo" data-price-method>
+        {estimated.length > 0 && <section aria-labelledby="guia-metodo" data-price-method>
           <h2 id="guia-metodo" className="mb-2 text-xl font-extrabold">{c.how}</h2>
           <div className="space-y-3 text-[16px] leading-7 text-[#334155]">{c.howBody.map((p) => <p key={p}>{p}</p>)}</div>
-        </section>
+        </section>}
         {actions}
           <section aria-label={c.more} data-price-guides-related>
             {others.length > 0 && <h2 className="mb-2 text-xl font-extrabold">{c.more}</h2>}

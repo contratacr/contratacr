@@ -1,8 +1,12 @@
 'use client';
+import {crDayLabel} from '@/lib/pro/cr-stamp';
+import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {PersonWorkdaysPanel} from './person-workdays';
 import {crHolidaySuggestions,defaultWorkCalendar,mergeExceptions,workCalendarResultSchema,workCalendarSchema,type WorkCalendar,type WorkCalendarException} from '@/lib/pro/work-calendar';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
@@ -43,8 +47,7 @@ export function WorkCalendarPanel({accountId,canEdit,onLoaded}:{accountId:string
   finally{setBusy(false);}
  }
  const cal=draft??defaultWorkCalendar();
- return <details data-work-calendar className="rounded-2xl border border-[#d7e1ea] bg-white p-3">
-  <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[#162543]">{t('Calendario laboral','Work calendar')}<span className="ml-2 font-normal text-[#68778d]">{draft?`${cal.workDays.length} ${t('días por semana','days a week')} · ${cal.exceptions.length} ${t('excepciones','exceptions')}`:''}</span></summary>
+ return <FilaPlegable montada titulo={<>{t('Calendario laboral','Work calendar')}<span className="ml-2 font-normal text-[#68778d]">{draft?`${cal.workDays.length} ${t('días por semana','days a week')} · ${cal.exceptions.length} ${t('excepciones','exceptions')}`:''}</span></>} atributos={{'data-work-calendar':''}}>
   {!draft?(error?<p className="py-2 text-sm text-[#68778d]">{error}</p>:<PanelListSkeleton compacto rows={3} className="py-2" />):<div className="space-y-4 pt-2">
    <p className="text-sm text-[#52627a]">{t('El cronograma sombrea los días no laborables y cuenta los días hábiles de cada tarea. No mueve ninguna fecha por sí solo.','The schedule shades non-working days and counts the working days of each task. It never moves a date by itself.')}</p>
    <fieldset disabled={!canEdit||busy} className="min-w-0"><legend className="text-sm font-semibold">{t('Días laborables','Working days')}</legend>
@@ -53,13 +56,13 @@ export function WorkCalendarPanel({accountId,canEdit,onLoaded}:{accountId:string
    </fieldset>
    <div className="min-w-0"><h4 className="text-sm font-semibold">{t('Feriados y excepciones','Holidays and exceptions')}</h4>
     {cal.exceptions.length?<ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">{cal.exceptions.map((e:WorkCalendarException)=><li key={e.day} data-work-exception={e.day} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[#f7f9fc] px-3 py-1.5 text-sm">
-     <span className="min-w-0 break-words"><span className="font-semibold">{e.day}</span> · {e.label} <span className="text-[#68778d]">({e.kind==='holiday'?t('no laborable','non-working'):t('día laborable extra','extra working day')})</span></span>
+     <span className="min-w-0 break-words"><span className="font-semibold">{crDayLabel(e.day,en)}</span> · {e.label} <span className="text-[#68778d]">({e.kind==='holiday'?t('no laborable','non-working'):t('día laborable extra','extra working day')})</span></span>
      {canEdit&&<button type="button" aria-label={t('Quitar ','Remove ')+e.day} disabled={busy} onClick={()=>remove(e.day)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#68778d] hover:text-[#9b1c1c]"><X aria-hidden="true" className="h-4 w-4"/></button>}</li>)}</ul>
     :<p className="mt-1 text-sm text-[#68778d]">{t('Todavía no hay excepciones.','No exceptions yet.')}</p>}
    </div>
-   {canEdit&&<form onSubmit={addException} className="grid min-w-0 gap-2 sm:grid-cols-[10rem_11rem_minmax(0,1fr)_auto] sm:items-end">
-    <label className="block text-sm font-semibold">{t('Fecha','Date')}<input type="date" required min="1900-01-01" max="2100-12-31" value={form.day} onChange={e=>setForm({...form,day:e.target.value})} className={input}/></label>
-    <label className="block text-sm font-semibold">{t('Tipo','Type')}<select value={form.kind} onChange={e=>setForm({...form,kind:e.target.value as 'holiday'|'workday'})} className={input}><option value="holiday">{t('Feriado (no laborable)','Holiday (non-working)')}</option><option value="workday">{t('Día laborable extra','Extra working day')}</option></select></label>
+   {canEdit&&<form onSubmit={addException} className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_17rem_minmax(0,1fr)_auto] sm:items-end">
+    <label className="block text-sm font-semibold">{t('Fecha','Date')}<CampoFecha required min="1900-01-01" max="2100-12-31" value={form.day} onChange={e=>setForm({...form,day:e.target.value})}/></label>
+    <label className="block text-sm font-semibold">{t('Tipo','Type')}<Desplegable className="mt-1" value={form.kind} onChange={e=>setForm({...form,kind:e.target.value as 'holiday'|'workday'})}><option value="holiday">{t('Feriado (no laborable)','Holiday (non-working)')}</option><option value="workday">{t('Día laborable extra','Extra working day')}</option></Desplegable></label>
     <label className="block text-sm font-semibold">{t('Nombre','Name')}<input required maxLength={80} value={form.label} onChange={e=>setForm({...form,label:e.target.value})} className={input}/></label>
     <Button type="submit" variant="secondary" className="min-h-11" disabled={busy}>{t('Agregar','Add')}</Button></form>}
    {canEdit&&<div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" data-work-calendar-suggest className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" disabled={busy} onClick={suggest}>{t('Agregar feriados sugeridos de Costa Rica','Add suggested Costa Rica holidays')}</Button>
@@ -69,5 +72,5 @@ export function WorkCalendarPanel({accountId,canEdit,onLoaded}:{accountId:string
    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="text-sm text-[#0b6b3a]">{notice}</p>}
    <PersonWorkdaysPanel accountId={accountId} canEdit={canEdit}/>
   </div>}
- </details>;
+ </FilaPlegable>;
 }

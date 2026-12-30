@@ -1,9 +1,9 @@
 import { firstName, resolveTemplates, resolveTrackingStatuses, templatesToStore, trackingOpen, trackingReady, trackingToken, TRACKING_TOKEN_PATTERN } from "../field-flow";
 import { commands, type Args, type Context } from "./command";
-import { agreedOf } from "./costs";
 import { refuse } from "./errors";
 import { day, isObject, isPlain, only, size } from "./input";
 import { jobOf } from "./jobs";
+import { owedOf } from "./ledger";
 import { within } from "./opportunity";
 import { iso } from "./store";
 import { jobFor } from "./work";
@@ -17,7 +17,7 @@ const SHOWN = 50, MOST_OPEN = 200;
 const trackingOf = (ctx: Context, job: string) => ctx.store.one<Tracking>("select * from tracking where job_id = ?", job);
 /** What happened since this link was made; what a link from before said is not of this one. */
 const eventsOf = (ctx: Context, t: Tracking) => ctx.store.all<Event>("select * from tracking_events where job_id = ? and at >= ? order by n desc limit ?", t.job_id, t.created_at, SHOWN);
-const balanceOf = (ctx: Context, job: string) => Math.max(agreedOf(ctx, job).balance ?? 0, 0);
+const balanceOf = (ctx: Context, job: string) => owedOf(ctx, job) ?? 0;
 
 const preferencesOf = (ctx: Context) => {
   const p = ctx.store.one<{ simple_mode: number; templates: string; statuses: string | null }>("select simple_mode, templates, statuses from preferences");
@@ -36,6 +36,15 @@ const description = (v: unknown): string => (isPlain(v, 1000) ? v : refuse("2202
 /** The link that is open, to change something of it. */
 function going(ctx: Context, args: Args): Tracking { const t = trackingOf(ctx, jobFor(ctx, args.workId, "P0002").id); return t && t.revoked_at === null ? t : refuse("P0002", "Tracking is off"); }
 const say = (ctx: Context, job: string, status: string, note: string) => ctx.store.insert("tracking_events", { job_id: job, status, note, at: ctx.now });
+/** A new link for the job, with the first word of the business; the one it had does not open any more. */
+function begin(ctx: Context, job: string, text: string, promised: string | null, showBalance: boolean): string {
+  const { store, now } = ctx, before = trackingOf(ctx, job), [status] = statusesOf(ctx), row = { token: newToken(ctx.owner), status, description: text, promised, show_balance: showBalance ? 1 : 0, revoked_at: null, created_at: now, updated_at: now };
+  if (before) {
+    store.insert("old_links", { token: before.token, job_id: job });
+    store.run(`update tracking set ${Object.keys(row).map((k) => `${k} = ?`).join(", ")} where job_id = ?`, ...Object.values(row), job);
+  } else store.insert("tracking", { job_id: job, ...row });
+  return status;
+}
 
 const READ = ["GET", "/api/pro/work-tracking"] as const, WRITE = ["POST", "/api/pro/work-tracking"] as const;
 export const tracking = commands({
@@ -56,15 +65,9 @@ export const tracking = commands({
   } },
   "tracking.enable": { write: true, route: WRITE, run(ctx, args) {
     within(args, ["workId", "description", "promisedOn", "showBalance"]);
-    const text = description(args.description ?? ""), promised = day(args.promisedOn ?? null), { showBalance = false } = args, { store, now } = ctx; if (typeof showBalance !== "boolean") refuse("22023", "Invalid tracking");
-    const job = jobFor(ctx, args.workId, "P0002").id, before = trackingOf(ctx, job), [status] = statusesOf(ctx);
-    if (before && before.revoked_at === null) return { ok: true };
-    const row = { token: newToken(ctx.owner), status, description: text, promised, show_balance: showBalance ? 1 : 0, revoked_at: null, created_at: now, updated_at: now };
-    if (before) {
-      store.insert("old_links", { token: before.token, job_id: job });
-      store.run(`update tracking set ${Object.keys(row).map((k) => `${k} = ?`).join(", ")} where job_id = ?`, ...Object.values(row), job);
-    } else store.insert("tracking", { job_id: job, ...row });
-    say(ctx, job, status, "");
+    const text = description(args.description ?? ""), promised = day(args.promisedOn ?? null), { showBalance = false } = args; if (typeof showBalance !== "boolean") refuse("22023", "Invalid tracking");
+    const job = jobFor(ctx, args.workId, "P0002").id;
+    if (trackingOf(ctx, job)?.revoked_at !== null) say(ctx, job, begin(ctx, job, text, promised, showBalance as boolean), "");
     return { ok: true };
   } },
   "tracking.settings": { write: true, route: WRITE, run(ctx, args) {
@@ -79,6 +82,18 @@ export const tracking = commands({
     const { job_id: job } = going(ctx, args); if (!statusesOf(ctx).includes(status.trim())) refuse("22023", "Choose one of the list");
     ctx.store.run("update tracking set status = ?, updated_at = ? where job_id = ?", status.trim(), ctx.now, job); say(ctx, job, status.trim(), note.trim());
     return { ok: true };
+  } },
+  /** The same, making the link if there was none, all of it or nothing: what the assistant does. Asked twice for the same, it is written once. */
+  "tracking.advance": { write: true, route: WRITE, run(ctx, args) {
+    only(args, ["note", "status", "workId"], "Invalid tracking"); const { status, note } = args, { store, now } = ctx, statuses = statusesOf(ctx);
+    if (!isPlain(note, 500) || typeof status !== "string" || !statuses.includes(status)) return refuse("22023", "Choose one of the list");
+    const job = jobFor(ctx, args.workId, "P0002"); if (job.cancelled) refuse("P0002", "Job unavailable");
+    const t = trackingOf(ctx, job.id);
+    if (t && t.revoked_at === null) {
+      const last = eventsOf(ctx, t)[0]; if (t.status === status && last?.status === status && last.note === note) return { token: t.token };
+    } else { begin(ctx, job.id, "", null, false); if (status !== statuses[0]) say(ctx, job.id, statuses[0], ""); }
+    store.run("update tracking set status = ?, updated_at = ? where job_id = ?", status, now, job.id); say(ctx, job.id, status, note);
+    return { token: trackingOf(ctx, job.id)!.token };
   } },
   "tracking.revoke": { write: true, route: WRITE, run(ctx, args) {
     only(args, ["workId"], "Invalid tracking");

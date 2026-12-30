@@ -10,7 +10,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {TakeoffDetail,TakeoffMeasurement,TakeoffPage,TakeoffPlan,TakeoffSendResult} from '../../src/lib/pro/takeoffs';
 
 // Row 66: mediciones sobre planos (plans, per-page scale, area/length/count, send to estimate).
-const origin='http://127.0.0.1:3185',api='/api/pro/takeoffs';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/takeoffs';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const uuid=()=>crypto.randomUUID();
@@ -166,9 +166,9 @@ for(const language of ['es','en'] as const)test(`Plan measurements: plans, scale
   let failFirst=true;
   await page.route('**/api/pro/takeoffs?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'takeoffs'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const planningGroup=nav.locator('[data-job-workspace-group]').nth(1);await expect(planningGroup).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
-  await expect(planningGroup.getByRole('button',{name:en?'Measurements':'Mediciones',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(planningGroup.getByRole('button',{name:en?'Measurements':'Mediciones',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-takeoffs-load-error]');await expect(loadError).toBeVisible({timeout:60000});await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const view=page.locator('[data-takeoffs]');await expect(view.locator('[data-takeoffs-empty]')).toBeVisible();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`takeoffs-empty-${suffix}.png`),fullPage:true});
@@ -188,12 +188,12 @@ for(const language of ['es','en'] as const)test(`Plan measurements: plans, scale
   await view.getByRole('button',{name:en?'Save title':'Guardar título'}).click();await expect(planRow).toContainText(en?'Ground floor':'Planta baja');
   // Scale: draw the reference line and type 12 m.
   await at(0.1,0.5);await at(0.6,0.5);const scaleForm=viewer.locator('[data-takeoff-form="calibration"]');await expect(scaleForm).toBeVisible();
-  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeDisabled();// unsaved scale blocks the job menu
+  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true})).toBeDisabled();// unsaved scale blocks the job menu
   await scaleForm.locator('[data-takeoff-field="calibrationLength"]').fill('0');await scaleForm.getByRole('button',{name:en?'Save scale':'Guardar escala'}).click();
   await expect(view.locator('[data-takeoff-error]')).toContainText(en?'greater than zero':'mayor que cero');
   await scaleForm.locator('[data-takeoff-field="calibrationLength"]').fill('12');await scaleForm.getByRole('button',{name:en?'Save scale':'Guardar escala'}).click();
   await expect(viewer.locator('[data-takeoff-scale-status]')).toHaveAttribute('data-takeoff-scale-status','set');await expect(viewer.locator('[data-takeoff-scale-status]')).toContainText('12 m');
-  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeEnabled();
+  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true})).toBeEnabled();
   // Area with undo of the last point.
   const area=viewer.getByRole('button',{name:en?'Area':'Área',exact:true});await area.click();await expect(area).toHaveAttribute('aria-pressed','true');
   await at(0.1,0.1);await at(0.35,0.1);await at(0.5,0.9);await expect(viewer.locator('[data-takeoff-drawing]')).toContainText(en?'3 points':'3 puntos');
@@ -248,7 +248,7 @@ for(const language of ['es','en'] as const)test(`Plan measurements: plans, scale
   const sendPanel=reloaded.locator('[data-takeoff-send]');await expect(sendPanel.locator('[data-takeoff-send-button]')).toHaveText(en?'Send 4 measurements':'Enviar 4 mediciones');
   await sendPanel.locator('[data-takeoff-send-button]').click();
   await expect(page.locator('[data-takeoff-notice]')).toContainText(en?'4 lines sent to "Ampliación de cocina".':'Se enviaron 4 partidas a "Ampliación de cocina".');
-  await expect(sendPanel.locator('[data-takeoff-target]')).not.toHaveValue('new');
+  await expect(sendPanel.locator('[data-takeoff-target]')).not.toHaveAttribute('data-valor','new');
   await page.locator('[data-takeoff-panel]').scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`takeoffs-sent-${suffix}.png`),fullPage:true});
   const uiEstimates=(await db.from('pro_private_estimates').select('id').eq('owner_id',owner.id).neq('id',sentResult.estimateId).throwOnError()).data!;expect(uiEstimates).toHaveLength(1);
   const uiLines=await lines(uiEstimates[0].id);expect(uiLines.map(line=>[line.description,line.unit])).toEqual([[en?'Kitchen floor':'Piso cocina','m²'],[en?'Kitchen walls':'Paredes cocina','m²'],[en?'Outlets':'Tomacorrientes',en?'ea':'unid.'],[en?'Baseboard':'Zócalo','m']]);

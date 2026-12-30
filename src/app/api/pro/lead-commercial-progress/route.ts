@@ -8,6 +8,7 @@ import {leadCommercialPageSchema,leadCommercialDetailSchema} from '@/lib/pro/lea
 import {requestPipelineStageIdSchema} from '@/lib/pro/request-pipeline';
 import {taskDueDate} from '@/lib/pro/work-tasks';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {businessDb} from '@/lib/pro/core/door';
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'};
 const fail=(status:number,error:string)=>Response.json({error},{status,headers});
 const dbError=(error:{code?:string})=>fail(['40001','54000','23505'].includes(error.code||'')?409:error.code==='42501'?403:error.code==='P0002'?404:['22023','22007','22008','22021','23514','22P02'].includes(error.code||'')?400:503,error.code==='40001'?'Las solicitudes cambiaron. Actualice antes de continuar.':'No se pudo completar el cambio.');
@@ -17,7 +18,7 @@ async function actor(req:Request){
  const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'No se pudo comprobar el acceso.')};
  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};
- return{user,db};
+ return{user,db:await businessDb(db,user.id)};
 }
 const id=z.string().uuid(),kind=z.enum(['manual','request']),token=z.string().regex(/^[a-f0-9]{32}$/),cursor=z.string().regex(/^(manual|request):[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/),channel=leadOriginChannelIdSchema;
 const filters={status:z.enum(['active','archived']).optional(),stageId:requestPipelineStageIdSchema.optional(),q:z.string().max(100).optional()};

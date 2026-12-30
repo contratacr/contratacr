@@ -7,7 +7,7 @@ import {ownerFixture,local,origin,login,headersFor,type Owner} from './pro-round
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {estimateInput,json as estimateJson,post as estimatePost} from './pro-private-estimate-publications-fixture';
 import {newCompanyInviteCode} from '../../src/lib/pro/team-roles';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,proIrAParte} from './helpers';
 import type {WorkActivityPage} from '../../src/lib/pro/work-activity';
 
 // Per-job «Actividad» history (owner of /api/pro/work-activity in scripts/ci/verify-app-surface-ownership.mjs).
@@ -44,7 +44,7 @@ async function seed(page:Page,f:Owner,label:string){
 }
 const newest=['task_completed','task_created','file_added','change_propose','quote_publish'];
 
-for(const language of ['es','en'] as const)test(`Job activity: real events newest first, pages, roles and screenshots [${language}]`,async({page,browser},info)=>{
+for(const language of ['es','en'] as const)test(`Project activity: real events newest first, pages, roles and screenshots [${language}]`,async({page,browser},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',label='act'+language+crypto.randomUUID().slice(0,5);
  const desktop=!info.project.name.includes('mobile');if(desktop)await page.setViewportSize({width:1440,height:900});
  const f=await ownerFixture(page.context(),label);const contexts:BrowserContext[]=[];const accounts:DisposableAccount[]=[];
@@ -89,16 +89,16 @@ for(const language of ['es','en'] as const)test(`Job activity: real events newes
   await expect(items.nth(0)).toContainText('Instalar fregadero '+label);await expect(items.nth(3)).toContainText('Isla adicional '+label);
   const date=new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'America/Costa_Rica'}).format(new Date(one.items[0].at));
   await expect(items.nth(0).locator('time')).toContainText(date);await expect(items.nth(0)).toContainText(en?'(Company)':'(Negocio)');
-  await expect(page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Activity':'Actividad',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Activity':'Actividad',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   mkdirSync(shots,{recursive:true});const width=page.viewportSize()!.width;
   await expectNoHorizontalOverflow(page);await section.scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/activity-${language}-${width}.png`});
   const more=section.getByRole('button',{name:en?'Load more':'Cargar más',exact:true});await more.click();
   await expect(items).toHaveCount(22);await expect(more).toHaveCount(0);
   // Related-section link opens the files section.
   await items.nth(2).locator('[data-work-activity-link="files"]').click();
-  await expect(page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Files':'Archivos',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Files':'Archivos',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   // Summary card: last 5 and a way to the full history.
-  await page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Overview':'Resumen',exact:true}).click();
+  await proIrAParte(page,en?'Overview':'Resumen');
   const card=page.locator('[data-work-activity-summary]');await expect(card).toBeVisible({timeout:60000});
   await expect(card.getByRole('heading',{name:en?'Recent activity':'Actividad reciente'})).toBeVisible();await expect(card.locator('[data-work-activity-item]')).toHaveCount(5);
   await card.getByRole('button',{name:en?'View all activity':'Ver toda la actividad',exact:true}).click();await expect(section).toBeVisible();

@@ -5,12 +5,12 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,esperarTextoElegido} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,esperarTextoElegido,abrirPlegable,proIrAParte} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {PurchaseOrder,PurchaseOrderBudget,PurchaseOrderDetail,PurchaseOrderList} from '../../src/lib/pro/purchase-orders';
 
 // Families 51/52/54: purchase orders per project, receipts, manual payments and budget commitments.
-const origin='http://127.0.0.1:3185',api='/api/pro/purchase-orders';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/purchase-orders';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
@@ -202,9 +202,9 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   let failFirst=true;
   await page.route('**/api/pro/purchase-orders?**',async route=>{if(failFirst&&route.request().method()==='GET'&&!route.request().url().includes('view=')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'orders'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const finance=nav.locator(`[data-job-workspace-group="${en?'Finance':'Finanzas'}"]`);
-  await expect(finance.getByRole('button',{name:en?'Purchase orders':'Órdenes de compra',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(finance.getByRole('button',{name:en?'Purchase orders':'Órdenes de compra',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-purchase-orders-load-error]');await expect(loadError).toBeVisible({timeout:60000});
   await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const view=page.locator('[data-purchase-orders]');await expect(view.locator('[data-purchase-orders-empty]')).toBeVisible();
@@ -212,7 +212,7 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`po-empty-${language}.png`),fullPage:true});
   await view.getByRole('button',{name:en?'New purchase order':'Nueva orden de compra'}).click();
   const form=view.locator('[data-purchase-order-form="create"]');await expect(form).toBeVisible();
-  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true});await expect(overview).toBeEnabled();
+  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true});await expect(overview).toBeEnabled();
   await form.locator('[data-po-field="title"]').fill(en?'Bathroom tiles':'Porcelanato del baño');await expect(overview).toBeDisabled();
   await elegir(form.locator('[data-po-field="supplier"]'),{label:'Ferretería Central'});await expect(form.locator('[data-po-field="supplierName"]')).toHaveCount(0);
   const l0=form.locator('[data-po-line="0"]');
@@ -281,7 +281,6 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   const row=view.locator('[data-purchase-order="OC-0028"]');await expect(row).toBeVisible();await expect(row.locator('[data-po-status]')).toHaveAttribute('data-po-status','partial');
   await expect(view.locator('[data-po-total="total"]')).toContainText(money(14606250));await expect(view.locator('[data-po-total="paid"]')).toContainText(money(5000000));await expect(view.locator('[data-po-total="balance"]')).toContainText(money(9606250));
   // Round 2: on phones the filters are folded behind «Filtros».
-  if(await view.locator('[data-po-filters-toggle]').isVisible()){await expect(view.locator('[data-po-filter="status"]')).toBeHidden();await view.locator('[data-po-filters-toggle]').click();}
   await elegir(view.locator('[data-po-filter="status"]'),'received');await expect(view.locator('[data-purchase-orders-empty]')).toContainText(en?'No purchase orders match these filters.':'Ninguna orden de compra coincide con estos filtros.');
   await view.getByRole('button',{name:en?'Clear filters':'Quitar filtros'}).click();await expect(row).toBeVisible();
   await elegir(view.locator('[data-po-filter="supplier"]'),'Ferretería Central');await expect(row).toBeVisible();
@@ -291,7 +290,7 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   const reloaded=page.locator('[data-purchase-orders]');await expect(reloaded.locator('[data-purchase-order="OC-0028"]')).toBeVisible({timeout:60000});
   await reloaded.locator('[data-purchase-order="OC-0028"]').getByRole('button',{name:en?'Open':'Abrir',exact:true}).click();
   const again=reloaded.locator('[data-purchase-order-detail="OC-0028"]');await expect(again.locator('[data-po-total="detail-paid"]')).toContainText(money(5000000));
-  await again.locator('[data-po-history] summary').click();
+  await abrirPlegable(again.locator('[data-po-history]'));
   await expect(again.locator('[data-po-history-entry]')).toHaveCount(5);
   expect(await again.locator('[data-po-history-entry]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-po-history-entry')))).toEqual(['pay','receive','issue','update','create']);
   await again.getByRole('button',{name:en?'Back to the list':'Volver a la lista'}).click();
@@ -310,14 +309,13 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   await expect(firstView.locator(`[data-purchase-order="${cancelled!.code}"] [data-po-status]`)).toHaveAttribute('data-po-status','cancelled');
   await firstView.locator('[data-purchase-order-pages]').scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`po-page2-${language}${mobile?'-mobile':''}.png`)});
   await firstView.getByRole('button',{name:en?'Previous':'Anterior',exact:true}).click();await expect(firstView.locator('[data-purchase-order]')).toHaveCount(20);
-  if(!await firstView.locator('[data-po-filter="overdue"]').isVisible())await firstView.locator('[data-po-filters-toggle]').click();
   await firstView.locator('[data-po-filter="overdue"]').check();await expect(firstView.locator('[data-purchase-order]')).toHaveCount(1);await expect(firstView.locator('[data-purchase-order="OC-0006"]')).toBeVisible();
   await expect(firstView.locator('[data-po-total="overdue"]')).toContainText('1');
   await firstView.locator('[data-purchase-orders-tab="budget"]').click();
   const budgetRow=firstView.locator('[data-po-budget-row="01.10"]');await expect(budgetRow.locator('[data-po-budget-committed]')).toContainText(money(3000000));
   await expect(budgetRow.locator('[data-po-budget-actual]')).toContainText(money(4000000));await expect(budgetRow.locator('[data-po-budget-variance]')).toContainText(money(1000000));
   await firstView.locator('[data-po-budget]').scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`po-budget-codes-${language}${mobile?'-mobile':''}.png`)});
-  await nav.getByRole('button',{name:en?'Costs & payments':'Costos y pagos',exact:true}).click();
+  await proIrAParte(page,en?'Costs & payments':'Costos y pagos');
   await page.locator('[data-work-budget-trigger]').click({timeout:60000});
   const budgetDialog=page.getByRole('dialog',{name:en?'Cost budget (CRC)':'Presupuesto de costos (CRC)',exact:true});
   const embedded=budgetDialog.locator('[data-po-budget-row="01.10"] [data-po-budget-committed]');await expect(embedded).toContainText(en?'₡30,000':'₡30.000',{timeout:60000});

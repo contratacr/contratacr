@@ -19,7 +19,7 @@ export async function stabilizeLocalProRuntime(context:BrowserContext,baseURL:st
  expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  if(installed.has(context))return;
  const compilationHashes=new Map<string,string>(); // Same HTML ID survives WS reconnects.
- await context.routeWebSocket(url=>url.hostname==='127.0.0.1'&&url.port==='3185'&&url.pathname==='/_next/hmr',socket=>{
+ await context.routeWebSocket(url=>url.hostname==='127.0.0.1'&&url.port===new URL(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185').port&&url.pathname==='/_next/hmr',socket=>{
   const htmlRequestId=new URL(socket.url()).searchParams.get('id');
   const server=socket.connectToServer(); // Outgoing messages retain default forwarding.
   server.onMessage(message=>{

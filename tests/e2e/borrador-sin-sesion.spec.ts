@@ -87,26 +87,30 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     await gotoOK(page, "/publicar-solicitud?categoria=electricidad");
     await waitForInteractivePage(page);
     await page.locator("#publish-project-title").waitFor();
-    // Por pasos (dic-2026): servicio, sus preguntas, ¿Dónde?, detalles y revisión. Se elige la ÚLTIMA opción de cada
-    // pregunta para que nada de lo que vuelve pueda ser un valor por omisión.
+    // Cuatro pasos: el pedido (frase, servicio y cantón), las preguntas, lo opcional y la revisión. Se elige la ÚLTIMA
+    // opción de cada pregunta para que nada de lo que vuelve pueda ser un valor por omisión.
     const formulario = page.locator("[data-publicar-paso]"), siguiente = page.locator("[data-publicar-siguiente]"), resumen = page.locator("[data-guided-summary]");
-    for (let n = 1; n < 15 && !(await resumen.count()); n++) {
-      await expect(formulario).toHaveAttribute("data-publicar-paso", String(n));
-      if (await page.locator("[data-guided-question]").count()) await formulario.locator("[data-guided-question]").locator("[role=radio], [role=checkbox], input[type=radio], input[type=checkbox]").last().click();
-      else if (await page.locator("#publicar-algo-mas").count()) await escribirFirme(page.locator("#publicar-algo-mas"), `${marca}: instalar tres tomacorrientes en la cocina.`);
-      else if (n > 1) {
-        await formulario.getByRole("button", { name: "Provincia", exact: true }).click();
-        await page.getByRole("option", { name: "Heredia", exact: true }).click();
-        await formulario.getByRole("button", { name: "Cantón", exact: true }).click();
-        await page.getByRole("option", { name: "Barva", exact: true }).click();
-      }
-      await siguiente.click();
-    }
+    await expect(formulario).toHaveAttribute("data-publicar-paso", "1");
+    await escribirFirme(page.locator("#publicar-frase"), `${marca}: instalar tres tomacorrientes en la cocina.`);
+    await formulario.getByRole("button", { name: "Provincia", exact: true }).click();
+    await page.getByRole("option", { name: "Heredia", exact: true }).click();
+    await formulario.getByRole("button", { name: "Cantón", exact: true }).click();
+    await page.getByRole("option", { name: "Barva", exact: true }).click();
+    await siguiente.click();
+    await expect(formulario).toHaveAttribute("data-publicar-paso", "2");
+    const preguntas = formulario.locator("[data-guided-question]");
+    for (let i = 0; i < await preguntas.count(); i++) await preguntas.nth(i).locator("[data-guided-option]").last().click();
+    await siguiente.click();
+    await expect(formulario).toHaveAttribute("data-publicar-paso", "3");
+    await page.locator("[data-pedido-referencia]").fill("cerca del parque");
+    await siguiente.click();
+    await expect(resumen).toBeVisible();
     await page.locator('input[type="tel"]').first().fill(TELEFONO_ESCRITO);
     respondido = await filasDelResumen(page);
     expect(respondido.servicio).toContain("Electricidad");
     expect(respondido.donde).toContain("Barva, Heredia");
     expect(respondido.detalles).toContain(marca);
+    expect(respondido.opcionales).toContain("cerca del parque");
     expect(Object.keys(respondido).length, "con las preguntas del servicio").toBeGreaterThan(3);
     await page.getByRole("button", { name: /^Publicar solicitud$/ }).last().click();
   } else if (tipo === "empleo") {
@@ -233,8 +237,8 @@ async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRev
   // Un empleo de cliente no sale publicado: queda en revisión hasta que un administrador lo apruebe.
   if (opciones.enRevision) expect((await r.json().catch(() => ({}))).enRevision, `${tipo}: debe quedar en revisión`).toBe(true);
   // El borrador se borra al publicar: no vuelve a aparecer.
-  const quedo = await page.evaluate((t) => window.localStorage.getItem(`ccr:borrador:${t}`), tipo);
-  expect(quedo).toBeNull();
+  // Polled: the form deletes it after reading the answer, which can be a moment after the answer arrives.
+  await expect.poll(() => page.evaluate((t) => window.localStorage.getItem(`ccr:borrador:${t}`), tipo)).toBeNull();
   if (tipo === "promocion") {
     const { data } = await regressionAdminClient().from("professional_offers").select("title, price_now, image_urls, status").ilike("title", `${marca}%`).single().throwOnError();
     expect(data).toMatchObject({ price_now: 45000, image_urls: [foto], status: "published" });
@@ -249,7 +253,9 @@ async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRev
     const fila = data as { category_id: string; description: string; guided_answers: Record<string, string>; contact_mode: string; provincia_id: string; canton_id: string };
     expect(fila.category_id).toBe("electricidad");
     expect(fila.contact_mode).toBe("proposals");
-    expect(Object.keys(fila.guided_answers).sort()).toEqual(Object.keys(respondido).filter((id) => !["servicio", "donde", "detalles"].includes(id)).sort());
+    expect(Object.keys(fila.guided_answers).sort()).toEqual(Object.keys(respondido).filter((id) => !["servicio", "donde", "detalles", "opcionales"].includes(id)).sort());
+    // «Opcionales» is a row of the review, not an answer: what was written there goes in the request itself.
+    expect(fila.description).toContain("cerca del parque");
     const antes = (JSON.parse(guardado!) as { datos: { respuestas: Record<string, string>; form: { provinciaId: string; cantonId: string } } }).datos;
     expect(fila.guided_answers).toEqual(antes.respuestas);
     expect([fila.provincia_id, fila.canton_id]).toEqual([antes.form.provinciaId, antes.form.cantonId]);
@@ -355,8 +361,8 @@ async function ocultarDelBuscador() {
 /** Pasos 2 y 3 del registro de profesional: servicio, lugar, WhatsApp y publicar. */
 async function completarPerfilProfesional(page: Page) {
   const main = page.locator("main");
-  await main.getByRole("button", { name: "Busque su categoría" }).click();
-  await page.getByPlaceholder("Buscar categoría…").fill("Desarrollo web");
+  await main.getByRole("button", { name: "Busque su servicio" }).click();
+  await page.getByPlaceholder("Buscar servicio…").fill("Desarrollo web");
   await page.getByRole("button", { name: /^Desarrollo web/ }).or(page.getByRole("option", { name: /^Desarrollo web/ })).first().click();
   // «Ubicación del servicio»: la misma pieza del panel (AttentionModalities).
   const ubicacion = main.locator('[data-field="location"]');
@@ -489,7 +495,7 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   await escribirCodigo(page, alta.codigo!);
 
   // 3. Paso 2: la tarifa va junto al servicio, con su texto corto.
-  await main.getByRole("button", { name: "Busque su categoría" }).waitFor({ timeout: 30_000 });
+  await main.getByRole("button", { name: "Busque su servicio" }).waitFor({ timeout: 30_000 });
   await expect(main.getByText("¿Desde cuánto cobra?")).toBeVisible();
   await expect(main.getByText(/su perfil dirá "Precio a consultar"/)).toBeVisible();
 
@@ -499,8 +505,8 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   const ubicacion = main.locator('[data-field="location"]');
   const agregarZona = ubicacion.getByRole("button", { name: "Agregar zona", exact: true });
   await expect(agregarZona).toHaveCount(0);
-  await main.getByRole("button", { name: "Busque su categoría" }).click();
-  await page.getByPlaceholder("Buscar categoría…").fill("Desarrollo web");
+  await main.getByRole("button", { name: "Busque su servicio" }).click();
+  await page.getByPlaceholder("Buscar servicio…").fill("Desarrollo web");
   await page.getByRole("button", { name: /^Desarrollo web/ }).or(page.getByRole("option", { name: /^Desarrollo web/ })).first().click();
 
   // 5. Sin lugar de base no se puede continuar.

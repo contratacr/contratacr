@@ -20,7 +20,7 @@ export async function GET(req:Request){
   const target=await finishConnection(createAdminClient(),user?.id??null,{state:q('state'),code:q('code'),error:q('error'),realmId:q('realmId')},proRequestOrigin(req));
   return new Response(null,{status:303,headers:{...headers,Location:target}});
  }catch(error){
-  if(error instanceof OAuthError)return page(error.reason==='pro_oauth_owner'?'Esta conexión fue iniciada por otra cuenta. Inicie sesión con la cuenta correcta y vuelva a conectar.':'El enlace de conexión no es válido, ya se usó o venció. Vuelva a conectar desde ContrataCR Pro.',error.status===403?403:400);
+  if(error instanceof OAuthError)return page(error.reason==='pro_oauth_owner'?'Esta conexión fue iniciada por otra cuenta. Inicie sesión con la cuenta correcta y vuelva a conectar.':'El enlace de conexión no es válido, ya se usó o venció. Vuelva a conectar desde ContrataCR.',error.status===403?403:400);
   return page('No se pudo completar la conexión. Reintente.',503);
  }
 }

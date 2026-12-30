@@ -23,7 +23,7 @@ const delPeligro=(r,donde)=>{assert.ok(!LISTA.test(r),`${donde}: ${r}`);assert.o
 test('with a danger open, a short question is about that danger',async()=>{
  dice=null;
  let r=await turnos(['huele a gas durísimo en el apartamento de abajo y nadie abre','¿toco el timbre?','¿prendo la luz?','¿llamo desde aquí adentro?','¿abro las ventanas?']);
- for(const [i,x] of r.entries())delPeligro(x.split(' ## ')[0],`gas ${i}`);
+ for(const [i,x] of r.entries())delPeligro(x.split('\n\n')[0],`gas ${i}`);
  assert.ok(r[1].startsWith('No. Con olor a gas no toque timbres'),r[1]);assert.ok(r[2].startsWith('No. Con olor a gas'),r[2]);assert.ok(r[3].startsWith('No. Salga primero'),r[3]);assert.ok(r[4].startsWith('Primero salgan todos'),r[4]);
  r=await turnos(['there is a strong gas smell near the stove','in escazu','should i open the windows first','can i turn on the fan','who checks the gas line'],'en');
  assert.ok(r[2].startsWith('Everyone gets out first'),r[2]);assert.ok(r[3].startsWith('No. With a smell of gas'),r[3]);
@@ -48,7 +48,7 @@ test('somebody already hurt: every answer of that danger goes without an «if»'
  dice=null;
  let r=await turnos(['mi papá estaba soldando el portón y le dio un corrientazo, está en el suelo y no reacciona','¿lo muevo?','la máquina sigue prendida','ya la desconecté','¿le echo agua?','ok']);
  for(const [i,x] of r.entries()){delPeligro(x,`descarga ${i}`);assert.ok(!/^Antes que nada|si hay fuego o alguien/.test(x),x);}
- assert.match(r[0],/Si ya no está en contacto, siga lo que le diga el 9-1-1/);assert.ok(r[1].startsWith('No la toque mientras siga en contacto'),r[1]);assert.ok(r[2].startsWith('Corte la corriente en los breakers'),r[2]);assert.match(r[3],/Con la corriente cortada.*vea si responde y si respira/)/* Round 56: the power is off, so what matters is their breath. */;assert.ok(r[4].startsWith('No. No le eche agua'),r[4]);
+ assert.match(r[0],/Si ya no está en contacto, vea si respira y siga lo que le diga el 9-1-1/);assert.ok(r[1].startsWith('No la toque mientras siga en contacto'),r[1]);assert.ok(r[2].startsWith('Corte la corriente en los breakers'),r[2]);assert.match(r[3],/Con la corriente cortada.*vea si responde y si respira/)/* Round 56: the power is off, so what matters is their breath. */;assert.ok(r[4].startsWith('No. No le eche agua'),r[4]);
  r=await turnos(['se cayó el muro de atrás y mi vecino quedó debajo de los blocks, se queja','¿le quito los blocks yo?','¿le doy agua?','¿lo muevo?','ya llamé','después quién levanta el muro']);
  assert.ok(r[1].startsWith('No mueva usted lo que cayó'),r[1]);assert.ok(r[2].startsWith('No le dé nada de comer ni de beber'),r[2]);assert.ok(r[3].startsWith('No la mueva, salvo que'),r[3]);assert.ok(r[4].startsWith('Bien. Siga lo que le digan.'),r[4]);assert.match(r[5],LISTA);
  r=await turnos(['my roommate was fixing the water heater and got shocked, hes on the floor breathing weird','should i pull him away','ok'],'en');

@@ -2,7 +2,10 @@
 import type {ReactNode} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
+import {Button} from '@/components/ui/button';
 import {isProInternalTester} from '@/lib/pro/coming-soon';
+import {proModuleVisible,type ProHiddenModule} from '@/lib/pro/hidden-modules';
+import {navigatePro} from '@/lib/pro/navigation';
 
 type Copy={es:string;en:string};
 
@@ -12,22 +15,25 @@ export function useProInternalTester():boolean|null{
  return loading?null:isProInternalTester(user?.email);
 }
 
-/** The «Próximamente» notice: what is coming and, in `text`, what works meanwhile. */
-export function ProComingSoon({feature,title,text,children}:{feature:string;title:Copy;text:Copy;children?:ReactNode}){
- const en=useLocale()==='en';
- return <section data-pro-coming-soon={feature} className="min-w-0 space-y-2 py-2">
-  <h3 className="break-words text-[17px] font-extrabold text-[#162543]">{(en?title.en:title.es)+(en?' · Coming soon':' · Próximamente')}</h3>
-  <p className="break-words text-[15px] leading-6 text-[#52627a]">{en?text.en:text.es}</p>
-  {children}
- </section>;
+/** Whether a hidden part (hidden-modules.ts) is offered on screen: its switch is on, or this is an internal test account. */
+export function useProModuleShown(module:ProHiddenModule):boolean{
+ const tester=useProInternalTester();
+ return tester===true||proModuleVisible(module);
 }
 
-/** Shows `children` to internal test accounts and the «Próximamente» notice to everyone else. */
-export function ComingSoonGate({children,fallback,...notice}:{children:ReactNode;fallback?:ReactNode;feature:string;title:Copy;text:Copy}){
+/** What does not work for real accounts yet: only the internal test accounts see `children`. Everyone else gets `fallback` (what does
+ * work here), or nothing: no notice promises it (owner 2026-12-29). `feature` names it in the code. */
+export function ComingSoonGate({children,fallback=null}:{children:ReactNode;fallback?:ReactNode;feature:string}){
  const tester=useProInternalTester();
  if(tester===null)return null;
- if(tester)return <>{children}</>;
- return <ProComingSoon {...notice}>{fallback}</ProComingSoon>;
+ return <>{tester?children:fallback}</>;
+}
+
+/** The screen of a hidden part, opened by an old address. */
+export function ProNotAvailable({text}:{text?:Copy}){
+ const en=useLocale()==='en';
+ return <div data-pro-not-available className="space-y-4 py-2"><p className="break-words text-[15px] leading-6 text-[#52627a]">{text?(en?text.en:text.es):(en?'This section is not available.':'Esta sección no está disponible.')}</p>
+  <Button type="button" variant="secondary" onClick={()=>navigatePro('pro_tools')}>{en?'Go to My business':'Ir a Mi negocio'}</Button></div>;
 }
 
 /** Opens WhatsApp with a ready message; the person chooses the contact. Works today, without any provider. */

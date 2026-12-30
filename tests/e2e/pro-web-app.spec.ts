@@ -8,11 +8,11 @@ import {readFileSync} from 'node:fs';
 // Row 73 (web/PWA only): installable Pro space, offline fallback and responsive shell. Store apps (iOS/Android binaries,
 // native push, device capabilities) are excluded from this row.
 test('Pro web app: manifest, service worker, offline fallback and responsive shell',async({page,baseURL})=>{
- test.setTimeout(240000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(240000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  // Manifest (public, no account data), both languages.
  for(const lang of ['es','en']){
   const r=await page.request.get('/api/pro/app-manifest?lang='+lang);expect(r.status()).toBe(200);expect(r.headers()['content-type']).toContain('application/manifest+json');
-  const m=await r.json();expect(m).toMatchObject({name:'ContrataCR Pro',display:'standalone',scope:'/',lang:lang==='en'?'en':'es-CR'});
+  const m=await r.json();expect(m).toMatchObject({name:lang==='en'?'My business · ContrataCR':'Mi negocio · ContrataCR',display:'standalone',scope:'/',lang:lang==='en'?'en':'es-CR'});
   expect(m.start_url).toBe((lang==='en'?'/en':'')+'/dashboard/pro');expect(m.icons.length).toBeGreaterThanOrEqual(2);
   expect(m.shortcuts.map((s:{url:string})=>new URL(s.url,'http://x').searchParams.get('tab'))).toEqual(['pro_projects','pro_tasks','pro_agenda','pro_clients']);
   expect(JSON.stringify(m)).not.toMatch(/user|email|token/i);
@@ -37,16 +37,16 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
    for(const size of [{width:320,height:640},{width:390,height:844},{width:768,height:1024},{width:1366,height:900}]){
     await page.setViewportSize(size);
     await gotoOK(page,(language==='en'?'/en':'')+'/dashboard/pro?tab=pro_tasks');
-    // Owner 2026-12-12: the section opens inside Mi panel (its header and menu); no Pro chrome or Pro bar at any width.
+    // 2026-12-29: «Mi negocio» is a panel of its own: one frame with its menu, and its own bar on the phone.
     const title=page.locator('[data-panel-section-title], [data-ccr-section-title]').filter({visible:true}).first();await expect(title).toHaveText(language==='en'?'Tasks':'Tareas',{timeout:60000});
     await expectNoHorizontalOverflow(page);
-    await expect(page.locator('[data-independent-pro], [data-pro-tab-bar], [data-pro-space-back]')).toHaveCount(0);
+    await expect(page.locator('[data-independent-pro]')).toHaveCount(1);await expect(page.locator('[data-pro-tab-bar], [data-pro-space-back]')).toHaveCount(0);
     if(size.width<1024){
      const middle=(b:{y:number;height:number})=>b.y+b.height/2;
      const back=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();await expect(back).toBeVisible();
      // The header re-renders while the section loads: measure with retries instead of a single box read.
      await expect(async()=>{const backBox=await back.boundingBox(),titleBox=await title.boundingBox();expect(backBox).not.toBeNull();expect(titleBox).not.toBeNull();expect(Math.abs(middle(backBox!)-middle(titleBox!))).toBeLessThan(12);}).toPass({timeout:15000});
-    }else await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();/* Mi panel's side menu carries «Mi negocio» (no separate business navigation any more) */
+    }else await expect(page.locator('[data-negocio-lateral]').filter({visible:true})).toBeVisible();
    }
   }
   // Manifest link is switched to the Pro manifest while the space is open, and the worker registers.

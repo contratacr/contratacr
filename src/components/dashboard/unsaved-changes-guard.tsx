@@ -35,6 +35,8 @@ function discardWithoutUnsavedDialog(action: () => void) {
   }
 
   window.__ccrUnsavedNavigationBypass = true;
+  // A section of «Mi negocio» kept mounted must not come back with what was just discarded (pro-keep-alive.tsx).
+  window.dispatchEvent(new Event("ccr:unsaved-discarded"));
   action();
   window.requestAnimationFrame(() => {
     window.requestAnimationFrame(() => releaseNavigationBypass(250));
@@ -256,7 +258,7 @@ export function UnsavedChangesGuard({
           onEscapeKeyDown={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
-          className={`fixed left-1/2 top-1/2 w-[calc(100vw-2rem)] max-w-[24rem] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-[#dbe7ef] bg-white shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 ${CAPA_CONFIRMACION}`}
+          className={`app-centered-modal fixed left-1/2 top-1/2 w-[calc(100vw-2rem)] max-w-[24rem] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-[#dbe7ef] bg-white shadow-2xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 ${CAPA_CONFIRMACION}`}
         >
           <div className="px-5 pb-5 pt-5 sm:px-6 sm:pb-6">
             <div className="flex flex-col items-center text-center">

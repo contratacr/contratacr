@@ -1,6 +1,8 @@
 import {createServerClient} from '@supabase/ssr';
+import {accountsFetch} from '@/lib/cuentas/puerta';
 import {NextResponse,type NextRequest} from 'next/server';
 import type {GateFacts} from './request-gate';
+import {coreOn} from './core/switch';
 
 /** Round 7C: cookie with the company (owner id) a team member chose to work in. */
 export const PRO_WS_COOKIE='ccr_pro_ws';
@@ -57,17 +59,18 @@ export async function proWorkspaceGate(request:NextRequest,facts?:GateFacts|'los
  for(const name of Object.values(PRO_WS_HEADERS))request.headers.delete(name);
  const path=request.nextUrl.pathname;
  if(!path.startsWith('/api/pro/')||AS_ONESELF.test(path))return null;
- const owner=request.cookies.get(PRO_WS_COOKIE)?.value;
+ const chosen=request.cookies.get(PRO_WS_COOKIE)?.value,owner=coreOn()?chosen?.toLowerCase():chosen;
  if(!owner||!UUID.test(owner))return null;
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!anon||!service)return null;
  try{
   // It may have arrived, with its note in the activity of the team: it is not asked twice. The same answer as when this question fails.
   if(facts==='lost')return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});
-  const supabase=createServerClient(url,anon,{cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
+  const supabase=createServerClient(url,anon,{global:{fetch:accountsFetch()},cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
   const {data,error}=await supabase.auth.getClaims();const member=data?.claims?.sub;
   if(error||typeof member!=='string'||!UUID.test(member)||member===owner)return null;
-  const asked=facts?.team&&facts.sub===member?facts.team:null;
+  // With the switch on, the team is in its object (docs/infra/negocio-en-objetos.md); off, it is not even loaded.
+  const asked=coreOn()?await (await import('./core/gate-today')).roleToday(member,data!.claims,owner,request.method,path.slice(0,200)):facts?.team&&facts.sub===member?facts.team:null;
   const response=asked?null:await fetch(url+'/rest/v1/rpc/pro_team_route_authorize',{method:'POST',cache:'no-store',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_owner:owner,p_method:request.method,p_path:path.slice(0,200)})});
   if(response&&!response.ok)return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});
   const result=asked??await response!.json() as TeamAnswer;

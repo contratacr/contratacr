@@ -6,7 +6,7 @@ import {emptyBusiness} from '../../src/lib/pro/business';
 import {expectNoHorizontalOverflow,gotoOK,elegir} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
-test('Pro invoice drafts: quote/job reuse, saved receiver, snapshots, refresh, owner isolation and no emission',async({page,browser,baseURL})=>{
+test('Pro invoice drafts: quote/project reuse, saved receiver, snapshots, refresh, owner isolation and no emission',async({page,browser,baseURL})=>{
  test.setTimeout(300000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'pro-invoice-owner'}),other=await createDisposableAccount({prefix:'pro-invoice-other'}),db=regressionAdminClient();let foreign:BrowserContext|undefined;
  async function login(context:BrowserContext,actor:typeof owner){await stabilizeLocalProRuntime(context,baseURL!);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await context.addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL!,sameSite:'Lax' as const})));}}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();return auth;}

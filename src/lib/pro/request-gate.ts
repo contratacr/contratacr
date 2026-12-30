@@ -1,8 +1,10 @@
 import {createServerClient} from '@supabase/ssr';
+import {accountsFetch} from '@/lib/cuentas/puerta';
 import type {NextRequest} from 'next/server';
 import {hasAdminSessionMfa} from '@/lib/auth/admin-mfa-policy';
 import {isSessionCookie} from '@/lib/session/cookie';
 import {readProPermission,type ProPermission} from './permission-answer';
+import {coreOn} from './core/switch';
 import {PRO_WS_COOKIE,PRO_WS_HEADERS,proKnownSignature,workspaceOwner,type TeamAnswer} from './workspace-gate';
 
 // Everything a request to /api/pro asks about who makes it, in one question (docs/infra/pro-permiso-una-pregunta.md, section 9; migration 927). Off by default.
@@ -22,10 +24,12 @@ export async function askProGate(request:NextRequest,adminsOnly:boolean):Promise
  if(!url||!anon||!service)return null;
  let sub='',owner:string|null=null;
  try{
-  const supabase=createServerClient(url,anon,{cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
+  const supabase=createServerClient(url,anon,{global:{fetch:accountsFetch()},cookies:{getAll:()=>request.cookies.getAll(),setAll:()=>{}}});
   const {data,error}=await supabase.auth.getClaims(),claims=error?null:data?.claims??null;
   if(!claims||typeof claims.sub!=='string'||!UUID.test(claims.sub))return null;
   sub=claims.sub;owner=workspaceOwner(path,request.cookies.get(PRO_WS_COOKIE)?.value,sub);
+  // The role in the business of somebody else is in its object: it is asked there (workspace-gate.ts), and the rest as always.
+  if(owner&&coreOn())return null;
   const response=await fetch(url+'/rest/v1/rpc/pro_request_gate',{method:'POST',cache:'no-store',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},
    body:JSON.stringify({p_person:sub,p_owner:owner,p_method:request.method,p_path:path,p_second:claims.aal==='aal2',p_admin_step:hasAdminSessionMfa(claims),p_admins:adminsOnly})});
   // An error undid everything it did: asking as always is safe.

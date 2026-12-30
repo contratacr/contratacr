@@ -3,11 +3,13 @@ import { fileBucket } from "@/lib/files";
 import { documentosRecibidosPor } from "@/lib/jobs/empleo-eliminado";
 import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { forgetAccount } from "@/lib/cuentas/puerta";
 import { refreshAreas } from "@/lib/data-d1";
 import { olvidarGuardados } from "@/lib/saved/escritura";
 import { forgetWaitingEvents } from "@/lib/analytics/event-store";
 import { forgetWaitingVisits } from "@/lib/counters/server";
 import { olvidarAvisos, olvidarContactos, olvidarEstados, olvidarListas, olvidarNegocios, olvidarPostulaciones, olvidarPropuestas, olvidarVotos } from "@/lib/account-deletion/olvidar";
+import { olvidarNegocioPro } from "@/lib/account-deletion/negocio";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { PLACE_PHOTO_BUCKET } from "@/lib/directory/place-photos";
@@ -48,6 +50,11 @@ export async function processAccountDeletion(requestId: string) {
       .single();
     if (requestError || !request) throw new Error(requestError?.message || "Deletion request not found");
     if (request.status === "completed") return { status: "completed" as const };
+    // Whoever asks for it (the person, the panel or a retry), nobody enters from here on. With the accounts in D1 (docs/infra/cuentas-d1.md) it is not started without that.
+    if (request.user_id && process.env.ACCOUNTS_D1 === "1") {
+      const { error } = await db.auth.admin.updateUserById(request.user_id, { ban_duration: "876000h" });
+      if (error && error.status !== 404) throw new Error("The account could not be blocked");
+    }
 
     const { data: storageRows, error: storageError } = await db.rpc("account_deletion_storage_objects", {
       p_request_id: requestId,
@@ -134,7 +141,7 @@ export async function processAccountDeletion(requestId: string) {
 
     // Nothing that D1 saved first and has not sent yet may come back after the deletion (docs/infra/escrituras-d1.md).
     const olvidarOtraVez = request.user_id ? await olvidarGuardados(db, request.user_id) : async () => {};
-    const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id), await olvidarNegocios(request.user_id), await olvidarAvisos(request.user_id), await olvidarPropuestas(db, request.user_id), await olvidarPostulaciones(db, request.user_id), await olvidarEstados(request.user_id)] : [];
+    const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id), await olvidarNegocios(request.user_id), await olvidarAvisos(request.user_id), await olvidarPropuestas(db, request.user_id), await olvidarPostulaciones(db, request.user_id), await olvidarEstados(request.user_id), await olvidarNegocioPro(db, request.user_id)] : [];
     if (request.user_id) await forgetWaitingEvents(request.user_id);
     if (request.user_id) await forgetWaitingVisits(request.user_id);
     if (request.user_id) await olvidarMensajes(request.user_id, db);
@@ -142,6 +149,8 @@ export async function processAccountDeletion(requestId: string) {
     // Their encrypted contacts, before the account goes: if they cannot be erased, the whole deletion is tried again. From here on nothing of theirs is kept there.
     if (request.user_id) await forgetPerson(await contactEnv(), request.user_id);
 
+    // In D1 the account goes first, or nothing is said to be done. The database deletes the one of Supabase.
+    if (request.user_id) await forgetAccount(request.user_id);
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
     // A part of the directory that could not be erased with the account (819) is tried again here, and after the next deletion.

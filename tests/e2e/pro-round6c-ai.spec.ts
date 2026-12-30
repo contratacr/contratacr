@@ -48,8 +48,8 @@ for(const language of ['es','en'] as const)test(`Round 6C: AI drafts, plan readi
   await expect(root.locator('[data-integration="ai"] [data-integration-test-result="ok"]')).toContainText(en?'Simulation passed: test suggestion validated':'Simulación correcta: sugerencia de prueba validada',{timeout:60000});
   await root.locator('[data-integration="transcription"] [data-integration-test]').click();
   await expect(root.locator('[data-integration="transcription"] [data-integration-test-result="ok"]')).toContainText(en?'No audio was sent':'No se envió audio',{timeout:60000});
-  await root.locator('[data-integration="hacienda"] [data-integration-test]').click();
-  await expect(root.locator('[data-integration="hacienda"] [data-integration-test-result="ok"]')).toContainText(en?'Simulation passed: v4.4 XML generated':'Simulación correcta: XML v4.4 generado',{timeout:60000});
+  // Electronic invoicing is switched off: its card is not offered (the adapter keeps its own unit checks).
+  await expect(root.locator('[data-integration="hacienda"]')).toHaveCount(0);
   const panel=root.locator('[data-ai-settings]');await expect(panel).toHaveAttribute('data-ai-consent','off');
   await expect(panel).toContainText(en?'Suggestions are never saved on their own':'Las sugerencias no se guardan solas');
   await panel.locator('[data-ai-consent-toggle]').check();await expect(panel).toHaveAttribute('data-ai-consent','on',{timeout:30000});
@@ -119,12 +119,12 @@ for(const language of ['es','en'] as const)test(`Round 6C: AI drafts, plan readi
   const capture=dialog.locator('[data-ai-expense]');
   await capture.locator('[data-ai-receipt-input]').setInputFiles({name:'recibo.jpg',mimeType:'image/jpeg',buffer:await receiptPhoto()});
   const receipt=capture.locator('[data-ai-expense-draft]');await expect(receipt).toBeVisible({timeout:60000});
-  await expect(receipt.locator('[data-ai-expense-field="vat"]')).toHaveValue('1300');await expect(receipt.locator('[data-ai-label]')).toBeVisible();
+  await esperarElegido(receipt.locator('[data-ai-expense-field="vat"]'),'1300');await expect(receipt.locator('[data-ai-label]')).toBeVisible();
   await receipt.locator('[data-ai-discard]').click();await expect(receipt).toHaveCount(0);
   await capture.locator('[data-ai-voice-input]').setInputFiles({name:'nota.webm',mimeType:'audio/webm',buffer:Buffer.concat([Buffer.from([0x1a,0x45,0xdf,0xa3]),Buffer.alloc(5996,7)])});
   const voice=capture.locator('[data-ai-expense-draft]');await expect(voice).toBeVisible({timeout:60000});
   await expect(voice.locator('[data-ai-voice-transcript]')).toContainText(en?'El Pino Hardware':'Ferretería El Pino');
-  await expect(voice.locator('[data-ai-expense-field="amount"]')).toHaveValue('18500.00');await expect(voice.locator('[data-ai-expense-field="method"]')).toHaveValue('sinpe');
+  await expect(voice.locator('[data-ai-expense-field="amount"]')).toHaveValue('18500.00');await esperarElegido(voice.locator('[data-ai-expense-field="method"]'),'sinpe');
   await voice.locator('[data-ai-expense-field="concept"]').fill(en?'Cement and rebar':'Cemento y varilla');
   await voice.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await shot(page,`r6c-ai-expense-voice-${language}`,project);
   await voice.locator('[data-ai-expense-apply]').click();

@@ -3,6 +3,7 @@ import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, cents, day, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, type Job } from "./jobs";
+import { accountOf } from "./ledger";
 import { within } from "./opportunity";
 import { dayInCostaRica, iso, token } from "./store";
 
@@ -10,6 +11,8 @@ import { dayInCostaRica, iso, token } from "./store";
 // Hours are written here once, whether they come from the clock, by hand or as a cost.
 
 const PAGE = 20, MOST_CENTS = 10_000_000_000, INTERNAL = ["admin", "manager"] as const;
+/** As proInternalFinanceAllowed: only the owner, who administers and who manages know what something costs the business. */
+export const internal = (ctx: Context) => ctx.who!.role === "admin" || ctx.who!.role === "manager";
 const counter = (ctx: Context, name: "costs" | "expenses") => Number(ctx.store.meta(`${name}_revision`) ?? 0);
 function advance(ctx: Context, name: "costs" | "expenses"): number { const next = counter(ctx, name) + 1; ctx.store.setMeta(`${name}_revision`, String(next)); return next; }
 /** An amount over sixty minutes, rounded as the database does, without decimals in between. */
@@ -75,24 +78,39 @@ function link(ctx: Context, job: Job, e: Expense) {
 }
 const expensesSeen = (ctx: Context, v: unknown) => { if (!isRevision(v)) refuse("22023", "Invalid expense"); if (counter(ctx, "expenses") !== v) refuse("40001", "Expenses changed"); };
 
-/** What was agreed for a job and the materials charged to it. They come with the charges; until then nothing was agreed, and the result is not known. */
-export const agreedOf = (_ctx: Context, _job: string): { agreed: number | null; source: string | null; tax: number | null; materials: number; balance: number | null } => ({ agreed: null, source: null, tax: null, materials: 0, balance: null });
-
 // ---- What the business buys
-const paidOf = (_ctx: Context, _expense: string) => 0;
+const PAID_BY = ["cash", "transfer", "card", "sinpe", "check", "other"], RATES = [50, 100, 200, 400, 1300], KINDS = ["materials", "labor", "subcontract", "equipment", "transport", "permits", "other"], SAID = ["billable", "category", "paymentMethod", "vatRateBps"];
+type Details = { ref: string; taxable: number; revision: number; billable: number; payment_method: string | null; vat_rate_bps: number | null; category: string | null };
+type Payment = { id: string; expense_id: string; kind: "payment" | "reverse"; payment_id: string | null; amount_cents: number; day: string; method: string; reference: string; note: string; created_at: number };
+type Receipt = { id: string; expense_id: string; object_key: string; name: string; mime: string; size: number; sha256: string; archived: number; created_at: number };
+const paidOf = (ctx: Context, expense: string) => ctx.store.one<{ n: number }>("select coalesce(sum(case kind when 'payment' then amount_cents else -amount_cents end), 0) n from expense_payments where expense_id = ?", expense)!.n;
+const detailsOf = (ctx: Context, id: string) => ctx.store.one<Details>("select * from expense_details where expense_id = ?", id);
+/** What is said besides, only when it is said: whether the client pays it, how it was paid, its tax and its kind. */
+function describe(ctx: Context, id: string, args: Args, whole = false): void {
+  if (!SAID.some((k) => k in args)) return; const d = detailsOf(ctx, id)!, old = whole ? { billable: false, paymentMethod: null, vatRateBps: null, category: null } : { billable: d.billable === 1, paymentMethod: d.payment_method, vatRateBps: d.vat_rate_bps, category: d.category }, { billable, paymentMethod, vatRateBps, category } = { ...old, ...Object.fromEntries(SAID.filter((k) => k in args).map((k) => [k, args[k]])) } as Record<string, unknown>;
+  const one = (v: unknown, all: unknown[]) => v === null || all.includes(v); if (typeof billable !== "boolean" || !one(paymentMethod, PAID_BY) || !one(vatRateBps, RATES) || !one(category, KINDS)) refuse("22023", "Invalid expense metadata");
+  ctx.store.run("update expense_details set billable = ?, payment_method = ?, vat_rate_bps = ?, category = ? where expense_id = ?", billable ? 1 : 0, paymentMethod as string | null, vatRateBps as number | null, category as string | null, id);
+}
+const metaOut = (id: string, d: Details) => ({ expenseId: id, ref: d.ref, taxable: d.taxable === 1, revision: d.revision });
 function expenseOut(ctx: Context, e: Expense) {
-  const paid = paidOf(ctx, e.id);
-  return { id: e.id, supplierId: e.supplier_id, supplierName: e.supplier_name, date: e.day, dueDate: e.due, currency: "CRC", concept: e.concept, amountCents: e.amount_cents, paidCents: paid, balanceCents: e.amount_cents - paid, status: paid === 0 ? "pending" : paid === e.amount_cents ? "paid" : "partial", workId: e.job_id };
+  const paid = paidOf(ctx, e.id), d = detailsOf(ctx, e.id)!, rate = d.vat_rate_bps, net = rate === null ? null : Number((BigInt(e.amount_cents) * BigInt(20_000) + BigInt(10_000 + rate)) / BigInt(2 * (10_000 + rate)));
+  const r = ctx.store.one<Receipt>("select * from expense_receipts where expense_id = ? and archived = 0", e.id);
+  return { id: e.id, supplierId: e.supplier_id, supplierName: e.supplier_name, date: e.day, dueDate: e.due, currency: "CRC", concept: e.concept, amountCents: e.amount_cents, paidCents: paid, balanceCents: e.amount_cents - paid, status: paid === 0 ? "pending" : paid === e.amount_cents ? "paid" : "partial", workId: e.job_id,
+    billable: d.billable === 1, paymentMethod: d.payment_method, vatRateBps: rate, category: d.category, netCents: net, vatCents: net === null ? null : e.amount_cents - net, invoicedDraftId: null, receipt: r ? { id: r.id, name: r.name, mimeType: r.mime, sizeBytes: r.size, createdAt: iso(r.created_at) } : null };
 }
 const supplierOut = (s: Supplier) => ({ id: s.id, name: s.name, identification: s.identification, email: s.email, phone: s.phone, archived: s.archived === 1 });
 function putExpense(ctx: Context, v: { id: string; supplierId: unknown; date: string; dueDate: string | null; concept: unknown; amountCents: unknown }): Expense {
   const { store, now } = ctx, before = expenseOf(ctx, v.id), concept = isPlain(v.concept, 16_000) ? v.concept.trim() : "", amount = cents(v.amountCents, MOST_CENTS, 1), s = store.one<Supplier>("select * from suppliers where id = ?", uuid(v.supplierId));
   if (!concept || size(concept) > 300 || (v.dueDate !== null && v.dueDate < v.date)) refuse("22023", "Invalid expense");
   if (!s || (s.archived && before?.supplier_id !== s.id)) return refuse("22023", "Invalid supplier");
+  if (before && (amount < paidOf(ctx, v.id) || store.one("select 1 x from expense_payments where expense_id = ? and day < ?", v.id, v.date))) refuse("22023", "Expense below payments or invalid date");
   // The name stays as it was when it was bought.
   const row = { supplier_id: s.id, supplier_name: before?.supplier_id === s.id ? before.supplier_name : s.name, day: v.date, due: v.dueDate, concept, amount_cents: amount };
   if (before) store.run(`update expenses set ${Object.keys(row).map((k) => `${k} = ?`).join(", ")} where id = ?`, ...Object.values(row), v.id);
-  else store.insert("expenses", { id: v.id, ...row, created_at: now });
+  else {
+    store.insert("expenses", { id: v.id, ...row, created_at: now }); const n = Number(store.meta("expense_refs") ?? 0) + 1;
+    store.setMeta("expense_refs", String(n)); store.insert("expense_details", { expense_id: v.id, ref: `GA-${String(n).padStart(5, "0")}` });
+  }
   advance(ctx, "expenses");
   return expenseOf(ctx, v.id)!;
 }
@@ -106,15 +124,15 @@ export const costs = commands({
     const from = after === null ? null : isObject(after) && Object.keys(after).join() === "position" && typeof after.position === "string" && /^\d{1,15}$/.test(after.position) ? Number(after.position) : refuse("22023", "Invalid cursor");
     if (!job || job.client_id !== args.clientId) return refuse("P0002", "Job unavailable");
     const lines = store.all<Line>("select * from job_costs where job_id = ? order by position desc", job.id), taken = new Set(lines.map((l) => l.reversal_id)), hours = lines.filter((l) => l.kind === "time" && !taken.has(l.id)), spent = new Map(store.all<Expense>("select * from expenses where job_id = ?", job.id).map((e) => [e.line_id, e]));
-    const sum = (all: (number | null)[]) => all.reduce<number>((t, n) => t + (n ?? 0), 0), unknown = hours.filter((l) => l.hourly_cents === null), labor = sum(hours.map((l) => l.amount_cents)), expenses = sum([...spent.values()].map((e) => e.amount_cents)), money = agreedOf(ctx, job.id);
-    const net = money.agreed === null ? null : money.agreed - (money.tax ?? 0), result = net === null || unknown.length ? null : net - labor - money.materials - expenses;
+    const sum = (all: (number | null)[]) => all.reduce<number>((t, n) => t + (n ?? 0), 0), unknown = hours.filter((l) => l.hourly_cents === null), labor = sum(hours.map((l) => l.amount_cents)), expenses = sum([...spent.values()].map((e) => e.amount_cents)), money = accountOf(ctx, job.id);
+    const net = money.agreed === null ? null : money.agreed - (money.tax ?? 0), result = net === null || unknown.length ? null : net - labor - expenses;
     // While an expense is of the job, its line says what the expense says now.
     const all = lines.map((l) => { const e = spent.get(l.id); return { position: l.position, row: { id: l.id, kind: l.kind, date: e?.day ?? l.day, minutes: l.minutes, hourlyCostCents: l.hourly_cents, amountCents: e?.amount_cents ?? l.amount_cents, note: e?.concept ?? l.note, expenseId: l.expense_id, supplierName: e?.supplier_name ?? l.supplier_name, reversalId: l.reversal_id, reversed: taken.has(l.id), at: iso(l.created_at) } }; });
     const page = all.filter((l) => from === null || l.position < from), context = { id: job.id, clientId: job.client_id, title: job.service, cancelled: job.cancelled === 1, clientArchived: !!store.one("select 1 x from clients where id = ? and archived = 1", job.client_id) }, revision = counter(ctx, "costs");
     return {
       revision, expenseRevision: counter(ctx, "expenses"), fingerprint: token([context, money, revision, all]), work: context,
       summary: {
-        minutes: sum(hours.map((l) => l.minutes)), uncostedMinutes: sum(unknown.map((l) => l.minutes)), uncostedCount: unknown.length, laborCents: labor, materialCents: money.materials, expensesCents: expenses, totalCostCents: labor + money.materials + expenses,
+        minutes: sum(hours.map((l) => l.minutes)), uncostedMinutes: sum(unknown.map((l) => l.minutes)), uncostedCount: unknown.length, laborCents: labor, materialCents: 0, expensesCents: expenses, totalCostCents: labor + expenses,
         agreedCents: money.agreed, agreedSource: money.source, agreedTaxCents: money.tax, agreedNetCents: net, resultBasis: money.tax === null ? "as_agreed" : "without_tax", committedCents: 0, resultCents: result, resultWithCommittedCents: result,
       },
       items: page.slice(0, PAGE).map((l) => l.row), nextCursor: page.length > PAGE ? { position: String(page[PAGE - 1].position) } : null,
@@ -149,10 +167,10 @@ export const costs = commands({
     return done(ctx);
   } },
   "costs.create_expense": { write: true, route: COSTED, run(ctx, args) {
-    const job = active(ctx, open(ctx, args, ["amountCents", "concept", "date", "expenseId", "expenseRevision", "supplierId"])), date = pastDay(ctx, args.date), id = uuid(args.expenseId);
+    const job = active(ctx, open(ctx, args, ["amountCents", "concept", "date", "expenseId", "expenseRevision", "supplierId", ...SAID.filter((k) => k in args)])), date = pastDay(ctx, args.date), id = uuid(args.expenseId);
     expensesSeen(ctx, args.expenseRevision);
     if (expenseOf(ctx, id)) refuse("22023", "Invalid new expense");
-    link(ctx, job, putExpense(ctx, { id, supplierId: args.supplierId, date, dueDate: null, concept: args.concept, amountCents: args.amountCents }));
+    link(ctx, job, putExpense(ctx, { id, supplierId: args.supplierId, date, dueDate: null, concept: args.concept, amountCents: args.amountCents })); describe(ctx, id, args, true);
     return done(ctx);
   } },
   "costs.unlink_expense": { write: true, route: COSTED, run(ctx, args) {
@@ -167,6 +185,7 @@ export const costs = commands({
     const rows = ctx.store.all<Supplier>("select * from suppliers where archived = ? and id > ? order by id", archived ? 1 : 0, after === null ? "" : uuid(after)).filter((s) => `${s.name} ${s.identification} ${s.email}`.toLowerCase().includes(q.toLowerCase()));
     return { revision: counter(ctx, "expenses"), items: rows.slice(0, PAGE).map(supplierOut), nextCursor: rows.length > PAGE ? rows[PAGE - 1].id : null };
   } },
+  "suppliers.read": { write: false, route: EXPENSES, roles: INTERNAL, run(ctx, args) { only(args, ["id"], "Invalid supplier"); return { revision: counter(ctx, "expenses"), items: ctx.store.all<Supplier>("select * from suppliers where id = ?", uuid(args.id)).map(supplierOut), nextCursor: null }; } },
   "suppliers.save": { write: true, route: SPENT, run(ctx, args) {
     only(args, ["archived", "email", "id", "identification", "name", "phone", "revision"], "Invalid supplier");
     const { email, identification, phone, archived } = args, name = isPlain(args.name, 16_000) ? args.name.trim() : "", id = uuid(args.id);
@@ -180,9 +199,46 @@ export const costs = commands({
     return { revision: counter(ctx, "expenses"), items: rows.slice(0, PAGE).map((e) => expenseOut(ctx, e)), nextCursor: rows.length > PAGE ? rows[PAGE - 1].id : null };
   } },
   "expenses.save": { write: true, route: SPENT, run(ctx, args) {
-    only(args, ["amountCents", "concept", "date", "dueDate", "id", "revision", "supplierId"], "Invalid expense");
+    only(args, ["amountCents", "concept", "date", "dueDate", "id", "revision", "supplierId", ...SAID.filter((k) => k in args)], "Invalid expense");
     const id = uuid(args.id), date = day(args.date) ?? refuse("22023", "Invalid date"), dueDate = day(args.dueDate);
-    expensesSeen(ctx, args.revision); putExpense(ctx, { id, supplierId: args.supplierId, date, dueDate, concept: args.concept, amountCents: args.amountCents });
+    expensesSeen(ctx, args.revision); putExpense(ctx, { id, supplierId: args.supplierId, date, dueDate, concept: args.concept, amountCents: args.amountCents }); describe(ctx, id, args);
     return { id, revision: counter(ctx, "expenses") };
+  } },
+  /** One expense, with what was paid of it. */
+  "expenses.read": { write: false, route: EXPENSES, roles: INTERNAL, run(ctx, args) {
+    within(args, ["id", "after"]); const e = expenseOf(ctx, uuid(args.id)), after = (args.after ?? null) === null ? "" : uuid(args.after), rows = ctx.store.all<Payment>("select * from expense_payments where expense_id = ? and id > ? order by id limit ?", uuid(args.id), after, PAGE + 1), back = new Set(ctx.store.all<{ payment_id: string }>("select payment_id from expense_payments where expense_id = ? and kind = 'reverse'", uuid(args.id)).map((p) => p.payment_id));
+    return { revision: counter(ctx, "expenses"), items: [], nextCursor: rows.length > PAGE ? rows[PAGE - 1].id : null, expense: e ? expenseOut(ctx, e) : null, payments: rows.slice(0, PAGE).map((p) => ({ id: p.id, kind: p.kind, paymentId: p.payment_id, amountCents: p.amount_cents, date: p.day, method: p.method, reference: p.reference, note: p.note, createdAt: iso(p.created_at), reversed: back.has(p.id) })) };
+  } },
+  "expenses.pay": { write: true, route: SPENT, run(ctx, args) {
+    only(args, ["amountCents", "date", "expenseId", "method", "note", "reference", "revision"], "Invalid payment"); const { method, note, reference } = args, date = day(args.date) ?? refuse("22023", "Invalid date"), amount = cents(args.amountCents, MOST_CENTS, 1); expensesSeen(ctx, args.revision);
+    const e = expenseOf(ctx, uuid(args.expenseId)) ?? refuse("22023", "Invalid expense"); if (date < e.day) refuse("22023", "Invalid payment date"); if (!["cash", "transfer", "card", "other"].includes(method as string) || !isPlain(note, 300) || !isPlain(reference, 160)) return refuse("22023", "Invalid payment"); if (amount > e.amount_cents - paidOf(ctx, e.id)) refuse("22023", "Payment exceeds balance");
+    ctx.store.insert("expense_payments", { id: ctx.id, expense_id: e.id, kind: "payment", amount_cents: amount, day: date, method: method as string, reference, note, created_at: ctx.now }); return { id: ctx.id, revision: advance(ctx, "expenses") };
+  } },
+  "expenses.reverse": { write: true, route: SPENT, run(ctx, args) {
+    only(args, ["date", "expenseId", "note", "paymentId", "revision"], "Invalid reversal"); const date = day(args.date) ?? refuse("22023", "Invalid date"), note = reasonOf(args.note); expensesSeen(ctx, args.revision); const e = expenseOf(ctx, uuid(args.expenseId)) ?? refuse("22023", "Invalid expense"); if (date < e.day) refuse("22023", "Invalid payment date");
+    const p = ctx.store.one<Payment>("select * from expense_payments where expense_id = ? and id = ? and kind = 'payment'", e.id, uuid(args.paymentId)); if (!p || date < p.day) return refuse("22023", "Invalid reversal"); if (ctx.store.one("select 1 x from expense_payments where payment_id = ?", p.id)) refuse("23505", "Reversed already");
+    ctx.store.insert("expense_payments", { id: ctx.id, expense_id: e.id, kind: "reverse", payment_id: p.id, amount_cents: p.amount_cents, day: date, method: p.method, reference: p.reference, note, created_at: ctx.now }); return { id: ctx.id, revision: advance(ctx, "expenses") };
+  } },
+  /** Its number, and whether it has tax. */
+  "expenses.details": { write: false, route: ["GET", "/api/pro/expense-meta"], roles: INTERNAL, run(ctx, args) {
+    only(args, ["ids"], "Invalid expenses"); if (!Array.isArray(args.ids) || !args.ids.length || args.ids.length > 50) return refuse("22023", "Invalid expenses");
+    return Object.fromEntries(args.ids.flatMap((v) => { const id = uuid(v), d = detailsOf(ctx, id); return d ? [[id, metaOut(id, d)]] : []; }));
+  } },
+  "expenses.taxable": { write: true, route: ["POST", "/api/pro/expense-meta"], roles: INTERNAL, run(ctx, args) {
+    only(args, ["expenseId", "revision", "taxable"], "Invalid expense fields"); const id = uuid(args.expenseId); if (!isRevision(args.revision) || typeof args.taxable !== "boolean") return refuse("22023", "Invalid expense fields"); const d = detailsOf(ctx, id) ?? refuse("P0002", "Expense unavailable"); if (d.revision !== args.revision) refuse("40001", "Stale expense data");
+    ctx.store.run("update expense_details set taxable = ?, revision = revision + 1 where expense_id = ?", args.taxable ? 1 : 0, id); return metaOut(id, detailsOf(ctx, id)!);
+  } },
+  /** Its receipt: the bytes are in `<owner>/<receipt>.<extension>`, and a new one puts the other away. */
+  "expense_receipts.open": { write: false, route: ["GET", "/api/pro/expense-receipts"], roles: INTERNAL, run(ctx, args) {
+    only(args, ["id"], "Invalid receipt"); const r = ctx.store.one<Receipt>("select * from expense_receipts where id = ?", uuid(args.id)) ?? refuse("P0002", "Receipt unavailable"); return { objectPath: r.object_key, name: r.name, mimeType: r.mime, sizeBytes: r.size, sha256: r.sha256 };
+  } },
+  "expense_receipts.attach": { write: true, route: ["POST", "/api/pro/expense-receipts"], roles: INTERNAL, run(ctx, args) {
+    only(args, ["expenseId", "mimeType", "name", "objectPath", "receiptId", "sha256", "sizeBytes"], "Invalid receipt"); const { store } = ctx, id = uuid(args.receiptId), e = expenseOf(ctx, uuid(args.expenseId)) ?? refuse("42501", "Forbidden"), { mimeType: mime, name, objectPath, sha256, sizeBytes } = args, before = store.one<Receipt>("select * from expense_receipts where id = ?", id), out = { expenseId: e.id, receiptId: id };
+    if (before) return before.expense_id === e.id && before.sha256 === sha256 ? out : refuse("22023", "Receipt identity reused"); const ext = mime === "application/pdf" ? "pdf" : mime === "image/jpeg" ? "jpg" : null; if (!ext || objectPath !== `${ctx.owner}/${id}.${ext}`) refuse("22023", "Invalid receipt path");
+    if (!isPlain(name, 160) || !name || typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256) || !isRevision(sizeBytes) || sizeBytes < 1 || sizeBytes > 20_971_520) return refuse("22023", "Invalid receipt");
+    store.run("update expense_receipts set archived = 1 where expense_id = ?", e.id); store.insert("expense_receipts", { id, expense_id: e.id, object_key: objectPath as string, name, mime: mime as string, size: sizeBytes, sha256, created_at: ctx.now }); return out;
+  } },
+  "expense_receipts.remove": { write: true, route: ["POST", "/api/pro/expense-receipts"], roles: INTERNAL, run(ctx, args) {
+    only(args, ["expenseId", "receiptId"], "Invalid receipt"); const e = expenseOf(ctx, uuid(args.expenseId)) ?? refuse("42501", "Forbidden"), id = uuid(args.receiptId); if (!ctx.store.one("select 1 x from expense_receipts where id = ? and expense_id = ? and archived = 0", id, e.id)) refuse("40001", "Receipt changed"); ctx.store.run("update expense_receipts set archived = 1 where id = ?", id); return { expenseId: e.id, receiptId: null };
   } },
 });

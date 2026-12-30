@@ -17,7 +17,7 @@ test('Private work budget journey: a delayed More page cannot replace a newer fi
  let release:()=>void=()=>{},markHeld:()=>void=()=>{},markReleased:()=>void=()=>{},heldSeen=false;
  const hold=new Promise<void>(resolve=>{release=resolve;}),held=new Promise<void>(resolve=>{markHeld=resolve;}),released=new Promise<void>(resolve=>{markReleased=resolve;});
  try{
-  await stabilizeLocalProRuntime(page.context(),'http://127.0.0.1:3185');
+  await stabilizeLocalProRuntime(page.context(),(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
   const ids:string[]=[];
   for(let index=1;index<=21;index++){
    const id=crypto.randomUUID(),code='Z'+String(index).padStart(2,'0');ids.push(id);
@@ -69,7 +69,7 @@ for(const language of ['es','en'] as const){
   let lose=false,blockProof=false,resolveLost:()=>void=()=>{};
   const lostProof=new Promise<void>(resolve=>{resolveLost=resolve;});
   try{
-   await stabilizeLocalProRuntime(page.context(),'http://127.0.0.1:3185');
+   await stabilizeLocalProRuntime(page.context(),(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
    const actual=await seedBudgetActuals(page.context(),f),before=await budgetBusiness(f);
    // A valid old cost intent for a different job must survive this new namespace.
    const oldPage=await json(page.context(),{clientId:f.clientId,workId:f.completedId},'/api/pro/work-costs');

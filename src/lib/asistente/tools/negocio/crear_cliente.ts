@@ -49,7 +49,7 @@ export default defineTool({
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO_APPLY;
    const {applyActions}=await import('@/lib/pro/assistant/core');
-   const [r]=await applyActions(s.assistantDb(a.db),a.owner,[{kind:'create_client',actionId:input.actionId,id:input.id,name:input.nombre,phone:input.telefono,email:input.correo,duplicateOf:null}],ctx.locale);
+   const [r]=await applyActions(await s.assistantDb(a.db),a.owner,[{kind:'create_client',actionId:input.actionId,id:input.id,name:input.nombre,phone:input.telefono,email:input.correo,duplicateOf:null}],ctx.locale);
    return r?.ok?{ok:true,text:`Cliente registrado: ${input.nombre}.`,href:r.href}:{ok:false,error:r?.error??FALLO_GUARDADO.error};
   }catch{return FALLO_GUARDADO;}
  },

@@ -13,7 +13,7 @@ import {regressionAdminClient} from './seed';
 const byServer=process.env.PRO_ACCESS==='admins';
 const SECTIONS=['pro_tools','pro_clients','pro_tasks','pro_billing','pro','pro_tools&grupo=sales'];
 async function enter(page:Page,baseURL:string,kind:'client'|'professional'|'admin'){
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'business-closed',admin:kind==='admin'}),db=regressionAdminClient();
  try{
   if(kind==='professional'){
@@ -66,8 +66,8 @@ test('An administrator with access keeps opening «Mi negocio» from the same ad
  test.setTimeout(150000);const owner=await enter(page,baseURL!,'admin');
  try{
   for(const prefix of ['','/en'])for(const path of ['/dashboard/profesional?tab=pro_tools','/dashboard/pro?tab=pro_tools']){
-   await page.goto(prefix+path);await expect(page.locator('[data-pro-tools] [data-pro-hub-group="sales"]').filter({visible:true}).first()).toBeVisible();
-   await page.waitForTimeout(800);const url=new URL(page.url());expect(url.searchParams.get('tab')).toBe('pro_tools');if(path.startsWith('/dashboard/pro?'))expect(url.pathname).toBe(prefix+'/dashboard/pro');
+   await page.goto(prefix+path);await expect(page.locator('[data-pro-tools]').filter({visible:true}).first()).toBeVisible();await expect(page.locator('[data-negocio-lateral] [data-pro-menu-group="sales"], [data-barra-negocio]').filter({visible:true}).first()).toBeVisible();
+   await page.waitForTimeout(800);const url=new URL(page.url());expect(url.searchParams.get('tab')).toBe('pro_tools');/* Both addresses end in the business panel (2026-12-29). */expect(url.pathname).toBe(prefix+'/dashboard/pro');
   }
  }finally{await cleanupDisposableAccount(owner);}
 });

@@ -152,6 +152,9 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `visit_state` | — | — | `k` `v` |
 | `phone_seen` | — | — | `t` `u` `s` `day` |
 | `phone_seen_state` | — | — | `k` `v` |
+| `pro_index` | — | — | `key` `owner` `person` |
+| `pro_index_closed` | — | — | `owner` |
+| `pro_tasks` | — | — | `owner` `topic` `key` `value` |
 
 En `phone_seen`, `t`, `u` y `s` son marcas que solo el servidor puede calcular: de ellas no se saca el código del teléfono ni la cuenta. Se borran a los dos días.
 

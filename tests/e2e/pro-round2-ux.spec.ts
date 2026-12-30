@@ -15,7 +15,7 @@ async function dialogGeometry(page:Page){return page.evaluate(()=>{const dialog=
 const leaveWarning=(page:Page)=>page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented;});
 async function planJpeg(){return sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><rect width="1200" height="600" fill="#fff"/><rect x="120" y="60" width="960" height="480" fill="none" stroke="#1f2937" stroke-width="8"/></svg>')).jpeg().toBuffer();}
 
-for(const language of ['es','en'] as const)test(`Round 2 job: modal stays put, plan from Files, summary blocks, purchase orders, bids [${language}]`,async({page},info)=>{
+for(const language of ['es','en'] as const)test(`Round 2 project: modal stays put, plan from Files, summary blocks, purchase orders, bids [${language}]`,async({page},info)=>{
  test.setTimeout(420000);local(info.project.use.baseURL);const en=language==='en',id=label(language),project=info.project.name;
  const f=await ownerFixture(page.context(),id);
  try{
@@ -44,22 +44,21 @@ for(const language of ['es','en'] as const)test(`Round 2 job: modal stays put, p
   await scale.locator('[data-takeoff-field="calibrationLength"]').fill('12');await scale.getByRole('button',{name:en?'Save scale':'Guardar escala'}).click();await expect(scale).toHaveCount(0);
 
   // (5) Summary of a new job: next steps, figures and schedule; «Finish job» is not the main action.
-  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'overview'}));
   const blocks=page.locator('[data-work-summary-blocks]');await expect(blocks).toBeVisible({timeout:90000});
   for(const step of ['estimate','contract','schedule'])await expect(blocks.locator(`[data-work-summary-step="${step}"]`)).toHaveAttribute('data-done','false',{timeout:60000});
   await expect(blocks.locator('[data-work-summary-block="figures"]')).toContainText(en?'Not set':'Sin definir',{timeout:60000});
   await expect(blocks.locator('[data-work-summary-block="schedule"]')).toContainText(en?'Not scheduled yet.':'Todavía sin programar.');
-  const finish=page.locator('[data-work-finish]');await expect(finish).toHaveClass(/bg-white/);await expect(finish).not.toHaveClass(/bg-\[#009FD9\]/);
+  await expect(page.locator('[data-work-finish].bg-\\[\\#009FD9\\]').filter({visible:true})).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await blocks.scrollIntoViewIfNeeded();await shot(page,`r2-summary-${language}`,project);
   await blocks.locator('[data-work-summary-block="schedule"]').getByRole('button',{name:en?'Open schedule':'Abrir cronograma'}).click();
   await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)schedule(?:[?&]|$)/);
 
   // (7) Purchase orders: filters folded on phones; the budget is created from where it is shown.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'orders'}));
-  const orders=page.locator('[data-purchase-order-filters]'),toggle=page.locator('[data-po-filters-toggle]');
+  const orders=page.locator('[data-purchase-order-filters]'),toggle=page.locator('[data-pro-filters-toggle]').filter({visible:true});
   await expect(page.getByRole('button',{name:en?'Budget':'Presupuesto',exact:true})).toBeVisible({timeout:90000});
-  if((page.viewportSize()?.width??1366)<640){await expect(toggle).toBeVisible();await expect(orders).toBeHidden();await shot(page,`r2-po-filters-folded-${language}`,project);await toggle.click();await expect(orders).toBeVisible();}
-  else{await expect(toggle).toBeHidden();await expect(orders).toBeVisible();}
+  await expect(toggle.first()).toBeVisible();if(await toggle.first().getAttribute('aria-expanded')!=='true')await toggle.first().click();await expect(orders).toBeVisible();
   await page.getByRole('button',{name:en?'Budget':'Presupuesto',exact:true}).click();
   await page.locator('[data-po-budget-create]').click();await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)costs(?:[?&]|$)/);
 
@@ -78,7 +77,7 @@ for(const language of ['es','en'] as const)test(`Round 2 job: modal stays put, p
   await form.getByLabel(en?'Due date for offers':'Fecha límite para ofertas').fill('2030-12-31');await form.getByRole('button',{name:en?'Save bid request':'Guardar solicitud de precio'}).click();
   const detail=bids.locator('[data-bid-detail]');await expect(detail).toBeVisible({timeout:60000});await expect(page).toHaveURL(/[?&]licitacion=[0-9a-f-]{36}/);
   await page.reload();await expect(detail).toContainText(en?'Floor tile':'Piso de porcelanato',{timeout:90000});
-  await detail.getByRole('button',{name:en?'Invite vendors':'Invitar proveedores'}).click();
+  await detail.getByRole('button',{name:en?'Invite suppliers':'Invitar proveedores'}).click();
   const invite=bids.locator('[data-bid-form="invite"]');const inline=invite.locator('[data-bid-vendor-inline]');await expect(invite.locator('[data-bid-vendor-add]')).toBeEnabled();
   // The invite form re-renders once its sources arrive; the click is repeated only if it landed before that.
   await expect(async()=>{if(!await inline.isVisible())await invite.locator('[data-bid-vendor-add]').click();await expect(inline).toBeVisible({timeout:3000});}).toPass({timeout:30000});await inline.getByRole('button',{name:en?'Add and select':'Agregar y seleccionar'}).click();
@@ -118,7 +117,7 @@ for(const language of ['es','en'] as const)test(`Round 2 quotes: 13 % VAT and di
   const estimate=(await saved.json()).estimate;
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click({timeout:90000});
-  const owner=page.locator('[data-estimate-publications]');/* Closing round: first compile of the publication reads on the dev server can keep «Checking quote…» >12 s. */await expect(owner.locator('[data-estimate-share-toggle]')).toBeEnabled({timeout:90000});await owner.locator('[data-estimate-share-toggle]').click();
+  const owner=page.locator('[data-estimate-publications]');/* Closing round: first compile of the publication reads on the dev server can keep «Checking quote…» >12 s. */await expect(owner.page().locator('[data-pro-quote-send]')).toBeEnabled({timeout:90000});await owner.page().locator('[data-pro-quote-send]').click();
   const share=owner.locator('[data-estimate-share-form]');await expect(share.getByLabel(en?'Customer email (optional)':'Correo del cliente (opcional)',{exact:true})).toHaveValue(customer.email);await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');await expect(share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true})).toHaveValue(customer.email);
   expect(await leaveWarning(page)).toBe(false);// a prefilled e-mail is not an unsent change
   await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
@@ -126,7 +125,7 @@ for(const language of ['es','en'] as const)test(`Round 2 quotes: 13 % VAT and di
   expect(await leaveWarning(page)).toBe(false);// the shared code is kept locally until «Done»
   await code.scrollIntoViewIfNeeded();await shot(page,`r2-estimate-code-${language}`,project);
   await owner.locator('[data-estimate-publication-code]').getByRole('button',{name:en?'Done':'Listo',exact:true}).click();
-  await expect(owner.getByText(en?'Checking quote…':'Comprobando cotización…')).toHaveCount(0,{timeout:90000});await expect(owner.locator('[data-estimate-publication-recovery]')).toHaveCount(0);await expect(owner.locator('[data-estimate-share-toggle]')).toBeVisible();
+  await expect(owner.getByText(en?'Checking quote…':'Comprobando cotización…')).toHaveCount(0,{timeout:90000});await expect(owner.locator('[data-estimate-publication-recovery]')).toHaveCount(0);await expect(owner.page().locator('[data-pro-quote-send]')).toBeVisible();
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   await expect(row).toContainText(en?'Shared · waiting for the customer':'Compartida · esperando al cliente',{timeout:90000});
   await row.getByRole('button',{name:en?'Review shared version':'Revisar versión compartida',exact:true}).click();
@@ -150,15 +149,14 @@ for(const language of ['es','en'] as const)test(`Round 2 company: same hub secti
  try{
   // (9) Sidebar and cards list the same sections in the same order; card columns line up.
   await gotoOK(page,`/${language}/dashboard/pro`);const tools=page.locator('[data-pro-tools]');await expect(tools).toBeVisible({timeout:90000});
-  // 2026-12-11 (like Mi panel): Inicio lists only the groups, in this order; each opens a screen with its sections.
-  // 2026-12-11: the group click is a client navigation; the one-shot evaluateAll read the screen before the group
-  // rendered (got []). Poll both lists and wait for the «Negocio» group screen (no section rows on Inicio).
+  // Owner 2026-12-29: the menu is the only place with the list, in the order of a job; the address of a group still opens its rows.
   const attrs=(selector:string,name:string)=>tools.locator(selector).evaluateAll((nodes,name)=>nodes.map(node=>node.getAttribute(name)),name);
-  await expect.poll(()=>attrs('[data-pro-groups] [data-pro-hub-group]','data-pro-hub-group'),{timeout:60000}).toEqual(['sales','work','business','marketing','settings','help','soon']);
+  expect(await page.locator('[data-negocio-lateral] [data-pro-menu-group]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-menu-group')))).toEqual(['sales','work','money','business','marketing','settings','help']);
+  await expect(tools.locator('[data-pro-hub-group]')).toHaveCount(0);
   await expect(tools.locator('[data-pro-hub-card]')).toHaveCount(0);
-  await tools.locator('[data-pro-hub-group="business"]').click();
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools&grupo=business`);
   await expect(tools.locator('[data-pro-group-screen="business"]')).toBeVisible({timeout:60000});expect(new URL(page.url()).searchParams.get('grupo')).toBe('business');
-  await expect.poll(()=>attrs('[data-pro-group-screen="business"] [data-pro-hub-card]','data-pro-hub-card'),{timeout:30000}).toEqual(['catalog','services','expenses','suppliers','files','team','statistics']);
+  await expect.poll(()=>attrs('[data-pro-group-screen="business"] [data-pro-hub-card]','data-pro-hub-card'),{timeout:30000}).toEqual(['catalog','suppliers','files','team']);
   await shot(page,`r2-hub-${language}`,project,true);
   // (8) «Proveedores» opens the supplier/subcontractor directory with its own empty state.
   await tools.locator('[data-pro-hub-card="suppliers"]').click();

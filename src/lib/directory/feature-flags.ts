@@ -74,3 +74,13 @@ export function placeIndexable(p:{verificationLevel:string;claimed?:boolean;hasP
 // gets true from cloudflare-compatibility.yml (same expression as PRO_ENABLED); production stays OFF until the
 // assistant rate limit lives in the database (the in-memory limiter does not hold across Worker isolates).
 export const DIR_ASSISTANT_TOOLS_ENABLED=process.env.DIR_ASSISTANT_TOOLS_ENABLED==='true'||(process.env.DIR_ASSISTANT_TOOLS_ENABLED!=='false'&&process.env.NODE_ENV==='development');
+
+// "Preguntar a los negocios" (2026-12-28): /preguntar-a-negocios and its API send one question as a message to the claimed
+// businesses of a canton. Server variable ASK_BUSINESSES_ENABLED, never NEXT_PUBLIC_. Unset: OFF everywhere. The test
+// Worker gets true from cloudflare-compatibility.yml; production keeps it off.
+export const ASK_BUSINESSES_ENABLED=DIR_ENABLED&&process.env.ASK_BUSINESSES_ENABLED==='true';
+
+// "Publicar solicitud" and "Cotizar" starting from one sentence, in few steps (2026-12-28). The owner has not seen it yet:
+// server variable REQUEST_SENTENCE_ENABLED, never NEXT_PUBLIC_. Unset: the previous flow, everywhere. The test Worker gets
+// true from cloudflare-compatibility.yml and the browser suites from their workflow; production keeps it off.
+export const REQUEST_SENTENCE_ENABLED=process.env.REQUEST_SENTENCE_ENABLED==='true';

@@ -2,8 +2,9 @@ import { advance } from "./clients";
 import { commands, event, nameOf, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isId, isObject, isPlain, isRevision, only, revision, size, uuid } from "./input";
-import { putJob } from "./jobs";
-import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, stagesRevision, stagesSeen, visible, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
+import { jobOf, putJob } from "./jobs";
+import { canAdvance, canWrite, catalog, commercial, dropLead, entity, find, followupOf, followupOut, historyOf, itemOf, kindOf, listLeads, manual, manualItem, names, need, needRequest, pageOf, paging, past, preference, requestItem, shelfOf, shown, stagesOf, stagesRevision, stagesSeen, visible, wentTo, within, type Followup, type Joined, type Kind, type Lead } from "./opportunity";
+import { clientIdOf, requestOf } from "./requests";
 import { dayInCostaRica, iso, token } from "./store";
 
 // The opportunities that a business writes down, and what it does with those that arrive from ContrataCR (`kind: "request"`) without changing them: pro_lead_center_*,
@@ -88,6 +89,29 @@ function closeFollowup(ctx: Context, all: Args, from: "open" | "done") {
 const mapping = (ctx: Context, leadId: string) => { const r = ctx.store.one<{ result: string }>("select result from lead_jobs where lead_id = ?", leadId); return r ? (JSON.parse(r.result) as unknown) : null; };
 const CENTER = ["GET", "/api/pro/lead-center"] as const, CHANGE = ["POST", "/api/pro/lead-center"] as const;
 const FOLLOW = ["GET", "/api/pro/lead-followups"] as const, FOLLOWED = ["POST", "/api/pro/lead-followups"] as const, WORK = ["GET", "/api/pro/manual-lead-work"] as const;
+
+/** An opportunity becomes a job, once. `id`: the key of this change, which can be a part of another one (quote-jobs.ts). */
+export function convertLead(ctx: Context, leadId: unknown, leadRevision: unknown, workId: unknown, id: string) {
+  const { store, now } = ctx;
+  if (!isId(leadId) || !isId(workId) || !isRevision(leadRevision) || leadRevision < 1) return refuse("22023", "Invalid conversion");
+  const l = need(ctx, leadId, "42501");
+  if (mapping(ctx, l.id)) refuse("40001", "Opportunity already converted");
+  if (l.archived || l.revision !== leadRevision) refuse("40001", "Opportunity changed");
+  if (store.one("select 1 x from jobs where id = ?", workId)) refuse("40001", "Work identity already exists");
+  if (l.client_archived) refuse("40001", "Choose an active private customer");
+  advance(ctx);
+  putJob(ctx, { id: workId, client_id: l.client_id, client_name: l.client_name, service: l.title, stage: "new", starts: "", ends: "", cancelled: 0, booking_person: null });
+  const result = { action: "convert", link: { leadId: l.id, sourceLeadRevision: l.revision, sourceClientId: l.client_id, workId, createdAt: iso(now) }, work: { id: workId, client: l.client_name, service: l.title, stage: "new", start: "", end: "", clientId: l.client_id, cancelled: false } };
+  store.insert("lead_jobs", { lead_id: l.id, job_id: workId, action_id: id, lead_revision: l.revision, client_id: l.client_id, snapshot: JSON.stringify(manual(l)), result: JSON.stringify(result), person_name: nameOf(ctx), created_at: now });
+  return result;
+}
+/** The stage of one, and why. */
+export function progressOf(ctx: Context, kind: Kind, id: unknown) {
+  const item = itemOf(ctx, kind, id);
+  if (item.kind === "request") { const r = item.request; return { kind, id: item.id, mode: r.state.mode, automaticStageId: r.automaticStageId, effectiveStageId: r.effectiveStageId, conversion: null }; }
+  const { stage: automaticStageId, made } = wentTo(ctx, item.id), { stageMode: mode, stageId } = item.manual;
+  return { kind, id: item.id, mode, automaticStageId, effectiveStageId: shown(stagesOf(ctx), stageId ?? automaticStageId), conversion: made ? { actionId: made.action_id, workId: made.job_id, at: iso(made.created_at) } : null };
+}
 
 /** One that the business writes down for the first time. */
 export function createLead(ctx: Context, args: Args) {
@@ -184,6 +208,15 @@ export const leads = commercial(commands({
   "followups.complete": { write: true, route: FOLLOWED, run: (ctx, args) => closeFollowup(ctx, args, "open") },
   "followups.reopen": { write: true, route: FOLLOWED, run: (ctx, args) => closeFollowup(ctx, args, "done") },
 
+  /** Only those of requests, also of the ones put away, as their panel reads them (pro_request_followups_upcoming). */
+  "followups.requests_upcoming": { write: false, route: ["GET", "/api/pro/request-followups"], run({ store }, args) {
+    within(args, ["after"]);
+    const after = args.after === undefined ? null : uuid(args.after, "Invalid follow-up cursor");
+    const from = after === null ? null : store.one<{ due: string }>("select due from lead_followups where kind = 'request' and lead_id = ? and due is not null", after) ?? refuse("22023", "Invalid follow-up cursor");
+    const rows = store.all<Followup & { service: string; client_name: string }>(`select f.*, r.service, r.client_name from lead_followups f join requests r on r.id = f.lead_id where f.kind = 'request' and f.status = 'open' and f.due is not null${from ? " and (f.due, f.lead_id) > (?, ?)" : ""} order by f.due, f.lead_id limit 21`, ...(from ? [from.due, after!] : []));
+    return { items: rows.slice(0, 20).map((f) => ({ ...followupOut(f, "request", f.lead_id), service: f.service, clientName: f.client_name })), nextCursor: rows.length > 20 ? rows[19].lead_id : null };
+  } },
+
   /** What the screen shows before an opportunity becomes a job; if it already did, which one. */
   "leads.job": { write: false, route: WORK, run(ctx, args) {
     only(args, ["leadId"], "Invalid opportunity");
@@ -193,17 +226,34 @@ export const leads = commercial(commands({
   } },
   "leads.convert": { write: true, route: ["POST", "/api/pro/manual-lead-work"], run(ctx, args) {
     only(args, ["leadId", "leadRevision", "workId"], "Invalid conversion");
-    const { store, now } = ctx, { leadRevision, workId } = args;
-    if (!isId(args.leadId) || !isId(workId) || !isRevision(leadRevision) || leadRevision < 1) return refuse("22023", "Invalid conversion");
-    const l = need(ctx, args.leadId, "42501");
-    if (mapping(ctx, l.id)) refuse("40001", "Opportunity already converted");
-    if (l.archived || l.revision !== leadRevision) refuse("40001", "Opportunity changed");
-    if (store.one("select 1 x from jobs where id = ?", workId)) refuse("40001", "Work identity already exists");
-    if (l.client_archived) refuse("40001", "Choose an active private customer");
-    advance(ctx);
-    putJob(ctx, { id: workId, client_id: l.client_id, client_name: l.client_name, service: l.title, stage: "new", starts: "", ends: "", cancelled: 0, booking_person: null });
-    const result = { action: "convert", link: { leadId: l.id, sourceLeadRevision: l.revision, sourceClientId: l.client_id, workId, createdAt: iso(now) }, work: { id: workId, client: l.client_name, service: l.title, stage: "new", start: "", end: "", clientId: l.client_id, cancelled: false } };
-    store.insert("lead_jobs", { lead_id: l.id, job_id: workId, lead_revision: l.revision, client_id: l.client_id, snapshot: JSON.stringify(manual(l)), result: JSON.stringify(result), person_name: nameOf(ctx), created_at: now });
-    return result;
+    return convertLead(ctx, args.leadId, args.leadRevision, args.workId, ctx.id);
+  } },
+  /** Where one goes by itself (opportunity.ts), and the job that came out of it. */
+  "leads.progress": { write: false, route: ["GET", "/api/pro/lead-commercial-progress"], run(ctx, args) { only(args, ["id", "kind"], "Invalid lead"); return progressOf(ctx, kindOf(args).kind, args.id); } },
+  /** Those of one page of the list, each with its day. */
+  "followups.many": { write: false, route: FOLLOW, run(ctx, args) {
+    only(args, ["ids"], "Invalid opportunities"); const { ids } = args;
+    if (!Array.isArray(ids) || ids.length > 20) return refuse("22023", "Invalid opportunities");
+    return { items: ids.map((id) => followupOf(ctx, "manual", uuid(id))).filter((f) => f !== undefined).map((f) => ({ leadId: f.lead_id, dueDate: f.due, note: f.note, status: f.status })) };
   } },
 }));
+
+/**
+ * What "Cotizar" of an opportunity needs: whose it is and where the quote comes from (pro_lead_quick_quote_context, which does not ask for a public profile). The product of
+ * the catalogue that looks most like the service is added by whoever asks: the catalogue stays in the database (database-sales.ts).
+ */
+export const quickQuote = commands({
+  "leads.quick_quote": { write: false, route: ["GET", "/api/pro/lead-quick-quote"], run(ctx, all) {
+    const { kind, rest: args } = kindOf(all); only(args, ["id"], "Invalid lead");
+    const id = uuid(args.id, "Invalid lead"), person = (clientId: string) => ctx.store.one<{ id: string; name: string; archived: number }>("select id, name, archived from clients where id = ?", clientId);
+    let service: string, archived: boolean, client: ReturnType<typeof person>, source: { kind: "manual"; id: string; revision: number } | { kind: "work"; id: string } | null = null;
+    if (kind === "manual") {
+      const l = need(ctx, id);
+      service = btrim(l.project_type) || btrim(l.title); client = person(l.client_id); archived = l.archived === 1; source = { kind: "manual", id: l.id, revision: l.revision };
+    } else {
+      const r = requestOf(ctx, id) ?? refuse("P0002", "Request unavailable"), job = r.job_id === null ? undefined : jobOf(ctx, r.job_id), live = job && !job.cancelled ? job : null;
+      service = btrim(r.service); client = person(live ? live.client_id : clientIdOf(r)); archived = shelfOf(ctx, r.id)?.archived === 1; if (live) source = { kind: "work", id: live.id };
+    }
+    return { kind, id, service, clientId: client?.id ?? null, clientName: client?.name ?? null, source, blocked: archived ? "archived" : !client ? "no_client" : client.archived === 1 ? "client_archived" : null };
+  } },
+});

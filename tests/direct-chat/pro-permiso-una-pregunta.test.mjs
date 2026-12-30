@@ -348,7 +348,7 @@ test("the routes: none reads the account on its own any more, and the door of th
   let inline = 0;
   for (const route of proRoutes()) {
     const text = read(`src/app/api/pro/${route}/route.ts`);
-    if (/proProfile\(db,user\.id\)/.test(text)) { inline++; assert.match(text, /\.data\.role\s*===\s*'admin'\s*&&\s*!\s*await proAdmin\(\w+\)/, route); assert.doesNotMatch(text, /getApiAdmin|select\('(is_disabled,role|role,is_disabled)'\)/, route); }
+    if (/proProfile\((db|account),user\.id\)/.test(text)) { inline++; assert.match(text, /\.data\.role\s*===\s*'admin'\s*&&\s*!\s*await proAdmin\(\w+\)/, route); assert.doesNotMatch(text, /getApiAdmin|select\('(is_disabled,role|role,is_disabled)'\)/, route); }
     // The account always comes from the session: no route gives the question an account of its own.
     assert.doesNotMatch(text, /pro_request_permission|proPermission\(/, route);
   }

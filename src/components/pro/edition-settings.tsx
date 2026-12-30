@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {CheckSavedButton} from './check-saved-button';
 import {useProSearchParams} from './use-pro-search-params';
 import {EDITION_COPY,MODULE_COPY,PRO_CHOOSABLE_EDITIONS,PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS,editionInventoryPath,editionViewSchema,type EditionSettingsView,type ProChoosableEdition} from '@/lib/pro/edition-choice';
 import {PRO_EDITION_DEFAULT_MODULES} from '@/lib/pro/editions';
@@ -106,7 +107,7 @@ function EditionChoice(){
   </div>}
   {message&&<div data-edition-message={message.kind} role={message.kind==='ok'?'status':'alert'} className={`space-y-2 rounded-xl p-3 text-sm font-semibold ${message.kind==='ok'?'bg-[#ecfdf3] text-[#14532d]':'bg-[#fff8eb] text-[#5c3b00]'}`}>
    <p>{message.text}</p>
-   {message.kind==='uncertain'&&pending&&<Button variant="secondary" disabled={busy} onClick={()=>void send(pending)}>{t('Comprobar guardado','Check saved result')}</Button>}
+   {message.kind==='uncertain'&&pending&&<CheckSavedButton variant="secondary" disabled={busy} onClick={()=>void send(pending)}>{t('Comprobar guardado','Check saved result')}</CheckSavedButton>}
    {message.kind==='conflict'&&<Button variant="secondary" onClick={()=>{setSelected(null);setMessage(null);void load();}}>{t('Recargar','Reload')}</Button>}
    {message.kind==='ok'&&view.edition==='restaurantes'&&<p className="flex flex-wrap gap-2"><a className="underline" href={(en?'/en':'')+'/dashboard/pro/menu'}>{t('Abrir Menú','Open Menu')}</a><a className="underline" href={(en?'/en':'')+'/dashboard/pro/reservas-mesa'}>{t('Abrir Reservas de mesa','Open Table reservations')}</a></p>}
   </div>}

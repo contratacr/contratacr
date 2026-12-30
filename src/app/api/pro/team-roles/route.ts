@@ -10,6 +10,7 @@ import {companyTeamMutationSchema,companyTeamSchema,normalizeCompanyInviteCode} 
 import {sendTransactionalEmail,settleTransactionalEmail,transactionalBusinessName} from '@/lib/pro/transactional-email';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {businessDb} from '@/lib/pro/core/door';
 
 /**
  * Round 7C: company team roles. Always runs as the signed-in account (never substituted by the
@@ -20,7 +21,7 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 async function session(req:Request){
  const user=await safeGetUser(await createClient());if(!user)return{error:proFail(401,'Inicie sesión.')} as const;
  const expected=req.headers.get('x-pro-expected-actor');if(expected!==null&&expected!==user.id)return{error:proFail(403,'La cuenta cambió.')} as const;
- const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
+ const db=await businessDb(createAdminClient(),user.id),profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
  if(profile.error)return{error:proFail(503,'No se pudo comprobar el acceso.')} as const;
  if(!profile.data||profile.data.is_disabled)return{error:proFail(403,'Sin acceso.')} as const;
  return{user,db,error:null} as const;

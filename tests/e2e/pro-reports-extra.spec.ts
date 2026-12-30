@@ -10,7 +10,7 @@ for(const language of ['es','en'] as const)test(`Extra report tabs [${language}]
   const areaId=crypto.randomUUID(),sel=(data:Record<string,unknown>)=>page.request.post(origin+'/api/pro/selections',{headers:h,data:{actionId:crypto.randomUUID(),workId:f.workId,...data}});
   expect((await sel({action:'area_create',id:areaId,name:'Sala '+id})).status()).toBe(200);
   expect((await sel({action:'item_create',id:crypto.randomUUID(),areaId,name:'Lámpara '+id,dueDate:null,notes:null,allowanceId:null})).status()).toBe(200);
-  await gotoOK(page,`/${language}/dashboard/pro?tab=statistics`);
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_reports`);
   const reports=page.locator('[data-pro-reports]');await expect(reports).toBeVisible({timeout:90000});
   await elegir(reports.locator('[data-pro-report-select]'),'timeMember');await expect(reports.locator('[data-report-time="member"]')).toBeVisible({timeout:60000});
   await expect(reports.locator('[data-report-empty]')).toBeVisible();await expect(reports.locator('[data-report-time-export]')).toBeDisabled();

@@ -137,7 +137,7 @@ export const FEATURE_REASON_TEXT:Record<string,[string,string]>={
  reload:['Los datos cambiaron en otra pestaña. Recargue la página.','The data changed in another tab. Please reload the page.'],
  tool_not_manager:['Solo el responsable del negocio puede hacer esto.','Only the business manager can do this.'],
  tool_role:['Su rol en el negocio no permite este cambio.','Your role in the company does not allow this change.'],
- module_unavailable:['Este módulo no está activo en su edición de Pro.','This module is not active in your Pro edition.'],
+ module_unavailable:['Este módulo no está activo en su negocio.','This module is not active in your business.'],
  order_value:['Revise el enlace o el número del botón "Pedir".','Please check the link or number for the "Order" button.'],
  order_section_off:['Esta sección no tiene botón "Pedir".','This section has no "Order" button.'],
  event_fields:['Revise el título, las fechas y el texto (sin enlaces).','Please check the title, dates and text (no links).'],

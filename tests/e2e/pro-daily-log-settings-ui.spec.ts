@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,esperarElegido,elegir,abrirPlegable} from './helpers';
 import {local,ownerFixture} from './pro-round2-fixture';
 import {crTodayISO} from '../../src/lib/time-cr';
 
@@ -14,7 +14,7 @@ for(const language of ['es','en'] as const)test(`Daily log weather source and au
  try{
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_agenda&cita=${f.workId}&vistaTrabajo=updates`);
   const panel=page.locator('[data-daily-log-automation]');await expect(panel).toBeVisible({timeout:90000});
-  await panel.locator('summary').click();
+  await abrirPlegable(panel);
   const weather=panel.locator('[data-daily-log-weather-settings]');
   await expect(weather.getByRole('heading',{name:en?'Weather':'Clima',exact:true})).toBeVisible();
   await esperarElegido(weather.locator('[data-weather-provider]'),'auto');
@@ -32,8 +32,8 @@ for(const language of ['es','en'] as const)test(`Daily log weather source and au
   expect((await f.db.from('pro_daily_log_automation').select('enabled,lookback_days,revision').eq('owner_id',f.owner.id).single().throwOnError()).data).toEqual({enabled:true,lookback_days:3,revision:1});
   await expectNoHorizontalOverflow(page);
   // Reload: the saved choices come back; nothing was drafted because this job has no work recorded on recent days.
-  await page.reload();const again=page.locator('[data-daily-log-automation]');await expect(again).toBeVisible({timeout:90000});await again.locator('summary').click();
-  await expect(again.locator('[data-weather-provider]')).toHaveValue('sandbox');await expect(again.locator('[data-weather-place]')).toHaveValue('Obra Norte '+tag);
+  await page.reload();const again=page.locator('[data-daily-log-automation]');await expect(again).toBeVisible({timeout:90000});await abrirPlegable(again);
+  await esperarElegido(again.locator('[data-weather-provider]'),'sandbox');await expect(again.locator('[data-weather-place]')).toHaveValue('Obra Norte '+tag);
   await expect(again.locator('[data-auto-enabled]')).toBeChecked();
   expect((await f.db.from('pro_daily_logs').select('id').eq('owner_id',f.owner.id).throwOnError()).data).toEqual([]);
  }finally{await page.goto('about:blank').catch(()=>{});await f.cleanup();}

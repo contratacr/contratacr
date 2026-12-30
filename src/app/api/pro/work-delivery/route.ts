@@ -5,6 +5,7 @@ import {proPhotoBytes,proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {createHash} from 'node:crypto';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
+import {businessDb} from '@/lib/pro/core/door';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -15,7 +16,7 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'};
 const fail=(status:number,error:string)=>Response.json({error},{status,headers});
 const dbError=(error:{code?:string})=>fail(error.code==='40001'?409:error.code==='42501'?403:error.code==='54000'?429:['22023','23514','23505','22P02'].includes(error.code||'')?400:503,error.code==='40001'?'El informe cambió. Actualice antes de guardar.':'No se pudo completar. Revise los datos y vuelva a intentar.');
-async function actor(){const user=await safeGetUser(await createClient());if(!user)return{error:fail(401,'Inicie sesión.')};const db=createAdminClient(),profile=await proProfile(db,user.id);if(profile.error)return{error:fail(503,'No se pudo verificar la cuenta.')};if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};return{user,db};}
+async function actor(){const user=await safeGetUser(await createClient());if(!user)return{error:fail(401,'Inicie sesión.')};const db=createAdminClient(),profile=await proProfile(db,user.id);if(profile.error)return{error:fail(503,'No se pudo verificar la cuenta.')};if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};return{user,db:await businessDb(db,user.id)};}
 // Optional recovery guard (the UI sends it in every environment) binds a request to its captured account before any RPC.
 // This never grants access: the authenticated actor remains authoritative.
 function expectedActor(req:Request,actorId:string){

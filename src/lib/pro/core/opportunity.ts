@@ -36,7 +36,7 @@ export function stagesSeen(ctx: Context, v: unknown): void { if (!canAdvance(v))
 /** One that can be chosen now. */
 export const visible = (ctx: Context, v: unknown): string => stagesOf(ctx).find((s) => s.id === v && !s.hidden && !s.retired)?.id ?? refuse("40001", "Choose a visible stage");
 /** Where something is seen: a stage that was hidden sends its own to another. */
-const shown = (stages: Stage[], id: string) => stages.find((s) => s.id === id)?.reassign_to ?? id;
+export const shown = (stages: Stage[], id: string) => stages.find((s) => s.id === id)?.reassign_to ?? id;
 /** For the history: a name of its own may change later, what was written down then does not. */
 export const names = (ctx: Context, before: string | null, after: string | null): [string | null, string | null] => { const all = stagesOf(ctx), of = (id: string | null) => all.find((s) => s.id === id)?.name ?? null; return [of(before), of(after)]; };
 
@@ -47,7 +47,10 @@ const JOINED = "select l.*, c.name client_name, c.archived client_archived from 
 export const find = (ctx: Context, id: string) => ctx.store.one<Joined>(`${JOINED} where l.id = ?`, id);
 /** Reading one that is not there says so; changing it is not allowed. As in the database. */
 export const need = (ctx: Context, id: unknown, code: "P0002" | "42501" = "P0002"): Joined => find(ctx, uuid(id)) ?? refuse(code, "Opportunity unavailable");
-export const needRequest = (ctx: Context, id: unknown, code: "P0002" | "42501" = "P0002"): Request => requestOf(ctx, uuid(id)) ?? refuse(code, "Request unavailable");
+export const needRequest = (ctx: Context, id: unknown, code: "P0002" | "42501" = "P0002"): Request => {
+  // An invited account is not an opportunity.
+  const r = requestOf(ctx, uuid(id)); return r?.origin === "booking" ? r : refuse(code, "Request unavailable");
+};
 export const manual = (l: Lead) => ({
   id: l.id, clientId: l.client_id, title: l.title, description: l.description, address: l.address, sourceLabel: l.source_label,
   forecast: { projectType: l.project_type, expectedStart: l.expected_start, currency: l.currency, revenueCents: l.revenue_cents, budgetCents: l.budget_cents, profitCents: l.profit_cents },
@@ -68,7 +71,7 @@ export const stateOf = (ctx: Context, id: string) => {
   const s = ctx.store.one<{ stage_id: string | null; revision: number; updated_at: number }>("select * from request_stages where request_id = ?", id);
   return { requestId: id, mode: s?.stage_id ? "manual" : "automatic", stageId: s?.stage_id ?? null, revision: s?.revision ?? 0, updatedAt: s ? iso(s.updated_at) : null };
 };
-/** The stage that follows from what happened, and what proves it. A quote also proves two of them (sent, accepted); they come with the quotes. */
+/** The stage that follows from what happened, and what proves it. A quote also proves two of them (sent, accepted); they are of the quotes that a person has in their account, which are still outside. */
 export function automatic(ctx: Context, r: Request): { stageId: string; evidence: { kind: string; sourceId: string; at: string } } {
   const job = r.job_id === null ? undefined : jobOf(ctx, r.job_id), [from] = span(r, job);
   if ((r.status === "confirmed" || r.status === "completed") && !job?.cancelled && from !== null) return { stageId: "meeting_scheduled", evidence: { kind: "meeting", sourceId: r.id, at: clock(from)! } };
@@ -118,16 +121,28 @@ export function pageOf<T extends { kind: Kind; id: string }>(rows: T[], after: u
 export const within = (args: Args, keys: string[]) => { if (Object.keys(args).some((k) => !keys.includes(k))) refuse("22023", "Invalid query"); };
 
 type Source = { kind: Kind; id: string; at: number; stage: string; mark: unknown };
-/** The two together, the last that arrived first. `keep` and `also`: what a list of another module looks at besides. */
-export function listLeads(ctx: Context, args: Args, keep: (kind: Kind, id: string) => boolean = () => true, also: unknown = null) {
-  const { status = "active", stageId = null, q = "", after = null, snapshot = null } = args, { store } = ctx, all = catalog(ctx), stages = stagesOf(ctx);
+/** Where one of its own goes by itself: a quote that was shared sends it to "estimate_sent", and the job that came out of it, to "won". */
+export function wentTo(ctx: Context, id: string): { stage: string; made: { action_id: string; job_id: string; created_at: number } | null; shared: string | null } {
+  const made = ctx.store.one<{ action_id: string; job_id: string; created_at: number }>("select l.action_id, l.job_id, l.created_at from lead_jobs l join jobs j on j.id = l.job_id where l.lead_id = ? and j.client_id = l.client_id and j.booking_person is null", id) ?? null;
+  const shared = made ? null : (ctx.store.one<{ mark: string }>("select v.id || v.status mark from quotes q join quote_versions v on v.quote_id = q.id where q.source_kind = 'manual' and q.source_id = ? and q.archived = 0 and v.status in ('awaiting_claim', 'shared', 'changes_requested', 'accepted', 'declined') order by v.created_at desc, v.id desc limit 1", id)?.mark ?? null);
+  return { stage: made ? "won" : shared !== null ? "estimate_sent" : "new", made, shared };
+}
+/** The two together, the last that arrived first. `keep`: what a list of another module looks at besides. `progress`: with the stage where its own go by themselves. */
+export function sourcesOf(ctx: Context, status: unknown, q: unknown, stageId: unknown, keep: (kind: Kind, id: string) => boolean = () => true, progress = false) {
+  const { store } = ctx, all = catalog(ctx), stages = stagesOf(ctx);
   if ((status !== "active" && status !== "archived") || !isPlain(q, 100) || (stageId !== null && !all.stages.some((s) => s.id === stageId))) return refuse("22023", "Invalid lead query");
-  paging(after, snapshot);
   const text = btrim(q).toLowerCase(), away = status === "archived" ? 1 : 0, has = (v: string) => !text || v.toLowerCase().includes(text);
+  const own = (l: Joined): Source => { const went = progress ? wentTo(ctx, l.id) : null; return { kind: "manual", id: l.id, at: l.created_at, stage: shown(stages, l.stage_id ?? went?.stage ?? "new"), mark: [l.revision, l.client_id, l.client_name, l.client_archived, went] }; };
   const sources: Source[] = [
-    ...store.all<Joined>(`${JOINED} where l.archived = ?`, away).filter((l) => has(`${l.title} ${l.client_name} ${l.source_label}`)).map((l) => ({ kind: "manual" as const, id: l.id, at: l.created_at, stage: shown(stages, l.stage_id ?? "new"), mark: [l.revision, l.client_id, l.client_name, l.client_archived] })),
-    ...store.all<Request>("select r.* from requests r left join request_shelf s on s.request_id = r.id where coalesce(s.archived, 0) = ?", away).filter((r) => has(`${r.service} ${r.client_name}`)).map((r) => { const lead = requestLead(ctx, r); return { kind: "request" as const, id: r.id, at: r.created_at, stage: lead.effectiveStageId, mark: [lead, shelfOf(ctx, r.id)?.revision ?? 0] }; }),
+    ...store.all<Joined>(`${JOINED} where l.archived = ?`, away).filter((l) => has(`${l.title} ${l.client_name} ${l.source_label}`)).map(own),
+    ...store.all<Request>("select r.* from requests r left join request_shelf s on s.request_id = r.id where r.origin = 'booking' and coalesce(s.archived, 0) = ?", away).filter((r) => has(`${r.service} ${r.client_name}`)).map((r) => { const lead = requestLead(ctx, r); return { kind: "request" as const, id: r.id, at: r.created_at, stage: lead.effectiveStageId, mark: [lead, shelfOf(ctx, r.id)?.revision ?? 0] }; }),
   ].filter((s) => keep(s.kind, s.id)).sort((a, b) => b.at - a.at || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : a.id < b.id ? 1 : -1));
+  return { all, sources };
+}
+/** `also`: what else changes the list. */
+export function listLeads(ctx: Context, args: Args, keep?: (kind: Kind, id: string) => boolean, also: unknown = null, progress = false) {
+  const { status = "active", stageId = null, q = "", after = null, snapshot = null } = args, { all, sources } = sourcesOf(ctx, status, q, stageId, keep, progress);
+  paging(after, snapshot);
   const snapshotToken = token([status, stageId, q, all, also, sources]), { page, nextCursor } = pageOf(sources.filter((s) => stageId === null || s.stage === stageId), after, snapshot, snapshotToken);
   return { catalog: all, items: page.map((s) => itemOf(ctx, s.kind, s.id)), counts: all.stages.map(({ id }) => ({ stageId: id, count: sources.filter((s) => s.stage === id).length })), nextCursor, snapshotToken };
 }

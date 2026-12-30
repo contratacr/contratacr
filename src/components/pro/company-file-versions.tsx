@@ -27,7 +27,7 @@ function copy(en:boolean){
   title:'Versions',loadError:'Could not load the versions.',retry:'Retry',close:'Close',current:'Current',
   kind:{original:'Original',upload:'New version',restore:'Restored'},restoredFrom:(n:number)=>`from version ${n}`,version:(n:number)=>`Version ${n}`,
   upload:'Upload a new version',file:'File',note:'Note (optional)',save:'Save as current version',saving:'Saving…',download:'Download',restore:'Restore as current',
-  help:'The new version becomes the one listed in the library and used in jobs. Older versions stay available here. Nothing is shared with customers.',
+  help:'The new version becomes the one listed in the library and used in projects. Older versions stay available here. Nothing is shared with customers.',
   invalid:'Choose a JPG, PNG, WebP or PDF up to 20 MB.',uploaded:'New version saved as current.',restored:(n:number)=>`Version ${n} is current again (saved as a new version).`,
   changed:'Versions changed meanwhile. Refreshed; try again.',failed:'Could not save the version. Check the file and try again.',uncertain:'Could not confirm. Try again.',
   attachFailed:'The file was uploaded but not added as a version yet. Retry to add it.',downloadFailed:'Could not download this version. Try again.',

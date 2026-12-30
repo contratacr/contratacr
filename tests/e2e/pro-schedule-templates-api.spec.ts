@@ -7,7 +7,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stableSnapshotRows} from './stable-rows';
-const origin='http://127.0.0.1:3185',api='/api/pro/team';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/team';
 const templates='/api/pro/schedule-templates';
 function assertLocal(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function fixture(context:BrowserContext){
@@ -101,7 +101,7 @@ test('Schedule templates API: phase-only and milestone-only plans, source captur
   await f.db.from('pro_work_schedule_phases').update({position:999}).eq('owner_id',f.owner.id).eq('work_id',f.otherWorkId).eq('id',newPhase).throwOnError();const capped=await sourceSnapshot(f,f.otherWorkId);expect((await preview(page.context(),phaseTemplate,f.otherWorkId,'2024-02-29')).status()).toBe(409);expect((await mutate(page.context(),f.owner,{...phaseApply,actionId:crypto.randomUUID(),workRevision:2,phaseIds:[crypto.randomUUID()],phaseActionIds:[crypto.randomUUID()]})).status()).toBe(409);expect(await sourceSnapshot(f,f.otherWorkId)).toEqual(capped);expect((await f.db.from('pro_work_task_history').select('*').eq('owner_id',f.owner.id).throwOnError()).data).toEqual([]);expect((await f.db.from('pro_work_task_actions').select('*').eq('actor_id',f.owner.id).throwOnError()).data).toEqual([]);expect(await unchangedBusiness(f)).toEqual(before);
  }finally{await cleanupDisposableAccount(f.owner);}
 });
-test('Schedule templates API (row 79): link rules are saved with the template, survive an edit and are copied to the job on apply',async({page,baseURL})=>{
+test('Schedule templates API (row 79): link rules are saved with the template, survive an edit and are copied to the project on apply',async({page,baseURL})=>{
  test.setTimeout(240000);assertLocal(baseURL);const f=await fixture(page.context());
  try{
   const context=page.context(),templateId=crypto.randomUUID(),a=crypto.randomUUID(),b=crypto.randomUUID();

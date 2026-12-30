@@ -42,7 +42,8 @@ function origenDeTarjeta(tarjeta: Element, objetivo: Element): { el: HTMLElement
  * avatar) del perfil, también en una carga completa (el script `pagereveal` del layout raíz pone el destino).
  */
 export function TransicionDePagina() {
-  const ruta = usePathname();
+  // El servidor lee la dirección ya reescrita (/es/…) y el navegador la que se ve: sin el prefijo del idioma por defecto son la misma.
+  const ruta = (usePathname() ?? "/").replace(/^\/es(?=\/|$)/, "") || "/";
 
   useEffect(() => {
     document.documentElement.style.viewTransitionName = "root";

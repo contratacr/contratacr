@@ -315,7 +315,7 @@ test('nothing of the request is lost in silence',async()=>{
  const flete=(await turnos(['ocupo un flete para unas cajas y una cama de Heredia a Limón']))[0];assert.match(flete,/hasta Limón/);assert.doesNotMatch(flete,/camas/);
  assert.match((await turnos(['necesito un flete de guapiles a san jose']))[0],/donde termina el viaje.*sale de Gu[aá]piles/);
  assert.match((await turnos(['airport shuttle from Liberia to Samara, 5 people'],'en'))[0],/the trip is to S[aá]mara, and the rest/);
- assert.match((await turnos(['fumigación, hay abejas en el alero','Atenas','no las quiero matar']))[2],/No encontré en ContrataCR una categoría/);
+ assert.match((await turnos(['fumigación, hay abejas en el alero','Atenas','no las quiero matar']))[2],/No encontré en ContrataCR un servicio/);
  assert.match((await turnos(['do I need a lawyer to buy a lot in Uvita?'],'en'))[0],/depends on your case/);
  for(const t of ['el primero es bueno?','is the second one any good?','que tan confiable es el primero'])assert.equal(preguntaSiEsBueno(t),true,t);assert.equal(preguntaSiEsBueno('busco un buen plomero'),false);
 });

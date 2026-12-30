@@ -15,7 +15,7 @@ const words={
 };
 
 for(const language of ['es','en'] as const)test(`Expenses: new forms use the current revision and recover a 409 without losing input [${language}]`,async({page,baseURL},info)=>{
- test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'expense-revision-race'}),db=regressionAdminClient(),text=words[language],headers={origin:new URL(baseURL!).origin},panel=page.locator('[data-pro-expenses]'),pageErrors=collectPageErrors(page);
  const posts:{action:string;revision:number;status:number}[]=[];let holdList:Promise<void>|null=null;
  async function current(){const response=await page.request.get(api+'?kind=suppliers');expect(response.status()).toBe(200);return (await response.json()).revision as number;}
@@ -32,6 +32,8 @@ for(const language of ['es','en'] as const)test(`Expenses: new forms use the cur
   await db.from('professionals').insert({profile_id:owner.id,category_id:'desarrollo_web',business_name:'Expense revision fixture',slug:'expense-revision-'+owner.id,whatsapp:'',provincia_id:'al',canton_id:'al-at',verification_status:'pending',is_banned:false}).throwOnError();
   const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>page.context().addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:baseURL!,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();
   await page.route('**/api/pro/expenses**',intercept);
+  // «Modo sencillo» joins suppliers to this section as a second view.
+  await db.from('pro_business_prefs').upsert({user_id:owner.id,simple_mode:true},{onConflict:'user_id'}).throwOnError();
   await page.goto((language==='en'?'/en':'')+'/dashboard/profesional?tab=pro_expenses');await expect(panel.getByRole('button',{name:text.newExpense,exact:true})).toBeEnabled();
 
   // 1) Saving a supplier refreshes the list. While that refresh (or the view

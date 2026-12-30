@@ -1,3 +1,4 @@
+import { MOST_NAMES } from "./clients";
 import { commands, event, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { btrim, day, isId, isObject, isPlain, isRevision, isText, only, size, uuid } from "./input";
@@ -8,15 +9,16 @@ import { iso } from "./store";
 // What there is to do in a job and when: the list of jobs (pro_projects_page), its tasks (pro_work_tasks_*), the stages, plans and dates of the work (pro_work_schedule_*,
 // pro_work_milestones_*) and the days the business works (pro_work_calendar_*). To create a job, move it and give it an hour is of the agenda (jobs.ts).
 
-const PAGE = 20, MOST = 500, MOST_PHASES = 50, LAST = "9999-12-31";
+const PAGE = 20, MOST = 500, MOST_PHASES = 50;
+export const LAST = "9999-12-31";
 /** The job, or the refusal of the database: to look at one that is not there, it is not there; to write in it, it is not allowed. */
 export const jobFor = (ctx: Context, id: unknown, code: "P0002" | "42501" = "42501"): Job => (isPlain(id, 160) && id ? jobOf(ctx, id) ?? refuse(code, "Job unavailable") : refuse("22023", "Invalid job"));
 /** The first twenty, and the one to ask the rest from. */
 export const pageOf = <T extends { id: string }>(rows: T[]) => ({ rows: rows.slice(0, PAGE), nextCursor: rows.length > PAGE ? rows[PAGE - 1].id : null });
 
 // ---- Tasks
-type Task = { id: string; job_id: string; title: string; details: string; due: string | null; assignee: string; status: string; archived: number; revision: number; created_at: number; updated_at: number };
-const taskOut = (t: Task) => ({ id: t.id, workId: t.job_id, title: t.title, details: t.details, dueDate: t.due, assignee: t.assignee, status: t.status, archived: t.archived === 1, revision: t.revision, createdAt: iso(t.created_at), updatedAt: iso(t.updated_at) });
+export type Task = { id: string; job_id: string; title: string; details: string; due: string | null; assignee: string; status: string; archived: number; revision: number; created_at: number; updated_at: number };
+export const taskOut = (t: Task) => ({ id: t.id, workId: t.job_id, title: t.title, details: t.details, dueDate: t.due, assignee: t.assignee, status: t.status, archived: t.archived === 1, revision: t.revision, createdAt: iso(t.created_at), updatedAt: iso(t.updated_at) });
 const taskOf = (ctx: Context, id: string) => ctx.store.one<Task>("select * from job_tasks where id = ?", id);
 const text = (v: unknown, max: number): string => (isPlain(v, 16_000) && size(btrim(v)) <= max ? btrim(v) : refuse("22023", "Invalid text"));
 function fields(args: Args) {
@@ -80,7 +82,7 @@ function milestoneChange(ctx: Context, args: Args, archived: 0 | 1) {
   return planned(ctx, archived ? "milestone_archive" : "milestone_restore", job, id, milestoneOut(m), "milestone", milestoneOut(milestoneOf(ctx, job, id)!));
 }
 
-const statusOf = (j: Job) => (j.cancelled ? "cancelled" : j.stage === "completed" ? "completed" : j.stage === "scheduled" && j.starts ? "in_progress" : "open");
+export const statusOf = (j: Job) => (j.cancelled ? "cancelled" : j.stage === "completed" ? "completed" : j.stage === "scheduled" && j.starts ? "in_progress" : "open");
 const LIST = ["GET", "/api/pro/projects"] as const, TASKS = ["GET", "/api/pro/work-tasks"] as const, TASKED = ["POST", "/api/pro/work-tasks"] as const, SCHEDULE = ["GET", "/api/pro/work-schedule"] as const, SCHEDULED = ["POST", "/api/pro/work-schedule"] as const;
 
 export const work = commands({
@@ -98,6 +100,12 @@ export const work = commands({
       })),
       nextCursor: rows.length > PAGE ? rows[PAGE - 1].j.position : null, counts,
     };
+  } },
+
+  /** All of them by name, the last first: to know of which one the assistant is told. */
+  "jobs.names": { write: false, route: LIST, run(ctx, args) {
+    only(args, [], "Invalid project query");
+    return { items: ctx.store.all<Job>(`select ${COLUMNS} from jobs order by position desc limit ?`, MOST_NAMES).map((j) => ({ id: j.id, service: j.service, client: j.client_name, clientId: j.client_id, cancelled: j.cancelled === 1, stage: j.stage })) };
   } },
 
   "jobtasks.list": { write: false, route: TASKS, run(ctx, args) {

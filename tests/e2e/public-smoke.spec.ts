@@ -72,7 +72,7 @@ test.describe("@smoke public routes", () => {
       await page.getByRole("button", { name: /Abrir menu|Abrir men/i }).first().click();
       const navigation = page.getByRole("dialog", { name: /Men[uú]|Menu/i });
       // «Categorías» (owner 2026-12-11: no «Servicios» labels) is a plain link to the categories page.
-      await expect(navigation.getByRole("link", { name: /^Categorías$/i }).first()).toBeVisible();
+      await expect(navigation.getByRole("link", { name: /^Servicios$/i }).first()).toBeVisible();
       // «Ayuda y soporte» se despliega: adentro, Preguntas frecuentes y soporte.
       await navigation.getByRole("button", { name: /Ayuda y soporte|Help and support/i }).click();
       await expect(navigation.getByRole("link", { name: /Preguntas frecuentes|FAQ/i }).first()).toBeVisible();
@@ -87,7 +87,7 @@ test.describe("@smoke public routes", () => {
     } else {
       const navigation = page.getByRole("banner");
       // 2026-12-11: «Categorías ▾» opens the two-pane mega-menu (categories-mega-menu.tsx).
-      await expect(navigation.getByRole("button", { name: /^Categorías$/i }).first()).toBeVisible();
+      await expect(navigation.getByRole("button", { name: /^Servicios$/i }).first()).toBeVisible();
       await expect(navigation.getByRole("button", { name: /^Explorar$/i }).first()).toBeVisible();
       await expect(navigation.getByRole("link", { name: /Ingresar/i }).first()).toBeVisible();
       const app = navigation.getByRole("button", { name: /^(Descargar app|Download app)$/ }).first();
@@ -245,14 +245,14 @@ test.describe("@smoke public routes", () => {
     if (isMobileProject(testInfo)) {
       await page.getByRole("button", { name: /Abrir menu|Abrir men/i }).first().click();
       // «Categorías» is a plain link to the categories page.
-      await expect(page.getByRole("dialog", { name: /Men[uú]|Menu/i }).getByRole("link", { name: /^Categorías$/i }).first()).toBeVisible();
+      await expect(page.getByRole("dialog", { name: /Men[uú]|Menu/i }).getByRole("link", { name: /^Servicios$/i }).first()).toBeVisible();
       await expect(page.locator("body")).not.toContainText(/servicesPage\./i);
       await expectHealthyPage(page);
       return;
     }
 
     // Desktop (2026-12-11): «Categorías ▾» opens the mega-menu; «Ver todas las categorías» goes to the full page.
-    await page.getByRole("banner").getByRole("button", { name: /^Categorías$/i }).first().click();
+    await page.getByRole("banner").getByRole("button", { name: /^Servicios$/i }).first().click();
     await page.locator("[data-mega-all]").filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/(servicios|categorias)$/);
     await expect(page.locator("body")).not.toContainText(/servicesPage\./i);

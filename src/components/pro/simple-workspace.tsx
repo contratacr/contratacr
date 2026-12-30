@@ -1,9 +1,10 @@
 'use client';
 import {OpenOrdersCard} from './field-flow';
+import {HoyEnMiNegocio} from './home-today';
 import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {ProHubNav} from './management-shell';
-import {ProGroupRows,ProGroupSections} from './pro-panel-nav';
-import {proMenuGroups,proMenuGroupScreen} from '@/lib/pro/pro-menu';
+import {ProGroupSections} from './pro-panel-nav';
+import {proMenuGroupScreen} from '@/lib/pro/pro-menu';
 import {useProSimpleModeState} from '@/lib/pro/simple-mode-client';
 import {SimpleModeSwitch} from './simple-mode-switch';
 import {LeadFollowupSummary} from './lead-followup-summary';
@@ -13,7 +14,9 @@ import {useEffect,useState} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {VisitPreparationSettings} from './visit-preparation';
-import {ProGettingStarted} from './pro-getting-started';
+import {HomeStepsBar,HomeStepsList,HomeSuggestions} from './home-guide';
+import {ProStartButtons} from './pro-start-buttons';
+import {ProWelcome} from './pro-welcome';
 import {navigatePro,currentProPath,closeProStep,PRO_BEFORE_PATH_CHANGE} from '@/lib/pro/navigation';
 import {crTodayISO} from '@/lib/time-cr';
 import type {AppointmentRequest} from '@/lib/pro/appointment-requests';
@@ -34,19 +37,22 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  // «Modo sencillo» (audit 2026-12-25): the menu of the mode. Not known yet (first visit of this browser): the shape of the
  // list waits once, so a new business never sees the whole menu shrink.
  const simple=useProSimpleModeState();
- const groups=proMenuGroups(en,placeHub,simple===true),group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
+ const group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
- // today's work in Trabajo (in «Modo sencillo» both are on the home, under the rows), the follow-ups in Clientes y ventas, the first steps in Ayuda.
- const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:group?.key==='help'?<ProGettingStarted/>:undefined;
+ // today's work in Trabajo (in «Modo sencillo» both are on the home, under the rows), the follow-ups in Clientes y ventas.
+ const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:undefined;
  return <section data-pro-tools className="flex flex-col gap-6">
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
-   :simple===null?<PanelListSkeleton rows={8}/>
+   :simple===null&&params.get('grupo')?<PanelListSkeleton rows={8}/>
    :group?<ProGroupSections group={group} top={top} before={group.key==='settings'||group.key==='more'?<SimpleModeSwitch/>:undefined}/>
-   :<><ProGroupRows groups={groups}/>{simple&&<><ProDay/><LeadFollowupSummary/></>}</>}
+   // The home (owner 2026-12-29): what to do today. The list of sections is only in the menu.
+   :<><HomeStepsBar/><ProStartButtons/><HoyEnMiNegocio dia={avisar=><ProDay onEstado={avisar}/>} despues={avisar=><HomeSuggestions onEstado={avisar}/>}/></>}
+  {taskCenter&&params.get('pasos')==='1'&&<HomeStepsList/>}
+  {taskCenter&&!group&&params.get('prepararVisita')!=='1'&&<ProWelcome/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;
 }
-export function ProDay(){
+export function ProDay({onEstado}:{onEstado?:(estado:'algo'|'nada')=>void}={}){
  const t=useTranslations('ProSimple'),locale=useLocale();
  const [rows,setRows]=useState<Business['work']|null>(null),[more,setMore]=useState(false),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
  const [pending,setPending]=useState<boolean|"error"|null>(null);
@@ -55,6 +61,7 @@ export function ProDay(){
   fetch('/api/pro/agenda?'+new URLSearchParams({day,month:day.slice(0,7),mode:'day'}),{cache:'no-store',signal:controller.signal}).then(async response=>{if(!response.ok)throw Error();const body=await response.json(),work=businessSchema.shape.work.parse(body.work);if(active){setRows(work);setMore(!!body.nextCursor);setError(false);}}).catch(()=>{if(active)setError(true);});
   return()=>{active=false;controller.abort();};
  },[day,attempt]);
+ useEffect(()=>{if((rows||error)&&pending!==null)onEstado?.(error||!!rows?.length||pending!==false?'algo':'nada');},[rows,error,pending,onEstado]);
  const time=(value:string)=>new Intl.DateTimeFormat(locale,{timeZone:'America/Costa_Rica',hour:'numeric',minute:'2-digit'}).format(new Date(value));
  return <section data-pro-day hidden={!error&&!rows?.length&&pending!==true&&pending!=="error"} className="space-y-4">
   <ProRequestsPending onState={setPending}/>

@@ -14,7 +14,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 // sent until the bid closes. One session cookie per link. Nothing is e-mailed: the owner copies
 // the link. The dev server needs PRO_BID_PORTAL_SECRET (scripts/dev-local-test-env.js provides an
 // ephemeral one per process when no env source defines it).
-const origin='http://127.0.0.1:3185',api='/api/pro/bids',links='/api/pro/bid-portal-links',portal='/api/pro/bid-portal';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/bids',links='/api/pro/bid-portal-links',portal='/api/pro/bid-portal';
 const sha=(value:string)=>createHash('sha256').update(value,'utf8').digest('hex');
 const cookieName=(linkId:string)=>'ccr_bid_portal_'+linkId.replace(/-/g,'');
 const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
@@ -58,7 +58,7 @@ for(const language of ['es','en'] as const)test(`Bid vendor portal: single-use l
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'bids'}));
   await page.locator('[data-bid-item="LIC-0001"]').getByRole('button').click({timeout:60000});
   const panel=page.locator('[data-bid-detail="LIC-0001"] [data-bid-portal-links]');await expect(panel).toBeVisible({timeout:60000});
-  await expect(panel.getByRole('heading',{name:en?'Vendor portal':'Portal de proveedores'})).toBeVisible();await expect(panel).toContainText(en?'ContrataCR does not send anything.':'ContrataCR no envía nada.');
+  await expect(panel.getByRole('heading',{name:en?'Supplier portal':'Portal de proveedores'})).toBeVisible();await expect(panel).toContainText(en?'ContrataCR does not send anything.':'ContrataCR no envía nada.');
   const card=panel.locator('[data-bid-portal-vendor="Ferretería Central"]');await expect(card.locator('[data-bid-portal-link-status]')).toHaveAttribute('data-bid-portal-link-status','none');
   await elegir(card.getByLabel(en?'Valid for':'Vigencia'),'7');
   const created=page.waitForResponse(response=>new URL(response.url()).pathname===links&&response.request().method()==='POST');

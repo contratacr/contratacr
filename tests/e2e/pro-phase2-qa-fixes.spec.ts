@@ -20,7 +20,7 @@ import type {InvoicePaymentsPage} from '../../src/lib/pro/invoice-payments';
 // QA fase 2 (12-nov-2026): P1-1 pagos con notas de crédito, P1-2 cantidades de mediciones, P1-3 tope del
 // presupuesto, «13 %» en español, IVA predeterminado del proyecto en borradores nuevos (más P2-2/P2-5 puros).
 // Local loopback only; nothing is charged, issued or sent.
-const origin='http://127.0.0.1:3185';
+const origin=process.env.PRO_LOCAL_ORIGIN||'http://127.0.0.1:3185';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 
 // ---------------------------------------------------------------- pure rules (no page, no data)
@@ -114,10 +114,10 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · P1-1 invoice payme
   const plain=await apply(1000001);expect(plain.status()).toBe(400);
   // UI: the summary shows the credit notes and the balance that is left.
   await gotoOK(page,`/${language}/dashboard/profesional?`+new URLSearchParams({tab:'pro_billing',factura:draftId,pagosFactura:draftId}));
-  const payments=page.getByRole('dialog',{name:en?'Draft payments':'Pagos del cobro',exact:true});await expect(payments).toBeVisible({timeout:60000});
+  const payments=page.getByRole('dialog',{name:en?'Invoice payments':'Pagos del cobro',exact:true});await expect(payments).toBeVisible({timeout:60000});
   const summary=payments.locator('[data-invoice-payment-summary]');
   await expect(summary).toContainText(en?'Credit notes':'Notas de crédito');await expect(summary).toContainText(proMoney(6000,en));await expect(summary).toContainText(proMoney(4000,en));await expect(payments.locator('[data-invoice-payment-credit-notes]')).toBeVisible();
-  const amount=payments.getByLabel(en?'Amount to apply ₡':'Importe a aplicar ₡',{exact:true});
+  const amount=payments.getByLabel(en?'Amount ₡':'Importe ₡',{exact:true});
   // The suggested amount follows the locale's decimal separator; saving accepts either separator.
   await expect(amount).toHaveValue(en?'4000.00':'4000,00');expect([inputCents('4000,00'),inputCents('4000.00'),inputCents(' 4000,5 ')]).toEqual([400000,400000,400050]);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`payments-credit-notes-${language}.png`),fullPage:true});
@@ -136,11 +136,10 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · project default VA
   expect(saved.status()).toBe(200);
 
   // P1-3 + 13 %: the details form shows the Spanish label with a space and rejects a budget over the limit with its own text.
-  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId}));
-  const workspace=page.locator('[data-job-workspace]'),header=workspace.locator('[data-job-workspace-header]');
-  await header.getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true}).click();
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'details'}));
+  const workspace=page.locator('[data-job-workspace]');
   const details=workspace.locator('[data-project-details]');await expect(details.locator('[data-project-details-form]')).toBeVisible({timeout:60000});
-  const vat=details.getByLabel(en?'Default IVA':'IVA predeterminado');await expect(vat).toHaveValue('08');
+  const vat=details.getByLabel(en?'Default IVA':'IVA predeterminado');await esperarElegido(vat,'08');
   await esperarTextoElegido(vat,en?'08 · General rate 13%':'08 · Tarifa general 13 %');
   const budget=details.getByLabel(en?'Planned budget (₡, optional)':'Presupuesto previsto (₡, opcional)',{exact:true});
   await budget.fill(en?'250,000,000':'250.000.000');await details.getByRole('button',{name:en?'Save details':'Guardar detalles'}).click();
@@ -157,8 +156,8 @@ for(const language of ['es','en'] as const)test(`QA fase 2 · project default VA
   const orders=page.locator('[data-purchase-orders]');await expect(orders).toBeVisible({timeout:60000});
   await orders.getByRole('button',{name:en?'New purchase order':'Nueva orden de compra'}).click();
   const form=orders.locator('[data-purchase-order-form="create"]');await expect(form).toBeVisible();
-  await expect(form.locator('[data-po-line="0"] [data-po-line-field="tax"]')).toHaveValue('13');
-  await form.getByRole('button',{name:en?'Add line':'Agregar línea'}).click();await expect(form.locator('[data-po-line="1"] [data-po-line-field="tax"]')).toHaveValue('13');
+  await esperarElegido(form.locator('[data-po-line="0"] [data-po-line-field="tax"]'),'13');
+  await form.getByRole('button',{name:en?'Add line':'Agregar línea'}).click();await esperarElegido(form.locator('[data-po-line="1"] [data-po-line-field="tax"]'),'13');
 
   // Invoice of the job: source lines still «Por definir» take IVA 08, also a line added before saving.
   if(en)return; // The invoice editor flow below is the Spanish one used by pro-invoice-tax.spec.ts.

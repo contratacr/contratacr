@@ -124,7 +124,7 @@ for(const language of ['es','en'] as const){
 // (f) Race: the professional record of an account that says it is a provider can arrive empty
 // once (the dashboard retries). The direct link must survive: no rewrite to «Mis proyectos» /
 // client mode, and «Empleos» opens when the record arrives.
-test('Round 4B leftovers: ?tab=jobs survives a professional record that arrives empty once',async({page},info)=>{
+test('Round 4B leftovers: ?tab=projects survives a professional record that arrives empty once',async({page},info)=>{
  test.setTimeout(240000);local(info.project.use.baseURL);const id=tag('es');
  const f:Owner=await ownerFixture(page.context(),id);
  try{

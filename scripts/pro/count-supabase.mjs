@@ -225,11 +225,11 @@ const SCREENS=[
  S('panel','Cotizaciones','PrivateEstimatesWorkspace'),S('panel','Facturación','InvoiceWorkspace'),S('panel','Pagos','PaymentOverview','PaymentReceiptsWorkspace'),
  S('panel','Proyectos (lista)','ProjectsWorkspace'),S('panel','Tareas','TaskCenter'),S('panel','Horas','TimeReportView'),S('panel','Gastos','ExpensesWorkspace'),
  S('panel','Avisos y mensajes de clientes','NotificationCenter'),S('panel','Archivos','CompanyFiles'),S('panel','Equipo','ProTeamSection'),S('panel','Edición de Pro','EditionSettings'),
- S('panel','Estadísticas','ProReports','LeadOriginMetrics'),
+ S('panel','Estadísticas de mi negocio','ProReports','LeadOriginMetrics'),
  S('negocio','Proveedores','CompanyVendors'),S('negocio','Plantillas','FieldFlowSettings','CompanyTemplates'),S('negocio','Categorías','CompanyCategories'),S('negocio','Importar listas','CompanyCatalogs'),
  S('negocio','Perfil público','CompanyProfile'),S('negocio','Formulario de contacto','CompanyContactForm'),S('negocio','Sitio web','CompanySite'),S('negocio','Resultados de marketing','CompanyInsights'),
  S('negocio','Contabilidad','CompanyAccounting'),S('negocio','Documentos con su marca','DocumentBrandingSettings'),S('negocio','Factura electrónica','CompanyEinvoice'),S('negocio','Trabajos realizados','CompanyPortfolio'),
- S('negocio','Reuniones','MeetingTypes','CompanyMeetings'),S('negocio','Ayuda, formación y soporte','ProHelpCenter','ProTraining','ProSupport'),
+ S('negocio','Reuniones','MeetingTypes','CompanyMeetings'),S('negocio','Ayuda, formación y soporte','ProGuides','ProSupport'),
  S('negocio','Próximamente (correo, anuncios, integraciones, conectores, automatización)','CompanyMarketing','CompanyAdBuilder','CompanyIntegrations','CompanyConnectors','CompanyAutomation'),
  S('trabajo','Resumen y marco del trabajo','WorkOverview','WorkHeader','WorkSidebar','WorkFlowSteps','WorkQuoteNextStep','WorkTracking','WorkClientInvite','WorkAcceptedEstimate'),
  S('trabajo','Tareas','WorkTasks'),S('trabajo','Cronograma','ProjectSchedule','ScheduleLinksPanel'),S('trabajo','Presupuestos','ProjectEstimates'),S('trabajo','Facturas','WorkInvoices'),S('trabajo','Créditos','WorkCredits'),
@@ -274,7 +274,7 @@ for(const group of ['panel','negocio','trabajo']){
 console.log('\n### páginas\n\n| Página | Consultas al dibujarla | Luego, en el navegador: pedidos | consultas | Funciones y tablas |\n|---|---|---|---|---|');
 for(const p of pages)console.log(`| ${p.page} | ${p.min} a ${p.max} | ${p.open.length} | ${sum(p.open,'min')} a ${sum(p.open,'max')} | ${[...p.rpc,...p.tables].slice(0,8).join(', ')} |`);
 // Modules, by the name of the route (approximate: the name decides).
-const MODULES=[['Resumen y preferencias',/^(overview-layout|getting-started|editions|access|app-manifest|brand-info|demo|saved-reports|task-views|selection-tracker-views|expense-meta|discount-presets|document-branding|cost-codes|service-packages)$/],
+const MODULES=[['Resumen y preferencias',/^(overview-layout|getting-started|home-guide|editions|access|app-manifest|brand-info|demo|saved-reports|task-views|selection-tracker-views|expense-meta|discount-presets|document-branding|cost-codes|service-packages)$/],
  ['Avisos',/^notification/],['Asistente e IA',/^(ai|assistant|visit-preparation)/],['Equipo y permisos',/^(team|team-roles|workspace|company-folder-access)$/],
  ['Tareas',/^(task-|team-task-|work-tasks|work-punchlist)/],['Horas',/^(time-|person-workdays|work-timers)/],['Agenda y citas',/^(appointment-|agenda|meeting-types|company-meetings|schedule-|estimate-schedule|work-calendar|work-schedule|project-schedule)/],
  ['Catálogo e inventario',/^catalog/],['Clientes',/^(client-|identity-lookup)/],['Solicitudes',/^(lead-|request-|manual-lead-)/],

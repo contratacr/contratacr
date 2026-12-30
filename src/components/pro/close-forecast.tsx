@@ -1,4 +1,6 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -41,8 +43,8 @@ export function CloseDateForecast({actor,settings,disabled}:{actor:string;settin
    if(r.status===409){delete pending.current[key0];await load(key0);setMsg(c.changed);return;}if(!r.ok)throw Error();
    closeDateResultSchema.parse(r.data);delete pending.current[key0];await load(key0);setMsg(clear?c.cleared:c.saved);}
   catch{setMsg(c.failed);}finally{setBusy('');}}
- return <section data-close-forecast aria-label={c.title} className="min-w-0 rounded-2xl border border-[#d7e1ea] bg-white p-4">
-  <h3 className="text-base font-bold text-[#162543]">{c.title}</h3><p className="mt-0.5 max-w-prose text-xs text-[#52627a]">{c.intro}</p>
+ return <FilaPlegable titulo={c.title} atributos={{'data-close-forecast-fold':''}}><section data-close-forecast aria-label={c.title} className="min-w-0">
+  <p className="max-w-prose text-xs text-[#52627a]">{c.intro}</p>
   {error&&<p role="alert" className="mt-3 text-sm">{c.loadFailed} <Button variant="outline" size="sm" onClick={()=>void load()}>{c.retry}</Button></p>}
   {!data&&!error&&<p role="status" className="mt-3 text-sm text-[#52627a]">{c.loading}</p>}
   {msg&&<p role="status" data-close-forecast-notice className="mt-2 text-sm text-[#1f6f43]">{msg}</p>}
@@ -57,12 +59,11 @@ export function CloseDateForecast({actor,settings,disabled}:{actor:string;settin
     return <li key={k} data-close-item={it.id} className="min-w-0 rounded-xl border border-[#eef2f6] p-3 text-sm">
      <p className="break-words font-semibold text-[#162543]">{it.title||(it.kind==='request'?c.request:c.manual)}</p>
      <p className="text-xs text-[#52627a]">{stageName(it.stageId)} · {it.probability} %{it.revenueCents!==null&&it.currency?' · '+money(it.revenueCents,it.currency,en):''}</p>
-     <div className="mt-2 flex flex-wrap items-end gap-2"><label className="block min-w-0 text-xs font-semibold text-[#52627a]">{c.date}
-      <input type="date" data-close-date={it.id} aria-invalid={bad===k} value={draft} min="2000-01-01" max="2100-12-31" disabled={disabled||busy===k} onChange={e=>{setDrafts({...drafts,[k]:e.target.value});if(bad===k)setBad('');}}
-       className={'mt-1 block min-h-11 rounded-xl border bg-white px-3 text-base text-[#162543] '+(bad===k?'border-red-500':'border-[#d7e1ea]')}/></label>
+     <div className="mt-2 flex flex-wrap items-end gap-2"><div className="min-w-0 basis-full text-xs font-semibold text-[#52627a] sm:max-w-sm">{c.date}
+      <CampoFecha data-close-date={it.id} aria-label={c.date} aria-invalid={bad===k} value={draft} min="2000-01-01" max="2100-12-31" disabled={disabled||busy===k} onChange={e=>{setDrafts({...drafts,[k]:e.target.value});if(bad===k)setBad('');}}/></div>
       <Button type="button" size="sm" data-pro-write="lead.write" data-close-save={it.id} disabled={disabled||!!busy||!draft||draft===cur} onClick={()=>void save(it.kind,it.id,it.revision,false)}>{c.save}</Button>
       {it.closeOn&&<Button type="button" size="sm" variant="outline" data-pro-write="lead.write" data-close-clear={it.id} disabled={disabled||!!busy} onClick={()=>void save(it.kind,it.id,it.revision,true)}>{c.clear}</Button>}</div>
      {bad===k&&<p role="alert" className="mt-1 text-xs text-red-700">{c.invalid}</p>}</li>;})}</ul>}
   </>}
- </section>;
+ </section></FilaPlegable>;
 }

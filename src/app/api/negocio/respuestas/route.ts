@@ -3,6 +3,8 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
+import {coreOn} from '@/lib/pro/core/switch';
+import {mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
 import {reviewReplyWriteSchema} from '@/lib/directory/moderation-schemas';
 import {tellReplied,writeReply} from '@/lib/directory/reply-write';
 import {businessContext} from '@/lib/directory/business-access';
@@ -28,7 +30,14 @@ export async function POST(req:Request){
   if(owner&&owner!==user&&/^[0-9a-f-]{36}$/i.test(owner)){
    const own=await db.from('dir_reviews').select('place_id').eq('id',body.data.reviewId).maybeSingle();
    const manages=own.data?await db.from('dir_place_managers').select('id').eq('place_id',own.data.place_id).eq('user_id',user).eq('status','active').maybeSingle():null;
-   if(!manages?.data){actor=owner;member=user;}
+   if(!manages?.data){
+    actor=owner;member=memberOfDatabase(user);
+    // The role is looked at by the function of the database, or by the object when the team is there.
+    if(coreOn()){const may=await mayInBusiness(db,user,owner,'listing.publish','/api/negocio/respuestas');if(may!=='yes')return may==='no'?dirDbError({code:'42501',hint:'dir_reply_role'}):dirFail(503,'unavailable');
+     // Without them the function does not know who it is: nobody answers their own review.
+     const review=await db.from('dir_reviews').select('author_id').eq('id',body.data.reviewId).maybeSingle();if(review.error)return dirFail(503,'unavailable');
+     if(review.data?.author_id===user)return dirDbError({code:'42501',hint:'dir_reply_not_manager'});}
+   }
   }
  }
  const result=await writeReply(db,actor,member,body.data);

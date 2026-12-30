@@ -2,7 +2,7 @@ import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {ownerFixture,local,origin,login,headersFor} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,abrirPlegable} from './helpers';
 import {personWorkdaysMutationSchema,personWorkdaysSchema} from '../../src/lib/pro/work-calendar';
 
 // Row 13 (batch F, migration 561): days off per person on top of the per-person working weekdays (migration 440).
@@ -55,7 +55,7 @@ for(const language of ['es','en'] as const)test(`Person days off in the work cal
   await f.db.from('pro_company_members').insert({owner_id:f.owner.id,member_user_id:member.id,member_name:'Luis Libre '+tag,member_email:member.email,role:'member'}).throwOnError();
   await gotoOK(page,`${en?'/en':''}/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}/schedule`);
   const panel=page.locator('[data-work-calendar]');await expect(panel).toBeVisible({timeout:90000});
-  await panel.locator('summary').first().click();
+  await abrirPlegable(panel);
   const row=panel.locator(`[data-person-workdays-row="${member.id}"]`);await expect(row).toBeVisible({timeout:30000});
   const box=row.locator('[data-person-days-off]');
   await expect(box).toContainText(en?'No days off recorded.':'No tiene días libres registrados.');

@@ -9,7 +9,7 @@ import {gotoOK,expectNoHorizontalOverflow,onAppPageError,selectMenuChoose,elegir
 import {appointmentCopy} from '../../src/components/pro/appointment-copy';
 import {stableSnapshotRows} from './stable-rows';
 
-const origin='http://127.0.0.1:3185',api='/api/pro/request-pipeline';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/request-pipeline';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 test.beforeEach(async({page})=>{await page.addInitScript(()=>{const submits:{stageForm:boolean;valid:boolean;submitter:string|null}[]=[];Reflect.set(window,'pipelineSubmitEvents',submits);document.addEventListener('submit',event=>{const form=event.target;if(form instanceof HTMLFormElement)submits.push({stageForm:form.hasAttribute('data-lead-stage-form'),valid:form.checkValidity(),submitter:event.submitter instanceof HTMLElement?event.submitter.innerText:null});},true);});});
 async function readyLead(page:Page,target:Locator,en:boolean){

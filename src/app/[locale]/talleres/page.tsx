@@ -4,7 +4,8 @@ import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
 import type {SearchPageParams} from '@/lib/directory/search-server';
 import {startSectionPage} from '@/lib/directory/section-page-data';
-import {DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {ASK_BUSINESSES_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {askBanner} from '@/components/directory/ask-businesses-banner';
 
 // LOCAL PRO ONLY (multivertical F6, development only like /negocios): section page /talleres (2026-11-17 sections, place-verticals.ts). dir_search with the section
 // fixed by the page; plain GET filters; order never depends on payment (/como-ordenamos).
@@ -19,5 +20,5 @@ export default async function SectionRoute({params,searchParams}:{params:Promise
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,sp=await searchParams,en=locale==='en',basePath=(en?'/en':'')+'/talleres';
  const data=startSectionPage('talleres',sp,{defaultSort:'best_rated'});
- return <PlacesSectionHome section="talleres" locale={locale} data={data} basePath={basePath}/>;
+ return <PlacesSectionHome section="talleres" locale={locale} data={data} basePath={basePath} banner={ASK_BUSINESSES_ENABLED?askBanner('repuestos',locale,sp):undefined}/>;
 }

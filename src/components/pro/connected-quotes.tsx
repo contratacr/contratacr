@@ -215,7 +215,7 @@ export function ConnectedQuotes({
             void load();
           }}
           proActions={<div className="flex flex-wrap gap-2">
-            <div data-flow-quote className="w-full space-y-2"><FlowSteps step="quote"/>{quote.status==='accepted'&&<p className="text-sm text-[#52627a]">{tr('Siguiente paso: agende el trabajo con su cliente.','Next step: schedule the job with your customer.')}</p>}</div>
+            <div data-flow-quote className="w-full space-y-2"><FlowSteps step="quote"/>{quote.status==='accepted'&&<p className="text-sm text-[#52627a]">{tr('Siguiente paso: agende el trabajo con su cliente.','Next step: schedule the project with your customer.')}</p>}</div>
             {owned&&quote.status!=='withdrawn'&&quote.status!=='declined'&&<WhatsAppSend clientId={link?.clientId} phone={quote.client_phone} template="quote" vars={{monto:enDolaresQuote(quote)?totalDeQuote(quote):money(Number(quote.total)),enlace:typeof window==='undefined'?'':window.location.origin+'/cotizacion/'+quote.public_code}}/>}
             {owned&&<RespuestaDelCliente quote={quote} conEnlace={false} onChanged={q=>{setQuote(q);void load();}}/>}
             {owned&&<QuoteChoices quoteId={quote.id} onStateChange={state=>setChoicesBlocked(state.dirty||state.busy)} onChanged={()=>{setDetailRetry(v=>v+1);void load();}}/>}

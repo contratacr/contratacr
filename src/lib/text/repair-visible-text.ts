@@ -111,7 +111,8 @@ export function repairVisibleText<T extends string | null | undefined>(value: T)
 }
 
 function repairText(value: string): string {
-  let next: string = repairMojibake(value);
+  // A comment pasted from a formatted text arrives with its marks escaped: «recomendada\.».
+  let next: string = repairMojibake(value).replace(/\\([.,;:!?¡¿()*_-])/g, "$1");
   for (const [pattern, replacement] of REPAIRS) {
     next = next.replace(pattern, (match) => {
       const plural = match.toLocaleLowerCase().endsWith("s") && !replacement.toLocaleLowerCase().endsWith("s") ? "s" : "";

@@ -5,7 +5,9 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {Modal} from '@/components/ui/modal';
 import {folderAccessMineSchema,folderAccessReadSchema,folderAccessResultSchema,type FolderAccessRead} from '@/lib/pro/company-folder-access-schemas';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
+import {FolderOpen} from 'lucide-react';
+import {ProRecordCard} from './record-card';
 
 /**
  * Row 31 (Ronda F2-E): permissions per folder of the company library. Default: only the owner. The owner picks, for each current
@@ -20,10 +22,10 @@ export function useCompanyFolderMine(actor:string){
 }
 export function SharedFoldersForMe({folders,onOpen,disabled}:{folders:Array<{id:string;name:string;level:'view'|'edit'}>;onOpen:(id:string)=>void;disabled?:boolean}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
- return <section data-company-shared-with-me aria-label={t('Carpetas compartidas con usted','Folders shared with you')} className="min-w-0 space-y-2 rounded-2xl border border-[#d7e1ea] bg-[#f3f8fb] p-4">
-  <h3 className="font-bold">{t('Carpetas compartidas con usted','Folders shared with you')}</h3>
-  {folders.length===0?<p className="text-sm text-[#52627a]">{t('Todavía no le compartieron ninguna carpeta de la biblioteca. Solicítela a la cuenta principal.','No library folder has been shared with you yet. Ask the main account.')}</p>
-   :<ul className="flex flex-wrap gap-2">{folders.map(f=><li key={f.id}><Button type="button" variant="outline" className="whitespace-normal break-words" disabled={disabled} onClick={()=>onOpen(f.id)}>{f.name} · {f.level==='edit'?t('puede editar','can edit'):t('solo ver','view only')}</Button></li>)}</ul>}
+ const title=t('Carpetas compartidas con usted','Folders shared with you');
+ return <section data-company-shared-with-me aria-label={title} className="min-w-0 space-y-3">
+  {folders.length===0?<PanelEmptyState icon={FolderOpen} title={t('Todavía no tiene carpetas compartidas.','No folders have been shared with you yet.')} description={t('Pídale a quien administra el negocio que le comparta una carpeta desde Archivos.','Ask whoever manages the business to share a folder with you from Files.')}/>
+   :<><h3 className="font-bold">{title}</h3><div className="space-y-3">{folders.map(f=><ProRecordCard key={f.id} icon={FolderOpen} title={f.name} subtitle={f.level==='edit'?t('Puede ver y editar','Can view and edit'):t('Solo puede ver','View only')} disabled={disabled} onOpen={()=>onOpen(f.id)} openLabel={t('Abrir carpeta','Open folder')}/>)}</div></>}
  </section>;
 }
 export function FolderAccessModal({actor,folder,onClose}:{actor:string;folder:{id:string;name:string};onClose:()=>void}){

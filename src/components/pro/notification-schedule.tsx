@@ -11,7 +11,7 @@ import {scheduleSchema,type NotifyChannel,type NotifySchedule} from '@/lib/pro/n
 /** Row 24: quiet hours, digest frequency and the sandbox outbox. Nothing is delivered outside the app. */
 const hours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
 export function NotificationSchedule(){
- return <ComingSoonGate feature="digest" title={{es:'Resumen por correo, WhatsApp y push',en:'Digest by e-mail, WhatsApp and push'}} text={{es:'Mientras tanto todos sus avisos aparecen aquí, dentro de la app.',en:'Meanwhile all your notifications appear here, inside the app.'}}><NotificationScheduleTool/></ComingSoonGate>;
+ return <ComingSoonGate feature="digest"><NotificationScheduleTool/></ComingSoonGate>;
 }
 function NotificationScheduleTool(){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;

@@ -1,11 +1,14 @@
 'use client';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {Shapes} from 'lucide-react';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type KeyboardEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {WORK_FILE_MAX_BYTES,workFilesPageSchema,type WorkFile} from '@/lib/pro/work-files';
 import {
@@ -51,8 +54,8 @@ function copy(en:boolean){
   duplicateTitle:'Duplicate board',duplicateText:'The copy keeps the pages and starts private, without comments.',copyName:(name:string)=>`${name} (copy)`.slice(0,MOOD_NAME_MAX),
   archiveTitle:'Archive this board?',archiveText:'It leaves the active list. If it is shared, your customer stops seeing it. You can restore it later.',
   clientOff:'Shared boards appear in your customer’s view once you turn on the Idea boards section.',openClientView:'Open customer view',
-  clientOn:'The Idea boards section is on in the customer view.',noRecipient:'There is no confirmed customer with an account linked to this job yet.',
-  recipient:(name:string)=>`Linked customer: ${name}`,limitBoards:`You can have up to ${MOOD_MAX_BOARDS} active boards per job.`,
+  clientOn:'The Idea boards section is on in the customer view.',noRecipient:'There is no confirmed customer with an account linked to this project yet.',
+  recipient:(name:string)=>`Linked customer: ${name}`,limitBoards:`You can have up to ${MOOD_MAX_BOARDS} active boards per project.`,
   saved:'Saved.',created:'Board created.',duplicated:'Copy created.',archivedDone:'Board archived.',restoredDone:'Board restored.',
   conflict:'This board changed in another window. Reload before saving again.',reload:'Reload',uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',
   retrySame:'Retry the same operation',failed:'Could not save. Check the data and try again.',forbidden:'This board is no longer available.',
@@ -71,8 +74,8 @@ function copy(en:boolean){
   readOnly:'Archived board: restore it to edit.',canvasLabel:(n:number)=>`Page ${n} canvas. Select an element and use the arrow keys to move it; Shift moves it further; Delete removes it.`,
   resize:'Resize',
   // panels
-  photos:'Job photos',photosHelp:'Photos are kept privately in Updates › Job files.',upload:'Upload photo',uploading:'Uploading…',uploadHelp:'JPG, PNG or WebP up to 20 MB (PNG and WebP are saved as JPG).',
-  uploadFailed:'Could not upload the photo. Try again with a JPG, PNG or WebP of up to 20 MB.',photosError:'Could not load the job photos.',noPhotos:'There are no photos in this job yet.',morePhotos:'Load more photos',
+  photos:'Project photos',photosHelp:'Photos are kept privately in Updates › Project files.',upload:'Upload photo',uploading:'Uploading…',uploadHelp:'JPG, PNG or WebP up to 20 MB (PNG and WebP are saved as JPG).',
+  uploadFailed:'Could not upload the photo. Try again with a JPG, PNG or WebP of up to 20 MB.',photosError:'Could not load the project photos.',noPhotos:'There are no photos in this project yet.',morePhotos:'Load more photos',
   usePhoto:(name:string)=>`Add ${name}`,searchItems:'Search Products and services',searchPlaceholder:'Name, code or category',noItems:'No matching active items.',itemsError:'Could not load Products and services.',
   showPrice:'Show the price',itemPhoto:'Photo for the item (optional)',noPhoto:'No photo',addItem:(name:string)=>`Add ${name}`,
   color:'Color',colorHex:'Color code (#rrggbb)',colorName:'Color name (optional)',addColor:'Add color',noteText:'Note text',addNoteBtn:'Add note',close:'Close',
@@ -234,7 +237,7 @@ function BoardsSession({accountId,workId,onStateChange,onOpenClientView}:{accoun
  return <section data-mood-boards className="space-y-5 text-[#162543]">
   {dialogNode}
   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-   <div className="min-w-0"><h3 className="text-lg font-bold">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+   <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
    <Button type="button" className="min-h-11 shrink-0" disabled={locked||!!form||list.counts.active>=MOOD_MAX_BOARDS} onClick={()=>{const initial={name:'',room:'',pageFormat:'wide' as const};setForm({board:null,draft:initial,initial});setError('');setNotice('');}}>{c.newBoard}</Button>
   </div>
   <div data-mood-client-visibility className="flex flex-col gap-2 rounded-xl bg-[#f7f9fc] p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -251,7 +254,7 @@ function BoardsSession({accountId,workId,onStateChange,onOpenClientView}:{accoun
    {([false,true] as const).map(value=><button key={String(value)} type="button" aria-pressed={archivedView===value} disabled={locked||dirty} onClick={()=>{if(archivedView!==value){setArchivedView(value);setList(old=>old?{...old,items:[]}:old);}}}
     className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${archivedView===value?'bg-[#162543] text-white':'border border-[#d7e1ea] bg-white text-[#52627a]'}`}>{value?c.archived:c.active} ({value?list.counts.archived:list.counts.active})</button>)}
   </div>
-  {list.items.length===0?<p data-mood-boards-empty className="rounded-2xl border border-dashed border-[#d7e1ea] p-6 text-center text-sm text-[#52627a]">{archivedView?c.emptyArchived:c.empty}</p>:
+  {list.items.length===0?<div data-mood-boards-empty><PanelEmptyState tamano="compacto" icon={Shapes} title={archivedView?c.emptyArchived:c.empty}/></div>:
    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.items.map(board=><li key={board.id} data-mood-board-card={board.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#d7e1ea] bg-white">
     <div className="bg-[#f7f9fc] p-3">{board.cover?<MoodCanvas thumbnail format={board.pageFormat} background={board.cover.background} items={canvasItems(board.cover.elements,c)} label={board.name}/>:null}</div>
     <div className="flex flex-1 flex-col gap-2 p-4">
@@ -279,8 +282,8 @@ function BoardFormView({c,form,busy,saving,onChange,onSubmit,onCancel}:{c:Copy;f
   <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-semibold sm:col-span-2">{c.name}<input data-mood-field="name" required maxLength={MOOD_NAME_MAX} value={d.name} onChange={e=>onChange({...d,name:e.target.value})} className={field}/></label>
    <label className="block text-sm font-semibold">{c.room}<input data-mood-field="room" maxLength={MOOD_NAME_MAX} value={d.room} onChange={e=>onChange({...d,room:e.target.value})} className={field}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.roomHint}</span></label>
-   {!form.board&&<label className="block text-sm font-semibold sm:col-span-2">{en?'Start with':'Empezar con'}<select data-mood-field="template" value={d.template??'none'} onChange={e=>onChange({...d,template:e.target.value as MoodTemplate|'none'})} className={field}>{(['none',...moodTemplates] as const).map(k=><option key={k} value={k}>{moodTemplateLabel(k,en)}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'A template adds a title, color swatches and notes you can edit or delete.':'Una plantilla agrega título, muestras de color y notas que puede editar o eliminar.'}</span></label>}
-   <label className="block text-sm font-semibold">{c.format}<select data-mood-field="format" value={d.pageFormat} onChange={e=>onChange({...d,pageFormat:(moodPageFormats.find(v=>v===e.target.value)??'wide')})} className={field}><option value="wide">{c.formatWide}</option><option value="standard">{c.formatStandard}</option><option value="a4">{c.formatA4}</option><option value="a3">{c.formatA3}</option><option value="letter">{c.formatLetter}</option><option value="tabloid">{c.formatTabloid}</option></select></label>
+   {!form.board&&<label className="block text-sm font-semibold sm:col-span-2">{en?'Start with':'Empezar con'}<Desplegable className="mt-1" data-mood-field="template" value={d.template??'none'} onChange={e=>onChange({...d,template:e.target.value as MoodTemplate|'none'})}>{(['none',...moodTemplates] as const).map(k=><option key={k} value={k}>{moodTemplateLabel(k,en)}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'A template adds a title, color swatches and notes you can edit or delete.':'Una plantilla agrega título, muestras de color y notas que puede editar o eliminar.'}</span></label>}
+   <label className="block text-sm font-semibold">{c.format}<Desplegable className="mt-1" data-mood-field="format" value={d.pageFormat} onChange={e=>onChange({...d,pageFormat:(moodPageFormats.find(v=>v===e.target.value)??'wide')})}><option value="wide">{c.formatWide}</option><option value="standard">{c.formatStandard}</option><option value="a4">{c.formatA4}</option><option value="a3">{c.formatA3}</option><option value="letter">{c.formatLetter}</option><option value="tabloid">{c.formatTabloid}</option></Desplegable></label>
   </fieldset>
   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" className="min-h-11" disabled={saving} onClick={onCancel}>{c.cancel}</Button><Button type="submit" className="min-h-11" disabled={busy}>{saving?c.saving:form.board?c.saveBoard:c.create}</Button></div>
  </form>;
@@ -493,9 +496,9 @@ function BoardEditor({accountId,workId,boardId,c,en,clientVisible,onOpenClientVi
   </div>
 
   <CommentsPanel c={c} en={en} comments={detail.comments} published={!!board.publishedVersion} reply={reply} disabled={busy||readOnly} onReply={setReply} onSubmit={sendReply}/>
-  {detail.history.length>0&&<details className="rounded-xl border border-[#d7e1ea] bg-white p-3 text-sm"><summary className="min-h-11 cursor-pointer content-center font-semibold">{c.history}</summary>
+  {detail.history.length>0&&<FilaPlegable montada titulo={c.history}>
    <ol className="mt-2 space-y-1">{detail.history.map(entry=><li key={entry.actionId} className="flex flex-wrap justify-between gap-2"><span>{c.historyAction[entry.action]}{entry.side==='client'?` · ${c.customer}`:''}</span><span className="text-[#52627a]">{stamp(entry.at,en)}</span></li>)}</ol>
-  </details>}
+  </FilaPlegable>}
  </section>;
 }
 

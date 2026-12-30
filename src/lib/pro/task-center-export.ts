@@ -64,7 +64,7 @@ export async function createTaskCenterPdf(items:TaskCenterItem[],{english,curren
   const responsible=assignment?(clean(assignment.name)||(english?'Team member':'Integrante'))+(assignment.active?'':(english?' (Unavailable)':' (No disponible)')):clean(task.assignee)+(contextSnapshot&&task.assignee?' (Manual)':'');
   const fields:Array<{value:string;size:number;bold:boolean;gap:number}>=[
    {value:`${index+1}. ${clean(task.title)}`,size:TITLE_FONT,bold:true,gap:7},
-   {value:`${english?'Job':'Trabajo'}: ${clean(work.service)||(english?'Job':'Trabajo')}${work.cancelled?(english?' (cancelled)':' (cancelado)'):''}`,size:BODY_FONT,bold:false,gap:3},
+   {value:`${english?'Project':'Trabajo'}: ${clean(work.service)||(english?'Project':'Trabajo')}${work.cancelled?(english?' (cancelled)':' (cancelado)'):''}`,size:BODY_FONT,bold:false,gap:3},
    {value:`${english?'Customer':'Cliente'}: ${clean(work.client)||(english?'Not specified':'Sin especificar')}`,size:BODY_FONT,bold:false,gap:3},
    {value:`${english?'Due date':'Fecha límite'}: ${civilDate(task.dueDate,english)} - ${english?'Status':'Estado'}: ${status}`,size:BODY_FONT,bold:false,gap:3},
    {value:`${english?'Assignee':'Responsable'}: ${responsible||(english?'Unassigned':'Sin asignar')}`,size:BODY_FONT,bold:false,gap:3},
@@ -83,7 +83,7 @@ export async function createTaskCenterPdf(items:TaskCenterItem[],{english,curren
   }
   y+=28;
  }
- const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});pdf.setProperties({title:english?'Selected tasks':'Tareas seleccionadas',creator:'ContrataCR Pro'});pdf.setCreationDate(createdAt);
+ const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});pdf.setProperties({title:english?'Selected tasks':'Tareas seleccionadas',creator:'ContrataCR'});pdf.setCreationDate(createdAt);
  try{
   for(let page=0;page<pages.length;page++){
    scope();if(page)pdf.addPage('a4','portrait');

@@ -1,6 +1,7 @@
 // Run: node --test tests/pro-core/citas.test.mjs
 // The agenda of a business and what people ask it from the site, in its Durable Object, against the functions of the database (docs/infra/negocio-en-objetos.md).
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test, { after } from "node:test";
 import { functions, ROUTES, states } from "./_citas.mjs";
 import { comparator, uid } from "./_comparador.mjs";
@@ -21,9 +22,19 @@ async function open(k, patch = {}) {
   const owner = await k.business(patch);
   await k.q("insert into pro_appointment_notice_rollout(owner_id,enabled) values($1,true) on conflict do nothing", [owner]);
   await k.step(owner, owner, "appointments.save_preferences", { enabled: true, revision: 0 });
-  // The database refuses the first job of a business that never saved anything (docs/infra/negocio-en-objetos.md, section 4), so this one saved something.
   await k.step(owner, owner, "clients.save", { mode: "create", revision: 0, row: { id: uid(), name: "Primer Cliente", email: "", phone: "", notes: "", archived: false } });
   return owner;
+}
+/** The first thing that a business has is an appointment (migration 951): taken right away, confirmed or accepted. */
+async function first(k) {
+  for (const way of ["now", "confirm", "accept"]) {
+    const owner = await k.business({ hours: hours() }), person = await k.account({ name: "Persona Interesada" }), need = { id: uid(), label: "Qué hay que limpiar", service: "", required: true }; await k.q("insert into pro_appointment_notice_rollout(owner_id,enabled) values($1,true)", [owner]);
+    await k.step(owner, owner, "appointments.save_preferences", { enabled: true, revision: 0 }); if (way === "confirm") await k.step(owner, owner, "visits.save_settings", { revision: 0, bufferMinutes: 0, noticeMinutes: 15, questions: [need] });
+    const asked = asks(way === "accept" ? { preferredDay: day(3) } : { start: at(3, "09:00") }), { id } = asked; await k.step(person, owner, "bookings.create", asked);
+    if (way === "confirm") { await k.step(person, owner, "bookings.answer", { requestId: id, revision: 0, answers: [{ id: need.id, value: "La sala" }] }); await k.step(owner, owner, "appointments.confirm", { id, revision: 1 }); }
+    if (way === "accept") { await k.step(owner, owner, "appointments.propose", { id, revision: 0, start: at(3, "09:00"), durationMinutes: 60, note: "" }); await k.step(person, owner, "bookings.accept", { id, revision: 1 }); }
+    const { revision } = await k.step(owner, owner, "clients.read", { id: `reservation-${person}` }); assert.equal(revision, 1, way); await k.step(owner, owner, "clients.save", { mode: "create", revision: 1, row: { id: uid(), name: "Otra Clienta", email: "", phone: "", notes: "", archived: false } });
+  }
 }
 const asks = (patch = {}) => ({ id: uid(), service: "Limpieza de tapicería", durationMinutes: 60, locationKind: "agree", locationText: "", note: " Portón negro ", start: null, preferredDay: null, preference: "De mañana", ...patch });
 const opening = (k, owner, revision, n, from = "08:00", to = "12:00") => k.step(owner, owner, "agenda.open", { revision, start: at(n, from), end: at(n, to) });
@@ -144,6 +155,12 @@ async function pages(k) {
 }
 
 part("scenes", () => {
+  test("the first appointment of a business that never saved anything, the same", () => first(c));
+  test("migration 951: before it the first one failed, it can be applied twice, and it can be undone", async () => {
+    const sql = (path) => readFile(new URL(`../../${path}/951_first_booking_of_a_business.sql`, import.meta.url), "utf8"), up = await sql("supabase/migrations"), down = await sql("docs/infra/rollback");
+    const opened = async () => { const owner = await c.business(); await c.q("insert into pro_workspace_core(user_id,document,revision) values($1,'{\"version\":1,\"social\":[]}',0)", [owner]); return (await c.q("select revision from pro_workspace_core where user_id=$1", [owner])).length; };
+    await c.db.exec(down); await assert.rejects(opened(), { code: "23514" }); await c.db.exec(up); await c.db.exec(up); assert.equal(await opened(), 1);
+  });
   test("asked, proposed, agreed and cancelled: the same as the database", () => agreed(c));
   test("a week of its own, special days and closed days, the same", () => weekly(c));
   test("time between visits, notice and what has to be answered first, the same", () => visits(c));
@@ -168,7 +185,7 @@ part("scenes", () => {
     for (const command of ["bookings.cancel", "bookings.accept", "bookings.read", "bookings.preparation", "bookings.answer", "bookings.moves", "bookings.move_slots", "bookings.accept_move", "bookings.decline_move"]) for (const args of [mine, { requestId: one.id }, { ...mine, requestId: one.id }]) { const a = await of.ask(c.call(stranger, owner, command, args)); assert.ok(!a.ok && ["42501", "P0002", "22023"].includes(a.code), command); }
     const closed = c.call(person, owner, "bookings.cancel", mine); closed.session.person.disabled = true; assert.equal((await of.ask(closed)).code, "42501"); assert.deepEqual((await of.ask(c.call(stranger, owner, "bookings.list"))).value.items, []);
     // The index outside learns which business holds a request and how it is, never what it says.
-    const told = (await of.sqlOf("select value from outbox where topic = 'request'")).map((r) => JSON.parse(r.value)); assert.deepEqual(told, [{ client: person, status: "confirmed" }]);
+    const told = (await of.sqlOf("select value from outbox where topic = 'request'")).map((r) => JSON.parse(r.value)); assert.ok(Math.abs(told[0].made - Date.now()) < 60_000); assert.deepEqual(told, [{ client: person, status: "confirmed", made: told[0].made }]);
     // Their account was deleted: what they asked goes; the job that was agreed stays with the business.
     await of.accountDeleted({ owner, person }); for (const t of ["requests", "request_events", "preparations"]) assert.equal((await of.sqlOf(`select count(*) n from ${t}`))[0].n, 0, t); assert.equal((await of.sqlOf("select count(*) n from jobs"))[0].n, 1);
   });

@@ -38,7 +38,8 @@ export function FutureDatePicker({ value, onChange, yearsAhead = 3, yearsBack = 
   return (
     <div>
       {label && <input aria-label={label} value={value} tabIndex={-1} autoComplete="off" onChange={(event) => { const next = event.target.value; if (!next || /^\d{4}-\d{2}-\d{2}$/.test(next)) onChange(next); }} className="sr-only" />}
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,5fr)_minmax(0,4fr)] gap-2">
+      {/* In a narrow column the year goes below, so a long month ("Septiembre", "December") never breaks in two. */}
+      <div className="flex flex-wrap gap-2 [&>*:nth-child(1)]:min-w-0 [&>*:nth-child(1)]:flex-[3_1_4.75rem] [&>*:nth-child(2)]:min-w-0 [&>*:nth-child(2)]:flex-[5_1_8.5rem] [&>*:nth-child(3)]:min-w-0 [&>*:nth-child(3)]:flex-[4_1_5.25rem]">
         <SelectMenu value={day} onChange={(next) => update(next, month, year)} options={dayOptions} placeholder={copia.day} />
         <SelectMenu value={month} onChange={(next) => update(day, next, year)} options={monthOptions} placeholder={copia.month} />
         <SelectMenu value={year} onChange={(next) => update(day, month, next)} options={yearOptions} placeholder={copia.year} />

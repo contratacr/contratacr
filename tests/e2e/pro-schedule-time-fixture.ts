@@ -9,7 +9,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // Shared fixture for pro-project-schedule and pro-time-tracking: disposable owner,
 // linked customer, rival Pro, materialized jobs and confirmed requests. Local only.
-export const origin='http://127.0.0.1:3185';
+export const origin=process.env.PRO_LOCAL_ORIGIN||'http://127.0.0.1:3185';
 export const uuid=()=>crypto.randomUUID();
 export const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 export function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}

@@ -8,7 +8,7 @@ import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 /** Shared setup of the file-operations specs (rows 28 to 31): a Pro owner with one job, a login helper and storage cleanup. */
-export const origin='http://127.0.0.1:3185';
+export const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185';
 export const sha=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 export const pdf=(text:string)=>Buffer.from(`%PDF-1.4\n% ${text}\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n`,'latin1');
 export async function loginAs(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();}

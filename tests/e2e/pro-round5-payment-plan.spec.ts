@@ -86,7 +86,7 @@ for(const language of ['es','en'] as const)test(`Round 5: payment plan — creat
   await page.reload();await expect(section.locator('[data-payment-plan-item="2"] [data-payment-plan-open-draft]')).toBeVisible({timeout:90000});
 
   // (4) Overview notices (in-app only): overdue installment and plan waiting for the customer.
-  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'overview'}));
   const open=page.locator('[data-work-overview-widget="open"]');
   await expect(open.locator('[data-work-overview-open="payment-overdue"]')).toHaveText(en?'1 overdue payment plan installment · ₡283,333':'1 cuota vencida del plan de pagos · ₡283.333',{timeout:90000});
   await expect(open.locator('[data-work-overview-open="payment-awaiting"]')).toBeVisible();
@@ -99,7 +99,7 @@ for(const language of ['es','en'] as const)test(`Round 5: payment plan — creat
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'client'}));
   const dashboard=page.locator('[data-client-dashboard-editor]');await expect(dashboard).toBeVisible({timeout:90000});
   const planSwitch=dashboard.locator('[data-client-dashboard-section="showPaymentPlan"]');await expect(planSwitch).not.toBeChecked();
-  await expect(dashboard).toContainText(en?'Off by default. Shows your payment plan for this job':'Apagada por defecto. Muestra su plan de pagos de este proyecto');
+  await expect(dashboard).toContainText(en?'Shows your payment plan for this project':'Muestra su plan de pagos de este proyecto');
   await planSwitch.check();await dashboard.getByRole('button',{name:en?'Save customer view':'Guardar vista del cliente'}).click();
   await expect(dashboard.getByRole('status').first()).toContainText(en?'Customer view saved.':'Vista del cliente guardada.',{timeout:60000});
   await dashboard.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();

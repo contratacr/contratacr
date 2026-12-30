@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {surchargeDetailSchema,surchargeResultSchema,surchargeSendSchema,type AllowanceItem,type SurchargeDetail} from '@/lib/pro/allowances';
 
@@ -17,8 +18,8 @@ const stamp=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR
 
 function copy(en:boolean){return en?{
  send:'Send surcharge to a quote',title:'Send the difference to a quote',intro:(v:string)=>`A surcharge line of ${v} is added to the draft quote you choose. Nothing is charged or sent to your customer: you decide when to share the quote.`,
- estimate:'Draft quote of this job',tax:'VAT of the surcharge',confirm:'Add surcharge',cancel:'Cancel',saving:'Saving…',
- none:'This job has no draft quote in colones. Create one in Quotes to send the surcharge there.',
+ estimate:'Draft quote of this project',tax:'VAT of the surcharge',confirm:'Add surcharge',cancel:'Cancel',saving:'Saving…',
+ none:'This project has no draft quote in colones. Create one in Quotes to send the surcharge there.',
  sent:(t:string,v:string,d:string)=>`Surcharge of ${v} sent to the quote "${t}" on ${d}.`,removed:(t:string)=>`The surcharge line is no longer in the quote "${t}". You can send it again.`,
  done:'Surcharge added to the quote.',conflict:'The allowance or the quote changed. Reloaded: review and try again.',failed:'Could not confirm. Retry the same operation: it is never applied twice.',retry:'Retry the same operation',
  lines:(n:number)=>`${n===1?'1 line':n+' lines'}`,loadError:'Could not check the quotes.',
@@ -72,8 +73,8 @@ export function AllowanceSurcharge({accountId,workId,item,disabled}:{accountId:s
    <h5 className="font-bold text-[#162543]">{c.title}</h5>
    <p className="text-sm text-[#52627a]">{c.intro(proMoney(diff/100))}</p>
    {detail.estimates.length===0?<p data-allowance-surcharge-none className="text-sm font-semibold text-[#7a4b00]">{c.none}</p>:<fieldset disabled={busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-    <label className="block text-sm font-semibold">{c.estimate}<select data-allowance-surcharge-estimate value={estimateId} onChange={e=>setEstimateId(e.target.value)} className={field}>{detail.estimates.map(e=><option key={e.id} value={e.id}>{e.title+' · '+c.lines(e.lineCount)+' · '+proMoney(e.totalCents/100)}</option>)}</select></label>
-    <label className="block text-sm font-semibold">{c.tax}<select data-allowance-surcharge-tax value={tax} onChange={e=>setTax(Number(e.target.value))} className={field}>{VAT.map(v=><option key={v.bp} value={v.bp}>{en?v.en:v.es}</option>)}</select></label>
+    <label className="block text-sm font-semibold">{c.estimate}<Desplegable className="mt-1" data-allowance-surcharge-estimate value={estimateId} onChange={e=>setEstimateId(e.target.value)}>{detail.estimates.map(e=><option key={e.id} value={e.id}>{e.title+' · '+c.lines(e.lineCount)+' · '+proMoney(e.totalCents/100)}</option>)}</Desplegable></label>
+    <label className="block text-sm font-semibold">{c.tax}<Desplegable className="mt-1" data-allowance-surcharge-tax value={tax} onChange={e=>setTax(Number(e.target.value))}>{VAT.map(v=><option key={v.bp} value={v.bp}>{en?v.en:v.es}</option>)}</Desplegable></label>
    </fieldset>}
    <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>{setOpen(false);setError('');pending.current=null;setUncertain(false);}}>{c.cancel}</Button>
     <Button type="button" data-allowance-surcharge-confirm disabled={busy||!estimateId||detail.estimates.length===0} onClick={()=>void submit()}>{busy?c.saving:c.confirm}</Button></div>

@@ -144,7 +144,7 @@ export const purchaseOrderToolsQuerySchema=z.discriminatedUnion('view',[
 ]);
 /** Flat CSV of every order line of a job (UTF-8 BOM so Excel reads the accents). Amounts in colones with two decimals. */
 export function poExportCsv(rows:z.infer<typeof purchaseOrderExportSchema>['rows'],en:boolean){
- const head=en?['Order','Status','Supplier','Title','Issue date','Expected delivery','Delivery address','Payment terms','Line','Description','Quantity','Unit','Unit cost','Tax %','Subtotal','Tax','Total','Received','Vendor response']
+ const head=en?['Order','Status','Supplier','Title','Issue date','Expected delivery','Delivery address','Payment terms','Line','Description','Quantity','Unit','Unit cost','Tax %','Subtotal','Tax','Total','Received','Supplier response']
   :['Orden','Estado','Proveedor','Título','Emisión','Entrega esperada','Dirección de entrega','Condiciones de pago','Línea','Descripción','Cantidad','Unidad','Costo unitario','Impuesto %','Subtotal','Impuesto','Total','Recibido','Respuesta del proveedor'];
  const lines=[head.map(poCsvCell).join(';'),...rows.map(r=>[r.code,r.status,r.supplier,r.title,r.issueDate,r.expectedDate,r.deliveryAddress,r.paymentTerms,r.position,r.description,r.quantity,r.unit,poCsvAmount(r.unitCents),r.taxRate,
   poCsvAmount(r.subtotalCents),poCsvAmount(r.taxCents),poCsvAmount(r.totalCents),r.receivedQuantity,r.vendorResponse].map(poCsvCell).join(';'))];

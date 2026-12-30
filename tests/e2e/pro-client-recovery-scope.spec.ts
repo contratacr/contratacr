@@ -7,7 +7,7 @@ import {emptyBusiness} from '../../src/lib/pro/business';
 
 for(const language of ['es','en'] as const)test(`Client recovery waits for its account scope and retains real storage failures (${language})`,async({page,browser,baseURL},info)=>{
  test.setTimeout(120000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
- expect(typeof baseURL==='string'&&/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/.test(baseURL),'Use only the exact local preview origin on port 3185').toBe(true);
+ expect(typeof baseURL==='string'&&/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/.test(baseURL),'Use only the exact local preview origin on port 3185').toBe(true);
  const owner=await createDisposableAccount({prefix:'client-recovery-scope'}),db=regressionAdminClient();let broken:BrowserContext|undefined,release=()=>{};const held=new Promise<void>(resolve=>{release=resolve;});
  const runtimeErrors:string[]=[];onAppPageError(page,message=>runtimeErrors.push(message));
  const client={id:'scope-client',name:'Cliente de contexto local',email:'',phone:'',notes:'Conservar',archived:false},workspaceDocument=emptyBusiness();workspaceDocument.clients=[client];workspaceDocument.work=[{id:'scope-work',clientId:client.id,client:client.name,service:'Trabajo sin cambios',stage:'completed',start:'2026-11-15T09:00:00-06:00',end:'2026-11-15T10:00:00-06:00',cancelled:false}];

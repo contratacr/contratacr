@@ -24,7 +24,9 @@ test('another model or another job is not answered with the price of one that th
 test('a legal minimum is never said as what the market charges',async()=>{
  const {default:resumen}=await import('../../src/lib/price-guides/summary.json',{with:{type:'json'}});
  for(const [s,g] of Object.entries(resumen))assert.deepEqual(Object.keys(g).sort(),['others','ranges','updated'],s);
- for(const t of ['cuánto cobra un abogado','cuánto cobra una empleada doméstica','cuánto cobra un notario'])assert.doesNotMatch(await uno(t),/90[.]750|268[.]731|181[.]500|mínimo/i,t);
+ for(const t of ['cuánto cobra una empleada doméstica','cuánto cobra un notario'])assert.doesNotMatch(await uno(t),/90[.]750|268[.]731|181[.]500|mínimo/i,t);
+ // The one case where it is said: the estimate of the lawyer starts below the minimum, so only the minimum is shown, named as such.
+ const abogado=await uno('cuánto cobra un abogado');assert.match(abogado,/mínimo oficial ₡90\.750 por hora/);assert.doesNotMatch(abogado,/50\.000|150\.000|estimado/);
 });
 test('the words added for these prices keep their neighbours',async()=>{
  assert.match(await uno('enfermera en Heredia'),/Enfermería en Heredia/);assert.match(await uno('topógrafo en Heredia'),/Topografía en Heredia/);

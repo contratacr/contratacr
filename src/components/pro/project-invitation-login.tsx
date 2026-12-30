@@ -12,5 +12,5 @@ export function ProjectInvitationLogin({loginPath}:{loginPath:string}){
   window.history.replaceState(null,'',window.location.pathname+window.location.search);
   window.location.replace(loginPath);
  },[loginPath]);
- return <main className="mx-auto max-w-xl px-4 py-10"><p role="status" data-project-invitation-login className="text-sm text-[#52627a]">{en?'Sign in to join the job.':'Inicie sesión para unirse al proyecto.'}</p></main>;
+ return <main className="mx-auto max-w-xl px-4 py-10"><p role="status" data-project-invitation-login className="text-sm text-[#52627a]">{en?'Sign in to join the project.':'Inicie sesión para unirse al proyecto.'}</p></main>;
 }

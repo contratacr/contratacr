@@ -5,13 +5,13 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,abrirPlegable,esperarElegido} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {Credit,CreditDetail,CreditList} from '../../src/lib/pro/credits-retainers';
 
 // Family 50: retainers, credit notes, overpayments and refunds per project. Internal, non-fiscal
 // records reusing the existing payments ledger and invoice payments. Nothing real is charged or sent.
-const origin='http://127.0.0.1:3185',api='/api/pro/credits-retainers';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/credits-retainers';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const money=(cents:number,en:boolean)=>proMoney(cents/100,en);
@@ -142,8 +142,8 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   let failFirst=true;
   await page.route('**/api/pro/credits-retainers?**',async route=>{if(failFirst&&route.request().method()==='GET'&&!route.request().url().includes('view=')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'credits'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
-  await expect(nav.locator(`[data-job-workspace-group="${en?'Finance':'Finanzas'}"]`).getByRole('button',{name:en?'Credits & retainers':'Créditos y anticipos',exact:true})).toHaveAttribute('aria-current','page');
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
+  await expect(nav.locator(`[data-job-workspace-group="${en?'Finance':'Finanzas'}"]`).getByRole('button',{name:en?'Credits & retainers':'Créditos y anticipos',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-credits-load-error]');await expect(loadError).toBeVisible({timeout:60000});await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const view=page.locator('[data-credits]');await expect(view.locator('[data-credits-empty]')).toContainText(en?'There are no retainers for this project yet.':'Todavía no hay anticipos en este proyecto.');
   await expect(view.locator('[data-credits-nonfiscal]')).toContainText(en?'does not charge the customer or move money':'No cobra al cliente ni mueve dinero');
@@ -151,7 +151,7 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   // Create a retainer.
   await view.getByRole('button',{name:en?'New retainer':'Nuevo anticipo'}).click();
   const form=view.locator('[data-credit-form="retainer"]');await expect(form).toContainText('ANT-0005');
-  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true});
+  const overview=nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true});
   await form.locator('[data-credit-field="title"]').fill(en?'Retainer to start':'Anticipo para iniciar');await expect(overview).toBeDisabled();
   await form.locator('[data-credit-field="amount"]').fill('abc');await form.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();
   await expect(view.locator('[data-credits-error]')).toContainText(en?'amount greater than zero':'monto mayor que cero');
@@ -167,7 +167,7 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   await expect(card.locator('[data-credit-ledger]')).toContainText('SINPE-77');await expect(card.locator('[data-credits-total="detail-available"]')).toContainText(money(150000,en));
   // Apply part of it to the draft.
   await card.locator('[data-credit-action="apply"]').click();
-  const applyForm=card.locator('[data-credit-apply-form]');await expect(applyForm.locator('[data-credit-field="draftId"]')).toHaveValue(uiDraft);
+  const applyForm=card.locator('[data-credit-apply-form]');await esperarElegido(applyForm.locator('[data-credit-field="draftId"]'),uiDraft);
   await applyForm.locator('[data-credit-field="amount"]').fill('1000');await applyForm.getByRole('button',{name:en?'Apply':'Aplicar',exact:true}).click();
   await expect(card.locator('[data-credits-total="detail-applied"]')).toContainText(money(100000,en));await expect(card.locator('[data-credit-status]').first()).toHaveAttribute('data-credit-status','partial');
   await expectNoHorizontalOverflow(page);await card.locator('header').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath(`credits-detail-${language}${mobile?'-mobile':''}.png`)});
@@ -188,7 +188,7 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   // Desktop opens from the title in the table; phones use the card's Open button.
   const reloaded=page.locator('[data-credits]'),reloadedRow=reloaded.locator('[data-credit="ANT-0005"]:visible');
   await reloadedRow.getByRole('button',{name:mobile?(en?'Open':'Abrir'):(en?'Retainer to start':'Anticipo para iniciar'),exact:true}).click({timeout:60000});
-  const again=reloaded.locator('[data-credit-detail="ANT-0005"]');await again.locator('[data-credit-history] summary').click();
+  const again=reloaded.locator('[data-credit-detail="ANT-0005"]');await abrirPlegable(again.locator('[data-credit-history]'));
   expect(await again.locator('[data-credit-history-entry]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-credit-history-entry')))).toEqual(['unapply','apply','receive','create']);
   await again.getByRole('button',{name:en?'Back to the list':'Volver a la lista'}).click();
   // Other tabs: empty states and the refund tab.

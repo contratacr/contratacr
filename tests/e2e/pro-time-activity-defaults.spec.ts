@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir,abrirPlegable} from './helpers';
 import {fixture,local,login,origin,uuid} from './pro-schedule-time-fixture';
 import {bpsToPercent,percentToBps} from '../../src/lib/pro/time-activity-defaults';
 
@@ -29,7 +29,7 @@ for(const language of ['es','en'] as const)test(`Time activity defaults: markup 
   // UI: the saved defaults appear in the activity editor and prefill a manual entry.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'time'}));
   const section=page.locator('[data-time-tracking]');await expect(section).toBeVisible({timeout:60000});
-  await section.locator('[data-time-activities] summary').click();
+  await abrirPlegable(section.locator('[data-time-activities]'));
   await section.locator(`[data-time-activity="${activityId}"]`).getByRole('button',{name:en?'Edit':'Editar'}).click();
   const form=section.locator('[data-time-activity-form]');
   await expect(form.locator('[data-time-field="activity-markup"]')).toHaveValue('15');await expect(form.locator('[data-time-field="activity-taxable"]')).toBeChecked();

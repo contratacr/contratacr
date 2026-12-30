@@ -338,8 +338,17 @@ html.ccr-native-app .ccr-cabecera-acciones-web {
    bottom (`fixed inset-0 … items-end`: «Filtros» of the boards, «Guardar en una lista», the create sheet) must not take
    it: the sheet floated ~34 px above the bottom edge with the page showing under it (2026-12-21). Those sheets pad their
    own footer with env(safe-area-inset-bottom). :where keeps the old 0,2,0 specificity. */
-.ccr-native-app [role="dialog"]:where(:not(.fixed.inset-0.items-end)) {
-  padding-bottom: env(safe-area-inset-bottom);
+/* A CENTRED dialog never touches the bottom edge: with the reserve it showed a white strip under its buttons
+   (2026-12-28). `--ccr-safe-bottom` exists only so a test can stand in for the iPhone's inset. */
+.ccr-native-app [role="dialog"]:where(:not(.fixed.inset-0.items-end):not(.app-centered-modal)) {
+  padding-bottom: var(--ccr-safe-bottom, env(safe-area-inset-bottom));
+}
+/* Under the buttons of a centred dialog, the same margin as at its sides. */
+.app-centered-modal > .ccr-pie-ventana.ccr-pie-modal {
+  padding-block: 1.25rem;
+}
+@media (min-width: 640px) {
+  .app-centered-modal > .ccr-pie-ventana.ccr-pie-modal { padding-block: 1.5rem; }
 }
 html.ccr-native-app [role="dialog"].ccr-ventana-sin-pie {
   padding-bottom: 0 !important;
@@ -1539,8 +1548,7 @@ body.ccr-native-app.ccr-native-fullscreen-layer nav.ccr-native-bottom-nav { disp
    trae un asistente. Las rutas donde no va están en lib/asistente/donde-se-muestra.ts. */
 html[data-keyboard-open] [data-asistente-boton],
 .contratacr-chat-thread-open [data-asistente-boton],
-.ccr-native-app [data-asistente-boton],
-body:has([data-pro-assistant-fab]) [data-asistente-boton] { display: none; }
+.ccr-native-app [data-asistente-boton] { display: none; }
 [data-asistente-boton] {
   /* Sobre la franja de contacto de un perfil, la barra de un negocio y el aviso de la app. */
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ccr-aviso-franja, 0px) + var(--ccr-aviso-barra-lugar, 0px) + var(--ccr-aviso-descarga, 0px) + 1rem);
@@ -1582,6 +1590,8 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
 [data-asistente-boton]::before { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #8fd8f4; opacity: 0; pointer-events: none; }
 [data-asistente-boton]:active::before { animation: ccr-robot-onda 0.42s var(--ease-ccr); }
 [data-asistente-boton][data-volvio] { animation: ccr-robot-vuelve 0.34s var(--ease-ccr); }
+/* Mi negocio en computadora: al llegar al final de una sección, lo último (un interruptor, un «…») sube por encima del robot. */
+@media (min-width: 1024px) { [data-negocio-panel] #contenido { padding-bottom: 9rem; } }
 /* El globito de sugerencias: a la izquierda del robot, a la altura de su cabeza, y sube con él. */
 [data-globito-del-robot] { bottom: 4.75rem; transform-origin: bottom right; animation: ccr-asistente-abre 0.22s var(--ease-ccr); }
 @media (min-width: 1280px) { html:has(.ccr-search-results-layout) [data-globito-del-robot] { bottom: 6.75rem; } }
@@ -2797,6 +2807,38 @@ body.ccr-native-app main.ccr-authentication-screen[data-authentication-screen]:h
  }
 }
 
+/* THE BAR OF A PHONE IN «MI NEGOCIO» (owner 2026-12-29, barra-del-negocio.tsx): the size and the place of the bar of ContrataCR. The page and
+   the notices leave its room; the windows, drawn in <body>, cover it and reserve nothing. */
+@media (max-width: 1023px) {
+ [data-barra-negocio] { padding-bottom: max(calc(env(safe-area-inset-bottom) - 6px), 1rem); }
+ body:has([data-barra-negocio]) {
+  --ccr-barra-negocio: calc(44px + max(calc(env(safe-area-inset-bottom) - 6px), 1rem));
+  --ccr-reserva-barra: 0px;
+  --ccr-aviso-barra-app: calc(var(--ccr-barra-negocio) + 12px);
+ }
+ [data-negocio-panel] { --ccr-reserva-barra: var(--ccr-barra-negocio); }
+ body:has([data-barra-negocio]) [data-negocio-panel] > main { padding-bottom: calc(var(--ccr-barra-negocio) + 2rem) !important; }
+ body:has([data-barra-negocio]) .ccr-download-banner-wrap { bottom: var(--ccr-barra-negocio); }
+ html[data-keyboard-visible] [data-barra-negocio],
+ body.contratacr-chat-thread-open [data-barra-negocio] { display: none; }
+ html[data-keyboard-visible] body:has([data-barra-negocio]) { --ccr-barra-negocio: 0px; }
+}
+/* One way to the menu (owner 2026-12-29): «Menú» of the bar. The ☰ of the header is only for a screen where the bar steps aside (an open
+   chat, a form with its button fixed at the foot); the keyboard does not count, so nothing moves while writing. */
+@media (max-width: 639px) { body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
+@media (min-width: 640px) and (max-width: 1023px) { body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
+/* A form with its button fixed at the foot (only below 640 px) owns that edge. */
+@media (max-width: 639px) {
+ body.ccr-con-barra-accion [data-barra-negocio] { display: none; }
+ body.ccr-con-barra-accion:has([data-barra-negocio]) { --ccr-barra-negocio: var(--ccr-alto-barra, 0px); }
+ body.ccr-con-barra-accion [data-negocio-panel] { --ccr-reserva-barra: 0px; }
+}
+/* A member sees in the menu and in the bar only what its role lets it open; until its role is known, those entries keep their place empty. */
+html[data-pro-denied~="sales:view"] [data-pro-view="sales"],
+html[data-pro-denied~="lead:view"] [data-pro-view="lead"],
+html[data-pro-denied~="finance:view"] [data-pro-view="finance"] { display: none !important; }
+html:not([data-pro-role]) [data-negocio-miembro] [data-pro-view] { visibility: hidden; }
+
 /* Round 7C: company team roles. While a member works in another company the Pro space marks the
    document with its role; write controls tagged with data-pro-write="<capability>" are hidden for
    roles that cannot use them (the server refuses those writes anyway: 403). */
@@ -3381,8 +3423,11 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 
 /* Paragraphs people write or read (descriptions, notes, the summary of a CV): both edges even (owner 2026-12-26). Hyphens keep
    the gaps between words small on a phone. Not for titles, chats or short texts. */
-.ccr-justificado {
+/* Only from 640px (owner 2026-12-29: on a phone the justified text showed wide gaps between words). */
+@media (min-width: 640px) {
+ .ccr-justificado {
   text-align: justify;
   -webkit-hyphens: auto;
   hyphens: auto;
+ }
 }

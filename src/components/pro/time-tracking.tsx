@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
@@ -6,6 +7,7 @@ import {activityDefaultsMapSchema,activityMembersReadSchema,bpsToPercent,percent
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {crTodayISO} from '@/lib/time-cr';
 import {centsToInput,colonesToCents} from '@/lib/pro/allowances';
@@ -14,7 +16,7 @@ import {useProChildGuard} from './use-pro-child-guard';
 import {useProSearchParams} from './use-pro-search-params';
 import {useProSimpleMode} from './field-flow';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
-import {pushProParams} from '@/lib/pro/navigation';
+import {replaceProParams} from '@/lib/pro/navigation';
 import {readExtras,saveExtras} from './use-project-extras';
 import {activityExtrasSchema,timeExtrasSchema} from '@/lib/pro/project-extras';
 
@@ -34,7 +36,7 @@ const fmtTime=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-
 
 function copy(en:boolean){
  return en?{
-  title:'Time',intro:'Start the timer or write down the time. It is added to the job costs by itself.',
+  title:'Time',intro:'Start the timer or write down the time. It is added to the project costs by itself.',
   timer:'Timer',start:'Start timer',stop:'Stop and record',discard:'Discard',activity:'Activity',noActivity:'No activity',billable:'Billable',note:'Description (optional)',
   running:'Running',startedAt:(t:string)=>`Started ${t}`,otherJob:(j:string)=>`A timer is running on "${j}". Stop it before starting another.`,stopOther:'Stop that timer',
   longSession:'The timer has been running for more than a day. Enter the minutes worked to record it.',minutes:'Minutes worked',
@@ -43,12 +45,12 @@ function copy(en:boolean){
   total:'Total hours',billableHours:'Billable hours',billableAmount:'Billable amount',cost:'Internal cost',uncosted:(m:string)=>`${m} without internal cost`,byActivity:'By activity',
   entries:'Entries',colNote:'Description',colHours:'Hours',empty:'No hours in this period.',source:{timer:'Timer',manual:'Manual',ledger:'Costs & payments'} as Record<string,string>,rate:'Rate',amount:'Amount',voided:'Voided',adjusted:'Adjusted in Costs',yes:'Yes',no:'No',voidAction:'Void',
   voidTitle:'Void this entry?',reason:'Reason',voidSave:'Void entry',voidHelp:'The time line is reversed in Costs & payments; nothing is deleted.',
-  activities:'Activities and rates',newActivity:'New activity',name:'Name',rateField:'Hourly rate to the customer (₡)',costField:'Internal cost per hour (₡, optional)',costHelp:'Used for the job cost. Without it, the hours count as uncosted.',billableDefault:'Billable by default',
+  activities:'Activities and rates',newActivity:'New activity',name:'Name',rateField:'Hourly rate to the customer (₡)',costField:'Internal cost per hour (₡, optional)',costHelp:'Used for the project cost. Without it, the hours count as uncosted.',billableDefault:'Billable by default',
   edit:'Edit',archive:'Archive',restore:'Restore',archived:'Archived',perHour:(m:string)=>`${m}/h`,
   loading:'Loading hours…',loadError:'Could not load the hours.',retry:'Retry',conflict:'This changed in another tab or window. We reloaded the latest data.',
   uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',retrySame:'Retry the same save',failed:'It was not saved. Review the data.',
   leave:'Save or cancel the hours before leaving.',saved:'Saved.',stopped:'Time recorded in Costs & payments.',alreadyStopped:'That timer had already been stopped in another tab; nothing was recorded twice.',
-  discarded:'Timer discarded; nothing was recorded.',inactiveStop:'The hours were not recorded: this job is cancelled or its customer is archived. If the customer is archived, restore them to record the hours; otherwise, discard the timer.',inactiveJob:'Hours cannot be added: this job is cancelled or its customer is archived. If the customer is archived, restore them first.',started:'Timer started.',voidedNotice:'Entry voided.',invalidMoney:'Review the amounts.',
+  discarded:'Timer discarded; nothing was recorded.',inactiveStop:'The hours were not recorded: this project is cancelled or its customer is archived. If the customer is archived, restore them to record the hours; otherwise, discard the timer.',inactiveJob:'Hours cannot be added: this project is cancelled or its customer is archived. If the customer is archived, restore them first.',started:'Timer started.',voidedNotice:'Entry voided.',invalidMoney:'Review the amounts.',
  }:{
   title:'Horas',intro:'Inicie el cronómetro o anote el tiempo. Se suma solo a los costos del proyecto.',
   timer:'Cronómetro',start:'Iniciar cronómetro',stop:'Detener y registrar',discard:'Descartar',activity:'Actividad',noActivity:'Sin actividad',billable:'Se cobra al cliente',note:'Descripción (opcional)',
@@ -64,7 +66,7 @@ function copy(en:boolean){
   loading:'Cargando horas…',loadError:'No se pudieron cargar las horas.',retry:'Reintentar',conflict:'Esto cambió en otra pestaña o ventana. Cargamos los datos más recientes.',
   uncertain:'No pudimos confirmar si se guardó. Reintente la misma operación; no se aplicará dos veces.',retrySame:'Reintentar el mismo guardado',failed:'No se guardó. Revise los datos.',
   leave:'Guarde o cancele las horas antes de salir.',saved:'Guardado.',stopped:'Tiempo registrado en Costos y pagos.',alreadyStopped:'Ese cronómetro ya se había detenido en otra pestaña; no se registró dos veces.',
-  discarded:'Cronómetro descartado; no se registró nada.',inactiveStop:'No se registraron las horas: este trabajo está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo para registrarlas; si no, descarte el cronómetro.',inactiveJob:'No se pueden agregar horas: este trabajo está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo primero.',started:'Cronómetro iniciado.',voidedNotice:'Entrada anulada.',invalidMoney:'Revise los montos.',
+  discarded:'Cronómetro descartado; no se registró nada.',inactiveStop:'No se registraron las horas: este proyecto está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo para registrarlas; si no, descarte el cronómetro.',inactiveJob:'No se pueden agregar horas: este proyecto está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo primero.',started:'Cronómetro iniciado.',voidedNotice:'Entrada anulada.',invalidMoney:'Revise los montos.',
  };
 }
 
@@ -79,7 +81,7 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
  const params=useProSearchParams(),openRecord=params.get('registrarTiempo')==='1';
  const [manual,setManual]=useState<ManualDraft|null>(null),[activity,setActivity]=useState<ActivityDraft|null>(null),[voiding,setVoiding]=useState<{entry:TimeEntry;reason:string}|null>(null);
  // Round 7C: «Registrar tiempo» in Costs & payments opens this same form (one time form everywhere).
- useEffect(()=>{if(!openRecord)return;const timer=setTimeout(()=>{setManual(old=>old??{date:today,hours:'',activityId:'',billable:true,note:'',person:'',markup:'',taxable:false});pushProParams({registrarTiempo:null});},0);return()=>clearTimeout(timer);},[openRecord,today]);
+ useEffect(()=>{if(!openRecord)return;const timer=setTimeout(()=>{/* Replaced, not pushed: with a step of its own, «←» came back to the mark and opened the form again. */replaceProParams({registrarTiempo:null});setManual(old=>old??{date:today,hours:'',activityId:'',billable:true,note:'',person:'',markup:'',taxable:false});},0);return()=>clearTimeout(timer);},[openRecord,today]);
  const [saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const active=useRef(true),sequence=useRef(0),pending=useRef<TimeMutation|null>(null),lock=useRef(false),channel=useRef<BroadcastChannel|null>(null);
  const dirty=!!manual||!!activity||!!voiding||!!startDraft.note.trim(),busy=saving||uncertain;
@@ -124,7 +126,7 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
  /** Round 4B: '' = not stated (older behaviour), 'self' = the owner, otherwise a team grant of this job. */
  function personInput(value:string){return value===''?{}:{personGrantId:value==='self'?null:value};}
  const people=data?.people??[];
- function personField(value:string,set:(person:string)=>void,activityId=''){const allowed=teamAccess.restrictions[activityId];const visible=people.filter(p=>p.self||!allowed?.length||!p.memberUserId||allowed.includes(p.memberUserId));return people.length>0&&<label className="block min-w-0 text-sm font-semibold">{en?'Person':'Persona'}<select data-time-field="person" aria-label={en?'Person':'Persona'} value={value} onChange={e=>set(e.target.value)} className={field}><option value="">{en?'Not stated':'Sin indicar'}</option>{visible.map(p=><option key={p.grantId??'self'} value={p.grantId??'self'}>{p.self?(en?'Me: ':'Yo: ')+p.name:p.name}</option>)}</select><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'Team members of this job (Team).':'Miembros del equipo de este proyecto (Equipo).'}</span></label>;}
+ function personField(value:string,set:(person:string)=>void,activityId=''){const allowed=teamAccess.restrictions[activityId];const visible=people.filter(p=>p.self||!allowed?.length||!p.memberUserId||allowed.includes(p.memberUserId));return people.length>0&&<label className="block min-w-0 text-sm font-semibold">{en?'Person':'Persona'}<Desplegable className="mt-1" data-time-field="person" aria-label={en?'Person':'Persona'} value={value} onChange={e=>set(e.target.value)}><option value="">{en?'Not stated':'Sin indicar'}</option>{visible.map(p=><option key={p.grantId??'self'} value={p.grantId??'self'}>{p.self?(en?'Me: ':'Yo: ')+p.name:p.name}</option>)}</Desplegable><span className="mt-1 block text-xs font-normal text-[#52627a]">{en?'Team members of this project (Team).':'Miembros del equipo de este proyecto (Equipo).'}</span></label>;}
  function chooseActivity(id:string,set:(v:{activityId:string;billable:boolean})=>void){const a=byId.get(id);set({activityId:id,billable:a?a.billable&&(projectDefaults[id]?.billable??true):true});}
  function start(event:FormEvent){event.preventDefault();if(busy||!data)return;const input=timeMutationSchema.parse({action:'start',actionId:crypto.randomUUID(),entryId:crypto.randomUUID(),workId,activityId:startDraft.activityId||null,billable:startDraft.billable,note:startDraft.note,...personInput(startDraft.person)});void send(input,()=>setStartDraft(old=>({...old,note:''})));}
  function stop(entry:TimeEntry){if(busy)return;const long=!!entry.startedAt&&now+offset-Date.parse(entry.startedAt)>86400000;let minutes:number|null=null;if(long){const parsed=Number(stopMinutes);if(!Number.isInteger(parsed)||parsed<1||parsed>1440){setError(c.longSession);return;}minutes=parsed;}void send(timeMutationSchema.parse({action:'stop',actionId:crypto.randomUUID(),entryId:entry.id,minutes,note:''}),()=>setStopMinutes(''));}
@@ -138,7 +140,7 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
  if(!data)return null;
  const here=running&&running.workId===workId,long=!!running?.startedAt&&now+offset-Date.parse(running.startedAt)>86400000,t=data.totals;
  return <section data-time-tracking className="min-w-0 space-y-4">
-  <header className="space-y-1"><h3 className="text-lg font-bold text-[#162543]">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p></header>
+  <header className="space-y-1"><h3 className="sr-only">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p></header>
   {notice&&<p role="status" data-time-notice className="text-sm text-[#175b42]">{notice}</p>}
   {error&&<div role="alert" className="space-y-2 rounded-xl border border-[#f1c9bd] bg-[#fff7f4] p-3 text-sm text-[#7a2e16]"><p>{error}</p>{uncertain&&<Button type="button" disabled={saving} onClick={()=>void send()}>{c.retrySame}</Button>}</div>}
   <section hidden={simple&&!!manual&&!running} data-time-timer={running?(here?'running':'elsewhere'):'idle'} aria-label={c.timer} className={`${simple&&manual&&!running?'hidden ':''}space-y-3 rounded-2xl border p-4 ${here?'border-[#0089bb] bg-[#f3fafd]':'border-[#d7e1ea] bg-white'}`}>
@@ -149,7 +151,7 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
     <div className="flex flex-wrap gap-2"><Button type="button" data-time-stop disabled={busy} onClick={()=>stop(running)}>{saving?c.saving:c.stop}</Button><Button type="button" variant="secondary" data-time-discard disabled={busy} onClick={()=>discard(running)}>{c.discard}</Button></div>
    </>:<><p className="break-words text-sm text-[#52627a]">{c.otherJob(running.workTitle??'—')}</p><p data-time-elapsed className="font-mono text-2xl font-bold tabular-nums text-[#162543]">{formatElapsed(running.startedAt!,now+offset)}</p><Button type="button" variant="secondary" disabled={busy} onClick={()=>stop(running)}>{c.stopOther}</Button></>
    :<form data-time-start onSubmit={start} className="space-y-3"><fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2"><OptionalFields simple={simple} title={en?'Activity and person (optional)':'Actividad y persona (opcional)'}>
-    <label className="block min-w-0 text-sm font-semibold">{c.activity}<select data-time-field="activity" value={startDraft.activityId} onChange={e=>chooseActivity(e.target.value,v=>setStartDraft(old=>({...old,...v})))} className={field}><option value="">{c.noActivity}</option>{activeActivities.map(a=><option key={a.id} value={a.id}>{a.name} · {c.perHour(money(a.rateCents))}</option>)}</select></label>
+    <label className="block min-w-0 text-sm font-semibold">{c.activity}<Desplegable className="mt-1" data-time-field="activity" value={startDraft.activityId} onChange={e=>chooseActivity(e.target.value,v=>setStartDraft(old=>({...old,...v})))}><option value="">{c.noActivity}</option>{activeActivities.map(a=><option key={a.id} value={a.id}>{a.name} · {c.perHour(money(a.rateCents))}</option>)}</Desplegable></label>
     <label className="block min-w-0 text-sm font-semibold">{c.note}<input data-time-field="note" maxLength={300} value={startDraft.note} onChange={e=>setStartDraft(old=>({...old,note:e.target.value}))} className={field}/></label>
     {personField(startDraft.person,person=>setStartDraft(old=>({...old,person})),startDraft.activityId)}
     <label className="flex min-h-11 items-center gap-3 text-sm font-semibold sm:col-span-2"><input type="checkbox" checked={startDraft.billable} onChange={e=>setStartDraft(old=>({...old,billable:e.target.checked}))} className="h-5 w-5 shrink-0 accent-[#0089bb]"/>{c.billable}</label>
@@ -157,9 +159,9 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
   </section>
   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className={simple?'w-full sm:w-auto':undefined} data-time-manual-open disabled={busy||!!manual} onClick={()=>{setManual({date:today,hours:'',activityId:'',billable:true,note:'',person:'',markup:'',taxable:false});setError('');setNotice('');}}>{c.manual}</Button></div>
   {manual&&<form data-time-manual onSubmit={saveManual} className="space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4"><h4 className="font-semibold">{c.manualTitle}</h4><fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
-   <label className="block min-w-0 text-sm font-semibold">{c.date}<input type="date" required min="1900-01-01" max={today} value={manual.date} onChange={e=>setManual({...manual,date:e.target.value})} className={field}/></label>
+   <label className="block min-w-0 text-sm font-semibold">{c.date}<CampoFecha required min="1900-01-01" max={today} value={manual.date} onChange={e=>setManual({...manual,date:e.target.value})}/></label>
    <label className="block min-w-0 text-sm font-semibold">{c.hours}<input data-time-field="hours" required inputMode="decimal" value={manual.hours} onChange={e=>setManual({...manual,hours:e.target.value})} className={field}/></label><OptionalFields simple={simple} title={en?'More details (optional)':'Más datos (opcional)'}>
-   <label className="block min-w-0 text-sm font-semibold">{c.activity}<select value={manual.activityId} onChange={e=>chooseActivity(e.target.value,v=>setManual({...manual,...v,...defaultsFor(e.target.value)}))} className={field}><option value="">{c.noActivity}</option>{activeActivities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+   <label className="block min-w-0 text-sm font-semibold">{c.activity}<Desplegable className="mt-1" value={manual.activityId} onChange={e=>chooseActivity(e.target.value,v=>setManual({...manual,...v,...defaultsFor(e.target.value)}))}><option value="">{c.noActivity}</option>{activeActivities.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
    <label className="block min-w-0 text-sm font-semibold">{c.note}<input maxLength={300} value={manual.note} onChange={e=>setManual({...manual,note:e.target.value})} className={field}/></label>
    {personField(manual.person,person=>setManual({...manual,person}),manual.activityId)}
    <label className="block min-w-0 text-sm font-semibold">{c.markup}<input data-time-field="markup" inputMode="decimal" maxLength={7} value={manual.markup} onChange={e=>setManual({...manual,markup:e.target.value})} className={field}/></label>
@@ -168,7 +170,7 @@ function TimeSession({accountId,workId,onStateChange}:{accountId:string;workId:s
   </OptionalFields></fieldset><div className={simple?'grid grid-cols-2 gap-2 sm:flex sm:justify-end':'flex flex-wrap justify-end gap-2'}><Button type="button" variant="secondary" disabled={busy} onClick={()=>setManual(null)}>{c.cancel}</Button><Button type="button" variant="secondary" className={simple?'hidden':undefined} data-time-save-another disabled={busy||!manual.hours.trim()} onClick={e=>saveManual(e as unknown as FormEvent,true)}>{c.saveAnother}</Button><Button type="submit" disabled={busy||!manual.hours.trim()}>{saving?c.saving:c.save}</Button></div></form>}
   <section aria-label={c.period} className="space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
    <div className="flex min-w-0 flex-wrap items-center gap-2"><h4 className="mr-auto font-semibold text-[#162543]">{c.period}</h4><Button type="button" size="sm" className="min-h-11" variant={period.from===monthStart(today)&&period.to===today?'default':'secondary'} onClick={()=>{const p={from:monthStart(today),to:today};setPeriod(p);setPeriodDraft(p);}}>{c.thisMonth}</Button><Button type="button" size="sm" className="min-h-11" variant="secondary" data-time-last-month onClick={()=>{const p=previousMonth(today);setPeriod(p);setPeriodDraft(p);}}>{c.lastMonth}</Button></div>
-   {!simple&&<form onSubmit={e=>{e.preventDefault();if(periodDraft.from&&periodDraft.to&&periodDraft.from<=periodDraft.to)setPeriod({...periodDraft});}} className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"><label className="block min-w-0 text-sm font-semibold">{c.from}<input type="date" value={periodDraft.from} onChange={e=>setPeriodDraft(old=>({...old,from:e.target.value}))} className={field}/></label><label className="block min-w-0 text-sm font-semibold">{c.to}<input type="date" value={periodDraft.to} onChange={e=>setPeriodDraft(old=>({...old,to:e.target.value}))} className={field}/></label><Button type="submit" variant="secondary" className="col-span-2 min-h-11 sm:col-span-1">{c.apply}</Button></form>}
+   {!simple&&<form onSubmit={e=>{e.preventDefault();if(periodDraft.from&&periodDraft.to&&periodDraft.from<=periodDraft.to)setPeriod({...periodDraft});}} className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"><label className="block min-w-0 text-sm font-semibold">{c.from}<CampoFecha required value={periodDraft.from} onChange={e=>setPeriodDraft(old=>({...old,from:e.target.value}))}/></label><label className="block min-w-0 text-sm font-semibold">{c.to}<CampoFecha required value={periodDraft.to} onChange={e=>setPeriodDraft(old=>({...old,to:e.target.value}))}/></label><Button type="submit" variant="secondary" className="col-span-2 min-h-11 sm:col-span-1">{c.apply}</Button></form>}
    <dl data-time-totals className="grid grid-cols-2 gap-2 lg:grid-cols-4">
     <Stat label={c.total} value={formatMinutes(t.minutes)} id="minutes" raw={t.minutes}/><Stat label={c.billableHours} value={formatMinutes(t.billableMinutes)} id="billableMinutes" raw={t.billableMinutes}/>
     <Stat label={c.billableAmount} value={money(t.billableCents)} id="billableCents" raw={t.billableCents}/>{t.costCents!==null&&<Stat label={c.cost} value={money(t.costCents)} id="costCents" raw={t.costCents} hint={t.uncostedMinutes?c.uncosted(formatMinutes(t.uncostedMinutes)):undefined}/>}

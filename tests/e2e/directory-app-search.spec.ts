@@ -30,7 +30,7 @@ for (const locale of ["es", "en"] as const) {
       await waitForInteractivePage(page);
       test.skip(!(await directoryOn(page)) || !mobile(page), "phones with the directory on");
       await expect(page.locator("[data-service-assistant]")).toContainText(es ? "¿en qué le podemos ayudar hoy?" : "how can we help you today?");
-      await expect(page.locator("[data-service-assistant]")).toContainText(es ? "El asistente busca en todas las categorías" : "The assistant searches every category");
+      await expect(page.locator("[data-service-assistant]")).toContainText(es ? "El asistente busca en todos los servicios" : "The assistant searches every service");
       await expect(page.locator('[data-chip="quote"]').first()).toContainText(es ? "Solicitar cotización" : "Request a quote");
       await expect(page.locator('[data-chip="more"]').first()).toContainText(es ? "Más filtros" : "More filters");
       await page.locator("[data-service-assistant] input").fill("fuga en el baño");

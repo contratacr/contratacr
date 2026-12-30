@@ -9,9 +9,10 @@ import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { runProfessionalsCopySync } from "./src/lib/professionals/d1/sync";
 import { runAreaCopySync } from "./src/lib/data-d1/sync";
 import { runMessageOutbox } from "./src/lib/direct-chat/buzon-minuto";
-import { runApplicationTells, runCommunityTells, runProposalTells, runPushDues, runReplyTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
+import { runApplicationTells, runBusinessTasks, runCommunityTells, runProposalTells, runPushDues, runReplyTells, runReviewTells, runVoteTells } from "./src/lib/projects/propuestas-minuto";
 import { runSiteNotices } from "./src/lib/notifications/del-sitio-minuto";
 import { runContactCopy } from "./src/lib/contact/copy";
+import { runAccountsMinute } from "./src/lib/cuentas/minuto";
 import { runCounterSync, runVisitQueue } from "./src/lib/counters/sync";
 import { askMinute, runLateRounds } from "./src/lib/cron/pending";
 import { noteWrite } from "./src/lib/cron/written";
@@ -31,6 +32,14 @@ export * from "./.open-next/worker.js";
 // local) nothing is forwarded. Keep both patterns in sync with scripts/cloudflare/select-worker-routes.mjs.
 // Pro Worker: the Pro space pages and their build files under /_pro.
 const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/_pro\//;
+
+// A build file that is not there yet (a deploy in progress) came with the year-long cache of the ones that are: the browser kept the 404.
+function missingIsNotKept(pathname, response) {
+  if (response.ok || response.status === 304 || !pathname.startsWith("/_pro/_next/static/")) return response;
+  const out = new Response(response.body, response);
+  out.headers.set("Cache-Control", "no-store");
+  return out;
+}
 // The social images (…/opengraph-image, …/twitter-image) are drawn by the Pro Worker since 2026-12-24: @vercel/og (about
 // 0.6 MB gzip) no longer fitted in the aux Worker next to the assistant.
 const SOCIAL_IMAGE_PATH = /\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$/;
@@ -105,7 +114,7 @@ const worker = {
       const closed = await outageGate(request, env, ctx, pathname).catch(() => null);
       if (closed) return closed;
     }
-    if (env?.PRO_WORKER && (PRO_PATH.test(pathname) || SOCIAL_IMAGE_PATH.test(pathname))) return env.PRO_WORKER.fetch(request);
+    if (env?.PRO_WORKER && (PRO_PATH.test(pathname) || SOCIAL_IMAGE_PATH.test(pathname))) return missingIsNotKept(pathname, await env.PRO_WORKER.fetch(request));
     // Realtime channel (docs/infra/tiempo-real-do.md): a WebSocket, which a Next route cannot answer. Off: 404. The route that
     // gives the permission is in the aux Worker, so this goes before the forwarding.
     const channel = await abrirCanal(request, env, ctx, env?.AUX_WORKER ? (permission) => env.AUX_WORKER.fetch(permission) : handler.fetch);
@@ -140,7 +149,8 @@ const worker = {
   },
   async scheduled(event, env, ctx) {
     // One question for all of them (docs/infra/tareas-con-una-pregunta.md). null, also when it is off: each one looks for itself, as always.
-    const quiet = await askMinute(env, drainsHere(env), [...(remindersDue(env, event.scheduledTime) ? ["reminders"] : []), ...(digestDue(env, event.scheduledTime) ? ["digest"] : [])]);
+    // With PRO_NEGOCIO_DO=1 the appointments are in their objects: the database cannot say whether there is a reminder, so the question does not ask it.
+    const quiet = await askMinute(env, drainsHere(env), [...(remindersDue(env, event.scheduledTime) && env.PRO_NEGOCIO_DO !== "1" ? ["reminders"] : []), ...(digestDue(env, event.scheduledTime) ? ["digest"] : [])]);
     // The other jobs read the database: with it down they would only add load, and they catch up when it is back.
     // A minute that did not ask says nothing of the database: the next one does.
     if (!quiet?.rested && await runOutageWatch(env, undefined, undefined, quiet !== null).catch(() => false)) return;
@@ -152,6 +162,7 @@ const worker = {
     const replied = await runReplyTells(handler.fetch, env, ctx).catch((error) => { console.error("[review replies] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const voted = await runVoteTells(handler.fetch, env, ctx).catch((error) => { console.error("[review votes] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
     const left = await runCommunityTells(handler.fetch, env, ctx).catch((error) => { console.error("[community] tells", error instanceof Error ? error.message : "failed"); return "failed"; });
+    const business = await runBusinessTasks(handler.fetch, env, ctx).catch((error) => { console.error("[negocio] tasks", error instanceof Error ? error.message : "failed"); return "failed"; });
     const noticed = await runSiteNotices(handler.fetch, env, ctx, quiet?.notices).catch((error) => { console.error("[avisos-del-sitio]", error instanceof Error ? error.message : "failed"); return "failed"; });
     const digest = quiet?.digest ? "skipped" : await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
     const reminders = quiet?.reminders ? "skipped" : await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
@@ -159,15 +170,16 @@ const worker = {
     // PROFESSIONALS_D1_SYNC=1 and DIRECTORY_D1_SYNC=1).
     try {
       // The two jobs above may have just written notices: the question was before them.
-      if (!quiet?.push || waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || noticed === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
+      if (!quiet?.push || waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || business === "done" || noticed === "done" || digest !== "skipped" || reminders !== "skipped") await runScheduledPushDrain(handler.fetch, env, ctx);
     } finally {
       await runLateRounds(handler.fetch, env, ctx, quiet?.late);
       if (!quiet?.professionals) await runProfessionalsCopySync(env).catch(() => {});
-      await runAreaCopySync(env, waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || noticed === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
+      await runAreaCopySync(env, waiting === "done" || told === "done" || applied === "done" || reviewed === "done" || replied === "done" || left === "done" || business === "done" || noticed === "done" ? undefined : quiet?.areas).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
       // After the copies, which send the notices that waited: the pushes that D1 gave to their objects (docs/infra/push-directo.md). It looks only at D1.
       await runPushDues(handler.fetch, env, ctx).catch((error) => { console.error("[push] dues", error instanceof Error ? error.message : "failed"); });
       if (!quiet?.directory) await runDirectoryCopySync(env).catch(() => {});
       await runContactCopy(env, quiet?.rested === true).catch(() => {}); // contacts of requests, encrypted (docs/infra/datos-de-contacto.md)
+      await runAccountsMinute(env).catch((error) => { console.error("[cuentas] minute", error instanceof Error ? error.name : "failed"); }); // accounts in D1 (docs/infra/cuentas-d1.md)
       await runVisitQueue(env).catch(() => {}); // visits that D1 received first (docs/infra/visitas-en-grupo.md)
       await runCounterSync(env).catch(() => {}); // visit counters in Durable Objects (docs/infra/contadores-do.md)
     }

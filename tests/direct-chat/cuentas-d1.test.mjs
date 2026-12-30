@@ -37,7 +37,7 @@ const SEED = `truncate auth.users cascade;insert into auth.users(id,email,encryp
 const source = async () => app.toKeep((await pg.query(app.SOURCE_SQL)).rows[0].j, keys);
 
 function d1() {
-  const sql = new DatabaseSync(":memory:"); sql.exec("pragma foreign_keys=on"); sql.exec(readFileSync("cloudflare/d1/cuentas/migrations/0001_accounts.sql", "utf8"));
+  const sql = new DatabaseSync(":memory:"); sql.exec("pragma foreign_keys=on"); for (const f of readdirSync("cloudflare/d1/cuentas/migrations").sort()) sql.exec(readFileSync(`cloudflare/d1/cuentas/migrations/${f}`, "utf8"));
   // `cut`: which call to the database fails; `lost`: it was done, and its answer never arrived.
   const db = { sql, calls: 0, cut: 0, lost: false };
   const call = async (f) => { const now = ++db.calls === db.cut; if (now && !db.lost) throw new Error("down"); const r = f(); if (now) throw new Error("down"); return r; };
@@ -59,7 +59,7 @@ test("everything is brought and nothing of it can be read as it was: 0 differenc
 });
 
 test("a difference is seen, in either direction, without saying what it was", async () => {
-  const all = await source(); await app.bring(db, all); db.sql.exec(`update people set password='x' where id='${ANA}';delete from identities where id='${uid(13)}';insert into sessions values('${uid(99)}','${LUIS}',null,'aal1','[]',null,'x',null,null)`);
+  const all = await source(); await app.bring(db, all); db.sql.exec(`update people set password='x' where id='${ANA}';delete from identities where id='${uid(13)}';insert into sessions(id,user_id,k,aal,amr,factor_id,created_at,not_after,ended_at) values('${uid(99)}','${LUIS}',null,'aal1','[]',null,'x',null,null)`);
   const found = await app.compare(db, all, keys); assert.deepEqual(found, [{ table: "people", missing: 0, extra: 0, different: { password: 1 } }, { table: "identities", missing: 1, extra: 0, different: {} }, { table: "sessions", missing: 0, extra: 1, different: {} }]);
 });
 
@@ -144,13 +144,14 @@ test("with D1 down nobody enters and nothing is left half done", async () => {
 });
 
 test("the review counts what this does not know how to bring", async () => {
-  const review = async () => Object.fromEntries(Object.entries((await pg.query(app.REVIEW_SQL)).rows[0].j).filter(([, n]) => n)), usual = { anonima: 1, borrada_a_medias: 1 }; assert.deepEqual(await review(), usual, "an account with neither a password nor an identity would be here");
+  const review = async () => Object.fromEntries(Object.entries((await pg.query(app.REVIEW_SQL)).rows[0].j).filter(([, n]) => n)), usual = { sin_confirmar: 1, anonima: 1, borrada_a_medias: 1 }; assert.deepEqual(await review(), usual, "an account with neither a password nor an identity would be here");
   await pg.exec(`update auth.users set encrypted_password='$argon2id$x' where id='${ANA}';update auth.users set encrypted_password='',email='ANA@x.invalid' where id='${LUIS}';update auth.mfa_factors set secret='{"key_id":"x"}' where user_id='${ANA}';update auth.sessions set refresh_token_hmac_key='x' where id='${uid(31)}';insert into auth.mfa_factors values('${uid(23)}','${LUIS}','x','webauthn','verified',null);update auth.identities set provider='azure' where id='${uid(14)}';insert into auth.users(id) values('${uid(9)}')`);
-  assert.deepEqual(await review(), { ...usual, hash_que_no_es_bcrypt: 1, secreto_que_no_es_base32: 1, otro_segundo_factor: 1, sesion_con_llave_de_otro_formato: 1, cuenta_sin_correo: 1, correo_repetido: 1, cuenta_sin_forma_de_entrar: 2, otro_proveedor: 1 });
+  assert.deepEqual(await review(), { ...usual, sin_confirmar: 2, hash_que_no_es_bcrypt: 1, secreto_que_no_es_base32: 1, otro_segundo_factor: 1, sesion_con_llave_de_otro_formato: 1, cuenta_sin_correo: 1, correo_repetido: 1, cuenta_sin_forma_de_entrar: 2, otro_proveedor: 1 });
 });
 
-test("nothing of the site uses it yet, no deploy knows its database, and the rehearsal only knows this computer", () => {
-  const files = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !f.startsWith("lib/cuentas/")); assert.deepEqual(files.filter((f) => /["'][^"']*lib\/cuentas/.test(readFileSync(`src/${f}`, "utf8"))), []);
+test("the site only knows the door, no deploy knows its database, and the rehearsal only knows this computer", () => {
+  const files = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !f.startsWith("lib/cuentas/") && f !== "app/api/cuentas/v1/[...ruta]/route.ts");
+  for (const f of files) for (const [, what] of readFileSync(`src/${f}`, "utf8").matchAll(/["'][^"'\n]*lib\/cuentas\/([^"'\n]*)["']/g)) assert.equal(what, "puerta", f);
   for (const f of [...readdirSync(".github/workflows").map((f) => `.github/workflows/${f}`), "wrangler.jsonc", "package.json"]) assert.ok(!/d1\/cuentas|contratacr-cuentas/.test(readFileSync(f, "utf8")), f);
   const text = readFileSync("scripts/cuentas/ensayo.mjs", "utf8"); assert.ok(!/process\.env|supabase\.co\b/.test(text)); for (const [, host] of text.matchAll(/https?:\/\/([\w.]+)/g)) assert.ok(["127.0.0.1", "host.docker.internal"].includes(host), host);
 });

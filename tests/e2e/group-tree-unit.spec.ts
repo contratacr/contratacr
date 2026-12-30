@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "playwright/test";
 import { ALL_CATEGORIES, normalizeCategoryGroupId, sortCategoryGroups } from "../../src/lib/data/categories";
-import { CATEGORY_SHORTCUTS, CATEGORY_TREE, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
+import { CATEGORY_SHORTCUTS, CATEGORY_TREE, HEADING_ORDER, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
 import { filtersOn, narrowedBy, searchedKeys } from "../../src/lib/directory/filters-on";
 import { exactPlaceHref } from "../../src/lib/search/exact-place-search";
 import { menuGroups } from "../../src/lib/directory/category-menu";
@@ -51,6 +51,15 @@ test("the headings follow the order of Yelp's «All Categories», and the short 
   expect(CATEGORY_SHORTCUTS[0].rows).toEqual(DEMANDA_DE_SERVICIOS.slice(0, 3));
   const listed = new Map(MENU.flatMap((h) => h.rows).map((r) => [r.key, r.type]));
   for (const s of CATEGORY_SHORTCUTS) { expect(s.rows, s.id).toHaveLength(3); for (const key of s.rows) expect(["place", "service"], key).toContain(listed.get(key)); }
+});
+
+test("the categories are shown in turns: services, then businesses (owner 2026-12-28)", () => {
+  expect([...HEADING_ORDER].sort()).toEqual(CATEGORY_TREE.map((h) => h.id).sort());
+  // The kind is read from what the heading lists, not from a label written beside the order.
+  const kind = (rows: readonly { type?: string; href?: string; key: string }[], services: number) => (services * 2 > rows.length ? "services" : "businesses");
+  const turns = Array.from({ length: 12 }, (_, i) => (i % 2 ? "businesses" : "services"));
+  expect(categoryMenu(CATALOGUE, PUBLIC_SECTIONS).slice(0, 12).map((h) => kind(h.rows, h.rows.filter((r) => r.type === "service").length))).toEqual(turns);
+  for (const l of ["es", "en"]) expect(menuGroups(PUBLIC_SECTIONS, l).slice(0, 12).map((g) => kind(g.items, g.items.filter((i) => !i.section).length)), l).toEqual(turns);
 });
 
 test("every live service id has its place exactly once; duplicates resolve to their live id", () => {

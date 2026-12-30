@@ -72,11 +72,11 @@ export function HerramientasCatalogo({ grupo, esProfesional, negocio = true, alA
               : <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>{fila(Icon, label, key)}</Link>}
           </li>
         ))}
-        {/* «Mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens Mi panel's business
-            groups in the same panel (owner 2026-12-12: no separate Pro space). */}
+        {/* «Mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens the
+            panel of the business (owner 2026-12-29). */}
         {esProfesional && negocio && (
           <li>
-            <Link href="/dashboard/profesional?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(Store, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es, "mi-negocio")}</Link>
+            <Link href="/dashboard/pro?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(Store, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es, "mi-negocio")}</Link>
           </li>
         )}
       </ul>

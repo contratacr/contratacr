@@ -5,12 +5,12 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,abrirPlegable,esperarOpcion,proIrAParte} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {ClientSelections,SelectionArea,SelectionDetail,SelectionItem} from '../../src/lib/pro/selections';
 
 // Family 62: selecciones por área con aprobación del cliente (selection boards + tracker).
-const origin='http://127.0.0.1:3185',api='/api/pro/selections';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/selections';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 const shiftDay=(iso:string,days:number)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
@@ -180,21 +180,21 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   let failFirst=true;
   await page.route('**/api/pro/selections?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'selections'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeAttached({timeout:60000});
   const planning=nav.locator('[data-job-workspace-group]').nth(1);await expect(planning).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
-  await expect(planning.getByRole('button',{name:en?'Selections':'Selecciones',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(planning.getByRole('button',{name:en?'Selections':'Selecciones',exact:true,includeHidden:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-selections-load-error]');await expect(loadError).toBeVisible({timeout:60000});
   await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const view=page.locator('[data-selections]');await expect(view.locator('[data-selections-empty]')).toBeVisible();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`selections-empty-${suffix}.png`),fullPage:true});
   // Area.
   await view.getByRole('button',{name:en?'New area':'Nueva área'}).click();
-  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeEnabled();// untouched form is not dirty
+  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true})).toBeEnabled();// untouched form is not dirty
   await view.locator('[data-selection-field="areaName"]').fill(en?'Main bathroom':'Baño principal');
-  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeDisabled();// dirty form blocks the job menu
+  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true})).toBeDisabled();// dirty form blocks the job menu
   await view.getByRole('button',{name:en?'Save area':'Guardar área'}).click();
   const area=view.locator('[data-selection-area]').first();await expect(area).toContainText(en?'Main bathroom':'Baño principal');
-  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeEnabled();
+  await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true,includeHidden:true})).toBeEnabled();
   // Item with deadline, internal notes and linked allowance.
   await area.getByRole('button',{name:en?'New item':'Nuevo artículo'}).click();
   const itemForm=view.locator('[data-selection-form="item"]');
@@ -213,7 +213,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   await expect(optionForm.locator('[data-selection-option-preview]')).toContainText('90');
   await optionForm.getByRole('button',{name:en?'Save option':'Guardar opción'}).click();
   await expect(view.locator('[data-selection-error]')).toContainText('https://');
-  await optionForm.locator('[data-selection-field="url"]').fill('');await expect(optionForm.locator(`[data-selection-field="image"] option[value="${uiPhoto}"]`)).toHaveCount(1);
+  await optionForm.locator('[data-selection-field="url"]').fill('');await esperarOpcion(optionForm.locator('[data-selection-field="image"]'),uiPhoto);
   await elegir(optionForm.locator('[data-selection-field="image"]'),uiPhoto);await expect(optionForm.locator('[data-selection-image-preview]')).toBeVisible();
   await optionForm.locator('[data-selection-field="clientNotes"]').fill(en?'Matches the mirror frame':'Combina con el marco del espejo');
   await optionForm.getByRole('button',{name:en?'Save option':'Guardar opción'}).click();
@@ -231,7 +231,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   await card.getByRole('button',{name:en?'Publish to customer':'Publicar al cliente'}).click();
   const publishDialog=page.getByRole('dialog').last();await expect(publishDialog).toContainText(en?'No notification is sent.':'No se envía ninguna notificación.');
   // QA: publishing serves the option photos to the customer without Share with customer, so the dialog says it.
-  await expect(publishDialog).toContainText(en?'even if you have not shared them in Job files':'aunque no las haya compartido en Archivos del proyecto');
+  await expect(publishDialog).toContainText(en?'even if you have not shared them in Project files':'aunque no las haya compartido en Archivos del proyecto');
   await publishDialog.getByRole('button',{name:en?'Publish to customer':'Publicar al cliente'}).click();
   await expect(card.locator('[data-selection-state]')).toHaveAttribute('data-selection-state','pending_client');
   await expect(view.locator('[data-selections-client-off]')).toBeVisible();// section still off in the customer view
@@ -249,7 +249,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   await page.reload();await expect(page.locator('[data-selection-item] [data-selection-state]')).toHaveAttribute('data-selection-state','pending_client',{timeout:60000});
   await expect(page.locator('[data-selection-item] [data-selection-option]')).toHaveCount(2);
   // Turn the section on in the customer view editor.
-  await nav.getByRole('button',{name:en?'Customer view':'Vista del cliente',exact:true}).click();
+  await proIrAParte(page,en?'Customer view':'Vista del cliente');
   const editor=page.locator('[data-client-dashboard-editor]');await expect(editor).toBeVisible({timeout:60000});
   const toggle=editor.locator('[data-client-dashboard-section="showSelections"]');await expect(toggle).not.toBeChecked();await toggle.check();
   await editor.getByRole('button',{name:en?'Save customer view':'Guardar vista del cliente'}).click();
@@ -300,7 +300,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   await page.locator('[data-selections-mode="tracker"]').click();
   await expect(page.locator(`[data-selections-tracker] ${rowSel}`).first()).toContainText(en?'Matte black faucet':'Grifo negro mate');
   await expect(page.locator(`[data-selections-tracker] ${rowSel} [data-tracker-overdue]`)).toHaveCount(0);// approved is never overdue
-  await page.locator('[data-selection-history] summary').click();
+  await abrirPlegable(page.locator('[data-selection-history]'));
   await expect(page.locator('[data-selection-history-entry="approve"]')).toContainText(en?'Customer':'Cliente');
   await page.locator('[data-selections-tracker]').scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`selections-approved-tracker-${suffix}.png`),fullPage:true});
   const ui=await read(uiWorkId);expect(ui.items[0]).toMatchObject({state:'approved',notes:'UI_NOTA_INTERNA',allowanceId:uiAllowance});

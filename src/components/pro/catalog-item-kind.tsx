@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
@@ -41,8 +42,8 @@ export function CatalogItemKind({productId,disabled=false}:{productId:string;dis
  return <section data-catalog-kind className="min-w-0 space-y-3 rounded-2xl border border-[#e5e7eb] p-4">
   <h4 className="font-bold text-[#162543]">{t('Clase de artículo','Item kind')}</h4>
   <label className="block min-w-0 text-sm font-semibold">{t('Clase','Kind')}
-   <select data-kind-field="kind" data-pro-write="company.write" disabled={disabled||busy} value={kind} onChange={e=>{setKind(e.target.value as ItemKind['kind']);setSaved(false);}} className={input}>
-    {ITEM_KINDS.map(value=><option key={value} value={value}>{en?ITEM_KIND_LABELS[value].en:ITEM_KIND_LABELS[value].es}</option>)}</select></label>
+   <Desplegable className="mt-1" data-kind-field="kind" data-pro-write="company.write" disabled={disabled||busy} value={kind} onChange={e=>{setKind(e.target.value as ItemKind['kind']);setSaved(false);}}>
+    {ITEM_KINDS.map(value=><option key={value} value={value}>{en?ITEM_KIND_LABELS[value].en:ITEM_KIND_LABELS[value].es}</option>)}</Desplegable></label>
   {kind==='placeholder'&&<p className="text-sm text-[#52627a]">{t('Úselo para reservar un renglón cuando todavía no conoce el producto o el precio final.','Use it to hold a line when the final product or price is not known yet.')}</p>}
   {kind==='assembly'&&<div data-kind-parts className="space-y-3">
    <p className="text-sm text-[#52627a]">{t('Un ensamble se arma con otros artículos del catálogo. Su costo es la suma de sus partes.','An assembly is built from other catalog items. Its cost is the sum of its parts.')}</p>

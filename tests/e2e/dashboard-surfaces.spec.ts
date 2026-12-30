@@ -311,9 +311,11 @@ test.describe("@seeded dashboard surfaces", () => {
     if (isMobileProject(testInfo)) {
       await expect(page).not.toHaveURL(/tab=sent_projects/);
       await expect(page.getByTestId("panel-tab-tools").filter({ visible: true })).toHaveCount(1);
+      // The assistant is once in the header, beside the menu, and the menu does not repeat it.
+      await expect(page.locator("[data-asistente-cabecera]").filter({ visible: true })).toHaveCount(1);
       await page.getByRole("button", { name: /Abrir men|Open menu/i }).click();
-      // The assistant is one row of this menu, once.
-      await expect(page.getByText(/^Asistente$|^Assistant$/i).filter({ visible: true })).toHaveCount(1);
+      await expect(page.getByRole("dialog", { name: /Men[uú]|Menu/i })).toBeVisible();
+      await expect(page.getByText(/^Asistente$|^Assistant$/i).filter({ visible: true })).toHaveCount(0);
     } else {
       await expect(page.getByRole("button", { name: /Abrir asistente de ContrataCR|Open ContrataCR assistant/i })).toHaveCount(0);
     }
@@ -450,8 +452,8 @@ test.describe("@seeded dashboard surfaces", () => {
     // The regression professional already has the five categories allowed: there the button says so instead of opening.
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
     await gotoOK(page, "/dashboard/profesional?tab=services");
-    await page.getByRole("button", { name: /Agregar categoría|Add category/i }).last().click();
-    await expectVisibleText(page.locator("main"), /Puede tener hasta 5 categorías/, 30_000);
+    await page.getByRole("button", { name: /Agregar servicio|Add service/i }).last().click();
+    await expectVisibleText(page.locator("main"), /Puede tener hasta 5 servicios/, 30_000);
     const nueva = await createDisposableAccount({ prefix: "picker-scroll", professional: true });
     try {
     await resetAuth(page);
@@ -461,8 +463,8 @@ test.describe("@seeded dashboard surfaces", () => {
     // En el teléfono el título de la sección va en la cabecera, fuera de <main>.
     await expectVisibleText(page.locator("body"), /Servicios|Services/i, 30_000);
 
-    await page.getByRole("button", { name: /Agregar categoría|Add category/i }).last().click();
-    const dialog = page.getByRole("dialog").filter({ hasText: /Agregar categoría|Add category/i }).first();
+    await page.getByRole("button", { name: /Agregar servicio|Add service/i }).last().click();
+    const dialog = page.getByRole("dialog").filter({ hasText: /Agregar servicio|Add service/i }).first();
     const scroll = dialog.locator('[data-testid="services-add-picker-scroll"], .overflow-y-auto').last();
 
     await expect(dialog).toBeVisible();
@@ -481,8 +483,8 @@ test.describe("@seeded dashboard surfaces", () => {
     expect(contained, "Add-service picker scroll area should stay inside the modal").toBe(true);
 
     await scroll.evaluate((node) => { node.scrollTop = node.scrollHeight; });
-    // The picker's last row is «¿No ve su categoría?» with «Sugerir categoría» (servicesEditor.suggestCategory, 2026-12-24).
-    await expect(dialog.getByRole("button", { name: /^(Sugerir categoría|Suggest a category)$/i }).first()).toBeVisible();
+    // The picker's last row is «¿No ve su servicio?» with «Sugerir categoría» (servicesEditor.suggestCategory, 2026-12-24).
+    await expect(dialog.getByRole("button", { name: /^(Sugerir servicio|Suggest a service)$/i }).first()).toBeVisible();
     await expectHealthyPage(page);
     } finally { await cleanupDisposableAccount(nueva); }
   });

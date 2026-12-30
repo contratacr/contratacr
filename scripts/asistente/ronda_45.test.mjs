@@ -57,12 +57,12 @@ test('the district stays when only its province is said',()=>{
 test('nobody does it: said once, the place is kept and no price of another job',async()=>{
  elige={causa:'',trabajo:'reparar una guitarra',categorias:['Clases de música'],segura:true};
  const r=await turnos(['quien repara guitarras acústicas','en Cartago','cuánto cobran','clases de guitarra']);elige=null;
- assert.match(r[0],/No encontré en ContrataCR una categoría que haga justo eso.*Publicar una solicitud/s);assert.match(r[1],/^Anotado: Cartago\./);assert.match(r[2],/^No tengo precios publicados de ese trabajo/);assert.match(r[3],/^Clases de música en (?:todo Costa Rica|Cartago)/);
+ assert.match(r[0],/No encontré en ContrataCR un servicio que haga justo eso.*Publicar una solicitud/s);assert.match(r[1],/^Anotado: Cartago\./);assert.match(r[2],/^No tengo precios publicados de ese trabajo/);assert.match(r[3],/^Clases de música en (?:todo Costa Rica|Cartago)/);
 });
 test('when the word of the rules does not fit, the whole list is read before saying so',async()=>{
  elige={causa:'',trabajo:'vender un piano',categorias:['Instrumentos musicales'],segura:true};
  const r=await turnos(['donde compro un piano','en San José']);elige=null;
- assert.match(r[0],/^Instrumentos musicales/);assert.match(r[1],/^Instrumentos musicales en San José/);
+ assert.match(r[0],/^(?:No sé si lo tienen[^\n]*\n)?Instrumentos musicales/);assert.match(r[1],/^Instrumentos musicales en San José/);
 });
 const CASOS=[
  ['es',['plomero en San Rafael','el de Heredia, no el de Alajuela'],/San Rafael, Heredia/],['es',['ferretería en Liberia','abre los domingos alguna?'],/^No puedo filtrar la lista por día/],

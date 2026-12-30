@@ -13,7 +13,7 @@ async function shot(page:Page,name:string,project:string,fullPage=false){if(!sho
 const label=(language:string)=>language+randomBytes(3).toString('hex');
 const jobPath=(path:string)=>new URL(path).pathname.replace(/^\/(?:es|en)(?=\/)/,'');
 
-for(const language of ['es','en'] as const)test(`Round 9: job route, header and section strip [${language}]`,async({page},info)=>{
+for(const language of ['es','en'] as const)test(`Round 9: project route, header and section strip [${language}]`,async({page},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',id=label(language),project=info.project.name,tr=(es:string,english:string)=>en?english:es;
  const f=await ownerFixture(page.context(),id);
  try{
@@ -24,51 +24,51 @@ for(const language of ['es','en'] as const)test(`Round 9: job route, header and 
   await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}/tasks$`),{timeout:90000});
   const route=page.locator('[data-job-route]');await expect(route).toBeVisible({timeout:90000});
   // A page, not a dialog: its own heading, no dialog around the job, no Pro section list underneath.
-  await expect(page.getByRole('heading',{level:1,name:service,exact:true})).toBeVisible();
+  // 2026-12-29: the project is a screen of the panel. An open section has its name in the header; the project's own is in its line.
+  const title=(name:string)=>expect(page.getByRole('heading',{level:1,name,exact:true})).toBeVisible({timeout:60000}),arrow=page.locator('[data-panel-desktop-back],[data-native-back="dashboard-section"]').filter({visible:true});
+  await title(tr('Tareas','Tasks'));
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading',{level:1,name:tr('Citas','Appointments'),exact:true})).toHaveCount(0);
-  const nav=page.getByRole('navigation',{name:tr('Gestión del proyecto','Job workspace'),exact:true});
-  await expect(nav.getByRole('button',{name:tr('Tareas','Tasks'),exact:true})).toHaveAttribute('aria-current','page');
+  const nav=page.getByRole('navigation',{name:tr('Gestión del proyecto','Project workspace'),exact:true});
+  // The other sections are not drawn over the open one; the arrow goes to the project, where they are listed.
+  const hub=async()=>{await arrow.click();await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}$`),{timeout:30000});await title(service);await expect(nav).toBeVisible();};
+  const openSection=async(name:string,path:string)=>{await nav.getByRole('button',{name,exact:true}).click();await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}/${path}$`));await title(name);await expect(nav).toBeHidden();};
+  await expect(nav).toBeHidden();
   // (2) One header line: customer · phase · dates.
-  const line=route.locator('[data-job-header-line]');await expect(line).toContainText('Cliente ronda '+id);await expect(line.locator('[data-work-stage]')).toBeVisible();await expect(line.locator('[data-work-period]')).toContainText(tr('Sin programar','Not scheduled'));
+  const line=route.locator('[data-job-header-line]');await expect(line).toContainText(service);await expect(line).toContainText('Cliente ronda '+id);await expect(line.locator('[data-work-stage]')).toBeVisible();await expect(line.locator('[data-work-period]')).toContainText(tr('Sin programar','Not scheduled'));
   const lineBox=await line.boundingBox();expect(lineBox!.height).toBeLessThan(80);
   // (3) Section change is a history step on the same document; Back/Forward work.
   const marker=await page.evaluate(()=>{(window as unknown as {r9doc:number}).r9doc=Math.random();return (window as unknown as {r9doc:number}).r9doc;});
-  await nav.getByRole('button',{name:tr('Archivos','Files'),exact:true}).click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}/files$`));
+  await hub();await openSection(tr('Archivos','Files'),'files');
   await expect(page.locator('[data-work-file-organizer]')).toBeVisible({timeout:60000});
-  await nav.getByRole('button',{name:tr('Resumen','Overview'),exact:true}).click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}$`));
+  await hub();await openSection(tr('Resumen','Overview'),'overview');
   await expect(page.locator('[data-work-sidebar]')).toBeVisible({timeout:60000});
   expect(await page.evaluate(()=>(window as unknown as {r9doc:number}).r9doc)).toBe(marker);
-  await page.goBack();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/files$`),{timeout:30000});await expect(nav.getByRole('button',{name:tr('Archivos','Files'),exact:true})).toHaveAttribute('aria-current','page');
-  await page.goBack();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/tasks$`),{timeout:30000});await expect(nav.getByRole('button',{name:tr('Tareas','Tasks'),exact:true})).toHaveAttribute('aria-current','page');
-  await page.goForward();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/files$`),{timeout:30000});
+  await page.goBack();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}$`),{timeout:30000});await title(service);await expect(nav).toBeVisible();
+  await openSection(tr('Archivos','Files'),'files');await page.goBack();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}$`),{timeout:30000});await title(service);
+  await page.goForward();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/files$`),{timeout:30000});await title(tr('Archivos','Files'));
   expect(await page.evaluate(()=>(window as unknown as {r9doc:number}).r9doc)).toBe(marker);
   await expectNoHorizontalOverflow(page);await shot(page,`r9-job-route-files-${language}`,project);
-  // (4) Phones: the 20 sections are one compact strip (not the whole first screen).
-  const navBox=await nav.boundingBox(),viewport=page.viewportSize()!;
-  // 2026-12-11 (Pro on phones: no sideways strip): below 640 px a section keeps the other sections behind ONE compact
-  // «Sección del proyecto · <name> · Cambiar» button; opened, they are a two-column list that never scrolls sideways.
-  if(viewport.width<640){const picker=page.locator('[data-job-sections-toggle]').filter({visible:true}).first();await expect(picker).toContainText(tr('Sección del proyecto','Project section'));expect((await picker.boundingBox())!.height).toBeLessThan(90);expect(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);}
-  else if(viewport.width<1024)expect(navBox!.height).toBeLessThan(90);
-  if(viewport.width<1024){await nav.getByRole('button',{name:tr('Extras y cambios','Changes'),exact:true}).click();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/changes$`));}
+  // (4) The sections are rows of the project, at every width: nothing scrolls sideways and each one can be tapped.
+  await hub();expect(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  for(const row of await nav.getByRole('button').all())expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expectNoHorizontalOverflow(page);await openSection(tr('Extras y cambios','Changes'),'changes');
   // (5) Deep link + reload keep the section; the back arrow leaves the job (a new document), browser Back returns.
   await gotoOK(page,`${prefix}/dashboard/pro/trabajo/${job}/schedule`);await expect(route).toBeVisible({timeout:90000});
-  await expect(nav.getByRole('button',{name:tr('Cronograma','Schedule'),exact:true})).toHaveAttribute('aria-current','page');
+  await title(tr('Cronograma','Schedule'));
   await page.reload();await expect(route).toBeVisible({timeout:90000});await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/schedule$`));
   await expect(route.locator('[data-job-header-line]')).toBeVisible({timeout:60000});await shot(page,`r9-job-route-schedule-${language}`,project);
   // WebKit treats a location change before the document finished loading as a replacement; wait for load like a person would.
   await page.waitForLoadState('load');
-  await route.getByRole('button',{name:tr('Volver','Back'),exact:true}).first().click();
-  await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_agenda$/,{timeout:60000});/* Pro lives in Mi panel now: the section title is Mi panel's header (h2 / phone top bar), not an h1. */await expect(proSpaceTitle(page)).toHaveText(tr('Citas','Appointments'),{timeout:60000});await expect(route).toHaveCount(0);
-  await page.goBack();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/schedule$`),{timeout:60000});await expect(route).toBeVisible({timeout:60000});
+  // One level at a time: section -> project -> the list of projects; browser Back returns to the project.
+  await hub();await arrow.click();
+  await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_projects$/,{timeout:60000});await expect(proSpaceTitle(page)).toHaveText(tr('Proyectos','Projects'),{timeout:60000});await expect(route).toHaveCount(0);
+  await page.goBack();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}$`),{timeout:60000});await expect(route).toBeVisible({timeout:60000});await title(service);
   // (6) Opening a job from the jobs list (client navigation) lands on the route, summary first.
   await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_agenda&cita=${job}`);await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}$`),{timeout:60000});
   expect(jobPath(page.url())).toBe(`/dashboard/pro/trabajo/${job}`);
-  // (7) Unknown section → 404; old link keeps other parameters.
-  // (the Pro loading boundary streams first, so the not-found page arrives with 200 in dev)
-  await page.goto(`${prefix}/dashboard/pro/trabajo/${job}/nope`);await page.waitForLoadState('load');await expect(page.locator('[data-independent-pro]')).toHaveCount(0,{timeout:30000});await expect(route).toHaveCount(0);
+  // (7) An unknown part opens the project itself; an old link keeps other parameters.
+  await page.goto(`${prefix}/dashboard/pro/trabajo/${job}/nope`);await page.waitForLoadState('load');await expect(route).toBeVisible({timeout:60000});await title(service);await expect(page.locator('[data-job-workspace-nav]')).toBeVisible();
   await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_agenda&cita=${job}&vistaTrabajo=tasks&vistaTareas=plan`);await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/tasks\\?vistaTareas=plan$`),{timeout:60000});
   await expect(page.locator('[data-work-task-views] [data-work-plan]')).toBeVisible({timeout:60000});
   await shot(page,`r9-job-route-plan-${language}`,project);

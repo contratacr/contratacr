@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {History} from 'lucide-react';
 import {Textarea} from '@/components/ui/textarea';
@@ -9,12 +10,13 @@ import {storeSimpleMode,useProSimpleModeState} from '@/lib/pro/simple-mode-clien
 import {useLocale} from 'next-intl';
 import {MessageCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
 import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading';
 import {CifraQueCambia} from '@/components/dashboard/movimiento-panel';
 import {ProQuickContact} from './pro-phone-kit';
 import {navigatePro} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
-import {DEFAULT_WHATSAPP_TEMPLATES,FLOW_LABELS,FLOW_STEPS,WHATSAPP_TEMPLATE_KEYS,WHATSAPP_TEMPLATE_LABELS,fillTemplate,firstName,nextReviewDate,whatsappLogLine,whatsappUrl,type FlowStep,type TemplateVars,type TimelineRow,type WhatsAppTemplateKey,type WhatsAppTemplates} from '@/lib/pro/field-flow';
+import {DEFAULT_WHATSAPP_TEMPLATES,FLOW_LABELS,FLOW_STEPS,WHATSAPP_TEMPLATE_KEYS,whatsAppTemplateLabel,fillTemplate,firstName,nextReviewDate,whatsappLogLine,whatsappUrl,type FlowStep,type TemplateVars,type TimelineRow,type WhatsAppTemplateKey,type WhatsAppTemplates} from '@/lib/pro/field-flow';
 
 /**
  * «Mi negocio» sencillo (owner 2026-12-16; Jobber as the flow benchmark): WhatsApp click-to-send with a
@@ -26,6 +28,8 @@ type Info={simpleMode:boolean;templates:WhatsAppTemplates;trackingStatuses:strin
 const cache=new Map<string,Promise<Info>>();
 function fetchInfo(clientId?:string,fresh=false):Promise<Info>{
  const key=clientId??'';
+ // The texts and the settings of the business come with any customer's answer: they are not asked again on their own.
+ if(!clientId&&!fresh&&!cache.has('')){const known=cache.values().next().value;if(known)return known.then(info=>({...info,client:null}));}
  if(fresh||!cache.has(key)){const request=fetch('/api/pro/field-flow'+(clientId?'?'+new URLSearchParams({client:clientId}):''),{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();return await response.json() as Info;});request.catch(()=>cache.delete(key));cache.set(key,request);}
  return cache.get(key)!;
 }
@@ -43,12 +47,12 @@ export function useProSimpleMode():boolean{return useProSimpleModeState()===true
 
 /** Opens wa.me with the template already filled (synchronously, so no pop-up blocker) and logs it on the client's history. */
 export function WhatsAppSend({clientId,phone,template,vars,workId,label,primary=false,onSent}:{clientId?:string|null;phone?:string|null;template:WhatsAppTemplateKey;vars?:TemplateVars;workId?:string|null;label?:string;primary?:boolean;onSent?:()=>void}){
- const en=useLocale()==='en',t=tr(en),{info}=useInfo(clientId??undefined);
+ const en=useLocale()==='en',t=tr(en),{info,error}=useInfo(clientId??undefined);
  const text=info?fillTemplate(info.templates[template],{negocio:info.business.name,cliente:firstName(info.client?.name),...vars}):'';
  const url=info?whatsappUrl(phone||info.client?.phone,text):null;
- const name=label??(en?'WhatsApp: '+template.replace('_',' '):WHATSAPP_TEMPLATE_LABELS[template]);
+ const name=label??whatsAppTemplateLabel(template,en);
  const look='inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-center text-sm font-semibold whitespace-normal break-words '+(primary?'border-[#1f8f4e] bg-[#1f8f4e] text-white':'border-[#d7e1ea] bg-white text-[#162543]');
- if(!info)return <span aria-hidden className={look+' opacity-50'}><MessageCircle className="h-4 w-4 shrink-0"/>{name}</span>;
+ if(!info)return <span aria-hidden data-job-pending={error?undefined:''} className={look+' opacity-50'}><MessageCircle className="h-4 w-4 shrink-0"/>{name}</span>;
  if(!url)return <span data-pro-whatsapp-missing className="text-sm text-[#52627a]">{t('Para enviar por WhatsApp, agregue al cliente un teléfono de Costa Rica (8 dígitos).','To send by WhatsApp, add a Costa Rican phone (8 digits) to the customer.')}</span>;
  const log=()=>{if(!clientId)return;void fetch('/api/pro/field-flow',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'log',clientId,template,body:whatsappLogLine(text).slice(0,3900),...(workId?{workId}:{})})}).then(()=>{cache.delete(clientId);onSent?.();},()=>undefined);};
  return <a href={url} target="_blank" rel="noopener noreferrer" data-pro-whatsapp-template={template} onClick={log} className={look}><MessageCircle aria-hidden className="h-4 w-4 shrink-0"/>{name}</a>;
@@ -66,29 +70,32 @@ export function FlowSteps({step,pending,finished=false}:{step:FlowStep;/** The c
   </li>)}
  </ol>;
 }
+/** An invoice made directly: nothing came before it. */
+export const DIRECT_INVOICE_PENDING:readonly FlowStep[]=['request','quote','job'];
 /** The flow indicator with one «Siguiente paso» block. */
-export function FlowNext({step,hint,children}:{step:FlowStep;hint?:string;children?:ReactNode}){
+export function FlowNext({step,pending,hint,children}:{step:FlowStep;pending?:readonly FlowStep[];hint?:string;children?:ReactNode}){
  const en=useLocale()==='en';
  return <section data-flow-next className="space-y-3 rounded-xl bg-[#f3f8fb] p-4">
-  <FlowSteps step={step}/>
+  <FlowSteps step={step} pending={pending}/>
   {(hint||children)&&<div className="space-y-2"><h3 className="text-sm font-semibold">{en?'Next step':'Siguiente paso'}</h3>{hint&&<p className="text-sm text-[#52627a]">{hint}</p>}{children&&<div className="flex flex-wrap gap-2">{children}</div>}</div>}
  </section>;
 }
 
 /** «Pedir reseña»: WhatsApp with the business's ContrataCR review link, at most once every 6 months per client. */
 export function ReviewRequest({clientId,workId}:{clientId:string;workId?:string|null}){
- const en=useLocale()==='en',t=tr(en),{info,reload}=useInfo(clientId);
+ const en=useLocale()==='en',t=tr(en),{info,error,reload}=useInfo(clientId);
+ if(!info&&!error)return <span aria-hidden data-job-pending className="absolute h-px w-px"/>;
  if(!info?.business.reviewUrl||!info.client)return null;
  if(!info.client.reviewAllowed){const next=nextReviewDate(info.client.lastReviewAt);return <p data-review-request-throttled className="text-sm text-[#52627a]">{t('Ya se pidió una reseña a este cliente. Podrá pedir otra desde el ','A review was already requested. You can ask again from ')}{next?next.toLocaleDateString(en?'en-US':'es-CR',{dateStyle:'long',timeZone:'America/Costa_Rica'}):''}.</p>;}
  return <span data-review-request><WhatsAppSend clientId={clientId} workId={workId} template="review" vars={{enlace:info.business.reviewUrl}} label={t('Pedir reseña','Ask for a review')} onSent={reload}/></span>;
 }
 
-const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appointment or job'],quote:['Cotización','Quote'],note:['Nota','Note'],call:['Llamada','Call'],invoice:['Cobro','Invoice'],payment:['Pago','Payment'],whatsapp:['WhatsApp','WhatsApp'],review_request:['Reseña pedida por WhatsApp','Review requested by WhatsApp']};
+const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appointment or project'],quote:['Cotización','Quote'],note:['Nota','Note'],call:['Llamada','Call'],invoice:['Cobro','Invoice'],payment:['Pago','Payment'],whatsapp:['WhatsApp','WhatsApp'],review_request:['Reseña pedida por WhatsApp','Review requested by WhatsApp']};
 /** One chronological feed of everything the client has (read-only). */
 export function ClientTimeline({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=tr(en),[open,setOpen]=useState(false);
  // Mounted on demand: the record keeps its first screen (and its texts) as before; the feed loads when asked.
- if(!open)return <section data-client-timeline data-client-timeline-closed aria-label={t('Historial del cliente','Customer timeline')}><Button variant="secondary" data-client-timeline-open onClick={()=>setOpen(true)}>{t('Ver historial completo','View full timeline')}</Button></section>;
+ if(!open)return <section data-client-timeline data-client-timeline-closed aria-label={t('Historial del cliente','Customer timeline')}><FilaDeRegistro atributos={{'data-client-timeline-open':''}} icono={History} titulo={t('Ver historial completo','View full timeline')} onClick={()=>setOpen(true)}/></section>;
  return <ClientTimelineFeed clientId={clientId}/>;
 }
 function ClientTimelineFeed({clientId}:{clientId:string}){
@@ -131,7 +138,7 @@ export function FieldFlowSettings(){
   <div className="space-y-2.5">
    <h3 className="font-bold">{t('Mensajes de WhatsApp','WhatsApp messages')}</h3>
    <p className="text-sm text-[#52627a]">{t('Toque un mensaje para cambiarlo. Lo que está entre llaves, como {cliente} o {monto}, se llena solo al enviar.','Tap a message to change it. What is in braces, such as {cliente} or {monto}, is filled in when you send it.')}</p>
-   {WHATSAPP_TEMPLATE_KEYS.map(key=><FilaPlegable key={key} montada titulo={WHATSAPP_TEMPLATE_LABELS[key]}><Textarea aria-label={WHATSAPP_TEMPLATE_LABELS[key]} data-whatsapp-template-field={key} rows={5} maxLength={1000} value={texts[key]} onChange={event=>setTexts({...texts,[key]:event.target.value})}/>{texts[key]!==DEFAULT_WHATSAPP_TEMPLATES[key]&&<button type="button" className="min-h-11 text-sm font-semibold text-[#007aa0]" onClick={()=>setTexts({...texts,[key]:DEFAULT_WHATSAPP_TEMPLATES[key]})}>{t('Volver al mensaje original','Back to the original message')}</button>}</FilaPlegable>)}
+   {WHATSAPP_TEMPLATE_KEYS.map(key=><FilaPlegable key={key} montada titulo={whatsAppTemplateLabel(key,en)}><Textarea aria-label={whatsAppTemplateLabel(key,en)} data-whatsapp-template-field={key} rows={5} maxLength={1000} value={texts[key]} onChange={event=>setTexts({...texts,[key]:event.target.value})}/>{texts[key]!==DEFAULT_WHATSAPP_TEMPLATES[key]&&<button type="button" className="min-h-11 text-sm font-semibold text-[#007aa0]" onClick={()=>setTexts({...texts,[key]:DEFAULT_WHATSAPP_TEMPLATES[key]})}>{t('Volver al mensaje original','Back to the original message')}</button>}</FilaPlegable>)}
   </div>
   <FilaPlegable montada titulo={t('Estados del seguimiento','Tracking statuses')}><p className="mb-2 text-sm text-[#52627a]">{t('Lo que ve el cliente sobre su trabajo. Uno por línea, en orden: el penúltimo es "listo para entregar" y el último, "entregado".','What the customer sees about the work. One per line, in order: the one before last means ready and the last one, delivered.')}</p><Textarea aria-label={t('Estados del seguimiento','Tracking statuses')} data-tracking-statuses-field rows={6} value={statuses} onChange={event=>setStatuses(event.target.value)}/></FilaPlegable>
   <div className="flex flex-wrap items-center gap-3"><Button disabled={saving} onClick={()=>void save()}>{saving?t('Guardando…','Saving…'):t('Guardar mensajes y estados','Save messages and statuses')}</Button>{message&&<p role="status" className="text-sm">{message}</p>}</div>
@@ -150,11 +157,11 @@ export function WorkTracking({workId,disabled=false}:{workId:string;disabled?:bo
   <h3 className="font-bold">{t('Seguimiento para el cliente','Customer tracking')}</h3>
   {error?<div className="space-y-2"><p role="alert" className="text-sm">{t('No se pudo cargar el seguimiento.','Could not load tracking.')}</p><Button variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
   :!state?<PanelListSkeleton rows={2} compacto/>
-  :!state.tracking?<><p className="text-sm text-[#52627a]">{t('Cree un enlace privado para que su cliente vea el estado del trabajo sin iniciar sesión.','Create a private link so your customer can see the job status without signing in.')}</p><Button data-work-tracking-enable disabled={disabled||busy} onClick={()=>void send({action:'enable'})}>{t('Activar enlace de seguimiento','Turn on tracking link')}</Button></>
+  :!state.tracking?<><p className="text-sm text-[#52627a]">{t('Cree un enlace privado para que su cliente vea el estado del trabajo sin iniciar sesión.','Create a private link so your customer can see the project status without signing in.')}</p><Button data-work-tracking-enable disabled={disabled||busy} onClick={()=>void send({action:'enable'})}>{t('Activar enlace de seguimiento','Turn on tracking link')}</Button></>
   :<>
    <p className="text-sm">{t('Estado actual: ','Current status: ')}<strong data-work-tracking-status>{state.tracking.status}</strong></p>
    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Nota del avance (opcional)','Progress note (optional)')}<span className="mt-1 block font-normal"><Input maxLength={500} value={note} onChange={event=>setNote(event.target.value)}/></span></label>
-   <fieldset disabled={disabled||busy} aria-label={t('Cambiar estado','Change status')} className="m-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={state.statuses.map(id=>({id}))} value={state.tracking.status} onChange={status=>{if(status!==state.tracking!.status)void send({action:'status',status,...(note.trim()?{note:note.trim()}:{})}).then(ok=>{if(ok){setChanged(status);setNote('');}});}} labelFor={status=>status} variant="chips" limpiable={false}/></fieldset>
+   <fieldset disabled={disabled||busy} aria-label={t('Cambiar estado','Change status')} className="mx-0 mt-0 min-w-0 border-0 p-0"><StatusFilterTabs tabs={state.statuses.map(id=>({id}))} value={state.tracking.status} onChange={status=>{if(status!==state.tracking!.status)void send({action:'status',status,...(note.trim()?{note:note.trim()}:{})}).then(ok=>{if(ok){setChanged(status);setNote('');}});}} labelFor={status=>status} variant="chips" limpiable={false}/></fieldset>
    <div className="flex flex-wrap gap-2">
     {changed&&<WhatsAppSend clientId={state.clientId} phone={state.client?.phone} workId={workId} template="tracking_update" primary vars={{estado:changed,enlace:state.tracking.url}} label={t('Avisar al cliente por WhatsApp','Notify the customer by WhatsApp')}/>}
     <WhatsAppSend clientId={state.clientId} phone={state.client?.phone} workId={workId} template="tracking" vars={{enlace:state.tracking.url}} label={t('Enviar enlace por WhatsApp','Send link by WhatsApp')}/>
@@ -162,7 +169,7 @@ export function WorkTracking({workId,disabled=false}:{workId:string;disabled?:bo
    <p className="break-all text-xs text-[#52627a]">{state.tracking.url}</p>
    {form&&<FilaPlegable montada titulo={t('Datos que ve el cliente','What the customer sees')}><div className="mt-3 space-y-3">
     <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Diagnóstico o descripción','Diagnosis or description')}<span className="mt-1 block font-normal"><Textarea rows={3} maxLength={1000} value={form.description} onChange={event=>setForm({...form,description:event.target.value})}/></span></label>
-    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Fecha prometida','Promised date')}<span className="mt-1 block font-normal"><Input type="date" value={form.promisedOn} onChange={event=>setForm({...form,promisedOn:event.target.value})}/></span></label>
+    <label className="block space-y-1 text-sm font-medium text-[#374151]">{t('Fecha prometida','Promised date')}<span className="mt-1 block font-normal"><CampoFecha value={form.promisedOn} onChange={event=>setForm({...form,promisedOn:event.target.value})}/></span></label>
     <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={form.showBalance} onChange={event=>setForm({...form,showBalance:event.target.checked})}/>{t('Mostrar el saldo pendiente','Show the pending balance')}</label>
     <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={disabled||busy} onClick={()=>void send({action:'settings',description:form.description,promisedOn:form.promisedOn||null,showBalance:form.showBalance})}>{t('Guardar datos','Save details')}</Button><Button variant="secondary" disabled={disabled||busy} onClick={()=>void send({action:'revoke'})}>{t('Desactivar enlace','Turn off link')}</Button></div>
    </div></FilaPlegable>}
@@ -174,10 +181,10 @@ export function WorkTracking({workId,disabled=false}:{workId:string;disabled?:bo
 
 type OpenOrders={statuses:string[];orders:{workId:string;service:string;client:string;status:string;ready:boolean;balanceCents:number|null}[];pendingCents:number;readyCount:number};
 /** «Órdenes abiertas»: what is pending to collect, what is ready to deliver, and each open order with its status. */
-export function OpenOrdersCard(){
+export function OpenOrdersCard({onEstado}:{onEstado?:(estado:'algo'|'nada')=>void}={}){
  const en=useLocale()==='en',t=tr(en);
  const [data,setData]=useState<OpenOrders|null>(null),[filter,setFilter]=useState<string|null>(null);
- useEffect(()=>{let active=true;fetch('/api/pro/work-tracking?open=1',{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();const body=await response.json() as OpenOrders;if(active)setData(body);}).catch(()=>undefined);return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;fetch('/api/pro/work-tracking?open=1',{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error();const body=await response.json() as OpenOrders;if(active){setData(body);onEstado?.(body.orders.length?'algo':'nada');}}).catch(()=>{if(active)onEstado?.('nada');});return()=>{active=false;};},[onEstado]);
  if(!data?.orders.length)return null;
  const shown=data.orders.filter(order=>!filter||order.status===filter),used=data.statuses.filter(status=>data.orders.some(order=>order.status===status));
  return <section data-open-orders className="space-y-3">

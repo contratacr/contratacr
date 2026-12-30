@@ -9,15 +9,15 @@ import { dateLabel } from "@/lib/price-guides/format";
 import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
 import { getAllCategoryGroups, getCategoryLabel, getCategoryGroupId, getCategoryGroupLabel } from "@/lib/data/categories";
 import { unitLabel } from "@/lib/price-guides/format";
-import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, money, priceGuidePath, type PriceGuide, type PriceJob } from "@/lib/price-guides/guides";
+import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, money, officialInstead, officialText, priceGuidePath, type PriceGuide, type PriceJob } from "@/lib/price-guides/guides";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
 
 // Index of the price guides (owner 2026-12-22): the services that have one, by category. Static data, no database.
 const COPY = {
-  es: { title: "Guías de precios", h1: "¿Cuánto cuesta un servicio en Costa Rica?", intro: "Precios publicados por negocios y medios de Costa Rica, con el enlace a cada fuente.", updated: "Actualizado el", reference: "Precios publicados", typical: "Precio típico", jobs: ["trabajo", "trabajos"], top: "Trabajos con más precios", request: "Publicar una solicitud" },
-  en: { title: "Price guides", h1: "How much does a service cost in Costa Rica?", intro: "Prices published by businesses and media in Costa Rica, with a link to every source.", updated: "Updated on", reference: "Published prices", typical: "Typical price", jobs: ["job", "jobs"], top: "Jobs with the most prices", request: "Post a request" },
+  es: { title: "Guías de precios", h1: "¿Cuánto cuesta un servicio en Costa Rica?", intro: "Precios estimados a partir de precios publicados en Costa Rica.", updated: "Actualizado el", reference: "Precios estimados", typical: "Precio típico", jobs: ["trabajo", "trabajos"], top: "Trabajos con más precios", request: "Publicar una solicitud" },
+  en: { title: "Price guides", h1: "How much does a service cost in Costa Rica?", intro: "Estimated prices based on prices published in Costa Rica.", updated: "Updated on", reference: "Estimated prices", typical: "Typical price", jobs: ["job", "jobs"], top: "Jobs with the most prices", request: "Post a request" },
 } as const;
 const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es;
 
@@ -30,17 +30,22 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /** The first job already opens the page; the others go straight to their card. */
 const enLaGuia = (guide: PriceGuide, id: string) => guide.jobs[0]?.id === id ? priceGuidePath(guide.service) : `${priceGuidePath(guide.service)}#${id}`;
 
-const jobDetail = (job: PriceJob, locale: string) => job.level === "range"
-  ? `${copyFor(locale).typical}: ${money(job.typical, job.currency, locale === "en")} ${unitLabel(job.unit, locale === "en")}` : copyFor(locale).reference;
+const jobDetail = (job: PriceJob, locale: string) => {
+  const official = officialInstead(job);
+  if (official) return officialText(official, locale === "en");
+  return job.level === "range"
+    ? `${copyFor(locale).typical}: ${money(job.typical, job.currency, locale === "en")} ${unitLabel(job.unit, locale === "en")}` : copyFor(locale).reference;
+};
 
 /** Row of a service: its first typical price, or how many jobs have published prices. */
 function guideDetail(guide: PriceGuide, locale: string) {
   const [first] = guide.jobs, n = guide.jobs.length, c = copyFor(locale), en = locale === "en";
-  return first.level === "range" ? `${jobDetail(first, locale)} · ${first[en ? "en" : "es"]}` : `${c.reference}: ${n} ${c.jobs[n === 1 ? 0 : 1]}`;
+  if (guide.jobs.every(officialInstead)) return jobDetail(first, locale);
+  return first.level === "range" && !officialInstead(first) ? `${jobDetail(first, locale)} · ${first[en ? "en" : "es"]}` : `${c.reference}: ${n} ${c.jobs[n === 1 ? 0 : 1]}`;
 }
 
 /** First block of the index: one job with a typical price per service, most sources first. We have no visit figures, so it does not say "popular". */
-const TOP_JOBS = PRICE_GUIDES.flatMap((guide) => guide.jobs.filter((job) => job.level === "range").slice(0, 1).map((job) => ({ guide, job }))).sort((a, b) => b.job.count - a.job.count).slice(0, 6);
+const TOP_JOBS = PRICE_GUIDES.flatMap((guide) => guide.jobs.filter((job) => job.level === "range" && !officialInstead(job)).slice(0, 1).map((job) => ({ guide, job }))).sort((a, b) => b.job.count - a.job.count).slice(0, 6);
 
 export default async function PriceGuidesPage({ params }: { params: Promise<{ locale: string }> }) {
   const [{ locale }] = await Promise.all([params, ensureServerCategoryCatalog()]);

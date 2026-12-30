@@ -1,3 +1,4 @@
+import { answerGuidedQuestions } from "./guided-request";
 import { expect, test } from "playwright/test";
 import { blockThirdParty, gotoOK, loginAs, waitForInteractivePage } from "./helpers";
 import { E2E_USERS } from "./seed";
@@ -24,7 +25,7 @@ test("atrás desde la solicitud recién publicada no vuelve al formulario", asyn
   const publicar = page.locator('button[type="submit"]').filter({ visible: true });
   await expect(siguiente.or(publicar).first()).toBeVisible();
   for (let i = 0; i < 12 && !(await publicar.count()); i++) {
-    if (await siguiente.isDisabled()) await page.locator("[data-guided-option]").first().click();
+    if (await siguiente.isDisabled()) await answerGuidedQuestions(page);
     await siguiente.click();
     await page.waitForTimeout(400);
   }

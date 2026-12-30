@@ -17,8 +17,8 @@ for(const language of ['es','en'] as const){
   test.setTimeout(240000);local(baseURL);const en=language==='en',f=await fixture(page.context()),client=await createDisposableAccount({prefix:'publication-ui-client'});
   const clientContext=await browser.newContext({baseURL}),clientPage=await clientContext.newPage(),ownerPosts:string[]=[],clientPosts:string[]=[],errors:string[]=[];
   try {
-   await stabilizeLocalProRuntime(page.context(),'http://127.0.0.1:3185');
-   await stabilizeLocalProRuntime(clientContext,'http://127.0.0.1:3185');await login(clientContext,client);
+   await stabilizeLocalProRuntime(page.context(),(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
+   await stabilizeLocalProRuntime(clientContext,(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));await login(clientContext,client);
    const ctx=await json(page.context(),{view:'context',clientId:f.clientId}),savedInput=estimateInput(ctx,{validUntil:'2030-12-31'}),saved=await post(page.context(),f.owner,savedInput);expect(saved.status()).toBe(200);
    const estimate=(await saved.json()).estimate,before=await snapshot(f),privateBefore=await state(f),old=await oldDocuments(f);
    onAppPageError(page,message=>errors.push(message));onAppPageError(clientPage,message=>errors.push(message));
@@ -45,7 +45,7 @@ for(const language of ['es','en'] as const){
    const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);
    await (await rowButton(row,en?'Preview':'Vista previa')).click();
    const owner=page.locator('[data-estimate-publications]');
-   await owner.locator('[data-estimate-share-toggle]').click();
+   await owner.page().locator('[data-pro-quote-send]').click();
    const share=owner.locator('[data-estimate-share-form]');
    await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'manual');// by e-mail and code; the first option is now the link (SQL 950)
    await share.getByLabel(en?'Customer email':'Correo del cliente',{exact:true}).fill(client.email);
@@ -155,7 +155,7 @@ for(const language of ['es','en'] as const){
    await page.locator('[data-private-estimate-actions]').getByRole('button',{name:en?'Save draft':'Guardar borrador',exact:true}).click();
    await expect(form).toHaveCount(0);
    await (await rowButton(row,en?'View draft':'Ver borrador')).click();
-   await owner.locator('[data-estimate-share-toggle]').click();
+   await owner.page().locator('[data-pro-quote-send]').click();
    await elegir(share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}),'existing');
    await share.getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Send quote':'Enviar cotización',exact:true}).click();

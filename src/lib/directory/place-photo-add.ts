@@ -4,6 +4,7 @@ import type {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {writeArea} from '@/lib/data-d1';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
+import {mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
 import {dirFail,dirOk} from '@/lib/directory/public-route';
 import {photoDbError} from '@/lib/directory/place-photos-server';
 import {derivedUuid,type PhotoVariant,type PhotoVariantSize} from '@/lib/directory/photo-pipeline';
@@ -18,17 +19,16 @@ import {PLACE_PHOTO_DAILY_LIMIT,PLACE_PHOTO_PREFIX,cleanCaption,placePhotoUrl,ty
  */
 type Db=ReturnType<typeof createAdminClient>;
 
-/** p_actor/p_member: the person, or (owner, member) when a Pro team member with listing.publish works in the owner's company. */
-export async function placePhotoActor(db:Db,userId:string,placeId:string){
+/** `unknown`: the business of somebody else did not say if they may (role-today.ts). p_actor/p_member: the person, or (owner, member) when a Pro team member with listing.publish works in the owner's company. */
+export async function placePhotoActor(db:Db,userId:string,placeId:string):Promise<{actor:string;member:string|null;manager:boolean;unknown?:true}>{
  const own=await db.from('dir_place_managers').select('place_id').eq('place_id',placeId).eq('user_id',userId).eq('status','active').maybeSingle();
- if(own.data)return{actor:userId,member:null as string|null,manager:true};
+ if(own.data)return{actor:userId,member:null,manager:true};
  const owner=(await cookies()).get(PRO_WS_COOKIE)?.value;
  if(!owner||!/^[0-9a-f-]{36}$/i.test(owner)||owner===userId)return{actor:userId,member:null,manager:false};
  const managed=await db.from('dir_place_managers').select('place_id').eq('place_id',placeId).eq('user_id',owner).eq('status','active').maybeSingle();
  if(!managed.data)return{actor:userId,member:null,manager:false};
- const role=await db.rpc('pro_role_of',{p_actor:userId,p_owner:owner});if(role.error||!role.data)return{actor:userId,member:null,manager:false};
- const allowed=await db.rpc('pro_role_allows',{p_role:role.data,p_capability:'listing.publish'});
- return allowed.data===true?{actor:owner,member:userId,manager:true}:{actor:userId,member:null,manager:false};
+ const may=await mayInBusiness(db,userId,owner,'listing.publish','/api/lugar/[slug]/fotos');
+ return may==='yes'?{actor:owner,member:memberOfDatabase(userId),manager:true}:{actor:userId,member:null,manager:false,...(may==='unknown'&&{unknown:true as const})};
 }
 
 export type PlacePhotoAddInput={

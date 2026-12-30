@@ -31,6 +31,8 @@ async function draft(page:Page,f:Owner,{receiverId='112340567',lines=[line()],li
 const integrations=(page:Page,f:Owner,data:Record<string,unknown>)=>page.request.post(origin+'/api/pro/integrations',{headers:headersFor(f.owner),data:{actionId:crypto.randomUUID(),...data}});
 const confirmDialog=async(page:Page,name:RegExp|string,button:string,input?:string)=>{const dialog=page.getByRole('dialog',{name});await expect(dialog).toBeVisible();if(input!==undefined)await dialog.getByRole('textbox').fill(input);await dialog.getByRole('button',{name:button,exact:true}).click();await expect(dialog).toBeHidden();};
 
+// Electronic invoicing is a switched-off module: these journeys run with PRO_EINVOICE_ENABLED=true (build and run).
+test.skip(process.env.PRO_EINVOICE_ENABLED!=='true','Electronic invoicing is switched off');
 for(const language of ['es','en'] as const)test(`Round 6A: integrations page and Hacienda e-invoice v4.4 in mock mode [${language}]`,async({page},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',project=info.project.name,id=language+crypto.randomUUID().slice(0,6);
  const f=await ownerFixture(page.context(),id);

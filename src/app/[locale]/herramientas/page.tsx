@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const en = locale === "en";
   const title = en ? TOOLS_TITLE.en : TOOLS_TITLE.es;
-  const description = en ? "Free and Pro tools to run your business: clients, quotes, jobs and payments." : "Herramientas gratis y Pro para llevar su negocio: clientes, cotizaciones, trabajos y cobros.";
+  const description = en ? "Tools to run your business: clients, quotes, jobs and payments." : "Herramientas para llevar su negocio: clientes, cotizaciones, trabajos y cobros.";
   return { title: `${title} | ContrataCR`, description, robots: { index: false, follow: false }, ...tarjetaSocial(locale, title, description, rutaDeImagenDeSeccion("herramientas")) };
 }
 
@@ -78,7 +78,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               <h2 id="tools-pro-heading" className="hidden text-[17px] font-extrabold text-[#162543] lg:block">{en ? PRO_TOOLS_HEADING.en : PRO_TOOLS_HEADING.es}</h2>
               <p className="mb-3 text-[14px] text-[#52627a]">{en ? PRO_TOOLS_SUB.en : PRO_TOOLS_SUB.es}</p>
               {/* Signed out: sign in (or create the account) and land in Pro. */}
-              <Link href={`/login?redirect=${encodeURIComponent(`${prefix}/dashboard/pro`)}`} prefetch={false} data-pro-open className={PRO_OPEN_BUTTON}>{en ? "Open ContrataCR Pro" : "Entrar a ContrataCR Pro"}</Link>
+              <Link href={`/login?redirect=${encodeURIComponent(`${prefix}/dashboard/pro`)}`} prefetch={false} data-pro-open className={PRO_OPEN_BUTTON}>{en ? "Open My business" : "Entrar a Mi negocio"}</Link>
               <p className="mb-4 mt-2 text-center text-[13px] text-[#68778d]">{en ? "Free. Sign in or create your account." : "Es gratis. Ingrese o cree su cuenta."}</p>
               <ul className="space-y-2">
                 {proToolGroups(en).map(({ id, label, icon: Icon }) => (

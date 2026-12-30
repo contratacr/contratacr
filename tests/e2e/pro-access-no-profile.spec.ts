@@ -9,7 +9,7 @@ import {emptyBusiness} from '../../src/lib/pro/business';
  * wait for four more tries of that same question (2.8 s of skeleton). The other half: without access it never enters.
  */
 async function account(page:Page,baseURL:string,access:boolean){
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'pro-no-profile'}),db=regressionAdminClient();
  try{
   const user=(await db.auth.admin.getUserById(owner.id)).data.user!;expect((await db.auth.admin.updateUserById(owner.id,{user_metadata:{...user.user_metadata,role:'professional',is_provider:true}})).error).toBeNull();
@@ -24,7 +24,8 @@ async function account(page:Page,baseURL:string,access:boolean){
 }
 // The whole record: alone, or in one request with the account row (campos=cuenta, my-account.ts). The bar's summary is not it.
 const record=(url:URL)=>url.pathname==='/api/me/professional'&&[null,'cuenta'].includes(url.searchParams.get('campos'));
-const groups='[data-pro-hub-group]';
+// The menu of the business: the bar of a phone, the column of a computer (2026-12-29).
+const groups='[data-barra-negocio], [data-negocio-lateral] [data-pro-menu-group]';
 
 test('With access and no public profile, Mi negocio opens with the first answer about the record',async({page,baseURL})=>{
  test.setTimeout(90000);const owner=await account(page,baseURL!,true);let release=()=>{};const held=new Promise<void>(resolve=>{release=resolve;});let answers=0;
@@ -33,7 +34,7 @@ test('With access and no public profile, Mi negocio opens with the first answer 
   await page.route(record,async route=>{const first=answers===0;answers+=1;if(!first)await held;await route.continue().catch(()=>{});});
   await page.goto('/dashboard/profesional?tab=pro_tools');
   // The panel itself: on a phone the menu alone is painted before any answer (pro-menu-first-paint.spec.ts).
-  await expect(page.locator('[data-pro-tools] '+groups).filter({visible:true}).first()).toBeVisible();
+  await expect(page.locator('[data-pro-tools]').filter({visible:true}).first()).toBeVisible();await expect(page.locator(groups).filter({visible:true}).first()).toBeVisible();
   expect(answers).toBeGreaterThan(0);expect(new URL(page.url()).searchParams.get('tab')).toBe('pro_tools');
   // Past the time of the old retries it stays there and does not ask for the record again.
   const asked=answers;await page.waitForTimeout(3500);expect(answers).toBe(asked);

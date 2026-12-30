@@ -15,10 +15,20 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
 
+### Decisión del 28 de diciembre de 2026: solo precios estimados
+
+Las guías no dicen quién publicó cada precio. Ni la página, ni sus preguntas, metadatos o datos estructurados, ni el asistente muestran nombres, enlaces o fechas por fuente. Reemplaza lo que abajo diga de "fuentes" a la vista.
+
+- Cada trabajo muestra "Precio estimado": con precio típico, de bajo (p25) a alto (p75), y el típico aparte; sin típico, del precio publicado más bajo al más alto, con 13 % de IVA sumado cuando la fuente dice que va aparte y redondeado igual que los demás. Lo calcula `summarize` (`guide-rules.mjs`) y queda en `summary.json`.
+- La primera tarjeta dice "Calculado con precios publicados en Costa Rica, actualizado en <mes> de <año>" y "El precio final lo da quien hace el trabajo", con los botones para publicar una solicitud (si el servicio la admite) y ver profesionales.
+- Los precios no se presentan como de ContrataCR. Las tarifas oficiales son normas: siguen a la vista con su etiqueta y enlace.
+- Las fuentes, sus enlaces y fechas se conservan en `data.json` y en el archivo privado.
+- Una fuente cuyas condiciones exijan citarla, o prohíban copiar o reutilizar sus precios, no entra al cálculo. En el registro `condiciones.json` no queda ninguna publicada así. HuliHealth y AgendaPro siguen en revisión (ver abajo): falta decidirlas.
+
 Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más independientes):
 
 - Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería y cuido de adultos mayores.
-- Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
+- Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
 - A una fuente del precio típico (tienen 4): construir en colones, mantenimiento de un mini split, curso de manejo, formateo de computadora, frenillos metálicos, consulta de terapia de lenguaje, tanque séptico pequeño, mudanza pequeña, mantenimiento de computadora, podología y lifting de pestañas.
 - Fuente que se debe confirmar: Camarón es la guía de otra plataforma, no la lista de un negocio. Se usa como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
@@ -101,7 +111,7 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 
 - Registro: `scripts/directory/service-prices/condiciones.json`, con cada fuente revisada, las pendientes y las excluidas.
 - **Regla fija:** `build-price-guides.mjs` no escribe, y `--check` falla, si una fuente publicada no está revisada o está excluida. Vale también para las referencias oficiales. La lista de pendientes no puede pasar de tres (`PENDING_LIMIT`) ni conservar una que ya se revisó.
-- Pendientes: HuliHealth y AgendaPro (en revisión, no se tocan) y `psicolegalcr.com`, que respondió 503. Esta última se lee mañana a las 8:00.
+- Pendientes: HuliHealth y AgendaPro (en revisión, no se tocan) y `psicolegalcr.com`, que respondió 503. Esta última salió de la guía en la ronda 106.
 - Efecto: salen 63 precios y 3 referencias oficiales. Pierden el típico: construir en colones, instalación y mantenimiento de un mini split, fumigar una casa, revisión de un electrodoméstico, contabilidad de una empresa, constituir una sociedad, baño de un perro pequeño, formateo de computadora, cambio de aceite y curso de manejo.
 - Ya no salen las guías de pintura, cámaras de seguridad, veterinaria, mecánica y tutorías.
 - `viclimacr.com` se había anotado en la ronda 86 como sin prohibición porque su página de condiciones redirige y no se había abierto. Sí lo prohíbe.
@@ -139,6 +149,94 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | vivero.cr | "Queda prohibida su reproducción, distribución o modificación sin autorización previa por escrito de los titulares de los derechos." https://vivero.cr/terminos-y-condiciones/ |
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
+
+### Ronda 118: 29 de diciembre de 2026, de 14:05 a 14:13
+
+Copia previa: `observaciones-servicios.antes-2026-12-29-ronda-118.json`. 14 precios anotados (`o739` a `o752`), 12 publicados. Ninguno dice si lleva IVA.
+
+| Trabajo | Antes | Ahora |
+|---|---|---|
+| Grooming de un perro pequeño | 3 fuentes, sin típico | ₡14.000 / ₡14.000 / ₡15.000, 5 fuentes |
+| Destaqueo de una tubería (precio inicial) | ₡27.500, 6 fuentes | ₡30.000, 7 fuentes |
+| Cambio de un grifo | 3 fuentes | 4, sin típico |
+| Reparación de una fuga | 2 | 3, sin típico |
+| Detección de una fuga oculta | 2 | 3, sin típico |
+| Fontanero por hora | no existía | 2, sin típico |
+| Visita de diagnóstico de un electricista | sin publicar | 2, sin típico |
+| Electricista por hora | 2 | 3, sin típico |
+| Fumigación de una casa (precio inicial) | 3 | 4, sin típico |
+| Sesión con un entrenador personal | 2 | 3, sin típico |
+
+| Fuente | Fecha de la página | Lo publicado |
+|---|---|---|
+| [PuraObra, fontanería](https://puraobra.com/servicios/plomeria-fontaneria/cuanto-cuesta-plomero-costa-rica) (guía de otra plataforma, GAM, solo mano de obra) | no dice | Grifería y destape de fregadero o ducha ₡30.000 a ₡55.000; fuga visible ₡35.000 a ₡65.000; detección con geófono ₡85.000 a ₡175.000 |
+| [PuraObra, electricidad](https://puraobra.com/servicios/electricidad) (guía, GAM, solo mano de obra) | 2026-09-30 | Visita ₡20.000 a ₡30.000; tomacorriente o apagador ₡5.000 a ₡9.000 por punto |
+| [Santa Teresa Home Care](https://santateresahomecare.com/pricing) (Cóbano) | 2026-10 | Hora de electricista y de fontanero ₡16.000 a ₡20.500, mínimo de 2 horas por visita |
+| [Camarón](https://camaron.app/blog/cuanto-cobra-un-plomero-en-costa-rica-en-2026) (guía de otra plataforma) | 2026-05-31 | Hora de fontanero ₡15.000 a ₡30.000 |
+| [Fumiplag CR](https://fumiplagcr.com/blog/cuanto-cuesta-fumigacion-costa-rica/) | no dice | Insectos, desde ₡30.000 |
+| [Grooming CR](https://groomingcr.com/precios-grooming-costa-rica/) (directorio) | 2026-11 | Hasta 10 kg, baño y corte ₡12.000 a ₡18.000 |
+| [Amor de Perro](https://www.amordeperro.cr/) (Moravia) | no dice | Hasta 9 kg, ₡12.500 pelo corto y ₡15.000 pelo largo |
+| [Zenit](https://zenitcr.com/) | no dice | Sesión de entrenamiento personal, precio regular ₡29.500 |
+| [Metro Wireless](https://metrowirelesscr.com/tecnico-en-camaras-de-seguridad/) (GAM) | 2026-10-28 | Instalar una cámara ₡20.000 a ₡45.000 por punto, sin equipo |
+
+- **Siguen sin fuente suficiente** (no se rellenan): instalación de una cámara y cambio de un tomacorriente (una fuente comparable cada uno), pintar una casa, limpieza de canoas, consulta veterinaria, cambio de aceite, frenos, maquillaje, topografía, tutoría, niñera, cucaracha alemana, pulgas y avispas.
+- El precio por punto de PuraObra para un tomacorriente no se publica: no incluye la visita y el otro precio sí. De Santa Teresa no se usan los arreglos sueltos, porque el mínimo de 2 horas cuesta más que el monto inicial.
+- **Excluidos por `robots.txt`** (cierran a los lectores de IA): elcontacr.com, shanisgcc.com, dabelleza.com, lubricentro78.com, intelec.co.cr, goldencisc.com, tecnoredcr.com. **Por condiciones:** petme.social, docapets.shop, crtramites.com. En estos tres, y en algunos que no se usaron, la portada o la página de precios se abrió antes de leer las condiciones; ninguna cifra suya se usa.
+- `techoscr.com` agregó una señal: no permite entrenar modelos, pero sí que lo citen, y deja pasar a los lectores de IA. Sigue como fuente.
+- No abrieron `robots.txt` y se dejaron: proclimascr.com, gruaseconomicascr.com, legalcentercr.com, fontanerossanjosecr.com.
+- Mismo dueño que una fuente ya contada: cerrajeros-cr.net, cerrajeros24cr.com, gruas24cr.com, 800fumigar.com, sanitariosticos.com.
+- Viejos, de otro país u otra moneda: manejofacilyrapido.com, vanidososcr.com, petsbaq.com, egutz.com, climaticocr.com, ortodonciadelacruz.com.
+
+### Ronda 114: 29 de diciembre de 2026, de 9:55 a 10:05
+
+Copia previa: `observaciones-servicios.antes-2026-12-29-ronda-114.json`. Todo se leyó en SINALEVI (sin `robots.txt`, responde 404).
+
+- **Psicología 2027: no está en SINALEVI.** La de 2026 se publicó el 14 de enero de 2026 (la de 2025, el 11 de diciembre de 2024). No se copia la de 2026: desde el 1 de enero la guía queda sin referencia oficial hasta que salga. Volver a buscar a mediados de enero. La Gaceta y el sitio del colegio no se leen (`robots.txt` y condiciones).
+- **Registro Nacional 2027:** las dos ya estaban desde la ronda 106.
+- **Consulta veterinaria 2026 o 2027:** nada en SINALEVI y el sitio del colegio corta la lectura. Sigue sin referencia publicada.
+- **Odontología, nueva:** [tarifas mínimas del Colegio de Cirujanos Dentistas](https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=103434&param2=143854&param3=1), La Gaceta 232 del 10 de diciembre de 2024, con fe de erratas en endodoncia (La Gaceta 19 de 2025). Ocho referencias en odontología y una en ortodoncia (consulta, ₡36.000). Cada trabajo se compara solo con el mínimo de su procedimiento (`official-minimum.mjs`).
+- **Efecto:** el estimado empieza por debajo del mínimo en resina, consulta, blanqueamiento, cordal con cirugía, corona, nervio, extracción de una pieza y consulta de ortodoncia: ahí se ve solo el mínimo con su enlace. Limpieza y cordal sin cirugía conservan el estimado. La norma no dice si el monto lleva IVA.
+- Salieron dos precios que son exactamente el mínimo de su procedimiento (`o263`, `o601`).
+
+### Ronda 110: 29 de diciembre de 2026, sin leer páginas
+
+Una referencia oficial deja de mostrarse al pasar su fecha `validTo` aunque no se reconstruyan los datos, y una con `validFrom` futuro dice desde cuándo regirá (y no tapa ningún estimado antes). La fecha es la de Costa Rica. Pendiente de leer: tarifa de psicología 2027 y de consulta veterinaria.
+
+### Ronda 106: tarifas oficiales, 28 de diciembre de 2026, hasta las 9:54
+
+Solo aranceles y tarifas de quien los fija. Copia previa: `observaciones-servicios.antes-2026-12-28-ronda-106.json`. Casi todo se leyó en SINALEVI, el buscador de normas de la Procuraduría (`sinalevi.go.cr`), que dice si la norma está en su última versión.
+
+| Guía | Referencia oficial | Fuente y vigencia |
+|---|---|---|
+| Legal | Hora ₡90.750; divorcio por mutuo acuerdo ₡181.500; cédula de residencia ₡302.500; renovación migratoria ₡121.000 | Decreto 41457-JP, desde el 1/2/2019 |
+| Notaría | Sociedad ₡181.500; cambio de estatutos y poder ₡90.750; testamento, matrimonio y convenio de divorcio ₡121.000; traspaso de vehículo ₡60.500; firma ₡18.150 | Decreto 41457-JP |
+| Notaría | Certificación literal: ₡2.930 en 2026, ₡2.820 desde el 1/1/2027 | Registro Nacional, J342-2025 y J409-2026 |
+| Avalúos | Certificado catastral: ₡8.500 en 2026 y en 2027 | Registro Nacional |
+| Contabilidad | Hora de un contador público autorizado ₡22.695,71 | Decreto 42223-H, desde el 30/9/2021 |
+| Psicología | Individual ₡28.620; pareja y familiar ₡39.220; idoneidad mental ₡63.600 | Acuerdo del colegio publicado en La Gaceta 8 del 14/1/2026, periodo 2026 |
+| Nutrición | Consulta ₡24.450; en pareja ₡20.000 por persona; a domicilio ₡27.785, más IVA | Arancel del colegio, desde el 18/1/2023 |
+| Fisioterapia | GAM ₡15.400; fuera ₡12.320; a domicilio ₡18.500 | Decreto 41691-S, desde el 29/5/2019 |
+| Terapia de lenguaje | GAM ₡13.600; fuera ₡12.000 | Decreto 41691-S |
+| Mecánica (sin guía, solo en el archivo privado) | Inspección técnica de un vehículo liviano, de ₡5.138 a ₡6.077; reinspección, de ₡4.012 a ₡4.745; moto, de ₡3.913 a ₡4.628 y de ₡3.333 a ₡3.942, más IVA | ARESEP RE-0131-IT-2026, desde el 29/10/2026 |
+
+- Los decretos de 2022 que quitaban el carácter de mínimo a los aranceles de abogados, terapeutas y contadores públicos fueron anulados (2024 y 2025). Por eso rigen otra vez como mínimos.
+- Formato: cada referencia oficial dice si es mínimo o tarifa (`kind`), qué incluye o deja fuera (`noteEs`, `noteEn`), cuándo se leyó y hasta cuándo rige (`validTo`). Al pasar esa fecha deja de publicarse en la siguiente construcción. Sigue fuera de los rangos y de `summary.json`.
+- `psicolegalcr.com` salió de la guía: respondió 503 dos veces y sus condiciones no se pudieron leer. La observación `o95` queda en el archivo privado, marcada `retired`. La sesión de psicología pasa de 19 a 18 fuentes: ₡33.500 / ₡35.000 / ₡38.000 (antes ₡31.500 / ₡35.000 / ₡37.500).
+- No se leen, por su `robots.txt`: `aresep.go.cr`, `imprentanacional.go.cr`, `educacionvial.go.cr`, `rree.go.cr`, `senasa.go.cr`. Por sus condiciones: `dekra.cr` y `psicologiacr.com`. En estos dos la página de tarifas se abrió en la misma tanda que las condiciones; sus cifras no se usaron. Lo publicado de psicología y de inspección sale de la norma en SINALEVI.
+- Sin respuesta útil, sin insistir: `mopt.go.cr` y `csv.go.cr` (CAPTCHA), `medicos.cr` y `migracion.go.cr` (403), `colegioveterinarios.or.cr` y `colegiodentistas.org` (cortan la conexión), `bomberos.go.cr` (502), `ingagr.or.cr` (no responde).
+- No se halló: tarifa vigente de taxi (en SINALEVI la última fijación encontrada es de 2017) ni de consulta veterinaria. La tarifa mínima de odontología 2022-2023 sigue vigente sin fecha de fin, pero sus cuadros son imágenes que dan 404.
+
+Vencimientos hasta el 26 de febrero de 2027: psicología (cuatro tarifas) y las dos del Registro Nacional de 2026, el 31 de diciembre de 2026. Por cumplir tres años de publicadas: `o452` (música, 5 de febrero; esa clase tiene justo cinco fuentes y pierde su precio típico) y `o604` (frenillos metálicos, 13 de febrero). La referencia de consulta veterinaria es de 2025 y no se pudo confirmar para 2026; esa guía no está publicada.
+
+### Ronda 102: 28 de diciembre de 2026, de 8:00 a 8:15
+
+Ningún precio nuevo: lo encontrado no servía y no se forzó. Unas veinte búsquedas trajeron sobre todo sitios de México, Chile y España.
+
+- `psicolegalcr.com`: su `robots.txt` abre, la portada responde 503, igual que el 27. No se insistió, así que sus condiciones siguen sin leer y sigue en pendientes. Es la única de las tres que se intentó hoy.
+- Leídos, sin un precio para nuestros trabajos: `airebienfrio.wixsite.com`, `fontaneroscostarica.com`, `tanquessepticos.com` ("Consulte precio"), `crmovers.cr` (es Arpo Movers, que ya está), `cerrajeriaarrieta24horas.com`, `reparalocr.com`, `informatica506.com`, `crie.cr`.
+- Con precio que no se puede usar: `fumigadoracr.com`, de ₡15.000 a ₡120.000, en una página de 2015; `cerrajeriasega24h.wixsite.com`, "desde ₡10.000", y `reparacioncomputadorascrc.com`, "desde los 16 mil colones", sin decir para qué trabajo.
+- `familycarecr.com` publica cuidado de adultos por semana (₡175.000, 8 horas de lunes a domingo). Es la única fuente de ese trabajo y hacen falta dos para publicarlo.
+- No se leyó `aglegal.com`: su `robots.txt` cierra el paso a uno de los lectores de IA.
 
 ### Ronda 86: páginas propias leídas el 27 de diciembre de 2026, hasta las 16:05
 

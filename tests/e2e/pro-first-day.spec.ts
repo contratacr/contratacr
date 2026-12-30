@@ -30,7 +30,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
  test.skip(info.project.name!=='chromium-desktop','Walks the computer layout; the phone navigation uses other controls.');
  test.setTimeout(360000);
  // This spec creates accounts with the service role: only ever against the local stack.
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const biz=await newBusiness(),client=await newClient(),problems:string[]=[],extra=[client.id],customerContext=await browser.newContext();
  page.on('response',async r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/')&&r.status()>=400)problems.push(r.request().method()+' '+r.status()+' '+u.pathname+u.search+' '+(await r.text().catch(()=>'')).slice(0,160));});
  page.on('pageerror',e=>problems.push('PAGEERROR '+e.message));
@@ -66,7 +66,9 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   await page.getByRole('article').filter({hasText:'Instalación eléctrica'}).getByRole('button',{name:'Vista previa'}).click();
   d=page.getByRole('dialog',{name:'Vista previa de la cotización'});
   const pdf=await page.request.get((await d.getByRole('link',{name:'Imprimir con su marca'}).getAttribute('href'))!);expect(pdf.status()).toBe(200);expect(await pdf.text()).toContain('Instalación eléctrica');
-  await d.locator('[data-estimate-share-toggle]').click();
+  await d.page().locator('[data-pro-quote-send]').click();
+  // Without a linked account the dialog starts on «share by link»; this walk uses the e-mail and access code.
+  await elegir(d.getByLabel('Destinatario de la cotización',{exact:true}),'manual');
   await d.getByRole('button',{name:'Enviar cotización'}).click();await page.getByRole('dialog',{name:'¿Compartir esta versión?'}).getByRole('button',{name:'Enviar cotización'}).click();
   await expect(page.getByLabel(/^Enlace del cliente/)).toHaveValue(/cotizaciones/);const link=await page.getByLabel(/^Enlace del cliente/).inputValue(),code=await page.getByLabel('Código de acceso').inputValue();
   console.log('OK quote shared');
@@ -120,7 +122,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   // 13. the customer sees the invoice and the balance
   await customer.goto(myProjects);await customer.getByRole('button',{name:/Remodelación eléctrica/}).or(customer.getByRole('link',{name:/Remodelación eléctrica/})).first().click({timeout:30000});await expect(customer.getByRole('region',{name:'Finanzas del proyecto'})).toContainText('56.050',{timeout:30000});console.log('OK customer sees invoice and balance');
   // 14. statistics
-  await open(page,'tab=statistics');await expect(page.getByRole('main')).toContainText('101.135',{timeout:30000});console.log('OK statistics');
+  await open(page,'tab=pro_reports');await expect(page.getByRole('main')).toContainText('101.135',{timeout:30000});console.log('OK statistics');
   // 15. team invitation
   await open(page,'tab=pro_team');await page.getByRole('article').filter({hasText:'Remodelación eléctrica'}).getByRole('button',{name:'Administrar acceso'}).click();await page.getByRole('button',{name:'Crear invitación',disabled:false}).last().click();const member=await newClient();extra.push(member.id);await page.getByLabel('Correo',{exact:true}).fill(member.email);await page.getByRole('button',{name:'Crear código'}).click();await expect(page.getByLabel('Código de invitación',{exact:true})).toHaveValue(/^[a-f0-9]{64}$/,{timeout:20000});console.log('OK team invitation');
   // 16. «Próximamente»: the server refuses what is simulated for a real business

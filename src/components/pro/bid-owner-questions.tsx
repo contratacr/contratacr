@@ -13,7 +13,7 @@ import type {BidPackage} from '@/lib/pro/bids';
 const api='/api/pro/bid-portal-links';
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal text-[#162543]';
 const copy=(en:boolean)=>en?{
- title:'Questions from vendors',help:'Each answer is visible only to the vendor that asked. Answer once; it cannot be edited afterwards.',none:'No questions yet.',
+ title:'Questions from suppliers',help:'Each answer is visible only to the vendor that asked. Answer once; it cannot be edited afterwards.',none:'No questions yet.',
  loading:'Loading questions…',loadError:'Could not load the questions.',retry:'Retry',asked:'Asked',answerLabel:'Your answer',send:'Send answer',sending:'Saving…',
  answered:'Answered',saved:'Answer saved.',changed:'The question changed. Updated; try again.',failed:'Could not save the answer. Try again.',uncertain:'Could not confirm. Try again.',
  from:(name:string)=>`From ${name}`,

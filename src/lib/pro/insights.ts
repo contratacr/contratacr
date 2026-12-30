@@ -17,7 +17,7 @@ export function websiteChecks(d:InsightsSite,en:boolean){
  return [
   {key:'published',title:t('Sitio publicado','Website published'),done:!!d.site?.published},
   {key:'form',title:t('Formulario de solicitud activo','Request form enabled'),done:has('contact')},
-  {key:'portfolio',title:t('Trabajos realizados con fotos','Success stories with photos'),done:has('portfolio')&&d.profile.photos.length>0},
+  {key:'portfolio',title:t('Trabajos realizados con fotos','Completed work with photos'),done:has('portfolio')&&d.profile.photos.length>0},
   {key:'reviews',title:t('Reseñas visibles','Reviews shown'),done:has('reviews')},
   {key:'secure',title:t('Conexión segura (HTTPS)','Secure connection (HTTPS)'),done:true},
   {key:'mobile',title:t('Se adapta al celular','Mobile friendly'),done:true},

@@ -14,11 +14,12 @@ const DOLAR=/\$|\b(?:dolar\w*|dollars?|usd|bucks)\b/;
 /** «3 horas y media», «two hours and a half»: the half goes with its number. */
 const Y_MEDIA=new RegExp(`(?<![\\d.,\\p{L}])${CUANTOS} (horas?|d[ií]as?|metros?|semanas?|mes(?:es)?|hours?|days?|meters?|weeks?|months?) (?:y medi[oa]|and a half)(?!\\p{L})`,'giu');
 /** «Me dio 100», next to 280 mil: a hundred thousand. Only after a verb of paying, with nothing behind it that says what else it is. */
-const PAGO=/((?<!\p{L})(?:(?:me|le|nos|les|ya|he|she|they|i|we) )*(?:di[oó]|dieron|pag\p{L}+|abon\p{L}+|adelant\p{L}+|deposit\p{L}+|gave|paid) (?:(?:me|como|de|un|unos|about|like) )*)(\d{2,3})(?= ?(?:$|[.,](?!\d)|[;!?]|(?:y|and|de|por|por adelantado|para|ya|ayer|hoy|today|yesterday|up ?front|pero|but)(?!\p{L})))(?! de (?:los|las|esos))/giu;
+const PAGO=/((?<!\p{L})(?:(?:me|le|nos|les|ya|he|she|they|i|we) )*(?:di[oó]|dieron|pag\p{L}+|abon\p{L}+|adelant\p{L}+|deposit\p{L}+|gave|paid) (?:(?:me|como|de|un|unos|about|like) )*)(\d{2,3})(?= ?(?:$|[.,](?!\d)|[;!?]|(?:y|and|de|por|por adelantado|para|ya|ayer|hoy|today|yesterday|up ?front|pero|but|m[aá]s|more)(?!\p{L})))(?! de (?:los|las|esos))/giu;
+const MILLONES=/((?<!\p{L})(?:(?:(?:me|le|nos|les|ya|después|luego) )*(?:di[oó]|dieron|pag\p{L}+|abon\p{L}+|adelant\p{L}+|deposit\p{L}+) |(?:luego|después) ))(\d{1,2})(?= ?(?:$|[.,](?!\d)|[;!?]|(?:y|m[aá]s|de adelanto|ayer|hoy)(?!\p{L})))/giu;
 function conMiles(xs:readonly string[]):string[]{
  const t=llano(xs.join(' . '));if(DOLAR.test(t))return [...xs];
- const mayor=Math.max(0,...xs.flatMap(x=>numerosDichos(x)).map(y=>y.valores[0]!).filter(v=>v<1e9));if(mayor<20000)return [...xs];
- return xs.map(x=>x.replace(PAGO,(todo,a:string,v:string)=>Number(v)>=20&&Number(v)*1000<mayor?`${a}${v} mil`:todo));
+ const mayor=Math.max(0,...xs.flatMap(x=>numerosDichos(x)).map(y=>y.valores[0]!).filter(v=>v<1e9));if(mayor<20000)return [...xs];const enMillones=mayor>=2e6&&/\bmillon(?:es)?\b/.test(t);
+ return xs.map(x=>x.replace(PAGO,(todo,a:string,v:string)=>Number(v)>=20&&Number(v)*1000<mayor?`${a}${v} mil`:todo)/* «Me dieron 5», of 12 millones. */.replace(MILLONES,(todo,a:string,v:string)=>enMillones&&Number(v)*1e6<mayor?`${a}${v} ${v==='1'?'millón':'millones'}`:todo));
 }
 /** «a 1300 cada uno, y si son más de 100 a 1200»: the price of how many they are. */
 const DESDE=/\b(?:mas de|arriba de|a partir de|desde|over|more than|above|from) (\d{1,4})\b|\b(\d{1,4}) (?:o mas|or more)\b/,ESTRICTO=/^(?:mas de|arriba de|over|more than|above)/;
@@ -44,8 +45,10 @@ function alMismoPrecio(xs:readonly string[]):string[]{
  });
  return out;
 }
+/** «20,5 dólares la hora» was added up as 20 and then 5 (round 105). Not a list: «3,5 y 7 horas». */
+const DECIMAL=/(?<![\d.,])(\d{1,4}),(\d{1,2})(?= ?(?:d[oó]lar|usd|dollar|colones|mil(?!\p{L})|horas?|hours?|metros?|m2|kilos?|kg|%|la hora|el metro))/giu;
 export const comoLoDijo=(dichos:readonly string[]):string[]=>{
- const a=dichos.map((x,i)=>x.replace(Y_MEDIA,(todo,c:string,u:string)=>/* «Al final son 2 días y medio», after 3 days: a change (cantidad-que-cambia.ts). */dichos.slice(0,i).some(y=>new RegExp(`\\b${CUANTOS} ${llano(u).slice(0,3)}`,'i').test(llano(y)))?todo:`${n(c)}.5 ${/s$/i.test(u)?u:`${u}${/mes$/i.test(u)?'es':'s'}`}`)),b=conMiles(alMismoPrecio(porCantidad(a)));
+ const a=dichos.map((x,i)=>x.replace(DECIMAL,'$1.$2').replace(Y_MEDIA,(todo,c:string,u:string)=>/* «Al final son 2 días y medio», after 3 days: a change (cantidad-que-cambia.ts). */dichos.slice(0,i).some(y=>new RegExp(`\\b${CUANTOS} ${llano(u).slice(0,3)}`,'i').test(llano(y)))?todo:`${n(c)}.5 ${/s$/i.test(u)?u:`${u}${/mes$/i.test(u)?'es':'s'}`}`)),b=conMiles(alMismoPrecio(porCantidad(a)));
  /* The last one was written over another: what is left to say is that they want the total. */if(!b.at(-1)?.trim()&&dichos.at(-1)?.trim())b[b.length-1]='total';return b;
 };
 /** «The first class is free»: one of the things that are being counted. «Free delivery» takes nothing away. */

@@ -81,7 +81,7 @@ function walk(dir) {
     const auxFile = AUX_FILES.some((re) => re.test(rel));
     if (mode === "main" && SOCIAL_IMAGE.test(rel)) { writeFileSync(full, socialImageStub(readFileSync(full, "utf8"), rel)); stubbed.push(rel); }
     if (mode === "main" && auxFile) { rmSync(full); removed.push(rel); }
-    // Mi panel itself is dashboard/profesional/mi-panel.tsx (not a route file): /dashboard/pro draws it in the browser only.
+    // /dashboard/pro is its own panel (components/pro/negocio-panel.tsx, 2026-12-29); its sections are drawn in the browser only.
     if (mode === "pro" && !SOCIAL_IMAGE.test(rel) && !PRO.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
     if (mode === "aux" && !auxFile && !AUX_SHARED.has(rel) && !AUX_DIRS.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
   }

@@ -17,7 +17,7 @@ if (process.argv.includes("--catalogo")) {
 const jiti = createJiti(import.meta.url, { alias: { "@": path.join(root, "src") } });
 const tree = await jiti.import(path.join(root, "src/lib/directory/group-tree.ts"));
 const { PLACE_SECTIONS } = await jiti.import(path.join(root, "src/lib/directory/place-verticals.ts"));
-const { CATEGORY_TREE, HOME_FIRST_HEADINGS } = await jiti.import(path.join(root, "src/lib/directory/category-tree.ts"));
+const { CATEGORY_TREE } = await jiti.import(path.join(root, "src/lib/directory/category-tree.ts"));
 const catalogue = JSON.parse(fs.readFileSync(fixture, "utf8"));
 const label = new Map(catalogue.map((c) => [c.id, c.label]));
 // Every row of the tree, as served today (Salud off: only the opticians).
@@ -46,10 +46,10 @@ const out = [
   "6. Una sola fila por intención, como Yelp: el tipo de negocio y el servicio que hace lo mismo son una categoría (\"Talleres mecánicos\" incluye la mecánica automotriz). Una fila es UN tipo de negocio (dueño, 2026-12-26): quien busca panaderías ve solo panaderías. Una sección que junta varios (`/cafes`, `/bancos`) no tiene fila; su página es el \"Todos los tipos\" de su filtro y nunca el destino de una búsqueda. Su página muestra a los profesionales y a los negocios en bloques separados, y las direcciones de antes siguen funcionando.",
   "7. Los servicios conservan el nombre del catálogo. Los id y las direcciones no cambian.",
   "8. En una página de resultados, profesionales y negocios siguen en bloques separados.",
-  `9. Orden de los encabezados: el de «All Categories» de Yelp (capturas del dueño, 2026-12-22). Nunca por pago. "Más categorías" abre con cuatro listas cortas, como Yelp: Popular, Bebidas y antojos, Spas y salones, y Servicios para el carro («Popular» son los tres servicios más buscados en ContrataCR). La portada muestra ${HOME_FIRST_HEADINGS} y "Más" abre el resto.`, "",
+  `9. Orden de los encabezados (dueño, 2026-12-28; HEADING_ORDER): uno de servicios y uno de negocios, por turnos. Los de servicios van por demanda medida (búsquedas en producción, 2 ago a 1 oct 2026); los de negocios son una lista curada, sin medición. Nunca por pago. "Más categorías" abre con cuatro listas cortas, como Yelp: Popular, Bebidas y antojos, Spas y salones, y Servicios para el carro («Popular» son los tres servicios más buscados en ContrataCR).`, "",
   `## Resumen: ${menu.length} encabezados, ${rows("both")} categorías con negocios y profesionales, ${rows("service")} solo de servicios y ${rows("place")} solo de negocios`, "",
   "| Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |", "| --- | --- | --- | --- | --- | --- |",
-  ...menu.map((h, i) => `| ${h.label.es} | ${CATEGORY_TREE[i].y} | \`${h.id}\` | ${count(h, "both")} | ${count(h, "service")} | ${count(h, "place")} |`), "",
+  ...menu.map((h) => `| ${h.label.es} | ${CATEGORY_TREE.find((x) => x.id === h.id).y} | \`${h.id}\` | ${count(h, "both")} | ${count(h, "service")} | ${count(h, "place")} |`), "",
   ...menu.flatMap((h) => [`## ${h.label.es}`, "", ...(h.rows.length ? h.rows.map(line) : ["Sin contenido por ahora."]), ""]),
   `## Categorías unidas: ${merged.length}`, "",
   "| Categoría | Encabezado | Página | Servicios que incluye |", "| --- | --- | --- | --- |", ...merged, "",

@@ -11,7 +11,7 @@ import {workFixture,cleanupWorkFixture,acceptedDocument,newIntent,workEndpoint,p
 // loopback only; nothing is issued, e-mailed, notified or charged.
 const shots=process.env.ROUND4B_SHOTS_DIR;
 async function shot(page:Page,name:string,project:string,fullPage=false){if(!shots)return;mkdirSync(shots,{recursive:true});await page.screenshot({path:join(shots,`${name}-${project}.png`),fullPage});}
-const origin='http://127.0.0.1:3185';
+const origin=process.env.PRO_LOCAL_ORIGIN||'http://127.0.0.1:3185';
 // 10 m2 × ₡20.000 + 13 % = ₡226.000; 1 × ₡50.000 + 13 % = ₡56.500 → agreed ₡282.500
 const lines=[
  {id:crypto.randomUUID(),description:'Enchape de pared R4B',unit:'m2',qtyMilli:10000,unitPriceCents:2000000,discountBps:0,taxBps:1300,catalogProductId:null},
@@ -54,7 +54,7 @@ for(const language of ['es','en'] as const)test(`Round 4B billing: quote lines w
   // UI: the job's Costs & payments → Bill from job.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'costs'}));
   await page.locator('[data-work-billing-open]').first().click();
-  const dialog=page.getByRole('dialog',{name:en?'Bill from job':'Preparar cobro del proyecto'});await expect(dialog).toBeVisible();
+  const dialog=page.getByRole('dialog',{name:en?'Bill from project':'Preparar cobro del proyecto'});await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-work-billing-agreed]')).toHaveText(en?'₡282,500':'₡282.500');
   await expect(dialog.locator('[data-work-billing-line]')).toHaveCount(2);
   const first=dialog.locator('[data-work-billing-line]').nth(0),second=dialog.locator('[data-work-billing-line]').nth(1);
@@ -73,9 +73,9 @@ for(const language of ['es','en'] as const)test(`Round 4B billing: quote lines w
   const draft=(await f.db.from('pro_invoice_drafts').select('total_cents,tax_cents,work_id,source_kind').eq('user_id',f.owner.id).eq('id',draftId).single().throwOnError()).data!;
   // VAT 13 % kept per quote line and on the expense split; hours have no project VAT → pending.
   expect(draft).toEqual({total_cents:31250000,tax_cents:3250000,work_id:workId,source_kind:'direct'});
-  await expect(page.getByText(en?'Preparing data…':'Preparando datos…')).toBeHidden({timeout:30000});await expect(page.getByRole('dialog').filter({hasText:en?'Invoice draft':'Cobro'}).last()).toBeVisible();
+  await expect(page.getByText(en?'Preparing data…':'Preparando datos…')).toBeHidden({timeout:30000});await expect(page.getByRole('dialog').filter({hasText:en?'Invoice':'Cobro'}).last()).toBeVisible();
   // Capture the loaded draft (its detail action is only rendered once the draft data arrived).
-  const opened=page.getByRole('dialog',{name:en?'Invoice draft':'Cobro',exact:true});await expect(opened.getByRole('button',{name:en?'Edit invoice details':'Editar detalle de cobro',exact:true}).first()).toBeVisible({timeout:45000});await expect(opened.getByText(en?'Preparing data…':'Preparando datos…')).toHaveCount(0);
+  const opened=page.getByRole('dialog',{name:en?'Invoice':'Cobro',exact:true});await expect(opened.getByRole('button',{name:en?'Edit invoice details':'Editar detalle de cobro',exact:true}).first()).toBeVisible({timeout:45000});await expect(opened.getByText(en?'Preparing data…':'Preparando datos…')).toHaveCount(0);
   await shot(page,`billing-draft-${language}`,project);
 
   // Reopening: line 1 shows 50 % billed, line 2 is fully billed, hours and expense are in another draft.
@@ -83,8 +83,8 @@ for(const language of ['es','en'] as const)test(`Round 4B billing: quote lines w
   await page.locator('[data-work-billing-open]').first().click();await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-work-billing-line]').nth(0)).toContainText(en?'Billed: 50%':'Ya en cobros: 50 %');
   await expect(dialog.locator('[data-work-billing-line]').nth(1).getByRole('checkbox')).toBeDisabled();
-  await expect(dialog.locator('[data-work-billing-time]')).toContainText(en?'1 entry is in another active draft.':'1 registro ya está en otro cobro activo.');
-  await expect(dialog.locator('[data-work-billing-expenses]')).toContainText(en?'1 expense is in another active draft.':'1 gasto ya está en otro cobro activo.');
+  await expect(dialog.locator('[data-work-billing-time]')).toContainText(en?'1 entry is in another active invoice.':'1 registro ya está en otro cobro activo.');
+  await expect(dialog.locator('[data-work-billing-expenses]')).toContainText(en?'1 expense is in another active invoice.':'1 gasto ya está en otro cobro activo.');
   await expect(dialog.locator('[data-work-billing-billed]')).toHaveText(en?'₡169,500':'₡169.500');
   await expect(dialog.locator(`[data-work-billing-draft="${draftId}"]`)).toBeVisible();
   await shot(page,`billing-reopen-${language}`,project);

@@ -13,7 +13,7 @@ async function dismissGuard(page:Page,parent:Locator,field:Locator,value:string,
 for(const language of ['es','en']as const){
  const en=language==='en',text=labels(en);
  test(`Pro modal localization: wrapper defaults, explicit customer labels, channel drafts and Back remain guarded (${language})`,async({page,browser,baseURL},info)=>{
-  test.setTimeout(240000);expect(baseURL).toBe('http://127.0.0.1:3185');const f=await destinationCopyFixture(page.context(),browser);
+  test.setTimeout(240000);expect(baseURL).toBe((process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));const f=await destinationCopyFixture(page.context(),browser);
   try{
    await stabilizeLocalProRuntime(page.context(),baseURL!);const seen=observe(page),business=await destinationCopyBusiness(f),documents=await estimateRows(f);
    await gotoOK(page,`/${language}/dashboard/pro?tab=pro_clients&editar=${f.secondClient}`);
@@ -49,7 +49,7 @@ for(const language of ['es','en']as const){
  });
 
  test(`Pro modal localization: private editor guards and immutable preview, shared and accepted version closures (${language})`,async({page,browser,baseURL},info)=>{
-  test.setTimeout(240000);expect(baseURL).toBe('http://127.0.0.1:3185');const f=await destinationCopyFixture(page.context(),browser);
+  test.setTimeout(240000);expect(baseURL).toBe((process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));const f=await destinationCopyFixture(page.context(),browser);
   try{
    const workId=crypto.randomUUID(),link={action:'continue',actionId:crypto.randomUUID(),publicationId:f.publication.publicationId,contentHash:f.publication.contentHash,publicationRevision:f.publication.revision,target:{kind:'new',workId,conversionActionId:null,leadRevision:null}};
    expect((await post(page.context(),f.owner,link,'/api/pro/private-estimate-work')).status()).toBe(200);
@@ -72,10 +72,10 @@ for(const language of ['es','en']as const){
  });
 
  test(`Pro modal localization: long destination rows stay inside padded content and dirty close confirmation preserves selection (${language})`,async({page,browser,baseURL},info)=>{
-  test.setTimeout(240000);expect(baseURL).toBe('http://127.0.0.1:3185');const f=await destinationCopyFixture(page.context(),browser);
+  test.setTimeout(240000);expect(baseURL).toBe((process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));const f=await destinationCopyFixture(page.context(),browser);
   try{
    const clients=Array.from({length:3},(_,i)=>({user_id:f.owner.id,id:'modal-long-'+i,name:'LOCAL_LONG_DESTINATION_'+i+' Cliente con nombre largo para comprobar varias líneas sin recortar contenido lateral',email:'',phone:'',notes:'',archived:false}));await f.db.from('pro_clients').insert(clients).throwOnError();
-   await stabilizeLocalProRuntime(page.context(),baseURL!);const seen=observe(page),business=await destinationCopyBusiness(f),documents=await estimateRows(f);await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);const row=page.locator(`[data-sales-estimate="private_estimate:${f.estimateB.id}"]`);await (await rowButton(row,en?'Quote actions':'Acciones de cotización')).click();await page.getByRole('menuitem',{name:en?'Copy for another customer or job':'Copiar para otro cliente o trabajo',exact:true}).click();
+   await stabilizeLocalProRuntime(page.context(),baseURL!);const seen=observe(page),business=await destinationCopyBusiness(f),documents=await estimateRows(f);await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);const row=page.locator(`[data-sales-estimate="private_estimate:${f.estimateB.id}"]`);await (await rowButton(row,en?'Quote actions':'Acciones de cotización')).click();await page.getByRole('menuitem',{name:en?'Copy for another customer or project':'Copiar para otro cliente o trabajo',exact:true}).click();
    const copy=page.getByRole('dialog',{name:en?'Copy quote':'Copiar cotización',exact:true});await header(copy,en);const search=copy.getByLabel(en?'Search destinations':'Buscar destinos',{exact:true});await expect(search).toBeEnabled();await search.fill('LOCAL_LONG_DESTINATION_');await copy.getByRole('button',{name:en?'Search':'Buscar',exact:true}).click();const options=copy.locator('[data-estimate-destination-copy-option]');await expect(options).toHaveCount(3);
    // Button paints a hidden loading <span> first (ui/button.tsx); measure the visible label span.
    for(const option of await options.all()){const geometry=await option.evaluate(node=>{const rect=node.getBoundingClientRect(),text=[...node.children].find(child=>getComputedStyle(child).display!=='none'&&child.getBoundingClientRect().width>0)!.getBoundingClientRect();return{height:rect.height,left:text.left-rect.left,right:rect.right-text.right,top:text.top-rect.top,bottom:rect.bottom-text.bottom,scroll:node.scrollWidth,client:node.clientWidth};});expect(Math.round(geometry.height)).toBeGreaterThanOrEqual(44);expect(geometry.left).toBeGreaterThanOrEqual(8);expect(geometry.right).toBeGreaterThanOrEqual(8);expect(geometry.top).toBeGreaterThanOrEqual(10);expect(geometry.bottom).toBeGreaterThanOrEqual(10);expect(geometry.scroll).toBeLessThanOrEqual(geometry.client+1);}

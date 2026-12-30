@@ -71,58 +71,39 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   test.setTimeout(180_000);
   await signIn(page, baseURL!, client);
   await expectInstantLoad(page, `/publicar-solicitud?categoria=${CATEGORY}&provincia=al`);
-  // 2026-12-11: publicar es por pasos (testing-notes «Solicitudes: textos, orden y publicar por pasos»): una pantalla
-  // por paso — servicio, cada pregunta del servicio, ¿Dónde?, Detalles, Revisar y publicar. Plomería tiene 3 preguntas,
-  // así que son 7 pasos. Tocar una opción solo la marca; se avanza con «Siguiente».
+  // Cuatro pasos (2026-12-28): el pedido en una frase (servicio y cantón), las preguntas del servicio, lo opcional y
+  // revisar. Tocar una opción solo la marca; se avanza con «Siguiente».
   const steps = page.locator("[data-publicar-pasos]");
   const next = page.locator("[data-publicar-siguiente]");
-  const question = page.locator("[data-guided-question]");
+  const question = (id: string) => page.locator(`[data-guided-question="${id}"]`);
   await expect(steps).toHaveAttribute("data-publicar-paso", "1");
-  await expect(steps).toContainText(/Paso 1 de 7|Step 1 of 7/);
+  await expect(steps).toContainText(/Paso 1 de 4|Step 1 of 4/);
   // Paso 1: el servicio del enlace ya está elegido y «Siguiente» activo; las preguntas aún no se dibujan.
-  await expect(page.getByRole("radio", { name: /^(Fontanería|Plumbing)$/ }).first()).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(`[data-servicio-propuesto="${CATEGORY}"]`)).toBeVisible();
   await expect(page.locator("[data-guided-questions]")).toHaveCount(0);
-  await expect(next).toBeEnabled();
+  await page.locator("#publicar-frase").fill("El tubo de la ducha gotea desde ayer.");
   await next.click();
-  // Paso 2: solo la pregunta actual, del juego de plomería. Sin contestar no se puede seguir.
-  const questions = page.locator("[data-guided-questions]");
-  await expect(questions).toBeVisible();
-  await expect(questions).toHaveAttribute("data-guided-questions", "plumbing");
-  await expect(question).toHaveCount(1);
-  await expect(question).toHaveAttribute("data-guided-question", "issue");
-  await expect(steps).toHaveAttribute("data-publicar-paso", "2");
+  // Paso 2: las preguntas de plomería juntas. Sin contestar todas no se puede seguir.
+  await expect(page.locator("[data-guided-questions]")).toHaveAttribute("data-guided-questions", "plumbing");
+  await expect(page.locator("[data-guided-question]")).toHaveCount(3);
   await expect(next).toBeDisabled();
   await expectNoHorizontalOverflow(page);
-  await question.locator('[data-guided-option="leak"]').click();
-  // La opción queda marcada y la pantalla no cambia sola.
-  await expect(next).toBeEnabled();
-  await page.waitForTimeout(500);
-  await expect(question).toHaveAttribute("data-guided-question", "issue");
-  await next.click();
-  await expect(question).toHaveAttribute("data-guided-question", "area");
-  // «Atrás» vuelve a la pregunta con la respuesta marcada; «Siguiente» queda activo.
+  await question("issue").locator('[data-guided-option="leak"]').click();
+  await question("area").locator('[data-guided-option="bathroom"]').click();
+  await question("when").locator('[data-guided-option="this_week"]').click();
+  // «Atrás» vuelve al paso anterior y lo contestado sigue.
   await page.locator('[data-publicar-atras], [data-native-back="publish-project"]').filter({ visible: true }).last().click();
-  await expect(question).toHaveAttribute("data-guided-question", "issue");
-  await expect(question.locator('[data-guided-option="leak"]')).toHaveAttribute("aria-checked", "true");
-  await expect(next).toBeEnabled();
+  await expect(steps).toHaveAttribute("data-publicar-paso", "1");
   await next.click();
-  await expect(question).toHaveAttribute("data-guided-question", "area");
-  await question.locator('[data-guided-option="bathroom"]').click();
+  await expect(question("issue").locator('[data-guided-option="leak"]')).toHaveAttribute("aria-checked", "true");
   await next.click();
-  await expect(question).toHaveAttribute("data-guided-question", "when");
-  await question.locator('[data-guided-option="this_week"]').click();
-  await next.click();
-  // Paso 5: ¿Dónde? (opcional; la provincia viene del enlace).
-  await expect(steps).toHaveAttribute("data-publicar-paso", "5");
-  await expect(question).toHaveCount(0);
-  await next.click();
-  // Paso 6: Detalles, con fotos (hay sesión) y «¿Algo más?».
-  await expect(steps).toHaveAttribute("data-publicar-paso", "6");
+  // Paso 3: todo opcional, con fotos (hay sesión) y la referencia de lugar.
+  await expect(steps).toHaveAttribute("data-publicar-paso", "3");
   await expect(page.locator("[data-request-photos]")).toBeVisible();
-  await page.locator("#publicar-algo-mas").fill("El tubo de la ducha gotea desde ayer.");
+  await expect(page.locator("[data-pedido-referencia]")).toBeVisible();
   await next.click();
-  // Paso 7: Revisar y publicar. Una fila por respuesta, con la nota de privacidad.
-  await expect(steps).toHaveAttribute("data-publicar-paso", "7");
+  // Paso 4: Revisar y publicar, con la nota de privacidad.
+  await expect(steps).toHaveAttribute("data-publicar-paso", "4");
   const summary = page.locator("[data-guided-summary]");
   await expect(summary).toBeVisible();
   await expect(summary.locator('[data-resumen-fila="servicio"]')).toContainText(/Fontanería|Plumbing/);
@@ -334,14 +315,13 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   await button.click();
   const form = page.locator("[data-cotizacion-form]");
   await expect(form).toBeVisible();
+  await form.locator("[data-cotizacion-frase]").fill("El fregadero no traga.");
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="issue"] [data-guided-option="unclog"]').click();
-  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="area"] [data-guided-option="kitchen"]').click();
-  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="when"] [data-guided-option="today"]').click();
   await page.locator('[data-cotizacion-siguiente]').click();
   await expect(form.locator("[data-request-photos]")).toBeVisible();
-  await form.locator("textarea").fill("El fregadero no traga.");
   const [sent] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith("/api/projects") && r.request().method() === "POST"),
     page.locator("[data-cotizacion-enviar]").click(),
@@ -407,15 +387,14 @@ for (const conSesion of [false, true]) test(`Solicitar cotización por WhatsApp 
   await page.goto(`/profesionales/${proRow!.slug}`);
   await page.locator("[data-solicitar-cotizacion]").filter({ visible: true }).first().click();
   const form = page.locator("[data-cotizacion-form]");
+  await form.locator("[data-cotizacion-frase]").fill("Una llave de chorro nueva.");
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="issue"] [data-guided-option="install"]').click();
-  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="area"] [data-guided-option="outside"]').click();
-  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="when"] [data-guided-option="this_month"]').click();
   await page.locator('[data-cotizacion-siguiente]').click();
   await expect(page.locator('[data-cotizacion-enviar="whatsapp"]')).toHaveText(/Abrir WhatsApp|Open WhatsApp/);
   await expect(form.locator("[data-request-photos]")).toHaveCount(0);
-  await form.locator("textarea").fill("Una llave de chorro nueva.");
   await page.locator("[data-cotizacion-enviar]").click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __abiertos: string[] }).__abiertos.length)).toBe(1);
   const href = await page.evaluate(() => (window as unknown as { __abiertos: string[] }).__abiertos[0]);

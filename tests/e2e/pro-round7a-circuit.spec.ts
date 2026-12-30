@@ -22,7 +22,7 @@ async function customer(browser:Browser,prefix:string,name:string){const account
 async function invite(page:Page,f:Owner){const created=await page.request.post(origin+'/api/pro/work-client-invitations',{headers:headersFor(f.owner),data:{action:'create',actionId:crypto.randomUUID(),workId:f.workId,invitationId:crypto.randomUUID(),expiresInDays:7}});expect(created.status(),await created.text()).toBe(200);return (await created.json()).token as string;}
 const money=(cents:number,en:boolean)=>proMoney(cents/100,en);
 
-for(const language of ['es','en'] as const)test(`Round 7A: quote → job → customer → finances circuit [${language}]`,async({page,browser},info)=>{
+for(const language of ['es','en'] as const)test(`Round 7A: quote → project → customer → finances circuit [${language}]`,async({page,browser},info)=>{
  test.setTimeout(900000);local(info.project.use.baseURL);const en=language==='en',id=label(language),project=info.project.name;
  const f=await ownerFixture(page.context(),id,document=>{document.clients[0].phone='88887777';});
  let client:Awaited<ReturnType<typeof customer>>|undefined;const late=await createDisposableAccount({prefix:'r7a-late'});
@@ -40,8 +40,11 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await expect(next.locator('[data-work-next-action="estimates"]')).toHaveText(en?'Open quotes':'Abrir cotizaciones');
   await expect(next.locator('[data-work-finish]')).toHaveCount(0);
   await expect(next).toContainText(en?'Prepare and share the quote with your customer, then plan the dates.':'Prepare y comparta la cotización con su cliente; después planifique las fechas.');
-  await expect(page.locator('[data-work-summary-step="estimate"]')).toHaveAttribute('data-done','false',{timeout:60000});
   await next.scrollIntoViewIfNeeded();await shot(page,`r7a-next-step-${language}`,project);
+  // The steps, the figures and the pending items are in its «Resumen» part.
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'overview'}));
+  await expect(page.locator('[data-work-summary-step="estimate"]')).toHaveAttribute('data-done','false',{timeout:60000});
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
 
   // (1) One quote flow: the old «quote with link» editor URL lands in the full editor, same customer.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'quotes',nueva:'1',cliente:f.clientId}));
@@ -61,7 +64,7 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await expect(row).not.toContainText(en?'Private draft':'Borrador privado');
   await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
   const owner=page.locator('[data-estimate-publications]');
-  await owner.locator('[data-estimate-share-toggle]').click();
+  await owner.page().locator('[data-pro-quote-send]').click();
   const share=owner.locator('[data-estimate-share-form]');
   const recipient=share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true});
   await esperarElegido(recipient,requestId,{timeout:60000});
@@ -91,11 +94,11 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await expect(detail).toContainText(en?'Accepted':'Aceptada',{timeout:90000});
   // (3/8) Already linked: no «join the job» prompt, only «open the job».
   const consent=clientPage.locator('[data-project-link-consent]');await expect(consent).toBeVisible({timeout:60000});
-  await expect(consent.locator('[data-project-link-consent-check]')).toHaveCount(0);await expect(consent).toContainText(en?'You joined this job.':'Ya se unió a este proyecto.');
+  await expect(consent.locator('[data-project-link-consent-check]')).toHaveCount(0);await expect(consent).toContainText(en?'You joined this project.':'Ya se unió a este proyecto.');
   await consent.scrollIntoViewIfNeeded();await shot(clientPage,`r7a-client-accepted-${language}`,project);
 
   // (3) Acceptance drives the job: agreed amount, phase, next step, customer card, lead/billing lines.
-  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId}));
+  await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'overview'}));
   const overview=page.locator('[data-work-overview]');await expect(overview).toBeVisible({timeout:90000});
   const finance=overview.locator('[data-work-overview-widget="finance"]');
   await expect(finance).toContainText(money(45200000,en)+(en?' (VAT included)':' (IVA incluido)'),{timeout:60000});
@@ -119,7 +122,7 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   const quoteRow=page.locator(`[data-project-estimate="${estimate.id}"]`);await expect(quoteRow).toHaveAttribute('data-project-estimate-status','accepted',{timeout:90000});
   await quoteRow.locator('[data-project-estimate-contract]').click();
   const create=page.locator('[data-contract-create]');await expect(create).toBeVisible({timeout:90000});
-  await expect(create.locator('[data-contract-field="estimate"]')).toHaveValue(estimate.id);
+  await esperarElegido(create.locator('[data-contract-field="estimate"]'),estimate.id);
   await elegir(create.locator('[data-contract-field="template"]'),'starter:renovation');
   await expect(create.locator('[data-contract-starter-help]')).toBeVisible();
   await expectNoHorizontalOverflow(page);await create.scrollIntoViewIfNeeded();await shot(page,`r7a-contract-starter-${language}`,project);
@@ -140,7 +143,7 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await lines.locator('[data-work-billing-qty]').first().fill('2');
   await expect(lines.locator('[data-work-billing-line]').first()).toContainText('= '+money(22600000,en));
   await expectNoHorizontalOverflow(page);await lines.scrollIntoViewIfNeeded();await shot(page,`r7a-billing-lines-${language}`,project);
-  await page.getByRole('button',{name:en?'Create invoice draft':'Crear cobro',exact:true}).click();
+  await page.getByRole('button',{name:en?'Create invoice':'Crear cobro',exact:true}).click();
   await expect.poll(async()=>(await f.db.from('pro_invoice_billing_items').select('amount_cents').eq('user_id',f.owner.id).eq('work_id',f.workId)).data?.length??0,{timeout:90000}).toBe(1);
   const item2=(await f.db.from('pro_invoice_billing_items').select('draft_id,amount_cents,percent_bps').eq('user_id',f.owner.id).eq('work_id',f.workId).single().throwOnError()).data!;
   expect(item2.amount_cents).toBe(22600000);expect(item2.percent_bps).toBe(5000);

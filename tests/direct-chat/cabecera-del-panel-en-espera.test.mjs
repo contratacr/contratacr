@@ -16,6 +16,7 @@ test('a section opened by its address: arrow and the section name, in both langu
  assert.deepEqual(cabeceraDelPanelEnEspera(con('tab=jobs'),false,traducir),{title:'Empleos',raiz:false});
  assert.deepEqual(cabeceraDelPanelEnEspera(con('tab=jobs'),true,traducir),{title:'Jobs',raiz:false});
  assert.deepEqual(cabeceraDelPanelEnEspera(con('tab=statistics'),false,traducir),{title:'Estadísticas',raiz:false});
+ assert.deepEqual(cabeceraDelPanelEnEspera(con('tab=pro_reports'),false,traducir),{title:'Estadísticas de mi negocio',raiz:false});
  assert.deepEqual(cabeceraDelPanelEnEspera(con('tab=notifications'),false,traducir),{title:'Notificaciones',raiz:false});
 });
 test('old addresses are titled as the section they open',()=>{

@@ -14,7 +14,7 @@ import {estimateInput,json as estimateJson,post as estimatePost} from './pro-pri
 // (no public booking) invites the customer account; the customer accepts explicitly and then follows
 // the job. Second scenario: the customer accepts an estimate shared by code and opts in to join the
 // job the owner creates from it. Two disposable accounts (owner and customer) plus a stranger.
-const origin='http://127.0.0.1:3185',ownerApi='/api/pro/work-client-invitations',clientApi='/api/pro/project-invitation';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',ownerApi='/api/pro/work-client-invitations',clientApi='/api/pro/project-invitation';
 const shots=process.env.ROUND1_SHOTS_DIR;
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
@@ -39,7 +39,7 @@ async function ownerFixture(context:BrowserContext,label:string){
 }
 async function customer(browser:Browser,baseURL:string|undefined,prefix:string,name:string){const account=await createDisposableAccount({prefix});await regressionAdminClient().from('profiles').update({full_name:name}).eq('id',account.id).throwOnError();const context=await browser.newContext({baseURL});await login(context,account);return {account,context};}
 
-for(const language of ['es','en'] as const)test(`Invite the customer of a manual job; the customer joins and follows it [${language}]`,async({page,browser,baseURL},info)=>{
+for(const language of ['es','en'] as const)test(`Invite the customer of a manual project; the customer joins and follows it [${language}]`,async({page,browser,baseURL},info)=>{
  test.setTimeout(420000);local(baseURL);const en=language==='en',label=language+randomBytes(3).toString('hex');
  const f=await ownerFixture(page.context(),label),{owner,db,workId}=f;let client:Awaited<ReturnType<typeof customer>>|undefined,stranger:Awaited<ReturnType<typeof customer>>|undefined;
  try{
@@ -57,7 +57,7 @@ for(const language of ['es','en'] as const)test(`Invite the customer of a manual
   await expect(invite).toContainText(en?'Customer access':'Acceso del cliente');
   await shot(page,`invite-owner-before-${language}`,info.project.name);
   const created=page.waitForResponse(r=>new URL(r.url()).pathname===ownerApi&&r.request().method()==='POST');
-  await invite.getByRole('button',{name:en?'Invite customer to the job':'Invitar al cliente al proyecto'}).click();
+  await invite.getByRole('button',{name:en?'Invite customer to the project':'Invitar al cliente al proyecto'}).click();
   expect((await created).status()).toBe(200);
   const linkField=invite.locator('[data-work-client-invite-link]');await expect(linkField).toBeVisible();
   const link=await linkField.inputValue(),code=await invite.locator('[data-work-client-invite-code]').inputValue();
@@ -82,7 +82,7 @@ for(const language of ['es','en'] as const)test(`Invite the customer of a manual
   await preview.locator('[data-project-invitation-consent]').check();
   const accepted=clientPage.waitForResponse(r=>new URL(r.url()).pathname===clientApi&&r.request().method()==='POST'&&r.request().postDataJSON().action==='accept');
   await join.click();expect((await accepted).status()).toBe(200);
-  const joined=clientPage.locator('[data-project-invitation-joined]');await expect(joined).toContainText(en?'The job is now in your account.':'El trabajo ya está en su cuenta.');
+  const joined=clientPage.locator('[data-project-invitation-joined]');await expect(joined).toContainText(en?'The project is now in your account.':'El trabajo ya está en su cuenta.');
   await shot(clientPage,`invite-client-joined-${language}`,info.project.name);
   // Single use: the stranger cannot reuse it.
   const reused=await stranger.context.request.post(origin+clientApi,{headers:{Origin:origin,'X-Pro-Expected-Actor':stranger.account.id},data:{action:'accept',actionId:crypto.randomUUID(),token:code}});expect(reused.status()).toBe(410);expect((await reused.json()).reason).toBe('used');
@@ -131,7 +131,7 @@ for(const language of ['es','en'] as const)test(`Invite the customer of a manual
  }
 });
 
-test('Quote accepted with a code: the customer opts in and joins the job created from it',async({page,browser,baseURL},info)=>{
+test('Quote accepted with a code: the customer opts in and joins the project created from it',async({page,browser,baseURL},info)=>{
  test.setTimeout(420000);local(baseURL);const label='q'+randomBytes(3).toString('hex');
  const f=await ownerFixture(page.context(),label),{owner,db,clientId}=f;let client:Awaited<ReturnType<typeof customer>>|undefined;
  try{

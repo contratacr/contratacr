@@ -9,7 +9,7 @@ import {stableSnapshotRows} from './stable-rows';
 // Read-only UI audit after disposable fixture setup: no form is submitted.
 for(const language of ['es','en'] as const)test(`Pro form controls and layout across supported widths [${language}]`,async({browser,browserName,baseURL},info)=>{
  test.setTimeout(240000);
- expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);
+ expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);
  expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const actor=await createDisposableAccount({prefix:'pro-form-layout'}),db=regressionAdminClient();
  const context=await browser.newContext({baseURL,viewport:{width:390,height:844}}),pages:Page[]=[],posts:string[]=[];

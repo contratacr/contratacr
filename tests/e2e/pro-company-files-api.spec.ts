@@ -9,7 +9,7 @@ import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stableSnapshotRows} from './stable-rows';
 
-const origin='http://127.0.0.1:3185',api='/api/pro/company-files',bucket='pro-company-files',workApi='/api/pro/work-files',rawLimit=20*1024*1024;
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/company-files',bucket='pro-company-files',workApi='/api/pro/work-files',rawLimit=20*1024*1024;
 const pdf=Buffer.from('%PDF-1.4\n% LOCAL_TEST_ONLY\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n');
 const digest=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}

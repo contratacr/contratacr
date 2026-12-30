@@ -8,6 +8,7 @@ const src=m=>import(new URL(`src/${m}`,raiz).href);
 const {esRutaDeBusqueda,filtrosDeRuta,rutaDeBusqueda}=await src('lib/buscar-url.ts'),{getAllCategories,esServicioDelCatalogo}=await src('lib/data/categories.ts'),{PROVINCES,getCantonsByProvince}=await src('lib/data/cr-geography.ts');
 const {parseSectionParams}=await src('lib/directory/search-schemas.ts'),{SECTION_PATHS}=await src('lib/buscar-url.ts'),{EMPLOYMENT_TYPES,WORKPLACE_TYPES,EXPERIENCE_LEVELS}=await src('lib/jobs.ts'),{priceGuideHref}=await src('lib/price-guides/guide-link.ts');
 const {parseWorkFilter}=await src('lib/work-hours.ts');
+const {ASK_RUBROS,askCanton}=await src('lib/directory/ask-businesses.ts');
 
 /** The page.tsx that answers an address, «(lista)» folders included; the dynamic folder only when no fixed one is called so. */
 export function paginaDe(ruta){
@@ -38,11 +39,14 @@ const libre=()=>true,TABLERO={q:libre,location:v=>PROVINCES.some(p=>p.name===v||
 const TABLEROS={'/empleos':{...TABLERO,workplace:v=>v in WORKPLACE_TYPES,employment:v=>v in EMPLOYMENT_TYPES,experience:v=>v in EXPERIENCE_LEVELS},'/solicitudes':TABLERO,'/promociones':{...TABLERO,descuento:v=>v==='1'}};
 /** Pages that need nobody signed in and take no filter. */
 const FIJAS=new Set(['/','/servicios','/herramientas','/ayuda','/como-funciona','/como-ordenamos','/privacidad','/terminos','/registro','/registro/cliente','/login','/olvide-contrasena','/notificaciones','/mensajes','/mis-reservas','/guias-de-precios','/pautas-de-resenas','/yo']);
+const FUENTES_OFICIALES=new Set(JSON.parse(lee('src/lib/price-guides/data.json')).guides.flatMap(g=>g.official.map(o=>o.url)));
 export const sinIdioma=h=>h.replace(/^\/en(?=\/|\?|$)/,'')||'/';
 
 /** What is wrong with an address, in words; [] = right. `quien`: visitante, cliente, profesional, admin. `suyos`: the businesses the account manages. */
 export function problemas(href,{locale,quien='visitante',suyos=null}={}){
  const mal=[];
+ // The only address outside the site: the source of an official figure shown in place of an estimate.
+ if(FUENTES_OFICIALES.has(href))return [];
  if(!/^\/(?!\/)/.test(href))return [`no es una dirección del sitio: ${href}`];
  if(locale&&!['/en','/es'].includes(href)&&/^\/en(?=\/|\?|$)/.test(href)!==(locale==='en'))mal.push('pierde el idioma');
  if(['/en','/es'].includes(href))return mal;
@@ -91,6 +95,12 @@ export function problemas(href,{locale,quien='visitante',suyos=null}={}){
   if(!q.has('lugar')&&suyos?.length>1&&ruta!=='/dashboard/negocio')mal.push('no dice cuál de sus negocios');
   if(vuelveA(href)!==href)mal.push('no vuelve ahí después de entrar');
   return mal;
+ }
+ // «Preguntar a los negocios»: the kind and, at most, the canton; the page reads nothing else from here.
+ if(ruta==='/preguntar-a-negocios'){
+  if(!Object.hasOwn(ASK_RUBROS,q.get('rubro')??''))mal.push(`rubro que no existe: ${q.get('rubro')}`);
+  if(q.has('canton')&&!askCanton(q.get('canton')))mal.push(`cantón que no existe: ${q.get('canton')}`);
+  if(otras('rubro','canton').length)mal.push('parámetro que la página no lee');return mal;
  }
  if(ruta==='/registro/profesional'){if(otras('negocio').length||q.has('negocio')&&q.get('negocio')!=='1')mal.push('parámetro que el registro no lee');return mal;}
  if(/^\/profesionales\/[a-z0-9-]+$/.test(ruta)){if(otras('cotizar').length)mal.push('parámetro que el perfil no lee');return mal;}

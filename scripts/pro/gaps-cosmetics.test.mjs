@@ -40,8 +40,8 @@ test('suspension notice is outside the section card (that card is lg:hidden on t
 const {transactionalEmailNotice,parseTransactionalEmailView}=await import('../../src/lib/pro/transactional-email-copy.ts');
 test('e-invoice e-mail notice: PDF hand-off wording for mock/no recipient/failed; «sent» only when queued',()=>{
  const mock=parseTransactionalEmailView({mode:'mock',status:'recorded',to:'c***@x.com'});
- assert.match(transactionalEmailNotice(mock,false,'customer','pdf'),/no se entregó ningún correo a c\*\*\*@x\.com\. Use "Imprimir o PDF" y envíeselo usted a su cliente\./);
- assert.match(transactionalEmailNotice(mock,true,'customer','pdf'),/no e-mail was delivered to c\*\*\*@x\.com\. Use "Print or PDF"/);
+ assert.match(transactionalEmailNotice(mock,false,'customer','pdf'),/No se envió ningún correo a c\*\*\*@x\.com\. Use "Imprimir o PDF" y envíeselo usted a su cliente\./);
+ assert.match(transactionalEmailNotice(mock,true,'customer','pdf'),/No e-mail was sent to c\*\*\*@x\.com\. Use "Print or PDF"/);
  assert.match(transactionalEmailNotice({mode:'mock',status:'no_recipient',to:null},false,'customer','pdf'),/no tiene correo del receptor/);
  assert.match(transactionalEmailNotice({mode:'mock',status:'no_recipient',to:null},true,'customer','pdf'),/no recipient e-mail/);
  assert.match(transactionalEmailNotice({mode:'sandbox',status:'failed',to:null},false,'customer','pdf'),/Imprimir o PDF/);
@@ -117,9 +117,10 @@ test('lead form: «Agregar cliente» is inline (no tab switch) and preselects th
 test('Spanish placeholders never use «tu»; English placeholders unchanged',()=>{
  const es=read('messages/es.json'),en=read('messages/en.json'),modal=read('src/components/auth/client-registration-modal.tsx');
  assert.ok(!es.includes('tu@email.com')&&!es.includes('"tu_usuario"'));
- // Six since 713a09d5f (2026-11-19) added ClientSurfaceCopy.emailPlaceholder with the same neutral placeholder.
- assert.equal((es.match(/"emailPlaceholder": "nombre@correo\.com"/g)??[]).length,6);assert.match(es,/"socialUserPlaceholder": "nombre_usuario"/);
- assert.equal((en.match(/"emailPlaceholder": "you@email\.com"/g)??[]).length,6);assert.match(en,/"socialUserPlaceholder": "your_username"/);
+ const placeholders=text=>[...new Set([...text.matchAll(/"emailPlaceholder": "([^"]*)"/g)].map(match=>match[1]))];
+ // Every screen, however many there are, uses the same neutral placeholder.
+ assert.deepEqual(placeholders(es),['nombre@correo.com']);assert.match(es,/"socialUserPlaceholder": "nombre_usuario"/);
+ assert.deepEqual(placeholders(en),['you@email.com']);assert.match(en,/"socialUserPlaceholder": "your_username"/);
  assert.ok(!modal.includes('"tu@email.com"'));
  // 713a09d5f moved the modal's inline placeholders to messages (ClientSurfaceCopy, bilingual budget): both fields read it.
  assert.equal((modal.match(/placeholder=\{cs\("emailPlaceholder"\)\}/g)??[]).length,2);

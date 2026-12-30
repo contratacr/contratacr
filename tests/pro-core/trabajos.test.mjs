@@ -48,6 +48,23 @@ async function tasks(k) {
   for (let n = 0; n < 24; n++) await go("jobtasks.create", { ...task, taskId: uid(), title: `Tarea ${n}`, dueDate: n % 4 ? day(n % 5) : null }); const page = await go("jobtasks.list", { workId: a }); assert.equal(page.items.length, 20); assert.equal((await go("jobtasks.list", { workId: a, after: page.nextCursor })).items.length, 5); assert.equal(await go("jobtasks.list", { workId: a, after: uid() }), "22023");
 }
 
+async function notes(k) {
+  const { a, b, go, again, no } = await open(k), id = uid(), call = uid(), ago = (days, time) => `${day(-days)}T${time}`, all = { workId: a, kind: "all", state: "active", q: "", after: null }, look = (args = {}) => go("jobnotes.list", { ...all, ...args });
+  const note = { workId: a, id, kind: "note", body: "\n Llevar la escalera \n", occurredAt: null, durationMinutes: null, direction: null, contact: null }, rang = { ...note, id: call, kind: "call", body: null, occurredAt: ago(2, "15:30"), durationMinutes: 12, direction: "outbound", contact: " Bodega " };
+  await look(); await again("jobnotes.create", note); assert.equal((await again("jobnotes.create", rang)).note.occurredLocal, ago(2, "15:30"));
+  await no("jobnotes.create", { ...note, id: uid() }, [[{ body: " \n" }, "22023"], [{ body: null }, "22023"], [{ body: "x".repeat(4001) }, "22023"], [{ body: "x\u0007" }, "22023"], [{ kind: "otra" }, "22023"], [{ contact: "Bodega" }, "22023"], [{ occurredAt: ago(-1, "08:00") }, "22023"], [{ occurredAt: "2026-02-30T08:00" }, "22023"], [{ occurredAt: "1999-12-31T08:00" }, "22023"], [{ occurredAt: day(-1) }, "22023"], [{ id }, "23505"], [{ id: "x" }, "22023"], [{ workId: uid() }, "42501"], [{ workId: "" }, "22023"], [{ otra: 1 }, "22023"]]);
+  await no("jobnotes.create", { ...rang, id: uid() }, [[{ occurredAt: null }, "22023"], [{ durationMinutes: 1441 }, "22023"], [{ durationMinutes: null }, "22023"], [{ direction: "x" }, "22023"], [{ direction: null }, "22023"], [{ contact: "a\nb" }, "22023"], [{ contact: "x".repeat(161) }, "22023"]]);
+  const f = { workId: a, id }, patch = { ...f, revision: 1, body: "Llevar dos escaleras", occurredAt: ago(1, "07:15"), durationMinutes: null, direction: null, contact: null };
+  await no("jobnotes.update", patch, [[{ revision: 2 }, "40001"], [{ revision: 0 }, "22023"], [{ body: "" }, "22023"], [{ workId: b }, "P0002"], [{ workId: uid() }, "42501"], [{ id: uid() }, "P0002"], [{ body: "Llevar la escalera", occurredAt: null }, "22023"]]); assert.equal((await again("jobnotes.update", patch)).note.edited, true);
+  await again("jobnotes.pin", { ...f, revision: 2 }); assert.equal(await go("jobnotes.pin", { ...f, revision: 3 }), "22023"); assert.equal((await look()).pinned.length, 1); await again("jobnotes.unpin", { ...f, revision: 3 }); assert.equal(await go("jobnotes.unpin", { ...f, revision: 4 }), "22023"); await go("jobnotes.pin", { ...f, revision: 4 });
+  await again("jobnotes.archive", { ...f, revision: 5 }); for (const what of ["archive", "pin"]) assert.equal(await go(`jobnotes.${what}`, { ...f, revision: 6 }), "22023"); assert.equal(await go("jobnotes.update", { ...patch, revision: 6, body: "Otra" }), "22023"); await look({ state: "archived" }); await look(); await again("jobnotes.restore", { ...f, revision: 6 }); assert.equal(await go("jobnotes.restore", { ...f, revision: 7 }), "22023");
+  assert.equal((await go("jobnotes.history", f)).versions.length, 7); assert.equal(await go("jobnotes.history", { workId: b, id }), "P0002", "of another job"); await go("jobnotes.history", { workId: a, id: call });
+  for (const args of [{ q: "ESCALERAS" }, { q: "bodega" }, { q: " nada " }, { kind: "call" }, { kind: "note" }]) await look(args); await no("jobnotes.list", all, [[{ kind: "x" }, "22023"], [{ state: "x" }, "22023"], [{ q: "x".repeat(161) }, "22023"], [{ after: "x" }, "22023"], [{ workId: uid() }, "P0002"]]);
+  // Two at the same minute, on the two sides of a page.
+  for (let n = 0; n < 23; n++) { const one = uid(); await go("jobnotes.create", { ...note, id: one, body: `Nota ${n}`, occurredAt: ago(3 + (n >> 1), "10:00") }); if (n < 11) await go("jobnotes.pin", { workId: a, id: one, revision: 1 }); }
+  for (let n = 0; n < 12; n++) await go("jobnotes.create", { ...note, id: uid(), body: `Otra ${n}`, occurredAt: ago(9, "10:00") }); const page = await look(); assert.deepEqual([page.items.length, page.pinned.length], [20, 10]); assert.equal((await look({ after: page.nextCursor })).pinned.length, 0);
+}
+
 async function plan(k) {
   const { a, b, go, again, no } = await open(k), [x, y, z] = [uid(), uid(), uid()], phase = uid(), mile = uid(), first = { workId: a, revision: 0, phaseId: phase, title: " Preparación ", position: 1 };
   for (const [workId, taskId] of [[a, x], [a, y], [a, z], [b, uid()]]) await go("jobtasks.create", { workId, taskId, revision: 0, title: `Tarea ${taskId.slice(-2)}`, details: "", dueDate: day(9), assignee: "" });
@@ -80,6 +97,14 @@ async function hours(k) {
   await go("activities.save", { ...activity, revision: 1, rateCents: 5, costCents: null }); await look(); await again("activities.archive", { activityId: kind, revision: 2 }); assert.equal(await go("activities.archive", { activityId: kind, revision: 3 }), "22023"); assert.equal(await go("activities.save", { ...activity, revision: 3 }), "22023"); assert.equal(await go("hours.add", { ...add, entryId: uid() }), "40001"); await go("activities.restore", { activityId: kind, revision: 3 }); await go("hours.add", { ...add, entryId: uid() }); await look();
   // Nothing goes to a job that was cancelled, or of a client that was put away.
   await save(a, one, 4, { cancelled: true }); assert.equal(await go("hours.add", { ...add, entryId: uid() }), "22023"); await go("clients.save", { mode: "edit", revision: 5, row: { ...two, archived: true } }); assert.equal(await go("hours.add", { ...add, workId: b, entryId: uid() }), "22023");
+}
+
+async function advancing(k) {
+  const { owner, one, two, a, b, save, go, no } = await open(k), look = () => go("tracking.read", { workId: a }), to = (status, note = "") => go("tracking.advance", { workId: a, status, note }); await go("clients.names"); await go("jobs.names"); const { statuses } = await look();
+  await no("tracking.advance", { workId: a, status: statuses[1], note: "" }, [[{ status: "Otro" }, "22023"], [{ status: null }, "22023"], [{ note: "x".repeat(501) }, "22023"], [{ workId: uid() }, "P0002"]]);
+  const { token } = await to(statuses[1], "Ya empezamos"); assert.equal((await look()).events.length, 2); assert.equal((await to(statuses[1], "Ya empezamos")).token, token); assert.equal((await look()).events.length, 2, "asked twice, written once"); await to(statuses[1], "Falta una mano"); assert.equal((await look()).events.length, 3);
+  await go("tracking.revoke", { workId: a }); const again = await to(statuses[0], "Volvió"); assert.notEqual(again.token, token); assert.deepEqual((await look()).events.map((e) => e.note), ["Volvió"]); await go("tracking.open");
+  await save(b, two, 4, { cancelled: true }); assert.equal(await go("tracking.advance", { workId: b, status: statuses[1], note: "" }), "P0002"); await go("clients.save", { mode: "edit", revision: 5, row: { ...one, archived: true } }); await go("clients.names"); await go("jobs.names"); void owner;
 }
 
 async function clock(k) {
@@ -141,12 +166,14 @@ async function following(k) {
 part("scenes", () => {
   test("the list of jobs, the same as the database", () => list(c));
   test("the tasks of a job, the same", () => tasks(c));
+  test("the notes and the calls of a job, the same", () => notes(c));
   test("stages, plan, dates and working days, the same", () => plan(c));
   test("hours, once in the hours and once in the costs, the same", () => hours(c));
   test("the clock, one for each person, the same", () => clock(c));
   test("costs and expenses, the same", () => costs(c));
   test("files, and the ones that the client is given, the same", () => files(c));
   test("the link to follow a job, the same", () => following(c));
+  test("what the assistant asks: the names, and how a job goes on, in one step", () => advancing(c));
   test("what only the object can say", async () => {
     const { owner, one, a, person, asked, job } = await agreed(c), of = c.w.of(owner), ask = (command, args = {}, who = owner, id) => of.ask(c.call(who, owner, command, args, id)), span = { from: day(-30), to: day(0) }, kind = uid();
     const team = {}; for (const role of ["manager", "member", "read_only"]) { team[role] = await c.account({ name: `Persona ${role}`, email: `${role}@example.test` }); await of.sqlOf("insert into members(id, person, name, email, role, created_at, updated_at) values(?, ?, ?, 'x', ?, 1, 1)", uid(), team[role], `Persona ${role}`, role); }
@@ -162,7 +189,7 @@ part("scenes", () => {
     // What is written wrong, wherever the database says it with another code.
     const shop = uid(); await ask("suppliers.save", { id: shop, revision: 0, name: "Ferretería", identification: "", email: "", phone: "", archived: false }); const bill = { id: uid(), revision: 1, supplierId: shop, date: day(-1), dueDate: null, concept: "Clavos", amountCents: 100 }; for (const bad of [{ amountCents: 0 }, { amountCents: 1.5 }, { concept: " " }, { dueDate: day(-2) }, { date: null }]) assert.equal((await ask("expenses.save", { ...bill, ...bad })).code, "22023", JSON.stringify(bad)); for (const bad of [{ name: "" }, { archived: 0 }, { email: "x".repeat(255) }]) assert.equal((await ask("suppliers.save", { id: uid(), revision: 1, name: "x", identification: "", email: "", phone: "", archived: false, ...bad })).code, "22023");
     // A line of the costs is not rewritten, not even by the site.
-    assert.match(String(await of.refused("sqlOf", "update job_costs set amount_cents = 1")), /history/); await of.sqlOf("insert into expenses(id, supplier_id, supplier_name, day, concept, amount_cents, created_at) values('g', ?, 'x', '2026-01-01', 'x', 1, 1)", shop); assert.match(String(await of.refused("sqlOf", "update expenses set job_id = (select id from jobs limit 1) where id = 'g'")), /constraint/);
+    assert.match(String(await of.refused("sqlOf", "update job_costs set amount_cents = 1")), /history/); await of.sqlOf("insert into expenses(id, supplier_id, supplier_name, day, concept, amount_cents, created_at) values('g', ?, 'x', '2026-01-01', 'x', 1, 1)", shop); assert.match(String(await of.refused("sqlOf", "update expenses set job_id = (select id from jobs limit 1) where id = 'g'")), /constraint/); await of.sqlOf("delete from expenses where id = 'g'");
     // The whole space of the account, and names that would go out of their place.
     for (const name of ["../x.pdf", "a\\b.pdf", "a\u0000.pdf", "a\n.pdf"]) assert.equal((await ask("jobfiles.reserve", file(a, { name }))).code, "22023"); await of.sqlOf("insert into files(id, entity, entity_id, name, mime, size, sha256, object_key, created_at) values('grande', 'job', 'x', 'x', 'x', 2147483000, ?, 'x', 1)", "a".repeat(64)); assert.equal((await ask("jobfiles.reserve", file(a))).code, "54000"); await of.sqlOf("delete from files where id = 'grande'");
     // Whoever asked for the job deletes their account: what they were given is nobody's, and the job stays.
@@ -173,6 +200,15 @@ part("scenes", () => {
 });
 
 const MISTAKES = [
+  ["the assistant writes the same twice", advancing, ["tracking.ts", "last?.status === status && last.note === note", "false"]],
+  ["a new link does not say the first word", advancing, ["tracking.ts", `if (status !== statuses[0]) say(`, `if (false) say(`]],
+  ["a cancelled job goes on", advancing, ["tracking.ts", `if (job.cancelled) refuse(`, `if (false) refuse(`]],
+  ["a note is written over the one of another version", notes, ["notes.ts", `if (found.revision !== args.revision) refuse(`, `if (false) refuse(`]],
+  ["a call of tomorrow", notes, ["notes.ts", " || at + COSTA_RICA > ctx.now + 60_000", ""]],
+  ["the hour of a note is of another country", notes, ["notes.ts", "new Date(n.occurred_at - COSTA_RICA)", "new Date(n.occurred_at)"]],
+  ["one that was put away is still pinned", notes, ["notes.ts", "archived_at: ctx.now, pinned: 0", "archived_at: ctx.now"]],
+  ["the second page of notes repeats", notes, ["notes.ts", "n.id < last", "n.id <= last"]],
+  ["a note with the fields of a call", notes, ["notes.ts", " || contact !== null)) refuse(", ")) refuse("]],
   ["a job that was cancelled is in the ones to do", list, ["work.ts", `j.cancelled ? "cancelled" : `, ""]],
   ["the second page of jobs repeats", list, ["work.ts", "j.position < (after as number)", "j.position <= (after as number)"]],
   ["a task of another version is written over", tasks, ["work.ts", `if (t.revision !== args.revision) refuse(`, `if (false) refuse(`]],

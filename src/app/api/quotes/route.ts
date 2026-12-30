@@ -22,6 +22,7 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 import { areaWasFirst, settleArea } from "@/lib/data-d1";
 import { answersOf } from "@/lib/quote-answers";
 import { cuentaQueNoLee } from "@/lib/account/copia";
+import { contactEnv, forgetQuote, readQuoteContacts, saveQuoteContact, type Asker } from "@/lib/contact/door";
 
 /**
  * Cotizaciones: el profesional las crea desde su sección (a cualquier cliente,
@@ -39,6 +40,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function tableMissing(message?: string | null) {
   return /relation .*quotes.* does not exist|Could not find the table|schema cache/i.test(message ?? "");
 }
+
+/** For the encrypted base of contacts: every caller of this has already refused a closed account. */
+const asker = (id: string): Asker => ({ user: { id }, disabled: false, missing: false, enrolled: false, level: "aal1" });
 
 async function whoAmI() {
   const supabase = await createClient();
@@ -118,8 +122,12 @@ export async function GET(req: NextRequest) {
   // What was answered to the ones without an account (950): only of the own ones, which are the ones that show it.
   const sueltas = filas.filter((row) => !!me.proId && row.professional_id === me.proId && !row.client_id && !row.project_id).map((row) => String(row.id));
   const respuestas = sueltas.length ? await answersOf(me.admin, sueltas) : null;
+  // The client's phone and e-mail of the own ones, from the encrypted base when it answers (docs/infra/datos-de-contacto.md, "Cotizaciones"). Off, or without them, as Supabase says.
+  const propias = filas.filter((row) => !!me.proId && row.professional_id === me.proId).map((row) => String(row.id));
+  const contactos = propias.length ? await readQuoteContacts(await contactEnv(), asker(me.user.id), propias) : null;
   const quotes = filas.map((row) => ({
     ...row,
+    ...(contactos?.has(String(row.id)) ? { client_phone: contactos.get(String(row.id))!.phone, client_email: contactos.get(String(row.id))!.email } : {}),
     ...(respuestas && sueltas.includes(String(row.id)) ? { answer: respuestas.get(String(row.id)) ?? null } : {}),
     professional_full_name: row.professional_id === me.proId ? me.proFullName : completos.get(row.professional_id as string) ?? null,
     professional_photo: row.professional_id === me.proId ? me.proPhoto : fotos.get(row.professional_id as string) ?? null,
@@ -227,6 +235,7 @@ export async function POST(req: NextRequest) {
       const { data: nueva, error: fallo } = await me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle();
       if (fallo) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 500 });
       if (!nueva) return cerrada();
+      await saveQuoteContact(await contactEnv(), asker(me.user.id), documentId, { phone: clientPhone, email: clientEmail });
       await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.update", entityTable: "quotes", entityId: documentId, entityOwnerUserId: me.user.id, afterData: cambio });
       return NextResponse.json({ quote: { ...nueva, professional_name: me.proDisplayName, professional_full_name: me.proFullName, professional_photo: me.proPhoto } });
     }
@@ -262,6 +271,7 @@ export async function POST(req: NextRequest) {
     data = res.data as Record<string, unknown> | null; error = res.error;
   }
   if (data) {
+    await saveQuoteContact(await contactEnv(), asker(me.user.id), String(data.id), { phone: clientPhone, email: clientEmail });
     // Cuántas cotizaciones se mandan, por profesional y servicio. El monto va
     // en rangos, no exacto: sirve para ver el tamaño típico sin guardar el
     // precio de cada trabajo en la tabla de métricas.
@@ -309,6 +319,7 @@ export async function PATCH(req: NextRequest) {
   if (r instanceof Response) return r;
   if (!r) return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos guardar el cambio. Inténtelo de nuevo.", en: "We could not save the change. Please try again." }) }, { status: 503 });
   const { before, at, again } = r;
+  if (action === "delete") await forgetQuote(await contactEnv(), asker(user.id), id);
   const patch = action === "withdraw" ? { status: "withdrawn" } : action === "detach" ? { project_id: null, proposal_id: null, client_id: null } : action === "delete" ? { deleted_at: at }
     : action === "accept" ? { status: "accepted", accepted_at: at } : { status: "declined", declined_at: at };
   const admin = createAdminClient();
@@ -371,6 +382,7 @@ async function cambiarCotizacion(req: NextRequest, body: Cambio, known?: Account
     const patch = { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     const { error: upErr } = await me.admin.from("quotes").update(patch).eq("id", id);
     if (upErr) return respuestaDeFallo(req, "quotes", upErr);
+    await forgetQuote(await contactEnv(), asker(me.user.id), id);
     await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.delete", entityTable: "quotes", entityId: id, entityOwnerUserId: me.user.id, afterData: patch });
     return NextResponse.json({ deleted: true });
   }

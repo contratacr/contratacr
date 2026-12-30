@@ -1,7 +1,8 @@
 import { CookiePreferences } from "@/components/privacy/cookie-preferences";
 import { SmartAppBanner } from "@/components/mobile/smart-app-banner";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "@/lib/mobile/smart-app-banner";
-import { getSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
+import { puedeAbrirMiNegocio } from "@/lib/pro/puede-abrir-mi-negocio";
+import { pageSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
 import { barAccount } from "@/lib/session/bar-copy";
 import { clavesGuardadas, favoritosEnCopia } from "@/lib/saved/copia";
 import { SessionMfaGate } from "@/components/auth/session-mfa-gate";
@@ -43,6 +44,7 @@ import { NativeFirstRunOnboarding } from "@/components/mobile/native-first-run-o
 import { AppIntlProvider } from "@/components/app-intl-provider";
 import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
+import { REQUEST_SENTENCE_ENABLED } from "@/lib/directory/feature-flags";
 import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { areasParaElNavegador } from "@/lib/realtime/areas-server";
 import { MARCA_DE_REPASO, repasoDeRespaldoEnServidor } from "@/lib/direct-chat/repaso-de-respaldo";
@@ -159,7 +161,7 @@ export default async function LocaleLayout({
   const tieneSesion = hasAuthCookie((await cookies()).getAll());
   const supabase = hasSupabaseServerConfig() && tieneSesion ? await createClient() : null;
   const initialUser = supabase ? await pageUser(supabase, (await cookies()).getAll(), 3_000) : null;
-  const initialMfa = initialUser ? await getSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };
+  const initialMfa = initialUser ? await pageSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };
   let initialAvatarUrl: string | null | undefined;
   // El nombre que va en la barra: si es profesional, el de su negocio. Se pide
   // aquí, junto a la foto, para que la barra se pinte UNA vez con el nombre
@@ -252,7 +254,7 @@ export default async function LocaleLayout({
   return (
     <AppIntlProvider messages={messages} locale={locale}>
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
-      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}) }}>
+      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}), ...(REQUEST_SENTENCE_ENABLED ? { requestSentence: true } : {}) }}>
       {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
       {repasoDeRespaldoEnServidor() && <meta name={MARCA_DE_REPASO} content="1" />}
       {/* Sessions in D1 (docs/infra/sesion-en-d1.md): closing a session tells the server first. Also without a person:
@@ -265,7 +267,7 @@ export default async function LocaleLayout({
       <GlobalDataRefresh />
       <RouteScrollReset />
       <EnlacesSinRecarga />
-      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread} initialAccountRead={initialAccountRead} initialIsAdmin={initialMfa.isAdmin}>
+      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread} initialAccountRead={initialAccountRead} initialIsAdmin={initialMfa.isAdmin} initialAbreMiNegocio={puedeAbrirMiNegocio(initialMfa, initialHasProfessionalProfile)}>
         <DocumentLocale locale={locale} />
         <ProApiErrorLocalizer locale={locale} />
         <OptionalChoiceRecorder />

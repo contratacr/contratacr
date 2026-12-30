@@ -79,8 +79,8 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   expect((await page.request.get(`/api/pro/cash-flow?from=${today}&to=${today}&grain=day`,{headers})).status()).toBe(400);
   expect((await page.request.get(`/api/pro/income-statement?from=${today}&to=${addDays(today,-1)}`,{headers})).status()).toBe(400);
 
-  // (2) UI: Statistics › Reports › Payables, with the shared period.
-  await openPro(page,`${prefix}/dashboard/pro?tab=statistics`,en);
+  // (2) UI: My business statistics › Payables, with the shared period.
+  await openPro(page,`${prefix}/dashboard/pro?tab=pro_reports`,en);
   const reports=page.locator('[data-pro-reports]');await expect(reports).toBeVisible({timeout:90000});
   await elegir(reports.locator('[data-pro-report-period]'),'fixed');await reports.getByLabel(tr('Desde','From'),{exact:true}).fill(addDays(today,-60));await reports.getByLabel(tr('Hasta','To'),{exact:true}).fill(addDays(today,60));
   await elegir(reports.locator('[data-pro-report-select]'),'payables');
@@ -144,7 +144,7 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   await expect(income.locator('[data-pro-income-line-income]')).toContainText(money(2000));
   await expect(income.locator('[data-pro-income-line-expenses]')).toContainText(money(1500));
   await expect(income.locator(`[data-pro-income-job="${f.workId}"]`)).toContainText('Remodelación de cocina '+id);
-  await expect(income.locator('[data-pro-income-job="none"]')).toContainText(tr('Sin proyecto asignado','No job assigned'));
+  await expect(income.locator('[data-pro-income-job="none"]')).toContainText(tr('Sin proyecto asignado','No project assigned'));
   await expectNoHorizontalOverflow(page);await shot(page,`income-${language}`,project);
   const isCsv=await csvOf(page,()=>income.locator('[data-pro-income-export]').click());expect(isCsv.text).toContain(tr('Reporte de gestión','Management report'));expect(isCsv.text).toContain('2000.00');
 

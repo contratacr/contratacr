@@ -1,5 +1,5 @@
 import { PRO_DOC_FORMATS, isProDocMime } from "../file-formats";
-import { commands, event, type Context } from "./command";
+import { announce, commands, event, type Context } from "./command";
 import { refuse } from "./errors";
 import { isId, isPlain, isRevision, only, uuid } from "./input";
 import { jobOf } from "./jobs";
@@ -11,12 +11,13 @@ import { jobFor, pageOf } from "./work";
 // The files of a job, and the ones that its client was given (pro_work_file_*). The bytes are in R2, in `<owner>/<file>.<extension>`: the route asks for a place
 // (`reserve`), puts them there, checks them and says so (`ready`). Until then the file is not given to anybody; once shared it is not taken back or changed.
 
-const MOST = 500, BYTES = 20_971_520, QUOTA = 2_147_483_648, HASH = /^[a-f0-9]{64}$/;
-type File = { id: string; entity_id: string; name: string; mime: string; size: number; sha256: string; object_key: string; created_at: number; source_name: string; raw_sha256: string; ready: number; client: string | null; service: string | null; shared_at: number | null };
-const FILES = "select f.id, f.entity_id, f.name, f.mime, f.size, f.sha256, f.object_key, f.created_at, j.source_name, j.raw_sha256, j.ready, j.client, j.service, j.shared_at from files f join job_files j on j.file_id = f.id";
+export const QUOTA = 2_147_483_648;
+const MOST = 500, BYTES = 20_971_520, HASH = /^[a-f0-9]{64}$/;
+export type File = { id: string; entity_id: string; name: string; mime: string; size: number; sha256: string; object_key: string; created_at: number; source_name: string; raw_sha256: string; ready: number; client: string | null; service: string | null; shared_at: number | null };
+export const FILES = "select f.id, f.entity_id, f.name, f.mime, f.size, f.sha256, f.object_key, f.created_at, j.source_name, j.raw_sha256, j.ready, j.client, j.service, j.shared_at from files f join job_files j on j.file_id = f.id";
 const fileOf = (ctx: Context, id: string) => ctx.store.one<File>(`${FILES} where f.id = ?`, id);
-const out = (f: File) => ({ id: f.id, workId: f.entity_id, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256, revision: f.shared_at === null ? 1 : 2, ready: f.ready === 1, createdAt: iso(f.created_at), publishedAt: f.shared_at === null ? null : iso(f.shared_at) });
-const bytes = (f: File) => ({ objectPath: f.object_key, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256 });
+export const out = (f: File) => ({ id: f.id, workId: f.entity_id, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256, revision: f.shared_at === null ? 1 : 2, ready: f.ready === 1, createdAt: iso(f.created_at), publishedAt: f.shared_at === null ? null : iso(f.shared_at) });
+export const bytes = (f: File) => ({ objectPath: f.object_key, name: f.name, mimeType: f.mime, sizeBytes: f.size, sha256: f.sha256 });
 const isName = (v: unknown): v is string => isPlain(v, 160) && v.length > 0 && !/[\u0000-\u001f\u007f-\u009f/\\]/.test(v);
 /** Who asked for this job, while they can still be given something of it. */
 function recipient(ctx: Context, job: string): Request | undefined {
@@ -57,7 +58,7 @@ export const jobfiles = commands({
     // The same file again, after an upload that was cut, has the same place.
     if (before) return before.entity_id === job && before.name === name && before.source_name === sourceName && before.mime === mime && before.raw_sha256 === rawSha256 && before.sha256 === sha256 && before.size === sizeBytes ? { file: out(before), objectPath: before.object_key } : refuse("22023", "Upload identity reused with different bytes or metadata");
     if (store.one<{ n: number }>("select count(*) n from files where entity = 'job' and entity_id = ?", job)!.n >= MOST) refuse("54000", "File limit reached");
-    if (store.one<{ n: number }>("select coalesce(sum(size), 0) n from files")!.n + sizeBytes > QUOTA) refuse("54000", "Storage quota exceeded");
+    if (store.one<{ n: number }>("select coalesce(sum(size), 0) n from files where entity = 'job'")!.n + sizeBytes > QUOTA) refuse("54000", "Storage quota exceeded");
     store.insert("files", { id, entity: "job", entity_id: job, name, mime, size: sizeBytes, sha256, object_key: `${ctx.owner}/${id}.${ext}`, created_at: ctx.now });
     store.insert("job_files", { file_id: id, source_name: sourceName, raw_sha256: rawSha256 });
     const f = fileOf(ctx, id)!; return { file: out(f), objectPath: f.object_key };
@@ -78,7 +79,7 @@ export const jobfiles = commands({
     if (linked.client !== args.recipientId) refuse("40001", "Recipient changed");
     const r = recipient(ctx, job.id) ?? refuse("42501", "Customer unavailable");
     ctx.store.run("update job_files set client = ?, client_name = ?, service = ?, shared_at = ? where file_id = ?", r.client, r.client_name, job.service, ctx.now, f.id);
-    const file = out(fileOf(ctx, f.id)!); event(ctx, "share", "job_file", f.id, null, file, ctx.id); return { file };
+    announce(ctx, "given", f.id, { client: r.client, made: ctx.now }); const file = out(fileOf(ctx, f.id)!); event(ctx, "share", "job_file", f.id, null, file, ctx.id); return { file };
   } },
 
   // For whoever asked for the job: only what was given to them, and only while the request is theirs.

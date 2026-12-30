@@ -42,18 +42,41 @@ Referencias:
 
 `/api/pro/*`, que eran unas 280 rutas, pasó al Worker aux. El Worker Pro solo sirve las páginas del espacio Pro y sus archivos bajo `/_pro`.
 
-## Peso (2026-12-24)
+## Peso (2026-12-28)
 
-Medición local, con las banderas del «Production split dry run» y valores inventados (`wrangler deploy --dry-run`, gzip):
+Medición local, con las banderas del «Production split dry run» y valores inventados (`wrangler deploy --dry-run`, gzip). Con las banderas de test sale igual, con 1 o 2 KiB de diferencia:
 
-| Worker | Antes | Después | Presupuesto |
-| --- | --- | --- | --- |
-| Principal | 7 205 KiB | 6 086 KiB | 7 200 KiB |
-| Pro | 6 716 KiB | 6 175 KiB | 6 900 KiB |
-| Aux | 4 079 KiB | 3 443 KiB | 4 800 KiB |
+| Worker | 24-dic, antes | 24-dic, después | 28-dic, antes | 28-dic, después | Presupuesto |
+| --- | --- | --- | --- | --- | --- |
+| Principal | 7 205 KiB | 6 086 KiB | 7 161 KiB | 6 744 KiB | 7 200 KiB |
+| Pro | 6 716 KiB | 6 175 KiB | 6 621 KiB | 6 491 KiB | 6 900 KiB |
+| Aux | 4 079 KiB | 3 443 KiB | 4 809 KiB | 4 246 KiB | 4 800 KiB |
+
+Del 28 de diciembre:
+
+- **Rutas agrupadas**: ver abajo. Es lo que más ahorra.
+- **`sharp` fuera de las construcciones separadas** (`next.config.ts`): no carga en Cloudflare. En `next dev` sigue igual.
+- **`canvg`, `html2canvas` y `dompurify` fuera del aux**: jspdf solo los pide para dibujar HTML o SVG, y los PDF del servidor no lo hacen.
+- **El PDF de las cotizaciones** (`src/lib/quote-pdf.ts`) se hace en el navegador, pero llevaba otra copia de los textos en los dos idiomas a las páginas del servidor.
+
+Del 24 de diciembre:
 
 - **`"minify": true` en los tres `wrangler*.jsonc`** (unos 830 KiB menos en el principal). OpenNext ya entregaba el código sin espacios, pero al subirlo wrangler lo volvía a escribir con espacios y saltos de línea. Los nombres de funciones y clases se conservan (`keep_names`, valor de fábrica). En los registros de error, la línea y la columna son las del archivo minificado. Si algo fallara solo en Cloudflare, se quita esa línea y se vuelve a publicar.
 - **`/api/cv/documento/<id>` al aux** (unos 290 KiB menos en el principal). Era la única ruta del principal que cargaba la versión Node de jspdf; el aux ya la tenía por los otros dos PDF.
+
+### Rutas agrupadas (2026-12-28)
+
+Next escribe unos 7 KiB propios por cada `route.ts`, y Turbopack repite los módulos compartidos en los archivos de muchas rutas. Con 289 rutas en `/api/pro` eso llegaba a unos 300 KiB gzip del aux, y con 126 en `/api` a unos 350 del principal. `scripts/cloudflare/group-api-routes.mjs` corre dentro de `npm run cloudflare:build`, solo en la construcción de un Worker separado (nunca en `next dev`, en el código del repositorio ni en una construcción sin separar):
+
+- cambia el nombre de esos archivos a `ruta.ts`, en la misma carpeta y con el mismo código, y escribe una sola ruta `[...ruta]` por carpeta (`/api/pro` en el aux, `/api` en el principal) que carga la que se pidió, con `import()`: solo se ejecuta esa;
+- direcciones, métodos, 405, `HEAD` y `OPTIONS` contestan igual (`tests/ci/group-api-routes.test.mjs`). Una dirección que no existe devuelve 404 sin cuerpo en vez de la página 404 de Next;
+- la dirección se compara tal como llegó, sin decodificar: es el mismo texto que revisa el middleware;
+- no toca las rutas con `[parámetro]`, con ajustes propios (`dynamic`, `maxDuration`); las que otro módulo importa entran, y se corrige esa importación. Una ruta nueva no necesita nada: entra sola;
+- en el aux, las rutas que solo están para que el asistente llame su código (`AUX_SHARED`) quedan como módulos: el principal nunca se las reenvía.
+
+Las carpetas que se agrupan están en `GROUPS`. En los registros, la ruta de un error es `/api/pro/[...ruta]` o `/api/[...ruta]`; el archivo de origen sigue en la traza.
+
+**El asistente (2026-12-29).** `/api/asistente` y lo que cuelga de ella (`frase`, `voz`, `lectura`) son otra ruta única del aux (`TOGETHER`), que carga con `require()` dentro del manejador y no con `import()`: Turbopack escribe cada `import()`, o cada ruta, con su propia copia de lo que usa, y `/api/asistente/frase` sola llevaba una segunda copia de los reconocedores del asistente. El aux bajó de 4 805 a 4 535 KiB. Solo se ejecuta la ruta que se pidió. Una ruta nueva de esa carpeta con `[parámetro]` o ajustes propios detiene la construcción con un aviso.
 
 ### Ver qué ocupa el espacio
 
@@ -66,10 +89,9 @@ node scripts/ci/worker-size-report.mjs [carpeta de la construcción] [filas]
 Lista las bibliotecas, las carpetas y los archivos más grandes, y los que se repiten en muchas rutas. El gzip por archivo es aproximado; el que cuenta es la línea «Total Upload» de `wrangler deploy --dry-run`.
 
 Lo que queda en el principal, por si hace falta más espacio:
-- Cada ruta (`route.ts` o página) suma unos 7 KiB (3 gzip) propios de Next, aunque no haga nada: son 205. Pasar las 45 de `/api/admin` al aux ahorraría al menos 125 KiB gzip.
+- Cada página, y cada ruta que no se agrupa, suma unos 7 KiB (3 gzip) propios de Next, aunque no haga nada.
 - `cloudinary` con `lodash`: unos 58 KiB gzip. Los usan `/api/upload`, borrar la cuenta y dos rutas de administración; salen solo si se mueven todas juntas.
-- `sharp` y lo que trae: unos 50 KiB gzip en el principal y en el aux. Nunca corre en Cloudflare, pero Next lo incluye en la construcción.
-- `zod`, el cliente de Supabase y los textos de `messages/` están entre 3 y 6 veces, porque Next arma por separado páginas, rutas y middleware.
+- `zod`, el cliente de Supabase y los textos de `messages/` están entre 2 y 4 veces, porque Next arma por separado páginas, rutas y middleware.
 
 ## Qué sirve cada Worker
 

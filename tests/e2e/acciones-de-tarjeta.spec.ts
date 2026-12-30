@@ -26,6 +26,12 @@ async function medir(page: import("playwright/test").Page, tab: string) {
   await fila.or(abrir).first().waitFor({ state: "visible", timeout: 30_000 });
   if (!(await fila.count()) && (await abrir.count())) await abrir.click();
   await expect(fila).toBeVisible();
+  // The card opens little by little: it is measured once it stands still.
+  let antes = "";
+  await expect.poll(async () => {
+    const ahora = JSON.stringify(await fila.evaluate((f) => { let e: HTMLElement | null = f as HTMLElement; const alturas: number[] = []; for (let i = 0; e && i < 6; i++, e = e.parentElement) alturas.push(e.getBoundingClientRect().height); return alturas; }));
+    const quieta = ahora === antes; antes = ahora; return quieta;
+  }, { intervals: [250] }).toBe(true);
   return fila.evaluate((f: HTMLElement) => {
     // Sin clases de Tailwind: solo la regla del documento.
     f.className = "ccr-acciones-tarjeta" + (f.classList.contains("grid") ? " grid" : "");

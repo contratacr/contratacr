@@ -222,7 +222,7 @@ test.describe("@seeded search results", () => {
     await page.getByRole("option").filter({ hasText: /^Alajuela/ }).filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/profesionales/);
     await expect(
-      page.locator("article").first().or(page.getByText(/No encontramos resultados/i).first()),
+      page.locator("article").first().or(page.getByText(/No encontramos resultados/i).first()).first(),
     ).toBeVisible();
   });
 

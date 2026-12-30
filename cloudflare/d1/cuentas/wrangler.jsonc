@@ -1,0 +1,16 @@
+// Only to create the tables of the accounts (docs/infra/cuentas-d1.md), never to deploy a Worker:
+//   npx wrangler d1 migrations apply contratacr-cuentas-test --remote -c cloudflare/d1/cuentas/wrangler.jsonc
+// scripts/cloudflare/accounts-d1-binding.mjs reads the id from here: with the placeholder below nothing is bound. There is none for production.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "cuentas-d1-migrations",
+  "compatibility_date": "2026-07-29",
+  "d1_databases": [
+    {
+      "binding": "CUENTAS_D1_TEST",
+      "database_name": "contratacr-cuentas-test",
+      "database_id": "00000000-0000-4000-8000-000000000002",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

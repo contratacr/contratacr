@@ -20,7 +20,7 @@ export function contractFieldLabels(en:boolean):Record<ContractFieldKey,string>{
  return en?{'cliente.nombre':'Customer name','cliente.identificacion':'Customer ID number','proyecto.nombre':'Project name','proyecto.direccion':'Project address',
   'empresa.nombre':'Company name','empresa.identificacion':'Company ID number','cotizacion.codigo':'Quote reference','cotizacion.total':'Quote total',
   'contrato.codigo':'Contract number','fecha.hoy':'Date shared','anticipo.porcentaje':'Deposit percentage','anticipo.monto':'Deposit amount',
-  'cliente.telefono':'Customer phone','cliente.correo':'Customer email','trabajo.direccion':'Job address','monto.total':'Total amount'}
+  'cliente.telefono':'Customer phone','cliente.correo':'Customer email','trabajo.direccion':'Project address','monto.total':'Total amount'}
  :{'cliente.nombre':'Nombre del cliente','cliente.identificacion':'Identificación del cliente','proyecto.nombre':'Nombre del proyecto','proyecto.direccion':'Dirección del proyecto',
   'empresa.nombre':'Nombre de la empresa','empresa.identificacion':'Identificación de la empresa','cotizacion.codigo':'Referencia de la cotización','cotizacion.total':'Total de la cotización',
   'contrato.codigo':'Número de contrato','fecha.hoy':'Fecha en que se comparte','anticipo.porcentaje':'Porcentaje de anticipo','anticipo.monto':'Monto del anticipo',

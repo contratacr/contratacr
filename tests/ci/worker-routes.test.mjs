@@ -82,3 +82,22 @@ test("the server PDFs, which carry jspdf, are only in the aux Worker", () => {
     assert.ok(!builds.main.files.has(file), `${file} would put jspdf (about 150 KiB gzip) in the main Worker`);
   }
 });
+
+test("a build file of the Pro Worker that is missing is never kept by the browser; one that exists is", () => {
+  const source = /^function missingIsNotKept[\s\S]+?^}$/m.exec(worker);
+  assert.ok(source, "missingIsNotKept not found in cloudflare-worker.js");
+  const missingIsNotKept = new Function(`${source[0]}; return missingIsNotKept;`)();
+  const year = "public, max-age=31536000, immutable";
+  const cache = (path, status) => missingIsNotKept(path, new Response(status === 304 ? null : "x", { status, headers: { "Cache-Control": year } })).headers.get("Cache-Control");
+  assert.equal(cache("/_pro/_next/static/chunks/a.js", 404), "no-store");
+  assert.equal(cache("/_pro/_next/static/chunks/a.js", 500), "no-store");
+  assert.equal(cache("/_pro/_next/static/chunks/a.js", 200), year);
+  assert.equal(cache("/_pro/_next/static/chunks/a.js", 304), year);
+  assert.equal(cache("/dashboard/pro", 404), year);
+  assert.ok(worker.includes("return missingIsNotKept(pathname, await env.PRO_WORKER.fetch(request))"));
+});
+
+test("the sample Pro account is only signed out by leaving the demo while the demo is on", () => {
+  const exit = readFileSync("src/components/pro/pro-demo-auto-exit.tsx", "utf8");
+  assert.ok(exit.includes("if (!PRO_UI_ENABLED || !PRO_DEMO_UI_ENABLED || leaving.current || !outside) return;"));
+});

@@ -4,7 +4,7 @@ import {recoverUnsentQuoteCollision} from '@/lib/pro/direct-quote-collision';
 import {directProjectQuoteSchema,type DirectProjectQuoteInput} from '@/lib/pro/direct-project-quotes';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {manualLeadQuoteContextSchema} from '@/lib/pro/manual-lead-quotes';
 import {emptyBusiness,businessSchema,type Business} from '@/lib/pro/business';
 import {QuoteEditorModal,type BorradorDeCotizacion} from '@/components/quotes/quote-editor-modal';
@@ -16,7 +16,7 @@ import {ProModal as Modal} from '@/components/pro/modal';
 type Props=Omit<Parameters<typeof QuoteEditorModal>[0],'proData'|'proRemote'|'restoredQuote'|'onProDraftChange'|'onProCreate'|'proCreationPending'>&{sourceRequestId?:string;sourceProjectId?:string;sourceManualLeadId?:string;sourceManualLeadRevision?:number};
 type Ready={data:Business;draft:ProQuoteDraft|null;quote:Quote|null;seed:BorradorDeCotizacion|null};
 export function QuoteEditorLoader(props:Props){
- const {user,loading}=useAuth(),t=useTranslations('ProEditorUX');
+ const {user,loading}=useCuentaDelNegocio(),t=useTranslations('ProEditorUX');
  if(loading||!user)return <Modal open onClose={props.onClose} title={t('title')} closeLabel={t('close')}><p role={loading?'status':'alert'}>{loading?t('loading'):t('sessionRequired')}</p></Modal>;
  return <QuoteEditorSession key={[user.id,props.sourceRequestId,props.sourceProjectId,props.sourceManualLeadId,props.sourceManualLeadRevision,props.initialProClientId].join(':')} {...props} accountId={user.id}/>;
 }

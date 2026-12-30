@@ -233,7 +233,7 @@ test.describe('production screens: «← title» bar at 390 px',()=>{
    await arrowTo(page,/^\/dashboard\/profesional/);
   }finally{await cleanupDisposableAccount(user);}
  });
- test('closed job: «← Empleo» bar, no «Volver» link in the page',async({page})=>{
+ test('closed project: «← Empleo» bar, no «Volver» link in the page',async({page})=>{
   const closed=(await dirDb().from('job_posts').select('id').eq('status','closed').limit(1).maybeSingle()).data?.id as string|undefined;
   test.skip(!closed,'sin empleo cerrado');
   await gotoOK(page,`/empleos/${closed}`);await dismissCookies(page);

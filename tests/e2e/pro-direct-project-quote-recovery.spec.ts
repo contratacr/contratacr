@@ -22,7 +22,7 @@ const labels={
 for(const language of ['es','en'] as const)test(`Direct Pro quote entry opens the private estimate editor for the same customer [${language}]`,async({page,baseURL},info)=>{
  // WebKit dev HMR full reloads interrupted goto in the 11-nov run (category C).
  await stabilizeLocalProRuntime(page.context(),baseURL!);
- test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(180000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'atomic-quote-owner'}),db=regressionAdminClient(),text=labels[language],prefix=language==='en'?'/en':'/es';
  const linkedContact='private-direct-customer',retired:string[]=[],runtimeErrors:string[]=[];let bodyError:unknown;
  async function login(context:BrowserContext){const client=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:baseURL!,sameSite:'Lax' as const})))}});expect((await client.auth.signInWithPassword({email:owner.email,password:owner.password})).error).toBeNull();}

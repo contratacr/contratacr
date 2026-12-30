@@ -7,7 +7,7 @@ import type {JobPost} from '@/lib/jobs';
 
 // Reutiliza el tablero de /empleos (marketplacePage) con sus filtros de la dirección: q, location, categoria,
 // workplace (modalidad), employment (tipo) y experience (experiencia). propose() no guarda nada.
-const GENERICO=/^(empleo|empleos|trabajo|trabajos|todos?|todas?|cualquiera|vacantes?)$/i;
+const GENERICO=/^(empleo|empleos|trabajo|trabajos|todos?|todas?|cualquiera|vacantes?|veo|ver|vea|miro)$/i;
 /** The usual positions in both languages. The postings are in Spanish: «cook» is looked for as «cocinero», and in English it is called «cook». */
 const PUESTOS:[RegExp,string,string][]=[
  [/^(?:ayudante|asistente) de cocina$|^kitchen (?:helper|assistant|hand)$/,'ayudante de cocina','kitchen helper'],[/^cociner[oa]$|^cook$|^line cook$/,'cocinero','cook'],[/^(?:saloner|meser|camarer)[oa]$|^wait(?:er|ress)$|^server$/,'salonero','waiter'],

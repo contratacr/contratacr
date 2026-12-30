@@ -3,6 +3,7 @@ import {useEffect,useId,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAuth} from '@/hooks/use-auth';
+import {abrirVentanaDelAsistente} from '@/lib/asistente/eventos';
 import {ComingSoonGate} from '@/components/pro/coming-soon-gate';
 import type {AppliedResult,ProposedAction} from '@/lib/pro/assistant/core';
 
@@ -23,7 +24,7 @@ const EXAMPLES={
 
 export function ProAssistant({presets}:{presets?:string[]}={}){
  const en=useLocale()==='en';
- return <ComingSoonGate feature="pro-assistant" title={{es:'Asistente',en:'Assistant'}} text={{es:'Muy pronto podrá escribir o dictar sus avances y el asistente le propondrá los cambios en su panel. Mientras tanto, anote en cada proyecto como siempre.',en:'Soon you will be able to write or dictate your updates and the assistant will propose the changes in your panel. Meanwhile, add notes to each project as usual.'}}>
+ return <ComingSoonGate feature="pro-assistant" fallback={<Button type="button" onClick={()=>abrirVentanaDelAsistente(null)}>{en?'Ask the assistant':'Pregúntele al asistente'}</Button>}>
   <AssistantTool en={en} presets={presets}/>
  </ComingSoonGate>;
 }

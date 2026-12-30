@@ -35,3 +35,17 @@ test("@contract a tap on ☰ before the page answers opens the menu once, and on
   await page.locator("#other").click();
   expect(await hydrate()).toBe(0);
 });
+
+test("the back arrow of a panel section, tapped before the page answers, goes back once", async ({ page }) => {
+  const bundle = (await build({ entryPoints: ["src/lib/early-menu-tap.ts"], bundle: true, write: false, format: "iife", globalName: "Early" })).outputFiles[0].text;
+  for (const [moved, expected] of [[false, 1], [true, 0]] as const) {
+    await page.goto("about:blank");
+    await page.setContent('<button data-ccr-section-back>Volver</button><button id="other">Otro</button>');
+    await page.addScriptTag({ content: `${bundle};window.backs=0;(0,eval)(Early.EARLY_BACK_TAP_SCRIPT);window.hydrate=()=>Early.replayEarlyBackTap(()=>{window.backs++})` });
+    await page.locator("[data-ccr-section-back]").click();
+    if (moved) await page.evaluate(() => { location.hash = "answered"; });
+    await page.evaluate(() => { const w = window as unknown as { hydrate(): void }; w.hydrate(); w.hydrate(); });
+    await page.waitForTimeout(50);
+    expect(await page.evaluate(() => (window as unknown as { backs: number }).backs)).toBe(expected);
+  }
+});

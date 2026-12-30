@@ -17,7 +17,7 @@ const ANIMAL=/\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|conej\w*|caba
 /** The animal is what hurt somebody, not the patient. */
 const LO_HIZO_UN_ANIMAL=/\b(?:mordio|mordido|rasguno|bit|bitten|scratched)\b/;
 const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|herman\w*|son|daughter|baby|mom|dad|wife|husband|kid|child)\b|\b(?:yo|i|im)\b/;
-const RELATO=/\b(?:curriculum|cv|resume|cotizacion|quote|trabajo de|contratar|hire|hiring|masaje|ortodoncia)\b/;
+const RELATO=/\b(?:curriculum|cv|resume|cotizacion|quote|trabajo de|contratar|hire|hiring|masaje|ortodoncia|maquillaje|disfraz|sangre falsa|makeup|fake blood)\b/;
 const deSalud=(text:string,l:'es'|'en'):boolean|null=>{const o=objetivoDe(text,l);if(!o)return null;const c=getAllCategories().find(x=>x.id===o.servicio);
  return /^(?:salud|farmacias)$/.test(o.pagina?.section??'')||c?.groupId==='salud';};
 /** «Se me quebró del brazo», «broke at the neck»: a part of a guitar or a chair, not of somebody. */
@@ -55,7 +55,7 @@ export function sinSolicitud(replies:readonly AsistenteReply[],o:{/** What they 
   // A guess that is not of health («¿Busca cortinas?», for a swollen ankle) goes the same way.
   const duda=r.kind==='question'?/^(?:¿Busca|Are you looking for) (.+?)(?: (?:en|in) [^?]+)?\? (?:Si es otra cosa|If it is something else)/.exec(r.text)?.[1]:null;
   if(duda&&paginas.length&&deSalud(duda,o.locale)===false)return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
-  if(r.kind==='question'&&paginas.length&&/^(?:¿Qué busca\b|What are you looking for\b|No encontré una categoría\b|I did not find a category\b)/.test(r.text))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
+  if(r.kind==='question'&&paginas.length&&/^(?:¿Qué busca\b|What are you looking for\b|No encontré (?:un servicio|una categoría)\b|I did not find a service\b)/.test(r.text))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
   if(r.kind==='question'){const chips=r.chips?.filter(c=>!PUBLICAR.test(typeof c==='string'?c:c.label));return {...r,text:sinFrase(r.text)||r.text,...(r.chips?{chips}:{})} as AsistenteReply;}
   if(r.kind!=='answer')return r;
   const rutas=[r.href??'',...(r.items??[]).map(x=>x.href)].join(' ');if(paginas.length&&o.textos&&DE_OTRO_CUERPO.some(([ruta,dicho])=>ruta.test(rutas)&&!o.textos!.some(x=>dicho.test(fold(x)))))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};

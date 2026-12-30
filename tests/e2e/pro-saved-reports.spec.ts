@@ -30,7 +30,7 @@ for(const language of ['es','en'] as const)test(`Saved reports [${language}]`,as
   expect((await post({action:'delete',id:crypto.randomUUID()})).status()).toBe(404);
   const anonymous=await page.context().browser()!.newContext({baseURL:origin});expect((await anonymous.request.get(origin+'/api/pro/saved-reports')).status()).toBe(401);await anonymous.close();
 
-  await gotoOK(page,`/${language}/dashboard/pro?tab=statistics`);
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_reports`);
   const reports=page.locator('[data-pro-reports]');await expect(reports).toBeVisible({timeout:90000});
   await reports.locator('[data-pro-report-saved] > button').click();const bar=reports.locator('[data-saved-reports]');await expect(bar.locator('[data-saved-report]')).toHaveCount(2,{timeout:60000});
   await bar.locator(`[data-saved-report="${rid}"] [data-saved-report-open]`).click();

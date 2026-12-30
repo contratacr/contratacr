@@ -11,7 +11,7 @@ const files=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.i
 /** Screens and code of e-invoicing itself: they open only by address and only for the internal test accounts. */
 const OWN=/einvoice|hacienda|integrations\/|company-integrations|transactional-email/;
 /** Files that name it only behind the switch, and what they may say. */
-const BEHIND_SWITCH=/(pro-menu|help-content|work-activity|company-hub|invoice-draft|invoice-detail-editor)\.tsx?$/;
+const BEHIND_SWITCH=/(pro-menu|work-activity|company-hub|invoice-draft|invoice-detail-editor)\.tsx?$/;
 /** «factura» stays where it is somebody else's document: the one a supplier hands over. And in «No es una factura». */
 const SUPPLIER=/(payables|payables-cashflow|expense|supplier|purchase|work-costs|vendor)/;
 

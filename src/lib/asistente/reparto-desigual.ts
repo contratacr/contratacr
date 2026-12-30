@@ -44,7 +44,7 @@ const ENTRE_ELLOS:Record<L,string>={es:'Es entre todos ellos',en:'It is between 
 /** «Juan pays double»: of what each of the others pays, or of an equal part. */const SI_DOBLE:Record<L,string>={es:'Sí, comparado con cada uno de los otros',en:'Yes, compared with each of the others'},PAGA=/\b(?:pone[n]?|pongo|paga[n]?|pago|pays?)\b/;
 type Monto={v:number;i:number;total:boolean;extra:boolean};
 /** The message with each number as «#60», and the ones that are money. */
-function leer(x:string,i:number):{t:string;ms:Monto[];raro:boolean}{
+export function leer(x:string,i:number):{t:string;ms:Monto[];raro:boolean}{
  let r='',p=0;const ns=numerosDichos(x);for(const n of ns){r+=`${x.slice(p,n.index)} #${n.valores[0]} `;p=n.end;}
  const t=llano(r+x.slice(p)).replace(/[₡$]/g,' ').replace(/(#\d+(?:\.\d+)?) (?:colon(?:es)?|dolar(?:es)?|dollars?|bucks|usd|crc)\b/g,'$1').replace(/ +/g,' ').replace(/ ([,.;:!?%])/g,'$1').trim(),ms:Monto[]=[];let raro=false;
  for(const m of t.matchAll(/#(\d+(?:\.\d+)?)(%| ?por ?ciento| percent)?/g)){

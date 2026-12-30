@@ -12,7 +12,7 @@ import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 // ContrataCR account. Journey: order with address and terms, issue, secure link (hash only, expiry, one session cookie), vendor page (confirm, propose a date,
 // idempotent retry), stale answer after an edit of the terms, revoke, duplicate, combine drafts, receive, reverse the receipt, return, sync with the selection
 // tracking, CSV export (BOM) and ES/EN texts on every screen. Nothing is e-mailed: the owner copies the link.
-const origin='http://127.0.0.1:3185',orders='/api/pro/purchase-orders',tools='/api/pro/purchase-order-tools',links='/api/pro/purchase-order-vendor-links',portal='/api/pro/po-portal';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',orders='/api/pro/purchase-orders',tools='/api/pro/purchase-order-tools',links='/api/pro/purchase-order-vendor-links',portal='/api/pro/po-portal';
 const sha=(value:string)=>createHash('sha256').update(value,'utf8').digest('hex');
 const cookieName=(linkId:string)=>'ccr_po_portal_'+linkId.replace(/-/g,'');
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();}
@@ -63,8 +63,8 @@ for(const language of ['es','en'] as const)test(`Purchase order journey: terms, 
   const view=page.locator('[data-purchase-orders]');await view.locator(`[data-purchase-order="${first.code}"]`).getByRole('button',{name:en?'Open':'Abrir',exact:true}).click({timeout:60000});
   const detailView=view.locator(`[data-purchase-order-detail="${first.code}"]`);await expect(detailView).toBeVisible({timeout:60000});
   await expect(detailView.locator('[data-po-terms-address]')).toContainText('Bodega San José');await expect(detailView.locator('[data-po-terms-payment]')).toContainText('50 %');
-  const panel=detailView.locator('[data-po-vendor-link]');await expect(panel.getByRole('heading',{name:en?'Vendor confirmation (secure link)':'Confirmación del proveedor (enlace seguro)'})).toBeVisible();
-  await expect(panel).toContainText(en?'The vendor does not need an account':'El proveedor no necesita cuenta');await expect(panel.locator('[data-po-vendor-link-status]')).toHaveAttribute('data-po-vendor-link-status','none');
+  const panel=detailView.locator('[data-po-vendor-link]');await expect(panel.getByRole('heading',{name:en?'Supplier confirmation (secure link)':'Confirmación del proveedor (enlace seguro)'})).toBeVisible();
+  await expect(panel).toContainText(en?'The supplier does not need an account':'El proveedor no necesita cuenta');await expect(panel.locator('[data-po-vendor-link-status]')).toHaveAttribute('data-po-vendor-link-status','none');
   await elegir(panel.locator('[data-po-vendor-days]'),'7');
   const created=page.waitForResponse(response=>new URL(response.url()).pathname===links&&response.request().method()==='POST');
   await panel.locator('[data-po-vendor-create]').click();const createdBody=await (await created).json();

@@ -5,10 +5,10 @@ import {json,post,estimateInput,login} from './pro-private-estimate-publications
 import {publishState} from './private-estimate-commercial-list-fixture';
 import {regressionAdminClient} from './seed';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,cancelarCotizacion} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,cancelarCotizacion,proIrAParte} from './helpers';
 import type {ProjectEstimatesPage} from '../../src/lib/pro/project-planning';
 
-const origin='http://127.0.0.1:3185',api='/api/pro/project-planning';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/project-planning';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function draft(context:BrowserContext,f:WorkFixture,query:Record<string,string>,title:string){
  const ctx=await json(context,{view:'context',...query}),input=estimateInput(ctx,{title,validUntil:'2030-12-31',currency:'CRC'}),response=await post(context,f.owner,input);
@@ -86,7 +86,7 @@ async function ready(page:Page,target:ReturnType<Page['locator']>,en:boolean){
 }
 /* Closing round: since Round 9 the job is its own page (/dashboard/pro/trabajo/<id>[/<section>]) with its own Back
  * (data-native-back="page"); the section lives in the path, the legacy query form (vistaTrabajo) is still accepted. */
-async function back(page:Page){await page.locator('[data-native-back="page"],[data-native-back="modal"]').last().click();}
+async function back(page:Page){await page.locator('[data-panel-desktop-back],[data-native-back="dashboard-section"],[data-native-back="page"],[data-native-back="modal"]').filter({visible:true}).last().click();}
 function jobView(page:Page){const url=new URL(page.url());return url.searchParams.get('vistaTrabajo')??(url.pathname.split('/trabajo/')[1]?.split('/')[1]||null);}
 function onJobPage(page:Page){const url=new URL(page.url());return url.searchParams.get('tab')==='pro_agenda'||url.pathname.includes('/dashboard/pro/trabajo/');}
 for(const language of ['es','en'] as const)test(`Project planning UI: create project with conflict and lost answer, planning quotes, new quote for the project and return to Projects [${language}]`,async({page,browser,baseURL},info)=>{
@@ -101,10 +101,10 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   await expect(entry(f.workId)).toBeVisible({timeout:60000});
   await entry(f.workId).getByRole('button',{name:en?'Open project':'Abrir proyecto',exact:true}).click();
   await expect.poll(()=>(new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe(f.workId);expect(new URL(page.url()).searchParams.get('volverProyectos')).toContain('tab=pro_projects');
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
-  await expect(nav.locator('[data-job-workspace-group]')).toHaveCount(4);
+  const nav=page.locator('[data-job-workspace-nav]');await expect(nav).toBeVisible({timeout:60000});
+  await expect(nav.locator('[data-job-workspace-group]')).toHaveCount(5);
   await expect(nav.locator('[data-job-workspace-group]').nth(1)).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
-  await nav.getByRole('button',{name:en?'Quotes':'Cotizaciones',exact:true}).click();
+  await proIrAParte(page,en?'Quotes':'Cotizaciones');
   const planning=page.locator('[data-project-estimates]');await expect(planning).toBeVisible();
   const projectList=planning.locator('[data-project-estimates-scope="project"]'),clientList=planning.locator('[data-project-estimates-scope="client"]');
   await expect(projectList.locator('[data-project-estimate]')).toHaveCount(3);await expect(clientList.locator('[data-project-estimate]')).toHaveCount(2);
@@ -147,7 +147,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
    if(patches===2){const real=await route.fetch();expect(real.status()).toBe(200);await route.fulfill({status:503,json:{error:'LOCAL_ACK_LOST'}});return;}
    await route.continue();});
   await dialog.locator('[data-project-create-submit]').click();
-  await expect(dialog.locator('[data-project-create-error]')).toContainText(en?'Your Pro data changed while saving':'Sus datos de Pro cambiaron mientras guardaba');
+  await expect(dialog.locator('[data-project-create-error]')).toContainText(en?'Your data changed while saving':'Sus datos cambiaron mientras guardaba');
   await dialog.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
   await expect(dialog.locator('[data-project-create-error]')).toContainText(en?'Could not confirm whether the project was created':'No se pudo confirmar si el proyecto se creó');
   await dialog.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
@@ -160,10 +160,10 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
 
   // 3. Planning of the new project: error + retry, empty state, then a new estimate prefilled with customer and project.
   let failed=false;await page.route('**/api/pro/project-planning**',async route=>{if(!failed&&new URL(route.request().url()).searchParams.get('scope')==='project'){failed=true;await route.fulfill({status:503,json:{error:'LOCAL_PLANNING_OFFLINE'}});return;}await route.continue();});
-  await nav.getByRole('button',{name:en?'Quotes':'Cotizaciones',exact:true}).click();
+  await proIrAParte(page,en?'Quotes':'Cotizaciones');
   await expect(projectList.getByRole('alert')).toContainText(en?'Could not load the quotes.':'No se pudieron cargar las cotizaciones.');
   await projectList.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
-  await expect(projectList.locator('[data-project-estimates-empty]')).toHaveText(en?'This project has no quotes yet. Create one to price the work.':'Este proyecto aún no tiene cotizaciones. Cree una para presupuestar el proyecto.');
+  await expect(projectList.locator('[data-project-estimates-empty]')).toHaveText(en?/This project has no quotes yet\.\s*Create one to price the work\./:/Este proyecto aún no tiene cotizaciones\.\s*Cree una para presupuestar el proyecto\./);
   await expect(clientList.locator('[data-project-estimate]')).toHaveCount(2);
   await page.unroute('**/api/pro/project-planning**');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`planning-empty-${language}.png`),fullPage:true});
@@ -175,7 +175,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   await esperarElegido(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}),f.clientId);await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true})).toBeDisabled();
   const line=form.locator('[data-private-estimate-line]').first();await line.getByLabel(en?'Description':'Descripción',{exact:true}).fill(en?'Deck boards':'Tablas de terraza');await line.getByLabel(en?'Unit price':'Precio unitario',{exact:true}).fill('150000');
   await page.locator('[data-private-estimate-actions]').getByRole('button',{name:en?'Save draft':'Guardar borrador',exact:true}).click();
-  await expect(editor).toHaveCount(0,{timeout:45000});
+  await expect(editor.filter({visible:true})).toHaveCount(0,{timeout:45000});
   await expect.poll(()=>jobView(page),{timeout:45000}).toBe('estimates');expect((new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe(created);
   const fresh=projectList.locator(`[data-project-estimate="${estimateId}"]`);await expect(fresh).toBeVisible({timeout:45000});await expect(fresh).toContainText(en?'Draft':'Borrador');
   await expect(fresh.locator('[data-project-estimate-total]')).toHaveText((en?'₡169,500':'₡169.500'));

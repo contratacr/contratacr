@@ -8,7 +8,7 @@ import {collectPageErrors,expectNoHorizontalOverflow} from './helpers';
 for(const language of ['es','en'] as const)test(`Project deep links expand cached requests and preserve manual collapse [${language}]`,async({page,baseURL},info)=>{
  // WebKit dev HMR full reloads interrupted goto in the 11-nov run (category C).
  await stabilizeLocalProRuntime(page.context(),baseURL!);
- test.setTimeout(120000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(120000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const actor=await createDisposableAccount({prefix:'project-deeplink'}),db=regressionAdminClient(),prefix=language==='en'?'/en':'',ids:string[]=[],writes:string[]=[];let bodyError:unknown;
  const projectReads=new Set<Request>();page.on('request',request=>{if(request.method()==='GET'&&new URL(request.url()).pathname==='/api/projects')projectReads.add(request);});page.on('requestfinished',request=>projectReads.delete(request));page.on('requestfailed',request=>projectReads.delete(request));
  const pageErrors=collectPageErrors(page);page.on('request',request=>{const path=new URL(request.url()).pathname;if(['POST','PUT','PATCH','DELETE'].includes(request.method())&&(path==='/api/projects'||path==='/api/quotes'||path.startsWith('/api/pro/')))writes.push(request.method()+' '+path);});

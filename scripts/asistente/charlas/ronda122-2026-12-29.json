@@ -1,0 +1,14 @@
+[
+{"id":"c01","t":["cotizacion: pintar fachada $320 y materiales $85","pasemela a colones","a 505","y sumele el iva"]},
+{"id":"c02","t":["haga una factura: 12 horas de trabajo a $15 la hora","pasela a colones a 510"]},
+{"id":"c03","l":"en","t":["quote: 4 windows at $60 each plus $40 transport","show me that in colones","use 500"]},
+{"id":"c04","t":["me cobran $1,200 por el techo","cuanto es eso en colones al cambio de 498"]},
+{"id":"d01","t":["quiero hacer un curriculum","primero: fui mesero 2 años en una pizzeria","de estudios ponga sexto grado","de idiomas ponga ingles basico","listo, ármelo"]},
+{"id":"d02","l":"en","t":["help me with my resume","first of all: 5 years as a gardener","under languages put some Spanish","that's all, put it together"]},
+{"id":"d03","t":["ayudeme con la hoja de vida","lo primero, trabaje 4 años en una panaderia","en habilidades agregue manejo de caja","eso es todo, hagalo ya"]},
+{"id":"q01","t":["cotizacion: 3 puertas a 45000 cada una, instalacion 30000 y acarreo 12000","quite el acarreo","y mas iva"]},
+{"id":"q02","t":["cotizar: cambio de grifo 18000, destaqueo 25000 y repuestos 9500","sin los repuestos, el cliente los pone","cuanto queda"]},
+{"id":"q03","l":"en","t":["quote: fence $800, gate $250 and hauling $90","remove the hauling","add 13% tax"]},
+{"id":"s01","t":["hagame un curriculum, trabaje 6 años de dependiente en una ferreteria","tambien he hecho fletes","ya, escribalo"]},
+{"id":"s02","l":"en","t":["I need a resume","receptionist at a dental clinic from 2019 to 2023","I also tutored kids","write it"]}
+]

@@ -819,10 +819,10 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(agreg|anad|sum|add).{0,12}(un |otro |mas |another |a )?(servicio|servicios|service|services)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "Para agregar un servicio abra su panel, entre a \"Categorías y servicios\" y toque \"Agregar categoría\": elija la categoría, describa lo que hace y ponga su precio de referencia. Aparece en su perfil y en las búsquedas de esa categoría.",
-      en: "To add a service open your panel, go to \"Categories and services\" and tap \"Add category\": pick the category, describe what you do and set a reference price. It shows on your profile and in searches for that category.",
+      es: "Para agregar un servicio abra su panel, entre a \"Servicios\" y toque \"Agregar servicio\": elija el servicio, describa qué incluye y ponga su precio de referencia. Aparece en su perfil y en las búsquedas.",
+      en: "To add a service open your panel, go to \"Services\" and tap \"Add service\": pick the service, describe what it includes and set a reference price. It shows on your profile and in searches.",
     },
-    cta: { es: "Ir a Categorías y servicios", en: "Open Categories and services" },
+    cta: { es: "Ir a Servicios", en: "Open Services" },
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=services`,
   },
   // CALIDAD Y CONFIANZA: cómo elegir, si hay garantía y qué hacer si algo sale
@@ -878,8 +878,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     test: (n) => /^(ayuda|help|\?+|necesito algo|no se|que puedes hacer|que haces|what can you do|menu)[\s?!.]*$/.test(n),
     answer: {
-      es: "Puedo hacer tres cosas: buscar lo que necesita por categoría y zona (escriba, por ejemplo, \"ocupo un fontanero en Cartago\"), explicarle cómo escribirle a un profesional, publicar lo que necesita o dejar una reseña, y ayudarle con su cuenta (contraseña, cédula, notificaciones). ¿Por dónde empezamos?",
-      en: "I can do three things: find what you need by category and area (for example \"I need a plumber in Cartago\"), explain how to message a professional, post what you need or leave a review, and help with your account (password, ID, notifications). Where do we start?",
+      es: "Puedo hacer tres cosas: buscar lo que necesita por servicio y zona (escriba, por ejemplo, \"ocupo un fontanero en Cartago\"), explicarle cómo escribirle a un profesional, publicar lo que necesita o dejar una reseña, y ayudarle con su cuenta (contraseña, cédula, notificaciones). ¿Por dónde empezamos?",
+      en: "I can do three things: find what you need by service and area (for example \"I need a plumber in Cartago\"), explain how to message a professional, post what you need or leave a review, and help with your account (password, ID, notifications). Where do we start?",
     },
   },
   {
@@ -994,10 +994,10 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     answer: {
       es: DIR_ENABLED
         ? "Publicar una solicitud es contar qué necesita para recibir propuestas de varios profesionales de ese servicio. Toque \"Publicar solicitud\", elija el servicio y conteste unas preguntas con un toque (puede agregar fotos); le llegan propuestas con precio y disponibilidad, las compara y elige. Su teléfono queda privado hasta que elija."
-        : "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales de esa categoría. Toque \"Publicar solicitud\", elija el servicio, describa el trabajo y agregue la zona; los profesionales interesados le escriben por Mensajes y usted compara.",
+        : "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales que lo hacen. Toque \"Publicar solicitud\", elija el servicio, describa el trabajo y agregue la zona; los profesionales interesados le escriben por Mensajes y usted compara.",
       en: DIR_ENABLED
         ? "Posting a request means describing what you need to get proposals from several professionals of that service. Tap \"Post request\", pick the service and answer a few one-tap questions (you can add photos); you get proposals with price and availability, compare them and choose. Your phone stays private until you choose."
-        : "Posting a request means describing what you need so several professionals in that category write to you. Tap \"Post request\", pick the service, describe the job and add the area; interested professionals message you and you compare.",
+        : "Posting a request means describing what you need so several professionals who do it write to you. Tap \"Post request\", pick the service, describe the job and add the area; interested professionals message you and you compare.",
     },
     cta: { es: "Publicar solicitud", en: "Post request" },
     href: (locale) => `${prefijoDeIdioma(locale)}/publicar-solicitud`,
@@ -1160,8 +1160,8 @@ function localAnswer(message: string, locale: Locale): AssistantPayload {
       confidence: 1,
       documented: true,
       answer: locale === "en"
-        ? "ContrataCR helps you find services and places in Costa Rica by category, compare profiles, post what you need and coordinate directly on WhatsApp."
-        : "ContrataCR permite buscar servicios y lugares de Costa Rica por categoría, comparar perfiles, publicar lo que necesita y coordinar directamente por WhatsApp.",
+        ? "ContrataCR helps you find services and places in Costa Rica, compare profiles, post what you need and coordinate directly on WhatsApp."
+        : "ContrataCR permite buscar servicios y lugares de Costa Rica, comparar perfiles, publicar lo que necesita y coordinar directamente por WhatsApp.",
       ctaLabel: locale === "en" ? "See how it works" : "Ver cómo funciona",
     };
   }
@@ -1225,7 +1225,7 @@ function localAnswer(message: string, locale: Locale): AssistantPayload {
       confidence: 1,
       documented: true,
       answer: locale === "en"
-        ? "The service catalog shows the approved categories available in ContrataCR. From there you can open search with the service already selected."
+        ? "The service catalog shows the services available in ContrataCR. From there you can open search with the service already selected."
         : "El catálogo muestra todos los servicios de ContrataCR. Desde ahí abre la búsqueda con el servicio ya seleccionado.",
       ctaLabel: locale === "en" ? "Browse services" : "Ver servicios",
     };
@@ -1734,7 +1734,7 @@ function normalizePayload(
       ...payload,
       action: "suggest_service",
       searchQuery: payload.searchQuery || message,
-      ctaLabel: locale === "en" ? "Suggest a category" : "Sugerir categoría",
+      ctaLabel: locale === "en" ? "Suggest a service" : "Sugerir servicio",
     };
   }
   if (includesAny(normalized, ["editar mis servicios", "administrar mis servicios", "servicios que ofrezco", "agregar otro servicio", "agregar un servicio", "agrego otro servicio", "agrego un servicio", "anadir otro servicio", "anadir un servicio", "anado otro servicio", "anado un servicio", "edit my services", "manage my services", "add another service", "add a service"])) {
@@ -2177,8 +2177,8 @@ export async function POST(req: Request) {
         // publicar un proyecto y se deja el botón; suelta, la pregunta no le
         // servía a quien todavía no sabe cómo funciona.
         answer: locale === "en"
-          ? "Posting a request means describing what you need so several professionals in that category write to you. What service is it? For example: plumbing, electrical or cleaning."
-          : "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales de esa categoría. ¿De qué servicio se trata? Por ejemplo: fontanería, electricidad o limpieza.",
+          ? "Posting a request means describing what you need so several professionals who do it write to you. What service is it? For example: plumbing, electrical or cleaning."
+          : "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales que lo hacen. ¿De qué servicio se trata? Por ejemplo: fontanería, electricidad o limpieza.",
         action: "publish_request",
         searchHref: `${prefijoDeIdioma(locale)}/publicar-solicitud`,
         ctaLabel: locale === "en" ? "Post request" : "Publicar solicitud",
@@ -2268,7 +2268,7 @@ export async function POST(req: Request) {
       payload.searchQuery = missingServiceName;
       payload.serviceId = null;
       payload.locationText = null;
-      payload.ctaLabel = locale === "en" ? "Suggest a category" : "Sugerir categoría";
+      payload.ctaLabel = locale === "en" ? "Suggest a service" : "Sugerir servicio";
     }
     if (!documented && !resolvedCategory.id && !explicitPublishIntent && genericUnclearRequest(rawMessage)) {
       payload.action = "answer";

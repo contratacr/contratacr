@@ -26,7 +26,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   expect(await hub()).toEqual({menu:false,reservations:false,place:false});
   await gotoOK(page,'/es/dashboard/pro');
   await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
-  await expect(page.locator('[data-pro-hub-group="directory"]')).toHaveCount(0);
+  await expect(page.locator('[data-pro-menu-group="directory"]')).toHaveCount(0);
 
   // Claimed restaurant + «Restaurantes» edition: three entries.
   await seedPlace(db,{slug,vertical:'restaurant',name:`Soda Hub ${tag}`,phone:'+506 2255 0303',adminArea1:'San José'});
@@ -35,10 +35,10 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   expect(await hub()).toEqual({menu:true,reservations:true,place:true});
   for(const language of ['es','en'] as const){
    const en=language==='en',prefix=en?'/en':'/es';
-   // 2026-12-11: Pro Inicio lists the groups (as Mi panel); the directory group opens its own screen with the entries.
+   // The group is in the menu (2026-12-29); its address opens the screen with the entries.
    await gotoOK(page,`${prefix}/dashboard/pro`);
-   await expect(page.locator('[data-pro-tools] [data-pro-hub-group="directory"]')).toBeVisible({timeout:60000});
-   await page.locator('[data-pro-tools] [data-pro-hub-group="directory"]').click();
+   await expect(page.locator('[data-pro-menu-group="directory"]')).not.toHaveCount(0,{timeout:60000});
+   await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_tools&grupo=directory`);
    const group=page.locator('[data-pro-group-screen="directory"]');
    await expect(group).toBeVisible({timeout:60000});
    await expect(proSpaceTitle(page)).toHaveText(en?'My business in the directory':'Mi negocio en el directorio');
@@ -49,15 +49,12 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
    await expectNoHorizontalOverflow(page);
    await featureShots(page,`pro-hub-directory-${language}`,info);
   }
-  // Desktop (lg+): the side menu's «Mi negocio» opens the groups; the directory group lists its entries
-  // (owner 2026-12-12: the business groups are no longer in Mi panel's side menu).
+  // Desktop (lg+): the column of the business panel lists the three entries on every section (owner 2026-12-29).
   if((page.viewportSize()?.width??0)>=1024){
    await gotoOK(page,'/es/dashboard/pro?tab=pro_clients');
-   await expect(page.locator('[data-pro-side-nav], [data-pro-side-group]')).toHaveCount(0);
-   await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click();
-   await page.locator('[data-pro-hub-group="directory"]').filter({visible:true}).click();
-   await expect(page.locator('[data-pro-group-screen="directory"] [data-pro-hub-card="table_reservations"]')).toBeVisible({timeout:60000});
-   for(const key of ['menu','place'])await expect(page.locator(`[data-pro-group-screen="directory"] [data-pro-hub-card="${key}"]`)).toBeVisible();
+   const column=page.locator('[data-negocio-lateral] [data-pro-menu-group="directory"]');
+   await expect(column.locator('[data-pro-hub-entry]')).toHaveCount(3,{timeout:60000});
+   for(const key of ['table_reservations','menu','place'])await expect(column.locator(`[data-pro-hub-entry="${key}"]`)).toBeVisible();
   }
   // The card opens the module page; the module pages link to each other and back to Pro.
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=directory');

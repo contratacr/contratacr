@@ -8,3 +8,9 @@ export function crWallStamp(value:string,en:boolean){
  if(Number.isNaN(date.getTime()))return value;
  return new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(date);
 }
+
+/** A calendar day as saved (AAAA-MM-DD), written like every other date on screen («5 ene 2027»). Anything else is kept. */
+export function crDayLabel(value:string,en:boolean){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+ return new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
+}

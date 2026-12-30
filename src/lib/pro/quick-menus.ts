@@ -32,11 +32,10 @@ export function proHelpGroups(en:boolean):QuickGroup[]{
  const l=(es:string,english:string)=>en?english:es;
  return [
   {key:'knowledge',label:l('Centro de conocimiento','Knowledge center'),items:[
-   {key:'help',label:l('Centro de ayuda','Help center'),tab:'pro_company',extra:{empresa:'ayuda'}},
-   {key:'training',label:l('Formación','Training'),tab:'pro_company',extra:{empresa:'formacion'}},
+   {key:'help',label:l('Guías','Guides'),tab:'pro_company',extra:{empresa:'ayuda'}},
   ]},
   {key:'connect',label:l('Contacto','Connect'),items:[
-   {key:'support',label:l('Soporte Pro','Pro support'),tab:'pro_company',extra:{empresa:'soporte'}},
+   {key:'support',label:l('Soporte','Support'),tab:'pro_company',extra:{empresa:'soporte'}},
   ]},
  ];
 }
@@ -52,7 +51,6 @@ export function proSettingsGroups(en:boolean):QuickGroup[]{
   ]},
   {key:'integrations',label:l('Integraciones','Integrations'),items:[
    {key:'clipper',label:l('Capturador de productos','Product clipper'),tab:'pro_inventory'},
-   {key:'drive',label:l('Google Drive','Google Drive'),tab:'pro_company',extra:{empresa:'conectores'}},
   ]},
  ];
 }

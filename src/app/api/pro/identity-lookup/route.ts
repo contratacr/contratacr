@@ -1,6 +1,7 @@
 import {createHmac} from 'node:crypto';
 import {z} from 'zod';
 import {proApiAccess} from '@/lib/pro/api-access';
+import {outside} from '@/lib/pro/core/door';
 import {isValidId} from '@/lib/cedula';
 import {getIdentityVerifier} from '@/lib/verification/identity-verifier';
 
@@ -10,7 +11,9 @@ export async function GET(){return Response.json({error:'Use una consulta privad
 export async function POST(req:Request){
  const access=await proApiAccess(req);
  if(access.error)return new Response(access.error.body,{status:access.error.status,headers:{...Object.fromEntries(access.error.headers),...headers}});
- const professional=await access.db.from('professionals').select('id,is_banned').eq('profile_id',access.user.id).maybeSingle();
+ // The account, the limit of the lookups and the quotes of the public tool are not of the business: they are asked to the database also with it in its object.
+ const account=outside(access.db);
+ const professional=await account.from('professionals').select('id,is_banned').eq('profile_id',access.user.id).maybeSingle();
  if(professional.error)return Response.json({error:'Consulta temporalmente no disponible.'},{status:503,headers});
  if(professional.data?.is_banned)return Response.json({error:'Sin acceso.'},{status:403,headers});
  // No query parameters: prevent identifications entering our request URL logs.
@@ -30,7 +33,7 @@ export async function POST(req:Request){
  try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');onCloudflare=Boolean((await getCloudflareContext({async:true})).ctx);}catch{/* Local/unknown ingress shares one conservative IP bucket. */}
  const ip=onCloudflare?req.headers.get('cf-connecting-ip')||'unknown':'shared-ingress';
  try{
-  const quota=await access.db.rpc('pro_identity_quota_take',{p_account:token('account',access.user.id),p_ip:token('ip',ip)});
+  const quota=await account.rpc('pro_identity_quota_take',{p_account:token('account',access.user.id),p_ip:token('ip',ip)});
   if(quota.error||!quota.data||typeof quota.data.allowed!=='boolean')throw Error('quota');
   if(!quota.data.allowed)return Response.json({error:'Hay demasiadas consultas.'},{status:429,headers:{...headers,'Retry-After':String(Math.max(1,Math.min(600,Number(quota.data.retryAfter)||60)))}});
   if(input.purpose==='client_contact'){
@@ -40,7 +43,7 @@ export async function POST(req:Request){
    if(saved.error)throw Error('catalog');
    if(saved.data)return Response.json({found:true,existingClientId:saved.data.id},{headers});
    if(professional.data?.id){
-    const previous=await access.db.from('quotes').select('client_name,client_email,client_phone').eq('professional_id',professional.data.id).eq('client_cedula',input.identification).is('deleted_at',null).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    const previous=await account.from('quotes').select('client_name,client_email,client_phone').eq('professional_id',professional.data.id).eq('client_cedula',input.identification).is('deleted_at',null).order('created_at',{ascending:false}).limit(1).maybeSingle();
     if(previous.error)throw Error('quotes');
     if(previous.data?.client_name)return Response.json({found:true,source:'previous_quote',contact:{name:previous.data.client_name,email:previous.data.client_email||'',phone:previous.data.client_phone||''}},{headers});
    }

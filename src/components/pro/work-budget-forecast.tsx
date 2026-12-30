@@ -5,6 +5,8 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {navigatePro,pushProParams} from '@/lib/pro/navigation';
 import {ProModal as Modal} from './modal';
@@ -59,32 +61,32 @@ function copy(en:boolean){return en?{
  limit:'The budget reached 500 codes.',
 }:{
  colSale:'Venta sin IVA',colTotal:'Total con IVA',
- title:'Presupuesto y previsión',intro:'El costo previsto por código, su precio de venta con markup e IVA, y el estimado al terminar con lo ya comprometido y gastado.',
+ title:'Presupuesto y previsión',intro:'El costo previsto por código, su precio de venta con recargo e IVA, y el estimado al terminar con lo ya comprometido y gastado.',
  apply:'Aplicar códigos de la biblioteca',editCodes:'Editar códigos y costos previstos',refresh:'Actualizar',
  cost:'Costo previsto',sale:'Precio de venta (sin IVA)',vat:'IVA',total:'Total para el cliente',committed:'Comprometido',actual:'Real',eac:'Estimado al terminar',variance:'Previsto − estimado',
- consumed:'Consumido',consumedOf:(p:string)=>`${p} del costo previsto ya gastado`,markup:'Markup',remaining:'Por gastar',
+ consumed:'Consumido',consumedOf:(p:string)=>`${p} del costo previsto ya gastado`,markup:'Recargo',remaining:'Por gastar',
  tabSale:'Precio de venta',tabForecast:'Previsión',code:'Código',noRows:'Este presupuesto todavía no tiene códigos. Aplique códigos de su biblioteca o créelos en el diálogo de presupuesto.',
- group:'Grupo',archived:'Archivado',fromLibrary:'Biblioteca',editPrice:'Markup e IVA',savePrice:'Guardar markup e IVA',cancel:'Cancelar',
- markupField:'Markup (%)',vatField:'Tarifa de IVA',applyAll:'Aplicar a todas las partidas activas de este presupuesto',preview:'Vista previa',
+ group:'Grupo',archived:'Archivado',fromLibrary:'Biblioteca',editPrice:'Recargo e IVA',savePrice:'Guardar recargo e IVA',cancel:'Cancelar',
+ markupField:'Recargo (%)',vatField:'Tarifa de IVA',applyAll:'Aplicar a todas las partidas activas de este presupuesto',preview:'Vista previa',
  status:{ok:'En rango',watch:'Cerca del límite',over:'Sobre lo previsto',incomplete:'Tiempo sin valorar',idle:'Sin movimiento'} as Record<BudgetStatus,string>,
  overBanner:(n:number)=>n===1?'1 partida va a superar su costo previsto.':`${n} partidas van a superar su costo previsto.`,
  watchBanner:(n:number)=>n===1?'1 partida ya usó el 90 % o más de su costo previsto.':`${n} partidas ya usaron el 90 % o más de su costo previsto.`,
  incompleteBanner:'Hay tiempo registrado sin costo por hora, así que la desviación queda incompleta. Agregue el costo en Costos y pagos.',
  uncoded:'Sin código',uncodedText:'Órdenes de compra y costos que no están asignados a un código. Se suman al estimado al terminar.',
- shareTitle:'Resumen para el cliente',shareIntro:'El cliente ve en su proyecto los grupos y los totales de venta (subtotal, IVA y total). Nunca costos, markup, compromisos ni gastos reales.',
+ shareTitle:'Resumen para el cliente',shareIntro:'El cliente ve en su proyecto los grupos y los totales de venta (subtotal, IVA y total). Nunca costos, recargo, compromisos ni gastos reales.',
  shareNow:'Compartir con el cliente',shareAgain:'Actualizar lo que ve el cliente',revoke:'Dejar de compartir',sharedOn:(d:string)=>`Compartido el ${d}`,notShared:'No se ha compartido con el cliente.',
  stale:'El presupuesto cambió desde que lo compartió. El cliente sigue viendo la versión anterior.',noCustomer:'Este proyecto todavía no tiene un cliente con cuenta vinculada. Verá el resumen cuando se una al proyecto.',
  forCustomer:(name:string)=>`Lo verá "${name}".`,other:'Otros proyectos',subtotal:'Subtotal',nothing:'Agregue partidas activas con costo previsto para compartir un resumen.',
  shareConfirm:'¿Compartir el resumen con el cliente?',shareText:'Verá los grupos y los totales de venta que se muestran aquí. ContrataCR no envía nada: el resumen aparece en el proyecto del cliente.',
  revokeConfirm:'¿Dejar de compartir el resumen?',revokeText:'El cliente deja de verlo. Puede volver a compartirlo cuando quiera.',
- shared:'Resumen compartido con el cliente.',revoked:'El cliente ya no ve el resumen.',priced:'Markup e IVA guardados.',
+ shared:'Resumen compartido con el cliente.',revoked:'El cliente ya no ve el resumen.',priced:'Recargo e IVA guardados.',
  appliedNotice:(c:number,l:number,s:number)=>`${c===1?'Se agregó 1 código':`Se agregaron ${c} códigos`} al presupuesto${l?(l===1?'; 1 se vinculó a un código existente':`; ${l} se vincularon a códigos existentes`):''}${s?`; ${s} se omitieron (mismo código con otro tipo o archivado)`:''}.`,
  history:'Historial de lo compartido',revokedReason:{revoked:'Se dejó de compartir',replaced:'Reemplazado por una versión nueva'} as Record<string,string>,activeShare:'Visible ahora',
- pickTitle:'Aplicar códigos de la biblioteca',pickIntro:'Los códigos elegidos se agregan a este presupuesto con costo previsto de ₡0 y su unidad, IVA y markup predeterminados. Un código que ya existe aquí se vincula y nunca se cambia.',
+ pickTitle:'Aplicar códigos de la biblioteca',pickIntro:'Los códigos elegidos se agregan a este presupuesto con costo previsto de ₡0 y su unidad, IVA y recargo predeterminados. Un código que ya existe aquí se vincula y nunca se cambia.',
  inBudget:'Ya está vinculado a este presupuesto',willLink:'Aquí existe un código con este número: se vinculará sin cambios',pickNone:'Su biblioteca todavía no tiene códigos activos.',openLibrary:'Abrir la biblioteca',
  pickApply:(n:number)=>n===1?'Aplicar 1 código':`Aplicar ${n} códigos`,selectAll:'Elegir todos',selectNone:'Quitar selección',
  conflict:'El presupuesto cambió. Se actualizó: revíselo e intente de nuevo.',failed:'No se pudo confirmar el cambio. Reintente: se envía la misma solicitud y nunca se aplica dos veces.',retry:'Reintentar',
- invalid:'Revise el markup (hasta dos decimales, máximo 1000 %).',loadError:'No se pudo cargar el presupuesto.',loading:'Cargando…',readOnly:'El proyecto o su cliente está archivado o cancelado: el presupuesto es de solo lectura.',
+ invalid:'Revise el recargo (hasta dos decimales, máximo 1000 %).',loadError:'No se pudo cargar el presupuesto.',loading:'Cargando…',readOnly:'El proyecto o su cliente está archivado o cancelado: el presupuesto es de solo lectura.',
  limit:'El presupuesto llegó a 500 códigos.',
 };}
 type Copy=ReturnType<typeof copy>;
@@ -144,7 +146,7 @@ function ForecastSession({accountId,workId,blocked}:{accountId:string;workId:str
  return <section data-budget-forecast className="min-w-0 space-y-4">
   {dialogNode}
   <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
-   <div className="min-w-0 flex-1 basis-72 space-y-1"><h3 className="text-lg font-bold text-[#162543]">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p>{!data.canWrite&&<p role="status" className="text-sm font-semibold text-[#a03c1f]">{c.readOnly}</p>}</div>
+   <div className="min-w-0 flex-1 basis-72 space-y-1"><h3 className="sr-only">{c.title}</h3><p className="text-sm text-[#52627a]">{c.intro}</p>{!data.canWrite&&<p role="status" className="text-sm font-semibold text-[#a03c1f]">{c.readOnly}</p>}</div>
    <div className="flex w-full flex-wrap gap-2 sm:w-auto"><Button type="button" data-budget-apply-library disabled={!writable||busy} className="w-full sm:w-auto" onClick={()=>void openPicker()}>{c.apply}</Button>
     <Button type="button" variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={()=>pushProParams({vistaTrabajo:'costs'})}>{c.editCodes}</Button></div>
   </header>
@@ -247,7 +249,7 @@ function PriceForm({row,price,c,en,money,busy,onChange,onCancel,onSave}:{row:Bud
  return <div data-budget-price-form className="mx-3 mb-3 space-y-3 rounded-2xl border border-[#0089bb] bg-[#f7fbfd] p-4">
   <fieldset disabled={busy} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    <label className="block text-sm font-semibold">{c.markupField}<input data-budget-price-field="markup" inputMode="decimal" value={price.markup} onChange={e=>onChange({...price,markup:e.target.value})} aria-invalid={bp===null} className={field}/></label>
-   <label className="block text-sm font-semibold">{c.vatField}<select data-budget-price-field="vat" value={price.vatCode} onChange={e=>onChange({...price,vatCode:e.target.value as BudgetVatCode|''})} className={field}><option value="">{budgetVatLabel(null,en)}</option>{budgetVatOptions.map(code=><option key={code} value={code}>{budgetVatLabel(code,en)}</option>)}</select></label>
+   <label className="block text-sm font-semibold">{c.vatField}<Desplegable className="mt-1" data-budget-price-field="vat" value={price.vatCode} onChange={e=>onChange({...price,vatCode:e.target.value as BudgetVatCode|''})}><option value="">{budgetVatLabel(null,en)}</option>{budgetVatOptions.map(code=><option key={code} value={code}>{budgetVatLabel(code,en)}</option>)}</Desplegable></label>
    <label className="flex min-h-11 items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" data-budget-price-field="all" className="h-5 w-5 accent-[#009FD9]" checked={price.all} onChange={e=>onChange({...price,all:e.target.checked})}/>{c.applyAll}</label>
   </fieldset>
   {preview&&<p data-budget-price-preview aria-live="polite" className="text-sm text-[#162543]"><span className="text-[#52627a]">{c.preview}: </span>{money(row.costCents)} + {money(preview.markupCents)} = <strong>{money(preview.saleCents)}</strong> · {c.vat} {money(preview.taxCents)} · {c.total} <strong>{money(preview.totalCents)}</strong></p>}
@@ -278,8 +280,8 @@ function ShareCard({data,c,en,money,busy,writable,onShare,onRevoke}:{data:Budget
     {!canShare&&<p className="text-[#52627a]">{c.nothing}</p>}
     <div className="flex flex-wrap gap-2 pt-1">{(!share||share.stale)&&<Button type="button" data-budget-share-action disabled={!writable||busy||!canShare} onClick={onShare}>{share?c.shareAgain:c.shareNow}</Button>}
      {share&&<Button type="button" variant="secondary" data-budget-revoke disabled={!writable||busy} onClick={onRevoke}>{c.revoke}</Button>}</div>
-    {data.shareHistory.length>0&&<details className="rounded-xl border border-[#e5ebf1] p-3"><summary className="cursor-pointer font-semibold text-[#162543]">{c.history}</summary>
-     <ul data-budget-share-history className="mt-2 space-y-1 text-[#52627a]">{data.shareHistory.map(h=><li key={h.id} data-budget-share-entry={h.reason??'active'} className="flex flex-wrap justify-between gap-2"><span>{day(h.sharedAt)} · {money(h.totalCents)}</span><span>{h.reason?c.revokedReason[h.reason]:c.activeShare}</span></li>)}</ul></details>}
+    {data.shareHistory.length>0&&<FilaPlegable montada titulo={c.history}>
+     <ul data-budget-share-history className="mt-2 space-y-1 text-[#52627a]">{data.shareHistory.map(h=><li key={h.id} data-budget-share-entry={h.reason??'active'} className="flex flex-wrap justify-between gap-2"><span>{day(h.sharedAt)} · {money(h.totalCents)}</span><span>{h.reason?c.revokedReason[h.reason]:c.activeShare}</span></li>)}</ul></FilaPlegable>}
    </div>
   </div>
  </section>;

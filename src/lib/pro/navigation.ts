@@ -23,9 +23,13 @@ const panelPathPattern=/^(\/(?:es\/|en\/)?)dashboard\/(?:profesional|pro)$/;
 /** Mi panel tab of a Pro section. «Cotizaciones» in Mi panel is the classic section (owner 2026-12-11); a Pro quote
  * (private estimates) is its own tab there. */
 export function panelProTab(tab:string){return tab==='quotes'?'pro_estimates':tab;}
-/** An old Pro space address moved to the Mi panel page the person is on: same document, no reload. */
+const businessTab=(tab:string)=>(tab==='pro'||tab.startsWith('pro_'))&&tab!=='pro_quotes';
+/** Where a tab lives (owner 2026-12-29: «Mi negocio» is a panel of its own): the business sections at /dashboard/pro, every other one at
+ * Mi panel (/dashboard/profesional). Going from one to the other is a document load. */
+function homeOfTab(pathname:string,tab:string){const prefix=panelPathPattern.exec(pathname)?.[1];return prefix?prefix+'dashboard/'+(businessTab(tab)?'pro':'profesional'):pathname;}
+/** An old address of the business panel, written while the person is in it: same document, no reload. */
 function onPanel(path:string){
- if(!translatable(path)||typeof window==='undefined'||!panelPathPattern.test(window.location.pathname))return path;
+ if(!translatable(path)||typeof window==='undefined'||!proSpacePattern.test(window.location.pathname))return path;
  const url=new URL(path,'http://local.invalid');
  if(!proSpacePattern.test(url.pathname))return path;
  const params=url.searchParams,tab=params.get('tab');params.set('tab',tab?panelProTab(tab):'pro_tools');
@@ -64,8 +68,16 @@ export function proRoutedPath(path:string){
 }
 /** The current address in query form (what Pro screens read). */
 export function currentCanonicalProPath(){return proCanonicalPath(window.location.pathname+window.location.search);}
+/** The panel of «Mi negocio» draws a project inside its own frame (owner 2026-12-29), so between its sections and a project there is no
+ * document load: the frame does not move and the list stays mounted. Only while that panel is on screen. */
+let jobHosts=0;
+export function registerProJobHost(){jobHosts++;return()=>{jobHosts--;};}
 /** Same document: a job route keeps its document across its sections. */
-function documentKey(pathname:string){const job=proJobRoute(pathname);return job?'job:'+job.prefix+':'+job.id:pathname;}
+function documentKey(pathname:string){
+ const job=proJobRoute(pathname);
+ if(jobHosts>0){const panel=proSpacePattern.exec(pathname);if(job||panel)return 'negocio:'+(job?job.prefix:panel![1]==='en'?'/en':panel![1]==='es'?'/es':'');}
+ return job?'job:'+job.prefix+':'+job.id:pathname;
+}
 /** `origin` is the address the person was on when this SECTION (tab + grupo) was first opened; `depth` counts the
  * entries pushed inside it since (sub-views, steps). «←» to the section's group goes back depth+1 entries, always. */
 export type ProNavigationEntry = {account:string;parent:string;id:string;origin?:string;depth?:number};
@@ -160,6 +172,8 @@ export function proDashboardPath(value:unknown):string|null{
  if(typeof value!=='string'||value.length>12000||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return null;
  try{const url=new URL(value,window.location.origin);if(url.origin!==window.location.origin||!/^\/(?:es\/|en\/)?dashboard\/(?:profesional|pro)$/.test(url.pathname)&&!proJobRoute(url.pathname)||url.username||url.password)return null;return url.pathname+url.search;}catch{return null;}
 }
+/** The screen of this panel the current entry was opened from, or null (a direct link). */
+export function proEntryParent():string|null{const entry=window.history.state?.[key] as Entry|undefined;return account&&entry?.account===account?proDashboardPath(entry.parent):null;}
 /** Asks the open editors (unsaved changes) before Mi panel's «←» leaves a business section; false when one blocks. */
 export function proMayLeave(path:string){return permitPath(path);}
 export function currentProPath(){return window.location.pathname+window.location.search;}
@@ -185,7 +199,7 @@ export function navigatePro(tab:string,extra:Record<string,string>={}){
  // Since 2026-12-11 «Cotizaciones» in Mi panel is always the classic panel section: a Pro quote opened from a Pro
  // section inside Mi panel (e.g. a customer's «Ver cotización asociada») opens the Pro quotes tab of the same panel.
  const panel=panelPathPattern.test(window.location.pathname);
- const base=job?job.prefix+'/dashboard/pro':window.location.pathname;
+ const base=job?job.prefix+'/dashboard/pro':panel?homeOfTab(window.location.pathname,panelProTab(tab)):window.location.pathname;
  const path=base+'?'+new URLSearchParams({tab:panel?panelProTab(tab):tab,...extra});
  // Round 9: opening a job leaves the Pro space document for the job's own route.
  if(proRoutedPath(path)!==path){pushProPath(path);return;}
@@ -233,15 +247,22 @@ export function openProSection(tab:string,extra:Record<string,string>={},en=fals
  if(panelPathPattern.test(window.location.pathname)||proJobRoute(window.location.pathname)){navigatePro(tab,extra);return;}
  pushProPath((en?'/en':'')+'/dashboard/pro?'+new URLSearchParams({tab,...extra}));
 }
+/** Whether this section was opened from that screen of «Mi negocio» (a group's, or its home with null). */
+function openedFromTools(group:string|null){
+ const entry=window.history.state?.[key] as Entry|undefined;
+ const origin=!!account&&entry?.account===account?proDashboardPath(entry.origin??entry.parent):null;
+ if(!origin)return false;
+ const url=new URL(proCanonicalPath(origin),window.location.origin),params=url.searchParams;
+ return /\/dashboard\/(?:pro|profesional)$/.test(url.pathname)&&params.get('tab')==='pro_tools'&&(params.get('grupo')??null)===(group??null)&&[...params.keys()].every(name=>name==='tab'||name==='grupo');
+}
+/** «←» of a section in the panel of «Mi negocio» (owner 2026-12-29): its home, or its group's screen when it was opened from there. */
+export function proUpFromSection(group:string|null){proUp(group&&openedFromTools(group)?group:null);}
 /** «←» of the Pro space (owner 2026-12-11, like «Mi panel»): one level up — a section to its group's screen, a group to
  * Inicio. When that screen is the entry this one was opened from, it is a history step back (no loop); else it opens it. */
 export function proUp(group:string|null){
  const entry=window.history.state?.[key] as Entry|undefined;
- const valid=!!account&&entry?.account===account;
- const origin=valid?proDashboardPath(entry.origin??entry.parent):null;
  const wanted=new URLSearchParams(group?{tab:'pro_tools',grupo:group}:{tab:'pro_tools'});
- if(origin){const url=new URL(proCanonicalPath(origin),window.location.origin),params=url.searchParams;
-  if(/\/dashboard\/(?:pro|profesional)$/.test(url.pathname)&&params.get('tab')==='pro_tools'&&(params.get('grupo')??null)===(group??null)&&[...params.keys()].every(name=>name==='tab'||name==='grupo')){goBackProEntries((entry?.depth??0)+1);return;}}
+ if(openedFromTools(group)){goBackProEntries((entry?.depth??0)+1);return;}
  // Not opened from that screen (deep link, assistant, bottom bar): show it IN PLACE, never as an extra entry.
  if(sentinelEntries()===0&&(entry?.depth??0)===0){replaceProPath(window.location.pathname+'?'+wanted);return;}
  navigatePro('pro_tools',group?{grupo:group}:{});

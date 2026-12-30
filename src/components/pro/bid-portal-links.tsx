@@ -3,6 +3,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {bidPortalOwnerFilesSchema,bidPortalOwnerResultSchema,bidPortalOwnerSchema,bidPortalUrl,type BidPortalLink,type BidPortalOwner,type BidPortalOwnerFiles,type BidPortalOwnerMutation} from '@/lib/pro/bid-portal';
 import type {BidPackage} from '@/lib/pro/bids';
@@ -15,18 +16,18 @@ import {BidOwnerQuestions} from './bid-owner-questions';
 const api='/api/pro/bid-portal-links';
 function copy(en:boolean){
  return en?{
-  title:'Vendor portal',intro:'Create a private link for each vendor and send it yourself (WhatsApp, e-mail…). The vendor sees only its invitation, without your budget or other offers, and can send or update its offer until the bid closes. ContrataCR does not send anything.',
+  title:'Supplier portal',intro:'Create a private link for each supplier and send it yourself (WhatsApp, e-mail…). The supplier sees only its invitation, without your budget or other offers, and can send or update its offer until the bid closes. ContrataCR does not send anything.',
   loading:'Loading links…',loadError:'Could not load the links.',retry:'Retry',refresh:'Refresh links',none:'No link yet',
-  status:{active:'Link ready, not opened yet',claimed:'Opened by the vendor',expired:'Link expired',revoked:'Link cancelled'},expires:'Expires',days:'Valid for',dayOptions:(n:number)=>n===1?'1 day':`${n} days`,
+  status:{active:'Link ready, not opened yet',claimed:'Opened by the supplier',expired:'Link expired',revoked:'Link cancelled'},expires:'Expires',days:'Valid for',dayOptions:(n:number)=>n===1?'1 day':`${n} days`,
   create:'Create link',replace:'Create new link',revoke:'Cancel link',copyLink:'Copy link',copied:'Link copied.',copyFailed:'Could not copy automatically. Select the link and copy it.',
   linkLabel:(name:string)=>`Invitation link for ${name}`,once:'Shown only now. If you lose it, create a new link: the previous one stops working. Each link opens once, on one device.',
   submissions:(n:number,when:string)=>n===1?`1 offer sent from the portal · ${when}`:`${n} offers sent from the portal · last ${when}`,
-  confirmReplace:'Create a new link?',confirmReplaceText:'The current link stops working right away.',confirmRevoke:'Cancel this link?',confirmRevokeText:'The vendor can no longer open or update its offer with it.',
+  confirmReplace:'Create a new link?',confirmReplaceText:'The current link stops working right away.',confirmRevoke:'Cancel this link?',confirmRevokeText:'The supplier can no longer open or update its offer with it.',
   keep:'Keep it',changed:'The link changed. Refreshed; try again.',failed:'Could not save the link. Try again.',uncertain:'Could not confirm. Try again.',closedNote:'Links can only be created while the bid is a draft or open.',
-  replacesNote:'An offer sent from the portal replaces the offer you typed by hand for that vendor. The vendor only sees what it sent itself, never your notes.',
-  config:'The vendor portal is not configured on this server (PRO_BID_PORTAL_SECRET is missing). No link was created.',
+  replacesNote:'An offer sent from the portal replaces the offer you typed by hand for that supplier. The supplier only sees what it sent itself, never your notes.',
+  config:'The supplier portal is not configured on this server (PRO_BID_PORTAL_SECRET is missing). No link was created.',
   replayed:'The link had already been created, but for security it cannot be shown again. Create a new link to replace it.',
-  files:'Attachments from the vendor',download:'Download',filesError:'Could not load the attachments.',
+  files:'Attachments from the supplier',download:'Download',filesError:'Could not load the attachments.',
  }:{
   title:'Portal de proveedores',intro:'Cree un enlace privado para cada proveedor y envíelo usted mismo (WhatsApp, correo…). El proveedor solo ve su invitación, sin su presupuesto ni otras ofertas, y puede enviar o actualizar su oferta hasta el cierre. ContrataCR no envía nada.',
   loading:'Cargando enlaces…',loadError:'No se pudieron cargar los enlaces.',retry:'Reintentar',refresh:'Actualizar enlaces',none:'Sin enlace todavía',
@@ -111,7 +112,7 @@ export function BidPortalLinks({accountId,workId,pkg,en,readOnly,onSubmissions}:
     {shown&&<div className="space-y-2 rounded-xl bg-[#f3f8fb] p-3"><label className="block min-w-0 text-sm font-semibold">{c.linkLabel(vendor.name)}<input data-bid-portal-url className={field+' text-sm'} readOnly value={shown.url} onFocus={event=>event.currentTarget.select()}/></label>
      <Button type="button" className="min-h-11" onClick={()=>void copyLink(shown.url)}>{c.copyLink}</Button><p className="text-xs text-[#52627a]">{c.once}</p></div>}
     {writable&&<div className="flex flex-wrap items-end gap-2">
-     <label className="block text-sm font-semibold">{c.days}<select className={field+' w-32'} value={days[vendor.supplierId]??14} disabled={saving} onChange={event=>setDays({...days,[vendor.supplierId]:Number(event.target.value)})}>{[1,3,7,14,30].map(n=><option key={n} value={n}>{c.dayOptions(n)}</option>)}</select></label>
+     <label className="block text-sm font-semibold">{c.days}<Desplegable className="mt-1" value={days[vendor.supplierId]??14} disabled={saving} onChange={event=>setDays({...days,[vendor.supplierId]:Number(event.target.value)})}>{[1,3,7,14,30].map(n=><option key={n} value={n}>{c.dayOptions(n)}</option>)}</Desplegable></label>
      <Button type="button" variant={link&&link.status!=='revoked'&&link.status!=='expired'?'secondary':'default'} className="min-h-11" disabled={saving} onClick={()=>void create(vendor.supplierId,link)}>{link&&link.status!=='revoked'&&link.status!=='expired'?c.replace:c.create}</Button>
      {link&&(link.status==='active'||link.status==='claimed')&&<Button type="button" variant="ghost" className="min-h-11" disabled={saving} onClick={()=>void revoke(link)}>{c.revoke}</Button>}
     </div>}

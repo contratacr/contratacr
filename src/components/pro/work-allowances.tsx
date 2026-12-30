@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
@@ -6,6 +7,7 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {proMoney} from '@/lib/pro/money';
 import {
  ALLOWANCE_NOTES_MAX,allowanceCommitmentState,allowanceDetailSchema,allowanceMutationSchema,allowanceResultSchema,centsToInput,clientAllowancesSchema,colonesToCents,parseQuantity,
@@ -53,8 +55,8 @@ function copy(en:boolean){
   reopenTitle:'Reopen this allowance?',reopenText:'The current choice is removed from the totals and kept in the history. You can define a new one later.',
   archiveTitle:'Archive this allowance?',archiveText:'It no longer counts in the totals or the customer view. You can restore it.',back:'Back',
   extra:'Propose extra for the difference',extraTitle:'Propose an extra for the difference?',extraText:(v:string)=>`An extra of ${v} is proposed in Extras and changes. Your customer has to accept it; no charge or invoice is created.`,
-  extraNoAgreement:'To propose an extra, first set the agreed amount for this job in Costs & payments.',extraPending:'There is already an extra or change awaiting approval. Resolve it in Extras and changes first.',
-  extraConflict:'The agreed amount or payments changed. Try again.',extraFailed:'Could not propose the extra. Review the job agreement and try again.',extraDone:'Extra proposed in Extras and changes. Your customer has to accept it; nothing was charged.',
+  extraNoAgreement:'To propose an extra, first set the agreed amount for this project in Costs & payments.',extraPending:'There is already an extra or change awaiting approval. Resolve it in Extras and changes first.',
+  extraConflict:'The agreed amount or payments changed. Try again.',extraFailed:'Could not propose the extra. Review the project agreement and try again.',extraDone:'Extra proposed in Extras and changes. Your customer has to accept it; nothing was charged.',
   extraStatus:{proposed:'Extra proposed for this difference. Waiting for your customer.',accepted:'The extra for this difference was accepted.',declined:'Your customer declined the extra for this difference. To propose another, reopen and define the allowance again.',withdrawn:'The extra for this difference was withdrawn. To propose another, reopen and define the allowance again.'} as Record<AllowanceChangeStatus,string>,extraUnknown:'Linked extra. Its status could not be checked.',reopenPendingExtra:'The proposed extra stays pending in Extras and changes. Withdraw it there if it no longer applies.',clientLoadError:'Could not load the allowances.',openChanges:'View Extras and changes',extraReason:(name:string)=>`Difference on allowance: ${name}`,
   history:'Change history',historyEmpty:'No changes yet.',
   actions:{create:'Created',update:'Edited',decide:'Choice defined',reopen:'Reopened',archive:'Archived',restore:'Restored',link_change:'Extra proposed'} as Record<AllowanceHistoryEntry['action'],string>,
@@ -208,7 +210,7 @@ function AllowancesSession({accountId,workId,onStateChange,onOpenChanges}:{accou
  return <section data-allowances className="space-y-5">
   {dialogNode}
   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-   <div className="min-w-0"><h3 className="text-lg font-bold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+   <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
    <div className="flex shrink-0 flex-wrap gap-2">
     {visible.length>0&&<a data-allowances-print href={'/api/pro/allowances-print?'+new URLSearchParams({workId,lang:en?'en':'es'})} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl border border-[#d7e1ea] bg-white px-4 text-sm font-semibold text-[#162543] hover:border-[#008bb5]">{en?'Print allowances':'Imprimir montos previstos'}</a>}{visible.some(i=>i.status==='decided')&&<a data-allowances-reconciliation-print href={'/api/pro/allowances-print?'+new URLSearchParams({workId,lang:en?'en':'es',kind:'reconciliation'})} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl border border-[#d7e1ea] bg-white px-4 text-sm font-semibold text-[#162543] hover:border-[#008bb5]">{en?'Reconciliation (PDF)':'Conciliación (PDF)'}</a>}
     <Button type="button" className="min-h-11 shrink-0" disabled={busy||conflict||!!form} onClick={()=>open({mode:'create',item:null,draft:emptyDetails,initial:emptyDetails})}>{c.add}</Button>
@@ -245,14 +247,13 @@ function AllowancesSession({accountId,workId,onStateChange,onOpenChanges}:{accou
     <Button type="button" variant="secondary" disabled={busy||conflict||!!form} onClick={()=>void act(item,'restore')}>{c.restore}</Button>
    </li>)}</ul>}
   </div>}
-  <details data-allowance-history className="rounded-xl border border-[#d7e1ea] p-3">
-   <summary className="min-h-11 cursor-pointer content-center font-semibold text-[#162543]">{c.history}</summary>
+  <FilaPlegable montada titulo={c.history} atributos={{'data-allowance-history':''}}>
    {detail.history.length?<ol className="mt-2 space-y-2">{detail.history.map(entry=><li key={entry.actionId} className="rounded-xl border border-[#e5e7eb] p-3 text-sm">
     <p className="text-xs text-[#68778d]">{stamp(entry.at,en)}</p>
     <p className="mt-1 break-words"><strong>{c.actions[entry.action]}</strong> · {entry.after.name}{entry.action==='decide'&&entry.after.choice?` · ${entry.after.choice.description} · ${money(entry.after.choice.actualCents)}`:''}</p>
     {entry.action==='reopen'&&entry.before?.choice&&<p className="mt-1 break-words text-[#52627a]">{c.previous(`${entry.before.choice.description} · ${money(entry.before.choice.actualCents)}`)}</p>}
    </li>)}</ol>:<p className="mt-2 text-sm text-[#52627a]">{c.historyEmpty}</p>}
-  </details>
+  </FilaPlegable>
  </section>;
 }
 
@@ -319,7 +320,7 @@ function DetailsForm({c,form,busy,saving,onChange,onSubmit,onCancel}:{c:Copy;for
    <label className="block text-sm font-semibold sm:col-span-2">{c.name}<input data-allowance-field="name" required maxLength={160} value={d.name} placeholder={c.namePlaceholder} onChange={e=>set({name:e.target.value})} className={field}/></label>
    <label className="block text-sm font-semibold">{c.category}<input data-allowance-field="category" maxLength={80} value={d.category} placeholder={c.categoryPlaceholder} onChange={e=>set({category:e.target.value})} className={field}/></label>
    <label className="block text-sm font-semibold">{c.amount}<input data-allowance-field="planned" required inputMode="decimal" value={d.planned} onChange={e=>set({planned:e.target.value})} className={field}/></label>
-   <label className="block text-sm font-semibold">{c.due}<input data-allowance-field="due" type="date" value={d.dueDate} onChange={e=>set({dueDate:e.target.value})} className={field}/></label>
+   <label className="block text-sm font-semibold">{c.due}<CampoFecha data-allowance-field="due" value={d.dueDate} onChange={e=>set({dueDate:e.target.value})}/></label>
    <label className="block text-sm font-semibold sm:col-span-2">{c.notes}<textarea data-allowance-field="notes" rows={3} maxLength={ALLOWANCE_NOTES_MAX} value={d.notes} onChange={e=>set({notes:e.target.value})} className={field+' py-2'}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.notesHelp}</span></label>
   </fieldset>
   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={saving} onClick={onCancel}>{c.cancel}</Button><Button type="submit" disabled={busy}>{saving?c.saving:form.mode==='create'?c.create:c.saveEdit}</Button></div>

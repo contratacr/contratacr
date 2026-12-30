@@ -9,7 +9,7 @@ test("moving the mouse from one menu to the next leaves the last one open", asyn
   await page.waitForTimeout(1500);
   const barra = page.locator("header").filter({ visible: true }).first();
   const boton = (nombre: string) => barra.locator("button[aria-expanded]").filter({ hasText: nombre }).first();
-  for (const nombre of ["Categorías", "Explorar", "Sobre ContrataCR", "Categorías", "Sobre ContrataCR", "Explorar", "Categorías"]) {
+  for (const nombre of ["Servicios", "Explorar", "Sobre ContrataCR", "Servicios", "Sobre ContrataCR", "Explorar", "Servicios"]) {
     const caja = (await boton(nombre).boundingBox())!;
     await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2, { steps: 6 });
     await page.waitForTimeout(700);

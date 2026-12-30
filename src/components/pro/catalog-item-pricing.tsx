@@ -1,4 +1,5 @@
 'use client';
+import {Desplegable} from '@/components/ui/desplegable';
 import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
@@ -47,8 +48,8 @@ export function CatalogItemPricing({productId,disabled=false}:{productId:string;
   <h4 className="font-bold text-[#162543]">{t('Tipo de costo y precio sugerido','Cost type and suggested price')}</h4>
   <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
    <label className="block min-w-0 text-sm font-semibold">{t('Tipo de costo','Cost type')}
-    <select data-pricing-field="costType" data-pro-write="company.write" disabled={disabled||busy} value={draft.costType} onChange={e=>{setDraft(d=>({...d,costType:e.target.value}));setSaved(false);}} className={input}>
-     <option value="">{t('Sin definir','Not set')}</option>{COST_TYPES.map(type=><option key={type} value={type}>{en?COST_TYPE_LABELS[type].en:COST_TYPE_LABELS[type].es}</option>)}</select></label>
+    <Desplegable className="mt-1" data-pricing-field="costType" data-pro-write="company.write" disabled={disabled||busy} value={draft.costType} onChange={e=>{setDraft(d=>({...d,costType:e.target.value}));setSaved(false);}}>
+     <option value="">{t('Sin definir','Not set')}</option>{COST_TYPES.map(type=><option key={type} value={type}>{en?COST_TYPE_LABELS[type].en:COST_TYPE_LABELS[type].es}</option>)}</Desplegable></label>
    <label className="block min-w-0 text-sm font-semibold">{t('Precio sugerido (₡)','Suggested retail price (₡)')}
     <input data-pricing-field="msrp" data-pro-write="company.write" type="text" inputMode="decimal" maxLength={16} disabled={disabled||busy} value={draft.msrp} onChange={e=>{setDraft(d=>({...d,msrp:e.target.value}));setSaved(false);}} className={input}/></label>
    <label className="block min-w-0 text-sm font-semibold sm:col-span-2">{t('Enlace del producto','Product link')}

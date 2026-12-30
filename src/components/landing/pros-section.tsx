@@ -88,7 +88,7 @@ const MIN_TILE_PLACES = 5;
  * services with more professionals, the businesses with more places (home-place-counts.ts), and none without results. A
  * heading is of businesses or of services by what most of its categories with a photo are (a tie is businesses); its own
  * kind fills the tiles first. One that cannot fill four different photos has no tab; it is in «Ver todas las categorías».
- * The tabs alternate, first a service and then a business, each kind from most to fewest results.
+ * The tabs alternate, first a service and then a business, each kind in the order of the categories (HEADING_ORDER).
  */
 function directoryTabs(locale: string, oferta: (id: string) => number, orden: (id: string) => number): SeccionDeServicios[] {
   const l = locale === "en" ? "en" : "es";
@@ -106,12 +106,8 @@ function directoryTabs(locale: string, oferta: (id: string) => number, orden: (i
     const cuatro = [...fichas.filter((f) => f.servicio === deServicios), ...fichas.filter((f) => f.servicio !== deServicios)]
       .filter((f) => !vistas.has(f.photo) && vistas.add(f.photo)).slice(0, 4);
     if (cuatro.length < 4) return [];
-    // Results of the heading: its professionals or its places. A whole section counts once, not again for each of its types.
-    const total = deServicios
-      ? h.rows.reduce((n, r) => n + (r.type === "service" ? oferta(r.service) : 0), 0)
-      : [...new Set(h.rows.flatMap((r) => (r.type === "place" ? [r.section] : [])))].reduce((n, s) => n + (HOME_PLACE_COUNTS[`p-${s}`] ?? h.rows.reduce((m, r) => m + (r.type === "place" && r.section === s ? HOME_PLACE_COUNTS[r.key] ?? 0 : 0), 0)), 0);
-    return [{ deServicios, total, tab: { id: h.id, label: h.label[l], iconoArbol: h.id, servicios: cuatro.map((f) => f.ficha) } }];
-  }).sort((a, b) => b.total - a.total);
+    return [{ deServicios, tab: { id: h.id, label: h.label[l], iconoArbol: h.id, servicios: cuatro.map((f) => f.ficha) } }];
+  });
   const servicios = tabs.filter((t) => t.deServicios), negocios = tabs.filter((t) => !t.deServicios);
   return Array.from({ length: Math.max(servicios.length, negocios.length) }, (_, i) => [servicios[i], negocios[i]]).flat().flatMap((t) => (t ? [t.tab] : []));
 }

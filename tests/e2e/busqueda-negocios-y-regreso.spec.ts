@@ -82,7 +82,9 @@ test("a service with only businesses shows them first, without «nothing here»"
 });
 
 test("an empty list without typed words does not end in a loose colon", async ({ page }) => {
-  await gotoOK(page, "/profesionales/pizzeria/guanacaste/hojancha");
+  // A place with nothing may answer 404 with the same screen, depending on the data: what is looked at is the text.
+  await page.goto("/profesionales/pizzeria/guanacaste/hojancha");
+  await expect(page.locator("main, body").first()).toBeVisible();
   await expect(page.getByText(/Sin resultados para:\s*$/)).toHaveCount(0);
 });
 

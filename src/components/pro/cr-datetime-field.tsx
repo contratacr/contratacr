@@ -17,9 +17,10 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
  const en=useLocale()==='en',loc=en?'en-US':'es-CR';
  const [value,setValue]=useState(valid(defaultValue)?defaultValue:'');
  const hidden=useRef<HTMLInputElement>(null);
- const first=useRef(true);
+ // Only a change counts: mounting must not write a draft (the development server runs effects twice).
+ const committed=useRef(value);
  useEffect(()=>{const el=hidden.current;if(!el)return;const on=(e:Event)=>{const v=String((e as CustomEvent<string>).detail??'');setValue(valid(v)?v:'');};el.addEventListener(CR_DATETIME_SET,on);return()=>el.removeEventListener(CR_DATETIME_SET,on);},[]);
- useEffect(()=>{if(first.current){first.current=false;return;}onCommit?.();},[value]); // eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{if(committed.current===value)return;committed.current=value;onCommit?.();},[value]); // eslint-disable-line react-hooks/exhaustive-deps
  const [date='',time='']=value.split('T');
  const [y,m,d]=date.split('-'),[hh,mm]=time.split(':');
  const hour24=hh?Number(hh):NaN;
@@ -30,8 +31,8 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
  const months=Array.from({length:12},(_,i)=>({value:pad(i+1),label:new Intl.DateTimeFormat(loc,{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2026,i,1)))}));
  const dim=y&&m?new Date(Number(y),Number(m),0).getDate():31;
  function set(next:{y?:string;m?:string;d?:string;h12?:string;min?:string;pm?:boolean}){
-  const Y=next.y??y??String(now),M=next.m??m??pad(new Date().getMonth()+1);
-  let D=Number(next.d??d??1)||1;D=Math.min(D,new Date(Number(Y),Number(M),0).getDate());
+  /* With no date yet the year is '' (not undefined): the first part chosen fills the rest. */const Y=next.y||y||String(now),M=next.m||m||pad(new Date().getMonth()+1);
+  let D=Number(next.d||d||1)||1;D=Math.min(D,new Date(Number(Y),Number(M),0).getDate());
   const h12=Number(next.h12??(Number.isFinite(hour12)?hour12:9)),isPm=next.pm??(Number.isFinite(hour24)?pm:false);
   const H=(h12%12)+(isPm?12:0);
   setValue(`${Y}-${M}-${pad(D)}T${pad(H)}:${next.min??mm??'00'}`);
@@ -51,19 +52,20 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
   <div className="mt-2 grid grid-cols-3 gap-2 font-normal">
    <SelectMenu value={Number.isFinite(hour12)?String(hour12):''} onChange={v=>set({h12:v})} placeholder={en?'Hour':'Hora'} options={Array.from({length:12},(_,i)=>({value:String(i+1),label:String(i+1)}))}/>
    <SelectMenu value={mm??''} onChange={v=>set({min:v})} placeholder="Min." options={minutes.map(v=>({value:v,label:v}))}/>
-   <SelectMenu value={Number.isFinite(hour24)?(pm?'pm':'am'):''} onChange={v=>set({pm:v==='pm'})} placeholder="a. m." options={[{value:'am',label:'a. m.'},{value:'pm',label:'p. m.'}]}/>
+   <SelectMenu value={Number.isFinite(hour24)?(pm?'pm':'am'):''} onChange={v=>set({pm:v==='pm'})} placeholder={en?'AM':'a. m.'} options={[{value:'am',label:en?'AM':'a. m.'},{value:'pm',label:en?'PM':'p. m.'}]}/>
   </div>
   {preview?<p className="mt-2 whitespace-normal break-words text-[13px] font-normal text-[#52627a]">{preview}{en?' · Costa Rica time':' · hora de Costa Rica'}</p>:<p className="mt-2 text-[13px] font-normal text-[#68778d]">{required?(en?'Choose date and time.':'Elija la fecha y la hora.'):(en?'No date set.':'Sin fecha definida.')}</p>}
   {!required&&value&&<button type="button" onClick={()=>setValue('')} className="mt-1 min-h-11 text-[13px] font-semibold text-[#52627a]">{en?'Clear date':'Quitar fecha'}</button>}
  </div>;
 }
 
-const hm12=(t:string)=>{const h=Number(t.slice(0,2));return `${h%12||12}:${t.slice(3,5)} ${h>=12?'p. m.':'a. m.'}`;};
+/** `HH:mm` as people read it: «2:30 p. m.», and «2:30 PM» in English. */
+export const hm12=(t:string,en=false)=>{const h=Number(t.slice(0,2));return `${h%12||12}:${t.slice(3,5)} ${h>=12?(en?'PM':'p. m.'):(en?'AM':'a. m.')}`;};
 /** Hora `HH:mm` con selector propio en formato 12 horas (a. m./p. m.), en lugar del campo nativo que sale en el idioma del teléfono. */
 /** `label` names a visually hidden HH:mm field with the same value (as CrDateTimeField), so the time can also be typed. */
 export function CrTimeSelect({value,onChange,step=15,placeholder='Hora',disabled,label}:{value:string;onChange:(v:string)=>void;step?:number;placeholder?:string;disabled?:boolean;label?:string}){
- const options=[];for(let m=0;m<24*60;m+=step){const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`;options.push({value:t,label:hm12(t)});}
- if(value&&!options.some(o=>o.value===value))options.push({value,label:hm12(value)});
+ const en=useLocale()==='en',options=[];for(let m=0;m<24*60;m+=step){const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`;options.push({value:t,label:hm12(t,en)});}
+ if(value&&!options.some(o=>o.value===value))options.push({value,label:hm12(value,en)});
  const menu=<SelectMenu value={value} onChange={onChange} options={options} placeholder={placeholder} disabled={disabled}/>;
  if(!label)return menu;
  return <><input aria-label={label} value={value} tabIndex={-1} autoComplete="off" disabled={disabled} onChange={e=>{if(/^\d{2}:\d{2}$/.test(e.target.value))onChange(e.target.value);}} className="sr-only"/>{menu}</>;

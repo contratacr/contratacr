@@ -276,18 +276,26 @@ export function instalarProfundidadDelHistorial(): void {
   seguirSaliendo();
   const push = window.history.pushState;
   const replace = window.history.replaceState;
+  // Only the tap that armed it: a later one is another navigation.
+  window.addEventListener("pointerdown", desarmarSubida, true);
   window.history.pushState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
     const antes = claveDeRuta(), rutaAntes = window.location.pathname;
     const base = nDeEstaEntrada();
     let despues = antes;
     try { if (url != null) despues = claveDeRuta(new URL(String(url), window.location.href).href); } catch { /* dirección rara: misma pantalla */ }
+    // An arrow going up with nothing behind (subirEnSuLugar): same entry written as a push, in place of this one.
+    const enSuLugar = despues !== antes && enSuLugarDesde > 0 && performance.now() - enSuLugarDesde < 15_000;
+    if (despues !== antes) desarmarSubida();
     // Pushing from the current in-app entry always leaves an in-app entry behind.
-    const n = despues === antes ? (base ?? 0) : (base ?? 0) + 1;
+    const n = despues === antes || enSuLugar ? (base ?? 0) : (base ?? 0) + 1;
     const marcado = marcarEntrada("push", data, despues === antes, url == null ? window.location.href : String(url));
     const datos = marcado && typeof marcado === "object" ? { ...(marcado as Record<string, unknown>), [ESTADO_N]: n } : marcado;
-    const r = push.call(this, datos, unused, url);
+    const r = (enSuLugar ? replace : push).call(this, datos, unused, url);
     recordar(n);
-    if (window.location.pathname === rutaAntes && despues !== antes) renombrarPantallaActual(antes);
+    if (window.location.pathname === rutaAntes && despues !== antes) {
+      // Up within the same address path (/herramientas?vista=pro → /herramientas): no route change will note it.
+      if (enSuLugar) anotarCambioDeRuta(); else renombrarPantallaActual(antes);
+    }
     return r;
   };
   window.history.replaceState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
@@ -302,6 +310,7 @@ export function instalarProfundidadDelHistorial(): void {
     return r;
   };
   const alRecorrer = () => {
+    desarmarSubida();
     const propia = nDelEstado(window.history.state);
     // A hash entry (#fotos) has no state of its own: same screen, same depth. Another untagged entry is unknown.
     if (propia !== null) recordar(propia);
@@ -334,10 +343,33 @@ export function rutaDeLaEntradaAnterior(): string | null {
   return leerRutasPorN()[n - 1] ?? null;
 }
 
+// UP, WITHOUT A NEW ENTRY (owner 2026-12-28: a price guide opened by its link, «atrás», «atrás»… and never out of the
+// guides). With nothing behind, the arrow opens the screen above by its address. As a NEW entry, that screen had the one
+// just left behind it and its arrow returned there, forever. The screen above takes this entry's place instead: the
+// arrow goes up once, and from the top one home. Armed only for the navigation started by the tap that asked for it.
+let enSuLugarDesde = 0;
+const desarmarSubida = () => { enSuLugarDesde = 0; };
+/** Call right before an arrow opens its fixed address. Does nothing when an in-app screen is behind. */
+export function subirEnSuLugar(): void {
+  if (typeof window === "undefined" || hayPantallaAnterior()) return;
+  enSuLugarDesde = performance.now();
+  // The screen left is no longer behind the next one: the trail must not say it is.
+  try { for (const clave of [CLAVE_ACTUAL, CLAVE_ANTERIOR, CLAVE_PILA]) sessionStorage.removeItem(clave); } catch { /* sin almacenamiento */ }
+}
+/** An arrow with a fixed destination: a step back when that screen IS the entry behind (opening it again would leave the
+ *  two returning to each other); otherwise `abrir`, taking this entry's place when nothing is behind. */
+export function irArriba(href: string, abrir: () => void): void {
+  const ruta = (r: string) => sinIdiomaNiBarra(claveDeRuta(r).split("?")[0]);
+  const detras = rutaDeLaEntradaAnterior();
+  if (detras && ruta(detras) === ruta(href)) { volverHastaSalir(); return; }
+  subirEnSuLugar();
+  abrir();
+}
+
 /** The header arrow everywhere: the previous in-app screen by the history, else `alternativa` (opened directly). */
 export function volverAPantallaAnterior(alternativa: () => void): void {
   if (hayPantallaAnterior()) volverHastaSalir();
-  else alternativa();
+  else { subirEnSuLugar(); alternativa(); }
 }
 
 let saliendo: (() => void) | null = null;
@@ -386,7 +418,7 @@ function esFicha(clave: string, esResultados: (ruta: string) => boolean): boolea
 
 /** `esResultados`: whether a path is a results screen (the caller knows the catalogue). `alternativa`: the home page. */
 export function volverDeLosResultados(esResultados: (ruta: string) => boolean, alternativa: () => void): void {
-  if (!hayPantallaAnterior()) { alternativa(); return; }
+  if (!hayPantallaAnterior()) { subirEnSuLugar(); alternativa(); return; }
   const n = nDeEstaEntrada();
   const rutas = leerRutasPorN();
   const previa = (n !== null ? rutas[n - 1] : undefined) ?? rutaAnterior();
@@ -398,30 +430,49 @@ export function volverDeLosResultados(esResultados: (ruta: string) => boolean, a
 }
 
 /** Back through the history to the depth `k`, across full-page loads too (seguirSaliendo goes on in the next document). */
-function volverAProfundidad(k: number): void {
-  if (soltarCapas(() => volverAProfundidad(k))) return;
+function volverAProfundidad(k: number, abrirAhi?: string): void {
+  if (soltarCapas(() => volverAProfundidad(k, abrirAhi))) return;
   saliendo?.();
   const soltar = () => { window.removeEventListener("popstate", alVolver); window.removeEventListener("pagehide", soltar); saliendo = null; };
   const fin = () => { soltar(); try { sessionStorage.removeItem(CLAVE_SALIENDO); } catch { /* sin almacenamiento */ } };
   let pasos = 0;
   function alVolver() {
     const n = nDeEstaEntrada();
-    if (n === null || n <= k || ++pasos > 40) { fin(); return; }
+    if (n === null || n <= k || ++pasos > 40) { fin(); if (abrirAhi) window.location.replace(abrirAhi); return; }
     window.history.back();
   }
-  try { sessionStorage.setItem(CLAVE_SALIENDO, JSON.stringify({ k, en: Date.now() })); } catch { /* sin almacenamiento */ }
+  try { sessionStorage.setItem(CLAVE_SALIENDO, JSON.stringify({ k, en: Date.now(), ...(abrirAhi ? { abrirAhi } : {}) })); } catch { /* sin almacenamiento */ }
   window.addEventListener("popstate", alVolver);
   window.addEventListener("pagehide", soltar);
   saliendo = fin;
-  window.history.back();
+  // In one jump, without painting the screens in between. Each depth is at least one entry, so it never goes too far.
+  window.history.go(Math.min(-1, k - (nDeEstaEntrada() ?? k + 1)));
+}
+/**
+ * Leaves a panel that has its own entries («Mi negocio») for the screen above it, `href`, and leaves none of them behind: back
+ * to that screen when the panel was opened from it; otherwise it takes the place of the first entry of the panel. So the arrow
+ * of the screen above never returns into the panel. `esDentro`: whether a path (without language) belongs to the panel.
+ */
+export function salirDelPanel(href: string, esDentro: (ruta: string) => boolean): void {
+  const ruta = (r: string) => sinIdiomaNiBarra(claveDeRuta(r).split("?")[0]);
+  const abrir = () => { window.dispatchEvent(new Event("ccr:navigating")); window.location.replace(href); };
+  const n = nDeEstaEntrada(), rutas = leerRutasPorN();
+  if (n === null) { abrir(); return; }
+  let k = n - 1;
+  while (k >= 0 && rutas[k] && esDentro(ruta(rutas[k]))) k--;
+  if (k >= 0 && rutas[k] && ruta(rutas[k]) === ruta(href)) volverAProfundidad(k);
+  else if (k + 1 < n) volverAProfundidad(k + 1, href);
+  else abrir();
 }
 function seguirSaliendo(): void {
   try {
-    const pendiente = JSON.parse(sessionStorage.getItem(CLAVE_SALIENDO) || "null") as { k: number; en: number } | null;
+    const pendiente = JSON.parse(sessionStorage.getItem(CLAVE_SALIENDO) || "null") as { k: number; en: number; abrirAhi?: string } | null;
     if (!pendiente) return;
     sessionStorage.removeItem(CLAVE_SALIENDO);
     const n = nDeEstaEntrada();
-    if (n !== null && n > pendiente.k && Date.now() - pendiente.en < 8000) volverAProfundidad(pendiente.k);
+    if (Date.now() - pendiente.en >= 8000) return;
+    if (n !== null && n > pendiente.k) volverAProfundidad(pendiente.k, pendiente.abrirAhi);
+    else if (pendiente.abrirAhi) window.location.replace(pendiente.abrirAhi);
   } catch { /* sin almacenamiento */ }
 }
 

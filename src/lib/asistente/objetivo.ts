@@ -353,6 +353,10 @@ const HACE='(?:(?:que |quien |quienes )?(?:me |nos |le )?(?:hac(?:er|en|e|erme|e
 const LUGAR_QUE_SE_HACE='(?:cocheras?|garajes?|garages?|carports?|parqueos?|parking lots?|piscinas?|(?:swimming )?pools?|bodegas?|bodeguitas?|warehouses?|sheds?|canchas?|(?:tennis |soccer |football |basketball )?(?:courts?|fields?)|local(?:es)?|apartamentos?|apartments?|cabinas?|cabins?|hotel|iglesia|church|terrazas?|cuartos?|cuartito|habitacion|bedroom|garage)';
 const EN_CASA='(?:.{0,20}\\b(?:en|at|in) (?:(?:la|mi|una|my|the|our) )?(?:casa|home|house|patio|sotano|cochera|garage|basement|backyard)\\b)';
 const HECHOS:[RegExp,string][]=[
+ // To buy a part, oil or a battery for a vehicle is the parts store; to have it changed is the mechanic (round 109).
+ [new RegExp(`^(?!.*\\b(?:cambi\\w*|change|changing|replac\\w*|instal\\w*|repar\\w*|arregl\\w*|fix\\w*|mecanico|mechanic|vendo|vender|sell my|compre|compramos|bought)\\b)(?=.*\\b(?:donde|where|vend\\w*|compr\\w*|buy|sells?|consig\\w*)\\b)(?!.*\\b(?:lavadora|secadora|refri\\w*|nevera|cocina|licuadora|microondas|celular|compu\\w*|laptop|impresora|bici\\w*|electrodomestic\\w*|televisor|tv|abanico|coser|aire acondicionado|washer|dryer|fridge|phone|printer|bike|bicycle|appliance)\\b).*\\b(?:repuestos?|pastillas? (?:de |para )?frenos?|discos? de freno|brake (?:pads?|discs?|rotors?)|car parts|spare parts|auto parts|liqui ?moly|motul|valvoline|mobil 1|castrol|aceite (?:de motor|de transmision|para (?:el |la |mi )?(?:carro|moto|motor))|motor oil|engine oil|filtro de (?:aceite|gasolina|diesel)|oil filter|bujias?|spark plugs?|bateria (?:de|para) (?:el |la |mi |un |una )?(?:carro|moto|auto)|car battery|motorcycle battery|amortiguadores|shock absorbers|(?:faja|banda) de tiempo|timing belt|escobillas|wiper blades)\\b`),'@talleres?kind=parts'],
+ // Food for a pet is the pet shop.
+ [/\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,20}\b(?:(?:alimento|comida|concentrado|heno|food|feed) (?:para|pa|de|for) (?:(?:el|la|los|las|mi|mis|un|una|my|a|the) )?(?:conej\w*|hamsters?|cuilos?|cuyos?|peces|pez|loros?|pajaros?|tortugas?|rabbits?|guinea pigs?|fish|birds?|parrots?|turtles?)|(?:rabbit|hamster|guinea pig|fish|bird|parrot|turtle) (?:food|feed))\b/,'@veterinarias?kind=pet_shop'],
  // A party in a place is not that place to be built; and a kitchen, a bar or a gym at home is work in the house.
  [/\b(?:turn(?:ing)?|convert\w*|transform\w*|conviert\w*) (?:\w+ ){0,2}(?:garage|basement|attic|bedroom|room|shed|cochera|garaje|bodega|cuarto|sala|terraza|sotano|patio) (?:into|en|a|to)\b/,'remodelacion'],
  [new RegExp(`\\b(?:${HACE}|arm(?:ar|en)|pon(?:er|gan)|mont(?:ar|en)|set(?:ting)? up) ${UNA} ${COMO_ES}(?:gimnasio|gym|bar)\\b${EN_CASA}|\\b(?:build|make|set up) (?:an?|my|our) home (?:gym|bar)\\b`),'remodelacion'],
@@ -376,6 +380,9 @@ const HECHOS:[RegExp,string][]=[
  // In the catalogue the one who installs, checks and repairs is «Instalación de redes de GLP»; «servicio_gas» sells and fills cylinders, and it is only
  // for whoever has no other one (the first list, without the services that were approved later).
  [DE_TECNICO_DE_GAS,'instalacion_y_certificacion_de_red_de_gl'],[DE_TECNICO_DE_GAS,'servicio_gas'],
+ // «Gas para la cocina» is the cylinder, not a chef.
+ [/\b(?:cocina|plantilla) de gas (?:no (?:prende|enciende|funciona)|se apaga)\b|\bgas stove (?:wont|will not|does not|doesnt) (?:light|turn on|work)\b/,'reparacion_electrodomesticos'],
+ [/\b(?:gas (?:para|de) (?:(?:la|mi) )?cocin(?:a|ar)|cooking gas|gas for (?:my|the) (?:stove|kitchen))\b/,'servicio_gas'],
  // Bars to hold on to in the bathroom: whoever drills and fits them.
  [/\b(?:agarraderas?|agarradores|barras? (?:de (?:apoyo|seguridad|sujecion)|para (?:sostenerse|agarrarse))|pasamanos (?:para|en|de) (?:el |un )?(?:bano|ducha)|grab ?(?:bars?|rails?)|handrails? (?:in|for) (?:the |a |my )?(?:bath\w*|shower|toilet))\b(?!.{0,24}\b(?:puertas?|gavetas?|cajones|muebles?|bus|carro|doors?|drawers?|cabinets?|car)\b)/,'remodelacion'],
  // Lessons of a sport with no category of its own: sports training, and condiciones.ts says so.

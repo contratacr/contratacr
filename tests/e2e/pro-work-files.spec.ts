@@ -11,7 +11,7 @@ import {crTodayISO} from '../../src/lib/time-cr';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
 import type {WorkFile,WorkFilesPage,WorkFileDetail,AppointmentFilesPage} from '../../src/lib/pro/work-files';
 
-const origin='http://127.0.0.1:3185',api='/api/pro/work-files',bucket='pro-work-files',rawLimit=20*1024*1024;
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/work-files',bucket='pro-work-files',rawLimit=20*1024*1024;
 const pdf=Buffer.from('%PDF-1.4\n% LOCAL_TEST_ONLY\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n');
 const digest=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
@@ -54,7 +54,7 @@ async function preserve(f:Awaited<ReturnType<typeof fixture>>){
  result.notifications=(await db.from('notifications').select('*').in('user_id',ids).order('id').throwOnError()).data;result.outbox=(await db.from('notification_push_outbox').select('*').in('user_id',ids).order('id').throwOnError()).data;result.pushTokens=(await db.from('user_push_tokens').select('*').in('user_id',ids).order('id').throwOnError()).data;return result;
 }
 
-for(const language of ['es','en'] as const)test(`Private job files recover upload/share and keep binary access scoped [${language}]`,async({page,browser,baseURL},info)=>{
+for(const language of ['es','en'] as const)test(`Private project files recover upload/share and keep binary access scoped [${language}]`,async({page,browser,baseURL},info)=>{
  test.setTimeout(300000);local(baseURL);const en=language==='en',f=await fixture(page.context()),{owner,client,db,workId,manualWorkId,requestId}=f;let customer:BrowserContext|undefined;
  const image=await sharp({create:{width:24,height:24,channels:3,background:'#00a1ce'}}).jpeg().toBuffer(),photoInput={name:'foto-local.jpg',mimeType:'image/jpeg',buffer:image},pdfInput={name:'plano-local.pdf',mimeType:'application/pdf',buffer:pdf};
  try{
@@ -71,7 +71,7 @@ for(const language of ['es','en'] as const)test(`Private job files recover uploa
   if(await page.locator('[data-job-route]').count()){await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('[data-job-route] [data-work-files]')).toBeVisible();}
   else for(const key of ['Tab','Shift+Tab'])for(let i=0;i<16;i++){await page.keyboard.press(key);expect(await page.evaluate(()=>{const current=document.querySelector('[data-work-files]')?.closest('[data-managed-modal-focus]');return !!current&&document.activeElement?.closest('[data-managed-modal-focus]')===current;})).toBe(true);}
   await expect(form).toContainText(photoInput.name);expect(bodies).toEqual([]);
-  const dirtyPath=page.url();await page.locator('[data-job-workspace]').getByRole('navigation').getByRole('button',{name:en?'Tasks':'Tareas',exact:true}).dispatchEvent('click');await expect(page).toHaveURL(dirtyPath);await expect(form).toContainText(photoInput.name);
+  const dirtyPath=page.url();await page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Tasks':'Tareas',exact:true,includeHidden:true}).dispatchEvent('click');await expect(page).toHaveURL(dirtyPath);await expect(form).toContainText(photoInput.name);
   await form.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();const confirmation=page.getByRole('dialog').last();await confirmation.getByRole('button',{name:en?'Keep editing':'Seguir editando',exact:true}).click();await expect(form).toContainText(photoInput.name);await form.getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();await confirmation.getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true}).click();await expect(form).toHaveCount(0);expect(bodies).toEqual([]);
   await files.getByRole('button',{name:en?'Attach file':'Adjuntar archivo',exact:true}).click();await form.getByLabel(en?'File':'Archivo',{exact:true}).setInputFiles(photoInput);await expect(form.getByRole('button',{name:en?'Save file':'Guardar archivo',exact:true})).toBeEnabled();loseUpload=true;await form.getByRole('button',{name:en?'Save file':'Guardar archivo',exact:true}).click();await lostUploadFinished;await expect(recovery).toBeVisible();expect(bodies).toHaveLength(1);const uploadBody=bodies[0],upload=JSON.parse(uploadBody);expect(upload).toMatchObject({action:'upload',workId,name:photoInput.name,data:image.toString('base64')});expect(upload.actionId).toBeUndefined();
   const uploaded=await ownerRead(page,owner,workId);expect(uploaded.items).toHaveLength(1);expect(uploaded.items[0]).toMatchObject({id:upload.fileId,name:'foto-local.jpg',mimeType:'image/jpeg',revision:1,ready:true,publishedAt:null});expect((await clientRead(customer,client,requestId)).items).toEqual([]);
@@ -91,7 +91,7 @@ for(const language of ['es','en'] as const)test(`Private job files recover uploa
  }finally{await page.goto('about:blank').catch(()=>{});await customer?.close();await cleanup(f);}
 });
 
-test('Job files API: validated bytes, immutable identity, captured recipient, Storage RLS and deletion safety',async({page,browser,baseURL})=>{
+test('Project files API: validated bytes, immutable identity, captured recipient, Storage RLS and deletion safety',async({page,browser,baseURL})=>{
  test.setTimeout(300000);local(baseURL);const f=await fixture(page.context()),{owner,client,db,workId,manualWorkId,pageWorkId,requestId,pageRequestId}=f;let other:Awaited<ReturnType<typeof fixture>>|undefined,foreign:BrowserContext|undefined,customer:BrowserContext|undefined;
  try{
   const before=await preserve(f),oldBucket=await db.storage.getBucket('pro-work-delivery');expect(oldBucket.error).toBeNull();const privateBucket=await db.storage.getBucket(bucket);expect(privateBucket.error).toBeNull();expect(privateBucket.data?.public).toBe(false);expect(privateBucket.data?.file_size_limit).toBe(rawLimit);expect([...(privateBucket.data?.allowed_mime_types??[])].sort()).toEqual([...PRO_DOC_MIMES].sort());

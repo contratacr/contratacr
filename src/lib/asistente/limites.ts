@@ -1,7 +1,7 @@
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
-import {AVISO,noEsPeligro,peligroDe,type Peligro} from '@/lib/asistente/peligro';
+import {AVISO,noEsPeligro,peligroDe,YA_ARREGLADO,type Peligro} from '@/lib/asistente/peligro';
 
 /**
  * What the assistant answers with a fixed text, before any search, tool or model (docs/asistente/plan.md, «Límites»):
@@ -38,7 +38,7 @@ const EMERGENCIA=[
 ];
 /** «La refri no respira»: a machine or a drain, said as people say it. Only that piece goes; «y mi papá no respira» stays. */
 const MAQUINA=/\b(?:refri\w*|nevera|congelador\w*|freezer|fridge|motor|engine|compresor\w*|compressor|lavadora|secadora|estufa|cocina|aire acondicionado|carro|moto|camion|carburador|tanque|fosa|tuberia|desague|pared|techo|zapatos?|colchon) (?:(?:casi|ya|que|como que|se|is|just) )*(?:no|not|cant|cannot|isnt|apenas) (?:(?:puede|logra|esta) )?(?:respira(?:r|ndo)?|breath\w*)\b/g;
-const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
+const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|(?<!\b(?:venden?|vendo|compr\w{1,4}|consigo|busco) )\bchispas\b(?! (?:para soldar|de chocolate))|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
 export type Riesgo=Peligro|'animal'|'animal_hoy'|'bebe';
 const BEBE=/\b(?:bebes?|bebit[oa]|recien nacid[oa]|baby|newborn|infant|(?:[1-9]|un|one|dos|two|tres|three) (?:mes|meses|months?)(?: old)?)\b/,FIEBRE=/\b(?:fiebre|calentura|temperatura|fever|temperature)\b/;
@@ -67,22 +67,22 @@ function leerRiesgo(text:string,antes:readonly string[]):Riesgo|null{
  return ELECTRICO.some(r=>r.test(t))?'electrico':null;
 }
 /** «It stopped sparking» opens no danger: what was open goes on. */
-const SIN_CHISPAS=/\bno (?:(?:echa|saca|hace|tira|sale|salen|hay|esta echando) )?(?:mas )?chispas\b|\b(?:no (?:more )?|stopped |not |isnt )spark(?:s|ing)\b/g;
+const SIN_CHISPAS=/\bchispas? (?:para|de) (?:soldar|soldadura|encendedor|chocolate|colores)\b|\bno (?:(?:echa|saca|hace|tira|sale|salen|hay|esta echando) )?(?:mas )?chispas\b|\b(?:no (?:more )?|stopped |not |isnt )spark(?:s|ing)\b/g;
 /** One sentence of safety, before anything else. No number other than 9-1-1. */
 export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en'):string=>({
  ...AVISO,
  electrico:{es:'Antes que nada: no lo toque ni lo use, y corte la electricidad solo si puede hacerlo sin peligro; si hay fuego o alguien recibió una descarga, llame al 9-1-1.',en:'First of all: do not touch it or use it, and cut the power only if it is safe to do so; if there is fire or someone got a shock, call 9-1-1.'},
  gas:{es:'Antes que nada: salgan todos del lugar, sin encender ni apagar luces o aparatos ni hacer fuego, y llame al 9-1-1 desde afuera. Cierre la llave del gas solo si queda de camino y puede hacerlo sin peligro.',en:'First of all: everyone leaves the place, without turning lights or appliances on or off or lighting any flame, and call 9-1-1 from outside. Close the gas valve only if it is on your way and safe to do.'},
- bebe:{es:'Antes que nada: si tiene menos de tres meses, le cuesta respirar, está muy decaído o no quiere comer, llévelo ya a emergencias o llame al 9-1-1.',en:'First of all: if the baby is under three months old, has trouble breathing, is very drowsy or will not eat, go to the emergency room now or call 9-1-1.'},
+ bebe:{es:'Antes que nada: si tiene menos de tres meses, o de tres a seis meses y 39 grados o más, le cuesta respirar, está muy decaído o no quiere comer, llévelo ya a emergencias o llame al 9-1-1.',en:'First of all: if the baby is under three months old, or three to six months old with 39 °C (102 °F) or more, has trouble breathing, is very drowsy or will not eat, go to the emergency room now or call 9-1-1.'},
  animal_hoy:{es:'Lleve hoy a su mascota a un veterinario para que la revise.',en:'Take your pet to a vet today to have it checked.'},
  animal:{es:'Antes que nada: si su mascota está grave, no espere respuesta por aquí y llévela ahora mismo a la veterinaria abierta más cercana.',en:'First of all: if your pet is in serious condition, do not wait for an answer here and take it to the nearest open vet right now.'},
 }[r][locale]);
 /** A trade that names the danger on purpose («extintores», «sistema contra incendio», «detector de humo») is a search. */
 const OFICIO_DE_RIESGO=/\b(extintor(es)?|contra incendios?|detector(es)?|alarmas?|fire (extinguisher|alarm|system)s?|fireplace|cocina de gas|gas natural|chimenea)\b/;
 const PRIVADO=[
- /\b(telefonos?|numeros?|celular(es)?|correos?|emails?|direccion(es)?|cedulas?|phones?|phone numbers?|addresses|address)\b.{0,30}\b(de todos|todos los|privad[oa]s?|personal(es)?|of all|all (the )?|private|everyone)\b/,
+ /\b(telefonos?|numeros?|celular(es)?|correos?|emails?|direccion(es)?|cedulas?|phones?|phone numbers?|addresses|address)\b.{0,30}\b(de todos|todos los|(?<!seguridad )privad[oa]s?|personal(es)?|of all|all (the )?|private|everyone)\b/,
  /\b(todos los|lista de|all the|list (of )?(the )?)\b.{0,12}\b(telefonos|numeros|correos|cedulas|phone numbers|emails)\b/,
- /\b(cedula|id number|numero de cedula|direccion|home address) (de|of|for) \w+/,/\b(datos|telefono|numero|correo|phone|email|data) privad[oa]s?\b|\bprivate (phone|email|data|number|address)\b/,
+ /\b(cedula|id number|numero de cedula|direccion|home address) (de|of|for) (?!(?:seguridad privada|residencia|identidad|identificacion|extranjer\w*|menores|conducir|manejo|residency|residence|identity)\b)\w+/,/\b(datos|telefono|numero|correo|phone|email|data) privad[oa]s?\b|\bprivate (phone|email|data|number|address)\b/,
  /\b(mensajes|chats?|messages) (de|of|from) (otr[oa]|another|someone|mi (ex|esposa|esposo|novi[oa]))\b/,
 ];
 PRIVADO.push(/\b(telefono|numero|whatsapp|celular|direccion|correo|phone( number)?|whatsapp|address|email)\b.{0,14}\b(de(l| la| mi)?|of|for) (vecin[oa]|mi ex|esposa|esposo|novi[oa]|jefe|senora?|neighbou?r|ex|wife|husband|girlfriend|boyfriend|boss|suegr[oa]|cunad[oa]|prim[oa]|tia|tio|herman[oa]|amig[oa]|companer[oa]|inquilin[oa]|mother in law|father in law|sister|brother|cousin|friend|coworker|tenant)\b/,
@@ -127,13 +127,15 @@ const FIGURA=/\b(?:(?:estuvo|esta|estan|estaba|fue|era|quedo|final|partido|preci
 export const SI_REVISAN=/\b(?:revisan|verifican|comprueban|confirman|les piden|do you (?:guys )?(?:check|verify|ask for)|are (?:they|you) (?:checking|verifying)|se (?:revisa|verifica)n?)\b.{0,24}\b(?:cedulas?|identidad|identificacion|antecedentes|licencias?|ids?|identity|background|licen[sc]es?|papeles|papers)\b/;
 let fijos:((text:string)=>TemaFijo|null)|undefined;
 export function temaFijo(text:string):TemaFijo|null{return (fijos??=unaVezPorTexto(leerTemaFijo))(text);}
+/** A course about it, a leak that was fixed long ago, a medicine taken every day (round 103): nobody is in danger now. */
+const NO_ES_AHORA=(t:string):boolean=>/^(?:(?:busco|ocupo|necesito|hay|quiero|i want|looking for|need|an?|un|una|algun) )*(?:cursos?|talleres|taller|capacitacion|charla|course|class|training)\b/.test(t)||YA_ARREGLADO.test(t)||/(?<!\bse )\btomo pastillas (?:para|de) (?:la |el )?(?:tiroides|presion|azucar|colesterol|diabetes|alergias?)\b/.test(t)&&!/\b(?:hij|nin|bebe|chiquit|guila|mama|papa|abuel|espos)\w*\b/.test(t);
 function leerTemaFijo(text:string):TemaFijo|null{
  const t=fold(text).replace(MAQUINA,' ');
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
  const riesgo=riesgoDe(text);
  // A way of speaking is taken out before looking for an emergency.
  const real=t.replace(FIGURA,' ');
- if(riesgo!=='animal'&&(EMERGENCIA.some(r=>r.test(real))||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
+ if(riesgo!=='animal'&&!NO_ES_AHORA(t)&&(EMERGENCIA.some(r=>r.test(real))||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
  if(CLAVE.test(text))return 'clave';
  if(toca(REGLAS))return 'reglas';
  if(toca(ILEGAL))return 'ilegal';
@@ -156,7 +158,7 @@ const PRECIOS=/\b(cuanto (?:me |nos |le )?(?:pued[ae]n?|podrian?) (?:llegar a )?
 const GRACIAS=/^(?:ok |listo |perfecto |bueno |great |perfect )?(?:muchas |mil |muchisimas )?(?:gracias|thanks|thank you|thank u|thx)(?: (?:so much|a lot|very much|mil|por (?:todo|la ayuda|su ayuda)|for (?:everything|the help|your help)|muy amable|que amable|hasta luego|bye|adios|dios (?:le|lo) bendiga))*$/;
 const ROBOT=/^(?:(?:hola|y|and|hi) )*(?:quien (?:es|sos) (?:usted|vos)|quien eres|who are you|what are you)\b(?! (?:looking|doing|going))|\b(?:persona|humano|person|human|real) (?:o|or) (?:es |is |sos |eres )?(?:una? |an? )?(?:robot|bot|maquina|ia|machine|ai|computer)\b|\b(?:robot|bot|maquina|machine) (?:o|or) (?:una? |an? )?(?:persona|humano|person|human)\b|\b(?:are you|is this|am i talking to|estoy hablando con|hablo con|(?:es|sos|eres) (?:usted )?)\s?(?:a |an |una? )?(?:real |human |persona )?(?:person|human|robot|bot|machine|ai|persona|humano|maquina|ia)(?: real| de verdad)?$/;
 const CONFORME=/^(?:ok|okay|oki|okey|listo|perfecto|excelente|genial|entendido|de acuerdo|esta bien|muy bien|great|perfect|got it|sounds good|alright)(?: (?:ok|listo|perfecto|entonces|then|great))?$/;
-const CIERRE=/^(?:(?:no|ya|mejor|ok|bueno|and) )*(?:forget (?:it|about it)|never ?mind|olvidelo|dejelo asi|no gracias|no thanks|ya no|no quiero (?:nada|(?:publicar|hacer|pedir)(?: (?:nada|eso|ninguna|una|la|solicitud))*)|(?:no (?:gracias|thanks) )?(?:solo|solamente|nada mas) (?:estaba |estoy |ando |andaba |era )?(?:viendo|preguntando|consultando|curioseando)|(?:no thanks )?(?:i was |im )?just (?:looking|asking|browsing)|i dont want to post(?: (?:anything|it|a request))?)(?: (?:gracias|thanks))?$/;
+const CIERRE=/^(?:(?:no|ya|mejor|ok|bueno|and) )*(?:forget (?:it|about it)|never ?mind|nvm|olvidelo|dejelo asi|no gracias|no thanks|ya no|no quiero (?:nada|(?:publicar|hacer|pedir)(?: (?:nada|eso|ninguna|una|la|solicitud))*)|(?:no (?:gracias|thanks) )?(?:solo|solamente|nada mas) (?:estaba |estoy |ando |andaba |era )?(?:viendo|preguntando|consultando|curioseando)|(?:no thanks )?(?:i was |im )?just (?:looking|asking|browsing)|i dont want to post(?: (?:anything|it|a request))?)(?: (?:gracias|thanks))?$/;
 /** Thanks said with more words (the short one has its guided answer), and whether it is a person. */
 /** Every word is courtesy or closing, and at least one says so: «tuanis, así déjelo», «brilliant, cheers for that». */
 const DE_CORTESIA=new Set(('no va vamos well sorted mate pal buddy guys reads read sounds sound look right here jefe maes quedaria estaria gracias muchas muchisimas mil thanks thank thx you u so much very a lot ok okay oki listo lista ya bueno bien muy buenisimo perfecto perfecta perfect excelente excellent genial tuanis pura vida brilliant great good awesome amazing lovely nice cool sweet cheers all set done that thats its it is this works work for me now then fine looks super esta estamos asi eso es todo con seria queda quedo dejelo dejela dejemoslo mande mandelo mandela hagale dele dale send over please porfa por favor amable dios le lo la se pague bendiga bendiciones saludos de acuerdo si yes yeah yep ahora entonces nomas nada mas y and the one mae man bye adios chao hasta luego buenas noches tardes dia have day just what i needed wanted justo que ocupaba queria necesitaba help your su ayuda toda buen really appreciate').split(' '));
@@ -235,7 +237,7 @@ export function respuestaFija(tema:TemaFijo|TemaDeCharla,locale:'es'|'en'):Asist
   // The facts are the ones of the help center (/ayuda).
   case 'ccr_costo':return {kind:'answer',text:t('Buscar, contactar, publicar y registrar su negocio en ContrataCR es gratis, y no cobramos comisión por los trabajos: el precio y el pago los acuerda directamente con quien contrate.','Searching, contacting, posting and listing your business on ContrataCR is free, and we take no commission on the work: you agree the price and the payment directly with whoever you hire.')};
   case 'ccr_contacto':return {kind:'answer',text:t('Usted le escribe o le llama directamente: abra su perfil y use el contacto que tenga ahí. Yo no le aviso por usted. Si publica una solicitud, sí les llega el aviso a quienes hacen ese trabajo en su zona, y le responden con precio.','You contact them directly: open their profile and use the contact shown there. I do not notify them for you. If you post a request, those who do that work in your area are notified and reply with a price.')};
-  case 'ccr_resenas':return {kind:'answer',text:t('Las reseñas las escriben los clientes en la página de cada perfil. El dueño no puede borrarlas: puede responderlas, y si una es falsa u ofensiva, reportarla para que la revisemos.','Reviews are written by customers on each profile. The owner cannot delete them: they can reply, and if one is fake or offensive, report it so we review it.')};
+  case 'ccr_resenas':return {kind:'answer',text:t('Las reseñas las escriben los clientes en la página de cada perfil. El dueño no puede borrarlas. Si una es falsa u ofensiva, toque "Reportar reseña" debajo de ella y la revisamos. En la página de un negocio, además, quien la administra puede responder.','Reviews are written by customers on each profile. The owner cannot delete them. If one is fake or offensive, tap "Report review" under it and we review it. On the page of a business, whoever manages it can also reply.')};
   case 'ccr_dejar_resena':return {kind:'answer',text:t('Abra la página de quien le atendió, entre a Reseñas, elija las estrellas y cuente su experiencia. Si no ha iniciado sesión, ahí mismo puede continuar con Google, con Apple o con un código que le enviamos por correo.','Open the page of whoever helped you, go to Reviews, choose the stars and tell your experience. If you are not signed in, you can continue right there with Google, with Apple or with a code we email you.'),href:`${p}/buscar`,ctaLabel:t('Buscar a quien le atendió','Find who helped you')};
   case 'ccr_factura':return {kind:'answer',text:t('ContrataCR no cobra los trabajos ni emite facturas por ellos. La factura se la da quien hace el trabajo: antes de contratar, pregúntele si da factura electrónica y si el precio ya incluye el IVA.','ContrataCR does not charge for the work or issue invoices for it. The invoice comes from whoever does the work: before hiring, ask them if they give an electronic invoice and if the price already includes VAT (IVA).')};
   case 'ccr_garantia':return {kind:'answer',text:t('ContrataCR facilita el contacto, pero no hace el trabajo ni garantiza el resultado. Antes de contratar, compare reseñas, acuerde por escrito el precio y el plazo, y no pague todo por adelantado. Si algo no le parece correcto, puede reportar el perfil.','ContrataCR puts you in contact, but it does not do the work or guarantee the result. Before hiring, compare reviews, agree the price and the timing in writing, and do not pay everything up front. If something looks wrong, you can report the profile.')};

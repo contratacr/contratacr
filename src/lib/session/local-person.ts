@@ -1,3 +1,4 @@
+import { accountsFetch } from "@/lib/cuentas/puerta";
 import { boundedSupabaseFetch, createSupabaseBreaker } from "@/lib/supabase/bounded-fetch";
 import { accessTokenFromCookies, sessionCookieName, settledTokenFromCookies } from "./cookie";
 import { localVerifyOn, verifySessionLocally, type SessionClaims } from "./local-verify";
@@ -9,7 +10,7 @@ import { isAlwaysLivePath, knownState, sessionCopyOn, type KnownState } from "./
  * and what happens when it fails, stays entirely in the usual path. */
 const MIN_VALIDITY_MS = 120_000;
 /** The keys have a short limit and a breaker of their own: they never block the ordinary session check. */
-const keysFetch = boundedSupabaseFetch(1_500, createSupabaseBreaker());
+const keysFetch = accountsFetch(boundedSupabaseFetch(1_500, createSupabaseBreaker()));
 
 async function localClaims(readToken: () => PromiseLike<string | null | undefined>, minValidityMs: number): Promise<SessionClaims | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

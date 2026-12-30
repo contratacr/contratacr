@@ -4,6 +4,8 @@ Approved by Isaac on 2026-11-29. The full analysis is in `docs/qa/carga-inmediat
 
 **Update 2026-12-14:** there is now a third Worker, **aux** (`contratacr-aux-preview` on test). It serves the routes that draw no page: `/api/pro/*`, the social images (`…/opengraph-image`) and the two server PDFs. The same three-Worker split is ready for production, but only from the main branch. See `docs/infra/prod-worker-split.md`, in Spanish; where it differs from this page, that page is current.
 
+**Update 2026-12-29:** «Mi negocio» is a panel of its own at `/dashboard/pro` (`src/components/pro/negocio-panel.tsx`). Mi panel no longer draws any business section, in any build: it only opens that address with a page load. The Pro Worker no longer carries Mi panel. The frame, the menu and the home are in the server's HTML; the sections (`negocio-secciones.tsx`) are drawn in the browser only, to keep the server bundle small. Where the text below says that a section of Mi panel is replaced by `OpenInProSpace`, that now applies only to a quote shown inside another screen.
+
 ## Why
 
 Built as one Worker, test reached 59 MB (12.4 MB gzip). That is twice production (31 MB / 6.9 MB), and Cloudflare started a new isolate on every page request. That meant about 1 s before the first byte, plus 0.2-0.5 s of CPU per request.

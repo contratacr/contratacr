@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,abrirPlegable} from './helpers';
 import {ownerFixture,local} from './pro-round2-fixture';
 
 // Row 15: floor plan templates, duplicate and "My floor plans" with last-modified date. Disposable accounts, loopback only.
@@ -18,7 +18,7 @@ for(const language of ['es','en'] as const)test(`Floor plan templates, duplicate
   await plans.locator('[data-floor-save]').click();await expect(plans.locator('[data-floor-notice]')).toBeVisible({timeout:60000});
   await plans.locator('[data-floor-duplicate]').click();
   await expect(plans.locator('[data-floor-name]')).toHaveValue(t('Copia de Cocina','Copy of Kitchen'),{timeout:60000});
-  await plans.locator('[data-floor-list] summary').click();await expect(plans.locator('[data-floor-list-item]')).toHaveCount(2);
+  await abrirPlegable(plans.locator('[data-floor-list]'));await expect(plans.locator('[data-floor-list-item]')).toHaveCount(2);
   await expect(plans.locator('[data-floor-list-item]').first()).toContainText(t('Última modificación','Last modified'));
   await expect(plans.locator('[data-floor-print]')).toBeEnabled();
   await expectNoHorizontalOverflow(page);expect(errors()).toEqual([]);

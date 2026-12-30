@@ -10,7 +10,7 @@ import type {TakeoffDetail} from '../../src/lib/pro/takeoffs';
 
 // Row 66: PDF plans. The PDF is rendered in the browser with the vendored pdf.js (worker
 // served locally from /vendor/pdfjs/); only the chosen page is uploaded as the plan image.
-const origin='http://127.0.0.1:3185',api='/api/pro/takeoffs';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',api='/api/pro/takeoffs';
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});expect((await auth.auth.signInWithPassword({email:actor.email,password:actor.password})).error).toBeNull();}
 /** Minimal valid PDF (real xref offsets); each page fills shapes, no fonts or external assets. */
 function pdf(pages:{width:number;height:number;draw:string}[]){

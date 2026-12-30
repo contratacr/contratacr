@@ -1,91 +1,54 @@
 import type { ReactNode } from "react";
-import { VARIES, dateLabel, examples, noTypicalText, unitLabel, variesALot } from "@/lib/price-guides/format";
-import { money, type PriceJob, type PriceSource } from "@/lib/price-guides/guides";
+import { VARIES, dateLabel, noTypicalText, unitLabel, variesALot } from "@/lib/price-guides/format";
+import { estimate, money, officialInstead, type PriceJob } from "@/lib/price-guides/guides";
 
-const TAX: Record<PriceSource["tax"], readonly [string, string]> = {
-  incluido: ["IVA incluido", "VAT included"], mas_iva: ["más IVA", "plus VAT"], no_indica: ["no indica si incluye IVA", "does not say if VAT is included"], exento: ["sin IVA", "no VAT"],
-};
-/** Who says the price, when it is not the business itself. */
-const TYPE: Partial<Record<PriceSource["type"], readonly [string, string]>> = {
-  guia: ["Guía", "Guide"], prensa: ["Nota de prensa", "News article"], anuncio: ["Anuncio", "Listing"],
-};
-const i = (en: boolean) => (en ? 1 : 0);
-
-function amount(s: PriceSource, currency: PriceJob["currency"], en: boolean) {
-  const value = s.high ? `${money(s.low, currency, en)} ${en ? "to" : "a"} ${money(s.high, currency, en)}` : money(s.low, currency, en);
-  return s.from ? `${en ? "from" : "desde"} ${value}` : value;
-}
-
-/** One row per published price: amount, source with its link, VAT and date. Columns on wide screens, a block on phones. */
-function Sources({ job, en, list = job.sources }: { job: PriceJob; en: boolean; list?: PriceSource[] }) {
+/** Where the typical price falls between the low and the high. The drawing repeats the figures, so it is hidden from readers. */
+function RangeBar({ job }: { job: PriceJob & { level: "range" } }) {
+  const place = Math.round(((job.typical - job.low) / (job.high - job.low)) * 100);
   return (
-    <ul className="divide-y divide-[#eef2f6]" data-price-sources>
-      {list.map((s, n) => (
-        <li key={`${s.url}-${n}`} className="grid gap-x-4 gap-y-0.5 py-3 text-[14px] leading-5 text-[#52627a] sm:grid-cols-[11rem_minmax(0,1fr)_12rem]">
-          <span className="text-[15px] font-bold tabular-nums text-[#162543]">{amount(s, job.currency, en)}</span>
-          <span className="min-w-0 break-words">
-            <a href={s.url} target="_blank" rel="noopener nofollow" className="-my-2 inline-block py-2 font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
-            <span className="block">{TYPE[s.type] ? `${TYPE[s.type]![i(en)]}, ` : ""}{TAX[s.tax][i(en)]}</span>
-          </span>
-          <span>{s.published
-            ? `${en ? "Published" : "Publicado"} ${dateLabel(s.published, en)}`
-            : `${en ? "No publication date. Read" : "Sin fecha de publicación. Leído"} ${dateLabel(s.readOn, en)}`}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Low and high at the ends, the typical price as a mark between them. The drawing repeats the figures, so it is hidden from readers. */
-function RangeBar({ job, en }: { job: PriceJob & { level: "range" }; en: boolean }) {
-  const place = job.high > job.low ? Math.round(((job.typical - job.low) / (job.high - job.low)) * 100) : 50;
-  return (
-    <div className="mt-4">
-      <div aria-hidden className="relative mx-2 h-2 rounded-full bg-[#cdeefb]">
-        <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#009FD9] shadow-sm" style={{ left: `${place}%` }} />
-      </div>
-      <dl className="mt-2.5 flex justify-between gap-4 text-[14px] leading-5 text-[#52627a]">
-        <div><dt>{en ? "Low" : "Bajo"}</dt><dd className="text-[15px] font-bold tabular-nums text-[#162543]">{money(job.low, job.currency, en)}</dd></div>
-        <div className="text-right"><dt>{en ? "High" : "Alto"}</dt><dd className="text-[15px] font-bold tabular-nums text-[#162543]">{money(job.high, job.currency, en)}</dd></div>
-      </dl>
+    <div aria-hidden className="relative mx-2 mt-4 h-2 rounded-full bg-[#cdeefb]">
+      <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#009FD9] shadow-sm" style={{ left: `${place}%` }} />
     </div>
   );
 }
 
 /**
- * One job. With 5 or more sources: the typical price, its range and the sources folded. Without a typical price: every
- * published one in view or, when most are from one area or author, how far they go, three of them and the rest folded. `featured` is the first card of the guide; `children` are its buttons.
+ * One job: its estimated price, and the typical one when there are enough published prices. Who published each price is
+ * not shown (owner 2026-12-28). `featured` is the first card of the guide, with the month it was `updated` and its buttons.
  */
-export function PriceJobCard({ job, en, featured = false, children }: { job: PriceJob; en: boolean; featured?: boolean; children?: ReactNode }) {
-  const range = job.level === "range", folded = !range && !!job.why, shown = folded ? examples(job.sources, 3) : job.sources, hidden = job.sources.filter((s) => !shown.includes(s)), Title = featured ? "h2" : "h3";
-  return (
-    <article id={job.id} {...(range ? { "data-price-job": job.id } : { "data-price-reference": job.id })} className={`scroll-mt-20 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5 ${featured ? "shadow-sm" : ""}`}>
+export function PriceJobCard({ job, en, featured = false, updated, children }: { job: PriceJob; en: boolean; featured?: boolean; updated?: string; children?: ReactNode }) {
+  const range = job.level === "range", Title = featured ? "h2" : "h3";
+  const { low, high } = estimate(job), one = low === high;
+  const amount = (n: number) => money(n, job.currency, en);
+  const official = officialInstead(job);
+  const card = `scroll-mt-20 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5 ${featured ? "shadow-sm" : ""}`;
+  if (official) return (
+    <article id={job.id} data-price-official-only={job.id} className={card}>
       <Title className="text-[17px] font-bold leading-6">{job[en ? "en" : "es"]}</Title>
-      {range ? (
+      <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Official minimum" : "Mínimo oficial"}</p>
+      <p className="tabular-nums"><span className={`font-extrabold leading-tight ${featured ? "text-[28px] sm:text-[40px]" : "text-[22px]"}`}>{money(official.low, "CRC", en)}</span> <span className="text-[15px] font-medium text-[#52627a]">{en ? official.unitEn : official.unitEs}</span></p>
+      <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{official.noteEs ? `${en ? official.noteEn : official.noteEs} ` : ""}<a href={official.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{en ? official.sourceEn : official.sourceEs}</a></p>
+      {children && <div className="mt-3 border-t border-[#eef2f6] pt-4">{children}</div>}
+    </article>
+  );
+  return (
+    <article id={job.id} {...(range ? { "data-price-job": job.id } : { "data-price-reference": job.id })} className={card}>
+      <Title className="text-[17px] font-bold leading-6">{job[en ? "en" : "es"]}</Title>
+      <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Estimated price" : "Precio estimado"}</p>
+      <p className="tabular-nums" data-price-estimate><span className={`font-extrabold leading-tight ${featured ? "text-[28px] sm:text-[40px]" : "text-[22px]"}`}>{one ? amount(low) : `${amount(low)} ${en ? "to" : "a"} ${amount(high)}`}</span> <span className="text-[15px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span></p>
+      {range && !one && (
         <>
-          <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Typical price" : "Precio típico"}</p>
-          <p className="tabular-nums"><span className={`font-extrabold leading-tight ${featured ? "text-[32px] sm:text-[40px]" : "text-[26px]"}`}>{money(job.typical, job.currency, en)}</span> <span className="text-[15px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span></p>
-          <RangeBar job={job} en={en} />
-          {job.total && <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? `Calculated with ${job.count} of ${job.total} sources, so that no area or author weighs more than half.` : `Calculado con ${job.count} de ${job.total} fuentes, para que ninguna zona ni publicación pese más de la mitad.`}</p>}
-          {variesALot(job) && <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{VARIES[i(en)]}</p>}
-          <details className="mt-2">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold text-[#007aa0] hover:underline">{en ? `See the ${job.total ?? job.count} sources` : `Ver las ${job.total ?? job.count} fuentes`}</summary>
-            <Sources job={job} en={en} />
-          </details>
+          <RangeBar job={job} />
+          <p className="mt-2.5 text-[14px] leading-5 text-[#52627a]">{en ? "Typical price" : "Precio típico"}: <span className="text-[15px] font-bold tabular-nums text-[#162543]">{amount(job.typical)}</span></p>
         </>
-      ) : (
-        <>
-          <p className="mb-1 text-[14px] leading-5 text-[#52627a]">{en ? `Published prices, ${unitLabel(job.unit, en)}` : `Precios publicados, ${unitLabel(job.unit, en)}`}</p>
-          {folded && <>
-            <p className="text-[22px] font-extrabold leading-tight tabular-nums">{amount({ ...job.sources[0], from: undefined, low: Math.min(...job.sources.map((s) => s.low)), high: Math.max(...job.sources.map((s) => s.high ?? s.low)) }, job.currency, en)}</p>
-          </>}
-          {(folded || job.area) && <p className="mt-1.5 text-[14px] leading-5 text-[#52627a]" data-price-reason>{noTypicalText(job, en)}</p>}
-          <Sources job={job} en={en} list={shown} />
-          {hidden.length > 0 && <details>
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold text-[#007aa0] hover:underline">{en ? `See the other ${hidden.length} prices` : `Ver los otros ${hidden.length} precios`}</summary>
-            <Sources job={job} en={en} list={hidden} />
-          </details>}
-        </>
+      )}
+      {range && variesALot(job) && <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{VARIES[en ? 1 : 0]}</p>}
+      {job.level === "reference" && (job.why || job.area) && <p className="mt-1.5 text-[14px] leading-5 text-[#52627a]" data-price-reason>{noTypicalText(job, en)}</p>}
+      {featured && updated && (
+        <div className="mt-3 text-[14px] leading-5 text-[#52627a]">
+          <p data-price-basis>{en ? `Calculated from prices published in Costa Rica, updated in ${dateLabel(updated.slice(0, 7), true)}.` : `Calculado con precios publicados en Costa Rica, actualizado en ${dateLabel(updated.slice(0, 7), false)}.`}</p>
+          <p className="mt-1">{en ? "The final price is given by whoever does the job." : "El precio final lo da quien hace el trabajo."}</p>
+        </div>
       )}
       {children && <div className="mt-3 border-t border-[#eef2f6] pt-4">{children}</div>}
     </article>

@@ -23,7 +23,7 @@ import {Desplegable} from '@/components/ui/desplegable';
 import {ProPhoneFilters} from './pro-phone-filters';
 import {ProSearchField} from './search-field';
 import {FechaDeFiltro} from './fecha-de-filtro';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 8 + Ronda F2-D: «Archivos» of a job. Folders and subfolders (up to 5 levels), move (drag a
@@ -137,8 +137,8 @@ export function WorkFileOrganizer({workId}:{workId:string}){
  }
  const quota=page?.quota,used=quota?Math.min(1,quota.usedBytes/quota.limitBytes):0;
  if(!user)return null;
- return <section data-work-file-organizer aria-label={t('Archivos del proyecto','Job files')} className="min-w-0 space-y-4">
-  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-bold">{t('Archivos del proyecto','Job files')}</h3>
+ return <section data-work-file-organizer aria-label={t('Archivos del proyecto','Project files')} className="min-w-0 space-y-4">
+  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-bold">{t('Archivos del proyecto','Project files')}</h3>
    {view==='folder'&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>{setDialog({kind:'new_folder'});setDialogValue('');}}>{t('Nueva carpeta','New folder')}</Button>}</div>
   {view!=='trash'&&<ProDropZone onFiles={addFiles} label={t('Subir archivos','Upload files')} hint={undefined}>
    <p className="mt-2 text-xs text-[#52627a]">{view==='folder'&&folder?t('Se guardan en la carpeta abierta.','They are saved in the open folder.'):t('Puede moverlos a una carpeta después.','You can move them to a folder later.')}</p></ProDropZone>}
@@ -160,7 +160,7 @@ export function WorkFileOrganizer({workId}:{workId:string}){
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {/* Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the file list used plain «Cargando archivos…» text; it now shows the panel list skeleton. */}
   {!page?(failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar los archivos.','Could not load the files.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3}/>)
-   :folders.length+files.length===0?<p className="rounded-xl bg-[#f3f8fb] p-4 text-sm text-[#52627a]">{view==='trash'?t('La papelera está vacía.','The trash is empty.'):view==='favorites'?t('Todavía no hay favoritos.','No favorites yet.'):view==='search'?t('No hay archivos con ese nombre.','No files with that name.'):t('Esta carpeta está vacía. Suba archivos o cree una carpeta.','This folder is empty. Upload files or create a folder.')}</p>
+   :folders.length+files.length===0?<PanelEmptyState tamano="compacto" icon={view==='trash'?Trash2:view==='favorites'?Star:FolderOpen} title={view==='trash'?t('La papelera está vacía.','The trash is empty.'):view==='favorites'?t('Todavía no hay favoritos.','No favorites yet.'):view==='search'?t('No hay archivos con ese nombre.','No files with that name.'):t('Esta carpeta está vacía. Suba archivos o cree una carpeta.','This folder is empty. Upload files or create a folder.')}/>
    :<ul data-file-layout-list={layout} className={layout==='grid'?'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3':'space-y-2'}>{folders.map(folderItem)}{files.map(fileItem)}</ul>}
   {preview&&<ProFilePreview target={preview} onClose={()=>setPreview(null)}/>}
   {annotate&&<FileAnnotations scope="work" workId={workId} file={annotate} onClose={()=>setAnnotate(null)}/>}
@@ -168,12 +168,12 @@ export function WorkFileOrganizer({workId}:{workId:string}){
    footer={<><Button type="button" variant="secondary" disabled={busy} onClick={()=>setDialog(null)}>{t('Cancelar','Cancel')}</Button><Button type="button" disabled={busy||(dialog.kind==='new_folder'||dialog.kind.startsWith('rename'))&&!dialogValue.trim()} onClick={()=>void submitDialog()}>{busy?t('Guardando…','Saving…'):t('Guardar','Save')}</Button></>}>
    <form onSubmit={event=>{event.preventDefault();void submitDialog();}} className="space-y-3">
     {dialog.kind==='new_folder'||dialog.kind.startsWith('rename')?<label className="block text-sm font-semibold">{t('Nombre','Name')}<input autoFocus aria-label={t('Nombre','Name')} maxLength={dialog.kind==='rename_file'?160:80} value={dialogValue} onChange={e=>setDialogValue(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3"/></label>
-     :<label className="block text-sm font-semibold">{t('Carpeta de destino','Destination folder')}<select aria-label={t('Carpeta de destino','Destination folder')} value={dialogValue} onChange={e=>setDialogValue(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3"><option value="">{t('Inicio (sin carpeta)','Home (no folder)')}</option>{folderOptions(dialog.kind==='move_folder'?dialog.id:undefined).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
+     :<label className="block text-sm font-semibold">{t('Carpeta de destino','Destination folder')}<Desplegable aria-label={t('Carpeta de destino','Destination folder')} value={dialogValue} onChange={e=>setDialogValue(e.target.value)}><option value="">{t('Inicio (sin carpeta)','Home (no folder)')}</option>{folderOptions(dialog.kind==='move_folder'?dialog.id:undefined).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</Desplegable></label>}
     {dialog.kind==='rename_file'&&<p className="text-xs text-[#52627a]">{t('El archivo original no cambia.','The original file does not change.')}</p>}
     {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
    </form>
   </Modal>}
   {dialogNode}
-  {quota&&<div data-file-quota className="space-y-1"><div className="flex flex-wrap justify-between gap-2 text-xs text-[#52627a]"><span>{t('Espacio usado por la cuenta','Space used by the account')}</span><span>{proFileSize(quota.usedBytes,en)} / {proFileSize(quota.limitBytes,en)}</span></div><progress aria-label={t('Espacio usado','Space used')} className="block h-1.5 w-full accent-[#009FD9]" max={100} value={Math.round(used*100)}/></div>}
+  {quota&&<div data-file-quota className="space-y-1"><div className="flex flex-wrap justify-between gap-2 text-xs text-[#52627a]"><span>{t('Espacio usado por la cuenta','Space used by the account')}</span><span>{proFileSize(quota.usedBytes,en)} / {proFileSize(quota.limitBytes,en)}</span></div><div role="progressbar" aria-label={t('Espacio usado','Space used')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used*100)} className="h-1.5 w-full overflow-hidden rounded-full bg-[#e6edf4]"><div className="h-full rounded-full bg-[#009FD9]" style={{width:Math.min(100,used*100)+'%'}}/></div></div>}
  </section>;
 }

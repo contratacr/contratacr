@@ -22,8 +22,8 @@ for(const language of ['es','en'] as const){
   const lost=new Promise<void>(resolve=>{releaseLost=resolve;});
   let lose=true,blockProof=true;
   try {
-   expect(baseURL).toBe('http://127.0.0.1:3185');
-   await stabilizeLocalProRuntime(page.context(),'http://127.0.0.1:3185');
+   expect(baseURL).toBe((process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
+   await stabilizeLocalProRuntime(page.context(),(process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185'));
    onAppPageError(page,message=>errors.push(message));
    page.on('request',request=>{if(new URL(request.url()).pathname==='/api/pro/private-estimates'&&request.method()==='POST')privatePosts.push(request.postData()!);});
    await page.route('**/api/pro/private-estimate-publication-copy**',async route=>{

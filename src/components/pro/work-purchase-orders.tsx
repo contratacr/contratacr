@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {projectVatInput} from '@/lib/pro/project-default-vat';
 import {useProjectDefaultVat} from './use-project-default-vat';
@@ -8,6 +9,9 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {ProPhoneFilters} from './pro-phone-filters';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {centsToInput,colonesToCents,quantityToInput} from '@/lib/pro/allowances';
 import {PoFromSources} from './round11-finance';
@@ -74,7 +78,7 @@ function copy(en:boolean){
   conflict:'This purchase order changed in another window. Reload before trying again.',uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',retrySame:'Retry the same operation',
   failed:'Could not save. Review the information and try again.',leave:'Save or cancel the purchase order you are editing before leaving.',
   saved:'Purchase order saved.',issuedNotice:'Purchase order marked as issued.',receivedNotice:'Delivery recorded.',paidNotice:'Payment recorded. No money was moved.',reversedNotice:'Payment reversed.',cancelledNotice:'Purchase order cancelled.',
-  notesLabel:'Notes',contactLabel:'Contact',cancelReason:'Reason (optional)',readOnly:'This job is cancelled. Purchase orders can be viewed but not changed.',
+  notesLabel:'Notes',contactLabel:'Contact',cancelReason:'Reason (optional)',readOnly:'This project is cancelled. Purchase orders can be viewed but not changed.',
   budgetTitle:'Budget with commitments',budgetIntro:'Per code: planned amount, committed in purchase orders that are not cancelled (tax included), actual costs already recorded, and the difference. Each code is projected with the larger of committed or actual, so an expense recorded later for the same purchase is not added twice.',
   planned:'Planned',committed:'Committed',actual:'Actual',variance:'Planned − projected',projected:'Projected',noCodes:'This project has no budget codes yet. Create them in Costs & payments › Budget.',openBudget:'Create the budget in Costs & payments',filters:'Filters',filtersActive:'active',uncoded:'Without budget code',incomplete:'Incomplete',budgetError:'Could not load the budget comparison.',group:'Group',
  }:{
@@ -129,7 +133,7 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
  // New lines take the project's default VAT (Detalles del proyecto); saved orders are never changed.
  const defaultTax=projectVatInput(useProjectDefaultVat(workId,accountId),en);
  const [list,setList]=useState<PurchaseOrderList|null>(null),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
- const [filters,setFilters]=useState<Filters>(noFilters),[cursors,setCursors]=useState<Array<number|null>>([null]),[filtersOpen,setFiltersOpen]=useState(false);
+ const [filters,setFilters]=useState<Filters>(noFilters),[cursors,setCursors]=useState<Array<number|null>>([null]);
  const [tab,setTab]=useState<'orders'|'budget'>('orders'),[view,setView]=useFinanceView('purchase-orders'),[budgetKey,setBudgetKey]=useState(0);
  const [openId,setOpenId]=useState<string|null>(null),[detail,setDetail]=useState<Extract<PurchaseOrderDetail,{history:unknown}>|null>(null),[detailError,setDetailError]=useState(false);
  const [form,setForm]=useState<Form|null>(null),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[conflict,setConflict]=useState(false);
@@ -235,7 +239,7 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
  return <section data-purchase-orders className="min-w-0 space-y-5">
   {dialogNode}
   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-   <div className="min-w-0"><h3 className="text-lg font-bold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+   <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
    {tab==='orders'&&!form&&!openId&&canWrite&&<div className="flex min-w-0 max-w-full flex-wrap gap-2 sm:shrink-0"><Button type="button" variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" data-po-from-sources-open disabled={busy||conflict||fromSources} onClick={()=>setFromSources(true)}>{en?'From quote, selections or budget':'Desde cotización, selecciones o presupuesto'}</Button><Button type="button" className="min-h-11 shrink-0" disabled={busy||conflict} onClick={()=>{setFromSources(false);const draft={supplierId:'',supplierName:'',supplierContact:'',title:'',issueDate:list.today,expectedDate:'',notes:'',lines:[newLine(defaultTax)]};open({mode:'create',order:null,draft,initial:draft});}}>{c.add}</Button></div>}
   </div>
   {/* Segmented view switch (not ARIA tabs: there is no tabpanel/arrow-key model). */}
@@ -246,7 +250,7 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
   {tab==='budget'?<PurchaseOrderBudgetTable accountId={accountId} workId={workId} refreshKey={budgetKey}/>:<>
   {messages}
   {/* Round 11: prefill a new order from the accepted quote lines, approved selections or budget codes (same writer). */}
-  {fromSources&&!form&&!openId&&canWrite&&list&&<PoFromSources actor={accountId} workId={workId} disabled={busy||conflict} onCancel={()=>setFromSources(false)} onUse={lines=>{setFromSources(false);const draft={supplierId:'',supplierName:'',supplierContact:'',title:en?'Order from the job':'Pedido del proyecto',issueDate:list.today,expectedDate:'',notes:'',lines:lines.map(line=>({...newLine(defaultTax),description:line.description,quantity:qtyInput(line.quantity,en),unit:line.unit,price:line.unitCents===null?'':centsToInput(line.unitCents),budgetCodeId:line.budgetCodeId??'',link:line.selectionOptionId?'sel:'+line.selectionOptionId:''}))};open({mode:'create',order:null,draft,initial:{...draft,lines:[]}});}}/>}
+  {fromSources&&!form&&!openId&&canWrite&&list&&<PoFromSources actor={accountId} workId={workId} disabled={busy||conflict} onCancel={()=>setFromSources(false)} onUse={lines=>{setFromSources(false);const draft={supplierId:'',supplierName:'',supplierContact:'',title:en?'Order from the project':'Pedido del proyecto',issueDate:list.today,expectedDate:'',notes:'',lines:lines.map(line=>({...newLine(defaultTax),description:line.description,quantity:qtyInput(line.quantity,en),unit:line.unit,price:line.unitCents===null?'':centsToInput(line.unitCents),budgetCodeId:line.budgetCodeId??'',link:line.selectionOptionId?'sel:'+line.selectionOptionId:''}))};open({mode:'create',order:null,draft,initial:{...draft,lines:[]}});}}/>}
   {form&&(form.mode==='create'||form.mode==='edit')?<OrderForm c={c} defaultTax={defaultTax} form={form} refs={refs!} busy={busy||conflict} saving={saving} onChange={draft=>setForm({...form,draft})} onSubmit={submit} onCancel={cancelForm}/>:
   openId?<OrderDetail accountId={accountId} c={c} en={en} order={order} history={order&&detail?detail.history:[]} error={detailError} onRetry={()=>void loadDetail(openId)} onBack={()=>{setOpenId(null);setDetail(null);setNotice('');setError('');setForm(null);}}
    workId={workId} canWrite={canWrite} disabled={busy||conflict||!!form} form={form} saving={saving} today={list.today} refs={refs!}
@@ -265,16 +269,15 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
   </dl>
   <p className="text-sm text-[#52627a]" data-purchase-order-count>{c.count(t.count)}</p>
   <PoListTools accountId={accountId} workId={workId} en={en} canWrite={canWrite} items={list.items} disabled={busy||conflict} onMerged={message=>{setNotice(message);setCursors([null]);setBudgetKey(key=>key+1);void load();}}/>
-  {/* Round 2: on phones the filters start folded behind one button (they took a full screen). */}
-  <Button type="button" variant="outline" className="min-h-11 w-full sm:hidden" data-po-filters-toggle aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(value=>!value)}>{c.filters}{filtered?` · ${c.filtersActive}`:''}</Button>
-  <div data-purchase-order-filters className={`${filtersOpen?'grid':'hidden'} grid-cols-1 gap-3 rounded-2xl sm:grid border border-[#d7e1ea] bg-[#f7f9fc] p-3 sm:grid-cols-2 lg:grid-cols-4`}>
-   <label className={label}>{c.status}<select data-po-filter="status" className={field} value={filters.status} disabled={busy} onChange={event=>setFilter({status:event.target.value})}>{['all','open',...['draft','issued','partial','received','cancelled']].map(value=><option key={value} value={value}>{c.statuses[value]}</option>)}</select></label>
-   <label className={label}>{c.supplier}<select data-po-filter="supplier" className={field} value={filters.supplier} disabled={busy} onChange={event=>setFilter({supplier:event.target.value})}><option value="">{c.allSuppliers}</option>{list.supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
-   <label className={label}>{c.from}<input data-po-filter="from" type="date" className={field} value={filters.from} max={filters.to||undefined} disabled={busy} onChange={event=>setFilter({from:event.target.value})}/></label>
-   <label className={label}>{c.to}<input data-po-filter="to" type="date" className={field} value={filters.to} min={filters.from||undefined} disabled={busy} onChange={event=>setFilter({to:event.target.value})}/></label>
+  <ProPhoneFilters siempre active={[filters.status!==noFilters.status,!!filters.supplier,!!filters.from,!!filters.to,filters.overdue].filter(Boolean).length}>
+  <div data-purchase-order-filters className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+   <label className={label}>{c.status}<Desplegable className="mt-1" data-po-filter="status" value={filters.status} disabled={busy} onChange={event=>setFilter({status:event.target.value})}>{['all','open',...['draft','issued','partial','received','cancelled']].map(value=><option key={value} value={value}>{c.statuses[value]}</option>)}</Desplegable></label>
+   <label className={label}>{c.supplier}<Desplegable className="mt-1" data-po-filter="supplier" value={filters.supplier} disabled={busy} onChange={event=>setFilter({supplier:event.target.value})}><option value="">{c.allSuppliers}</option>{list.supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</Desplegable></label>
+   <label className={label}>{c.from}<CampoFecha data-po-filter="from" value={filters.from} max={filters.to||undefined} disabled={busy} onChange={event=>setFilter({from:event.target.value})}/></label>
+   <label className={label}>{c.to}<CampoFecha data-po-filter="to" value={filters.to} min={filters.from||undefined} disabled={busy} onChange={event=>setFilter({to:event.target.value})}/></label>
    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#162543]"><input data-po-filter="overdue" type="checkbox" className="h-5 w-5" checked={filters.overdue} disabled={busy} onChange={event=>setFilter({overdue:event.target.checked})}/>{c.onlyOverdue}</label>
    {filtered&&<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>{setFilters(noFilters);setCursors([null]);}}>{c.clear}</Button>}
-  </div>
+  </div></ProPhoneFilters>
   {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>}
   {!list.items.length?<div data-purchase-orders-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center"><p className="font-semibold text-[#162543]">{filtered?c.emptyFiltered:c.empty}</p>{!filtered&&<p className="mt-1 text-sm text-[#52627a]">{c.emptyHelp}</p>}</div>:
    <>
@@ -338,16 +341,16 @@ function OrderForm({c,defaultTax='',form,refs,busy,saving,onChange,onSubmit,onCa
  return <form data-purchase-order-form={form.mode} onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4" noValidate>
   {form.order?<p className="font-semibold text-[#008bb5]">{form.order.code}</p>:null}
   <div className="grid gap-3 sm:grid-cols-2">
-   <label className={label}>{c.supplier}<select data-po-field="supplier" className={field} value={d.supplierId} disabled={busy} onChange={event=>onChange({...d,supplierId:event.target.value,supplierName:event.target.value?'':d.supplierName})}>
+   <label className={label}>{c.supplier}<Desplegable className="mt-1" data-po-field="supplier" value={d.supplierId} disabled={busy} onChange={event=>onChange({...d,supplierId:event.target.value,supplierName:event.target.value?'':d.supplierName})}>
     <option value="">{c.otherSupplier}</option>
     {!supplierKnown&&form.order&&<option value={d.supplierId}>{form.order.supplierName}</option>}
     {refs.suppliers.length>0&&<optgroup label={c.savedSupplier}>{refs.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>}
-   </select></label>
+   </Desplegable></label>
    {!d.supplierId&&<label className={label}>{c.supplierName}<input data-po-field="supplierName" className={field} maxLength={160} value={d.supplierName} disabled={busy} onChange={event=>onChange({...d,supplierName:event.target.value})}/></label>}
    <label className={label}>{c.contact}<input data-po-field="contact" className={field} maxLength={200} value={d.supplierContact} disabled={busy} onChange={event=>onChange({...d,supplierContact:event.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.contactHelp}</span></label>
    <label className={label}>{c.orderTitle}<input data-po-field="title" className={field} maxLength={160} placeholder={c.titlePlaceholder} value={d.title} disabled={busy} onChange={event=>onChange({...d,title:event.target.value})}/></label>
-   <label className={label}>{c.issueDate}<input data-po-field="issueDate" type="date" className={field} value={d.issueDate} disabled={busy} onChange={event=>onChange({...d,issueDate:event.target.value})}/></label>
-   <label className={label}>{c.expectedDate}<input data-po-field="expectedDate" type="date" className={field} min={d.issueDate||undefined} value={d.expectedDate} disabled={busy} onChange={event=>onChange({...d,expectedDate:event.target.value})}/></label>
+   <label className={label}>{c.issueDate}<CampoFecha data-po-field="issueDate" value={d.issueDate} disabled={busy} onChange={event=>onChange({...d,issueDate:event.target.value})}/></label>
+   <label className={label}>{c.expectedDate}<CampoFecha data-po-field="expectedDate" min={d.issueDate||undefined} value={d.expectedDate} disabled={busy} onChange={event=>onChange({...d,expectedDate:event.target.value})}/></label>
   </div>
   <ol className="space-y-3">{d.lines.map((line,index)=>{const fig=figures[index];return <li key={line.id} data-po-line={index} className="space-y-3 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3">
    <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm text-[#162543]">{c.line(index+1)}</strong>{d.lines.length>1&&<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>onChange({...d,lines:d.lines.filter((_,i)=>i!==index)})}>{c.removeLine}</Button>}</div>
@@ -359,10 +362,10 @@ function OrderForm({c,defaultTax='',form,refs,busy,saving,onChange,onSubmit,onCa
     <label className={label}>{c.tax}<input data-po-line-field="tax" inputMode="decimal" className={field} placeholder="0" value={line.tax} disabled={busy} onChange={event=>setLine(index,{tax:event.target.value})}/></label>
    </div>
    <div className="grid gap-3 sm:grid-cols-2">
-    <label className={label}>{c.budgetCode}<select data-po-line-field="budgetCode" className={field} value={line.budgetCodeId} disabled={busy} onChange={event=>setLine(index,{budgetCodeId:event.target.value})}><option value="">{c.noCode}</option>{refs.budgetCodes.map(code=><option key={code.id} value={code.id}>{code.code} · {code.title}</option>)}</select></label>
-    <label className={label}>{c.link}<select data-po-line-field="link" className={field} value={line.link} disabled={busy} aria-invalid={staleLink(line.link,refs)||undefined} aria-describedby={staleLink(line.link,refs)?'po-stale-link-'+line.id:undefined} onChange={event=>setLine(index,{link:event.target.value})}><option value="">{c.noLink}</option>{staleLink(line.link,refs)&&<option value={line.link}>{c.staleLink}</option>}
+    <label className={label}>{c.budgetCode}<Desplegable className="mt-1" data-po-line-field="budgetCode" value={line.budgetCodeId} disabled={busy} onChange={event=>setLine(index,{budgetCodeId:event.target.value})}><option value="">{c.noCode}</option>{refs.budgetCodes.map(code=><option key={code.id} value={code.id}>{code.code} · {code.title}</option>)}</Desplegable></label>
+    <label className={label}>{c.link}<Desplegable className="mt-1" data-po-line-field="link" value={line.link} disabled={busy} aria-invalid={staleLink(line.link,refs)||undefined} aria-describedby={staleLink(line.link,refs)?'po-stale-link-'+line.id:undefined} onChange={event=>setLine(index,{link:event.target.value})}><option value="">{c.noLink}</option>{staleLink(line.link,refs)&&<option value={line.link}>{c.staleLink}</option>}
      {refs.selectionOptions.map(option=><option key={option.id} value={'sel:'+option.id}>{c.selectionPrefix}: {option.itemName} · {option.name}</option>)}
-     {refs.allowances.map(allowance=><option key={allowance.id} value={'alw:'+allowance.id}>{c.allowancePrefix}: {allowance.name}</option>)}</select></label>
+     {refs.allowances.map(allowance=><option key={allowance.id} value={'alw:'+allowance.id}>{c.allowancePrefix}: {allowance.name}</option>)}</Desplegable></label>
     {staleLink(line.link,refs)&&<p id={'po-stale-link-'+line.id} data-po-stale-link className="rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a4b00] sm:col-span-2">{c.staleLinkHelp}</p>}
    </div>
    <p data-po-line-total className="text-sm font-semibold text-[#162543]">{c.lineTotal(fig?money(fig.total):'—')}{fig&&fig.tax>0?<span className="font-normal text-[#52627a]"> ({c.subtotal} {money(fig.subtotal)} + {c.taxes} {money(fig.tax)})</span>:null}</p>
@@ -413,7 +416,7 @@ function OrderDetail({accountId,c,en,order,history,error,onRetry,onBack,workId,c
     <label className={label}>{c.received}<input data-po-receive-line={line.position} aria-label={`${c.received}: ${line.description}`} inputMode="decimal" className={field} disabled={saving||left<=0} value={form.draft.quantities[line.id]??'0'} onChange={event=>onFormChange({...form,draft:{...form.draft,quantities:{...form.draft.quantities,[line.id]:event.target.value}}})}/></label>
    </li>;})}</ul>
    <div className="grid gap-3 sm:grid-cols-2">
-    <label className={label}>{c.receivedOn}<input data-po-receive-field="date" type="date" className={field} min={order.issueDate} max={today} value={form.draft.receivedOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,receivedOn:event.target.value}})}/></label>
+    <label className={label}>{c.receivedOn}<CampoFecha data-po-receive-field="date" min={order.issueDate} max={today} value={form.draft.receivedOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,receivedOn:event.target.value}})}/></label>
     <label className={label}>{c.receiveNote}<input data-po-receive-field="note" className={field} maxLength={300} value={form.draft.note} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,note:event.target.value}})}/></label>
    </div>
    <div className="flex flex-wrap gap-2"><Button type="submit" className="min-h-11" disabled={saving}>{saving?c.saving:c.saveReceipt}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={saving} onClick={onFormCancel}>{c.cancel}</Button></div>
@@ -422,8 +425,8 @@ function OrderDetail({accountId,c,en,order,history,error,onRetry,onBack,workId,c
    <p className="text-sm text-[#52627a]">{c.payHelp}</p>
    <div className="grid gap-3 sm:grid-cols-2">
     <label className={label}>{c.amount}<input data-po-pay-field="amount" inputMode="decimal" className={field} value={form.draft.amount} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,amount:event.target.value}})}/></label>
-    <label className={label}>{c.paidOn}<input data-po-pay-field="date" type="date" className={field} min={order.issueDate} max={today} value={form.draft.paidOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,paidOn:event.target.value}})}/></label>
-    <label className={label}>{c.method}<select data-po-pay-field="method" className={field} value={form.draft.method} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,method:event.target.value as Method}})}>{poMethods.map(method=><option key={method} value={method}>{c.methods[method]}</option>)}</select></label>
+    <label className={label}>{c.paidOn}<CampoFecha data-po-pay-field="date" min={order.issueDate} max={today} value={form.draft.paidOn} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,paidOn:event.target.value}})}/></label>
+    <label className={label}>{c.method}<Desplegable className="mt-1" data-po-pay-field="method" value={form.draft.method} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,method:event.target.value as Method}})}>{poMethods.map(method=><option key={method} value={method}>{c.methods[method]}</option>)}</Desplegable></label>
     <label className={label}>{c.reference}<input data-po-pay-field="reference" className={field} maxLength={160} value={form.draft.reference} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,reference:event.target.value}})}/></label>
    </div>
    <label className={label}>{c.payNote}<input data-po-pay-field="note" className={field} maxLength={300} value={form.draft.note} disabled={saving} onChange={event=>onFormChange({...form,draft:{...form.draft,note:event.target.value}})}/></label>
@@ -453,9 +456,9 @@ function OrderDetail({accountId,c,en,order,history,error,onRetry,onBack,workId,c
     </form>}
    </li>)}</ul>:<p className="text-sm text-[#52627a]">{c.noPayments}</p>}
   </section>
-  <details data-po-history className="rounded-2xl border border-[#d7e1ea] p-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-[#162543]">{c.history}</summary>
+  <FilaPlegable montada titulo={c.history} atributos={{'data-po-history':''}}>
    {history.length?<ol className="mt-2 space-y-1 text-sm">{history.map(entry=><li key={entry.actionId} data-po-history-entry={entry.action} className="break-words"><span className="font-semibold">{c.actions[entry.action]}</span> · {stamp(entry.at,en)}{entry.action==='update'&&entry.before?` · ${c.total}: ${money(entry.before.totalCents)} → ${money(entry.after.totalCents)}`:''}</li>)}</ol>:<p className="mt-2 text-sm text-[#52627a]">{c.historyEmpty}</p>}
-  </details>
+  </FilaPlegable>
  </article>;
 }
 
@@ -478,7 +481,7 @@ export function PurchaseOrderBudgetTable({accountId,workId,refreshKey=0,format}:
     <BudgetStat id="planned" label={c.planned} value={value(t.plannedCents)}/><BudgetStat id="committed" label={c.committed} value={fmt(t.committedCents)}/>
     <BudgetStat id="actual" label={c.actual} value={fmt(t.actualCents)}/><BudgetStat id="variance" label={c.variance} value={signed(t.varianceCents,t.unknownCount)} tone={t.varianceCents!==null&&t.varianceCents<0}/>
    </dl>
-   {!rows.length?<div data-po-budget-empty className="space-y-2"><p className="text-sm text-[#52627a]">{c.noCodes}</p><Button type="button" variant="outline" className="min-h-11" data-po-budget-create onClick={()=>pushProParams({vistaTrabajo:'costs'})}>{c.openBudget}</Button></div>:<ul className="space-y-2">{rows.map(row=><li key={row.codeId} data-po-budget-row={row.code} className={`rounded-xl border border-[#d7e1ea] p-3 ${row.kind==='group'?'bg-[#f7f9fc]':'bg-white'} ${row.parentId?'sm:ml-6':''}`}>
+   {!rows.length?<div data-po-budget-empty className="space-y-2"><p className="text-sm text-[#52627a]">{c.noCodes}</p><Button type="button" variant="secondary" className="min-h-11" data-po-budget-create onClick={()=>pushProParams({vistaTrabajo:'costs'})}>{c.openBudget}</Button></div>:<ul className="space-y-2">{rows.map(row=><li key={row.codeId} data-po-budget-row={row.code} className={`rounded-xl border border-[#d7e1ea] p-3 ${row.kind==='group'?'bg-[#f7f9fc]':'bg-white'} ${row.parentId?'sm:ml-6':''}`}>
     <p className="break-words text-sm font-semibold text-[#162543]">{row.kind==='group'?c.group+' · ':''}{row.code} · {row.title}</p>
     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm sm:grid-cols-4">
      <div><dt className="text-xs text-[#52627a]">{c.planned}</dt><dd className="tabular-nums">{value(row.plannedCents)}</dd></div>

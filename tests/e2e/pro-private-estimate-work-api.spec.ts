@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {local,workFixture,cleanupWorkFixture,acceptedDocument,convertedWork,manualLead,newIntent,checkedWork,workRead,post,snapshot,state,oldDocuments,estimateRows,assertOnlyWorkAppend,workEndpoint} from './private-estimate-work-fixture';
 import {login} from './pro-private-estimate-publications-fixture';
 
-test('Accepted quote work API: exact accepted money creates an unscheduled private job and preserves historical receipts after later edits',async({context,browser,baseURL})=>{
+test('Accepted quote work API: exact accepted money creates an unscheduled private project and preserves historical receipts after later edits',async({context,browser,baseURL})=>{
  test.setTimeout(180000);local(baseURL);const f=await workFixture(context,browser);
  try {
   const document=await acceptedDocument(context,f,undefined,{currency:'CRC'}),before=await snapshot(f),privateBefore=await state(f),old=await oldDocuments(f),documents=await estimateRows(f);
@@ -38,7 +38,7 @@ test('Accepted quote work API: exact accepted money creates an unscheduled priva
  } finally {await cleanupWorkFixture(f);}
 });
 
-test('Accepted quote work API: work and converted-manual sources reuse their real job while an unconverted manual source preserves its accepted revision',async({context,browser,baseURL})=>{
+test('Accepted quote work API: work and converted-manual sources reuse their real project while an unconverted manual source preserves its accepted revision',async({context,browser,baseURL})=>{
  test.setTimeout(180000);local(baseURL);const f=await workFixture(context,browser);
  try {
   for(const kind of ['work','manual'] as const){

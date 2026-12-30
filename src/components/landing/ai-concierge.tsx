@@ -31,6 +31,7 @@ import { useLocale } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { OPEN_IN_BUSINESS, businessAddress } from "@/lib/pro/business-tab";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
@@ -39,7 +40,7 @@ import { VerificationInfo } from "@/components/ui/verification-info";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { VoiceButton } from "@/components/directory/voice-button";
 import { seguimientosUtiles, type Seguimiento } from "@/lib/asistente/seguimientos";
-import { ConfirmCardView, DraftBlock, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
+import { ConfirmCardView, DraftBlock, QuestionChips, ResultItems, StarterChips, esMiNegocio, startersDe, startersDeMiNegocio, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
 import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion, type ContextoAsistente } from "@/lib/asistente/conversacion";
 import { memoriaDelChat } from "@/lib/asistente/memoria-del-chat";
 import type { Busqueda } from "@/lib/asistente/memoria";
@@ -156,7 +157,7 @@ const COPY = {
     thinking: "Buscando la mejor respuesta...",
     viewProfile: "Ver perfil",
     verified: "Verificado",
-    suggest: "Sugerir categoría",
+    suggest: "Sugerir servicio",
     suggesting: "Enviando...",
     suggested: "Sugerencia enviada",
     error: "No pude responder en este momento. Inténtelo nuevamente.",
@@ -172,7 +173,7 @@ const COPY = {
       "sin-senal": "No pude encontrar su ubicación. Elija la provincia:",
     },
     emptyTitle: "¿En qué le ayudo?",
-    emptySubtitle: "Le guío dentro de ContrataCR con información de la app: servicios y lugares por categoría, solicitudes, empleos, promociones y su cuenta.",
+    emptySubtitle: "Le guío dentro de ContrataCR con información de la app: servicios y lugares, solicitudes, empleos, promociones y su cuenta.",
   },
   en: {
     closedLabel: "Open ContrataCR assistant",
@@ -184,7 +185,7 @@ const COPY = {
     thinking: "Finding the best answer...",
     viewProfile: "View profile",
     verified: "Verified",
-    suggest: "Suggest a category",
+    suggest: "Suggest a service",
     suggesting: "Sending...",
     suggested: "Suggestion sent",
     error: "I could not answer right now. Please try again.",
@@ -200,7 +201,7 @@ const COPY = {
       "sin-senal": "I could not find your location. Choose the province:",
     },
     emptyTitle: "How can I help?",
-    emptySubtitle: "I guide you through ContrataCR with data from the app: services and places by category, requests, jobs, promotions and your account.",
+    emptySubtitle: "I guide you through ContrataCR with data from the app: services and places, requests, jobs, promotions and your account.",
   },
 } as const;
 
@@ -213,7 +214,7 @@ function language(locale: string) {
 function RobotMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className={cn("relative shrink-0", compact ? "h-12 w-12" : "h-[72px] w-[72px]")} aria-hidden>
-      <Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp"
+      <Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp"
         alt=""
         width={96}
         height={96}
@@ -301,7 +302,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
   const textoDelMensaje = message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body;
   return (
             <div className={cn("flex items-end gap-2 sm:items-start sm:gap-3", message.role === "user" && "justify-end")}>
-              {message.role === "assistant" && <div className="mb-5 h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm sm:mb-0 sm:mt-1 sm:h-11 sm:w-11"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>}
+              {message.role === "assistant" && <div className="mb-5 h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm sm:mb-0 sm:mt-1 sm:h-11 sm:w-11"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>}
               <div className={cn("min-w-0 max-w-[82%] space-y-2.5", message.role === "user" && "flex flex-col items-end")}>
                 {message.body && <BurbujaConCopia texto={textoDelMensaje} lang={lang} className={cn(
                   "whitespace-pre-line break-words rounded-[22px] px-4 py-3.5 text-[15px] leading-relaxed shadow-[0_8px_24px_-18px_rgba(15,45,80,0.55)]",
@@ -625,7 +626,9 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   }
 
   // «negocio» solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
-  const starters = startersDe(lang, contexto);
+  // On a screen of Mi negocio the examples are about the business (owner 2026-12-29): each one answers with the button to its screen.
+  const enMiNegocio = contexto === "publico" && esMiNegocio(pathname);
+  const starters = enMiNegocio ? startersDeMiNegocio(lang) : startersDe(lang, contexto);
   const espera = esperaDe(messages);
   // Under the last answer only, and without what this conversation already asked or answered: the same in every place that paints it.
   // Memoized by hand: the phone screen saves the conversation when this list changes.
@@ -841,6 +844,16 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
         return;
       }
     }
+    // «Mi negocio» es un panel aparte (dueño 2026-12-29): con él abierto detrás, su sección cambia sin cargar la página; desde otra pantalla se
+    // abre directo, sin pasar por Mi panel.
+    const enNegocio = sinPrefijoDeIdioma(window.location.pathname) === "/dashboard/pro";
+    const negocio = businessAddress(destination, enNegocio);
+    if (negocio) {
+      if (!embedded) writeOpen(false);
+      if (enNegocio && !window.dispatchEvent(new CustomEvent(OPEN_IN_BUSINESS, { cancelable: true, detail: { ruta: negocio } }))) { if (!embedded) setOpen(false); return; }
+      window.location.assign(negocio);
+      return;
+    }
     if (!embedded) writeOpen(false);
     // SIN RECARGAR LA APP. `location.assign` bajaba la página entera otra vez
     // (lo que hacía tardar «Publicar proyecto»); el router cambia solo la
@@ -973,7 +986,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
             </button>
           )}
-          <div className={cn("-my-2 -ml-1.5 h-[58px] w-[58px] shrink-0 sm:-my-3 sm:-ml-2 sm:h-[92px] sm:w-[92px]", ventanaDePc && "m-0 h-11 w-11 sm:m-0 sm:h-11 sm:w-11", barraDeIndice && "hidden")}><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={112} height={112} className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(0,99,189,0.18)]" /></div>
+          <div className={cn("-my-2 -ml-1.5 h-[58px] w-[58px] shrink-0 sm:-my-3 sm:-ml-2 sm:h-[92px] sm:w-[92px]", ventanaDePc && "m-0 h-11 w-11 sm:m-0 sm:h-11 sm:w-11", barraDeIndice && "hidden")}><Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp" alt="" width={112} height={112} className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(0,99,189,0.18)]" /></div>
           <div className="min-w-0 flex-1 py-1">
             <h2 className={CABECERA_TITULO}>{barraDeIndice ? copy.shortTitle : copy.title}</h2>
           </div>
@@ -1016,9 +1029,9 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               <div data-quieto className="flex flex-col items-center px-2 text-center">
                 {/* La cara del asistente vive en el saludo: se ve una vez, grande,
                     y el encabezado queda para ubicarte. */}
-                <div className="h-24 w-24"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={128} height={128} className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(0,99,189,0.18)]" /></div>
+                <div className="h-24 w-24"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp" alt="" width={128} height={128} className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(0,99,189,0.18)]" /></div>
                 {/* Weight 800, already on screen in every header: 900 is a separate font file that arrived one frame late (measured in WebKit: the greeting went from 182 to 171 px wide). */}
-                <h3 className="mt-1 text-[19px] font-extrabold leading-tight text-[#102746]">{copy.emptyTitle}</h3>
+                <h3 className="mt-1 text-[19px] font-extrabold leading-tight text-[#102746]">{esMiNegocio(pathname) ? (lang === "en" ? "How can I help with your business?" : "¿En qué le ayudo con su negocio?") : copy.emptyTitle}</h3>
               </div>
               {starters.length > 0 && <div data-quieto><StarterChips starters={starters} disabled={loading} onPick={(text) => {
                 if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
@@ -1028,7 +1041,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
 
           {loading && (
             <div className="flex gap-3">
-              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>
+              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot-esquina.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>
               <div className="inline-flex items-center gap-2 rounded-[22px] rounded-bl-md border border-[#dbe7f0] bg-white px-4 py-3 text-sm font-semibold text-[#607693] shadow-sm">
                 <Loader2 className="h-4 w-4 animate-spin text-[#0b7fe8]" /><TextoDeEspera texto={copy.thinking} flujo={espera} lang={lang} />
               </div>

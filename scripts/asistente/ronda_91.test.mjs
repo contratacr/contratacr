@@ -17,7 +17,7 @@ test('after a fumigation nobody goes in before the time that whoever did it give
  }
  for(const t of [['the exterminator just left','when can my newborn go back in'],['they had the house fumigated today','is it ok for the baby']])assert.match(await fin('en',...t),/Do not go in yet, least of all the baby\..*time given by whoever treated.*air the house and clean what the baby touches/,t[0]);
  // Somebody feels unwell: out, and 9-1-1 first.
- assert.match(await fin('es','fumigaron hace una hora y me siento mareado'),/^Salgan todos al aire libre ahora y llamen al 9-1-1/);
+ assert.match(await fin('es','fumigaron hace una hora y me siento mareado'),/^Llame ya al 9-1-1[^]*aire fresco/);
  assert.match(await fin('en','the exterminator just left','my head hurts and i feel sick'),/9-1-1/);
  // Before it is done, with the list on screen.
  assert.match(await fin('es','fumigación en Heredia','tengo un recién nacido'),/plazo que indique quien fumiga/);
@@ -39,7 +39,7 @@ test('whoever looks for somebody or a price gets that',()=>{
 test('a new quantity keeps the price of each and what goes apart',async()=>{
  for(const x of ['client wants 20 shirts now','make it 20 shirts','she needs 20 shirts instead'])assert.match(await fin('en','quote: 14 custom t shirts at 9 dollars each','plus 25 for the design',x),/20 × \$9 \+ \$25 = \$205/,x);
  for(const x of ['ahora quiere 18 gorras','el cliente ocupa 18 gorras'])assert.match(await fin('es','cotizacion de 12 gorras bordadas a 7 mil cada una','mas 20 mil del diseño',x),/18 × ₡7\.000 \+ ₡20\.000 = ₡146\.000/,x);
- assert.match(await fin('en','quote for 10 chairs at 20 dollars each','she also wants 2 tables at 50'),/10 × \$20 \+ 2 × \$50 = \$300/);
+ assert.match(await fin('en','quote for 10 chairs at 20 dollars each','she also wants 2 tables at 50'),/10 × \$20 = \$200[^]*2 × \$50 = \$100[^]*Total: \$300/);
  // The reading «how many units» covers nothing here: it left the $25 out.
  assert.equal(cuantasUnidades({clase:'cantidad',necesita:[20],cubre:1,precio:9,unidad:'shirts'},['14 custom t shirts at 9 dollars each','plus 25 for the design','client wants 20 shirts now'],'en'),null);
  assert.match(cuantasUnidades({clase:'cantidad',necesita:[12],cubre:1.5,precio:0,unidad:'cajas'},['la caja cubre 1,5 metros y ocupo 12 metros'],'es'),/8/);

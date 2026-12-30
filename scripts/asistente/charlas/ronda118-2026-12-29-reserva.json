@@ -1,0 +1,19 @@
+[
+ {"id": "r01", "l": "es", "t": ["cuánto me sale que venga un electricista a ver qué pasa con la luz"]},
+ {"id": "r02", "l": "en", "t": ["electrician hourly rate in Costa Rica"]},
+ {"id": "r03", "l": "es", "t": ["a cómo cobra la hora un fontanero en Heredia"]},
+ {"id": "r04", "l": "en", "t": ["what's the going rate to have a plumber find a leak behind the wall"]},
+ {"id": "r05", "l": "es", "t": ["quiero bañar y cortarle el pelo a mi french poodle, cuánto es"]},
+ {"id": "r06", "l": "en", "t": ["how much for fumigation against ants at home"]},
+ {"id": "r07", "l": "es", "t": ["precio de una sesión con entrenador personal"]},
+ {"id": "r08", "l": "es", "t": ["necesito un currículum", "mesero 3 años en un restaurante", "San Carlos", "eso es todo"]},
+ {"id": "r09", "l": "es", "t": ["hágame el currículum: guarda de seguridad, 8 años", "ponga que vivo en Desamparados", "listo"]},
+ {"id": "r10", "l": "en", "t": ["make my resume: housekeeper, 6 years in hotels", "I live in Liberia", "done"]},
+ {"id": "r11", "l": "es", "t": ["mi cuñado me debe 120 mil que le presté en octubre, escríbale un mensaje"]},
+ {"id": "r12", "l": "es", "t": ["mensaje para mi vecina, que me devuelva los 20 mil que le presté"]},
+ {"id": "r13", "l": "en", "t": ["remind Tom about the 150 dollars I loaned him"]},
+ {"id": "r14", "l": "en", "t": ["write to Laura to collect the $300 she owes me for painting"]},
+ {"id": "r15", "l": "es", "t": ["qué ocupo para sacar la licencia de moto", "y si soy nicaragüense?"]},
+ {"id": "r16", "l": "en", "t": ["I'm American, can I use my license here to drive?", "do I need an appointment"]},
+ {"id": "r17", "l": "en", "t": ["how much is a driver's license renewal", "I'm a resident"]}
+]

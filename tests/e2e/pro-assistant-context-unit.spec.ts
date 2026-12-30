@@ -2,7 +2,7 @@ import {test,expect} from 'playwright/test';
 import {proAssistantContext} from '../../src/lib/pro/assistant/section-context';
 
 // Asistente flotante de Pro: el contexto por sección (lógica pura, sin navegador ni red).
-const TABS=['pro_tools','pro_agenda','pro_clients','quotes','pro_estimates','pro_billing','pro_payments','pro_expenses','pro_inventory','pro_projects','pro_tasks','pro_hours','pro_leads','pro_files','pro_team','pro_notifications','statistics','pro_company','pro_editions'];
+const TABS=['pro_tools','pro_agenda','pro_clients','quotes','pro_estimates','pro_billing','pro_payments','pro_expenses','pro_inventory','pro_projects','pro_tasks','pro_hours','pro_leads','pro_files','pro_team','pro_notifications','pro_reports','pro_company','pro_editions'];
 test('cada sección ofrece de 2 a 4 frases, sin «empresa» y con título',()=>{
  for(const en of [false,true])for(const tab of TABS){
   const c=proAssistantContext(tab,en);

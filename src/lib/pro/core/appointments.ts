@@ -1,10 +1,10 @@
-import { advance, plain } from "./clients";
+import { advance, plain, put } from "./clients";
 import { commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
 import { agenda, askable, clock, DAY, dayStart, hoursOf, instant, isDuration, MINUTE, receives, slotsOf, visitSettings } from "./hours";
-import { btrim, day, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
+import { btrim, day, ids, isId, isObject, isPlain, isRevision, only, size, uuid } from "./input";
 import { jobOf, MOST_JOBS, putJob, type Job } from "./jobs";
-import { clientIdOf, logEvent, openRequest, recordOf, requestOf, span, tellOther, type Request, type Side } from "./requests";
+import { clientIdOf, askBefore, logEvent, openRequest, recordOf, requestOf, span, tellOther, type Request, type Side } from "./requests";
 import { dayInCostaRica, iso } from "./store";
 
 // What people ask a business from ContrataCR, until it is agreed, moved or cancelled: pro_appointment_*, pro_visit_* and their reschedules (294 and after).
@@ -100,7 +100,8 @@ function list(ctx: Context, args: Args, side: Side) {
   const { after = null, status = null } = args;
   if ((after !== null && (!Number.isSafeInteger(after) || (after as number) < 1)) || (status !== null && !STATUSES.includes(status as string))) refuse("22023", "Invalid page");
   const where = ["position < ?"], values: (string | number)[] = [(after as number | null) ?? Number.MAX_SAFE_INTEGER];
-  if (side === "client") { where.push("client = ?"); values.push(ctx.session.person.id); }
+  // The business lists what was asked from the site; whoever asked, also the job that they were invited to.
+  if (side === "client") { where.push("client = ?"); values.push(ctx.session.person.id); } else where.push("origin = 'booking'");
   if (status !== null) { where.push("status = ?"); values.push(status as string); }
   const rows = ctx.store.all<Request>(`select * from requests where ${where.join(" and ")} order by position desc limit ${PAGE + 1}`, ...values);
   return { items: rows.slice(0, PAGE).map((r) => recordOf(ctx, r, side)), nextCursor: rows.length > PAGE ? rows[PAGE - 1].position : null };
@@ -160,6 +161,22 @@ function moveSlots(ctx: Context, args: Args, side: Side) {
 const REQUESTS = ["GET", "/api/pro/appointment-requests"] as const, REQUEST = ["POST", "/api/pro/appointment-requests"] as const, MOVES = ["GET", "/api/pro/appointment-reschedule"] as const, MOVE = ["POST", "/api/pro/appointment-reschedule"] as const;
 const VISIT = ["GET", "/api/pro/visit-preparation"] as const;
 
+/** Why it cannot is said with `blocked`: the route has its words for each one. */
+function quoteContext(ctx: Context, args: Args, prepare: boolean) {
+  only(args, ["requestId"], "Invalid request");
+  const r = requestOf(ctx, uuid(args.requestId)) ?? refuse("P0002", "Request unavailable");
+  if (r.status !== "requested" && r.status !== "proposed" && r.status !== "confirmed") return { blocked: "closed" as const };
+  const clientId = clientIdOf(r), read = () => ctx.store.one<{ name: string; archived: number }>("select name, archived from clients where id = ?", clientId);
+  let client = read();
+  if (!client && prepare) {
+    const name = r.client_name.trim() || "Cliente";
+    if (name.length > 160) return refuse("22023", "Invalid customer");
+    put(ctx, [{ id: clientId, name, email: "", phone: "", notes: "", archived: false }]); client = read();
+  }
+  if (!client) return { blocked: "no_client" as const };
+  return client.archived ? { blocked: "client_archived" as const } : { blocked: null, requestId: r.id, clientId, service: r.service, clientName: client.name };
+}
+
 export const appointments = commands({
   // What a public profile shows, before and after signing in.
   "booking.slots": { write: false, route: "public", run(ctx, args) {
@@ -212,6 +229,9 @@ export const appointments = commands({
 
   "appointments.list": { write: false, route: REQUESTS, run: (ctx, args) => list(ctx, args, "provider") },
   "appointments.read": { write: false, route: REQUESTS, run: (ctx, args) => detail(ctx, args, "provider") },
+  /** What it takes to quote a request (/api/pro/appointment-quote-context): its client, which `quote_prepare` writes down if it was never one. */
+  "appointments.quote_context": { write: false, route: ["GET", "/api/pro/appointment-quote-context"], run: (ctx, args) => quoteContext(ctx, args, false) },
+  "appointments.quote_prepare": { write: true, route: ["POST", "/api/pro/appointment-quote-context"], run: (ctx, args) => quoteContext(ctx, args, true) },
   /** Everything with a day, asked from the site or written by the business: what waits, first. */
   "appointments.inbox": { write: false, route: ["GET", "/api/pro/appointment-list"], run(ctx, args) {
     within(args, ["status", "after"]);
@@ -220,11 +240,11 @@ export const appointments = commands({
     const a = isObject(after) ? { at: instant(after.at), source: after.source, id: after.id } : null;
     if (after !== null && (!a || a.at === null || (a.source !== "request" && a.source !== "manual") || !isPlain(a.id, 160))) refuse("22023", "Invalid cursor");
     type Entry = { id: string; source: string; client: string; service: string; start: number | null; at: number; status: string; detail_status: string };
-    const entries: Entry[] = store.all<Request & { j_start: number | null; j_stage: string | null; j_cancelled: number | null }>("select r.*, j.starts_at j_start, j.stage j_stage, j.cancelled j_cancelled from requests r left join jobs j on j.id = r.job_id").map((r) => {
+    const entries: Entry[] = store.all<Request & { j_start: number | null; j_stage: string | null; j_cancelled: number | null }>("select r.*, j.starts_at j_start, j.stage j_stage, j.cancelled j_cancelled from requests r left join jobs j on j.id = r.job_id where r.origin = 'booking'").map((r) => {
       const start = r.j_start ?? r.proposed_start ?? r.requested_start;
       return { id: r.id, source: "request", client: r.client_name, service: r.service, start, at: start ?? r.created_at, status: r.j_cancelled || r.status === "cancelled" || r.status === "declined" ? "cancelled" : r.j_stage === "completed" || r.status === "completed" ? "completed" : openRequest(r) ? "pending" : "confirmed", detail_status: r.status };
     });
-    for (const j of store.all<Job>("select * from jobs where not exists(select 1 from requests where job_id = jobs.id)")) {
+    for (const j of store.all<Job>("select * from jobs where not exists(select 1 from requests where job_id = jobs.id and origin = 'booking')")) {
       // The plan, the contract and the estimate of a job also say in which part it is; they come with the jobs (pro_work_header_facts).
       const from = j.starts_at === null ? null : dayInCostaRica(j.starts_at), to = j.ends_at === null ? from : dayInCostaRica(j.ends_at);
       const phase = j.cancelled ? "cancelled" : j.stage === "completed" ? "completed" : from !== null && today >= from && today <= to! ? "in_progress" : from !== null && from > today ? "scheduled" : j.stage;
@@ -290,8 +310,7 @@ export const appointments = commands({
     if (store.one<{ n: number }>(`select count(*) n from requests where client = ? and status in (${OPEN})`, person.id)!.n >= 20 || store.one<{ n: number }>("select count(*) n from requests where client = ? and created_at >= ?", person.id, dayStart(dayInCostaRica(now)))!.n >= 100) refuse("54000", "Request limit reached");
     const pro = owner!.professional!, cut = (v: string, other: string) => [...(btrim(v) || other)].slice(0, 160).join("");
     store.insert("requests", { id, client: person.id, client_name: cut(person.name, "Cliente"), professional_id: pro.id, professional_name: cut(owner!.businessName, "Profesional"), professional_slug: pro.slug, service: btrim(service), duration: durationMinutes, location_kind: locationKind as string, location_text: btrim(locationText), note: btrim(note), preference: btrim(preference), requested_start: at, preferred_day: preferred, created_at: now, updated_at: now });
-    const s = visitSettings(ctx), wanted = btrim(service).toLowerCase(), questions = (JSON.parse(s.questions) as Question[]).filter((q) => !btrim(q.service) || btrim(q.service).toLowerCase() === wanted);
-    store.insert("preparations", { request_id: id, questions: JSON.stringify(questions), policy_revision: s.revision, updated_at: now });
+    const questions = askBefore(ctx, id, service);
     let r = requestOf(ctx, id)!; const hours = at === null ? null : hoursOf(ctx);
     // With a week of its own, an hour that is offered is agreed at once, if nothing has to be answered first.
     if (at !== null && hours) {
@@ -310,6 +329,8 @@ export const appointments = commands({
   } },
   "bookings.cancel": { write: true, route: "client", run(ctx, args) { mine(ctx, args.id, "client"); return cancel(ctx, args, "client"); } },
   "bookings.list": { write: false, route: "client", run: (ctx, args) => list(ctx, args, "client") },
+  /** Some of theirs, by their number: the list of a person crosses businesses, and which ones go in a page is known outside (where-today.ts). */
+  "bookings.some": { write: false, route: "client", run(ctx, args) { only(args, ["ids"], "Invalid request"); return { items: ids(args.ids).flatMap((id) => { const r = requestOf(ctx, id); return r?.client === ctx.session.person.id ? [recordOf(ctx, r, "client")] : []; }) }; } },
   "bookings.read": { write: false, route: "client", run: (ctx, args) => detail(ctx, args, "client") },
   "bookings.preparation": { write: false, route: "client", run(ctx, args) { only(args, ["requestId"], "Invalid request"); return preparation(ctx, mine(ctx, args.requestId, "client"), "client"); } },
   "bookings.answer": { write: true, route: "client", run(ctx, args) {

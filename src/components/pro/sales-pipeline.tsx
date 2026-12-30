@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {Input} from '@/components/ui/input';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -40,8 +41,8 @@ const COPY={
   historyBtn:'Stages',historyTitle:(t:string)=>`Stage history of "${t}"`,historyIntro:'When it entered and left each stage and how long it stayed.',now:'Until now',entered:'Entered',left:'Left',time:'Time in stage',
   source:{created:'When created',moved:'Moved',observed:'Automatic change',backfill:'Earlier record'},backfillNote:'Leads older than this record start with their current stage.',
   funnelTitle:'Funnel by stage',funnelIntro:'Leads received in the period (Costa Rica date): how many reached each stage, the conversion and the time they spend in it.',from:'From',to:'To',channel:'Channel',
-  received:'Received',reached:'Reached',fromStart:'From start',fromPrevious:'From previous stage',current:'Now',avg:'Average time',median:'Median',lost:'Lost',jobs:'Jobs',csv:'Download CSV for Excel',
-  funnelNote:'"Reached" counts the furthest recorded stage, the current one and explicit conversions to a job.',stage:'Stage',perStage:(n:number)=>n===1?'1 lead':`${n} leads`,prob:(p:number)=>`${p}%`},
+  received:'Received',reached:'Reached',fromStart:'From start',fromPrevious:'From previous stage',current:'Now',avg:'Average time',median:'Median',lost:'Lost',jobs:'Projects',csv:'Download CSV for Excel',
+  funnelNote:'"Reached" counts the furthest recorded stage, the current one and explicit conversions to a project.',stage:'Stage',perStage:(n:number)=>n===1?'1 lead':`${n} leads`,prob:(p:number)=>`${p}%`},
 };
 const colorNames:Record<'es'|'en',Record<StageColor,string>>={
  es:{slate:'Gris',blue:'Azul',cyan:'Celeste',teal:'Turquesa',green:'Verde',lime:'Lima',amber:'Ámbar',orange:'Naranja',red:'Rojo',pink:'Rosado',violet:'Violeta',indigo:'Índigo'},
@@ -78,9 +79,10 @@ export function SalesPipelineBoard({actor,disabled,onOpen,onChanged,onManageStag
    </div>}
    {forecast&&forecast.withoutValue>0&&<p className="mt-2 text-xs text-[#52627a]" data-pipeline-without-value>{c.noValue(forecast.withoutValue)}</p>}
   </section>
+  <LeadBoardView actor={actor} disabled={disabled} onOpen={onOpen} stageMeta={meta} onHistory={setHistory} onChanged={()=>{void load();onChanged?.();}}/>
+  {/* The board first; what is set once in a while waits folded below it. */}
   <CloseDateForecast actor={actor} settings={settings} disabled={disabled}/>
   <StageRules actor={actor} settings={settings} disabled={disabled}/>
-  <LeadBoardView actor={actor} disabled={disabled} onOpen={onOpen} stageMeta={meta} onHistory={setHistory} onChanged={()=>{void load();onChanged?.();}}/>
   {styleOpen&&settings&&<StageStyleDialog actor={actor} initial={settings} onClose={()=>setStyleOpen(false)} onSaved={()=>void load()} onManageStages={()=>{setStyleOpen(false);onManageStages();}}/>}
   {history&&settings&&<LeadStageHistoryDialog actor={actor} card={history} settings={settings} onClose={()=>setHistory(null)}/>}
  </div>;
@@ -156,8 +158,8 @@ export function StageFunnelDialog({actor,onClose}:{actor:string;onClose:()=>void
  const max=Math.max(1,report?.received??1);
  return <Modal manageFocus open size="lg" title={c.funnelTitle} ariaLabel={c.funnelTitle} closeLabel={c.close} onClose={onClose}>
   <section data-stage-funnel className="min-w-0 space-y-4"><p className="text-sm text-[#52627a]">{c.funnelIntro}</p>
-   <div className="grid gap-3 sm:grid-cols-3"><label className="block text-sm font-medium text-[#374151]">{c.from}<span className="mt-1 block font-normal"><Input type="date" data-stage-funnel-from value={from} max={to} onChange={e=>setFrom(e.target.value)}/></span></label>
-    <label className="block text-sm font-medium text-[#374151]">{c.to}<span className="mt-1 block font-normal"><Input type="date" data-stage-funnel-to value={to} min={from} onChange={e=>setTo(e.target.value)}/></span></label>
+   <div className="grid gap-3 sm:grid-cols-3"><div className="block text-sm font-medium text-[#374151]">{c.from}<CampoFecha data-stage-funnel-from="" aria-label={c.from} required value={from} max={to} onChange={e=>setFrom(e.target.value)}/></div>
+    <div className="block text-sm font-medium text-[#374151]">{c.to}<CampoFecha data-stage-funnel-to="" aria-label={c.to} required value={to} min={from} onChange={e=>setTo(e.target.value)}/></div>
     <div className="min-w-0 text-sm" data-stage-funnel-channel><span className="block font-semibold">{c.channel}</span><div className="mt-1 min-w-0">{<LeadOriginFilter actor={actor} value={channel} blocked={false} onChange={setChannel}/>}</div></div></div>
    {error&&<p role="alert" className="text-sm">{c.loadFailed} <Button variant="secondary" size="sm" onClick={()=>void load()}>{c.retry}</Button></p>}
    {!report&&!error&&<PanelListSkeleton compacto rows={3}/>}

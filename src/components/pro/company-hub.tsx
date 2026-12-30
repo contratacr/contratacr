@@ -2,7 +2,7 @@
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {FieldFlowSettings} from './field-flow';
 import {templatePartCount} from '@/lib/pro/template-parts';
-import {ComingSoonGate,useProInternalTester} from './coming-soon-gate';
+import {ComingSoonGate,ProNotAvailable,useProInternalTester} from './coming-soon-gate';
 import {DocumentBrandingSettings} from './document-branding';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {EinvoiceGate} from './einvoice-gate';
@@ -11,7 +11,7 @@ import {reconnectingImport} from '@/lib/reconnecting-import';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
-import {navigatePro,pushProParams,pushProPath} from '@/lib/pro/navigation';
+import {navigatePro,pushProParams,pushProPath,replaceProParams} from '@/lib/pro/navigation';
 import {useProSearchParams} from './use-pro-search-params';
 import {CatalogOrganizations} from './catalog-organizations';
 import {ServicePackageManager} from './service-packages';
@@ -42,8 +42,7 @@ const CompanyMarketing=dynamic(()=>reconnectingImport(()=>import('./company-mark
 const CompanyAdBuilder=dynamic(()=>reconnectingImport(()=>import('./company-ad-builder')).then(m=>m.CompanyAdBuilder),{loading:ViewLoading});
 const CompanyInsights=dynamic(()=>reconnectingImport(()=>import('./company-insights')).then(m=>m.CompanyInsights),{loading:ViewLoading});
 const CompanyPortfolio=dynamic(()=>reconnectingImport(()=>import('./company-portfolio')).then(m=>m.CompanyPortfolio),{loading:ViewLoading});
-const ProHelpCenter=dynamic(()=>reconnectingImport(()=>import('./pro-help-center')).then(m=>m.ProHelpCenter),{loading:ViewLoading});
-const ProTraining=dynamic(()=>reconnectingImport(()=>import('./pro-training')).then(m=>m.ProTraining),{loading:ViewLoading});
+const ProGuides=dynamic(()=>reconnectingImport(()=>import('./pro-guides')).then(m=>m.ProGuides),{loading:ViewLoading});
 const ProSupport=dynamic(()=>reconnectingImport(()=>import('./pro-support')).then(m=>m.ProSupport),{loading:ViewLoading});
 const PaymentReconciliation=dynamic(()=>reconnectingImport(()=>import('./payment-reconciliation')).then(m=>m.PaymentReconciliation),{loading:ViewLoading});
 
@@ -57,7 +56,7 @@ const views:Record<CompanyView,{label:Copy;title:Copy;description:Copy}>={
  proveedores:{label:{es:'Proveedores',en:'Suppliers'},title:{es:'Proveedores y subcontratistas',en:'Suppliers and subcontractors'},description:{es:'Un solo directorio para Gastos y Órdenes de compra. Los totales salen de los documentos que ya registró.',en:'One directory for Expenses and Purchase orders. Totals come from the documents you have already recorded.'}},
  archivos:{label:{es:'Archivos',en:'Files'},title:{es:'Archivos',en:'Files'},description:{es:'Documentos y fotos privados que puede copiar a cualquier proyecto.',en:'Private documents and photos you can copy into any project.'}},
  plantillas:{label:{es:'Plantillas',en:'Templates'},title:{es:'Plantillas',en:'Templates'},description:{es:'Lo que repite en cada proyecto: tareas, planes de trabajo, servicios frecuentes y descuentos.',en:'What you repeat in every project: tasks, work plans, frequent services and discounts.'}},
- categorias:{label:{es:'Categorías',en:'Categories'},title:{es:'Categorías',en:'Categories'},description:{es:'Nombres guardados para ordenar productos, servicios y clientes. Se eligen al crear cada registro.',en:'Saved names to organize products, services and customers. You choose them when creating each record.'}},
+ categorias:{label:{es:'Etiquetas',en:'Tags'},title:{es:'Etiquetas',en:'Tags'},description:{es:'Nombres guardados para ordenar productos, servicios y clientes. Se eligen al crear cada registro.',en:'Saved names to organize products, services and customers. You choose them when creating each record.'}},
  articulos:{label:{es:'Productos y servicios',en:'Products and services'},title:{es:'Productos y servicios',en:'Products and services'},description:{es:'Productos y servicios que usa con frecuencia, con precio, costo, unidad y existencias.',en:'Products and services you use often, with price, cost, unit and stock.'}},
  catalogos:{label:{es:'Catálogos',en:'Catalogs'},title:{es:'Catálogos',en:'Catalogs'},description:{es:'Cargue listas de productos o clientes desde una hoja de cálculo.',en:'Load product or customer lists from a spreadsheet.'}},
  perfil:{label:{es:'Perfil público',en:'Public profile'},title:{es:'Perfil público',en:'Public profile'},description:{es:'',en:''}},
@@ -70,18 +69,18 @@ const views:Record<CompanyView,{label:Copy;title:Copy;description:Copy}>={
  conectores:{label:{es:'Correo y calendario',en:'Email and calendar'},title:{es:'Correo, calendario y archivos',en:'Email, calendar and files'},description:{es:'Conecte Google o Microsoft para enviar correos de proyecto desde su buzón, sincronizar la agenda y adjuntar archivos de Drive u OneDrive.',en:'Connect Google or Microsoft to send project emails from your mailbox, sync your agenda and attach Drive or OneDrive files.'}},
  automatizacion:{label:{es:'Automatización',en:'Automation'},title:{es:'Automatización con otras herramientas',en:'Automation with other tools'},description:{es:'Eventos firmados (webhooks) hacia Zapier, Make, n8n o su propio sistema, con registro de entregas.',en:'Signed events (webhooks) to Zapier, Make, n8n or your own system, with a delivery log.'}},
  reuniones:{label:{es:'Reuniones',en:'Meetings'},title:{es:'Reuniones por video',en:'Video meetings'},description:{es:'',en:''}},
- contabilidad:{label:{es:'Contabilidad',en:'Accounting'},title:{es:'Contabilidad',en:'Accounting'},description:{es:'Sincronice clientes, cobros y pagos con QuickBooks o exporte un CSV para cualquier sistema contable.',en:'Sync customers, invoices and payments with QuickBooks or export a CSV for any accounting system.'}},
+ contabilidad:{label:{es:'Contabilidad',en:'Accounting'},title:{es:'Contabilidad',en:'Accounting'},description:{es:'Descargue sus cobros, pagos y clientes para su contador.',en:'Download your invoices, payments and customers for your accountant.'}},
  documentos:{label:{es:'Documentos con su marca',en:'Branded documents'},title:{es:'Documentos con su marca',en:'Branded documents'},description:{es:'Su logo y colores en los documentos que imprime.',en:'Your logo and colors on the documents you print.'}},
  casos:{label:{es:'Trabajos realizados y métricas',en:'Completed work and metrics'},title:{es:'Trabajos realizados y métricas del perfil',en:'Completed work and profile metrics'},description:{es:'Publique un proyecto terminado en su perfil, con el consentimiento de su cliente, y vea cuántas visitas se vuelven solicitudes y proyectos.',en:'Publish a finished project on your profile, with your customer\'s consent, and see how many visits turn into requests and projects.'}},
- ayuda:{label:{es:'Centro de ayuda',en:'Help center'},title:{es:'Centro de ayuda',en:'Help center'},description:{es:'',en:''}},
- formacion:{label:{es:'Formación',en:'Training'},title:{es:'Formación',en:'Training'},description:{es:'',en:''}},
- soporte:{label:{es:'Soporte Pro',en:'Pro support'},title:{es:'Soporte Pro',en:'Pro support'},description:{es:'',en:''}},
+ ayuda:{label:{es:'Guías',en:'Guides'},title:{es:'Guías',en:'Guides'},description:{es:'',en:''}},
+ formacion:{label:{es:'Guías',en:'Guides'},title:{es:'Guías',en:'Guides'},description:{es:'',en:''}},
+ soporte:{label:{es:'Soporte',en:'Support'},title:{es:'Soporte',en:'Support'},description:{es:'',en:''}},
  // Ronda F2-A: electronic invoicing (provider, mode, emisor, branch/terminal, received documents).
  facturacion:{label:{es:'Facturación electrónica',en:'Electronic invoicing'},title:{es:'Facturación electrónica',en:'Electronic invoicing'},description:{es:'Proveedor y modo de la factura electrónica, datos del emisor, sucursal, terminal y actividad, y respuestas a los comprobantes que le envían sus proveedores.',en:'Electronic invoice provider and mode, issuer details, branch, terminal and activity, and answers to the documents your suppliers send you.'}},
  cobros:{label:{es:'Cobros en línea',en:'Online payments'},title:{es:'Cobros en línea',en:'Online payments'},description:{es:'Conciliación de los pagos recibidos por enlace con los estados de cuenta.',en:'Reconciliation of payments received by link against the customer ledgers.'}},
 };
-/** Views closed as «Próximamente»: their description would promise what is not there yet. */
-const comingSoonViews:CompanyView[]=['correo','anuncios','integraciones','conectores','automatizacion','contabilidad','cobros'];
+/** Views that only the internal test accounts open (hidden-modules.ts): their description would promise what is not there yet. */
+const comingSoonViews:CompanyView[]=['correo','anuncios','integraciones','conectores','automatizacion','cobros'];
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5';
 const linkButton='inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-semibold text-[#007aa0] hover:bg-[#f3f8fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008bb5]';
 
@@ -95,9 +94,11 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
  const meta=views[view];
  // The screen is named as its menu entry (contrato visual, section 2): one name per screen, never a second one in the body.
  const title=proCompanyViewTitle(en,view)??l(meta.title);
+ // An old address of the training opens the guides under their own address, so the menu marks them.
+ useEffect(()=>{if(view==='formacion')replaceProParams({empresa:'ayuda'});},[view]);
  useEffect(()=>{if(pendingImport!==view)return;pendingImport=null;pushProParams({importar:'1'});},[view]);
  return <div data-company-hub={view} className="min-w-0 space-y-5">
-  {/* Owner 2026-12-11: every view is an entry of the Pro menu (Negocio, Marketing, Configuración, Ayuda, Próximamente),
+  {/* Owner 2026-12-11: every view is an entry of the Pro menu (Negocio, Marketing, Configuración, Ayuda),
       so the hub no longer has a menu of its own; the header carries the view's name. */}
   <section aria-label={title} className="min-w-0 space-y-4">
    <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 className="sr-only">{title}</h2>{view!=='contactos'&&view!=='articulos'&&(view!=='facturacion'||PRO_EINVOICE_VISIBLE)&&(tester||!comingSoonViews.includes(view))&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
@@ -111,20 +112,19 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='perfil'&&<CompanyProfile slug={profileSlug}/>}
    {view==='formulario'&&<CompanyContactForm slug={profileSlug}/>}
    {view==='sitio'&&user&&<CompanySite key={user.id}/>}
-   {view==='correo'&&user&&<ComingSoonGate feature="campaigns" title={{es:'Correo masivo',en:'Email campaigns'}} text={{es:'Mientras tanto puede compartir sus promociones y el enlace de su perfil por WhatsApp.',en:'Meanwhile you can share your offers and your profile link on WhatsApp.'}}><CompanyMarketing key={user.id}/></ComingSoonGate>}
+   {view==='correo'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="campaigns"><CompanyMarketing key={user.id}/></ComingSoonGate>}
    {view==='insights'&&user&&<CompanyInsights key={user.id}/>}
-   {view==='anuncios'&&user&&<ComingSoonGate feature="ad-builder" title={{es:'Anuncios en Meta y Google',en:'Meta and Google ads'}} text={{es:'Mientras tanto cree sus anuncios directamente en Meta o Google y mida los resultados en «Resultados de marketing».',en:'Meanwhile create your ads directly in Meta or Google and measure them in “Marketing insights”.'}}><CompanyAdBuilder key={user.id}/></ComingSoonGate>}
-   {view==='integraciones'&&user&&<ComingSoonGate feature="integrations" title={{es:'Integraciones',en:'Integrations'}} text={{es:'Todavía no se conectan cobros en línea, firma electrónica ni inteligencia artificial. Puede preparar e imprimir cobros y anotar los pagos que reciba.',en:'Online payments, e-signature and AI are not connected yet. You can create and print invoices and record the payments you receive.'}}><CompanyIntegrations key={user.id}/></ComingSoonGate>}
-   {view==='conectores'&&user&&<ComingSoonGate feature="connectors" title={{es:'Correo y calendario',en:'Email and calendar'}} text={{es:'Pronto podrá conectar su correo, calendario y archivos. Mientras tanto sus citas y archivos se manejan aquí en Pro.',en:'Soon you will connect your email, calendar and files. Meanwhile your appointments and files are managed here in Pro.'}}><CompanyConnectors key={user.id}/></ComingSoonGate>}
-   {view==='automatizacion'&&user&&<ComingSoonGate feature="automation" title={{es:'Automatización',en:'Automation'}} text={{es:'Mientras tanto puede exportar su información en CSV.',en:'Meanwhile you can export your information as CSV.'}}><CompanyAutomation key={user.id}/></ComingSoonGate>}
-   {view==='reuniones'&&user&&<div className="space-y-5"><ComingSoonGate feature="video-meetings" title={{es:'Reuniones',en:'Meetings'}} text={{es:'Mientras tanto cree la reunión en Zoom, Meet o WhatsApp y envíe el enlace a su cliente.',en:'Meanwhile create the meeting in Zoom, Meet or WhatsApp and send the link to your customer.'}}><CompanyMeetings key={user.id}/></ComingSoonGate><MeetingTypes key={user.id+':types'}/></div>}
+   {view==='anuncios'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="ad-builder"><CompanyAdBuilder key={user.id}/></ComingSoonGate>}
+   {view==='integraciones'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="integrations"><CompanyIntegrations key={user.id}/></ComingSoonGate>}
+   {view==='conectores'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="connectors"><CompanyConnectors key={user.id}/></ComingSoonGate>}
+   {view==='automatizacion'&&user&&<ComingSoonGate fallback={<ProNotAvailable/>} feature="automation"><CompanyAutomation key={user.id}/></ComingSoonGate>}
+   {view==='reuniones'&&user&&<div className="space-y-5"><ComingSoonGate feature="video-meetings"><CompanyMeetings key={user.id}/></ComingSoonGate><MeetingTypes key={user.id+':types'}/></div>}
    {view==='contabilidad'&&user&&<CompanyAccounting key={user.id}/>}
-   {view==='cobros'&&user&&<ComingSoonGate feature="online-payments" title={{es:'Cobros en línea',en:'Online payments'}} text={{es:'Mientras tanto anote en «Pagos» lo que reciba por SINPE, transferencia o efectivo.',en:'Meanwhile record in “Payments” what you receive by SINPE, transfer or cash.'}}><PaymentReconciliation key={user.id}/></ComingSoonGate>}
+   {view==='cobros'&&user&&<ComingSoonGate fallback={<ProNotAvailable text={{es:'Anote en "Pagos" lo que reciba por SINPE, transferencia o efectivo.',en:'Record in "Payments" what you receive by SINPE, transfer or cash.'}}/>} feature="online-payments"><PaymentReconciliation key={user.id}/></ComingSoonGate>}
    {view==='documentos'&&user&&<DocumentBrandingSettings key={user.id}/>}
    {view==='facturacion'&&user&&<EinvoiceGate><CompanyEinvoice key={user.id}/></EinvoiceGate>}
    {view==='casos'&&user&&<CompanyPortfolio key={user.id}/>}
-   {view==='ayuda'&&user&&<ProHelpCenter key={user.id}/>}
-   {view==='formacion'&&user&&<ProTraining key={user.id}/>}
+   {(view==='ayuda'||view==='formacion')&&user&&<ProGuides/>}
    {view==='soporte'&&user&&<ProSupport key={user.id}/>}
   </section>
  </div>;
@@ -169,7 +169,7 @@ function CompanyTemplates(){
    <PreviewList {...tasks} unit={count('tarea','tareas','task','tasks')} empty={en?'You have no task templates yet.':'Todavía no tiene plantillas de tareas.'}/>
    <TaskTemplates selected={[]} onStateChange={onTaskState} onApplied={()=>window.dispatchEvent(new Event('ccr:pro-company-templates-changed'))}/>
   </section>
-  <section className={card} aria-labelledby="company-plan-templates"><h3 id="company-plan-templates" className="font-bold">{en?'Work plan templates':'Plantillas de plan de trabajo'}</h3><p className="text-sm text-[#52627a]">{en?'The stages of a job, in order. You save and use them from each project’s plan.':'Las etapas de una obra, en orden. Se guardan y se usan desde el plan de cada proyecto.'}</p>
+  <section className={card} aria-labelledby="company-plan-templates"><h3 id="company-plan-templates" className="font-bold">{en?'Work plan templates':'Plantillas de plan de trabajo'}</h3><p className="text-sm text-[#52627a]">{en?'The stages of a project, in order. You save and use them from each project’s plan.':'Las etapas de una obra, en orden. Se guardan y se usan desde el plan de cada proyecto.'}</p>
    <PreviewList {...plans} unit={count('paso','pasos','step','steps')} empty={en?'You have no work plan templates yet.':'Todavía no tiene plantillas de plan de trabajo.'}/>
    <Button type="button" variant="secondary" onClick={()=>navigatePro('pro_projects')}>{en?'Open projects':'Abrir proyectos'}</Button>
   </section>
@@ -192,9 +192,9 @@ function CompanyCategories(){
  const groups=usePreview('/api/pro/catalog-organizations?kind=client_group&q=&after=&filter=active',named,event);
  const uses=(n:number)=>en?(n===1?'1 record':`${n} records`):(n===1?'1 registro':`${n} registros`);
  return <div data-company-categories className="grid min-w-0 gap-4 lg:grid-cols-2">
-  <section className={card} aria-labelledby="company-product-categories"><h3 id="company-product-categories" className="font-bold">{en?'Product and service categories':'Categorías de productos y servicios'}</h3><p className="text-sm text-[#52627a]">{en?'They group the items you add to quotes and invoice drafts. Renaming keeps the name used in earlier records.':'Agrupan los artículos que agrega a cotizaciones y cobros.'}</p>
-   <PreviewList {...products} unit={uses} empty={en?'You have no categories yet.':'Todavía no tiene categorías.'}/>
-   <CatalogOrganizations kind="product_category" renderTrigger={open=><Button type="button" variant="secondary" onClick={open}>{en?'Manage categories':'Administrar categorías'}</Button>}/>
+  <section className={card} aria-labelledby="company-product-categories"><h3 id="company-product-categories" className="font-bold">{en?'Product and service tags':'Etiquetas de productos y servicios'}</h3><p className="text-sm text-[#52627a]">{en?'They group the items you add to quotes and invoice drafts. Renaming keeps the name used in earlier records.':'Agrupan los artículos que agrega a cotizaciones y cobros.'}</p>
+   <PreviewList {...products} unit={uses} empty={en?'You have no tags yet.':'Todavía no tiene etiquetas.'}/>
+   <CatalogOrganizations kind="product_category" renderTrigger={open=><Button type="button" variant="secondary" onClick={open}>{en?'Manage tags':'Administrar etiquetas'}</Button>}/>
   </section>
   <section className={card} aria-labelledby="company-client-groups"><h3 id="company-client-groups" className="font-bold">{en?'Customer groups':'Grupos de clientes'}</h3><p className="text-sm text-[#52627a]">{en?'For example, homes, companies or condominiums. They help you filter and export contacts.':'Por ejemplo, residencias, negocios o condominios. Le ayudan a filtrar y exportar contactos.'}</p>
    <PreviewList {...groups} unit={uses} empty={en?'You have no customer groups yet.':'Todavía no tiene grupos de clientes.'}/>
@@ -214,7 +214,6 @@ function CompanyCatalogs(){
   <section className={card} aria-labelledby="company-catalog-clients"><h3 id="company-catalog-clients" className="font-bold">{en?'Customer list':'Lista de clientes'}</h3><p className="text-sm text-[#52627a]">{en?'Bring your existing customers from a CSV file. Duplicate ID numbers are reported before anything is saved.':'Traiga sus clientes actuales desde un archivo CSV. Las identificaciones repetidas se señalan antes de guardar.'}</p>
    <Button type="button" variant="secondary" onClick={()=>openImport('contactos')}>{en?'Import customers':'Importar clientes'}</Button>
   </section>
-  <BlockedCard title={en?'Brand and manufacturer catalogs':'Catálogos de marcas y fabricantes'} text={en?'Browsing supplier catalogs with live prices needs agreements and a data connection with each brand. It is not available yet.':'Consultar catálogos de proveedores con precios al día requiere acuerdos y una conexión de datos con cada marca. Todavía no está disponible.'}/>
  </div>;
 }
 
@@ -223,10 +222,10 @@ function CompanyProfile({slug}:{slug:string|null}){
  const en=useLocale()==='en';
  return <div data-company-profile className="grid min-w-0 gap-4 lg:grid-cols-2">
   <section className={card} aria-labelledby="company-public-profile"><h3 id="company-public-profile" className="font-bold">{en?'Your profile on ContrataCR':'Su perfil en ContrataCR'}</h3>
-   {slug?<p className="text-sm text-[#52627a]">{en?'Customers see your services, photos, reviews and contact options there.':'Ahí los clientes ven sus servicios, fotos, reseñas y formas de contacto.'}</p>:<p className="text-sm text-[#52627a]">{en?'You do not have a public profile yet. Pro tools work the same without one.':'Todavía no tiene perfil público. Las herramientas de Pro funcionan igual sin él.'}</p>}
+   {slug?<p className="text-sm text-[#52627a]">{en?'Customers see your services, photos, reviews and contact options there.':'Ahí los clientes ven sus servicios, fotos, reseñas y formas de contacto.'}</p>:<p className="text-sm text-[#52627a]">{en?'You do not have a public profile yet. Your tools work the same without one.':'Todavía no tiene perfil público. Las herramientas de Mi negocio funcionan igual sin él.'}</p>}
    <div className={'grid gap-2 sm:flex sm:flex-wrap [&>*]:text-center [&>*]:justify-center'+(slug?' grid-cols-2':'')}>{slug&&<a href={publicPath(en,slug)} target="_blank" rel="noopener" className={linkButton}>{en?'View my profile':'Ver mi perfil'}<span className="sr-only">{en?' (opens in a new tab)':' (se abre en otra pestaña)'}</span></a>}<button type="button" className={linkButton} onClick={()=>pushProPath((en?'/en':'')+'/dashboard/profesional?tab=profile')}>{en?'Edit profile':'Editar perfil'}</button></div>
   </section>
-  <section className={card} aria-labelledby="company-profile-metrics"><h3 id="company-profile-metrics" className="font-bold">{en?'Visits and contacts':'Visitas y contactos'}</h3><p className="text-sm text-[#52627a]">{en?'Profile views, clicks and the origin of your leads are in Metrics.':'Las visitas al perfil, los clics y el origen de sus solicitudes están en Métricas.'}</p><Button type="button" variant="secondary" onClick={()=>navigatePro('statistics')}>{en?'Open metrics':'Abrir métricas'}</Button></section>
+  <section className={card} aria-labelledby="company-profile-metrics"><h3 id="company-profile-metrics" className="font-bold">{en?'Visits and contacts':'Visitas y contactos'}</h3><p className="text-sm text-[#52627a]">{en?'Profile views and clicks are in My profile statistics.':'Las visitas al perfil y los clics están en Estadísticas de mi perfil.'}</p><Button type="button" variant="secondary" onClick={()=>navigatePro('statistics')}>{en?'Open My profile statistics':'Abrir Estadísticas de mi perfil'}</Button></section>
  </div>;
 }
 function CompanyContactForm({slug}:{slug:string|null}){
@@ -236,8 +235,4 @@ function CompanyContactForm({slug}:{slug:string|null}){
   <p className="text-sm text-[#52627a]">{en?'To receive appointment requests, turn on "Receive appointment requests" in Appointments.':'Para recibir solicitudes de citas, active "Recibir solicitudes de citas" en Citas.'}</p>
   <div className="flex flex-wrap gap-2">{slug&&<a href={publicPath(en,slug)} target="_blank" rel="noopener" className={linkButton}>{en?'See the form on my profile':'Ver el formulario en mi perfil'}<span className="sr-only">{en?' (opens in a new tab)':' (se abre en otra pestaña)'}</span></a>}<Button type="button" variant="secondary" onClick={()=>navigatePro('pro_leads')}>{en?'Open leads':'Abrir solicitudes'}</Button><Button type="button" variant="secondary" onClick={()=>navigatePro('pro_agenda')}>{en?'Open Appointments':'Abrir Citas'}</Button></div>
  </section>;
-}
-function BlockedCard({title,text,children}:{title:string;text:string;children?:ReactNode}){
- const en=useLocale()==='en';
- return <section data-company-blocked className={card} aria-label={title}><div className="flex flex-wrap items-center gap-2"><h3 className="font-bold">{title}</h3><span className="rounded-lg bg-[#fff6e5] px-2 py-0.5 text-xs font-semibold text-[#8a5300]">{en?'Not available yet':'Aún no disponible'}</span></div><p className="text-sm text-[#52627a]">{text}</p>{children}</section>;
 }

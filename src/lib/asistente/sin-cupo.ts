@@ -16,11 +16,26 @@ const SALUDA=/(?:^|\n|["“:] ?)(?:Estimad|Hola|Buen[oa]s|Dear|Hi\b|Hello|To who
 export function aLaVista(dicho:string):'papel'|'cuenta'|null{
  const lineas=dicho.split('\n').filter(x=>x.trim()).length;
  if(/\[[^\]]{3,}\]/.test(dicho)||SALUDA.test(dicho)&&dicho.length>80||lineas>=5&&!MONTO.test(dicho)&&!/^\s*1[.)]/m.test(dicho)&&!/:\s*$/.test(dicho))return 'papel';
- return MONTO.test(dicho)||/\b(?:cada un[oa]|each|total|queda\w*|debe|owes?)\b[^.\n]{0,40}\d/i.test(dicho)?'cuenta':null;
+ return MONTO.test(dicho)||/\b(?:cada un[oa]|each|total|queda\w*|debe|owes?|shares?|partes?|pays?|paga|pone|toca|falta|pagan|ponen|puts in)\b[^.\n]{0,40}\d/i.test(dicho)?'cuenta':null;
 }
-const PIDE_EL_PAPEL=/^(?:(?:ok|bueno|listo|si|y|entonces|ya|asi esta bien|perfecto|and|so|now) )*(?:(?:de|pase|mande)me(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?(?: ya| asi)?|(?:termine|terminemos|cierre|cerremos)(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?|(?:ya )?l[oa] ocupo(?: ya)?|ya esta(?: bien)?|(?:finish|close|give me|send me) (?:it|the (?:letter|resume|text|message)))$/;
+const PIDE_EL_PAPEL=/^(?:(?:ok|bueno|listo|si|y|entonces|ya|asi esta bien|perfecto|and|so|now) )*(?:(?:de|pase|mande)me(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?(?: ya| asi)?|(?:termine|terminemos|cierre|cerremos)(?:l[oa])? ?(?:(?:la|el|mi) (?:carta|curriculum|cv|texto|mensaje))?|(?:pong|hag|de|pase|mande)(?:a|e)?(?:me)?(?:l[oa])? (?:complet[oa]|entera|entero|final|list[oa]|en limpio|terminad[oa])|(?:(?:give|send|show)(?: me)? )?(?:the )?(?:final|finished|complete) (?:one|version|letter|resume|text|message)(?: please)?|(?:ya )?l[oa] ocupo(?: ya)?|ya esta(?: bien)?|(?:ya )?(?:terminado|cerrado|finalizado)|(?:la |el |mi )?(?:version |carta |curriculum |cv |texto |mensaje )?final(?: (?:letter|version|one))?|ya con eso|(?:finish|close|give me|send me) (?:it|the (?:letter|resume|text|message)))$/;
+/** «Just make it already», «suficiente, ya», «that's it, show me», «imprímalo así»: done, in words no list had (round 111). */
+export const YA_SIN_MAS=/^(?:(?:ok|okay|bueno|listo|y|and|so|pues) )*(?:just (?:make|do|write|print|send|finish) it(?: already| now)?|(?:ya )?(?:es )?suficiente(?: ya)?|that(?:s| is) (?:it|all|enough) (?:show|send|give) (?:me(?: it)?|it(?: to me)?)|(?:imprima|imprimal[oa]|hagal[oa]|mandel[oa]) (?:asi|ya)(?: (?:nomas|como esta))?|imprima(?:l[oa])?)(?: (?:please|porfa|por favor|gracias|thanks))?$/;
 /** They ask for the paper as it is. */
-export const pideElPapel=(x:string):boolean=>termino(x,false)||soloPideElTexto(x)||PIDE_EL_PAPEL.test(llano(x).replace(/[.!¡¿?]+/g,''));
+const pideSolo=(x:string):boolean=>termino(x,false)||soloPideElTexto(x)||PIDE_EL_PAPEL.test(llano(x).replace(/[.!¡¿?]+/g,''))||YA_SIN_MAS.test(llano(x).replace(/[.,!¡¿?]+/g,''));
+/** «No tengo más, póngalo completo»: two ways of saying it is done, in one message. */
+const NADA_MAS=/^(?:(?:ya )?(?:no (?:tengo|hay|se me ocurre) (?:nada )?mas|nada mas|(?:ya )?eso (?:es|seria) todo|es todo|solo eso|con eso|ya con eso(?: (?:es suficiente|basta|estamos))?|asi esta bien)|(?:thats|that is) (?:all|it|everything)|(?:i have )?nothing (?:else|more)|no more)(?: gracias)?$/;
+/**
+ * «Así la mando», «make it final», «ya está, gracias» (round 98): a list of whole phrases never had the next one. A message is a closing when nothing in it
+ * is a fact: every word is of leaving, sending or closing, of thanks or of agreeing, and one of them says that it is finished or that it stays so.
+ */
+const DE_CIERRE=/^(?:ok|okay|vale|bueno|buenisimo|list[oa]|perfect[oa]?|excelente|excellent|great|nice|cool|super|genial|bien|good|fine|esta|estamos|queda|quede|quedo|quedamos|si|ya|yes|yeah|y|and|so|pues|entonces|gracias|muchas|mil|thanks|thank|you|please|porfa|por|favor|vez|una|de|creo|i|ill|think|just|lets|me|mi|la|lo|el|le|se|esa|ese|the|a|en|it|its|this|that|is|my|letter|resume|cv|text|message|carta|curriculum|texto|mensaje|hoja|vida|version|usted|asi|tal|cual|como|as|like|way|ahora|now|then|will|gust[ao]|love|definitiv[oa]|final|finalize|final version|terminad[oa]|complet[oa]|cerrad[oa]|done|finished|complete|(?:dej|hag|pong|mand|envi|entreg|cierr|cerr|termin|us|guard|imprim)(?:o|e|a|emos|amos|are|ar|ire)?(?:me|se|nos)?(?:l[oa])?|leave|keep|make|send|sending|use|using|print|take|go|with|call|close|stays?)$/;
+const QUEDA=/\b(?:definitiv[oa]|final|finalize|terminad[oa]|complet[oa]|cerrad[oa]|done|finished|asi|tal cual|as is|as it is|like (?:that|this)|that way|(?:ya )?esta list[oa]|ya (?:esta|estamos)|(?:dej|hag|pong|mand)\w*l[oa] list[oa])\b/;
+export function loDejaAsi(x:string):boolean{
+ if(/\?/.test(x))return false;const t=llano(x).replace(/[^a-z0-9ñ ]+/g,' ').replace(/\b(?:como|tal como) (?:esta|quedo|queda)\b/g,'asi').replace(/\s+/g,' ').trim(),ws=t.split(' ');
+ return ws.length>=2&&ws.length<=9&&QUEDA.test(t)&&ws.every(w=>DE_CIERRE.test(w));
+}
+export const pideElPapel=(x:string):boolean=>pideSolo(x)||loDejaAsi(x)||(ps=>ps.length===2&&ps.every(p=>NADA_MAS.test(llano(p))||pideSolo(p)))(x.split(/[,.;]+/).map(p=>p.trim()).filter(Boolean));
 /** It changes the sum, or doubts it: the same figure is not the answer. */
 const CAMBIA=/\b(?:iva|vat|tax|sin|without|menos|less|mas|more|plus|con|with|si|if|pero|but|mitad|half|descuento|discount|dolares|colones|dollars|porque|why|seguro|sure|no|mal|wrong)\b/;
 const SIGUE=/\b(?:cada (?:un[oa]|quien)|each|rest of us|the rest|los demas|las demas|owes?|debe\w*|le toca|toca|pagan?|pay)\b/;
@@ -40,6 +55,7 @@ function sinAvisos(charla:readonly TurnoDeCharla[]):{charla:TurnoDeCharla[];pend
 export function loYaDicho(todo:readonly TurnoDeCharla[],l:L):string|null{
  const {charla,pendiente}=sinAvisos(todo),suyo=charla.at(-1),antes=charla.at(-2);if(suyo?.role!=='user'||antes?.role!=='assistant'||antes.content.length>=895)return null;
  const x=llano(suyo.content).replace(/[.!¡¿?]+/g,''),que=aLaVista(antes.content);if(!que)return null;
+ /* What is noted so far is no paper: «así está bien» after it asks for the text, which the rules write (round 107). */if(/(?:dígame "escríbalo"|tell me "write it")\.$/.test(antes.content.trim()))return null;
  if(que==='papel')return pideElPapel(suyo.content)?`${antes.content.replace(/\n+[^\n]*\?\s*$/,'').trim()}${pendiente.length?`\n\n${l==='es'?'Todavía falta agregarle':'Still to be added'}: ${[...new Set(pendiente)].map(p=>`"${p.replace(/"/g,'').slice(0,160)}"`).join(', ')}.`:''}`:null;
  return !pendiente.length&&x.split(' ').length<=9&&!traeNumeros(suyo.content)&&!CAMBIA.test(x)&&(pideCifra(suyo.content)||SIGUE.test(x))?antes.content:null;
 }

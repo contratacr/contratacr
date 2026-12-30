@@ -10,9 +10,13 @@ export function VerificationExplanation({ open, onClose, audience = "professiona
   const t = useTranslations("verificationBadge");
   useCerrarConAtras(open, onClose);
   return <Modal manageFocus historial={false} open={open} onClose={onClose} title={t("title")} closeLabel={t("close")} size="sm" mobilePresentation="center">
-    <p className="text-sm leading-6 text-[#374151]">{t("description")}</p>
-    <p className="mt-3 text-sm leading-6 text-[#68778d]">{t(audience === "client" ? "clientScope" : "scope")}</p>
-    <button type="button" onClick={onClose} className="mt-5 w-full rounded-xl bg-[#009FD9] px-4 py-3 text-sm font-semibold text-white">{t("understood")}</button>
+    {/* Short and centred (owner 2026-12-29); the full explanation lives in the terms. */}
+    <div className="text-center">
+      <VerifiedSeal className="mx-auto block h-14 w-14" />
+      <p className="mt-3 text-[15px] font-semibold leading-6 text-[#162543]">{t("description")}</p>
+      <p className="mx-auto mt-1.5 max-w-[30ch] text-[13px] leading-5 text-[#68778d]">{t(audience === "client" ? "clientScope" : "scope")}</p>
+    </div>
+    <button type="button" onClick={onClose} className="mt-5 w-full rounded-full bg-[#009FD9] px-4 py-3 text-sm font-semibold text-white">{t("understood")}</button>
   </Modal>;
 }
 

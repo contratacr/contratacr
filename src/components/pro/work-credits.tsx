@@ -1,4 +1,5 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {WorkCreditLedger} from './work-credit-ledger';
@@ -6,6 +7,8 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,typ
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
+import {FilaPlegable} from '@/components/ui/fila-plegable';
+import {Desplegable} from '@/components/ui/desplegable';
 import {proMoney} from '@/lib/pro/money';
 import {centsToInput,colonesToCents} from '@/lib/pro/allowances';
 import {
@@ -60,7 +63,7 @@ function copy(en:boolean){
   detectionTitle:'Payments above what was billed',detected:(v:string)=>`The project’s payments are ${v} above what was billed and what retainers already hold.`,
   noExcess:'No overpayment detected: the project’s payments do not exceed what was billed plus the retainers that hold money.',
   detectionHelp:(paid:string,billed:string,held:string)=>`Paid ${paid} · billed in drafts ${billed} · held by retainers ${held}.`,
-  readOnly:{cancelled:'This job is cancelled. Credits can be viewed and reverted, but not created or applied.',noClient:'Assign a customer to this job to use credits.',archivedClient:'The customer is archived. Restore it to create or apply credits.'},
+  readOnly:{cancelled:'This project is cancelled. Credits can be viewed and reverted, but not created or applied.',noClient:'Assign a customer to this project to use credits.',archivedClient:'The customer is archived. Restore it to create or apply credits.'},
   creditTitle:'Title',titlePlaceholder:{retainer:'E.g. Retainer to start',credit_note:'E.g. Discount for delay',overpayment:'E.g. Second payment above invoice'} as Record<CreditKind,string>,
   amount:'Amount (₡)',requestedOn:'Requested on',reason:'Reason',reasonHelp:'Explain why the customer receives this credit.',note:'Note (optional)',
   payment:'Payment of the project',choosePayment:'Choose a payment',paymentOption:(amount:string,free:string,label:string)=>`${amount} · unallocated ${free}${label?` · ${label}`:''}`,
@@ -84,7 +87,7 @@ function copy(en:boolean){
   actions:{create:'Created',receive:'Received',update:'Edited',apply:'Applied',unapply:'Application reverted',refund:'Refund recorded',void_refund:'Refund voided',cancel:'Cancelled'} as Record<CreditHistoryEntry['action'],string>,
   boundNote:'Part of the payment was already used directly in invoice payments, so less is available.',reversedNote:'The payment behind this credit was reversed in the ledger. It is no longer available.',
   invalid:'Complete the title and an amount greater than zero.',invalidReason:'Write the reason.',invalidDate:'Choose a valid date that is not in the future.',
-  invalidReceive:'Choose the payment (or enter date and method) and an amount that does not exceed what is unallocated or the job balance.',
+  invalidReceive:'Choose the payment (or enter date and method) and an amount that does not exceed what is unallocated or the project balance.',
   invalidApply:'Choose a draft and an amount that does not exceed the available credit or the draft balance.',invalidRefund:'Enter an amount that does not exceed what is available and a date that is not in the future.',
   invalidOverpayment:'Choose a payment and an amount that does not exceed the detected overpayment or the payment’s unallocated money.',
   conflict:'This credit changed in another window. Reload before trying again.',uncertain:'We could not confirm whether it was saved. Retry the same operation; it will not be applied twice.',retrySame:'Retry the same operation',
@@ -262,7 +265,7 @@ function CreditsSession({accountId,workId,onStateChange}:{accountId:string;workI
  </>;
  return <section data-credits className="min-w-0 space-y-5">
   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-   <div className="min-w-0"><h3 className="text-lg font-bold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
+   <div className="min-w-0"><h3 className="sr-only">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>
    {tab!=='refund'&&tab!=='overpayment'&&!form&&!openId&&canWrite&&<Button type="button" data-credits-add={tab} className="min-h-11 shrink-0" disabled={busy||conflict} onClick={()=>{const draft=blankCreate(tab);open({mode:'create',kind:tab,draft,initial:draft});}}>{c.add[tab]}</Button>}
   </div>
   <p data-credits-nonfiscal className="rounded-xl border border-[#f1d9a6] bg-[#fff6e5] p-3 text-sm text-[#7a4b00]">{c.nonFiscal}</p>
@@ -283,10 +286,10 @@ function CreditsSession({accountId,workId,onStateChange}:{accountId:string;workI
     <p className="text-xs text-[#52627a]">{c.detectionHelp(money(list.detection.paidCents),money(list.detection.billedCents),money(list.detection.reservedCents))}</p>
     {canWrite&&list.detection.excessCents>0&&<Button type="button" data-credits-add="overpayment" className="min-h-11" disabled={busy||conflict} onClick={()=>{const draft=blankCreate('overpayment');open({mode:'create',kind:'overpayment',draft,initial:draft});}}>{c.add.overpayment}</Button>}
    </div>}
-   <label className={label+' max-w-xs'}>{c.status}<select data-credits-filter="status" className={field} value={status} disabled={busy} onChange={event=>{setStatus(event.target.value);setCursors([null]);}}>
+   <label className={label+' max-w-xs'}>{c.status}<Desplegable className="mt-1" data-credits-filter="status" value={status} disabled={busy} onChange={event=>{setStatus(event.target.value);setCursors([null]);}}>
     <option value="all">{c.allStatuses}</option>
     {(list.tab==='refund'?['recorded','voided']:list.tab==='retainer'?['requested','available','partial','used','reversed','cancelled']:['available','partial','used','reversed','cancelled']).map(value=><option key={value} value={value}>{c.statuses[value as CreditStatus]}</option>)}
-   </select></label>
+   </Desplegable></label>
    {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>}
    {/* While a new status filter loads, do not show the previous filter's (possibly empty) result under the new label. */}
    {loading&&listStatus!==status?<PanelListSkeleton compacto rows={3} />:!list.items.length?<div data-credits-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center"><p className="font-semibold text-[#162543]">{listStatus!=='all'?c.emptyFiltered:c.empty[list.tab]}</p>{listStatus==='all'&&<p className="mt-1 text-sm text-[#52627a]">{c.emptyHelp[list.tab]}</p>}</div>:
@@ -360,15 +363,15 @@ function PaymentFields({c,en,list,entryId,draft,saving,onChange}:{c:Copy;en:bool
  const options=list.references.payments.filter(p=>p.freeCents>0&&!p.creditCode),chosen=options.find(p=>p.entryId===entryId);
  if(!options.length)return <p data-credits-no-payments className="rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a4b00] sm:col-span-2">{c.noPayments}</p>;
  return <>
-  <label className={label+' sm:col-span-2'}>{c.payment}<select data-credit-field="entryId" className={field} value={entryId} disabled={saving} onChange={event=>onChange({entryId:event.target.value})}>
-   <option value="">{c.choosePayment}</option>{options.map(p=><option key={p.entryId} value={p.entryId}>{c.paymentOption(money(p.amountCents),money(p.freeCents),p.reference||p.label)}</option>)}</select></label>
+  <label className={label+' sm:col-span-2'}>{c.payment}<Desplegable className="mt-1" data-credit-field="entryId" value={entryId} disabled={saving} onChange={event=>onChange({entryId:event.target.value})}>
+   <option value="">{c.choosePayment}</option>{options.map(p=><option key={p.entryId} value={p.entryId}>{c.paymentOption(money(p.amountCents),money(p.freeCents),p.reference||p.label)}</option>)}</Desplegable></label>
   {chosen?.hasMetadata?<p data-credit-payment-details className="text-sm text-[#52627a] sm:col-span-2">{c.paymentHasDetails(day(chosen.receivedOn,en),chosen.method?c.methods[chosen.method]:'—')}</p>:chosen&&<ManualFields c={c} list={list} draft={draft} saving={saving} onChange={onChange}/>}
  </>;
 }
 function ManualFields({c,list,draft,saving,onChange,dateLabel}:{c:Copy;list:CreditList;draft:{receivedOn:string;method:CreditMethod;reference:string};saving:boolean;onChange:(next:Partial<{receivedOn:string;method:CreditMethod;reference:string}>)=>void;dateLabel?:string}){
  return <>
-  <label className={label}>{dateLabel??c.receivedOn}<input data-credit-field="receivedOn" type="date" className={field} max={list.today} value={draft.receivedOn} disabled={saving} onChange={event=>onChange({receivedOn:event.target.value})}/></label>
-  <label className={label}>{c.method}<select data-credit-field="method" className={field} value={draft.method} disabled={saving} onChange={event=>onChange({method:event.target.value as CreditMethod})}>{creditMethods.map(method=><option key={method} value={method}>{c.methods[method]}</option>)}</select></label>
+  <label className={label}>{dateLabel??c.receivedOn}<CampoFecha data-credit-field="receivedOn" max={list.today} value={draft.receivedOn} disabled={saving} onChange={event=>onChange({receivedOn:event.target.value})}/></label>
+  <label className={label}>{c.method}<Desplegable className="mt-1" data-credit-field="method" value={draft.method} disabled={saving} onChange={event=>onChange({method:event.target.value as CreditMethod})}>{creditMethods.map(method=><option key={method} value={method}>{c.methods[method]}</option>)}</Desplegable></label>
   <label className={label+' sm:col-span-2'}>{c.reference}<input data-credit-field="reference" className={field} maxLength={160} value={draft.reference} disabled={saving} onChange={event=>onChange({reference:event.target.value})}/></label>
  </>;
 }
@@ -383,7 +386,7 @@ function CreateForm({c,en,form,list,busy,saving,onChange,onSubmit,onCancel}:{c:C
   <div className="grid gap-3 sm:grid-cols-2">
    <label className={label+' sm:col-span-2'}>{c.creditTitle}<input data-credit-field="title" className={field} maxLength={160} placeholder={c.titlePlaceholder[form.kind]} value={d.title} disabled={busy} onChange={event=>set({title:event.target.value})}/></label>
    <label className={label}>{c.amount}<input data-credit-field="amount" inputMode="decimal" className={field} value={d.amount} disabled={busy} onChange={event=>set({amount:event.target.value})}/></label>
-   {form.kind==='retainer'&&<label className={label}>{c.requestedOn}<input data-credit-field="requestedOn" type="date" className={field} value={d.requestedOn} disabled={busy} onChange={event=>set({requestedOn:event.target.value})}/></label>}
+   {form.kind==='retainer'&&<label className={label}>{c.requestedOn}<CampoFecha data-credit-field="requestedOn" value={d.requestedOn} disabled={busy} onChange={event=>set({requestedOn:event.target.value})}/></label>}
    {form.kind==='credit_note'&&<label className={label+' sm:col-span-2'}>{c.reason}<input data-credit-field="reason" className={field} maxLength={300} value={d.reason} disabled={busy} onChange={event=>set({reason:event.target.value})}/><span className="mt-1 block text-xs font-normal text-[#52627a]">{c.reasonHelp}</span></label>}
    {form.kind==='overpayment'&&<PaymentFields c={c} en={en} list={list} entryId={d.entryId} draft={d} saving={busy} onChange={next=>set(next)}/>}
    <label className={label+' sm:col-span-2'}>{c.note}<textarea data-credit-field="note" className={field+' min-h-24 py-2'} maxLength={2000} value={d.note} disabled={busy} onChange={event=>set({note:event.target.value})}/></label>
@@ -453,7 +456,7 @@ function CreditDetailView({c,en,credit,history,error,list,form,saving,disabled,o
   {mine?.mode==='apply'&&<form data-credit-apply-form onSubmit={onSubmit} noValidate className="space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
    <h5 className="font-semibold text-[#162543]">{c.applyTitle}</h5><p className="text-sm text-[#52627a]">{c.applyHelp}</p>
    {!drafts.length?<p data-credits-no-drafts className="rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a4b00]">{c.noDrafts}</p>:<div className="grid gap-3 sm:grid-cols-2">
-    <label className={label}>{c.draft}<select data-credit-field="draftId" className={field} value={mine.draft.draftId} disabled={saving} onChange={event=>onFormChange({...mine,draft:{...mine.draft,draftId:event.target.value}})}><option value="">{c.chooseDraft}</option>{drafts.map(d=><option key={d.id} value={d.id}>{c.draftOption(d.title,money(d.balanceCents))}</option>)}</select></label>
+    <label className={label}>{c.draft}<Desplegable className="mt-1" data-credit-field="draftId" value={mine.draft.draftId} disabled={saving} onChange={event=>onFormChange({...mine,draft:{...mine.draft,draftId:event.target.value}})}><option value="">{c.chooseDraft}</option>{drafts.map(d=><option key={d.id} value={d.id}>{c.draftOption(d.title,money(d.balanceCents))}</option>)}</Desplegable></label>
     <label className={label}>{c.amount}<input data-credit-field="amount" inputMode="decimal" className={field} value={mine.draft.amount} disabled={saving} onChange={event=>onFormChange({...mine,draft:{...mine.draft,amount:event.target.value}})}/></label>
    </div>}
    <Actions c={c} saving={saving} submit={c.saveApply} onCancel={onFormCancel}/>
@@ -481,8 +484,8 @@ function CreditDetailView({c,en,credit,history,error,list,form,saving,disabled,o
     {inlineReason('void_refund',refund.id)}
    </li>)}</ul>:<p className="text-sm text-[#52627a]">{c.noRefunds}</p>}
   </section>
-  <details data-credit-history className="rounded-2xl border border-[#d7e1ea] p-3"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-[#162543]">{c.history}</summary>
+  <FilaPlegable montada titulo={c.history} atributos={{'data-credit-history':''}}>
    {history.length?<ol className="mt-2 space-y-1 text-sm">{history.map(entry=><li key={entry.actionId} data-credit-history-entry={entry.action} className="break-words"><span className="font-semibold">{c.actions[entry.action]}</span> · {stamp(entry.at,en)}{entry.before&&entry.before.availableCents!==entry.after.availableCents?` · ${c.available}: ${money(entry.before.availableCents)} → ${money(entry.after.availableCents)}`:''}</li>)}</ol>:<p className="mt-2 text-sm text-[#52627a]">{c.historyEmpty}</p>}
-  </details>
+  </FilaPlegable>
  </article>;
 }

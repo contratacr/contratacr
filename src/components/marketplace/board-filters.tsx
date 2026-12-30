@@ -118,7 +118,7 @@ export function categoryGroup(facets: FeedFacets | undefined, value: string, onC
   const en = locale === "en";
   const { options, chosen } = opcionesDeCategoria(facets, value, locale);
   if (!options.length) return [];
-  return [{ id: "category", title: en ? "Category" : "Categoría", attr: "data-category-option", value: chosen ?? "all", none: "all", onChange, options: [{ value: "all", label: en ? "Any category" : "Cualquier categoría" }, ...options] }];
+  return [{ id: "category", title: en ? "Service" : "Servicio", attr: "data-category-option", value: chosen ?? "all", none: "all", onChange, options: [{ value: "all", label: en ? "Any service" : "Cualquier servicio" }, ...options] }];
 }
 
 /** «Zona»: provinces with publications. It writes the same place filter as the search field. */

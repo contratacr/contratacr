@@ -68,7 +68,7 @@ export async function seed(ctx){
  const app=appModules(`export {siteContentSchema,siteSubmitSchema,siteSlugSchema} from './src/lib/pro/site';export {contactFormConfigSchema,contactFormMutationSchema,contactFormReadableAnswers} from './src/lib/pro/contact-form';
 export {adMutationSchema} from './src/lib/pro/ads-tracking';export {adBuildMutationSchema} from './src/lib/pro/ad-builder';export {adPublisherFor} from './src/lib/pro/integrations/ads/publisher';
 export {marketingMutationSchema,marketingListMutationSchema} from './src/lib/pro/marketing';export {meetingTypeMutationSchema} from './src/lib/pro/meeting-types';
-export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integrations/webhooks/api';export {trainingLessons} from './src/lib/pro/help-content';`);
+export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integrations/webhooks/api';export {TRAINING_LESSON_KEYS} from './src/lib/pro/help-content';`);
  const rpc=(fn,args)=>must(fn,db.rpc(fn,args));
  const one=(table,filters)=>{let q=db.from(table).select('*');for(const [k,v] of Object.entries(filters))q=q.eq(k,v);return must(table,q.limit(1).maybeSingle());};
  let writes=0;
@@ -208,7 +208,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
  else if(!hook)writes++;
 
  // 6. Row 74: training progress of the owner (four of six lessons).
- const keys=new Set(app.trainingLessons.map(l=>l.key)),done=new Set((await rpc('pro_training_read',{p_actor:owner})).completed.map(x=>x.key));
+ const keys=new Set(app.TRAINING_LESSON_KEYS),done=new Set((await rpc('pro_training_read',{p_actor:owner})).completed.map(x=>x.key));
  for(const lessonKey of LESSONS.filter(k=>keys.has(k)))await step('marketingTraining',!done.has(lessonKey),()=>rpc('pro_training_set',{p_actor:owner,p_input:{lessonKey,completed:true}}));
 
  // 7. Row 76: meeting notes typed by the team (transcript, summary, action items, decisions); not AI-generated, no audio.

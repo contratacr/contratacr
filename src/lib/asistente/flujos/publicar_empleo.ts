@@ -68,7 +68,7 @@ const CAMPOS:Campo[]=[
   // «Front desk agent in Tamarindo, full time, $900»: the title ends where the other facts start.
   leer:t=>{const x=puestoDe(t)??t.trim().replace(/^(?:un|una|an?) /i,'').split(/[,;.\n]| (?:en|in|near|cerca de) (?=\p{Lu})| (?=(?:de )?(?:tiempo completo|medio tiempo|full[ -]time|part[ -]time)(?!\p{L}))/u)[0]!.trim();return x.length>=3?x.charAt(0).toUpperCase()+x.slice(1):t.trim();},
   extraer:t=>{const p=puestoDe(t);return p?p.charAt(0).toUpperCase()+p.slice(1):null;}},
- {clave:'categoria',tipo:'categoria',etiqueta:{es:'Categoría',en:'Category'},pregunta:{es:'¿En qué categoría va?',en:'Which category is it in?'},callado:true,extraer:(t,ctx)=>{const p=puestoDe(t);return p?objetivoDe(p,ctx.locale)?.servicio??null:null;}},
+ {clave:'categoria',tipo:'categoria',etiqueta:{es:'Categoría',en:'Category'},pregunta:{es:'¿De qué área es el puesto?',en:'Which field is the job in?'},callado:true,extraer:(t,ctx)=>{const p=puestoDe(t);return p?objetivoDe(p,ctx.locale)?.servicio??null:null;}},
  {clave:'modalidad',tipo:'opcion',extraer:modalidadDe,etiqueta:{es:'Modalidad',en:'Workplace'},opciones:MODALIDAD,pregunta:{es:'¿Es presencial, híbrido o remoto?',en:'Is it on site, hybrid or remote?'}},
  {clave:'zona',tipo:'zona',etiqueta:{es:'Lugar',en:'Location'},pregunta:{es:'¿En qué cantón o provincia?',en:'In which canton or province?'},aplica:d=>d.modalidad!=='remote'},
  {clave:'jornada',tipo:'opcion',etiqueta:{es:'Jornada',en:'Hours'},opciones:JORNADA,pregunta:{es:'¿Qué jornada?',en:'What type of hours?'}},

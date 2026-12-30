@@ -6,7 +6,7 @@ import {emptyBusiness} from '../../src/lib/pro/business';
 
 // Row 79 (migration 439): a task template with the work-calendar option attached to an APPOINTMENT REQUEST lead stays pending
 // until the provider confirms the request; the confirmation creates the tasks in the new job with the existing writers.
-test('Appointment request plan templates: pending until confirmation, then created in the job',async({browser,baseURL})=>{
+test('Appointment request plan templates: pending until confirmation, then created in the project',async({browser,baseURL})=>{
  test.setTimeout(180000);
  expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'reqplan-owner'}),client=await createDisposableAccount({prefix:'reqplan-client'}),db=regressionAdminClient(),contexts:BrowserContext[]=[];

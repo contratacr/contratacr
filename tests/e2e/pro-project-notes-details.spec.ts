@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir,proIrAParte} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // «Notas y llamadas del proyecto» + «Detalles del proyecto» (project-notes-details-local.md).
@@ -14,7 +14,7 @@ type Catalog={revision:number;types:Array<{id:string;systemKey:string|null;name:
 type Details={workId:string;color:string|null;typeId:string|null;code:string|null;budgetCents:number|null;address:string|null;billingSameAsAddress:boolean;tags:Array<{id:string;name:string}>;revision:number;defaultVatCode:string|null};
 type HubPage={items:Array<{id:string;code:string|null;color:string|null;type:{systemKey:string|null}|null;tags:Array<{name:string}>}>;counts:Record<string,number>};
 
-const origin='http://127.0.0.1:3185',notesApi='/api/pro/project-notes',detailsApi='/api/pro/project-details',projectsApi='/api/pro/projects';
+const origin=process.env.PRO_LOCAL_ORIGIN??'http://127.0.0.1:3185',notesApi='/api/pro/project-notes',detailsApi='/api/pro/project-details',projectsApi='/api/pro/projects';
 function local(baseURL:string|undefined){expect(baseURL).toBe(origin);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');}
 async function login(context:BrowserContext,actor:DisposableAccount){await stabilizeLocalProRuntime(context,origin);const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>context.addCookies(cookies.map(cookie=>({name:cookie.name,value:cookie.value,url:origin,sameSite:'Lax' as const})))}});const result=await auth.auth.signInWithPassword({email:actor.email,password:actor.password});expect(result.error).toBeNull();}
 async function makePro(db:ReturnType<typeof regressionAdminClient>,owner:DisposableAccount){const account=await db.auth.admin.getUserById(owner.id);expect((await db.auth.admin.updateUserById(owner.id,{user_metadata:{...account.data.user!.user_metadata,is_provider:true,role:'professional'}})).error).toBeNull();await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',owner.id).throwOnError();await db.from('pro_memberships').insert({user_id:owner.id,status:'active'}).throwOnError();}
@@ -101,8 +101,7 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   await page.route(url=>url.pathname===notesApi&&url.searchParams.get('view')==='list',async route=>{if(failNotes){failNotes=false;return route.fulfill({status:503,json:{error:'fixture'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:'p-two'}));
   const workspace=page.locator('[data-job-workspace]');await expect(workspace).toBeVisible({timeout:60000});
-  const header=workspace.locator('[data-job-workspace-header]');
-  await header.getByRole('button',{name:en?'Notes and calls':'Notas y llamadas',exact:true}).click();
+  await proIrAParte(page,en?'Notes and calls':'Notas y llamadas');
   const panel=workspace.locator('[data-project-notes]');
   await expect(panel.getByRole('alert')).toContainText(en?'Could not load the notes.':'No se pudieron cargar las notas.');
   await panel.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
@@ -112,7 +111,7 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   await panel.getByRole('button',{name:en?'Save note':'Guardar nota'}).click();
   await expect(panel.getByText(en?'Note saved.':'Nota guardada.',{exact:true})).toBeVisible();
   await panel.locator('[data-project-note-new="call"]').click();
-  await panel.getByLabel(en?'Date and time · Costa Rica':'Fecha y hora · Costa Rica',{exact:true}).fill('2026-01-20T10:15');
+  const callForm=panel.locator('[data-project-note-form]');await callForm.locator('input[aria-describedby$="-when"]').fill('2026-01-20');await callForm.getByLabel(en?'Time':'Hora',{exact:true}).fill('10:15');
   await panel.getByLabel(en?'Duration (minutes)':'Duración (minutos)').fill('7');
   await panel.getByLabel(en?'Incoming':'Entrante').check();
   await panel.getByRole('button',{name:en?'Save call':'Guardar llamada'}).click();
@@ -124,7 +123,7 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   await expect(panel.locator('[data-project-note]').first()).toContainText(en?'Incoming':'Entrante');
 
   // ---- UI: project details.
-  await header.getByRole('button',{name:en?'Project details':'Detalles del proyecto',exact:true}).click();
+  await proIrAParte(page,en?'Project details':'Detalles del proyecto');
   const details=workspace.locator('[data-project-details]');await expect(details.locator('[data-project-details-form]')).toBeVisible({timeout:60000});
   await details.getByText(en?'Purple':'Morado',{exact:true}).click();
   await elegir(details.getByLabel(en?'Project type':'Tipo de proyecto'),{label:en?'Repair':'Reparación'});
@@ -141,7 +140,12 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_projects`);
   const projects=page.locator('[data-projects-workspace]');await expect(projects).toBeVisible({timeout:60000});
   const entry=(id:string)=>projects.locator(`[data-project-card="${id}"]`);
-  await expect(entry('p-two')).toContainText('PIN-7');await expect(entry('p-two')).toContainText(en?'Repair':'Reparación');await expect(entry('p-one')).toContainText('Urgente');
+  await expect(entry('p-two')).toBeVisible();await expect(entry('p-one')).toBeVisible();
+  // The row stays short (2026-12-29): type and tag are filters, the code is on the board card.
+  const type=projects.locator('[data-projects-type]');await elegir(type,{label:en?'Repair':'Reparación'});await expect(entry('p-two')).toBeVisible();await expect(entry('p-one')).toHaveCount(0);
+  await elegir(type,{label:en?'All types':'Todos los tipos'});await expect(entry('p-one')).toBeVisible();
+  const view=projects.locator('[data-projects-view-toggle]');await view.getByRole('button',{name:en?'Board view':'Vista de tablero',exact:true}).click();
+  await expect(projects.locator('[data-project-board-card="p-two"]')).toContainText('PIN-7');await view.getByRole('button',{name:en?'List view':'Vista de lista',exact:true}).click();
   await elegir(projects.locator('[data-projects-tag]'),{label:'Urgente'});await expect(entry('p-one')).toBeVisible();await expect(entry('p-two')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`hub-${language}.png`),fullPage:true});
   expect(runtime()).toEqual([]);

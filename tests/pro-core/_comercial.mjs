@@ -33,6 +33,7 @@ create function prueba_file(o uuid, i jsonb) returns jsonb language plpgsql as $
   insert into pro_lead_files(owner_id,id,kind,lead_id,manual_id,request_id,purpose,name,mime_type,size_bytes,sha256,object_path) values(o,f,k,l,case when k='manual' then l end,case when k='request' then l end,i->>'purpose',i->>'name',i->>'mimeType',(i->>'sizeBytes')::int,i->>'sha256',o||'/'||l||'/'||f);
  elsif i->>'action'='remove' then delete from pro_lead_files where owner_id=o and lead_id=l and id=f; end if;
  return jsonb_build_object('kind',k,'leadId',l,'items',coalesce((select jsonb_agg(jsonb_build_object('id',id,'purpose',purpose,'name',name,'mimeType',mime_type,'sizeBytes',size_bytes,'createdAt',created_at) order by created_at desc,id desc) from pro_lead_files where owner_id=o and lead_id=l),'[]')); end $$;`;
+const metrics = (name) => ({ owner, args }) => [`select ${name}($1,$2,$3,$4,$5,$6,$7,$8) v`, [owner, args.status ?? "active", args.stageId ?? null, args.q ?? "", args.from ?? null, args.to ?? null, args.after ?? null, args.snapshot ?? null]];
 const micro = (after) => (after ? { ...after, at: after.at.replace(/(\.\d{3})Z$/, "$1000Z") } : null);
 export const functions = {
   ...before,
@@ -48,6 +49,9 @@ export const functions = {
   "origins.read": ({ owner, args }) => ["select pro_lead_origin_context($1,$2,$3) v", [owner, args.kind, args.id]], "origins.history": ({ owner, args }) => ["select pro_lead_origin_history_read($1,$2,$3,$4) v", [owner, args.kind, args.id, args.after ?? null]],
   "origins.many": ({ owner, args }) => ["select pro_lead_origin_batch($1,$2::jsonb) v", [owner, JSON.stringify(args.refs)]],
   "origins.list": ({ owner, args }) => ["select pro_lead_origin_list($1,$2,$3,$4,$5,$6,$7) v", [owner, args.status ?? "active", args.stageId ?? null, args.q ?? "", args.channelId ?? null, args.after ?? null, args.snapshot ?? null]],
+  "origins.channel": ({ owner, args }) => ["select jsonb_build_object('channel',pro_lead_origin_channel_json($1,$2)) v", [owner, args.channelId]], "origins.metrics": metrics("pro_lead_origin_metrics"), "progress.metrics": metrics("pro_lead_commercial_metrics"),
+  "progress.list": ({ owner, args }) => ["select pro_lead_commercial_read($1,$2,$3,$4,$5,$6,$7) v", [owner, args.status ?? "active", args.stageId ?? null, args.q ?? "", args.channelId ?? null, args.after ?? null, args.snapshot ?? null]],
+  "followups.many": ({ owner, args }) => ["select jsonb_build_object('items',coalesce((select jsonb_agg(jsonb_build_object('leadId',f.lead_id,'dueDate',f.due_date,'note',f.note,'status',f.status) order by n) from jsonb_array_elements_text($2::jsonb) with ordinality i(id,n) join pro_lead_followups f on f.owner_id=$1 and f.lead_id=i.id::uuid),'[]')) v", [owner, JSON.stringify(args.ids)]],
   "origins.create_channel": origin("channel_create"), "origins.rename_channel": origin("channel_rename"), "origins.archive_channel": origin("channel_archive"), "origins.restore_channel": origin("channel_restore"), "origins.assign": origin("assign"), "origins.clear": origin("clear"),
   // The database wants a second key for the opportunity inside; in the object one is enough for the two.
   "origins.create_lead": ({ owner, id, args }) => [`select pro_lead_origin_create($1,$2::jsonb)||${again("pro_lead_origin_creates")} v`, [owner, { action: "create_lead", actionId: id, channel: args.channel, lead: { action: "create", kind: "manual", actionId: `11111111${id.slice(8)}`, ...args.lead } }]],
@@ -79,7 +83,7 @@ export const states = {
       stages: ["select * from stages where exists(select 1 from meta where key = 'stages_revision')"], state: ["select request_id request, stage_id, revision from request_stages"], stated: events("request_stage"),
       called: ["select entity_id lead, id, names ->> 0 before_name, names ->> 1 after_name from events where names is not null"],
       shelf: ["select request_id request, archived, revision from request_shelf"], shelved: events("request_shelf"), askedFollowups: ["select lead_id, due, note, status, revision from lead_followups where kind = 'request'"], askedFollowed: events("request_followup"), askedAssignments: ["select lead_id, person, revision from lead_assignments where kind = 'request'"],
-      notes: ["select id, kind, lead_id, entry, outcome, body, revision, removed from lead_notes"], tags: ["select * from lead_tags"], tasks: ["select id, kind, lead_id, title, due, done, revision from lead_tasks"], files: ["select id, entity, entity_id, purpose, name, mime, size, sha256, object_key from files where entity <> 'job'"],
+      notes: ["select id, kind, lead_id, entry, outcome, body, revision, removed from lead_notes"], tags: ["select * from lead_tags"], tasks: ["select id, kind, lead_id, title, due, done, revision from lead_tasks"], files: ["select id, entity, entity_id, purpose, name, mime, size, sha256, object_key from files where entity in ('lead', 'request')"],
       channels: ["select id, name, archived, revision from channels"], origins: ["select kind, lead_id, channel_id, revision from lead_origins"], placed: [`select ${event} from events where entity in ('lead_origin', 'request_origin')`],
     });
     return { ...(await beforeStates.object(tables, owner)), ...t, ...Object.fromEntries(["stated", "shelved", "askedFollowed", "placed"].map((k) => [k, json(t[k], "before", "after")])) };

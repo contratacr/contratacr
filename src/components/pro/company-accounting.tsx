@@ -1,7 +1,9 @@
 'use client';
+import {CampoFecha} from './campo-fecha';
+import {Desplegable} from '@/components/ui/desplegable';
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {ProComingSoon,useProInternalTester} from './coming-soon-gate';
+import {useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -24,7 +26,7 @@ export function CompanyAccounting(){
  const tester=useProInternalTester();
  if(tester===null)return null;
  if(tester)return <CompanyAccountingTool/>;
- return <div data-company-accounting className="min-w-0 space-y-4"><ProComingSoon feature="quickbooks" title={{es:'Conexión con QuickBooks',en:'QuickBooks connection'}} text={{es:'Mientras tanto descargue sus cobros, pagos y clientes en CSV para su contador.',en:'Meanwhile download your invoices, payments and customers as CSV for your accountant.'}}/><CsvExport scope="all"/></div>;
+ return <div data-company-accounting className="min-w-0 space-y-4"><CsvExport scope="all"/></div>;
 }
 function CompanyAccountingTool(){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog(),params=useProSearchParams();
@@ -83,10 +85,10 @@ function MappingForm({mapping,options,busy,onSave}:{mapping:AccountingMapping;op
  function submit(event:FormEvent){event.preventDefault();void onSave({revision:mapping.revision,incomeAccount:income,depositAccount:deposit,vatMap:Object.fromEntries(Object.entries(vat).filter(([,v])=>v)) as AccountingMapping['vatMap'],invoiceScope:scope});}
  return <section className={card} aria-labelledby="qbo-mapping" data-qbo-mapping><h3 id="qbo-mapping" className="font-bold">{t('Mapeo contable','Accounting mapping')}</h3>
   <form onSubmit={submit} className="grid min-w-0 gap-3 sm:grid-cols-2">
-   <label className="block min-w-0 text-sm font-bold">{t('Artículo/cuenta de ingresos','Income item/account')}<select data-qbo-field="income" className={field} value={income} onChange={e=>setIncome(e.target.value)}><option value="">{t('Elija…','Choose…')}</option>{options.accounts.filter(a=>a.type==='Income').map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-   <label className="block min-w-0 text-sm font-bold">{t('Cuenta de depósito de pagos','Payment deposit account')}<select data-qbo-field="deposit" className={field} value={deposit} onChange={e=>setDeposit(e.target.value)}><option value="">{t('Elija…','Choose…')}</option>{options.accounts.filter(a=>a.type!=='Income').map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+   <label className="block min-w-0 text-sm font-bold">{t('Artículo/cuenta de ingresos','Income item/account')}<Desplegable data-qbo-field="income" className="mt-1" value={income} onChange={e=>setIncome(e.target.value)}><option value="">{t('Elija…','Choose…')}</option>{options.accounts.filter(a=>a.type==='Income').map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
+   <label className="block min-w-0 text-sm font-bold">{t('Cuenta de depósito de pagos','Payment deposit account')}<Desplegable data-qbo-field="deposit" className="mt-1" value={deposit} onChange={e=>setDeposit(e.target.value)}><option value="">{t('Elija…','Choose…')}</option>{options.accounts.filter(a=>a.type!=='Income').map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</Desplegable></label>
    <fieldset className="min-w-0 space-y-2 sm:col-span-2"><legend className="text-sm font-bold">{t('Código de impuesto de QuickBooks para cada IVA de Costa Rica','QuickBooks tax code for each Costa Rica VAT')}</legend>
-    <div className="grid min-w-0 gap-2 sm:grid-cols-2">{vatCodes.map(([code])=><label key={code} className="block min-w-0 text-sm">{vatLabel(code,en)} <span className="text-xs text-[#52627a]">({code})</span><select data-qbo-vat={code} className={field} value={vat[code]??''} onChange={e=>setVat(old=>({...old,[code]:e.target.value}))}><option value="">{t('Sin mapear','Not mapped')}</option>{options.taxCodes.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>)}</div></fieldset>
+    <div className="grid min-w-0 gap-2 sm:grid-cols-2">{vatCodes.map(([code])=><label key={code} className="block min-w-0 text-sm">{vatLabel(code,en)} <span className="text-xs text-[#52627a]">({code})</span><Desplegable data-qbo-vat={code} className="mt-1" value={vat[code]??''} onChange={e=>setVat(old=>({...old,[code]:e.target.value}))}><option value="">{t('Sin mapear','Not mapped')}</option>{options.taxCodes.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</Desplegable></label>)}</div></fieldset>
    <fieldset className="min-w-0 space-y-1 sm:col-span-2"><legend className="text-sm font-bold">{t('Cobros a sincronizar','Invoices to sync')}</legend>
     <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="qbo-scope" data-qbo-scope="emitted" checked={scope==='emitted'} onChange={()=>setScope('emitted')}/>{t('Solo los enviados al cliente','Only those sent to the customer')}</label>
     <label className="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="qbo-scope" data-qbo-scope="all" checked={scope==='all'} onChange={()=>setScope('all')}/>{t('También los que no ha enviado','Also internal drafts')}</label></fieldset>
@@ -97,14 +99,14 @@ function CsvExport({scope}:{scope:'emitted'|'all'}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [kind,setKind]=useState<'invoices'|'payments'|'customers'>('invoices'),[format,setFormat]=useState<'cr'|'standard'>('cr'),[which,setWhich]=useState<typeof scope>(PRO_EINVOICE_VISIBLE?scope:'all'),[from,setFrom]=useState(''),[to,setTo]=useState('');
  const href='/api/pro/accounting-export?'+new URLSearchParams({kind,format,...(kind==='customers'?{}:{scope:which}),...(from?{from}:{}),...(to?{to}:{}),lang:en?'en':'es'});
- return <section className={card} aria-labelledby="csv-title" data-accounting-csv><h3 id="csv-title" className="font-bold">{t('Exportar CSV (cualquier sistema contable)','Export CSV (any accounting system)')}</h3>
-  <p className="text-sm text-[#52627a]">{t('Para su contador o su sistema contable: una fila por cobro con base e IVA por tarifa.','For your accountant or accounting system: one row per invoice with base and VAT per rate.')}</p>
+ return <section className={card} aria-labelledby="csv-title" data-accounting-csv><h3 id="csv-title" className="font-bold">{t('Descargar para su contador','Download for your accountant')}</h3>
+  <p className="text-sm text-[#52627a]">{t('Un archivo CSV que se abre en Excel o en su sistema contable, con el monto y el IVA de cada cobro.','A CSV file that opens in Excel or your accounting system, with the amount and VAT of each invoice.')}</p>
   <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-   <label className="block min-w-0 text-sm font-bold">{t('Qué exportar','What to export')}<select data-csv-field="kind" className={field} value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="invoices">{t('Cobros','Invoices')}</option><option value="payments">{t('Pagos','Payments')}</option><option value="customers">{t('Clientes','Customers')}</option></select></label>
-   <label className="block min-w-0 text-sm font-bold">{t('Formato','Format')}<select data-csv-field="format" className={field} value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="cr">{t('Excel Costa Rica (; y coma decimal)','Excel Costa Rica (; and decimal comma)')}</option><option value="standard">{t('CSV estándar (, y punto decimal)','Standard CSV (, and decimal point)')}</option></select></label>
-   {PRO_EINVOICE_VISIBLE&&kind!=='customers'&&<label className="block min-w-0 text-sm font-bold">{t('Cobros','Invoices')}<select data-csv-field="scope" className={field} value={which} onChange={e=>setWhich(e.target.value as typeof which)}><option value="emitted">{t('Solo los enviados','Sent only')}</option><option value="all">{t('Incluir los no enviados','Include drafts')}</option></select></label>}
-   {kind!=='customers'&&<div className="grid min-w-0 grid-cols-2 gap-2"><label className="block min-w-0 text-sm font-bold">{t('Desde','From')}<input type="date" data-csv-field="from" className={field} value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="block min-w-0 text-sm font-bold">{t('Hasta','To')}<input type="date" data-csv-field="to" className={field} value={to} onChange={e=>setTo(e.target.value)}/></label></div>}
+   <label className="block min-w-0 text-sm font-bold">{t('Qué exportar','What to export')}<Desplegable data-csv-field="kind" className="mt-1" value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="invoices">{t('Cobros','Invoices')}</option><option value="payments">{t('Pagos','Payments')}</option><option value="customers">{t('Clientes','Customers')}</option></Desplegable></label>
+   <label className="block min-w-0 text-sm font-bold">{t('Formato','Format')}<Desplegable data-csv-field="format" className="mt-1" value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="cr">{t('Excel Costa Rica (; y coma decimal)','Excel Costa Rica (; and decimal comma)')}</option><option value="standard">{t('CSV estándar (, y punto decimal)','Standard CSV (, and decimal point)')}</option></Desplegable></label>
+   {PRO_EINVOICE_VISIBLE&&kind!=='customers'&&<label className="block min-w-0 text-sm font-bold">{t('Cobros','Invoices')}<Desplegable data-csv-field="scope" className="mt-1" value={which} onChange={e=>setWhich(e.target.value as typeof which)}><option value="emitted">{t('Solo los enviados','Sent only')}</option><option value="all">{t('Incluir los no enviados','Include drafts')}</option></Desplegable></label>}
+   {kind!=='customers'&&<div className="grid min-w-0 gap-3 xl:grid-cols-2"><label className="block min-w-0 text-sm font-bold">{t('Desde','From')}<CampoFecha data-csv-field="from" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="block min-w-0 text-sm font-bold">{t('Hasta','To')}<CampoFecha data-csv-field="to" value={to} onChange={e=>setTo(e.target.value)}/></label></div>}
   </div>
-  <a data-csv-download href={href} className="inline-flex min-h-11 items-center rounded-full bg-[#008bb5] px-5 text-sm font-semibold text-white">{t('Descargar CSV','Download CSV')}</a>
+  <a data-csv-download href={href} className="inline-flex min-h-11 items-center rounded-full bg-[#009FD9] px-5 text-sm font-semibold text-white hover:bg-[#008bb5]">{t('Descargar CSV','Download CSV')}</a>
  </section>;
 }

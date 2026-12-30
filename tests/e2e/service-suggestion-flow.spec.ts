@@ -42,12 +42,12 @@ test.describe("service requests require an explicit profile save", () => {
       const picker = page.getByTestId("services-add-picker");
       // Safari can take the tap before the panel hydrates (the button is server-rendered): repeat until the catalogue opens.
       await expect(async () => {
-        await page.getByRole("button", { name: "Agregar categoría", exact: true }).click();
+        await page.getByRole("button", { name: "Agregar servicio", exact: true }).click();
         await expect(picker).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 20_000 });
-      await picker.getByRole("button", { name: "Sugerir categoría", exact: true }).click();
+      await picker.getByRole("button", { name: "Sugerir servicio", exact: true }).click();
       await expect(picker).toContainText("Si la agregamos, le avisaremos");
-      await picker.getByPlaceholder("Nombre de la categoría", { exact: true }).fill(name);
+      await picker.getByPlaceholder("Nombre del servicio", { exact: true }).fill(name);
       const [uiRequest] = await Promise.all([
         page.waitForResponse(r => r.url().endsWith("/api/categories/suggest") && r.request().method() === "POST"),
         picker.getByRole("button", { name: "Enviar", exact: true }).click(),
@@ -93,7 +93,7 @@ test.describe("service requests require an explicit profile save", () => {
       await gotoOK(page, "/dashboard/profesional?tab=services&mode=offer");
       const card = page.getByTestId("service-request-invitations");
       await expect(card).toContainText(renamed);
-      await expect(card).toContainText("La categoría que sugirió ya está disponible");
+      await expect(card).toContainText("El servicio que sugirió ya está disponible");
       await page.screenshot({ path: test.info().outputPath("approved-service-invitation.png"), fullPage: true });
       const documentMarker = randomUUID();
       await page.evaluate((marker) => {

@@ -1,0 +1,356 @@
+[
+ {
+  "id": "a01",
+  "l": "es",
+  "t": [
+   "cobro 20 mil por lavar un sillon y 35 mil por el colchon",
+   "cuanto es si son 2 sillones y un colchon",
+   "con iva cuanto queda"
+  ]
+ },
+ {
+  "id": "a02",
+  "l": "es",
+  "t": [
+   "ocupo una cotisacion para pintar una casa, mano de obra 180 mil y pintura 95 mil",
+   "no, la pintura son 85 mil, me equivoqué",
+   "deme el total"
+  ]
+ },
+ {
+  "id": "a03",
+  "l": "en",
+  "t": [
+   "i charge 25 dollars an hour to clean, 6 hours",
+   "make it 7 hours",
+   "add 13% tax"
+  ]
+ },
+ {
+  "id": "a04",
+  "l": "es",
+  "t": [
+   "hagame la cotizacion: instalar 4 abanicos a 18 mil cada uno",
+   "son para doña Marta",
+   "ah y el cliente pone los abanicos, solo es mano de obra",
+   "cuanto seria todo"
+  ]
+ },
+ {
+  "id": "a05",
+  "l": "es",
+  "t": [
+   "le cobro 120 mil y le hago un 10% de descuento, cuanto queda",
+   "y si le sumo el iva"
+  ]
+ },
+ {
+  "id": "a06",
+  "l": "es",
+  "t": [
+   "cuanto es el iva de 45500",
+   "y si ese monto ya lo trae incluido?"
+  ]
+ },
+ {
+  "id": "a07",
+  "l": "en",
+  "t": [
+   "quote: fix a gate $80, paint it $45",
+   "actually the paint is 55",
+   "the client wants half now, how much is that"
+  ]
+ },
+ {
+  "id": "a08",
+  "l": "es",
+  "t": [
+   "me pagaron 300 mil por un trabajo y somos 3, gasté 60 mil en materiales",
+   "cuanto le toca a cada uno",
+   "uno no vino, somos 2"
+  ]
+ },
+ {
+  "id": "a09",
+  "l": "es",
+  "t": [
+   "zocalo 24 metros a 3500 el metro",
+   "perdon son 26 metros",
+   "mas 15 mil de transporte"
+  ]
+ },
+ {
+  "id": "a10",
+  "l": "es",
+  "t": [
+   "el trabajo vale medio millon y pide un adelanto del 40%",
+   "cuanto queda pendiente",
+   "me dio 150 mil nada mas, cuanto falta"
+  ]
+ },
+ {
+  "id": "a11",
+  "l": "es",
+  "t": [
+   "cobro millon y medio por el techo, en 3 pagos",
+   "mejor en 4"
+  ]
+ },
+ {
+  "id": "a12",
+  "l": "en",
+  "t": [
+   "i need to split 640 dollars between 5 people",
+   "one of them pays 100 only, the rest splits the difference"
+  ]
+ },
+ {
+  "id": "a13",
+  "l": "es",
+  "t": [
+   "son 12 ventanas a 7.500 cada una",
+   "y le rebajo 10 mil",
+   "cuanto le cobro con iva"
+  ]
+ },
+ {
+  "id": "a14",
+  "l": "es",
+  "t": [
+   "cuanto es 15 rojos mas 3 tejas",
+   "y menos 2 rojos"
+  ]
+ },
+ {
+  "id": "a15",
+  "l": "es",
+  "t": [
+   "cotizacion para jardineria, 3 visitas al mes de 22 mil",
+   "busco tambien quien me arregle la chapeadora",
+   "bueno siga con la cotizacion, son 4 visitas",
+   "total?"
+  ]
+ },
+ {
+  "id": "a16",
+  "l": "es",
+  "t": [
+   "compre una pistola de clavos en 89 900 y la vendo en 110 mil, cuanto gano",
+   "y si pago 5 mil de envio"
+  ]
+ },
+ {
+  "id": "a17",
+  "l": "en",
+  "t": [
+   "materials 35 thousand colones, labor 60 thousand",
+   "labor is 65 thousand sorry",
+   "how much with IVA"
+  ]
+ },
+ {
+  "id": "a18",
+  "l": "es",
+  "t": [
+   "cobro $15 la hora, trabaje 3 horas y media",
+   "y al cliente le cobro 10 dolares de gasolina"
+  ]
+ },
+ {
+  "id": "a19",
+  "l": "es",
+  "t": [
+   "son 250 mil, me da la mitad ahora y la otra al terminar",
+   "no, 60 por ciento ahora"
+  ]
+ },
+ {
+  "id": "a20",
+  "l": "es",
+  "t": [
+   "por hora cobro 6500, el lunes hice 4 horas y el martes 5",
+   "el martes fueron 6"
+  ]
+ },
+ {
+  "id": "b01",
+  "l": "es",
+  "t": [
+   "hagame un curriculum",
+   "me llamo Yorleny Quesada, trabaje en una soda 3 años",
+   "era cocinera, no salonera",
+   "ya, asi dejelo"
+  ]
+ },
+ {
+  "id": "b02",
+  "l": "es",
+  "t": [
+   "ocupo curriculum para guarda de seguridad",
+   "5 años en una bodega en Alajuela, turno de noche",
+   "tengo la portacion al dia",
+   "no tengo mas, terminelo"
+  ]
+ },
+ {
+  "id": "b03",
+  "l": "en",
+  "t": [
+   "help me with a resume, nurse assistant",
+   "2 years in a nursing home in Escazu",
+   "actually it was 3 years",
+   "thats all, finish it"
+  ]
+ },
+ {
+  "id": "b04",
+  "l": "es",
+  "t": [
+   "una carta para pedir vacaciones del 5 al 12 de enero",
+   "mejor del 6 al 13",
+   "mi jefa se llama Carmen",
+   "listo"
+  ]
+ },
+ {
+  "id": "b05",
+  "l": "es",
+  "t": [
+   "necesito una carta de renuncia, el ultimo dia es el 31 de enero",
+   "no diga el motivo",
+   "gracias, asi esta bien"
+  ]
+ },
+ {
+  "id": "b06",
+  "l": "es",
+  "t": [
+   "carta de recomendacion para una muchacha que me limpia la casa",
+   "se llama Karla, 4 años conmigo",
+   "es muy puntual",
+   "espere, son 6 años"
+  ]
+ },
+ {
+  "id": "b07",
+  "l": "en",
+  "t": [
+   "write a note to my landlord, the water heater is broken since monday",
+   "his name is Mr. Rojas",
+   "make it shorter"
+  ]
+ },
+ {
+  "id": "b08",
+  "l": "es",
+  "t": [
+   "curriculum de electricista",
+   "cuanto cuesta un curso del INA?",
+   "bueno, sigamos: 8 años de experiencia, casas y locales",
+   "me lo termina asi"
+  ]
+ },
+ {
+  "id": "b09",
+  "l": "es",
+  "t": [
+   "quiero un recibo por 45 mil, por arreglar una lavadora",
+   "a nombre de Luis Mora",
+   "perdon eran 54 mil"
+  ]
+ },
+ {
+  "id": "b10",
+  "l": "es",
+  "t": [
+   "una constancia de que Andres trabaja conmigo desde 2021",
+   "gana 420 mil al mes",
+   "no ponga el salario mejor",
+   "listo eso es todo"
+  ]
+ },
+ {
+  "id": "b11",
+  "l": "es",
+  "t": [
+   "mandele un mensaje al cliente que llego mañana a las 8",
+   "mejor a las 9 y media",
+   "digale que lleve la llave"
+  ]
+ },
+ {
+  "id": "b12",
+  "l": "en",
+  "t": [
+   "write a quote for mrs smith, 3 rooms painted at 90 dollars each",
+   "she wants the hallway too, 60 more",
+   "send me the final text"
+  ]
+ },
+ {
+  "id": "b13",
+  "l": "es",
+  "t": [
+   "hagame la cotisacion pero no se cuanto cobrar",
+   "es pintar un cuarto de 3x4",
+   "bueno pongale 55 mil",
+   "ya"
+  ]
+ },
+ {
+  "id": "c01",
+  "l": "es",
+  "t": [
+   "que diferencia hay entre pintura de aceite y de agua",
+   "cual es mejor para un baño"
+  ]
+ },
+ {
+  "id": "c02",
+  "l": "es",
+  "t": [
+   "cada cuanto se limpia un tanque septico",
+   "y si somos 6 en la casa"
+  ]
+ },
+ {
+  "id": "c03",
+  "l": "en",
+  "t": [
+   "how long does concrete take to dry",
+   "can i park on it after 3 days"
+  ]
+ },
+ {
+  "id": "c04",
+  "l": "es",
+  "t": [
+   "como quito el sarro de la ducha",
+   "y eso no daña la griferia?"
+  ]
+ },
+ {
+  "id": "c05",
+  "l": "es",
+  "t": [
+   "cuantos dias de vacaciones me tocan",
+   "llevo 8 meses"
+  ]
+ },
+ {
+  "id": "c06",
+  "l": "es",
+  "t": [
+   "cuantos metros cuadrados son 4 por 5 y medio",
+   "y si le sumo un cuarto de 3 por 3"
+  ]
+ },
+ {
+  "id": "c07",
+  "l": "es",
+  "t": [
+   "cuantos galones de pintura ocupo para 80 metros cuadrados",
+   "a dos manos"
+  ]
+ }
+]

@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,abrirPlegable} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {BudgetForecast,ClientBudgetSummary,CostCodeLibrary} from '../../src/lib/pro/cost-codes';
 
@@ -81,7 +81,7 @@ for(const language of ['es','en'] as const)test(`Cost codes: company library, ma
   await expect(library.locator('[data-cost-code-notice]')).toHaveText(en?'7 codes added.':'Se agregaron 7 códigos.');
   await expect(library.locator('[data-cost-code-row]')).toHaveCount(7);
   await expect(library.locator('[data-cost-code-row="06.03"]')).toContainText(en?'Painting':'Pintura');
-  await expect(library.locator('[data-cost-code-row="06.03"]')).toContainText(en?'Markup 20%':'Markup 20 %');
+  await expect(library.locator('[data-cost-code-row="06.03"]')).toContainText(en?'Markup 20%':'Recargo 20 %');
   // New code in a group, with unit, VAT and markup.
   await library.locator('[data-cost-code-new="item"]').click();
   const form=library.locator('[data-cost-code-form="new"]');
@@ -91,7 +91,7 @@ for(const language of ['es','en'] as const)test(`Cost codes: company library, ma
   await shot(page,out('cc-editor'));
   await page.getByRole('button',{name:en?'Save code':'Guardar código',exact:true}).click();
   await expect(library.locator('[data-cost-code-notice]')).toHaveText(en?'Cost code saved.':'Código guardado.');
-  await expect(library.locator('[data-cost-code-row="07.09"]')).toContainText(en?'Markup 18.5%':'Markup 18,5 %');
+  await expect(library.locator('[data-cost-code-row="07.09"]')).toContainText(en?'Markup 18.5%':'Recargo 18,5 %');
   // A duplicate code is refused with a clear message.
   await library.locator('[data-cost-code-new="item"]').click();
   await form.locator('[data-cost-code-field="code"]').fill('06.03');await form.locator('[data-cost-code-field="title"]').fill('Repetido');
@@ -146,7 +146,7 @@ for(const language of ['es','en'] as const)test(`Cost codes: company library, ma
   await expect(priceForm.locator('[data-budget-price-preview]')).toContainText(money(11250000));
   await priceForm.scrollIntoViewIfNeeded();await shot(page,out('cc-price-editor'));
   await priceForm.locator('[data-budget-price-save]').click();
-  await expect(view.locator('[data-budget-notice]')).toHaveText(en?'Markup and VAT saved.':'Markup e IVA guardados.');
+  await expect(view.locator('[data-budget-notice]')).toHaveText(en?'Markup and VAT saved.':'Recargo e IVA guardados.');
   await expect(view.locator('[data-budget-row="X1"] [data-budget-line-total]')).toHaveText(money(11700000));
   await expect(view.locator('[data-budget-row="06.03"] [data-budget-line-total]')).toHaveText(money(67800000));
   await expect(view.locator('[data-budget-row="G001"] [data-budget-sale]')).toHaveText(money(60000000));
@@ -191,12 +191,12 @@ for(const language of ['es','en'] as const)test(`Cost codes: company library, ma
    expect(summary.groups.map(g=>[g.code,g.saleCents])).toEqual([['01',27500000],['G001',60000000]]);
    expect([summary.otherSaleCents,summary.saleCents,summary.taxCents,summary.totalCents]).toEqual([11250000,98750000,11825000,110575000]);
   }
-  const raw=JSON.stringify(summary).toLowerCase();for(const word of ['cost','markup','committed','actual','eac','variance','pintura existente','existing painting'])expect(raw).not.toContain(word);
+  const raw=JSON.stringify(summary).toLowerCase();for(const word of ['cost','markup','recargo','committed','actual','eac','variance','pintura existente','existing painting'])expect(raw).not.toContain(word);
   const customerPage=await customer.newPage();onAppPageError(customerPage,message=>runtime.push(message));
   await gotoOK(customerPage,`/${language}/dashboard/profesional?tab=appointments&citaSolicitud=${requestId}`);
   const section=customerPage.locator('[data-client-budget]');await expect(section).toBeVisible({timeout:60000});
   await expect(section).toContainText(en?'Existing work':'Obra existente');await expect(section.locator('[data-client-budget-total]')).toHaveText(money(110575000));
-  await expect(section).not.toContainText(en?'Existing painting':'Pintura existente');await expect(section).not.toContainText('Markup');
+  await expect(section).not.toContainText(en?'Existing painting':'Pintura existente');await expect(section).not.toContainText(en?'Markup':'Recargo');
   await section.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(customerPage);await section.screenshot({path:out('cc-customer')});await customerPage.screenshot({path:out('cc-customer-page'),fullPage:true});
   // A later change does not reach the customer until shared again.
   await view.locator('[data-budget-tab="sale"]').click();
@@ -208,7 +208,7 @@ for(const language of ['es','en'] as const)test(`Cost codes: company library, ma
   await share.locator('[data-budget-revoke]').click();const confirmRevoke=page.getByRole('dialog').last();await confirmRevoke.getByRole('button',{name:en?'Stop sharing':'Dejar de compartir',exact:true}).click();
   await expect(view.locator('[data-budget-notice]')).toHaveText(en?'The customer no longer sees the summary.':'El cliente ya no ve el resumen.');
   await expect(share).toHaveAttribute('data-budget-share','none');
-  await share.locator('details summary').click();await expect(share.locator('[data-budget-share-entry]')).toHaveCount(2);
+  await abrirPlegable(share.locator('[data-plegable]'));await expect(share.locator('[data-budget-share-entry]')).toHaveCount(2);
   expect(await share.locator('[data-budget-share-entry]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-budget-share-entry')))).toEqual(['revoked','replaced']);
   expect(await clientRead()).toEqual({visible:false});
   await customerPage.reload();await expect(customerPage.locator('[data-client-section]').first()).toBeAttached({timeout:60000});await expect(customerPage.locator('[data-client-budget]')).toHaveCount(0);

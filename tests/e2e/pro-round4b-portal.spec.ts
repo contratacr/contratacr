@@ -87,7 +87,7 @@ for(const language of ['es','en'] as const)test(`Round 4B portal: vendor attachm
   await page.locator('[data-bid-item="LIC-0001"]').getByRole('button').click({timeout:90000});
   const card=page.locator('[data-bid-detail="LIC-0001"] [data-bid-portal-links] [data-bid-portal-vendor="Ferretería Adjuntos"]');
   const ownerFiles=card.locator('[data-bid-portal-owner-files]');await expect(ownerFiles).toHaveAttribute('data-bid-portal-owner-files','2',{timeout:60000});
-  await expect(ownerFiles).toContainText(en?'Attachments from the vendor':'Adjuntos del proveedor');await expect(ownerFiles).toContainText('cotización-ferretería.pdf');
+  await expect(ownerFiles).toContainText(en?'Attachments from the supplier':'Adjuntos del proveedor');await expect(ownerFiles).toContainText('cotización-ferretería.pdf');
   await expect(page.locator('[data-bid-detail="LIC-0001"] [data-bid-portal-vendor="Maderas Ajenas"] [data-bid-portal-owner-files]')).toHaveCount(0);
   const download=page.waitForEvent('download');await ownerFiles.getByRole('link',{name:(en?'Download':'Descargar')+': cotización-ferretería.pdf'}).click();expect((await download).suggestedFilename().normalize('NFC')).toBe('cotización-ferretería.pdf');// WebKit reports it in NFD
   await expect(page.locator('[data-bid-comparison]')).toBeVisible();await expectNoHorizontalOverflow(page);await card.scrollIntoViewIfNeeded();await shot(page,'owner-files-'+language,project,false);

@@ -1,12 +1,11 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proSameOrigin,proRouteHeaders as headers} from '@/lib/pro/route-common';
-import {trainingLessons} from '@/lib/pro/help-content';
+import {TRAINING_LESSON_KEYS} from '@/lib/pro/help-content';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 /** Row 74: lesson progress of the account (a lesson is marked or unmarked by the person; nothing is inferred). */
-const keys=trainingLessons.map(l=>l.key) as [string,...string[]];
-const body=z.object({lessonKey:z.enum(keys),completed:z.boolean()}).strict();
+const body=z.object({lessonKey:z.enum(TRAINING_LESSON_KEYS),completed:z.boolean()}).strict();
 const result=z.object({completed:z.array(z.object({key:z.string(),at:z.string()}).strict()).max(100)}).strict();
 export async function GET(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});

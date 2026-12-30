@@ -12,6 +12,9 @@ for (const prefijo of ["", "/en"]) {
     await expect(opciones.first()).toBeVisible();
     await page.waitForTimeout(1500);
     const alto = async () => Math.round((await opciones.nth(1).boundingBox())!.y);
+    // The third one may sit on the edge of the list: bringing it into view first, so the tap itself does not scroll (1 px read
+    // as a jump).
+    await opciones.nth(2).scrollIntoViewIfNeeded();
     const antes = await alto();
     for (const k of [1, 2]) {
       await opciones.nth(k).click();

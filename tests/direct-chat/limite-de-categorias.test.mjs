@@ -7,8 +7,8 @@ const ids=n=>Array.from({length:n},(_,i)=>`cat_${i}`);
 
 test('the limit is five and the message names it in both languages',()=>{
  assert.equal(MAX_PROFILE_CATEGORIES,5);
- assert.equal(CATEGORY_LIMIT_MESSAGE.es,'Puede tener hasta 5 categorías. Quite una para agregar otra.');
- assert.equal(CATEGORY_LIMIT_MESSAGE.en,'You can have up to 5 categories. Remove one to add another.');
+ assert.equal(CATEGORY_LIMIT_MESSAGE.es,'Puede tener hasta 5 servicios. Quite uno para agregar otro.');
+ assert.equal(CATEGORY_LIMIT_MESSAGE.en,'You can have up to 5 services. Remove one to add another.');
 });
 
 test('counts distinct ids and ignores empty or non-text entries',()=>{

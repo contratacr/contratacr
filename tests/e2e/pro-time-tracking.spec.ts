@@ -1,6 +1,6 @@
 import {test,expect,type BrowserContext} from 'playwright/test';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,abrirPlegable} from './helpers';
 import {fixture,local,login,origin,shiftDay,uuid} from './pro-schedule-time-fixture';
 import type {TimeRead} from '../../src/lib/pro/time-tracking';
 
@@ -138,10 +138,10 @@ for(const language of ['es','en'] as const)test(`Time tracking: timer, manual ho
   await expect(section.locator('[data-time-timer]')).toHaveAttribute('data-time-timer','idle');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`time-empty-${suffix}.png`),fullPage:true});
   // New activity through the form.
-  await section.locator('[data-time-activities] summary').click();await section.locator('[data-time-activity-new]').click();
+  await abrirPlegable(section.locator('[data-time-activities]'));await section.locator('[data-time-activity-new]').click();
   const aForm=section.locator('[data-time-activity-form]');await aForm.locator('[data-time-field="activity-name"]').fill(en?'Painting':'Pintura');await aForm.locator('[data-time-field="activity-rate"]').fill('15.000');await aForm.locator('[data-time-field="activity-cost"]').fill('9000');
   await aForm.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();await expect(section.locator('[data-time-activity]').filter({hasText:en?'Painting':'Pintura'})).toContainText('15');
-  const optionValue=await section.locator('[data-time-field="activity"] option').filter({hasText:en?'Painting':'Pintura'}).getAttribute('value');await elegir(section.locator('[data-time-field="activity"]'),optionValue!);
+  await elegir(section.locator('[data-time-field="activity"]'),{label:en?/^Painting · /:/^Pintura · /});
   await section.locator('[data-time-field="note"]').fill(en?'Living room walls':'Paredes de la sala');
   await section.locator('[data-time-start-button]').click();
   const timer=section.locator('[data-time-timer="running"]');await expect(timer).toBeVisible();await expect(timer.locator('[data-time-elapsed]')).toHaveText(/^0:00:0\d$/);
@@ -183,7 +183,7 @@ for(const language of ['es','en'] as const)test(`Time tracking: timer, manual ho
   await page.reload();await expect(section.locator('[data-time-timer="running"]')).toBeVisible({timeout:60000});
   await db.from('pro_clients').update({archived:true}).eq('user_id',owner.id).eq('id',linkedClient).throwOnError();
   await section.locator('[data-time-stop]').click();
-  await expect(section.getByRole('alert')).toHaveText(en?'The hours were not recorded: this job is cancelled or its customer is archived. If the customer is archived, restore them to record the hours; otherwise, discard the timer.':'No se registraron las horas: este trabajo está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo para registrarlas; si no, descarte el cronómetro.');
+  await expect(section.getByRole('alert')).toHaveText(en?'The hours were not recorded: this project is cancelled or its customer is archived. If the customer is archived, restore them to record the hours; otherwise, discard the timer.':'No se registraron las horas: este proyecto está cancelado o su cliente está archivado. Si el cliente está archivado, restáurelo para registrarlas; si no, descarte el cronómetro.');
   await expect(section.locator('[data-time-timer="running"]')).toBeVisible();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`time-inactive-${suffix}.png`),fullPage:true});
   await section.locator('[data-time-discard]').click();await expect(section.locator('[data-time-notice]')).toContainText(en?'Timer discarded; nothing was recorded.':'Cronómetro descartado; no se registró nada.');
   await db.from('pro_clients').update({archived:false}).eq('user_id',owner.id).eq('id',linkedClient).throwOnError();expect((await costs(uiWorkId)).summary.minutes).toBe(165);

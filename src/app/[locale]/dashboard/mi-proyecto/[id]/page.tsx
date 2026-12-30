@@ -3,6 +3,7 @@ import {notFound,redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import {knownPerson} from '@/lib/supabase/get-user';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {businessDb} from '@/lib/pro/core/door';
 import {isClientProjectId} from '@/lib/pro/client-project-route';
 import {ClientProjectPage} from '@/components/pro/client-project-page';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
@@ -27,7 +28,7 @@ export default async function ClientProject({params}:{params:Promise<{locale:str
  const profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
  if(profile.error)throw new Error('client_project_profile');
  if(!profile.data||profile.data.is_disabled)notFound();
- const detail=await db.rpc('pro_appointment_detail',{p_actor:user.id,p_id:requestId,p_after:null});
+ const detail=await (await businessDb(db,user.id)).rpc('pro_appointment_detail',{p_actor:user.id,p_id:requestId,p_after:null});
  if(detail.error)throw new Error('client_project_detail');
  const request=(detail.data as {request?:{id?:string;side?:string;workId?:string|null;origin?:string|null}}|null)?.request;
  if(!request||request.id!==requestId||request.side!=='client'||!request.workId)notFound();

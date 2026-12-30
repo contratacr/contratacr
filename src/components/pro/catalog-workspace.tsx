@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {useProSearchParams} from './use-pro-search-params';
 import {replaceProParams} from '@/lib/pro/navigation';
 import {createInventoryWrite,readInventoryWrite,saveInventoryWrite,mergeInventoryWrite,continueInventoryWrite,clearInventoryWrite,inventoryWriteInputSchema,InventoryWriteFailure,type InventoryWrite} from '@/lib/pro/inventory-write-recovery';
-import {useAuth} from '@/hooks/use-auth';
+import {useCuentaDelNegocio} from './use-cuenta-del-negocio';
 import {createClientWrite,readClientWrite,saveClientWrite,mergeClientWrite,continueClientWrite,clearClientWrite,ClientWriteFailure,type ClientWrite} from '@/lib/pro/client-write-recovery';
 import {useTranslations} from 'next-intl';
 import { BusinessPanel } from './business-panel';
@@ -20,20 +20,22 @@ export type CatalogControls = {
   exportRows: () => Promise<Business>;
   moreMovements: () => void; hasMoreMovements: boolean;
 };
-async function read(url: string, init?: RequestInit) {
-  const response = await fetch(url, { cache: 'no-store', ...init });
+/** Every request says whose records are on screen: with another account or business active by now, the server refuses it. */
+async function readAs(actorId: string, url: string, init?: RequestInit) {
+  const response = await fetch(url, { cache: 'no-store', ...init, headers: { ...init?.headers, 'X-Pro-Expected-Actor': actorId } });
   const body = await response.json();
   if (!response.ok) throw Error(body.error || 'No se pudieron cargar los datos.');
   return body;
 }
 export function CatalogWorkspace({kind}:{kind:CatalogKind}){
- const {user,loading}=useAuth(),copy=useTranslations('ProEditorUX');
+ const {user,loading}=useCuentaDelNegocio(),copy=useTranslations('ProEditorUX');
  if(loading||!user)return <p role={loading?'status':'alert'}>{copy(loading?'loading':'sessionRequired')}</p>;
  return <CatalogWorkspaceSession key={user.id+':'+kind} kind={kind} actorId={user.id}/>;
 }
 function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:string }) {
  const cw=useTranslations("ProCatalogCopy");
  const copy=useTranslations("ProControlsUX"),params=useProSearchParams();
+ const read=useCallback((url:string,init?:RequestInit)=>readAs(actorId,url,init),[actorId]);
   const [data, setData] = useState<Business>(emptyBusiness);
   const [accountId, setAccountId] = useState(''), [ready, setReady] = useState(false);
   const [detailLoading,setDetailLoading]=useState(false),[inventoryCoherent,setInventoryCoherent]=useState(true);
@@ -70,6 +72,7 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
   const revision = useRef(0), sequence = useRef(0), lock = useRef(false), pageLock = useRef(false);
   const invalidate = useCallback(() => { sequence.current++; pageLock.current = false; }, []);
   useEffect(()=>()=>{detailSequence.current++;},[]);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const query = useCallback((after = '') => '/api/pro/catalog?' + new URLSearchParams({ kind, q: search, filter:filter==='products'||filter==='services'?'all':filter, after,...(kind==='products'?{itemType:filter==='products'?'product':filter==='services'?'service':'all'}:{}) }), [kind, search, filter]);
   const load = useCallback(async (after = '') => {
     if (after && pageLock.current) return;
@@ -88,10 +91,10 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
       if (!after) revision.current = body.revision;
       setData(old => ({ ...old, [kind]: after ? [...old[kind].filter(r => !rows.some(n => n.id === r.id)), ...rows] : [...rows,...selectedRows.current.filter(r=>!rows.some(n=>n.id===r.id))] }));
       setIds(old => after ? [...new Set([...old, ...rows.map(r => r.id)])] : rows.map(r => r.id));
-      setCursor(body.nextCursor); setAccountId(body.userId); setReady(true);
+      setCursor(body.nextCursor); setAccountId(body.userId); setReady(true); setLoadedQuery(query());
     } catch (e) { if (request === sequence.current) setError((e as Error).message); }
     finally { if (request === sequence.current) { pageLock.current = false; setLoading(false);setInventoryCoherent(!selectedVersion.current||selectedVersion.current.revision===revision.current); } }
-  }, [kind, query,copy,actorId]);
+  }, [kind, query,copy,actorId,read]);
   useEffect(() => {
     // Invalidate in-flight responses immediately, before the search debounce expires.
     invalidate();
@@ -135,6 +138,9 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
       revision.current = body.revision;
       if(selectedVersion.current){const selected=next[kind].find(row=>row.id===selectedVersion.current!.id);if(selected&&rows.some(row=>row.id===selected.id)){selectedRows.current=[selected];selectedVersion.current={id:selected.id,revision:body.revision};}}
       await load();
+      // The notice says what was just done, and an older one does not stay behind.
+      const flipped=kind==='clients'&&rows.length===1?data.clients.find(row=>row.id===rows[0].id&&!!row.archived!==!!rows[0].archived):undefined;
+      setClientNotice(flipped?cw(flipped.archived?"customerRestored":"customerArchived"):'');setInventoryNotice('');
       return true;
     } catch (e) { setError((e as Error).message); return false; }
     finally { lock.current = false; setSaving(false); }
@@ -219,6 +225,6 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
   const inventoryNotReady=kind==='products'&&!inventoryAttempt&&(!ready||loading||detailLoading);
   const inventoryStale=kind==='products'&&!inventoryAttempt&&ready&&!loading&&!detailLoading&&!inventoryCoherent;
   return <div data-pro-workspace="">{kind==='products'&&<ProductClipper disabled={!ready||!!inventoryAttempt||saving} onSave={row=>saveInventory(row,'create')}/>}{inventoryNotice&&<p role="status" className="mb-3 text-sm">{inventoryNotice}</p>}{clientNotice&&<p role="status" className="mb-3 text-sm">{clientNotice}</p>}<BusinessPanel accountId={accountId} section={kind === 'clients' ? 'Clientes' : 'Inventario'} data={data} ready={ready&&recoveryReady&&inventoryReady} error={error||(inventoryStale?copy('changed'):'')} saving={saving || loading || inventoryNotReady} commit={commit} reload={() => void reloadCatalog()}
-    catalog={{ ...(kind==='products'?{inventoryRecovery:{attempt:inventoryAttempt,blocked:inventoryBlocked,save:saveInventory,retry:()=>saveInventory()}}:{}),...(kind==='clients'?{clientRecovery:{attempt:clientAttempt,blocked:recoveryBlocked,save:saveCustomer,retry:()=>saveCustomer()}}:{}),ids, search, filter, loading, hasMore: !!cursor, setSearch: value => { if(value===search)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({q:value}); }, setFilter: value => { if(value===filter)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({mostrar:value==='all'?null:value}); }, more: () => { if (cursor) void load(cursor); }, detail, importCommit: next => commit(next, true), exportRows,
+    catalog={{ ...(kind==='products'?{inventoryRecovery:{attempt:inventoryAttempt,blocked:inventoryBlocked,save:saveInventory,retry:()=>saveInventory()}}:{}),...(kind==='clients'?{clientRecovery:{attempt:clientAttempt,blocked:recoveryBlocked,save:saveCustomer,retry:()=>saveCustomer()}}:{}),ids, search, filter, loading: loading && loadedQuery !== query(), hasMore: !!cursor, setSearch: value => { if(value===search)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({q:value}); }, setFilter: value => { if(value===filter)return; invalidate(); setLoading(true); setIds([]); setCursor(null); replaceProParams({mostrar:value==='all'?null:value}); }, more: () => { if (cursor) void load(cursor); }, detail, importCommit: next => commit(next, true), exportRows,
       hasMoreMovements: !!movementCursor, moreMovements: () => { if (movementCursor) void movements(movementProduct.current, movementCursor).catch(e => setError(e.message)); } }} /></div>;
 }
