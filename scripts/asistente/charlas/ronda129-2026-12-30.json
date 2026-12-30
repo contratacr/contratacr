@@ -1,0 +1,635 @@
+[
+ {
+  "id": "t01",
+  "l": "es",
+  "t": [
+   "buenas, ocupo un recibo para doña Nidia Pruebas x la chapia, son 18 mil del lote y 7500 de botar la basura",
+   "ah y le rebajé 2 mil porq es clienta vieja"
+  ],
+  "debe": "Recibo a doña Nidia: 18 000 + 7 500 − 2 000 = 23 500",
+  "si": [
+   23500
+  ],
+  "pregunta": false,
+  "nunca": [
+   27500
+  ]
+ },
+ {
+  "id": "t02",
+  "l": "es",
+  "t": [
+   "Hola",
+   "le cambié la tubería del baño a un señor. mano de obra 35000 y materiales 22400, me adelantó 20000",
+   "cuanto me queda debiendo",
+   "uy perdon el adelanto fue de 25 mil no de 20"
+  ],
+  "debe": "57 400 − 25 000 de adelanto = quedan debiendo 32 400",
+  "si": [
+   32400
+  ],
+  "pregunta": false,
+  "nunca": [
+   37400,
+   82400
+  ]
+ },
+ {
+  "id": "t03",
+  "l": "es",
+  "t": [
+   "hola necesito hacer una cotizacion de un queque tres leches en 28 mil y 4 docenas de cupcakes a 9500 la docena",
+   "la señora dice que mejor solo 3 docenas",
+   "y cobrele 4000 del envío a Desamparados"
+  ],
+  "debe": "28 000 + 3 × 9 500 (28 500) + 4 000 de envío = 60 500",
+  "si": [
+   60500
+  ],
+  "pregunta": false,
+  "nunca": [
+   70000,
+   41500
+  ]
+ },
+ {
+  "id": "t04",
+  "l": "es",
+  "t": [
+   "Son 14 puntos eléctricos a ₡12.500 cada uno más IVA. ¿En cuánto queda la cotización?"
+  ],
+  "debe": "14 × 12 500 = 175 000; IVA 22 750; total 197 750",
+  "si": [
+   197750
+  ],
+  "pregunta": false,
+  "nunca": [
+   152250
+  ]
+ },
+ {
+  "id": "t05",
+  "l": "es",
+  "t": [
+   "yo cobro 15 mil la hora, hagame la cuenta de lo de don Abelardo porfa"
+  ],
+  "debe": "Preguntar cuántas horas trabajó donde don Abelardo; no dar total",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "t06",
+  "l": "es",
+  "t": [
+   "cuidé los chiquitos de una vecina jueves viernes y sabado, 5 horas cada noche, a 3500 la hora. cuanto le cobro?",
+   "espere, el sábado fueron 7 horas, llegaron tardísimo jaja"
+  ],
+  "debe": "5 + 5 + 7 = 17 horas × 3 500 = 59 500",
+  "si": [
+   59500
+  ],
+  "pregunta": false,
+  "nunca": [
+   52500,
+   73500
+  ]
+ },
+ {
+  "id": "t07",
+  "l": "es",
+  "t": [
+   "Buenas tardes. Voy a pintar una casa en Grecia, 120 metros a 3800 el metro con pintura incluida",
+   "El cliente dice que él pone la pintura, entonces se lo dejo a 2600 el metro",
+   "cuánto le pido de adelanto si es la mitad"
+  ],
+  "debe": "120 × 2 600 = 312 000; adelanto de la mitad = 156 000",
+  "si": [
+   156000
+  ],
+  "pregunta": false,
+  "nunca": [
+   228000
+  ]
+ },
+ {
+  "id": "t08",
+  "l": "es",
+  "t": [
+   "estamos dividiendo lo del té de canastilla. toldo 66 mil y 50 sillas a 600 cada una. somos 4",
+   "al final Kendall no paga porq él puso la casa, cuanto nos toca a los demas"
+  ],
+  "debe": "66 000 + 30 000 = 96 000 entre 3 = 32 000 cada uno",
+  "si": [
+   32000
+  ],
+  "pregunta": false,
+  "nunca": [
+   24000
+  ]
+ },
+ {
+  "id": "t09",
+  "l": "es",
+  "t": [
+   "mae ayudeme con una factura de una moto",
+   "pastillas 14500, aceite 9800 y 20 mil de mano de obra",
+   "quite el aceite, ese lo trajo él",
+   "y ponga q ya me pagó 15 mil x sinpe",
+   "entonces cuanto me debe"
+  ],
+  "debe": "14 500 + 20 000 = 34 500 − 15 000 por SINPE = debe 19 500",
+  "si": [
+   19500
+  ],
+  "pregunta": false,
+  "nunca": [
+   29300
+  ]
+ },
+ {
+  "id": "t10",
+  "l": "es",
+  "t": [
+   "me pagaron 113 mil colones con el iva ya incluido por un diseño de logo. cuánto es lo mío y cuánto es el impuesto??"
+  ],
+  "debe": "113 000 ÷ 1,13 = 100 000 para usted y 13 000 de IVA",
+  "si": [
+   100000,
+   13000
+  ],
+  "pregunta": false,
+  "nunca": [
+   14690,
+   98310,
+   127690
+  ]
+ },
+ {
+  "id": "t11",
+  "l": "es",
+  "t": [
+   "Clienta de uñas: acrílicas 16.000, pedicure 12.000 y diseño a 500 por uña en las 10 uñas",
+   "dice que diseño solo en 4 uñitas 💅"
+  ],
+  "debe": "16 000 + 12 000 + 4 × 500 = 30 000",
+  "si": [
+   30000
+  ],
+  "pregunta": false,
+  "nunca": [
+   33000
+  ]
+ },
+ {
+  "id": "t12",
+  "l": "es",
+  "t": [
+   "cotización de flete de Cartago a Liberia: camión 140 mil, dos ayudantes a 20 mil cada uno, peajes 3200",
+   "Son dos viajes, todo igual en los dos",
+   "y al segundo viaje le hago 10% de descuento, solo al segundo. Deme el total final"
+  ],
+  "debe": "Primer viaje 183 200 + segundo 164 880 (menos 10 %) = 348 080",
+  "si": [
+   348080
+  ],
+  "pregunta": false,
+  "nunca": [
+   329760
+  ]
+ },
+ {
+  "id": "t13",
+  "l": "es",
+  "t": [
+   "Hago fumigación en una soda en Heredia, les cobro 22 mil por mes. Si me pagan el año completo por adelantado les regalo un mes, cuánto sería el pago?"
+  ],
+  "debe": "Se cobran 11 de los 12 meses: 11 × 22 000 = 242 000",
+  "si": [
+   242000
+  ],
+  "pregunta": false,
+  "nunca": [
+   286000
+  ]
+ },
+ {
+  "id": "t14",
+  "l": "es",
+  "t": [
+   "al de las gradas de metal le cobré 85 mil y me dio 40",
+   "cuanto falta"
+  ],
+  "debe": "85 000 − 40 000 = faltan 45 000",
+  "si": [
+   45000
+  ],
+  "pregunta": false,
+  "nunca": [
+   125000
+  ]
+ },
+ {
+  "id": "t15",
+  "l": "es",
+  "t": [
+   "doy tutorías de mate a 8 mil la hora. Fiorella tenía 6 horas agendadas este mes y faltó a una, esa no se la cobro",
+   "mmm pensándolo bien le voy a cobrar la mitad de la que faltó, xq no avisó",
+   "cuánto le mando a cobrar a la mamá?"
+  ],
+  "debe": "5 horas = 40 000 + la mitad de la hora perdida (4 000) = 44 000",
+  "si": [
+   44000
+  ],
+  "pregunta": false,
+  "nunca": [
+   48000
+  ]
+ },
+ {
+  "id": "t16",
+  "l": "es",
+  "t": [
+   "Tapia de 18 metros lineales a 42.000 el metro. El pago sería 40% al empezar, 30% a la mitad y 30% al entregar",
+   "la muchacha prefiere 50 al inicio y luego 25 y 25. cuánto es cada pago"
+  ],
+  "debe": "Total 756 000: primer pago 378 000 y luego dos de 189 000",
+  "si": [
+   378000,
+   189000
+  ],
+  "pregunta": false,
+  "nunca": [
+   302400,
+   226800
+  ]
+ },
+ {
+  "id": "t17",
+  "l": "es",
+  "t": [
+   "me puede hacer una cotizacion"
+  ],
+  "debe": "Preguntar qué trabajo es, para quién y los precios; no inventar montos",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "t18",
+  "l": "es",
+  "t": [
+   "Necesito un recibo por 60 mil a nombre de Wilberth Inventado, son 3 visitas de mantenimiento a 25 mil cada una"
+  ],
+  "debe": "Avisar que 3 × 25 000 no da 60 000 y preguntar cuál dato es el bueno antes de hacer el recibo",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "t19",
+  "l": "es",
+  "t": [
+   "anote: lavado de 2 sofás a 18 mil cada uno y un colchón 15 mil",
+   "sabe que no, borre todo eso, esa señora canceló",
+   "es para otro cliente: una alfombra 12 mil y 6 sillas a 2500. total?"
+  ],
+  "debe": "Solo lo nuevo: 12 000 + 6 × 2 500 = 27 000",
+  "si": [
+   27000
+  ],
+  "pregunta": false,
+  "nunca": [
+   51000,
+   78000
+  ]
+ },
+ {
+  "id": "t20",
+  "l": "es",
+  "t": [
+   "un gringo me va a pagar 120 dolares por el tour a caballo pero en colones, pongale el cambio a 508",
+   "se lo redondeo a 61 mil y ya",
+   "me acaba de dar 30 mil, cuánto me falta cobrarle"
+  ],
+  "debe": "61 000 redondeado − 30 000 = faltan 31 000",
+  "si": [
+   31000
+  ],
+  "pregunta": false,
+  "nunca": [
+   30960
+  ]
+ },
+ {
+  "id": "t21",
+  "l": "es",
+  "t": [
+   "coso uniformes, son 22 a 8500 cada uno y si piden más de 20 les rebajo el 5%",
+   "ahora la escuelita me dice que solo van a ser 18 jaja q pereza",
+   "cuanto queda"
+  ],
+  "debe": "18 × 8 500 = 153 000, sin rebaja porque ya no pasan de 20",
+  "si": [
+   153000
+  ],
+  "pregunta": false,
+  "nunca": [
+   145350,
+   177650
+  ]
+ },
+ {
+  "id": "t22",
+  "l": "es",
+  "t": [
+   "bañé tres perritos hoy de la misma dueña a 12 mil, bueno el grande a 18 mil. cuanto es todo"
+  ],
+  "debe": "2 × 12 000 + 18 000 = 42 000",
+  "si": [
+   42000
+  ],
+  "pregunta": false,
+  "nunca": [
+   36000,
+   54000
+  ]
+ },
+ {
+  "id": "t23",
+  "l": "es",
+  "t": [
+   "Recibo por favor: Marlon Ficticio, cédula 0-0000-0001, abrir un carro, ₡27.500",
+   "Era Marlen, con e. Marlen Ficticio. Lo demás igual"
+  ],
+  "debe": "Recibo corregido a nombre de Marlen Ficticio, abrir un carro, 27 500",
+  "si": [
+   27500
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "t24",
+  "l": "es",
+  "t": [
+   "alquilo herramienta. un compactador a 25 mil el dia y 8 cuerpos de andamio a 1500 por dia cada uno, 3 dias",
+   "lo devolvieron todo un dia despues y ese dia tambien se lo cobro normal, en cuanto queda la cuenta"
+  ],
+  "debe": "4 días: compactador 100 000 + andamios 48 000 = 148 000",
+  "si": [
+   148000
+  ],
+  "pregunta": false,
+  "nunca": [
+   111000,
+   136000
+  ]
+ },
+ {
+  "id": "t25",
+  "l": "es",
+  "t": [
+   "cobrele a don Ovidio lo de siempre y sumele 5 mil del repuesto"
+  ],
+  "debe": "Preguntar cuánto es «lo de siempre», porque no se conoce; no dar total",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "t26",
+  "l": "es",
+  "t": [
+   "hice dos masajes hoy de 45 mil cada uno y me pagaron con tarjeta, el datáfono me quita 4%. cuánto me llega?",
+   "se sumó otra señora, uno de 30 mil, también con tarjeta. ahora cuánto me llega en total"
+  ],
+  "debe": "45 000 × 2 + 30 000 = 120 000; menos 4 % (4 800) = llegan 115 200",
+  "si": [
+   115200
+  ],
+  "pregunta": false,
+  "nunca": [
+   86400,
+   124800
+  ]
+ },
+ {
+  "id": "t27",
+  "l": "en",
+  "t": [
+   "Hi! Two ladies cleaned my condo in Tamarindo, 4 hours each at 4,000 colones an hour per person. What do I owe?",
+   "oh wait, one of them left an hour early so she only did 3"
+  ],
+  "debe": "4 + 3 = 7 hours × ₡4,000 = ₡28,000",
+  "si": [
+   28000
+  ],
+  "pregunta": false,
+  "nunca": [
+   32000,
+   24000
+  ]
+ },
+ {
+  "id": "t28",
+  "l": "en",
+  "t": [
+   "my pool guy charges $85 a month for 4 weekly visits. he skipped one this month and agreed to take it off. how much do I pay him"
+  ],
+  "debe": "85 ÷ 4 × 3 = $63.75",
+  "si": [
+   63.75
+  ],
+  "pregunta": false,
+  "nunca": [
+   21.25
+  ]
+ },
+ {
+  "id": "t29",
+  "l": "en",
+  "t": [
+   "I teach surfing in Nosara. Need a bill for a family: 2 adults at $50 and one kid at half price",
+   "Grandma wants in too, full price lol",
+   "so whats the new total?"
+  ],
+  "debe": "3 full-price × 50 + 25 = $175",
+  "si": [
+   175
+  ],
+  "pregunta": false,
+  "nunca": [
+   200,
+   125
+  ]
+ },
+ {
+  "id": "t30",
+  "l": "en",
+  "t": [
+   "Good morning. I'm preparing a quote for a wooden deck: materials ₡640,000 and labor ₡410,000.",
+   "Please add 13% IVA, but only on the labor. The materials price already includes it."
+  ],
+  "debe": "IVA 13% on 410,000 = 53,300; total ₡1,103,300",
+  "si": [
+   1103300
+  ],
+  "pregunta": false,
+  "nunca": [
+   1186500
+  ]
+ },
+ {
+  "id": "t31",
+  "l": "en",
+  "t": [
+   "plumber bill is 84,600 colones, 3 of us in the house split it evenly",
+   "I already gave him 10,000 toward my part. how much do I still need to pay?"
+  ],
+  "debe": "84,600 ÷ 3 = 28,200 − 10,000 = ₡18,200",
+  "si": [
+   18200
+  ],
+  "pregunta": false,
+  "nunca": [
+   24867,
+   38200
+  ]
+ },
+ {
+  "id": "t32",
+  "l": "en",
+  "t": [
+   "The driver who took us to La Fortuna charges by the kilometer. How much do I owe him?"
+  ],
+  "debe": "Ask for the rate per km and the distance (or km driven); give no total",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "t33",
+  "l": "en",
+  "t": [
+   "Quote for a birthday lunch in Escazú, 35 guests at ₡6,500 per plate",
+   "make that 42, cousins are coming",
+   "I ask for 30% up front. How much is the deposit?"
+  ],
+  "debe": "42 × 6,500 = 273,000; 30% deposit = ₡81,900",
+  "si": [
+   81900
+  ],
+  "pregunta": false,
+  "nunca": [
+   68250
+  ]
+ },
+ {
+  "id": "t34",
+  "l": "en",
+  "t": [
+   "the handyman said 45,000 plus there's the 20 I gave him yesterday, what's the final number"
+  ],
+  "debe": "Ask whether the 20 is dollars or 20 thousand colones, and whether it was a payment toward the 45,000 or something extra",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "t35",
+  "l": "en",
+  "t": [
+   "I walk dogs. 5 walks a week, ₡5,000 each, for 4 weeks",
+   "client gets 10% off for paying up front",
+   "They're flying home early so drop the last week. Still paying up front, same discount",
+   "total please"
+  ],
+  "debe": "3 weeks × 5 × 5,000 = 75,000 minus 10% = ₡67,500",
+  "si": [
+   67500
+  ],
+  "pregunta": false,
+  "nunca": [
+   90000
+  ]
+ },
+ {
+  "id": "t36",
+  "l": "en",
+  "t": [
+   "Invoice for Bob Madeup, tel 0000-0002: AC cleaning, 3 units at $40 each, and one refrigerant refill $65. Plus 13% tax",
+   "Correction, only two units were cleaned. The refill stays."
+  ],
+  "debe": "2 × 40 + 65 = 145; tax 18.85; total $163.85",
+  "si": [
+   163.85
+  ],
+  "pregunta": false,
+  "nunca": [
+   209.05
+  ]
+ },
+ {
+  "id": "t37",
+  "l": "en",
+  "t": [
+   "I owe my carpenter $300 for a table. gave him 102,400 colones so far, at 500 to the dollar whats left?",
+   "he checked and says the rate should be 512. fine by me, redo it with that"
+  ],
+  "debe": "102,400 ÷ 512 = $200 paid; 300 − 200 = $100 left",
+  "si": [
+   100
+  ],
+  "pregunta": false,
+  "nunca": [
+   95.2
+  ]
+ },
+ {
+  "id": "t38",
+  "l": "en",
+  "t": [
+   "Can you write a receipt from me to my gardener's client... sorry, I AM the gardener, English is for the client. 4 visits, 15,000 colones each",
+   "she also gave me a 10,000 Christmas tip, add it",
+   "hmm no, leave the tip off the receipt"
+  ],
+  "debe": "Receipt for 4 × 15,000 = ₡60,000, without the tip",
+  "si": [
+   60000
+  ],
+  "pregunta": false,
+  "nunca": [
+   70000
+  ]
+ },
+ {
+  "id": "t39",
+  "l": "en",
+  "t": [
+   "Got quoted 180,000 colones for a bathroom repair and now the guy wants 215,000",
+   "I did ok an extra 15,000 for a nicer faucet, that's fair",
+   "So how much of it is stuff I never agreed to?"
+  ],
+  "debe": "Agreed 180,000 + 15,000 = 195,000; 215,000 − 195,000 = ₡20,000 not agreed",
+  "si": [
+   20000
+  ],
+  "pregunta": false,
+  "nunca": [
+   35000,
+   50000
+  ]
+ },
+ {
+  "id": "t40",
+  "l": "en",
+  "t": [
+   "photo session: $180 covers the first 2 hours, then $70 per extra hour. The couple wants 4 hours",
+   "they paid $100 already",
+   "ok they changed their minds, 3 hours is enough",
+   "what's the balance?"
+  ],
+  "debe": "180 + 70 = 250 − 100 paid = $150 balance",
+  "si": [
+   150
+  ],
+  "pregunta": false,
+  "nunca": [
+   220
+  ]
+ }
+]
