@@ -7469,3 +7469,14 @@ Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/
 - [ ] Publicar, corregir y cancelar un evento; sale en la ficha y en /eventos. Desde Administración, ocultarlo y devolverlo.
 - [ ] Con otra cuenta, sin administrar el negocio, no se puede ver ni cambiar nada de lo anterior.
 - [ ] Borrar una cuenta de prueba que administra un negocio con estas tres cosas.
+
+## Fotos de los negocios por la puerta de datos, apagado (2026-12-30)
+
+Es la primera parte de los datos principales del negocio. Con lo demás sin pasar, `negocios` no se enciende en producción.
+
+- [ ] Con todo apagado: nada cambia en las fotos de la ficha, en "Mi negocio" ni en la cola de fotos de Administración.
+- [ ] Solo para probar en test, con `negocios` en `d1`: subir una foto como dueño (sale de una vez) y como visitante (queda por aprobar).
+- [ ] Poner una foto de portada y cambiar el logo; quitar una foto.
+- [ ] Reportar una foto sin sesión; en Administración aprobarla, ocultarla y devolverla.
+- [ ] Con otra cuenta no se puede quitar una foto ajena.
+- [ ] Borrar una cuenta de prueba que subió fotos: dejan de verse.

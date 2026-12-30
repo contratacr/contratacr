@@ -256,7 +256,7 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 - Cambio en el motor para todas las áreas: `deOtra` busca el recibo en las demás partes con una sola lectura, para que guardar no sume una consulta por cada área nueva.
 - El motor ahora deja que una función que solo lee pregunte a Supabase antes (`antes` con `lee`, `motor.ts` y `tipos.ts`): así las tres lecturas del dueño comprueban que administra.
 
-**De `negocios` solo está `vitrina`.** Falta el resto, y pasa junto: `dir_places`, horario, fotos, reclamos, encargados, historial y reportes de datos equivocados. Además de las funciones que escriben `dir_places` a mano, lo escriben por `dir_place_mutate` o `dir_claim_place_set` las importaciones (`dir_import_commit`, `dir_import_extras_commit`), el alta propia y la del panel, la corrección del dueño, la verificación de farmacias y teléfonos, y todos los reclamos.
+**De los datos del negocio están `vitrina` y, en `negocios`, las fotos (ver abajo).** Falta el resto, y pasa junto: `dir_places`, horario, fotos, reclamos, encargados, historial y reportes de datos equivocados. Además de las funciones que escriben `dir_places` a mano, lo escriben por `dir_place_mutate` o `dir_claim_place_set` las importaciones (`dir_import_commit`, `dir_import_extras_commit`), el alta propia y la del panel, la corrección del dueño, la verificación de farmacias y teléfonos, y todos los reclamos.
 
 ### `negocios`: inventario y plan (30 de diciembre de 2026)
 
@@ -285,7 +285,15 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 - Una tabla de Supabase con llave a `dir_places` ve el negocio nuevo cuando llega el espejo.
 - El paso de negocios viejos escribe `professionals`: se queda rechazado con el área en `d1`, como ya pasa con `resenas`.
 
-**Orden:** 1, 3 con 4 (no se separan: `dir_claim_place_set`), 2, 5. **`negocios` no se enciende hasta que estén los cinco**: deben pasar juntas. Para lo que falta queda D1 `0085` a `0099`; en Supabase solo `997` a `999` (`1000` iría antes que `987`).
+**Hecho, apagado: el grupo 1** (997 y `0084`, `src/lib/datos/negocios`): 201 llamadas, 0 distintas; ida y regreso con las 987 y 997 reales, borrado de cuenta, y los rechazos de otra cuenta y de un visitante (`tests/datos/negocios.test.mjs`). `dir_place_photo_add`, `_remove`, `_flag_create`, `dir_admin_photo_moderate`, `_queue`, `dir_place_photos_public` y `dir_place_photo_object` las contesta el motor. Antes de aplicar o encender:
+- Primero `0084` (D1) y 997 (Supabase): `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas.
+- El lugar, quién administra, el equipo y la reseña de una foto se preguntan a Supabase antes de guardar; queda un instante, como en `preguntas`. Al pasar `dir_places` se leen en D1, dentro del mismo paso.
+- `account_deletion_place_photos` y `account_deletion_storage_objects` leen Supabase: una foto subida segundos antes de borrar la cuenta, sin llegar aún por el espejo, dejaría sus archivos sin dueño.
+- El origen de "media" que se guarda en D1 lleva números desde 4 000 000 000 000: en la atribución de fuentes gana al que Supabase anote después para ese mismo campo.
+
+**Falta:** grupos 2 a 5, con sus lecturas, `olvida` y la suma del promedio; que las demás áreas dejen de leer la copia de `dir_places` cuando esté en D1; y un camino para los guiones que escriben.
+
+**Orden:** 1, 3 con 4 (no se separan: `dir_claim_place_set`), 2, 5. **`negocios` no se enciende hasta que estén los cinco**: deben pasar juntas. Para lo que falta queda D1 `0085` a `0099`; en Supabase `998` y `999`, y la 997 mientras nadie la haya aplicado en un ambiente alojado (`1000` iría antes que `987`).
 
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 
