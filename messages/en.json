@@ -2905,6 +2905,14 @@
     "menosServicios": "Show less"
   },
   "soporte": {
+    "modeLabel": "Reason",
+    "modeHelp": "I need help",
+    "modeSuggestion": "I have a suggestion",
+    "wishLabel": "What would you like to have?",
+    "useLabel": "What would you use it for?",
+    "sendSuggestion": "Send suggestion",
+    "suggestionSubject": "Suggestion: {text}",
+    "suggestionErr": {"subject": "Write what you would like to have.", "message": "Tell us what you would use it for."},
     "headerTitle": "Support center",
     "close": "Close",
     "headerSubtitle": "Tell us what happened and in which section. We will reply by email and, if you have an account, in your panel too.",

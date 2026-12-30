@@ -7342,4 +7342,5 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Los mismos casos se ven en los dos lados; los abiertos desde Mi negocio llevan la etiqueta "Mi negocio".
 - [ ] Abrir, responder, marcar resuelto y reabrir desde Mi negocio, en teléfono y computadora, sin salirse de Mi negocio.
 - [ ] Un integrante de equipo no ve los casos del dueño.
-- [ ] Ya no se muestran prioridad ni plazos de respuesta. El botón "Tengo una sugerencia" de la pantalla anterior ya no está.
+- [ ] Ya no se muestran prioridad ni plazos de respuesta.
+- [ ] Al contactar soporte, en Mi panel y en Mi negocio: "Tengo una sugerencia" pide qué le gustaría tener y para qué; llega como un caso con asunto "Sugerencia: …". La página pública /soporte no lo muestra.

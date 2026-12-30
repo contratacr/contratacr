@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
-import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
+import {ownerFixture,local,headersFor,origin,shot} from './pro-round2-fixture';
 
 // Round 13 (row 74): the saved progress of the old training and Pro support on the platform's
 // own ticket thread (topic "pro", priority, first-response TARGET). Disposable accounts, loopback only; no email goes out.
@@ -28,6 +28,16 @@ for(const language of ['es','en'] as const)test(`Round 13: training marks and on
   await expect(hub.locator('[data-tiquete]')).toHaveCount(2);await expect(page.locator('[data-sla-target]')).toHaveCount(0);
   await gotoOK(page,`/${language}/dashboard/profesional?tab=soporte`);
   await expect(page.locator('[data-tiquete]')).toHaveCount(2,{timeout:90000});await expect(page.locator('[data-tiquete-negocio]')).toHaveCount(1);
+  // A suggestion (owner 2026-12-29), from Mi panel too: a case like any other, told apart by its subject.
+  await page.getByRole('button',{name:t('Contactar soporte','Contact support')}).click();
+  const form=page.locator('form').filter({has:page.locator('[data-campo="message"]')});
+  await form.getByRole('button',{name:t('Tengo una sugerencia','I have a suggestion')}).click();
+  await form.getByLabel(t('¿Qué le gustaría tener?','What would you like to have?')).fill(t('Recordatorios por correo','Email reminders'));
+  await form.getByLabel(t('¿Para qué lo usaría?','What would you use it for?')).fill(t('Para no olvidar las visitas.','So I do not forget visits.'));
+  await expect(form.locator('[data-campo="name"]')).not.toHaveValue('');await shot(page,'sugerencia-'+language,info.project.name);
+  await form.locator('button[type=submit]').click();
+  await expect(page.locator('[data-tiquete]')).toHaveCount(3,{timeout:60000});
+  expect((await f.db.from('support_tickets').select('subject').eq('user_id',f.owner.id).like('subject',t('Sugerencia:','Suggestion:')+'%').single()).data!.subject).toContain(t('Recordatorios por correo','Email reminders'));
   await expectNoHorizontalOverflow(page);
   // Validation and the open-ticket cap.
   expect((await page.request.post(origin+'/api/pro/company-support',{headers:h,data:{subject:'x',message:'hola',priority:'normal'}})).status()).toBe(400);

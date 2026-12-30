@@ -445,7 +445,7 @@ export function SupportTickets({
       <>
         <div className="ccr-support-new-ticket flex min-h-0 flex-1 flex-col bg-white">
           <div className="min-h-0 flex-1 overflow-y-auto bg-white py-5">
-            <SupportForm onSuccess={handleNewTicketSubmitted} />
+            <SupportForm conSugerencia negocio={negocio} onSuccess={handleNewTicketSubmitted} />
           </div>
         </div>
         {dialogNode}
@@ -683,6 +683,7 @@ export function SupportTickets({
       {showModal && (
         <SupportModal
           negocio={negocio}
+          conSugerencia
           onClose={() => setShowModal(false)}
           // New ticket submitted → close the modal, jump to "Pendiente" (where a
           // brand-new ticket lands) and reload so it shows up inline immediately.

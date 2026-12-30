@@ -29,8 +29,10 @@ const SUBJECT_IDS = [0, 1, 2, 3, 4, 5] as const;
 
 type AttachedFile = { file: File; preview?: string };
 
-/** `negocio`: written from «Mi negocio». The server marks the case; the form is the same. */
-export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSuccess?: (email: string) => void; onCancel?: () => void; negocio?: boolean }) {
+/** `negocio`: written from «Mi negocio». The server marks the case; the form is the same.
+ *  `conSugerencia`: in the panels the person can also send an idea (owner 2026-12-29): a case like any other, told apart
+ *  by how its subject starts, so the team sees it in the same list. */
+export function SupportForm({ onSuccess, onCancel, negocio = false, conSugerencia = false }: { onSuccess?: (email: string) => void; onCancel?: () => void; negocio?: boolean; conSugerencia?: boolean }) {
   const enVentana = !!onCancel;
   const t = useTranslations("soporte");
   useBarraAccionFija();
@@ -47,6 +49,9 @@ export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSucces
   const [form, setForm] = useState({ name: "", email: "", topic: "", subject: "", message: "" });
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [sugerencia, setSugerencia] = useState(false);
+  // Each way keeps its own subject: the one chosen from the list, and what the person would like to have.
+  const [deseo, setDeseo] = useState("");
   // Un mensaje a medio escribir no se pierde en silencio al tocar atrás.
   const [conCambios, setConCambios] = useState(false);
   const [preparingAttachments, setPreparingAttachments] = useState(false);
@@ -186,11 +191,11 @@ export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSucces
     const faltante = ([
       ["name", form.name.trim()],
       ["email", form.email],
-      ["subject", form.subject],
+      ["subject", sugerencia ? deseo.trim() : form.subject],
       ["message", form.message],
     ] as Array<[string, string]>).find(([, valor]) => !valor);
     if (faltante) {
-      setError(t(`err.${faltante[0]}` as never));
+      setError(t((sugerencia && (faltante[0] === "subject" || faltante[0] === "message") ? `suggestionErr.${faltante[0]}` : `err.${faltante[0]}`) as never));
       const campo = formRef.current?.querySelector<HTMLElement>(`[data-campo="${faltante[0]}"]`);
       campo?.focus({ preventScroll: true });
       campo?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -203,13 +208,15 @@ export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSucces
       const fd = new FormData();
       fd.append("name", form.name);
       fd.append("email", form.email);
-      fd.append("subject", form.subject);
-      fd.append("topic", form.topic);
+      const subject = sugerencia ? t("suggestionSubject", { text: deseo.trim() }) : form.subject;
+      const topic = sugerencia ? "" : form.topic;
+      fd.append("subject", subject);
+      fd.append("topic", topic);
       fd.append("message", form.message);
       fd.append("locale", locale);
       if (negocio) fd.append("from", "business");
       // Two taps or a retry open one case (docs/infra/envio-una-vez.md). Another text or another file is another case.
-      fd.append("sendKey", keys.take("new", [form.name, form.email, form.topic, form.subject, form.message, attachments.map(({ file }) => [file.name, file.size, file.lastModified])]));
+      fd.append("sendKey", keys.take("new", [form.name, form.email, topic, subject, form.message, attachments.map(({ file }) => [file.name, file.size, file.lastModified])]));
       for (const { file } of attachments) {
         fd.append("attachments", file);
       }
@@ -241,6 +248,16 @@ export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSucces
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} onInput={() => setConCambios(true)} className="flex flex-col max-sm:pb-2">
       <div className="mx-4 flex flex-col gap-5 rounded-2xl sm:mx-0 border border-[#e5e7eb] bg-white p-5 shadow-sm">
+      {conSugerencia && (
+        <div role="group" aria-label={t("modeLabel")} className="grid grid-cols-2 gap-2">
+          {([false, true] as const).map((valor) => (
+            <button key={String(valor)} type="button" aria-pressed={sugerencia === valor} onClick={() => { setSugerencia(valor); setError(null); }}
+              className={cn("min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold", sugerencia === valor ? "border-[#009FD9] bg-[#EBF5FB] text-[#00739c]" : "border-[#e5e7eb] bg-white text-[#526277]")}>
+              {t(valor ? "modeSuggestion" : "modeHelp")}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label className="text-sm font-medium text-[#374151] block mb-1.5">
@@ -260,30 +277,39 @@ export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSucces
         </div>
       </div>
 
-      <div>
-        <label className="text-sm font-medium text-[#374151] block mb-1.5">
-          {t("subjectLabel")} <span className="text-red-500">*</span>
-        </label>
-        <SelectMenu
-          campo="subject"
-          value={form.topic}
-          onChange={updateTopic}
-          placeholder={t("subjectPlaceholder")}
-          options={SUBJECT_IDS.map((i) => {
-            const key = `subject${i}`;
-            return { value: key, label: t(key) };
-          })}
-        />
-      </div>
+      {sugerencia ? (
+        <div>
+          <label htmlFor="support-wish" className="text-sm font-medium text-[#374151] block mb-1.5">
+            {t("wishLabel")} <span className="text-red-500">*</span>
+          </label>
+          <input id="support-wish" type="text" className={inputClass} maxLength={130} data-campo="subject" value={deseo} onChange={(e) => setDeseo(e.target.value)} required />
+        </div>
+      ) : (
+        <div>
+          <label className="text-sm font-medium text-[#374151] block mb-1.5">
+            {t("subjectLabel")} <span className="text-red-500">*</span>
+          </label>
+          <SelectMenu
+            campo="subject"
+            value={form.topic}
+            onChange={updateTopic}
+            placeholder={t("subjectPlaceholder")}
+            options={SUBJECT_IDS.map((i) => {
+              const key = `subject${i}`;
+              return { value: key, label: t(key) };
+            })}
+          />
+        </div>
+      )}
 
       <div>
         <label htmlFor="support-message" className="text-sm font-medium text-[#374151] block mb-1.5">
-          {t("messageLabel")} <span className="text-red-500">*</span>
+          {t(sugerencia ? "useLabel" : "messageLabel")} <span className="text-red-500">*</span>
         </label>
         <textarea
           id="support-message"
           className="w-full rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-sm text-[#162543] placeholder:text-[#68778d] min-h-[130px] resize-none focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition"
-          placeholder={t("messagePlaceholder")}
+          placeholder={sugerencia ? undefined : t("messagePlaceholder")}
           maxLength={LONG_TEXT_MAX_LENGTH}
           data-campo="message" value={form.message} onChange={(e) => update("message", e.target.value)} required
         />
@@ -371,7 +397,7 @@ export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSucces
             {tComunes("cancel")}
           </Button>
         )}
-        <Button type="submit" size="lg" loading={submitting} className="w-full sm:w-auto sm:px-8">{t("submit")}</Button>
+        <Button type="submit" size="lg" loading={submitting} className="w-full sm:w-auto sm:px-8">{t(sugerencia ? "sendSuggestion" : "submit")}</Button>
       </div>
       <UnsavedChangesGuard dirty={conCambios && !submitting} />
     </form>
