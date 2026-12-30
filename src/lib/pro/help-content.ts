@@ -128,6 +128,10 @@ export const guides:Guide[]=[
   {es:'En Configuración abra Plantillas.',en:'In Settings open Templates.'},
   {es:'Elija el mensaje, por ejemplo "Enviar cotización" o "Recordatorio de cita", y cámbielo.',en:'Choose the message, for example "Send quote" or "Appointment reminder", and change it.'},
   {es:'Toque "Guardar mensajes y estados".',en:'Tap "Save messages and statuses".'}],go:{tab:'pro_company',params:{empresa:'plantillas'}},avanzado:true},
+ {key:'tags',area:'settings',title:{es:'Ordenar con etiquetas',en:'Organize with tags'},steps:[
+  {es:'En Configuración abra Etiquetas.',en:'In Settings open Tags.'},
+  {es:'Toque "Administrar etiquetas", escriba el nombre y toque "Crear".',en:'Tap "Manage tags", type the name and tap "Create".'},
+  {es:'Elija la etiqueta al crear o editar un producto o servicio, en "Datos del catálogo (opcionales)".',en:'Choose the tag when you create or edit a product or service, in "Catalog details (optional)".'}],go:{tab:'pro_company',params:{empresa:'categorias'}},avanzado:true},
  {key:'notifications',area:'settings',title:{es:'Elegir qué avisos recibe',en:'Choose which notifications you get'},steps:[
   {es:'En Configuración abra los avisos.',en:'In Settings open the notifications.'},
   {es:'Toque "Preferencias de avisos" y elija cuáles quiere.',en:'Tap "Notification preferences" and choose the ones you want.'},

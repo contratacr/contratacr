@@ -88,8 +88,8 @@ export function HomeStepsList(){
 }
 
 /** «Sugerencias»: at most three, from the records of the business (home-guide.ts). The last of the home, so it pushes nothing. */
-export function HomeSuggestions(){
- const en=useLocale()==='en',{guide,memory}=useKnown(),home=useAtHome(),today=crTodayISO();
+export function HomeSuggestions({onEstado}:{/** Tells the home what there is to show, so everything appears at once. */onEstado?:(estado:'algo'|'nada')=>void}={}){
+ const en=useLocale()==='en',{guide,memory,failed}=useKnown(),home=useAtHome(),today=crTodayISO();
  useEffect(()=>{if(home)ask();},[home]);
  // The ones on screen stay where they are when one is closed; the next one comes in after them.
  const [shown,setShown]=useState<{guide:HomeGuide|null;ids:string[]}>({guide:null,ids:[]});
@@ -100,6 +100,8 @@ export function HomeSuggestions(){
  },[guide,memory,today,shown]);
  useEffect(()=>{if(!home||!guide||!rows.length)return;const timer=setTimeout(()=>keep(showSuggestions(known.memory,rows,today)),0);return()=>clearTimeout(timer);},[home,guide,rows,today]);
  const close=useCallback((row:Suggestion)=>{setShown({guide,ids:rows.filter(other=>other!==row).map(suggestionId)});keep(closeSuggestion(known.memory,row,today));},[guide,rows,today]);
+ const hay=rows.length>0,sabido=!!guide||failed;
+ useEffect(()=>{if(sabido)onEstado?.(hay?'algo':'nada');},[sabido,hay,onEstado]);
  if(!rows.length)return null;
  return <section data-pro-suggestions aria-labelledby="pro-suggestions-title" className="space-y-3">
   <h2 id="pro-suggestions-title" className="text-[17px] font-extrabold text-[#162543]">{en?'Suggestions':'Sugerencias'}</h2>
