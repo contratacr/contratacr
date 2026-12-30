@@ -15,7 +15,7 @@ after(async () => { await c.stop(); await c.db.close(); delete process.env.PRO_N
 
 async function site(changes = []) {
   globalThis[Symbol.for("__cloudflare-context__")] = { env: { get NEGOCIO() { return globalThis.__enlace.objects; } } };
-  const FAKE = { "./place-today": "export const homeOf=async(o)=>globalThis.__homes?globalThis.__homes(o):'object',livesThere=(h)=>h==='object'||h==='to_base';", "./session-today": "export const sessionToday=(...a)=>globalThis.__enlace.source(...a);" };
+  const FAKE = { "./place-today": "export const homeOf=async(o)=>globalThis.__homes ? globalThis.__homes(o):'object',livesThere=(h)=>h==='object'||h==='to_base';", "./session-today": "export const sessionToday=(...a)=>globalThis.__enlace.source(...a);" };
   const out = await build({ stdin: { resolveDir: process.cwd(), loader: "ts", contents: `export { openQuoteLink, answerQuoteLink } from "./src/lib/pro/core/quote-link-today"; export { newLinkCode, ownerInCode } from "./src/lib/pro/core/quote-code";` }, bundle: true, write: false, format: "esm", plugins: [{ name: "fakes", setup(b) {
     b.onResolve({ filter: /.*/ }, (a) => (a.path in FAKE ? { path: a.path, namespace: "fake" } : undefined)); b.onLoad({ filter: /.*/, namespace: "fake" }, (a) => ({ contents: FAKE[a.path] }));
     b.onLoad({ filter: /quote-link(-today)?\.ts$/ }, async ({ path }) => { let contents = await readFile(path, "utf8"); for (const [from, to] of changes) if (contents.includes(from)) contents = contents.replace(from, to); return { contents, loader: "ts" }; });

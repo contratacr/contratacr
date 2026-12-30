@@ -16,7 +16,7 @@ after(async () => { await c.stop(); await c.db.close(); delete process.env.PRO_N
 /** openTracking, as the page calls it, with this database and these objects. `changes` as in the comparator. */
 async function page(changes = []) {
   const FAKE = {
-    "./place-today": "export const homeOf=async(o)=>globalThis.__homes?globalThis.__homes(o):'object',livesThere=(h)=>h==='object'||h==='to_base';",
+    "./place-today": "export const homeOf=async(o)=>globalThis.__homes ? globalThis.__homes(o):'object',livesThere=(h)=>h==='object'||h==='to_base';",
     "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__sigue.db;",
     "./session-today": "export const sessionToday=(...a)=>globalThis.__sigue.source(...a);",
   };

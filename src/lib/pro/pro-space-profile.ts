@@ -28,7 +28,7 @@ export async function proSpaceProfile(returnTo:string,locale:string):Promise<Pro
  const real=await safeGetUser(db),memberId=real&&real.id!==user.id?real.id:null;
  return {actorId:user.id,...await businessOf(user),memberId};
 }
-export type NegocioInicial={nombre:string;slug:string|null;profesional:boolean;sencillo:boolean|undefined;lugar:ProPlaceHub|null;/** The first steps still missing, painted with the home (home-guide.tsx). */pasos:StepsLeft};
+export type NegocioInicial={nombre:string;slug:string|null;profesional:boolean;sencillo:boolean|undefined;/** It is in its own object: what is not connected there is not offered (use-has-route.ts). */enSuObjeto:boolean;lugar:ProPlaceHub|null;/** The first steps still missing, painted with the home (home-guide.tsx). */pasos:StepsLeft};
 /** From the cookie this browser keeps after each answer; the records are read only the first time in a browser. */
 async function pasosQueFaltan(db:ReturnType<typeof createAdminClient>,owner:string,miembro:boolean):Promise<StepsLeft>{
  // With the business kept outside these tables its route does not answer either (core/routes.ts).
@@ -44,12 +44,13 @@ async function pasosQueFaltan(db:ReturnType<typeof createAdminClient>,owner:stri
  * What cannot be read is left out, and the panel asks again on its own. */
 export async function negocioInicial(user:Account,miembro:boolean):Promise<NegocioInicial>{
  const db=createAdminClient();
- const [negocio,sencillo,lugar,pasos]=await Promise.all([
+ const [negocio,sencillo,lugar,pasos,there]=await Promise.all([
   businessOf(user).catch(()=>null),
   // A member session never stores a default for the owner: it only reads (field-flow-server.ts).
   businessDb(db,user.id).then(mine=>loadFieldFlowPrefs(mine,miembro?{id:user.id}:user)).then(prefs=>prefs.simpleMode,()=>undefined),
   miembro?null:proPlaceHubState(db,user.id,null).catch(()=>null),
   pasosQueFaltan(db,user.id,miembro).catch(()=>null),
+  inItsObject(user.id).catch(()=>null),
  ]);
- return {nombre:negocio?.name??'',slug:negocio?.slug??null,profesional:negocio?.professional??false,sencillo,lugar,pasos};
+ return {nombre:negocio?.name??'',slug:negocio?.slug??null,profesional:negocio?.professional??false,sencillo,lugar,pasos,enSuObjeto:there===true};
 }

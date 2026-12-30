@@ -15,6 +15,7 @@ import {
  PROJECT_CODE,PROJECT_TAG_LIMIT,detailsMutationSchema,projectBudgetToCents,detailsReadSchema,detailsResultSchema,projectColorHex,projectColorNames,projectColors,projectTypeLabel,
  type DetailsMutation,type DetailsRead,type ProjectCatalog,type ProjectColor,type ProjectType,type ProjectVatCode,
 } from '@/lib/pro/project-details';
+import {useHasRoute} from './use-has-route';
 import {useProChildGuard} from './use-pro-child-guard';
 import {ProjectActivityRates} from './project-activity-rates';
 
@@ -80,7 +81,7 @@ export function ProjectDetails({workId,onStateChange}:{workId:string}&StateCallb
 }
 
 function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workId:string}&StateCallback){
- const en=useLocale()==='en',c=copy(en),{confirm,dialogNode}=useAppDialog(),uid=useId();
+ const has=useHasRoute(),en=useLocale()==='en',c=copy(en),{confirm,dialogNode}=useAppDialog(),uid=useId();
  const [read,setRead]=useState<DetailsRead|null>(null),[loadError,setLoadError]=useState(false),[draft,setDraft]=useState<Draft|null>(null),[tagInput,setTagInput]=useState('');
  const [saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[conflict,setConflict]=useState(false),[error,setError]=useState(''),[codeError,setCodeError]=useState(''),[notice,setNotice]=useState('');
  const active=useRef(true),sequence=useRef(0),lock=useRef(false),pending=useRef<{input:DetailsMutation;notice:string}|null>(null);
@@ -196,7 +197,7 @@ function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workI
    </fieldset>
    <div className="flex flex-wrap gap-2"><Button className="min-h-11" type="submit" disabled={busy||conflict||!dirty}>{saving?c.saving:c.save}</Button>{dirty&&<Button className="min-h-11" type="button" variant="secondary" disabled={saving} onClick={()=>{setDraft(initial);setError('');setCodeError('');}}>{c.reset}</Button>}</div>
   </form>
-  <ProjectActivityRates workId={workId} accountId={accountId}/>
+  {has('project-extras')&&<ProjectActivityRates workId={workId} accountId={accountId}/>}
   <CatalogManager catalog={catalog} c={c} en={en} disabled={busy||dirty} onType={catalogAction} onSimple={simpleCatalog}/>
   <FilaPlegable montada titulo={c.history}>
    {read.history.length===0?<p className="mt-2 text-sm text-[#52627a]">{c.historyEmpty}</p>:<ol className="mt-2 space-y-1">{read.history.map(item=><li key={item.actionId+item.at} className="text-sm text-[#52627a]"><span className="font-semibold text-[#162543]">{c.actions[item.action]}</span> · {stamp(item.at,en)}</li>)}</ol>}

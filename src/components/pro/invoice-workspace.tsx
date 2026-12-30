@@ -1,6 +1,7 @@
 'use client';
 import {BarraDeLista} from '@/components/ui/barra-de-lista';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
+import {useHasRoute} from './use-has-route';
 import {ProRecordCard} from './record-card';
 import {ProSectionActions} from './section-actions';
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -29,7 +30,7 @@ import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading
 
 type DraftRow=InvoiceManagement&{id:string;title:string;receiver:string;client:string;clientId:string;work:string|null;quote:string|null;totalCents:number;createdAt:string;updatedAt:string};
 export function InvoiceWorkspace(){
- const en=useLocale()==='en',params=useProSearchParams(),search=params.get('buscarFactura')??'',query=search.trim(),draftId=params.get('factura'),archived=params.get('archivadas')==='1';
+ const has=useHasRoute(),en=useLocale()==='en',params=useProSearchParams(),search=params.get('buscarFactura')??'',query=search.trim(),draftId=params.get('factura'),archived=params.get('archivadas')==='1';
  const t=useCallback((es:string,eng:string)=>en?eng:es,[en]);
  const [refresh,setRefresh]=useState(0),[actionBusy,setActionBusy]=useState(''),[notice,setNotice]=useState('');
  const {confirm,dialogNode}=useAppDialog(),actionLock=useRef(false),copies=useRef(new Map<string,{action:'duplicate';id:string;revision:number;managementRevision:number;requestId:string}>());
@@ -72,7 +73,7 @@ export function InvoiceWorkspace(){
   }catch(e){setError(e instanceof TypeError?t('No se pudo confirmar la acción. Intente de nuevo.','Could not confirm the action. Try again.'):(e as Error).message);}finally{actionLock.current=false;setActionBusy('');}
  }
  function actions(row:InvoiceManagement){return <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,row.archived?'restore':'archive')}>{row.archived?t('Restaurar','Restore'):t('Archivar','Archive')}</Button><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,'duplicate')}>{t('Duplicar cobro','Duplicate invoice')}</Button><a href={'/api/pro/invoice-print?'+new URLSearchParams({id:row.id,...(en?{lang:'en'}:{})})} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-[#e5e7eb] px-4 text-sm font-semibold">{t('Imprimir','Print')}</a></div>;}
- if(params.get('recurrencias')==='1')return <div className="space-y-4"><Button type="button" variant="secondary" onClick={()=>closeProStep('recurrencias','recurrentesQ','recurrente')}>{t('Volver a Cobros','Back to invoices')}</Button><InvoiceRecurrenceWorkspace/></div>;
+ if(params.get('recurrencias')==='1'&&has('invoice-recurrence'))return <div className="space-y-4"><Button type="button" variant="secondary" onClick={()=>closeProStep('recurrencias','recurrentesQ','recurrente')}>{t('Volver a Cobros','Back to invoices')}</Button><InvoiceRecurrenceWorkspace/></div>;
  const draftTabs=<div role="group" aria-label={t('Mostrar cobros','Show invoices')}><StatusFilterTabs tabs={[{id:'active'},{id:'archived'}]} value={archived?'archived':'active'} onChange={value=>replaceProParams({archivadas:value==='archived'?'1':null})} labelFor={value=>value==='archived'?t('Archivados','Archived'):t('Activos','Active')} variant="pills" limpiable={false}/></div>;
  const searchField=<ProSearchField label={t('Buscar cobros','Search invoices')} placeholder={t('Buscar por cliente, cotización o trabajo','Search by customer, quote or project')} value={search} onChange={setSearch}/>;
  // The list bar of the visual contract at every width: ONE main action, the filter, the search. The rest of the actions
@@ -81,7 +82,7 @@ export function InvoiceWorkspace(){
   <h2 className="sr-only">{t('Cobros','Invoices')}</h2>
   <BarraDeLista subtitulo={t('Prepare un cobro o termine los que dejó empezados.','Prepare an invoice or finish the ones you started.')}
    accion={{etiqueta:t('Nuevo cobro','New invoice'),onClick:()=>pushProParams({factura:'nueva',detalleFactura:'1'}),atributos:{'data-pro-write':'finance.write'}}} filtro={draftTabs}/>
-  <ProSectionActions><CardActionsMenu label={t('Opciones de cobros','Billing options')} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={[{label:t('Configurar emisor','Your business on invoices'),onClick:()=>pushProParams({emisor:'1'})},{label:t('Configurar documentos','Document settings'),onClick:()=>pushProParams({configDocumento:'1'})},{label:t('Cobros recurrentes','Recurring invoices'),onClick:()=>pushProParams({recurrencias:'1'})},{label:t('Recibos de pagos','Payment receipts'),onClick:()=>pushProParams({recibos:'1'})}]}/></ProSectionActions>
+  <ProSectionActions><CardActionsMenu label={t('Opciones de cobros','Billing options')} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={[{label:t('Configurar emisor','Your business on invoices'),onClick:()=>pushProParams({emisor:'1'})},{label:t('Configurar documentos','Document settings'),onClick:()=>pushProParams({configDocumento:'1'})},...(has('invoice-recurrence')?[{label:t('Cobros recurrentes','Recurring invoices'),onClick:()=>pushProParams({recurrencias:'1'})}]:[]),{label:t('Recibos de pagos','Payment receipts'),onClick:()=>pushProParams({recibos:'1'})}]}/></ProSectionActions>
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
   {searchField}
   <p className="text-[13px] leading-5 text-[#68778d]">{t('Son para su control y para enviar a su cliente. No son comprobantes fiscales.','For your own records and to send to your customer. They are not tax invoices.')}</p>

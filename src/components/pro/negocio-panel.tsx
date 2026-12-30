@@ -25,6 +25,7 @@ import { proHubItemActive } from "@/lib/pro/hub-sections";
 import { PRO_PATH_CHANGED, backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
 import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, proMenuItemModule, proMenuStartLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
+import { menuWithout } from "@/lib/pro/parts-by-route";
 import type { NegocioInicial } from "@/lib/pro/pro-space-profile";
 import { serverSimpleMode, useProSimpleModeState } from "@/lib/pro/simple-mode-client";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ import { EsqueletoDeHoy } from "./esqueleto-de-seccion";
 import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
+import { EnSuObjeto, hasRoute } from "./use-has-route";
 import { useIsProPhone } from "./use-is-pro-phone";
 import { useJobSeed } from "./job-opening";
 import { openJobOf, useProSearchParams } from "./use-pro-search-params";
@@ -94,7 +96,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   useLayoutEffect(() => { if (inicial.sencillo !== undefined) serverSimpleMode(inicial.sencillo); }, [inicial.sencillo]);
   const sencillo = (useProSimpleModeState() ?? inicial.sencillo) === true;
   const lugar = useProPlaceHub(true) ?? inicial.lugar;
-  const grupos = useMemo(() => proMenuGroups(en, lugar, sencillo), [en, lugar, sencillo]);
+  const grupos = useMemo(() => menuWithout(proMenuGroups(en, lugar, sencillo), (route) => hasRoute(inicial.enSuObjeto, route)), [en, lugar, sencillo, inicial.enSuObjeto]);
   const items = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
   // A project is one more screen of this panel: its name (or its open section) in this header, and «Proyectos» marked in the menu.
   const proyecto = pagina ? null : openJobOf(params);
@@ -262,7 +264,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
           </div>
           <SaveStatusProvider>
             <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
-              <ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
+              <EnSuObjeto.Provider value={inicial.enSuObjeto}><ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
                 <FirstSteps.Provider value={inicial.pasos}><PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
                   {/* Outside the lazy body: its own wait is in the first HTML too, and nothing goes blank when one skeleton relieves the other. */}
                   <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} /></EsqueletosSinEspera>
@@ -271,7 +273,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
                   {/* The restaurant's own links are in the menu. */}
                   <div data-negocio-pagina={pagina ?? undefined} onClick={alTocarEnlace} className="min-w-0 [&_[data-place-module-link='pro']]:hidden">{pagina || suelto ? children : null}</div>
                 </EnPanelDeNegocio.Provider>
-              </NegocioDelMiembro.Provider></ProAccessConfirmed.Provider>
+              </NegocioDelMiembro.Provider></ProAccessConfirmed.Provider></EnSuObjeto.Provider>
             </div>
           </SaveStatusProvider>
         </div>

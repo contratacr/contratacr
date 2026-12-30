@@ -20,7 +20,7 @@ const changed = (kind: Kind, name: string): Asks => (p) => ({ kind, key: input(p
 const team: Asks = (p) => ({ owner: p.p_owner as string }), ofTeam: Asks = (p) => ({ owner: p.p_owner as string, write: true });
 /** What may be of the business of somebody else. `null`, and whatever is not here: of the business in which whoever is signed in works. */
 const WHOSE: Record<string, Asks> = {
-  pro_appointment_detail: request("p_id"), pro_appointment_reschedule_slots: request("p_request"), pro_appointment_reschedule_page: request("p_request"), pro_appointment_reschedule_mutate: changed("request", "requestId"),
+  pro_appointment_reschedule_slots: request("p_request"), pro_appointment_reschedule_page: request("p_request"), pro_appointment_reschedule_mutate: changed("request", "requestId"),
   pro_appointment_mutate: (p) => (input(p.p_input).action === "create" ? null : changed("request", "id")(p)),
   pro_visit_preparation_record: (p) => (p.p_input ? changed("request", "requestId")(p) : { kind: "request", key: p.p_id }),
   pro_work_file_client_discussion_read: request("p_request"), pro_work_file_client_comments_mutate: changed("request", "requestId"),
@@ -97,6 +97,8 @@ export function mixedDatabase(today: Db, owner: string, at: Account): Db {
   }
   const LISTS: Record<string, (p: Json) => Promise<Result> | null> = {
     pro_appointment_page: (p) => { const after = p.p_after as number | null; return p.p_side === "client" ? both("pro_appointment_page", p, "request", "id", after === null, after !== null && after <= FIRST, () => FIRST) : null; },
+    /** Its client is told that it is there: the screen does not offer what is not connected yet (use-has-route.ts). */
+    pro_appointment_detail: async (p) => { const where = await find.of({ kind: "request", key: p.p_id }); if (where === "lost" || where === "busy") return refused(where); const r = await rpc(where === "object" ? objects : today, "pro_appointment_detail", p); return where === "object" && r.data ? yes({ ...(r.data as Json), apart: true }) : r; },
     pro_private_estimate_publication_list: (p) => (p.p_side !== "client" ? null : (async () => {
       const after = p.p_after as string | null, where = after === null ? "object" : await find.of({ kind: "quote", key: after }); if (where === "lost" || where === "busy") return refused(where);
       return both("pro_private_estimate_publication_list", p, "quote", "publicationId", after === null, where === "today", (items) => items.at(-1)!.publicationId as string);

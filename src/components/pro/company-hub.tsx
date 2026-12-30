@@ -1,5 +1,6 @@
 'use client';
 import {PRO_EINVOICE_VISIBLE} from '@/lib/pro/einvoice-switch';
+import {useHasRoute} from './use-has-route';
 import {FieldFlowSettings} from './field-flow';
 import {templatePartCount} from '@/lib/pro/template-parts';
 import {ComingSoonGate,ProNotAvailable,useProInternalTester} from './coming-soon-gate';
@@ -153,7 +154,7 @@ function PreviewList({state,retry,empty,unit}:{state:PreviewState;retry:()=>void
 }
 
 function CompanyTemplates(){
- const en=useLocale()==='en',count=(uno:string,varios:string,one:string,many:string)=>(n:number)=>`${n} ${en?(n===1?one:many):(n===1?uno:varios)}`;
+ const has=useHasRoute(),en=useLocale()==='en',count=(uno:string,varios:string,one:string,many:string)=>(n:number)=>`${n} ${en?(n===1?one:many):(n===1?uno:varios)}`;
  const tasks=usePreview('/api/pro/task-templates?view=list&status=active&q=',named,'ccr:pro-company-templates-changed');
  const plans=usePreview('/api/pro/schedule-templates?view=list&status=active',named);
  const services=usePreview('/api/pro/service-packages?filter=active',named,'ccr:pro-company-templates-changed');
@@ -167,7 +168,7 @@ function CompanyTemplates(){
  return <div data-company-templates className="grid min-w-0 gap-4 lg:grid-cols-2">
   <section className={card} aria-labelledby="company-task-templates"><h3 id="company-task-templates" className="font-bold">{en?'Task templates':'Plantillas de tareas'}</h3><p className="text-sm text-[#52627a]">{en?'Task lists that you add to a project all at once.':'Listas de tareas que agrega completas a un proyecto.'}</p>
    <PreviewList {...tasks} unit={count('tarea','tareas','task','tasks')} empty={en?'You have no task templates yet.':'Todavía no tiene plantillas de tareas.'}/>
-   <TaskTemplates selected={[]} onStateChange={onTaskState} onApplied={()=>window.dispatchEvent(new Event('ccr:pro-company-templates-changed'))}/>
+   {has('task-templates')&&<TaskTemplates selected={[]} onStateChange={onTaskState} onApplied={()=>window.dispatchEvent(new Event('ccr:pro-company-templates-changed'))}/>}
   </section>
   <section className={card} aria-labelledby="company-plan-templates"><h3 id="company-plan-templates" className="font-bold">{en?'Work plan templates':'Plantillas de plan de trabajo'}</h3><p className="text-sm text-[#52627a]">{en?'The stages of a project, in order. You save and use them from each project’s plan.':'Las etapas de una obra, en orden. Se guardan y se usan desde el plan de cada proyecto.'}</p>
    <PreviewList {...plans} unit={count('paso','pasos','step','steps')} empty={en?'You have no work plan templates yet.':'Todavía no tiene plantillas de plan de trabajo.'}/>

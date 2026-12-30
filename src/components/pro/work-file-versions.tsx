@@ -1,5 +1,6 @@
 'use client';
 import {proFileSize} from '@/lib/pro/file-size';
+import {useHasRoute} from './use-has-route';
 import {ProFileInput} from './pro-file-input';
 import {useCallback,useEffect,useId,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
@@ -200,8 +201,8 @@ function Discussion({accountId,workId,family,onDirty,onChanged}:{accountId:strin
  const [text,setText]=useState(''),[versionNo,setVersionNo]=useState<string>(''),[editing,setEditing]=useState<{id:string;text:string}|null>(null),[history,setHistory]=useState<FileCommentDetail|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),pending=useRef<{key:string;actionId:string;commentId:string}|null>(null),alive=useRef(true);
  // Fila 30: explicit @mentions of the job team (team thread only); recorded mentions show as chips.
- const [mentioned,setMentioned]=useState<FileMentionTarget[]>([]),targets=useFileMentionTargets(accountId,workId);
- const commentMentions=useFileCommentMentions(accountId,workId,thread==='team'&&page?page.items.map(item=>item.id):[]);
+ const [mentioned,setMentioned]=useState<FileMentionTarget[]>([]),targets=useFileMentionTargets(accountId,workId),has=useHasRoute(),mentions=has('file-mentions');
+ const commentMentions=useFileCommentMentions(accountId,workId,mentions&&thread==='team'&&page?page.items.map(item=>item.id):[]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  useEffect(()=>{onDirty(text.trim().length>0||!!editing);},[text,editing,onDirty]);
  const load=useCallback(async(after?:string)=>{
@@ -241,11 +242,11 @@ function Discussion({accountId,workId,family,onDirty,onChanged}:{accountId:strin
  return <div data-file-discussion className="min-w-0 space-y-3">
   <div role="group" aria-label={t('Comentarios del archivo','File comments')} className="flex flex-wrap gap-2">{tabs.map(([value,label])=><button key={value} type="button" aria-pressed={thread===value} disabled={busy||!!editing||text.trim().length>0}
    onClick={()=>{setThread(value);setArchived(false);setPage(null);setHistory(null);setVersionNo('');}} className={`min-h-11 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-50 ${thread===value?'border-[#008bb5] bg-white text-[#008bb5]':'border-[#d7e1ea] bg-white text-[#52627a] hover:text-[#162543]'}`}>{label}</button>)}</div>
-  <p className="text-xs text-[#52627a]">{thread==='team'?t('Solo usted ve estos comentarios. Nunca se muestran al cliente. Quien usted mencione con @ recibe un aviso interno con un extracto.','Only you see these comments. They are never shown to the customer. People you mention with @ get an internal notice with an excerpt.'):t('El cliente ve estos comentarios junto a la versión que usted compartió. No se envía ningún aviso.','The customer sees these comments next to the version you shared. No notice is sent.')}</p>
+  <p className="text-xs text-[#52627a]">{thread==='team'&&!mentions?t('Estos comentarios nunca se muestran al cliente.','These comments are never shown to the customer.'):thread==='team'?t('Solo usted ve estos comentarios. Nunca se muestran al cliente. Quien usted mencione con @ recibe un aviso interno con un extracto.','Only you see these comments. They are never shown to the customer. People you mention with @ get an internal notice with an excerpt.'):t('El cliente ve estos comentarios junto a la versión que usted compartió. No se envía ningún aviso.','The customer sees these comments next to the version you shared. No notice is sent.')}</p>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {!archived&&(thread==='team'||sharedVersions.length>0)&&<form data-file-comment-form onSubmit={submit} className="min-w-0 space-y-2">
    <label htmlFor={boxId} className="block text-sm font-semibold">{thread==='team'?t('Nuevo comentario del equipo','New team comment'):t('Nuevo comentario para el cliente','New comment for the customer')}</label>
-   {thread==='team'?<MentionTextarea id={boxId} value={text} onChange={setText} chosen={mentioned} onChosenChange={setMentioned} disabled={busy} maxLength={FILE_COMMENT_MAX} describedBy={boxId+'-count'} targets={targets}/>
+   {thread==='team'&&mentions?<MentionTextarea id={boxId} value={text} onChange={setText} chosen={mentioned} onChosenChange={setMentioned} disabled={busy} maxLength={FILE_COMMENT_MAX} describedBy={boxId+'-count'} targets={targets}/>
    :<textarea id={boxId} value={text} rows={3} maxLength={FILE_COMMENT_MAX} disabled={busy} onChange={event=>setText(event.target.value)} className={field} aria-describedby={boxId+'-count'}/>}
    <div className="flex min-w-0 flex-wrap items-end justify-between gap-2"><span id={boxId+'-count'} className="text-xs text-[#52627a]">{text.trim().length}/{FILE_COMMENT_MAX}</span>
     <label className="block min-w-0 text-sm font-semibold">{t('Sobre la versión','About version')}<Desplegable className="mt-1" value={thread==='client'?versionNo||String(sharedVersions[0]?.versionNo??''):versionNo} disabled={busy} onChange={event=>setVersionNo(event.target.value)}>

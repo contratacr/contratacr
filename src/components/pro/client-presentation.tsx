@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
+import {useHasRoute} from './use-has-route';
 import {Desplegable} from '@/components/ui/desplegable';
 import {accentTokens,presentationAccents,presentationClientSchema,presentationOwnerSchema,presentationResultSchema,weatherCities,weatherCityKeys,weatherLabel,weatherSchema,
  PRESENTATION_VIDEO_PATTERN,type PresentationAccent,type PresentationClient,type PresentationOwner,type Weather,type WeatherCity} from '@/lib/pro/client-presentation';
@@ -66,7 +67,7 @@ function ClientPresentationSession({accountId,requestId}:{accountId:string;reque
 
 // ------------------------------------------------------------------ owner side
 export function ClientPresentationEditor({workId}:{workId:string}){
- const {user,loading}=useAuth();if(loading||!user)return null;
+ const {user,loading}=useAuth(),has=useHasRoute();if(loading||!user||!has('client-presentation'))return null;
  return <EditorSession key={user.id+':'+workId} accountId={user.id} workId={workId}/>;
 }
 function EditorSession({accountId,workId}:{accountId:string;workId:string}){

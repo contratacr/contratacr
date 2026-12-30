@@ -8,6 +8,7 @@ import {PanelListSkeleton,PanelEmptyState} from '@/components/ui/content-loading
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {useHasRoute} from './use-has-route';
 import {ContactFormAnswers} from './contact-form-answers';
 import {leadCallOutcomes,leadLogSchema,type LeadLog,type LeadLogInput} from '@/lib/pro/lead-log';
 
@@ -17,6 +18,7 @@ import {leadCallOutcomes,leadLogSchema,type LeadLog,type LeadLogInput} from '@/l
  */
 type Filter='all'|'note'|'call';
 export function LeadLogPanel({actor,kind,leadId,disabled=false}:{actor:string;kind:'manual'|'request';leadId:string;disabled?:boolean}){
+ const has=useHasRoute();
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,headers={'X-Pro-Expected-Actor':actor,'Content-Type':'application/json'};
  const [log,setLog]=useState<LeadLog|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState<Filter>('all'),[note,setNote]=useState(''),[outcome,setOutcome]=useState<string>(leadCallOutcomes[0]),[callText,setCallText]=useState(''),[tag,setTag]=useState(''),[editing,setEditing]=useState<{id:string;body:string;revision:number}|null>(null),pending=useRef<{key:string;actionId:string;entryId:string}|null>(null),mutex=useRef(false);
  const outcomeLabel=(v:string)=>({good_discussion:t('Buena conversación','Good discussion'),no_answer:t('Sin respuesta','No answer'),call_later:t('Llamar más tarde','Call later'),not_interested:t('No le interesa','Not interested')} as Record<string,string>)[v]??v;
@@ -42,7 +44,7 @@ export function LeadLogPanel({actor,kind,leadId,disabled=false}:{actor:string;ki
  const items=(log?.items??[]).filter(i=>filter==='all'||i.entry===filter);
  const when=(v:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(v));
  return <section data-lead-log className="min-w-0 space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-3">
-  {kind==='manual'&&<ContactFormAnswers actor={actor} leadId={leadId}/>}
+  {kind==='manual'&&has('contact-form')&&<ContactFormAnswers actor={actor} leadId={leadId}/>}
   <h3 className="font-semibold">{t('Notas, llamadas y etiquetas','Notes, calls and tags')}</h3>
   <p className="text-xs text-[#52627a]">{t('Es un registro privado: no se envía nada a la persona cliente.','This is a private record: nothing is sent to the customer.')}</p>
   {error&&<p role="alert" className="text-sm text-[#b42318]">{error}</p>}
