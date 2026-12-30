@@ -14,6 +14,7 @@ Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: `https://${HOST}`, NEXT_P
 console.error = console.warn = console.log = () => {};
 const VARS = ["STATES_D1_SYNC", "STATES_D1_READ", "STATES_D1_WRITE"], AREA = "estados", { state, set, pending, age } = queue(AREA);
 const bundle = bundler({
+  "@/lib/support/soporte-primero": "", // only where SUPPORT_D1_WRITE was set
   "@/lib/supabase/get-user": "export const safeGetUser=async(c)=>(await c.auth.getUser()).data.user;export const knownPerson=safeGetUser;", "@/lib/after-response": "export const despuesDeResponder=(w)=>{globalThis.__later.push(w);};",
   "@/lib/support/firmar-adjuntos": "export const firmarAdjuntos=async(_db,m)=>m;", "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>({allowed:true,clientId:globalThis.__client,title:'Pintar'});",
   "@/lib/analytics/growth-server": "export const recordGrowthConversion=async(_r,what,key,who)=>{globalThis.__growth.push([what,key,who]);};", "@/lib/analytics/server-interactions": "export const recordServerInteraction=async()=>{};",

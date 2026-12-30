@@ -29,7 +29,7 @@ Ninguna está en lo que esto agrega. Las filas de cotizaciones y de soporte no s
 | Crear una cotización o cambiar su documento | lleva los datos del cliente |
 | Ponerla en una solicitud | pide permiso sobre la solicitud en el momento |
 | Cotizaciones de Pro (`pro_request_quotes`, `pro_quote_choices`) | cambian junto con lo de Pro |
-| Abrir un caso, contestar o reabrir con texto o archivos | texto libre, archivos y correos |
+| Abrir un caso, contestar o reabrir con texto o archivos | texto libre, archivos y correos. Abrir y contestar tienen su propio camino, cifrado: `soporte-primero-d1.md` |
 | Casos sin cuenta e identidad | correo y documentos |
 | El equipo y el cierre por silencio | sección 6 |
 

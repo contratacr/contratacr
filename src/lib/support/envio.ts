@@ -33,10 +33,12 @@ export type OpenedCase = { id: string; created_at?: string | null; case_number?:
 export const caseDigest = (input: { subject: string; message: string; topic: string; files: { filename: string; content: Uint8Array }[] }) =>
   digest([input.subject, input.message, input.topic, input.files.map((f) => [f.filename, createHash("sha256").update(f.content).digest("hex")])]);
 
+/** Without an account the key only counts together with the address and all that was written. */
+export const guestOf = (input: { content: string; case: Record<string, unknown> & { email: string } }) => digest([input.case.email.toLowerCase(), input.case.name ?? null, input.content]);
+
 export const openCaseOnce = (db: Db, input: { key: string; content: string; userId: string | null; reply: string; case: Record<string, unknown> & { email: string } }) =>
   once<{ replayed: boolean; case: OpenedCase }>(db, "support_open_once", {
-    // Without an account the key only counts together with the address and all that was written.
-    p_user: input.userId, p_guest: input.userId ? null : digest([input.case.email.toLowerCase(), input.case.name ?? null, input.content]),
+    p_user: input.userId, p_guest: input.userId ? null : guestOf(input),
     p_send_key: input.key, p_content: input.content, p_case: input.case, p_reply: input.reply,
   });
 

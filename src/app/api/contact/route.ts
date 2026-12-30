@@ -16,6 +16,7 @@ import { LONG_TEXT_MAX_LENGTH, NAME_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH, limitTrim
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
+import { sealedFirst } from "@/lib/contact/parts";
 import { caseDigest, openCaseOnce } from "@/lib/support/envio";
 
 // ALL of the app's automated email goes through BREVO (the contratacr.com domain is
@@ -136,10 +137,11 @@ type SavedSupportTicket = {
   case_number?: number | string | null;
 };
 /** `reused`: the key came with another case. `replayed`: this case was already open. */
-type TicketResult = { ticket: SavedSupportTicket | null; reused?: boolean };
+/** `waits`: saved, and Supabase does not have it yet: its number and its e-mail are of when it arrives. */
+type TicketResult = { ticket: SavedSupportTicket | null; reused?: boolean; waits?: true };
 const NOT_SAVED: TicketResult = { ticket: null };
 
-async function saveTicket(req: NextRequest, name: string, email: string, subject: string, message: string, topic: string | undefined, locale: SupportLocale, send: { key: string; content: string } | null): Promise<TicketResult> {
+async function saveTicket(req: NextRequest, name: string, email: string, subject: string, message: string, topic: string | undefined, locale: SupportLocale, send: { key: string; content: string } | null, files: boolean): Promise<TicketResult> {
   try {
     let userId: string | null = null;
     try {
@@ -158,10 +160,14 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
       metadata: { message_length: message.length, locale },
     });
     if (send) {
-      const opened = await openCaseOnce(admin, {
+      const input = {
         ...send, userId, reply: supportTicketCreatedAutoMessage(locale),
         case: { name: name || null, email, subject, message, topic: topic || null, ...writeSourceColumns(req) },
-      });
+      };
+      const usual = () => openCaseOnce(admin, input);
+      // With SUPPORT_D1_WRITE it is saved first in the encrypted base (docs/infra/soporte-primero-d1.md).
+      const opened = sealedFirst("support") ? await (await import("@/lib/support/soporte-primero")).openCaseFirst(input, { locale, files }, usual) : await usual();
+      if (opened && "waits" in opened) return { ticket: null, waits: true };
       if (opened) {
         if (keyOfAnotherMessage(opened.error)) return { ticket: null, reused: true };
         if (opened.error || !opened.data) { console.error("[contact] ticket once:", opened.error?.message); return NOT_SAVED; }
@@ -280,7 +286,8 @@ export async function POST(req: NextRequest) {
     // Record the ticket in the admin panel (primary record), then notify the support
     // inbox by email — via Brevo. Even if the email can't be sent, the ticket is
     // already saved and shows in the admin panel.
-    const { ticket: ticketSaved, reused } = await saveTicket(req, name, email, subject, message, topic, locale, send);
+    const { ticket: ticketSaved, reused, waits } = await saveTicket(req, name, email, subject, message, topic, locale, send, fileAttachments.length > 0);
+    if (waits) return NextResponse.json({ ok: true });
     if (reused) {
       return NextResponse.json({ ok: false, code: "send-key-reused", error: mensajeDeError(req, { es: "No pudimos registrar su mensaje. Intente de nuevo.", en: "We could not save your message. Try again." }) }, { status: 409 });
     }

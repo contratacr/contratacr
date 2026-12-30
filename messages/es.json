@@ -2048,6 +2048,12 @@
     "cancel": "Cancelar"
   },
   "supportTickets": {
+    "notSavedEmail": {
+      "subject": "Su mensaje a soporte no se guardó | ContrataCR",
+      "title": "Su mensaje no se guardó",
+      "body": "No pudimos guardar su mensaje \"{subject}\". Envíelo de nuevo desde la página de soporte.",
+      "open": "Abrir soporte"
+    },
     "status": {
       "open": "Pendiente",
       "in_progress": "En proceso",

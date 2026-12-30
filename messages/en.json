@@ -2048,6 +2048,12 @@
     "cancel": "Cancel"
   },
   "supportTickets": {
+    "notSavedEmail": {
+      "subject": "Your message to support was not saved | ContrataCR",
+      "title": "Your message was not saved",
+      "body": "We could not save your message \"{subject}\". Please send it again from the support page.",
+      "open": "Open support"
+    },
     "status": {
       "open": "Pending",
       "in_progress": "In progress",
