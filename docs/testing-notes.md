@@ -15,6 +15,15 @@ Apagado: nada cambia hasta encender `BUSINESS_D1_WRITE` (`docs/infra/negocio-pri
 - [ ] Con otra cuenta, no se ve ni se corrige ese negocio.
 - [ ] Volver el interruptor a `0` a mitad de la prueba: lo guardado sigue ahí.
 
+## Reclamar un negocio, primero en Cloudflare (2026-12-30)
+
+Apagado: nada cambia hasta encender `CLAIMS_D1_WRITE` (`docs/infra/negocio-primero-d1.md`).
+
+- [ ] Reclamar con un documento: "Mi negocio" dice "Reclamo en revisión" y no deja administrar nada.
+- [ ] Volver a abrir la página para reclamar ese negocio: regresa a su ficha.
+- [ ] Con otra cuenta, reclamar el mismo: dice que ya hay uno en proceso. Ninguna ve el reclamo de la otra.
+- [ ] El reclamo con código sigue igual.
+
 ## Mi negocio: Proyectos y demás secciones (2026-12-29)
 
 - [ ] Ningún control queda debajo del robot: al llegar al final de cualquier sección queda espacio libre.

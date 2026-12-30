@@ -41,8 +41,9 @@ const SWITCHES = {
   "mensajes.list": { area: "mensajes", same: "lista_igual", bad: ["dif_lista"], min: 8, from: "message_shadow", on: "update message_object_state set v='on' where k='list'" },
   "estados.quotes": { area: "estados", same: "quotes_same", bad: ["quotes_db_no", "quotes_d1_no"], min: 10, from: "copy_state", on: null },
   "estados.cases": { area: "estados", same: "cases_same", bad: ["cases_db_no", "cases_d1_no"], min: 4, from: "copy_state", on: null },
-  // In the encrypted base (docs/infra/negocio-primero-d1.md).
-  "contacto.places": { same: "first:places_same", bad: ["first:places_db_no", "first:places_d1_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:places'" },
+  // In the encrypted base (docs/infra/negocio-primero-d1.md). `_d1_no` does not stop it: it goes to Supabase as always, and a request sent twice gives one, since its receipt is only there.
+  "contacto.places": { same: "first:places_same", bad: ["first:places_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:places'" },
+  "contacto.claims": { same: "first:claims_same", bad: ["first:claims_db_no"], min: 8, from: "contact_state", on: "update contact_state set v='1' where k='first:claims'" },
 };
 /** Its switches and counts. Without that base, or without its 0004, there is nothing to look at. */
 const sealed = async () => new Map((await d1("select k,v from contact_state where k like 'first:%'", "contacto").catch(() => [])).map((r) => [r.k, r.v]));
@@ -226,6 +227,31 @@ const PARTS = {
     const row = (await must(db.from("dir_places").select("phone,address_line,revision,status").eq("id", id)))[0]; check("en Supabase, una sola vez y en borrador", row?.phone === "2000-0008" && row.address_line === "Calle 8" && row.revision === now && row.status === "draft");
     await good("quitar el contacto", edit(ana, now, { phone: null, addressLine: null }));
     check("la otra cuenta no lo ve entre los suyos", !JSON.stringify((await ask(beto, "GET", "/api/negocio/perfil")).body).includes(id));
+  },
+  /** Claims with a document, of businesses that nobody manages. When the accounts are deleted, the claims end and the businesses are free again (817). The documents say nothing. */
+  async reclamos({ ana, beto }) {
+    const managed = new Set((await must(db.from("dir_place_managers").select("place_id"))).map((m) => m.place_id));
+    const free = (await must(db.from("dir_places").select("id,slug").eq("status", "published").eq("claim_status", "unclaimed").order("slug", { ascending: false }).limit(40))).filter((p) => !managed.has(p.id)).slice(0, 6), pace = () => wait(6_500);
+    if (free.length < 6) throw new Error("no six businesses to claim");
+    const upload = async (who, place, claimId) => {
+      const form = new FormData(); form.set("claimId", claimId); form.set("kind", "other"); form.set("file", new File(["%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"], "prueba.pdf", { type: "application/pdf" }));
+      const r = await fetch(`${SITE}/api/lugar/${place.slug}/reclamo/documentos`, { method: "POST", headers: { origin: SITE, cookie: who.cookie }, body: form, signal: AbortSignal.timeout(30_000) }); return { status: r.status, body: await r.json().catch(() => null) };
+    };
+    const claim = (who, place, body) => ask(who, "POST", `/api/lugar/${place.slug}/reclamo`, body), made = [];
+    // Three each: with more waiting, it is Supabase that decides.
+    for (const [who, places] of [[ana, free.slice(0, 3)], [beto, free.slice(3)]]) for (const place of places) {
+      const claimId = randomUUID(), doc = await good("subir el documento", upload(who, place, claimId)); if (!doc.body?.path) continue;
+      const body = { actionId: randomUUID(), claimId, method: "document_review", documents: [{ kind: "other", path: doc.body.path }] }, r = await good("reclamar", claim(who, place, body)); if (r.status === 200) made.push({ who, place, body }); await pace();
+    }
+    if (!check("seis reclamos", made.length === 6)) return;
+    const again = await good("el mismo reclamo, otra vez", claim(ana, made[0].place, made[0].body)); check("es el mismo", again.body?.claimId === made[0].body.claimId); await pace();
+    await refused("reclamar sin sesión", claim(null, made[0].place, { ...made[0].body, actionId: randomUUID() })); await pace();
+    await refused("reclamar el que otra cuenta ya reclamó", claim(beto, made[0].place, { ...made[0].body, actionId: randomUUID(), claimId: randomUUID() })); await pace();
+    for (const m of made.slice(3, 5)) { await refused("reclamarlo dos veces", claim(m.who, m.place, { ...m.body, actionId: randomUUID() })); await pace(); }
+    const list = async (who) => JSON.stringify((await ask(who, "GET", "/api/negocio")).body); const [hers, his] = [await list(ana), await list(beto)];
+    check("cada cuenta ve los suyos y no los ajenos", made.every((m) => (m.who === ana ? hers : his).includes(m.place.slug) && !(m.who === ana ? his : hers).includes(m.place.slug)));
+    await same("reclamos en espera", "dir_claim_states", ["id", "place_id", "claimant_id", "method", "status"], "id", made.map((m) => m.body.claimId));
+    check("nadie administra nada por reclamar", !(await must(db.from("dir_place_managers").select("id").in("user_id", [ana.id, beto.id]).in("place_id", free.map((p) => p.id)))).length);
   },
   /** Messages, with the list read while each one is on its way: only then there is something to compare. */
   async mensajes({ ana, beto, pro }) {

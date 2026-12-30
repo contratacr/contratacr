@@ -326,7 +326,7 @@ Leído en el código. "Contacto": la fila lleva teléfono, correo o datos de otr
 | Reseñas | sin cuenta; sus fotos | contacto, archivos |
 | Mensajes | con `MENSAJES_DO_WRITE`, ninguno común; el reporte de un bloqueo | contacto |
 | Soporte y cotizaciones | crear y escribir (su estado ya va primero a D1) | contacto, archivos |
-| Directorio | reclamos, reservas, mensajes a un negocio, su contacto y crear uno (listos y apagados: `negocio-primero-d1.md`) | contacto, permiso |
+| Directorio | reservas, mensajes a un negocio, reclamos con código y de una marca. Listos y apagados: su contacto, crear uno y los reclamos que revisa el equipo (`negocio-primero-d1.md`) | contacto, permiso |
 | Directorio | fotos; "¿Sabe si este lugar...?"; reportes de reseñas, fotos y preguntas | archivos; SQL; permiso |
 | Guardados | compartir una lista; guardar un vehículo o inmueble | permiso: el enlace muere al instante, y nadie guarda lo propio |
 | Anuncios | todo lo del vendedor | contacto |

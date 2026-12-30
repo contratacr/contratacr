@@ -15,7 +15,7 @@ import {PlaceSectionAvatar} from '@/components/directory/place-section-avatar';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {readArea} from '@/lib/data-d1';
 import {readBusiness} from '@/lib/directory/d1/business';
-import {claimToFinish} from '@/lib/directory/open-claims';
+import {claimsOnTheirWay,claimToFinish} from '@/lib/directory/open-claims';
 import {DIR_CLAIM_SMS_ENABLED,healthKindPublic,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import type {ClaimOptions} from '@/lib/directory/claim-schemas';
 import type {PublicPlace} from '@/lib/directory/types';
@@ -50,6 +50,8 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
  // The person who left the code half way comes back to that step (the button in «Mi negocio»); nobody else sees that there is a claim.
  const pending=user&&place.status==='published'&&claim.data?.claim_status==='claim_pending'?await claimToFinish(db,user.id,slug):null;
  if(place.status!=='published'||claim.data?.claim_status!=='unclaimed'&&!pending)redirect(back);
+ // They already sent their claim, and it is on its way: the same as when it is under review.
+ if(user&&(await claimsOnTheirWay(user.id)).some(c=>c.slug===slug))redirect(back);
  if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/negocios/${slug}/reclamar`)}`);
  const options=await db.rpc('dir_claim_options',{p_slug:slug});
  const o=!options.error&&options.data?options.data as ClaimOptions:null;

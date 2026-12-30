@@ -11,11 +11,12 @@ Estas escrituras llevan teléfono, correo o documentos, y eso no puede quedar en
 3. Si Supabase no contesta en 6 segundos, la fila espera y la persona recibe la misma respuesta que siempre. Cada minuto se vuelve a mandar.
 4. Si Supabase la rechaza después, la persona recibe un aviso en su campana, una sola vez y sin el dato de contacto.
 
-Todo lo dudoso va a Supabase como siempre, y esa es la que contesta.
+Todo lo dudoso va a Supabase como siempre, y esa es la que contesta: un nombre parecido en el mismo cantón, un negocio ya reclamado, quien tiene tres reclamos o borradores en espera, o una revisión que no es la última.
 
 | Parte | Variable | Interruptor (`contact_state`) | Qué cubre |
 |---|---|---|---|
 | Negocios | `BUSINESS_D1_WRITE` | `first:places` | "Crear mi negocio", "Agregar mi empresa", y el teléfono, la web, el correo y la dirección en "Mi negocio" |
+| Reclamos | `CLAIMS_D1_WRITE` | `first:claims` | El reclamo que revisa el equipo: con cédula jurídica o con documentos |
 
 El interruptor vale `0`, `compare` o `1`, y cuenta de inmediato. En `compare` guarda Supabase, como siempre, y se anota si D1 habría dicho lo mismo: `…_same`; `…_db_no`, D1 lo habría aceptado y Supabase no; `…_d1_no`, al revés, y eso habría ido a Supabase sin perder nada.
 
@@ -25,22 +26,24 @@ El interruptor vale `0`, `compare` o `1`, y cuenta de inmediato. En `compare` gu
 - **Repetir no duplica:** la fila es de la persona y su acción; en Supabase responde el recibo de siempre. Con la misma acción y otro contenido, se rechaza.
 - **Orden:** lo que espera de un negocio se manda antes que cualquier otro cambio suyo: contacto de otro administrador, horario, servicios o código. Si no se puede, "intente de nuevo" y no se escribe nada. Lo que espera pide la revisión que conocía: nunca pisa algo más nuevo.
 - **Quién lo ve:** solo quien lo guardó. Su negocio nuevo sale como borrador y su formulario con lo último. A los demás no les cambia nada.
+- **Un reclamo no da nada:** sale "en revisión" solo a quien lo envió. De quién es el negocio lo decide el equipo en Supabase. Si dos personas reclaman el mismo, el primero va primero.
 - **Cuenta eliminada:** lo que esperaba se borra con ella, también con todo apagado, y una solicitud atrasada ya no guarda (`p_until`, 20 segundos).
 - **Fuera del cierre** solo queda quién, qué negocio y cuándo. Nunca un resumen del contenido, del que se podría sacar un teléfono. Los registros no llevan el detalle.
 
-**No pasa por aquí:** enviar o revisar el código por mensaje, la descripción (ya es de `ficha`), y lo que decide el equipo.
+**No pasa por aquí:** el reclamo con código y todo código por mensaje o correo (hay que enviarlo en el momento), subir los documentos de un reclamo, una disputa, el reclamo de una marca, la descripción (ya es de `ficha`), y lo que decide el equipo.
 
 **Límite:** hacen falta copias recientes (diez minutos). En una caída más larga de Supabase, o si antes falló un cambio de los que van por el camino de siempre, crear o corregir vuelve a decir "intente de nuevo"; lo ya aceptado sigue esperando.
 
 ## 3. Encender en test
 
-Necesita la base cifrada ya puesta (`datos-de-contacto.md`: base, llave y `CONTACT_D1=1`) y las copias `negocio`, `reclamos`, `colas` y `avisos`.
+Necesita la base cifrada ya puesta (`datos-de-contacto.md`: base, llave y `CONTACT_D1=1`) y las copias `negocio`, `reclamos` y `avisos`.
 
 1. Publicar el código. No cambia nada.
 2. Supabase: **955**. No enciende nada.
 3. La base cifrada: **0004** (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
 4. `BUSINESS_D1_WRITE=1` en `D1_SWITCHES`, y publicar. Con el interruptor en `0`, todo sigue igual.
-5. Comparar:
+   Para los reclamos, `CLAIMS_D1_WRITE=1`. Las dos partes son independientes; se recomienda encender primero la de negocios.
+5. Comparar (con `first:claims` y `--areas=reclamos` para los reclamos):
 
 ```
 d1c() { npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc --command "$1"; }
@@ -48,9 +51,9 @@ d1c "update contact_state set v='compare' where k='first:places'"
 node scripts/cambio/uso-real-en-test.mjs --env=<archivo> --areas=negocios
 ```
 
-6. Con 10 iguales o más y ninguna distinta: `d1c "update contact_state set v='1' where k='first:places'"`, y correr el guion otra vez.
+6. Con 10 iguales o más (8 en reclamos) y ningún `_db_no`: `d1c "update contact_state set v='1' where k='first:places'"`, y correr el guion otra vez.
 
-`d1_no` puede subir por una persona que crea un negocio después de contestar "No es ninguno": siempre va a Supabase. No impide encender, pero se mira.
+`_d1_no` no impide encender: es lo que seguirá yendo a Supabase. Sube con una solicitud repetida, cuyo recibo solo está ahí, y con quien crea un negocio después de contestar "No es ninguno". Un `_db_no` sí: hay que mirarlo antes.
 
 Qué espera: `d1c "select part,refused,count(*) n,min(at) desde,max(tries) intentos from sealed_writes group by 1,2"`.
 
@@ -67,6 +70,6 @@ La base cifrada **no existe en producción**, y `contact-d1-binding.mjs` se nieg
 
 ## 6. Pruebas
 
-`node --test tests/direct-chat/negocio-primero-d1.test.mjs` (12): las rutas y el SQL reales en memoria. Las mismas respuestas y las mismas filas con todo apagado, en `0`, comparando y encendido; otra cuenta no puede; repetir y dos toques a la vez; respuesta perdida; rechazo tardío; volver con algo en espera; cuenta eliminada; sin base, llave, tabla ni 955. La 955 se aplicó además en una copia de la base local.
+`node --test tests/direct-chat/negocio-primero-d1.test.mjs` (12): las rutas y el SQL reales en memoria. `node --test tests/direct-chat/reclamo-primero-d1.test.mjs` (9): lo mismo con los reclamos. Las mismas respuestas y las mismas filas con todo apagado, en `0`, comparando y encendido; otra cuenta no puede; repetir y dos toques a la vez; respuesta perdida; rechazo tardío; volver con algo en espera; cuenta eliminada; sin base, llave, tabla ni 955. La 955 se aplicó además en una copia de la base local.
 
 **Sin comprobar:** nada alojado; las pantallas en un teléfono.
