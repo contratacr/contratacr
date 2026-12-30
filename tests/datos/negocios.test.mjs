@@ -1,0 +1,88 @@
+// Run: node --test tests/datos/*.test.mjs
+// What the photos of `negocios` promise besides answering as Postgres (docs/infra/puerta-de-datos.md): two at once over a cap, the way there and back with the real 987 and 997, and an account that is
+// deleted. Everybody is invented.
+import assert from "node:assert/strict";
+import test, { after, before } from "node:test";
+import { ANA, LUIS } from "./_llamadas.mjs";
+import { cliente, motor, SITIO, uid } from "./_motor.mjs";
+import { siembra } from "./_siembra.mjs";
+import { funcion, migracion, supabase, va } from "./_supabase.mjs";
+
+const bien = (r) => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; }, varios = (n, f) => Promise.all(Array.from({ length: n }, (_, k) => f(k)));
+const codigos = (all) => all.map((r) => r.error?.code ?? "sí").sort(), huella = (n) => n.toString(16).padStart(64, "0");
+const sube = (d, slug, n, actor = ANA, mas = {}) => d.rpc("dir_place_photo_add", { p_actor: actor, p_member: null, p_input: { actionId: uid(n + 500_000), mediaId: uid(n), slug, sha256: huella(n), width: 800, height: 600, path1600: `dir-places/${uid(n)}/1600.webp`, path800: `dir-places/${uid(n)}/800.webp`, path320: `dir-places/${uid(n)}/320.webp`, url: `https://contratacr.com/api/fotos-lugar/${uid(n)}`, ...mas } });
+const denuncia = (d, id, n, mas = {}) => d.rpc("dir_place_photo_flag_create", { p_actor: null, p_input: { flagId: uid(n), mediaId: id, reason: "spam", visitorHash: "b".repeat(64), ...mas } });
+
+let m; before(async () => { m = await motor(); await siembra(m); }); after(() => m.stop());
+test("two at once: eighty on a place, twenty a day, the same picture once, and each request once", { timeout: 300_000 }, async () => {
+  const d = cliente(m, SITIO, { suelto: true }), fila = (n, place, uploader) => ({ id: uid(n), place_id: place, kind: "photo", url: `https://contratacr.com/api/fotos-lugar/${uid(n)}`, source_id: "community", origin: "user", uploader_id: uploader, sha256: huella(n), width: 400, height: 400, path_1600: `dir-places/${uid(n)}/1600.webp`, path_800: `dir-places/${uid(n)}/800.webp`, path_320: `dir-places/${uid(n)}/320.webp`, created_at: "2020-01-01T00:00:00Z" });
+  for (let i = 0; i < 2; i++) {
+    const lleno = uid(8001 + i), slug = ["foto-uno", "foto-dos"][i], de = (n) => 600_000 + i * 1000 + n, yo = uid(70 + i);
+    const antes = Number((await d.from("dir_place_media").select("id", { count: "exact", head: true }).eq("place_id", lleno).in("status", ["pending", "active"])).count);
+    bien(await d.from("dir_place_media").insert(Array.from({ length: 77 - antes }, (_, k) => fila(de(100 + k), lleno, uid(79)))));
+    assert.deepEqual(codigos(await varios(6, (k) => sube(d, slug, de(k), yo))), ["54000", "54000", "54000", "sí", "sí", "sí"]);
+    const otro = uid(72 + i); bien(await d.from("dir_place_media").insert(Array.from({ length: 18 }, (_, k) => ({ ...fila(de(300 + k), uid(8005), otro), created_at: new Date().toISOString() }))));
+    assert.deepEqual(codigos(await varios(4, (k) => sube(d, "foto-lleno", de(20 + k), otro))), ["54000", "54000", "sí", "sí"]);
+  }
+  const doble = await varios(2, () => sube(d, "foto-lleno", 650_000, LUIS)); assert.equal(codigos(doble)[1], codigos(doble)[0]); assert.deepEqual(doble[0].data, doble[1].data);
+});
+
+test("the same picture and the same report sent at once are kept once", { timeout: 200_000 }, async () => {
+  const n = await motor(); try {
+    await siembra(n); const e = cliente(n, SITIO, { suelto: true });
+    assert.deepEqual(codigos(await varios(3, (k) => sube(e, "foto-uno", 660_000 + k, ANA, { sha256: huella(42) }))), ["23505", "23505", "sí"]);
+    const una = bien(await e.from("dir_place_media").select("id").eq("sha256", huella(42)))[0].id;
+    assert.deepEqual(codigos(await varios(4, (k) => denuncia(e, una, 670_000 + k))), ["sí", "sí", "sí", "sí"]); assert.equal(bien(await e.from("dir_place_media_flags").select("id").eq("media_id", una)).length, 1);
+  } finally { await n.stop(); }
+});
+
+// The real 987 and 997 over the tables as their migrations make them (without what does not count here), and the real erasing of photos and reports of 819, which has to find nothing left to do.
+const TABLAS = `create table dir_place_media(id uuid primary key,place_id uuid not null,kind text not null,url text not null,alt_es text,alt_en text,source_id text not null,sort smallint not null default 0,status text not null default 'active',created_at timestamptz not null default clock_timestamp(),origin text not null default 'seed',uploader_id uuid,member_id uuid,review_id uuid,sha256 text,width int,height int,path_1600 text,path_800 text,path_320 text,caption text,revision int not null default 1,moderated_by uuid,moderated_at timestamptz,moderation_reason text,updated_at timestamptz not null default clock_timestamp(),photo_store text not null default 'supabase',attribution jsonb,category text);
+ create table dir_place_media_flags(id uuid primary key,media_id uuid not null references dir_place_media(id),reporter_id uuid,visitor_hash text,reason text not null,message text,input_hash text not null,status text not null default 'open',resolved_by uuid,resolved_at timestamptz,resolution_action uuid,created_at timestamptz not null default clock_timestamp());
+ create table dir_review_flags(reporter_id uuid,visitor_hash text,input_hash text,message text,status text);create table dir_qa_flags(reporter_id uuid,message text,status text);
+ create table dir_field_provenance(id bigint generated by default as identity primary key,place_id uuid not null,field text not null,source_id text not null,source_ref text,observed_at timestamptz,action_id uuid not null,recorded_at timestamptz not null default clock_timestamp());
+ create table dir_place_actions(actor_id uuid not null,action_id uuid not null,input jsonb not null,result jsonb not null,created_at timestamptz not null default now(),primary key(actor_id,action_id));
+ create table dir_moderation_log(id bigint generated by default as identity primary key,actor_id uuid not null,action_id uuid not null,kind text not null,target_id uuid not null,place_id uuid,decision text not null,reason text,before jsonb,after jsonb,at timestamptz not null default now(),unique(actor_id,action_id));`;
+const conEllas = () => supabase({ antes: TABLAS, despues: [funcion("819_what_is_left_of_an_account.sql", "dir_account_erase_photos"), funcion("819_what_is_left_of_an_account.sql", "dir_account_erase_flags"), ...[...migracion("997_data_business_photos.sql").matchAll(/^insert into public\.datos_tablas[^;]*;/gm)].map(([q]) => q)] });
+const canonica = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+/** The same moment, however each side writes it. */
+const iguales = (rows) => rows.map((r) => canonica(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "string" && /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v).toISOString() : v])))).sort();
+const TODAS = ["dir_place_media", "dir_place_media_flags"];
+
+test("there and back with the real 987 and 997, and an account that is deleted: its photos and reports leave D1 first and Supabase's own erasing finds nothing to do", { timeout: 200_000 }, async () => {
+  const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
+  try {
+    const yo = uid(60), otra = uid(61), equipo = uid(62), lugar = uid(901), mia = uid(910), suya = uid(911), T = "2026-01-02T03:04:05.123456+00:00", H = "0".repeat(64);
+    const foto = (id, who, cap) => `('${id}','${lugar}','photo','https://contratacr.com/api/fotos-lugar/${id}','community','user','${who}','${huella(Number(id.slice(-4)))}',400,400,'dir-places/${id}/1600.webp','dir-places/${id}/800.webp','dir-places/${id}/320.webp','${cap}','${cap}','${T}','${T}')`;
+    await pg.exec(`insert into dir_place_media(id,place_id,kind,url,source_id,origin,uploader_id,sha256,width,height,path_1600,path_800,path_320,caption,alt_es,created_at,updated_at) values ${foto(mia, yo, "Mi mesa")},${foto(suya, otra, "Su mesa")};
+     insert into dir_place_media_flags(id,media_id,reporter_id,reason,message,input_hash,created_at) values('${uid(920)}','${suya}','${yo}','spam','Algo mío','${H}','${T}');
+     insert into dir_field_provenance(place_id,field,source_id,action_id) values('${lugar}','media','community','${uid(930)}'),('${lugar}','phone','osm','${uid(931)}');
+     insert into dir_place_actions(actor_id,action_id,input,result,created_at) values('${equipo}','${uid(932)}','{"mediaId":"${mia}"}','{"caption":"Mi mesa","decision":"approve"}','${T}'),('${yo}','${uid(933)}','{"mediaId":"${mia}","caption":"Mi mesa"}','{"photo":{"id":"x","caption":"Mi mesa"}}','${T}'),('${yo}','${uid(934)}','{"reviewId":"r"}','{}','${T}');
+     insert into dir_moderation_log(actor_id,action_id,kind,target_id,decision,before,after,at) values('${equipo}','${uid(932)}','photo','${mia}','approve','{}','{"caption":"Mi mesa","decision":"approve"}','${T}'),('${equipo}','${uid(935)}','review','${uid(936)}','hide','{}','{}','${T}')`);
+    const filas = async (t) => (await pg.query(`select to_jsonb(t) j from ${t} t`)).rows.map((r) => r.j), enPg = async () => Object.fromEntries(await Promise.all(TODAS.map(async (t) => [t, await filas(t)])));
+    const antes = await enPg(), d = cliente(n, SITIO); await n.datos.prepare("update datos_areas set estado='base',paso=null").run();
+    const ida = await va(n, "negocios"); assert.equal(ida.estado, "d1", ida.aviso); const enD1 = async () => Object.fromEntries(await Promise.all(TODAS.map(async (t) => [t, bien(await d.from(t).select("*"))])));
+    let hay = await enD1(); for (const t of TODAS) assert.deepEqual(iguales(hay[t]), iguales(antes[t]), t);
+    for (const t of TODAS) await assert.rejects(pg.exec(`delete from ${t}`), /saved in another place/, t);
+    // Only its part of the tables of the whole directory came.
+    assert.deepEqual((await n.filas("select field from datos_dir_field_provenance_negocios")).map((r) => r.field), ["media"]); assert.deepEqual((await n.filas("select kind from datos_dir_moderation_log_negocios")).map((r) => r.kind), ["photo"]);
+    assert.equal((await n.filas("select * from datos_dir_place_actions_negocios")).length, 2); assert.ok(!JSON.stringify(await n.filas("select message from datos_dir_place_media_flags")).includes("Algo"), "the words of a report are encrypted");
+
+    let ms = 1_000_000; const minuto = () => n.claro("minuto", [], { ms: ms += 20_000 });
+    await n.claro("olvida", [yo]); await n.claro("olvida", [yo]); await minuto(); await minuto(); hay = await enD1();
+    const borrada = hay.dir_place_media.find((r) => r.id === mia), denunciada = hay.dir_place_media_flags[0];
+    assert.deepEqual([borrada.status, borrada.caption, borrada.alt_es, borrada.revision], ["removed", null, null, 2]); assert.equal(hay.dir_place_media.find((r) => r.id === suya).caption, "Su mesa");
+    assert.deepEqual([denunciada.reporter_id, denunciada.input_hash, denunciada.message], [null, H, "Algo mío"]); assert.match(denunciada.visitor_hash, /^[a-f0-9]{64}$/);
+    const alla = await enPg(); for (const t of TODAS) assert.deepEqual(iguales(alla[t]), iguales(hay[t]), t);
+    assert.ok(!JSON.stringify([await filas("dir_place_actions"), await filas("dir_moderation_log"), await n.filas("select * from datos_dir_place_actions_negocios"), await n.filas("select * from datos_dir_moderation_log_negocios")]).includes("Mi mesa"));
+    // What Supabase does when it deletes the account does not touch a row of the closed tables, so nothing stops it.
+    await pg.query(`select dir_account_erase_photos('${yo}')`); await pg.query(`select dir_account_erase_flags('${yo}')`);
+
+    // And back.
+    const ultimo = await enD1(); await n.datos.prepare("update datos_areas set estado='volviendo',desde=0,paso=null where area='negocios'").run(); assert.equal((await d.from("dir_place_media").update({ sort: 1 }).eq("id", suya)).status, 503);
+    for (let i = 0; i < 12 && (await n.filas("select estado from datos_areas where area='negocios'"))[0].estado === "volviendo"; i++) await minuto();
+    assert.deepEqual(await n.filas("select estado,aviso from datos_areas where area='negocios'"), [{ estado: "base", aviso: null }]);
+    const vuelta = await enPg(); for (const t of TODAS) assert.deepEqual(iguales(vuelta[t]), iguales(ultimo[t]), t);
+    await pg.exec(`update dir_place_media set sort=2 where id='${suya}'`);
+  } finally { await n.stop(); await cierra(); }
+});

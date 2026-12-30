@@ -46,7 +46,9 @@ const LLENA = [
   `insert into datos_dir_place_about(place_id,about,revision,updated_by,updated_at) ${serie(N)} select ${id(1)},'Texto',1,${id(9)},${dia} from s`,
   `insert into datos_dir_events(id,place_id,title,starts_at,status,moderation_status,reviewed,revision,created_by,created_at,updated_at) ${serie(N)} select ${id(12)},iif(n<=800,'${uid(7001)}',${id(1)}),'Feria',${dia},'published','published',1,1,${id(9)},${dia},${dia} from s`,
   `insert into datos_dir_event_history(id,event_id,revision,action,actor_id,action_id,snapshot,at) ${serie(20_000)} select n+1000,${id(12)},1,'create',${id(9)},${id(8)},'{}',${dia} from s`,
-  ...["", "_preguntas", "_resenas", "_vitrina"].map((t) => `insert into datos_dir_place_actions${t}(actor_id,action_id,input,result,created_at) ${serie(20_000)} select ${id(9)},${id(8)},'{}','{}',${dia} from s`),
+  `insert into datos_dir_place_media(id,place_id,kind,url,source_id,sort,status,created_at,origin,uploader_id,sha256,revision,updated_at,photo_store) ${serie(N)} select ${id(13)},iif(n<=800,'${uid(8001)}',${id(1)}),'photo','https://x.test/aaaaaaaa','community',0,iif(n<=300,'pending',iif(n<=800,'removed','active')),${dia},'user',${id(9)},${H},1,${dia},'r2' from s`,
+  `insert into datos_dir_place_media_flags(id,media_id,reporter_id,reason,input_hash,status,resolved_by,resolved_at,created_at) ${serie(20_000)} select ${id(14)},${id(13)},${id(9)},'spam',${H},iif(n<=300,'open','dismissed'),iif(n<=300,null,'${uid(4)}'),iif(n<=300,null,${B}),${dia} from s`,
+  ...["", "_preguntas", "_resenas", "_vitrina", "_negocios"].map((t) => `insert into datos_dir_place_actions${t}(actor_id,action_id,input,result,created_at) ${serie(20_000)} select ${id(9)},${id(8)},'{}','{}',${dia} from s`),
 ];
 
 test("100 000 businesses: no call walks a whole table", { timeout: 900_000 }, async () => {
