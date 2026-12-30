@@ -199,7 +199,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_place_actions_vitrina` | — | `input` | `result` |
 | `datos_dir_moderation_log_vitrina` | — | `reason` | `kind` `decision` `before` `after` |
 | `datos_dir_place_media` | `caption` `alt_es` `alt_en` `attribution` | `moderation_reason` | `status` `origin` `url` `sha256` `path_1600` `path_800` `path_320` |
-| `datos_dir_place_media_flags` | — | `message` (cifrado) | `reason` `status` `visitor_hash` `input_hash` |
+| `datos_dir_place_media_flags` | — | `input_hash` `message` (cifrado) | `reason` `status` `visitor_hash` |
 | `datos_dir_claim_uploads` | — | — | `path` `mime` `sha256` |
 | `datos_dir_field_provenance_negocios` | `source_ref` | — | `field` |
 | `datos_dir_place_actions_negocios` | — | `input` `result` | — |
