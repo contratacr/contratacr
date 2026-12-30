@@ -7,7 +7,7 @@ const RS = (n) => uid(2500 + n), A = (n) => uid(2700 + n), D = (n) => uid(2900 +
 export const FUERA = ["moderation_restrictions", "dir_place_contacts", "review_helpful_votes"];
 export const AJENAS = {
   // Enough businesses to reach the ten reviews of a day.
-  dir_places: Array.from({ length: 12 }, (_, i) => ({ id: uid(121 + i), slug: `otra-${i}`, vertical_id: "restaurant", status: "published", name: `Otra ${i}`, locality: null, admin_area_1: null, rating_avg: null, rating_count: 0 })),
+  dir_places: Array.from({ length: 12 }, (_, i) => ({ id: uid(121 + i), slug: `otra-${i}`, vertical_id: "restaurant", status: "published", name: `Otra ${i}`, locality: null, admin_area_1: null, rating_avg: null, rating_count: 0, attributes: {} })),
   moderation_restrictions: [{ user_id: MALA, expires_at: "2099-01-01T00:00:00+00:00", created_by: JEFE }, { user_id: uid(9), expires_at: VIEJO, created_by: JEFE }],
   dir_place_contacts: [[1, 101, "a", 1], [2, 101, "b", 1], [3, 102, "a", 1], [4, 101, "c", 24 * 91], [5, 101, "a", 1]].map(([n, p, c, h]) => ({ id: C(n), place_id: uid(p), channel: "whatsapp", visitor_hash: V(c), created_at: hoy(h) })),
   review_helpful_votes: Array.from({ length: 59 }, (_, i) => ({ review_id: uid(3400 + i), voter_id: uid(7), active: true, created_at: hoy(1) })),

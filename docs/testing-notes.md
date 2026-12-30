@@ -7356,4 +7356,5 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Borrar una cuenta que preguntó y respondió: lo suyo queda escondido y sin nombre; lo que respondió como negocio sigue, con el nombre del negocio.
 - [ ] Con `resenas` en `d1`: hacer una reseña con cuenta y otra sin cuenta, cambiarla, votarla, denunciarla, responder como el negocio y cambiar la respuesta. El promedio de la ficha cambia de inmediato.
 - [ ] Administración: esconder y devolver una reseña y una respuesta; la cola de denuncias baja.
+- [ ] Con `atributos` en `d1`: contestar "¿Sabe si este lugar…?" en un negocio ajeno, cambiar la respuesta y recargar. Con tres personas de acuerdo sale "Según clientes". En el negocio propio no deja.
 - [ ] Borrar una cuenta que hizo una reseña, votó y denunció: la reseña queda escondida y sin nombre, y el voto deja de contar.

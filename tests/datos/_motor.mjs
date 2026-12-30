@@ -57,7 +57,7 @@ export async function motor({ cambios = [], fuente = null } = {}) {
   const filas = async (sql, ...v) => (await datos.prepare(sql).bind(...v).all()).results;
   const estado = (area, e) => datos.prepare("update datos_areas set estado=?2,desde=0,paso=null where area=?1").bind(area, e).run();
   /** The copy of the places, as the job of every minute leaves it. */
-  const fresca = () => datos.prepare("update copy_state set v=case k when 'complete' then '1' when 'fresh_at' then ?1 when 'hold' then '0' else v end where area='resenas'").bind(String(Date.now() + 3_600_000 * 24 * 30)).run();
+  const fresca = () => datos.prepare("update copy_state set v=case k when 'complete' then '1' when 'fresh_at' then ?1 when 'hold' then '0' else v end where area in('resenas','negocio')").bind(String(Date.now() + 3_600_000 * 24 * 30)).run();
   return { mf, datos, contacto, llama, claro, filas, estado, fresca, fuente, stop: async () => { await mf.dispose(); await propia?.cierra(); } };
 }
 export const SITIO = { rol: "service_role", persona: null }, NADIE = { rol: "anon", persona: null }, de = (persona, mas) => ({ rol: "authenticated", persona, ...mas });

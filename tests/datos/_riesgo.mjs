@@ -114,3 +114,14 @@ export const cuentaResenas = async (sitio, borra) => {
   const [r, v, f] = await Promise.all([sitio.from("dir_reviews").select("*").in("id", [id(1), id(2), id(3)]).order("id"), sitio.from("dir_review_helpful_votes").select("*").eq("review_id", id(2)), sitio.from("dir_review_flags").select("*").in("id", [id(22), id(23)]).order("id")]); for (const x of [r, v, f]) ok(x);
   for (const x of [...antes, ...f.data]) { assert.match(x.visitor_hash, /^[0-9a-f]{64}$/); assert.equal(x.reporter_id, null); } return [antes, r.data, v.data, f.data].map((l) => l.map((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !/_at$|^visitor_hash$/.test(k)))));
 };
+/** One answer more with fifty-nine of the day, three at once; and three people who confirm at once are three. */
+export async function atributos(sitio, rondas) {
+  const out = [], KEYS = ["reservations", "delivery", "takeaway", "sinpe", "parking", "wifi", "terrace", "vegetarianOptions", "petFriendly", "accessible"], hace = new Date(Date.now() - 3_600_000).toISOString();
+  for (let i = 0; i < rondas; i++) {
+    const id = (n) => uid((95_000 + i) * 1000 + n), di = (who, slug, key) => sitio.rpc("dir_place_attribute_answer", { p_actor: who, p_input: { slug, key, answer: "yes" } });
+    assert.equal((await sitio.from("dir_place_attribute_answers").insert(Array.from({ length: 59 }, (_, k) => ({ place_id: uid(121 + (k % 6)), key: KEYS[Math.floor(k / 6)], user_id: id(0), answer: "yes", created_at: hace, updated_at: hace })))).error, null);
+    const tope = (await Promise.all(["takeaway", "parking", "terrace"].map((k) => di(id(0), "soda-dos", k)))).map((a) => a.error?.code ?? "sí").sort(), tres = await Promise.all([1, 2, 3, 3].map((n) => di(id(n), `otra-${6 + (i % 6)}`, KEYS[Math.floor(i / 6) % 10])));
+    const { count } = await sitio.from("dir_place_attribute_answers").select("key", { count: "exact", head: true }).in("user_id", [id(1), id(2), id(3)]); out.push([tope, tres.map((a) => a.error?.code ?? "sí"), count]);
+  }
+  return out;
+}

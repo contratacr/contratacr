@@ -172,6 +172,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_qa_flags` | — | — | `target_kind` `reason` `message` `status` |
 | `datos_dir_place_actions_preguntas` | — | `input` | `result` |
 | `datos_dir_moderation_log_preguntas` | — | `reason` | `kind` `decision` `before` `after` |
+| `datos_dir_place_attribute_answers` | — | — | `key` `answer` |
 | `datos_dir_reviews` | `author_name_snapshot` `comment` `owner_reply` | `moderation_reason` | `guest_visitor_hash` `moderation_status` `owner_reply_status` |
 | `datos_dir_review_flags` | — | `input_hash` | `visitor_hash` `reason` `message` `status` |
 | `datos_dir_review_reply_history` | `reply` | — | — |

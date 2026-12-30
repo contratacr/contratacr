@@ -14,6 +14,8 @@ const serie = (n) => `with recursive s(n) as(select 1 union all select n+1 from 
 const TOPE = 7_000, UTILES = 19_000;
 const LLENA = [
   `insert into dir_places(_k,_h,_at,_seen,id,slug,name,vertical_id,status,rating_count) ${serie(N)} select 'g'||n,'x',1,1,${id(1)},'negocio-'||n,'Negocio '||n,'restaurant','published',3 from s`,
+  `insert into dir_place_details(_k,_h,_at,_seen,id,attributes) select _k,_h,_at,_seen,id,'{}' from dir_places`,
+  `insert into datos_dir_place_attribute_answers(place_id,key,user_id,answer,created_at,updated_at) ${serie(N)} select iif(n<=1000,'${DOS}',${id(1)}),'parking',${id(9)},'yes',${dia},${dia} from s`,
   `insert into dir_place_managers(_k,_h,_at,_seen,id,place_id,user_id,status) ${serie(20_000)} select 'g'||n,'x',1,1,${id(2)},${id(1)},${id(9)},'active' from s`,
   `insert into datos_dir_questions(id,place_id,author_id,author_name_snapshot,body,status,created_at) ${serie(N)} select ${id(3)},iif(n<=800,'${DOS}',${id(1)}),${id(9)},'Persona','¿Abren hoy?',iif(n%50,'published','hidden'),${dia} from s`,
   `insert into datos_dir_answers(id,question_id,author_id,author_name_snapshot,is_owner,body,status,created_at) ${serie(N)} select ${id(4)},${id(3)},${id(9, "n+1")},'Persona',0,'Sí','published',${dia} from s`,
