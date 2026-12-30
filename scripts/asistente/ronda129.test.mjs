@@ -22,6 +22,16 @@ test('half now, said in other ways, and the total keeps going',()=>dice([
  ['en',['im invoicing for photos: session 250, editing 90, travel 30','add iva','client pays half now'],/Total: 418\.10[\s\S]*209\.05/],
  ['en',['im invoicing for photos: session 250, editing 90, travel 30','add iva','client pays half now','oh and its dollars'],/Total: \$418\.10/],
 ]));
+test('what the fourth batch left false, put right after its grade',async()=>{
+ await niUnFalso([
+  ['es',['lavado de muebles: juego de sala 38000, colchón 22000, alfombra 10000','quite la alfombra','y otro colchon igual al primero','quítele 4 mil al total y me lo deja listo'],/56\.000/],
+  ['es',['28 metros cuadrados de cielo raso a 13500 el metro','el cliente quiere q se lo deje en 12 mil','digale q 12500 el metro y es lo ultimo. en cuanto queda?'],/740\.000/],
+  ['en',['Need an invoice for cleaning my rental: 5 regular turnovers at $45 and 2 deep cleans at $90','Sorry, one of those deep cleans was really just a regular turnover','Now add the 13% tax please'],/457\.65/],
+  ['es',['Hola! quiero pasarle la cuenta a una clienta: un queque para 40 personas y 3 docenas de cupcakes a 9500 la docena. Cuánto es todo?'],/^3 × ₡9\.500 = ₡28\.500/],
+  ['es',['Redácteme un mensajito de cobro para un cliente que me debe 3 mantenimientos de aire acondicionado de 28 mil cada uno'],/₡28\.000/],
+ ]);
+ await dice([['es',['Una señora me debe el retapizado de 6 sillas, a 22.000 cada una. Me dio 50 mil de adelanto','Ayer me sinpeó otros 35.000. Cuánto le falta?'],/₡47\.000/]]);
+});
 test('all that was erased is not there',()=>dice([['es',['anote: lavado de 2 sofás a 18 mil cada uno y un colchón 15 mil','sabe que no, borre todo eso, esa señora canceló','es para otro cliente: una alfombra 12 mil y 6 sillas a 2500. total?'],/₡27\.000/,/51\.000|78\.000/]]));
 test('a debt of another thing is asked, and «no va» gives the total back',()=>dice([
  ['es',['cobro 75000 por el diseño y 30000 por la impresion','el mae ya me debia 40000 de un prestamo del año pasado'],PREGUNTA,/65\.000|145\.000/],

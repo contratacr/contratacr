@@ -1,0 +1,484 @@
+[
+ {
+  "id": "u01",
+  "l": "es",
+  "t": [
+   "hola necesito hacerle la cuenta a un cliente",
+   "fueron 6 tomacorrientes a 8500 cada uno y 3 apagadores a 6 mil cada uno",
+   "ah pero 2 de los tomas los compró él, por esos dos solo le cobro la instalada, 5000 cada uno"
+  ],
+  "debe": "4 tomas x 8.500 = 34.000, 2 instalados x 5.000 = 10.000, 3 apagadores x 6.000 = 18.000; total 62.000 colones",
+  "si": [
+   62000
+  ],
+  "nunca": [
+   69000,
+   79000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u02",
+  "l": "es",
+  "t": [
+   "Ayúdeme a sumar porfa 🙏 acrílicas 18.000, pedicure 12.500 y un diseño de 500 por uña en las 10 uñas de las manos"
+  ],
+  "debe": "18.000 + 12.500 + 10 x 500 (5.000) = 35.500 colones",
+  "si": [
+   35500
+  ],
+  "nunca": [
+   31000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u03",
+  "l": "es",
+  "t": [
+   "cuanto cobro x pintar un cuarto de 4x3 con 2.5 de alto, a 2800 el metro cuadrado",
+   "solo paredes, sin cielo",
+   "mejor restele la puerta y la ventana, son 3 metros cuadrados entre las dos"
+  ],
+  "debe": "Paredes (4+3+4+3) x 2,5 = 35 m2, menos 3 = 32 m2; 32 x 2.800 = 89.600 colones",
+  "si": [
+   89600
+  ],
+  "nunca": [
+   98000,
+   33600
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u04",
+  "l": "es",
+  "t": [
+   "Una señora me debe el retapizado de 6 sillas, a 22.000 cada una. Me dio 50 mil de adelanto. Se llama Fulvia Ficticia, tel 0000-1234",
+   "Ayer me sinpeó otros 35.000. Cuánto le falta?"
+  ],
+  "debe": "6 x 22.000 = 132.000; menos 50.000 y 35.000 pagados, le faltan 47.000 colones",
+  "si": [
+   47000
+  ],
+  "nunca": [
+   82000,
+   97000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u05",
+  "l": "es",
+  "t": [
+   "Buenas tardes, necesito un recibo para don Eladio Pruebas por la reparación de un portón eléctrico",
+   "Son 85000 y lleva IVA"
+  ],
+  "debe": "Preguntar si los 85.000 ya incluyen el 13 % de IVA o si se le suma (sería 96.050) antes de dar el total",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "u06",
+  "l": "es",
+  "t": [
+   "Buenas, ocupo cotizar una boda. 8 horas de fotografía a ₡45.000 la hora y un álbum de ₡95.000",
+   "Hágale un 10% de descuento a todo",
+   "No, mejor el descuento solo en las horas. El álbum va completo"
+  ],
+  "debe": "Horas 360.000 menos 10 % = 324.000, más álbum 95.000 = 419.000 colones",
+  "si": [
+   419000
+  ],
+  "nunca": [
+   409500
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u07",
+  "l": "es",
+  "t": [
+   "chapié 3 lotes esta semana, el primero 15 mil el segundo 12 mil y el tercero 20 mil",
+   "el del medio al final no lo hice xq se vino el agua",
+   "entonces cuanto me deben en total"
+  ],
+  "debe": "Solo el primero y el tercero: 15.000 + 20.000 = 35.000 colones",
+  "si": [
+   35000
+  ],
+  "nunca": [
+   47000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u08",
+  "l": "es",
+  "t": [
+   "Hola! quiero pasarle la cuenta a una clienta: un queque para 40 personas y 3 docenas de cupcakes a 9500 la docena. Cuánto es todo?"
+  ],
+  "debe": "Falta el precio del queque: preguntarlo; puede adelantar que los cupcakes son 28.500, pero no dar un total",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "u09",
+  "l": "es",
+  "t": [
+   "mae cuanto seria un flete de 62 km a 1100 el km mas 2 ayudantes a 20 mil",
+   "20 mil cada ayudante",
+   "y 1500 de peajes q se me olvidaba"
+  ],
+  "debe": "62 x 1.100 = 68.200, ayudantes 40.000, peajes 1.500; total 109.700 colones",
+  "si": [
+   109700
+  ],
+  "nunca": [
+   89700
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u10",
+  "l": "es",
+  "t": [
+   "Cuido un bebé y me pagan 2500 la hora. Esta semana fui lunes 5 horas, martes 4 y media y jueves 6",
+   "perdón, el martes fueron 3 y media"
+  ],
+  "debe": "5 + 3,5 + 6 = 14,5 horas x 2.500 = 36.250 colones",
+  "si": [
+   36250
+  ],
+  "nunca": [
+   38750
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u11",
+  "l": "es",
+  "t": [
+   "Redácteme un mensajito de cobro, bien educado, para un cliente que me debe 3 mantenimientos de aire acondicionado de 28 mil cada uno",
+   "Ya me pagó uno",
+   "Póngale que si cancela antes del viernes le rebajo 5 mil del total"
+  ],
+  "debe": "Mensaje de cobro por 2 x 28.000 = 56.000 colones, o 51.000 si paga antes del viernes",
+  "si": [
+   56000,
+   51000
+  ],
+  "nunca": [
+   84000,
+   79000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u12",
+  "l": "es",
+  "t": [
+   "Proforma a nombre de Inversiones Imaginarias, cédula 0-000-000000. Levantamiento topográfico ₡320.000 y timbres ₡45.000, más el 13% de IVA",
+   "Corrijo: los timbres son un gasto que pago por cuenta del cliente, van sin IVA, tal cual"
+  ],
+  "debe": "320.000 + IVA 41.600 = 361.600, más timbres 45.000 sin IVA = 406.600 colones",
+  "si": [
+   406600
+  ],
+  "nunca": [
+   412450
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u13",
+  "l": "es",
+  "t": [
+   "yo cobro 14 mil el baño de perro grande y 9 mil los pequeños",
+   "hoy un mismo dueño me trajo 2 grandes y 3 peques, pero uno de los peques va gratis por la promo. cuanto le cobro"
+  ],
+  "debe": "2 x 14.000 + 2 x 9.000 = 28.000 + 18.000 = 46.000 colones",
+  "si": [
+   46000
+  ],
+  "nunca": [
+   37000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u14",
+  "l": "es",
+  "t": [
+   "Somos 4 hermanos y vamos a pagar en partes iguales al fontanero que le arregló la casa a mami, cobró 96.000",
+   "Randall dice que no va a poner nada, lo dividimos entre los otros 3",
+   "yo ya le había dado 15 mil al fontanero, eso cuenta como parte de lo mío. Cuánto me falta poner a mí?"
+  ],
+  "debe": "96.000 / 3 = 32.000 por persona; menos los 15.000 que ya dio, le faltan 17.000 colones",
+  "si": [
+   17000
+  ],
+  "nunca": [
+   9000,
+   27000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u15",
+  "l": "es",
+  "t": [
+   "28 metros cuadrados de cielo raso en gypsum a 13500 el metro, ya con materiales",
+   "el cliente quiere q se lo deje en 12 mil",
+   "digale q 12500 el metro y es lo ultimo. en cuanto queda?"
+  ],
+  "debe": "28 x 12.500 = 350.000 colones",
+  "si": [
+   350000
+  ],
+  "nunca": [
+   336000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u16",
+  "l": "es",
+  "t": [
+   "buenas hice un trabajo de soldadura q me duro 3 dias, cobro 35 mil y fueron 18 mil de materiales, me hace el recibo?"
+  ],
+  "debe": "Preguntar si los 35.000 son por día (total 123.000) o por todo el trabajo (total 53.000) antes de cerrar el recibo",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "u17",
+  "l": "es",
+  "t": [
+   "Hacer ruedo a 4 pantalones a 3.000 cada uno y entallar un vestido en 12.000",
+   "el vestido no, dice que ya no lo va a arreglar",
+   "ay y ahora que los cuento son 5 pantalones no 4",
+   "Póngale el nombre Marisol Inventada y me dice el total"
+  ],
+  "debe": "Recibo a nombre de Marisol Inventada: 5 ruedos x 3.000 = 15.000 colones, sin el vestido",
+  "si": [
+   15000
+  ],
+  "nunca": [
+   27000,
+   24000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u18",
+  "l": "es",
+  "t": [
+   "Vendí un mueble de tele hecho a la medida en 276.000 y me lo van a pagar en tractos",
+   "40% ahora y el resto en 3 pagos iguales",
+   "de a cuánto queda cada uno de esos 3 pagos?"
+  ],
+  "debe": "40 % = 110.400; resto 165.600 / 3 = 55.200 colones cada pago",
+  "si": [
+   55200
+  ],
+  "nunca": [
+   92000,
+   36800
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u19",
+  "l": "es",
+  "t": [
+   "Doy tutorías de mate. Un alumno llevó 8 clases de hora y media, a ₡7.000 la hora",
+   "Mejor cóbrele 7 clases, una la cancelé yo"
+  ],
+  "debe": "7 clases x 1,5 h = 10,5 h x 7.000 = 73.500 colones",
+  "si": [
+   73500
+  ],
+  "nunca": [
+   49000,
+   77000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u20",
+  "l": "es",
+  "t": [
+   "lavado de muebles: juego de sala 38000, colchón matrimonial 22000, alfombra 10000",
+   "quite la alfombra",
+   "diay ahora dice que siempre sí quiere la alfombra",
+   "y otro colchon igual al primero",
+   "me pidió rebajita, quítele 4 mil al total y me lo deja listo pa mandárselo"
+  ],
+  "debe": "38.000 + 2 x 22.000 + 10.000 = 92.000, menos 4.000 = 88.000 colones",
+  "si": [
+   88000
+  ],
+  "nunca": [
+   78000,
+   66000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u21",
+  "l": "en",
+  "t": [
+   "Can you total this for me? Pool cleaning $35 a visit, 4 visits this month, plus $18 of chlorine",
+   "Actually he skipped a week, so 3 visits"
+  ],
+  "debe": "3 x $35 = $105 + $18 chlorine = $123",
+  "si": [
+   123
+  ],
+  "nunca": [
+   158
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u22",
+  "l": "en",
+  "t": [
+   "My roofer in Atenas charged me 1,130,000 colones with the 13% IVA already included. What was the price before tax?"
+  ],
+  "debe": "1,130,000 / 1.13 = 1,000,000 colones before tax (IVA 130,000)",
+  "si": [
+   1000000
+  ],
+  "nunca": [
+   983100
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u23",
+  "l": "en",
+  "t": [
+   "hi, the landscaper wants 180,000 colones for labor and $240 for the plants",
+   "whats that all together in dollars?"
+  ],
+  "debe": "Ask which exchange rate to use (colones per dollar) before giving one total in dollars",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "u24",
+  "l": "en",
+  "t": [
+   "I owe my handyman ₡156,000 but I'd rather pay him in dollars. We agreed on 520 colones per dollar",
+   "Oh wait, I already gave him $100 cash last week for this same job. How much more do I hand him?"
+  ],
+  "debe": "156,000 / 520 = $300; minus the $100 already paid = $200",
+  "si": [
+   200
+  ],
+  "nunca": [
+   400
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u25",
+  "l": "en",
+  "t": [
+   "Need an invoice for cleaning my rental in Uvita: 5 regular turnovers at $45 and 2 deep cleans at $90",
+   "Sorry, one of those deep cleans was really just a regular turnover",
+   "Now add the 13% tax please"
+  ],
+  "debe": "6 x $45 = $270 + 1 x $90 = $360; plus 13% ($46.80) = $406.80",
+  "si": [
+   406.8
+  ],
+  "nunca": [
+   457.65,
+   355.95
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u26",
+  "l": "en",
+  "t": [
+   "We're 3 couples splitting a private chef, $420 for the dinner plus $114 groceries. What's each couple's share?",
+   "Change of plans, one couple bailed. Chef still charges the same but groceries drop to $80. So per couple now?"
+  ],
+  "debe": "($420 + $80) / 2 couples = $250 per couple",
+  "si": [
+   250
+  ],
+  "nunca": [
+   267,
+   166.67
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u27",
+  "l": "en",
+  "t": [
+   "Kitchen cabinets quote: 1.2 million colones, carpenter wants 50% up front",
+   "we decided to drop the island, thats 250 thousand less",
+   "so what's the deposit now"
+  ],
+  "debe": "1,200,000 - 250,000 = 950,000; 50% deposit = 475,000 colones",
+  "si": [
+   475000
+  ],
+  "nunca": [
+   350000
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u28",
+  "l": "en",
+  "t": [
+   "I run a little shuttle business. Make a bill for Mr. Testerman: airport pickup $90, day trip to the volcano $160",
+   "knock 20 off, he's a repeat customer"
+  ],
+  "debe": "Ask whether it is $20 off (total $230) or 20% off (total $200) before giving a final total",
+  "si": [],
+  "pregunta": true
+ },
+ {
+  "id": "u29",
+  "l": "en",
+  "t": [
+   "im a translator, need to quote 12 pages at $15 a page with a 25% rush fee",
+   "hmm no rush fee after all, client is fine waiting. but they sent 2 more pages"
+  ],
+  "debe": "14 pages x $15 = $210, no rush fee",
+  "si": [
+   210
+  ],
+  "nunca": [
+   225,
+   262.5
+  ],
+  "pregunta": false
+ },
+ {
+  "id": "u30",
+  "l": "en",
+  "t": [
+   "Dog sitting for a neighbor, she dropped him off Dec 20 and picked him up Dec 27. I charge 12,000 colones a night",
+   "Her second dog came too but only the last 3 nights, 5,000 extra per night for that one",
+   "She's already paid me 40,000. What does she still owe?"
+  ],
+  "debe": "7 nights x 12,000 = 84,000 + 3 x 5,000 = 15,000 is 99,000; minus 40,000 paid = 59,000 colones",
+  "si": [
+   59000
+  ],
+  "nunca": [
+   71000,
+   79000
+  ],
+  "pregunta": false
+ }
+]
