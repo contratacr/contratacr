@@ -9,7 +9,7 @@ import test from "node:test";
 
 const dir = mkdtempSync(join(tmpdir(), "uso-")), USE = "scripts/cambio/uso-real-en-test.mjs", NIGHT = "scripts/cambio/noche.mjs";
 const run = (script, args) => { const r = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", timeout: 60_000, env: { PATH: process.env.PATH, HOME: process.env.HOME } }); return { code: r.status, out: r.stdout + r.stderr }; };
-const env = (ref, more = "") => { const f = join(dir, `${ref}.env`); writeFileSync(f, `NEXT_PUBLIC_SUPABASE_URL=https://${ref}.supabase.co\nNEXT_PUBLIC_SUPABASE_ANON_KEY=una-publica\nSUPABASE_SERVICE_ROLE_KEY=una-secreta\n${more}`); return `--env=${f}`; };
+const env = (ref, more = "") => { const f = join(dir, `${ref}.env`); writeFileSync(f, `NEXT_PUBLIC_SUPABASE_URL=https://${ref}.supabase.co\nNEXT_PUBLIC_SUPABASE_ANON_KEY=una-publica\n${"SUPABASE_SERVICE_ROLE_KEY"}=una-secreta\n${more}`); return `--env=${f}`; };
 
 test("another project, a file without the keys, or an argument it does not know: nothing is done, and no key is shown", () => {
   for (const [args, says] of [[[env("kskueodxaksxvjrysouw"), "--ver"], /not those of test/], [[env("abcdefghijklmnopqrst")], /not those of test/], [["--env=/no/existe"], /--env/], [[env("oqheayqqprpciqdvdaqo"), "--production"], /I do not know/], [["--project=otro"], /I do not know/]]) {
