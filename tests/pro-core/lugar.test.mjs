@@ -159,13 +159,15 @@ async function atOnce(quiet = 1_800, ...changes) {
   const one = await load(KEPT, ...changes), other = await load(KEPT, APART, ...changes), { a, member } = await two(one), who = [{ person: a, owner: a }, { person: member, owner: a, role: "manager" }], pause = (ms) => new Promise((r) => setTimeout(r, ms)); mode("1");
   const clientId = (await c.q("select id from pro_clients where user_id=$1 and name='Clienta de A'", [a]))[0].id, doors = [one, other].flatMap((s) => who.map((as) => async (requestId) => (await handsOf(all, s, a).post("invoice-drafts", { action: "create_direct", requestId, clientId, title: "Visita", notes: "", lines: [LINE] }, as)).status));
   const base = async () => (await c.q("select id::text id from pro_invoice_drafts where user_id=$1", [a])).map((r) => r.id), object = async () => ((await c.w.of(a).left()).tables.length ? (await c.w.of(a).sqlOf("select id from charges")).map((r) => r.id) : []), money = async () => [Number((await c.q("select coalesce(sum(total_cents),0) n from pro_invoice_drafts where user_id=$1", [a]))[0].n), (await c.w.of(a).sqlOf("select coalesce(sum(total_cents),0) n from charges"))[0].n];
+  let many; try {
   // There. What was saved before the mark, or by whoever still remembered the old place, was read after it.
-  let many = crowd(doors); await pause(400); const go = await one.trip(a, "go", "everything", quiet), moved = many.mark(); assert.equal(go.status, 200, JSON.stringify(go)); await pause(1_200); let said = await many.stop();
+  many = crowd(doors); await pause(400); const go = await one.trip(a, "go", "everything", quiet), moved = many.mark(); assert.equal(go.status, 200, JSON.stringify(go)); await pause(1_200); let said = await many.stop();
   nothingLost(said, { there: await object(), behind: await base(), moved: moved - quiet + 1_100 }); assert.ok(said.some((s) => s.status === 200 && s.from > moved), "it is written there"); assert.equal((await one.trip(a, "compare")).same, false);
   // Back, with everybody saving, and the object erased the moment that it is over.
   many = crowd(doors); await pause(400); const held = many.mark(); assert.equal((await one.trip(a, "return")).status, 200); const { sql } = await one.trip(a, "back"); await c.db.exec(sql); const done = await one.trip(a, "finish"); assert.equal(done.status, 200, JSON.stringify(done)); const [x, y] = await money(); assert.equal(x, y, "the same money in the two"); const left = await object();
   assert.equal((await one.trip(a, "erase", true, quiet)).status, 200); await pause(300); said = said.concat(await many.stop()); nothingLost(said, { there: await base(), behind: left, moved: held + 50 }); assert.deepEqual(await object(), [], "nobody writes in what was erased"); assert.ok(said.some((s) => s.status === 200 && s.from > held + 1_000), "it is written in the database again");
   await pause(1_100); one.today.forgetPlaces();
+  } finally { await many.stop(); }
 }
 
 /** What may still be written in the database from outside stops the trip, unless it is an account of tests. */
