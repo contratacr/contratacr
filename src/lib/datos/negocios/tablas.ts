@@ -1,7 +1,7 @@
 import {bitacoraDe,entre,nunca,pone,recibosDe} from '../directorio';
 import {columnas,type Fila,type Tabla} from '../tipos';
 
-// The main data of the businesses (migrations 289, 547 and later of Supabase): only its photos and their reports for now. The rest of the area is listed in docs/infra/puerta-de-datos.md.
+// The main data of the businesses (migrations 289, 547 and later of Supabase): only its photos, their reports and the documents of the claims for now. The rest of the area is listed in docs/infra/puerta-de-datos.md.
 // RLS without a policy: only the site. `review_id` and `source_id` have their keys only in Supabase: reviews are of another area and the sources are not copied.
 const permisos={service_role:{select:true,insert:true,update:true}} as const,unoDe=(a:readonly string[],v:unknown)=>a.includes(String(v));
 const enlace=(s:string)=>/(https?:\/\/|www\.)/i.test(s),HEX=/^[a-f0-9]{64}$/;
@@ -55,3 +55,19 @@ export const origen:Tabla={permisos:{service_role:{select:true,insert:true}},
 export const recibos=recibosDe('negocios','input->>mediaId=not.is.null');
 /** The log never changes, except to take out the words of who deletes their account. */
 export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo)',4_000_000_000_000),antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
+
+const RUTA_DOC=/^dir-claims\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/;
+/** dir_claim_uploads (277): who uploaded which document for a claim. The file is in the private storage; never changed, and only the erasing of an account takes a row. */
+export const documentos:Tabla={
+ nombre:'dir_claim_uploads',en:'datos_dir_claim_uploads',clave:['path'],permisos:{service_role:{select:true,insert:true}},
+ columnas:columnas('path:texto claim_id:uuid uploader_id:uuid kind:texto mime:texto size:entero sha256:texto created_at:hora'),pone:pone('created_at'),
+ // The checks, in the order of their names, as Postgres looks at them.
+ revisa:f=>String(f.path).slice(0,48)!==`dir-claims/${String(f.claim_id)}/`?'dir_claim_uploads_check'
+  :!unoDe(['municipal_license','legal_personhood','health_permit','utility_bill','other'],f.kind)?'dir_claim_uploads_kind_check'
+  :!unoDe(['image/jpeg','image/png','image/webp','image/gif','application/pdf'],f.mime)?'dir_claim_uploads_mime_check'
+  :!RUTA_DOC.test(String(f.path))?'dir_claim_uploads_path_check'
+  :!HEX.test(String(f.sha256))?'dir_claim_uploads_sha256_check'
+  :Number(f.size)<1||Number(f.size)>4_194_304?'dir_claim_uploads_size_check':null,
+ // A delete goes on only if this gives a row.
+ antes:(v,n,c)=>{if(!v)return n;if(!n&&c.marcas.has('olvida'))return v;throw nunca();},
+};

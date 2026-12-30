@@ -7476,6 +7476,13 @@ Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/
 - [ ] Con otra cuenta, sin administrar el negocio, no se puede ver ni cambiar nada de lo anterior.
 - [ ] Borrar una cuenta de prueba que administra un negocio con estas tres cosas.
 
+## Documentos de reclamo por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: reclamar un negocio y una marca con documentos funciona igual.
+- [ ] Solo para probar en test, con `negocios` en `d1`: subir un documento y enviar el reclamo enseguida; Administración lo abre.
+- [ ] El sexto documento de un reclamo dice que llegó al máximo.
+- [ ] Borrar una cuenta de prueba que subió un documento: deja de estar.
+
 ## Fotos de los negocios por la puerta de datos, apagado (2026-12-30)
 
 Es la primera parte de los datos principales del negocio. Con lo demás sin pasar, `negocios` no se enciende en producción.

@@ -293,9 +293,20 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 - Los guiones que escriben `dir_place_media` a mano dejan de guardar con el área en `d1`.
 - El origen de "media" que se guarda en D1 lleva números desde 4 000 000 000 000: en la atribución de fuentes gana al que Supabase anote después para ese mismo campo.
 
+**Hecho, apagado: los documentos de reclamo, lo primero del grupo 3** (998 y `0085`): `dir_claim_uploads` y `dir_claim_upload_record` los contesta el motor, y borrar una cuenta los quita. Con las fotos, 268 llamadas, 0 distintas; topes con varios a la vez, ida y regreso con las 987, 997 y 998 reales. Es la única tabla de los grupos 3 y 4 que no la escribe ninguna función que escriba negocios o encargados, por eso pudo ir sola y `negocios` sigue pudiéndose probar en test. Antes de encender:
+- `0085` y 998 van con `0084` y 997.
+- `dir_claim_open_reviewed` y `dir_brand_claim_open` siguen en Supabase y leen los documentos en el espejo: si el envío se atrasa, el reclamo contesta "Unknown document" y se vuelve a enviar.
+- Como con las fotos, un documento subido segundos antes de borrar la cuenta, sin llegar aún a Supabase, deja su archivo sin dueño.
+- Que el reclamo no exista se pregunta a Supabase hasta que los reclamos estén aquí.
+
+**Qué falta de los grupos 3 y 4** (van juntos: `claim_insert` y `claim_finish` escriben negocios por `dir_claim_place_set`):
+- Reclamos y encargados: `dir_claim_open`, `dir_claim_open_reviewed`, `dir_claim_insert`, `dir_claim_finish` (817), `dir_claim_review`, `dir_admin_claim_decide`, `dir_claim_send_code`, `dir_claim_verify_code`, `dir_claim_withdraw`, `dir_claim_expire_due`, `dir_claim_place_set`, `dir_place_manager_mutate`, `dir_place_without_manager` (817), lo demás de `dir_claims_end_with_account` (817) y las lecturas `dir_claim_queue`, `dir_claim_read`, `dir_claim_options`.
+- Negocio, horario e historial: `dir_place_mutate` (770), `dir_owner_place_update`, `dir_owner_place_attributes_write` (582), `apply_dir_place_facts` (914), `dir_place_owner_create` (680), `dir_place_self_signup`, `dir_admin_place_create` (536), `dir_owner_phone_send_code` y `_verify` (750), `dir_admin_pharmacy_verify`, `dir_account_erase_drafts` (819).
+- Antes: `dir_places` y `dir_place_managers` son copias en `copias.ts` y el registro no admite dos definiciones.
+
 **Falta:** grupos 2 a 5, con sus lecturas, `olvida` y la suma del promedio; que las demás áreas dejen de leer la copia de `dir_places` cuando esté en D1; y un camino para los guiones que escriben.
 
-**Orden:** 1, 3 con 4 (no se separan: `dir_claim_place_set`), 2, 5. **`negocios` no se enciende hasta que estén los cinco**: deben pasar juntas. Para lo que falta queda D1 `0085` a `0099`; en Supabase `998` y `999`, y la 997 mientras nadie la haya aplicado en un ambiente alojado (`1000` iría antes que `987`).
+**Orden:** 1, 3 con 4 (no se separan: `dir_claim_place_set`), 2, 5. **`negocios` no se enciende hasta que estén los cinco**: deben pasar juntas. Para lo que falta queda D1 `0086` a `0099`; en Supabase `999`, y la 997 y la 998 mientras nadie las haya aplicado en un ambiente alojado (`1000` iría antes que `987`).
 
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 

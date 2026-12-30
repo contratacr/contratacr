@@ -24,6 +24,9 @@
   "función admin_staff_directory": {
    "src/app/api/admin/permisos/route.ts": 1
   },
+  "función pro_private_work_tools_enabled": {
+   "src/app/api/contact/route.ts": 1
+  },
   "función auth_providers_for_email": {
    "src/app/api/auth/method/route.ts": 1,
    "src/app/api/check-availability/route.ts": 1

@@ -4,10 +4,10 @@ import {autoriza,corta,DIA,entre,enTexto,esPedido,olvidaRecibos,recibo,texto,uui
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
-import {bitacora,denuncias,fotos,origen,recibos} from './tablas';
+import {bitacora,denuncias,documentos,fotos,origen,recibos} from './tablas';
 
-// The photos of the businesses (docs/infra/puerta-de-datos.md). The place, who manages it and the review a photo goes with are asked of Supabase until they are here.
-const TOPES={resena:5,dia:20,lugar:80,denuncias:20};
+// The photos of the businesses and the documents of the claims (docs/infra/puerta-de-datos.md). The place, who manages it, the review a photo goes with and the claims are asked of Supabase until they are here.
+const TOPES={resena:5,dia:20,lugar:80,denuncias:20,documentos:5,documentosDia:20};
 const objeto=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 const limpio=(v:string|null)=>corta((v??'').replace(/\s+/g,' '))||null;
 const sha=async(s:string)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -116,6 +116,27 @@ async function modera(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  await c.inserta(recibos,{actor_id:actor,action_id:aid,input:i,result:after});return after;
 }
 
+/** dir_claim_upload_record. The lock of the claim is the step. */
+async function documento(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
+ const mal=()=>new Falla('22023','Invalid upload'),ajeno=()=>new Falla('42501','Upload belongs to someone else',{hint:'dir_claim_upload_foreign'});
+ // Without a size, Postgres goes on and it is the insert that misses it.
+ if(p_actor===null||!objeto(p_input)||('size' in p_input&&typeof p_input.size!=='number')||!esPedido(p_input,'claimId','path','kind','mime','size','sha256'))throw mal();
+ const i=p_input,actor=p_actor as string,cid=uuidDe(i,'claimId'),path=texto(i,'path')??'';
+ if(!cid||!/^dir-claims\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/.test(path)||path.slice(0,48)!==`dir-claims/${cid}/`)throw mal();
+ const u=await c.una(documentos,{path});
+ if(u){
+  // As in SQL, what is not said does not differ.
+  if(u.uploader_id!==actor||u.claim_id!==cid||['sha256','kind'].some(k=>texto(i,k)!==null&&u[k]!==texto(i,k)))throw ajeno();
+  return {path,kind:u.kind};
+ }
+ if((await c.fuera.lee(`dir_place_claims?select=id&id=eq.${cid}`)).length||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor))throw ajeno();
+ if(await c.cuenta(documentos,'t.claim_id=?1',cid)>=TOPES.documentos||await c.cuenta(documentos,'t.uploader_id=?1 and t.created_at>?2',actor,c.hace(DIA))>=TOPES.documentosDia)throw new Falla('54000','Too many uploads',{hint:'dir_claim_upload_cap'});
+ const size=i.size as number|undefined;if(size!==undefined&&(!Number.isInteger(size)||Math.abs(size)>2_147_483_647))throw mal();
+ try{await c.inserta(documentos,{path,claim_id:cid,uploader_id:actor,kind:texto(i,'kind'),mime:texto(i,'mime'),size:size??null,sha256:texto(i,'sha256')});}
+ catch(e){if(e instanceof Falla&&e.code==='23514')throw mal();throw e;}
+ return {path,kind:texto(i,'kind')};
+}
+
 const SITIO_LUGAR=`(select p.id from dir_places p where p.slug=?1 and ${PUBLICO})`;
 /** dir_place_photos_public */
 async function publicas(x:Lectura,{p_slug}:Fila):Promise<unknown>{
@@ -148,8 +169,9 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
 
 const solo=['service_role'] as const,escritura=(args:string,f:(c:Cambio,a:Fila)=>Promise<unknown>)=>({args:argumentos(args),pueden:solo,escribe:f});
 export const negocios:Area={
- nombre:'negocios',tablas:[fotos,denuncias,origen,recibos,bitacora],
+ nombre:'negocios',tablas:[fotos,denuncias,documentos,origen,recibos,bitacora],
  funciones:{
+  dir_claim_upload_record:escritura('p_actor:uuid p_input:json',documento),
   dir_place_photo_add:escritura('p_actor:uuid p_member:uuid p_input:json',sube),
   dir_place_photo_remove:escritura('p_actor:uuid p_member:uuid p_input:json',quita),
   dir_place_photo_flag_create:escritura('p_actor:uuid p_input:json',denuncia),
@@ -158,10 +180,10 @@ export const negocios:Area={
   dir_place_photo_object:{args:argumentos('p_id:uuid p_staff:si?'),pueden:solo,copias:['dir_places'],lee:objetoDe},
   dir_admin_photo_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:solo,copias:['dir_places'],lee:cola},
  },
- // dir_account_erase_photos and the photos' part of dir_account_erase_flags. Its files are taken away by the site, which reads their paths from what the mirror leaves in Supabase.
+ // dir_account_erase_photos, the photos' part of dir_account_erase_flags and the documents of dir_claims_end_with_account. Its files are taken away by the site, which reads their paths from what the mirror leaves in Supabase.
  olvida:async(c,persona)=>{
   const suyas=await c.filas(fotos,{uploader_id:persona}),mias=suyas.filter(m=>m.origin==='user');
-  const reportes=await c.filas(denuncias,{reporter_id:persona});
+  const reportes=await c.filas(denuncias,{reporter_id:persona}),papeles=await c.filas(documentos,{uploader_id:persona});
   // Its captions in the log of the team, and in the receipt of who decided.
   const decididas=mias.length?await c.filas(bitacora,{sql:`t.kind='photo' and t.target_id in(select value from json_each(?1))`,valores:[JSON.stringify(mias.map(m=>m.id))]}):[];
   // Everything is read before anything is written. Who decided is never who uploaded, so these are not the receipts of this account.
@@ -171,6 +193,7 @@ export const negocios:Area={
   for(const r of delEquipo){const {caption:_,...result}=r.result as Fila;void _;await c.cambia(recibos,r,{result});}
   for(const g of decididas){const after=g.after as Fila;if(!('caption' in after))continue;const {caption:_,...queda}=after;void _;await c.cambia(bitacora,g,{after:queda});}
   for(const m of mias)if(m.status!=='removed'||[m.caption,m.alt_es,m.alt_en].some(v=>v!==null))await c.cambia(fotos,m,{status:'removed',caption:null,alt_es:null,alt_en:null,revision:Number(m.revision)+1,updated_at:c.ahora});
+  for(const d of papeles)await c.borra(documentos,d);
   for(const f of reportes)await c.cambia(denuncias,f,{reporter_id:null,visitor_hash:await sha(crypto.randomUUID()),input_hash:'0'.repeat(64),message:f.status==='open'?f.message:null});
  },
 };

@@ -1,9 +1,11 @@
-// The photos of the businesses, as src/app/api/lugar/[slug]/fotos, src/app/api/fotos-lugar/[id] and the panel of the team ask for them.
+// The photos of the businesses and the documents of the claims, as src/app/api/lugar/[slug]/fotos, src/app/api/fotos-lugar/[id], the panel of the team and the two reclamo/documentos routes ask for them.
 import { ANA, EVA, LUIS } from "../_llamadas.mjs";
 import { uid } from "../_motor.mjs";
 
 const P = (n) => uid(8000 + n), M = (n) => uid(8100 + n), A = (n) => uid(8500 + n), F = (n) => uid(8700 + n), R = uid(8300), JEFE = uid(4), OTRO = uid(5), VE = "a".repeat(64);
 const T = "2026-01-02T03:04:05.123456+00:00";
+/** A claim already made, and ones that are not yet. */
+const YA = uid(8900), C = (n) => uid(8900 + n);
 /** Each row its own moment: the queue of Postgres does not say which of two goes first. */
 const cuando = (n) => new Date(Date.parse(T) + n * 1000).toISOString();
 /** ANA manages the first three, the second one not claimed; JEFE did manage the first. LUIS reviewed it. */
@@ -12,10 +14,11 @@ export const AJENAS = {
   dir_places: [["foto-uno", "published", "claimed", "restaurant", "directory"], ["foto-dos", "published", "unclaimed", "restaurant", "directory"], ["foto-oculto", "hidden", "claimed", "restaurant", "directory"], ["foto-farmacia", "published", "unclaimed", "pharmacy", "directory"], ["foto-lleno", "closed_permanently", "unclaimed", "restaurant", "directory"]]
     .map(([slug, status, claim_status, vertical_id, verification_level], i) => ({ id: P(i + 1), slug, status, claim_status, vertical_id, verification_level, name: `Foto ${i + 1}`, attributes: {} })),
   dir_place_managers: [[1, 1, ANA, "active"], [2, 3, ANA, "active"], [3, 1, JEFE, "revoked"], [4, 2, ANA, "active"]].map(([n, p, user_id, status]) => ({ id: uid(8200 + n), place_id: P(p), user_id, role: "owner", status, granted_by: ANA })),
+  dir_place_claims: [{ id: YA, place_id: P(2), claimant_id: ANA, method: "document_review", status: "approved", expires_at: T }],
   dir_data_sources: ["owner", "community", "openverse", "osm"].map((id) => ({ id, name: id, license: "x", attribution: "x", public_attribution: false })),
   dir_reviews: [{ id: R, place_id: P(2), author_id: LUIS, author_name_snapshot: "Luis", rating: 5, comment: "Muy bueno, con foto.", moderation_status: "published", revision: 1, created_at: "2020-01-01T00:00:00+00:00", updated_at: "2020-01-01T00:00:00+00:00" }],
 };
-export const FUERA = ["dir_data_sources"];
+export const FUERA = ["dir_data_sources", "dir_place_claims"];
 export const FUNCIONES = { dir_business_allows: (a) => !!({ admin: ["read", "listing.publish"], manager: ["read", "listing.publish"], member: ["read"] })[a.p_role]?.includes(a.p_capability) };
 
 const t = (name, f, who = "sitio") => [`negocios: ${name}`, who, f];
@@ -33,6 +36,23 @@ const publicas = (d, slug = "foto-uno") => d.rpc("dir_place_photos_public", { p_
 const objeto = (d, id, staff) => d.rpc("dir_place_photo_object", { p_id: M(id), ...(staff === undefined ? {} : { p_staff: staff }) });
 const cola = (d, p_filter, p_limit) => d.rpc("dir_admin_photo_queue", { p_filter, ...(p_limit === undefined ? {} : { p_limit }) });
 const openverse = { origin: "openverse", uploader_id: null, status: "pending", source_id: "openverse", attribution: { source: "openverse", license: "cc-by", sourceUrl: "https://x.test/1", provider: "flickr", note: "Del parque." } };
+
+const papel = (claim, n, mas = {}) => ({ claimId: claim, path: `dir-claims/${claim}/utility_bill-${n}.pdf`, kind: "utility_bill", mime: "application/pdf", size: 1000, sha256: huella(n), ...mas });
+const registra = (d, claim, n, who = ANA, mas = {}) => d.rpc("dir_claim_upload_record", { p_actor: who, p_input: papel(claim, n, mas) });
+const fichero = (claim, n, mas = {}) => { const p = papel(claim, n); return { path: p.path, claim_id: claim, uploader_id: OTRO, kind: p.kind, mime: p.mime, size: p.size, sha256: p.sha256, created_at: T, ...mas }; };
+const guarda = (d, rows) => d.from("dir_claim_uploads").insert(rows).select("kind,size");
+const DOCUMENTOS = [
+  ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("registrar un documento no", (d) => registra(d, C(1), 1), who), t("ver documentos no", (d) => d.from("dir_claim_uploads").select("path"), who), t("meter un documento no", (d) => guarda(d, fichero(C(9), 1)), who), t("cambiar un documento no", (d) => d.from("dir_claim_uploads").update({ kind: "other" }).eq("claim_id", C(1)), who), t("borrar un documento no", (d) => d.from("dir_claim_uploads").delete().eq("claim_id", C(1)), who)]),
+  t("documento sin persona", (d) => registra(d, C(1), 1, null)), t("documento que no es pedido", (d) => d.rpc("dir_claim_upload_record", { p_actor: ANA, p_input: [1] })),
+  ...[{ claimId: "x" }, { path: "otra/x.pdf" }, { path: `dir-claims/${C(2)}/x.pdf` }, { path: null }, { size: "1000" }, { size: null }, { size: 0 }, { size: 4_194_305 }, { size: 1.5 }, { size: 3_000_000_000 }, { size: undefined }, { kind: "foto" }, { kind: undefined }, { mime: "text/html" }, { mime: undefined }, { sha256: "xyz" }, { sha256: undefined }, { otra: 1 }].map((m, i) => t(`documento mal pedido ${i}`, (d) => registra(d, C(1), 1, ANA, m))),
+  t("el primer documento", (d) => registra(d, C(1), 1)), t("el mismo otra vez", (d) => registra(d, C(1), 1)), t("sin decir la huella", (d) => registra(d, C(1), 1, ANA, { sha256: undefined, kind: undefined })),
+  t("ese documento con otra huella", (d) => registra(d, C(1), 1, ANA, { sha256: huella(7) })), t("ese documento de otra clase", (d) => registra(d, C(1), 1, ANA, { kind: "other" })), t("el documento de otro", (d) => registra(d, C(1), 1, LUIS)), t("agregar al reclamo de otro", (d) => registra(d, C(1), 2, LUIS)), t("a un reclamo ya hecho", (d) => registra(d, YA, 1)),
+  t("cuatro más", async (d) => { const out = []; for (const n of [2, 3, 4, 5]) out.push((await registra(d, C(1), n)).status); return { data: out }; }), t("el sexto no", (d) => registra(d, C(1), 6)),
+  t("quince más hoy", async (d) => { const out = []; for (let n = 0; n < 15; n++) out.push((await registra(d, C(10 + (n % 4)), 20 + n)).status); return { data: out }; }), t("el veintiuno del día no", (d) => registra(d, C(20), 50)), t("el de otra persona sí", (d) => registra(d, C(21), 51, LUIS)),
+  ...Object.entries({ "ruta": { path: "dir-claims/x" }, "de otro reclamo": { claim_id: C(31) }, "clase": { kind: "x" }, "tipo": { mime: "x" }, "tamaño": { size: 0 }, "huella": { sha256: "1" }, "sin quién": { uploader_id: null } }).map(([x, m]) => t(`documento mal puesto: ${x}`, (d) => guarda(d, fichero(C(30), 60, m)))),
+  t("uno puesto a mano", (d) => guarda(d, fichero(C(30), 61))), t("repetido", (d) => guarda(d, fichero(C(30), 61))), t("el sitio no lo cambia", (d) => d.from("dir_claim_uploads").update({ kind: "other" }).eq("claim_id", C(30))), t("el sitio no lo borra", (d) => d.from("dir_claim_uploads").delete().eq("claim_id", C(30))),
+  t("sus documentos", (d) => d.from("dir_claim_uploads").select("path,kind,mime,size,sha256,uploader_id").eq("claim_id", C(1)).order("path")),
+];
 
 export const LLAMADAS = [
   // Who may call each thing.
@@ -81,10 +101,12 @@ export const LLAMADAS = [
   // Removing.
   t("quitar sin persona", (d) => quita(d, 1, 1, null)), t("quitar mal pedida", (d) => quita(d, 1, 1, ANA, null, { otra: 1 })), t("quitar la ajena de una visita", (d) => quita(d, 1, 3)), t("quitar la de la dueña otro", (d) => quita(d, 2, 1, LUIS)), t("el equipo sin permiso de quitar", (d) => quita(d, 2, 1, ANA, EVA)), t("quitar la sembrada", (d) => quita(d, 2, 63)), t("quitar la rechazada", (d) => quita(d, 2, 61)), t("quitar la que no hay", (d) => quita(d, 2, 999)),
   t("la quita quien la subió", (d) => quita(d, 3, 3, LUIS)), t("otra vez el mismo pedido", (d) => quita(d, 3, 3, LUIS)), t("ya quitada", (d) => quita(d, 4, 3, LUIS)), t("la quita el equipo", (d) => quita(d, 5, 5, ANA, LUIS)), t("la quita la dueña", (d) => quita(d, 6, 20)), t("cola de todas al final", (d) => cola(d, "all", 200).then((r) => ({ ...r, data: r.data?.length }))),
+  ...DOCUMENTOS,
 ];
-export const TABLAS = [["dir_place_media", "id"], ["dir_place_media_flags", "id"]];
+export const TABLAS = [["dir_place_media", "id"], ["dir_place_media_flags", "id"], ["dir_claim_uploads", "path"]];
 const I = "negocios/index.ts", TB = "negocios/tablas.ts";
 export const CAMBIOS = [["filtros.ts", "throw new Falla('42501',`permission denied for table ${t.alla??t.nombre}`);", ""], ["motor.ts", "if(!f.pueden.includes(quien.rol))", "if(false)"], [I, "if(!p||!await publico(c.fuera,p))throw new Falla('P0002','Place not found');", ""], [I, "v.requires_license!==true||", "true||"],
   [I, "else propia=p.claim_status==='claimed'&&", "else propia="], [I, "if(propia)throw", "if(false)throw"], [I, "&author_id=eq.${humano}", ""], [I, ">=TOPES.resena", ">=99"], [I, ">=TOPES.dia", ">=999"], [I, ">=TOPES.lugar", ">=999"], [I, "if(!puede)", "if(false)"], [I, "||m.origin==='seed'||!['pending'", "||!['pending'"],
   [I, "if(actor!==null&&m.uploader_id===actor)", "if(false)"], [I, ">=TOPES.denuncias", ">=99"], [I, "if(m.uploader_id===actor||await maneja(c.fuera,m.place_id,actor))", "if(false)"], [I, "!==exp)throw", "===99)throw"], [I, "and m.origin<>'seed' and ${filtro}", "and ${filtro}"],
-  [TB, "||f.uploader_id!==null)))return false;", "||true)))return false;"], ["directorio.ts", "if(canonica(r.input)!==canonica(input))", "if(false)"]];
+  [TB, "||f.uploader_id!==null)))return false;", "||true)))return false;"], ["directorio.ts", "if(canonica(r.input)!==canonica(input))", "if(false)"],
+  [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if((await c.fuera.lee(`dir_place_claims", "if(false&&(await c.fuera.lee(`dir_place_claims"], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];
