@@ -266,7 +266,7 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
   if(c.obligatorio===false&&(c.tipo!=='grupo'||!fila||!Object.keys(fila).length))return seguir(f,{...base,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx,nota.trim()||di(ctx,{es:'Sigo sin ese dato.',en:'I will go on without that.'}));
   if(c.tipo!=='grupo'&&!e.despues?.includes(c.clave)){
    const despues=[...(e.despues??[]),c.clave];
-   if(await faltaDe((await camposDe(f,datos,ctx)).filter(x=>!despues.includes(x.clave)),datos,e,ctx))return seguir(f,{...base,despues},ctx,nota.trim()||di(ctx,{es:'Lo otro lo vemos al final.',en:'We will come back to the rest at the end.'}));
+   if(await faltaDe((await camposDe(f,datos,ctx)).filter(x=>!despues.includes(x.clave)),datos,e,ctx))return seguir(f,{...base,despues},ctx,nota.trim()||[c.alPausar?di(ctx,c.alPausar):'',di(ctx,{es:'Lo otro lo vemos al final.',en:'We will come back to the rest at the end.'})].filter(Boolean).join(' '));
   }
   return pausar(f,c,{...e,fila,indice},datos,ctx,nota+(c.alPausar?`${di(ctx,c.alPausar)} `:'')+di(ctx,{es:`Lo demás ya está anotado. Solo falta esto: ${enFrase(di(ctx,c.etiqueta))}. Cuando quiera terminar, escriba "sigamos". Mientras tanto, puede preguntarme otra cosa.`,en:`I have the rest noted. Only this is missing: ${enFrase(di(ctx,c.etiqueta))}. To finish it, type "continue". Meanwhile, you can ask me something else.`}),c.tipo==='opcion'?await opcionesDe(c,datos,ctx):[]);
  }

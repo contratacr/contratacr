@@ -642,7 +642,16 @@ const sinMontos = (d: Datos): Datos => { const { montos: _, moneda_de: __, moned
 const CONDICIONADO = /\b(?:si (?:paga|pagan|cancela)|if (?:paid|you pay|they pay)|por pago|pago de contado|de contado|cash)\b/;
 function descuentoDicho(texto: string, d: Datos, l: LineaC[], en: boolean): string {
   const t = plano(texto); if (!(DESCUENTO.test(texto) || /\d[\d.,]*\s*(?:%|percent|dollars|colones)?\s*off\b|\brebaj\w*/.test(t)) || CONDICIONADO.test(t)) return "";
-  const p = /(\d{1,2}(?:[.,]\d+)?)\s*(?:%|por ciento|percent)/.exec(t)?.[1]; if (p) return `${p.replace(",", ".")}%${en ? "en" : ""}`;
+  const p = /(\d{1,2}(?:[.,]\d+)?)\s*(?:%|por ciento|percent)/.exec(t)?.[1]; if (p) {
+    // «15% off the hours only»: off that work and no other; when which one cannot be told, nothing comes off (ronda 134).
+    let de = "";
+    if (l.length > 1 && /\b(?:only|solo|solamente)\b/.test(t)) {
+      const varios = l.filter((x) => x.cantidad > 1), i = /\b(?:hours?|horas?)\b/.test(t) && varios.length === 1 ? l.indexOf(varios[0]) : lineaNombrada(texto, l);
+      if (i < 0) return "";
+      de = `#${i}`;
+    }
+    return `${p.replace(",", ".")}%${de}${en ? "en" : ""}`;
+  }
   const m = enCentavos(texto, esUsd(d)), n = montosDe(m.texto); if (n.length !== 1 || m.usd.length > 0 !== esUsd(d)) return "";
   const i = lineaNombrada(texto, l); return `${esUsd(d) ? n[0] / 100 : n[0]}${i >= 0 ? `#${i}` : ""}${en ? "en" : ""}`;
 }

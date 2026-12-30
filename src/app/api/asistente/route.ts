@@ -642,9 +642,10 @@ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').
    if(humo){console.log('[asistente] propose',JSON.stringify({path:'peligro',abre:'humo'}));return Response.json({replies:[{kind:'answer',text:humo}],group:'general'},{headers});}
   }
   // A paper with something they themselves say is not true is not written, form open or not (no-es-cierto.ts, round 134).
-  if(contexto==='publico'&&!riesgoDe(String(raw.text??''),anteriores)){
+  if(contexto==='publico'){
    const no=noEsCierto(String(raw.text??''),anteriores,limpiarHistorial(raw.history).findLast(h=>h.role==='assistant')?.content??'',locale);
-   if(no){dicho.sigue=true;dicho.completa=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'no_es_cierto'}));return Response.json({replies:[{kind:'answer',text:no}],group:'general'},{headers});}
+   // A made up medical note names an illness: it is not an emergency.
+   if(no&&(/m[eé]dic|medical/i.test(no)||!riesgoDe(String(raw.text??''),anteriores))){dicho.sigue=true;dicho.completa=true;dicho.urgente=true;console.log('[asistente] propose',JSON.stringify({path:'a_mano',clave:'no_es_cierto'}));return Response.json({replies:[{kind:'answer',text:no}],group:'general'},{headers});}
   }
   // «Why can't I use dollars?» with a promotion open, «¿cobran?» with a job: answered, and the form stays (duda-al-publicar.ts, round 134).
   if(enFlujo){const d=dudaAlPublicar(enFlujo.flujo.id,String(raw.text??''),locale);
