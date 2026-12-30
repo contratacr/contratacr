@@ -175,7 +175,7 @@ export class Cambio{
   const json=(x:unknown)=>{const s=JSON.stringify(x);if(s.length>1_900_000)throw new NoSabe('that many rows in one step');return s;},at=(i:number)=>`value->>'$[${i}]'`;
   for(const [t,g] of tablas){
    const cols=Object.keys(t.columnas).flatMap(c=>t.huellas?.includes(c)?[c,`${c}_h`]:[c]),filas=[...this.puestos.values()].filter(p=>p.t===t&&p.nueva).map(p=>p.nueva!);
-   if(g.fuera.length)add(db.prepare(`delete from ${t.en} where exists(select 1 from json_each(?1) j where ${t.clave.map((c,i)=>`${t.en}.${c}=j.${at(i)}`).join(' and ')})`).bind(json(g.fuera)));
+   if(g.fuera.length)add(db.prepare(`delete from ${t.en} where (${t.clave.join(',')}) in(select ${t.clave.map((_,i)=>at(i)).join(',')} from json_each(?1))`).bind(json(g.fuera)));
    if(g.cambios.length)add(db.prepare(`update ${t.en} set ${cols.map((c,i)=>t.clave.includes(c)?'':`${c}=j.${at(i)}`).filter(Boolean).join(',')} from json_each(?1) j where ${t.clave.map(c=>`${t.en}.${c}=j.${at(cols.indexOf(c))}`).join(' and ')}`).bind(json(g.cambios)),{t,filas});
    if(g.nuevas.length)add(db.prepare(`insert into ${t.en}(${cols.join(',')}) select ${cols.map((_,i)=>at(i)).join(',')} from json_each(?1)`).bind(json(g.nuevas)),{t,filas});
   }

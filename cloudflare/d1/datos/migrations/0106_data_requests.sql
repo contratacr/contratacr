@@ -11,6 +11,7 @@ create table datos_proposals(id text primary key,project_id text not null,profes
  professional_email_snapshot text,created_source_host text,created_app_environment text,created_supabase_project_ref text,withdrawn_at text,withdraw_reason text,price_max integer,needs_visit integer not null,start_when text,updated_at text not null) without rowid;
 create unique index proposals_project_id_professional_id_key on datos_proposals(project_id,professional_id);
 create index datos_proposals_professional on datos_proposals(professional_id,created_at desc);
+create index datos_proposals_recent on datos_proposals(created_at);
 create index datos_proposals_pending on datos_proposals(status,created_at);
 create index datos_proposals_person on datos_proposals(professional_user_id_snapshot) where professional_user_id_snapshot is not null;
 create table datos_request_whatsapp_backup(project_id text primary key,accepted_at text not null) without rowid;

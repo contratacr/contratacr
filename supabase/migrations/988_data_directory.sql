@@ -13,6 +13,8 @@ insert into public.datos_tablas(tabla,area,siguen) values('dir_reviews','resenas
  ('dir_review_helpful_votes','resenas','{area_sync_note,area_sync_note_row,area_sync_note_view}'),('dir_review_reply_history','resenas','{area_sync_note,area_sync_note_row,area_sync_note_view}');
 insert into public.datos_tablas(tabla,area,compartida,parte,siguen) values('dir_place_actions','resenas',true,'d.input->>''reviewId'' is not null','{area_sync_note_view}'),('dir_moderation_log','resenas',true,'d.kind in(''review'',''reply'')','{area_sync_note_view,dir_sync_note_child}');
 
+insert into public.datos_tablas(tabla,area,siguen) values('dir_place_attribute_answers','atributos','{area_sync_note,area_sync_note_row,dir_sync_note_child}');
+
 -- When an account is deleted, what the engine already erased is not touched again: on a closed table even an update that changes nothing would stop the deletion.
 do $$ declare src text;was text;now_ text;r text[];begin
  src:=pg_get_functiondef('public.dir_claims_end_with_account()'::regprocedure);

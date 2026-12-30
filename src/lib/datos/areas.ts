@@ -11,6 +11,7 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
  solicitudes:{tablas:['projects','proposals','request_whatsapp_backup'],funciones:{request_choose:'escribe'}},
  rondas:{tablas:['publication_rules','publication_round_log'],funciones:{publication_rule_set:'escribe'}},
  preguntas:{tablas:['dir_questions','dir_answers','dir_qa_flags'],funciones:{dir_question_ask:'escribe',dir_answer_post:'escribe',dir_qa_flag_create:'escribe',dir_admin_qa_moderate:'escribe',dir_place_questions_public:'lee',dir_admin_qa_queue:'lee'}},
+ atributos:{tablas:['dir_place_attribute_answers'],funciones:{dir_place_attribute_answer:'escribe',dir_place_attribute_state:'lee'}},
  resenas:{tablas:['dir_reviews','dir_review_flags','dir_review_helpful_votes','dir_review_reply_history'],funciones:{dir_review_submit:'escribe',dir_review_moderate:'escribe',dir_admin_review_moderate:'escribe',dir_review_reply:'escribe',dir_review_reply_write:'escribe',dir_review_flag_create:'escribe',dir_review_helpful_vote:'escribe',
   dir_place_reviews_public:'lee',dir_place_reviews_sorted:'lee',dir_review_mine:'lee',dir_review_admin_list:'lee',dir_review_reply_targets:'lee',dir_admin_review_queue:'lee'}},
 };

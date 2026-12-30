@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import test, { after, before } from "node:test";
 import { cliente, de, fijo, modulo, motor, NADIE, SITIO, uid } from "./_motor.mjs";
 import { ANA, corre, deArea, EVA, grabado, LUIS, NOMBRES_DE_AREAS } from "./_llamadas.mjs";
-import { cortes, cupos, listas, preguntas, RESENAS, resenas } from "./_riesgo.mjs";
+import { cortes, cupos, atributos, listas, preguntas, RESENAS, resenas } from "./_riesgo.mjs";
 import { siembra } from "./_siembra.mjs";
 
 const AREAS = ["motor", ...NOMBRES_DE_AREAS], postgres = (area) => JSON.parse(readFileSync(grabado(area), "utf8"));
@@ -19,7 +19,7 @@ for (const area of AREAS) test(`${area}: the same answers as Postgres, one by on
   for (const [i, [name, answer]] of theirs.entries()) { assert.equal(mine[i][0], name, `other calls: node scripts/datos/comparador.mjs ${area} --graba`); assert.deepEqual(mine[i][1], answer, name); }
 });
 
-const MOTOR = [["motor.ts", "if(!f.pueden.includes(quien.rol))", "if(false)"], ["motor.ts", "if(q.sinFactor)", "if(false)"], ["escritura.ts", "!await cabe(c,t,nueva,f)||", ""], ["filtros.ts", "cols.every(c=>mine.includes(c))", "true"], ["filtros.ts", "puede(t,c.quien,'select',f.columna);const v=f.v", "const v=f.v"], ["lectura.ts", "puede(t,c.quien,'select',o.columna);if(t.selladas", "if(t.selladas"], ["filtros.ts", ".join(' or ')||'0'", ".join(' and ')||'0'"], ["_prueba.ts", "$es:['professional_id','en',s.retiradas]", "$es:['professional_id','en',[]]"], ["_prueba.ts", "$es:['professional_id','en',s.mias]", "$es:['professional_id','llena']"], ["decidir.ts", "this.directo&&", "false&&"], ["filtros.ts", "return `exists(select 1 from ${child.en}", "return `1 or exists(select 1 from ${child.en}"], ["lectura.ts", "x.en[0]===f.k||", ""], ["fuera.ts", "[...await lee(e,q(),'nadie'),", "[...await lee(e,q()),"], ["fuera.ts", "...t.suya&&quien.persona", "...false&&quien.persona"], ["motor.ts", "(lista.includes(v)===(f.op!=='neq'))", "true"], ["valores.ts", "ignorePunctuation:true", "ignorePunctuation:false"]];
+const MOTOR = [["lectura.ts", "JSON.stringify(typeof k==='string'?JSON.parse(k):k)", "k as string"], ["motor.ts", "if(!f.pueden.includes(quien.rol))", "if(false)"], ["motor.ts", "if(q.sinFactor)", "if(false)"], ["escritura.ts", "!await cabe(c,t,nueva,f)||", ""], ["filtros.ts", "cols.every(c=>mine.includes(c))", "true"], ["filtros.ts", "puede(t,c.quien,'select',f.columna);const v=f.v", "const v=f.v"], ["lectura.ts", "puede(t,c.quien,'select',o.columna);if(t.selladas", "if(t.selladas"], ["filtros.ts", ".join(' or ')||'0'", ".join(' and ')||'0'"], ["_prueba.ts", "$es:['professional_id','en',s.retiradas]", "$es:['professional_id','en',[]]"], ["_prueba.ts", "$es:['professional_id','en',s.mias]", "$es:['professional_id','llena']"], ["decidir.ts", "this.directo&&", "false&&"], ["filtros.ts", "return `exists(select 1 from ${child.en}", "return `1 or exists(select 1 from ${child.en}"], ["lectura.ts", "x.en[0]===f.k||", ""], ["fuera.ts", "[...await lee(e,q(),'nadie'),", "[...await lee(e,q()),"], ["fuera.ts", "...t.suya&&quien.persona", "...false&&quien.persona"], ["motor.ts", "(lista.includes(v)===(f.op!=='neq'))", "true"], ["valores.ts", "ignorePunctuation:true", "ignorePunctuation:false"]];
 for (const area of AREAS) test(`${area}: a mistake on purpose is noticed`, async () => {
   const changes = area === "motor" ? MOTOR : (await deArea(area)).CAMBIOS, unseen = []; assert.ok(changes?.length >= 3, "each permission and each cap needs its mistake");
   for (const c of changes) { const other = await abre({ cambios: [c] }); try { if (JSON.stringify(fijo(await corre(todos(other), area))) === JSON.stringify(postgres(area))) unseen.push(c.join(" | ")); } finally { await other.stop(); } }
@@ -30,6 +30,7 @@ test("two people at once: 200 rounds over a quota, and nobody goes over it", { t
   const d = cliente(m, SITIO, { suelto: true }); assert.equal((await cupos(d, 200)).length, 200);
   for (const x of await listas(d, 5)) assert.deepEqual(x, [3, 50, ["PT409", "sí"], [2, 2]]);
   for (const x of await preguntas(d, 5, () => m.datos.prepare("update datos_dir_questions set created_at='2020-01-01T00:00:00+00:00'").run())) assert.deepEqual(x, [2, ["published", "published"], 3, 2, 2]);
+  for (const x of await atributos(d, 3)) assert.deepEqual(x, [["54000", "54000", "sí"], ["sí", "sí", "sí", "sí"], 3]);
   for (const x of await resenas(d, 3)) assert.deepEqual(x, RESENAS);
   // Without the check of what was read, it does happen: the rounds are a real race.
   const other = await abre({ cambios: [["decidir.ts", "for(const l of this.leidas)", "for(const l of [] as Leida[])"]] }); try { await assert.rejects(cupos(cliente(other, SITIO, { suelto: true }), 60)); } finally { await other.stop(); }

@@ -10,9 +10,9 @@ Es la parte de `puerta-de-datos.md` (sección 7) de estas áreas. Nada está enc
 | `seguimientos` | `whatsapp_contact_followups` `trabajos_reportados` | Cerrada: 69 llamadas, 0 distintas |
 | `rondas` | `publication_rules` `publication_round_log` | Cerrada: 44 llamadas, 0 distintas |
 | `moderacion` | `moderation_marks` | Cerrada: 23 llamadas, 0 distintas, y sus cortes (`moderacion-en-d1.md`) |
-| `promociones` | `professional_offers` | Cerrada: 137 llamadas, 0 distintas |
-| `empleos` | `job_posts` `job_applications` | Cerrada: 446 llamadas, 0 distintas |
-| `solicitudes` | `projects` `proposals` `request_whatsapp_backup` | Cerrada: 238 llamadas, 0 distintas |
+| `promociones` | `professional_offers` | Cerrada: 138 llamadas, 0 distintas |
+| `empleos` | `job_posts` `job_applications` | Cerrada: 448 llamadas, 0 distintas |
+| `solicitudes` | `projects` `proposals` `request_whatsapp_backup` | Cerrada: 239 llamadas, 0 distintas |
 | Cotizaciones | `quotes` `quote_answers` | Pasa junto con Pro (sección 3) |
 
 `dismissed_opportunities` no la usa el sitio. De `professional_follows` el sitio solo lee cuántos son: va con la ficha profesional.

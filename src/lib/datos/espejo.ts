@@ -91,7 +91,7 @@ export async function refleja(e:Entorno,de?:string):Promise<{enviadas:number;mal
  for(const [i,code] of mal)if(code!=='whole')console.error(JSON.stringify({datos:'espejo',tabla:results[i]!.tabla,code}));
  // Only if it has not changed since it was read.
  const done=JSON.stringify(results.filter((_,i)=>!mal.has(i)&&!pasadas.some(p=>p.i===i)).map(x=>[x.tabla,x.clave,x.v])),bad=JSON.stringify(results.flatMap((x,i)=>mal.has(i)?[[x.tabla,x.clave,x.v,DE_LA_FILA.test(mal.get(i)!)?mal.get(i):null]]:[]));
- const those="exists(select 1 from json_each(?1) j where j.value->>'$[0]'=tabla and j.value->>'$[1]'=clave and j.value->>'$[2]'=v)";
+ const those="(tabla,clave,v) in(select value->>'$[0]',value->>'$[1]',value->>'$[2]' from json_each(?1))";
  await e.db.batch([e.db.prepare(`delete from datos_espejo where ${those}`).bind(done),e.db.prepare(`update datos_espejo set intentos=min(intentos+1,${INTENTOS}),motivo=(select j.value->>'$[3]' from json_each(?1) j where j.value->>'$[0]'=tabla and j.value->>'$[1]'=clave) where ${those}`).bind(bad),
   ...pasadas.length?[e.db.prepare("insert into datos_numeros(tabla,n) values('espejo',?1+1) on conflict(tabla) do update set n=max(n,?1)+1").bind(Math.max(...pasadas.map(p=>p.v))),e.db.prepare(`update datos_espejo set v=(select n from datos_numeros where tabla='espejo') where ${those}`).bind(JSON.stringify(pasadas.map(p=>[p.x.tabla,p.x.clave,p.x.v])))]:[]]);
  return {enviadas:results.length-mal.size,mal:mal.size,...pasadas.length?{otra:pasadas.length}:{}};
