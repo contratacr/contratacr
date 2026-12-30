@@ -59,7 +59,7 @@ export const guides:Guide[]=[
   {es:'Abra el proyecto y entre a "Vista del cliente".',en:'Open the project and go to "Customer view".'},
   {es:'Elija qué partes puede ver y toque "Guardar vista del cliente".',en:'Choose which parts they can see and tap "Save customer view".'},
   {es:'Revise la "Vista previa".',en:'Check the "Preview".'},
-  {es:'Toque "Invitar al cliente al proyecto" y envíele el enlace.',en:'Tap "Invite customer to the job" and send them the link.'}],go:{tab:'pro_projects'}},
+  {es:'Toque "Invitar al cliente al proyecto" y envíele el enlace.',en:'Tap "Invite customer to the project" and send them the link.'}],go:{tab:'pro_projects'}},
  {key:'hours',area:'work',title:{es:'Anotar las horas',en:'Record time'},steps:[
   {es:'Abra el proyecto y toque "Más opciones".',en:'Open the project and tap "More options".'},
   {es:'Elija "Cronómetro" y toque "Iniciar cronómetro".',en:'Choose "Timer" and tap "Start timer".'},
