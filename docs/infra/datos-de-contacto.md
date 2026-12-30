@@ -44,7 +44,7 @@ Cada paso se compara y se enciende por separado, y ninguno quita nada de Supabas
 |---|---|---|
 | 1 | El contacto de una solicitud. **Construido**; falta crear la base y la llave en test, y encender | S |
 | 2 | WhatsApp de empleos y promociones; teléfono y correo del perfil; teléfonos y correo de la ficha profesional. **Construido** (sección "Empleos, promociones, perfil y ficha"); falta encender | M |
-| 3 | Cotizaciones, soporte, reservas y reseñas sin cuenta, con lo que el panel necesita buscar. **Cotizaciones: construido** (sección "Cotizaciones"); falta el resto | M |
+| 3 | Cotizaciones, soporte, reservas y reseñas sin cuenta, con lo que el panel necesita buscar. **Cotizaciones: construido** (sección "Cotizaciones"). Reservas y soporte: su paso por la cola cifrada (`reservas-primero-d1.md`, `soporte-primero-d1.md`); falta lo que el panel busca, y las reseñas | M |
 | 4 | Con eso, publicar primero en D1 | M |
 
 ## Lo construido: el contacto de una solicitud

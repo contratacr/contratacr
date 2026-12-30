@@ -17,6 +17,7 @@ import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { olvidarMensajes } from "@/lib/direct-chat/objeto";
 import { contactEnv, forgetPerson } from "@/lib/contact/door";
+import { sealedFirst } from "@/lib/contact/parts";
 import { olvidarPush } from "@/lib/push/cola-enlace";
 import { collectCounterparties, notifyCounterparties } from "@/lib/account-deletion/counterparties";
 
@@ -148,6 +149,12 @@ export async function processAccountDeletion(requestId: string) {
 
     // Their encrypted contacts, before the account goes: if they cannot be erased, the whole deletion is tried again. From here on nothing of theirs is kept there.
     if (request.user_id) await forgetPerson(await contactEnv(), request.user_id);
+
+    if (request.user_id && sealedFirst("mail")) {
+      const { data: own, error: unread } = await db.from("profiles").select("email").eq("id", request.user_id).maybeSingle();
+      if (unread) throw new Error(unread.message);
+      if (own?.email) await (await import("@/lib/contact/first")).forgetKeptMail(own.email as string);
+    }
 
     // In D1 the account goes first, or nothing is said to be done. The database deletes the one of Supabase.
     if (request.user_id) await forgetAccount(request.user_id);

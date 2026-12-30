@@ -1,6 +1,8 @@
 # La cola de correos en un Durable Object: por ahora no
 
-Fecha: 2026-12-25. Punto 7 de `escrituras-d1.md`, sección 11. **Decisión: la cola y el cupo del día se quedan en Supabase** hasta la noche en que se muden también las cuentas. No hay variable (`CORREO_COLA_DO` no existe) ni migración nueva. Lo que cambió en el código está en las secciones 4 y 5.
+Fecha: 2026-12-25. Punto 7 de `escrituras-d1.md`, sección 11. **Decisión: la cola y el cupo del día se quedan en Supabase** hasta la noche en que se muden también las cuentas. No hay variable `CORREO_COLA_DO`. Lo que cambió en el código está en las secciones 4 y 5.
+
+Revisado el 2026-12-30: la decisión se mantiene. Se agregó lo que sí se puede sin mudar las cuentas: el cupo en una sola lectura (962) y que un correo no se pierda si Supabase no contesta (sección 8).
 
 ## 1. Por qué no
 
@@ -50,9 +52,9 @@ Lo único que se ahorraría son esas 1 000 consultas pequeñas por índice, y pa
 
 ## 4. Lo que se encontró en la cola actual
 
-Nada de esto manda un correo dos veces. Los puntos 3, 4 y 5 ya están corregidos, solo con código; el 1 y el 2 quedan para decidir.
+Nada de esto manda un correo dos veces. Los puntos 3, 4 y 5 ya están corregidos, solo con código; el 1, con la 962, sin aplicar; el 2 queda para decidir.
 
-1. **El cupo puede pasarse de a uno.** La reserva cuenta los enviados y los que están en curso en dos lecturas seguidas; si uno termina entre las dos, no aparece en ninguna. Reproducido a propósito: 301. Con las dos cuentas en una sola consulta, la misma prueba da 300. Hoy no hace daño: cerca del tope el proveedor lo rechaza y el correo vuelve a la cola. Sería una migración corta (la 845), solo de esa función.
+1. **El cupo puede pasarse de a uno.** La reserva cuenta los enviados y los que están en curso en dos lecturas seguidas; si uno termina entre las dos, no aparece en ninguna. Reproducido a propósito: 301. Con las dos cuentas en una sola consulta, la misma prueba da 300. Hoy no hace daño: cerca del tope el proveedor lo rechaza y el correo vuelve a la cola. Es una migración corta, solo de esa función: la **962**, escrita y sin aplicar.
 2. **Lo que sale por fuera no se cuenta.** Los avisos de fallas de GitHub (`avisar-por-correo.mjs`) llaman al proveedor directo. Si dos ambientes usaran la misma cuenta del proveedor, cada uno contaría solo lo suyo.
 3. **Los avisos del directorio iban con prioridad de cuenta** y podían gastar la reserva de 40 que existe para contraseñas y soporte. **Corregido:** solo el código de reclamo va así; reservas, lista de espera y negocios agregados son avisos.
 4. **Dos correos a la misma persona a la vez:** el segundo esperaba 2 minutos y la siguiente ronda, aunque fuera de seguridad. **Corregido para cuenta y soporte:** la misma llamada vuelve a pedir su turno a los 0,5, 1, 2 y 3 segundos. Solo cambia la hora en que se puede pedir, y solo de un correo nunca intentado que la base apartó por esta causa; quien lo entrega a uno solo sigue siendo `claim_email_delivery`. Si el primero tarda más de 6,5 segundos, queda como antes. Los avisos y las promociones siguen esperando.
@@ -79,3 +81,34 @@ El paso a paso de esa noche está en `actividad-d1.md`.
 ## 7. Sin comprobar
 
 El volumen real de hoy (no se consultó producción), si dos ambientes comparten la cuenta del proveedor, y el Postgres alojado. No se envió ningún correo ni se llamó a ningún proveedor.
+
+## 8. Un correo que Supabase no pudo anotar
+
+Fecha: 2026-12-30. Escrito y probado en local. **Nada aplicado ni encendido.**
+
+Hoy, si Supabase no contesta al anotar un correo, ese correo se pierde: no queda en ninguna cola. Con `MAIL_D1_WRITE=1` y el interruptor `first:mail` en `1`, espera cifrado en la base de contactos (`negocio-primero-d1.md`) y la tarea de cada minuto lo anota cuando Supabase vuelve. **Con Supabase contestando no cambia nada:** no se pregunta ni se escribe nada en D1.
+
+- **La cola, el cupo y a quién se le puede escribir los sigue decidiendo la base.** Esto solo anota tarde; quien entrega cada correo a uno solo es `claim_email_delivery`.
+- **Uno, nunca dos:** va con la misma llave de siempre. Si se había anotado y se perdió la respuesta, es el mismo.
+- **Su tiempo cuenta desde que se pidió:** media hora lo de seguridad, dos días los avisos. Pasado eso no sale: un código vencido no sirve.
+- **No esperan** las campañas ni los recordatorios de verificación, que se vuelven a pedir solos, ni un correo con archivos que juntos no caben en una fila (cerca de 700 KB).
+- **Cuenta eliminada:** se borra lo que espera para su dirección.
+- Solo en el Worker principal, el único con la base cifrada. Lo que manda Pro sigue igual.
+
+**Encender en test.** Publicar; Supabase: **962** y **963** (independientes entre sí); base cifrada: **0007**, después de 0004 a 0006; `MAIL_D1_WRITE=1` y publicar; `update contact_state set v='1' where k='first:mail'`. No tiene modo de comparar, porque solo actúa cuando Supabase falla, ni parte en `uso-real-en-test.mjs`: ese guion usa direcciones a las que no se manda nada, y no puede hacer fallar a Supabase. Se revisa que `select count(*) from sealed_writes where part='mail'` quede en cero.
+
+**Volver.** `v='0'`, de inmediato. La variable pasa a `0`, no se quita, hasta que esa cuenta sea cero. Reversas: `962_email_quota_one_read.sql`, `963_mail_from_d1.sql` y `d1_contacto_0007_mail_waits.sql`, en `docs/infra/rollback`.
+
+**Pruebas:** `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` (9), con el proveedor inventado. No se envió ningún correo.
+
+## 9. Los avisos que nacen en SQL
+
+Ya no queda nada útil que hacer sin mudar lo que los causa. Se guardan en la misma transacción que su hecho (el mensaje, la postulación, la respuesta de soporte), y separarlos permitiría un mensaje sin aviso. El inventario está en `puerta-de-avisos.md`, sección 3, y cómo llegan a D1, en `avisos-primero-d1.md`.
+
+| Avisos | Cuándo dejan de nacer en SQL |
+|---|---|
+| Postulaciones y los del equipo | listo y apagado: `avisos-del-sitio.md` |
+| Mensajes, también con negocios | con los mensajes: `mensajes-do.md` |
+| Respuesta de soporte y pregunta sobre un servicio | cuando el equipo escriba primero en D1, después de las cuentas |
+| Correo de verificación enviado | con la cola de correos, la noche de las cuentas |
+| Citas y cuotas | con Mi negocio |

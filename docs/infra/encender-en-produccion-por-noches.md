@@ -37,7 +37,7 @@ Desde las 11 p. m., y antes de las 2 a. m., cuando empieza la comparación diari
 | 12 | Mensajes con objeto: `MENSAJES_DO`, `_READ`, `_WRITE` | parte `mensajes` | `chat` y las cuentas `dif_` | 1 h 30 |
 | 13 | `REQUESTS_D1_WRITE`, `JOBS_D1_WRITE`, `STATES` | parte `solicitudes` | `solicitudes,empleos,estados` | 1 h 30 |
 | 14 | `REVIEW_VOTES_D1_WRITE`, `PLACE_D1_WRITE`, `QUESTIONS_D1_WRITE`, `SAVED_D1_WRITE`, `FAVORITES_D1_WRITE`, `FOLLOWUPS_D1_WRITE`, `COMPARE` | parte `negocios` | `votos,ficha,respuestas,horarios,preguntas,guardados,favoritos,seguimientos,comparador` | 2 h |
-| 15 | Lo que lleva datos de contacto, primero en la base cifrada: `CONTACT_D1`, `BUSINESS_D1_WRITE`, `CLAIMS_D1_WRITE` | parte `contacto` (931, 932, 953, 955) | las clases de `datos-de-contacto.md` y las cuentas `first:` (`negocio-primero-d1.md`) | 2 h |
+| 15 | Lo que lleva datos de contacto, primero en la base cifrada: `CONTACT_D1`, `BUSINESS_D1_WRITE`, `CLAIMS_D1_WRITE`, `RESERVATIONS_D1_WRITE`, `SUPPORT_D1_WRITE`, `MAIL_D1_WRITE` | parte `contacto` (931, 932, 953, 955, 960 a 963) | las clases de `datos-de-contacto.md` y las cuentas `first:` (`negocio-primero-d1.md`, `reservas-primero-d1.md`, `soporte-primero-d1.md`). `first:mail` no compara (`correo-do.md`, sección 8) | 2 h |
 
 - **De la 1 a la 9 solo cambia de dónde se lee.** Cada escritura sigue yendo primero a Supabase, y volver no pierde nada. De la 11 en adelante, D1 guarda primero: para volver hay que vaciar antes la cola.
 - **D1:** todas sus tablas están en producción desde el 28 de diciembre. La única migración nueva, la `0074`, es de Mi negocio y no hace falta en estas noches.
@@ -188,10 +188,10 @@ Con las quince noches hechas, **Supabase todavía no se puede apagar**: seguirí
 | 1 | Las quince noches de arriba | S cada una; unas cuatro semanas de calendario | aprobar cada noche |
 | 2 | **Cuentas:** conectadas en el código y apagadas. Falta crear la base de test, encender, y probar en web y en los dos teléfonos: clave, Google, Apple, código por correo, segundo factor, recuperar y eliminar | L | pasos de Isaac en los paneles (`cuentas-d1.md`, sección 12) |
 | 3 | **Mi negocio.** Decidido el 2026-12-27: objetos de Cloudflare, sin otro Postgres, y solo la parte sencilla (clientes, cotizaciones, citas, trabajos y cobros); lo demás queda guardado y apagado. Construido lo principal y apagado; de las 136 rutas sin conectar hay que separar las que pertenecen a esa parte. El pase de un negocio nunca corrió contra una base alojada | L | — |
-| 4 | **Datos de contacto** en su base cifrada: solo en test. Faltan soporte, reservas y reseñas sin cuenta, y publicar desde ahí solicitudes, empleos y promociones | M | — |
-| 5 | Crear o corregir un negocio, y los reclamos que revisa el equipo: construidos y apagados (`negocio-primero-d1.md`). Los reclamos con código, los de una marca, las reservas y los anuncios propios se escriben solo en Supabase | L | 4 |
+| 4 | **Datos de contacto** en su base cifrada: solo en test. Abrir un caso y escribir en él: construido y apagado (`soporte-primero-d1.md`). Faltan las reseñas sin cuenta (sección 6 de ese documento), y publicar desde ahí solicitudes, empleos y promociones | M | — |
+| 5 | Crear o corregir un negocio, los reclamos que revisa el equipo, y las reservas: construidos y apagados (`negocio-primero-d1.md`, `reservas-primero-d1.md`). Los reclamos con código, los de una marca, la lista de espera y los anuncios propios (`anuncios-d1.md`, sección 1) se escriben solo en Supabase | L | 4 |
 | 6 | Panel del equipo, permisos y consentimientos, que hoy decide la base | M | 2 y 4 |
-| 7 | Cola y cupo de correos, y los avisos que nacen en SQL | M | 2 y 4 |
+| 7 | Cola y cupo de correos, y los avisos que nacen en SQL: van con las cuentas y con lo que los causa. Hecho y apagado lo que se podía antes: un correo no se pierde si Supabase no contesta (`correo-do.md`, secciones 8 y 9) | M | 2 y 4 |
 | 8 | Que D1 mande sola, sin que Supabase confirme cada cambio | M | 2 a 7 |
 | 9 | Archivos en R2: el código está; falta encender y copiar (noche 10) | S | — |
 | 10 | Restaurar un respaldo de verdad, con archivos, y repetir el ensayo del cambio con tamaños alojados | S | 8 |

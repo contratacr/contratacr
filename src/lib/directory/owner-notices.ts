@@ -42,18 +42,19 @@ export async function notifyReviewReplied(db:Db,reviewId:string,nueva=false):Pro
  }catch(e){console.error('[owner-notices] review replied',e instanceof Error?e.message:'error');return false;}
 }
 
-/** A new table reservation or waitlist entry (migration 582 type): every active manager hears it once. */
-export async function notifyReservationReceived(db:Db,input:{slug:string;reservationId:string;waitlist:boolean;day?:string|null;time?:string|null;partySize?:number|null}){
+/** A new table reservation or waitlist entry (migration 582 type): every active manager hears it once. False: they could not be told. */
+export async function notifyReservationReceived(db:Db,input:{slug:string;reservationId:string;waitlist:boolean;day?:string|null;time?:string|null;partySize?:number|null}):Promise<boolean>{
  try{
   const place=await db.from('dir_places').select('id,name').eq('slug',input.slug).maybeSingle();
-  if(!place.data)return;
+  if(place.error)return false;if(!place.data)return true;
   const managers=await db.from('dir_place_managers').select('user_id').eq('place_id',place.data.id).eq('status','active');
+  if(managers.error)return false;
   const name=place.data.name as string,when=[input.day,input.time].filter(Boolean).join(' ');
   const rows=(managers.data??[]).map(m=>({
    llave:`dir-reservation-received:${input.reservationId}`,user_id:m.user_id as string,type:'dir_reservation_received',
    title:input.waitlist?'Nueva persona en la lista de espera':'Nueva reserva de mesa',
    message:input.waitlist?`"${name}": ${input.partySize??''} personas en la lista de espera.`:`"${name}": reserva para ${input.partySize??''} personas${when?` el ${when}`:''}.`,
    data:{link:`/dashboard/negocio/reservas?lugar=${encodeURIComponent(input.slug)}`,place_name:name,place_slug:input.slug,reservation_id:input.reservationId,waitlist:input.waitlist,day:input.day??null,time:input.time??null,party_size:input.partySize??null}}));
-  await avisar(db,rows);
- }catch(e){console.error('[owner-notices] reservation received',e instanceof Error?e.message:'error');}
+  return !(await avisar(db,rows)).error;
+ }catch(e){console.error('[owner-notices] reservation received',e instanceof Error?e.message:'error');return false;}
 }

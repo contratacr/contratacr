@@ -13,7 +13,7 @@ const V = ["SANCTIONS_D1_SYNC", "SANCTIONS_D1_READ"], ADMIN = uid(9), REASON = "
 more.source = `;export * as moderation from './src/app/api/admin/moderacion/route';export * as ban from './src/app/api/admin/providers/[id]/moderate/route';export * as reviews from './src/app/api/admin/reviews/route';export * as sanctions from './src/lib/moderation/sanciones-copia';`;
 Object.assign(more.stubs, {
   "@/lib/moderation/admin": "export const privateHeaders={},moderationAccess=async()=>globalThis.__who?.id===globalThis.__admin?{db:globalThis.__db}:null,getModerationAdmin=async()=>null;",
-  "@/lib/cache/professional-revision": "export const invalidateProfessionalCache=async()=>{},professionalRevision=async()=>'1';", "@/lib/support-notify": "export const notifyModerationDecision=async()=>{};", "next/cache": "export const revalidatePath=()=>{},revalidateTag=()=>{},unstable_cache=(f)=>f;",
+  "@/lib/cache/professional-revision": "export const invalidateProfessionalCache=async()=>{},professionalRevision=async()=>'1';", "@/lib/support/soporte-primero": "", "@/lib/support-notify": "export const notifyModerationDecision=async()=>{};", "next/cache": "export const revalidatePath=()=>{},revalidateTag=()=>{},unstable_cache=(f)=>f;",
   "@/lib/admin/read-all-rows": "export const readAllAdminRows=async()=>[],readAdminRowsByIds=async()=>[];",
 }); globalThis.__admin = ADMIN;
 let withSanctions, without;
