@@ -63,9 +63,7 @@ export type PublicQuestion={id:string;name:string;body:string;createdAt:string;a
 export type PublicQuestions={total:number;items:PublicQuestion[]};
 
 // ---------------------------------------------------------------- saved lists
-export const savedListMutationSchema=z.object({actionId:uuid,action:z.enum(['create','rename','delete','share_on','share_off','add','remove']),listId:uuid,
- revision:z.number().int().min(0).optional(),name:z.string().trim().min(1).max(80).refine(noLinks).optional(),slug:z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/).optional()}).strict()
- .refine(v=>(v.action==='create')===(v.revision===undefined)&&(['create','rename'].includes(v.action))===(v.name!==undefined)&&(['add','remove'].includes(v.action))===(v.slug!==undefined),{message:'invalid'});
+export {savedListMutationSchema} from './small-schemas';
 export type SavedListPlace={slug:string;name:string;vertical:string;area:string};
 export type SavedList={listId:string;name:string;revision:number;shareToken:string|null;createdAt:string;count:number;hasPlace:boolean|null;places:SavedListPlace[]};
 export const SHARE_TOKEN_RE=/^[a-f0-9]{32}$/;

@@ -36,7 +36,7 @@ const PAGO=/\b(?:(?:me|nos|ya|he|she|they|cliente?|customer|and|has|have|ha|han)
 const QUITA=/^(?:(?:me|le|can you|puede|please|por favor|y|and|ok|bueno|mejor|no) )*(?:quit\w*|saqu\w*|elimin\w*|borr\w*|remov\w*|delet\w*|drop|cancel\w*|take (?:out|off|away)|(?:deje|leave) (?:out|fuera|por fuera)|no (?:va|ponga|cobre|incluya)|sin|without|scratch) (.+)$/,YA_NO=/^(.+?) (?:no|ya no(?: va)?|no va|siempre no|not anymore|is out|is off)$|^(?:ya )?no (?:quieren?|van?|llevan?) (.+)$/;
 const NO_QUIERE=/^(?:he|she|they|(?:the )?(?:customer|client)) (?:doesnt|dont|does not|do not) (?:want|need) /;
 const PRONOMBRE=/\b(?:they|he|she|it|we|you|ell[oa]s?|me|nos|se|guy|uno|alguien|someone)\b/;
-const OTRO=/^(?:(?:y|and|ok|listo|bueno|ahora|now|then|luego|para|for|next|tengo) )*(?:(?:otr[oa]|another|new|next|nuev[oa]|segund[oa]|second|siguiente) (?:client\w*|customer|cotizacion|cuenta|quote|person|persona|trabajo|job)|(?:ahora|now|next) (?:a|para|for|es|its) (?!(?:el|la|the|un|una|todo|total|saber|a|that|it|me|cobrar)\b)[a-z]+)\b/;
+export const OTRO=/^(?:(?:es|its|this is|y|and|ok|listo|bueno|ahora|now|then|luego|para|for|next|tengo) )*(?:(?:otr[oa]|another|new|next|nuev[oa]|segund[oa]|second|siguiente) (?:client\w*|customer|cotizacion|cuenta|quote|person|persona|trabajo|job)|(?:ahora|now|next) (?:a|para|for|es|its) (?!(?:el|la|the|un|una|todo|total|saber|a|that|it|me|cobrar)\b)[a-z]+)\b/;
 const ABRE=/^(?:(?:hola|hello|hi|buenas|necesito|ocupo|quiero|haga\w*|deme|make|need|i|me|una?|an?|la|the|can|you|puede|please|porfa|help|with|write|hacer|por favor|una? nueva|simple) )*(?:cotizacion|cotizar|cotice\w*|proforma|presupuesto|factura|quote|estimate|invoice|bill|bid|cuenta|job)(?: simple)?\b(?: (?:de|of) (?=[a-z]+$))?/;
 const DE_OTRO=/\b(?:otr[oa]|another) (?:client\w*|customer|cotizacion|cuenta|quote|person|persona|trabajo|job)\b|\b(?:the |la )?(?:other half|otra mitad)\b/g,PAGO_MAS=/((?:^|,|\by|\band|\bluego|\bthen) ?(?:(?:hoy|ayer|despues|luego|today|yesterday|later|then) )?)(?:otr[oa]s?|another) (?=[¢$#])/g;
 /** A name that is no name of a line: somebody gave, put, or asked something. */
@@ -44,7 +44,7 @@ const SIN_NOMBRE=/\b(?:di|dio|dieron|gave|give|him|her|paid|pague|puso|put|got|r
 type Estado={solo:{pct:number;de:Linea}|null;ls:Linea[];tarifas:{que:string;v:number;m:string;u:string}[];cuantos:{u:string;n:number}[];area:number;pct:number;menos:{v:number;m:string}[];iva:boolean;pagado:{v:number;m:string}[];parte:number;tramos:number[];resto:boolean;cuotas:number;/** Lines there were when the percent off was told: what came after may not have it. */tras:number;ya:boolean;tasa:number;en:string;hizo:boolean;/** A line was taken out: the account is the one that is left. */quito:boolean;/** Another client began another account. */otro:boolean;pide:boolean;suelta:string};
 const nuevo=():Estado=>({solo:null,ls:[],tarifas:[],cuantos:[],area:0,pct:0,menos:[],iva:false,pagado:[],parte:0,tramos:[],resto:false,cuotas:0,tras:0,ya:false,tasa:0,en:'',hizo:false,quito:false,otro:false,pide:false,suelta:''});
 /** The figures of a message in one way: «¢85000», «$120», «#3» without a currency, «%13». null = one of them has two readings. */
-function enSignos(x:string,l:L):string|null{
+export function enSignos(x:string,l:L):string|null{
  let t=conRojos(plegado(x)).replace(/['’´`"]/g,'').replace(/¢/g,'₡').replace(/[¿?¡!()]+/g,' . ').replace(/\b(?:en|por|a) un melon(?= (?:y|,|$)|[,.;]|$)/g,(z)=>z.replace('un melon','un millon')).replace(/\bm(?:2|²|ts2?|t2)(?![a-z\d])|\bmetros? cuadrados?\b|\bsquare met(?:er|re)s?\b/g,l==='es'?'metros':'meters').replace(/\s+/g,' ');
  for(const r of NO_MONTO)t=t.replace(r,' ');
  /* «De 8 a 12 y de 1 a 4», «from 9 to 5 with a 1 hour lunch»: hours worked. */
@@ -93,7 +93,7 @@ function lee(k:Estado,x0:string,primero:boolean,l:L):boolean{
   /* «El resto en 5 pagos», «the other half in 4 payments», «30 % al inicio». */
   if((m=/^(?:(?:el|la|lo|the) )?(?:resto|saldo|rest|balance|remaining|other half|otra mitad|que (?:queda|falta))(?: .*)?$/.exec(p))){const n=/^.* (?:en|in) #(\d+) (?:pagos|payments|cuotas|tractos|installments)(?: iguales)?$/.exec(p)?.[1];if(!n&&/\d/.test(p))return false;if(n)k.cuotas=Number(n);else k.resto=true;k.hizo=true;continue;}
   if((m=/^(?:.* )?%(\d+(?:\.\d+)?) (?:(?:de |of )?(?:it )?)?(?:al?|to|at|on|when|cuando|ahora|now|the|up|down|start|upfront) ?(?:the )?(?:inicio|empezar|comenzar|principio|mitad|medio|start|beginning|middle|halfway|front|now)?[a-z ]*$/.exec(p))&&!MENOS.test(p)&&!PAGO.test(p)){k.tramos.push(Number(m[1]));k.hizo=true;continue;}
-  if(/^(?:la )?(?:mitad|half)(?: (?:ahora|now|al inicio|up ?front|de adelanto|adelantad[oa]))$/.test(p)||PAGO.test(p)&&/\b(?:la mitad|half)\b/.test(p)&&!/\d/.test(p)){k.parte=50;k.hizo=true;continue;}
+  if(/^(?:la )?(?:mitad|half)(?: (?:ahora|now|al inicio|up ?front|de adelanto|adelantad[oa]))$/.test(p)||(PAGO.test(p)||/\b(?:pays?|paga\w*|adelant\w+)\b/.test(p))&&/\b(?:la mitad|half)\b/.test(p)&&!/\d/.test(p)){k.parte=50;k.hizo=true;continue;}
   if((m=/%(\d+(?:\.\d+)?)/.exec(p))){
    const v=Number(m[1]);if(!(v>0&&v<100)||(p.match(/[¢$#%]\d/g)??[]).length>1)return false;
    if(PAGO.test(p)&&!MENOS.test(p)){k.parte=v;k.hizo=true;continue;}
@@ -146,9 +146,11 @@ function lee(k:Estado,x0:string,primero:boolean,l:L):boolean{
 }
 const DE_CUENTA=/\b(?:cotiz\w*|proforma|presupuesto|factur\w*|quoted?|estimate|invoic\w*|bill|bid|le cobr\w*|cobro|cobrar\w*|charg(?:e|ing)|client\w*|customer|total|sum[ae]\w*|add up|cuanto (?:es|seria|da|queda|quedo|falta|suma|me)|how much (?:is|do|does|in))\b/;
 const DE_PLATA=/[$₡¢] ?\d|\d ?(?:mil|k|millon\w*|rojos?|colones|dolar\w*|dollars?|bucks|usd|crc)\b|\d{4}|\d[.,]\d{3}|\d ?%|\b(?:mil|millones|thousand|million|rojos|melon)\b/;
+/** Where the account that is being talked about begins; -1 = there is none. */
+export const inicioDeLaCuenta=(todo:readonly string[]):number=>{const /* «Erase all that»: what was before is not there. */b=todo.findLastIndex(x=>/\b(?:borr\w*|olvid\w*|cancel\w*|delete|erase|forget|scratch) (?:todo|everything|all)\b/.test(plegado(x)))+1,ts=todo.map((x,j)=>j<b?'':plegado(x)),abre=ts.findLastIndex(x=>/(?<!\b(?:a|de|en|to|in|on|from) (?:la|esa|esta|the|that|this) )\b(?:cotiz\w*|proforma|factura|quote|estimate|invoice)\b/.test(x));return abre>=0&&ts.slice(abre).some(x=>/\d|\bmil\b/.test(x))?abre:ts.some(x=>DE_PLATA.test(x)||(x.match(/\d+/g)??[]).length>1)?ts.findIndex(x=>/\d/.test(x)||DE_PLATA.test(x)):-1;};
 export const cuentaExacta=unaVezConTodo((texto:string,antes:readonly string[],l:L):CuentaExacta|null=>{
  if(texto.length>400||![texto,...antes.slice(-12)].some(x=>/\d|mil|rojos?|thousand|mel[oó]n/i.test(x)))return null;const papel=antes.length>0&&pideElPapel(texto);
- const todo=[...antes,papel?l==='es'?'cuánto es el total':'how much is the total':texto].slice(-12),ts=todo.map(plegado),abre=ts.findLastIndex(x=>/\b(?:cotiz\w*|proforma|factura|quote|estimate|invoice)\b/.test(x)),i=abre>=0&&ts.slice(abre).some(x=>/\d|\bmil\b/.test(x))?abre:ts.some(x=>DE_PLATA.test(x)||(x.match(/\d+/g)??[]).length>1)?ts.findIndex(x=>/\d/.test(x)||DE_PLATA.test(x)):-1;
+ const todo=[...antes,papel?l==='es'?'cuánto es el total':'how much is the total':texto].slice(-12),ts=todo.map(plegado),i=inicioDeLaCuenta(todo);
  if(i<0||todo.slice(i).some(x=>x.length>400)||/^\W*(?:recibo|receipt|carta|letter|mensaje|message|nota)\b/.test(ts[i]!)&&!CUANTO.test(ts.at(-1)!))return null;
  const xs=comoLoDijo(todo.slice(i)),k=nuevo();for(const [j,x] of xs.entries())if(!lee(k,x.replace(/^\s*(?:recibo|receipt)\b/i,l==='es'?'cotización':'quote'),!j,l))return null;
  if(!k.hizo&&!k.pide)return null;
