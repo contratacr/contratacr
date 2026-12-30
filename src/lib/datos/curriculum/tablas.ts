@@ -1,5 +1,6 @@
 import type {Cambio} from '../decidir';
 import {Falla} from '../errores';
+import {donde} from '../moderacion';
 import {columnas,type Permisos,type Quien,type Tabla} from '../tipos';
 import {esObjeto,largoJsonb,letras} from './jsonb';
 
@@ -57,5 +58,10 @@ export const borradores:Tabla={permisos:propias,
  nombre:'job_application_drafts',en:'datos_job_application_drafts',clave:['user_id','job_id'],columnas:columnas('user_id:uuid job_id:uuid datos:json updated_at:hora'),selladas:['datos'],
  pone:{datos:()=>({}),updated_at:ahora},lee:suyo,escribe:suyo,
  antes:(v,n,c)=>{if(n)n.user_id??=deQuien(c);return n??v;},
+ // Its job is there, here or in Supabase: the mirror could not take it otherwise.
+ despues:async(v,n,c)=>{
+  if(!n||v)return;const t=c.busca('job_posts'),e=t?await donde(c,'empleos'):'base';
+  if(!(e!=='base'&&t?await c.una(t,{id:n.job_id}):(await c.fuera.lee(`job_posts?select=id&id=eq.${n.job_id}`))[0]))throw new Falla('23503','insert or update on table "job_application_drafts" violates foreign key constraint "job_application_drafts_job_id_fkey"',{details:c.quien.rol==='service_role'?`Key (job_id)=(${String(n.job_id)}) is not present in table "job_posts".`:'Key is not present in table "job_posts".'});
+ },
  revisa:f=>!esObjeto(f.datos)||largoJsonb(f.datos)>8000?'job_application_drafts_datos_check':null,
 };

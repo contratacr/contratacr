@@ -6,6 +6,7 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
  curriculum:{tablas:['cv_documents','professional_cv_files','job_application_drafts'],funciones:{set_public_cv_document:'escribe'}},
  seguimientos:{tablas:['whatsapp_contact_followups','trabajos_reportados'],funciones:{}},
  moderacion:{tablas:['moderation_marks'],funciones:{moderation_begin:'escribe',moderation_finish:'escribe'}},
+ empleos:{tablas:['job_posts','job_applications'],funciones:{}},
  promociones:{tablas:['professional_offers'],funciones:{}},
  rondas:{tablas:['publication_rules','publication_round_log'],funciones:{publication_rule_set:'escribe'}},
 };

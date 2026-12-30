@@ -6,18 +6,20 @@ Es la parte de `puerta-de-datos.md` (sección 7) de estas áreas. Nada está enc
 
 | Área | Tablas | Estado |
 |---|---|---|
-| `curriculum` | `cv_documents` `professional_cv_files` `job_application_drafts` | Cerrada: 139 llamadas, 0 distintas |
+| `curriculum` | `cv_documents` `professional_cv_files` `job_application_drafts` | Cerrada: 141 llamadas, 0 distintas |
 | `seguimientos` | `whatsapp_contact_followups` `trabajos_reportados` | Cerrada: 69 llamadas, 0 distintas |
 | `rondas` | `publication_rules` `publication_round_log` | Cerrada: 44 llamadas, 0 distintas |
 | `moderacion` | `moderation_marks` | Cerrada: 23 llamadas, 0 distintas, y sus cortes (`moderacion-en-d1.md`) |
-| `promociones` | `professional_offers` | Cerrada: 136 llamadas, 0 distintas |
-| Empleos | `job_posts` `job_applications` `employer_profiles` | Sigue |
+| `promociones` | `professional_offers` | Cerrada: 137 llamadas, 0 distintas |
+| `empleos` | `job_posts` `job_applications` | Cerrada: 446 llamadas, 0 distintas |
 | Solicitudes | `projects` `proposals` `request_whatsapp_backup` | Sigue |
 | Cotizaciones | `quotes` `quote_answers` | Pasa junto con Pro (sección 3) |
 
 `dismissed_opportunities` no la usa el sitio. De `professional_follows` el sitio solo lee cuántos son: va con la ficha profesional.
 
-D1: 0100 a 0104. Supabase: 992 y 993, con sus reversas.
+`employer_profiles` se queda en Supabase, como `professionals`: el motor pregunta ahí de quién es.
+
+D1: 0100 a 0105. Supabase: 992 a 994, con sus reversas.
 
 ## 2. Qué pasa junto
 
@@ -49,8 +51,11 @@ Si pasa antes, la primera escritura de Mi negocio encuentra la tabla cerrada. Pa
 
 5. **La 802 antes de `promociones` y de empleos** (`por-aplicar/802_…`). En D1 una sesión no lee `contact_whatsapp`; hoy, sin la 802, cualquiera puede leer esa columna en Supabase con la llave pública.
 6. `src/lib/asistente/flujos/cuenta/servidor.ts` pide `select('*')` de empleos y promociones con la sesión: con la 802 o con D1 recibe un 42501 y el asistente dice que no encontró la publicación. Falta que nombre sus columnas.
-7. **Empleos antes que `curriculum`; al regresar, `curriculum` primero.** Con `curriculum` en D1 y los empleos en Supabase, borrar un empleo que tenga un borrador de postulación da error: el borrado en cadena toca una tabla cerrada.
+7. **`empleos` antes que `curriculum`, el mismo día; al regresar, `curriculum` primero.** Con `curriculum` en D1 y los empleos en Supabase, borrar un empleo que tenga un borrador de postulación da error: el borrado en cadena toca una tabla cerrada.
 8. Borrar una cuenta quita antes, en Supabase, los avisos y guardados de otras personas sobre lo que publicó (`account_deletion_refs`, 993). Después de pasar por D1 ya no se sabría cuáles eran.
+9. Antes de pasar `empleos`: quitar `JOBS_D1_WRITE` y esperar a que su cola quede en 0. Después no vuelve a encenderse: `apply_job_posts` y `apply_job_applications` encuentran la tabla cerrada. Las copias que leen (`JOBS_D1_READ`, tableros) pueden seguir: se llenan con lo que trae el espejo.
+10. Con `empleos` en D1, el nombre público de un cliente que publica por primera vez aparece cuando el espejo lleva su empleo a Supabase (`employer_profile_has_published_job`): segundos después, o hasta un minuto si Supabase tardó.
+11. Un administrador que edite el empleo de un cliente con su propia sesión, y no con la llave del sitio, se trata como cualquier persona: el empleo vuelve a revisión. El panel ya usa la llave del sitio.
 
 ## 5. Permisos y llaves contra repetidos
 
@@ -65,7 +70,8 @@ Los permisos salen de las migraciones, no de la base local, que está más abier
 | `publication_rules`, `publication_round_log` | nada | nada | 936, 937 |
 | `professional_offers` | leer todo menos `contact_whatsapp`; publicadas | igual, y las suyas: leer, crear, cambiar, borrar | 151, 802 |
 | `moderation_marks` | nada | nada | 993 |
-| `job_applications` | nada | leer | 660 |
+| `job_posts` | leer todo menos `contact_whatsapp`; publicados | igual, y los suyos: leer, crear, cambiar, borrar. Los de un cliente pasan por revisión | 149, 775, 802 |
+| `job_applications` | nada | leer la suya y las de sus empleos | 660 |
 | `employer_profiles` | leer sin `whatsapp` | leer sin `whatsapp`; crear y cambiar sus columnas | 775 |
 | `projects` | nada | leer las columnas de 941; no escribe | 941, 942 |
 | `quote_answers` | nada | nada | 950 |
@@ -81,6 +87,9 @@ Si la respuesta se pierde después de guardar, repetir la llamada da lo siguient
 | Contacto | La ruta busca primero el mismo contacto |
 | Publicar una promoción | **Sin llave:** el formulario no manda id. Quedarían dos, como hoy con Supabase |
 | Cambiar, detener o borrar una promoción | Queda igual |
+| Publicar un empleo | **Sin llave**, igual que una promoción |
+| Postularse | Una por empleo y persona: 23505, y los avisos salen una vez |
+| Cambiar el estado de una postulación | Mismo estado: no avisa otra vez |
 | Decidir sobre una publicación | Un número por decisión: una línea de historial |
 | Semana y ronda | `ignoreDuplicates`: no se repite, pero quien repite recibe una lista vacía y **no manda** ese correo. Con Supabase pasa lo mismo |
 | Documento creado por el asistente | **Sin llave:** `redactar_cv.ts` y `redactar_carta.ts` no mandan id y quedarían dos. Falta que manden uno |

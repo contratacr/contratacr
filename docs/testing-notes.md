@@ -7369,3 +7369,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Desde el panel, retirar esa promoción: desaparece de la lista y de su enlace, y su dueño no la puede publicar. Restaurarla: vuelve como estaba. El historial tiene una línea por cada acción.
 - [ ] Restringir una cuenta 7 días: no puede publicar. Quitar la restricción: puede de una vez.
 - [ ] "Reportes y moderación" no muestra "Decisiones a medias" si no hay ninguna. Con una a medias (se puede armar en la base), "Terminar la decisión" la termina y el bloque se va.
+
+### Empleos y postulaciones por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: el botón de WhatsApp de un empleo publicado por un cliente abre el número del empleo o, si no tiene, el de su cuenta.
+- [ ] En test, con `moderacion`, `empleos` y `curriculum` en `d1`: publicar un empleo como profesional y otro como cliente. El del cliente queda en revisión; al aprobarlo se ve; al corregirle el texto vuelve a revisión.
+- [ ] Postularse con un currículum del generador y con un PDF: a quien publicó le llega un solo aviso, y a quien se postula también uno. En "Mis empleos" se abre el currículum.
+- [ ] Cambiar el estado y retirarse: un aviso por cada cambio, con las palabras de siempre.
+- [ ] Borrar un empleo que alguien tenía a medio postular: desaparecen el empleo, sus postulaciones y ese borrador.

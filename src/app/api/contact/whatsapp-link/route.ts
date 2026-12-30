@@ -48,7 +48,7 @@ type ProposalContactRow = {
   projects?: ProjectContactRow | ProjectContactRow[] | null;
 };
 
-type ClientEmployer = { profile_id?: string; display_name?: string; whatsapp?: string | null; profiles?: ProfessionalPerson | ProfessionalPerson[] | null };
+type ClientEmployer = { id?: string; profile_id?: string; display_name?: string; profiles?: ProfessionalPerson | ProfessionalPerson[] | null };
 type ClientJobRow = { status?: string | null; application_deadline?: string | null; contact_whatsapp?: string | null; employer_profiles?: ClientEmployer | ClientEmployer[] | null };
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -189,7 +189,7 @@ export async function POST(req: NextRequest) {
     // se escribe al WhatsApp de la vacante o, si no tiene, al del perfil de empleador.
     const { data: empleo, error } = await db
       .from("job_posts")
-      .select("id, status, application_deadline, contact_whatsapp, employer_profiles!job_posts_employer_profile_id_fkey(profile_id, display_name, whatsapp, profiles(is_disabled))")
+      .select("id, status, application_deadline, contact_whatsapp, employer_profiles!job_posts_employer_profile_id_fkey(id, profile_id, display_name, profiles(is_disabled))")
       .eq("id", jobId)
       .not("employer_profile_id", "is", null)
       .maybeSingle();
@@ -198,7 +198,10 @@ export async function POST(req: NextRequest) {
     const empleador = firstRelated(fila?.employer_profiles);
     if (!fila || !empleador || firstRelated(empleador.profiles)?.is_disabled || !publicationOpen({ status: fila.status, ends: fila.application_deadline }, crTodayISO())) return unavailable("job");
     selfContact = userId === empleador.profile_id;
-    phone = empleador.whatsapp ?? null;
+    // The number of the account is asked apart: a job never carries it (docs/infra/puerta-de-datos.md).
+    const { data: numero, error: sinNumero } = await db.from("employer_profiles").select("whatsapp").eq("id", empleador.id as string).maybeSingle();
+    if (sinNumero) return respuestaDeFallo(req, "contact/whatsapp-link", sinNumero);
+    phone = numero?.whatsapp ?? null;
     clientJobNumber = fila.contact_whatsapp ?? null;
     recipientName = empleador.display_name ?? null;
     esNegocio = true;

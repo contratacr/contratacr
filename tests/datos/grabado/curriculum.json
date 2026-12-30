@@ -122,6 +122,8 @@
 ["borrador: lo repite (ana)",{"count":null,"data":null,"error":null,"status":200}],
 ["borrador: a nombre de otra (ana)",{"count":null,"data":null,"error":{"code":"42501","details":null,"hint":null,"message":"new row violates row-level security policy for table \"job_application_drafts\""},"status":403}],
 ["borrador: sin decir de quién (ana)",{"count":null,"data":null,"error":null,"status":201}],
+["borrador: de un empleo que no hay (ana)",{"count":null,"data":null,"error":{"code":"23503","details":"Key is not present in table \"job_posts\".","hint":null,"message":"insert or update on table \"job_application_drafts\" violates foreign key constraint \"job_application_drafts_job_id_fkey\""},"status":409}],
+["borrador: de un empleo que no hay, el sitio (sitio)",{"count":null,"data":null,"error":{"code":"23503","details":"Key (job_id)=(00000000-0000-4000-8000-000000001660) is not present in table \"job_posts\".","hint":null,"message":"insert or update on table \"job_application_drafts\" violates foreign key constraint \"job_application_drafts_job_id_fkey\""},"status":409}],
 ["borrador: quedó a su nombre (ana)",{"count":null,"data":[{"datos":{},"user_id":"00000000-0000-4000-8000-000000000001"}],"error":null,"status":200}],
 ["borrador: muy largo (ana)",{"count":null,"data":null,"error":{"code":"23514","message":"new row for relation \"job_application_drafts\" violates check constraint \"job_application_drafts_datos_check\""},"status":400}],
 ["borrador: al tope (ana)",{"count":null,"data":null,"error":null,"status":201}],

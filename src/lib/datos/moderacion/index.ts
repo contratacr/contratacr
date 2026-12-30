@@ -14,7 +14,8 @@ export const marcas:Tabla={permisos:{service_role:{select:true}},
  nombre:'moderation_marks',en:'datos_moderation_marks',clave:['kind','id'],columnas:columnas('kind:texto id:uuid retenida:si hasta:hora? accion:uuid? que:texto? estado:json? at:hora'),pone:{retenida:()=>false,at:x=>x.ahora},
  revisa:f=>!['project','job','offer','professional','account'].includes(String(f.kind))?'moderation_marks_kind_check':(f.accion===null)!==(f.que===null)?'moderation_marks_check':null,
 };
-const donde=(c:Cambio,area:string)=>c.lee(['datos_areas'],['estado'],'select estado c0 from datos_areas where area=?1',area).then(r=>String(r[0]?.estado??'base'));
+/** Where an area is, read again in the step that saves. */
+export const donde=(c:Cambio,area:string)=>c.lee(['datos_areas'],['estado'],'select estado c0 from datos_areas where area=?1',area).then(r=>String(r[0]?.estado??'base'));
 
 /** For `antes` of what a person publishes, as enforce_moderation_write (261, 775). It is read again in the step that saves: a restriction that enters in between stops it. Without knowing, nothing is saved. */
 export async function sinSancion(c:Cambio,{persona,kind,id}:{persona?:string|null;kind?:string;id?:string}):Promise<void>{

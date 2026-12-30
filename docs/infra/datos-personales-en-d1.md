@@ -176,6 +176,8 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_publication_round_log` | — | — | `rule` `action` `episode` `via` |
 | `datos_moderation_marks` | — | — | `kind` `que` `estado` |
 | `datos_professional_offers` | — | — | `title` `description` `offer_type` `service_label` `image_urls` `currency` `price_unit` `location_label` `status` |
+| `datos_job_posts` | — | `title` `description` `responsibilities` `requirements` `benefits` `location_label` `screening_questions` `review_note` | `duration_label` `experience_level` `employment_type` `workplace_type` `salary_period` `currency` `status` |
+| `datos_job_applications` | — | — | `status` `cv_source` `cv_file_mime` `letter_source` `letter_file_mime` |
 
 Las tablas `datos_…` son del motor (`puerta-de-datos.md`). Lo que un área declara en `selladas` está en la base cifrada: aquí solo queda una referencia al azar, y en `_h` la marca de un código al azar. `cuerpo` de `datos_avisos` también es una referencia. El `titulo` y los `datos` de un currículum o una carta, y lo escrito en una postulación, van siempre cifrados. `path` es la dirección de un archivo en un depósito privado: ids, sin nombre. `datos_apartadas` guarda las filas que Supabase no aceptó al regresar un área, con lo cifrado como referencia; se borran a mano o al borrar la cuenta.
 
