@@ -16,6 +16,7 @@ create index datos_dir_reviews_hidden on datos_dir_reviews(updated_at) where mod
 create table datos_dir_review_flags(id text primary key,review_id text not null,reporter_id text,visitor_hash text,reason text not null,message text,input_hash text not null,status text not null,resolved_by text,resolved_at text,resolution_action text,created_at text not null) without rowid;
 create unique index dir_review_flags_device on datos_dir_review_flags(review_id,visitor_hash) where visitor_hash is not null;
 create unique index dir_review_flags_person on datos_dir_review_flags(review_id,reporter_id) where reporter_id is not null;
+create index datos_dir_review_flags_review on datos_dir_review_flags(review_id);
 create index datos_dir_review_flags_open on datos_dir_review_flags(review_id,created_at) where status='open';
 create index datos_dir_review_flags_reporter on datos_dir_review_flags(coalesce(reporter_id,visitor_hash),created_at);
 create index datos_dir_review_flags_who on datos_dir_review_flags(reporter_id) where reporter_id is not null;

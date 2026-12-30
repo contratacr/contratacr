@@ -32,14 +32,16 @@ export async function motor({ cambios = [], fuente = null } = {}) {
   const propia = fuente ? null : await deSiembra(); fuente ??= propia;
   const out = await build({ stdin: { resolveDir: process.cwd(), loader: "js", contents: `import Datos from "./cloudflare-worker-datos.js";
     // One operation of a base fails, before or after it was done: the cut in the middle.
-    let corte = null, n = 0, ahead = 0; const real = Date.now; Date.now = () => real() + ahead;
+    let corte = null, n = 0, ahead = 0, leido = []; const real = Date.now; Date.now = () => real() + ahead;
     const punto = async (que, f) => { const mine = corte && ++n === corte.en; if (mine && !corte.despues) throw new Error("corte " + que); const r = await f(); if (mine) throw new Error("corte " + que); return r; };
-    const raw = new WeakMap(), base = (db, que) => { const w = (s) => { const x = { bind: (...v) => w(s.bind(...v)), all: () => punto(que, () => s.all()), run: () => punto(que, () => s.run()) }; raw.set(x, s); return x; }; return { prepare: (q) => w(db.prepare(q)), batch: (l) => punto(que, () => db.batch(l.map((s) => raw.get(s)))) }; };
+    const raw = new WeakMap(), base = (db, que) => { // What each question read, for tamano.test.mjs.
+      const mide = async (qs, p) => { const r = await p, l = Array.isArray(r) ? r : [r]; l.forEach((x, i) => leido.push([que, qs[i], x.meta?.rows_read ?? 0])); return r; };
+      const w = (s, q) => { const x = { bind: (...v) => w(s.bind(...v), q), all: () => punto(que, () => mide([q], s.all())), run: () => punto(que, () => mide([q], s.run())) }; raw.set(x, [s, q]); return x; }; return { prepare: (q) => w(db.prepare(q), q), batch: (l) => punto(que, () => mide(l.map((s) => raw.get(s)[1]), db.batch(l.map((s) => raw.get(s)[0])))) }; };
     const env2 = (env) => ({ ...env, DATOS_D1: base(env.DATOS_D1, "datos"), CONTACTO_D1: base(env.CONTACTO_D1, "contacto") });
     export default { async fetch(r, env, ctx) {
-      const { que, args, corte: c, ms } = await r.json(); if (ms !== undefined) ahead = ms; if (c !== undefined) { corte = c; n = 0; }
+      const { que, args, corte: c, ms } = await r.json(); if (ms !== undefined) ahead = ms; if (c !== undefined) { corte = c; n = 0; } leido = [];
       const waits = [], d = new Datos({ waitUntil: (p) => waits.push(p) }, env2(env));
-      try { const v = await (que === "minuto" ? d.scheduled() : que ? d[que](...args) : null); if (args?.at(-1) !== "suelto") await Promise.all(waits); return Response.json({ v: v ?? null, ops: n }); } catch (e) { return Response.json({ fallo: String(e?.message ?? e), ops: n }); }
+      try { const v = await (que === "minuto" ? d.scheduled() : que ? d[que](...args) : null); if (args?.at(-1) !== "suelto") await Promise.all(waits); return Response.json({ v: v ?? null, ops: n, leido }); } catch (e) { return Response.json({ fallo: String(e?.message ?? e), ops: n }); }
     } };` }, bundle: true, write: false, format: "esm", target: "es2022", external: ["cloudflare:workers"], tsconfig: "tsconfig.json",
     // Those seeds answer questions, but keep nothing: without a Supabase there is no mirror nor trip.
     plugins: [plugin(propia ? [...cambios, ["trabajador.ts", "r.guardo&&e.fuente", "false"], ["trabajador.ts", "if(e.fuente){", "if(false){"]] : cambios)] });
