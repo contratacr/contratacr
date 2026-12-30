@@ -286,14 +286,12 @@ test.describe('perfil: pestañas y portada', () => {
 
 test('computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium-desktop', 'Solo en computadora (la franja no existe en el teléfono).');
-  await page.goto(RESULTADOS);
-  await waitForInteractivePage(page);
-  const href = (await page.locator(TARJETA).first().getAttribute('href'))?.split('?')[0];
-  test.skip(!href, 'Sin resultados.');
-  await page.goto(href!);
+  test.skip(!canRunSeededRegression(), 'Necesita el perfil sembrado.');
+  // El perfil sembrado, con todas sus secciones: uno recién creado no es más alto que la pantalla y su nombre nunca pasa bajo la barra.
+  await page.goto('/profesionales/estudio-delta-ae9caa2b1f');
   await waitForInteractivePage(page);
   const barra = page.locator('[data-spy-tabs]');
-  test.skip(!(await barra.count()), 'Perfil sin barra de secciones.');
+  await expect(barra).toHaveCount(1);
   // Arriba del todo: el nombre se ve y la franja no.
   await expect(barra).not.toHaveAttribute('data-spy-compacta', /.*/);
   await expect(page.locator('[data-spy-nombre]')).toHaveCSS('opacity', '0');

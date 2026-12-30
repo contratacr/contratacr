@@ -111,7 +111,8 @@ test.describe("@seeded interaction surfaces", () => {
       await loginAs(page, account.email, account.password);
       await gotoOK(page, "/en/dashboard/profesional?tab=saved&mode=use");
 
-      for (const label of [/^Professionals ?0?$/i, /^Promotions ?0?$/i, /^Jobs ?0?$/i]) {
+      // The first tab is «Profiles» when businesses can be saved too (0c34d956).
+      for (const label of [/^(?:Professionals|Profiles) ?0?$/i, /^Promotions ?0?$/i, /^Jobs ?0?$/i]) {
         await expect(page.getByRole("button", { name: label }).filter({ visible: true }).first()).toBeVisible();
       }
       await expect(page.getByRole("button", { name: /^All(?: 0)?$/i })).toHaveCount(0);

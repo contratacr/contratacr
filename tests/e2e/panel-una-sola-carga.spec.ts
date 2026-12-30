@@ -28,7 +28,7 @@ async function vigilar(page: Page) {
 const construida = process.env.PLAYWRIGHT_LOCAL_PRODUCTION === "1";
 const encendida = (valor: string | undefined, si: string, no: string) => valor === si || (valor !== no && !construida);
 const conCitas = encendida(process.env.NEXT_PUBLIC_PRO_ENABLED, "true", "false") && encendida(process.env.NEXT_PUBLIC_PRO_ACCESS, "all", "admins");
-const SIN_SOLICITUDES = "Todavía no ha publicado ninguna solicitud";
+const SIN_SOLICITUDES = "Todavía no ha pedido ningún profesional";
 const cargas = (page: Page) => page.evaluate(() => (window as unknown as { __cargas: string[] }).__cargas);
 const lento = (page: Page, ruta: string, ms: number) => page.route(ruta, async (r) => { await new Promise((ok) => setTimeout(ok, ms)); await r.continue(); });
 
@@ -121,7 +121,7 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
   try {
     cuenta = await createDisposableAccount({ prefix: "una-carga-directa" });
     await entrar(context, baseURL!, cuenta);
-    const listas = { appointments: page.getByText(conCitas ? "Todavía no tiene citas" : SIN_SOLICITUDES), soporte: page.getByText("Todavía no tiene casos"), cv: page.getByText("¿Cómo quiere empezar?") };
+    const listas = { appointments: page.getByText(conCitas ? "Todavía no tiene citas" : SIN_SOLICITUDES), soporte: page.getByText("Todavía no tiene casos"), cv: page.getByText("¿Cómo quiere hacer su CV?") };
     for (const seccion of Object.keys(listas)) await gotoOK(page, `/dashboard/profesional?tab=${seccion}`); // compiled before measuring
     await page.addInitScript(() => {
       const w = window as unknown as { __formas: string[]; __ruedas: number; __sinTitulo: number; __huesosArriba: number };
