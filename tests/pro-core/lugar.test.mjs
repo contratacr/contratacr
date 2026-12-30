@@ -10,6 +10,7 @@ import { breakable, make, rows } from "./_indice.mjs";
 import { part } from "./_partes.mjs";
 import { gateway } from "./_puerta.mjs";
 import { handsOf } from "./_rutas.mjs";
+import { APART, crowd, nothingLost } from "./_simultaneos.mjs";
 import { site } from "./_sitio.mjs";
 import { functions, ROUTES, states } from "./_cobros.mjs";
 
@@ -19,10 +20,10 @@ const all = site(c), { db } = all, g = await gateway(c, ["catalog", "work-tasks"
 const mode = (v) => { if (v) process.env.PRO_NEGOCIO_DO = v; else delete process.env.PRO_NEGOCIO_DO; };
 after(async () => { mode(null); await c.stop(); await c.db.close(); });
 
-const NAMES = ["catalog", "appointment-preferences", "appointment-requests", "private-estimates", "private-estimate-publications"], P = "private-estimate-publications", R = "appointment-requests", QUIET = 60;
+const NAMES = ["catalog", "appointment-preferences", "appointment-requests", "private-estimates", "private-estimate-publications", "invoice-drafts"], P = "private-estimate-publications", R = "appointment-requests", QUIET = 60;
 const FAKES = { "next/server": "export const NextResponse=Response;", "./primero": "export const avisosPrimero=()=>false;", "./primero-d1": "export const guardar=async()=>{};", "@/lib/realtime/emitir": "export const avisarCopiado=()=>{};", "@/lib/push/notify": "export const sendNotificationPush=async()=>{};", "@/lib/push/worker-auth": "export const isAuthorizedPushWorkerRequest=()=>true;" };
-const load = async (change) => {
-  const s = await all.load(`${NAMES.map((n) => `export * as ${n.replaceAll("-", "_")} from "./src/app/api/pro/${n}/route";`).join("")} export { transferBusiness } from "./src/lib/pro/core/transfer-today"; export * as change from "./src/lib/pro/core/place-change"; export * as today from "./src/lib/pro/core/place-today"; export { onlyInBase } from "./src/lib/pro/core/door"; export * as tick from "./src/app/api/internal/pro/appointment-reminders-tick/route"; export { olvidarNegocioPro } from "./src/lib/account-deletion/negocio";`, { changes: change ? [change] : [], fakes: FAKES });
+const load = async (...changes) => {
+  const s = await all.load(`${NAMES.map((n) => `export * as ${n.replaceAll("-", "_")} from "./src/app/api/pro/${n}/route";`).join("")} export { transferBusiness } from "./src/lib/pro/core/transfer-today"; export * as change from "./src/lib/pro/core/place-change"; export * as today from "./src/lib/pro/core/place-today"; export { onlyInBase } from "./src/lib/pro/core/door"; export * as tick from "./src/app/api/internal/pro/appointment-reminders-tick/route"; export { olvidarNegocioPro } from "./src/lib/account-deletion/negocio";`, { changes: changes.filter(Boolean), fakes: FAKES });
   return { ...s, trip: (owner, action, anyway = true, quiet = QUIET) => s.transferBusiness(db, owner, action, anyway, { quiet }).then((r) => ({ status: r.status, ...r.body })) };
 };
 const DAY = 86_400_000, day = (n) => new Date(Date.now() - DAY / 4 + n * DAY).toISOString().slice(0, 10), at = (n, time) => `${day(n)}T${time}:00-06:00`;
@@ -110,8 +111,8 @@ async function halfway(s, app) {
   // It arrives, and then something fails.
   g.down.object = "outbox"; try { assert.equal((await s.trip(a, "go", "everything")).status, 503); } finally { g.down.object = false; } await works("llega y falla");
   // Somebody who had started before changes a row in the middle.
-  const from = db.from; let n = 0; db.from = (t) => { if (t === "pro_clients") n++; const q = from(t); if (t === "pro_clients" && n === 5) { const then = q.then; q.then = (y, x) => c.q("update pro_clients set notes='tarde' where user_id=$1", [a]).then(() => then(y, x)); } return q; };
-  try { const r = await s.trip(a, "go", "everything"); assert.equal(r.error, "changed_meanwhile", `${n} ${JSON.stringify(r)}`); } finally { db.from = from; } assert.equal(n >= 5, true); await works("cambio tarde");
+  const from = db.from; let n = 0; db.from = (t) => { if (t === "pro_clients") n++; const q = from(t); if (t === "pro_clients" && n === 4) { const then = q.then; q.then = (y, x) => c.q("update pro_clients set notes='tarde' where user_id=$1", [a]).then(() => then(y, x)); } return q; };
+  try { const r = await s.trip(a, "go", "everything"); assert.equal(r.error, "changed_meanwhile", `${n} ${JSON.stringify(r)}`); } finally { db.from = from; } assert.equal(n >= 4, true); await works("cambio tarde");
   // D1 stops answering when it is about to say that it arrived: it is not known, and nothing is erased or opened by guessing.
   const batch = d1.db.batch; d1.db.batch = async () => { d1.state.down = true; throw new Error("D1_ERROR"); };
   try { assert.equal((await s.trip(a, "go", "everything")).error, "not_known"); } finally { d1.db.batch = batch; d1.state.down = false; } assert.deepEqual((await inObject(a))?.length > 0, true); assert.equal((await s.change.placeNow(a)).home, "to_object"); s.today.forgetPlaces(); assert.equal((await save(app, member, client("x"), a, 0)).status, 503);
@@ -149,6 +150,24 @@ async function back(s, app) {
   assert.equal((await s.trip(a, "erase")).status, 200); await goes(s, a); assert.ok((await inObject(a)).includes("De vuelta"));
 }
 
+/**
+ * Many saving charges at the same time, by two copies of the site that remember where the business is for one second, while it goes, comes back and what was left there is erased at once.
+ * What was said to be saved is where the business is, and never in the place that it left.
+ */
+const KEPT = ["core/place-today.ts", "KEPT_MS = 5_000", "KEPT_MS = 1_000"], LINE = { kind: "service", productId: null, sku: "", description: "Visita", unit: "u", cabys: "", quantity: "1", unitPrice: "1000", discountType: "percent", discount: "0", discountReason: "", taxTreatment: "vat", taxRate: "13" };
+async function atOnce(quiet = 1_800, ...changes) {
+  const one = await load(KEPT, ...changes), other = await load(KEPT, APART, ...changes), { a, member } = await two(one), who = [{ person: a, owner: a }, { person: member, owner: a, role: "manager" }], pause = (ms) => new Promise((r) => setTimeout(r, ms)); mode("1");
+  const clientId = (await c.q("select id from pro_clients where user_id=$1 and name='Clienta de A'", [a]))[0].id, doors = [one, other].flatMap((s) => who.map((as) => async (requestId) => (await handsOf(all, s, a).post("invoice-drafts", { action: "create_direct", requestId, clientId, title: "Visita", notes: "", lines: [LINE] }, as)).status));
+  const base = async () => (await c.q("select id::text id from pro_invoice_drafts where user_id=$1", [a])).map((r) => r.id), object = async () => ((await c.w.of(a).left()).tables.length ? (await c.w.of(a).sqlOf("select id from charges")).map((r) => r.id) : []), money = async () => [Number((await c.q("select coalesce(sum(total_cents),0) n from pro_invoice_drafts where user_id=$1", [a]))[0].n), (await c.w.of(a).sqlOf("select coalesce(sum(total_cents),0) n from charges"))[0].n];
+  // There. What was saved before the mark, or by whoever still remembered the old place, was read after it.
+  let many = crowd(doors); await pause(400); const go = await one.trip(a, "go", "everything", quiet), moved = many.mark(); assert.equal(go.status, 200, JSON.stringify(go)); await pause(1_200); let said = await many.stop();
+  nothingLost(said, { there: await object(), behind: await base(), moved: moved - quiet + 1_100 }); assert.ok(said.some((s) => s.status === 200 && s.from > moved), "it is written there"); assert.equal((await one.trip(a, "compare")).same, false);
+  // Back, with everybody saving, and the object erased the moment that it is over.
+  many = crowd(doors); await pause(400); const held = many.mark(); assert.equal((await one.trip(a, "return")).status, 200); const { sql } = await one.trip(a, "back"); await c.db.exec(sql); const done = await one.trip(a, "finish"); assert.equal(done.status, 200, JSON.stringify(done)); const [x, y] = await money(); assert.equal(x, y, "the same money in the two"); const left = await object();
+  assert.equal((await one.trip(a, "erase", true, quiet)).status, 200); await pause(300); said = said.concat(await many.stop()); nothingLost(said, { there: await base(), behind: left, moved: held + 50 }); assert.deepEqual(await object(), [], "nobody writes in what was erased"); assert.ok(said.some((s) => s.status === 200 && s.from > held + 1_000), "it is written in the database again");
+  await pause(1_100); one.today.forgetPlaces();
+}
+
 /** What may still be written in the database from outside stops the trip, unless it is an account of tests. */
 async function behind(s) {
   const { a } = await two(s); mode("1"); const from = db.from; db.from = (t) => (t === "pro_contact_forms" ? from("pro_clients") : from(t));
@@ -177,7 +196,7 @@ async function deleted(s) {
 part("scenes", () => {
   let s, app; const ready = async (scene) => { s ??= await load(); app ??= await g.load(); s.today.forgetPlaces(); try { await scene(s, app); } finally { mode(null); s.today.forgetPlaces(); } };
   test("nobody went: the same as always", () => ready(nobody)); test("one goes and the other stays, and nothing crosses", () => ready(crossing)); test("it fails half way", () => ready(halfway)); test("it is not known where it is", () => ready(unknown));
-  test("it comes back with what was done there", () => ready(back)); test("what is still written outside stops it", () => ready(behind)); test("the reminders, each one from its place", () => ready(reminders)); test("a person who is deleted", () => ready(deleted));
+  test("it comes back with what was done there", () => ready(back)); test("what is still written outside stops it", () => ready(behind)); test("many saving while it goes and comes back, and while its place is remembered", () => ready(() => atOnce())); test("the reminders, each one from its place", () => ready(reminders)); test("a person who is deleted", () => ready(deleted));
 });
 part("mistakes", () => {
   const place = "core/place-today.ts", mixed = "core/database-mixed.ts", trip = "core/transfer-today.ts", gate = "core/place-gate.ts";
@@ -194,4 +213,7 @@ part("mistakes", () => {
     const s = await load(side === "app" ? undefined : change), app = await g.load(side === "s" ? undefined : change); s.today.forgetPlaces();
     try { await assert.rejects(async () => scene(s, app), (e) => e.code === "ERR_ASSERTION" || e instanceof TypeError); } finally { mode(null); s.today.forgetPlaces(); d1.state.down = false; g.down.object = false; }
   });
+  // Many at once: read before those who remembered the old place forget it, or without anybody shutting the object on the way back.
+  for (const [what, quiet, ...change] of [["it is read too soon", 0], ["the object is not shut", 1_800, trip, "(await there.hold({ owner, on: true }))", "true"], ["it is erased while somebody remembers it", 1_800, trip, "if (marked) { await pause(quiet); const now", "if (marked) { const now"]])
+    test(`noticed: ${what}`, async () => { try { await assert.rejects(atOnce(quiet, ...(change.length ? [change] : [])), { code: "ERR_ASSERTION" }); } finally { await new Promise((r) => setTimeout(r, 1_100)); mode(null); } });
 });

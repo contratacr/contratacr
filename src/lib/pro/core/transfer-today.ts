@@ -88,7 +88,11 @@ export async function transferBusiness(db: Db, owner: string, action: Action, an
   if (place && action === "go") return goAndStay(db, owner, there, anyway, quiet);
   if (place && action === "erase" && place.home !== "base") return no(409, "in_use", { place: place.home });
   if (place && action === "back" && place.home !== "to_base") return no(409, "not_returning", { place: place.home });
-  if (action === "erase") { await there.erase({ owner }); return ok(); }
+  if (action === "erase") {
+    // Whoever remembers that it was there would open it again, empty, and write in it: until they forget it stays as it is, shut.
+    if (marked) { await pause(quiet); const now = await placeNow(owner); if (now.home !== "base") return no(409, "in_use", { place: now.home }); }
+    await there.erase({ owner }); return ok();
+  }
   if (action === "index") return (await there.retell({ owner })) ? ok() : no(409, "not_told");
   if (action === "return") {
     if (!(await turn(owner, crypto.randomUUID(), Date.now()))) return no(409, "not_there", { place: place!.home });
@@ -129,8 +133,8 @@ async function ready(db: Db, rows: Tables, owner: string, now: number, anyway: b
  * business is where it was, and what had arrived is erased.
  */
 async function goAndStay(db: Db, owner: string, there: Stub, anyway: boolean | "everything", quiet: number): Promise<TransferAnswer> {
-  const first = await readBusiness(db, owner); if (!first) return no(409, "changed_meanwhile");
-  const may = await ready(db, first, owner, Date.now(), anyway); if (may.stop) return may.stop;
+  // People may be working in it: something saved between one table and the next is not a reason to stay, so what stops it is looked at again.
+  for (let n = 1; ; n++) { const { stop } = await ready(db, await once(db, owner), owner, Date.now(), anyway); if (!stop) break; if (n === 3) return stop; }
   const token = crypto.randomUUID(); if (!(await leave(owner, token, Date.now()))) return no(409, "already", { place: (await placeNow(owner)).home });
   let arrived = false;
   const undo = async (answer: TransferAnswer) => {
