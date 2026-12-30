@@ -124,8 +124,8 @@ for (const existing of [false, true]) test(`signed-in assistant Message opens ${
     await loginAs(page, client.email, client.password);
     await page.route("**/api/asistente", route => route.fulfill({ json: { replies: [{ kind: "answer", text: "Resultado para tu búsqueda", professionals: [{ id: seed.professionalId, name: "Profesional de prueba", avatarUrl: null, service: "Electricidad", location: "Atenas", verified: true, rating: null, reviewCount: 0, price: null, profileHref: "/profesionales/prueba", actionHref: "/profesionales/prueba", requestHref: "/profesionales/prueba", actionLabel: "WhatsApp" }] }] } }));
     await page.goto("/?assistantNavigationTest=message");
-    await page.getByRole("button", { name: /Abrir men[uú]/i }).filter({ visible: true }).first().click();
-    await page.getByRole("dialog", { name: /Men[uú]/i }).getByRole("button", { name: "Asistente", exact: true }).click();
+    // In the app the assistant opens from its icon of the bottom bar; it is not repeated in the menu.
+    await page.locator("[data-barra-asistente]").filter({ visible: true }).click();
     const dialog = page.getByRole("dialog", { name: "Asistente ContrataCR" });
     await dialog.getByRole("textbox").fill("Busco electricista");
     await dialog.getByRole("button", { name: "Enviar mensaje", exact: true }).click();
