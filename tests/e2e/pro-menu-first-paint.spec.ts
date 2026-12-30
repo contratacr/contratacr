@@ -9,6 +9,8 @@ import {emptyBusiness} from '../../src/lib/pro/business';
  * access probe or the code of the panel. The server checks the access before writing it, so nobody else ever receives it.
  */
 const address='/dashboard/pro?tab=pro_tools',firstOnes='[data-pro-start-button="quote"], [data-barra-negocio-opcion]',homeInHtml=/<button[^>]*data-pro-start-button="quote"/;
+/** The bar is of the downloaded app (owner 2026-12-30); a phone browser has the ☰ of the header instead. */
+async function asApp(page:Page,baseURL:string){await page.context().addCookies([{name:'ccr_platform',value:'native',url:baseURL}]);await page.addInitScript(()=>localStorage.setItem('ccr:native-first-run-onboarding:v12','1'));}
 async function account(page:Page,baseURL:string,access:boolean){
  expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  const owner=await createDisposableAccount({prefix:'pro-first-paint'}),db=regressionAdminClient();
@@ -46,6 +48,7 @@ test('The menu is there before any answer, works at once and does not move or bl
  test.setTimeout(90000);const owner=await account(page,baseURL!,true),held:Route[]=[];let open=false;
  const release=async()=>{open=true;for(const route of held.splice(0))await route.continue().catch(()=>{});};
  try{
+  await asApp(page,baseURL!);
   await page.route(url=>['/api/pro/access','/api/me/professional','/api/pro/field-flow'].includes(url.pathname),async route=>{if(open)return route.continue().catch(()=>{});held.push(route);});
   // From the first paint on, every frame has the menu.
   await page.addInitScript(()=>{const state=window as Window&{__menu?:{seen:boolean;lost:number}};state.__menu={seen:false,lost:0};const look=()=>{const shown=[...document.querySelectorAll('[data-pro-start-button="quote"]')].some(row=>row.getClientRects().length>0);if(shown)state.__menu!.seen=true;else if(state.__menu!.seen)state.__menu!.lost+=1;requestAnimationFrame(look);};requestAnimationFrame(look);});
@@ -65,6 +68,7 @@ test('The bar tapped before the panel arrives opens its section',async({page,bas
  test.setTimeout(90000);const owner=await account(page,baseURL!,true),held:Route[]=[];let open=false;
  const release=async()=>{open=true;for(const route of held.splice(0))await route.continue().catch(()=>{});};
  try{
+  await asApp(page,baseURL!);
   await page.route(url=>['/api/pro/access','/api/me/professional'].includes(url.pathname),async route=>{if(open)return route.continue().catch(()=>{});held.push(route);});
   await page.goto(address);await expect.poll(()=>held.length).toBeGreaterThan(0);
   await page.locator('[data-barra-negocio-opcion="customers"]').click();await expect(page).toHaveURL(/tab=pro_clients/);

@@ -105,10 +105,14 @@ export function SupportTickets({
   initialTicketId,
   initialNewSupport,
   onThreadChange,
+  negocio = false,
 }: {
   initialTicketId?: string | null;
   initialNewSupport?: boolean;
   onThreadChange?: (state: SupportThreadState) => void;
+  /** Inside «Mi negocio»: the same cases and screen. A new case is written in a window, because that space has no
+      header of its own to come back from a page. */
+  negocio?: boolean;
 }) {
   const { user } = useAuth();
   const t = useTranslations("supportTickets");
@@ -322,10 +326,10 @@ export function SupportTickets({
     if (!initialNewSupport || didOpenInitialSupportForm.current) return;
     didOpenInitialSupportForm.current = true;
     queueMicrotask(() => {
-      if (window.matchMedia("(max-width: 639px)").matches) setShowNewTicketPage(true);
+      if (!negocio && window.matchMedia("(max-width: 639px)").matches) setShowNewTicketPage(true);
       else setShowModal(true);
     });
-  }, [initialNewSupport]);
+  }, [initialNewSupport, negocio]);
 
   async function sendReply(texto: string, adjuntos: AdjuntoDeSoporte[], llave: string): Promise<boolean | "otra-llave"> {
     if ((!texto && !adjuntos.length) || !openId) return false;
@@ -422,7 +426,7 @@ export function SupportTickets({
 
   // ── Thread view ──
   function openNewTicket() {
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches) {
+    if (!negocio && typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches) {
       setShowNewTicketPage(true);
       return;
     }
@@ -655,6 +659,9 @@ export function SupportTickets({
                       {tk.status !== filter && (
                         <span className={`w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLOR[tk.status] ?? ""}`}>{statusLabel(tk.status)}</span>
                       )}
+                      {tk.topic === "pro" && (
+                        <span data-tiquete-negocio className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full border border-[#d7e1ea] text-[#526277]">{locale === "en" ? "My business" : "Mi negocio"}</span>
+                      )}
                       {hasNew && (
                         <span className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EBF5FB] text-[#0077a8]">{t("newReply")}</span>
                       )}
@@ -675,6 +682,7 @@ export function SupportTickets({
 
       {showModal && (
         <SupportModal
+          negocio={negocio}
           onClose={() => setShowModal(false)}
           // New ticket submitted → close the modal, jump to "Pendiente" (where a
           // brand-new ticket lands) and reload so it shows up inline immediately.

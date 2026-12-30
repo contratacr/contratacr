@@ -1,10 +1,10 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow} from './helpers';
 import {ownerFixture,local,headersFor,origin} from './pro-round2-fixture';
 
 // Round 13 (row 74): the saved progress of the old training and Pro support on the platform's
 // own ticket thread (topic "pro", priority, first-response TARGET). Disposable accounts, loopback only; no email goes out.
-for(const language of ['es','en'] as const)test(`Round 13: training marks and Pro support [${language}]`,async({page},info)=>{
+for(const language of ['es','en'] as const)test(`Round 13: training marks and one support for both spaces [${language}]`,async({page},info)=>{
  test.setTimeout(600000);local(info.project.use.baseURL);const en=language==='en',label=language+crypto.randomUUID().slice(0,6),t=(es:string,english:string)=>en?english:es;
  const f=await ownerFixture(page.context(),label);
  try{
@@ -15,39 +15,20 @@ for(const language of ['es','en'] as const)test(`Round 13: training marks and Pr
   expect((await page.request.post(training,{headers:h,data:{lessonKey:'no_existe',completed:true}})).status()).toBe(400);
   expect((await page.request.post(training,{headers:{Origin:'https://evil.test'},data:{lessonKey:'l_team',completed:true}})).status()).toBe(403);
   expect((await page.request.post(training,{headers:h,data:{lessonKey:'l_first_quote',completed:false}})).status()).toBe(200);expect(await marks()).toEqual([]);
-  // (3) Pro support: ticket in the shared support table, target shown as a target, team answer closes the target.
+  // (3) Support is the one of Mi panel (owner 2026-12-30): same cases on both sides, those of «Mi negocio» marked.
+  await f.db.from('support_tickets').insert({user_id:f.owner.id,name:'Ana',email:f.owner.email??'ana@contratacr.test',subject:'Caso de Mi panel',message:'Escrito desde Mi panel.',topic:'subject5',last_reply_role:'user'}).throwOnError();
   await gotoOK(page,url('soporte'));
-  const support=page.locator('[data-pro-support]');await expect(support).toBeVisible({timeout:90000});
-  await expect(support.locator('[data-sla-target]')).toContainText(t('no una garantía','not a guarantee'));
-  await support.getByLabel(t('Asunto','Subject')).fill(t('No me carga la cotización','My quote does not load'));
-  await elegir(support.getByLabel(t('Prioridad','Priority')),'urgent');
-  await support.getByLabel(t('Mensaje','Message')).fill(t('Al abrirla veo una pantalla en blanco.','I see a blank screen when I open it.'));
-  await support.getByRole('button',{name:t('Enviar consulta','Send request')}).click();
-  await expect(support.locator('[data-support-notice]')).toBeVisible({timeout:30000});
-  const ticket=(await f.db.from('support_tickets').select('id,topic,pro_priority,subject,first_response_due_at,created_at,case_number').eq('user_id',f.owner.id).single()).data!;
-  expect(ticket).toMatchObject({topic:'pro',pro_priority:'urgent'});expect(ticket.subject).toContain('[Pro urgente]');
-  expect(new Date(ticket.first_response_due_at).getTime()-new Date(ticket.created_at).getTime()).toBeGreaterThan(3.9*3600e3);
-  expect(new Date(ticket.first_response_due_at).getTime()-new Date(ticket.created_at).getTime()).toBeLessThan(4.1*3600e3);
-  const row=support.locator(`[data-support-ticket="${ticket.id}"]`);await expect(row).toHaveAttribute('data-sla','pending',{timeout:30000});
-  // A team answer (inserted as the admin panel does) turns the target into "met" and shows in the thread.
-  await f.db.from('support_ticket_messages').insert({ticket_id:ticket.id,sender_role:'admin',sender_name:'Soporte ContrataCR',body:t('Ya lo revisamos, intente de nuevo.','We checked it, please try again.')}).throwOnError();
-  await page.reload();await expect(page.locator(`[data-support-ticket="${ticket.id}"]`)).toHaveAttribute('data-sla','met',{timeout:90000});
-  await page.locator(`[data-support-ticket="${ticket.id}"]`).getByRole('button').first().click();
-  await expect(page.locator('[data-support-thread]')).toContainText(t('Ya lo revisamos','We checked it'),{timeout:30000});
-  await page.locator('[data-support-thread]').getByLabel(t('Responder','Reply')).fill(t('Gracias, ya funciona.','Thanks, it works now.'));
-  await page.locator('[data-support-thread]').getByRole('button',{name:t('Enviar respuesta','Send reply')}).click();
-  await expect(page.locator('[data-support-thread]')).toContainText(t('Gracias, ya funciona.','Thanks, it works now.'),{timeout:30000});
+  const hub=page.locator('[data-company-hub="soporte"]');await expect(hub.getByText('Escrito desde Mi panel.')).toBeVisible({timeout:90000});
+  await hub.getByRole('button',{name:t('Contactar soporte','Contact support')}).click();
+  const dialog=page.getByRole('dialog');await dialog.locator('[data-campo="subject"]').click();
+  await page.getByRole('option').last().click();await dialog.locator('[data-campo="message"]').fill(t('No me carga la cotización.','My quote does not load.'));
+  await expect(dialog.locator('[data-campo="name"]')).not.toHaveValue('');await dialog.locator('button[type=submit]').click();
+  await expect(hub.locator('[data-tiquete-negocio]')).toHaveCount(1,{timeout:60000});
+  expect((await f.db.from('support_tickets').select('topic,pro_priority').eq('user_id',f.owner.id).eq('topic','pro').single()).data).toMatchObject({topic:'pro',pro_priority:null});
+  await expect(hub.locator('[data-tiquete]')).toHaveCount(2);await expect(page.locator('[data-sla-target]')).toHaveCount(0);
+  await gotoOK(page,`/${language}/dashboard/profesional?tab=soporte`);
+  await expect(page.locator('[data-tiquete]')).toHaveCount(2,{timeout:90000});await expect(page.locator('[data-tiquete-negocio]')).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
-  // A suggestion (owner 2026-12-29): same thread and admin list, told apart by its subject, with no priority nor target.
-  await support.getByRole('button',{name:t('Tengo una sugerencia','I have a suggestion')}).click();
-  await expect(support.locator('[data-sla-target]')).toHaveCount(0);await expect(support.getByLabel(t('Prioridad','Priority'))).toHaveCount(0);
-  await support.getByLabel(t('¿Qué le gustaría tener?','What would you like to have?')).fill(t('Recordatorios por correo','Email reminders'));
-  await support.getByLabel(t('¿Para qué lo usaría?','What would you use it for?')).fill(t('Para no olvidar las visitas.','So I do not forget visits.'));
-  await support.getByRole('button',{name:t('Enviar sugerencia','Send suggestion')}).click();
-  await expect(support.locator('[data-support-notice]')).toContainText(t('su sugerencia','your suggestion'),{timeout:30000});
-  const suggestion=(await f.db.from('support_tickets').select('id,topic,pro_priority,subject').eq('user_id',f.owner.id).neq('id',ticket.id).single()).data!;
-  expect(suggestion).toMatchObject({topic:'pro',pro_priority:'normal'});expect(suggestion.subject).toContain(t('Sugerencia: Recordatorios','Suggestion: Email'));
-  await expect(support.locator(`[data-support-ticket="${suggestion.id}"]`)).toBeVisible();await expect(support.locator(`[data-support-ticket="${suggestion.id}"] [data-sla-state]`)).toHaveCount(0);
   // Validation and the open-ticket cap.
   expect((await page.request.post(origin+'/api/pro/company-support',{headers:h,data:{subject:'x',message:'hola',priority:'normal'}})).status()).toBe(400);
   expect((await page.request.post(origin+'/api/pro/company-support',{headers:h,data:{subject:'Asunto válido',message:'Mensaje válido',priority:'high'}})).status()).toBe(400);

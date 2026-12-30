@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { recheckMySessions } from "@/lib/session/recheck";
+import { Check, Copy, ShieldCheck } from "lucide-react";
 import { ContrataCRLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export function AdminMfa({ enrolled, onVerified, administrator = true, embedded = false, onCancel }: { enrolled: boolean; onVerified: () => Promise<void>; administrator?: boolean; embedded?: boolean; onCancel?: () => void }) {
   const en = useLocale() === "en";
@@ -14,6 +16,11 @@ export function AdminMfa({ enrolled, onVerified, administrator = true, embedded 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const codeInput = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
+  async function copyKey(secret: string) {
+    // Without clipboard permission the key stays selectable: one tap selects all of it.
+    try { await navigator.clipboard.writeText(secret); setCopied(true); } catch { setCopied(false); }
+  }
   useEffect(() => {
     // An automatic mobile focus reopens the keyboard while the login keyboard
     // is closing, resizing the challenge twice during its first paint.
@@ -58,31 +65,66 @@ export function AdminMfa({ enrolled, onVerified, administrator = true, embedded 
     finally { setBusy(false); }
   }
   const Container = embedded ? "section" : "main";
+  const codeForm = <form onSubmit={verify} className="mt-3 space-y-3">
+    <label className="block text-sm font-semibold text-[#162543]">{en ? "Verification code" : "Código de verificación"}
+      <input ref={codeInput} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus={embedded && enrolled} className="mt-2 h-14 w-full rounded-xl border border-slate-300 bg-white px-4 text-center text-2xl tracking-[0.4em] text-[#162543] outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/25" />
+    </label>
+    <Button type="submit" loading={busy} disabled={busy || code.length !== 6} className="w-full">{en ? "Continue" : "Continuar"}</Button>
+  </form>;
+  const codeHelp = en ? 'Open your authenticator app and type the 6 digits it shows for "ContrataCR".' : 'Abra su app de códigos y escriba los 6 dígitos que muestra para "ContrataCR".';
   return (
     <Container data-admin-mfa data-authentication-screen={embedded ? undefined : "true"} className={embedded ? "bg-white" : "ccr-authentication-screen"}>
-      <div className={embedded ? "w-full bg-white" : "my-auto w-full max-w-sm shrink-0 bg-white py-8"}>
-        {!embedded && <div className="mb-7 flex justify-center"><ContrataCRLogo /></div>}
-        <h1 className="text-xl font-bold text-[#162543]">{en ? "Two-factor authentication" : "Verificación en dos pasos"}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600">{enrolled
-          ? (en ? "Enter the 6-digit code from your authenticator to continue." : "Ingrese el código de 6 dígitos de su autenticador para continuar.")
-          : (en ? (administrator ? "Protect your administrator account with an authenticator app." : "Protect your account with an authenticator app.") : (administrator ? "Proteja su cuenta administradora con una app autenticadora." : "Proteja su cuenta con una app autenticadora."))}</p>
-        {setup && <div className="mt-5">
-          <p className="text-sm text-slate-600">{en ? "Scan this QR code with your authenticator." : "Escanee este QR con su autenticador."}</p>
-          {/* Private enrollment material stays in component memory, never in logs or analytics. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={setup.qr} alt={en ? "Authenticator setup QR" : "QR para configurar el autenticador"} className="mx-auto my-3 h-48 w-48" />
-          <p className="mb-3 text-xs text-slate-500">{en ? "Keep the manual key in a safe place in case you lose your device." : "Guarde la clave manual en un lugar seguro por si pierde el dispositivo."}</p>
-          <details className="mb-4 text-sm text-slate-600"><summary>{en ? "Enter key manually" : "Ingresar clave manualmente"}</summary><code data-totp-secret className="mt-2 block break-all select-all">{setup.secret}</code></details>
-        </div>}
+      <div className={embedded ? "w-full bg-white" : "mx-auto my-auto w-full max-w-sm shrink-0 bg-white py-8"}>
+        {!embedded && <>
+          <div className="mb-7 flex justify-center"><ContrataCRLogo /></div>
+          <span aria-hidden className="ccr-caja-icono mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full"><ShieldCheck className="h-7 w-7" /></span>
+          <h1 className="text-center text-xl font-bold text-[#162543]">{en ? "Two-factor authentication" : "Verificación en dos pasos"}</h1>
+          <p className="mt-3 text-center text-sm leading-relaxed text-slate-600">{enrolled
+            ? codeHelp
+            : (en ? (administrator ? "Protect your administrator account with an authenticator app." : "Protect your account with an authenticator app.") : (administrator ? "Proteja su cuenta administradora con una app autenticadora." : "Proteja su cuenta con una app autenticadora."))}</p>
+        </>}
+        {enrolled ? <>
+          {embedded && <p className="text-sm leading-relaxed text-slate-600">{codeHelp}</p>}
+          {codeForm}
+        </> : <ol data-mfa-steps className={cn("space-y-5", !embedded && "mt-6")}>
+          <Step number={1} title={en ? "Install a code app" : "Instale una app de códigos"}>
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{en ? "Google Authenticator, Microsoft Authenticator or the passwords app of your phone." : "Google Authenticator, Microsoft Authenticator o las contraseñas de su teléfono."}</p>
+          </Step>
+          <Step number={2} title={en ? "Add your ContrataCR key" : "Agregue su clave de ContrataCR"}>
+            {setup ? <div className="mt-2 flex flex-col gap-3">
+              {/* Private enrollment material stays in component memory, never in logs or analytics. */}
+              <div className="rounded-xl border border-[#d7e1ea] bg-[#f7fafc] p-3">
+                <p className="text-[13px] leading-relaxed text-slate-600">{en ? "On this phone: copy the key and paste it in the app." : "En este teléfono: copie la clave y péguela en la app."}</p>
+                <code data-totp-secret className="mt-2 block select-all break-all font-mono text-sm font-semibold text-[#162543]">{setup.secret}</code>
+                <button type="button" data-mfa-copy onClick={() => void copyKey(setup.secret)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white text-sm font-semibold text-[#162543]">
+                  {copied ? <Check aria-hidden className="h-4 w-4 text-[#146c43]" /> : <Copy aria-hidden className="h-4 w-4" />}<span aria-live="polite">{copied ? (en ? "Key copied" : "Clave copiada") : (en ? "Copy key" : "Copiar clave")}</span>
+                </button>
+              </div>
+              <div className="sm:order-first">
+                <p className="text-[13px] leading-relaxed text-slate-600">{en ? "With the app on another device, scan this code." : "Si la app está en otro aparato, escanee este código."}</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={setup.qr} alt={en ? "Authenticator setup QR" : "QR para configurar el autenticador"} width={192} height={192} className="mx-auto mt-2 h-48 w-48" />
+              </div>
+              <p className="text-xs leading-relaxed text-slate-500 sm:order-last">{en ? "Keep the key in a safe place in case you lose your phone." : "Guarde la clave en un lugar seguro por si pierde el teléfono."}</p>
+            </div> : <Button onClick={() => void startSetup()} loading={busy} disabled={busy} className="mt-2 w-full">{en ? "Set up authenticator" : "Configurar autenticador"}</Button>}
+          </Step>
+          <Step number={3} title={en ? "Type the 6-digit code" : "Escriba el código de 6 dígitos"}>
+            {setup ? codeForm : <p className="mt-1 text-[13px] leading-relaxed text-slate-600">{en ? "The app shows it as soon as you add the key." : "La app lo muestra en cuanto agregue la clave."}</p>}
+          </Step>
+        </ol>}
         {error && <p role="alert" className="mt-4 text-sm text-red-600">{error}</p>}
-        {enrolled || setup ? <form onSubmit={verify} className="mt-5 space-y-4">
-          <label className="block text-sm font-semibold text-[#162543]">{en ? "Verification code" : "Código de verificación"}
-            <input ref={codeInput} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus={embedded} className="mt-2 h-12 w-full rounded-xl border border-slate-300 px-4 text-center text-xl tracking-[0.4em]" />
-          </label>
-          <Button type="submit" loading={busy} disabled={busy || code.length !== 6} className="w-full">{en ? "Continue" : "Continuar"}</Button>
-        </form> : <Button onClick={() => void startSetup()} loading={busy} disabled={busy} className="mt-5 w-full">{en ? "Set up authenticator" : "Configurar autenticador"}</Button>}
-        {onCancel ? <button type="button" disabled={busy} className="mt-5 min-h-11 text-sm text-slate-500" onClick={onCancel}>{en ? "Cancel" : "Cancelar"}</button> : <button type="button" disabled={busy} className="mt-5 w-full text-sm text-slate-500" onClick={async () => { await createClient().auth.signOut({ scope: "local" }); window.location.assign(en ? "/en/login" : "/login"); }}>{en ? "Sign out" : "Cerrar sesión"}</button>}
+        {onCancel ? <button type="button" disabled={busy} className="mt-4 min-h-11 w-full text-sm font-semibold text-slate-500" onClick={onCancel}>{en ? "Cancel" : "Cancelar"}</button> : <button type="button" disabled={busy} className="mt-4 min-h-11 w-full text-sm font-semibold text-slate-500" onClick={async () => { await createClient().auth.signOut({ scope: "local" }); window.location.assign(en ? "/en/login" : "/login"); }}>{en ? "Sign out" : "Cerrar sesión"}</button>}
       </div>
     </Container>
   );
+}
+
+function Step({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
+  return <li data-mfa-step={number} className="flex items-start gap-3">
+    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e8f6fc] text-[13px] font-bold text-[#0077a8]">{number}</span>
+    <div className="min-w-0 flex-1">
+      <p className="pt-1 text-sm font-semibold leading-5 text-[#162543]">{title}</p>
+      {children}
+    </div>
+  </li>;
 }

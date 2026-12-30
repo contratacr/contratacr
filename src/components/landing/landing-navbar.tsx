@@ -2006,7 +2006,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   !nativeFullscreenRoute && !(sectionActive && !sectionRoot) ? (
                     <div className="flex h-10 shrink-0 items-center justify-end gap-1">
                       {/* La campana, arriba (dueño 2026-12-22): en la barra de abajo quedó el asistente. Mensajes sigue abajo. */}
-                      {user && <NotificationBell scope="all" />}
+                      {user && !authRoute && <NotificationBell scope="all" />}
                     </div>
                   ) : (
                     <div data-pro-section-actions-slot className="flex h-10 w-10 shrink-0 items-center justify-end" />
@@ -2019,7 +2019,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       con el «···» —que es el que cierra la fila por la derecha,
                       como en todas las apps—. En móvil queda en las pantallas raíz;
                       las secciones internas respetan la misma regla que la app. */}
-                  {user && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <NotificationBell scope="all" />}
+                  {user && !authRoute && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <NotificationBell scope="all" />}
                   {user && (sectionPaso || (sectionActive && !sectionRoot)) && !sectionMenu && <div data-pro-section-actions-slot className="flex h-10 w-10 items-center justify-end" />}
                   {/* Not beside a screen title: it is wider than the arrow and the centred title would run into it. */}
                   {!user && !sectionShare && !sectionMenu && !(sectionActive && !sectionRoot) && <HeaderAccountLink />}

@@ -7316,3 +7316,30 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - "Publicar solicitud", "Abrir WhatsApp" y "Solicitar cotización" son botones compactos.
 - Tarjeta "Confirmar" en inglés y en un teléfono angosto: los tres botones se ven con su ícono; si no caben, pasan a otra línea.
 - Tarjeta de profesional: el nombre se lee con todos sus espacios.
+
+
+## Barra de «Mi negocio» solo en la app (30-dic)
+
+- [ ] App descargada: la barra de Mi negocio va abajo, se retira al deslizar hacia abajo y vuelve al subir, igual que la de ContrataCR.
+- [ ] Navegador del teléfono: no flota ninguna barra; el menú está en el ícono del encabezado y abajo no queda un espacio vacío.
+- [ ] En ambos: avisos y botones fijos al pie no quedan tapados.
+
+## Primer ingreso a Mi panel sin parpadeo (30-dic)
+
+- [ ] Sesión limpia (navegador y app, cuenta profesional y de cliente), con datos móviles lentos: tras ingresar, se ve el esqueleto y luego el panel completo de una sola vez; nada cambia de texto ni salta.
+- [ ] La pantalla de ingreso no muestra la campana ni cambia la barra de abajo mientras se envía.
+- [ ] Sin comprobar: ingreso con Google o Apple, y teléfonos reales.
+
+## Verificación en dos pasos, presentación (30-dic)
+
+- [ ] Mi panel, Cuenta: la tarjeta dice "Activada" o "Desactivada" sin cambiar de alto al volver a entrar.
+- [ ] Al activar: tres pasos; en el teléfono la clave con "Copiar clave" va antes del QR.
+- [ ] Ingresar con la verificación activada: la pantalla del código se ve centrada, con logo y explicación.
+- [ ] Una cuenta de administrador no puede quitarla.
+
+## Un solo soporte en Mi panel y Mi negocio (30-dic)
+
+- [ ] Los mismos casos se ven en los dos lados; los abiertos desde Mi negocio llevan la etiqueta "Mi negocio".
+- [ ] Abrir, responder, marcar resuelto y reabrir desde Mi negocio, en teléfono y computadora, sin salirse de Mi negocio.
+- [ ] Un integrante de equipo no ve los casos del dueño.
+- [ ] Ya no se muestran prioridad ni plazos de respuesta. El botón "Tengo una sugerencia" de la pantalla anterior ya no está.
