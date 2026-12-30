@@ -57,8 +57,8 @@ test('the only service of the account is taken when the promotion is about it, a
 });
 // Ronda 134: the promotion needs a real price (₡100 or more). It is said when asked, and no answer goes around in circles.
 for(const [locale,abre,titulo,tipo,malos,bueno] of [
- ['es','publicar una promoción','Limpieza de sillones','Servicio',['1','₡0','50 colones','gratis','a convenir','10 dólares'],'5 mil'],
- ['en','publish a promotion','Sofa cleaning','Service',['1','$0','50 colones','free','to be agreed','10 dollars'],'5,000'],
+ ['es','publicar una promoción','Limpieza de sillones','Servicio',['1','₡0','-1000','50 colones','gratis','a convenir','10 dólares'],'5 mil'],
+ ['en','publish a promotion','Sofa cleaning','Service',['1','$0','-1000','50 colones','free','to be agreed','10 dollars'],'5,000'],
 ])for(const malo of malos)test(`price under ₡100 (${locale}): ${malo}`,async()=>{
  con();const c=conversar(motor,flujo,ctxDe(pro,{locale}));await c.abre(abre);await c.dice(titulo);await c.dice(tipo);
  assert.match(c.ultima.text,/₡100/,'the question says the minimum');

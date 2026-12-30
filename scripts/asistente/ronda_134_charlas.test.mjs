@@ -14,3 +14,4 @@ test('resume: laughter and orders are not a position, and the part named comes o
 test('the tax already inside a price is a sum, not a tax adviser or a job search',async()=>{
  for(const [t,l] of [['cuanto es el iva de un trabajo de 226 mil si ya va incluido','es'],['how much is the VAT on a 226 thousand colones job if it is already included?','en']])assert.match((await charlaLocal(ruta,[t],l))[0],/₡26[.,]000/);
 });
+test('«por ventana» after 14 windows is once for each one',async()=>assert.match((await charlaLocal(ruta,['cotizacion pa 14 ventanas a 23500 cada una','y la instalacion 4 mil por ventana'])).at(-1),/14 × ₡4\.000 = ₡56\.000/));

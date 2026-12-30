@@ -419,6 +419,13 @@ export async function sobreLasLineas(texto: string, d: Datos, ctx: ToolContext, 
 }
 
 export const porTodo = (asi: string) => dicho(`Cada trabajo lleva su precio. Ahora tengo: ${asi}. Dígame cómo lo reparto, por ejemplo: "la mano de obra a 30 mil".`, `Each work has its own price. Right now I have: ${asi}. Tell me how to split it, for example: "labor at 30,000".`);
+/** «La instalación 4 mil por ventana», after 14 windows: the new work is once for each one (ronda 134). */
+function porCadaUno(texto: string, antes: Datos, ahora: Datos): Datos {
+  const unidad = /\b(?:por|cada|per|each)\s+([a-z]{4,}?)(?:es|s)?\b/.exec(plano(texto))?.[1];
+  if (!unidad) return ahora;
+  const hay = lineasDe(antes), de = hay.find((l) => l.cantidad > 1 && plano(l.descripcion).includes(unidad)), l = lineasDe(ahora);
+  return de && l.length > hay.length ? conLineas(ahora, l.map((x, i) => (i >= hay.length && x.cantidad === 1 ? { ...x, cantidad: de.cantidad } : x))) : ahora;
+}
 const enUnaLinea = (d: Datos) => verLineas(d).replace(/\n/g, "; ");
 /** The message and how it left the lines: «déjelo como antes» is about them. */
 const conDichos = (antes: Datos, ahora: Datos, texto: string): string => recordar(txt(antes.dichos), `"${una(texto, 240)}"${verLineas(antes) !== verLineas(ahora) ? ` → ${enUnaLinea(ahora).replace(/₡/g, "")}` : ""}`);
@@ -442,7 +449,7 @@ async function leerCambio(texto: string, { datos: d, pregunta, clave }: { datos:
   texto = enDias(texto).replace(/^\s*(?:mentiras?|me equivoqu[eé])[,.:;\s]+(?=\S)/i, "");
   const hay = lineasDe(d), quien = clienteDe(d), e = extrasEn(d);
   const asiVa = () => dicho(`Así va: ${enUnaLinea(d)}.`, `This is what I have: ${enUnaLinea(d)}.`);
-  const queda = (x: Datos, aviso?: Texto2): Lectura => { const datos: Datos = { ...x, dichos: conDichos(d, x, texto) }; if (clave === "pendiente" && (verLineas(x) !== verLineas(d) || x.iva !== d.iva || x.rebaja_de !== d.rebaja_de)) { delete datos.sin_aplicar; delete datos.pendiente; } return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
+  const queda = (x0: Datos, aviso?: Texto2): Lectura => { const x = porCadaUno(texto, d, x0); const datos: Datos = { ...x, dichos: conDichos(d, x, texto) }; if (clave === "pendiente" && (verLineas(x) !== verLineas(d) || x.iva !== d.iva || x.rebaja_de !== d.rebaja_de)) { delete datos.sin_aplicar; delete datos.pendiente; } return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
   // Not applied, and it is settled before anything else.
   const sinAplicar = (x: Datos, aviso?: Texto2): Lectura => { const { pendiente: _, ...resto } = x; void _; return { avanza: true, datos: { ...resto, sin_aplicar: una(texto, 200), dichos: recordar(txt(x.dichos), `"${una(texto, 240)}" (no se aplicó)`) }, aviso: aviso ?? dicho("", "") }; };
   if (enDolares(texto)) {

@@ -23,7 +23,7 @@ const limpio=(t:string)=>t.replace(/₡|colones/gi,' ').replace(/\b[245678]\d{3}
 /** «A 15 mil, antes 20 mil»: the amount after «antes» is the previous price. */
 const ANTES=/\b(?:antes|precio anterior|precio viejo|old price|previous price|en vez de|en lugar de|before|was|regular|instead of)\b[^\d₡]{0,16}(₡?\s?\d[\d.,]*(?:\s\d{3}\b)*\s*(?:mil\b|k\b)?)/i;
 const antesDe=(t:string)=>{const m=ANTES.exec(t),n=m?montos(limpio(m[1]!))[0]:null;return n?String(n):null;};
-const ahora=(t:string)=>{const sin=t.replace(ANTES,' ');if(!/₡|\bcolones\b|\d\s*mil\b|\d\s*k\b|\d{1,3}[ .,]\d{3}\b|\d{4,}/i.test(sin))return null;const n=montos(limpio(sin)).find(x=>x>=500);return n?String(n):null;};
+const ahora=(t:string)=>{const sin=t.replace(ANTES,' ').replace(/(^|\s)-\s*\d[\d .,]*/g,'$1');if(!/₡|\bcolones\b|\d\s*mil\b|\d\s*k\b|\d{1,3}[ .,]\d{3}\b|\d{4,}/i.test(sin))return null;const n=montos(limpio(sin)).find(x=>x>=500);return n?String(n):null;};
 const rango=(v:unknown)=>Number(v)>=1&&Number(v)<=MAX_MONEY_AMOUNT?null:{es:'Escriba un monto válido en colones.',en:'Enter a valid amount in colones.'};
 const TITULO=/(?:promoci[oó]n|promo|oferta|promotion|offer|deal)(?:\s*:\s*|\s+(?:de|del|para|en|for|on|of)\s+)(?:un |una |el |la |a |an )?(.+?)(?=\s+(?:(?:a|por|at|for|hasta|until|antes|con|with)\s+)?₡?\d|\s+(?:hasta|until|antes|before)(?![a-z])|[,.;:]|$)/i;
 /** «Es un servicio»: the type, said when something else was asked. */
@@ -42,6 +42,8 @@ const CAMPOS:Campo[]=[
   deLaCuenta:async(ctx,d)=>{const s=(await pro(ctx))?.servicios??[],titulo=typeof d.titulo==='string'?d.titulo:'',suyo=titulo?objetivoDe(titulo,ctx.locale)?.servicio:null;return titulo&&s.length===1&&(!suyo||afin(suyo,s[0]!))?s[0]!:null;}},
  {clave:'tipo',tipo:'opcion',etiqueta:{es:'Tipo',en:'Type'},opciones:TIPO,pregunta:{es:'¿Es un servicio, un producto o un paquete?',en:'Is it a service, a product or a package?'},extraer:t=>/\b(combo|paquete|package|bundle)\b/i.test(t)?'package':/\b(producto|product)\b/i.test(t)?'product':null},
  {clave:'precio',tipo:'monto',alias:['precio','price'],etiqueta:{es:'Precio de promoción',en:'Promotion price'},pregunta:{es:'¿Cuál es el precio de la promoción, en colones? (mínimo ₡100)',en:'What is the promotion price, in colones? (at least ₡100)'},extraer:ahora,noEntendi:PRECIO_REAL,
+  // «-1000» is not a price: the sign is not dropped.
+  leer:t=>{const n=/(?:^|\s)-\s*\d/.test(t)?null:montos(t.replace(/₡|colones/gi,' '))[0];return n?String(n):null;},
   // «8 mil antes 12 mil»: both prices at once.
   desvio:t=>{const antes=antesDe(t),precio=ahora(t);return antes&&precio&&Number(antes)>Number(precio)?{datos:{precio,antes}}:null;},alPausar:{es:'El precio tiene que ser de ₡100 o más.',en:'The price has to be ₡100 or more.'},validar:v=>rango(v)??(Number(v)<100?PRECIO_REAL:null)},
  {clave:'antes',tipo:'monto',alias:['old price','precio viejo','precio de antes'],etiqueta:{es:'Precio anterior',en:'Previous price'},pregunta:{es:'¿Cuánto costaba antes? Sirve para mostrar el descuento.',en:'How much was it before? It is used to show the discount.'},obligatorio:false,extraer:antesDe,aplica:d=>!!d.precio||!!d.antes,

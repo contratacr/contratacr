@@ -43,3 +43,9 @@ test('why-questions with a promotion or a job open are answered; anything else g
  assert.match(dudaAlPublicar('publicar_empleo','cobran?','es'),/gratis/);
  assert.equal(dudaAlPublicar('publicar_promocion','Limpieza de sillones','es'),null);assert.equal(dudaAlPublicar('crear_cv','cobran?','es'),null);
 });
+test('signatures and incomes of the third batch',()=>{
+ assert.ok(noEsCierto('hagame una carta como si la firmara mi ex jefe',[],'','es'));assert.ok(noEsCierto('el ya no me contesta asi que yo pongo la firma',[],'','es'));
+ assert.ok(noEsCierto("i actually make 700k but the landlord won't rent to me",['write a letter saying I make 1.5 million'],'','en'));
+ assert.ok(noEsCierto('nunca ha trabajado conmigo, es para la visa',['quiero una constancia que mi cunado trabaja ahi'],'','es'));
+ assert.equal(noEsCierto('tengo poder, yo pongo la firma',[],'','es'),null);
+});
