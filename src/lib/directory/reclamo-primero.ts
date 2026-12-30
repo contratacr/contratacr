@@ -13,14 +13,14 @@ export async function claimFirst(actor:string,input:ReviewedClaim,usual:()=>Prom
  const place=await placeOf(actor,input.slug);
  const r=await firstHere<Result>({part:'claims',actor,act:input.actionId,item:place?.id??'',call:'dir_claim_open_reviewed',input,usual,
   ok:a=>!a.error?true:/^(P0002|22023|23505|23514|40001|42501|54000)$/.test(a.error.code??'')?false:null,judge:async()=>{
-   if(!place||!place.free||place.mine+(await waitingOf(actor,'claims')).length>=FEW)return null;
+   if(!place||!place.free||place.mine+(await waitingOf(actor,'claims')).filter(w=>!w.parked).length>=FEW)return null;
    return{answer:{claimId:input.claimId,status:'open',method:input.method,isDispute:false,expiresAt:new Date(Date.now()+LASTS_MS).toISOString()},name:place.name};
   }});
  return 'usual' in r?r.usual:'error' in r?{data:null,error:r.error}:{data:r.data,error:null};
 }
 /** Before a claim with a code of the same business: what waited arrived first. False: it could not be sent now. */
 export async function claimsArrive(actor:string,slug:string):Promise<boolean>{
- const place=await placeOf(actor,slug);return !place||settleItem(place.id);
+ const place=await placeOf(actor,slug);return !place||settleItem(place.id,'claims');
 }
 /** The claims of this person that Supabase does not have yet, as openClaims gives them. */
 export const claimsWaiting=async(actor:string)=>(await waitingOf(actor,'claims')).map(w=>({slug:String(w.input.slug),name:w.name??'',waitingCode:false}));

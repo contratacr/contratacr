@@ -31,6 +31,7 @@ globalThis.fetch = async (url, o) => { assert.equal(url, "https://api.brevo.com/
 const site = () => { const c = client(s, "admin", "x"); return { ...c, rpc: async (name, a) => {
   if (!["enqueue_email_delivery", "mail_first_apply"].includes(name)) return c.rpc(name, a);
   const now = s.next.shift(); if (now === "down") { s.asked.push(name); return { data: null, error: { message: "fetch failed" } }; }
+  if (now?.error) return { data: null, ...now };
   const r = await c.rpc(name, a); if (r.error?.code === "42883") r.error.code = "PGRST202"; return now === "lost" ? { data: null, error: { message: "fetch failed" } } : r;
 } }; };
 const start = async ({ sql = true, sealed = 7, mode = "1", variable = "1" } = {}) => {
@@ -94,4 +95,12 @@ test("962 and 963: only for the service, the quota is read once, and both go and
   for (const role of ["anon", "authenticated"]) { await s.pg.exec(`reset role;set role ${role}`); await assert.rejects(q("select mail_first_apply('x',null,'{}',now())"), /permission denied/); await assert.rejects(q("select claim_email_delivery(null)"), /permission denied/); }
   await s.pg.exec("reset role"); const mine = await body(); await s.pg.exec(read("docs/infra/rollback/962_email_quota_one_read.sql")); assert.ok(migration("245").includes(await body())); await s.pg.exec(migration("962")); assert.equal(await body(), mine); await s.pg.exec(read("docs/infra/rollback/963_mail_from_d1.sql")); await s.pg.exec(migration("963"));
   await assert.rejects(q("select mail_first_apply('enqueue_email_delivery',null,'{}',now()-interval '1 second')"), /Too late/); assert.equal((await q("select mail_first_apply('enqueue_email_delivery',null,'{\"purpose\":\"campaign\"}',now()+interval '1 minute') r"))[0].r.ok, false);
+});
+
+test("an e-mail that cannot be kept does not wait, one that is refused leaves, and one that is never taken is put aside without holding the others", async () => {
+  for (const bad of ["x\u0000", "x \ud800"]) { s.next = ["down"]; assert.equal((await mail("a", { html: bad })).status, "skipped"); assert.deepEqual(waits(), []); }
+  const says = (code, status) => ({ error: { code, message: "x" }, status }); s.next = ["down", says("22P05", 400)]; await mail("a"); await drain(); assert.deepEqual(waits(), []); assert.deepEqual(sent, []);
+  s.next = ["down"]; await mail("b"); for (let i = 0; i < 14; i++) { age(); s.next = [says("55P03", 500)]; await drain(); } assert.equal(waits()[0].parked, 1); s.next = ["down"]; await mail("c"); await drain(); age(); await drain(); assert.deepEqual(sent.map((m) => m.subject), ["c"]); assert.equal(waits().length, 1);
+  // Away for as long as it is, none is put aside.
+  await start(); s.next = ["down"]; await mail("d"); for (let i = 0; i < 40; i++) { age(); s.next = [i % 2 ? "down" : says("PGRST002", 503)]; await drain(); } assert.deepEqual(waits().map((r) => [r.parked, r.answered]), [[0, 0]]); age(); s.next = []; await drain(); assert.deepEqual(sent.map((m) => m.subject), ["d"]);
 });

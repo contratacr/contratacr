@@ -2,7 +2,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { queryArea } from "@/lib/data-d1";
-import { firstHere, isVisitor, saidNo, visitorActor, waitingOf, type Waiting, type Wrong } from "@/lib/contact/first";
+import { firstHere, INVALID_TEXT, isVisitor, saidNo, visitorActor, waitingOf, type Waiting, type Wrong } from "@/lib/contact/first";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { escaparHtml } from "@/lib/email/escape";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
@@ -28,17 +28,18 @@ export async function openCaseFirst(input: Open, more: { locale: "es" | "en"; fi
     part: "support", actor: input.userId ?? visitorActor(guest!), act: key, item: key, call: "support_open_once", usual,
     input: { key, content: input.content, case: input.case, reply: input.reply, ...(guest ? { guest } : {}) },
     ok: (a) => (!a ? null : !a.error ? true : saidNo(a.error.code) ? false : null),
-    judge: async () => (more.files ? null : { answer: null, name: null, more: { locale: more.locale, at: new Date().toISOString() } }),
+    // The id of a case comes from the device: when the copy says that there is one with it, Supabase decides.
+    judge: async () => (more.files || (await queryArea("estados", "case id", [{ sql: "select 1 x from case_states where id=?1", args: [key] }]))?.[0]?.length ? null : { answer: null, name: null, more: { locale: more.locale, at: new Date().toISOString() } }),
   });
   if ("usual" in r) return r.usual;
-  if ("error" in r) return { data: null, error: r.error.code === "22023" ? { ...r.error, hint: "send_key_reused" } : r.error };
+  if ("error" in r) return { data: null, error: r.error.code === "22023" && r.error.hint !== INVALID_TEXT ? { ...r.error, hint: "send_key_reused" } : r.error };
   return r.waits ? { waits: true } : { data: r.data as { replayed: boolean; case: OpenedCase }, error: null };
 }
 
 const stateOf = async (actor: string, id: string) => (await queryArea("estados", "own case", [{ sql: "select status from case_states where id=?1 and user_id=?2", args: [id, actor.toLowerCase()] }]))?.[0]?.[0]?.status as string | undefined;
-const opening = async (actor: string, id: string) => (await waitingOf(actor, "support", id)).some((w) => w.call === "support_open_once");
+const opening = async (actor: string, id: string, aside = false) => (await waitingOf(actor, "support", id)).some((w) => w.call === "support_open_once" && (aside || !w.parked));
 /** Whether a case that the database did not give is of this account: it has just opened it, or, when nobody could be asked (`down`), its state says so. */
-export const ownsCase = async (actor: string, id: string, down: boolean) => UUID.test(id) && (await opening(actor, id) || (down && !!await stateOf(actor, id.toLowerCase()).catch(() => null)));
+export const ownsCase = async (actor: string, id: string, down: boolean) => UUID.test(id) && (await opening(actor, id, true) || (down && !!await stateOf(actor, id.toLowerCase()).catch(() => null)));
 
 const message = (w: Pick<Waiting, "actor" | "act" | "input">, at: string): Row & { attachments: Files } => {
   const i = w.input as unknown as Reply;

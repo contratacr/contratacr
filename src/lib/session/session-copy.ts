@@ -1,4 +1,5 @@
 import { withPromiseTimeout } from "@/lib/promise-timeout";
+import { proName } from "@/lib/pro/moved";
 import type { SessionClaims } from "./local-verify";
 
 // What a token does not say, from a small copy in D1 (docs/infra/sesion-en-d1.md): whether the session is still open and the account
@@ -83,4 +84,5 @@ export async function askSupabaseAbout(userId: string): Promise<boolean> {
 
 /** Pages and routes that always ask the accounts server, whatever the copy says: the team, the account and its keys, identity, claims, payments and Pro. */
 const ALWAYS_LIVE = /^\/(?:api\/(?:admin|pro|account|auth|register|internal|webhooks|integrations|quotes|privacy|add-cedula|cedula|cedula-available|verify-identity|verification|reclamos|appeals|negocio\/crear|projects\/proposals)|admin|dashboard\/pro|dashboard\/subcontratista|eliminar-cuenta|reset-password|olvide-contrasena|verificacion-de-identidad|pagar|login|registro|onboarding|continuar-perfil|completar-perfil)(?:\/|$)|^\/api\/(?:lugar|marca)\/[^/]+\/reclamo(?:\/|$)/;
-export const isAlwaysLivePath = (pathWithoutLocale: string) => ALWAYS_LIVE.test(pathWithoutLocale);
+/** A route that was moved is judged by its name of always, as the other gates do (lib/pro/moved.ts). */
+export const isAlwaysLivePath = (pathWithoutLocale: string) => ALWAYS_LIVE.test(proName(pathWithoutLocale));

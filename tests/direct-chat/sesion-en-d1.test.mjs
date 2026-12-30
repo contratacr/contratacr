@@ -34,7 +34,7 @@ const { outputFiles } = await build({
   stdin: { resolveDir: process.cwd(), loader: "ts", contents: `
     export { safeGetUser } from "@/lib/supabase/get-user"; export * from "@/lib/session/gateway"; export * from "@/lib/auth/session-mfa"; export { enforceApiMfa } from "@/lib/auth/api-mfa";
     export { createClient } from "@/lib/supabase/server"; export { middleware } from "@/middleware"; export { resetSupabaseBreaker } from "@/lib/supabase/bounded-fetch"; export { resetSessionKeys } from "@/lib/session/local-verify";
-    export * from "@/lib/session/session-copy"; export { syncArea } from "@/lib/data-d1/sync"; export { AREAS, AREA_NAMES, TABLES } from "@/lib/data-d1/tables"; export { ownReader } from "@/lib/session/own-rows"; export { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
+    export * from "@/lib/session/session-copy"; export { MOVED_PREFIXES, proName } from "@/lib/pro/moved"; export { isProOnlyPath, isProAdminGateExempt } from "@/lib/pro/enabled"; export { isDemoBlockedWrite } from "@/lib/pro/demo"; export { placeGate } from "@/lib/pro/core/place-gate"; export { syncArea } from "@/lib/data-d1/sync"; export { AREAS, AREA_NAMES, TABLES } from "@/lib/data-d1/tables"; export { ownReader } from "@/lib/session/own-rows"; export { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
     export * as disable from "@/app/api/account/disable/route"; export * as recheck from "@/app/api/auth/session-recheck/route";
     export * as ficha from "@/app/api/me/professional/route"; export * as cuenta from "@/app/api/me/profile/route"; export * as canal from "@/app/api/tiempo-real/route";
     export * as buscar from "@/app/api/buscar/results/route"; export * as actividad from "@/app/api/dashboard/activity/route"; export * as sugerir from "@/app/api/categories/suggest/route"; export * as soporte from "@/app/api/contact/route";
@@ -296,6 +296,9 @@ test("the sensitive paths always ask, with everything on", async () => {
   await on();
   for (const path of ["/api/admin/x", "/api/pro/x", "/api/account/delete", "/api/auth/session-recheck", "/api/verify-identity", "/api/quotes", "/api/projects/proposals", "/api/lugar/soda/reclamo", "/admin", "/admin/usuarios", "/dashboard/pro/agenda", "/eliminar-cuenta", "/reset-password", "/pagar/x", "/login", "/registro/profesional"]) assert.ok(app.isAlwaysLivePath(path), path);
   for (const path of ["/", "/promociones", "/dashboard/cliente", "/api/listas", "/api/direct-chat/conversations", "/administracion", "/api/profesionales"]) assert.ok(!app.isAlwaysLivePath(path), path);
+  // One that was moved out of /api/pro, as the one it was: each gate that looks at the address, for all of them. Who gets in, by the whole middleware: pro-permiso-en-el-middleware.test.mjs.
+  const gates = { live: app.isAlwaysLivePath, only: app.isProOnlyPath, exempt: app.isProAdminGateExempt, demo: (p) => ["GET", "POST"].map((m) => app.isDemoBlockedWrite(m, p)), place: async (p) => (await app.placeGate(request(p), null))?.status ?? null };
+  assert.ok(app.MOVED_PREFIXES.length > 0); for (const now of app.MOVED_PREFIXES) for (const path of [now, `${now}/`]) { const was = app.proName(path); assert.notEqual(was, path); for (const [gate, look] of Object.entries(gates)) assert.deepEqual(await look(path), await look(was), `${gate} ${path}`); assert.ok(app.isAlwaysLivePath(path)); }
   calls.length = 0; assert.equal(await app.enforceApiMfa(request("/api/account/delete")), null); assert.deepEqual(asked(), ["rest:rpc/session_mfa_satisfied"]);
   calls.length = 0; await app.middleware(request("/dashboard/pro/agenda")); assert.ok(asked().includes("auth:user"));
   calls.length = 0; assert.equal((await app.ownReader({ sensitive: true })).userId, ANA); assert.deepEqual(asked(), ["auth:user"]);

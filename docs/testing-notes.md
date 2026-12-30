@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Lo que se guarda primero en Cloudflare: dos personas a la vez (2026-12-30)
+
+Apagado: nada cambia hasta encender cada parte (`docs/infra/negocio-primero-d1.md`, sección 3).
+
+- [ ] Dos personas reservan a la vez la misma hora: si hay campo, las dos quedan; por el último lugar, una sola.
+- [ ] Mientras alguien reserva, el dueño guarda su teléfono y su horario sin errores.
+- [ ] En Administración, "Salud operativa" muestra "Guardado sin registrar" en 0.
+- [ ] Los anuncios de "Mi negocio" abren y guardan igual, con sesión y sin ella.
+
 ## Reseñar sin cuenta, primero en Cloudflare (2026-12-30)
 
 Apagado: nada cambia hasta encender `GUEST_REVIEWS_D1_WRITE` (`docs/infra/resenas-sin-cuenta-primero-d1.md`).

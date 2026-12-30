@@ -9,6 +9,8 @@ import {nameWords,normName} from './owner-create';
 // A business that a person creates, asks for or corrects, saved first in the encrypted base (docs/infra/negocio-primero-d1.md). Only loaded where BUSINESS_D1_WRITE was ever set.
 // Here is what the copies in D1 say that is clearly allowed; whatever they do not know, or is in doubt, goes to Supabase as always. Supabase decides again when it receives it.
 type Input=Record<string,unknown>;
+/** One that was put aside holds nothing: Supabase decides what comes after it. */
+const onItsWay=async(actor:string)=>(await waitingOf(actor,'places')).some(w=>!w.parked);
 const saved=(r:Response)=>r.status>=500||r.status===429?null:r.ok;
 const isOpen=async(actor:string)=>(await queryArea('avisos','account',[{sql:'select 1 x from account_states where id=?1 and is_disabled=0',args:[actor]}]))?.[0]?.length===1;
 
@@ -16,7 +18,7 @@ const isOpen=async(actor:string)=>(await queryArea('avisos','account',[{sql:'sel
 export const createFirst=(actor:string,input:{actionId:string;placeId:string;claimId:string;place:Input;hours?:unknown},usual:()=>Promise<Response>):Promise<Outcome<Response>>=>firstHere({
  part:'places',actor,act:input.actionId,item:input.placeId,call:'dir_place_owner_create',input,usual,ok:saved,judge:async()=>{
   const name=String(input.place.name),canton=normName(String(input.place.adminArea2)),words=nameWords(name),own=normName(name);
-  if((await waitingOf(actor,'places')).length||!own||!await isOpen(actor))return null;
+  if(await onItsWay(actor)||!own||!await isOpen(actor))return null;
   const got=await queryArea('negocio','new business',[{sql:'select 1 x from dir_verticals v where v.id=?1 and v.active=1',args:[String(input.place.vertical)]},
    {sql:`select p.name from dir_places p where p.claim_status='claimed' and p.status='draft' and ${ACTIVE_MANAGER('p.id','?1')}`,args:[actor]},
    // Any that shares a word, wherever it is: the canton is compared below, without accents.
@@ -29,7 +31,7 @@ export const createFirst=(actor:string,input:{actionId:string;placeId:string;cla
 /** «Agregar mi empresa» (dir_place_mutate): a request that the team reviews. */
 export const requestFirst=(actor:string,input:{actionId:string;placeId:string;place:Input}&Input,usual:()=>Promise<Response>):Promise<Outcome<Response>>=>firstHere({
  part:'places',actor,act:input.actionId,item:input.placeId,call:'dir_place_mutate',input,usual,ok:saved,judge:async()=>{
-  if((await waitingOf(actor,'places')).length)return null;
+  if(await onItsWay(actor))return null;
   // How many they already have in review is in the copy of the queues, which is only for the team: 955 keeps that limit.
   const got=await queryArea('negocio','place request',[{sql:'select 1 x from dir_verticals v where v.id=?1 and v.active=1',args:[String(input.place.vertical)]}]);
   return got?.[0]!.length?{answer:{action:'create',placeId:input.placeId,slug:input.place.slug,revision:1,status:'draft'},name:String(input.place.name)}:null;
@@ -53,7 +55,7 @@ export async function contactFirst(actor:string,input:ContactWrite,usual:()=>Pro
 }
 /** What its form shows while the contact that this same person saved waits. For anybody else, nothing changes. */
 export async function contactNow(actor:string,placeId:string,read:()=>Promise<Result>):Promise<Result>{
- const left=(await waitingOf(actor,'places',placeId)).filter(w=>w.call==='dir_owner_place_update'),r=await read();
+ const left=(await waitingOf(actor,'places',placeId)).filter(w=>w.call==='dir_owner_place_update'&&!w.parked),r=await read();
  if(r.error||!r.data)return r;
  let data=r.data as Input;
  for(const w of left){

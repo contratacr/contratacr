@@ -92,6 +92,7 @@ Hoy, si Supabase no contesta al anotar un correo, ese correo se pierde: no queda
 - **Uno, nunca dos:** va con la misma llave de siempre. Si se había anotado y se perdió la respuesta, es el mismo.
 - **Su tiempo cuenta desde que se pidió:** media hora lo de seguridad, dos días los avisos. Pasado eso no sale: un código vencido no sirve.
 - **No esperan** las campañas ni los recordatorios de verificación, que se vuelven a pedir solos, ni un correo con archivos que juntos no caben en una fila (cerca de 700 KB).
+- **Lo que no se puede guardar y lo apartado:** `negocio-primero-d1.md`, sección 3.
 - **Cuenta eliminada:** se borra lo que espera para su dirección.
 - Solo en el Worker principal, el único con la base cifrada. Lo que manda Pro sigue igual.
 
@@ -99,7 +100,7 @@ Hoy, si Supabase no contesta al anotar un correo, ese correo se pierde: no queda
 
 **Volver.** `v='0'`, de inmediato. La variable pasa a `0`, no se quita, hasta que esa cuenta sea cero. Reversas: `962_email_quota_one_read.sql`, `963_mail_from_d1.sql` y `d1_contacto_0007_mail_waits.sql`, en `docs/infra/rollback`.
 
-**Pruebas:** `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` (9), con el proveedor inventado. No se envió ningún correo.
+**Pruebas:** `node --test tests/direct-chat/correo-en-espera-d1.test.mjs` (10), con el proveedor inventado. No se envió ningún correo.
 
 ## 9. Los avisos que nacen en SQL
 

@@ -47,6 +47,9 @@ export const openProCaseOnce = (db: Db, input: { key: string; actor: string; cas
     p_actor: input.actor, p_send_key: input.key, p_content: digest([input.case.subject, input.case.message, input.case.priority]), p_input: input.case,
   });
 
+/** For a text that no database can keep. */
+export const INVALID_TEXT_MESSAGE = { es: "El texto tiene caracteres que no se pueden guardar. Escríbalo de nuevo e inténtelo otra vez.", en: "The text has characters that cannot be saved. Write it again and try once more." };
+
 /** What is left written when a case is opened again without saying why. The same as in apply_case_states (925). */
 export const REOPEN_TEXT = "El usuario solicitó reabrir el ticket: el problema continúa.";
 /** What tells one answer from another. A retry uploads its files again: the same file has another path, so the path does not count. */

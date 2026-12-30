@@ -24,7 +24,7 @@ El interruptor vale `0`, `compare` o `1`, y cuenta de inmediato. En `compare` gu
 
 - **Quién:** la persona de la sesión. Va dentro del cierre: una fila pasada a otra cuenta no abre. Supabase vuelve a revisar el permiso y que la cuenta siga abierta.
 - **Repetir no duplica:** la fila es de la persona y su acción; en Supabase responde el recibo de siempre. Con la misma acción y otro contenido, se rechaza.
-- **Orden:** lo que espera de un negocio se manda antes que cualquier otro cambio suyo: contacto de otro administrador, horario, servicios o código. Si no se puede, "intente de nuevo" y no se escribe nada. Lo que espera pide la revisión que conocía: nunca pisa algo más nuevo.
+- **Orden:** lo que espera de un negocio **en la misma parte** se manda antes que otro cambio suyo: contacto de otro administrador, horario, servicios o código. Si otro lo está mandando, se espera unos segundos. Solo si Supabase no contesta se responde "intente de nuevo"; si contesta y no toma lo anterior, lo nuevo sigue por el camino de siempre. Lo que espera pide la revisión que conocía: nunca pisa algo más nuevo.
 - **Quién lo ve:** solo quien lo guardó. Su negocio nuevo sale como borrador y su formulario con lo último. A los demás no les cambia nada.
 - **Un reclamo no da nada:** sale "en revisión" solo a quien lo envió. De quién es el negocio lo decide el equipo en Supabase. Si dos personas reclaman el mismo, el primero va primero.
 - **Cuenta eliminada:** lo que esperaba se borra con ella, también con todo apagado, y una solicitud atrasada ya no guarda (`p_until`, 20 segundos).
@@ -34,13 +34,35 @@ El interruptor vale `0`, `compare` o `1`, y cuenta de inmediato. En `compare` gu
 
 **Límite:** hacen falta copias recientes (diez minutos). En una caída más larga de Supabase, o si antes falló un cambio de los que van por el camino de siempre, crear o corregir vuelve a decir "intente de nuevo"; lo ya aceptado sigue esperando.
 
-## 3. Encender en test
+## 3. Lo que no se puede guardar
+
+Vale para las seis partes: negocios, reclamos, reservas, soporte, reseñas sin cuenta y correos.
+
+- **Texto que ninguna base guarda:** se revisa en un solo lugar, antes de cerrar. La persona recibe la respuesta de un formulario inválido y no queda nada en espera.
+- **Rechazo definitivo:** los errores de datos (SQLSTATE 22, 23 y 54, lo que rechaza una función y los 4xx que no son de sesión, límite ni disponibilidad). Se contesta en el momento, o se avisa después por el camino de siempre. No se reintenta.
+- **Más tarde:** todo lo demás. Se reintenta, de cada minuto a cada 15.
+- **Tope:** cuenta solo si la base **contestó** y no la tomó, en su turno: 12 veces, o 6 horas seguidas con 3 o más. Mientras Supabase esté caído no cuenta nada, dure lo que dure.
+- **Apartada:** la que llega al tope no se manda ni frena a nadie, y no se borra. Quien la guardó la sigue viendo en espera. El equipo ve cuántas hay en Administración, "Salud operativa" ("Guardado sin registrar"), y en los registros como `[sealed] put aside`.
+- **Dos a la vez:** al guardar se exige, en la misma instrucción, que no haya entrado otra desde que se juzgó. Si entró, se juzga de nuevo.
+- **Guardada sin respuesta de D1:** se busca antes de seguir por el camino de siempre, y una que llegue tarde ya no entra.
+
+Qué hacer con las apartadas (`d1c` está en la sección 4). La lista no muestra el contenido:
+
+```
+d1c "select actor,act,part,tries,answered,at from sealed_writes where parked=1"
+# Corregida la causa, mandarla otra vez:
+d1c "update sealed_writes set parked=0,answered=0,since=0,next_at=0 where parked=1 and act='<act>'"
+# Darla por rechazada: se le avisa a la persona como en cualquier rechazo.
+d1c "update sealed_writes set parked=0,refused=1,since=unixepoch()*1000,next_at=0 where parked=1 and act='<act>'"
+```
+
+## 4. Encender en test
 
 Necesita la base cifrada ya puesta (`datos-de-contacto.md`: base, llave y `CONTACT_D1=1`) y las copias `negocio`, `reclamos` y `avisos`.
 
 1. Publicar el código. No cambia nada.
 2. Supabase: **955**. No enciende nada.
-3. La base cifrada: **0004** y 0005 (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
+3. La base cifrada: **0004** (con las columnas `answered`, `since` y `parked`) y 0005 (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc`).
 4. `BUSINESS_D1_WRITE=1` en `D1_SWITCHES`, y publicar. Con el interruptor en `0`, todo sigue igual.
    Para los reclamos, `CLAIMS_D1_WRITE=1`. Las dos partes son independientes; se recomienda encender primero la de negocios.
 5. Comparar (con `first:claims` y `--areas=reclamos` para los reclamos):
@@ -55,21 +77,23 @@ node scripts/cambio/uso-real-en-test.mjs --env=<archivo> --areas=negocios
 
 `_d1_no` no impide encender: es lo que seguirá yendo a Supabase. Sube con una solicitud repetida, cuyo recibo solo está ahí, y con quien crea un negocio después de contestar "No es ninguno". Un `_db_no` sí: hay que mirarlo antes.
 
-Qué espera: `d1c "select part,refused,count(*) n,min(at) desde,max(tries) intentos from sealed_writes group by 1,2"`.
+Qué espera: `d1c "select part,refused,count(*) n,min(at) desde,max(tries) intentos,sum(parked) apartadas from sealed_writes group by 1,2"`. Antes de encender otra parte, `apartadas` tiene que estar en 0.
 
-## 4. Volver
+## 5. Volver
 
-- **De inmediato:** `update contact_state set v='0' where k like 'first:%'`. Lo siguiente va a Supabase, después de lo que esperaba de ese negocio. Lo demás sale solo, cada minuto.
+- **De inmediato:** `update contact_state set v='0' where k like 'first:%'`. Lo siguiente va a Supabase, después de lo que esperaba de ese negocio; si Supabase contesta y no lo toma, sin esperarlo. Lo demás sale solo, cada minuto.
 - **La variable** pasa a `0`, no se quita, hasta que `sealed_writes` esté vacía: con ella vacía, quien espera deja de ver lo suyo, aunque igual se manda.
 - **No quitar `CONTACT_D1=1` ni `CONTACT_KEYS`** con filas en espera: solo están ahí.
 - **SQL:** con la tabla vacía, `docs/infra/rollback/955_first_apply.sql` y `docs/infra/rollback/d1_contacto_0004_sealed_writes.sql`.
 
-## 5. Producción
+## 6. Producción
 
 La base cifrada **no existe en producción**, y `contact-d1-binding.mjs` se niega fuera de test. Estas partes van en la noche 15 (`encender-en-produccion-por-noches.md`), después de crear esa base.
 
-## 6. Pruebas
+## 7. Pruebas
 
 `node --test tests/direct-chat/negocio-primero-d1.test.mjs` (12): las rutas y el SQL reales en memoria. `node --test tests/direct-chat/reclamo-primero-d1.test.mjs` (9): lo mismo con los reclamos. Las mismas respuestas y las mismas filas con todo apagado, en `0`, comparando y encendido; otra cuenta no puede; repetir y dos toques a la vez; respuesta perdida; rechazo tardío; volver con algo en espera; cuenta eliminada; sin base, llave, tabla ni 955. La 955 se aplicó además en una copia de la base local.
+
+`node --test tests/direct-chat/cola-sin-trabas-d1.test.mjs` (13): la sección 3 en cada parte, con la base sana, caída y contestando errores; dos personas a la vez; interruptor en `0`; apartadas. Soporte y correos la prueban en sus archivos.
 
 **Sin comprobar:** nada alojado; las pantallas en un teléfono.

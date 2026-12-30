@@ -3,6 +3,7 @@ import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEAD
 import { enforceApiMfa } from "@/lib/auth/api-mfa";
 import { proWorkspaceGate, PRO_WS_HEADERS } from "@/lib/pro/workspace-gate";
 import { coreOn } from "@/lib/pro/core/switch";
+import { proName } from "@/lib/pro/moved";
 import { PRO_ADMINS_ONLY, PRO_ENABLED, isProAdminGateExempt, isProOnlyPath } from "@/lib/pro/enabled";
 import { isVerifiedAdminRequest } from "@/lib/pro/admin-gate";
 import { askProGate, carryProKnown } from "@/lib/pro/request-gate";
@@ -230,7 +231,7 @@ export async function middleware(request: NextRequest) {
     // (cleaned) request headers so the route sees only what the gate set.
     const teamResponse = mfaResponse ? null : await proWorkspaceGate(request, gate);
     // With the switch on: where the business in which this account works is (docs/infra/negocio-en-objetos.md, section 5). Off, it is not even loaded.
-    const roleResponse = teamResponse ?? (!mfaResponse && coreOn() && pathname.startsWith("/api/pro/") ? await (await import("@/lib/pro/core/place-gate")).placeGate(request, facts?.sub ?? null) : null);
+    const roleResponse = teamResponse ?? (!mfaResponse && coreOn() && proName(pathname).startsWith("/api/pro/") ? await (await import("@/lib/pro/core/place-gate")).placeGate(request, facts?.sub ?? null) : null);
     if (facts && !mfaResponse && !roleResponse) await carryProKnown(request, facts);
     // Fix 13: newer print routes get their nonce and strict policy from here (see src/lib/pro/print-csp.ts);
     // a client-supplied nonce header is always dropped.

@@ -46,14 +46,14 @@ const base = await (async () => {
   const without = await pg.dumpDataDir("none"); await pg.exec(migration("955")); await pg.exec(migration("960")); await pg.exec(migration("980")); const dir = await pg.dumpDataDir("none"); await pg.close(); return { without, dir };
 })();
 
-/** `more`: what else the application of this test exports. `s.next`: what happens to the next calls of 955: `down` (nothing arrives), `lost` (it is done and the answer does not arrive), or a function. */
+/** `more`: what else the application of this test exports. `s.next`: what happens to the next calls of 955: `down` (nothing arrives), `lost` (it is done and the answer does not arrive), or a function, whose answer, if it gives one, is that of the database. */
 export async function sealedSite(more) {
   const s = { pg: null, asked: [], down: false, next: [] }, b = { s, app: null };
   const db = () => { const c = client(s, "admin", "profiles"); return { ...c, auth: { admin: { getUserById: async (id) => ({ data: { user: { id, email: `cuenta-${id.slice(-1)}@correo.test` } } }) } }, rpc: async (name, a) => {
     if (!name.startsWith("dir_first_apply")) return c.rpc(name, a);
     const now = s.next.shift();
     if (now === "down") { s.asked.push(name); return { data: null, error: { message: "fetch failed" } }; }
-    if (typeof now === "function") await now(a);
+    if (typeof now === "function") { const said = await now(a); if (said) return said; }
     const r = await c.rpc(name, a); if (r.error?.code === "42883") r.error.code = "PGRST202";
     return now === "lost" ? { data: null, error: { message: "fetch failed" } } : r;
   } }; };
@@ -88,5 +88,5 @@ export async function sealedSite(more) {
   b.asked = (f) => s.asked.filter((x) => x === f).length;
   /** What the engine wrote in the logs and in what is not sealed, for the tests that look for a contact in it. */
   b.outside = () => JSON.stringify([said, b.waits().map(({ sealed: _, ...r }) => r), b.sealed("select * from contact_state"), globalThis.__d1.sql.prepare("select * from copy_state").all()]);
-  return b;
+  return Object.assign(b, { said });
 }

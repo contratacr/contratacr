@@ -18,7 +18,7 @@ import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
 import { sealedFirst } from "@/lib/contact/parts";
-import { REOPEN_TEXT, replyDigest, replyOnce } from "@/lib/support/envio";
+import { INVALID_TEXT_MESSAGE, REOPEN_TEXT, replyDigest, replyOnce } from "@/lib/support/envio";
 
 // Guest→account linking: when a user with a VERIFIED email views/uses support,
 // attach any prior GUEST tickets (user_id null) with the same email to their
@@ -127,7 +127,7 @@ export async function POST(req: Request) {
   const sent = await req.json() as Enviado;
   if (!sent.ticketId) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
   // "Solved" or "not solved" goes after what they had written and still waits.
-  if (sealedFirst("support") && sent.action && !await (await import("@/lib/contact/first")).settleItem(String(sent.ticketId))) return sinGuardar(req);
+  if (sealedFirst("support") && sent.action && !await (await import("@/lib/contact/first")).settleItem(String(sent.ticketId), "support")) return sinGuardar(req);
   if (areaWasFirst("estados")) {
     if (sent.action === "confirm" || sent.action === "reopen") return estadoPrimero(req, user, sent);
     // What was done with the case goes before what is written now. If it cannot be sent, this is saved all the same: it is the last word of the person.
@@ -144,7 +144,7 @@ async function respuestaPrimero(req: Request, user: User, sent: Enviado): Promis
   if (!key || exceedsTrimmedLength(sent.body, SUPPORT_MESSAGE_MAX_LENGTH) || (!body && !attachments.length)) return usual();
   const r = await (await import("@/lib/support/soporte-primero")).replyFirst(user.id, { key, ticketId, body, attachments, name: (user.user_metadata?.full_name as string) || null }, usual);
   if ("response" in r) return r.response;
-  if ("error" in r) return r.error.code === "22023" ? otroMensaje(req) : r.error.code === "P0002" ? noEsta(req) : !r.error.code ? sinGuardar(req) : respuestaDeFallo(req, "support", r.error);
+  if ("error" in r) return r.error.hint === "invalid_text" ? noSePuedeGuardar(req) : r.error.code === "22023" ? otroMensaje(req) : r.error.code === "P0002" ? noEsta(req) : !r.error.code ? sinGuardar(req) : respuestaDeFallo(req, "support", r.error);
   const db = createAdminClient();
   // Its files are shown when their links can be made; the message is saved all the same.
   const [message] = await firmarAdjuntos(db, [r.message]).catch(() => [r.message]);
@@ -153,6 +153,7 @@ async function respuestaPrimero(req: Request, user: User, sent: Enviado): Promis
 }
 
 const noEsta = (req: Request) => NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado", en: "Ticket not found" }) }, { status: 404 });
+const noSePuedeGuardar = (req: Request) => NextResponse.json({ error: mensajeDeError(req, INVALID_TEXT_MESSAGE) }, { status: 400 });
 const otroMensaje = (req: Request) => NextResponse.json({ error: mensajeDeError(req, { es: "No se envió el mensaje. Inténtelo de nuevo.", en: "The message was not sent. Try again." }), code: "send-key-reused" }, { status: 409 });
 type Enviado = { ticketId?: string; body?: unknown; action?: unknown; attachments?: unknown; sendKey?: unknown };
 /** "It is solved" and "it is not", without anything written, change only the state of the case: D1 saves it first (docs/infra/estados-primero-d1.md). With a text, as always. */

@@ -22,6 +22,8 @@ Variable `GUEST_REVIEWS_D1_WRITE`, interruptor `first:guests` (`0`, `compare` o 
 - **Una por aparato y negocio:** el número de la reseña sale de los dos, con la llave del servidor. Así la copia de reseñas dice si ya existe, sin saber de quién es.
 - **El negocio** tiene que estar público y recibir reseñas según la copia.
 
+Lo que no se puede guardar y lo apartado: `negocio-primero-d1.md`, sección 3.
+
 ## 3. Cómo se avisa un rechazo tardío
 
 Casi no puede pasar: queda el caso de que el negocio deje de estar publicado en esos minutos. Quien escribe no deja correo ni teléfono, y pedírselo solo para esto no vale la pena. **Se le dice en la misma ficha, en el mismo aparato, durante 30 días:** "No pudimos publicar su reseña", con lo que escribió para que no lo pierda. Si no vuelve a esa ficha, o borra las cookies, no se entera.
@@ -41,7 +43,7 @@ Necesita la base cifrada (`datos-de-contacto.md`) y las copias `resenas`, `ficha
 3. La base cifrada: **0008**, después de las anteriores (`npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc` aplica las que falten).
 4. `GUEST_REVIEWS_D1_WRITE=1` en `D1_SWITCHES`, y publicar.
 5. `update contact_state set v='compare' where k='first:guests'`, y `node scripts/cambio/uso-real-en-test.mjs --env=<archivo> --areas=resenas`. Crea su propio restaurante, lo publica mientras corre y lo retira.
-6. Con 10 iguales o más y ningún `guests_db_no`: `v='1'`, y correrlo otra vez.
+6. Con 10 iguales o más y ningún `guests_db_no`: `v='1'`, y correrlo otra vez. Después, que no haya apartadas (`negocio-primero-d1.md`, sección 4).
 
 `guests_d1_no` no lo detiene: son los que no tienen prueba. Un `_db_no` puede salir de un aparato que pasó de 30 contactos en un día; cualquier otro hay que mirarlo.
 
@@ -53,6 +55,6 @@ Si se quita la variable y meses después se vuelve a poner, una prueba de antes 
 
 ## 7. Pruebas
 
-`node --test tests/direct-chat/resenas-sin-cuenta-primero-d1.test.mjs` (11), con las rutas y el SQL reales en memoria: iguales con todo apagado, en `0`, comparando y encendido; sin respuesta y respuesta perdida; cortada antes de avisar; el contacto que espera; otro aparato, otro negocio, contacto viejo y prueba alterada; una por aparato; rechazo tardío; volver con algo en espera; dos toques a la vez; con cuenta, sin cambios; sin base, llave, 0008 ni 980.
+`node --test tests/direct-chat/resenas-sin-cuenta-primero-d1.test.mjs` (11), con las rutas y el SQL reales en memoria: iguales con todo apagado, en `0`, comparando y encendido; sin respuesta y respuesta perdida; cortada antes de avisar; el contacto que espera; otro aparato, otro negocio, contacto viejo y prueba alterada; una por aparato; rechazo tardío; volver con algo en espera; dos toques a la vez; con cuenta, sin cambios; sin base, llave, 0008 ni 980. Texto inválido, rechazos y apartadas: `cola-sin-trabas-d1.test.mjs`.
 
 **Sin comprobar:** nada alojado; el aviso de la ficha en un teléfono.

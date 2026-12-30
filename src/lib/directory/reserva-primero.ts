@@ -24,9 +24,13 @@ const channel=(b:Booking)=>b.email?'email' as const:'sms' as const;
 
 /** dir_reservation_request. `actor`: the person of the session, or null, and then the device goes in `input`. */
 export async function bookingFirst(actor:string|null,input:Booking,en:boolean,usual:()=>PromiseLike<Result>):Promise<Saved>{
- const f=await bookingFacts(actor,input.slug,input.day,input.time).catch(()=>null);
- const r=await firstHere<Result>({part:'reservations',actor:actor??visitorActor(input.visitorHash??''),act:input.actionId,item:f?.placeId??'',link:input.accessHash,call:'dir_reservation_request',input:input as unknown as Input,usual,ok,judge:async()=>{
-  if(!f||f.limited||input.partySize>f.partyMax||input.partySize>f.left)return null;
+ // The seats are of a place, a day and an hour: what waits for another one says nothing of these, and neither does it hold the business when it saves its own.
+ const item=`${input.slug}:${input.day}:${input.time}`;
+ const r=await firstHere<Result>({part:'reservations',actor:actor??visitorActor(input.visitorHash??''),act:input.actionId,item,beside:true,link:input.accessHash,call:'dir_reservation_request',input:input as unknown as Input,usual,ok,judge:async({ahead,own})=>{
+  // Looked at after what waits: one that arrives in between is counted twice, never left out.
+  const f=await bookingFacts(actor,input.slug,input.day,input.time,input.reservationId).catch(()=>null),asked=(l:Waiting[])=>l.filter(w=>w.call==='dir_reservation_request').map(w=>w.input as unknown as Booking);
+  if(!f||f.taken||f.crowded||input.partySize>f.partyMax||input.partySize>f.left-asked(ahead).reduce((n,b)=>n+b.partySize,0))return null;
+  if(f.mine+asked(own).filter(b=>b.slug===input.slug).length>=3||f.lately+asked(own).length>=10)return null;
   if(actor&&(await queryArea('avisos','account',[{sql:'select 1 x from account_states where id=?1 and is_disabled=0',args:[actor]}]))?.[0]?.length!==1)return null;
   return{answer:{reservationId:input.reservationId,reference:reference(input.reservationId),status:'pending',day:input.day,time:input.time,partySize:input.partySize,notice:{kind:'received',channel:channel(input)}},name:f.name,more:{en}};
  }});
@@ -45,7 +49,7 @@ export async function decisionFirst(actor:string,input:Decision,en:boolean,usual
 }
 /** What the business sees while the answer that this same person gave waits. For anybody else, nothing changes. */
 export async function dayNow(actor:string,read:()=>PromiseLike<Result>):Promise<Result>{
- const left=(await waitingOf(actor,'reservations')).filter(w=>w.call==='dir_reservation_decide'),r=await read(),day=r.data as OwnerReservationDay|null;
+ const left=(await waitingOf(actor,'reservations')).filter(w=>w.call==='dir_reservation_decide'&&!w.parked),r=await read(),day=r.data as OwnerReservationDay|null;
  if(r.error||!day?.items||!left.length)return r;
  return{...r,data:{...day,items:day.items.map(i=>{const w=left.find(x=>x.item===i.id&&x.input.revision===i.revision);return w?{...i,status:(w.answer as {status:typeof i.status}).status,revision:i.revision+1}:i;})}};
 }
@@ -53,7 +57,7 @@ export async function dayNow(actor:string,read:()=>PromiseLike<Result>):Promise<
 const view=(w:Waiting&{at:number},refused:boolean):CustomerReservation=>{
  const b=w.input as unknown as Booking,at=new Date(w.at).toISOString();
  return{reference:reference(b.reservationId),kind:'booking',status:refused?'declined':'pending',revision:1,day:b.day,time:b.time,partySize:b.partySize,name:b.name.trim().replace(/\s+/g,' '),placeName:w.name??'',placeSlug:b.slug,position:null,
-  canCancel:!refused,createdAt:at,timeline:[{action:'request',status:'pending',at}]};
+  canCancel:!refused&&!w.parked,createdAt:at,timeline:[{action:'request',status:'pending',at}]};
 };
 /** The private link of a booking that Supabase does not have: waiting, or refused. Null: Supabase knows. */
 export async function reservationAt(hash:string):Promise<CustomerReservation|null>{

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { accountsFetch } from "@/lib/cuentas/puerta";
 import { isSessionCookie } from "@/lib/session/cookie";
+import { proName } from "../moved";
 import { PRO_WS_HEADERS } from "../workspace-gate";
 import { AGAIN, again, MOVING, refusal } from "./place-say";
 import { accountAt, livesThere, onItsWay } from "./place-today";
@@ -13,7 +14,7 @@ import { coreAll } from "./switch";
 
 const closed = (request: NextRequest, said: { es: string; en: string }, more = {}) => NextResponse.json(refusal(request, said, more), { status: 503, headers: again });
 export async function placeGate(request: NextRequest, signed: string | null): Promise<NextResponse | null> {
-  const place = placeOf(request.nextUrl.pathname); if (place !== "object" && place !== "waits") return null;
+  const place = placeOf(proName(request.nextUrl.pathname)); if (place !== "object" && place !== "waits") return null;
   if (coreAll()) return place === "waits" ? closed(request, WAITING) : null;
   const owner = request.headers.get(PRO_WS_HEADERS.owner) ?? signed ?? (await whoAsks(request)); if (!owner) return null;
   const at = await accountAt(owner); if (!at) return closed(request, AGAIN);
