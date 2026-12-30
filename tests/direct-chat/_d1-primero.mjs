@@ -34,9 +34,11 @@ export function client(s, who, source) {
   const many = async (sql, args) => (await s.pg.query(sql, args)).rows, wrong = (e) => ({ data: null, count: null, error: { message: e.message, code: e.code === "PT409" ? "40001" : e.code, hint: e.hint } }); // as lib/supabase/bounded-fetch.ts reads it
   const from = (table) => {
     const where = [], args = [], order = []; let cols = "*", o = {}, single = false, kind = "select", values = null, max = "";
-    const add = (c, op, v) => { args.push(v); where.push(`t.${c}${op}$${args.length}`); return q; };
+    const col = (c) => { const [name, ...path] = c.split(/->>?/); return `t.${name}${path.map((p, i) => `${i === path.length - 1 ? "->>" : "->"}'${p}'`).join("")}`; }; // PostgREST: a->b->>c
+    const add = (c, op, v) => { args.push(v); where.push(`${col(c)}${op}$${args.length}`); return q; };
     const q = {
-      select(c = "*", options = {}) { cols = c; o = options; return q; }, eq: (c, v) => add(c, "=", v), neq: (c, v) => add(c, "<>", v), lte: (c, v) => add(c, "<=", v), gte: (c, v) => add(c, ">=", v), gt: (c, v) => add(c, ">", v), lt: (c, v) => add(c, "<", v),
+      select(c = "*", options = {}) { cols = c; o = options; return q; }, eq: (c, v) => add(c, "=", v), neq: (c, v) => add(c, "<>", v), lte: (c, v) => add(c, "<=", v), gte: (c, v) => add(c, ">=", v), gt: (c, v) => add(c, ">", v), lt: (c, v) => add(c, "<", v), ilike: (c, v) => add(c, " ilike ", v),
+      or(text) { where.push(`(${text.split(",").map((x) => { const [c, op, v] = x.split("."); assert.equal(op, "like"); args.push(v); return `t.${c} like $${args.length}`; }).join(" or ")})`); return q; },
       is(c, v) { assert.equal(v, null); where.push(`t.${c} is null`); return q; }, not(c, op, v) { if (op === "like") { args.push(v); where.push(`t.${c} not like $${args.length}`); return q; } assert.ok(op === "is" && v === null); where.push(`t.${c} is not null`); return q; },
       in(c, v) { args.push(v); where.push(`t.${c}::text = any($${args.length}::text[])`); return q; },
       order(c, { ascending = true } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}`); return q; }, limit(n) { max = ` limit ${n}`; return q; },
@@ -53,7 +55,7 @@ export function client(s, who, source) {
           if (kind === "update") return { data: await many(`update public.${table} t set ${names.map((n, i) => `${n}=$${args.length + i + 1}`)}${w} returning ${cols === "*" ? "id" : cols}`, [...args, ...Object.values(values)]), error: null };
           const count = o.count ? Number((await many(`select count(*) n from public.${table} t${w}`, args))[0].n) : null;
           if (o.head) return { data: null, count, error: null };
-          const embed = /profiles(?::(\w+))?\(([^)]*)\)/.exec(cols), object = (list, a) => `jsonb_build_object(${list.split(",").map((c) => c.trim()).filter(Boolean).map((c) => `'${c}',${a}.${c}`).join(",")})`;
+          const embed = /profiles(?::(\w+))?\(([^)]*)\)/.exec(cols), object = (list, a) => `jsonb_build_object(${list.split(",").map((c) => c.trim()).filter(Boolean).map((c) => { const [, as, what] = /^(?:(\w+):)?(.+)$/.exec(c); return a === "t" && /->|:/.test(c) ? `'${as ?? what}',${col(what)}` : `'${c}',${a}.${c}`; }).join(",")})`;
           const pick = object(cols.replace(/,?\s*profiles(?::\w+)?\([^)]*\)/, ""), "t") + (embed ? `||jsonb_build_object('profiles',(select ${object(embed[2], "p")} from profiles p where p.id=t.${embed[1] ?? "profile_id"}))` : "");
           const rows = (await many(`select ${pick} j from public.${table} t${w}${order.length ? ` order by ${order}` : ""}${max}`, args)).map((r) => r.j);
           return { data: single ? rows[0] ?? null : rows, count, error: null };
@@ -85,9 +87,9 @@ export const sessionOf = (db) => () => {
 };
 export const person = (who) => { globalThis.__who = who && (typeof who === "string" ? { id: who } : who); };
 
-export function d1(files) {
+export function d1(files, of = "datos") {
   const sql = new DatabaseSync(":memory:");
-  for (const f of files) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
+  for (const f of files) sql.exec(read(`cloudflare/d1/${of}/migrations/${f}.sql`));
   const db = { sql, down: false, queries: 0 }, go = () => { db.queries++; if (db.down) throw new Error("D1_ERROR: internal error"); };
   const prepare = (text, values = []) => {
     const now = () => {

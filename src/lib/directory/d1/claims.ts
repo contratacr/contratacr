@@ -14,6 +14,8 @@ const copy=<T>(work:(m:typeof import('./claims-copy'))=>Promise<T|null>):Promise
 export const placesOfManagerFromCopy=async(actor:string):Promise<PlaceOfManager[]|null>=>copy(m=>m.placesOfManager(actor));
 /** The claims of `actor` (from the session) that wait, newest first, at most 5, or null: ask the database. */
 export const openClaimsFromCopy=async(actor:string):Promise<WaitingClaim[]|null>=>copy(m=>m.openClaims(actor));
+/** The place of that address and whether `actor` (from the session) may clearly claim it, with how many claims of theirs wait; or null: ask the database. Nothing of who else claimed it. */
+export const placeToClaimFromCopy=async(actor:string,slug:string):Promise<{id:string;name:string;free:boolean;mine:number}|null>=>copy(m=>m.placeToClaim(actor,slug));
 /** How many claims were opened since then, or null: ask the database. Only a number. */
 export const claimsSinceFromCopy=async(since:string):Promise<number|null>=>copy(m=>m.claimsSince(since));
 /** How many claims wait for the team, those opened before `before` if it is given, or null: ask the database. Only a number. */

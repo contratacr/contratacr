@@ -1,6 +1,6 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte" | "cotizacion" | "caso";
-const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte", "cotizacion", "caso"];
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte" | "cotizacion" | "caso" | "negocio" | "contacto_negocio" | "reclamo";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte", "cotizacion", "caso", "negocio", "contacto_negocio", "reclamo"];
 export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
@@ -41,6 +41,15 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "caso") return en
     ? { title: "Your support case was not changed", message: "We could not save the last thing you did with your case. Open it, check how it is and try again." }
     : { title: "Su caso de soporte sigue como estaba", message: "No pudimos guardar lo último que hizo con su caso. Ábralo, revise cómo está e inténtelo de nuevo." };
+  if (que === "negocio") return en
+    ? { title: "Your business was not saved", message: `We could not save ${de || "your business"}. Open "My business" and add it again.` }
+    : { title: "Su negocio no se guardó", message: `No pudimos guardar ${de || "su negocio"}. Abra "Mi negocio" y agréguelo de nuevo.` };
+  if (que === "contacto_negocio") return en
+    ? { title: "Your business contact was not changed", message: `We could not save the last change to the contact details${de ? ` of ${de}` : " of your business"}. Open them, check how they are and try again.` }
+    : { title: "El contacto de su negocio sigue como estaba", message: `No pudimos guardar el último cambio en el contacto de ${de || "su negocio"}. Ábralo, revise cómo está e inténtelo de nuevo.` };
+  if (que === "reclamo") return en
+    ? { title: "Your claim was not sent", message: `We could not send your claim${de ? ` for ${de}` : ""}. Open the page of the business and try again.` }
+    : { title: "Su reclamo no se envió", message: `No pudimos enviar su reclamo${de ? ` de ${de}` : ""}. Abra la ficha del negocio e inténtelo de nuevo.` };
   return en
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };

@@ -9,6 +9,7 @@ import {hashClaimCode} from '@/lib/directory/claim-otp';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk,dirPepper} from '@/lib/directory/public-route';
 import {isMissingFunction,ownerPhoneCodeKey} from '@/lib/directory/owner-create';
 import {refuseClosed} from '@/lib/session/closed';
+import {sealedFirst} from '@/lib/contact/parts';
 
 // «Crear mi negocio», Paso 2 (owner 2026-12-09): POST {placeId, code} → dir_owner_phone_verify (migration 680). A correct
 // code publishes the place at once; a wrong one is a normal answer (200, verified:false, attemptsLeft).
@@ -24,6 +25,8 @@ export async function POST(req:Request){
  const parsed=body.safeParse(raw);if(!parsed.success)return dirFail(400,'code_format','Escriba los 6 dígitos.');
  const {placeId,code}=parsed.data;
  const codeHash=await hashClaimCode(pepper,ownerPhoneCodeKey(placeId),code);
+ // The business may still be on its way (docs/infra/negocio-primero-d1.md).
+ if(sealedFirst('places')&&!await (await import('@/lib/contact/first')).settleItem(placeId))return dirFail(503,'unavailable');
  const r=await writeArea(['resenas','negocio','reclamos'],()=>createAdminClient().rpc('dir_owner_phone_verify',{p_actor:user.id,p_input:{placeId,codeHash}}));
  if(r.error)return isMissingFunction(r.error)?dirFail(503,'migration_missing'):dirDbError(r.error);
  return dirOk(r.data);

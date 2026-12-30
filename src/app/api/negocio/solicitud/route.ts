@@ -2,6 +2,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {writeArea} from '@/lib/data-d1';
+import {sealedFirst} from '@/lib/contact/parts';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -23,17 +24,24 @@ export async function POST(req:Request){
  const built=buildPlaceRequest(raw);
  if(!built.ok)return dirFail(400,'invalid_'+built.field.replace(/[^a-zA-Z0-9]/g,'').slice(0,30),'Revise los datos.');
  if(!DIR_HEALTH_ENABLED&&built.place.vertical==='health')return dirFail(400,'invalid_vertical','Revise los datos.');
+ const placeId=await requestPlaceId(user.id,built.actionId);
+ const input={action:'create',actionId:built.actionId,placeId,revision:0,source:{id:'owner'},place:{...built.place,slug:requestPlaceSlug(String(built.place.name),placeId)}};
+ const usual=()=>send(user.id,input);
+ if(!sealedFirst('places'))return usual();
+ const r=await (await import('@/lib/directory/negocio-primero')).requestFirst(user.id,input,usual);
+ return 'usual' in r?r.usual:!('error' in r)?dirOk({ok:true,status:'pending'}):r.error.hint==='dir_signup_open_cap'?tooMany():dirDbError(r.error);
+}
+const tooMany=()=>dirFail(429,'too_many_requests','Ya tiene varias solicitudes en revisión. Espere la respuesta del equipo.');
+async function send(actor:string,input:object){
  const db=createAdminClient();
- const open=await db.from('dir_place_actions').select('input').eq('actor_id',user.id).eq('input->>action','create').eq('input->source->>id','owner').limit(50);
+ const open=await db.from('dir_place_actions').select('input').eq('actor_id',actor).eq('input->>action','create').eq('input->source->>id','owner').limit(50);
  if(open.error)return dirDbError(open.error);
  const ids=(open.data??[]).map(r=>(r.input as {placeId?:string}).placeId).filter((x):x is string=>!!x);
  if(ids.length>=MAX_OPEN){
   const drafts=await db.from('dir_places').select('id',{count:'exact',head:true}).in('id',ids).eq('status','draft');
-  if((drafts.count??0)>=MAX_OPEN)return dirFail(429,'too_many_requests','Ya tiene varias solicitudes en revisión. Espere la respuesta del equipo.');
+  if((drafts.count??0)>=MAX_OPEN)return tooMany();
  }
- const placeId=await requestPlaceId(user.id,built.actionId);
- const r=await writeArea(['resenas','negocio'],()=>db.rpc('dir_place_mutate',{p_actor:user.id,p_input:{action:'create',actionId:built.actionId,placeId,revision:0,
-  source:{id:'owner'},place:{...built.place,slug:requestPlaceSlug(String(built.place.name),placeId)}}}));
+ const r=await writeArea(['resenas','negocio'],()=>db.rpc('dir_place_mutate',{p_actor:actor,p_input:input}));
  if(r.error)return dirDbError(r.error);
  return dirOk({ok:true,status:'pending'});
 }

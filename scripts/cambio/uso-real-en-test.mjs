@@ -25,10 +25,10 @@ Object.assign(process.env, keys, { CLOUDFLARE_ACCOUNT_ID: ACCOUNT, WRANGLER_SEND
 if (arg("copias")) process.exit(spawnSync(process.execPath, ["scripts/data-d1/compare.mjs", `--project=${REF}`, `--areas=${arg("copias")}`], { cwd: root, stdio: "inherit" }).status ?? 1);
 
 const run = promisify(execFile), wait = (ms) => new Promise((r) => setTimeout(r, ms));
-/** Only a select: this never writes in D1. */
-async function d1(sql) {
+/** Only a select: this never writes in D1. `base`: the copies, or `contacto`, the encrypted one, of which only its switches and counts are asked. */
+async function d1(sql, base = "datos") {
   if (!/^\s*select\b/i.test(sql) || /;/.test(sql)) throw new Error("only a select");
-  const { stdout } = await run("npx", ["--no-install", "wrangler", "d1", "execute", "contratacr-datos-test", "--remote", "--json", "-c", "cloudflare/d1/datos/wrangler.jsonc", "--command", sql], { cwd: root, maxBuffer: 1 << 26 }).catch(() => { throw new Error("D1 did not answer"); });
+  const { stdout } = await run("npx", ["--no-install", "wrangler", "d1", "execute", `contratacr-${base}-test`, "--remote", "--json", "-c", `cloudflare/d1/${base}/wrangler.jsonc`, "--command", sql], { cwd: root, maxBuffer: 1 << 26 }).catch(() => { throw new Error("D1 did not answer"); });
   return JSON.parse(stdout)[0].results;
 }
 
@@ -41,20 +41,26 @@ const SWITCHES = {
   "mensajes.list": { area: "mensajes", same: "lista_igual", bad: ["dif_lista"], min: 8, from: "message_shadow", on: "update message_object_state set v='on' where k='list'" },
   "estados.quotes": { area: "estados", same: "quotes_same", bad: ["quotes_db_no", "quotes_d1_no"], min: 10, from: "copy_state", on: null },
   "estados.cases": { area: "estados", same: "cases_same", bad: ["cases_db_no", "cases_d1_no"], min: 4, from: "copy_state", on: null },
+  // In the encrypted base (docs/infra/negocio-primero-d1.md). `_d1_no` does not stop it: it goes to Supabase as always, and a request sent twice gives one, since its receipt is only there.
+  "contacto.places": { same: "first:places_same", bad: ["first:places_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:places'" },
+  "contacto.claims": { same: "first:claims_same", bad: ["first:claims_db_no"], min: 8, from: "contact_state", on: "update contact_state set v='1' where k='first:claims'" },
 };
+/** Its switches and counts. Without that base, or without its 0004, there is nothing to look at. */
+const sealed = async () => new Map((await d1("select k,v from contact_state where k like 'first:%'", "contacto").catch(() => [])).map((r) => [r.k, r.v]));
 async function counts() {
   const rows = await d1(`select area||'.'||k k,cast(v as integer) n from copy_state where k in(${Object.values(SWITCHES).filter((s) => s.from === "copy_state").flatMap((s) => [s.same, ...s.bad]).map((x) => `'${x}'`)}) union all select what,sum(n) from message_shadow where what in('puerta_igual','dif_puerta','lista_igual','dif_lista') group by what`);
-  const all = new Map(rows.map((r) => [r.k, r.n]));
+  const all = new Map(rows.map((r) => [r.k, r.n])); for (const [k, v] of await sealed()) all.set(k, Number(v) || 0);
   return Object.fromEntries(Object.entries(SWITCHES).map(([name, s]) => { const n = (k) => all.get(s.from === "copy_state" ? `${s.area}.${k}` : k) ?? 0; return [name, { same: n(s.same), bad: Object.fromEntries(s.bad.map((b) => [b, n(b)]).filter(([, x]) => x)) }]; }));
 }
 const states = async () => Object.fromEntries((await d1("select area||'.'||k k,v from copy_state where (area='preguntas' and k in('asks','visits')) or (area='avisos' and k='push') or (area='sesiones' and k='doors') or (area='estados' and k in('quotes','cases')) or (area='votos' and k='scope') union all select 'mensajes.'||k,v from message_object_state where k='list'")).map((r) => [r.k, r.v]));
 async function verdict(before) {
-  const [now, how] = [await counts(), await states()];
+  const [now, how] = [await counts(), await states()]; for (const [k, v] of await sealed()) how[k.replace("first:", "contacto.")] = v;
   console.log("\nInterruptor · valor · iguales · distintas · ¿alcanza?");
   for (const [name, s] of Object.entries(SWITCHES)) {
     const c = now[name], bad = Object.entries(c.bad), plus = before ? ` (+${c.same - before[name].same})` : "", ok = !bad.length && c.same >= s.min;
     console.log(`${name} · ${how[name] ?? "?"} · ${c.same}${plus} · ${bad.map(([k, n]) => `${k} ${n}`).join(", ") || 0} · ${ok ? "sí" : bad.length ? "no: mirar las distintas" : `no: faltan ${s.min - c.same}`}`);
-    if (ok && s.on && how[name] === "compare") console.log(`    encender: npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "${s.on}"`);
+    const base = s.from === "contact_state" ? "contacto" : "datos";
+    if (ok && s.on && how[name] === "compare") console.log(`    encender: npx wrangler d1 execute contratacr-${base}-test --remote -c cloudflare/d1/${base}/wrangler.jsonc --command "${s.on}"`);
   }
   console.log(`votos.scope · ${how["votos.scope"] ?? "?"} · no tiene modo de comparar (docs/infra/votos-d1.md, sección 6)`);
 }
@@ -67,7 +73,7 @@ const must = async (q) => { const r = await q; if (r.error) throw new Error(`Sup
 const bundled = await build({ entryPoints: [join(root, "tests/e2e/disposable-account.ts")], bundle: true, write: false, format: "esm", platform: "node", external: ["@supabase/supabase-js"], absWorkingDir: root });
 const dir = join(root, "test-results"), helper = join(dir, `cuentas-${randomUUID()}.mjs`); mkdirSync(dir, { recursive: true });
 writeFileSync(helper, bundled.outputFiles[0].text); const accounts = await import(helper).finally(() => rmSync(helper));
-const state = arg("limpiar") ? JSON.parse(readFileSync(resolve(arg("limpiar")), "utf8")) : { at: new Date().toISOString(), accounts: [], questions: [], answers: [], projects: [], quotes: [], cases: [] };
+const state = arg("limpiar") ? JSON.parse(readFileSync(resolve(arg("limpiar")), "utf8")) : { at: new Date().toISOString(), accounts: [], questions: [], answers: [], projects: [], quotes: [], cases: [], places: [] }; state.places ??= [];
 const saved = arg("limpiar") ? resolve(arg("limpiar")) : join(dir, `uso-real-${Date.now()}.json`), save = () => writeFileSync(saved, JSON.stringify(state)); // ids only, never a password or a key
 const all = !arg("areas") ? null : new Set(arg("areas").split(",")), wants = (a) => !all || all.has(a);
 const fails = [], check = (what, ok, more = "") => { if (!ok) fails.push(what); console.log(`${ok ? "ok " : "MAL"} ${what}${more ? ` · ${more}` : ""}`); return ok; };
@@ -197,6 +203,56 @@ const PARTS = {
     await same("estado de los casos", "case_states", ["id", "user_id", "status", "user_confirmed", "last_reply_at", "last_reply_role"], "id", c);
     const rows = await must(db.from("case_states").select("id,status,user_confirmed").in("id", c)); check("casos en Supabase", [0, 2].every((i) => rows.find((r) => r.id === c[i])?.user_confirmed) && [1, 3].every((i) => rows.find((r) => r.id === c[i])?.status === "in_progress"));
   },
+  /** A business that is created, asked for and corrected, with contact details of its own that say nothing. They stay as drafts: nobody else sees them. */
+  async negocios({ ana, beto }) {
+    const name = () => `Negocio de prueba ${randomUUID().slice(0, 8)}`, base = { vertical: "restaurant", adminArea1: "Guanacaste", adminArea2: "Hojancha", phone: "2000-0000" }, keep = (id) => { if (id && !state.places.includes(id)) { state.places.push(id); save(); } };
+    const create = (who, body) => ask(who, "POST", "/api/negocio/crear", body), body = { actionId: randomUUID(), place: { ...base, name: name() }, hours: [{ weekday: 1, opens: "08:00", closes: "17:00" }] };
+    const first = await good("crear un negocio", create(ana, body)), id = first.body?.placeId; keep(id); if (!check("tiene su identificador", !!id)) return;
+    const twice = await good("la misma solicitud, otra vez", create(ana, body)); check("es el mismo negocio", twice.body?.placeId === id);
+    await refused("crear sin sesión", create(null, { ...body, actionId: randomUUID() }));
+    const other = await good("crear, la otra cuenta", create(beto, { ...body, actionId: randomUUID(), place: { ...base, name: name() } })); keep(other.body?.placeId);
+    const asked = { actionId: randomUUID(), place: { ...base, name: name() } }; await good("pedir que se agregue un negocio", ask(beto, "POST", "/api/negocio/solicitud", asked));
+    const requested = await must(db.from("dir_place_actions").select("result").eq("actor_id", beto.id).eq("action_id", asked.actionId)); keep(requested[0]?.result?.placeId);
+    const arrives = async (revision) => { for (let i = 0; i < 8; i++) { if ((await d1(`select d.revision r from dir_place_details d join dir_place_managers m on m.place_id=d.id where m.user_id='${ana.id}' and d.id='${id}'`))[0]?.r === revision) return; await wait(15_000); } throw new Error("the business did not arrive to D1"); };
+    const read = (who) => ask(who, "GET", `/api/negocio/perfil?placeId=${id}`), edit = (who, revision, place, actionId = randomUUID()) => ask(who, "POST", "/api/negocio/perfil", { action: "contact", actionId, placeId: id, revision, place });
+    let now = (await good("abrir su contacto", read(ana))).body.revision; await arrives(now);
+    await refused("ver el contacto de otra cuenta", read(beto)); await refused("corregir el de otra cuenta", edit(beto, now, { phone: "2000-0009" })); await refused("corregir sin sesión", edit(null, now, { phone: "2000-0009" }));
+    for (let i = 1; i <= 8; i++) {
+      const act = randomUUID(), place = { phone: `2000-000${i}`, addressLine: `Calle ${i}` }, r = await good("corregir su contacto", edit(ana, now, place, act)); check("sube una revisión", r.body?.revision === now + 1);
+      if (i === 1) check("repetido, no cambia otra vez", (await good("la misma corrección", edit(ana, now, place, act))).body?.revision === now + 1);
+      now = r.body?.revision ?? now; const form = (await read(ana)).body; check("su formulario muestra lo último", form?.phone === place.phone && form?.revision === now); await arrives(now);
+    }
+    await refused("corregir con una revisión vieja", edit(ana, now - 1, { phone: "2000-0009" }));
+    for (let i = 0; i < 6; i++) { if (!(await d1(`select count(*) n from sealed_writes where actor in(${inQuotes([ana.id, beto.id])})`, "contacto").catch(() => [{ n: 0 }]))[0].n) break; await wait(20_000); }
+    const row = (await must(db.from("dir_places").select("phone,address_line,revision,status").eq("id", id)))[0]; check("en Supabase, una sola vez y en borrador", row?.phone === "2000-0008" && row.address_line === "Calle 8" && row.revision === now && row.status === "draft");
+    await good("quitar el contacto", edit(ana, now, { phone: null, addressLine: null }));
+    check("la otra cuenta no lo ve entre los suyos", !JSON.stringify((await ask(beto, "GET", "/api/negocio/perfil")).body).includes(id));
+  },
+  /** Claims with a document, of businesses that nobody manages. When the accounts are deleted, the claims end and the businesses are free again (817). The documents say nothing. */
+  async reclamos({ ana, beto }) {
+    const managed = new Set((await must(db.from("dir_place_managers").select("place_id"))).map((m) => m.place_id));
+    const free = (await must(db.from("dir_places").select("id,slug").eq("status", "published").eq("claim_status", "unclaimed").order("slug", { ascending: false }).limit(40))).filter((p) => !managed.has(p.id)).slice(0, 6), pace = () => wait(6_500);
+    if (free.length < 6) throw new Error("no six businesses to claim");
+    const upload = async (who, place, claimId) => {
+      const form = new FormData(); form.set("claimId", claimId); form.set("kind", "other"); form.set("file", new File(["%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"], "prueba.pdf", { type: "application/pdf" }));
+      const r = await fetch(`${SITE}/api/lugar/${place.slug}/reclamo/documentos`, { method: "POST", headers: { origin: SITE, cookie: who.cookie }, body: form, signal: AbortSignal.timeout(30_000) }); return { status: r.status, body: await r.json().catch(() => null) };
+    };
+    const claim = (who, place, body) => ask(who, "POST", `/api/lugar/${place.slug}/reclamo`, body), made = [];
+    // Three each: with more waiting, it is Supabase that decides.
+    for (const [who, places] of [[ana, free.slice(0, 3)], [beto, free.slice(3)]]) for (const place of places) {
+      const claimId = randomUUID(), doc = await good("subir el documento", upload(who, place, claimId)); if (!doc.body?.path) continue;
+      const body = { actionId: randomUUID(), claimId, method: "document_review", documents: [{ kind: "other", path: doc.body.path }] }, r = await good("reclamar", claim(who, place, body)); if (r.status === 200) made.push({ who, place, body }); await pace();
+    }
+    if (!check("seis reclamos", made.length === 6)) return;
+    const again = await good("el mismo reclamo, otra vez", claim(ana, made[0].place, made[0].body)); check("es el mismo", again.body?.claimId === made[0].body.claimId); await pace();
+    await refused("reclamar sin sesión", claim(null, made[0].place, { ...made[0].body, actionId: randomUUID() })); await pace();
+    await refused("reclamar el que otra cuenta ya reclamó", claim(beto, made[0].place, { ...made[0].body, actionId: randomUUID(), claimId: randomUUID() })); await pace();
+    for (const m of made.slice(3, 5)) { await refused("reclamarlo dos veces", claim(m.who, m.place, { ...m.body, actionId: randomUUID() })); await pace(); }
+    const list = async (who) => JSON.stringify((await ask(who, "GET", "/api/negocio")).body); const [hers, his] = [await list(ana), await list(beto)];
+    check("cada cuenta ve los suyos y no los ajenos", made.every((m) => (m.who === ana ? hers : his).includes(m.place.slug) && !(m.who === ana ? his : hers).includes(m.place.slug)));
+    await same("reclamos en espera", "dir_claim_states", ["id", "place_id", "claimant_id", "method", "status"], "id", made.map((m) => m.body.claimId));
+    check("nadie administra nada por reclamar", !(await must(db.from("dir_place_managers").select("id").in("user_id", [ana.id, beto.id]).in("place_id", free.map((p) => p.id)))).length);
+  },
   /** Messages, with the list read while each one is on its way: only then there is something to compare. */
   async mensajes({ ana, beto, pro }) {
     const first = await good("abrir una conversación", ask(ana, "POST", "/api/direct-chat", { professionalId: pro.professionalId, message: "Buenas, ¿me puede ayudar con una instalación?" })), id = first.body?.conversationId ?? first.body?.conversation?.id;
@@ -229,9 +285,16 @@ async function clean(people = []) {
   // they stay as those of anybody who leaves, hidden, without a text or a name.
   for (const who of people) { const r = await ask(who, "POST", "/api/account/delete").catch((e) => ({ status: 0, body: { error: e.message } })); check(`la cuenta ${who.kind} se elimina a sí misma`, r.status === 200 || r.status === 202, `${r.status}${r.body?.status ? ` ${r.body.status}` : ""}`); }
   await drop("quotes", "id", state.quotes); await drop("support_ticket_messages", "ticket_id", state.cases); await drop("support_tickets", "id", state.cases); await drop("proposals", "project_id", state.projects); await drop("projects", "id", state.projects);
+  // A business keeps its history: it is not deleted, it is taken out, and nobody sees it.
+  for (const id of state.places) {
+    const p = (await must(db.from("dir_places").select("revision,status").eq("id", id)))[0]; if (!p || p.status === "removed") continue;
+    const actor = "c0a7f0e5-0000-4000-8000-000000000536", source = { id: "contratacr" }, step = (revision, more) => must(db.rpc("dir_place_mutate", { p_actor: actor, p_input: { actionId: randomUUID(), placeId: id, revision, source, ...more } }));
+    const r = await step(p.revision, { action: "update", place: { phone: null, addressLine: null } }); await step(r.revision, { action: "status", status: "removed" });
+  }
   for (const a of state.accounts) await accounts.cleanupDisposableAccount(a);
   const ids = state.accounts.map((a) => a.id), left = {};
   for (const [t, c, x] of [["profiles", "id", ids], ["professionals", "profile_id", ids], ["notifications", "user_id", ids], ["quotes", "id", state.quotes], ["projects", "id", state.projects], ["support_tickets", "id", state.cases], ["dir_place_checkins", "user_id", ids], ["direct_conversations", "client_id", ids]]) if (x.length) { const n = (await must(db.from(t).select(c).in(c, x))).length; if (n) left[t] = n; }
+  if (state.places.length) check("los negocios de prueba quedan retirados y sin contacto", (await must(db.from("dir_places").select("status,phone,address_line").in("id", state.places))).every((p) => p.status === "removed" && !p.phone && !p.address_line));
   check("en Supabase no queda nada", !Object.keys(left).length, JSON.stringify(left));
   if (state.questions.length) for (const t of ["dir_questions", "dir_answers"]) { const seen = await must(db.from(t).select("id").in("id", t === "dir_questions" ? state.questions : state.answers).neq("status", "hidden")); check(`${t}: ninguna se ve, y quedan sin texto`, !seen.length, String(seen.length)); }
   const list = inQuotes(ids); let there = [];

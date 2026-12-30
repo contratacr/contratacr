@@ -1,6 +1,7 @@
 import 'server-only';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {openClaimsFromCopy} from './d1/claims';
+import {sealedFirst} from '@/lib/contact/parts';
 
 /**
  * Claims this account opened that are still waiting (owner test 2026-12-21): a code not entered yet, or staff review.
@@ -10,6 +11,13 @@ import {openClaimsFromCopy} from './d1/claims';
 export type OpenClaim={slug:string;name:string;waitingCode:boolean};
 const CODE_METHODS=new Set(['email_listed','email_domain','phone_listed']);
 export async function openClaims(db:SupabaseClient,userId:string):Promise<OpenClaim[]>{
+ // First what they sent and Supabase does not have yet (docs/infra/negocio-primero-d1.md): one that arrives now is already in the others.
+ const waits=await claimsOnTheirWay(userId),rest=await claimsHere(db,userId);
+ return waits.length?[...waits,...rest.filter(c=>!waits.some(w=>w.slug===c.slug))]:rest;
+}
+/** Only for whoever sent them. */
+export const claimsOnTheirWay=async(userId:string):Promise<OpenClaim[]>=>sealedFirst('claims')?(await import('./reclamo-primero')).claimsWaiting(userId).catch(()=>[]):[];
+async function claimsHere(db:SupabaseClient,userId:string):Promise<OpenClaim[]>{
  try{
   const copied=await openClaimsFromCopy(userId);
   if(copied)return copied.filter((c,i)=>copied.findIndex(x=>x.slug===c.slug)===i).map(c=>({slug:c.slug,name:c.name,waitingCode:CODE_METHODS.has(c.method)}));

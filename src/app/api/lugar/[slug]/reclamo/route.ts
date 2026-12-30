@@ -12,6 +12,8 @@ import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 import {refuseClosed} from '@/lib/session/closed';
+import {sealedFirst} from '@/lib/contact/parts';
+import type {ReviewedClaim} from '@/lib/directory/reclamo-primero';
 
 // LOCAL PRO ONLY (multivertical F3 + M1, development only): «¿Es su negocio? Reclámelo gratis» → dir_claim_open.
 // Signed-in only. Methods:
@@ -25,6 +27,11 @@ import {refuseClosed} from '@/lib/session/closed';
 //    (checked again in SQL); staff decide in the admin queue.
 // Claiming never reads or grants Pro.
 const codeSchema=z.object({actionId:z.string().uuid(),claimId:z.string().uuid(),method:z.enum(['phone_listed','email_listed','email_domain']),email:z.string().optional(),note:z.string().optional()}).strict();
+/** One that the team reviews. With CLAIMS_D1_WRITE, first in the encrypted base (docs/infra/negocio-primero-d1.md). */
+async function review(actor:string,input:ReviewedClaim){
+ const usual=()=>writeArea(['resenas','negocio','reclamos'],()=>createAdminClient().rpc('dir_claim_open_reviewed',{p_actor:actor,p_input:input}));
+ return sealedFirst('claims')?(await import('@/lib/directory/reclamo-primero')).claimFirst(actor,input,usual):usual();
+}
 export async function POST(req:Request,{params}:{params:Promise<{slug:string}>}){
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
@@ -41,17 +48,17 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const lookupLimited=await enforceRateLimit(req,'dir-claim-hacienda',5,60_000);if(lookupLimited)return lookupLimited;
   const found=await lookupJuridica(body.data.cedula,body.data.legalName);
   if(found.status!=='matched')return dirFail(found.status==='unavailable'?503:400,'hacienda_'+found.status);
-  const input={actionId:body.data.actionId,claimId:body.data.claimId,slug,method:'hacienda_juridica',...(body.data.note?{note:body.data.note}:{}),
+  const input:ReviewedClaim={actionId:body.data.actionId,claimId:body.data.claimId,slug,method:'hacienda_juridica',...(body.data.note?{note:body.data.note}:{}),
    evidence:{hacienda:{cedula:body.data.cedula,officialName:found.officialName,score:found.score,matched:true,provider:'hacienda_api',checkedAt:new Date().toISOString()}}};
   if(!claimOpenSchema.safeParse(input).success)return dirFail(400,'invalid');
-  const result=await writeArea(['resenas','negocio','reclamos'],()=>db.rpc('dir_claim_open_reviewed',{p_actor:user.id,p_input:input}));
+  const result=await review(user.id,input);
   return result.error?dirDbError(result.error):dirOk({...result.data as object,officialName:found.officialName});
  }
  if(method==='document_review'){
   const body=claimDocumentsRequestSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
-  const input={actionId:body.data.actionId,claimId:body.data.claimId,slug,method:'document_review',...(body.data.note?{note:body.data.note}:{}),evidence:{documents:body.data.documents}};
+  const input:ReviewedClaim={actionId:body.data.actionId,claimId:body.data.claimId,slug,method:'document_review',...(body.data.note?{note:body.data.note}:{}),evidence:{documents:body.data.documents}};
   if(!claimOpenSchema.safeParse(input).success)return dirFail(400,'claim_evidence');
-  const result=await writeArea(['resenas','negocio','reclamos'],()=>db.rpc('dir_claim_open_reviewed',{p_actor:user.id,p_input:input}));
+  const result=await review(user.id,input);
   return result.error?dirDbError(result.error):dirOk(result.data);
  }
  if(method==='phone_listed'&&!DIR_CLAIM_SMS_ENABLED)return dirFail(400,'claim_sms_disabled','Reclamar por mensaje de texto no está disponible. Use el correo.');
@@ -64,6 +71,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const domain=String(body.data.email??'').trim().toLowerCase().split('@')[1]??'';
   return dirFail(400,(FREE_MAIL_DOMAINS as readonly string[]).includes(domain)?'claim_domain_mismatch':'email_invalid');
  }
+ if(sealedFirst('claims')&&!await (await import('@/lib/directory/reclamo-primero')).claimsArrive(user.id,slug))return dirFail(503,'unavailable');
  const result=await writeArea(['resenas','negocio','reclamos'],()=>db.rpc('dir_claim_open',{p_actor:user.id,p_input:parsed.data}));
  return result.error?dirDbError(result.error):dirOk(result.data);
 }

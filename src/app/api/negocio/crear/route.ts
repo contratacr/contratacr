@@ -1,6 +1,7 @@
 import { verticalName } from "@/lib/directory/section-name";
 import {createAdminClient} from '@/lib/supabase/admin';
 import {writeArea} from '@/lib/data-d1';
+import {sealedFirst} from '@/lib/contact/parts';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -28,8 +29,22 @@ export async function POST(req:Request){
  const vertical=String(built.place.vertical);
  // Ópticas (2026-12-09): with Salud off only the public health kinds (optician) can be created; every other one is refused.
  if(vertical==='health'&&!healthKindPublic((built.place.attributes as Record<string,unknown>|undefined)?.kind))return dirFail(400,'invalid_vertical','Revise los datos.');
+ const name=String(built.place.name),ids=await ownerCreateIds(user.id,built.actionId,name);
+ const input={actionId:built.actionId,placeId:ids.placeId,claimId:ids.claimId,place:{...built.place,slug:ids.slug},...(built.hours.length?{hours:built.hours}:{})};
+ const usual=()=>create(req,user.id,built,input);
+ if(!sealedFirst('places'))return usual();
+ const r=await (await import('@/lib/directory/negocio-primero')).createFirst(user.id,input,usual);
+ return 'usual' in r?r.usual:'error' in r?refused(r.error):created(r.data);
+}
+const refused=(error:{code?:string;hint?:string})=>{
+ if(isMissingFunction(error))return dirFail(503,'migration_missing','Crear un negocio no está disponible en este momento.');
+ if(error.hint==='dir_place_possible_duplicate')return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items:[]},{status:409,headers:{'Cache-Control':'no-store, private'}});
+ return dirDbError(error);
+};
+const created=(data:unknown)=>{const out=data as {placeId:string;slug:string};return dirOk({ok:true,placeId:out.placeId,slug:out.slug,status:'pending_verification'});};
+async function create(req:Request,actor:string,built:Extract<ReturnType<typeof buildOwnerCreate>,{ok:true}>,input:object){
  const db=createAdminClient(),name=String(built.place.name),canton=String(built.place.adminArea2);
- const profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
+ const profile=await db.from('profiles').select('is_disabled').eq('id',actor).maybeSingle();
  if(profile.error)return dirFail(503,'unavailable');
  if(!profile.data||profile.data.is_disabled)return dirFail(403,'forbidden','Sin acceso.');
 
@@ -48,14 +63,6 @@ export async function POST(req:Request){
  if(items.some(i=>i.exact))return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
  if(items.length&&!built.ignoreDuplicates)return Response.json({error:'Puede que su negocio ya aparezca.',reason:'possible_duplicates',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
 
- const ids=await ownerCreateIds(user.id,built.actionId,name);
- const r=await writeArea(['resenas','negocio','reclamos'],()=>db.rpc('dir_place_owner_create',{p_actor:user.id,p_input:{actionId:built.actionId,placeId:ids.placeId,claimId:ids.claimId,
-  place:{...built.place,slug:ids.slug},...(built.hours.length?{hours:built.hours}:{})}}));
- if(r.error){
-  if(isMissingFunction(r.error))return dirFail(503,'migration_missing','Crear un negocio no está disponible en este momento.');
-  if(r.error.hint==='dir_place_possible_duplicate')return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items:[]},{status:409,headers:{'Cache-Control':'no-store, private'}});
-  return dirDbError(r.error);
- }
- const out=r.data as {placeId:string;slug:string};
- return dirOk({ok:true,placeId:out.placeId,slug:out.slug,status:'pending_verification'});
+ const r=await writeArea(['resenas','negocio','reclamos'],()=>db.rpc('dir_place_owner_create',{p_actor:actor,p_input:input}));
+ return r.error?refused(r.error):created(r.data);
 }

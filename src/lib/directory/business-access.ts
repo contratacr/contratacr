@@ -4,6 +4,7 @@ import {createClient} from '@/lib/supabase/server';
 import {knownPerson} from '@/lib/supabase/get-user';
 import {dirFail} from './public-route';
 import {placesOfManagerFromCopy} from './d1/claims';
+import {sealedFirst} from '@/lib/contact/parts';
 
 // Launch without Pro (2026-11-18): «Mi negocio» — the owner tools of a CLAIMED place, free, outside ContrataCR Pro
 // (/dashboard/negocio/*, /api/negocio/*). The person acts as THEMSELVES (p_actor = their account, p_member = null):
@@ -40,6 +41,11 @@ export async function businessPlaces(db:BusinessDb,actor:string,verticals?:reado
 /** The same places, only to show them: from their private copy when it is on (docs/infra/reclamos-d1.md). What each place shows or saves after that
  * checks the person again in the database; where nothing else does, businessPlaces. */
 export async function shownPlaces(db:BusinessDb,actor:string,verticals?:readonly string[]):Promise<BusinessPlace[]>{
+ // What they created and Supabase does not have yet (docs/infra/negocio-primero-d1.md).
+ const created=sealedFirst('places')?await (await import('./negocio-primero')).createdWaiting(actor):[],places=await placesHere(db,actor,verticals),more=created.filter(c=>(!verticals||verticals.includes(c.vertical))&&!places.some(p=>p.id===c.id));
+ return more.length?[...places,...more].sort((a,b)=>a.name.localeCompare(b.name,'es')):places;
+}
+async function placesHere(db:BusinessDb,actor:string,verticals?:readonly string[]):Promise<BusinessPlace[]>{
  const copied=await placesOfManagerFromCopy(actor);
  return copied?copied.filter(p=>p.status!=='removed'&&(!verticals||verticals.includes(p.vertical))).sort((a,b)=>a.name.localeCompare(b.name,'es')):businessPlaces(db,actor,verticals);
 }

@@ -11,6 +11,7 @@ import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk,dirPepper} from '@/lib/directory/public-route';
 import {isMissingFunction,ownerPhoneCodeKey} from '@/lib/directory/owner-create';
 import {refuseClosed} from '@/lib/session/closed';
+import {sealedFirst} from '@/lib/contact/parts';
 
 // «Crear mi negocio», Paso 2 (owner 2026-12-09): POST {placeId} → a one-time code to the phone (or WhatsApp) of a place
 // the person created and still has in draft (dir_owner_phone_send_code, migration 680). Same machinery as the claim
@@ -29,6 +30,8 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,512);}catch{return dirFail(400,'invalid');}
  const parsed=body.safeParse(raw);if(!parsed.success)return dirFail(400,'invalid');
  const {placeId}=parsed.data,code=generateClaimCode(),key=ownerPhoneCodeKey(placeId);
+ // The business may still be on its way (docs/infra/negocio-primero-d1.md).
+ if(sealedFirst('places')&&!await (await import('@/lib/contact/first')).settleItem(placeId))return dirFail(503,'unavailable');
  const r=await createAdminClient().rpc('dir_owner_phone_send_code',{p_actor:user.id,p_input:{placeId,codeHash:await hashClaimCode(pepper,key,code)}});
  if(r.error)return isMissingFunction(r.error)?dirFail(503,'migration_missing'):dirDbError(r.error);
  const d=r.data as {destination:string;destinationMasked:string;codeExpiresAt:string;sendsLeft:number};
