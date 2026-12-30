@@ -42,7 +42,7 @@ test("the same answers, lists and rows off, copying, with the switch of D1 off a
 test("D1 first: one call takes it to Supabase, and opening the list asks nothing", async () => {
   const ask = async (f) => { s.asked.length = 0; assert.equal((await f()).status, 200); return s.asked.filter((x) => !/profiles$/.test(x)); }, both = async () => [await ask(() => create(ANA, 10)), await ask(() => list(ANA))];
   const before = await both(); await start(); await on({ write: false }); const copying = await both(), q = globalThis.__d1.queries; await list(ANA); assert.equal(globalThis.__d1.queries, q, "D1 is not asked while it was never first"); await start(); await on(); const now = await both(); await same();
-  assert.deepEqual(before, [["dir_owner_offer_write"], ["dir_owner_offers_read"]]); assert.equal(copying[0].length, 3); assert.deepEqual(copying[1], ["dir_owner_offers_read"]); assert.deepEqual(now, [["area_apply"], []]); assert.equal(await count("area_sync_log"), 0);
+  assert.deepEqual(before, [["admin:professionals", "dir_owner_offer_write"], ["dir_owner_offers_read"]]); assert.equal(copying[0].length, 4); assert.deepEqual(copying[1], ["dir_owner_offers_read"]); assert.deepEqual(now, [["admin:professionals", "area_apply"], []]); assert.equal(await count("area_sync_log"), 0);
 });
 
 test("another account cannot read or change them: a client, another professional, whoever no longer manages it, an administrator, nobody", async () => {

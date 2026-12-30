@@ -15,7 +15,7 @@ import { useSearchParams } from "next/navigation";
 import { usePathname } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { effectiveOfferStatus, formatOfferPrice, type ProfessionalOffer } from "@/lib/offers";
+import { effectiveOfferStatus, formatOfferPrice, precioMinimoDePromocion, type ProfessionalOffer } from "@/lib/offers";
 import { etiquetaServicioDeOferta } from "@/lib/offers-display";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -138,7 +138,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
 
   async function updateStatus(id: string, status: ProfessionalOffer["status"]) {
     // A promotion saved without a price (before it was required) needs one first: say so and open its editor.
-    if (status === "published" && !(Number(offers.find((offer) => offer.id === id)?.price_now) > 0)) {
+    if (status === "published" && !(Number(offers.find((offer) => offer.id === id)?.price_now) >= precioMinimoDePromocion(offers.find((offer) => offer.id === id)?.currency))) {
       await showMessage({ title: copy.priceRequired, description: copy.priceRequiredHelp });
       router.push(`/promociones/${id}/editar?from=panel`);
       return;

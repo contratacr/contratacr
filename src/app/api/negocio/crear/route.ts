@@ -9,6 +9,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {DIR_HEALTH_ENABLED,healthKindPublic} from '@/lib/directory/feature-flags';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {buildOwnerCreate,isMissingFunction,nameWords,normName,ownerCreateIds} from '@/lib/directory/owner-create';
 
 // «Crear mi negocio» (owner 2026-12-09): POST {actionId, place, hours?, ignoreDuplicates?} → dir_place_owner_create
@@ -22,6 +23,7 @@ export async function POST(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para crear su negocio.');
+ const suspended=await suspendedBusiness(req,user.id);if(suspended)return suspended;
  const limited=await enforceRateLimit(req,'dir-owner-create-'+user.id,10,60*60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
  const built=buildOwnerCreate(raw);

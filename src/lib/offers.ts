@@ -66,9 +66,11 @@ export function effectiveOfferStatus(
  * quería decir era «pregúntame». Se lee así, y se deja de calcular descuento
  * sobre ese 1 (salía «-100 %»).
  */
+/** The least a promotion may cost: below it, it is a number typed to skip the field. */
+export const precioMinimoDePromocion = (currency: unknown) => (currency === "USD" ? 1 : 100);
 function precioAConvenir(offer: Pick<ProfessionalOffer, "price_now" | "currency">) {
   if (offer.price_now == null) return true;
-  return offer.currency === "USD" ? offer.price_now < 1 : offer.price_now < 100;
+  return offer.price_now < precioMinimoDePromocion(offer.currency);
 }
 
 export function formatOfferPrice(

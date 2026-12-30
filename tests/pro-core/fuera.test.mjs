@@ -15,7 +15,7 @@ const all = site(c), { who, down } = all, PLACE = uid(), REVIEW = uid(), QUESTIO
 dir.db = {
   from(table) {
     const where = {}, row = () => (table === "dir_place_managers" ? (dir.managers.includes(where.user_id) ? { id: 1, place_id: PLACE } : null) : table === "dir_places" ? (where["dir_place_managers.user_id"] ? null : { id: PLACE, name: "Taller de Prueba", claim_status: "claimed" }) : table === "dir_reviews" ? { place_id: PLACE, author_id: dir.author }
-      : table === "dir_questions" ? { author_id: dir.author, dir_places: { slug: "taller-de-prueba" } } : table === "profiles" ? { full_name: "Persona", is_disabled: false } : table === "dir_place_media" ? null : assert.fail(table));
+      : table === "dir_questions" ? { author_id: dir.author, dir_places: { slug: "taller-de-prueba" } } : table === "profiles" ? { full_name: "Persona", is_disabled: false } : table === "dir_place_media" || table === "professionals" ? null : assert.fail(table));
     const b = { select: () => b, eq: (k, v) => { where[k] = v; return b; }, maybeSingle: async () => (table === "dir_reviews" && dir.lost ? { data: null, error: { code: "XX000" } } : { data: row(), error: null }) }; return b;
   },
   async rpc(fn, args) { dir.asked.push(fn); if (/^pro_role/.test(fn)) return all.db.rpc(fn, args); dir.wrote.push([fn, args.p_actor, args.p_member]); return { data: { ok: true }, error: null }; },

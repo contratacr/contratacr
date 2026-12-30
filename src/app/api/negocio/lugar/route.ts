@@ -5,6 +5,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {eventMutationSchema,orderLinkSchema} from '@/lib/directory/place-features';
 import {readEvents,writeEvent} from '@/lib/directory/place-write';
 import {businessContext,shownPlaces} from '@/lib/directory/business-access';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // Launch without Pro (2026-11-18): events and the «Pedir» button of a claimed place for its owner/managers (acting as
@@ -33,6 +34,8 @@ export async function POST(req:Request){
  if(!body.success)return dirFail(400,body.error.issues.some(i=>i.message==='value_required')?'order_value':(raw as {op?:string})?.op==='event'?'event_fields':'invalid');
  const input=body.data.op==='order'?{...body.data.input,value:body.data.input.channel?body.data.input.value:null}:body.data.input;
  const plain=JSON.parse(JSON.stringify(input));
+ // A suspended professional may stop what is published (cancel an event, remove the button), not publish it.
+ if(!(body.data.op==='event'?body.data.input.action==='cancel':body.data.input.channel===null)){const suspended=await suspendedBusiness(req,actor);if(suspended)return suspended;}
  const r=body.data.op==='event'?await writeEvent(db,actor,plain):await writeArea('ficha',()=>db.rpc('dir_order_link_mutate',{p_actor:actor,p_member:null,p_input:plain}));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

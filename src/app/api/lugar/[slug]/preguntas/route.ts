@@ -6,6 +6,7 @@ import {readQuestions} from '@/lib/directory/d1/questions';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {cookies} from 'next/headers';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import type {z} from 'zod';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {inItsObject,mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
@@ -58,8 +59,9 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const r=await db.rpc('dir_qa_flag_create',{p_actor:user.id,p_input:JSON.parse(JSON.stringify(flag))});
   return r.error?dirDbError(r.error):dirOk({ok:true});
  }
+ if(body.data.type==='answer'){const suspended=await suspendedBusiness(req,user.id);if(suspended)return suspended;}
  if(areaWasFirst('preguntas')){
-  const input=body.data,workspace=(await cookies()).get(PRO_WS_COOKIE)?.value,usual=()=>askOrAnswer(db,user.id,slug,input,en);
+  const input=body.data,workspace=(await cookies()).get(PRO_WS_COOKIE)?.value,usual=()=>askOrAnswer(req,db,user.id,slug,input,en);
   // From the workspace of somebody else, only the database knows the role.
   if(!workspace||workspace===user.id){
    const page=await import('@/lib/directory/community-write');let r;
@@ -68,11 +70,11 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
    if(r)return r.response??(r.error?dirDbError(r.error):dirOk(r.value));
   }
  }
- return askOrAnswer(db,user.id,slug,body.data,en);
+ return askOrAnswer(req,db,user.id,slug,body.data,en);
 }
 /** A question, or an answer: who writes, with what name, and the function of the database. A closed account can still hold an open session: it publishes nothing (saved first in D1, the
  * database refuses it, 917, and the answer comes from here). */
-async function askOrAnswer(db:ReturnType<typeof createAdminClient>,userId:string,slug:string,input:Exclude<z.infer<typeof qaPostSchema>,{type:'flag'}>,en:boolean){
+async function askOrAnswer(req:Request,db:ReturnType<typeof createAdminClient>,userId:string,slug:string,input:Exclude<z.infer<typeof qaPostSchema>,{type:'flag'}>,en:boolean){
  const profile=await db.from('profiles').select('full_name,is_disabled').eq('id',userId).maybeSingle();
  if(profile.error)return dirFail(503,'unavailable',featureReasonText('unavailable',en));
  if(!profile.data||profile.data.is_disabled)return dirFail(403,'account_disabled',featureReasonText('account_disabled',en));
@@ -89,6 +91,7 @@ async function askOrAnswer(db:ReturnType<typeof createAdminClient>,userId:string
  const owner=await memberContext(db,userId,slug);
  let actor=userId,member:string|null=null,name=authorName;
  if(owner){
+  const suspended=await suspendedBusiness(req,owner);if(suspended)return suspended;
   const there=await inItsObject(owner);if(there===null)return dirFail(503,'unavailable',featureReasonText('unavailable',en));
   actor=owner;member=await memberOfDatabase(userId,owner);
   // The role is looked at by the function of the database, or by the object when the team is there.

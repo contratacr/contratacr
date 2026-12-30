@@ -2054,6 +2054,7 @@
       "body": "Su mensaje \"{subject}\" está guardado, pero todavía no pudimos registrarlo. Nuestro equipo lo está revisando. No hace falta enviarlo de nuevo.",
       "open": "Abrir soporte"
     },
+    "businessTag": "Mi negocio",
     "notSavedEmail": {
       "subject": "Su mensaje a soporte no se guardó | ContrataCR",
       "title": "Su mensaje no se guardó",
@@ -2911,6 +2912,14 @@
     "menosServicios": "Ver menos"
   },
   "soporte": {
+    "modeLabel": "Motivo",
+    "modeHelp": "Necesito ayuda",
+    "modeSuggestion": "Tengo una sugerencia",
+    "wishLabel": "¿Qué le gustaría tener?",
+    "useLabel": "¿Para qué lo usaría?",
+    "sendSuggestion": "Enviar sugerencia",
+    "suggestionSubject": "Sugerencia: {text}",
+    "suggestionErr": {"subject": "Escriba qué le gustaría tener.", "message": "Cuéntenos para qué lo usaría."},
     "headerTitle": "Centro de soporte",
     "close": "Cerrar",
     "headerSubtitle": "Cuéntenos qué pasó y en cuál sección. Le responderemos por correo y, si tiene cuenta, también en su panel.",

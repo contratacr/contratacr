@@ -2054,6 +2054,7 @@
       "body": "Your message \"{subject}\" is saved, but we have not been able to register it yet. Our team is looking into it. You do not need to send it again.",
       "open": "Open support"
     },
+    "businessTag": "My business",
     "notSavedEmail": {
       "subject": "Your message to support was not saved | ContrataCR",
       "title": "Your message was not saved",
@@ -2911,6 +2912,14 @@
     "menosServicios": "Show less"
   },
   "soporte": {
+    "modeLabel": "Reason",
+    "modeHelp": "I need help",
+    "modeSuggestion": "I have a suggestion",
+    "wishLabel": "What would you like to have?",
+    "useLabel": "What would you use it for?",
+    "sendSuggestion": "Send suggestion",
+    "suggestionSubject": "Suggestion: {text}",
+    "suggestionErr": {"subject": "Write what you would like to have.", "message": "Tell us what you would use it for."},
     "headerTitle": "Support center",
     "close": "Close",
     "headerSubtitle": "Tell us what happened and in which section. We will reply by email and, if you have an account, in your panel too.",

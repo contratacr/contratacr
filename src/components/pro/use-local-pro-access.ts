@@ -8,6 +8,13 @@ function remember(userId:string|undefined,enabled:boolean){try{if(userId)localSt
 /** The last answer for this account on this device: Mi panel draws its «Mi negocio» row from it while the
  * probe runs, so the list does not change once it answers (owner 2026-12-12). Grants nothing: sections still wait. */
 export function rememberedProAccess(userId:string|undefined):boolean{try{return !!userId&&PRO_UI_GATED&&localStorage.getItem(memoryKey(userId))==='1';}catch{return false;}}
+/** Asked while signing in, so Mi panel opens already knowing whether it has the «Mi negocio» row (warm-panel.ts). Grants nothing. */
+export async function warmProAccess(userId:string):Promise<void>{
+ if(!PRO_UI_GATED)return;
+ const response=await fetch('/api/pro/access',{cache:'no-store'});
+ if([403,404].includes(response.status))return remember(userId,false);
+ if(response.ok)remember(userId,((await response.json()) as {enabled?:unknown}|null)?.enabled===true);
+}
 /** The account the server let into this page (requirePro in dashboard/pro/page.tsx): its business opens without waiting for
  * the probe, which still runs and wins if it says no. Only that same account: any other one waits for its own answer. */
 export const ProAccessConfirmed=createContext<string|undefined>(undefined);

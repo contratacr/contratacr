@@ -341,7 +341,7 @@ export function AccountSecuritySection({ showHeading = true }: { showHeading?: b
       </div>
 
       <SignInMethods />
-      <TwoFactorSecurity />
+      <TwoFactorSecurity accountId={user?.id} />
 
       {/* Password */}
       <div data-security-group="password" className="border-t border-[#e5e7eb] pt-6">

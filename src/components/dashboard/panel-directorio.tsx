@@ -74,6 +74,17 @@ export function PanelMisReservas() {
   );
 }
 
+const claveReservas = (userId: string) => `ccr:tiene-reservas:${userId}`;
+/** Whether the account has any reservation, saved for the row «Mis reservas» (also asked while signing in, warm-panel.ts). */
+export async function warmTieneReservas(userId: string): Promise<boolean | null> {
+  const r = await fetch("/api/mis-reservas?locale=es", { cache: "no-store" });
+  const j = r.ok ? ((await r.json().catch(() => null)) as { items?: unknown[] } | null) : null;
+  if (!Array.isArray(j?.items)) return null;
+  const si = j.items.length > 0;
+  try { window.localStorage.setItem(claveReservas(userId), si ? "1" : "0"); } catch { /* sin almacenamiento */ }
+  return si;
+}
+
 /**
  * ¿Tiene esta cuenta alguna reserva o lista de espera? «Mis reservas» solo sale
  * en el menú del panel cuando sí (Isaac, 2026-12-11: vacía no se entendía para
@@ -83,25 +94,17 @@ export function PanelMisReservas() {
  */
 export function useTieneReservas(userId: string | null | undefined, activo: boolean): boolean {
   const [tiene, setTiene] = useState(false);
-  const clave = userId ? `ccr:tiene-reservas:${userId}` : null;
+  const clave = userId ? claveReservas(userId) : null;
   useLayoutEffect(() => {
     if (!clave) return;
     try { setTiene(window.localStorage.getItem(clave) === "1"); } catch { /* sin almacenamiento */ }
   }, [clave]);
   useEffect(() => {
-    if (!clave || !activo) return;
+    if (!userId || !activo) return;
     let vivo = true;
-    fetch("/api/mis-reservas?locale=es", { cache: "no-store" })
-      .then(async (r) => (r.ok ? ((await r.json().catch(() => null)) as { items?: unknown[] } | null) : null))
-      .then((j) => {
-        if (!vivo || !Array.isArray(j?.items)) return;
-        const si = j.items.length > 0;
-        try { window.localStorage.setItem(clave, si ? "1" : "0"); } catch { /* sin almacenamiento */ }
-        setTiene(si);
-      })
-      .catch(() => {});
+    warmTieneReservas(userId).then((si) => { if (vivo && si !== null) setTiene(si); }).catch(() => {});
     return () => { vivo = false; };
-  }, [clave, activo]);
+  }, [userId, activo]);
   return tiene;
 }
 

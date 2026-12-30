@@ -18,7 +18,7 @@ import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { ArrowLeft, Check, ChevronDown, ImagePlus, Search, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { OFFER_PRICE_UNITS, OFFER_TYPES, formatOfferBeforePrice, formatOfferPrice, offerDiscountPercent, sanitizeOfferImages, type ProfessionalOffer } from "@/lib/offers";
+import { OFFER_PRICE_UNITS, OFFER_TYPES, formatOfferBeforePrice, formatOfferPrice, offerDiscountPercent, sanitizeOfferImages, type ProfessionalOffer, precioMinimoDePromocion } from "@/lib/offers";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import { FutureDatePicker } from "@/components/ui/future-date-picker";
 import { PROVINCES, getCantonById, getCantonsByProvince, getProvinceById } from "@/lib/data/cr-geography";
@@ -130,6 +130,7 @@ const OFFER_FORM_COPY = {
     descriptionError: "Describa la promoción con al menos 20 caracteres.",
     imagesError: "Agregue al menos una imagen de la promoción.",
     priceError: "Ingrese el precio de la promoción.",
+    priceMinError: "Ingrese el precio real de la promoción (mínimo ₡100).",
     previousPriceError: "El precio anterior debe ser mayor o igual al actual.",
     priceRangeError: (maximum: string) => `Ingrese un precio entre 1 y ${maximum}.`,
     previousPriceRangeError: (maximum: string) => `Ingrese un precio anterior de hasta ${maximum}.`,
@@ -217,6 +218,7 @@ const OFFER_FORM_COPY = {
     descriptionError: "Describe the promotion with at least 20 characters.",
     imagesError: "Add at least one promotion image.",
     priceError: "Enter the current promotion price.",
+    priceMinError: "Enter the real promotion price (at least ₡100).",
     previousPriceError: "The previous price must be greater than or equal to the current price.",
     priceRangeError: (maximum: string) => `Enter a price between 1 and ${maximum}.`,
     previousPriceRangeError: (maximum: string) => `Enter a previous price up to ${maximum}.`,
@@ -461,6 +463,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
       if (beforePrice > 0 && beforePrice < currentPrice) nextErrors.priceBefore = copy.previousPriceError;
       if (!isWholeNumberInRange(currentPrice, 1, MAX_MONEY_AMOUNT)) nextErrors.price = copy.priceRangeError(formatNumberForMessage(MAX_MONEY_AMOUNT));
       if (!isWholeNumberInRange(beforePrice || null, 1, MAX_MONEY_AMOUNT)) nextErrors.priceBefore = copy.previousPriceRangeError(formatNumberForMessage(MAX_MONEY_AMOUNT));
+      // ₡1 typed to skip the field is not a price (2026-12-30).
+      if (currentPrice > 0 && currentPrice < precioMinimoDePromocion(currency)) nextErrors.price = copy.priceMinError;
     }
     if (!isWholeNumberInRange(quantityAvailable, 1, MAX_OFFER_QUANTITY)) nextErrors.quantity = copy.quantityRangeError(formatNumberForMessage(MAX_OFFER_QUANTITY));
     const errorDeFecha = !hastaAgotar && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)

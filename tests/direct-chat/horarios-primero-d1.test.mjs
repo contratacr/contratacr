@@ -105,9 +105,9 @@ test("the contact is never saved first, goes after what waits, and is never show
 test("D1 first: the queries of each action; the same one asked twice gives the same", async () => {
   const ask = async (f) => { s.asked.length = 0; const r = await f(); assert.equal(r.status, 200); return s.asked.filter((x) => !/profiles$/.test(x)); }, three = async () => [await ask(() => hours(ANA, 1, [H(1)])), await ask(() => facts(ANA, 2, { wifi: true })), await ask(() => contact(ANA, 3, { phone: "2222-3333" })), await ask(() => mine())];
   const copied = ["area_sync_changes", "area_sync_pending"], before = await three(); await start(); await on({ write: false }); const copying = await three(); await start(); await on(); const now = await three(); await same();
-  assert.deepEqual({ before, copying, now }, { before: [["dir_owner_place_update"], ["dir_owner_place_attributes_write"], ["dir_owner_place_update"], ["dir_owner_place_read"]], copying: [["dir_owner_place_update", ...copied], ["dir_owner_place_attributes_write", ...copied], ["dir_owner_place_update", ...copied], []],
+  assert.deepEqual({ before, copying, now }, { before: [["admin:professionals", "dir_owner_place_update"], ["admin:professionals", "dir_owner_place_attributes_write"], ["admin:professionals", "dir_owner_place_update"], ["dir_owner_place_read"]], copying: [["admin:professionals", "dir_owner_place_update", ...copied], ["admin:professionals", "dir_owner_place_attributes_write", ...copied], ["admin:professionals", "dir_owner_place_update", ...copied], []],
     // The contact also brings the copy of the hours: one more.
-    now: [["area_apply"], ["area_apply"], ["dir_owner_place_update", "area_sync_changes", ...copied], []] });
+    now: [["admin:professionals", "area_apply"], ["admin:professionals", "area_apply"], ["admin:professionals", "dir_owner_place_update", "area_sync_changes", ...copied], []] });
 });
 
 test("the same action again, also after going back, gives its receipt; refused, it is not said to be done", async () => {

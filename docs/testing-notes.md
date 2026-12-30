@@ -55,6 +55,12 @@ Apagado: nada cambia hasta encender `GUEST_REVIEWS_D1_WRITE` (`docs/infra/resena
 - [ ] Reseñar otra vez el mismo negocio desde el mismo aparato: no se crea otra.
 - [ ] Con sesión, reseñar sigue igual.
 
+## Cuentas suspendidas en Mi negocio (2026-12-30)
+
+- [ ] Con un perfil suspendido que administra un negocio, publicar o editar responde "Su cuenta no tiene acceso."
+- [ ] Con ese perfil todavía se puede terminar una oferta, cancelar un evento, cerrar reservas y quitar una foto.
+- [ ] Con una cuenta activa, todo lo de Mi negocio guarda igual que antes.
+
 ## Correos cuando Supabase no contesta (2026-12-30)
 
 Apagado: nada cambia hasta encender `MAIL_D1_WRITE` (`docs/infra/correo-do.md`, sección 8).
@@ -7480,3 +7486,34 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 - [ ] Reportar una foto sin sesión; en Administración aprobarla, ocultarla y devolverla.
 - [ ] Con otra cuenta no se puede quitar una foto ajena.
 - [ ] Borrar una cuenta de prueba que subió fotos: dejan de verse.
+
+## Barra de «Mi negocio» solo en la app (30-dic)
+
+- [ ] App descargada: la barra de Mi negocio va abajo, se retira al deslizar hacia abajo y vuelve al subir, igual que la de ContrataCR.
+- [ ] Navegador del teléfono: no flota ninguna barra; el menú está en el ícono del encabezado y abajo no queda un espacio vacío.
+- [ ] En ambos: avisos y botones fijos al pie no quedan tapados.
+
+## Primer ingreso a Mi panel sin parpadeo (30-dic)
+
+- [ ] Sesión limpia (navegador y app, cuenta profesional y de cliente), con datos móviles lentos: tras ingresar, se ve el esqueleto y luego el panel completo de una sola vez; nada cambia de texto ni salta.
+- [ ] La pantalla de ingreso no muestra la campana ni cambia la barra de abajo mientras se envía.
+- [ ] Sin comprobar: ingreso con Google o Apple, y teléfonos reales.
+
+## Verificación en dos pasos, presentación (30-dic)
+
+- [ ] Mi panel, Cuenta: la tarjeta dice "Activada" o "Desactivada" sin cambiar de alto al volver a entrar.
+- [ ] Al activar: tres pasos; en el teléfono la clave con "Copiar clave" va antes del QR.
+- [ ] Ingresar con la verificación activada: la pantalla del código se ve centrada, con logo y explicación.
+- [ ] Una cuenta de administrador no puede quitarla.
+
+## Un solo soporte en Mi panel y Mi negocio (30-dic)
+
+- [ ] Los mismos casos se ven en los dos lados; los abiertos desde Mi negocio llevan la etiqueta "Mi negocio".
+- [ ] Abrir, responder, marcar resuelto y reabrir desde Mi negocio, en teléfono y computadora, sin salirse de Mi negocio.
+- [ ] Un integrante de equipo no ve los casos del dueño.
+- [ ] Ya no se muestran prioridad ni plazos de respuesta.
+- [ ] Al contactar soporte, en Mi panel y en Mi negocio: "Tengo una sugerencia" pide qué le gustaría tener y para qué; llega como un caso con asunto "Sugerencia: …". La página pública /soporte no lo muestra.
+
+## Precio de las promociones (30-dic)
+
+- No deja publicar una promoción con menos de ₡100 (₡1 para saltarse el campo). Probar publicar, editar, volver a publicar una cerrada y publicar con el asistente.

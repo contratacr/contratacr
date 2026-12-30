@@ -7,6 +7,7 @@ import {sealedFirst} from '@/lib/contact/parts';
 import type {Saved} from '@/lib/directory/reserva-primero';
 import {proReservationPostSchema} from '@/lib/directory/place-features';
 import {DINING_VERTICALS,businessContext,shownPlaces} from '@/lib/directory/business-access';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {sendReservationNoticeMock,type ReservationNotice} from '@/lib/directory/reservation-notify';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -35,6 +36,8 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,32768);}catch{return dirFail(400,'invalid');}
  const body=proReservationPostSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  if(body.data.op==='settings'){
+  // Suspended: may close bookings and the waitlist, not open or change them. Answering a booking already made stays.
+  if(body.data.input.enabled||body.data.input.waitlistEnabled){const suspended=await suspendedBusiness(req,actor);if(suspended)return suspended;}
   const r=await writeArea(['ficha','contactos'],()=>db.rpc('dir_reservation_settings_mutate',{p_actor:actor,p_member:null,p_input:body.data.input}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }

@@ -13,6 +13,7 @@ import {writeArea} from '@/lib/data-d1';
 import {inboxFromCopy,readContacts} from '@/lib/directory/d1/contacts';
 import {businessPlaces} from '@/lib/directory/business-access';
 import {closedAccount} from '@/lib/directory/closed-account';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {contarConversacionesDeNegocioSinLeer} from '@/lib/directory/place-unread-count';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -85,6 +86,9 @@ export async function POST(req:Request){
  const body=placeMessageReplySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
  const db=createAdminClient(),closed=await closedAccount(db,user);if(closed)return closed;
+ // Suspended: still answers as a customer, not as the business.
+ const suspended=await suspendedBusiness(req,user.id);
+ if(suspended){const thread=await db.from('dir_place_threads').select('customer_id').eq('id',body.data.threadId).maybeSingle();if(thread.data?.customer_id!==user.id)return suspended;}
  const r=await writeArea('contactos',()=>db.rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data}));
  // To the phone now, not on the next round of the schedule.
  if(!r.error)despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');

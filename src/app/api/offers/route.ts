@@ -11,7 +11,7 @@ import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { MAX_MONEY_AMOUNT, MAX_OFFER_QUANTITY } from "@/lib/forms/numeric-validation";
-import { OFFER_PRICE_UNITS, OFFER_TYPES, sanitizeOfferImages } from "@/lib/offers";
+import { OFFER_PRICE_UNITS, OFFER_TYPES, precioMinimoDePromocion, sanitizeOfferImages } from "@/lib/offers";
 import { crTodayISO } from "@/lib/time-cr";
 import { revalidatePath } from "next/cache";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
@@ -81,6 +81,8 @@ export async function POST(req: NextRequest) {
     const quantity = integer(body.quantity_available, 1, MAX_OFFER_QUANTITY, true);
     const validUntil = body.valid_until == null ? null : typeof body.valid_until === "string" && ISO_DATE.test(body.valid_until) ? body.valid_until : undefined;
     const editingId = typeof body.id === "string" ? body.id : null;
+    // 2026-12-30: ₡1 was typed to skip the price, and the promotion showed as «A convenir» again.
+    if (typeof priceNow === "number" && priceNow < precioMinimoDePromocion(body.currency)) return NextResponse.json({ error: mensajeDeError(req, { es: "Ingrese el precio real de la promoción (mínimo ₡100).", en: "Enter the real promotion price (at least ₡100)." }) }, { status: 400 });
 
     if (title.length < 3 || title.length > 120 || description.length < 20 || description.length > 3000 || images.length < 1 || priceNow === undefined || priceBefore === undefined || quantity === undefined || validUntil === undefined || (validUntil && validUntil < crTodayISO())) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "Revise la información de la oferta e inténtelo nuevamente.", en: "Check the promotion details and try again." }) }, { status: 400 });
@@ -161,13 +163,13 @@ export async function PATCH(req: NextRequest) {
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
     const closed = await refuseClosed(user, req);
     if (closed) return closed;
-    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, valid_until, title, service_category_id, professionals(profile_id, is_banned)").eq("id", id).maybeSingle();
+    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, currency, valid_until, title, service_category_id, professionals(profile_id, is_banned)").eq("id", id).maybeSingle();
     const owner = offer?.professionals as unknown as { profile_id?: string; is_banned?: boolean | null } | null;
     // A suspended professional may stop what is published, not publish it.
     if (!offer || owner?.profile_id !== user.id || (status === "published" && owner.is_banned)) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para modificar esta oferta.", en: "You do not have permission to change this promotion." }) }, { status: 403 });
     // Same rule as publishing: without a price it would come back as «A convenir» (2026-12-21). The code tells the screen to
     // open the editor.
-    if (status === "published" && !(Number((offer as { price_now?: number | null }).price_now) > 0)) {
+    if (status === "published" && !(Number((offer as { price_now?: number | null }).price_now) >= precioMinimoDePromocion((offer as { currency?: string | null }).currency))) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "Agregue el precio de la promoción para volver a publicarla.", en: "Add the promotion's price to publish it again." }), code: "price_required" }, { status: 400 });
     }
     // Volver a publicar una promoción con la vigencia ya pasada la dejaba

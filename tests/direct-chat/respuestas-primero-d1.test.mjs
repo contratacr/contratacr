@@ -106,7 +106,7 @@ test("Supabase failing while it is sent: kept, shown, sent once, with every vers
 test("D1 first: the queries of each action; the same one asked twice gives the same", async () => {
   const ask = async (f) => { s.asked.length = 0; await f(); return s.asked.filter((x) => !/profiles$/.test(x)); }, first = () => ask(() => reply(ANA, 1, 0, "Una")), edit = () => ask(() => reply(ANA, 1, 1, "Dos"));
   const before = [await first(), await edit()]; await start(); await on({ write: false }); const copying = [await first(), await edit()]; await start(); await on(); const now = [await first(), await edit()]; await same();
-  assert.deepEqual(before.map((x) => x.length), [6, 2]); assert.deepEqual(copying.map((x) => x.length), [7, 3]); assert.deepEqual(now.map((x) => x.length), [6, 1]); assert.equal(now.flat().filter((x) => x === "area_apply").length, 2); assert.equal(await count("area_sync_log where area='respuestas'"), 0);
+  assert.deepEqual(before.map((x) => x.length), [7, 3]); assert.deepEqual(copying.map((x) => x.length), [8, 4]); assert.deepEqual(now.map((x) => x.length), [7, 2]); assert.equal(now.flat().filter((x) => x === "area_apply").length, 2); assert.equal(await count("area_sync_log where area='respuestas'"), 0);
   const twice = { actionId: uid(8000) }, r = await Promise.all([reply(ANA, 6, 0, "Una", twice), reply(ANA, 6, 0, "Una", twice)]); assert.deepEqual(r[0], r[1]); assert.equal(r[0].status, 200); assert.equal((await reply(ANA, 6, 0, "Otra", twice)).status, 400);
   process.env.PLACE_D1_WRITE = "0"; for (const inD1 of [true, false]) { if (!inD1) globalThis.__d1.sql.exec("delete from first_actions"); assert.deepEqual(await reply(ANA, 6, 0, "Una", twice), r[0]); } assert.deepEqual(await history(6), ["1 Una"]);
 });

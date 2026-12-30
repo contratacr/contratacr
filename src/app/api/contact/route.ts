@@ -47,7 +47,7 @@ function localeFromRequest(req: NextRequest, submittedLocale?: string | null): S
 /* ─── Parse FormData from request ─── */
 async function parseRequest(req: NextRequest) {
   const contentType = req.headers.get("content-type") ?? "";
-  let name = "", email = "", subject = "", message = "", topic = "", locale = "", key: unknown = null;
+  let name = "", email = "", subject = "", message = "", topic = "", locale = "", key: unknown = null, from: unknown = null;
   const fileAttachments: { filename: string; content: Buffer; contentType: string }[] = [];
 
   if (contentType.includes("multipart/form-data")) {
@@ -59,6 +59,7 @@ async function parseRequest(req: NextRequest) {
     topic   = (fd.get("topic")   as string) ?? "";
     locale  = (fd.get("locale")  as string) ?? "";
     key     = fd.get("sendKey");
+    from    = fd.get("from");
     for (const file of fd.getAll("attachments") as File[]) {
       if (file && file.size > 0) {
         fileAttachments.push({
@@ -72,6 +73,7 @@ async function parseRequest(req: NextRequest) {
     const body = await req.json();
     ({ name = "", email = "", subject = "", message = "", topic = "", locale = "" } = body);
     key = body.sendKey;
+    from = body.from;
   }
 
   return {
@@ -82,6 +84,7 @@ async function parseRequest(req: NextRequest) {
     topic: limitTrimmedText(topic, SHORT_TEXT_MAX_LENGTH),
     locale: limitTrimmedText(locale, SHORT_TEXT_MAX_LENGTH),
     key: sendKey(key),
+    business: from === "business",
     fileAttachments,
   };
 }
@@ -142,7 +145,16 @@ type SavedSupportTicket = {
 type TicketResult = { ticket: SavedSupportTicket | null; reused?: boolean; waits?: true; invalid?: true };
 const NOT_SAVED: TicketResult = { ticket: null };
 
-async function saveTicket(req: NextRequest, name: string, email: string, subject: string, message: string, topic: string | undefined, locale: SupportLocale, send: { key: string; content: string } | null, files: boolean): Promise<TicketResult> {
+/** «Mi negocio» is opened by whoever has it, and by the active members of the team of someone who has it. */
+async function opensBusiness(admin: ReturnType<typeof createAdminClient>, userId: string) {
+  const has = async (id: string) => (await admin.rpc("pro_private_work_tools_enabled", { p_actor: id })).data === true;
+  if (await has(userId)) return true;
+  const { data } = await admin.from("pro_company_members").select("owner_id").eq("member_user_id", userId).eq("active", true).limit(5);
+  for (const row of data ?? []) if (await has(row.owner_id as string)) return true;
+  return false;
+}
+
+async function saveTicket(req: NextRequest, name: string, email: string, subject: string, message: string, topic: string | undefined, locale: SupportLocale, send: { key: string; content: string } | null, files: boolean, business: boolean): Promise<TicketResult> {
   try {
     let userId: string | null = null;
     try {
@@ -150,6 +162,9 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
       userId = (await personAtDoor(supa)).person?.id ?? null;
     } catch { /* guest — no session */ }
     const admin = createAdminClient();
+    // Written from «Mi negocio» by someone who can open it: the case is marked here, never by what the screen says,
+    // so those cases can be given priority if that space is ever charged for. Same list and thread as every other.
+    if (business && userId && await opensBusiness(admin, userId)) topic = "pro";
     const audit = (id: string) => auditUserAction(admin, req, {
       actorUserId: userId,
       actorRole: userId ? "user" : "guest",
@@ -288,7 +303,7 @@ export async function POST(req: NextRequest) {
     // Record the ticket in the admin panel (primary record), then notify the support
     // inbox by email — via Brevo. Even if the email can't be sent, the ticket is
     // already saved and shows in the admin panel.
-    const { ticket: ticketSaved, reused, waits, invalid } = await saveTicket(req, name, email, subject, message, topic, locale, send, fileAttachments.length > 0);
+    const { ticket: ticketSaved, reused, waits, invalid } = await saveTicket(req, name, email, subject, message, topic, locale, send, fileAttachments.length > 0, parsed.business);
     if (waits) return NextResponse.json({ ok: true });
     if (invalid) return NextResponse.json({ ok: false, error: mensajeDeError(req, INVALID_TEXT_MESSAGE) }, { status: 400 });
     if (reused) {

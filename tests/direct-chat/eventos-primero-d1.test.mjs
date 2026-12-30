@@ -47,7 +47,7 @@ test("the same answers, lists and rows off, copying, with the switch of D1 off a
 test("D1 first: one call takes it to Supabase, and opening the list only asks for the order button, which stays there", async () => {
   const ask = async (f) => { s.asked.length = 0; assert.equal((await f()).status, 200); return s.asked.filter((x) => !/profiles$/.test(x)).sort(); }, all = async () => [await ask(() => create(ANA, 10)), await ask(() => update(ANA, 10, 1)), await ask(() => list(ANA))];
   const before = await all(); await start(); await on({ write: false }); const copying = await all(); await start(); await on(); const first = await all(); await same();
-  assert.deepEqual(before, [["dir_event_mutate"], ["dir_event_mutate"], ["dir_events_owner_list", "dir_order_link_read"]]); assert.deepEqual(copying.map((x) => x.length), [3, 3, 2]); assert.deepEqual(first, [["area_apply"], ["area_apply"], ["dir_order_link_read"]]); assert.equal(await count("area_sync_log"), 0);
+  assert.deepEqual(before, [["admin:professionals", "dir_event_mutate"], ["admin:professionals", "dir_event_mutate"], ["dir_events_owner_list", "dir_order_link_read"]]); assert.deepEqual(copying.map((x) => x.length), [4, 4, 2]); assert.deepEqual(first, [["admin:professionals", "area_apply"], ["admin:professionals", "area_apply"], ["dir_order_link_read"]]); assert.equal(await count("area_sync_log"), 0);
   assert.deepEqual(await ask(() => order(ANA)).then((x) => x.includes("dir_order_link_mutate") && !x.includes("area_apply")), true); assert.ok(!JSON.stringify(globalThis.__d1.sql.prepare("select * from first_actions").all()).includes("2222"));
 });
 

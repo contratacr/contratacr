@@ -3,6 +3,7 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {MENU_ERROR_HINTS,menuMutationSchema} from '@/lib/directory/menu-schemas';
 import {businessContext} from '@/lib/directory/business-access';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {changeMenu,menuToEdit} from '@/lib/directory/menu-write';
 import {dirEnabledOnly} from '@/lib/directory/public-route';
 
@@ -42,6 +43,7 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'dir-menu-'+c.ctx.actor,120,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,262144);}catch{return fail(400,'invalid','Revise los datos del menú.');}
  const parsed=menuMutationSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise los datos del menú.');
+ const suspended=await suspendedBusiness(req,c.ctx.actor);if(suspended)return suspended;
  const r=await changeMenu(c.ctx.db,c.ctx.actor,parsed.data);
  return r.error?dbError(r.error):Response.json(r.data,{headers});
 }

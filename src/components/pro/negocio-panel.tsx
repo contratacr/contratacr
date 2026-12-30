@@ -248,7 +248,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
       </header>
       {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("backToPanel")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, irAMiPanel)} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
 
-      <BarraDelNegocio miembro={!!negocio} items={items} activo={activo} enInicio={enInicio} menuAbierto={menu} rutaInicio={`${base}/pro?tab=pro_tools`} direccion={direccion} alTocar={alTocar} abrirMenu={() => setMenu(true)} />
+      <BarraDelNegocio pantalla={pantalla} miembro={!!negocio} items={items} activo={activo} enInicio={enInicio} menuAbierto={menu} rutaInicio={`${base}/pro?tab=pro_tools`} direccion={direccion} alTocar={alTocar} abrirMenu={() => setMenu(true)} />
 
       <main id="contenido" className="min-w-0 flex-1 pb-24">
         <div className={cn(PANEL_LATERAL.contenido, "max-lg:pt-4")}>

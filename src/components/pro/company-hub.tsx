@@ -44,7 +44,8 @@ const CompanyAdBuilder=dynamic(()=>reconnectingImport(()=>import('./company-ad-b
 const CompanyInsights=dynamic(()=>reconnectingImport(()=>import('./company-insights')).then(m=>m.CompanyInsights),{loading:ViewLoading});
 const CompanyPortfolio=dynamic(()=>reconnectingImport(()=>import('./company-portfolio')).then(m=>m.CompanyPortfolio),{loading:ViewLoading});
 const ProGuides=dynamic(()=>reconnectingImport(()=>import('./pro-guides')).then(m=>m.ProGuides),{loading:ViewLoading});
-const ProSupport=dynamic(()=>reconnectingImport(()=>import('./pro-support')).then(m=>m.ProSupport),{loading:ViewLoading});
+// Support is the one of Mi panel while both are free (owner 2026-12-30). The old Pro screen (pro-support.tsx) is kept, unused.
+const SupportTickets=dynamic(()=>reconnectingImport(()=>import('@/components/support/support-tickets')).then(m=>m.SupportTickets),{loading:ViewLoading});
 const PaymentReconciliation=dynamic(()=>reconnectingImport(()=>import('./payment-reconciliation')).then(m=>m.PaymentReconciliation),{loading:ViewLoading});
 
 import {companyViews} from '@/lib/pro/company-views';
@@ -126,7 +127,7 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='facturacion'&&user&&<EinvoiceGate><CompanyEinvoice key={user.id}/></EinvoiceGate>}
    {view==='casos'&&user&&<CompanyPortfolio key={user.id}/>}
    {(view==='ayuda'||view==='formacion')&&user&&<ProGuides/>}
-   {view==='soporte'&&user&&<ProSupport key={user.id}/>}
+   {view==='soporte'&&user&&<SupportTickets key={user.id} negocio/>}
   </section>
  </div>;
 }
