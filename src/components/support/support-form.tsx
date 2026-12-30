@@ -29,7 +29,8 @@ const SUBJECT_IDS = [0, 1, 2, 3, 4, 5] as const;
 
 type AttachedFile = { file: File; preview?: string };
 
-export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: string) => void; onCancel?: () => void }) {
+/** `negocio`: written from «Mi negocio». The server marks the case; the form is the same. */
+export function SupportForm({ onSuccess, onCancel, negocio = false }: { onSuccess?: (email: string) => void; onCancel?: () => void; negocio?: boolean }) {
   const enVentana = !!onCancel;
   const t = useTranslations("soporte");
   useBarraAccionFija();
@@ -206,6 +207,7 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
       fd.append("topic", form.topic);
       fd.append("message", form.message);
       fd.append("locale", locale);
+      if (negocio) fd.append("from", "business");
       // Two taps or a retry open one case (docs/infra/envio-una-vez.md). Another text or another file is another case.
       fd.append("sendKey", keys.take("new", [form.name, form.email, form.topic, form.subject, form.message, attachments.map(({ file }) => [file.name, file.size, file.lastModified])]));
       for (const { file } of attachments) {

@@ -31,7 +31,7 @@ function InsightRequest({en}:{en:boolean}){
  const t=(es:string,english:string)=>en?english:es,[text,setText]=useState(''),[busy,setBusy]=useState(false),[state,setState]=useState<'idle'|'sent'|'error'>('idle');
  async function send(){
   if(text.trim().length<5||busy)return;setBusy(true);setState('idle');
-  try{const r=await fetch('/api/pro/company-support',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:t('Resultados que necesito','Insights I need'),message:text.trim(),priority:'normal'})});
+  try{const r=await fetch('/api/contact',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:t('Resultados que necesito','Insights I need'),message:text.trim(),from:'business',locale:en?'en':'es'})});
    if(!r.ok)throw Error();setState('sent');setText('');}catch{setState('error');}finally{setBusy(false);}
  }
  return <section data-lead-insights-request className="min-w-0 space-y-2 rounded-2xl border border-[#d7e1ea] bg-[#f3f8fb] p-4"><h3 className="font-bold">{t('¿Qué resultados necesita?','What insights do you need?')}</h3>

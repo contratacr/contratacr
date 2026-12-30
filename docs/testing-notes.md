@@ -7326,3 +7326,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Al activar: tres pasos; en el teléfono la clave con "Copiar clave" va antes del QR.
 - [ ] Ingresar con la verificación activada: la pantalla del código se ve centrada, con logo y explicación.
 - [ ] Una cuenta de administrador no puede quitarla.
+
+## Un solo soporte en Mi panel y Mi negocio (30-dic)
+
+- [ ] Los mismos casos se ven en los dos lados; los abiertos desde Mi negocio llevan la etiqueta "Mi negocio".
+- [ ] Abrir, responder, marcar resuelto y reabrir desde Mi negocio, en teléfono y computadora, sin salirse de Mi negocio.
+- [ ] Un integrante de equipo no ve los casos del dueño.
+- [ ] Ya no se muestran prioridad ni plazos de respuesta. El botón "Tengo una sugerencia" de la pantalla anterior ya no está.
