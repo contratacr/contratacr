@@ -7298,3 +7298,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Ojo de la contraseña en el teléfono (30-dic)
 
 - Con el teclado abierto, tocar el ojo muestra u oculta la contraseña y el teclado sigue abierto. Probar en ingresar, crear cuenta y cambiar contraseña.
+
+### Regresión completa de 68dc86cc: ocho fallas revisadas (2026-12-30)
+
+- [ ] Teléfono, Profesionales, Filtros, "Más cercanos" sin dar permiso de ubicación: el aviso sale completo debajo del orden, sin que la línea divisora lo cruce.
+- [ ] Sin cambio visible (solo pruebas): menú de categorías, promociones de Mi panel, barra de Mi panel, caja del asistente.
