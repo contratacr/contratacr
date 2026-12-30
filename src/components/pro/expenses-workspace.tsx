@@ -151,7 +151,7 @@ export function ExpensesWorkspace(){
   const open=()=>{if('concept' in row)pushProParams({gasto:row.id});else{setSupplierEdit(row);pushProParams({proveedor:row.id});}};
   return 'concept' in row?<ProRecordCard key={row.id} icon={ReceiptText} title={row.concept} subtitle={`${row.supplierName} · ${shortDate(row.date)}`}
    amount={money(row.amountCents)}
-   meta={<>{row.status==='paid'?t('Pagado','Paid'):row.status==='partial'?t('Falta pagar ','Left to pay ')+money(row.balanceCents):t('Sin pagar','Not paid')}{row.dueDate?' · '+t('Vence','Due')+' '+shortDate(row.dueDate):''}{row.billable?' · '+t('Se cobra al cliente','Billable'):''}{row.invoicedDraftId?' · '+t('En un cobro','In an invoice draft'):''}{row.receipt?' · '+t('Con comprobante','With receipt'):''}</>}
+   meta={<>{row.status==='paid'?t('Pagado','Paid'):row.status==='partial'?t('Falta pagar ','Left to pay ')+money(row.balanceCents):t('Sin pagar','Not paid')}{row.dueDate?' · '+t('Vence','Due')+' '+shortDate(row.dueDate):''}{row.billable?' · '+t('Se cobra al cliente','Billable'):''}{row.invoicedDraftId?' · '+t('En un cobro','In an invoice'):''}{row.receipt?' · '+t('Con comprobante','With receipt'):''}</>}
    onOpen={open} openLabel={t('Ver gasto','View expense')} disabled={loading||!!error}/>
   :<ProRecordCard key={row.id} icon={Truck} title={row.name} subtitle={[row.email,proPhone(row.phone)].filter(Boolean).join(' · ')} meta={row.identification||undefined} onOpen={open} openLabel={t('Editar proveedor','Edit supplier')} disabled={loading||!!error}/>;
  })}</div>

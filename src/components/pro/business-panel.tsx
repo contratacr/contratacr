@@ -256,7 +256,10 @@ export function BusinessPanel({
   const [catalogColumns,setCatalogColumns]=useCatalogColumns();
   const sentinel = useRef<HTMLDivElement>(null);
   const [localDay,setLocalDay]=useState(crTodayISO);
+  // A new appointment starts at 9:00; today, once that has passed, at the next full hour.
+  const pad2=(hour:number)=>String(hour).padStart(2,"0");
   const calendarDay=agenda?.day??localDay,setCalendarDay=agenda?.setDay??setLocalDay;
+  const [defaultHour]=useState(()=>Math.max(9,Math.min(22,Number(agendaWallTime(new Date().toISOString()).slice(11,13))+1)));
   const latestReload=useRef(reload);
   useEffect(()=>{latestReload.current=reload;},[reload]);
   useEffect(()=>{
@@ -638,7 +641,7 @@ export function BusinessPanel({
           ? quotes.find((q) => q.id === selectedQuote)?.title ||
             data.quotes.find((q) => q.id === params.get("anterior"))?.title ||
             ""
-          : section === "Inventario" && editing === "new" && ["stock","minimum","cost"].includes(name) ? "0" : section === "Agenda" && (name === "start" || name === "end") ? `${calendarDay}T${name === "start" ? "09" : "10"}:00` : ""),
+          : section === "Inventario" && editing === "new" && ["stock","minimum","cost"].includes(name) ? "0" : section === "Agenda" && (name === "start" || name === "end") ? `${calendarDay}T${pad2((calendarDay===crTodayISO()?defaultHour:9)+(name === "start" ? 0 : 1))}:00` : ""),
     );
   const input = (
     name: string,
@@ -1329,7 +1332,7 @@ export function BusinessPanel({
                 <PhoneInput
                   id="pro-client-phone"
                   language={locale}
-                  className="[&>div]:h-[46px]"
+                  className="[&>div]:h-[46px] [&>label]:text-[13px] [&>label]:font-bold [&>label]:text-inherit"
                   label={tr("Teléfono", "Phone")}
                   value={phone}
                   onChange={setPhone}
@@ -1382,7 +1385,7 @@ export function BusinessPanel({
                 </>}
                 <label className="block text-[13px] font-bold">
                   {tr("Proyecto", "Work")}
-                  <span className="mt-1 block"><Input
+                  <span className="mt-1 block font-normal"><Input
                     name="service"
                     required
                     maxLength={160}

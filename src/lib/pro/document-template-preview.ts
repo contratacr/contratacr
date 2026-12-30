@@ -24,9 +24,10 @@ export function sampleQuotePrintHtml(en:boolean){
  return quotePrintHtml(estimate,'preview',en,true);
 }
 function lineOf(description:string,cabys:string,quantity:string,unitPrice:string):EditableInvoiceLine{return {kind:'service',productId:null,sku:'',description,unit:'Sp',cabys,quantity,unitPrice,discountType:'percent',discount:'0',discountReason:'',tax:null,taxTreatment:'vat',taxRate:'13'};}
-export function sampleInvoicePrintHtml(){
- const lines=[lineOf('Enchape de pared','4321000000000','18','15000'),lineOf('Instalación de mueble de lavatorio','4329900000000','1','250000')],amounts=invoiceAmounts(lines);
- const draft={id:'FAC-EJEMPLO',title:'Remodelación de baño (ejemplo)',receiver:{name:'Cliente de ejemplo',identification:'',email:'',phone:'',address:'San José'},preparation:{issuerName:'Su negocio',issuerId:'',issuerEmail:'',issuerPhone:'',issuerAddress:'',issuerActivity:'',plannedDate:'2026-11-30',saleCondition:'cash',paymentMethod:'transfer'},
-  editedDetail:{lines},lines:[],charges:[],totalCents:amounts.totalCents,taxCents:amounts.taxCents,notes:'Gracias por su confianza.'} as unknown as InvoiceDraft;
- return invoicePrintHtml(draft,'preview');
+export function sampleInvoicePrintHtml(en=false){
+ const t=(es:string,english:string)=>en?english:es;
+ const lines=[lineOf(t('Enchape de pared','Wall tiling'),'4321000000000','18','15000'),lineOf(t('Instalación de mueble de lavatorio','Vanity cabinet installation'),'4329900000000','1','250000')],amounts=invoiceAmounts(lines);
+ const draft={id:'FAC-EJEMPLO',title:t('Remodelación de baño (ejemplo)','Bathroom remodel (example)'),receiver:{name:t('Cliente de ejemplo','Sample customer'),identification:'',email:'',phone:'',address:'San José'},preparation:{issuerName:t('Su negocio','Your company'),issuerId:'',issuerEmail:'',issuerPhone:'',issuerAddress:'',issuerActivity:'',plannedDate:'2026-11-30',saleCondition:'cash',paymentMethod:'transfer'},
+  editedDetail:{lines},lines:[],charges:[],totalCents:amounts.totalCents,taxCents:amounts.taxCents,notes:t('Gracias por su confianza.','Thank you for your business.')} as unknown as InvoiceDraft;
+ return invoicePrintHtml(draft,'preview',false,en);
 }

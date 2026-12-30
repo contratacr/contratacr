@@ -1,4 +1,5 @@
 'use client';
+import {crDayLabel} from '@/lib/pro/cr-stamp';
 import {CampoFecha} from './campo-fecha';
 import {useCallback,useEffect,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
@@ -55,7 +56,7 @@ export function WorkCalendarPanel({accountId,canEdit,onLoaded}:{accountId:string
    </fieldset>
    <div className="min-w-0"><h4 className="text-sm font-semibold">{t('Feriados y excepciones','Holidays and exceptions')}</h4>
     {cal.exceptions.length?<ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">{cal.exceptions.map((e:WorkCalendarException)=><li key={e.day} data-work-exception={e.day} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[#f7f9fc] px-3 py-1.5 text-sm">
-     <span className="min-w-0 break-words"><span className="font-semibold">{e.day}</span> · {e.label} <span className="text-[#68778d]">({e.kind==='holiday'?t('no laborable','non-working'):t('día laborable extra','extra working day')})</span></span>
+     <span className="min-w-0 break-words"><span className="font-semibold">{crDayLabel(e.day,en)}</span> · {e.label} <span className="text-[#68778d]">({e.kind==='holiday'?t('no laborable','non-working'):t('día laborable extra','extra working day')})</span></span>
      {canEdit&&<button type="button" aria-label={t('Quitar ','Remove ')+e.day} disabled={busy} onClick={()=>remove(e.day)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#68778d] hover:text-[#9b1c1c]"><X aria-hidden="true" className="h-4 w-4"/></button>}</li>)}</ul>
     :<p className="mt-1 text-sm text-[#68778d]">{t('Todavía no hay excepciones.','No exceptions yet.')}</p>}
    </div>

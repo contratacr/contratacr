@@ -138,6 +138,9 @@ function CatalogWorkspaceSession({ kind,actorId }: { kind: CatalogKind;actorId:s
       revision.current = body.revision;
       if(selectedVersion.current){const selected=next[kind].find(row=>row.id===selectedVersion.current!.id);if(selected&&rows.some(row=>row.id===selected.id)){selectedRows.current=[selected];selectedVersion.current={id:selected.id,revision:body.revision};}}
       await load();
+      // The notice says what was just done, and an older one does not stay behind.
+      const flipped=kind==='clients'&&rows.length===1?data.clients.find(row=>row.id===rows[0].id&&!!row.archived!==!!rows[0].archived):undefined;
+      setClientNotice(flipped?cw(flipped.archived?"customerRestored":"customerArchived"):'');setInventoryNotice('');
       return true;
     } catch (e) { setError((e as Error).message); return false; }
     finally { lock.current = false; setSaving(false); }

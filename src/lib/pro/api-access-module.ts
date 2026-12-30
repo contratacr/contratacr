@@ -9,7 +9,7 @@ import type {createAdminClient} from '@/lib/supabase/admin';
 const noStore={'Cache-Control':'private, no-store'};
 
 export function moduleDisabledResponse(module:ProModule){
- return Response.json({error:'Este módulo no está activo en su edición.',code:'module_disabled',module},{status:403,headers:noStore});
+ return Response.json({error:'Este módulo no está activo en su negocio.',code:'module_disabled',module},{status:403,headers:noStore});
 }
 
 /** proApiAccess + module gate. Usage: `const a=await proModuleAccess(req,'auto_inventory');if('error' in a)return a.error;` */

@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
 // Row 73 (web/PWA only): installable Pro space, offline fallback and responsive shell. Store apps (iOS/Android binaries,
 // native push, device capabilities) are excluded from this row.
 test('Pro web app: manifest, service worker, offline fallback and responsive shell',async({page,baseURL})=>{
- test.setTimeout(240000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
+ test.setTimeout(240000);expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/?$/);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
  // Manifest (public, no account data), both languages.
  for(const lang of ['es','en']){
   const r=await page.request.get('/api/pro/app-manifest?lang='+lang);expect(r.status()).toBe(200);expect(r.headers()['content-type']).toContain('application/manifest+json');

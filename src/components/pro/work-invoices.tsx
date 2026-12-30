@@ -30,7 +30,7 @@ function Session({workId,accountId}:{workId:string;accountId:string}){
  const money=(cents:number)=>proMoney(cents/100,en),label:Record<WorkInvoice['status'],string>={draft:t('Preparado','Draft'),sent:t('Enviado','Sent'),viewed:t('Visto','Viewed'),partial:t('Pago parcial','Partially paid'),overdue:t('Vencido','Overdue'),paid:t('Pagado','Paid'),void:t('Anulado','Void')};
  return <section data-work-invoices className="space-y-4">
   <div className="space-y-1"><h3 className="text-lg font-bold text-[#162543]">{t('Cobros del proyecto','Project invoices')}</h3>
-   <p className="text-sm text-[#52627a]">{t('Los cobros de este proyecto, con su saldo y vencimiento. Los preparados y los anulados no suman en los totales.','Invoices and drafts created for this project, with balance and due date. Drafts and void invoices are left out of the totals.')}</p></div>
+   <p className="text-sm text-[#52627a]">{t('Los cobros de este proyecto, con su saldo y vencimiento. Los preparados y los anulados no suman en los totales.','Invoices created for this project, with balance and due date. Prepared and void invoices are left out of the totals.')}</p></div>
   {error&&<div role="alert" className="space-y-2"><p className="text-sm text-red-700">{t('No se pudieron cargar los cobros.','Could not load the invoices.')}</p><Button type="button" variant="secondary" data-work-invoices-retry onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
   {!items&&!error&&<PanelListSkeleton compacto rows={3} />}
   {items&&(()=>{

@@ -51,7 +51,7 @@ import {ProBlockedNavigationNotice} from './pro-blocked-navigation-notice';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {ProSkeleton} from '@/components/ui/section-skeletons';
 /** Titles of the Pro space sections (also the mobile section picker). */
-export function proSectionLabels(en:boolean):Record<string,string>{return en?{pro_tools:'Overview',pro_company:'Business',pro_projects:'Projects',pro_files:'Files',pro_tasks:'Tasks',pro_hours:'Timesheets',pro_notifications:'Notifications',pro_leads:'Leads',pro_agenda:'Appointments',pro_clients:'Customers',quotes:'Quotes',pro_inventory:'Products and services',pro_expenses:'Expenses',pro_payments:'Payments',statistics:'My profile statistics',pro_reports:'My business statistics',pro_billing:'Invoices',pro_team:'Team',pro_editions:'Edition'}:{pro_tools:'Inicio',pro_company:'Negocio',pro_projects:'Proyectos',pro_files:'Archivos',pro_tasks:'Tareas',pro_hours:'Horas',pro_notifications:'Avisos',pro_leads:'Solicitudes',pro_agenda:'Citas',pro_clients:'Clientes',quotes:'Cotizaciones',pro_inventory:'Productos y servicios',pro_expenses:'Gastos',pro_payments:'Pagos',statistics:'Estadísticas de mi perfil',pro_reports:'Estadísticas de mi negocio',pro_billing:'Cobros',pro_team:'Equipo',pro_editions:'Edición'};}
+export function proSectionLabels(en:boolean):Record<string,string>{return en?{pro_tools:'Overview',pro_company:'Business',pro_projects:'Projects',pro_files:'Files',pro_tasks:'Tasks',pro_hours:'Timesheets',pro_notifications:'Notifications',pro_leads:'Leads',pro_agenda:'Appointments',pro_clients:'Customers',quotes:'Quotes',pro_inventory:'Products and services',pro_expenses:'Expenses',pro_payments:'Payments',statistics:'My profile statistics',pro_reports:'My business statistics',pro_billing:'Invoices',pro_team:'Team',pro_editions:'Simple mode and modules'}:{pro_tools:'Inicio',pro_company:'Negocio',pro_projects:'Proyectos',pro_files:'Archivos',pro_tasks:'Tareas',pro_hours:'Horas',pro_notifications:'Avisos',pro_leads:'Solicitudes',pro_agenda:'Citas',pro_clients:'Clientes',quotes:'Cotizaciones',pro_inventory:'Productos y servicios',pro_expenses:'Gastos',pro_payments:'Pagos',statistics:'Estadísticas de mi perfil',pro_reports:'Estadísticas de mi negocio',pro_billing:'Cobros',pro_team:'Equipo',pro_editions:'Modo sencillo y módulos'};}
 export type ProSpaceProfile={actorId:string;name:string;slug:string|null;professional:boolean;callsEnabled:boolean;memberId?:string|null};
 export function ProSpace({profile}:{profile:ProSpaceProfile}){
  const locale=useLocale(),en=locale==='en',{user,loading}=useAuth(),access=useLocalProAccess(user?.id),params=useProSearchParams(),sameAccount=!!user&&(user.id===profile.actorId||!!profile.memberId&&user.id===profile.memberId);
@@ -89,7 +89,7 @@ export function ProSpace({profile}:{profile:ProSpaceProfile}){
 }
 
 /** Chrome of the job route (/dashboard/pro/trabajo/<id>), the one Pro page that is not a Mi panel section. Owner
- * 2026-12-12: ContrataCR Pro is part of Mi panel, so the header is the site's own (as in Mi panel) and there is no Pro
+ * 2026-12-12: ContrataCR is part of Mi panel, so the header is the site's own (as in Mi panel) and there is no Pro
  * badge, Pro home, «Volver a ContrataCR» or Pro bottom bar; the job page brings its own title and back arrow. */
 export function ProFrame({navigating,children}:{tab?:string;labels?:Record<string,string>;subtitle?:string;slug?:string|null;navigating:boolean;jobRoute?:boolean;children:ReactNode}){
  const phone=useIsProPhone(),dentro=useContext(EnPanelDeNegocio);
