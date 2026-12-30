@@ -1,0 +1,15 @@
+// Which area each table and function belongs to (docs/infra/puerta-de-datos.md). The only part of the engine that the site always carries: small, without imports. A test compares it with registro.ts.
+// Whatever is not here goes to Supabase without asking anything.
+export type Clase='lee'|'escribe';
+export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Record<string,Clase>>}>={
+ listas:{tablas:['dir_saved_lists','dir_saved_list_items','dir_saved_list_changes'],funciones:{dir_saved_list_mutate:'escribe',dir_saved_lists_mine:'lee',dir_saved_list_public:'lee'}},
+};
+/** What follows `/rest/v1/`: its area and whether it writes. Null: Supabase. */
+export function areaDe(ruta:string,metodo:string):{area:string;escribe:boolean}|null{
+ const f=/^rpc\/(\w+)$/.exec(ruta)?.[1];
+ for(const [area,{tablas,funciones}] of Object.entries(AREAS)){
+  if(f){if(Object.hasOwn(funciones,f))return {area,escribe:funciones[f]==='escribe'};}
+  else if(tablas.includes(ruta))return {area,escribe:!/^(GET|HEAD)$/i.test(metodo)};
+ }
+ return null;
+}

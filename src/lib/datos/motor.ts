@@ -1,0 +1,127 @@
+import type {D1Database} from '../directory/d1/read';
+import {copias} from './copias';
+import {decide,claveDe} from './decidir';
+import {Detenida,estadoDe,Falla,NoSabe} from './errores';
+import {escribe} from './escritura';
+import {Valores} from './filtros';
+import {planea,type Contextos,type Sellado} from './lectura';
+import {lee,type Campo,type Consulta,type Peticion} from './peticion';
+import {areaDeTabla,funcionDe,tablaDe} from './registro';
+import {abre,caja,huellaDe} from './sellos';
+import type {Entorno,Fila,Lectura,Quien,Tabla} from './tipos';
+import {deMs,valor} from './valores';
+
+// The engine (docs/infra/puerta-de-datos.md): a request that supabase-js makes to /rest/v1, answered from D1 with the shape, the permissions and the errors of the API. It does not know who
+// asks: the door says it, already checked. What it does not know how to answer is an error, never an empty answer.
+
+export type Estado='base'|'yendo'|'d1'|'volviendo';
+/** `paso`: this area is not here; the door goes to Supabase. */
+export type Respuesta={paso:'base'}|{estado:number;cabeceras:Record<string,string>;cuerpo:string|null;/** Something was saved: there is something to send. */guardo?:boolean;/** There are notices to give. */avisos?:boolean};
+
+/** How old a copy may be. */
+const COPIA_MS=600_000;
+const ESTADO="select 'area' k,estado v from datos_areas where area=?1 union all select area||' '||k,v from copy_state where area in(select value from json_each(?2)) and k in('schema','complete','hold','fresh_at')";
+function mira(rows:Fila[],escribe:boolean,copias:readonly string[],now:number):'aqui'|'base'{
+ const s=new Map(rows.map(r=>[String(r.k),String(r.v)])),e=(s.get('area')??'base') as Estado;
+ if(e==='base')return 'base';if(e==='yendo'){if(escribe)throw new Detenida();return 'base';}if(e==='volviendo'&&escribe)throw new Detenida();
+ for(const c of copias)if(s.get(`${c} schema`)!=='1'||s.get(`${c} complete`)!=='1'||s.get(`${c} hold`)!=='0'||!(Number(s.get(`${c} fresh_at`))>=now-COPIA_MS))throw new Detenida(`The copy ${c} is not up to date`);
+ return 'aqui';
+}
+const tablasDeCopia=(names:readonly string[])=>[...new Set(names.map(n=>copias.find(t=>t.nombre===n)?.copia??(()=>{throw new Error(`datos: ${n} is not a copy`);})()))];
+
+/** Who may ask at all: a session without its second factor, or of a closed account, does not. */
+function entra(q:Quien){
+ if(q.rol!=='authenticated')return;
+ if(!q.persona||q.cerrada)throw new Falla('42501','ACCOUNT_CLOSED');if(q.sinFactor)throw new Falla('42501','MFA_REQUIRED');
+}
+const sellosDe=(f:unknown):string[]=>{const out:string[]=[],go=(x:unknown)=>{if(Array.isArray(x))x.forEach(go);else if(x&&typeof x==='object'){const o=x as Record<string,unknown>;if('op' in o&&(o.op==='eq'||o.op==='in'))out.push(...[o.v].flat() as string[]);Object.values(o).forEach(go);}};go(f);return out;};
+/** The marks of the codes that a request looks for, before it is translated. */
+async function huellas(t:Tabla,q:Consulta):Promise<(v:string)=>string>{
+ const all=t.huellas?.length||q.filtros.some(f=>f.en.length)?[...new Set(sellosDe(q.filtros))].filter(x=>typeof x==='string'&&x.length<=200).slice(0,200):[],m=new Map(await Promise.all(all.map(async v=>[v,await huellaDe(v)] as const)));
+ return v=>m.get(v)??(()=>{throw new NoSabe('that code');})();
+}
+
+const ok=(estado:number,cuerpo:unknown,cabeceras:Record<string,string>={}):Extract<Respuesta,{estado:number}>=>({estado,cabeceras:{'content-type':'application/json; charset=utf-8',...cabeceras},cuerpo:cuerpo===undefined?null:JSON.stringify(cuerpo)});
+const uno=(filas:Fila[])=>{if(filas.length!==1)throw new Falla('PGRST116','Cannot coerce the result to a single JSON object',{status:406,details:`The result contains ${filas.length} rows`});return filas[0]!;};
+const rango=(desde:number,n:number,total:number|null)=>`${n?`${desde}-${desde+n-1}`:'*'}/${total??'*'}`;
+
+async function filasDe(e:Entorno,t:Tabla,q:Consulta,quien:Quien,solo:boolean,area:string|null):Promise<{filas:Fila[];total:number|null}|null>{
+ const h=await huellas(t,q),copias=new Set<string>(),nuevo=():Contextos=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:x=>{if(x.copia)copias.add(x.copia);else if(area&&areaDeTabla(x.nombre)!==area)otras.add(areaDeTabla(x.nombre)!);}}),otras=new Set<string>();
+ const plan=planea(t,q,nuevo,solo),db=e.db,now=(e.ahora??Date.now)(),all=[...area?[db.prepare(ESTADO).bind(area,JSON.stringify([...copias]))]:[],...otras.size?[db.prepare("select count(*) n from datos_areas where estado not in('d1','volviendo') and area in(select value from json_each(?1))").bind(JSON.stringify([...otras]))]:[],...[plan.cuenta,plan.filas].filter(x=>x!==null).map(x=>x.valores.length?db.prepare(x.sql).bind(...x.valores):db.prepare(x.sql))];
+ const r=(await db.batch<Fila>(all)).map(x=>x.results);
+ if(area&&mira(r.shift()!,false,[...copias],now)==='base')return null;
+ if(otras.size&&Number(r.shift()![0]!.n))throw new NoSabe(`${t.nombre} with an area that is not here`);
+ const total=plan.cuenta?Number(r.shift()![0]!.n):null,sellos:Sellado[]=[],filas=plan.filas?plan.lee(r.shift()!,sellos):[];
+ await abre(()=>caja(e),sellos);
+ return {filas,total};
+}
+const planos=(c:readonly Campo[])=>c.every(f=>'todo' in f||('columna' in f&&!f.camino.length));
+
+async function tabla(e:Entorno,p:Peticion,quien:Quien,t:Tabla,area:string):Promise<Respuesta>{
+ const m=p.metodo.toUpperCase();
+ if(m==='GET'||m==='HEAD'){
+  entra(quien);const q=lee(p),r=await filasDe(e,t,q,quien,m==='HEAD',area);if(!r)return {paso:'base'};
+  if(r.total!==null&&q.desde>r.total)throw new Falla('PGRST103','Requested range not satisfiable',{status:416,details:`An offset of ${q.desde} was requested, but there are only ${r.total} rows.`});
+  const cuerpo=q.uno?uno(r.filas):r.filas,n=r.filas.length,head=m==='HEAD';
+  return {...ok(r.total!==null&&!head&&n<r.total?206:200,head?undefined:cuerpo,{'content-range':head?`*/${r.total??'*'}`:rango(q.desde,n,r.total),...q.uno?{'content-type':'application/vnd.pgrst.object+json; charset=utf-8'}:{}})};
+ }
+ if(await base(e,area,true,[]))return {paso:'base'};
+ entra(quien);const q=lee(p),h=await huellas(t,q);
+ if(q.devuelve)planea(t,q,()=>({p:new Valores(),huella:h,quien,busca:tablaDe,toca:()=>{}}),false);// what cannot be given back is refused before it is saved
+ const {dio,c}=await decide(e,area,quien,tablaDe,async c=>{
+  const w=await escribe(c,t,m,q,p.cuerpo,v=>({p:v,huella:h,quien,busca:tablaDe,toca:x=>{if(x!==t)throw new NoSabe('a change that looks at another table');}}));
+  if(q.uno&&q.devuelve)uno(w.filas);return w;
+ });
+ let filas:Fila[]=[];
+ if(q.devuelve&&dio.filas.length){
+  if(planos(q.campos)&&quien.rol==='service_role')filas=dio.filas.map(f=>Object.assign({},...q.campos.map(x=>'todo' in x?Object.fromEntries(Object.keys(t.columnas).map(k=>[k,f[k]])):{[(x as {k:string}).k]:f[(x as {columna:string}).columna]})));
+  else if(m==='DELETE')throw new NoSabe('embeds in what was deleted');
+  else{
+   if(t.clave.length!==1)throw new NoSabe('embeds in what was saved with a key of two columns');
+   const k=t.clave[0]!,again:Consulta={...q,filtros:[{en:[],f:{columna:k,camino:[],op:'in',v:dio.filas.map(f=>String(f[k]))}}],orden:[],tope:null,desde:0,cuenta:false,uno:false};
+   filas=(await filasDe(e,t,again,quien,false,null))!.filas;
+   if(filas.length!==dio.filas.length)throw new Falla('42501',`new row violates row-level security policy for table "${t.nombre}"`);
+  }
+ }
+ const estado=m==='POST'?q.repetidas&&!dio.nuevas?200:201:q.devuelve?200:204;
+ return {...ok(estado,q.devuelve?q.uno?uno(filas):filas:undefined,{'content-range':`*/${q.cuenta?dio.filas.length:'*'}`}),guardo:!c.vacio,avisos:c.avisos.length>0};
+}
+async function base(e:Entorno,area:string,escribe:boolean,copias:readonly string[]):Promise<boolean>{
+ const {results}=await e.db.prepare(ESTADO).bind(area,JSON.stringify(copias)).all<Fila>();return mira(results,escribe,copias,(e.ahora??Date.now)())==='base';
+}
+
+async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Respuesta>{
+ const {area,f}=funcionDe(name)!,copias=tablasDeCopia(f.copias??[]);
+ if(await base(e,area.nombre,'escribe' in f,copias))return {paso:'base'};
+ entra(quien);if(!f.pueden.includes(quien.rol))throw new Falla('42501',`permission denied for function ${name}`);
+ if(p.metodo!=='POST')throw new NoSabe('a function asked with GET');
+ const q=lee(p);if(Object.keys(q.extra).length||q.filtros.length||q.orden.length||q.tope!==null||q.uno||q.cuenta||!('todo' in q.campos[0]!))throw new NoSabe(`narrowing the answer of ${name}`);
+ let body:unknown;try{body=JSON.parse(p.cuerpo||'{}');}catch{throw new Falla('PGRST102','Empty or invalid json',{status:400});}
+ const given=body as Fila,names=Object.keys(f.args),args:Fila={};
+ if(typeof body!=='object'||!body||Array.isArray(body)||Object.keys(given).some(k=>!Object.hasOwn(f.args,k))||names.some(k=>!f.args[k]!.opcional&&!Object.hasOwn(given,k)))
+  throw new Falla('PGRST202',`Could not find the function public.${name}(${Object.keys(given??{}).sort().join(', ')}) in the schema cache`,{status:404});
+ for(const k of names)args[k]=valor(f.args[k]!.tipo,given[k]);
+ if('escribe' in f){const {dio,c}=await decide(e,area.nombre,quien,tablaDe,c=>f.escribe(c,args));return {...ok(200,dio??null),guardo:!c.vacio,avisos:c.avisos.length>0};}
+ const x:Lectura={db:e.db,quien,ahora:deMs((e.ahora??Date.now)()),huella:huellaDe,abre:async(t,rows)=>{
+  const sellos:Sellado[]=[],out=rows.map(r=>{const o={...r};for(const c of t.selladas??[])if(o[c]!=null){sellos.push({en:o,k:c,tipo:t.columnas[c]!.tipo,tabla:t.nombre,columna:c,ref:o[c] as string,clave:claveDe(t,r)});o[c]=null;}return o;});
+  await abre(()=>caja(e),sellos);return out;}};
+ return ok(200,await f.lee(x,args)??null);
+}
+
+/** One request. Never throws: what cannot be done is an answer with its error, as from the API. */
+export async function atiende(e:Entorno,p:Peticion,quien:Quien,log:(line:string)=>void=console.error):Promise<Respuesta>{
+ const what=/^rpc\/(\w+)$/.exec(p.ruta)?.[1],t=what?undefined:tablaDe(p.ruta),area=t&&areaDeTabla(t.nombre),shape=`${p.metodo} ${p.ruta}`;
+ try{
+  if(what?!funcionDe(what):!t||!area)throw new NoSabe(p.ruta);
+  return what?await funcion(e,p,quien,what):await tabla(e,p,quien,t!,area!);
+ }catch(x){
+  // What is still in Supabase is never refused here.
+  const mine=what?funcionDe(what)?.area.nombre:area;if(mine&&!(x instanceof Detenida)&&await base(e,mine,false,[]).catch(()=>false))return {paso:'base'};
+  const f=x instanceof Falla?x:new Falla('XX000','The data engine could not do it',{status:503});
+  // Without what was asked nor for whom: only the shape.
+  if(!(x instanceof Falla)||x instanceof NoSabe||x instanceof Detenida)log(JSON.stringify({datos:shape,code:f.code,why:x instanceof Falla?x.message:x instanceof Error?x.message.slice(0,200):'failed'}));
+  return ok(estadoDe(f,quien.rol),{code:f.code,details:f.mas.details??null,hint:f.mas.hint??null,message:f.message});
+ }
+}
+/** Where an area is, for the memory of the door. */
+export async function estadoDeArea(db:D1Database,area:string):Promise<Estado>{const {results}=await db.prepare('select estado from datos_areas where area=?1').bind(area).all<{estado:Estado}>();return results[0]?.estado??'base';}
