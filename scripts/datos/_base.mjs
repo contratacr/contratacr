@@ -1,9 +1,11 @@
-// A Postgres and a PostgREST of its own for scripts/datos (names `datos-ensayo-*`, ports 55960 and 55961), deleted at the end. The local stack is only read, once, with pg_dump and without rows.
+// A Postgres and a PostgREST of its own for scripts/datos (names `datos-ensayo-*`, ports 55960 and 55961), deleted at the end. Its tables, functions and PERMISSIONS are the ones of the migrations, applied
+// one by one: the local stack has the permissions more open. From it only what is of Supabase is read (auth, storage), with pg_dump and without rows.
 // Everybody is invented, the key too. It takes no address, no key and no env file: it cannot reach a hosted database.
 import { execFileSync } from "node:child_process";
-import { createHmac } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { createHash, createHmac } from "node:crypto";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { ANA, EVA, LUIS } from "../../tests/datos/_llamadas.mjs";
@@ -24,14 +26,27 @@ async function prende() {
   apaga(); docker(["network", "create", NET]); docker(["run", "-d", "--name", DB, "--network", NET, "--memory", "2g", "-e", "POSTGRES_PASSWORD=ensayo", "public.ecr.aws/supabase/postgres:15.8.1.085"]);
   await until(() => docker(["exec", "-e", "PGPASSWORD=ensayo", DB, "psql", "-U", "supabase_admin", "-h", "127.0.0.1", "-d", "postgres", "-Atc", "select 1"]) === "1"); await pause(3_000);
   sql("drop schema if exists auth,storage,graphql_public,realtime,supabase_functions cascade;do $$ declare r text;begin foreach r in array array['supabase_realtime_admin','supabase_functions_admin'] loop if to_regrole(r) is null then execute 'create role '||r;end if;end loop;end $$", "supabase_admin");
-  // The image gives everything new to everybody; the permissions have to be the ones of the copy.
-  for (const who of ["postgres", "supabase_admin"]) for (const what of ["tables", "functions", "sequences"]) sql(`alter default privileges for role ${who} in schema public revoke all on ${what} from anon,authenticated,service_role`, "supabase_admin");
-  execFileSync("bash", ["-c", `docker exec ${FROM} pg_dump -U postgres -Fc --schema-only postgres | docker exec -i -e PGPASSWORD=ensayo ${DB} pg_restore -U supabase_admin -d postgres --clean --if-exists >/dev/null 2>&1; test "\${PIPESTATUS[0]}" = 0`]);
+  const migs = readdirSync(join(root, "supabase/migrations")).filter((f) => /^\d+.*\.sql$/.test(f)).sort((x, y) => parseInt(x, 10) - parseInt(y, 10) || (x < y ? -1 : 1)), text = (f) => readFileSync(join(root, "supabase/migrations", f), "utf8"), antes = migs.filter((f) => parseInt(f, 10) < 987);
+  // Applying them all takes a minute: what they leave is kept until one of them changes.
+  const kept = join(tmpdir(), `datos-ensayo-${createHash("sha256").update(antes.map((f) => f + text(f)).join("\0")).digest("hex").slice(0, 24)}.dump`);
+  const restore = (from) => execFileSync("bash", ["-c", `${from} | docker exec -i -e PGPASSWORD=ensayo ${DB} pg_restore -U supabase_admin -d postgres --clean --if-exists >/dev/null 2>&1; test "\${PIPESTATUS[0]}" = 0`]);
+  if (existsSync(kept)) {
+    // The image gives everything new to everybody; the permissions have to be the ones that were kept.
+    for (const who of ["postgres", "supabase_admin"]) for (const what of ["tables", "functions", "sequences"]) sql(`alter default privileges for role ${who} in schema public revoke all on ${what} from anon,authenticated,service_role`, "supabase_admin");
+    restore(`cat '${kept}'`);
+  } else {
+    restore(`docker exec ${FROM} pg_dump -U postgres -Fc --schema-only -N public postgres`);
+    // One needs to be a single transaction (its temporary table), and others cannot be one.
+    for (const f of antes) { const q = text(f); try { sql(/on commit drop/i.test(q) && !/^\s*begin\s*;/im.test(q) ? `begin;${q}\n;commit;` : q); } catch (e) { throw new Error(`${f}: ${String(e.stderr ?? e.message).slice(0, 400)}`); } }
+    const half = `${kept}.${process.pid}`, fd = openSync(half, "w"); try { execFileSync("docker", ["exec", "-e", "PGPASSWORD=ensayo", DB, "pg_dump", "-U", "supabase_admin", "-h", "127.0.0.1", "-Fc", "--schema-only", "postgres"], { stdio: ["ignore", fd, "pipe"] }); } finally { closeSync(fd); } renameSync(half, kept);
+    // From the beginning with it: without the rows that the migrations put, and the same way every time.
+    return prende();
+  }
   sql("alter role authenticator with login password 'ensayo'", "supabase_admin");
-  // The local stack may have it already: it is applied here as it is today, with the user of the migrations, who is not a superuser either on a hosted project.
-  sql(readFileSync(join(root, "docs/infra/rollback/987_data_door.sql"), "utf8").replace(/^do \$\$[\s\S]*?end \$\$;$/m, "")); sql(readFileSync(join(root, "supabase/migrations/987_data_door.sql"), "utf8")); sql(PG);
+  // With the user of the migrations, who is not a superuser either on a hosted project.
+  sql(text("987_data_door.sql")); sql(PG);
   // The ones of the areas that came later.
-  for (const f of readdirSync(join(root, "supabase/migrations")).filter((x) => parseInt(x, 10) > 987).sort((x, y) => parseInt(x, 10) - parseInt(y, 10))) { const q = readFileSync(join(root, "supabase/migrations", f), "utf8"); if (/insert into public\.datos_tablas/.test(q)) sql(q); }
+  for (const f of migs) if (parseInt(f, 10) > 987 && /public\.datos_tablas/.test(text(f))) sql(text(f));
   if (sql("select usesuper from pg_user where usename=current_user") !== "f") throw new Error("the user of the migrations is a superuser here: nothing would be proved");
   const rows = (table, all) => `insert into ${table}(${Object.keys(all[0])}) select ${Object.keys(all[0])} from jsonb_populate_recordset(null::${table},'${JSON.stringify(all).replaceAll("'", "''")}');`;
   const all = (table, some) => { const names = sql(`select string_agg(quote_ident(column_name)||' '||'x',',') from information_schema.columns where table_schema='public' and table_name='${table}' and is_nullable='NO' and column_default is null and is_generated='NEVER'`).split(",").map((x) => x.split(" ")[0]).filter((c) => c && !(c in some[0])); return rows(`public.${table}`, some.map((r) => ({ ...r, ...Object.fromEntries(names.map((c) => [c, FILL[c] ?? "x"])) }))); };
@@ -49,3 +64,14 @@ const FILL = { path_es: "/x", path_en: "/x", currency: "CRC", country_code: "CR"
 export const clientePg = (token) => createClient(URL_REST, ANON, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { authorization: `Bearer ${token}` } } });
 export const CLIENTES = () => ({ sitio: clientePg(SERVICIO), anon: clientePg(ANON), ...Object.fromEntries([["ana", ANA], ["luis", LUIS], ["eva", EVA]].map(([n, sub]) => [n, clientePg(ficha({ role: "authenticated", sub, aal: "aal1" }))])) });
 
+
+/** What each table of these areas says that each one may touch, against the GRANTs of the migrations, column by column. What is different. */
+export function permisosDistintos(areas) {
+  const out = [];
+  for (const a of areas) for (const t of a.tablas) for (const rol of ["anon", "authenticated", "service_role"]) for (const que of ["select", "insert", "update", "delete"]) {
+    const name = `public.${t.alla ?? t.nombre}`, says = (t.permisos ? t.permisos[rol]?.[que] : rol === "service_role") ?? false, cols = Object.keys(t.columnas);
+    const may = que === "delete" ? (sql(`select has_table_privilege('${rol}','${name}','delete')`) === "t" ? cols : []) : sql(`select coalesce(string_agg(a.attname,','),'') from pg_attribute a where attrelid='${name}'::regclass and attnum>0 and not attisdropped and has_column_privilege('${rol}',a.attrelid,a.attnum,'${que}')`).split(",").filter(Boolean);
+    const mine = says === true ? cols : says || []; if (JSON.stringify([...mine].sort()) !== JSON.stringify(may.filter((c) => cols.includes(c)).sort())) out.push(`${name} ${rol} ${que}: el motor dice ${JSON.stringify(says)} y las migraciones ${may.length === cols.length ? "todas" : may.join(",") || "ninguna"}`);
+  }
+  return out;
+}

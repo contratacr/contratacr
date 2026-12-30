@@ -3,9 +3,10 @@ import {idDeAviso} from './avisos';
 import {Detenida,Falla,NoSabe} from './errores';
 import {columnaDe,Valores} from './filtros';
 import {abre,caja,guardaSellos,huellaDe,type Nuevo} from './sellos';
+import {memoria} from './fuera';
 import type {Sellado} from './lectura';
-import type {AvisoConLlave,Entorno,Fila,Quien,Tabla} from './tipos';
-import {deMs,guarda,saca,valor} from './valores';
+import type {AvisoConLlave,Entorno,Fila,Fuera,Quien,Tabla} from './tipos';
+import {deMs,guarda,saca,valor,valorDe} from './valores';
 
 // Read, decide, and one step that saves everything or nothing (docs/infra/puerta-de-datos.md). It takes the place of `for update` and the advisory locks: every reading of a decision is read
 // again inside of the step, and if anything is different nothing is saved and it is decided again, from the beginning. What was read and is the same is what the locks promised.
@@ -22,7 +23,16 @@ export class Cambio{
  readonly ahora:string;
  private leidas:Leida[]=[];private leidasDe=new Set<string>();private puestos=new Map<string,Puesto>();private refs=new WeakMap<Fila,Record<string,string>>();
  readonly avisos:AvisoConLlave[]=[];
- constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,private readonly busca:(n:string)=>Tabla|undefined){this.ahora=deMs(ms);}
+ /** What this decision may do and a direct change may not, as the set_config that the triggers of Postgres look at: `antes` of a table asks for it. */
+ readonly marcas=new Set<string>();
+ /** The account that is being deleted (`olvida`): its rows are waited for before the account goes. */
+ persona:string|null=null;
+ /** The API changing a table by itself, not a function: to somebody with a session Postgres does not say which value was repeated or missing. */
+ directo=false;
+ private get calla(){return this.directo&&this.quien.rol!=='service_role';}
+ /** What is still in Supabase and the decision needs (a restriction of moderation, before saving): each thing is asked once in a request. */
+ get fuera():Fuera{return this.e.ajeno??=memoria(this.e);}
+ constructor(private readonly e:Entorno,readonly area:string,readonly quien:Quien,readonly ms:number,readonly busca:(n:string)=>Tabla|undefined){this.ahora=deMs(ms);}
  /** This moment plus or minus, as the tables keep it. */
  hace(ms:number){return deMs(this.ms-ms);}
 
@@ -54,20 +64,20 @@ export class Cambio{
 
  /** The next number of a table that gives its own, outside of the step, as a sequence does. */
  private async numero(t:Tabla):Promise<number>{
-  const {results:[r]}=await this.e.db.prepare('insert into datos_numeros(tabla,n) values(?1,1) on conflict(tabla) do update set n=n+1 returning n').bind(t.nombre).all<{n:number}>();return r!.n;
+  const {results:[r]}=await this.e.db.prepare('insert into datos_numeros(tabla,n) values(?1,?2+1) on conflict(tabla) do update set n=max(n,?2)+1 returning n').bind(t.nombre,t.desde??0).all<{n:number}>();return r!.n;
  }
  /** `null` in what is not there is not the same as leaving it out: only the second takes the value that the table puts. */
  async inserta(t:Tabla,datos:Fila):Promise<Fila>{
   this.escribe(t);const fila:Fila={};
   for(const k of Object.keys(datos))if(!de(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});else if(t.generadas&&de(t.generadas,k))throw new Falla('428C9',`cannot insert a non-DEFAULT value into column "${k}"`,{details:`Column "${k}" is a generated column.`});
-  for(const [k,{tipo}] of Object.entries(t.columnas))if(de(datos,k)&&datos[k]!==undefined)fila[k]=valor(tipo,datos[k]);
+  for(const [k,col] of Object.entries(t.columnas))if(de(datos,k)&&datos[k]!==undefined)fila[k]=valorDe(col,datos[k]);
   for(const k of Object.keys(t.columnas))if(!de(fila,k))fila[k]=k===t.auto?await this.numero(t):t.pone&&de(t.pone,k)?t.pone[k]!({ahora:this.ahora,fila}):null;
   const ready=t.antes?await t.antes(null,fila,this):fila;if(!ready)return fila;
   await this.revisa(t,null,ready);return this.pone(t,null,ready);
  }
  async cambia(t:Tabla,vieja:Fila,parche:Fila):Promise<Fila>{
   this.escribe(t);const nueva={...vieja};
-  for(const [k,v] of Object.entries(parche)){if(!de(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});if(t.generadas&&de(t.generadas,k))throw new Falla('428C9',`column "${k}" can only be updated to DEFAULT`,{details:`Column "${k}" is a generated column.`});if(v!==undefined)nueva[k]=valor(columnaDe(t,k).tipo,v);}
+  for(const [k,v] of Object.entries(parche)){if(!de(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});if(t.generadas&&de(t.generadas,k))throw new Falla('428C9',`column "${k}" can only be updated to DEFAULT`,{details:`Column "${k}" is a generated column.`});if(v!==undefined)nueva[k]=valorDe(columnaDe(t,k),v);}
   const ready=t.antes?await t.antes(vieja,nueva,this):nueva;if(!ready)return vieja;
   if(claveDe(t,ready)!==claveDe(t,vieja))throw new NoSabe(`changing the key of ${t.nombre}`);
   await this.revisa(t,vieja,ready);return this.pone(t,vieja,ready);
@@ -77,7 +87,7 @@ export class Cambio{
   for(const r of t.relaciones??[]){
    if(r.uno)continue;const child=this.busca(r.tabla);if(!child||!r.alBorrar)throw new NoSabe(`deleting from ${t.nombre}, that has ${r.tabla}`);
    const rows=await this.filas(child,{[r.alla]:vieja[r.aqui]});if(!rows.length)continue;
-   if(r.alBorrar==='impide')throw new Falla('23503',`update or delete on table "${t.nombre}" violates foreign key constraint "${r.llave}" on table "${r.tabla}"`,{details:`Key (${r.aqui})=(${String(vieja[r.aqui])}) is still referenced from table "${r.tabla}".`});
+   if(r.alBorrar==='impide')throw new Falla('23503',`update or delete on table "${t.nombre}" violates foreign key constraint "${r.llave}" on table "${r.tabla}"`,{details:this.calla?`Key is still referenced from table "${r.tabla}".`:`Key (${r.aqui})=(${String(vieja[r.aqui])}) is still referenced from table "${r.tabla}".`});
    for(const row of rows)if(r.alBorrar==='borra')await this.borra(child,row);else await this.cambia(child,row,{[r.alla]:null});
   }
   await this.pone(t,vieja,null);
@@ -85,18 +95,18 @@ export class Cambio{
  /** A notice for a person, saved in this same step. The site gives it with avisar(), which gives each one once. */
  avisa(a:AvisoConLlave){this.avisos.push(a);}
 
- private escribe(t:Tabla){if(t.copia)throw new Error(`datos: ${t.nombre} is a copy: it is only read`);}
+ private escribe(t:Tabla){if(t.copia||t.fuera)throw new Error(`datos: ${t.nombre} is a copy: it is only read`);}
  private async revisa(t:Tabla,vieja:Fila|null,f:Fila):Promise<void>{
   for(const [k,g] of Object.entries(t.generadas??{}))f[k]=g(f);
   for(const [k,c] of Object.entries(t.columnas))if(!c.nula&&f[k]==null)throw new Falla('23502',`null value in column "${k}" of relation "${t.nombre}" violates not-null constraint`);
   const bad=t.revisa?.(f);if(bad)throw new Falla('23514',`new row for relation "${t.nombre}" violates check constraint "${bad}"`);
   for(const r of t.relaciones??[]){
    if(!r.uno||!r.llave||f[r.aqui]==null||(vieja&&vieja[r.aqui]===f[r.aqui]))continue;
-   const parent=this.busca(r.tabla);if(!parent)continue;
+   const parent=this.busca(r.tabla);if(!parent||parent.fuera)continue;
    if([...this.puestos.values()].some(p=>p.t===parent&&p.nueva?.[r.alla]===f[r.aqui]))continue;
    const v=guarda(columnaDe(parent,r.alla).tipo,f[r.aqui]);
    // Its own row may have changed in this step, but it is there: only that is asked.
-   if(!await this.hay(parent,r.alla,v))throw new Falla('23503',`insert or update on table "${t.nombre}" violates foreign key constraint "${r.llave}"`,{details:`Key (${r.aqui})=(${String(f[r.aqui])}) is not present in table "${r.tabla}".`});
+   if(!await this.hay(parent,r.alla,v))throw new Falla('23503',`insert or update on table "${t.nombre}" violates foreign key constraint "${r.llave}"`,{details:this.calla?`Key is not present in table "${r.tabla}".`:`Key (${r.aqui})=(${String(f[r.aqui])}) is not present in table "${r.tabla}".`});
   }
  }
  private async hay(t:Tabla,columna:string,v:unknown):Promise<boolean>{
@@ -112,11 +122,19 @@ export class Cambio{
   if(t.despues)await t.despues(vieja,nueva,this);
   return nueva??vieja!;
  }
+ /** Refuses a row whose key is already there. For a rule of `antes` that would be broken at the same time: Postgres names the key first. */
+ async llaveLibre(t:Tabla,f:Fila):Promise<void>{
+  if((await this.filas(t,Object.fromEntries(t.clave.map(c=>[c,f[c]])))).length)throw this.repetida(t,t.clave,f);
+ }
  private repetida(t:Tabla,cols:readonly string[],f:Fila|null){
   const name=cols.every(c=>t.clave.includes(c))&&cols.length===t.clave.length?t.pk??`${t.nombre}_pkey`:Object.entries(t.unicas??{}).find(([,c])=>c.length===cols.length&&c.every(x=>cols.includes(x)))?.[0]??`${t.nombre}_${cols.join('_')}_key`;
-  return new Falla('23505',`duplicate key value violates unique constraint "${name}"`,{details:f?`Key (${cols.join(', ')})=(${cols.map(c=>String(f[c])).join(', ')}) already exists.`:null});
+  return new Falla('23505',`duplicate key value violates unique constraint "${name}"`,{details:f&&!this.calla?`Key (${cols.join(', ')})=(${cols.map(c=>String(f[c])).join(', ')}) already exists.`:null});
  }
 
+ /** Whether what was read is still so. A "no" decided over something that changed meanwhile is not a "no": the same request, sent twice at once, gets the answer of the first. */
+ async sigueIgual():Promise<boolean>{
+  if(!this.leidas.length)return true;const db=this.e.db,r=await db.batch<{x:number}>(this.leidas.map(l=>db.prepare(`select (${l.sql}) is ?${l.valores.length+1} x`).bind(...l.valores,l.dio)));return r.every(x=>x.results[0]?.x===1);
+ }
  get vacio(){return !this.puestos.size&&!this.avisos.length;}
  get cambiadas(){return [...this.puestos.values()];}
  /** All or nothing. False: something that was read has changed, and it has to be decided again. */
@@ -153,7 +171,11 @@ export class Cambio{
    if(g.cambios.length)add(db.prepare(`update ${t.en} set ${cols.map((c,i)=>t.clave.includes(c)?'':`${c}=j.${at(i)}`).filter(Boolean).join(',')} from json_each(?1) j where ${t.clave.map(c=>`${t.en}.${c}=j.${at(cols.indexOf(c))}`).join(' and ')}`).bind(json(g.cambios)),{t,filas});
    if(g.nuevas.length)add(db.prepare(`insert into ${t.en}(${cols.join(',')}) select ${cols.map((_,i)=>at(i)).join(',')} from json_each(?1)`).bind(json(g.nuevas)),{t,filas});
   }
-  if(espejo.length)add(db.prepare(`insert into datos_espejo(tabla,clave,v,at) select ${at(0)},${at(1)},1,?2 from json_each(?1) where 1 on conflict(tabla,clave) do update set v=v+1,at=excluded.at,intentos=0`).bind(json(espejo),this.ms));
+  if(espejo.length){
+   // One number for every change of this base: a row that is sent twice, or late, never goes back (datos_versiones, 987).
+   add(db.prepare("insert into datos_numeros(tabla,n) values('espejo',1) on conflict(tabla) do update set n=n+1"));
+   add(db.prepare(`insert into datos_espejo(tabla,clave,v,at,de) select ${at(0)},${at(1)},(select n from datos_numeros where tabla='espejo'),?2,?3 from json_each(?1) where 1 on conflict(tabla,clave) do update set v=excluded.v,at=excluded.at,intentos=0,de=coalesce(excluded.de,de)`).bind(json(espejo),this.ms,this.persona));
+  }
   if(sobras.length)add(db.prepare('insert or ignore into datos_sobras(ref,at) select value,?2 from json_each(?1)').bind(json(sobras),this.ms));
   if(avisos.length)add(db.prepare(`insert or ignore into datos_avisos(id,cuerpo,at) select ${at(0)},${at(1)},?2 from json_each(?1)`).bind(json(avisos),this.ms));
   try{await db.batch(all);return true;}
@@ -162,7 +184,10 @@ export class Cambio{
    if(/lo_leido_cambio/.test(m)){const {results}=await db.prepare('select estado from datos_areas where area=?1').bind(this.area).all<{estado:string}>();if(results[0]?.estado!=='d1')throw new Detenida();return false;}
    const u=/UNIQUE constraint failed: ([\w., ]+)/.exec(m);
    if(u){const cols=u[1]!.trim().split(/,\s*/).map(x=>x.split('.')),t=[...tablas.keys()].find(x=>x.en===cols[0]![0]);
-    if(t){const names=cols.map(c=>c[1]!.replace(/_h$/,x=>t.huellas?.includes(c[1]!.slice(0,-2))?'':x)),h=how.find(x=>x?.t===t);throw this.repetida(t,names,h?.filas.length===1?h.filas[0]!:null);}}
+    if(t){const names=cols.map(c=>c[1]!.replace(/_h$/,x=>t.huellas?.includes(c[1]!.slice(0,-2))?'':x)),h=how.find(x=>x?.t===t),f=h?.filas.length===1?h.filas[0]!:null,nuevas=tablas.get(t)!.nuevas,all=Object.keys(t.columnas).flatMap(c=>t.huellas?.includes(c)?[c,`${c}_h`]:[c]);
+     // Two keys at once: as Postgres, the one of the table is named first.
+     const {results}=nuevas.length&&!names.every(n=>t.clave.includes(n))?await db.prepare(`select 1 from json_each(?1) j join ${t.en} t on ${t.clave.map(c=>`t.${c}=j.${at(all.indexOf(c))}`).join(' and ')} limit 1`).bind(json(nuevas)).all():{results:[]};
+     throw this.repetida(t,results.length?t.clave:names,f);}}
    throw e;
   }
  }
@@ -171,8 +196,10 @@ export class Cambio{
 /** Decides as many times as it takes: another one may have been first. */
 export async function decide<T>(e:Entorno,area:string,quien:Quien,busca:(n:string)=>Tabla|undefined,work:(c:Cambio)=>Promise<T>):Promise<{dio:T;c:Cambio;veces:number}>{
  for(let n=1;;n++){
-  const c=new Cambio(e,area,quien,(e.ahora??Date.now)(),busca),dio=await work(c);
-  if(await c.guarda())return {dio,c,veces:n};
+  const c=new Cambio(e,area,quien,(e.ahora??Date.now)(),busca);let dio:T|undefined,no:unknown=null;
+  try{dio=await work(c);}catch(x){no=x;}
+  if(no!==null){if(!(no instanceof Falla)||no instanceof NoSabe||no instanceof Detenida||await c.sigueIgual())throw no;}
+  else if(await c.guarda())return {dio:dio as T,c,veces:n};
   if(n>=VECES)throw new Detenida('Too many changes of the same at once. Try again.');
   await new Promise(r=>setTimeout(r,Math.random()*Math.min(ESPERA_MAX_MS,ESPERA_MS*n)));
  }

@@ -12,7 +12,7 @@ import type {Quien} from './tipos';
 
 type Aviso={id:string;user_id:string;type:string;title:string;message:string;data?:Record<string,unknown>;llave:string};
 type Respuesta={paso:'base'|'yendo'}|{estado:number;cabeceras:Record<string,string>;cuerpo:string|null;avisos?:boolean};
-export type Datos={pide(p:Peticion,q:Quien):Promise<Respuesta>;estado(area:string):Promise<string>;avisos():Promise<Aviso[]>;avisados(ids:string[]):Promise<void>;olvida(persona:string):Promise<void>};
+export type Datos={pide(p:Peticion,q:Quien):Promise<Respuesta>;estado(area:string):Promise<string>;avisos():Promise<Aviso[]>;avisados(ids:string[],fallaron?:string[]):Promise<void>;olvida(persona:string):Promise<void>};
 type Contexto={env?:{DATOS?:Datos};ctx?:{waitUntil(p:Promise<unknown>):void}};
 const contexto=()=>(globalThis as Record<symbol,unknown>)[Symbol.for('__cloudflare-context__')] as Contexto|undefined;
 
@@ -33,9 +33,12 @@ export async function responde(input:RequestInfo|URL,init:RequestInit|undefined,
  try{
   // The variable is on and there is no engine: nobody knows where these rows are.
   if(!datos)throw new Error('no engine');
-  // Asked before looking at who it is: that has a cost, and most areas are still in Supabase.
-  if(!enBase.has(area.area)&&await withPromiseTimeout(datos.estado(area.area),ESPERA_MS,'datos: late')==='base')return recuerda(area.area);
-  const request=new Request(input,init),quien=await quienPide(request.headers,pide);if(!quien)return fuera(401,'PGRST301','No suitable key or wrong key type');
+  // Asked before looking at who it is, unless it was here a moment ago: that has a cost, and an area that is still in Supabase does not fall because the accounts do not answer.
+  const enSupabase=async()=>await withPromiseTimeout(datos.estado(area.area),ESPERA_MS,'datos: late')==='base';
+  if(enBase.get(area.area)!==0&&await enSupabase())return recuerda(area.area);
+  const request=new Request(input,init);let quien:Quien|null;
+  try{quien=await quienPide(request.headers,pide);}catch(e){if(await enSupabase())return recuerda(area.area);throw e;}
+  if(!quien)return fuera(401,'PGRST301','No suitable key or wrong key type');
   const cabeceras=Object.fromEntries(['accept','prefer','range','accept-profile','content-profile'].flatMap(h=>request.headers.has(h)?[[h,request.headers.get(h)!]]:[]));
   const r=await withPromiseTimeout(datos.pide({metodo,ruta,consulta:url.search,cabeceras,cuerpo:metodo==='GET'||metodo==='HEAD'?null:await request.text()},quien),ESPERA_MS,'datos: late');
   if('paso' in r)return r.paso==='base'?recuerda(area.area):null;
@@ -57,9 +60,9 @@ export async function entregaAvisos():Promise<number>{
  const datos=contexto()?.env?.DATOS;if(process.env.DATA_DOOR_D1!=='1'||!datos)return 0;
  const all=await datos.avisos();if(!all.length)return 0;
  if(process.env.NEXT_RUNTIME==='edge')return 0;
- const [{avisar},{createAdminClient}]=await Promise.all([import('../notifications/avisar'),import('../supabase/admin')]),done:string[]=[];
- for(const a of all){const {error}=await avisar(createAdminClient(),a);if(error)console.error('[datos] aviso',error.code??'failed');else done.push(a.id);}
- if(done.length)await datos.avisados(done);return done.length;
+ const [{avisar},{createAdminClient}]=await Promise.all([import('../notifications/avisar'),import('../supabase/admin')]),done:string[]=[],mal:string[]=[];
+ for(const a of all){const {error}=await avisar(createAdminClient(),a).catch(()=>({error:{code:'threw'}}));if(error){console.error('[datos] aviso',error.code??'failed');mal.push(a.id);}else done.push(a.id);}
+ await datos.avisados(done,mal);return done.length;
 }
 /** An account that is being deleted (account-deletion/process.ts): what it has in the areas of D1, and Supabase knows it before it deletes its own. Throws if it could not. */
 export async function olvidaEnDatos(persona:string):Promise<void>{

@@ -1,6 +1,6 @@
 // The switches of the publications and what their round did, as publications/registro.ts, reglas-server.ts, asuntos.ts, ronda-empleos.ts and the panel ask for them.
 import { ANA, LUIS } from "../_llamadas.mjs";
-import { enPalabras, GENTE, NO_SE_GUARDA } from "../_gente.mjs";
+import { enPalabras, NO_SE_GUARDA } from "../_gente.mjs";
 import { uid } from "../_motor.mjs";
 
 const R = "publication_rules", L = "publication_round_log", X = (n) => uid(1800 + n), at = (n) => `2026-08-01T10:00:0${n}+00:00`, r = (name, f, who = "sitio") => [`regla: ${name}`, who, f], l = (name, f, who = "sitio") => [`ronda: ${name}`, who, f], pone = (d, p_rule, p_state) => d.rpc("publication_rule_set", { p_rule, p_state });
@@ -13,6 +13,6 @@ export const LLAMADAS = [
   ...Object.entries({ action: "No", rule: "x", episode: "ñ".repeat(201), via: "sms", person_id: null }).map(([k, v]) => l(`mal ${k}`, (d) => d.from(L).insert(hecho(5, { [k]: v })))), ...Object.entries(NO_SE_GUARDA).map(([n, v]) => l(`mal: ${n}`, (d) => d.from(L).insert(hecho(5, { episode: v })).then(enPalabras))), l("repetida a mano", (d) => d.from(L).insert(hecho(1, { id: X(99) }))), l("episodio al tope", (d) => toma(d, [hecho(6, { episode: "ñ".repeat(200) })])),
 ];
 /** Only what a migration left there: nobody may write them by hand. */
-export const AJENAS = { ...GENTE, [R]: ["jobs", "stale", "channel", "messages"].map((rule, i) => ({ rule, state: i % 2 ? "on" : "off", since: i % 2 ? "2026-05-01T00:00:00+00:00" : null, updated_at: "2026-05-01T00:00:00+00:00" })) };
+export const AJENAS = { [R]: ["jobs", "stale", "channel", "messages"].map((rule, i) => ({ rule, state: i % 2 ? "on" : "off", since: i % 2 ? "2026-05-01T00:00:00+00:00" : null, updated_at: "2026-05-01T00:00:00+00:00" })) };
 export const TABLAS = [[R, "rule"], [L, "ref_id"]];
-export const CAMBIOS = [["rondas/index.ts", "if(!cambia.has(c))throw", "if(false)throw"], ["rondas/index.ts", "&&r.state==='off'?", "?"], ["rondas/index.ts", "pueden:['service_role']", "pueden:['service_role','authenticated']"], ["rondas/index.ts", "largo(f.episode)>200", "largo(f.episode)>201"], ["rondas/index.ts", "!['correo','aviso','ninguno'].includes(String(f.via))", "false"], ["rondas/index.ts", "if(!r)throw new Falla('22023','Unknown rule')", "if(!r)return null"]];
+export const CAMBIOS = [["rondas/index.ts", "{service_role:{select:true}}", "{service_role:{select:true,insert:true,update:true,delete:true}}"], ["rondas/index.ts", "{service_role:{select:true,insert:true", "{authenticated:{select:true},service_role:{select:true,insert:true"], ["rondas/index.ts", "&&r.state==='off'?", "?"], ["rondas/index.ts", "pueden:['service_role']", "pueden:['service_role','authenticated']"], ["rondas/index.ts", "largo(f.episode)>200", "largo(f.episode)>201"], ["rondas/index.ts", "!['correo','aviso','ninguno'].includes(String(f.via))", "false"], ["rondas/index.ts", "if(!r)throw new Falla('22023','Unknown rule')", "if(!r)return null"]];

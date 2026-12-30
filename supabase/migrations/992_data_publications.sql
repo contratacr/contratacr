@@ -4,9 +4,10 @@
 -- Undo: docs/infra/rollback/992_data_publications.sql.
 begin;
 set local lock_timeout='5s';
-insert into public.datos_tablas(tabla,area,compartida) values('cv_documents','curriculum',false),('professional_cv_files','curriculum',false),('job_application_drafts','curriculum',false);
-insert into public.datos_tablas(tabla,area,compartida) values('whatsapp_contact_followups','seguimientos',false),('trabajos_reportados','seguimientos',false);
-insert into public.datos_tablas(tabla,area,compartida) values('publication_rules','rondas',false),('publication_round_log','rondas',false);
+-- `siguen`: what tells the copies of the profiles and of the contacts (793, 832) goes on with what the mirror brings.
+insert into public.datos_tablas(tabla,area,siguen) values('cv_documents','curriculum','{prof_sync_note_cv}'),('professional_cv_files','curriculum','{prof_sync_note_child}'),('job_application_drafts','curriculum','{}');
+insert into public.datos_tablas(tabla,area,siguen) values('whatsapp_contact_followups','seguimientos','{area_sync_note_view}'),('trabajos_reportados','seguimientos','{}');
+insert into public.datos_tablas(tabla,area) values('publication_rules','rondas'),('publication_round_log','rondas');
 
 CREATE OR REPLACE FUNCTION public.cleanup_operational_retention()
  RETURNS jsonb

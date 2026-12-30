@@ -30,7 +30,7 @@ export async function abre(c:()=>Caja,all:readonly Sellado[]):Promise<void>{
  await Promise.all(all.map(async s=>{const r=found.get(s.ref);if(!r)throw new Detenida('Something encrypted is missing');s.en[s.k]=saca(s.tipo,await openText(claves,de(s.tabla,s.columna),s.ref,s.clave,r.key,r.sealed));}));
 }
 /** `nombra`: which of these refs a row still names. */
-export async function limpia(db:D1Database,c:Caja,at:number,nombra:(all:{ref:string;tabla:string;columna:string;fila:string}[])=>Promise<Set<string>>):Promise<number>{
+export async function limpia(db:D1Database,c:Caja,at:number,nombra:(all:{ref:string;tabla:string;columna:string;fila:string}[])=>Promise<Set<string>>,vueltas=20):Promise<number>{
  const {results:loose}=await c.db.prepare('select ref,tabla,columna,fila from datos_sellados where vigente=0 and at<?1 order by at limit 500').bind(at-MAX_MS).all<{ref:string;tabla:string;columna:string;fila:string}>();
  let n=0;
  if(loose.length){
@@ -40,5 +40,6 @@ export async function limpia(db:D1Database,c:Caja,at:number,nombra:(all:{ref:str
  const {results:old}=await db.prepare('select ref from datos_sobras where at<?1 order by at limit 500').bind(at-MAX_MS).all<{ref:string}>();
  if(old.length){const refs=JSON.stringify(old.map(o=>o.ref));n+=old.length;
   await c.db.prepare('delete from datos_sellados where ref in(select value from json_each(?1))').bind(refs).run();await db.prepare('delete from datos_sobras where ref in(select value from json_each(?1))').bind(refs).run();}
- return n;
+ // An area that went back leaves many at once.
+ return old.length===500&&vueltas>1?n+await limpia(db,c,at,nombra,vueltas-1):n;
 }

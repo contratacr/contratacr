@@ -6,7 +6,9 @@ export type Peticion={metodo:string;/** What follows `/rest/v1/`. */ruta:string;
 export type Filtro={y:Filtro[];no?:boolean}|{o:Filtro[];no?:boolean}|{columna:string;camino:string[];op:string;v:string|string[];no?:boolean};
 export type Campo={k:string;columna:string;camino:string[]}|{todo:true}|{cuenta:true;k:string}|{k:string;hija:string;pista?:string;adentro:boolean;campos:Campo[]};
 export type Orden={columna:string;baja:boolean;nulosPrimero:boolean};
-export type Consulta={campos:Campo[];filtros:{en:string[];f:Filtro}[];orden:Orden[];tope:number|null;desde:number;conflicto:string[]|null;columnas:string[]|null;
+/** `en`: the embed it is of; empty, the table itself. */
+export type Dentro={en:string[];orden:Orden[];tope:number|null;desde:number};
+export type Consulta={campos:Campo[];filtros:{en:string[];f:Filtro}[];/** Order and limit of what is embedded. */dentro:Dentro[];orden:Orden[];tope:number|null;desde:number;conflicto:string[]|null;columnas:string[]|null;
  uno:boolean;cuenta:boolean;devuelve:boolean;repetidas:'junta'|'ignora'|null;faltanComoSuyas:boolean;extra:Record<string,string>};
 
 const NOMBRE=/^[a-z_][a-z0-9_]*$/i;
@@ -70,8 +72,10 @@ function campos(s:string):Campo[]{
 }
 const entero=(v:string|null|undefined,name:string)=>{if(v==null)return null;if(!/^\d+$/.test(v))throw new Falla('PGRST100',`"failed to parse ${name} parameter (${v})"`,{status:400});return Number(v);};
 
+const orden=(v:string):Orden[]=>partes(v).map(o=>{const [c,...m]=o.split('.');if(m.some(x=>!/^(asc|desc|nullsfirst|nullslast)$/.test(x))||/[()>]/.test(c!))throw new NoSabe(`the order ${o}`);const baja=m.includes('desc');return {columna:nombre(c!),baja,nulosPrimero:m.includes('nullsfirst')||(baja&&!m.includes('nullslast'))};});
+
 export function lee(p:Peticion):Consulta{
- const q=new URLSearchParams(p.consulta),h=p.cabeceras,accept=h.accept??'',prefer=(h.prefer??'').split(',').map(x=>x.trim()).filter(Boolean),out:Consulta={campos:[{todo:true}],filtros:[],orden:[],tope:null,desde:0,conflicto:null,columnas:null,
+ const q=new URLSearchParams(p.consulta),h=p.cabeceras,accept=h.accept??'',prefer=(h.prefer??'').split(',').map(x=>x.trim()).filter(Boolean),out:Consulta={campos:[{todo:true}],filtros:[],dentro:[],orden:[],tope:null,desde:0,conflicto:null,columnas:null,
   uno:false,cuenta:false,devuelve:false,repetidas:null,faltanComoSuyas:false,extra:{}};
  for(const [k,name] of [['accept-profile','a schema'],['content-profile','a schema']] as const)if(h[k]&&h[k]!=='public')throw new NoSabe(name);
  if(/nulls=stripped|text\/csv|geo\+json|pgrst\.plan/.test(accept))throw new NoSabe(`the format ${accept}`);
@@ -84,13 +88,16 @@ export function lee(p:Peticion):Consulta{
  const rpc=p.ruta.startsWith('rpc/');
  for(const [k,v] of q){
   if(k==='select')out.campos=campos(v);
-  else if(k==='order')out.orden=partes(v).map(o=>{const [c,...m]=o.split('.');if(m.some(x=>!/^(asc|desc|nullsfirst|nullslast)$/.test(x))||/[()>]/.test(c!))throw new NoSabe(`the order ${o}`);const baja=m.includes('desc');return {columna:nombre(c!),baja,nulosPrimero:m.includes('nullsfirst')||(baja&&!m.includes('nullslast'))};});
+  else if(k==='order')out.orden=orden(v);
   else if(k==='limit')out.tope=entero(v,'limit');else if(k==='offset')out.desde=entero(v,'offset')??0;
   else if(k==='on_conflict')out.conflicto=partes(v).map(nombre);
   else if(k==='columns')out.columnas=partes(v).map(nombre);
   else if(/^(.*\.)?(not\.)?(and|or)$/.test(k)){const m=/^(?:(.*)\.)??(not\.)?(and|or)$/.exec(k)!;out.filtros.push({en:m[1]?m[1].split('.').map(nombre):[],f:logica(v,m[3]==='and',!!m[2])});}
-  else if(rpc)out.extra[k]=v;
-  else{const jsonAt=k.indexOf('->'),head=jsonAt<0?k:k.slice(0,jsonAt),path=head.split('.'),last=path.pop()!;if(/^(order|limit|offset)$/.test(last)&&path.length)throw new NoSabe(`${last} of an embed`);
+  else if(rpc&&(p.metodo.toUpperCase()==='GET'||k.includes('.')||!/^(not\.)?(eq|neq|in|is)\./.test(v)))out.extra[k]=v;
+  else{const jsonAt=k.indexOf('->'),head=jsonAt<0?k:k.slice(0,jsonAt),path=head.split('.'),last=path.pop()!;if(/^(order|limit|offset)$/.test(last)&&path.length){
+    const en=path.map(nombre);let d=out.dentro.find(x=>x.en.join('.')===en.join('.'));if(!d)out.dentro.push(d={en,orden:[],tope:null,desde:0});
+    if(last==='order')d.orden=orden(v);else if(last==='limit')d.tope=entero(v,'limit');else d.desde=entero(v,'offset')??0;continue;
+   }
    out.filtros.push({en:path.map(nombre),f:{...camino(last+(jsonAt<0?'':k.slice(jsonAt))),...comparacion(v)}});}
  }
  return out;

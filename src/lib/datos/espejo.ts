@@ -1,5 +1,6 @@
 import type {D1Database} from '../directory/d1/read';
 import {claveDe} from './decidir';
+import {razon} from './errores';
 import type {Sellado} from './lectura';
 import {areaDeTabla,REGISTRO,tablaDe} from './registro';
 import {abre,caja,limpia} from './sellos';
@@ -8,64 +9,95 @@ import {guarda,saca} from './valores';
 
 // What D1 saved goes to Supabase as rows, as they are now, so that going back is possible (migration 987: no trigger nor notice runs there). Each row is whole; one that needs another waits for it.
 
-const POR_VEZ=100,INTENTOS=20;
+const POR_VEZ=100,INTENTOS=1000,/** From here on somebody has to look at it: it is counted in the log of each minute. */APARTADA=5;
 type Espera={tabla:string;clave:string;v:number};
-/** The rows with these keys, in the shape of the API, opened. */
-async function filasPorClave(e:Entorno,t:Tabla,claves:readonly string[]):Promise<Map<string,Fila>>{
- const cols=Object.keys(t.columnas),keys=claves.map(k=>{const o=JSON.parse(k) as Fila;return t.clave.map(c=>guarda(t.columnas[c]!.tipo,o[c]));});
- const {results}=await e.db.prepare(`select ${cols.map((c,i)=>`t.${c} c${i}`).join(',')} from json_each(?1) j cross join ${t.en} t where ${t.clave.map((c,i)=>`t.${c}=j.value->>'$[${i}]'`).join(' and ')}`).bind(JSON.stringify(keys)).all<Fila>();
- const sellos:Sellado[]=[],out=new Map<string,Fila>();
- for(const r of results){
+/** These rows as they are kept, by their key. */
+async function crudas(e:Entorno,t:Tabla,claves:readonly unknown[][]):Promise<Fila[]>{
+ const cols=Object.keys(t.columnas),keys=claves.map(k=>t.clave.map((c,i)=>guarda(t.columnas[c]!.tipo,k[i])));
+ const {results}=await e.db.prepare(`select ${cols.map((c,i)=>`t.${c} c${i}`).join(',')} from json_each(?1) j cross join ${t.en} t where ${t.clave.map((c,i)=>`t.${c}=j.value->>'$[${i}]'`).join(' and ')}`).bind(JSON.stringify(keys)).all<Fila>();return results;
+}
+/** In the shape of the API, opened. */
+async function abiertas(e:Entorno,t:Tabla,rows:readonly Fila[]):Promise<Fila[]>{
+ const cols=Object.keys(t.columnas),sellos:Sellado[]=[],out=rows.map(r=>{
   const o:Fila={};for(const [i,c] of cols.entries())o[c]=t.selladas?.includes(c)?null:saca(t.columnas[c]!.tipo,r[`c${i}`]);
   const clave=claveDe(t,o);for(const [i,c] of cols.entries())if(t.selladas?.includes(c)&&r[`c${i}`]!=null)sellos.push({en:o,k:c,tipo:t.columnas[c]!.tipo,tabla:t.nombre,columna:c,ref:r[`c${i}`] as string,clave});
-  for(const c of Object.keys(t.generadas??{}))delete o[c];
-  out.set(JSON.stringify(Object.fromEntries(t.clave.map(c=>[c,o[c]]))),o);
- }
+  for(const c of Object.keys(t.generadas??{}))delete o[c];return o;});
  await abre(()=>caja(e),sellos);return out;
+}
+export const deClave=(t:Tabla,o:Fila)=>JSON.stringify(Object.fromEntries(t.clave.map(c=>[c,o[c]])));
+/** The rows with these keys, by their key. The ones that cannot be opened are apart: the others do not wait for them. */
+export async function filasPorClave(e:Entorno,t:Tabla,claves:readonly unknown[][]):Promise<{filas:Map<string,Fila>;malas:Set<string>}>{
+ const rows=await crudas(e,t,claves),filas=new Map<string,Fila>(),malas=new Set<string>(),add=(l:Fila[])=>{for(const o of l)filas.set(deClave(t,o),o);};
+ try{add(await abiertas(e,t,rows));}
+ catch{for(const r of rows)try{add(await abiertas(e,t,[r]));}catch{const cols=Object.keys(t.columnas);malas.add(deClave(t,Object.fromEntries(cols.map((c,i)=>[c,t.clave.includes(c)?saca(t.columnas[c]!.tipo,r[`c${i}`]):null]))));}}
+ return {filas,malas};
 }
 export async function pide(e:Entorno,path:string,init:RequestInit={}):Promise<Response>{
  const f=e.fuente;if(!f)throw new Error('datos: without Supabase');
  return f.fetcher(`${f.url.replace(/\/+$/,'')}/rest/v1/${path}`,{...init,headers:{apikey:f.llave,authorization:`Bearer ${f.llave}`,'content-type':'application/json',...init.headers as Record<string,string>},signal:AbortSignal.timeout(20_000)});
 }
-/** What waits: of these tables, or all. */
-export async function quedan(db:D1Database,tablas?:readonly string[]):Promise<number>{
- const {results}=await (tablas?db.prepare('select count(*) n from datos_espejo where tabla in(select value from json_each(?1))').bind(JSON.stringify(tablas)):db.prepare('select count(*) n from datos_espejo')).all<{n:number}>();return Number(results[0]!.n);
+/** What waits: of these tables, or all. `de`: only what the deletion of this account left. */
+export async function quedan(db:D1Database,tablas?:readonly string[],de?:string):Promise<number>{
+ const {results}=await db.prepare('select count(*) n from datos_espejo where (?1 is null or tabla in(select value from json_each(?1))) and (?2 is null or de=?2)').bind(tablas?JSON.stringify(tablas):null,de??null).all<{n:number}>();return Number(results[0]!.n);
 }
-/** Sends what waits, a part. How many rows it sent; `mal`: how many Supabase did not take. They stay, and are tried again after the others. */
-export async function refleja(e:Entorno):Promise<{enviadas:number;mal:number}>{
- const {results}=await e.db.prepare('select tabla,clave,v from datos_espejo order by intentos,at limit ?1').bind(POR_VEZ).all<Espera>();if(!results.length)return {enviadas:0,mal:0};
- const filas=new Map<string,Map<string,Fila>>(),mal=new Set<number>();
- for(const name of new Set(results.map(r=>r.tabla))){const t=tablaDe(name);if(!t)throw new Error(`datos: ${name} waits and nobody knows it`);filas.set(name,await filasPorClave(e,t,results.filter(r=>r.tabla===name).map(r=>r.clave)));}
+type Envio={a:string;t:string;k:Fila;r:Fila|null;v:number};
+/** Which ones Supabase did not take. A delivery that it refuses whole is sent again in halves, until only the row that it cannot read is left out. Throws if it does not answer. */
+async function manda(e:Entorno,all:{i:number;x:Envio}[]):Promise<Map<number,string>>{
+ const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:all.map(a=>a.x)})});
+ if(r.ok)return new Map((await r.json() as {n:number;code:string}[]).map(b=>[all[b.n]!.i,b.code]));
+ if(![400,413,422].includes(r.status))throw new Error(`datos: the mirror of ${all[0]!.x.a} answered ${r.status}`);
+ const code=String((await r.json().catch(()=>null) as {code?:string}|null)?.code??r.status);
+ // It is not a row: the table is open, or it is not one of the mirror.
+ if(['55000','42501','PGRST202'].includes(code))throw new Error(`datos: the mirror of ${all[0]!.x.a} answered ${code}`);
+ if(all.length===1)return new Map([[all[0]!.i,code]]);
+ const m=all.length>>1;return new Map([...await manda(e,all.slice(0,m)),...await manda(e,all.slice(m))]);
+}
+/** Sends what waits, a part. How many rows it sent; `mal`: how many Supabase did not take. They stay, and are tried again after the others. `de`: only of this account. */
+export async function refleja(e:Entorno,de?:string):Promise<{enviadas:number;mal:number}>{
+ const {results}=await e.db.prepare('select tabla,clave,v from datos_espejo where (?2 is null or de=?2) order by intentos,at limit ?1').bind(POR_VEZ,de??null).all<Espera>();if(!results.length)return {enviadas:0,mal:0};
+ const mal=new Map<number,string>();
  // Each area apart: one that Supabase refuses whole does not stop the others.
- let caida:string|null=null;
  for(const area of new Set(results.map(r=>areaDeTabla(r.tabla)))){
   const mine=results.map((x,i)=>({x,i})).filter(({x})=>areaDeTabla(x.tabla)===area);
-  const r=await pide(e,'rpc/datos_espejo',{method:'POST',body:JSON.stringify({p_filas:mine.map(({x})=>({t:x.tabla,k:JSON.parse(x.clave),r:filas.get(x.tabla)!.get(x.clave)??null}))})});
-  if(!r.ok){caida=`datos: the mirror of ${area} answered ${r.status}`;for(const {i} of mine)mal.add(i);continue;}
-  for(const b of await r.json() as {n:number;code:string}[]){mal.add(mine[b.n]!.i);console.error(JSON.stringify({datos:'espejo',tabla:mine[b.n]!.x.tabla,code:b.code}));}
+  try{
+   if(!area)throw new Error('datos: a table that nobody knows');const envios:{i:number;x:Envio}[]=[];
+   for(const name of new Set(mine.map(m=>m.x.tabla))){
+    const t=tablaDe(name)!,rows=mine.filter(m=>m.x.tabla===name),{filas,malas}=await filasPorClave(e,t,rows.map(m=>{const o=JSON.parse(m.x.clave) as Fila;return t.clave.map(c=>o[c]);}));
+    for(const {x,i} of rows)if(malas.has(x.clave))mal.set(i,'sealed');else envios.push({i,x:{a:area,t:t.alla??t.nombre,k:JSON.parse(x.clave) as Fila,r:filas.get(x.clave)??null,v:x.v}});
+   }
+   envios.sort((x,y)=>x.i-y.i);if(envios.length)for(const [i,code] of await manda(e,envios))mal.set(i,code);
+  }catch(x){for(const {i} of mine)if(!mal.has(i))mal.set(i,'whole');console.error(JSON.stringify({datos:'espejo',area,why:razon(x)}));}
  }
+ for(const [i,code] of mal)if(code!=='whole')console.error(JSON.stringify({datos:'espejo',tabla:results[i]!.tabla,code}));
  // Only if it has not changed since it was read.
- const done=JSON.stringify(results.filter((_,i)=>!mal.has(i)).map(x=>[x.tabla,x.clave,x.v])),bad=JSON.stringify(results.filter((_,i)=>mal.has(i)).map(x=>[x.tabla,x.clave]));
- await e.db.batch([e.db.prepare("delete from datos_espejo where exists(select 1 from json_each(?1) j where j.value->>'$[0]'=tabla and j.value->>'$[1]'=clave and j.value->>'$[2]'=v)").bind(done),
-  e.db.prepare(`update datos_espejo set intentos=min(intentos+1,${INTENTOS}) where exists(select 1 from json_each(?1) j where j.value->>'$[0]'=tabla and j.value->>'$[1]'=clave)`).bind(bad)]);
- if(caida)console.error(JSON.stringify({datos:'espejo',why:caida}));
+ const done=JSON.stringify(results.filter((_,i)=>!mal.has(i)).map(x=>[x.tabla,x.clave,x.v])),bad=JSON.stringify(results.filter((_,i)=>mal.has(i)).map(x=>[x.tabla,x.clave,x.v]));
+ const those="exists(select 1 from json_each(?1) j where j.value->>'$[0]'=tabla and j.value->>'$[1]'=clave and j.value->>'$[2]'=v)";
+ await e.db.batch([e.db.prepare(`delete from datos_espejo where ${those}`).bind(done),e.db.prepare(`update datos_espejo set intentos=min(intentos+1,${INTENTOS}) where ${those}`).bind(bad)]);
  return {enviadas:results.length-mal.size,mal:mal.size};
 }
 /** Until nothing waits, or it does not move. */
-export async function reflejaTodo(e:Entorno,partes=20):Promise<boolean>{
- for(let i=0;i<partes;i++){const r=await refleja(e);if(!r.enviadas)return !r.mal;if(r.enviadas+r.mal<POR_VEZ&&!r.mal)return true;}return false;
+export async function reflejaTodo(e:Entorno,partes=20,de?:string):Promise<boolean>{
+ for(let i=0;i<partes;i++){const r=await refleja(e,de);if(!r.enviadas)return !r.mal;if(r.enviadas+r.mal<POR_VEZ&&!r.mal)return true;}return false;
+}
+/** What needs somebody to look at it: rows that Supabase has refused several times, and notices that nobody could give. */
+export async function apartadas(db:D1Database):Promise<{espejo:number;tablas:string[];avisos:number}>{
+ const [a,b]=await db.batch<{tabla:string;n:number}>([db.prepare('select tabla,count(*) n from datos_espejo where intentos>=?1 group by tabla order by tabla').bind(APARTADA),db.prepare('select count(*) n from datos_avisos where intentos>=?1').bind(APARTADA)]);
+ return {espejo:a!.results.reduce((s,r)=>s+Number(r.n),0),tablas:a!.results.map(r=>r.tabla),avisos:Number(b!.results[0]!.n)};
 }
 
 export type AvisoPendiente=AvisoConLlave&{id:string};
-/** The notices that nobody has given yet. */
+/** The notices that nobody has given yet; the ones that failed, after the others. */
 export async function avisosPendientes(e:Entorno,most=100):Promise<AvisoPendiente[]>{
- const {results}=await e.db.prepare('select id,cuerpo from datos_avisos order by at limit ?1').bind(most).all<{id:string;cuerpo:string}>();if(!results.length)return [];
- const out=results.map(()=>({} as Fila));
- await abre(()=>caja(e),results.map((r,i)=>({en:out[i]!,k:'a',tipo:'json' as const,tabla:'datos_avisos',columna:'cuerpo',ref:r.cuerpo,clave:JSON.stringify([r.id])})));
- return out.map(o=>o.a as AvisoPendiente);
+ const {results}=await e.db.prepare('select id,cuerpo from datos_avisos order by intentos,at limit ?1').bind(most).all<{id:string;cuerpo:string}>();if(!results.length)return [];
+ const open=async(rs:typeof results)=>{const out=rs.map(()=>({} as Fila));await abre(()=>caja(e),rs.map((r,i)=>({en:out[i]!,k:'a',tipo:'json' as const,tabla:'datos_avisos',columna:'cuerpo',ref:r.cuerpo,clave:JSON.stringify([r.id])})));return out.map(o=>o.a as AvisoPendiente);};
+ try{return await open(results);}
+ // One that cannot be opened does not hide the others.
+ catch{const out:AvisoPendiente[]=[],bad:string[]=[];for(const r of results)try{out.push(...await open([r]));}catch{bad.push(r.id);}await avisosDados(e,[],bad);return out;}
 }
-export async function avisosDados(e:Entorno,ids:readonly string[]):Promise<void>{
- const j=JSON.stringify(ids);await e.db.batch([e.db.prepare('insert or ignore into datos_sobras(ref,at) select cuerpo,?2 from datos_avisos where id in(select value from json_each(?1))').bind(j,(e.ahora??Date.now)()),e.db.prepare('delete from datos_avisos where id in(select value from json_each(?1))').bind(j)]);
+/** `fallaron`: they stay, for later. */
+export async function avisosDados(e:Entorno,ids:readonly string[],fallaron:readonly string[]=[]):Promise<void>{
+ const j=JSON.stringify(ids);await e.db.batch([e.db.prepare('insert or ignore into datos_sobras(ref,at) select cuerpo,?2 from datos_avisos where id in(select value from json_each(?1))').bind(j,(e.ahora??Date.now)()),e.db.prepare('delete from datos_avisos where id in(select value from json_each(?1))').bind(j),
+  e.db.prepare('update datos_avisos set intentos=intentos+1 where id in(select value from json_each(?1))').bind(JSON.stringify(fallaron))]);
 }
 
 /** The encrypted texts that no row names. */

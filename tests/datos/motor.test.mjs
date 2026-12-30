@@ -19,7 +19,7 @@ for (const area of AREAS) test(`${area}: the same answers as Postgres, one by on
   for (const [i, [name, answer]] of theirs.entries()) { assert.equal(mine[i][0], name, `other calls: node scripts/datos/comparador.mjs ${area} --graba`); assert.deepEqual(mine[i][1], answer, name); }
 });
 
-const MOTOR = [["motor.ts", "if(!f.pueden.includes(quien.rol))", "if(false)"], ["motor.ts", "if(q.sinFactor)", "if(false)"], ["escritura.ts", "if(!cabe(t,nueva,f))", "if(false)"], ["lectura.ts", "x.en[0]===f.k||", ""], ["valores.ts", "ignorePunctuation:true", "ignorePunctuation:false"]];
+const MOTOR = [["motor.ts", "if(!f.pueden.includes(quien.rol))", "if(false)"], ["motor.ts", "if(q.sinFactor)", "if(false)"], ["escritura.ts", "!await cabe(c,t,nueva,f)||", ""], ["filtros.ts", "cols.every(c=>mine.includes(c))", "true"], ["filtros.ts", "puede(t,c.quien,'select',f.columna);const v=f.v", "const v=f.v"], ["lectura.ts", "puede(t,c.quien,'select',o.columna);if(t.selladas", "if(t.selladas"], ["filtros.ts", ".join(' or ')||'0'", ".join(' and ')||'0'"], ["_prueba.ts", "$es:['professional_id','en',s.retiradas]", "$es:['professional_id','en',[]]"], ["_prueba.ts", "$es:['professional_id','en',s.mias]", "$es:['professional_id','llena']"], ["decidir.ts", "this.directo&&", "false&&"], ["filtros.ts", "return `exists(select 1 from ${child.en}", "return `1 or exists(select 1 from ${child.en}"], ["lectura.ts", "x.en[0]===f.k||", ""], ["fuera.ts", "[...await lee(e,q(),'nadie'),", "[...await lee(e,q()),"], ["fuera.ts", "...t.suya&&quien.persona", "...false&&quien.persona"], ["motor.ts", "(lista.includes(v)===(f.op!=='neq'))", "true"], ["valores.ts", "ignorePunctuation:true", "ignorePunctuation:false"]];
 for (const area of AREAS) test(`${area}: a mistake on purpose is noticed`, async () => {
   const changes = area === "motor" ? MOTOR : (await deArea(area)).CAMBIOS, unseen = []; assert.ok(changes?.length >= 3, "each permission and each cap needs its mistake");
   for (const c of changes) { const other = await abre({ cambios: [c] }); try { if (JSON.stringify(fijo(await corre(todos(other), area))) === JSON.stringify(postgres(area))) unseen.push(c.join(" | ")); } finally { await other.stop(); } }
@@ -39,12 +39,32 @@ test("cut anywhere between the two bases: all or nothing, and nothing encrypted 
 });
 
 test("what the engine does not know is an error that is seen, never an empty answer", async () => {
-  const z = () => sitio.from("zz_padre");
-  for (const [what, q] of Object.entries({ "text compared by size": z().select().gt("nombre", "a"), "a spread": z().select("...zz_hija(id)"), "a cast": z().select("cuota::text"), "full text": z().select().textSearch("nombre", "x"), "contained by": z().select().containedBy("etiquetas", ["a"]), csv: z().select().csv(), "an order inside": z().select("id,zz_hija(id)").order("id", { referencedTable: "zz_hija" }), "a look at something encrypted": z().select().like("correo", "a%"),
+  const z = () => sitio.from("zz_padre"), ficha = () => sitio.from("zz_ficha");
+  for (const [what, q] of Object.entries({ "text compared by size": z().select().gt("nombre", "a"), "a spread": z().select("...zz_hija(id)"), "a cast": z().select("cuota::text"), "full text": z().select().textSearch("nombre", "x"), "contained by": z().select().containedBy("etiquetas", ["a"]), csv: z().select().csv(), "an order by a text inside": z().select("id,zz_hija(id)").order("texto", { referencedTable: "zz_hija" }), "somebody's phone from another area": ficha().select("professionals(slug,whatsapp)"), "their e-mail, one level down": ficha().select("professionals(profiles(email))"), "all of a person": ficha().select("profiles(*)"), "narrowed by what is in another place": ficha().select("id,professionals!inner(slug)").eq("professionals.slug", "x"), "an answer narrowed that has no rows": sitio.rpc("dir_saved_lists_mine", { p_actor: ANA }).limit(1), "a look at something encrypted": z().select().like("correo", "a%"),
     "an equality that would need a mark": z().select().eq("correo", "a@b.c"), "a pattern with several pieces": z().select().like("nombre", "%a%b%"), "another schema": sitio.schema("auth").from("zz_padre").select(), "a table of nobody": sitio.from("profiles").select(), "a copy by its name": sitio.from("dir_places").select(), "a function of nobody": sitio.rpc("nada"), "the receipts by their name": sitio.from("dir_place_actions").select("id") })) {
     const { data, error, status } = await q; assert.equal(data, null, what); assert.ok(status === 501 || (status === 400 && error.code === "42703"), `${what}: ${status} ${error?.code}`);
   }
   assert.match((await sitio.from("profiles").select()).error.message, /does not answer this yet: profiles/);
+});
+
+test("people who are still in Supabase: one question for each embed, only when it is asked, and without it nothing is guessed", async () => {
+  const f = m.fuente, ask = (d, s) => d.from("zz_ficha").select(s).order("id"); f.pedidas.length = 0;
+  assert.equal((await ask(sitio, "id")).data.length, 5); assert.deepEqual(f.pedidas, []); assert.equal((await ask(sitio, "id,professionals(slug,profiles(is_disabled))")).data.length, 5); assert.deepEqual(f.pedidas, ["GET professionals"]);
+  assert.equal((await ask(cliente(m, NADIE), "professionals!inner(slug)")).status, 501);
+  f.state.corta = true; try { const r = await ask(sitio, "id,professionals(slug)"); assert.deepEqual([r.status, r.data], [503, null]); assert.equal((await ask(sitio, "id")).status, 200); } finally { f.state.corta = false; }
+  // Closed a moment ago: it is seen in the next answer, not in ten minutes.
+  const luis = f.filas.profiles.find((p) => p.id === LUIS), seen = async () => (await ask(sitio, "professionals(profiles(is_disabled))")).data[0].professionals.profiles.is_disabled; assert.equal(await seen(), false); luis.is_disabled = true; try { assert.equal(await seen(), true); } finally { luis.is_disabled = false; }
+});
+
+test("what cannot be answered is refused before saving: nothing changes", async () => {
+  const id = uid(64_000), f = m.fuente, there = async () => (await m.filas("select monto from datos_zz_padre where id=?1", id)).map((r) => r.monto), ana = cliente(m, de(ANA)); await sitio.from("zz_padre").insert({ id, owner_id: ANA, monto: 1 });
+  for (const d of [sitio, ana]) {
+    assert.equal((await d.from("zz_padre").delete().eq("id", id).select("id,zz_hija(id)")).status, 501); assert.equal((await d.from("zz_padre").update({ monto: 2 }).eq("id", id).select("id,zz_hija(id)").order("texto", { referencedTable: "zz_hija" })).status, 501); assert.equal((await d.from("zz_padre").update({ monto: 2 }).eq("id", id).select("id,monto::text")).status, 501); assert.deepEqual(await there(), [1]);
+  }
+  // Neither when Supabase, that has to say who a person is, does not answer.
+  const cuantas = async () => (await m.filas("select count(*) n from datos_zz_ficha where id in(90,14) and employer_id is null"))[0].n, before = await cuantas(); f.state.corta = true;
+  try { assert.equal((await sitio.from("zz_ficha").insert({ id: 90, professional_id: f.filas.professionals[0].id }).select("id,professionals(slug)")).status, 503); assert.equal((await sitio.from("zz_ficha").update({ employer_id: f.filas.employer_profiles[0].id }).eq("id", 14).select("id,professionals(slug)")).status, 503); assert.equal((await ana.from("zz_ficha").select("id")).status, 503); } finally { f.state.corta = false; }
+  assert.equal(await cuantas(), before);
 });
 
 test("refusals: another account, nobody, a closed account, without the second factor", async () => {

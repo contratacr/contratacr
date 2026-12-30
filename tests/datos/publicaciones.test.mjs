@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import test, { after, before } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { ANA, LUIS } from "./_llamadas.mjs";
-import { cliente, de, modulo, motor, SITIO, uid } from "./_motor.mjs";
+import { cliente, de, motor, SITIO, uid } from "./_motor.mjs";
 import { siembra } from "./_siembra.mjs";
 
 /** The same row, whatever the order of what is inside. */
@@ -45,7 +45,7 @@ test("what a document says is only in the encrypted base", async () => {
   assert.equal(bien(await sitio.from("cv_documents").select("datos").eq("user_id", yo).single()).datos.cv.correo, dice[1]);
 });
 /** A Supabase with these tables, the real 987 and what 992 adds to it: what the trip and the mirror ask for. */
-const TABLAS = `create table cv_documents(id uuid primary key default gen_random_uuid(),user_id uuid not null,tipo text not null,titulo text not null default '',datos jsonb not null,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),publico boolean not null default false);create unique index cv_documents_un_publico on cv_documents(user_id) where publico;
+const TABLAS = `create table professionals(id uuid primary key,profile_id uuid not null);create table moderation_holds(target_type text,target_id uuid,active boolean);create table cv_documents(id uuid primary key default gen_random_uuid(),user_id uuid not null,tipo text not null,titulo text not null default '',datos jsonb not null,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),publico boolean not null default false);create unique index cv_documents_un_publico on cv_documents(user_id) where publico;
  create table professional_cv_files(professional_id uuid primary key,path text not null unique,mime text not null,size integer not null,visible boolean not null default false,version uuid not null default gen_random_uuid());create table job_application_drafts(user_id uuid not null,job_id uuid not null,datos jsonb not null default '{}',updated_at timestamptz not null default now(),primary key(user_id,job_id));
  create table whatsapp_contact_followups(id uuid primary key default gen_random_uuid(),professional_id uuid not null,client_id uuid,anonymous_token_hash text,professional_name text not null,service_name text,status text not null default 'contacted',contacted_at timestamptz not null default now(),follow_up_at timestamptz not null default now()+interval '5 days',responded_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),contact_method text not null default 'whatsapp');
  create table trabajos_reportados(id uuid primary key default gen_random_uuid(),professional_id uuid not null,semana date not null,contactos integer not null default 0,cerrados integer,enviado_en timestamptz not null default now(),respondido_en timestamptz,unique(professional_id,semana));
@@ -58,7 +58,7 @@ async function supabase() {
     try {
       if (que.startsWith("rpc/")) { const a = JSON.parse(cuerpo), k = Object.keys(a); return da(200, (await pg.query(`select public.${que.slice(4)}(${k.map((x, i) => `${x}=>$${i + 1}`)}) j`, k.map((x) => (typeof a[x] === "object" ? JSON.stringify(a[x]) : a[x])))).rows[0].j); }
       if (q.method === "HEAD") return da(200, undefined, { "content-range": `*/${(await pg.query(`select count(*) n from public.${que}`)).rows[0].n}` });
-      const or = p.get("or"), w = or ? cmp(or).replace(/,and\(([^)]*)\)/, (_, x) => ` or (${x.replace(",", " and ")})`) : "true";
+      const or = p.get("or"), de = p.get("profile_id"), w = de ? `profile_id='${de.replace("eq.", "")}'` : or ? cmp(or).replace(/,and\(([^)]*)\)/, (_, x) => ` or (${x.replace(",", " and ")})`) : "true";
       da(200, (await pg.query(`select to_jsonb(t) j from (select ${p.get("select") ?? "*"} from public.${que} where ${w}${p.get("order") ? ` order by ${p.get("order").replaceAll(".", " ")}` : ""} limit ${p.get("limit") ?? 1000}) t`)).rows.map((r) => r.j));
     } catch (e) { da(400, { code: e.code, message: e.message }); } });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok)); return { pg, server, url: `http://127.0.0.1:${server.address().port}` };
@@ -67,19 +67,17 @@ test("there with the real 987 and 992, and an account that is deleted leaves not
   const { pg, server, url } = await supabase(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
   try {
     const yo = persona(6000), otra = persona(6001), ficha = persona(6002), suya = persona(6003), T = "whatsapp_contact_followups", todas = ["cv_documents", "professional_cv_files", "job_application_drafts", T, "trabajos_reportados", "publication_rules", "publication_round_log"];
-    await pg.exec("insert into publication_rules(rule) values('jobs')");
-    for (const [quien, pro] of [[yo, ficha], [otra, suya]]) await pg.exec(`insert into cv_documents(user_id,tipo,titulo,datos,publico) values('${quien}','cv','Titulo-secreto','{"b":1,"a":["ñ"]}',true);insert into professional_cv_files(professional_id,path,mime,size) values('${pro}','${quien}/${pro}/x.pdf','application/pdf',1);insert into job_application_drafts(user_id,job_id) values('${quien}','${persona(1)}');
+    await pg.exec(`insert into publication_rules(rule) values('jobs');insert into moderation_holds values('professional','${ficha}',true)`);
+    for (const [quien, pro] of [[yo, ficha], [otra, suya]]) await pg.exec(`insert into professionals values('${pro}','${quien}');insert into cv_documents(user_id,tipo,titulo,datos,publico) values('${quien}','cv','Titulo-secreto','{"b":1,"a":["ñ"]}',true);insert into professional_cv_files(professional_id,path,mime,size) values('${pro}','${quien}/${pro}/x.pdf','application/pdf',1);insert into job_application_drafts(user_id,job_id) values('${quien}','${persona(1)}');
      insert into trabajos_reportados(professional_id,semana) values('${pro}','2026-07-06');insert into publication_round_log(rule,action,ref_id,person_id) values('jobs','sigue','${persona(1)}','${quien}');insert into ${T}(professional_id,client_id,professional_name) values('${persona(1)}','${quien}','x'),('${pro}','${LUIS}','x');`);
     const antes = {}; for (const t of todas) antes[t] = (await pg.query(`select to_jsonb(t) j from ${t} t order by 1`)).rows.map((r) => r.j);
     await n.datos.prepare("update datos_areas set estado='base',paso=null").run(); let ms = 0; const d = cliente(n, SITIO);
     for (const a of ["curriculum", "seguimientos", "rondas"]) { await n.estado(a, "yendo"); for (let i = 0; i < 12 && (await n.filas("select estado from datos_areas where area=?1", a))[0].estado === "yendo"; i++) await n.claro("minuto", [], { ms: ms += 20_000 }); assert.deepEqual(await n.filas("select estado,aviso from datos_areas where area=?1", a), [{ estado: "d1", aviso: null }]); }
     for (const t of todas) { const hay = bien(await d.from(t).select("*")), k = (x) => canonica(x); assert.deepEqual(hay.map(k).sort(), antes[t].map(k).sort(), t); await assert.rejects(pg.exec(`delete from ${t}`), /saved in another place/, t); }
-    // Its professional profile is still in Supabase: this is what process.ts asks for before.
-    const { olvidarLoDeSuFicha } = await modulo("export {olvidarLoDeSuFicha} from './src/lib/account-deletion/ficha'", {}), db = { from: (t) => (t === "professionals" ? { select: () => ({ eq: async (_, id) => ({ data: id === yo ? [{ id: ficha }] : [], error: null }) }) } : d.from(t)) };
-    await olvidarLoDeSuFicha(db, persona(6009)); await olvidarLoDeSuFicha(db, yo); await n.claro("olvida", [yo]); await n.claro("olvida", [yo]);
+    // Which professional profile is of the account is asked of Supabase, where it still is: also when moderation took it down.
+    await n.claro("olvida", [persona(6009)]); await n.claro("olvida", [yo]); await n.claro("olvida", [yo]);
     const quedan = async (de, quien, pro) => Promise.all([["cv_documents", "user_id", quien], ["job_application_drafts", "user_id", quien], ["professional_cv_files", "professional_id", pro], ["trabajos_reportados", "professional_id", pro], ["publication_round_log", "person_id", quien], [T, "client_id", quien], [T, "professional_id", pro]].map(de));
     for (const de of [async ([t, k, v]) => bien(await d.from(t).select(k).eq(k, v)).length, async ([t, k, v]) => Number((await pg.query(`select count(*) n from ${t} where ${k}=$1`, [v])).rows[0].n)]) { assert.deepEqual(await quedan(de, yo, ficha), [0, 0, 0, 0, 0, 0, 0]); assert.deepEqual(await quedan(de, otra, suya), [1, 1, 1, 1, 1, 1, 1]); }
-    await assert.rejects(olvidarLoDeSuFicha({ from: () => ({ select: () => ({ eq: async () => ({ data: null, error: { message: "no" } }) }) }) }, yo));
     // The public one changes, and Supabase, with its unique index, takes it.
     const e = cliente(n, de(otra)), nuevo = documento(otra); bien(await e.from("cv_documents").insert(nuevo)); assert.equal(bien(await e.rpc("set_public_cv_document", { p_id: nuevo.id })), true); await n.claro("minuto", [], { ms: ms += 20_000 }); await n.claro("minuto", [], { ms: ms += 20_000 });
     assert.deepEqual((await pg.query("select id from cv_documents where publico")).rows, [{ id: nuevo.id }]); assert.deepEqual(await n.filas("select * from datos_espejo"), []);

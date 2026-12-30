@@ -1,6 +1,6 @@
 // Whom somebody contacted, as its routes and jobs ask for it (api/contact/follow-up, contact/*-escritura, no-response, reviews, the e-mails and the reports).
 import { ANA, LUIS } from "../_llamadas.mjs";
-import { enPalabras, GENTE, NO_SE_GUARDA, PRO, PRO2 } from "../_gente.mjs";
+import { enPalabras, NO_SE_GUARDA, PRO, PRO2 } from "../_gente.mjs";
 import { uid } from "../_motor.mjs";
 
 const S = (n) => uid(1700 + n), T = "whatsapp_contact_followups", W = "trabajos_reportados", H = "a1".repeat(32), t = (name, f, who = "sitio") => [`contacto: ${name}`, who, f], w = (name, f, who = "sitio") => [`semana: ${name}`, who, f], dia = (n) => `2026-07-${String(n).padStart(2, "0")}T10:00:00+00:00`;
@@ -23,6 +23,5 @@ export const LLAMADAS = [
   w("lo que vale si no se dice", (d) => d.from(W).insert({ professional_id: PRO2, semana: "2026-07-13" }).select("contactos,cerrados,respondido_en")), w("contesta", (d) => d.from(W).update({ cerrados: 2, respondido_en: dia(14) }).eq("professional_id", PRO).eq("semana", "2026-07-06").select("semana")), w("contesta la que no hay", (d) => d.from(W).update({ cerrados: 2 }).eq("professional_id", PRO2).eq("semana", "2026-07-06").select("id")), ...[101, -1, 2_147_483_648, 1.5].map((cerrados) => w(`mal: ${cerrados} cerrados`, (d) => d.from(W).update({ cerrados }).eq("professional_id", PRO))), w("mal: menos que nada", (d) => d.from(W).update({ contactos: -1 }).eq("professional_id", PRO)), w("mal: un día que no existe", (d) => d.from(W).insert({ professional_id: PRO, semana: "2026-02-30" })), ...["ana", "anon"].map((who) => w("la sesión no las lee", (d) => d.from(W).select("id"), who)),
   w("lo que queda", (d) => d.from(W).select("professional_id,semana,contactos,cerrados,respondido_en").order("professional_id")), w("de un perfil que se borra", (d) => d.from(W).delete().in("professional_id", [PRO2])), t("de un perfil que se borra", (d) => d.from(T).delete().in("professional_id", [PRO2])),
 ];
-export const AJENAS = GENTE;
 export const TABLAS = [[T, "id"], [W, "semana"]];
 export const CAMBIOS = [["seguimientos/index.ts", "CINCO_DIAS=5*", "CINCO_DIAS=3*"], ["seguimientos/index.ts", ">100)", ">101)"], ["seguimientos/index.ts", "f.client_id===null&&f.anonymous_token_hash===null", "false"], ["seguimientos/index.ts", "trabajos_reportados_semana_uidx:['professional_id','semana']", "trabajos_reportados_semana_uidx:['professional_id','semana','id']"], ["seguimientos/index.ts", "Number(f.contactos)<0", "false"]];

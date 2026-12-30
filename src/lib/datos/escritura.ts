@@ -1,36 +1,55 @@
 import type {Cambio} from './decidir';
 import {Falla,NoSabe} from './errores';
-import {columnaDe,deRegla,Valores} from './filtros';
+import {columnaDe,deRegla,puede,sabe,Valores} from './filtros';
 import {donde,type Contextos} from './lectura';
 import type {Consulta} from './peticion';
-import type {Fila,Tabla} from './tipos';
-import {guarda,valor} from './valores';
+import type {Fila,Regla,Tabla} from './tipos';
+import {compara,guarda,leeCuerpo,valorDe} from './valores';
 
 // insert, update, upsert and delete of the API, decided as any other change (decidir.ts).
 
-const cuerpoDe=(s:string|null):unknown=>{try{return JSON.parse(s||'null');}catch{throw new Falla('PGRST102','Empty or invalid json',{status:400});}};
 const esFila=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
-/** Whether a row is one of those that a rule allows. */
-const cabe=(t:Tabla,r:boolean|Fila,f:Fila)=>r===true||(r!==false&&Object.keys(r).length>0&&Object.entries(r).every(([k,v])=>v!=null&&guarda(columnaDe(t,k).tipo,f[k])===guarda(columnaDe(t,k).tipo,v)));
-const regla=(c:Cambio,t:Tabla,que:'insert'|'update'|'delete'):boolean|Fila=>c.quien.rol==='service_role'?true:t.escribe?.(c.quien,que)??false;
-const fuera=(t:Tabla)=>new Falla('42501',`new row violates row-level security policy for table "${t.nombre}"`);
+/** Whether a row, that may not be saved yet, is one of those that a rule allows; null, as in Postgres, is not. The same as deRegla (filtros.ts), over what the row will be. */
+async function cumple(c:Cambio,t:Tabla,r:Regla,f:Fila):Promise<boolean|null>{
+ if(typeof r==='boolean')return r;
+ const es=(k:string,s:string,v:unknown):boolean|null=>{
+  const col=columnaDe(t,k),x=guarda(col.tipo,f[k]);if(t.selladas?.includes(k))throw new NoSabe('a rule over something encrypted');if(s==='nula')return x===null;if(s==='llena')return x!==null;if(x===null||v==null)return null;
+  if(s==='en')return (v as unknown[]).some(y=>guarda(col.tipo,valorDe(col,y))===x);const y=guarda(col.tipo,valorDe(col,v));if(s==='=')return x===y;if(s==='<>')return x!==y;
+  if(['texto','json','lista'].includes(col.tipo))throw new NoSabe(`the rule ${s} over ${t.nombre}.${k}`);const d=compara(col.tipo,x,y);return s==='<'?d<0:s==='<='?d<=0:s==='>'?d>0:d>=0;};
+ const y=(all:(boolean|null)[])=>all.includes(false)?false:all.includes(null)?null:true;
+ if('$y' in r)return y(await Promise.all((r.$y as Regla[]).map(x=>cumple(c,t,x,f))));if('$no' in r){const x=await cumple(c,t,r.$no as Regla,f);return x===null?null:!x;}
+ if('$o' in r){const all=await Promise.all((r.$o as Regla[]).map(x=>cumple(c,t,x,f)));return all.includes(true)?true:all.includes(null)?null:false;}
+ if('$es' in r){const [k,s,v]=r.$es as [string,string,unknown];return es(k,s,v);}
+ if('$hay' in r){
+  const {tabla,une,y:mas=true}=r.$hay as {tabla:string;une:Record<string,string>;y?:Regla},p=new Valores(),child=c.busca(tabla);if(!child||child.fuera||c.busca(tabla)?.copia)throw new NoSabe(`a rule that looks at ${tabla}`);const read=new Set([child.en]);
+  const w=Object.entries(une).map(([k,x])=>f[x]==null?'0':`h0.${k}=${p.pone(guarda(columnaDe(child,k).tipo,f[x]))}`),more=deRegla(child,'h0',mas,{p,busca:c.busca,toca:x=>{read.add(x.en);}});
+  return (await c.lee([...read],['hay'],`select exists(select 1 from ${child.en} h0 where ${[...w,...more?[more]:[]].join(' and ')}) c0`,...p.v))[0]!.hay===1;
+ }
+ const all=Object.entries(r);return all.length?y(all.map(([k,v])=>es(k,'=',v))):false;
+}
+const cabe=async(c:Cambio,t:Tabla,r:Regla,f:Fila)=>await cumple(c,t,r,f)===true;
+/** Whether who asks will see the row as it will be. Postgres asks for it whenever the change also reads: it has a filter, or gives back what it saved. */
+export const laVe=async(c:Cambio,t:Tabla,f:Fila)=>c.quien.rol==='service_role'||cabe(c,t,t.lee?.(c.quien,sabe(t,c.quien))??false,f);
+const regla=(c:Cambio,t:Tabla,que:'insert'|'update'|'delete'):Regla=>c.quien.rol==='service_role'?true:t.escribe?.(c.quien,que,sabe(t,c.quien))??false;
+export const fuera=(t:Tabla)=>new Falla('42501',`new row violates row-level security policy for table "${t.nombre}"`);
 
 export type Escrito={filas:Fila[];nuevas:number};
 export async function escribe(c:Cambio,t:Tabla,metodo:string,q:Consulta,cuerpo:string|null,contexto:(p:Valores)=>Contextos):Promise<Escrito>{
  if(t.copia)throw new NoSabe(`writing ${t.nombre}, that is a copy`);
- if(t.negado&&c.quien.rol!=='service_role')throw new Falla('42501',`permission denied for table ${t.nombre}`);
- if(metodo==='POST')return mete(c,t,q,cuerpoDe(cuerpo));
+ if(metodo==='POST')return mete(c,t,q,leeCuerpo(cuerpo,'null'));
  if(metodo!=='PATCH'&&metodo!=='DELETE')throw new NoSabe(metodo);
  if(q.tope!==null||q.desde||q.orden.length)throw new NoSabe('a change with an order or a limit');
- const que=metodo==='PATCH'?'update':'delete',r=regla(c,t,que),patch=metodo==='PATCH'?cuerpoDe(cuerpo):null;
+ const que=metodo==='PATCH'?'update':'delete',r=regla(c,t,que),patch=metodo==='PATCH'?leeCuerpo(cuerpo,'null'):null;
  if(metodo==='PATCH'&&!esFila(patch))throw new Falla('PGRST102','Empty or invalid json',{status:400});
+ if(metodo==='PATCH')for(const k of Object.keys(patch as Fila))if(!Object.hasOwn(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});
+ puede(t,c.quien,que,...metodo==='PATCH'?Object.keys(patch as Fila):[]);if(q.filtros.length||q.devuelve)puede(t,c.quien,'select');
  if(r===false)return {filas:[],nuevas:0};
  // Whoever changes has to see it too, as with the policies of Postgres.
- const p=new Valores(),x=contexto(p),own=deRegla(t,'t',r,p),where=[own&&`(${own})`,donde(t,'t',q.filtros,q.campos,x,{n:0})].filter(Boolean).join(' and ')||'1';
+ const p=new Valores(),x=contexto(p),own=deRegla(t,'t',r,x),reads=q.filtros.length>0||q.devuelve,where=[own&&`(${own})`,reads&&donde(t,'t',q.filtros,q.campos,x,{n:0})].filter(Boolean).join(' and ')||'1';
  const rows=await c.filas(t,{sql:where,valores:p.v}),out:Fila[]=[];
  if(metodo==='DELETE'){for(const f of rows)await c.borra(t,f);return {filas:rows,nuevas:0};}
  if(!Object.keys(patch as Fila).length)return {filas:[],nuevas:0};
- for(const f of rows){const n=await c.cambia(t,f,patch as Fila);if(!cabe(t,r,n))throw fuera(t);out.push(n);}
+ for(const f of rows){const n=await c.cambia(t,f,patch as Fila);if(!await cabe(c,t,r,n)||(reads&&!await laVe(c,t,n)))throw fuera(t);out.push(n);}
  return {filas:out,nuevas:0};
 }
 
@@ -40,16 +59,17 @@ async function mete(c:Cambio,t:Tabla,q:Consulta,body:unknown):Promise<Escrito>{
  const keys=q.columnas??Object.keys(rows[0]!);
  if(!q.columnas&&many&&rows.some(r=>Object.keys(r).length!==keys.length||!keys.every(k=>Object.hasOwn(r,k))))throw new Falla('PGRST102','All object keys must match',{status:400});
  for(const k of keys)if(!Object.hasOwn(t.columnas,k))throw new Falla('PGRST204',`Could not find the '${k}' column of '${t.nombre}' in the schema cache`,{status:400});
+ puede(t,c.quien,'insert',...keys);if(q.repetidas){puede(t,c.quien,'select',...q.conflicto??t.clave);if(q.repetidas==='junta')puede(t,c.quien,'update',...keys);}
  // With `columns`, what a row does not say is null, not what the table puts; unless it is asked for (missing=default).
  const datos=rows.map(r=>Object.fromEntries(keys.filter(k=>Object.hasOwn(r,k)||!q.faltanComoSuyas).map(k=>[k,r[k]??null])));
  const nueva=regla(c,t,'insert'),out:Fila[]=[];let n=0;
- const mete1=async(d:Fila)=>{const f=await c.inserta(t,d);if(!cabe(t,nueva,f))throw fuera(t);n++;out.push(f);};
+ const mete1=async(d:Fila)=>{const f=await c.inserta(t,d);if(!await cabe(c,t,nueva,f)||(q.repetidas&&!await laVe(c,t,f)))throw fuera(t);n++;out.push(f);};
  if(nueva===false)throw fuera(t);
  if(!q.repetidas){for(const d of datos)await mete1(d);return {filas:out,nuevas:n};}
  const by=q.conflicto??[...t.clave],same=(a:readonly string[])=>a.length===by.length&&a.every(k=>by.includes(k));
  if(!same(t.clave)&&!Object.values(t.unicas??{}).some(same))throw new Falla('42P10','there is no unique or exclusion constraint matching the ON CONFLICT specification');
  if(by.some(k=>t.selladas?.includes(k)))throw new NoSabe('an upsert by something encrypted');
- const tipos=by.map(k=>columnaDe(t,k).tipo),claves=datos.map(d=>by.map((k,i)=>guarda(tipos[i]!,Object.hasOwn(d,k)?valor(tipos[i]!,d[k]):null)));
+ const tipos=by.map(k=>columnaDe(t,k).tipo),claves=datos.map(d=>by.map((k,i)=>guarda(tipos[i]!,Object.hasOwn(d,k)?valorDe(columnaDe(t,k),d[k]):null)));
  const there=await c.filas(t,{desde:`json_each(?1) j cross join ${t.en} t`,sql:by.map((k,i)=>`t.${k}=j.value->>'$[${i}]'`).join(' and '),valores:[JSON.stringify([...new Set(claves.map(k=>JSON.stringify(k)))].map(k=>JSON.parse(k)))]});
  const known=new Map(there.map(f=>[JSON.stringify(by.map((k,i)=>guarda(tipos[i]!,f[k]))),f])),done=new Set<string>(),cambia=regla(c,t,'update');
  for(const [i,d] of datos.entries()){
@@ -58,8 +78,8 @@ async function mete(c:Cambio,t:Tabla,q:Consulta,body:unknown):Promise<Escrito>{
   done.add(k);
   if(!old){await mete1(d);continue;}
   if(q.repetidas==='ignora')continue;
-  if(!cabe(t,cambia,old))throw fuera(t);
-  const f=await c.cambia(t,old,d);if(!cabe(t,cambia,f))throw fuera(t);out.push(f);
+  if(!await cabe(c,t,cambia,old)||!await laVe(c,t,old))throw fuera(t);
+  const f=await c.cambia(t,old,d);if(!await cabe(c,t,cambia,f)||!await laVe(c,t,f))throw fuera(t);out.push(f);
  }
  return {filas:out,nuevas:n};
 }

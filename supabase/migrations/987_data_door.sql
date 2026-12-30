@@ -8,32 +8,48 @@
 begin;
 set local lock_timeout='5s';
 
--- `compartida`: other areas write it too, so it is not closed: its triggers are off only during the step that writes there, and only some of its rows are mirrored. `apagados`: the triggers to turn on again.
-create table public.datos_tablas(tabla text primary key,area text not null,compartida boolean not null default false,cerrada boolean not null default false,apagados text[] not null default '{}');
-alter table public.datos_tablas enable row level security;
-revoke all on public.datos_tablas from public,anon,authenticated,service_role;
+-- One row for each area that writes a table. `compartida`: other areas write it here too, so it is not closed, and only its part is mirrored: `parte`, a condition of SQL over the row `d`.
+-- `siguen`: functions of triggers that go on running with the mirror (the ones that tell the copies, or that keep a total of a table that is still here). `apagados`: the triggers to turn on again.
+create table public.datos_tablas(tabla text not null,area text not null,compartida boolean not null default false,parte text,siguen text[] not null default '{}',cerrada boolean not null default false,apagados text[] not null default '{}',primary key(tabla,area),
+ check((parte is not null)=compartida));
+create unique index datos_tablas_de_una on public.datos_tablas(tabla) where not compartida;
+-- The number of the last change of each row that arrived from D1. It never goes down: a delivery that comes late does not put back what there was before.
+create table public.datos_versiones(tabla text not null,clave jsonb not null,v bigint not null,primary key(tabla,clave));
+alter table public.datos_tablas enable row level security;alter table public.datos_versiones enable row level security;
+revoke all on public.datos_tablas,public.datos_versiones from public,anon,authenticated,service_role;
 
 create function public.datos_cerrada() returns trigger language plpgsql set search_path='' as $$
 begin
- if coalesce(current_setting('datos.espejo',true),'')='1' then return case when tg_op='DELETE' then old else new end;end if;
+ if tg_op<>'TRUNCATE' and coalesce(current_setting('datos.espejo',true),'')='1' then return case when tg_op='DELETE' then old else new end;end if;
  raise exception 'This is saved in another place now' using errcode='PT503',hint='datos_cerrada';
 end $$;
 
--- The triggers of a table that are on, without its own nor the ones of the foreign keys.
-create function public.datos_triggers(p_tabla text) returns text[] language sql stable set search_path='' as $$
- select coalesce(array_agg(g.tgname::text order by g.tgname),'{}') from pg_catalog.pg_trigger g where g.tgrelid=format('public.%I',p_tabla)::regclass and not g.tgisinternal and g.tgenabled<>'D' and g.tgname<>'datos_cerrada' $$;
+-- The triggers of a table that are on and that the mirror has to turn off. `p_solo_nuevas`: only rows that are not there yet, so only the ones of an insert.
+create function public.datos_triggers(p_tabla text,p_solo_nuevas boolean default false) returns text[] language sql stable set search_path='' as $$
+ select coalesce(array_agg(g.tgname::text order by g.tgname),'{}') from pg_catalog.pg_trigger g join pg_catalog.pg_proc f on f.oid=g.tgfoid
+ where g.tgrelid=format('public.%I',p_tabla)::regclass and not g.tgisinternal and g.tgenabled<>'D' and g.tgname not in('datos_cerrada','datos_cerrada_entera')
+  and not exists(select 1 from public.datos_tablas y where y.tabla=p_tabla and f.proname=any(y.siguen)) and (not p_solo_nuevas or (g.tgtype::integer & 4)<>0) $$;
 
--- `p_filas`: [{"t":table,"k":{key},"r":row or null}], each one whole and as it is now. Answers which ones it could not take, by their place.
+-- `p_filas`: [{"a":area,"t":table,"k":{key},"r":row or null,"v":number of the change}], each one whole and as it is now. Answers which ones it could not take, by their place. One older than what
+-- there is counts as taken: it is not needed any more.
 create function public.datos_espejo(p_filas jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare x record;cols text;sets text;keys text;cond text;pend integer[];bad jsonb;t text;g text;d record;suelta jsonb:='{}';before integer:=null;
+declare x record;cols text;sets text;keys text;cond text;pend integer[];bad jsonb;t text;g text;d record;suelta jsonb:='{}';before integer:=null;hay boolean;suyo boolean;
 begin
  if jsonb_typeof(p_filas)<>'array' or jsonb_array_length(p_filas)>500 then raise exception 'Invalid mirror' using errcode='22023';end if;
  perform set_config('lock_timeout','3s',true);
- for t in select distinct e->>'t' from jsonb_array_elements(p_filas) e order by 1 loop
-  select * into d from public.datos_tablas y where y.tabla=t;
-  if not found then raise exception 'Not a table of the mirror' using errcode='42501';end if;
+ for d in select distinct e->>'t' t,e->>'a' a,y.* from jsonb_array_elements(p_filas) e left join public.datos_tablas y on y.tabla=e->>'t' and y.area=e->>'a' order by 1,2 loop
+  t:=d.t;
+  if d.tabla is null then raise exception 'Not a table of the mirror' using errcode='42501';end if;
   if d.compartida then
-   suelta:=suelta||jsonb_build_object(t,public.datos_triggers(t));
+   if suelta ? t then continue;end if;
+   -- Turning a trigger off stops everybody who writes there until this ends. A row that is new needs none turned off in most tables.
+   hay:=false;
+   for x in select e from jsonb_array_elements(p_filas) e where e->>'t'=t loop
+    exit when hay;if x.e->'r'='null'::jsonb then hay:=true;exit;end if;
+    select string_agg(format('d.%1$I is not distinct from w.%1$I',k),' and ') into cond from jsonb_object_keys(x.e->'k') k;
+    execute format('select exists(select 1 from public.%1$I d,jsonb_populate_record(null::public.%1$I,$1) w where %2$s)',t,cond) into hay using x.e->'k';
+   end loop;
+   suelta:=suelta||jsonb_build_object(t,public.datos_triggers(t,not hay));
    for g in select jsonb_array_elements_text(suelta->t) loop execute format('alter table public.%I disable trigger %I',t,g);end loop;
   elsif not d.cerrada then raise exception '% is open: it is written here',t using errcode='55000';
   elsif public.datos_triggers(t)<>'{}' then raise exception '% has a new trigger: close its area again',t using errcode='55000';end if;
@@ -45,8 +61,19 @@ begin
   for x in select e.v,e.n::integer n from jsonb_array_elements(p_filas) with ordinality e(v,n) where pend is null or e.n::integer=any(pend) order by e.n loop
    begin
     t:=x.v->>'t';
+    if (x.v->>'v')::bigint is null then raise exception 'No number' using errcode='22023';end if;
+    -- Also the turn of this row: another delivery of the same one waits here.
+    insert into public.datos_versiones as o(tabla,clave,v) values(t,x.v->'k',(x.v->>'v')::bigint) on conflict(tabla,clave) do update set v=excluded.v where o.v<excluded.v;
+    if not found then continue;end if;
     select string_agg(format('d.%1$I is not distinct from w.%1$I',k),' and ') into cond from jsonb_object_keys(x.v->'k') k;
     if cond is null then raise exception 'No key' using errcode='22023';end if;
+    select y.parte into g from public.datos_tablas y where y.tabla=t and y.area=x.v->>'a';
+    if g is not null then
+     -- A row of another part with the same key is not touched: somebody has to look at it.
+     execute format('select coalesce(bool_and((%3$s) is true),true) from public.%1$I d,jsonb_populate_record(null::public.%1$I,$1) w where %2$s',t,cond,g) into suyo using x.v->'k';
+     if not suyo then raise exception 'That row is of another area' using errcode='DATO3';end if;
+     if x.v->'r'<>'null'::jsonb then execute format('select (%2$s) from jsonb_populate_record(null::public.%1$I,$1) d',t,g) into suyo using x.v->'r';if suyo is not true then raise exception 'Not a row of this area' using errcode='DATO3';end if;end if;
+    end if;
     if x.v->'r'='null'::jsonb then
      execute format('delete from public.%1$I d using jsonb_populate_record(null::public.%1$I,$1) w where %2$s',t,cond) using x.v->'k';
     else
@@ -76,13 +103,14 @@ begin
   n:=n+1;
   if p_cerrada then
    -- Closed twice: also what was added in between.
-   update public.datos_tablas y set cerrada=true,apagados=(select coalesce(array_agg(distinct z order by z),'{}') from unnest(y.apagados||public.datos_triggers(d.tabla)) z) where y.tabla=d.tabla;
+   update public.datos_tablas y set cerrada=true,apagados=(select coalesce(array_agg(distinct z order by z),'{}') from unnest(y.apagados||public.datos_triggers(d.tabla)) z) where y.tabla=d.tabla and y.area=d.area;
    for g in select unnest(public.datos_triggers(d.tabla)) loop execute format('alter table public.%I disable trigger %I',d.tabla,g);end loop;
-   if not d.cerrada then execute format('create trigger datos_cerrada before insert or update or delete on public.%I for each row execute function public.datos_cerrada()',d.tabla);end if;
+   if not d.cerrada then execute format('create trigger datos_cerrada before insert or update or delete on public.%I for each row execute function public.datos_cerrada()',d.tabla);
+    execute format('create trigger datos_cerrada_entera before truncate on public.%I for each statement execute function public.datos_cerrada()',d.tabla);end if;
   elsif d.cerrada then
-   execute format('drop trigger datos_cerrada on public.%I',d.tabla);
+   execute format('drop trigger datos_cerrada on public.%I',d.tabla);execute format('drop trigger if exists datos_cerrada_entera on public.%I',d.tabla);
    for g in select z from unnest(d.apagados) z where exists(select 1 from pg_catalog.pg_trigger y where y.tgrelid=format('public.%I',d.tabla)::regclass and y.tgname=z) loop execute format('alter table public.%I enable trigger %I',d.tabla,g);end loop;
-   update public.datos_tablas y set cerrada=false,apagados='{}' where y.tabla=d.tabla;
+   update public.datos_tablas y set cerrada=false,apagados='{}' where y.tabla=d.tabla and y.area=d.area;
    -- The numbers that D1 gave are not given again.
    for c in select a.attname from pg_catalog.pg_attribute a where a.attrelid=format('public.%I',d.tabla)::regclass and a.attnum>0 and not a.attisdropped and pg_get_serial_sequence(format('public.%I',d.tabla),a.attname) is not null loop
     s:=pg_get_serial_sequence(format('public.%I',d.tabla),c);execute format('select max(%I) from public.%I',c,d.tabla) into top;
@@ -93,11 +121,12 @@ begin
  if n=0 then raise exception 'No such area' using errcode='22023';end if;
  return n;
 end $$;
-revoke all on function public.datos_espejo(jsonb),public.datos_cerrada(),public.datos_triggers(text),public.datos_cerrar(text,boolean) from public,anon,authenticated;
-revoke all on function public.datos_triggers(text) from service_role;
+revoke all on function public.datos_espejo(jsonb),public.datos_cerrada(),public.datos_triggers(text,boolean),public.datos_cerrar(text,boolean) from public,anon,authenticated;
+revoke all on function public.datos_triggers(text,boolean) from service_role;
 grant execute on function public.datos_espejo(jsonb),public.datos_cerrar(text,boolean) to service_role;
 
 -- The first area: the saved lists. The receipts of its actions are in a table that the whole directory writes.
-insert into public.datos_tablas(tabla,area,compartida) values('dir_saved_lists','listas',false),('dir_saved_list_items','listas',false),('dir_saved_list_changes','listas',false),('dir_place_actions','listas',true);
+insert into public.datos_tablas(tabla,area) values('dir_saved_lists','listas'),('dir_saved_list_items','listas'),('dir_saved_list_changes','listas');
+insert into public.datos_tablas(tabla,area,compartida,parte) values('dir_place_actions','listas',true,'d.input->>''listId'' is not null');
 notify pgrst,'reload schema';
 commit;

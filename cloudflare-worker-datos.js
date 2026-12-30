@@ -8,7 +8,7 @@ export default class Datos extends WorkerEntrypoint {
   pide(peticion, quien) { return pide(this.env, this.ctx, peticion, quien); }
   estado(area) { return estado(this.env, area); }
   avisos() { return avisos(this.env); }
-  avisados(ids) { return avisados(this.env, ids); }
+  avisados(ids, fallaron) { return avisados(this.env, ids, fallaron); }
   olvida(persona) { return olvida(this.env, persona); }
   async scheduled() { await minuto(this.env); }
 }

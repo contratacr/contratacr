@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { createClient } from "@supabase/supabase-js";
+import { fuente as deSiembra } from "./_fuente.mjs";
 import { D1 as PRUEBA } from "./_prueba.sql.mjs";
 
 export const uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -15,7 +16,7 @@ export const sentencias = (text) => text.replace(/^\s*--.*$/gm, "").split(/;\s*(
 export async function aplica(db, base, solo) { for (const f of readdirSync(`cloudflare/d1/${base}/migrations`).sort()) if (!solo || solo(f)) for (const s of sentencias(readFileSync(`cloudflare/d1/${base}/migrations/${f}`, "utf8"))) await db.prepare(s).run(); }
 /** `cambios`: [end of the file name, from, to]: the same code with a mistake, to see whether the tests notice. */
 export const plugin = (cambios = []) => ({ name: "prueba", setup(b) {
-  b.onLoad({ filter: /src\/lib\/datos\/.*\.ts$/ }, ({ path }) => {
+  b.onLoad({ filter: /(src\/lib\/datos\/.*|tests\/datos\/_prueba)\.ts$/ }, ({ path }) => {
     let contents = readFileSync(path, "utf8");
     if (path.endsWith("/registro.ts")) { const with2 = contents.replace(/(REGISTRO:readonly Area\[\]=\[[^\]]*)\]/, "$1,prueba]"); assert.notEqual(with2, contents); contents = `import {prueba} from ${JSON.stringify(join(process.cwd(), "tests/datos/_prueba.ts"))};${with2}`; }
     for (const [file, from, to] of cambios) if (path.endsWith(file)) { assert.ok(contents.includes(from), `${file}: "${from}" is not there`); contents = contents.replace(from, to); }
@@ -27,6 +28,8 @@ const KEYS = `k1:${Buffer.alloc(32, 7).toString("base64")}`;
 /** Migrations of copies that an area reads: COPIAS in tests/datos/areas/<area>.mjs, by their number. */
 const copias = readdirSync("tests/datos/areas").flatMap((f) => [...(/export const COPIAS = \[([^\]]*)\]/.exec(readFileSync(`tests/datos/areas/${f}`, "utf8"))?.[1] ?? "").matchAll(/"(\d{4})"/g)].map((m) => m[1]));
 export async function motor({ cambios = [], fuente = null } = {}) {
+  // Without another one, the seeds of the tests answer for Supabase.
+  const propia = fuente ? null : await deSiembra(); fuente ??= propia;
   const out = await build({ stdin: { resolveDir: process.cwd(), loader: "js", contents: `import Datos from "./cloudflare-worker-datos.js";
     // One operation of a base fails, before or after it was done: the cut in the middle.
     let corte = null, n = 0, ahead = 0; const real = Date.now; Date.now = () => real() + ahead;
@@ -37,8 +40,10 @@ export async function motor({ cambios = [], fuente = null } = {}) {
       const { que, args, corte: c, ms } = await r.json(); if (ms !== undefined) ahead = ms; if (c !== undefined) { corte = c; n = 0; }
       const waits = [], d = new Datos({ waitUntil: (p) => waits.push(p) }, env2(env));
       try { const v = await (que === "minuto" ? d.scheduled() : que ? d[que](...args) : null); if (args?.at(-1) !== "suelto") await Promise.all(waits); return Response.json({ v: v ?? null, ops: n }); } catch (e) { return Response.json({ fallo: String(e?.message ?? e), ops: n }); }
-    } };` }, bundle: true, write: false, format: "esm", target: "es2022", external: ["cloudflare:workers"], tsconfig: "tsconfig.json", plugins: [plugin(cambios)] });
-  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "datos", modules: true, script: out.outputFiles[0].text, compatibilityDate: "2026-07-29", d1Databases: { DATOS_D1: "datos", CONTACTO_D1: "contacto" }, bindings: { CONTACT_KEYS: KEYS, ...(fuente ? { NEXT_PUBLIC_SUPABASE_URL: fuente.url, SUPABASE_SERVICE_ROLE_KEY: fuente.llave } : {}) } }] }));
+    } };` }, bundle: true, write: false, format: "esm", target: "es2022", external: ["cloudflare:workers"], tsconfig: "tsconfig.json",
+    // Those seeds answer questions, but keep nothing: without a Supabase there is no mirror nor trip.
+    plugins: [plugin(propia ? [...cambios, ["trabajador.ts", "r.guardo&&e.fuente", "false"], ["trabajador.ts", "if(e.fuente){", "if(false){"]] : cambios)] });
+  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "datos", modules: true, script: out.outputFiles[0].text, compatibilityDate: "2026-07-29", d1Databases: { DATOS_D1: "datos", CONTACTO_D1: "contacto" }, bindings: { CONTACT_KEYS: KEYS, ...(fuente ? { NEXT_PUBLIC_SUPABASE_URL: fuente.url, SUPABASE_SERVICE_ROLE_KEY: fuente.llave, ...(fuente.publica ? { NEXT_PUBLIC_SUPABASE_ANON_KEY: fuente.publica } : {}) } : {}) } }] }));
   const datos = await mf.getD1Database("DATOS_D1"), contacto = await mf.getD1Database("CONTACTO_D1");
   // The copies that are read, and everything from the door on.
   await aplica(datos, "datos", (f) => /^000[1-4]_/.test(f) || Number(f.slice(0, 4)) >= 77 || copias.some((c) => f.startsWith(c))); await aplica(contacto, "contacto", (f) => Number(f.slice(0, 4)) >= 11);
@@ -51,7 +56,7 @@ export async function motor({ cambios = [], fuente = null } = {}) {
   const estado = (area, e) => datos.prepare("update datos_areas set estado=?2,desde=0,paso=null where area=?1").bind(area, e).run();
   /** The copy of the places, as the job of every minute leaves it. */
   const fresca = () => datos.prepare("update copy_state set v=case k when 'complete' then '1' when 'fresh_at' then ?1 when 'hold' then '0' else v end where area='resenas'").bind(String(Date.now() + 3_600_000 * 24 * 30)).run();
-  return { mf, datos, contacto, llama, claro, filas, estado, fresca, stop: () => mf.dispose() };
+  return { mf, datos, contacto, llama, claro, filas, estado, fresca, fuente, stop: async () => { await mf.dispose(); await propia?.cierra(); } };
 }
 export const SITIO = { rol: "service_role", persona: null }, NADIE = { rol: "anon", persona: null }, de = (persona, mas) => ({ rol: "authenticated", persona, ...mas });
 /** supabase-js, with the engine instead of the network. */
