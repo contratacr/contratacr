@@ -137,3 +137,36 @@ test("anonymous registration cannot overwrite a confirmed account by its public 
     expect(result.data.user?.user_metadata.full_name).not.toBe("Nombre ajeno");
   } finally { await cleanupDisposableAccount(account); }
 });
+
+test("anonymous professional registration only completes a signup that has just been made", async ({ request }) => {
+  test.skip(!canRunSeededRegression(), "Requires isolated regression data.");
+  const db = regressionAdminClient();
+  const owner = await createDisposableAccount({ prefix: "registration-pro-owner" });
+  let signup = "";
+  const place = { id: "w1", level: "canton", provinciaId: "sj", cantonId: "sj-es", homeService: true, receivesClients: false };
+  const form = (userId: string, more = {}) => ({ data: { userId, fullName: "Nombre ajeno", category: "electricista", professions: ["electricista"], whatsapp: "50688887777", workplaces: [place], coverageAreas: [{ level: "canton", provinciaId: "sj", cantonId: "sj-es" }], province: "sj", canton: "sj-es", ...more } });
+  const profile = async (id: string) => (await db.from("profiles").select("email,full_name,phone,role").eq("id", id).single()).data;
+  try {
+    const before = await profile(owner.id);
+    const refused = await request.post("/api/register/professional", form(owner.id));
+    expect(refused.status()).toBe(409);
+    expect((await refused.json()).code).toBe("email_taken");
+    expect(await profile(owner.id)).toEqual(before);
+    expect((await db.from("professionals").select("id").eq("profile_id", owner.id)).data).toEqual([]);
+    expect((await db.auth.admin.getUserById(owner.id)).data.user?.id).toBe(owner.id);
+
+    // One that is waiting for its confirmation code still completes, always with the e-mail of the account.
+    const email = `registration-pro-new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@contratacr.test`;
+    const made = await db.auth.admin.createUser({ email, password: `Disposable!${crypto.randomUUID()}aA1`, email_confirm: false });
+    signup = made.data.user!.id;
+    const saved = await request.post("/api/register/professional", form(signup, { email: "otra-persona@contratacr.test" }));
+    expect(saved.status(), await saved.text()).toBe(200);
+    expect((await profile(signup))?.email).toBe(email);
+  } finally {
+    if (signup) {
+      await db.from("professionals").delete().eq("profile_id", signup);
+      await db.auth.admin.deleteUser(signup);
+    }
+    await cleanupDisposableAccount(owner);
+  }
+});
