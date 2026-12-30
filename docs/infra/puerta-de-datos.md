@@ -258,6 +258,35 @@ Salió de `dependencias.mjs`. `dir_place_actions` (recibos) la escriben unas 50 
 
 **De `negocios` solo está `vitrina`.** Falta el resto, y pasa junto: `dir_places`, horario, fotos, reclamos, encargados, historial y reportes de datos equivocados. Además de las funciones que escriben `dir_places` a mano, lo escriben por `dir_place_mutate` o `dir_claim_place_set` las importaciones (`dir_import_commit`, `dir_import_extras_commit`), el alta propia y la del panel, la corrección del dueño, la verificación de farmacias y teléfonos, y todos los reclamos.
 
+### `negocios`: inventario y plan (30 de diciembre de 2026)
+
+Sacado de la base local: cada función que escribe las once tablas, o que llama a otra que las escribe. `dependencias.mjs` solo marca las que escriben a mano; las importaciones y las altas escriben llamando a `dir_place_mutate`, `dir_claim_place_set` o `dir_claim_finish`. Son **42 funciones, unas 1 360 líneas de SQL**, más 62 triggers, 9 vistas y unas 200 funciones que leen.
+
+Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`, `dir_place_media_flags`, `dir_place_claims`, `dir_place_claim_events`, `dir_claim_uploads`, `dir_claim_settings`, `dir_place_managers`, `dir_reports`.
+
+| Grupo | Funciones que escriben | Escriben además |
+|---|---|---|
+| 1. Fotos | `dir_place_photo_add` `dir_place_photo_remove` `dir_place_photo_flag_create` `dir_admin_photo_moderate` `dir_account_erase_photos` `dir_account_erase_flags` (su parte) | recibos, bitácora, `dir_field_provenance` |
+| 2. Reportes | `dir_report_create` `dir_listing_report_create` `dir_report_resolve` `dir_admin_report_resolve` `dir_records_end_with_account` (trigger de `profiles`) | resolver escribe el negocio: va con el 4 |
+| 3. Reclamos y encargados | `dir_claim_open` `dir_claim_open_reviewed` `dir_claim_insert` `dir_claim_finish` `dir_claim_review` `dir_admin_claim_decide` `dir_claim_send_code` `dir_claim_verify_code` `dir_claim_withdraw` `dir_claim_expire_due` `dir_claim_upload_record` `dir_claim_place_set` `dir_place_manager_mutate` `dir_place_without_manager` `dir_claims_end_with_account` (trigger de `profiles`; toca además reseñas, preguntas y respuestas) | `dir_place_history`, `dir_places`: va con el 4. Destinos y códigos: cifrados |
+| 4. Negocio, horario e historial | `dir_place_mutate` `dir_owner_place_update` `dir_owner_place_attributes_write` `apply_dir_place_facts` `dir_place_owner_create` `dir_place_self_signup` `dir_admin_place_create` `dir_owner_phone_verify` `dir_admin_pharmacy_verify` `dir_account_erase_drafts` `dir_reviews_aggregate` (trigger de `dir_reviews`) | `dir_field_provenance` (32 de las 42 la escriben), `dir_place_phone_checks`, `dir_place_legacy_links`, `dir_place_permits`, `dir_place_order_links` y su historial |
+| 5. Importaciones y paso de negocios viejos | `dir_import_commit` `dir_import_extras_commit` `dir_import_reclassify` `dir_legacy_business_migrate` `dir_legacy_business_rollback` | tablas `dir_import_*`; el paso de negocios viejos, `professionals` |
+
+**Fuera de las funciones:**
+- El sitio cambia `dir_place_media` directo en `api/lugar/[slug]/fotos` (portada y logo). Nada del sitio escribe las otras diez a mano.
+- Guiones que escriben `dir_place_media` directo: `scripts/directory/logos.mjs`, `commons-photos.mjs`, `openverse-photos.mjs`, `import-collected.mjs` y `scripts/storage/copy-place-photos-to-r2.mjs`. Los que escriben negocios llaman a `dir_import_commit` o `dir_place_mutate` (`load-prod-daily`, `import-collected`, `osm-*`, `health-cleanup`, `backfill-*`, `taxonomy-reclassify`, `migrate-legacy-businesses`). **Con el área en `d1` dejan de guardar (503): la carga diaria depende de ellos y hay que darles camino antes de pasar.**
+- Lecturas: `dir_search`, `dir_place_public`, `dir_sync_*` y las demás que no se listen en `AREAS` siguen en Supabase, sobre el espejo.
+
+**Lo que ata los grupos:**
+- Las fotos no escriben `dir_places`, y ninguna función de los grupos 3 y 4 escribe fotos (solo el paso de negocios viejos). Por eso se pudieron hacer primero sin cambiar nada del resto.
+- `dir_reviews_aggregate` escribe `dir_places`: `resenas` tiene que estar en `d1` antes que `dir_places`, el promedio pasa a sumarse en D1 y ese trigger sale de `siguen` de `resenas`.
+- `dir_places`, `dir_place_managers` y `dir_verticals` son hoy **copias** en el motor (`copias.ts`), y el registro no admite dos definiciones. Al registrar `dir_places` en `negocios` hay que resolver que las demás áreas lean la copia mientras `negocios` esté en `base` y la tabla de verdad cuando esté en `d1`.
+- Registrar una tabla manda al motor **todas** sus lecturas por la API, también los embebidos: antes del grupo 4 hay que inventariar las formas en que el sitio pide `dir_places`.
+- Una tabla de Supabase con llave a `dir_places` ve el negocio nuevo cuando llega el espejo.
+- El paso de negocios viejos escribe `professionals`: se queda rechazado con el área en `d1`, como ya pasa con `resenas`.
+
+**Orden:** 1, 3 con 4 (no se separan: `dir_claim_place_set`), 2, 5. **`negocios` no se enciende hasta que estén los cinco**: deben pasar juntas. Para lo que falta queda D1 `0085` a `0099`; en Supabase solo `997` a `999` (`1000` iría antes que `987`).
+
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 
 ### Tamaño
