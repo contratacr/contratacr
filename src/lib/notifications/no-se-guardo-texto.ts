@@ -1,6 +1,6 @@
 /** The words of no-se-guardo.ts, also for whoever reads the notice in English (localized-notification.ts). */
-export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte" | "cotizacion" | "caso" | "negocio" | "contacto_negocio" | "reclamo";
-const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte", "cotizacion", "caso", "negocio", "contacto_negocio", "reclamo"];
+export type NoSeGuardo = "solicitud" | "empleo" | "resena" | "propuesta" | "cambio_propuesta" | "eleccion" | "correccion" | "postulacion" | "voto" | "lista" | "aporte" | "cotizacion" | "caso" | "negocio" | "contacto_negocio" | "reclamo" | "reserva" | "reserva_negocio";
+const TODOS: readonly unknown[] = ["solicitud", "empleo", "resena", "propuesta", "cambio_propuesta", "eleccion", "correccion", "postulacion", "voto", "lista", "aporte", "cotizacion", "caso", "negocio", "contacto_negocio", "reclamo", "reserva", "reserva_negocio"];
 export const esNoSeGuardo = (v: unknown): v is NoSeGuardo => TODOS.includes(v);
 
 export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: boolean): { title: string; message: string } {
@@ -50,6 +50,12 @@ export function noSeGuardoTexto(que: NoSeGuardo, nombre: string | null, en: bool
   if (que === "reclamo") return en
     ? { title: "Your claim was not sent", message: `We could not send your claim${de ? ` for ${de}` : ""}. Open the page of the business and try again.` }
     : { title: "Su reclamo no se envió", message: `No pudimos enviar su reclamo${de ? ` de ${de}` : ""}. Abra la ficha del negocio e inténtelo de nuevo.` };
+  if (que === "reserva") return en
+    ? { title: "Your table was not booked", message: `We could not send your reservation${de ? ` to ${de}` : ""}. Open the page of the business and choose another time.` }
+    : { title: "Su mesa no quedó reservada", message: `No pudimos enviar su reserva${de ? ` a ${de}` : ""}. Abra la ficha del negocio y elija otra hora.` };
+  if (que === "reserva_negocio") return en
+    ? { title: "A reservation was not changed", message: `We could not save the last thing you did with a reservation${de ? ` of ${de}` : ""}. Open your reservations, check how it is and try again.` }
+    : { title: "Una reserva sigue como estaba", message: `No pudimos guardar lo último que hizo con una reserva${de ? ` de ${de}` : ""}. Abra sus reservas, revise cómo está e inténtelo de nuevo.` };
   return en
     ? { title: "Your review was not saved", message: `We could not save your review${de ? ` of ${de}` : ""}. Open the profile and try again.` }
     : { title: "Su reseña no se guardó", message: `No pudimos guardar su reseña${de ? ` de ${de}` : ""}. Abra el perfil e inténtelo de nuevo.` };

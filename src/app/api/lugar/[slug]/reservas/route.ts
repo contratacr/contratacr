@@ -3,6 +3,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {writeArea} from '@/lib/data-d1';
 import {readContacts} from '@/lib/directory/d1/contacts';
 import {readPlace} from '@/lib/directory/d1/place';
+import {sealedFirst} from '@/lib/contact/parts';
+import type {Booking,Saved} from '@/lib/directory/reserva-primero';
 import {createClient} from '@/lib/supabase/server';
 import {knownPerson} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -52,10 +54,14 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!accessToken||!accessHash)return dirFail(503,'unavailable');
  const input=JSON.parse(JSON.stringify({...rest,slug,...(visitorHash?{visitorHash}:{}),accessHash}));
  const db=createAdminClient();
- const result=await writeArea('contactos',()=>db.rpc(kind==='booking'?'dir_reservation_request':'dir_waitlist_join',{p_actor:user?.id??null,p_input:input}));
+ const usual=()=>writeArea('contactos',()=>db.rpc(kind==='booking'?'dir_reservation_request':'dir_waitlist_join',{p_actor:user?.id??null,p_input:input}));
+ // With RESERVATIONS_D1_WRITE, a booking goes first to the encrypted base (docs/infra/reservas-primero-d1.md). The waitlist is of this moment: it waits for nobody.
+ const result:Saved=kind==='booking'&&sealedFirst('reservations')?await (await import('@/lib/directory/reserva-primero')).bookingFirst(user?.id??null,input as Booking,en,usual):await usual();
  if(result.error)return dirDbError(result.error);
  const data=result.data as {reservationId:string;reference:string;status:string;day?:string;time?:string;partySize?:number;position?:number;notice?:{kind:'received';channel:'email'|'sms'}};
  const link=new URL(reservationLink(accessToken,en?'en':'es'),req.url).toString();
+ // Supabase does not have it yet: the business and whoever booked are told when it arrives.
+ if(result.waits)return dirOk({reference:data.reference,status:data.status,position:null,notice:null,accessToken});
  // Yelp parity Y40 (582): the business hears it in the app (push suppressed; no e-mail or SMS from here).
  if(data.status!=='replayed')await notifyReservationReceived(db,{slug,reservationId:data.reservationId??rest.reservationId,waitlist:kind!=='booking',day:data.day??null,time:data.time??null,partySize:data.partySize??null});
  let notice=null;

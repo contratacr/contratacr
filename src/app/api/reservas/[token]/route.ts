@@ -2,6 +2,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {writeArea} from '@/lib/data-d1';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {sealedFirst} from '@/lib/contact/parts';
 import {reservationCancelSchema,type CustomerReservation} from '@/lib/directory/place-features';
 import {reservationAccessHash} from '@/lib/directory/reservation-access';
 import {sendReservationNoticeMock} from '@/lib/directory/reservation-notify';
@@ -18,6 +19,8 @@ export async function GET(req:Request,{params}:{params:Promise<{token:string}>})
  const off=dirEnabledOnly();if(off)return off;
  const limited=await enforceRateLimit(req,'dir-reservation-status',60,60_000);if(limited)return limited;
  const hash=reservationAccessHash((await params).token);if(!hash)return dirFail(404,'not_found');
+ // One that Supabase does not have yet (docs/infra/reservas-primero-d1.md).
+ const waits=sealedFirst('reservations')?await (await import('@/lib/directory/reserva-primero')).reservationAt(hash):null;if(waits)return dirOk(waits);
  const r=await createAdminClient().rpc('dir_reservation_by_access',{p_access_hash:hash});
  if(r.error)return dirDbError(r.error);
  return r.data?dirOk(r.data):dirFail(404,'not_found');
@@ -30,6 +33,9 @@ export async function POST(req:Request,{params}:{params:Promise<{token:string}>}
  const en=req.headers.get('accept-language')?.toLowerCase().startsWith('en')??false;
  let raw:unknown;try{raw=await proBoundedJson(req,1024);}catch{return dirFail(400,'invalid');}
  const body=reservationCancelSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
+ // Cancelled once Supabase has it: until then nobody can say that it did not arrive.
+ const waits=sealedFirst('reservations')?await (await import('@/lib/directory/reserva-primero')).reservationAt(hash):null;
+ if(waits)return waits.canCancel?dirFail(503,'unavailable'):dirFail(409,'reservation_cancel_closed');
  const db=createAdminClient();
  const r=await writeArea('contactos',()=>db.rpc('dir_reservation_customer_cancel',{p_input:{...body.data,accessHash:hash}}));
  if(r.error)return dirDbError(r.error);

@@ -3,6 +3,8 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {writeArea} from '@/lib/data-d1';
 import {readContacts} from '@/lib/directory/d1/contacts';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {sealedFirst} from '@/lib/contact/parts';
+import type {Saved} from '@/lib/directory/reserva-primero';
 import {proReservationPostSchema} from '@/lib/directory/place-features';
 import {DINING_VERTICALS,businessContext,shownPlaces} from '@/lib/directory/business-access';
 import {sendReservationNoticeMock,type ReservationNotice} from '@/lib/directory/reservation-notify';
@@ -20,7 +22,8 @@ export async function GET(req:Request){
  const q=new URL(req.url).searchParams,placeId=q.get('placeId'),day=q.get('day');
  if(!placeId)return dirOk({places:await shownPlaces(db,actor,DINING_VERTICALS)});
  if(!z.string().uuid().safeParse(placeId).success||(day&&!/^\d{4}-\d{2}-\d{2}$/.test(day)))return dirFail(400,'invalid');
- const r=await readContacts(db).rpc('dir_reservation_owner_read',{p_actor:actor,p_member:null,p_place:placeId,p_day:day||null});
+ const read=()=>readContacts(db).rpc('dir_reservation_owner_read',{p_actor:actor,p_member:null,p_place:placeId,p_day:day||null});
+ const r=sealedFirst('reservations')?await (await import('@/lib/directory/reserva-primero')).dayNow(actor,read):await read();
  return r.error?dirDbError(r.error):dirOk(r.data);
 }
 export async function POST(req:Request){
@@ -35,7 +38,9 @@ export async function POST(req:Request){
   const r=await writeArea(['ficha','contactos'],()=>db.rpc('dir_reservation_settings_mutate',{p_actor:actor,p_member:null,p_input:body.data.input}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
- const r=await writeArea('contactos',()=>db.rpc('dir_reservation_decide',{p_actor:actor,p_member:null,p_input:body.data.input}));
+ const input=body.data.input,usual=()=>writeArea('contactos',()=>db.rpc('dir_reservation_decide',{p_actor:actor,p_member:null,p_input:input}));
+ // With RESERVATIONS_D1_WRITE, first in the encrypted base (docs/infra/reservas-primero-d1.md); the customer is told when Supabase has it.
+ const r:Saved=sealedFirst('reservations')?await (await import('@/lib/directory/reserva-primero')).decisionFirst(actor,input,en,usual):await usual();
  if(r.error)return dirDbError(r.error);
  const data=r.data as {reservationId:string;revision:number;status:string;notice:ReservationNotice|null};
  return dirOk({reservationId:data.reservationId,revision:data.revision,status:data.status,notice:data.notice?sendReservationNoticeMock(data.notice,en):null});

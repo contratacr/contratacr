@@ -44,7 +44,9 @@ const SWITCHES = {
   // In the encrypted base (docs/infra/negocio-primero-d1.md). `_d1_no` does not stop it: it goes to Supabase as always, and a request sent twice gives one, since its receipt is only there.
   "contacto.places": { same: "first:places_same", bad: ["first:places_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:places'" },
   "contacto.claims": { same: "first:claims_same", bad: ["first:claims_db_no"], min: 8, from: "contact_state", on: "update contact_state set v='1' where k='first:claims'" },
+  "contacto.reservations": { same: "first:reservations_same", bad: ["first:reservations_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:reservations'" },
 };
+const STAFF = "c0a7f0e5-0000-4000-8000-000000000536";
 /** Its switches and counts. Without that base, or without its 0004, there is nothing to look at. */
 const sealed = async () => new Map((await d1("select k,v from contact_state where k like 'first:%'", "contacto").catch(() => [])).map((r) => [r.k, r.v]));
 async function counts() {
@@ -253,6 +255,29 @@ const PARTS = {
     await same("reclamos en espera", "dir_claim_states", ["id", "place_id", "claimant_id", "method", "status"], "id", made.map((m) => m.body.claimId));
     check("nadie administra nada por reclamar", !(await must(db.from("dir_place_managers").select("id").in("user_id", [ana.id, beto.id]).in("place_id", free.map((p) => p.id)))).length);
   },
+  /** Tables of a restaurant of its own, which is published only while this runs. By phone, never by e-mail: no message leaves. The bookings stay as history, with the name and the number of a test. */
+  async reservas({ ana, beto }) {
+    const made = await good("crear el restaurante", ask(ana, "POST", "/api/negocio/crear", { actionId: randomUUID(), place: { vertical: "restaurant", adminArea1: "Guanacaste", adminArea2: "Hojancha", phone: "2000-0000", name: `Negocio de prueba ${randomUUID().slice(0, 8)}` } })), id = made.body?.placeId;
+    if (!check("tiene su identificador", !!id)) return; state.places.push(id); save();
+    for (let i = 0; i < 8 && !(await must(db.from("dir_places").select("id").eq("id", id))).length; i++) await wait(15_000);
+    const place = (await must(db.from("dir_places").select("slug,revision").eq("id", id)))[0]; await must(db.rpc("dir_place_mutate", { p_actor: STAFF, p_input: { actionId: randomUUID(), placeId: id, revision: place.revision, source: { id: "contratacr" }, action: "status", status: "published" } }));
+    const slots = [0, 1, 2, 3, 4, 5, 6].flatMap((weekday) => ["12:00", "19:00"].map((time) => ({ weekday, time, capacity: 12 }))), own = "/api/negocio/reservas", day = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    await good("recibir reservas", ask(ana, "POST", own, { op: "settings", input: { actionId: randomUUID(), placeId: id, revision: 0, enabled: true, waitlistEnabled: false, partyMax: 6, horizonDays: 30, minNoticeMinutes: 60, slots } }));
+    for (let i = 0; ; i++) { if ((await d1(`select count(*) n from dir_reservation_settings s join dir_places p on p.id=s.place_id where s.place_id='${id}' and s.enabled=1 and p.status='published'`))[0].n) break; if (i === 10) throw new Error("the restaurant did not arrive to D1"); await wait(15_000); }
+    const book = async (who, more = {}) => { const body = { kind: "booking", actionId: randomUUID(), reservationId: randomUUID(), day, time: "12:00", partySize: 1, name: "Reserva de prueba", phone: "2000-0000", ...more }, r = await ask(who, "POST", `/api/lugar/${place.slug}/reservas`, body); await wait(6_500); return { ...r, sent: body }; };
+    const list = []; for (const who of [beto, beto, null, null, null]) { const r = await good(who ? "reservar" : "reservar sin cuenta", book(who)); if (r.status === 200) list.push(r); } if (!check("cinco reservas", list.length === 5)) return;
+    const twice = await good("la misma reserva, otra vez", book(beto, list[0].sent)); check("es la misma", twice.body?.reference === list[0].body.reference);
+    await refused("una hora que no ofrece", book(beto, { time: "13:00" })); await refused("más personas de las que acepta", book(beto, { partySize: 9 }));
+    const see = await good("abrir su enlace", ask(null, "GET", `/api/reservas/${list[2].body.accessToken}`)); check("el enlace la muestra, sin el teléfono", see.body?.reference === list[2].body.reference && !JSON.stringify(see.body).includes("2000-0000")); await refused("un enlace inventado", ask(null, "GET", `/api/reservas/${"x".repeat(43)}`), [404]);
+    const decide = (who, r, action, revision) => ask(who, "POST", own, { op: "decide", input: { actionId: randomUUID(), reservationId: r.sent.reservationId, revision, action } });
+    await refused("confirmar con otra cuenta", decide(beto, list[0], "confirm", 1)); await refused("confirmar sin sesión", decide(null, list[0], "confirm", 1)); await refused("ver las reservas con otra cuenta", ask(beto, "GET", `${own}?placeId=${id}&day=${day}`));
+    for (const r of list.slice(0, 3)) await good("confirmar", decide(ana, r, "confirm", 1)); await good("rechazar", decide(ana, list[3], "decline", 1)); await good("anotar que llegó", decide(ana, list[0], "seated", 2)); await refused("confirmar con una revisión vieja", decide(ana, list[1], "cancel", 1));
+    await good("cancelar por el enlace", ask(null, "POST", `/api/reservas/${list[4].body.accessToken}`, { actionId: randomUUID(), revision: 1 }));
+    const now = (await good("ver el día", ask(ana, "GET", `${own}?placeId=${id}&day=${day}`))).body?.items ?? [], how = (r) => now.find((i) => i.id === r.sent.reservationId)?.status; check("el negocio las ve como quedaron", JSON.stringify(list.map(how)) === JSON.stringify(["seated", "confirmed", "confirmed", "declined", "cancelled"]), String(list.map(how)));
+    const mine = JSON.stringify((await ask(beto, "GET", "/api/mis-reservas")).body); check("cada quien ve las suyas", mine.includes(list[0].body.reference) && !mine.includes(list[2].body.reference));
+    await same("reservas", "dir_reservation_book", ["id", "place_id", "status", "revision", "party_size"], "id", list.map((r) => r.sent.reservationId));
+    await good("dejar de recibir", ask(ana, "POST", own, { op: "settings", input: { actionId: randomUUID(), placeId: id, revision: 1, enabled: false, waitlistEnabled: false, partyMax: 6, horizonDays: 30, minNoticeMinutes: 60, slots } }));
+  },
   /** Messages, with the list read while each one is on its way: only then there is something to compare. */
   async mensajes({ ana, beto, pro }) {
     const first = await good("abrir una conversación", ask(ana, "POST", "/api/direct-chat", { professionalId: pro.professionalId, message: "Buenas, ¿me puede ayudar con una instalación?" })), id = first.body?.conversationId ?? first.body?.conversation?.id;
@@ -288,7 +313,7 @@ async function clean(people = []) {
   // A business keeps its history: it is not deleted, it is taken out, and nobody sees it.
   for (const id of state.places) {
     const p = (await must(db.from("dir_places").select("revision,status").eq("id", id)))[0]; if (!p || p.status === "removed") continue;
-    const actor = "c0a7f0e5-0000-4000-8000-000000000536", source = { id: "contratacr" }, step = (revision, more) => must(db.rpc("dir_place_mutate", { p_actor: actor, p_input: { actionId: randomUUID(), placeId: id, revision, source, ...more } }));
+    const actor = STAFF, source = { id: "contratacr" }, step = (revision, more) => must(db.rpc("dir_place_mutate", { p_actor: actor, p_input: { actionId: randomUUID(), placeId: id, revision, source, ...more } }));
     const r = await step(p.revision, { action: "update", place: { phone: null, addressLine: null } }); await step(r.revision, { action: "status", status: "removed" });
   }
   for (const a of state.accounts) await accounts.cleanupDisposableAccount(a);

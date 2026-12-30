@@ -10,23 +10,30 @@ import {contactEnv} from './door';
 import {PARTS,type Part} from './parts';
 import {keysOf,openText,sealText,type Keys} from './seal';
 
-// What a person saves with contact details in it, first in the encrypted base and then in Supabase (docs/infra/negocio-primero-d1.md): a business that is created or corrected, and a claim.
+// What a person saves with contact details in it, first in the encrypted base and then in Supabase (docs/infra/negocio-primero-d1.md): a business that is created or corrected, a claim, and a table that is booked (docs/infra/reservas-primero-d1.md).
 // The whole call is sealed, sent at once, and leaves with the answer of Supabase; only when Supabase does not answer it waits, and whoever saved it is told that it was saved. Supabase goes on
-// knowing: the same function as always decides, with the receipt of `act`, so that sent twice it is done once (dir_first_apply, 955).
+// knowing: the same function as always decides, with the receipt of `act`, so that sent twice it is done once (955 and 960).
 // Nothing of what it says goes to a log, and nothing is worked out from it outside the seal. `actor` always comes from the session.
 type Rpc=Pick<SupabaseClient,'rpc'>;
 type Admin=Pick<SupabaseClient,'rpc'|'from'>;
 export type Wrong={code?:string;hint?:string;message:string};
-export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed';
-type Said={call:Call;input:Record<string,unknown>;/** What whoever saved it was told. */answer:unknown;/** The business, to tell them later if it is refused. */name:string|null};
+export type Call='dir_place_owner_create'|'dir_owner_place_update'|'dir_place_mutate'|'dir_claim_open_reviewed'|'dir_reservation_request'|'dir_reservation_decide';
+type Said={call:Call;input:Record<string,unknown>;/** What whoever saved it was told. */answer:unknown;/** The business, to tell them later if it is refused. */name:string|null;/** What is needed to finish or to tell it later, and Supabase does not get. */more?:Record<string,unknown>};
 export type Waiting=Said&{actor:string;act:string;item:string};
-type Row={actor:string;act:string;part:Part;item:string;key_name:string;sealed:string;at:number;next_at:number;tries:number;lease:number;refused:number};
+type Row={actor:string;act:string;part:Part;item:string;key_name:string;sealed:string;at:number;next_at:number;tries:number;lease:number;refused:number;/** 0005: they already know that it was refused, and it only stays for its private link. */told?:number;/** 0005: Supabase has it, and what follows from it is still to be done (after.ts). */arrived?:number};
+/** Who saves without an account: the hash of their device, which Supabase also has. */
+const VISITOR='visitor:';
+export const visitorActor=(hash:string)=>VISITOR+hash;
+export const isVisitor=(actor:string)=>actor.startsWith(VISITOR);
 type Sent={how:'done';data:unknown}|{how:'no';error:Wrong}|{how:'later'}|{how:'missing'};
 /** `usual`: what the route does without this, whole. `ok`: whether it was saved; null, it did not say. */
 export type Write<T>={part:Part;actor:string;act:string;item:string;call:Call;input:Record<string,unknown>;
  /** Only what the recent copies say that is clearly allowed: the answer to give, and the name. Null: Supabase decides, as always. */
- judge:()=>Promise<{answer:unknown;name:string|null}|null>;usual:()=>PromiseLike<T>;ok:(answer:T)=>boolean|null};
-export type Outcome<T>={usual:T}|{data:unknown}|{error:Wrong};
+ judge:()=>Promise<Pick<Said,'answer'|'name'|'more'>|null>;/** The hash of the private link that whoever saved it receives (0005): it opens this one for whoever has it. */link?:string;usual:()=>PromiseLike<T>;ok:(answer:T)=>boolean|null};
+/** `waits`: Supabase does not have it yet, and what follows from it is done when it arrives (after.ts). */
+export type Outcome<T>={usual:T}|{data:unknown;waits?:true}|{error:Wrong};
+/** With one of these Supabase said no; without a code of the database, it did not answer. */
+export const saidNo=(code:string|undefined)=>/^(P0002|22023|23505|23514|40001|42501|54000)$/.test(code??'');
 
 const DB_MS=1_500,/** How long somebody waits for Supabase. */SEND_MS=6_000,/** After this, a request that was left behind does nothing in Supabase. */UNTIL_MS=20_000,LEASE_MS=60_000,MINUTE=60_000,LATEST_MS=15*MINUTE;
 const /** Of one person at a time. */MOST=10,GROUP=20,/** Six hours of trying to tell are enough. */TELL_MS=6*3_600_000;
@@ -35,7 +42,10 @@ const inTime=<T>(p:Promise<T>)=>withPromiseTimeout(p,DB_MS,'sealed-writes-timeou
 const noted=(what:string,e?:unknown)=>console.error('[sealed]',what,e instanceof Error?e.name:'');// never a detail: it could carry a contact
 /** The copies that each one changes. */
 const AREAS:Record<Call,()=>Area[]>={dir_place_owner_create:()=>['resenas','negocio','reclamos'],dir_place_mutate:()=>['resenas','negocio'],dir_claim_open_reviewed:()=>['resenas','negocio','reclamos'],
+ dir_reservation_request:()=>['contactos'],dir_reservation_decide:()=>['contactos'],
  dir_owner_place_update:()=>areaWasFirst('horarios')?['negocio','horarios']:['negocio']};
+/** The function that receives each one, when it is not that of 955. */
+const DOOR:Partial<Record<Call,string>>={dir_reservation_request:'dir_first_apply_reservation',dir_reservation_decide:'dir_first_apply_reservation'};
 
 type Base={db:D1Database;keys:Keys};
 async function base():Promise<Base|null>{
@@ -48,7 +58,7 @@ const same=(a:Pick<Said,'call'|'input'>,b:Pick<Said,'call'|'input'>)=>{const tex
 
 async function ask(admin:Rpc,w:Pick<Waiting,'actor'|'call'|'input'>):Promise<Sent>{
  try{
-  const r=await withPromiseTimeout(admin.rpc('dir_first_apply',{p_call:w.call,p_actor:w.actor,p_input:w.input,p_until:new Date(Date.now()+UNTIL_MS).toISOString()}),SEND_MS);
+  const r=await withPromiseTimeout(admin.rpc(DOOR[w.call]??'dir_first_apply',{p_call:w.call,p_actor:isVisitor(w.actor)?null:w.actor,p_input:w.input,p_until:new Date(Date.now()+UNTIL_MS).toISOString()}),SEND_MS);
   if(r.error)return{how:r.error.code==='PGRST202'||r.error.code==='42883'?'missing':'later'};
   const a=r.data as {ok?:unknown;result?:unknown;code?:string;hint?:string|null;message?:string}|null;
   // Copied now. Before the call the copies are not held back, as writeArea does: without an answer, the next person could not be judged by them; what waits is shown to whoever saved it.
@@ -61,25 +71,28 @@ const drop=(db:D1Database,r:Pick<Row,'actor'|'act'>)=>inTime(db.prepare('delete 
 async function deliver({db,keys}:Base,admin:Rpc,r:Row,here:boolean):Promise<Sent|{how:'busy'}>{
  const now=Date.now(),mine=await inTime(db.prepare('update sealed_writes set lease=?3,tries=tries+1 where actor=?1 and act=?2 and refused=0 and lease<=?4 returning tries').bind(r.actor,r.act,now+LEASE_MS,now).all<{tries:number}>());
  if(!mine.results[0])return{how:'busy'};
- let sent:Sent;try{sent=await ask(admin,await opened(keys,r));}catch(e){noted('open',e);sent={how:'later'};}
- return finish(db,r,sent,mine.results[0].tries,here);
+ let sent:Sent,follows=false;try{const w=await opened(keys,r);follows=!here&&!!DOOR[w.call];sent=await ask(admin,w);}catch(e){noted('open',e);sent={how:'later'};}
+ return finish(db,r,sent,mine.results[0].tries,here,follows);
 }
-async function finish(db:D1Database,r:Pick<Row,'actor'|'act'>,sent:Sent,tries:number,here:boolean):Promise<Sent>{
- if(sent.how==='done'||(sent.how==='no'&&here))await drop(db,r);
+async function finish(db:D1Database,r:Pick<Row,'actor'|'act'>,sent:Sent,tries:number,here:boolean,follows=false):Promise<Sent>{
+ // Whoever sends it here only needed it to arrive: the notices of its route are given by the job of every minute.
+ if(sent.how==='done'&&follows)await inTime(db.prepare('update sealed_writes set arrived=1,lease=0,next_at=?3 where actor=?1 and act=?2').bind(r.actor,r.act,Date.now()).run()).catch(e=>noted('arrived',e));// if it is not noted, it is sent again and has its receipt
+ else if(sent.how==='done'||(sent.how==='no'&&here))await drop(db,r);
  else await inTime(db.prepare('update sealed_writes set lease=0,next_at=?3,refused=?4 where actor=?1 and act=?2').bind(r.actor,r.act,sent.how==='no'?Date.now():Date.now()+Math.min(MINUTE*2**Math.max(0,tries-1),LATEST_MS),sent.how==='no'?1:0).run()).catch(e=>noted('later',e));
  return sent;
 }
 const one=async(db:D1Database,actor:string,act:string)=>(await inTime(db.prepare('select * from sealed_writes where actor=?1 and act=?2').bind(actor,act).all<Row>())).results[0];
 
 /** One that this person already sent, the same or another tap of it. Null: it is no longer here, and Supabase has its receipt. */
-async function again(b:Base,r:Row,w:Pick<Said,'call'|'input'>):Promise<{data:unknown}|{error:Wrong}|null>{
+async function again(b:Base,r:Row,w:Pick<Said,'call'|'input'>):Promise<{data:unknown;waits?:true}|{error:Wrong}|null>{
  const said=await opened(b.keys,r);if(!same(said,w))return{error:REUSED};
+ if(r.arrived)return null;
  if(r.refused){await drop(b.db,r);return null;}
  for(let i=0;i<8;i++){
   const sent=await deliver(b,createAdminClient(),r,true);
   if(sent.how==='done')return{data:sent.data};
   if(sent.how==='no')return{error:sent.error};
-  if(sent.how!=='busy')return{data:said.answer};
+  if(sent.how!=='busy')return{data:said.answer,waits:true};
   await new Promise(ok=>setTimeout(ok,400));
   if(!await one(b.db,r.actor,r.act))return null;
  }
@@ -96,7 +109,7 @@ export async function firstHere<T>(w:Write<T>):Promise<Outcome<T>>{
   mode=on?state?.results[0]?.v??'0':'0';rows=waits?.results??[];
   const before=rows.find(r=>r.actor===actor&&r.act===act);
   if(before){const a=await again(b,before,w);return a??usual();}
-  for(const r of rows)if(r.item===item&&!r.refused&&!['done','no'].includes((await deliver(b,createAdminClient(),r,false)).how))return{error:PENDING};
+  for(const r of rows)if(r.item===item&&!r.refused&&!r.arrived&&!['done','no'].includes((await deliver(b,createAdminClient(),r,false)).how))return{error:PENDING};
  }catch(e){noted('read',e);return usual();}
  if(mode!=='1'&&mode!=='compare')return usual();
  const ruled=await w.judge().catch(()=>null);
@@ -111,9 +124,9 @@ export async function firstHere<T>(w:Write<T>):Promise<Outcome<T>>{
  try{
   const {key,sealed}=await sealText(keys,`write:${w.part}`,`${act}:${item}`,actor,JSON.stringify(said));
   // Its switch is looked at here again: going back counts for what is about to be saved.
-  kept=(await inTime(db.prepare(`insert into sealed_writes(actor,act,part,item,key_name,sealed,at,next_at,tries,lease) select ?1,?2,?3,?4,?5,?6,?7,?7,1,?8
+  kept=(await inTime(db.prepare(`insert into sealed_writes(actor,act,part,item,key_name,sealed,at,next_at,tries,lease${w.link?',link':''}) select ?1,?2,?3,?4,?5,?6,?7,?7,1,?8${w.link?',?10':''}
    where exists(select 1 from contact_state where k=?9 and v='1') and not exists(select 1 from contact_gone where owner=?1) and(select count(*) from sealed_writes where actor=?1)<${MOST} on conflict(actor,act) do nothing returning *`)
-   .bind(actor,act,w.part,item,key,sealed,now,now+LEASE_MS,`first:${w.part}`).all<Row>())).results[0];
+   .bind(actor,act,w.part,item,key,sealed,now,now+LEASE_MS,`first:${w.part}`,...w.link?[w.link]:[]).all<Row>())).results[0];
   // The other of two taps arrived first.
   if(!kept){const other=await one(db,actor,act);if(!other)return usual();return await again(b,other,w)??usual();}
  }catch(e){noted('save',e);return usual();}
@@ -122,7 +135,7 @@ export async function firstHere<T>(w:Write<T>):Promise<Outcome<T>>{
  if(sent.how==='no')return{error:sent.error};
  // Without 955 nothing of this may be told as saved.
  if(sent.how==='missing'){await drop(db,kept);return usual();}
- return{data:ruled.answer};
+ return{data:ruled.answer,waits:true};
 }
 
 /** What waits of a business, before something else is done with it: false, it could not be sent now. */
@@ -130,7 +143,7 @@ export async function settleItem(item:string):Promise<boolean>{
  const b=await base();if(!b)return true;
  try{
   const {results}=await inTime(b.db.prepare('select * from sealed_writes where item=?1 and refused=0 order by at').bind(item.toLowerCase()).all<Row>());
-  for(const r of results)if(!['done','no'].includes((await deliver(b,createAdminClient(),r,false)).how))return false;
+  for(const r of results)if(!r.arrived&&!['done','no'].includes((await deliver(b,createAdminClient(),r,false)).how))return false;
   return true;
  }catch(e){noted('settle',e);return true;/* what waits asks for the revision it knew: nothing old undoes something new */}
 }
@@ -139,18 +152,38 @@ export async function waitingOf(actor:string,part:Part,item?:string):Promise<Wai
  const b=await base();if(!b)return[];
  try{
   const {results}=await inTime(b.db.prepare('select * from sealed_writes where actor=?1 and part=?2 and refused=0 and(?3 is null or item=?3) order by at').bind(actor.toLowerCase(),part,item?.toLowerCase()??null).all<Row>()),out:Waiting[]=[];
-  for(const r of results)if(r.next_at>Date.now()||!['done','no'].includes((await deliver(b,createAdminClient(),r,false)).how))out.push(await opened(b.keys,r));
+  for(const r of results)if(!r.arrived&&(r.next_at>Date.now()||!['done','no'].includes((await deliver(b,createAdminClient(),r,false)).how)))out.push(await opened(b.keys,r));
   return out;
  }catch(e){noted('waiting',e);return[];}
+}
+/** The one of a private link, for whoever has it: what waits, or was refused. What is due is sent before. Null: Supabase knows. */
+export async function waitingAt(link:string):Promise<Waiting&{at:number;refused:boolean}|null>{
+ const b=await base();if(!b)return null;
+ try{
+  const r=(await inTime(b.db.prepare('select * from sealed_writes where link=?1').bind(link).all<Row>())).results[0];if(!r||r.arrived)return null;
+  if(!r.refused&&r.next_at<=Date.now()){const how=(await deliver(b,createAdminClient(),r,false)).how;if(how==='done')return null;if(how==='no')r.refused=1;}
+  return{...await opened(b.keys,r),at:r.at,refused:r.refused===1};
+ }catch(e){noted('link',e);return null;}
+}
+
+/** One that arrived is asked for again, to know what was answered: it has its receipt. */
+async function repeat({db,keys}:Base,admin:Rpc,r:Row):Promise<Sent>{
+ const now=Date.now(),mine=await inTime(db.prepare('update sealed_writes set lease=?3 where actor=?1 and act=?2 and lease<=?4 returning act').bind(r.actor,r.act,now+LEASE_MS,now).all());
+ return mine.results.length?ask(admin,await opened(keys,r)):{how:'later'};
 }
 
 /** How to tell somebody that what they saved was refused later. */
 function told(w:Waiting){
+ if(w.call==='dir_reservation_request')return{que:'reserva' as const,link:`/negocios/${encodeURIComponent(String(w.input.slug))}`};
+ if(w.call==='dir_reservation_decide')return{que:'reserva_negocio' as const,link:`/dashboard/negocio/reservas?lugar=${encodeURIComponent(String(w.more?.slug))}`};
  if(w.call==='dir_claim_open_reviewed')return{que:'reclamo' as const,link:`/negocios/${encodeURIComponent(String(w.input.slug))}`};
  return w.call==='dir_owner_place_update'?{que:'contacto_negocio' as const,link:'/dashboard/negocio/perfil'}:{que:'negocio' as const,link:'/dashboard/negocio'};
 }
-/** Every minute (minute.ts), whatever the variables say: sends what waits, and tells once what was refused. How many were finished. */
-export async function drainSealed(admin:Admin):Promise<number>{
+/** What only its part knows how to do later. `arrived`: the notices that its route gives when Supabase answers at once; false, not now. `tell`: to somebody without an account, that it was refused.
+ * `stays`: until when its private link goes on saying that it was refused. */
+export type After={arrived:(admin:Admin,w:Waiting,data:unknown)=>Promise<boolean>;tell?:(w:Waiting)=>void;stays?:(w:Waiting)=>number};
+/** Every minute (minute.ts, after.ts), whatever the variables say: sends what waits, and tells once what was refused. How many were finished. */
+export async function drainSealed(admin:Admin,afterOf:(part:Part)=>Promise<After|null>=async()=>null):Promise<number>{
  const b=await base();if(!b)return 0;
  const {results}=await b.db.prepare('select * from sealed_writes where next_at<=?1 and lease<=?1 order by next_at limit ?2').bind(Date.now(),GROUP).all<Row>();
  let done=0;
@@ -158,14 +191,23 @@ export async function drainSealed(admin:Admin):Promise<number>{
   try{
    let refused=r.refused===1;
    if(!refused){
-    const sent=await deliver(b,admin,r,false);
+    const sent=r.arrived?await repeat(b,admin,r):await deliver(b,admin,r,false);
+    if(sent.how==='done'&&DOOR[(await opened(b.keys,r)).call]){
+     const told=await(await afterOf(r.part))?.arrived(admin,await opened(b.keys,r),sent.data).catch(e=>{noted('after',e);return false;});
+     if(told||Date.now()-r.at>TELL_MS){await drop(b.db,r);done++;}else await b.db.prepare('update sealed_writes set lease=0,next_at=?3 where actor=?1 and act=?2').bind(r.actor,r.act,Date.now()+MINUTE).run();
+     continue;
+    }
     if(sent.how==='done'){done++;if(r.part==='places')await import('@/lib/directory/d1').then(m=>m.renewDirectoryPlace(r.item)).catch(()=>{});continue;}
     refused=sent.how==='no';
    }
    if(!refused)continue;
+   if(r.told){await drop(b.db,r);done++;continue;}
    const w=await opened(b.keys,r).catch(()=>null),{avisarNoSeGuardo}=await import('@/lib/notifications/no-se-guardo');
-   const said=w?await avisarNoSeGuardo(admin,{...told(w),llave:`sellado:${r.act}`,userId:r.actor,nombre:w.name}).catch(()=>false):false;
-   if(said||Date.now()-r.at>TELL_MS){await drop(b.db,r);done++;}
+   const after=await afterOf(r.part);
+   // Without an account there is no bell: it is told by e-mail, if they left one, and in their private link.
+   const said=w&&isVisitor(w.actor)?(after?.tell?.(w),true):w?await avisarNoSeGuardo(admin,{...told(w),llave:`sellado:${r.act}`,userId:r.actor,nombre:w.name}).catch(()=>false):false;
+   const stays=w&&after?.stays?.(w)||0;
+   if(said||Date.now()-r.at>TELL_MS){if(stays>Date.now())await b.db.prepare('update sealed_writes set told=1,next_at=?3 where actor=?1 and act=?2').bind(r.actor,r.act,stays).run();else await drop(b.db,r);done++;}
    else await b.db.prepare('update sealed_writes set next_at=?3 where actor=?1 and act=?2').bind(r.actor,r.act,Date.now()+MINUTE).run();
   }catch(e){noted('drain',e);}
  }
