@@ -66,4 +66,13 @@ export async function administra(x:Fuera,persona:unknown):Promise<Set<string>>{
 export async function permite(x:Fuera,miembro:string,duenno:string,que:string):Promise<boolean>{
  const r=await x.llama('dir_business_role_of',{p_member:miembro,p_owner:duenno});return typeof r==='string'&&await x.llama('dir_business_allows',{p_role:r,p_capability:que})===true;
 }
+/** dir_tool_authorize: the manager of a claimed place, or a person of their team whose role allows it. Asked of Supabase until the businesses are here. */
+export async function autoriza(x:Fuera,actor:unknown,miembro:unknown,lugar:unknown,que:'read'|'listing.publish'):Promise<Fila>{
+ if(typeof actor!=='string'||typeof lugar!=='string')throw new Falla('22023','Invalid tool access');
+ const p=(await x.lee(`dir_places?select=id,slug,name,vertical_id,claim_status&id=eq.${lugar}`))[0];
+ if(!p)throw new Falla('P0002','Place not found');
+ if(p.claim_status!=='claimed'||!(await x.lee(`dir_place_managers?select=id&place_id=eq.${lugar}&user_id=eq.${actor}&status=eq.active&limit=1`)).length)throw new Falla('42501','Only the manager of a claimed place',{hint:'dir_tool_not_manager'});
+ if(typeof miembro==='string'&&miembro!==actor&&!await permite(x,miembro,actor,que))throw new Falla('42501','Role does not allow this',{hint:'dir_tool_role'});
+ return p;
+}
 export const BORRADO='[Contenido eliminado por solicitud del usuario]',NADIE='Cuenta eliminada';

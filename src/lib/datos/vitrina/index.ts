@@ -1,6 +1,6 @@
 import {PUBLICO} from '../copias';
 import type {Cambio} from '../decidir';
-import {corta,DIA,entre,esPedido,limpio,olvidaRecibos,permite,recibo,texto,uuidDe} from '../directorio';
+import {autoriza,corta,DIA,entre,esPedido,limpio,olvidaRecibos,recibo,texto,uuidDe} from '../directorio';
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
@@ -11,15 +11,6 @@ const TOPES={ofertas:5,eventosDia:10,eventosVivos:60};
 const objeto=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 /** CR has no summer time. */
 const hoy=(ahora:string)=>new Date(Date.parse(ahora)-6*3_600_000).toISOString().slice(0,10);
-/** dir_tool_authorize */
-async function autoriza(x:Fuera,actor:unknown,miembro:unknown,lugar:unknown,que:'read'|'listing.publish'):Promise<Fila>{
- if(typeof actor!=='string'||typeof lugar!=='string')throw new Falla('22023','Invalid tool access');
- const p=(await x.lee(`dir_places?select=id,slug,name,vertical_id,claim_status&id=eq.${lugar}`))[0];
- if(!p)throw new Falla('P0002','Place not found');
- if(p.claim_status!=='claimed'||!(await x.lee(`dir_place_managers?select=id&place_id=eq.${lugar}&user_id=eq.${actor}&status=eq.active&limit=1`)).length)throw new Falla('42501','Only the manager of a claimed place',{hint:'dir_tool_not_manager'});
- if(typeof miembro==='string'&&miembro!==actor&&!await permite(x,miembro,actor,que))throw new Falla('42501','Role does not allow this',{hint:'dir_tool_role'});
- return p;
-}
 /** dir_place_text_ok */
 const textoBien=(v:unknown,max:number)=>typeof v==='string'&&entre(corta(v),1,max)&&!/(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|cr|io|co|info|biz|site|online|shop)(\/|\s|$))/i.test(corta(v));
 

@@ -75,7 +75,7 @@ export type Funcion={
 }&({/** With `antes`, what it gave is the third value. */lee:(x:Lectura,args:Fila,antes?:unknown)=>Promise<unknown>}|{escribe:(c:Cambio,args:Fila,antes:unknown)=>Promise<unknown>});
 /** What is still in Supabase: `lee`, rows of a table with a filter of the API; `llama`, a function that only reads. */
 export type Fuera={lee:(ruta:string)=>Promise<Fila[]>;llama:(nombre:string,args:Fila)=>Promise<unknown>};
-export type Lectura={/** The arguments that were given: one that is left out is null, and its default is of the function. */dados:ReadonlySet<string>;db:D1Database;quien:Quien;ahora:string;abre:(tabla:Tabla,filas:Fila[])=>Promise<Fila[]>;huella:(v:string)=>Promise<string>};
+export type Lectura={fuera:Fuera;/** The arguments that were given: one that is left out is null, and its default is of the function. */dados:ReadonlySet<string>;db:D1Database;quien:Quien;ahora:string;abre:(tabla:Tabla,filas:Fila[])=>Promise<Fila[]>;huella:(v:string)=>Promise<string>};
 export type Area={nombre:string;tablas:readonly Tabla[];funciones:Readonly<Record<string,Funcion>>;
  /** An account is being deleted: what is left of it in this area. */
  olvida?:(c:Cambio,persona:string,antes:unknown)=>Promise<void>;/** What `olvida` needs of Supabase, before. */antesDeOlvidar?:(x:Fuera,persona:string)=>Promise<unknown>};
