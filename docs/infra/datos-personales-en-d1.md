@@ -178,6 +178,9 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_professional_offers` | — | — | `title` `description` `offer_type` `service_label` `image_urls` `currency` `price_unit` `location_label` `status` |
 | `datos_job_posts` | — | `title` `description` `responsibilities` `requirements` `benefits` `location_label` `screening_questions` `review_note` | `duration_label` `experience_level` `employment_type` `workplace_type` `salary_period` `currency` `status` |
 | `datos_job_applications` | — | — | `status` `cv_source` `cv_file_mime` `letter_source` `letter_file_mime` |
+| `datos_projects` | `allow_phone_contact` | `title` `description` `timeline` `photo_urls` `guided_answers` | `client_identity_status` `contact_mode` `status` `created_source_host` `created_app_environment` `created_supabase_project_ref` |
+| `datos_proposals` | — | `message` `withdraw_reason` | `start_when` `status` `created_source_host` `created_app_environment` `created_supabase_project_ref` |
+| `datos_request_whatsapp_backup` | — | — | — |
 | `datos_dir_questions` | `author_name_snapshot` `body` | `moderation_reason` | `status` |
 | `datos_dir_answers` | `author_name_snapshot` `body` | `moderation_reason` | `status` |
 | `datos_dir_qa_flags` | — | — | `target_kind` `reason` `message` `status` |

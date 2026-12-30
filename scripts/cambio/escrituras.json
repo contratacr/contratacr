@@ -939,6 +939,9 @@
  "nombre": "Con camino",
  "estado": "camino",
  "escrituras": {
+  "función request_choose": {
+   "src/app/api/projects/proposals/route.ts": 1
+  },
   "función dir_answer_post": {
    "src/app/api/lugar/[slug]/preguntas/route.ts": 1
   },

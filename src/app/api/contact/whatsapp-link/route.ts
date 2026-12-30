@@ -31,7 +31,7 @@ type ProfessionalContact = {
 };
 type ProfessionalPerson = { full_name?: string | null; is_disabled?: boolean | null };
 
-type ClientProfile = { full_name?: string | null; phone?: string | null };
+type ClientProfile = { full_name?: string | null };
 type ProjectContactRow = {
   id: string;
   client_id?: string | null;
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
   if (proposalId) {
     const { data: proposal, error } = await db
       .from("proposals")
-      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, is_banned, profiles(full_name, is_disabled)), projects(id, client_id, title, status, accepted_professional_id, profiles:client_id(full_name, phone))")
+      .select("id, status, professional_id, project_id, professionals(id, profile_id, business_name, is_banned, profiles(full_name, is_disabled)), projects(id, client_id, title, status, accepted_professional_id, profiles:client_id(full_name))")
       .eq("id", proposalId)
       .maybeSingle();
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
@@ -156,7 +156,10 @@ export async function POST(req: NextRequest) {
       // Here it is the client who is written to: a job or a promotion is not part of it, and the number is not even read.
       if (jobId || offerId) return unavailable(jobId ? "job" : "offer");
       isProfessionalContactingClient = true;
-      phone = clientProfile?.phone ?? null;
+      // Contact details are asked apart, never next to a row that may be saved in D1 (docs/infra/puerta-de-datos-publicaciones.md).
+      const { data: suyo, error: sinTelefono } = await db.from("profiles").select("phone").eq("id", project.client_id ?? "").maybeSingle();
+      if (sinTelefono) return respuestaDeFallo(req, "contact/whatsapp-link", sinTelefono);
+      phone = (suyo as { phone?: string | null } | null)?.phone ?? null;
       // The encrypted base notes who receives the phone of a client, and gives the same one (docs/infra/datos-de-contacto.md). Off, or if it fails, the one that was just read.
       const clientId = project.client_id ?? "";
       phone = (await readAccounts(await contactEnv(), { user: { id: userId }, disabled: false, missing: !firstRelated(professional.profiles), enrolled: false, level: "aal1" },
@@ -165,7 +168,9 @@ export async function POST(req: NextRequest) {
     } else {
       if (autorNoDisponible({ professionals: professional })) return unavailable("professional");
       targetProfessionalId = professional.id;
-      phone = professional.whatsapp ?? null;
+      const { data: suyo, error: sinNumero } = await db.from("professionals").select("whatsapp").eq("id", professional.id).maybeSingle();
+      if (sinNumero) return respuestaDeFallo(req, "contact/whatsapp-link", sinNumero);
+      phone = (suyo as { whatsapp?: string | null } | null)?.whatsapp ?? null;
       ({ nombre: recipientName, esNegocio } = profileName(professional));
     }
   } else if (professionalId) {

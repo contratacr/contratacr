@@ -7383,3 +7383,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Postularse con un currículum del generador y con un PDF: a quien publicó le llega un solo aviso, y a quien se postula también uno. En "Mis empleos" se abre el currículum.
 - [ ] Cambiar el estado y retirarse: un aviso por cada cambio, con las palabras de siempre.
 - [ ] Borrar un empleo que alguien tenía a medio postular: desaparecen el empleo, sus postulaciones y ese borrador.
+
+### Solicitudes y propuestas por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado y la 995 aplicada: elegir una propuesta entre dos. Al elegido y al otro les llega un aviso a cada uno, y se abre la conversación. Lo mismo antes de aplicar la 995.
+- [ ] Cambiar a quién se eligió: el anterior queda fuera y recibe su aviso.
+- [ ] Panel, "Solicitudes": buscar por correo y por cédula de quien publicó.
+- [ ] Botón de WhatsApp de una propuesta: la clienta abre el del profesional; el profesional elegido, el de la clienta; uno no elegido no lo recibe.
+- [ ] En test, con `moderacion` y `solicitudes` en `d1`: publicar, corregir, recibir una propuesta y elegirla enseguida. La conversación se abre con la solicitud correcta.
+- [ ] Cerrar, publicar otra vez y borrar una solicitud con propuestas. Retirarla y restaurarla desde el panel.

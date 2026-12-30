@@ -12,14 +12,14 @@ Es la parte de `puerta-de-datos.md` (sección 7) de estas áreas. Nada está enc
 | `moderacion` | `moderation_marks` | Cerrada: 23 llamadas, 0 distintas, y sus cortes (`moderacion-en-d1.md`) |
 | `promociones` | `professional_offers` | Cerrada: 137 llamadas, 0 distintas |
 | `empleos` | `job_posts` `job_applications` | Cerrada: 446 llamadas, 0 distintas |
-| Solicitudes | `projects` `proposals` `request_whatsapp_backup` | Sigue |
+| `solicitudes` | `projects` `proposals` `request_whatsapp_backup` | Cerrada: 238 llamadas, 0 distintas |
 | Cotizaciones | `quotes` `quote_answers` | Pasa junto con Pro (sección 3) |
 
 `dismissed_opportunities` no la usa el sitio. De `professional_follows` el sitio solo lee cuántos son: va con la ficha profesional.
 
 `employer_profiles` se queda en Supabase, como `professionals`: el motor pregunta ahí de quién es.
 
-D1: 0100 a 0105. Supabase: 992 a 994, con sus reversas.
+D1: 0100 a 0106. Supabase: 992 a 995, con sus reversas.
 
 ## 2. Qué pasa junto
 
@@ -27,7 +27,7 @@ D1: 0100 a 0105. Supabase: 992 a 994, con sus reversas.
 - **Seguimientos:** contactar, preguntar y contestar. La reseña que cierra un contacto es de otra área: hoy son dos llamadas y así siguen.
 - **Rondas:** cada cosa se toma antes de hacerla. Los avisos salen después, como hoy.
 - **Empleos:** la postulación, su conversación y el aviso a quien publicó. El borrador se borra después; si falla, solo queda guardado.
-- **Solicitudes:** elegir una propuesta cambia la solicitud y todas sus propuestas en un paso, con sus avisos.
+- **Solicitudes:** elegir una propuesta cambia la solicitud y todas sus propuestas en un paso (`request_choose`, 995; antes eran tres llamadas). Los avisos salen después, cada uno con su llave.
 - **Promociones:** se puede pasar sola, después de `moderacion`.
 
 ## 3. Cotizaciones: pasa con Mi negocio
@@ -56,6 +56,10 @@ Si pasa antes, la primera escritura de Mi negocio encuentra la tabla cerrada. Pa
 9. Antes de pasar `empleos`: quitar `JOBS_D1_WRITE` y esperar a que su cola quede en 0. Después no vuelve a encenderse: `apply_job_posts` y `apply_job_applications` encuentran la tabla cerrada. Las copias que leen (`JOBS_D1_READ`, tableros) pueden seguir: se llenan con lo que trae el espejo.
 10. Con `empleos` en D1, el nombre público de un cliente que publica por primera vez aparece cuando el espejo lleva su empleo a Supabase (`employer_profile_has_published_job`): segundos después, o hasta un minuto si Supabase tardó.
 11. Un administrador que edite el empleo de un cliente con su propia sesión, y no con la llave del sitio, se trata como cualquier persona: el empleo vuelve a revisión. El panel ya usa la llave del sitio.
+12. Antes de pasar `solicitudes`: quitar `REQUESTS_D1_WRITE`, esperar a que su cola quede en 0 y quitar `REQUESTS_D1_READ`. Con el área en D1, esa copia iría detrás: D1, espejo, Supabase, copia.
+13. La conversación sigue en Supabase y apunta a la solicitud y a la propuesta, que llegan con el espejo. `ensureProjectConversation` espera hasta 1,2 segundos; si no han llegado, la guarda sin esas dos columnas y `contexts` dice cuál es.
+14. Con `solicitudes` en D1 no corre `audit_user_row_change`, que copiaba la fila entera, con teléfono y correo, a `user_action_audit`. Queda el historial que escribe el sitio por cada acción.
+15. Cotizar desde Mi negocio una solicitud recién publicada lee Supabase: segundos después de publicarla puede contestar que no está disponible.
 
 ## 5. Permisos y llaves contra repetidos
 
@@ -74,6 +78,8 @@ Los permisos salen de las migraciones, no de la base local, que está más abier
 | `job_applications` | nada | leer la suya y las de sus empleos | 660 |
 | `employer_profiles` | leer sin `whatsapp` | leer sin `whatsapp`; crear y cambiar sus columnas | 775 |
 | `projects` | nada | leer las columnas de 941; no escribe | 941, 942 |
+| `proposals` | se detiene en `projects` | leer las suyas y las de sus solicitudes; no escribe | 011, 650 |
+| `request_whatsapp_backup` | nada | nada; el sitio solo lee y agrega | 938 |
 | `quote_answers` | nada | nada | 950 |
 
 A `publication_rules` ni el sitio le escribe directo: solo `publication_rule_set`.
@@ -90,6 +96,10 @@ Si la respuesta se pierde después de guardar, repetir la llamada da lo siguient
 | Publicar un empleo | **Sin llave**, igual que una promoción |
 | Postularse | Una por empleo y persona: 23505, y los avisos salen una vez |
 | Cambiar el estado de una postulación | Mismo estado: no avisa otra vez |
+| Publicar una solicitud | Dentro de una misma petición, un solo id: queda una. Si la persona vuelve a tocar "Publicar", **sin llave**: quedarían dos, como hoy |
+| Pedir cotización a un profesional | Su id viene del navegador: queda una |
+| Mandar una propuesta | Una por solicitud y profesional: 23505 |
+| Elegir una propuesta | El sitio repite una vez si se perdió la respuesta, y recibe lo mismo que la primera. Tocar otra vez "Elegir" da 409, como hoy |
 | Decidir sobre una publicación | Un número por decisión: una línea de historial |
 | Semana y ronda | `ignoreDuplicates`: no se repite, pero quien repite recibe una lista vacía y **no manda** ese correo. Con Supabase pasa lo mismo |
 | Documento creado por el asistente | **Sin llave:** `redactar_cv.ts` y `redactar_carta.ts` no mandan id y quedarían dos. Falta que manden uno |
@@ -123,4 +133,6 @@ Resuelta en `moderacion-en-d1.md`: va antes que las tres áreas.
 
 Los embebidos traen cuentas cerradas y bloqueadas. Hoy piden `is_banned` y `profiles(is_disabled)` y las esconden: el sitemap, la ficha y la imagen de una promoción, y las listas de promociones y empleos. Al pasar cada área se compara con una cuenta de cada tipo.
 
-El teléfono de quien pidió (`src/lib/projects/canal-elegida.ts`, `profiles:client_id(phone)`) se pide aparte.
+El teléfono, el correo y la cédula de otra persona ya no se piden dentro de una publicación, sino aparte: `contact/whatsapp-link`, `canal-elegida.ts` y `admin/projects`.
+
+Una diferencia pequeña: un profesional restringido que guarda su propuesta **sin cambiar nada** pasa en D1 y no en Supabase. No cambia lo que dice.

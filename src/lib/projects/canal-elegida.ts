@@ -14,18 +14,18 @@ export async function canalDeElegida(db: SupabaseClient<any, any, any>, e: { pro
   try {
     if (!(await reglaEncendida("channel"))) return undefined;
     const [solicitud, pro] = await Promise.all([
-      db.from("projects").select("client_id, client_phone_snapshot, profiles:client_id(phone)").eq("id", e.projectId).maybeSingle(),
+      db.from("projects").select("client_id, client_phone_snapshot").eq("id", e.projectId).maybeSingle(),
       db.from("professionals").select("profile_id, whatsapp").eq("id", e.proId).maybeSingle(),
     ]);
     if (solicitud.error || pro.error || !solicitud.data || !pro.data) return undefined;
-    const cliente = solicitud.data as unknown as { client_id: string; client_phone_snapshot: string | null; profiles: { phone?: string | null } | { phone?: string | null }[] | null };
-    const [conApp, hilo] = await Promise.all([
+    const cliente = solicitud.data as unknown as { client_id: string; client_phone_snapshot: string | null };
+    const [conApp, hilo, perfil] = await Promise.all([
       usersWithFreshPush(db, [cliente.client_id, pro.data.profile_id]),
       db.from("direct_conversations").select("id").eq("client_id", cliente.client_id).eq("professional_id", e.proId).eq("status", "blocked").limit(1).maybeSingle(),
+      db.from("profiles").select("phone").eq("id", cliente.client_id).maybeSingle(),
     ]);
-    if (hilo.error) return undefined;
-    const perfil = Array.isArray(cliente.profiles) ? cliente.profiles[0] : cliente.profiles;
-    const numero = e.quien === "cliente" ? pro.data.whatsapp : perfil?.phone || cliente.client_phone_snapshot;
+    if (hilo.error || perfil.error) return undefined;
+    const numero = e.quien === "cliente" ? pro.data.whatsapp : perfil.data?.phone || cliente.client_phone_snapshot;
     if (hilo.data || String(numero ?? "").replace(/\D/g, "").length < 8) return "solo_mensajes";
     return conApp.has(cliente.client_id) && conApp.has(pro.data.profile_id) ? "mensajes" : "whatsapp";
   } catch (error) {
