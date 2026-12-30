@@ -4,7 +4,8 @@ import { canRunSeededRegression, E2E_USERS, regressionAdminClient } from "./seed
 import { createDisposableAccount, cleanupDisposableAccount, type DisposableAccount } from "./disposable-account";
 
 // Exercise real server pagination with isolated discoverable rows, rather than
-// depending on the catalogue size or a previously cached global search.
+// depending on the catalogue size or a previously cached global search. A walk-in service: its cards keep the message
+// button, while a service that takes requests shows «Cotizar» (owner 2026-12-10).
 const paginationFixtures: DisposableAccount[] = [];
 let paginationPath = "/buscar";
 test.beforeAll(async () => {
@@ -14,7 +15,7 @@ test.beforeAll(async () => {
   paginationPath = `/buscar?q=${namespace}`;
   for (let batch = 0; batch < 15; batch++) {
     await Promise.all(Array.from({ length: 4 }, async () => {
-      const account = await createDisposableAccount({ prefix: "pagination", professional: true, publicDiscoverable: true });
+      const account = await createDisposableAccount({ prefix: "pagination", professional: true, publicDiscoverable: true, categoryId: "lavado_vehiculos" });
       paginationFixtures.push(account);
       await regressionAdminClient().from("professionals").update({ oculto_del_buscador: false, business_name: `${namespace} ${account.id}` }).eq("id", account.professionalId!).throwOnError();
     }));
@@ -154,7 +155,7 @@ for (const hasApp of [true, false, "blocked"] as const) {
   test(`first search card has its ${hasApp === "blocked" ? "blocked chat" : hasApp ? "chat" : "WhatsApp"} channel before browser lookup`, async ({ page }) => {
     test.skip(!canRunSeededRegression(), "Requires isolated TEST fixtures.");
     test.setTimeout(120_000);
-    const account = await createDisposableAccount({ prefix: "search-channel", professional: true, publicDiscoverable: true });
+    const account = await createDisposableAccount({ prefix: "search-channel", professional: true, publicDiscoverable: true, categoryId: "lavado_vehiculos" });
     try {
       const searchName = `Zqx${account.id.replace(/[0-9-]/g, "z")}`;
       await regressionAdminClient().from("professionals").update({ business_name: searchName, oculto_del_buscador: false }).eq("id", account.professionalId!).throwOnError();

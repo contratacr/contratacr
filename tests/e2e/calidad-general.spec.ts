@@ -117,7 +117,12 @@ test.describe("inglés", () => {
 
     await gotoOK(page, "/en/profesionales?q=zzqqxxyy-no-existe-123");
     await expect(page.getByText("Free · Your number is never published")).toHaveCount(0);
-    await expect(page.getByText(/professionals will message you on WhatsApp/).first()).toBeVisible({ timeout: 30_000 });
+    // Same way out, shorter words (fdf83f55): post a request.
+    const vacio = page.getByRole("main");
+    await expect(vacio.getByText("No results found", { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(vacio.getByText(/Check the spelling, try another word or post a request\./).filter({ visible: true }).first()).toBeVisible();
+    await expect(vacio.getByRole("link", { name: "Post a request", exact: true }).filter({ visible: true }).first()).toHaveAttribute("href", /^\/en\/publicar-solicitud/);
+    await expect(page.getByText(/No encontramos|Aún no hay resultados|Publicar solicitud|Crear mi perfil/)).toHaveCount(0);
   });
 });
 
@@ -244,7 +249,7 @@ test.describe("esqueletos", () => {
   // Cuenta, cuadro por cuadro, cuántos esqueletos se ven desde que la página empieza.
   async function vigilar(page: Page) {
     await page.addInitScript(() => {
-      const estado = { cuadros: 0, total: 0, max: 0 };
+      const estado = { cuadros: 0, total: 0, max: 0, tandas: 0, antes: false };
       (window as unknown as { __esq: typeof estado }).__esq = estado;
       const mirar = () => {
         const n = [...document.querySelectorAll('.animate-pulse,[aria-busy="true"]')].filter((e) => {
@@ -252,13 +257,14 @@ test.describe("esqueletos", () => {
           return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
         }).length;
         estado.total += 1;
-        if (n) { estado.cuadros += 1; estado.max = Math.max(estado.max, n); }
+        if (n) { estado.cuadros += 1; estado.max = Math.max(estado.max, n); if (!estado.antes) estado.tandas += 1; }
+        estado.antes = n > 0;
         requestAnimationFrame(mirar);
       };
       requestAnimationFrame(mirar);
     });
   }
-  const medida = (page: Page) => page.evaluate(() => (window as unknown as { __esq: { cuadros: number; total: number; max: number } }).__esq);
+  const medida = (page: Page) => page.evaluate(() => (window as unknown as { __esq: { cuadros: number; total: number; max: number; tandas: number } }).__esq);
 
   test("las páginas que llegan pintadas del servidor nunca muestran esqueleto", async ({ page }) => {
     test.slow();
@@ -270,11 +276,12 @@ test.describe("esqueletos", () => {
         await page.goto(ruta, { waitUntil: "load" });
         await page.waitForTimeout(700);
         const m = await medida(page);
-        if (ruta === "/publicar-solicitud") {
-          // This request-dependent route has its own loading boundary while the
-          // server resolves the return destination. Its form mounts in a portal;
-          // a first loading frame is valid, but it must be gone when ready.
-          await expect(page.locator("textarea").filter({ visible: true }).first()).toBeVisible();
+        if (["/publicar-solicitud", "/empleos/publicar", "/promociones/publicar"].includes(ruta)) {
+          // These request-dependent routes have their own loading boundary while the server resolves the return destination
+          // (jobs and promotions since c54b07d8, 2026-12-23: the frame of their own card). A first loading frame is valid,
+          // once, and it must be gone when ready.
+          await expect(page.locator("textarea, input[name=title]").filter({ visible: true }).first()).toBeVisible();
+          expect(m.tandas, `${ruta} (${nombre}): one loading frame at most`).toBeLessThanOrEqual(1);
           await expect(page.locator(".animate-pulse, [data-skeleton]").filter({ visible: true })).toHaveCount(0);
         } else if (m.cuadros > 0) conEsqueleto.push(`${ruta} (${nombre}): ${m.cuadros} de ${m.total} cuadros`);
       }

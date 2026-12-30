@@ -49,14 +49,15 @@ test('Categorías: un encabezado abre sus categorías y una categoría sus resul
   const grupo = page.getByTestId('services-mobile-group-option').filter({ hasText: /^Restaurantes/ });
   test.skip(!(await grupo.count()), 'El directorio está apagado en este entorno.');
   await grupo.click();
-  const fila = page.locator('[data-services-mobile] [data-group-service-row][href="/restaurantes"]');
+  // Cada fila es una sola categoría (dueño, 2026-12-26, 72a383b2): ya no hay una fila de «todos los restaurantes».
+  const fila = page.locator('[data-services-mobile] [data-group-service-row][href="/restaurantes?cuisine=pizza"]');
   await expect(fila).toBeVisible();
   // Con la lista bajada, la sección que se abre también empieza arriba.
   await fila.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await fila.evaluate((el) => (el as HTMLElement).click());
-  await page.waitForURL(/\/restaurantes(\?|$)/);
+  await page.waitForURL(/\/restaurantes\?cuisine=pizza/);
   await page.waitForTimeout(900);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

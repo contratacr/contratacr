@@ -1,5 +1,20 @@
 import { test, expect, type Page } from 'playwright/test';
 import { waitForInteractivePage } from './helpers';
+import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from './disposable-account';
+import { canRunSeededRegression, regressionAdminClient } from './seed';
+
+// The regression base has no electrician: the map of «electricista» gets one of its own.
+let electricista: DisposableAccount | undefined;
+test.beforeAll(async () => {
+  if (!canRunSeededRegression()) return;
+  electricista = await createDisposableAccount({ prefix: 'mapa-electricista', professional: true, publicDiscoverable: true, categoryId: 'electricidad' });
+  // Only a professional who marked a point is on the map.
+  await regressionAdminClient().from('professionals').update({
+    lat: 9.9333, lng: -84.0833,
+    workplaces: [{ id: 'local-electricista', name: 'Taller', address: 'Avenida Central, San José', lat: 9.9333, lng: -84.0833, receivesClients: true }],
+  }).eq('id', electricista.professionalId!).throwOnError();
+});
+test.afterAll(async () => { await cleanupDisposableAccount(electricista); });
 
 // Dueño, 2026-12-21 (app de iPhone, producción): en algunas búsquedas de negocios (las secciones del directorio, p. ej.
 // «Bancos y cajeros») el mapa empezaba ~140 px más abajo, tras una franja blanca bajo la tarjeta de búsqueda, y los pines
