@@ -7361,3 +7361,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
 - En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
 - Menú del teléfono: Inicio, Mi panel, Mensajes; línea; Buscar, Solicitudes, Empleos, Promociones; línea; Herramientas, Ayuda y soporte (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
+
+## Mi panel por secciones (30-dic)
+
+- Cuatro títulos: «Actividad», «Perfil», «Trabajo», «Cuenta», en teléfono y computadora, para profesional y para cliente.

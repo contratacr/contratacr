@@ -4325,6 +4325,7 @@
     "businessNameOnly": "Show only business name"
   },
   "ProPanelCopy": {
+    "groups": {"business": "Activity", "work": "Profile", "tools": "Work", "account": "Account"},
     "toolsUnavailable": "These tools aren't available for this account.",
     "accessCheckFailed": "Could not check access to these tools. Try again.",
     "retry": "Retry",
