@@ -7312,3 +7312,16 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Mi negocio, Inventario: la lista abre; crear un borrador, cambiarlo, publicarlo y marcarlo como vendido.
 - [ ] Con una pantalla abierta desde antes de publicar esta versión, guardar un cambio sigue funcionando.
 - [ ] Con una cuenta que no es del equipo, mientras Mi negocio esté cerrado: `/api/negocio/anuncios?vertical=vehiculos` contesta 404.
+
+### Mi negocio en su propio lugar: más partes conectadas (2026-12-30)
+
+Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/negocio-en-objetos.md`, sección 8):
+
+- [ ] Cobrar por avance: elegir horas y un gasto, crear el cobro; esas horas ya no se pueden cobrar otra vez.
+- [ ] Lista de tareas y plantilla de tareas en un trabajo: crear, aplicar y marcar.
+- [ ] Invitar a alguien a un solo trabajo: entra con el código, ve solo ese trabajo y comenta una tarea. Al quitarlo, deja de verlo.
+- [ ] Con la cuenta del cliente: finanzas, resumen y presentación de su trabajo; con otra cuenta no se ven.
+- [ ] Mencionar a alguien en un archivo: le llega el aviso. Anotar en una foto y en un PDF.
+- [ ] Cobro que se repite: crear el del mes dos veces deja uno solo.
+- [ ] Archivos del negocio: no sale "Usar en proyecto". Con un negocio sin pasar, sí sale y funciona.
+- [ ] Un negocio con contratos o bitácora no se pasa, y el mensaje dice por qué.

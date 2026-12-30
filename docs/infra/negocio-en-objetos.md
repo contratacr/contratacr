@@ -187,7 +187,8 @@ La marca es una fila de `pro_place`, en D1 (migración 0075; reversa: `docs/infr
 - **Un negocio nuevo empieza en la base,** como todos, y ahí sigue hasta que alguien lo pase. Así un negocio nuevo nunca depende de una marca que no se pudo escribir. Se cambia el día que se decida que nadie más empieza ahí.
 - **En el camino:** quien quiere guardar lee "Estamos pasando su negocio a un lugar más rápido. Intente de nuevo en unos segundos." (503). Leer sí se puede.
 - **Si la marca no se puede leer:** "No se pudo comprobar su negocio. Intente de nuevo." (503), y no se escribe en ninguno. Sin la 0075 aplicada pasa eso con todos: **va antes de encender**.
-- **Cuesta una pregunta a D1 por cuenta,** que trae también los negocios ajenos donde participa, y se recuerda 5 segundos. El pase espera 15 antes de leer, así que nadie escribe con un recuerdo viejo.
+- **Cuesta una pregunta a D1 por cuenta,** que trae también los negocios ajenos donde participa, y se recuerda 5 segundos. El pase espera 15 antes de leer, y `erase` espera otros 15 antes de borrar, así que nadie escribe con un recuerdo viejo.
+- **Apagar con un negocio pasado:** el despliegue se detiene. `business-binding.mjs --nobody-away` mira `pro_place` antes de publicar sin el interruptor, y si hay un negocio en su objeto o en camino, o no se puede saber, no sale nada: primero hay que regresarlos (sección 8). Dos cosas quedan fuera: volver a mano a una versión anterior de un Worker en Cloudflare no pasa por ahí, y la llave del despliegue necesita leer D1 desde el día en que exista este Worker.
 - **Un pase que se perdió** (más de 5 minutos en `to_object`) cuenta como en la base, y ya no puede llegar tarde.
 - **Un cliente o alguien del equipo** con cosas en varios negocios: cada cosa va a donde está el negocio que la tiene. Las listas juntan los dos lados; si uno no contesta, se dice, y no se da una lista incompleta. Las filas viejas de un negocio pasado nunca se muestran.
 - **No apagar con alguien pasado:** sin `1`, el sitio leería sus filas viejas. Primero regresan todos (sección 8).
@@ -231,8 +232,8 @@ Lo hecho está apagado; lo demás falta:
 
 1. **Flujo de despliegue:** escrito, sin correr nunca. Con `PRO_NEGOCIO_DO=1` o `pase`, en su propia variable del entorno de GitHub o dentro de `D1_SWITCHES` (test ya tiene sus 100 variables), `cloudflare-compatibility.yml` publica este Worker antes que los otros y `scripts/cloudflare/business-binding.mjs` pone el enlace y el interruptor en los tres. Si este Worker falla, **no sale ninguno** (los demás objetos sí dejan seguir): un sitio sin el enlace leería las filas viejas. Sin la variable no cambia nada (`tests/ci/negocio-en-el-flujo.test.mjs`).
 2. **`src/middleware.ts`:** hecho. Encendido, mira primero dónde está el negocio (`place-gate.ts`). A uno pasado le cierra las rutas de `waits` y pregunta su rol a `team.authorize` (`gate-today.ts`); si el objeto no responde, 503. Con un negocio ajeno elegido no usa la pregunta única (`request-gate.ts`): su rol está en el objeto. Las páginas de Pro (`server-access.ts`, `page-workspace.ts`) preguntan `team.workspace`.
-3. **Índice en D1:** hecho (sección 9). Falta aplicar 0074 y 0075 en cada base. Sin sus tablas nada se cae: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía.
-4. **Eliminar cuenta:** hecho (`src/lib/account-deletion/negocio.ts`). Borra su negocio con sus archivos y llama `accountDeleted` en cada uno donde trabaja o trabajó, o que le dio o recibió algo, según el índice. Si el índice o un negocio no contesta, la eliminación se detiene y se intenta de nuevo. Encendido necesita la 0074 y la 0075: si no se sabe dónde está un negocio, se detiene igual. Uno en camino espera a que termine.
+3. **Índice en D1:** hecho (sección 9). Falta aplicar 0074, 0075 y 0076 en cada base. Sin sus tablas nada se cae: unirse a un equipo se rechaza (503) y la lista de "otros negocios donde trabaja" sale vacía.
+4. **Eliminar cuenta:** hecho (`src/lib/account-deletion/negocio.ts`). Borra su negocio con sus archivos y llama `accountDeleted` en cada uno donde trabaja o trabajó, o que le dio o recibió algo, según el índice. Si el índice o un negocio no contesta, la eliminación se detiene y se intenta de nuevo. Encendido necesita la 0074, la 0075 y la 0076: si no se sabe dónde está un negocio, se detiene igual. Uno en camino espera a que termine.
 5. **Pruebas en el flujo:** puestas (sección 3).
 6. **Rutas** (sección 7; hechas las de clientes, agenda, trabajos con sus pantallas, solicitudes, cotizaciones, cobros y equipo): cada una llama `askCore` cuando está encendido. Sin respuesta dice que no se pudo; no regresa a Supabase. Las de citas piden `{ hours: true }`, y las horas libres además `{ anybody: true }`.
 7. **Quien pide citas:** hecho (sección 9): su lista, cada solicitud, lo que acepta o cancela, los cambios de día, la preparación y sus archivos. El máximo de cien al día se cuenta entre todos los negocios; sin el índice, solo dentro de cada uno.
@@ -250,9 +251,9 @@ La lista completa está en `src/lib/pro/core/routes.ts`. `tests/ci/rutas-del-neg
 
 | Lugar | Rutas | Con el interruptor encendido |
 |---|---|---|
-| `object` | 105 | Conectada: pregunta al objeto |
-| `stays` | 36 | Sigue en Supabase: no depende de clientes ni de trabajos |
-| `waits` | 124 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
+| `object` | 119 | Conectada: pregunta al objeto |
+| `stays` | 37 | Sigue en Supabase: no depende de clientes ni de trabajos |
+| `waits` | 109 | Sigue en Supabase y `src/middleware.ts` la cierra antes de que corra (503, "Esta parte no está disponible por ahora"): sus clientes y trabajos ya no están ahí. Falta conectarla |
 | `none` | 25 | No hace falta: perfil público, sitio u otro servicio |
 
 Una ruta que no está en la lista se trata como `waits`. Apagado, la lista no se consulta.
@@ -274,9 +275,9 @@ De la pantalla sencilla, además (`lists.ts`, `database-lists.ts`): `task-center
 | 5 | Detalle de una tarea | `task-center-detail` | Conectada |
 | 6 | Versiones y comentarios de un archivo. Subir, abrir y ordenar funciona sin ella | `file-versions` | Conectada |
 
-Se pueden pedir después, sin cortar ningún recorrido: `contact-form` (el formulario del sitio del negocio), `work-billing` (cobrar por avance), `work-punchlist` y `team` (colaboradores de un solo trabajo). Las demás quedan guardadas y apagadas. A un negocio pasado no se le muestran.
+Las que faltan están abajo, por clase. A un negocio pasado no se le muestran.
 
-**Lo que no se ve en un negocio pasado.** La página dice con sus primeros datos si el negocio está en su objeto, sin otra consulta, y cada botón, sección, pestaña o entrada del menú pregunta `has('<ruta>')` (`use-has-route.ts`; las del menú y las secciones de un trabajo, en `parts-by-route.ts`). Conectar una ruta la vuelve a mostrar sola. Vale también para el modo completo y para el cliente: el detalle de su cita dice `apart` cuando ese negocio está en su objeto, y no se le ofrecen finanzas, resumen, bitácora ni lo demás que espera. Lo revisan `tests/ci/pantalla-sencilla.test.mjs`, que falla si queda un camino hacia una ruta en `waits`, y `tests/e2e/pro-negocio-en-su-objeto.spec.ts`, en las pantallas. Una página que ya estaba abierta durante el pase conserva sus botones hasta que se vuelve a cargar: ahí todavía se lee que no está disponible.
+**Lo que no se ve en un negocio pasado.** La página dice con sus primeros datos si el negocio está en su objeto, sin otra consulta, y cada botón, sección, pestaña o entrada del menú pregunta `has('<ruta>')` (`use-has-route.ts`; las del menú y las secciones de un trabajo, en `parts-by-route.ts`). Conectar una ruta la vuelve a mostrar sola. Vale también para el modo completo y para el cliente: el detalle de su cita dice `apart` cuando ese negocio está en su objeto, y no se le ofrece lo que espera. Lo revisan `tests/ci/pantalla-sencilla.test.mjs`, que falla si queda un camino hacia una ruta en `waits`, y `tests/e2e/pro-negocio-en-su-objeto.spec.ts`, en las pantallas. Una página que ya estaba abierta durante el pase conserva sus botones hasta que se vuelve a cargar: ahí todavía se lee que no está disponible.
 
 Lo que la bandeja, la papelera y el inicio dejan igual que hoy: los productos del catálogo, la marca de los documentos y lo que cada persona ya cerró en el inicio siguen en Supabase, y la papelera de la biblioteca del negocio (`scope=company`) también.
 
@@ -286,13 +287,13 @@ De los datos para cobros de un cliente (`client-fiscal.ts`): `client-fiscal`, y 
 
 De los contactos (`clientbook.ts`): `client-contacts`, `client-contacts/fields` y `client-contacts/promote-channel`: etiquetas, campos propios, otros teléfonos y correos, traer y sacar la lista, y juntar dos clientes que son la misma persona. Igual que hoy, no se juntan dos si uno tiene dinero, cobros o cotizaciones, ni si solo el que se archiva tiene cédula (la base la toma por repetida).
 
-De los gastos (`costs.ts`): `expense-meta` y `expense-receipts`, y en `expenses` la categoría, el IVA, la forma de pago, el cobro al cliente, el detalle y los pagos. Las fotos siguen en su lugar de siempre (`pro-expense-receipts`); al eliminar la cuenta se borran con las demás. Poner un gasto en un cobro (`work-billing`) espera.
+De los gastos (`costs.ts`): `expense-meta` y `expense-receipts`, y en `expenses` la categoría, el IVA, la forma de pago, el cobro al cliente, el detalle y los pagos. Las fotos siguen en su lugar de siempre (`pro-expense-receipts`); al eliminar la cuenta se borran con las demás. Un gasto se pone en un cobro con `work-billing`.
 
 De los mensajes de un trabajo (`messages.ts`): `work-messages` y `work-message-files`. Cada solicitud con trabajo es una conversación de dos lados: el negocio, sea quien sea del equipo, y la cuenta que pidió. Los archivos siguen en su lugar (`pro-work-message-files`); el índice dice a su cliente en qué negocio están (`given`, como los archivos compartidos). Si quien pidió elimina su cuenta, la conversación y sus archivos se borran con su solicitud.
 
 De los archivos de un trabajo (`jobfolders.ts`): `work-file-organizer`, y en `work-files` las carpetas que se comparten con el cliente (`view=folders`, `sharedFileId`). Un archivo que ya se le dio a su cliente no se borra: queda en la papelera, igual que hoy. Lo ocupado cuenta los archivos de los trabajos; la biblioteca del negocio (`company-files`) sigue en Supabase y no suma, ni al mostrarlo ni en el límite de 2 GB.
 
-De las versiones de un archivo (`fileversions.ts`): `file-versions`. Una versión no cambia: volver a una anterior agrega otra al final. El cliente ve y comenta solo las versiones que se le dieron, y nada si el negocio esconde los archivos. El negocio no cambia lo que escribió su cliente: solo lo archiva. Un archivo con versiones o con algo dicho no se borra de la papelera. Mencionar a alguien (`file-mentions`) espera, porque se menciona a gente de un solo trabajo (`team`).
+De las versiones de un archivo (`fileversions.ts`): `file-versions`. Una versión no cambia: volver a una anterior agrega otra al final. El cliente ve y comenta solo las versiones que se le dieron, y nada si el negocio esconde los archivos. El negocio no cambia lo que escribió su cliente: solo lo archiva. Un archivo con versiones o con algo dicho no se borra de la papelera.
 
 De la entrega de un trabajo (`handover.ts`): `work-delivery`. Cada vez que se entrega queda una versión que no cambia, y su cliente dice que la tiene. Las fotos siguen en su lugar (`pro-work-delivery`). Si quien pidió el trabajo elimina su cuenta, las versiones que recibió se borran; el borrador y las fotos son del negocio. El índice guarda de quién es cada foto ahora: si la misma foto se le entregó después a otra cuenta, la primera ya no la abre (hoy sí).
 
@@ -314,29 +315,57 @@ De esas, todavía se rechaza con 503:
 - en `quotes`, todo menos la lista de aceptadas de un cliente;
 - los materiales de un trabajo (`client-operations`) y la lista vieja de `request-pipeline` (`view=list`), que ninguna pantalla usa.
 
-**Lo que le falta a la pantalla sencilla, por importancia.** Un negocio pasado no ve estas partes. La lista sale del código de sus pantallas (`node scripts/ci/simple-screen-routes.mjs`; con el nombre de una ruta dice cómo se llega a ella) y `tests/ci/pantalla-sencilla.test.mjs` falla si una pantalla sencilla usa una ruta en `waits` que no esté aquí, o si aquí queda una ya conectada:
+**Lo que le falta a la pantalla sencilla, por importancia.** Un negocio pasado no ve estas partes. La lista sale del código de sus pantallas (`node scripts/ci/simple-screen-routes.mjs`; con el nombre de una ruta dice cómo se llega a ella) y `tests/ci/pantalla-sencilla.test.mjs` falla si una pantalla sencilla usa una ruta en `waits` que no esté aquí, o si aquí queda una ya conectada. Solo las cuatro primeras son de clientes, cotizaciones, citas, trabajos o cobros; las otras son herramientas del modo completo que tienen un botón en una pantalla sencilla:
 
 | Qué no se ve | Rutas |
 |---|---|
-| Cobrar por avance; las órdenes de compra | `work-billing` `purchase-orders` |
-| Listas y plantillas de una tarea; a quién se le asigna | `work-punchlist` `task-templates` `task-templates-apply` `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` `team` |
-| Notas, menciones, comparación y copia de archivos | `file-annotations` `file-convert` `file-mentions` `work-file-comparisons` |
-| Cobros que se repiten; copiar una cotización a otro lugar; grabaciones; tarifas de un trabajo | `invoice-recurrence` `private-estimate-destination-copy` `ai-meetings` `project-extras` |
-| La presentación de un trabajo para su cliente | `client-presentation` |
-| Otros informes de Estadísticas | `saved-reports` `payables` `cash-flow` `income-statement` `selections-global` |
-| El tablero anterior de solicitudes; el formulario del sitio del negocio | `lead-pipeline` `contact-form` |
+| El formulario del sitio del negocio | `contact-form` |
+| Copiar una cotización a otro cliente u oportunidad | `private-estimate-destination-copy` |
+| Comparar dos archivos; convertir un archivo | `work-file-comparisons` `file-convert` |
+| Modo completo: compras y cuentas por pagar | `purchase-orders` `payables` |
+| Modo completo: otros informes de Estadísticas | `cash-flow` `income-statement` `selections-global` |
+| Modo completo: plantillas y dependencias del cronograma; plantillas en una solicitud | `schedule-templates` `schedule-templates-apply` `schedule-links` `lead-plans` |
+| Modo completo: el tablero anterior de solicitudes; grabaciones; tarifas de un trabajo | `lead-pipeline` `ai-meetings` `project-extras` |
 
 No cuentan las secciones que el modo sencillo esconde (`SIMPLE_HIDDEN_JOB_VIEWS`), lo que está "Próximamente", la factura electrónica (en pausa) ni las cotizaciones de fuera de Pro; el guion dice cuáles son y por qué.
 
-Lo del cliente en su propia cuenta, que tampoco se le ofrece: `client-finances`, `client-project-overview`, `work-journal`.
+**Las 124 que esperaban el 30-dic-2026, por clase.** Mi negocio es un CRM sencillo: clientes, cotizaciones, citas, trabajos y cobros. (a) es lo que se usa para eso o lo que ve el cliente; (b), lo que solo existe en el modo completo o está en pausa; (c), lo que ya nadie llama.
 
-Después, solo en el modo completo, en este orden: solicitudes (`contact-form`, `lead-pipeline`, `lead-board`); el editor anterior de cotizaciones (`quote-*`, `request-quotes`, `*-quote-context`); `team` y sus tareas (gente de un solo trabajo); bitácora (`daily-log*`, `work-updates`); cambios y contratos (`work-changes`, `contracts`, `esign`); presupuesto y crédito (`work-profitability`, `credits-retainers`, `credit-ledger`, `work-billing`); compras y proveedores (`purchase-order*`, `bids`, `bid-portal*`, `po-portal`, `subcontractors`, `sub-portal`, `company-vendors`, `payables`, `cash-flow`, `income-statement`, `accounting*`); selecciones, asignaciones, tableros, planos y medidas; cronogramas de plantilla; y mercadeo. Cobros en línea (`pay`, `payment-links`) y factura electrónica siguen en pausa.
+| Clase | Cuántas | Rutas |
+|---|---|---|
+| (a), ya conectadas | 15 | `work-billing` `work-punchlist` `task-templates` `task-templates-apply` `team` `team-task-discussion` `team-task-mentions` `client-finances` `client-project-overview` `work-journal` `file-mentions` `client-presentation` `invoice-recurrence` `file-annotations` y `saved-reports` (sigue en la base, `stays`: guarda solo un nombre y unas fechas) |
+| (a), pendientes | 4 | `contact-form` `private-estimate-destination-copy` `work-file-comparisons` `file-convert` |
+| (b) en una pantalla sencilla | 12 | las de "Modo completo" de la tabla de arriba |
+| (b) solicitudes y cotizaciones de antes | 18 | `lead-board` `lead-pipeline/close-dates` `lead-pipeline/rules` `manual-lead-quotes` `private-estimate-publication-copy` `project-quote-context` `quote-change-requests` `quote-choices` `quote-create` `quote-line-convert` `quote-line-decisions` `quote-line-response` `quote-link` `quote-proposals` `request-quotes` `contact-form-public` `estimate-schedule` `file-import` |
+| (b) bitácora y avances | 11 | `daily-log-autofill` `daily-log-automation` `daily-log-crew` `daily-log-discussion` `daily-log-duplicate` `daily-log-file-reconciliation` `daily-log-files` `daily-log-settings` `daily-logs` `work-updates` `work-activity` |
+| (b) contratos, cambios y firma | 8 | `contracts` `contract-print` `work-changes` `work-changes-print` `esign` `esign-file` `esign/mock-sign` `integrations/webhooks/esign` |
+| (b) compras y proveedores | 16 | `bids` `bid-portal` `bid-portal-links` `bid-portal/files` `bid-portal/questions` `company-vendors` `po-portal` `purchase-order-print` `purchase-order-sources` `purchase-order-tools` `purchase-order-tracking` `purchase-order-vendor-links` `subcontractors` `subcontractors/files` `sub-portal` `sub-portal/files` |
+| (b) selecciones, asignaciones y planos | 13 | `allowance-surcharge` `allowances` `allowances-print` `floor-plans` `mood-boards` `selection-boards` `selection-tracker-views` `selections` `selections-print` `selections-tracking` `selections-visibility` `takeoffs` `ai-takeoff-review` |
+| (b) contabilidad, crédito y factura electrónica | 8 | `accounting` `accounting-export` `credit-ledger` `credits-retainers` `work-profitability` `einvoice` `einvoice-file` `invoice-einvoice` |
+| (b) cobros en línea, en pausa | 3 | `pay` `payment-links` `integrations/webhooks/tilopay` (la llama el servicio de cobros, no el sitio) |
+| (b) lo demás | 14 | `company-meetings` `meeting-types` `marketing` `marketing-lists` `notification-schedule` `person-workdays` `project-menu` `project-schedule` `time-activity-defaults` `time-activity-members` `time-clock` `work-email-log` `work-sidebar` `workspace` |
+| (c) | 2 | `reservations` y `company-daily-log-files`: en `src` no las pide ninguna pantalla ni otra ruta; solo las nombran guiones de revisión. No se borran |
+
+Se buscó quién llama a cada una por su dirección en `src`, `scripts` y las migraciones, y si ese archivo se llega a usar desde una página. `bid-portal/files` parece suelta y no lo está: el portal arma su dirección por partes.
 
 Las solicitudes funcionan con perfil público o sin él.
 
 Encendido, tres cosas se dicen distinto, todas de la sección 4: quién hizo unas horas, la clave de esa persona en el informe, y una llave usada con otros datos (400 en vez de 409). En el equipo, un cambio de quien administra queda a su nombre y no al del dueño; en `catalog`, un cambio de productos hecho por alguien del equipo no deja nota en la actividad.
 
-**El resumen de un trabajo** cuenta como cero lo que el objeto no tiene: contratos, bitácora, avances, cambios de obra, detalles finales, selecciones, asignaciones y notas de crédito. Los encargados de un trabajo salen vacíos y nombrar uno se rechaza: en la base son colaboradores de un solo trabajo (`team`), que siguen en `waits`. Un negocio que use algo de eso espera.
+**El resumen de un trabajo** cuenta como cero lo que el objeto no tiene: contratos, bitácora, avances, cambios de obra, selecciones, asignaciones y notas de crédito. Un negocio que use algo de eso se queda en la base.
+
+**Lo conectado el 30-dic-2026** (`billed.ts`, `billing.ts`, `punchlist.ts`, `templates.ts`, `crew.ts`, `crewtalk.ts`, `projectview.ts`, `filementions.ts`, `cover.ts`, `recurring.ts`, `filenotes.ts`):
+
+- **Cobrar por avance** (`work-billing`): horas, gastos y cuotas de un trabajo en un cobro, cada una una sola vez.
+- **Listas de tareas** (`work-punchlist`) y sus plantillas.
+- **Colaboradores de un solo trabajo** (`team`): entran con su código, ven solo ese trabajo y comentan sus tareas. El índice dice en qué negocios están (`crew`, migración 0076).
+- **Lo que ve el cliente:** sus finanzas, el resumen, la bitácora y cómo se presenta su trabajo. La bitácora sale vacía: un negocio con bitácora se queda en la base.
+- **Mencionar a alguien y anotar en un archivo.** Las notas de la biblioteca del negocio siguen en la base, con sus archivos.
+- **Cobros que se repiten:** nada se hace solo; el negocio pide el de cada día y hay uno por día.
+
+Lo que ahí se dice distinto: el objeto no sabe si la cuenta de un colaborador está suspendida hasta que esa persona entra; lo que cambia quien administra queda a su nombre; el cronómetro de un colaborador de un solo trabajo no se inicia desde el negocio; y los avisos de una cuenta eliminada se borran.
+
+Copiar un archivo de la biblioteca a un trabajo (`company-files`) se rechaza y no se ofrece en un negocio pasado: el trabajo ya no está ahí.
 
 ## 8. El pase de un negocio completo
 
@@ -347,7 +376,7 @@ Escrito y probado en esta computadora; **nunca corrido contra una base de verdad
 | `go` | Lee dos veces las filas del negocio (si algo cambió en medio, no sigue) y las pone todas juntas en su objeto, o ninguna. Solo si el objeto está vacío, o tiene lo de un pase que nadie usó |
 | `compare` | Cuántas filas distintas hay por tabla, sin decir su contenido. Recién pasado: ninguna |
 | `back` | Lo que cambió en el objeto, como SQL para leer y correr a mano, en una sola transacción. Solo toca las filas y columnas que cambiaron. Al final revisa las referencias: si falta una, deshace todo |
-| `erase` | Borra lo que se llevó al objeto, para empezar otra vez. Con el negocio en su objeto se rechaza (`in_use`) |
+| `erase` | Borra lo que se llevó al objeto, para empezar otra vez. Con el negocio en su objeto se rechaza (`in_use`). Con `1` tarda 15 segundos: quien todavía recuerde que el negocio estaba ahí lo abriría de nuevo, vacío, y lo que guardara se perdería |
 | `index` | Le cuenta otra vez al índice lo de este negocio (sección 9) |
 
 Con `1`, el pase cambia además la marca, y nada de esto pide publicar:
@@ -361,13 +390,13 @@ Con `1`, el pase cambia además la marca, y nada de esto pide publicar:
 | `finish` | Compara, y si dicen lo mismo lo abre en la base. Si no (`different`), sigue en solo lectura |
 | `cancel` | En lugar de regresar, se queda en su objeto |
 
-Dos `go` a la vez: el segundo recibe `already`. `go` rechaza (`still_written_outside`) a un negocio que usa algo que en la base todavía se escribe desde afuera: contratos, notas de crédito, cambios, selecciones, asignaciones, órdenes de compra, licitaciones, colaboradores de un solo trabajo, formularios o las cotizaciones de antes. `"anyway": true` no lo pasa; `"everything"` sí, y es solo para una cuenta de prueba.
+Dos `go` a la vez: el segundo recibe `already`. `go` rechaza (`still_written_outside`) a un negocio que usa algo que en la base todavía se escribe desde afuera: contratos, notas de crédito, cambios, selecciones, asignaciones, órdenes de compra, licitaciones, subcontratistas, enlaces de pago, formularios o las cotizaciones de antes. `"anyway": true` no lo pasa; `"everything"` sí, y es solo para una cuenta de prueba.
 
-**Ensayo completo en esta computadora:** `node scripts/pro/ensayo-negocio-local.mjs --local`, con la base local encendida. Hace **dos negocios** desechables y una persona que trabaja en ambos, con un día de trabajo cada uno por las rutas del sitio, incluida una venta completa. Pasa uno y deja el otro: mientras va, ese se lee y no se escribe, y el otro sigue. Después compara, abre las mismas pantallas, trabaja otro día en los dos, revisa que nada se cruce, que con la marca sin respuesta no se escriba en ninguno, y que sin el objeto solo se detenga el pasado. Lo regresa, compara, sigue trabajando y borra todo; al final busca las cuentas en todas las tablas y falla si quedó algo. En la ida y en el regreso, cada lado suma por su cuenta lo cotizado, cobrado, pagado, aplicado y gastado, y tiene que dar lo mismo. Se niega si la dirección no es `http://127.0.0.1:54321` o si Docker está en otra computadora, y no lee ninguna llave (`tests/ci/ensayo-negocio-local.test.mjs`). La sesión, los archivos y los correos son de prueba, y D1 es una base en memoria: no ensaya el inicio de sesión ni R2.
+**Ensayo completo en esta computadora:** `node scripts/pro/ensayo-negocio-local.mjs --local`, con la base local encendida. Hace **dos negocios** desechables y una persona que trabaja en ambos, con un día de trabajo cada uno por las rutas del sitio, incluida una venta completa. Pasa uno y deja el otro: mientras va, ese se lee y no se escribe, y el otro sigue. Después compara, abre las mismas pantallas, trabaja otro día en los dos, revisa que nada se cruce, que con la marca sin respuesta no se escriba en ninguno, y que sin el objeto solo se detenga el pasado. Lo regresa, compara, sigue trabajando y borra todo; al final busca las cuentas en todas las tablas y falla si quedó algo. En la ida y en el regreso, cada lado suma por su cuenta lo cotizado, cobrado, pagado, aplicado y gastado, y tiene que dar lo mismo. Al final hace otra ida y otro regreso con cuatro guardando cobros sin parar, desde dos copias del sitio con su propio recuerdo: lo que se dijo guardado tiene que estar donde está el negocio, una vez, y lo rechazado en ninguno. Lo mismo, sin Docker, en `tests/pro-core/lugar.test.mjs`. Se niega si la dirección no es `http://127.0.0.1:54321` o si Docker está en otra computadora, y no lee ninguna llave (`tests/ci/ensayo-negocio-local.test.mjs`). La sesión, los archivos y los correos son de prueba, y D1 es una base en memoria: no ensaya el inicio de sesión ni R2.
 
 **Ensayo con la cuenta demo, en test:**
 
-1. Aplicar en test las migraciones de D1 0074 y 0075, y la 970 de Supabase.
+1. Aplicar en test las migraciones de D1 0074, 0075 y 0076, y la 970 de Supabase.
 2. En el entorno de test de GitHub, agregar ` PRO_NEGOCIO_DO=1` al final de `D1_SWITCHES` (si está `PRO_NEGOCIO_PASE=1`, en su lugar: los dos juntos detienen la publicación), y publicar. **Es la única publicación.** Todos siguen en la base: revisar que "Mi negocio" de cualquier cuenta abre y guarda igual.
 3. Con la sesión de administración abierta en test, desde ese mismo sitio: `POST /api/admin/negocio-en-objetos` con `{"owner": "<cuenta>", "action": "go"}`. Dura unos 20 segundos. Si responde `it_waits` o `still_written_outside`, dice qué usa esa cuenta que el objeto no tiene; para la demo, `"anyway": "everything"`.
 4. `where` dice `object`; `compare` tiene que dar `same: true`.
@@ -376,7 +405,7 @@ Dos `go` a la vez: el segundo recibe `already`. `go` rechaza (`still_written_out
 
 Si nadie cambió nada en el objeto, `back` sale sin cambios y basta `return` y `finish`: las filas de la base no se tocan nunca al ir.
 
-**Lo que se queda en la base** (`it_waits`): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, productos, bitácora, compras, menciones y notas en archivos, cotizaciones pegadas a una solicitud y otros); cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. La lista se escribió a mano: antes de pasar a un negocio de verdad, revisarla contra las tablas que existan ese día.
+**Lo que se queda en la base** (`it_waits`; `message` lo dice en palabras, y `missing`, parte por parte): lo que lista `ELSEWHERE` en `transfer.ts` (contratos, notas de crédito, bitácora, compras, selecciones, comparaciones de archivos, formularios del sitio, cotizaciones de antes y otros). Los productos, los paquetes de servicios y la biblioteca de archivos no lo detienen: siguen en la base para todos y se usan desde ahí; cobros de cotizaciones de la herramienta pública, con materiales o con impuestos de factura electrónica; materiales de un trabajo; gastos en otra moneda; horas de un reloj todavía abierto; y lo que dependa de esas filas. Al regresar no se tocan. Una tabla nueva que se apoye en algo que viaja hace fallar `tests/pro-core/pase.test.mjs` hasta que tenga su lugar.
 
 **Recordatorios al regresar:** los dados en el objeto vuelven como recibos, así no se mandan otra vez. Desde `finish` ya los da la base. Entre `return` y `finish`, un recordatorio cuyos 15 minutos caigan ahí puede no salir: correr el SQL enseguida.
 
@@ -394,7 +423,7 @@ El pase también llena el índice (sección 9): su equipo, sus invitaciones abie
 
 ## 9. El índice en D1
 
-Dónde está cada negocio (0075) se explica en la sección 5; esto es otra cosa. Migración 0074 de `contratacr-datos` (reversa: `docs/infra/rollback/d1_0074_pro_index.sql`). Dice **a qué negocio preguntar**, nunca si alguien puede: eso lo decide el objeto en cada pedido. Solo identificadores, estado y horas: ni textos, ni nombres, ni correos, ni teléfonos, ni montos.
+Dónde está cada negocio (0075) se explica en la sección 5; esto es otra cosa. Migraciones 0074 y 0076 de `contratacr-datos` (reversas: `docs/infra/rollback/d1_0074_pro_index.sql` y `d1_0076_pro_index_crew.sql`; la 0076 agrega a los colaboradores de un solo trabajo, `crew`). Dice **a qué negocio preguntar**, nunca si alguien puede: eso lo decide el objeto en cada pedido. Solo identificadores, estado y horas: ni textos, ni nombres, ni correos, ni teléfonos, ni montos.
 
 | Tabla | Qué tiene |
 |---|---|
