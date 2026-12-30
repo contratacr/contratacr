@@ -264,7 +264,8 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   const templates=page.locator('[data-company-templates]');for(const text of en?['You have no task templates yet.','You have no work plan templates yet.','You have no frequent services yet.','You have no saved discounts yet.']:['Todavía no tiene plantillas de tareas.','Todavía no tiene plantillas de plan de trabajo.','Todavía no tiene servicios frecuentes.','Todavía no tiene descuentos guardados.'])await expect(templates).toContainText(text);
   await expect(templates.locator('[data-task-templates-trigger]')).toBeEnabled({timeout:45000});
   await expectNoHorizontalOverflow(page);await shot(page,info,'templates-'+language);
-  await goView(page,en,tr('Correo masivo','Email campaigns'),'correo');
+  // Bulk email is not in the menu (2026-12-29); its address opens it where the switched-off features are on, as in this local server.
+  await openHub(page,language,'correo');
   // Round 6D: email campaigns now exist in simulation mode (nothing is sent; only consenting contacts).
   await expect(page.locator('[data-company-marketing]')).toHaveAttribute('data-company-marketing','mock',{timeout:45000});await expect(page.locator('[data-company-marketing] [data-simulated]').first()).toBeVisible();
   await goView(page,en,tr('Formulario de contacto','Contact form'),'formulario');
