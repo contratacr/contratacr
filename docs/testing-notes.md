@@ -7307,3 +7307,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Sin aviso para instalar el sitio (30-dic)
 
 - En ninguna pantalla sale «Para instalar ContrataCR: toque Compartir…» ni un botón «Instalar». El aviso de «Sin conexión» sigue igual.
+- En Android, Chrome ya no ofrece instalar el sitio como app: la app es la de Google Play.
