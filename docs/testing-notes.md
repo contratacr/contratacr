@@ -7350,3 +7350,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Un integrante de equipo no ve los casos del dueño.
 - [ ] Ya no se muestran prioridad ni plazos de respuesta.
 - [ ] Al contactar soporte, en Mi panel y en Mi negocio: "Tengo una sugerencia" pide qué le gustaría tener y para qué; llega como un caso con asunto "Sugerencia: …". La página pública /soporte no lo muestra.
+
+## Precio de las promociones (30-dic)
+
+- No deja publicar una promoción con menos de ₡100 (₡1 para saltarse el campo). Probar publicar, editar, volver a publicar una cerrada y publicar con el asistente.
