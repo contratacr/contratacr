@@ -45,6 +45,21 @@ export function cifrasNuevas(antes:readonly string[],texto:string,previo=''):num
  /* Said after it, and the answer before already had them: what comes next is built on that one. */return !CAMBIA.test(plegado(texto))&&nuevas.every(v=>numerosDichos(previo).some(n=>n.valores.includes(v)))?[]:nuevas;
 }
 
+/* «Ahora para Luis»: another client keeps the tool. */export const otroCliente=(antes:readonly string[],texto:string):boolean=>[...antes.slice(-6),texto].some(x=>/otr[oa] client|(?:another|new) (?:client|customer)|ahora (?:para|a)\b|now for\b/.test(plegado(x)));
+const totalDe=(x:string)=>((y?:string)=>y?Number(y.replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.')):undefined)((x.match(/(?:total[^\d\n]{0,20}|= ?)[₡$]? ?\d[\d.,]*/gi)??x.match(/\d[\d.,]*/g))?.at(-1)?.match(/\d[\d.,]*\d|\d/g)?.at(-1)),renglones=(x:string):string[]=>x.replace(/[₡$]/g,'').match(/\d+ × \d[\d.,]*\d/g)??[];
+/** After a change (round 137): the total of before is not shown again, and one thing taken off does not take two lines. */
+export const esCambio=(texto:string):boolean=>(t=>/\d|mitad|half|quit|remove|take (?:off|out)|without|\bsin\b|ya no/.test(t)&&(CAMBIA.test(t)||/\b(?:agreg\w*|add|se me olvid\w*|falt[oó] contar|forgot)\b/.test(t)))(plegado(texto));
+export function cambioMalHecho(texto:string,previo:string,nuevo:string):boolean{
+ if(!esCambio(texto))return false;const t=plegado(texto);
+ const a=totalDe(previo);return a!==undefined&&totalDe(nuevo)===a||/\b(?:quit[ea]\w*|remove|take (?:off|out)) (?:un|una|one|a) /.test(t)&&!/ (?:y|and) /.test(t)&&renglones(previo).filter(x=>!renglones(nuevo).includes(x)).length>1;
+}
+/** «Es solo la mitad», under a receipt: what it says came in, and the job is twice that. */
+export function soloLaMitad(texto:string,previo:string,l:L):string|null{
+ const m=/(?:la suma de|the sum of) ([₡$])(\d[\d.,]*\d)[^\n]*/.exec(previo);if(!m||!/^(?:(?:ah|pero|y|and|no|but),? )*(?:(?:es|era|fue|thats|that is|that was|its|it is) )?(?:solo|apenas|only|just) (?:la )?(?:mitad|half)\b/.test(plegado(texto).replace(/['’]/g,'')))return null;
+ const d=(n:number)=>`${m[1]}${cifra(n,l)}`,v=Number(m[2]!.replace(/[.,](?=\d{3}(?!\d))/g,''));
+ return previo.replace(m[0],`${m[0]}\n${l==='es'?`El total es ${d(2*v)}. Queda pendiente ${d(v)}.`:`The total is ${d(2*v)}. Still to pay: ${d(v)}.`}`);
+}
+
 /** Nothing is noted nor saved in a chat: a sentence that says so goes out. */
 const ANOTADO=/[^.\n!?]*(?<![\p{L}])(?:(?:su|el|tu) [^.\n]{0,30}\bqueda(?:n)? (?:anotad|guardad|registrad|apuntad)[oa]s?|(?:lo )?(?:anot|guard|apunt)é(?![\p{L}])|i(?:['’]ve| have)? (?:noted|saved|written down) (?:your|the|it)|your [^.\n]{0,30}\b(?:is|has been) (?:noted|saved|recorded))[^.\n!?]*[.!]?/giu;
 export const sinAnotado=(t:string):string=>t.replace(ANOTADO,'').replace(/\n{3,}/g,'\n\n').trim()||t;

@@ -13,7 +13,7 @@ export const conSuUnidad=(x:string):string=>x.replace(OTRO_TIEMPO,(_,a:string,u:
 
 /** «45 en pintura», of who speaks of 180 mil: 45 000. The bare numbers they said that can only be thousands. Never with dollars. */
 export function sueltosEnMiles(suyo:readonly string[],mayor:number):number[]{
- const t=llano(suyo.join(' . '));if(mayor<10000||!/\bmil\b/.test(t)||/\$|\b(?:dolar\w*|dollars?|usd|bucks)\b/.test(t))return [];
+ const t=llano(suyo.join(' . '));if(mayor<10000||!/\b(?:mil|rojos?)\b/.test(t)||/\$|\b(?:dolar\w*|dollars?|usd|bucks)\b/.test(t))return [];
  return [...new Set([...t.matchAll(/(?<![\d.,:/-])(\d{1,3})(?![\d.,:/-]*\d)(?! ?(?:%|mil\b|k\b|por ?ciento|percent|anos?\b|mes(?:es)?\b|dias?\b|semanas?\b|horas?\b|minutos?\b|metros?\b|m2?\b|kilos?\b|litros?\b|personas?\b))/g)].map(m=>Number(m[1])).filter(v=>v>0&&v*1000<mayor))];
 }
 /** «180000-45»: a bare number next to thousands, added or taken away as if it were colones. Multiplying («3*12000») is how many. */

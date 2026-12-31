@@ -117,12 +117,13 @@ export function papelFalso(text:string,l:L):string|null{
 /** An identity number, a phone and a date go in the paper as what they are: never as its amount (round 128). */
 const CEDULA=/,?\s*(?:con )?\b(?:c[eé]dula|ced|dimex|id)\b\.?(?: (?:n[uú]mero|number))?(?: (?:es|is))?[ :#]*(\d[ -]?\d{3,4}[ -]?\d{4,6})(?!\d)/i,TELEFONO=/,?\s*\b(?:tel[eé]fono|tel|celular|cel|phone|whatsapp)\b\.?(?: (?:n[uú]mero|number))?[ :#]*(\d{4}[ -]?\d{4})(?!\d)/i,FECHA=/,?\s*(?:\b(?:con fecha|fecha|dated?|el|on)\b)?[ :]*(?<![\d/])(\d{1,2}\/\d{1,2}\/(?:20)?\d\d)(?!\d)/i;
 /** «Fecha 3 de enero 2027», «, del 15 de diciembre», «dated December 15»: said as the date of the paper. «El alquiler del 15 de diciembre» is of what is paid. */
-const NOM_MES=`(?:${Object.entries(MES).flat().join('|')})`,DIA_MES=`(?:\\d{1,2} (?:de |of )?${NOM_MES}(?:,? (?:de |del )?20\\d\\d)?|${NOM_MES} \\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?)(?![\\d.])`,FECHA_LETRAS=new RegExp(`(?:,?\\s*\\b(?:con fecha|(?:la |the )?(?:fecha|date)(?: (?:es|is))?|dated)\\b[ :]*(?:el |del? )?|,\\s*(?:(?:el|del|on|fue el|it was on) )|^\\s*(?:el|del|on|fue el|it was on) )(${DIA_MES})`,'i');
+const NOM_MES=`(?:${Object.entries(MES).flat().join('|')})`,DIA_MES=`(?:\\d{1,2} (?:de |of )?${NOM_MES}(?:,? (?:de |del )?20\\d\\d)?|${NOM_MES} \\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?)(?![\\d.])`,FECHA_LETRAS=new RegExp(`(?:,?\\s*\\b(?:con fecha|(?:la |the )?(?:fecha|date)(?: (?:es|is))?|dated|hoy|today)\\b[ :]*(?:el |del? )?|,\\s*(?:(?:el|del|on|fue el|it was on) )|^\\s*(?:el|del|on|fue el|it was on) )(${DIA_MES})`,'i');
 /** A day that is told with what is paid («el catering del sábado 19», «un vestido de 15 años») is not an amount. */
 const DE_DIA=new RegExp(`(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|${NOM_MES}) (?:the )?$`,'i'),ES_DIA=new RegExp(`^(?:st|nd|rd|th)?(?: (?:de |of )?${NOM_MES}\\b| (?:años|years))`,'i');
-function sinSusDatos(x:string,l:L):{x:string;quien:string;fecha:string}{
+function sinSusDatos(x:string,l:L):{x:string;quien:string;fecha:string;firma?:string}{
+ const s=/,?\s*\b(?:[Yy]o soy|I am|I'm) (\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){0,3})(?=[.!]?\s*$)/u.exec(x);if(s)x=x.replace(s[0],'');
  const c=CEDULA.exec(x),t=TELEFONO.exec(x),f=FECHA_LETRAS.exec(x)??FECHA.exec(x),es=l==='es';for(const m of [c,t,f])if(m)x=x.replace(m[0],/^,/.test(m[0])?'':' ');
- return {x:x.replace(/\s+/g,' ').trim(),quien:`${c?`, ${es?'cédula':'ID'} ${c[1]}`:''}${t?`, ${es?'teléfono':'phone'} ${t[1]}`:''}`,fecha:f?.[1]??''};
+ return {x:x.replace(/\s+/g,' ').trim(),quien:`${c?`, ${es?'cédula':'ID'} ${c[1]}`:''}${t?`, ${es?'teléfono':'phone'} ${t[1]}`:''}`,fecha:f?.[1]??'',firma:s?.[1]};
 }
 /** «Carta de cobro para Mario, me debe 145 mil desde el 3 de noviembre»: with its amount and since when, by code. null = more than one amount, or none. */
 const CARTA_COBRO=/^(?:(?:hola|hello|hi|please|por favor|necesito|ocupo|quiero|haga\w*|hacer|escrib\w*|write|make|need|i|me|una?|the|la|a|formal) )*(?:carta|letter)\b.*(?:\bcobro\b|\bcobrar\w*|\bme deben?\b|\bowes? me\b|\bcollect)/;
@@ -167,7 +168,7 @@ export function recibo(dichos0:readonly string[],l:L):string|null{
   return null;
  }
  return [es?'Puede copiar este recibo. Lleva solo lo que me contó; cambie lo que va entre corchetes:':'You can copy this receipt. It has only what you told me; change what is in brackets:',
-  es?`Recibí de ${quien||'[nombre de quien paga]'}${suDato.quien} la suma de ${m(v)} por ${por||'[concepto del pago]'}.`:`Received from ${quien||'[name of who pays]'}${suDato.quien} the sum of ${m(v)} for ${por||'[what the payment is for]'}.`,...(total>v?[es?`El total es ${m(total)}.`:`The total is ${m(total)}.`]:[]),...(pagado?[pagado]:[]),mes?es?`Fecha: [día] de ${mes} de [año]\nFirma: [su nombre]`:`Date: ${mes} [day], [year]\nSigned: [your name]`:es?`Fecha: ${suDato.fecha||'[fecha]'}\nFirma: [su nombre]`:`Date: ${suDato.fecha||'[date]'}\nSigned: [your name]`].join('\n');
+  es?`Recibí de ${quien||'[nombre de quien paga]'}${suDato.quien} la suma de ${m(v)} por ${por||'[concepto del pago]'}.`:`Received from ${quien||'[name of who pays]'}${suDato.quien} the sum of ${m(v)} for ${por||'[what the payment is for]'}.`,...(total>v?[es?`El total es ${m(total)}.`:`The total is ${m(total)}.`]:[]),...(pagado?[pagado]:[]),mes?es?`Fecha: [día] de ${mes} de [año]\nFirma: [su nombre]`:`Date: ${mes} [day], [year]\nSigned: [your name]`:es?`Fecha: ${suDato.fecha||'[fecha]'}\nFirma: ${suDato.firma||'[su nombre]'}`:`Date: ${suDato.fecha||'[date]'}\nSigned: ${suDato.firma||'[your name]'}`].join('\n');
 }
 
 // ---- A message in Spanish, when what goes in it can be said to them as it is (round 113).
