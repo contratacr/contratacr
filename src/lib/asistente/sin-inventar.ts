@@ -102,6 +102,9 @@ export function servicioEIva(texto:string,l:L):string|null{
 }
 
 const vale=(n:string)=>Number(n.replace(/[.,]+$/,'').replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'));
+/* These three answer only when every figure is used and no word adds a cost or changes a share; otherwise it stays with the model. */
+const NUMEROS=(x:string)=>(x.match(/\d+(?:[.,]\d+)*/g)??[]).length;
+const OTRO_COSTO=/\b(?:mas|plus|aparte|extra|ademas|tambien|also|gast\p{L}*|spen[dt]|gas|envio|delivery|alquiler|rent|transporte|bus|pasaje|fare|luz|empaque|packag\p{L}*|bolsas?|material\p{L}*|supplies|regal\p{L}*|gratis|free|descuento|discount|propina|tip|bonus|mil|o|or|docenas?|dozens?|paquetes?|cajas?|box(?:es)?|packs?|medi[oa]s?|mitad|half)\b/u;
 /**
  * «Si me sobran 12 que no vendí», after cost, price and how many (round 143): the unsold bring nothing in and were paid for. A model gave the profit of
  * the sold ones only.
@@ -109,8 +112,9 @@ const vale=(n:string)=>Number(n.replace(/[.,]+$/,'').replace(/[.,](?=\d{3}(?!\d)
 export function sinVender(texto:string,antes:readonly string[],l:L):string|null{
  const t=plegado(texto).replace(/['’]/g,'');
  const n=/\b(?:me )?(?:sobr(?:an|aron|a|o)|qued(?:an|aron|a|o)) (\d{1,4})(?: \p{L}+)? (?:que no (?:(?:las?|los?) )?vend\p{L}+|sin vender)\b|\bno (?:logro vender|logre vender|vendo|vendi) (\d{1,4})\b|\b(\d{1,4})(?: of them)?(?: (?:are|were|is))? (?:unsold|left (?:over )?unsold|dont sell|didnt sell|do not sell|did not sell)\b|\bi (?:dont|didnt|cant|couldnt) sell (\d{1,4})\b/u.exec(t);
- if(!n||(t.match(/\d+(?:[.,]\d+)*/g)??[]).length!==1||/\b(?:rebaj|descuent|mitad|regal|despues|manana|discount|half|later|tomorrow|reduced)\p{L}*/u.test(t))return null;
- const sobran=Number(n[1]??n[2]??n[3]??n[4]),dichos=antes.slice(-3).map(x=>plegado(x).replace(/['’]/g,'')),x=dichos.join(' . ');
+ if(!n||NUMEROS(t)!==1||OTRO_COSTO.test(t)||/\b(?:rebaj|descuent|mitad|regal|despues|manana|discount|half|later|tomorrow|reduced)\p{L}*/u.test(t))return null;
+ const sobran=Number(n[1]??n[2]??n[3]??n[4]),x=plegado(antes.at(-1)??'').replace(/['’]/g,'');
+ if(NUMEROS(x)!==3||OTRO_COSTO.test(x))return null;
  const uno=(re:RegExp)=>{const v=[...new Set([...x.matchAll(re)].map(m=>vale(m[1]!)))];return v.length===1?v[0]!:null;};
  const costo=uno(/\b(?:cuestan?(?: hacer(?:l[oa]s?)?)?(?: cada un[oa])?|costo (?:de )?cada un[oa](?: es)?(?: de)?|costs? me|cost(?:s)? (?:to make )?each(?: is)?) [₡$]? ?(\d[\d.,]*\d|\d)/g),
   precio=uno(/\b(?:vendo(?: \p{L}+){0,3}? (?:a|en)|sell(?: (?:them|each|it))? (?:for|at)) [₡$]? ?(\d[\d.,]*\d|\d)/gu),
@@ -123,11 +127,12 @@ export function sinVender(texto:string,antes:readonly string[],l:L):string|null{
 /** A payment shared by the days (or hours) each one worked, all said in one message (round 143). */
 export function porLoTrabajado(texto:string,l:L):string|null{
  const t=plegado(texto);
- if(!/\b(?:repart\p{L}*|divid\p{L}*|split|cuanto (?:le )?(?:toca|va)|how much (?:each|does each)|fair\p{L}*|justo)\b/u.test(t)||/\b(?:por dia|al dia|por hora|la hora|cada dia|per (?:day|hour)|a day|an hour|gast\p{L}+|material\p{L}*|adelant\p{L}+|aparte|expenses?|advance|ademas|extra)\b/u.test(t))return null;
+ if(!/\b(?:repart\p{L}*|divid\p{L}*|split|cuanto (?:le )?(?:toca|va)|how much (?:each|does each)|fair\p{L}*|justo)\b/u.test(t)||/\b(?:por dia|al dia|por hora|la hora|cada dia|per (?:day|hour)|a day|an hour|gast\p{L}+|material\p{L}*|adelant\p{L}+|aparte|expenses?|advance|ademas|extra|mas|menos|more|less|plus|doble|triple|double|twice|medi[oa]s?|mitad|half|pero|but|porque|because|excepto|except|maestro|ayudante|helper|tambien|also)\b|%/u.test(t))return null;
  const gente:{quien:string;n:number}[]=[];let unidad='';const resto:string[]=[];
  for(const trozo of texto.split(/[,;:?!]|\.(?!\d)|\s(?:y|and|e)\s/iu)){
   const m=/^\s*(?:(?:y|and)\s+)?((?:(?:mi|my)\s+)?\p{L}{1,20})\s+(?:(?:trabaj[eéoóa]|estuve|estuvo|hice|hizo|fui|fue|worked|did)\s+)?(\d{1,3})(?:\s+(d[ií]as?|horas?|days?|hours?))?\s*$/iu.exec(trozo);
-  if(!m||/^(?:entre|somos|por|de|son|between|for|we|by)$/i.test(m[1]!)){resto.push(trozo);continue;}
+  if(!m||/^(?:entre|somos|por|de|son|between|for|we|by)$/i.test(m[1]!)){
+   /* What is not a person is the pay or the question: anything else may change the shares. */if(trozo.trim()&&!/\d{3}/.test(trozo)&&!/\b(?:repart\p{L}*|divid\p{L}*|split|toca|va|each|justo|fair\p{L}*)\b/u.test(plegado(trozo)))return null;resto.push(trozo);continue;}
   gente.push({quien:m[1]!,n:Number(m[2])});const u=m[3]?plegado(m[3])[0]!:'';if(u){const x=u==='h'?'h':'d';if(unidad&&unidad!==x)return null;unidad=x;}
  }
  if(gente.length<2||!unidad||gente.some(g=>!g.n))return null;
@@ -148,8 +153,9 @@ const VECES:Record<string,number>={once:1,twice:2,one:1,two:2,three:3,four:4,fiv
 /** «Actually she comes twice, not three times», after times a week, hours each, the hourly rate and the weeks (round 143): a model gave one week as four. */
 export function vecesPorSemana(texto:string,antes:readonly string[],l:L):string|null{
  const t=plegado(texto),c=new RegExp(`\\b${CUANTAS}(?: (?:a|per|por) (?:week|semana))?,? (?:not|no|instead of|en vez de) ${CUANTAS}\\b`).exec(t);
- if(!c||!/\b(?:once|twice|times?|vez|veces)\b/.test(c[0])||/\d/.test(t.replace(c[0],'')))return null;
- const x=plegado(antes.at(-1)??''),de=(re:RegExp)=>{const m=[...x.matchAll(re)];return m.length===1?vale(m[0]![1]!):null;},
+ if(!c||!/\b(?:once|twice|times?|vez|veces)\b/.test(c[0])||/\d/.test(t.replace(c[0],''))||OTRO_COSTO.test(t.replace(c[0],'')))return null;
+ const x=plegado(antes.at(-1)??'');if(NUMEROS(x)!==4||OTRO_COSTO.test(x))return null;
+ const de=(re:RegExp)=>{const m=[...x.matchAll(re)];return m.length===1?vale(m[0]![1]!):null;},
   veces=de(/\b([1-7])(?:x| times| veces) (?:a |per |por |a la )(?:week|semana)\b/g),horas=de(/\b(\d{1,2}) ?(?:hrs?|hours?|horas?)\b/g),precio=de(/(\d[\d.,]*\d)(?: colones)? (?:an hour|per hour|la hora|por hora)\b/g),semanas=de(/\b(\d{1,2}) (?:weeks?|semanas?)\b/g);
  const nuevas=VECES[c[1]!]??Number(c[1]),viejas=VECES[c[2]!]??Number(c[2]);
  if(veces===null||horas===null||precio===null||semanas===null||viejas!==veces)return null;

@@ -39,3 +39,9 @@ test('times a week corrected: the four weeks are worked out again',()=>{
  for(const y of ['actually twice not four times','she comes twice a week','twice not three times, 5 hours'])assert.equal(vecesPorSemana(y,x,'en'),null,y);
  assert.equal(vecesPorSemana('twice not three times',['she comes 3x a week, how much'],'en'),null);
 });
+test('nothing that was said is left out: with a figure or a word they do not use, they keep quiet',()=>{
+ for(const x of ['repartimos 180000, Josue trabajo 5 dias y yo 4 y medio','repartimos 180000, Josue trabajo 5 dias y yo 4, pero Josue cobra el doble','repartimos 180000, Josue trabajo 5 dias y yo 4, Josue lleva mas porque es el maestro','repartimos 180000, Josue trabajo 5 dias y yo 4, el puso las herramientas'])assert.equal(porLoTrabajado(x,'es'),null,x);
+ const a='my cleaner comes 3x a week 4 hrs each, 2500 colones an hour';
+ for(const e of [' plus 3000 bus fare each visit',' plus 5000 for supplies',' plus bus fare each visit',', first visit is 1 hr longer'])assert.equal(vecesPorSemana('twice not three times',[a+e+'. how much for 4 weeks'],'en'),null,e);
+ for(const e of [', y gasto 5000 en gas',', y gasto mil en gas',', con 10 de regalo',', o 3 por 2000',', la docena sale aparte'])assert.equal(sinVender('me sobran 12 que no vendi',[VENTA[0]+e],'es'),null,e);
+});
