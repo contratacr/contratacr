@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { antesDeBorrarPerfil } from "@/lib/datos/baja-de-perfil";
+import { antesDeBorrarPerfil } from "@/lib/account-deletion/baja-de-perfil";
 
 /**
  * Free a STALE email reservation in `profiles` so a genuinely-available email can be reused.

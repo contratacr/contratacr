@@ -5,7 +5,7 @@
 export async function antesDeBorrarPerfil(persona: string): Promise<boolean> {
   if (process.env.DATA_DOOR_D1 !== "1") return true;
   try {
-    await (await import("./puerta")).olvidaEnDatos(persona);
+    await (await import("@/lib/datos/puerta")).olvidaEnDatos(persona);
     return true;
   } catch (e) {
     console.error("[datos] baja de perfil", e instanceof Error ? e.message.slice(0, 160) : "failed");

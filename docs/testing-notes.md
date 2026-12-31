@@ -25,6 +25,7 @@ Apagado. `node --test --test-concurrency=1 tests/datos/registros.test.mjs` lo pr
 - [ ] Forzar un error en una pantalla: "Salud" del panel lo cuenta, y la fila llega a `client_errors` de Supabase en un minuto.
 - [ ] Cambiar los datos de una persona desde el panel: su historial lo muestra.
 - [ ] "Convertir en empleo" una solicitud dos veces seguidas: un solo empleo.
+- [ ] Registrarse con el correo de un perfil huérfano (sin cuenta en Auth) que tenga errores: el registro termina y esos errores quedan sin dueño.
 - [ ] Borrar una cuenta de prueba que tenga errores y acciones: termina, y en Supabase quedan sin cuenta, sin dirección de red ni navegador, también las que otra persona hizo sobre ella (sin lo que había ni lo que quedó).
 
 ## Mi negocio: perfil y primeros pasos (2026-12-31)

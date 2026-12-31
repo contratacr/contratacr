@@ -12,7 +12,7 @@ import { createClient as createServerClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { runIdentityVerification } from "@/lib/verification/run-verification";
 import { reconcileProfileEmail } from "@/lib/auth/reconcile-profile-email";
-import { antesDeBorrarPerfil } from "@/lib/datos/baja-de-perfil";
+import { antesDeBorrarPerfil } from "@/lib/account-deletion/baja-de-perfil";
 import { parseMoneyAmount } from "@/lib/money-limits";
 import { formatServicePrice, type PricingType } from "@/lib/pricing";
 import { LONG_TEXT_MAX_LENGTH, NAME_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
