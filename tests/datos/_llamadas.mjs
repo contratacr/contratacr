@@ -100,6 +100,7 @@ export async function corre(clientes, area) {
   // Not the same, on purpose: the whole row in the error of a rule, what the API suggests for a function that is not there, and which one of several was repeated.
   const sin = (e, less) => less || ["23502", "23514", "PGRST202"].includes(e.code), corta = (r, less) => (Array.isArray(r) ? r.map((x) => corta(x, less)) : { status: r.status, data: r.data, error: r.error && { code: r.error.code, message: r.error.message, ...(sin(r.error, less) ? {} : { details: r.error.details, hint: r.error.hint }) }, count: r.count });
   for (const [name, who, f, less] of calls) { let r; try { r = corta(await f(clientes[who]), less); } catch (e) { r = { tiró: e.message }; } out.push([`${name} (${who})`, r]); }
-  for (const [table, key] of tables) out.push([`filas de ${table}`, (await clientes.sitio.from(table).select("*").order(key)).data?.map((r) => (r.id < 1000 ? { ...r, id: "<número>" } : r))]);
+  // `solo`: a shared table, of which D1 has only the rows that say this column.
+  for (const [table, key, solo] of tables) { const q = clientes.sitio.from(table).select("*"); out.push([`filas de ${table}`, (await (solo ? q.not(solo, "is", null) : q).order(key)).data?.map((r) => (r.id < 1000 ? { ...r, id: "<número>" } : r))]); }
   return out;
 }
