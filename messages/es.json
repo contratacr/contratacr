@@ -3783,44 +3783,54 @@
     "marcaDetalle": "Sucursales en Costa Rica",
     "pantallas": {
       "marca": {
+        "etiqueta": "Servicios",
         "titulo": "Profesionales y negocios",
-        "detalle": "Costa Rica"
+        "detalle": "En Costa Rica"
       },
       "profesionales": {
-        "titulo": "Profesionales",
-        "detalle": "Encuentre servicios en Costa Rica"
+        "etiqueta": "Buscar",
+        "titulo": "Encuentre quién le ayude",
+        "detalle": "En Costa Rica"
       },
       "empleos": {
-        "titulo": "Empleos",
-        "detalle": "Vacantes en Costa Rica"
+        "etiqueta": "Empleos",
+        "titulo": "Vacantes en Costa Rica",
+        "detalle": "Postúlese en línea"
       },
       "promociones": {
-        "titulo": "Promociones",
-        "detalle": "De profesionales en Costa Rica"
+        "etiqueta": "Promociones",
+        "titulo": "Ofertas con precio",
+        "detalle": "De negocios en Costa Rica"
       },
       "solicitudes": {
-        "titulo": "Solicitudes",
-        "detalle": "Clientes que buscan un servicio"
+        "etiqueta": "Solicitudes",
+        "titulo": "Clientes buscan un servicio",
+        "detalle": "Escriba a quien lo necesita"
       },
       "publicar-solicitud": {
+        "etiqueta": "Solicitudes",
         "titulo": "Publique lo que necesita",
-        "detalle": "Los profesionales le contactan"
+        "detalle": "Es gratis"
       },
       "cotizar": {
-        "titulo": "Cotizaciones",
-        "detalle": "Haga la suya en minutos"
+        "etiqueta": "Herramientas",
+        "titulo": "Haga su cotización",
+        "detalle": "En minutos"
       },
       "guias-de-precios": {
-        "titulo": "Guías de precios",
-        "detalle": "Cuánto cuesta en Costa Rica"
+        "etiqueta": "Guías de precios",
+        "titulo": "¿Cuánto cuesta?",
+        "detalle": "En Costa Rica"
       },
       "categorias": {
-        "titulo": "Servicios",
-        "detalle": "Todos los servicios y negocios"
+        "etiqueta": "Buscar",
+        "titulo": "Todos los servicios",
+        "detalle": "Y negocios de Costa Rica"
       },
       "asistente": {
-        "titulo": "Asistente",
-        "detalle": "Pregunte por un servicio o negocio"
+        "etiqueta": "Asistente",
+        "titulo": "Pregunte por un servicio",
+        "detalle": "O por un negocio"
       },
       "herramientas": {
         "titulo": "Herramientas",

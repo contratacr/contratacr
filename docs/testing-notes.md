@@ -7448,3 +7448,9 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
 - [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
 - Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).
+
+## Vistas previas al compartir un enlace (30 dic)
+
+- [ ] Fondo azul marino o celeste muy claro, logo arriba, etiqueta azul del tema, titular centrado y grueso, foto abajo (o el retrato en recuadro). Compartir en WhatsApp y Facebook la portada, un perfil, un negocio, un empleo, una solicitud, una promoción y un anuncio: nada cortado ni con "...", también en el recorte cuadrado. Los textos de las pantallas generales son nuevos (es/en).
+- Cambió la versión de imagen (`og-20261230a`); Facebook y WhatsApp pueden tardar en tomarla. La aplicación no cambia de color. Los logos incluidos en el Worker pesan menos que antes.
+- Probado dibujando ejemplos fuera de la aplicación; falta verlas servidas en test.

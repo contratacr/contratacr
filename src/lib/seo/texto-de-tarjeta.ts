@@ -52,7 +52,7 @@ const TOPE_POR_LINEAS = [0, 104, 82, 64, 50];
  * menor cabe, se quitan palabras del final y se marca con "…": solo pasa con títulos de más de unas 70 letras.
  */
 export function acomodar(texto: string, { ancho, mayor, menor, lineas }: { ancho: number; mayor: number; menor: number; lineas: number }): { tamano: number; lineas: string[] } {
-  let limpio = texto.replace(/\s+/gu, " ").trim().slice(0, 160) || "ContrataCR";
+  let limpio = texto.replace(/\s+/gu, " ").trim().slice(0, 220) || "ContrataCR";
   for (;;) {
     let mejor: { tamano: number; lineas: string[] } | null = null;
     for (let tamano = mayor; tamano >= menor; tamano -= 2) {

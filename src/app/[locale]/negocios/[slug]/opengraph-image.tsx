@@ -28,7 +28,8 @@ async function dibujar(locale: string, slug: string) {
   const t = await getTranslations({ locale, namespace: "tarjetaSocial" }), { average, count } = place.rating;
   return dibujarTarjeta({
     titulo: place.name,
-    detalle: [placeTypeName(place.vertical.id, place.attributes?.kind, locale === "en", place.vertical.nameEs, place.name), place.address.locality ?? place.address.adminArea1].filter(Boolean).join(" · "),
+    etiqueta: placeTypeName(place.vertical.id, place.attributes?.kind, locale === "en", place.vertical.nameEs, place.name),
+    detalle: place.address.locality ?? place.address.adminArea1,
     datos: [average && count > 0 ? t("resenas", { rating: average.toFixed(1), count }) : null],
     ...(await fotoDeNegocio(place.media, locale)),
   });

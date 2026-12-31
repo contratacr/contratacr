@@ -5,7 +5,7 @@ test("section links describe their content and preserve individual cards", async
   const generic = await request.get("/es/opengraph-image");
   expect(generic.ok()).toBeTruthy();
   const symbol = await generic.body();
-  // Una composición para todo (26-dic-2026): el logo completo y el título en blanco sobre azul marino en degradado de arriba
+  // Una composición para todo (30-dic-2026): la general lleva el logo completo, su etiqueta y el título en blanco sobre azul marino de arriba
   // abajo. Se ve entera (WhatsApp) o recortada al cuadrado central y reducida a 60-90 px (comentario de
   // Facebook): todo lo que se lee vive en ese cuadrado y los costados son lisos.
   expect(symbol.length, "la tarjeta general no puede ser un lienzo casi vacio (~4 KB)").toBeGreaterThan(20_000);
