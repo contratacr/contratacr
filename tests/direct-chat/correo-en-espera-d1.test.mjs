@@ -134,6 +134,8 @@ test("an unsubscription that Supabase did not get waits encrypted, only with the
   assert.equal(await oneClick(url(MAIL, "otra@correo.cr")), false); assert.deepEqual(waits(), []);
   assert.equal(await oneClick(url(MAIL)), true); assert.match(await link(url(MAIL)), /ok=1/); assert.equal(waits().length, 1); assert.ok(!JSON.stringify([logs, waits().map(({ sealed: _, ...x }) => x)]).includes("ana@"));
   await drain(); assert.equal(waits().length, 1); assert.deepEqual(await noted(), []);
+  // As the rows of `email_bajas`, it stays when the account is deleted: that address asked not to be written to.
+  await app.forgetKeptMail(MAIL); assert.equal(waits().length, 1);
   away = false; age(); await drain(); assert.deepEqual(waits(), []); assert.deepEqual(await noted(), [{ correo: MAIL, motivo: "un-clic" }]);
   // With Supabase answering it is written at once, as always.
   assert.equal(await oneClick(url("otra@correo.cr")), true); assert.deepEqual(waits(), []); assert.equal((await noted()).length, 2);
