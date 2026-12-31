@@ -1,5 +1,6 @@
 import {cifra,plegado} from '@/lib/asistente/plegar';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {losCorregidos} from '@/lib/asistente/dato-corregido';
 import {enDolares} from '@/lib/asistente/de-quien-la-cotizacion';
 /** Errors that the blind reading of round 135 found, also in the version of before. Pure. */
 type L='es'|'en';
@@ -32,6 +33,17 @@ export function mitadMasMateriales(texto:string,antes:readonly string[],l:L):str
 /** An account that was changed after it was told: a figure taken back, another one in its place, or another client. */
 const CAMBIA=/^(?:(?:no|ah|ay|y|and|ok|entonces),? )*(?:en realidad|mejor\b|perdon|sorry|actually|quit|cambi|corri|remove|change|sin (?:el|la) (?!iva)|son \d|(?:(?:la|el|las|los|the) )?[a-z][a-z ]{2,28} (?:es|son|is|sale en|queda en) [₡$]?\d)|\b(?:ya no|me equivoque|instead|without the|otr[oa] client[ea]|(?:another|new) (?:client|customer)|ahora (?:para|a)|now for)\b|, no \d/;
 export const cambioLaCuenta=(antes:readonly string[],texto:string):boolean=>[...antes.slice(-6),texto].some((x,i,xs)=>i>0&&CAMBIA.test(plegado(x))&&xs.slice(0,i).some(y=>/\d/.test(y)));
+
+/**
+ * What an answer of the model must show after a change (round 136): the new figures of the slips they said were slips. Null: one of the changes has no old figure
+ * to check against (something taken off, another client), and it stays with the tool.
+ */
+export function cifrasNuevas(antes:readonly string[],texto:string,previo=''):number[]|null{
+ const xs=[...antes.slice(-6),texto],nuevas:number[]=[];
+ for(const [i,x] of xs.entries()){const t=plegado(x);if(!i||!CAMBIA.test(t)||!xs.slice(0,i).some(y=>/\d/.test(y)))continue;
+  const c=/\b(?:perdon|sorry|actually|mejor|en realidad)\b/.test(t)&&losCorregidos(xs.slice(0,i+1),true).cs.find(y=>y.turno===i);if(!c)return null;nuevas.push(c.nuevo);}
+ /* Said after it, and the answer before already had them: what comes next is built on that one. */return !CAMBIA.test(plegado(texto))&&nuevas.every(v=>numerosDichos(previo).some(n=>n.valores.includes(v)))?[]:nuevas;
+}
 
 /** Nothing is noted nor saved in a chat: a sentence that says so goes out. */
 const ANOTADO=/[^.\n!?]*(?<![\p{L}])(?:(?:su|el|tu) [^.\n]{0,30}\bqueda(?:n)? (?:anotad|guardad|registrad|apuntad)[oa]s?|(?:lo )?(?:anot|guard|apunt)é(?![\p{L}])|i(?:['’]ve| have)? (?:noted|saved|written down) (?:your|the|it)|your [^.\n]{0,30}\b(?:is|has been) (?:noted|saved|recorded))[^.\n!?]*[.!]?/giu;

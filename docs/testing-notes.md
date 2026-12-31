@@ -7457,3 +7457,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 ## Pie del menú del teléfono (30 dic)
 - Solo el ícono de Instagram junto a English y Salir. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.
+
+## Asistente, ronda 136 (2026-12-30)
+
+- "8 ventanas a 15 mil cada una", luego "perdón son 10 ventanas no 8" (₡150.000) y "cada una en 13500" (₡135.000).
+- "14 hours at $22", "sorry it was 11 hours" ($242), "add 35" ($277).
+- "Can you make a quote for 4 fans at $45 each plus $60": escribe la cotización ($240), no explica la pantalla.
+- "How do I find a plumber on this site": no manda a las solicitudes de clientes.
+- "Hágame un recibo de 75000 que me pagó Carlos por arreglar la tubería": la palabra sale completa.

@@ -3206,3 +3206,33 @@ La ruta sola (esbuild, `--packages=external`, gzip -9): 1 698 877 bytes; `a2d7a5
 - Los cambios de una cuenta se reconocen por una lista de maneras de decirlo: otra manera puede pasar y el modelo sumar el dato viejo. Y es pegajoso: con un cambio en los últimos seis mensajes, las cuentas que siguen van a la herramienta.
 - Los errores de cifras que el modelo pueda cometer y que cuadran (una operación mal escogida con sus números) no los detecta el código, igual que en `3f16af94`.
 - x13 (horas de 1 a 6 y media) no se resolvía antes ni ahora.
+
+## Ronda 136, medida con conversaciones nuevas (2026-12-30)
+
+### Medida
+40 conversaciones que nadie había visto (24 en español, 16 en inglés), escritas por un agente sin acceso al código: `charlas/ronda136-2026-12-30.json`. Modelo real, `ASISTENTE_ORDEN` encendido, lector aparte sin saber cuál versión era cuál.
+
+| | nota (1 a 5) | es | en | montos falsos | cuentas resueltas |
+|---|---|---|---|---|---|
+| `3f16af94` | 3,95 | 4,04 | 3,81 | 2 (y12, y17) | 24 |
+| `d4e150f7` (ronda 135) | 3,60 | 3,92 | 3,12 | 1 (y17) | 19 |
+
+**El 4,17 de la 135 no se sostuvo.** La causa principal: un cambio a media charla ("perdón son 10", "sorry it was 11 hours") mandaba la cuenta a Cotizaciones, y las siguientes también. La versión de antes las resolvía bien.
+
+### Corregido (después de la lectura: la versión final no tiene nota limpia)
+- Un tropiezo dicho como tal ("perdón", "sorry", "actually", "mejor", "en realidad") con la cifra vieja identificada vuelve al modelo. Su respuesta solo sale si muestra la cifra nueva, o sigue a una respuesta que ya la mostraba. Lo demás (quitar algo, otro cliente, "la mano de obra es X") sigue en la herramienta.
+- El total de un reparto puede ser una suma de sus propias cifras (antes "da 108.500, no 108500" botaba una respuesta buena).
+- Una pregunta con tres cifras o más no se toma como pregunta de una pantalla (una cotización con sus precios se escribe).
+- "How do I find a plumber" ya no manda a las solicitudes de clientes.
+- Recibo: "tubería" ya no sale "tuberí"; "i got $250 cash" queda como pagado en efectivo.
+
+En la repetición de las 40 (misma tanda, sirvió para corregir): y15, y16, y18, y25, y29 (primer mensaje), y30 y y37 salen bien.
+
+### Gasto y tamaño
+Unas 2 310 neuronas de 12 000. La ruta sola (mismo método de la 135): 1 699 405 bytes; la fusión con `origin/test` estaba en 1 699 151. Tope 1 700 000: quedan 595. 1 960 pruebas pasan.
+
+### Abierto
+- **"Quite un fresco" le quita también un casado** (y17): error del modelo, igual en `3f16af94`. Una línea en el pedido al modelo no lo cambió y se sacó.
+- "Actually I told her 55 per room" no se reconoce como corrección y sigue en Cotizaciones (y19).
+- "Es solo la mitad" en un recibo: según la muestra, el modelo puso la mitad del monto como abono (₡37.500 en vez de ₡75.000). El código no lo detecta.
+- Repartir en partes desiguales (y12), el área por precio con dos billetes (y13), millas a kilómetros (y23) y "is it free to contact them?" siguen sin respuesta.
