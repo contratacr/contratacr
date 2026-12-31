@@ -237,3 +237,58 @@ test("receipts: the filter of dir_place_mutate takes its own and nothing of anot
     ["an import", { actionId: uid(2), rows: [] }, { created: 1 }],
   ]) assert.deepEqual(de(input, result), [], nombre);
 });
+
+// dir_account_erase_drafts with `negocios` here. The history of Supabase takes back only what its guard of 819 lets through, so the guard is the real rule.
+test("an account that is deleted leaves its unpublished business with nothing of it, here and in Supabase; a published one and one that somebody else manages stay", { timeout: 200_000 }, async () => {
+  const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
+  try {
+    const yo = uid(60), otra = uid(61), T = "2026-01-02T03:04:05.123456+00:00", [mio, publicado, compartido] = [uid(990), uid(991), uid(992)];
+    await pg.exec(`create table if not exists profiles(id uuid primary key);create table dir_place_about(place_id uuid primary key,about text not null);
+     create table dir_place_order_links(place_id uuid primary key,channel text,value text,revision int not null default 1,updated_at timestamptz);create table dir_place_order_link_history(place_id uuid not null,channel text,value text)`);
+    for (const f of ["dir_place_is_erased", "dir_snapshot_without_place"]) await pg.exec(funcion("819_what_is_left_of_an_account.sql", f));
+    await pg.exec(funcion("999_data_business_places.sql", "dir_account_erase_drafts"));
+    await pg.exec(`create function guarda() returns trigger language plpgsql as $g$ begin
+      if tg_op='UPDATE' and to_jsonb(new)=to_jsonb(old)||jsonb_build_object('before',dir_snapshot_without_place(to_jsonb(old)->'before'),'after',dir_snapshot_without_place(to_jsonb(old)->'after')) and dir_place_is_erased(old.place_id) then return new;end if;
+      raise exception 'Directory history, receipts and provenance are immutable' using errcode='23514';end $g$;
+     create trigger guarda before update or delete on dir_place_history for each row execute function guarda()`);
+    let k = 0;
+    for (const [lugar, slug, status] of [[mio, "mio", "draft"], [publicado, "publicado", "published"], [compartido, "compartido", "draft"]]) {
+      const foto = JSON.stringify({ slug, name: `Negocio ${slug}`, phone: "2222 3333", status, vertical: "restaurant", hours: [{ weekday: 1, opens: "08:00", closes: "17:00" }] });
+      await pg.exec(`insert into dir_places(id,slug,vertical_id,name,phone,email,address_line,status,claim_status,attributes,lat,lng,location_precision,created_at,updated_at) values('${lugar}','${slug}','restaurant','Negocio ${slug}','2222 3333','negocio@correo.test','Calle 1','${status}','claimed','{"wifi":true}',9.9,-84.1,'exact','${T}','${T}');
+       insert into dir_place_hours values('${lugar}',1,0,'08:00','17:00');
+       insert into dir_place_history(place_id,action_id,actor_id,action,revision,before,after,at) values('${lugar}','${uid(1000 + k)}','${yo}','create',1,null,'${foto}','${T}');
+       insert into dir_place_claims(id,place_id,claimant_id,method,status,evidence,reviewed_by,reviewed_at,resolved_at,expires_at,created_at,updated_at) values('${uid(1010 + k)}','${lugar}','${yo}','owner_created','approved','{}','${yo}','${T}','${T}','${T}','${T}','${T}');
+       insert into dir_place_managers(id,place_id,user_id,role,claim_id,granted_by,granted_at) values('${uid(1020 + k)}','${lugar}','${yo}','owner','${uid(1010 + k)}','${yo}','${T}');
+       insert into dir_place_actions(actor_id,action_id,input,result,created_at) values('${yo}','${uid(1000 + k)}','{"actionId":"${uid(1000 + k)}","claimId":"${uid(1010 + k)}","placeId":"${lugar}","place":{"phone":"2222 3333"},"hours":[]}','{"placeId":"${lugar}","slug":"${slug}","claimId":"${uid(1010 + k)}","placeStatus":"draft"}','${T}');
+       insert into dir_place_about values('${lugar}','Sobre ${slug}');insert into dir_place_order_links(place_id,channel,value) values('${lugar}','whatsapp','88887777');insert into dir_place_order_link_history values('${lugar}','whatsapp','88887777')`);
+      k++;
+    }
+    await pg.exec(`insert into dir_place_managers(id,place_id,user_id,role,claim_id,granted_by,granted_at) values('${uid(1030)}','${compartido}','${otra}','manager',null,'${yo}','${T}')`);
+    await n.datos.prepare("update datos_areas set estado='base',paso=null").run(); await n.datos.prepare("update datos_areas set estado='d1' where area='resenas'").run();
+    const ida = await va(n, "negocios"); assert.equal(ida.estado, "d1", ida.aviso);
+    const d = cliente(n, SITIO), de = async (tabla, lugar, campos) => bien(await d.from(tabla).select(campos).eq("place_id", lugar));
+    const lugar = async (id) => bien(await d.from("dir_places").select("slug,name,status,phone,email,address_line,lat,attributes,revision").eq("id", id))[0];
+    const otros = [await lugar(publicado), await lugar(compartido)];
+    await n.claro("olvida", [yo]); await n.claro("olvida", [yo]);
+    const borrado = await lugar(mio);
+    assert.match(borrado.slug, /^eliminado-[0-9a-f]{32}$/);
+    assert.deepEqual({ ...borrado, slug: "" }, { slug: "", name: "Cuenta eliminada", status: "removed", phone: null, email: null, address_line: null, lat: null, attributes: {}, revision: borrado.revision });
+    assert.deepEqual(await de("dir_place_hours", mio, "opens"), []);
+    const historia = await de("dir_place_history", mio, "before,after,action");
+    assert.ok(historia.length >= 2); assert.doesNotMatch(JSON.stringify(historia), /2222|Negocio mio|negocio@|Calle 1|"mio"/);
+    assert.equal((await n.filas("select count(*) n from datos_dir_field_provenance_negocios where place_id=?1 and field='status' and source_ref='account-deleted'", mio))[0].n, 1, "asked twice, erased once");
+    for (const [i, id] of [publicado, compartido].entries()) assert.deepEqual([(await lugar(id)).name, (await lugar(id)).phone], [otros[i].name, otros[i].phone]);
+    assert.match(JSON.stringify(await de("dir_place_history", publicado, "after")), /Negocio publicado/);
+    // Supabase takes it all, and its own erasing then takes what stayed there of the business that is gone.
+    for (let i = 0; i < 3; i++) await n.claro("minuto", [], { ms: (n.reloj += 20_000) });
+    assert.deepEqual((await pg.query("select name,phone,status from dir_places where id=$1", [mio])).rows, [{ name: "Cuenta eliminada", phone: null, status: "removed" }]);
+    assert.doesNotMatch(JSON.stringify([(await pg.query("select before,after from dir_place_history where place_id=$1", [mio])).rows, (await pg.query("select input,result from dir_place_actions where input->>'placeId'=$1", [mio])).rows]), /2222|Negocio mio|"mio"/);
+    await pg.query(`select dir_account_erase_drafts('${yo}')`); await pg.query(`select dir_account_erase_drafts('${yo}')`);
+    assert.deepEqual((await pg.query("select place_id from dir_place_about order by 1")).rows.map((r) => r.place_id), [publicado, compartido]);
+    assert.deepEqual((await pg.query("select place_id from dir_place_order_links where channel is not null order by 1")).rows.map((r) => r.place_id), [publicado, compartido]);
+    assert.equal((await pg.query("select count(*)::int n from dir_place_order_link_history where channel is not null")).rows[0].n, 2);
+    await n.datos.prepare("update datos_areas set estado='volviendo',desde=0,paso=null where area='negocios'").run();
+    for (let i = 0; i < 12 && (await n.filas("select estado from datos_areas where area='negocios'"))[0].estado === "volviendo"; i++) await n.claro("minuto", [], { ms: (n.reloj += 20_000) });
+    assert.deepEqual(await n.filas("select estado,aviso from datos_areas where area='negocios'"), [{ estado: "base", aviso: null }]);
+  } finally { await n.stop(); await cierra(); }
+});

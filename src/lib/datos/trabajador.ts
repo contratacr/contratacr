@@ -33,6 +33,8 @@ export async function olvida(env:EnvDatos,persona:string):Promise<void>{
   const s=await estadoDeArea(e.db,a.nombre);if(s==='base'||!a.olvida)continue;
   await decide(e,a.nombre,{rol:'service_role',persona:null},tablaDe,async c=>{c.marcas.add('olvida');c.persona=persona;return a.olvida!(c,persona,a.antesDeOlvidar?await a.antesDeOlvidar(c.fuera,persona):null);});suyas.push(a);
  }
+ // A second step, when what every area took away in the first is already saved.
+ for(const a of suyas)if(a.olvidaAlFinal)await decide(e,a.nombre,{rol:'service_role',persona:null},tablaDe,async c=>{c.marcas.add('olvida');c.persona=persona;return a.olvidaAlFinal!(c,persona);});
  for(const a of suyas){
   // Only its own rows are waited for; one of somebody else that does not get in does not stop this. If one of them needs another that is still waiting, everything is sent once.
   const tablas=tablasDelArea(a.nombre),names=tablas.map(t=>t.nombre);await reflejaTodo(e,20,persona);await sueltaAjenas(e,tablas,persona);if(await quedan(e.db,names,persona)){await reflejaTodo(e);await reflejaTodo(e,20,persona);await sueltaAjenas(e,tablas,persona);}

@@ -84,7 +84,7 @@ export type Negocios={lugares:(por:'id'|'slug',valores:readonly string[])=>Promi
 export type Lectura={fuera:Fuera;/** The table of a name, for a statement written by hand: the one of its area when it is here, the copy while it is not. */en:(n:string)=>string;/** The arguments that were given: one that is left out is null, and its default is of the function. */dados:ReadonlySet<string>;db:D1Database;quien:Quien;ahora:string;abre:(tabla:Tabla,filas:Fila[])=>Promise<Fila[]>;huella:(v:string)=>Promise<string>};
 export type Area={nombre:string;tablas:readonly Tabla[];funciones:Readonly<Record<string,Funcion>>;
  /** An account is being deleted: what is left of it in this area. */
- olvida?:(c:Cambio,persona:string,antes:unknown)=>Promise<void>;/** What `olvida` needs of Supabase, before. */antesDeOlvidar?:(x:Fuera,persona:string)=>Promise<unknown>};
+ olvida?:(c:Cambio,persona:string,antes:unknown)=>Promise<void>;/** A second step of `olvida`, once every area did the first. */olvidaAlFinal?:(c:Cambio,persona:string)=>Promise<void>;/** What `olvida` needs of Supabase, before. */antesDeOlvidar?:(x:Fuera,persona:string)=>Promise<unknown>};
 export type Entorno={
  db:D1Database;/** The encrypted base and its keys. Without them, an area with something sealed does not work. */
  contacto?:D1Database;claves?:Keys|null;

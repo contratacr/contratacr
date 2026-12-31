@@ -7626,3 +7626,4 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 
 - En test y producción no cambia nada: `negocios` sigue en `base`.
 - Probado solo en local. Al encender algún día: agregar un negocio propio, pedir uno con documentos, crear uno desde el panel del equipo, y como dueño cambiar teléfono, horario y "Acepta SINPE".
+- Borrar una cuenta con un negocio sin publicar: desaparecen sus datos (ficha, horario, historia, enlaces de pedido); uno publicado queda igual.

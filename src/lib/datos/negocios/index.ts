@@ -7,6 +7,7 @@ import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
 import {administrador,dejaSinEncargado,nivelSin,reclamoEnLugar} from './encargados';
 import {creaEquipo,creaPropio,pideAlta} from './altas';
+import {borraBorradores} from './borrador';
 import {cambiaAtributos,cambiaPropio} from './duenno';
 import {cambiaLugar} from './lugar';
 import {abreReclamo,abreRevisado,cierra,decideEquipo,fila as cola_reclamos,leeCierre,mandaCodigo,opciones,retira,revisa,revisaCodigo,vence,ver,type Cierre} from './reclamos';
@@ -207,6 +208,8 @@ export const negocios:Area={
   dir_admin_photo_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:solo,copias:['dir_places'],lee:cola},
  },
  // dir_account_erase_photos, the photos' part of dir_account_erase_flags and, of dir_claims_end_with_account, the claims, the documents and what the account managed. Its files are taken away by the site, which reads their paths from what the mirror leaves in Supabase.
+ // dir_account_erase_drafts
+ olvidaAlFinal:borraBorradores,
  olvida:async(c,persona)=>{
   const suyas=await c.filas(fotos,{uploader_id:persona}),mias=suyas.filter(m=>m.origin==='user');
   const reportes=await c.filas(denuncias,{reporter_id:persona}),papeles=await c.filas(documentos,{uploader_id:persona});

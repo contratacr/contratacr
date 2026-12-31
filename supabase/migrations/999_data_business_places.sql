@@ -40,4 +40,43 @@ revoke all on function public.dir_places_stars_again() from public,anon,authenti
 drop trigger if exists dir_places_stars_again on public.datos_tablas;
 create trigger dir_places_stars_again after update of cerrada on public.datos_tablas for each row when (old.cerrada and not new.cerrada and new.tabla='dir_places') execute function public.dir_places_stars_again();
 notify pgrst,'reload schema';
+-- 819, plus the first block: see its comment.
+create or replace function public.dir_account_erase_drafts(p_user uuid) returns void
+language plpgsql security invoker set search_path=public,pg_temp as $$
+declare p public.dir_places;d uuid;was jsonb;aid uuid;
+begin
+ -- With the places in D1 the engine already erased the drafts (negocios/borrador.ts), and here their names say so. What is of them in tables that stay here goes now; nothing is written where there is nothing,
+ -- because a closed table stops even that.
+ for d in select distinct c.place_id from public.dir_place_claims c join public.dir_places x on x.id=c.place_id
+   where (c.claimant_id=p_user or exists(select 1 from public.dir_place_managers m where m.place_id=c.place_id and m.user_id=p_user)) and x.status='removed' and x.name='Cuenta eliminada' order by 1 loop
+  if exists(select 1 from public.dir_place_about where place_id=d) then delete from public.dir_place_about where place_id=d;end if;
+  if exists(select 1 from public.dir_place_order_links where place_id=d and channel is not null) then
+   update public.dir_place_order_links set channel=null,value=null,revision=revision+1,updated_at=clock_timestamp() where place_id=d and channel is not null;end if;
+  if exists(select 1 from public.dir_place_order_link_history where place_id=d and channel is not null) then
+   update public.dir_place_order_link_history set channel=null,value=null where place_id=d and channel is not null;end if;
+ end loop;
+ for d in select distinct c.place_id from public.dir_place_claims c join public.dir_places x on x.id=c.place_id
+   where (c.claimant_id=p_user or exists(select 1 from public.dir_place_managers m where m.place_id=c.place_id and m.user_id=p_user) and not exists(select 1 from public.profiles u where u.id=c.claimant_id)) and (c.method='owner_created' or c.self_signup) and x.status in('draft','hidden','removed') and x.name<>'Cuenta eliminada' order by 1 loop
+  perform pg_advisory_xact_lock(hashtextextended('dir-place:'||d::text,0));
+  select * into p from public.dir_places where id=d for update;
+  continue when p.status='published' or exists(select 1 from public.dir_place_history h where h.place_id=d and (h.after->>'status' in('published','closed_permanently') or h.before->>'status' in('published','closed_permanently')))
+   or exists(select 1 from public.dir_place_managers m where m.place_id=d and m.status='active' and m.user_id<>p_user)
+   or exists(select 1 from public.dir_place_claims c where c.place_id=d and c.claimant_id<>p_user and c.status in('open','code_sent'));
+  was:=public.dir_place_snapshot(d);aid:=gen_random_uuid();
+  delete from public.dir_place_hours where place_id=d;
+  delete from public.dir_place_about where place_id=d;
+  update public.dir_places set status='removed',name='Cuenta eliminada',slug='eliminado-'||replace(aid::text,'-',''),admin_area_3=null,locality=null,address_line=null,lat=null,lng=null,location_precision='unknown',
+   phone=null,website=null,email=null,attributes='{}',revision=revision+1,updated_at=clock_timestamp() where id=d returning * into p;
+  if was->>'status'<>'removed' then
+   insert into public.dir_field_provenance(place_id,field,source_id,source_ref,action_id) values(d,'status','contratacr','account-deleted',aid);end if;
+  insert into public.dir_place_history(place_id,action_id,actor_id,action,revision,before,after) values(d,aid,p_user,'status',p.revision,was,public.dir_place_snapshot(d));
+  update public.dir_place_order_links set channel=null,value=null,revision=revision+1,updated_at=clock_timestamp() where place_id=d and channel is not null;
+  update public.dir_place_order_link_history set channel=null,value=null where place_id=d and channel is not null;
+  -- The receipts of whoever changed it, by its history; those of the person, by the business they name.
+  update public.dir_place_actions a set input=public.dir_receipt_without_place(a.input),result=public.dir_receipt_without_place(a.result)
+   from(select actor_id,action_id from public.dir_place_history where place_id=d union select actor_id,action_id from public.dir_place_actions where actor_id=p_user and input->>'placeId'=d::text) k
+   where a.actor_id=k.actor_id and a.action_id=k.action_id and a.input->>'placeId'=d::text;
+  update public.dir_place_history set before=public.dir_snapshot_without_place(before),after=public.dir_snapshot_without_place(after) where place_id=d;
+ end loop;
+end $$;
 commit;

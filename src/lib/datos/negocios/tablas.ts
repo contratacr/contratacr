@@ -87,8 +87,8 @@ export const historial:Tabla={permisos:{service_role:{select:true,insert:true}},
  selladas:['before','after'],
  columnas:columnas('id:grande place_id:uuid action_id:uuid actor_id:uuid action:texto revision:entero before:json? after:json at:hora'),pone:pone('at'),
  revisa:f=>!unoDe(['create','update','status','hours','verify','report'],f.action)?'dir_place_history_action_check':null,
- // dir_account_erase_drafts, that takes the place out of the history of an account that is deleted, is not here yet.
- antes:(v,n)=>{if(!v)return n;throw nunca();},
+ // The only change it takes (dir_erasure_guard): the erasing of an account takes the place out of it (borrador.ts).
+ antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')&&Object.keys(n).every(k=>k==='before'||k==='after'||n[k]===v[k])))return n;throw nunca();},
  relaciones:delLugar('dir_place_history_place_id_fkey'),
 };
 /** Who manages a place. `claim_id` has its key only in Supabase. */
