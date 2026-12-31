@@ -11,7 +11,7 @@ export function EsqueletoDeSeccion({partes}:{partes:Parte[]}){
  const t=useTranslations('loading'),ya=useEsqueletoInmediato();
  const hueso=(clase:string,key?:number)=><Skeleton key={key} immediate={ya} className={clase}/>;
  const dibujar=(parte:Parte,key:number)=>{
-  if(typeof parte==='number')return parte>100?<span key={key} aria-hidden className={CAJA+' block space-y-3'} style={{height:parte}}>{hueso('h-4 w-1/2 rounded-full')}{hueso('h-3 w-full rounded-full')}{hueso('h-3 w-5/6 rounded-full')}</span>:<span key={key} aria-hidden className="flex flex-col justify-center gap-2" style={{height:parte}}>{hueso('h-3 w-full rounded-full')}{parte>30&&hueso('h-3 w-2/3 rounded-full')}</span>;
+  if(typeof parte==='number')return parte>100?<div key={key} aria-hidden className={CAJA+' block space-y-3'} style={{height:parte}}>{hueso('h-4 w-1/2 rounded-full')}{hueso('h-3 w-full rounded-full')}{hueso('h-3 w-5/6 rounded-full')}</div>:<span key={key} aria-hidden className="flex flex-col justify-center gap-2" style={{height:parte}}>{hueso('h-3 w-full rounded-full')}{parte>30&&hueso('h-3 w-2/3 rounded-full')}</span>;
   switch(parte){
    case 'boton':return hueso('h-11 w-full rounded-full',key);
    case 'botones':return <div key={key} className="grid grid-cols-2 gap-2">{[0,1,2].map(n=>hueso('h-10 rounded-full',n))}</div>;

@@ -2087,7 +2087,7 @@ export default function DashboardPage() {
     // fondo de la página y se veía una franja blanca entre el contenido y el
     // pie —o entre el contenido y la barra de abajo, en la app—. Ahora no hay
     // costura: el color es uno solo hasta el final de la pantalla.
-    <div className={cn(
+    <div data-mi-panel className={cn(
       "ccr-dashboard-shell min-h-screen flex flex-col bg-white lg:bg-white",
       // El mismo color que la sección en CADA ancho: si la sección es blanca en
       // el teléfono y el fondo gris, donde la sección termina aparecía la

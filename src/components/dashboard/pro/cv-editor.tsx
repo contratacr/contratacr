@@ -173,7 +173,7 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
       <div className="flex flex-wrap gap-3"><Button type="button" className="min-h-11" onClick={apply}>{english ? 'Add to my profile form' : 'Agregar al formulario'}</Button><Button type="button" variant="outline" className="min-h-11" onClick={() => { setCandidate(null); setError(''); }}>{english ? 'Discard import' : 'Descartar importación'}</Button></div>
     </div>}
     {!candidate && <Fields value={value} onChange={onChange} english={english} legacyEducation={legacyEducation}/>}
-    <Link href="/dashboard/profesional?tab=cv" className="flex min-h-14 items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-[#162543]" data-cv-to-apply>
+    <Link href="/dashboard/profesional?tab=cv" className="flex min-h-14 items-center gap-3 border-y border-[#eceef1] py-2.5 text-[#162543]" data-cv-to-apply>
       <FileText size={18} className="shrink-0 text-[#009FD9]"/>
       <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{english ? 'Resume to apply for jobs' : 'CV para postularse a empleos'}</span><span className="mt-0.5 block text-[13px] leading-snug text-[#68778d]">{english ? 'We prepare it from these details, with a cover letter.' : 'Lo preparamos con estos datos, con carta de presentación.'}</span></span>
       <ArrowRight size={16} className="shrink-0 text-[#8a99ad]"/>

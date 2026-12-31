@@ -7460,3 +7460,11 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Tocar una fila de «Para hoy», una casilla de la cuadrícula o una fila del menú: la pantalla no cambia hasta que la sección está lista y entonces cambia una sola vez, sin pasar por cargas intermedias. Si tarda, sale una línea fina bajo la barra; a los 2,5 s entra con su esqueleto. Probar con datos lentos en teléfono real.
 - [ ] Proyectos: el menú «…» dice «Fijar proyecto» y «Desfijar proyecto» (antes «Anclar»).
 - [ ] Sin casillas a la vista en Archivos del negocio, archivos de un proyecto, Solicitudes en tabla (computadora) y Selecciones: aparecen al tocar «Seleccionar» y «Cancelar» las quita. Las casillas de formularios no cambian.
+
+## «Todo plano» en Mi panel y Mi negocio (31-dic)
+
+- [ ] Teléfono y computadora: listas, herramientas, formularios y detalles sin cuadros ni círculos celestes; filas con línea fina. Mi panel conserva la franja gris entre grupos del menú y de Mi perfil.
+- [ ] La cuadrícula de Inicio de Mi negocio va sin cuadros, separada por líneas finas.
+- [ ] Siguen con borde a propósito: campos, botones, avisos de color, opciones de color de documentos, vista previa de documentos y el resumen «Siguiente paso».
+- [ ] En computadora, Mi panel conserva el marco de la columna y de la sección.
+- Cómo está hecho: regla «Todo plano» al final de src/app/globals.css (alcance: [data-negocio-panel], [data-mi-panel] y sus diálogos). Una sección nueva sale plana sola.
