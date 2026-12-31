@@ -212,3 +212,27 @@ test("an account that is erased with negocios here: which drafts are its own is 
   await assert.rejects(m.claro("olvida", [quien]), /Supabase does not have the last of/);
   assert.deepEqual((await m.datos.prepare("select place_id from datos_dir_place_about where updated_by=?1 order by place_id").bind(quien).all()).results.map((r) => r.place_id), [publicado]);
 });
+
+// The bulk loads are only of the importer's lean call, fifty rows at a time: Postgres takes more, so the comparator cannot ask this.
+test("the bulk loads: not another account, not without lean, not more than fifty rows; nothing is written", { timeout: 60_000 }, async () => {
+  await m.stop(); await prepara(); await m.estado("negocios", "d1");
+  const importador = "c0a7f0e5-0000-4000-8000-000000000536", lote = id(), cuantas = async () => (await m.datos.prepare("select (select count(*) from datos_dir_import_batches)+(select count(*) from datos_dir_import_extra_batches)+(select count(*) from datos_dir_import_rows)+(select count(*) from datos_dir_import_extra_rows) n").first()).n;
+  const fila = (i) => ({ ref: `p/${i}`, vertical: "restaurant", name: `Lote ${i}`, lat: 9.9 + i / 1000, lng: -84, websiteRaw: "https://x.test", website: "https://x.test" });
+  const pide = (fn, quien, mas = {}) => d.rpc(fn, { p_actor: quien, p_input: { actionId: id(), batchId: lote, sourceId: "osm", fileName: "a", fileSha256: "a".repeat(64), rows: [fila(1)], lean: true, publish: true, ...mas } });
+  m.fuente.filas.dir_data_sources = [{ id: "osm", active: true, allows_phone: true, kind: "osm" }];
+  m.fuente.filas.dir_verticals = [{ id: "restaurant", active: true, requires_license: false, attribute_keys: [] }];
+  for (const fn of ["dir_import_stage", "dir_import_extras_stage"]) {
+    for (const quien of [DUENNA, ENCARGADO, OTRA, importador.replace(/6$/, "7")]) assert.ok((await pide(fn, quien)).error, `${fn} ${quien}`);
+    assert.ok((await pide(fn, importador, { lean: false })).error, `${fn} without lean`);
+    assert.ok((await pide(fn, importador, { rows: Array.from({ length: 51 }, (_, i) => fila(i)) })).error, `${fn} 51 rows`);
+    assert.equal(await cuantas(), 0, fn);
+  }
+  for (const [stage, commit] of [["dir_import_stage", "dir_import_commit"], ["dir_import_extras_stage", "dir_import_extras_commit"]]) {
+    const suyo = id(), r0 = await pide(stage, importador, { batchId: suyo, rows: [fila(2)], fileSha256: (stage.length % 2 ? "b" : "c").repeat(64) }); bien(r0);
+    const antes = await cuantas();
+    for (const quien of [DUENNA, OTRA]) assert.ok((await pide(commit, quien, { batchId: suyo })).error, `${commit} ${quien}`);
+    assert.ok((await pide(commit, importador, { batchId: suyo, lean: false })).error, `${commit} without lean`);
+    assert.equal(await cuantas(), antes, commit);
+    bien(await pide(commit, importador, { batchId: suyo }));
+  }
+});
