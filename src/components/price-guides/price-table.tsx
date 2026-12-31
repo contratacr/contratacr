@@ -21,7 +21,8 @@ export function PriceJobCard({ job, en, featured = false, updated, children }: {
   const { low, high } = estimate(job), one = low === high;
   const amount = (n: number) => money(n, job.currency, en);
   const official = officialInstead(job);
-  const card = `scroll-mt-20 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5 ${featured ? "shadow-sm" : ""}`;
+  // Only the first price of a guide is boxed; the rest are flat rows (owner 2026-12-31: a box only where it helps).
+  const card = `scroll-mt-20 ${featured ? "rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm sm:p-5" : "py-4"}`;
   if (official) return (
     <article id={job.id} data-price-official-only={job.id} className={card}>
       <Title className="text-[17px] font-bold leading-6">{job[en ? "en" : "es"]}</Title>
