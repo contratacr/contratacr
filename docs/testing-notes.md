@@ -7729,3 +7729,8 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] Desde la cuadrícula, «Para hoy», el menú, un enlace o un aviso: el título de la sección pedida sale al instante y debajo su esqueleto o ella misma. Nunca aparece antes otra sección ni el título nuevo sobre la pantalla anterior. Una sección ya vista entra directa, sin esqueleto. Probar con datos lentos.
 - [ ] Menú → Equipo o Proyectos: ya no parpadea el inicio antes de entrar.
 - Probado en local (tests/e2e/pro-de-una-vez.spec.ts, ancho de teléfono, con respuestas lentas a propósito). Las 32 entradas del menú y los seis cuadros se revisaron cuadro por cuadro antes del cambio. Falta: iPhone real, computadora, aviso push y enlaces del asistente.
+
+## Entrar y salir de Mi negocio sin parpadeo (31-dic)
+- «Volver a ContrataCR»: el menú se queda pintado hasta que llega Mi panel (ya no se cierra primero) y en la app no vuelve a salir el logo de arranque al regresar por el historial.
+- La cabecera del celular trae Mensajes y la campana desde el primer cuadro.
+- Revisar en iPhone: entrar desde Mi panel, salir desde Inicio y desde una sección; con un editor con cambios sin guardar, debe quedarse y avisar.

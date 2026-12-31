@@ -17,6 +17,7 @@ export function setAppLinkPending(path?: string) {
 // reveal the configured start page. A new document must resolve its launch URL
 // even when WKWebView restores session data from a previous process.
 // A page opened from another page of the site is not a launch: the app was already open, so there is no launch link to wait for.
-// Covering those too flashed the logo on every full page load (owner 2026-12-23).
-export const APP_LINK_PREPAINT = `if(document.documentElement.classList.contains("ccr-native-app")){if(document.referrer.indexOf(location.origin+"/")===0)window.__ccrLaunchHandled=true;else{window.__ccrAppLinkPending="resolving-launch";document.documentElement.classList.add("ccr-app-link-pending")}}`;
+// Covering those too flashed the logo on every full page load (owner 2026-12-23). Neither is a page reached by going back or forward
+// (its referrer is the one it had when it was first written, often none): «Volver a ContrataCR» flashed the logo (owner 2026-12-31).
+export const APP_LINK_PREPAINT = `if(document.documentElement.classList.contains("ccr-native-app")){var v=window.performance&&performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(document.referrer.indexOf(location.origin+"/")===0||v&&v.type==="back_forward"&&history.length>1)window.__ccrLaunchHandled=true;else{window.__ccrAppLinkPending="resolving-launch";document.documentElement.classList.add("ccr-app-link-pending")}}`;
 export const APP_LINK_COVER_CSS = `#ccr-app-link-cover{display:none}html.ccr-app-link-pending #ccr-app-link-cover{display:flex;position:fixed;inset:0;z-index:2147483647;flex-direction:column;align-items:center;justify-content:center;background:#f4f7fa;color:#162543}html.ccr-app-link-pending body{overflow:hidden}`;

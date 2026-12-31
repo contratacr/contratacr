@@ -116,3 +116,14 @@ test('a page opened from another page of the site is not covered again', async (
   await expect(page.locator('#ccr-app-link-cover')).toBeHidden();
   expect(await page.evaluate(() => (window as unknown as { __ccrLaunchHandled?: boolean }).__ccrLaunchHandled)).toBe(true);
 });
+
+// Owner 2026-12-31: «Volver a ContrataCR» goes back to a page whose document has no referrer, and the logo flashed.
+test('a page reached by going back inside the open app is not covered', async ({ page }) => {
+  const html = `<!doctype html><html class="ccr-native-app"><head><style>${APP_LINK_COVER_CSS}</style><script>${APP_LINK_PREPAINT}</script></head><body><main>Página</main><div id="ccr-app-link-cover">Logo</div></body></html>`;
+  await page.route('**/launch-back*', r => r.fulfill({ contentType: 'text/html', headers: { 'Cache-Control': 'no-store' }, body: html }));
+  await page.goto('/launch-back');
+  await expect(page.locator('#ccr-app-link-cover')).toBeVisible();
+  await page.goto('/launch-back-2');
+  await page.goBack();
+  await expect(page.locator('#ccr-app-link-cover')).toBeHidden();
+});

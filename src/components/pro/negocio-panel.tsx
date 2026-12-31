@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, Menu, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Bell, Menu, Sparkles, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { ContrataCRMark } from "@/components/brand/brand-logo";
@@ -40,7 +40,7 @@ import { TilesDelNegocio } from "./tiles-del-negocio";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
 import { EnSuObjeto, hasRoute } from "./use-has-route";
-import { useIsProPhone } from "./use-is-pro-phone";
+import { useIsProDesktop, useIsProPhone } from "./use-is-pro-phone";
 import { useJobSeed } from "./job-opening";
 import { openJobOf, useProSearchParams } from "./use-pro-search-params";
 import { PRO_JOB_BACK } from "@/lib/pro/job-open";
@@ -51,7 +51,7 @@ import { jobSectionLabel } from "@/lib/pro/job-sections";
 const NegocioSecciones = dynamic(() => import("./negocio-secciones").then((m) => m.NegocioSecciones), { ssr: false, loading: () => <ProSectionLoading /> });
 
 // The bell only exists with a session, in the browser: loaded apart so the server bundle of the Pro Worker does not grow. Its place is kept.
-const NotificationBell = dynamic(() => import("@/components/notifications/notification-bell").then((m) => m.NotificationBell), { ssr: false });
+const NotificationBell = dynamic(() => import("@/components/notifications/notification-bell").then((m) => m.NotificationBell), { ssr: false, loading: () => <Bell aria-hidden className="h-5 w-5" /> });
 /** The sections of this panel; any other `tab` that belongs to the business (old ones) opens its home. */
 const SECCIONES = new Set(["pro_tools", "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports", "pro_agenda", "pro_clients", "pro_inventory", "pro_expenses", "pro_payments", "pro_billing"]);
 /** The header slot some sections fill with their own «+» or «…». Only one per id: the header shown at this width has it. */
@@ -116,6 +116,9 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   useEffect(() => { setProNavigationAccount(actor); return () => setProNavigationAccount(null); }, [actor]);
   useDarkStatusBar(true, true);
   const telefono = useIsProPhone();
+  // The phone header is hidden on a computer by CSS: its Mensajes and bell are there from the first paint, and leave once it is known.
+  const escritorio = useIsProDesktop();
+  const conCuenta = !!(user || cuenta);
   const hueco = pagina ? null : HUECOS[tab] ?? null;
   const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
 
@@ -174,6 +177,19 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   const irAMiPanel = useCallback(() => {
     if (proMayLeave(miPanel)) salirDelPanel(miPanel, (ruta) => /^\/dashboard\/pro(?:\/|$)/.test(ruta));
   }, [miPanel]);
+
+  // From the open menu: it stays painted until Mi panel arrives, so the screen changes once (owner 2026-12-31). Leaving takes its
+  // history entry with it (salirDelPanel). An editor with unsaved changes keeps the screen: the menu closes and shows its notice.
+  const salirConElMenu = useCallback(() => {
+    if (proMayLeave(miPanel)) salirDelPanel(miPanel, (ruta) => /^\/dashboard\/pro(?:\/|$)/.test(ruta));
+    else cerrarMenu();
+  }, [miPanel, cerrarMenu]);
+  // A page that comes back from the browser's memory does not come back with its menu open.
+  useEffect(() => {
+    const alVolver = (e: PageTransitionEvent) => { if (e.persisted) cerrarMenu(); };
+    window.addEventListener("pageshow", alVolver);
+    return () => window.removeEventListener("pageshow", alVolver);
+  }, [cerrarMenu]);
 
   /** «←»: a step open inside the section → the home (or the screen of a group, when it was opened there) → Mi panel. */
   function volver() {
@@ -255,7 +271,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <div data-pro-section-actions-slot className={cn("flex shrink-0", proyecto && "min-h-11 min-w-11")} />
           </div>
           {/* Mensajes and the bell, as on the home screens of the phone web. Also in the app: the bar of this panel has no Mensajes. */}
-          {user && cabeza.inicio && telefono && (
+          {conCuenta && cabeza.inicio && !escritorio && (
             <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5 [&_a]:!text-white [&_button]:!text-white [&_a:hover]:!bg-white/10 [&_button:hover]:!bg-white/10">
               <NavMessagesIcon />
               <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
@@ -268,7 +284,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
           )}
         </div>
       </header>
-      {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("exit")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, irAMiPanel)} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
+      {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("exit")} rutaSalir={miPanel} alSalir={salirConElMenu} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
 
 
       <main id="contenido" className="min-w-0 flex-1 pb-24">
@@ -282,7 +298,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{cabeza.titulo}</h1>
             {cabeza.hueco && !telefono && <div id={cabeza.hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0 items-center", proyecto && "min-h-11 min-w-11")} />
-            {user && !telefono && (
+            {conCuenta && escritorio && (
               <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5">
                 <NavMessagesIcon />
                 <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
