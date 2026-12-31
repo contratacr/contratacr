@@ -3306,3 +3306,36 @@ Antes `b1bfe7f5` (`origin/test`, fusionado en la rama). Medida: `738ea0d1`. Dos 
 
 ### Tamaño y gasto
 Ruta sola: 1 698 981 bytes (antes 1 699 989; tope 1 700 000). Se liberó quitando de la ruta la segunda lista de guías (`guia-href.ts` lee `summary.json`). Unas 5 500 neuronas en esta ronda; en la ventana desde las 18:00, unas 12 000 de 60 000 (estimado con las rondas 131, 136, 137 y esta). 2 005 pruebas pasan; `tsc`, `text:check` y `lint:i18n` bien.
+
+## Ronda 139, lo que iba peor que en test (2026-12-31)
+
+Antes `79ed7dca`. Medida: `0a0627c9` (con `origin/test` `7d808dbf` fusionado) contra `7d808dbf`.
+
+### De dónde venían las cuatro bajas de la 138
+- **b13:** «1 millón 200» con tilde no entraba en la regla de `jerga.ts` («millon»): la persona «no había dicho» 1.200.000 y la cuenta terminaba en Cotizaciones.
+- **b14:** «10 %» escrito `× 90/100` se rechazaba porque nadie dijo 90. Además «son 32, no 25» no contaba como tropiezo y la suma siguiente se quedaba en la herramienta.
+- **b22:** la respuesta «No, …» a «¿pongo licenciada?» se revisaba como si fuera el currículum y se le quitaban palabras.
+- **b27:** «200h»: el modelo escribía «200 hours» y «hours» se quitaba.
+- **b10 (también en test):** «led a team of 10» y después «I led 2 interns»: la carta seguía con 10.
+
+Los cinco quedan bien al repetirlos con el modelo real. Pruebas en `ronda139.test.mjs`.
+
+### Nota a ciegas
+40 conversaciones nuevas (26 es, 14 en) de un agente sin código, `charlas/ronda139-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,20 | 3,27 | 3,07 | 3 (c05, c07, c33) | 28 |
+| `0a0627c9` | 3,27 | 3,27 | 3,29 | 4 (c04, c05, c07, c26) | 27 |
+
+**Empate:** 0,07 con 40 conversaciones es ruido, y hay un falso más. No se une.
+Los arreglos de esta ronda no cambiaron ninguna de las 40 (repetidas con `79ed7dca`: iguales), así que su efecto solo está comprobado en las cinco de la 138.
+
+### Abierto (de esta tanda, sin corregir)
+- **c26, monto falso:** «7 tejas mas 2 rojos y medio» da 9,50 (son ₡3.200): «tejas mas» y «rojos y medio» no se pasan a colones.
+- **c04, monto falso:** «Kevin puso las carnes, 32 mil» lo resta del total y reparte entre 5 (son ₡12.400 y a Kevin se le devuelven ₡19.600).
+- c02 («cuánto es el IVA de 180 000») y c20 («100 mil de adelanto» tras un cambio) mandan a la herramienta; test los calcula.
+- c05 (35 tejas como 35 mil) y c07 (2 años en total puestos a un puesto) fallan también en test.
+
+### Tamaño y gasto
+Ruta sola: 1 699 315 bytes (antes 1 698 980; tope 1 700 000; quedan 685). No se liberó espacio: juntar textos repetidos en un módulo solo bajaba unos 10 bytes y se deshizo. Unas 2 000 neuronas en esta ronda; unas 14 000 de 60 000 en la ventana. 1 988 pruebas del asistente pasan; `text:check` y `lint:i18n` bien.

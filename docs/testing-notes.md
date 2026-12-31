@@ -7544,3 +7544,10 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
 - [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
 - Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).
+
+## Asistente, ronda 139 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "cotizacion de muebles 1 millón 200, instalacion 180 mil": suma ₡1.380.000 sin mandar a Cotizaciones.
+- [ ] Uniformes con "10% de descuento en la tela pero no en el bordado" y luego "sume 13%": ₡373.171,20.
+- [ ] Currículum: "entonces pongo licenciada?" contesta entero, sin comillas sueltas; "certified 200h" queda "200 hours".
+- [ ] Carta: "led a team of 10" y luego "I led 2 interns": la carta dice 2.
