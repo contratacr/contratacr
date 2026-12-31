@@ -10,7 +10,7 @@ import { PRO_ENABLED, PRO_PUBLIC_ENABLED } from "@/lib/pro/enabled";
 import { rutaDeImagenDeSeccion, tarjetaSocial } from "@/lib/seo/imagen-social";
 import { PRO_OPEN_BUTTON } from "@/lib/pro/tools-catalog";
 import { rowIconTono } from "@/lib/visuals/row-icon";
-import { PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
+import { PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
 
 // Herramientas (owner, 2026-11-26): five groups by what the person wants to do (not by how the panel is built); a group
 // opens its list of tools with the Pro panel's names. Pro-only page: 404 while PRO_ENABLED is off (production).
@@ -18,6 +18,12 @@ import { PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_TITLE
 // (replace). Signed out, it stays public and explains the tools; the middleware sends a tool to login with ?redirect=.
 // A group screen has no second header: the phone bar itself reads «← <group>» (server-painted) and goes back to the list.
 export const dynamic = "force-dynamic";
+
+// Flat rows, as «Herramientas» inside «Mi panel» (owner 2026-12-31): no box and no circle, one thin line between rows. Its own
+// classes because TOOLS_ROW is also the row of panels that flatten it with their own rules (globals.css «Todo plano»).
+const FILA = "flex min-h-[60px] w-full items-center gap-3 px-1 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]";
+const LISTA = "divide-y divide-[#eceef1]";
+const ICONO = `${rowIconTono("hielo")} !bg-none !bg-transparent !shadow-none`;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -60,11 +66,11 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               <ArrowLeft className="h-4 w-4" aria-hidden />{open.id === "free" ? title : proTitle}
             </Link>
             <h2 data-tools-group-heading className="mb-3 hidden text-[20px] font-extrabold text-[#162543] lg:block">{open.label}</h2>
-            <ul className="space-y-2">
+            <ul className={LISTA}>
               {open.tools.map(({ key, label, href, icon: Icon }) => (
                 <li key={key}>
-                  <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
-                    <span className={rowIconTono("hielo")}><Icon aria-hidden /></span>
+                  <Link href={href} prefetch={false} data-tools-entry={key} className={FILA}>
+                    <span className={ICONO}><Icon aria-hidden /></span>
                     <span className="min-w-0 flex-1 break-words">{label}</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                   </Link>
@@ -80,11 +86,11 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               {/* Signed out: sign in (or create the account) and land in Pro. */}
               <Link href={`/login?redirect=${encodeURIComponent(`${prefix}/dashboard/pro`)}`} prefetch={false} data-pro-open className={PRO_OPEN_BUTTON}>{en ? "Open My business" : "Entrar a Mi negocio"}</Link>
               <p className="mb-4 mt-2 text-center text-[13px] text-[#68778d]">{en ? "Free. Sign in or create your account." : "Es gratis. Ingrese o cree su cuenta."}</p>
-              <ul className="space-y-2">
+              <ul className={LISTA}>
                 {proToolGroups(en).map(({ id, label, icon: Icon }) => (
                   <li key={id}>
-                    <Link href={`/herramientas?grupo=${id}`} prefetch={false} data-tools-group-tile={id} className={TOOLS_ROW}>
-                      <span className={rowIconTono("hielo")}><Icon aria-hidden /></span>
+                    <Link href={`/herramientas?grupo=${id}`} prefetch={false} data-tools-group-tile={id} className={FILA}>
+                      <span className={ICONO}><Icon aria-hidden /></span>
                       <span className="min-w-0 flex-1 break-words">{label}</span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                     </Link>
@@ -99,11 +105,11 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
           <div className="space-y-6">
             {/* Desktop title (parity audit 2026-12-11): the phone bar says «Herramientas»; the computer showed the rows alone. */}
             <h2 data-tools-heading className="!mb-3 hidden items-center gap-2.5 text-lg font-bold leading-tight text-[#162543] lg:flex"><span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden />{title}</h2>
-            <ul className="space-y-2" data-tools-free>
+            <ul className={LISTA} data-tools-free>
               {freeTools(en, true).map(({ key, label, help, href, icon: Icon }) => (
                 <li key={key}>
-                  <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
-                    <span className={rowIconTono("hielo")}><Icon aria-hidden /></span>
+                  <Link href={href} prefetch={false} data-tools-entry={key} className={FILA}>
+                    <span className={ICONO}><Icon aria-hidden /></span>
                     <span className="min-w-0 flex-1 break-words">{label}{help && <span className="mt-0.5 hidden text-[13px] font-normal leading-5 text-[#52627a] lg:block">{help}</span>}</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                   </Link>
@@ -111,8 +117,8 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               ))}
               {/* Same list, same spacing as the free tools (owner 2026-12-10: it looked set apart). */}
               {showPro && <li>
-              <Link href="/herramientas?vista=pro" prefetch={false} data-tools-pro-row className={TOOLS_ROW}>
-                <span className={rowIconTono("hielo")}><Briefcase aria-hidden /></span>
+              <Link href="/herramientas?vista=pro" prefetch={false} data-tools-pro-row className={FILA}>
+                <span className={ICONO}><Briefcase aria-hidden /></span>
                 <span className="min-w-0 flex-1 break-words">{en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
               </Link>
