@@ -342,7 +342,7 @@ function ListaDelPanel({ etiqueta, grupos, inicio, rutaInicio, textoInicio, acti
       {fila("home", textoInicio, PRO_MENU_HOME_ICON, rutaInicio, inicio, null)}
       {grupos.map((grupo) => (
         <div key={grupo.key} data-pro-menu-group={grupo.key} className={PANEL_LATERAL.separador}>
-          <p className={PANEL_LATERAL.grupo}>{grupo.label}</p>
+          <p className={cn(PANEL_LATERAL.grupo, "text-[12px] font-bold text-white/70")}>{grupo.label}</p>
           <div className="space-y-0.5">{grupo.items.map((item) => fila(item.key, item.label, item.icon, direccion(item), activo(item), item))}</div>
         </div>
       ))}

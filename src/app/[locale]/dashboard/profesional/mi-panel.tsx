@@ -2040,7 +2040,7 @@ export default function DashboardPage() {
 
   function mobileSectionButton(tab: Tab) {
     // Under the «Mi perfil» title the row only says «Perfil» (owner 2026-12-30).
-    const label = tab === "profile" && esProfesional ? pc("profileRow") : panelTabLabel(tab);
+    const label = tab === "profile" ? pc("profileRow") : panelTabLabel(tab);
     return (
       <button
         key={tab}

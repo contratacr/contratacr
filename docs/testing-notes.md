@@ -7428,3 +7428,11 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Filas: iconos de línea azul oscuro sin círculo, sin flechas (solo Ayuda y, si se despliega, Herramientas), una misma línea fina, 56 px, sin estirarse.
 - [ ] English (izquierda) y Salir (derecha) como texto, justo debajo de la última fila; no pegados al fondo. Sin sesión: Registrarme e Ingresar sin borde y English debajo.
 - [ ] Teléfono pequeño y con "Ayuda y soporte" abierta: todo se alcanza deslizando; la página de atrás no se mueve. Instagram dentro de Ayuda.
+
+## Orden en Mi negocio y en el panel del cliente (30-dic)
+
+- Mi negocio, inicio (teléfono): filas planas y franja gris, también los primeros pasos y el aviso de "Hoy no tiene pendientes". Orden: citas de hoy, próximas citas, solicitudes por responder, cotizaciones sin respuesta, seguimientos, cobros, órdenes abiertas y sugerencias. "Ver las citas / cotizaciones / cobros", "Revisar solicitudes" y "Ver más" son una fila, no un botón; cada seguimiento se abre tocando su fila.
+- Menú de Mi negocio: títulos de grupo más grandes y claros. Las secciones son las mismas; con "Modo sencillo" sigue mostrando "Clientes y trabajos" y "Más".
+- Cliente (no ofrece servicios): en Mi panel la fila bajo "Mi perfil" dice "Perfil"; Mi perfil va en "Sus datos" y "Privacidad y cuenta", con filas planas.
+- Probado: inicio y menú con la pantalla suelta y datos de mentira; panel y perfil del cliente en la aplicación con base local. Falta: Mi negocio en la aplicación real y las pruebas pro-* de seguimientos (pro-request-followups, pro-lead-followups-journey).
+
