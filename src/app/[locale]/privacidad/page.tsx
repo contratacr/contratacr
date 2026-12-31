@@ -1,4 +1,4 @@
-const PRIVACY_DATE = { es: "30 de diciembre de 2026", en: "December 30, 2026" };
+const PRIVACY_DATE = { es: "31 de diciembre de 2026", en: "December 31, 2026" };
 import { AdvertisingPreferences } from "@/components/privacy/advertising-preferences";
 import { Link } from "@/i18n/navigation";
 import { LegalDocument, type LegalSection } from "@/components/legal/legal-document";
@@ -204,7 +204,7 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "Usamos cookies y almacenamiento necesarios para sesión, idioma, seguridad y guardar sus preferencias. Además, en la web usamos cookies y píxeles para estadísticas de uso y para la medición publicitaria con Meta. El aviso se lo informa: al navegar por el sitio o al pulsar \"Continuar\", usted acepta ambos fines. Si cierra el aviso con la X, solo se mantienen las cookies necesarias. Puede cambiar o retirar esa elección en cualquier momento desde \"Configurar cookies y privacidad\"."
+        "text": "Usamos cookies y almacenamiento necesarios para sesión, idioma, seguridad y guardar sus preferencias. Además, en la web usamos cookies y píxeles para estadísticas de uso y para la medición publicitaria con Meta. El aviso se lo informa: al navegar por el sitio, al pulsar \"Continuar\" o al cerrar el aviso con la X, usted acepta ambos fines. Puede cambiar o retirar esa elección en cualquier momento desde \"Configurar cookies y privacidad\"."
       },
       {
         "k": "p",
@@ -212,7 +212,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "En la web, el aviso tiene un botón \"Continuar\" y una X para cerrarlo. Pulsar \"Continuar\" o pasar a otra página del sitio equivale a aceptar las estadísticas de uso y la medición publicitaria. Cerrar el aviso con la X, en la web o en la app, equivale a dejar solo las cookies necesarias: se guarda la negativa de ambos fines. Una negativa que usted haya guardado antes no se cambia por navegar ni por pulsar \"Continuar\". En la app móvil el aviso solo acepta si usted pulsa \"Continuar\". Puede cambiar o retirar su elección desde \"Configurar cookies y privacidad\" en el pie del sitio o en esta política, donde puede elegir cada fin por separado o dejar solo las necesarias. La elección se guarda en este navegador o app durante un máximo de 180 días. Retirar publicidad detiene nuevos envíos y solicita cancelar conversiones pendientes. Sin conexión se reintenta al reconectar. No se pueden recuperar envíos ya en curso ni borrar automáticamente datos recibidos por Meta. Estos permisos son independientes de términos, correos promocionales y permisos del sistema operativo."
+        "text": "En la web, el aviso tiene un botón \"Continuar\" y una X para cerrarlo. Pulsar \"Continuar\" o pasar a otra página del sitio equivale a aceptar las estadísticas de uso y la medición publicitaria. Cerrar el aviso con la X, en la web o en la app, equivale a pulsar \"Continuar\". Una negativa que usted haya guardado antes no se cambia por navegar ni por pulsar \"Continuar\". En la app móvil el aviso solo acepta si usted pulsa \"Continuar\" o la X. Puede cambiar o retirar su elección desde \"Configurar cookies y privacidad\" en el pie del sitio o en esta política, donde puede elegir cada fin por separado o dejar solo las necesarias. La elección se guarda en este navegador o app durante un máximo de 180 días. Retirar publicidad detiene nuevos envíos y solicita cancelar conversiones pendientes. Sin conexión se reintenta al reconectar. No se pueden recuperar envíos ya en curso ni borrar automáticamente datos recibidos por Meta. Estos permisos son independientes de términos, correos promocionales y permisos del sistema operativo."
       },
       {
         "k": "p",
@@ -511,7 +511,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "Necessary cookies and storage support sessions, language, security and saving your choices. On the web we also use cookies and pixels for usage statistics and for advertising measurement with Meta. The notice tells you so: by browsing the site or pressing \"Continue\", you accept both purposes. If you close the notice with the X, only the necessary cookies are kept. You can change or withdraw that choice at any time from \"Cookies and privacy settings\"."
+        "text": "Necessary cookies and storage support sessions, language, security and saving your choices. On the web we also use cookies and pixels for usage statistics and for advertising measurement with Meta. The notice tells you so: by browsing the site, pressing \"Continue\" or closing the notice with the X, you accept both purposes. You can change or withdraw that choice at any time from \"Cookies and privacy settings\"."
       },
       {
         "k": "p",
@@ -519,7 +519,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "On the web, the notice has a \"Continue\" button and an X to close it. Pressing \"Continue\" or moving to another page of the site counts as accepting usage statistics and advertising measurement. Closing the notice with the X, on the web or in the app, keeps only the necessary cookies: a refusal of both purposes is saved. A refusal you saved earlier is not changed by browsing or pressing \"Continue\". In the mobile app the notice only accepts if you press \"Continue\". You can change or withdraw your choice from \"Cookies and privacy settings\" in the site footer or this policy, where you can choose each purpose separately or keep only the necessary ones. Choices last up to 180 days in this browser or app. Withdrawing advertising stops new deliveries and requests cancellation of pending conversions. Offline requests retry on reconnection. In-flight deliveries cannot be recalled and data received by Meta is not automatically erased. These permissions are separate from terms, marketing emails and operating-system permissions."
+        "text": "On the web, the notice has a \"Continue\" button and an X to close it. Pressing \"Continue\" or moving to another page of the site counts as accepting usage statistics and advertising measurement. Closing the notice with the X, on the web or in the app, is the same as pressing \"Continue\". A refusal you saved earlier is not changed by browsing or pressing \"Continue\". In the mobile app the notice only accepts if you press \"Continue\" or the X. You can change or withdraw your choice from \"Cookies and privacy settings\" in the site footer or this policy, where you can choose each purpose separately or keep only the necessary ones. Choices last up to 180 days in this browser or app. Withdrawing advertising stops new deliveries and requests cancellation of pending conversions. Offline requests retry on reconnection. In-flight deliveries cannot be recalled and data received by Meta is not automatically erased. These permissions are separate from terms, marketing emails and operating-system permissions."
       },
       {
         "k": "p",
