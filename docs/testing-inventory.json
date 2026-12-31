@@ -63322,7 +63322,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 218,
+          "line": 219,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(null)}",
@@ -63330,7 +63330,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 227,
+          "line": 228,
           "tag": "button",
           "label": "{t(\"openMenu\")}",
           "handler": "{() => setMenu(true)}",
@@ -63338,7 +63338,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 231,
+          "line": 232,
           "tag": "button",
           "label": "{volverA}",
           "handler": "{volver}",
@@ -63346,7 +63346,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 249,
+          "line": 250,
           "tag": "button",
           "label": "{tCabecera(\"assistant\")}",
           "handler": "{() => window.dispatchEvent(new Event(\"contratacr:open-ai\"))}",
@@ -63354,7 +63354,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 263,
+          "line": 264,
           "tag": "button",
           "label": "{volverA}",
           "handler": "{volver}",
@@ -63362,7 +63362,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 286,
+          "line": 287,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocarEnlace}",
@@ -63370,7 +63370,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 300,
+          "line": 301,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => { if (esToqueNormal(e) && !proMayLeave(\"/\")) e.preventDefault(); }}",
@@ -63378,7 +63378,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 311,
+          "line": 312,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); alSalir(); }}",
@@ -63386,7 +63386,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 333,
+          "line": 334,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(item)}",
@@ -63394,7 +63394,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 381,
+          "line": 382,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -63402,7 +63402,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 386,
+          "line": 387,
           "tag": "button",
           "label": "{textoCerrar}",
           "handler": "{cerrar}",

@@ -10,7 +10,7 @@ import { expect, test, type Page } from "playwright/test";
 const MENSAJES = JSON.parse(readFileSync("messages/es.json", "utf8"));
 const STUBS: Record<string, string> = {
   "next/navigation": "const p=new URLSearchParams();export const usePathname=()=>'/dashboard/pro';export const useRouter=()=>({push(){},replace(){},prefetch(){}});export const useSearchParams=()=>p;export const useParams=()=>({});",
-  "next/dynamic": "export default function dynamic(){return ()=>window.__cuerpo();}",
+  "next/dynamic": "import {createElement,useEffect,useState} from 'react';export default function dynamic(cargar,o){return function Aparte(p){const [C,poner]=useState(null);useEffect(()=>{if(!o.loading)cargar().then((c)=>poner(()=>c));},[]);return o.loading?window.__cuerpo():C?createElement(C,p):null;};}",
   "next-intl": "export const useLocale=()=>'es';export const useTranslations=(ns)=>{const t=(k)=>k.split('.').reduce((o,p)=>o&&o[p],ns.split('.').reduce((o,p)=>o&&o[p],window.__mensajes))||k;return t;};",
   "@/i18n/navigation": "import {createElement} from 'react';export const Link=({prefetch,...p})=>createElement('a',p);export const useRouter=()=>({push(){},replace(){},prefetch(){}});export const usePathname=()=>'/';",
   "@/hooks/use-auth": "const user={id:'u'};export const useAuth=()=>({user});",
@@ -41,7 +41,7 @@ test.beforeAll(async () => {
     loader: { ".css": "empty" }, define: { "process.env.NODE_ENV": '"production"' }, banner: { js: "window.process={env:{}};" }, tsconfig: "tsconfig.json", logLevel: "silent",
     plugins: [{ name: "stubs", setup(b) {
       // Las secciones se cargan aparte en la aplicación y aquí no se dibujan.
-      b.onResolve({ filter: /.*/ }, (a) => (a.kind === "dynamic-import" ? { path: a.path, namespace: "vacio" } : undefined));
+      b.onResolve({ filter: /.*/ }, (a) => (a.kind === "dynamic-import" && !(a.path in STUBS) ? { path: a.path, namespace: "vacio" } : undefined));
       b.onLoad({ filter: /.*/, namespace: "vacio" }, () => ({ contents: "export default {}", loader: "js" }));
       b.onResolve({ filter: /.*/ }, (a) => (a.path in STUBS ? { path: a.path, namespace: "stub" } : undefined));
       b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: STUBS[a.path], loader: "js", resolveDir: process.cwd() }));

@@ -14,7 +14,6 @@ import { PANEL_LATERAL } from "@/components/layout/panel-lateral";
 import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
 import { useSiteFeatures } from "@/components/site-features";
 import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
-import { NotificationBell } from "@/components/notifications/notification-bell";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { PanelBodyReady } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
@@ -49,6 +48,8 @@ import { jobSectionLabel } from "@/lib/pro/job-sections";
 // docs/infra/pro-worker-split.md). The frame, the menu, the title and the home are in the server's HTML.
 const NegocioSecciones = dynamic(() => import("./negocio-secciones").then((m) => m.NegocioSecciones), { ssr: false, loading: () => <ProSectionLoading /> });
 
+// The bell only exists with a session, in the browser: loaded apart so the server bundle of the Pro Worker does not grow. Its place is kept.
+const NotificationBell = dynamic(() => import("@/components/notifications/notification-bell").then((m) => m.NotificationBell), { ssr: false });
 /** The sections of this panel; any other `tab` that belongs to the business (old ones) opens its home. */
 const SECCIONES = new Set(["pro_tools", "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports", "pro_agenda", "pro_clients", "pro_inventory", "pro_expenses", "pro_payments", "pro_billing"]);
 /** The header slot some sections fill with their own «+» or «…». Only one per id: the header shown at this width has it. */
@@ -242,7 +243,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
           {user && inicio && telefono && (
             <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5 [&_a]:!text-white [&_button]:!text-white [&_a:hover]:!bg-white/10 [&_button:hover]:!bg-white/10">
               <NavMessagesIcon />
-              <NotificationBell scope="all" />
+              <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
             </div>
           )}
           {conAsistente && (
@@ -270,7 +271,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             {user && !telefono && (
               <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5">
                 <NavMessagesIcon />
-                <NotificationBell scope="all" />
+                <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
               </div>
             )}
           </div>
