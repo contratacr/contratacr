@@ -3391,3 +3391,30 @@ Se hizo antes de las 8:00: **no se leyó ninguna página de precios** y no entra
 - Faltan las lecturas de 8:00 a 17:00 (`guias-precios/auto/lista-ronda-141.json`). Las búsquedas de hoy casi no dieron direcciones nuevas.
 - HuliHealth y AgendaPro siguen publicados y sin decidir (348 de 591 precios).
 
+
+## Ronda 142, abiertos de la 140 y 80 conversaciones reservadas (2026-12-31)
+
+Antes `df3b943d`, con `origin/test` `12c73ba1` fusionado. Medida: `a7e254bd` contra `12c73ba1`.
+
+### Corregido (repetido con el modelo real)
+- d30: en una cuenta de restaurante, el IVA y el 10 % de servicio van los dos sobre el consumo. Se contesta por código (`servicioEIva`): ₡45.264.
+- d50: «1 melon 260 mil» llegaba como ₡260.000; ahora es ₡1.260.000.
+- c02, causa hallada: cuando el primer modelo no responde a tiempo, la lectura de cuentas rechaza «el IVA de un trabajo de 180 000» (`no_lo_dice`) y salía «por partes». Ahora la cuenta corta la contesta sin modelo.
+
+### Nota a ciegas
+80 conversaciones nuevas (52 es, 28 en) de un agente sin código, `charlas/ronda142-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,90 | 3,85 | 4,00 | 2 (f33, f37) | 64 |
+| `a7e254bd` | 3,92 | 3,90 | 3,96 | 1 (f06) | 64 |
+
+Cambian 8 de 80: suben 4 y bajan 3. La nota supera a test y con un falso menos, pero 0,02 es ruido: **es un empate**. f33 era justo servicio más IVA: test da ₡44.748 y la rama ₡44.280.
+
+### Abierto (de esta tanda, sin corregir)
+- f06 (falso en la rama): «y si me sobran 12 que no vendí» da ₡33.540 sin restar el costo de las 12 (son ₡29.700).
+- f57: «actually she comes twice not three times» termina en «por partes» (test da ₡80.000). Parece el mismo caso de c02: el primer modelo no respondió.
+- f37: reparto por días (5, 3 y 4) sin hacer en ninguna de las dos.
+
+### Tamaño y gasto
+Ruta sola: 1 708 438 bytes, **sobre el tope de 1 700 000** (no se subió). La fusión sola da 1 707 585: entra código de Pro y de la puerta de datos de test; `origin/test` mide 1 838 148. Los arreglos suman 853. Unas 1 700 neuronas en esta ronda; unas 18 250 de 60 000. 1 982 pruebas pasan; `tsc` y `security:smoke` bien.
