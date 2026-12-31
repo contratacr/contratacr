@@ -19,8 +19,7 @@ import { Modal } from "@/components/ui/modal";
 import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
-import { ProPhoneFilters } from "./pro-phone-filters";
-import { ProAddLabel, PRO_ADD_BUTTON, useIsSmallPhone } from "./pro-phone-kit";
+import { ProAddLabel, PRO_ADD_BUTTON } from "./pro-phone-kit";
 import {
   PanelListSkeleton,
   PanelEmptyState,
@@ -49,7 +48,7 @@ export function ConnectedQuotes({
     en = locale === "en",
     params = useProSearchParams();
   const tr = (es: string, eng: string) => (en ? eng : es);
-  const ux = useTranslations("ProQuoteUX"),journey=useTranslations("ProJourney"),subtitles=useTranslations("proPanel.subtitles"),small=useIsSmallPhone();
+  const ux = useTranslations("ProQuoteUX"),journey=useTranslations("ProJourney"),subtitles=useTranslations("proPanel.subtitles");
   const [rows,setRows]=useState<import('@/lib/pro/panel-queries').ProQuoteRow[]>([]),[ready,setReady]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState("");
   const editor=params.get("nueva")==="1",detail=editor?null:params.get("cotizacion"),legacyDetail=params.get("legacy")==="1";
   const [quote,setQuote]=useState<Quote|null>(null),[old,setOld]=useState<Business['quotes'][number]|null>(null),[link,setLink]=useState<{quoteId:string;clientId:string}|null>(null);
@@ -142,9 +141,9 @@ export function ConnectedQuotes({
         <>
           {(()=>{
             const changeFilter=(value:string)=>{if(value===filter)return;invalidate();replaceProParams({estado:value==="all"?null:value});setRows([]);setCursor(null);setLoading(true);};
-            const tabs=<div role="group" aria-label={ux("statusLabel")}><StatusFilterTabs tabs={["all","draft","sent","accepted","declined","withdrawn"].map(id=>({id}))} value={filter} onChange={changeFilter} labelFor={id=>id==="all"?tr("Todas","All"):status(id)} variant="pills" mobileLayout="wrap" limpiable={false}/></div>;
+            const tabs=<div role="group" aria-label={ux("statusLabel")}><StatusFilterTabs tabs={["all","draft","sent","accepted","declined","withdrawn"].map(id=>({id}))} value={filter} onChange={changeFilter} labelFor={id=>id==="all"?tr("Todas","All"):status(id)} variant="chips" limpiable={false}/></div>;
             const searchField=<ProSearchField label={tr("Buscar cotizaciones","Search quotes")} placeholder={tr("Buscar cliente o cotización","Search customer or quote")} value={search} onChange={value=>{invalidate();replaceProParams({q:value});setRows([]);setCursor(null);setLoading(true);}}/>;
-            return small?<ProPhoneFilters active={filter==="all"?0:1} leading={searchField}>{tabs}</ProPhoneFilters>:<div className="space-y-3">{tabs}{searchField}</div>;
+            return <div className="space-y-3">{tabs}{searchField}</div>;
           })()}
           {filtered&&<Button variant="ghost" onClick={resetFilters}>{ux("reset")}</Button>}
           {loading&&!rows.length?<PanelListSkeleton rows={3} compacto/>:!rows.length ? (
