@@ -342,18 +342,27 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 - La usan `load-prod-daily` (la carga diaria), `import-collected`, `logos`, `commons-photos`, `openverse-photos`, `mapillary-streetview` y `copy-place-photos-to-r2`. Los archivos y lo que no es de un área siguen yendo directo a Supabase. Lo que solo se lee y no es de un área (`dir_field_provenance`, `dir_data_sources`, el tamaño) sale de Supabase, es decir, del espejo, unos segundos atrás.
 - El control de tamaño de las cargas (`dir_import_size_usage`) mide Supabase, no D1.
 - **Antes de la primera carga con el área en `d1`:** correrla en test con `--dry-run` y luego con pocas filas. Cada pedido tiene 10 segundos.
-- No usan la puerta, porque abren la base directo (`psql`) y con el área en `d1` se rechazan sin guardar nada: `backfill-contacts`, `backfill-menu-links`, `health-cleanup`, `osm-filter-attributes`, `osm-import-sections`, `taxonomy-reclassify` y `migrate-legacy-businesses`. `osm-reclassify-cleanup` lee por la puerta, pero lo que escribe (`dir_import_reclassify`, grupo 5) se rechaza.
+- `health-cleanup` y `taxonomy-reclassify` tienen `--api` (`scripts/directory/api-db.mjs`): lo mismo por la API y, con `DATA_DOOR_URL`, por la puerta. Toman `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` del entorno (`node --env-file=…`), rechazan producción y piden `--remote-ok` fuera de local. Sin `--apply` solo dicen qué harían: por la puerta no hay transacción que deshacer. Lo que cambió entretanto se deja para la corrida siguiente. Sin `--api` siguen como antes (archivo SQL y `psql`).
+- `osm-reclassify-cleanup` escribe por la puerta: `dir_import_reclassify` la contesta el motor. Manda 100 lugares por pedido (el motor no toma más).
+- Siguen con `psql`, y con el área en `d1` se rechazan sin guardar nada: `backfill-contacts`, `backfill-menu-links`, `osm-filter-attributes`, `osm-import-sections` y `migrate-legacy-businesses`. Por eso el paso `directory_data` del flujo de migraciones (`run-test-data.mjs`) se detiene en el primero: **no correrlo con `negocios` en `d1`.**
 
-**Grupo 5: no se traslada** (`dir_import_commit`, `dir_import_extras_commit`, `dir_import_reclassify`, `dir_legacy_business_migrate` y `_rollback`). Ni el sitio ni la carga diaria las llaman: son cargas masivas y el paso de negocios viejos, a mano. Con el área en `d1` la base las rechaza (`datos_cerrada`) dentro de su transacción y no queda nada a medias. Para usarlas hay que regresar el área, o pasarlas cuando vuelva a hacer falta (`dir_import_reclassify` es la única con un guion por la API). El rechazo sin escribir nada se comprobó a mano sobre la base local con las migraciones reales y `datos_cerrar('negocios',true)`; no quedó como prueba.
+**Hecho, apagado: `dir_import_reclassify`** (999, `0091`, `negocios/importar.ts`), la única del grupo 5 con guiones por la API. Comparador de `negocios`: 1106 llamadas, 0 distintas. Postgres toma 5000 filas por pedido; el motor, 100. La fuente y las categorías se preguntan a Supabase.
+
+**No se trasladan:** `dir_import_stage`/`_commit`, `dir_import_extras_stage`/`_commit` y `dir_legacy_business_migrate`/`_rollback`. Ni el sitio ni la carga diaria las llaman; el paso de negocios viejos además escribe `professionals`, que no está en D1. Con el área en `d1` la base las rechaza (`datos_cerrada`) dentro de su transacción y no queda nada a medias. Para usarlas hay que regresar el área.
+
+**Prueba de las cargas** (`node scripts/datos/cargas.mjs`, con OrbStack; todo local, con las migraciones reales): el rechazo de esas funciones sin dejar nada a medias; la carga diaria de punta a punta por la puerta, repetida con el espejo atrasado y sin su archivo de estado; y los tres guiones por la puerta. Ninguna escritura del área llega directo a Supabase.
+
+- El control de tamaño de la carga mide Supabase, que recibe las filas por el espejo: con el espejo atrasado mide de menos.
+- El cargador termina con código 0 aunque un negocio falle (líneas con `!`): mire la salida.
 
 **Comprobado: las consultas del sitio.** Las formas de `.from()` sobre las tablas del área (y de los guiones) están en `tests/datos/areas/negocios.mjs` (`CONSULTAS`), y el motor contesta como PostgREST. Las que parten de una tabla que no es de un área (`dir_place_street_view`, `price_observations`, `dir_field_provenance`) no pasan por el motor: salen del espejo, también lo que embeben.
 
 **Listas y búsquedas de todo el directorio: del espejo** (`delEspejo`, `areas.ts`). Un `GET` o `HEAD` de `dir_places` que no dice cuáles (`id` o `slug`), o de `dir_place_media` sin `id`, `place_id` ni `uploader_id` (ni filtro por `attribution`: así preguntan los guiones si un archivo sigue en uso antes de borrarlo), va a Supabase aunque el área esté en `d1`: el motor leería todos los negocios en cada pedido (mapa del sitio, buscador, cerca de usted, cifras). Van unos segundos atrás. Lo demás y toda escritura, al motor.
 
 **Antes de encender `negocios`:**
-1. Aplicar `0084` a `0090` (D1) y 997, 998 y 999 (Supabase).
+1. Aplicar `0084` a `0091` (D1) y 997, 998 y 999 (Supabase).
 2. `resenas` en `d1`.
-3. **Apagadas y vacías las colas de "primero en D1" que escriben negocios:** `BUSINESS_D1_WRITE`, `CLAIMS_D1_WRITE` y `TEAM_D1_WRITE` (aplican con `dir_first_apply` en Supabase, que escribiría las tablas cerradas y se quedaría esperando), y la de `horarios` (`apply_dir_place_facts`).
+3. **Apagadas y vacías las colas de "primero en D1" que escriben negocios:** `BUSINESS_D1_WRITE`, `CLAIMS_D1_WRITE` y `TEAM_D1_WRITE` (aplican con `dir_first_apply` en Supabase, que escribiría las tablas cerradas y se quedaría esperando), y la de `horarios` (`apply_dir_place_facts`, con `PLACE_D1_WRITE`).
 4. Para que siga la carga diaria: `DATA_SCRIPTS_D1=1` y `DATA_DOOR_URL` en su archivo de entorno.
 
 **Regreso:** el de siempre (`volviendo`); para cerrar solo la puerta de los guiones, quitar `DATA_SCRIPTS_D1=1` y publicar.
@@ -385,6 +394,50 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 | Cola de denuncias, con 300 abiertas | 4 | 1 669 reseñas, 1 970 preguntas |
 
 El promedio y "más útiles" leen todas las reseñas de ese negocio, no más. Si alguno llega a miles, conviene guardar la suma al pasar `negocios`.
+
+### Encender `negocios` en test
+
+Después de "Encender `listas`", pasos 1, 4 y 6 (base cifrada, llave y puerta) y con este código ya publicado en test. `D` es el mismo de abajo; `C` es la base cifrada:
+
+```
+D="npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command"
+C="npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc --command"
+```
+
+1. Tablas, **antes** de publicar con la puerta: `permisos.json` nombra las de todas las áreas y la publicación se detiene si falta una.
+
+```
+npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc
+npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,992,993,994,995,996,997,998,999 -f dry_run=true
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,992,993,994,995,996,997,998,999 -f dry_run=false
+```
+
+2. En `D1_SWITCHES` (conservando lo demás): `REVIEWS_D1_WRITE=0 REVIEW_VOTES_D1_WRITE=0 BUSINESS_D1_WRITE=0 CLAIMS_D1_WRITE=0 TEAM_D1_WRITE=0 PLACE_D1_WRITE=0`, con `REVIEWS_D1_SYNC=1` y `PLACE_D1_SYNC=1`. Una variable que ya esté aparte se cambia donde está. Publicar.
+3. Esperar a que las dos cuentas den 0 (`apartadas` incluidas):
+
+```
+$=D "select area,count(*) n from pending_writes where area in('resenas','negocio','horarios','reclamos','colas','ficha') group by 1"
+$=C "select part,refused,count(*) n,sum(parked) apartadas from sealed_writes group by 1,2"
+```
+
+4. En `D1_SWITCHES`: `REVIEWS_D1_READ=0 REVIEW_VOTES_D1_READ=0 DATA_DOOR_D1=1 DATA_SCRIPTS_D1=1`. Publicar.
+5. Primero `resenas`, y esperar a `d1`:
+
+```
+$=D "update datos_areas set estado='yendo',desde=0,paso=null,aviso=null where area='resenas' and estado='base'"
+$=D "select area,estado,paso,aviso from datos_areas where area in('resenas','negocios')"
+```
+
+6. Después `negocios`, igual (D1 rechaza el orden contrario):
+
+```
+$=D "update datos_areas set estado='yendo',desde=0,paso=null,aviso=null where area='negocios' and estado='base'"
+```
+
+7. Mirar: `por_enviar` y `apartadas` en 0 (paso 8 de `listas`) y las casillas de "Negocios por la puerta de datos" en `docs/testing-notes.md`. La carga diaria, primero con `--dry-run` y luego con `--n 5`, con `DATA_DOOR_URL=https://test.contratacr.com` en su archivo de entorno.
+
+Regresar: primero `negocios` hasta `base` y después `resenas` ("Regresar", abajo, cambiando el área).
 
 ### Encender `listas` en test
 

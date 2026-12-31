@@ -11,6 +11,14 @@ No depende de la puerta de datos.
 
 - [ ] Un profesional suspendido por el equipo no puede enviar "Agregar mi empresa" (se le dice que su cuenta no tiene acceso) y no aparece nada en "Lugares nuevos".
 
+## Negocios por la puerta de datos: cambios de sección y guiones (2026-12-31)
+
+Apagado. `node scripts/datos/cargas.mjs` lo prueba en local. En test, con `negocios` en `d1`:
+
+- [ ] `health-cleanup --api` y `taxonomy-reclassify --api` sin `--apply`: la lista tiene sentido y no cambia nada.
+- [ ] Con `--apply`, un negocio movido de sección conserva su dirección, fotos y reseñas; uno reclamado no se mueve.
+- [ ] `osm-reclassify-cleanup --apply` esconde y mueve; repetido, no hace nada.
+
 ## Negocios por la puerta de datos: reportes y guiones (2026-12-31)
 
 Apagado. Para cuando `negocios` se encienda en test (`docs/infra/puerta-de-datos.md`, "Antes de encender"):

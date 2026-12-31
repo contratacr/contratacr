@@ -257,6 +257,7 @@ test("receipts: the filter of dir_place_mutate takes its own and nothing of anot
   assert.deepEqual(de({ actionId: uid(2), claimId: uid(4), placeId: lugar, method: "document_review", place: {} }, { placeId: lugar, claimId: uid(4), placeStatus: "draft", status: "open" }), ["negocios"], "a business asked for with documents");
   assert.deepEqual(de({ actionId: uid(2), reportId: uid(3), decision: "accept" }, { reportId: uid(3), status: "accepted", place: { placeId: lugar, verificationLevel: "claimed" } }), ["negocios"], "a report resolved");
   assert.deepEqual(de({ actionId: uid(2), reportId: uid(3), decision: "recategorize" }, { reportId: uid(3), placeId: lugar, revision: 2, placeStatus: "published" }), ["negocios"], "a report decided by the team");
+  assert.deepEqual(de({ actionId: uid(2), sourceId: "osm", from: "a", to: "b", rows: [] }, { from: "a", to: "b", moved: 0, skipped: {} }), ["negocios"], "a move between sections");
   for (const [nombre, input, result] of [
         ["an order link", { actionId: uid(2), placeId: lugar, revision: 1, channel: "web" }, { placeId: lugar, revision: 2, channel: "web", value: "x" }],
     ["reservation settings", { actionId: uid(2), placeId: lugar, revision: 1 }, { placeId: lugar, revision: 2 }],

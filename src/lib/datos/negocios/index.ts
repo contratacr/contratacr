@@ -10,6 +10,7 @@ import {creaEquipo,creaPropio,pideAlta} from './altas';
 import {borraBorradores} from './borrador';
 import {compruebaTelefono,mandaAlTelefono,permisoDeFarmacia} from './comprobaciones';
 import {cambiaAtributos,cambiaPropio} from './duenno';
+import {reclasifica} from './importar';
 import {cambiaLugar} from './lugar';
 import {decideReporte,reporta,resuelve,sueltaReportes} from './reportes';
 import {abreReclamo,abreRevisado,cierra,decideEquipo,fila as cola_reclamos,leeCierre,mandaCodigo,opciones,retira,revisa,revisaCodigo,vence,ver,type Cierre} from './reclamos';
@@ -206,6 +207,7 @@ export const negocios:Area={
   dir_place_owner_create:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:creaPropio},
   dir_place_self_signup:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:pideAlta},
   dir_admin_place_create:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:creaEquipo},
+  dir_import_reclassify:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:reclasifica},
   dir_owner_place_update:escritura('p_actor:uuid p_member:uuid p_input:json',cambiaPropio),
   dir_owner_place_attributes_write:escritura('p_actor:uuid p_member:uuid p_input:json',cambiaAtributos),
   dir_owner_phone_send_code:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:mandaAlTelefono},

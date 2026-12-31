@@ -10,8 +10,14 @@
 // Action ids are derived from the actor + reference (dir_derived_uuid), so re-running is idempotent. Every row writes a
 // line to a result table printed at the end (ref, name, decision, outcome).
 // Usage: node scripts/directory/health-cleanup.mjs --actor <staff-uuid> --out <file.sql> <dump.json> [...]
+//        node scripts/directory/health-cleanup.mjs --actor <staff-uuid> --api [--apply] [--remote-ok] <dump.json> [...]
+// --api does it through supabase-js instead of writing SQL (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and, with `negocios` in D1, DATA_DOOR_URL; docs/infra/puerta-de-datos.md). Without --apply it
+// only says what it would do.
 import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
+import {apiDb,todas,trozos} from './api-db.mjs';
+import {mutate} from './lean-audit.mjs';
 import {HEALTH_EXCLUDED_REFS,HEALTH_RECLASS,classifyTags,isExcludedHealth} from './stage-import.mjs';
 
 const HEALTH_AMENITY=new Set(['clinic','doctors','dentist','hospital']);
@@ -60,12 +66,48 @@ select ref,name,decision,reason,outcome from health_cleanup_result order by deci
 commit;
 `;
 }
+/** dir_derived_uuid: the same action id as the SQL file, so that one and the other do not repeat each other. */
+export const derivedUuid=(base,label)=>{const h=createHash('md5').update(`ccr-dir:${base}:${label}`).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;};
+/** jsonb @>: everything of `b` is in `a`. */
+export const contains=(a,b)=>Array.isArray(b)?Array.isArray(a)&&b.every(y=>a.some(x=>contains(x,y))):b&&typeof b==='object'?!!a&&typeof a==='object'&&!Array.isArray(a)&&Object.entries(b).every(([k,v])=>Object.hasOwn(a,k)&&contains(a[k],v)):a===b;
+/** The loop of the SQL file, through the API: [{ref,name,decision,reason,outcome}]. */
+export async function healthCleanupApi(db,plan,actor,{apply=false}={}){
+ if(!/^[0-9a-f-]{36}$/i.test(actor))throw new Error('--actor must be a uuid');
+ const names=[];
+ for(const part of trozos(plan.map(p=>p.ref),200))names.push(...await todas(()=>db.from('dir_field_provenance').select('id,source_ref,place_id').eq('source_id','osm').eq('field','name').in('source_ref',part).order('id')));
+ const places=new Map();
+ for(const part of trozos([...new Set(names.map(n=>n.place_id))],200)){const r=await db.from('dir_places').select('id,name,vertical_id,status,claim_status,revision,attributes').in('id',part);if(r.error)throw r.error;for(const p of r.data)places.set(p.id,p);}
+ const out=[];
+ for(const r of plan){
+  const own=names.filter(n=>n.source_ref===r.ref).map(n=>places.get(n.place_id)).filter(Boolean),p=own.find(x=>x.status==='removed')??own[0];
+  const note=outcome=>out.push({ref:r.ref,name:p?.name??null,decision:r.decision,reason:r.reason,outcome});
+  if(!p){note('not_imported');continue;}
+  if(p.vertical_id!=='health'){note('other_section:'+p.vertical_id);continue;}
+  if(p.claim_status!=='unclaimed'){note('claimed_kept');continue;}
+  const hide=r.decision==='hide';
+  if(hide&&p.status!=='published'){note('already_'+p.status);continue;}
+  if(!hide&&contains(p.attributes,r.attributes)){note('already_reclassified');continue;}
+  const attributes={...p.attributes,...r.attributes},done=hide?'hidden':'reclassified:'+JSON.stringify(attributes);
+  if(!apply){note('would:'+done);continue;}
+  const input={actionId:derivedUuid(actor,`health-cleanup:${hide?'hide':'reclass'}:${r.ref}`),placeId:p.id,revision:p.revision,...hide?{action:'status',status:'hidden'}:{action:'update',place:{attributes},source:{id:'contratacr'}}};
+  // The staff path: with receipt and history.
+  try{await mutate(db,input,{lean:false,importer:'health-cleanup',actor});note(done);}
+  catch(e){if(!/Place changed/.test(e.message))throw e;note('changed_meanwhile');}
+ }
+ return out;
+}
 async function main(argv){
- const args=[...argv],files=[];let actor=null,out=null;
- while(args.length){const a=args.shift();if(a==='--actor')actor=args.shift();else if(a==='--out')out=args.shift();else files.push(a);}
- if(!actor||!out||!files.length){console.error('Usage: health-cleanup.mjs --actor <uuid> --out <file.sql> <dump.json>...');process.exit(2);}
+ const args=[...argv],files=[];let actor=null,out=null,api=false,apply=false,remoteOk=false;
+ while(args.length){const a=args.shift();if(a==='--actor')actor=args.shift();else if(a==='--out')out=args.shift();else if(a==='--api')api=true;else if(a==='--apply')apply=true;else if(a==='--remote-ok')remoteOk=true;else files.push(a);}
+ if(!actor||!(out||api)||!files.length){console.error('Usage: health-cleanup.mjs --actor <uuid> (--out <file.sql> | --api [--apply]) <dump.json>...');process.exit(2);}
  const elements=[];for(const f of files){const d=JSON.parse(await readFile(f,'utf8'));elements.push(...(d.elements??d.features??[]));}
  const plan=healthCleanupPlan(elements);
+ if(api){
+  const result=await healthCleanupApi(apiDb({remoteOk}).db,plan,actor,{apply});
+  console.log(JSON.stringify({files:files.length,elements:elements.length,result},null,1));
+  if(!apply)console.log('Simulación: no se escribió nada. Use --apply.');
+  return;
+ }
  await writeFile(out,healthCleanupSql(plan,actor));
  console.log(JSON.stringify({files:files.length,elements:elements.length,plan},null,1));
 }

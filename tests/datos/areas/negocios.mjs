@@ -415,6 +415,30 @@ const CONSULTAS = [
   q("guiones: con ubicación", (d) => places(d).select("id,slug,vertical_id,lat,lng,location_precision").eq("status", "published").not("lat", "is", null).order("id").range(0, 999)),
 ];
 
+// The moves between sections (dir_import_reclassify), as osm-reclassify-cleanup and taxonomy-reclassify call it. 1 and 7 move. 2: claimed. 3: somebody manages it. 4: removed. 5: already there. 6: of another section.
+const MV = (n) => uid(6300 + n);
+AJENAS.dir_places.push(...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: MV(n), slug: `mover-${n}`, status: n === 4 ? "removed" : "published", claim_status: n === 2 ? "claimed" : "unclaimed", vertical_id: n === 5 ? "banking" : n === 6 ? "restaurant" : "fitness", verification_level: "imported", name: `Mover ${n}`, attributes: n === 1 ? { kind: "gym", wifi: true, pool: true } : {} })));
+AJENAS.dir_place_managers.push({ id: uid(6350), place_id: MV(3), user_id: ANA, role: "owner", status: "active", granted_by: ANA, claim_id: YA, granted_at: "2020-01-01T00:00:00+00:00" });
+AJENAS.dir_place_hours.push({ place_id: MV(1), weekday: 2, seq: 0, opens: "09:00:00", closes: "18:00:00" });
+AJENAS.dir_field_provenance.push(...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 900_500 + n, place_id: MV(n), field: "name", source_id: "osm", source_ref: `mv/${n}`, observed_at: T, action_id: uid(6360 + n), recorded_at: T })));
+const mueve = (d, n, rows, mas = {}, actor = JEFE) => d.rpc("dir_import_reclassify", { p_actor: actor, p_input: { actionId: uid(6400 + n), sourceId: "osm", from: "fitness", to: "banking", rows, ...mas } });
+const refs = (...n) => n.map((x) => ({ ref: `mv/${x}` }));
+const movidos = (cols, de = [1, 2, 3, 4, 5, 6, 7]) => (d) => d.from("dir_places").select(cols).in("id", de.map(MV)).order("slug");
+const MOVIMIENTOS = [
+  ...["anon", "ana", "luis", "eva"].map((who) => t("mover de sección no", (d) => mueve(d, 1, refs(1)), who)),
+  t("mover sin persona", (d) => mueve(d, 1, refs(1), {}, null)), t("mover que no es pedido", (d) => d.rpc("dir_import_reclassify", { p_actor: JEFE, p_input: [1] })),
+  ...[{ actionId: "x" }, { actionId: null }, { rows: [] }, { rows: "x" }, { rows: null }, { otra: 1 }, { sourceId: "nadie" }, { sourceId: "contratacr" }, { sourceId: undefined }, { from: "nada" }, { to: "tours" }, { to: "fitness" }, { to: undefined }].map((m, i) => t(`mover mal pedido ${i}`, (d) => mueve(d, 1, m.rows === undefined ? refs(1) : m.rows, m))),
+  ...[[1], [{ ref: "con espacio" }], [{}], [{ ref: "mv/1", attributes: { otra: 1 } }], [{ ref: "mv/1" }, { ref: "" }]].map((rows, i) => t(`fila que no va ${i}`, (d) => mueve(d, 1, rows))),
+  t("nada quedó movido", movidos("slug,vertical_id,revision")),
+  t("mover", (d) => mueve(d, 2, [{ ref: "mv/1", attributes: { kind: "atm" } }, ...refs(2, 3, 4, 5, 6), { ref: "mv/99" }, ...refs(1), { ref: "mv/7", attributes: "x" }])), t("el mismo pedido de mover", (d) => mueve(d, 2, [{ ref: "mv/1", attributes: { kind: "atm" } }, ...refs(2, 3, 4, 5, 6), { ref: "mv/99" }, ...refs(1), { ref: "mv/7", attributes: "x" }])),
+  t("ese pedido de mover, cambiado", (d) => mueve(d, 2, refs(1))),
+  t("cómo quedaron los movidos", movidos("slug,vertical_id,attributes,status,claim_status,revision")),
+  t("su historia al moverse", (d) => d.from("dir_place_history").select("action_id,actor_id,action,revision,before,after").in("place_id", [MV(1), MV(7)]).order("revision").order("action_id")),
+  t("ya movidos", (d) => mueve(d, 3, refs(1, 7))),
+  t("el importador los devuelve sin archivo", (d) => mueve(d, 4, refs(1, 7, 2), { from: "banking", to: "fitness", lean: true }, IMPORTADOR)), t("de otro no vale lean al mover", (d) => mueve(d, 5, refs(1), { lean: true })),
+  t("al final de moverse", movidos("slug,vertical_id,attributes,revision")),
+];
+
 export const LLAMADAS = [
   // Who may call each thing.
   ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("subir no", (d) => sube(d, 90), who), t("quitar no", (d) => quita(d, 90, 1), who), t("denunciar no", (d) => denuncia(d, 90, 1), who), t("moderar no", (d) => modera(d, 90, 1, "approve", "pending"), who), t("cola no", (d) => cola(d, "pending"), who), t("públicas no", (d) => publicas(d), who), t("objeto no", (d) => objeto(d, 1, true), who),
@@ -467,6 +491,7 @@ export const LLAMADAS = [
   ...RECLAMO_EN_EL_LUGAR,
   ...RECLAMOS,
   ...LUGAR_ENTERO,
+  ...MOVIMIENTOS,
   ...ALTAS,
   ...REPORTES,
   ...CONSULTAS,
@@ -487,4 +512,5 @@ export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)th
   ...[["if(p.status!=='draft')throw pendiente();\n if(!await", "if(!await"], ["if(van>=3)", "if(van>=9)"], ["c.ms-60_000", "c.ms-0"], ["if(k&&k.user_id!==actor)", "if(false)"], ["if(k.otp_hash!==huella)", "if(false)"], ["!k||k.user_id!==actor||", "!k||"], ["p.vertical_id!=='pharmacy'", "false"], ["if(suyas.some(m=>m.claim_id===r.id))", "if(true)"]].map(([a, b]) => ["negocios/comprobaciones.ts", a, b]),
   ["negocios/altas.ts", "x.estado==='draft').length>=5", "x.estado==='draft').length>=99"],
   ...[["if(p.revision!==rev)throw", "if(false)throw"], ["if(p||rev!==0)throw", "if(false)throw"], ["ds.allows_phone!==true&&", "false&&"], ["ds.kind!=='staff')", "false)"], ["if(p!.status==='removed'&&", "if(false&&"], ["!llaves.includes(k)", "false"], ["&&p_actor===IMPORTADOR", ""], ["throw invalido('The vertical of a place cannot change')", "void 0"]].map(([a, b]) => ["negocios/lugar.ts", a, b]),
+  ...[["p.claim_status!=='unclaimed'||", ""], ["||conDuenno.has(String(p.id))", ""], ["p.status==='removed'?'removed':", ""], ["llaves.includes(k)))", "true))"], ["||Object.keys(dados).some(x=>!llaves.includes(x))", ""], ["&&p_actor===IMPORTADOR", ""], ["!ds||!['osm','official','partner'].includes(String(ds.kind))", "!ds"]].map(([a, b]) => ["negocios/importar.ts", a, b]),
   [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if(await c.una(reclamos,{id:cid})||", "if("], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];

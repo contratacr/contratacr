@@ -21,6 +21,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {osmMisHit} from './stage-import.mjs';
+import {trozos} from './api-db.mjs';
 import {leanArgs,mutate,batchAuditEntries,warnIfNotLean,withLean,saveAudit,SYSTEM_ACTOR} from './lean-audit.mjs';
 
 const refOf=e=>e.type&&e.id!=null?`${e.type}/${e.id}`:null;
@@ -88,7 +89,8 @@ async function main(){
  }
  const groups=new Map();
  for(const a of plan.filter(x=>x.decision==='move')){const k=`${a.from}>${a.to}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({ref:a.ref,attributes:a.attributes});}
- for(const [k,rows] of groups){const [from,to]=k.split('>');
+ // 100 places a call: what one step of the data door takes (docs/infra/puerta-de-datos.md).
+ for(const [k,todas] of groups)for(const rows of trozos(todas,100)){const [from,to]=k.split('>');
   const input={sourceId:'osm',from,to,rows};
   let call=withLean({actionId:derivedUuid(`${actor}:osm-cleanup:move:${JSON.stringify(input)}`),...input},isLean);
   let r=await db.rpc('dir_import_reclassify',{p_actor:actor,p_input:call});
