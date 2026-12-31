@@ -239,10 +239,10 @@ test("the reminder of verification tells its owner, and only when it was sent", 
 
 test("the notices of Pro that SQL writes: whoever has a new receipt is told, and nobody else", async () => {
   const URL_RPC = "https://p.supabase.co/rest/v1/rpc/", pedidos = [];
-  let recibos = [], falla = false;
+  let recibos = [], falla = false, cuantos = { created: 1 };
   const base = async (input, init) => {
     const url = String(input); pedidos.push({ url, init });
-    if (url.startsWith(URL_RPC)) return Response.json({}, { status: falla ? 409 : 200 });
+    if (url.startsWith(URL_RPC)) return Response.json(cuantos, { status: falla ? 409 : 200 });
     // As the database: only the ones written from that moment on.
     const desde = new URL(url).searchParams.get("created_at").replace("gte.", "");
     return Response.json(recibos.filter((r) => r.created_at >= desde));
@@ -257,6 +257,10 @@ test("the notices of Pro that SQL writes: whoever has a new receipt is told, and
   for (const [funcion, recibosDe] of Object.entries(app.RECIBOS)) { await llamar(funcion); assert.ok(pedidos[1].url.includes(`/${recibosDe}?`), funcion); }
   recibos = [nuevo(CARLA, 3_600_000)]; await llamar("pro_appointment_reschedule_mutate"); assert.deepEqual(dichos, [], "nothing new, nobody is told");
   recibos = [nuevo(BETO)]; await llamar("pro_appointment_detail"); assert.equal(pedidos.length, 1); assert.deepEqual(dichos, []);
+  // The ones that say how many: with none, not even the question.
+  for (const [funcion, nada] of [["pro_client_installment_reminders_run", 0], ["pro_appointment_reminders_run", { created: 0 }], ["pro_appointment_reminders_run_except", { created: 0, invalidated: 2 }]]) { cuantos = nada; await llamar(funcion); assert.equal(pedidos.length, 1, funcion); assert.deepEqual(dichos, [], funcion); }
+  cuantos = 2; await llamar("pro_client_installment_reminders_run"); assert.equal(pedidos.length, 2); assert.deepEqual(a(BETO), ["avisos:nuevo"]);
+  cuantos = { created: 1 };
   falla = true; await llamar("pro_appointment_mutate"); assert.equal(pedidos.length, 1, "a write that did not work asks nothing"); falla = false;
   process.env.TIEMPO_REAL_AVISOS = "0"; assert.equal(app.conAvisos(base), base);
 });

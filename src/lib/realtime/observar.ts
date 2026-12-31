@@ -10,7 +10,7 @@ export function conAvisos(base: typeof fetch): typeof fetch {
     const respuesta = await base(input, init);
     const metodo = (init?.method ?? "GET").toUpperCase();
     // The write is done: a signal that cannot be told is found by the poll.
-    if (respuesta.ok && metodo !== "GET" && metodo !== "HEAD") await import("./avisar-escritura").then((m) => m.avisarEscritura(input, metodo, init?.body, base, desde)).catch(() => {});
+    if (respuesta.ok && metodo !== "GET" && metodo !== "HEAD") await import("./avisar-escritura").then((m) => m.avisarEscritura(input, metodo, init?.body, base, desde, respuesta)).catch(() => {});
     return respuesta;
   };
 }
