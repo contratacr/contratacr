@@ -211,6 +211,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_field_provenance_negocios` | `source_ref` | — | `field` |
 | `datos_dir_place_actions_negocios` | — | `input` `result` | — |
 | `datos_dir_moderation_log_negocios` | — | `reason` | `kind` `decision` `before` `after` |
+| `datos_dir_place_permits` | `permit_number` (sale en la ficha) | `authority` `evidence` | — |
 
 `input_hash` de `datos_dir_review_flags` es la huella de lo que se denunció: no lo muestra, pero quien ya adivina el texto exacto podría confirmarlo. Se borra con la cuenta.
 
