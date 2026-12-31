@@ -195,7 +195,6 @@
    "src/app/api/register/professional/route.ts": 2,
    "src/app/api/verification/documents/route.ts": 1,
    "src/lib/asistente/flujos/cuenta/servidor.ts": 1,
-   "src/lib/asistente/tools/crear/configurar_perfil.ts": 1,
    "src/lib/moderation/foto-de-caso.ts": 1,
    "src/lib/verification/account-identity.ts": 2,
    "src/lib/verification/manual-review.ts": 1,
@@ -757,9 +756,7 @@
   },
   "tabla cv_documents insert": {
    "src/app/api/cv/documento/route.ts": 1,
-   "src/lib/asistente/flujos/documentos/servidor.ts": 1,
-   "src/lib/asistente/tools/crear/redactar_carta.ts": 1,
-   "src/lib/asistente/tools/crear/redactar_cv.ts": 1
+   "src/lib/asistente/flujos/documentos/servidor.ts": 1
   },
   "tabla cv_documents update": {
    "src/app/api/cv/documento/route.ts": 1,

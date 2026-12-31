@@ -84,12 +84,6 @@ export const servidor={
 /** The key of one card: it is made when the draft is shown and comes back with «Confirmar», so the same tap sent twice is the same record (round 131). A card of
  *  before has none. */
 export const INTENTO=z.string().uuid().optional().catch(undefined);
-/** Inserts with that key. If it is already there, of this same person and kind, the first answer was lost and it was saved: null, as if it had just been done. */
-export async function guardarUnaVez(db:ClienteDb,tabla:string,id:string|undefined,fila:Record<string,unknown>):Promise<{message?:string}|null>{
- const {error}=await db.from(tabla).insert({...(id?{id}:{}),...fila});
- if(!error||!id||error.code!=='23505')return error;
- /* RLS: only a row of theirs is seen. */const {data}=await db.from(tabla).select('id').eq('id',id).eq('tipo',fila.tipo).maybeSingle();return data?null:error;
-}
 
 export const prefijo=(ctx:Pick<ToolContext,'locale'>)=>prefijoDeIdioma(ctx.locale);
 /** The text in the language of the conversation. */
