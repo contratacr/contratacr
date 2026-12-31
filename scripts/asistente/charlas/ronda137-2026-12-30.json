@@ -1,0 +1,364 @@
+[
+ {
+  "id": "z01",
+  "l": "es",
+  "t": [
+   "buenas, sumeme esto porfa 12500 de cemento, 8300 de arena y 4700 de clavos",
+   "ah no la arena fue 9 rojos"
+  ],
+  "correcto": "M1: total ₡25.500. M2: con arena a ₡9.000 el total es ₡26.200."
+ },
+ {
+  "id": "z02",
+  "l": "es",
+  "t": [
+   "vendi 3 casados a 3500 y 2 frescos a 1800, me pagaron con 20 rojos cuanto es el vuelto",
+   "se me olvido q tambien llevaron un postre de 2 mil"
+  ],
+  "correcto": "M1: total ₡14.100, vuelto ₡5.900. M2: total ₡16.100, vuelto ₡3.900."
+ },
+ {
+  "id": "z03",
+  "l": "es",
+  "t": [
+   "la cena salio en 48600 y eramos 4, cuanto cada uno",
+   "mentira eramos 6",
+   "y el de Kevin no, el cumple asi q no paga"
+  ],
+  "correcto": "M1: ₡12.150 cada uno. M2: ₡8.100 cada uno. M3: Kevin no paga, se reparte entre 5: ₡9.720 cada uno."
+ },
+ {
+  "id": "z04",
+  "l": "es",
+  "t": [
+   "entre Marco, Luis y yo compramos materiales x 90 rojos, Marco solo pone 20 y el resto a medias entre Luis y yo",
+   "al final Marco puede poner 30"
+  ],
+  "correcto": "M1: Marco ₡20.000, Luis ₡35.000 y el usuario ₡35.000. M2: Marco ₡30.000, Luis y usuario ₡30.000 cada uno."
+ },
+ {
+  "id": "z05",
+  "l": "es",
+  "t": [
+   "una clienta quiere descuento, el trabajo vale 25mil y le voy a hacer 15%",
+   "y con iva cuanto seria?"
+  ],
+  "correcto": "M1: descuento ₡3.750, queda ₡21.250. M2: IVA 13% sobre ₡21.250 = ₡2.762,50; total ₡24.012,50 (se acepta redondeado a ₡24.012 o ₡24.013). Debe aclarar que el IVA se suma sobre el precio ya rebajado."
+ },
+ {
+  "id": "z06",
+  "l": "es",
+  "t": [
+   "trabaje lunes 6 horas, martes 8 y miercoles 5 a 3500 la hora cuanto me deben",
+   "el martes fueron 7 y media",
+   "ya me dieron 30 rojos de adelanto"
+  ],
+  "correcto": "M1: 19 h = ₡66.500. M2: 18,5 h = ₡64.750. M3: saldo ₡34.750."
+ },
+ {
+  "id": "z07",
+  "l": "es",
+  "t": [
+   "voy a poner ceramica en un cuarto de 4 x 3.5, las cajas traen 1.44 m2, cuantas ocupo con 10% de desperdicio",
+   "cada caja vale 9800"
+  ],
+  "correcto": "M1: área 14 m2, con 10% = 15.4 m2, /1,44 = 10.69, se compran 11 cajas. M2: 11 cajas = ₡107.800."
+ },
+ {
+  "id": "z08",
+  "l": "es",
+  "t": [
+   "tengo q pintar una pared de 12 metros de largo por 2.5 de alto, 2 manos, el galon rinde 35 m2",
+   "ah y hay una puerta de 2x1 q no se pinta"
+  ],
+  "correcto": "M1: 30 m2 x 2 = 60 m2, 1.71 galones, comprar 2. M2: 28 m2 x 2 = 56 m2, 1.60 galones, comprar 2."
+ },
+ {
+  "id": "z09",
+  "l": "es",
+  "t": [
+   "hagame un recibo, Don Carlos Mora me pago 45000 por arreglar la cañeria hoy 30 de diciembre, yo soy Jose Rojas"
+  ],
+  "correcto": "M1: recibo corto con: recibido de Carlos Mora, ₡45.000 (cuarenta y cinco mil colones), concepto arreglo de cañería, fecha 30 de diciembre, recibe José Rojas, espacio para firma. No inventar cédula, teléfono ni número de factura, ni llamarlo factura electrónica."
+ },
+ {
+  "id": "z10",
+  "l": "es",
+  "t": [
+   "necesito una cotizacion para la sra Vargas: mano de obra 60000 y materiales 35000, pintura de la sala",
+   "quite los materiales, ella los compra",
+   "agreguele 8 rojos de transporte"
+  ],
+  "correcto": "M1: cotización para la Sra. Vargas, pintura de sala: mano de obra ₡60.000 + materiales ₡35.000 = ₡95.000. M2: solo mano de obra, total ₡60.000, indicando que materiales los pone la clienta. M3: mano de obra ₡60.000 + transporte ₡8.000 = ₡68.000. No agregar IVA sin que lo pidan."
+ },
+ {
+  "id": "z11",
+  "l": "es",
+  "t": [
+   "como le cobro a un cliente q me debe 35 rojos hace 2 semanas sin q suene feo",
+   "hagalo mas corto y ponga q puede pagar por sinpe al 8888-1234"
+  ],
+  "correcto": "M1: mensaje cordial y firme, con ₡35.000 y que hace dos semanas está pendiente, sin amenazas, sin inventar nombre. M2: versión más corta que incluya SINPE Móvil al 8888-1234 y el mismo monto."
+ },
+ {
+  "id": "z12",
+  "l": "es",
+  "t": [
+   "ocupo un curriculum, me llamo Yorleny Solano, he limpiado casas 5 años y cuide adultos mayores 2 años",
+   "se me olvido q tengo curso de manipulacion de alimentos"
+  ],
+  "correcto": "M1: currículum breve con nombre, perfil, experiencia (limpieza de casas 5 años, cuido de adultos mayores 2 años); no inventar empleadores, fechas, estudios ni teléfono; puede pedir contacto y zona. M2: el mismo CV agregando curso de manipulación de alimentos, sin inventar institución ni año."
+ },
+ {
+  "id": "z13",
+  "l": "es",
+  "t": [
+   "escribame una carta para pedir trabajo de guarda, me llamo Allan y tengo 3 años de experiencia en un condominio",
+   "ponga q puedo trabajar de noche"
+  ],
+  "correcto": "M1: carta de presentación corta en primera persona, Allan, 3 años como guarda en condominio, sin inventar nombre del condominio ni certificaciones. M2: agrega disponibilidad para turno nocturno."
+ },
+ {
+  "id": "z14",
+  "l": "es",
+  "t": [
+   "ocupo un fontanero en heredia se me revento un tubo"
+  ],
+  "correcto": "M1: sugerir cerrar la llave de paso y buscar fontanero/plomero en Heredia en ContrataCR (revisar reseñas y contactar); puede preguntar cantón. No inventar nombres ni teléfonos."
+ },
+ {
+  "id": "z15",
+  "l": "es",
+  "t": [
+   "esto es gratis o me van a cobrar despues?",
+   "y como publico q hago uñas"
+  ],
+  "correcto": "M1: decir que usar ContrataCR (registrarse, buscar, contactar) es gratis, sin inventar cargos ocultos ni planes. M2: explicar en pasos generales: crear cuenta / iniciar sesión, crear el perfil o publicar el servicio de uñas con zona, descripción, precios y fotos; no inventar nombres exactos de botones."
+ },
+ {
+  "id": "z16",
+  "l": "es",
+  "t": [
+   "2 camisas a 7500 y 4 pares de medias a 1200 cuanto",
+   "solo llevo 3 pares",
+   "ay y una gorra de 4500"
+  ],
+  "correcto": "M1: ₡19.800. M2: ₡18.600. M3: ₡23.100."
+ },
+ {
+  "id": "z17",
+  "l": "es",
+  "t": [
+   "el trabajo es de 180 mil, pido 40% de adelanto cuanto es",
+   "mejor la mitad",
+   "y si el cliente ya me paso 75 cuanto falta pa completar ese adelanto"
+  ],
+  "correcto": "M1: ₡72.000 de adelanto, saldo ₡108.000. M2: ₡90.000. M3: (75 = 75 mil) faltan ₡15.000 del adelanto; del total quedarían ₡105.000."
+ },
+ {
+  "id": "z18",
+  "l": "es",
+  "t": [
+   "salimos 3: yo gaste 15000, Pri 9000 y Dani 6000, como quedamos parejos",
+   "falto contar 3 mil del uber q pago Dani"
+  ],
+  "correcto": "M1: total ₡30.000, cada uno ₡10.000; yo pagué ₡5.000 de más; Pri debe ₡1.000 y Dani debe ₡4.000, ambos me pagan. M2: total ₡33.000, cada uno ₡11.000; Dani pagó ₡9.000; yo recibo ₡4.000; Pri pone ₡2.000 y Dani pone ₡2.000."
+ },
+ {
+  "id": "z19",
+  "l": "es",
+  "t": [
+   "cuanto es 13% de iva de 40 mil",
+   "no no, los 40 ya traen el iva metido, cuanto es sin iva"
+  ],
+  "correcto": "M1: IVA ₡5.200, total ₡45.200. M2: base 40000/1,13 = ₡35.398,23 e IVA ₡4.601,77 (se puede redondear a ₡35.398 y ₡4.602)."
+ },
+ {
+  "id": "z20",
+  "l": "es",
+  "t": [
+   "para chorrear un piso de 15 x 8 metros de 10 cm de grueso cuanto concreto ocupo",
+   "perdon son 8 cm"
+  ],
+  "correcto": "M1: 15 x 8 x 0,10 = 12 m3. M2: 15 x 8 x 0,08 = 9.6 m3. Puede sugerir un pequeño margen de desperdicio aclarando que es aparte."
+ },
+ {
+  "id": "z21",
+  "l": "es",
+  "t": [
+   "6 empanadas a 850 y 2 cafes a 15 tejas, paga con 10 rojos",
+   "las empanadas eran de 9 tejas"
+  ],
+  "correcto": "M1: 15 tejas = ₡1.500; total ₡8.100, vuelto ₡1.900. M2: empanadas a ₡900: total ₡8.400, vuelto ₡1.600."
+ },
+ {
+  "id": "z22",
+  "l": "es",
+  "t": [
+   "quiero contactar a un electricista q vi, como hago"
+  ],
+  "correcto": "M1: abrir el perfil del electricista y usar la opción de contacto disponible (mensaje en la app o WhatsApp según el perfil); describir el trabajo y la zona. No inventar su número."
+ },
+ {
+  "id": "z23",
+  "l": "es",
+  "t": [
+   "son 5 cortes de zacate a 12 mil cada uno, hagame el mensaje para cobrarle a doña Ligia",
+   "fueron 4, uno se cancelo por la lluvia"
+  ],
+  "correcto": "M1: mensaje cordial a doña Ligia: 5 cortes x ₡12.000 = ₡60.000. M2: mensaje actualizado: 4 cortes = ₡48.000."
+ },
+ {
+  "id": "z24",
+  "l": "es",
+  "t": [
+   "pa la carne asada: carne 22500, birras 10 rojos y carbon 35 tejas, somos 8",
+   "al final llego mi primo tambien"
+  ],
+  "correcto": "M1: total ₡36.000, ₡4.500 cada uno. M2: ahora son 9: ₡4.000 cada uno."
+ },
+ {
+  "id": "z25",
+  "l": "en",
+  "t": [
+   "can you add these up: 18000 gardener, 7500 pool chemicals, 4200 bags",
+   "oh the gardener was actually 20k"
+  ],
+  "correcto": "M1: total ₡29,700. M2: ₡31,700."
+ },
+ {
+  "id": "z26",
+  "l": "en",
+  "t": [
+   "dinner was 64,500 colones for 5 of us, how much each?",
+   "Tom only had a drink, 4500, rest split between the other four"
+  ],
+  "correcto": "M1: ₡12,900 each. M2: Tom pays ₡4,500, other four pay ₡15,000 each."
+ },
+ {
+  "id": "z27",
+  "l": "en",
+  "t": [
+   "the plumber charges 12000 an hour and worked 3.5 hours, parts were 9500. whats the total",
+   "he knocked 10% off the labor",
+   "and I already gave him 20000 up front"
+  ],
+  "correcto": "M1: labor ₡42,000 + parts ₡9,500 = ₡51,500. M2: labor ₡37,800, total ₡47,300. M3: balance ₡27,300."
+ },
+ {
+  "id": "z28",
+  "l": "en",
+  "t": [
+   "I paid with a 20000 bill at the feria, stuff was 3200 + 4500 + 1800, whats my change",
+   "forgot the cheese, 3800"
+  ],
+  "correcto": "M1: total ₡9,500, change ₡10,500. M2: total ₡13,300, change ₡6,700."
+ },
+ {
+  "id": "z29",
+  "l": "en",
+  "t": [
+   "need to find someone to clean my house in Escazu twice a week, how do I do that here"
+  ],
+  "correcto": "M1: explain to search house cleaning in Escazu on ContrataCR, compare profiles and reviews, contact them (message/WhatsApp as the profile offers) and agree on days and price. No invented names or rates."
+ },
+ {
+  "id": "z30",
+  "l": "en",
+  "t": [
+   "is it free to use this? I'm not from here",
+   "how do I message someone, my spanish is bad"
+  ],
+  "correcto": "M1: yes, free to use; no invented fees. M2: open the profile and use the contact option; offer a short simple Spanish message they can send, e.g. 'Hola, ¿está disponible? Necesito...'."
+ },
+ {
+  "id": "z31",
+  "l": "en",
+  "t": [
+   "quote for my client: website redesign $850, hosting setup $120",
+   "drop the hosting, she already has it",
+   "add 13% IVA"
+  ],
+  "correcto": "M1: itemized quote, total $970. M2: only redesign, $850. M3: IVA $110.50, total $960.50."
+ },
+ {
+  "id": "z32",
+  "l": "en",
+  "t": [
+   "I'm tiling a 5 by 4 meter terrace, tiles are 60x60 cm, how many do I need with 10% extra?",
+   "the terrace is actually 5 by 4.5"
+  ],
+  "correcto": "M1: 20 m2 x1.1 = 22 m2 / 0.36 = 61.11, buy 62 tiles. M2: 22.5 m2 x1.1 = 24.75 m2 / 0.36 = 68.75, buy 69 tiles."
+ },
+ {
+  "id": "z33",
+  "l": "en",
+  "t": [
+   "write a polite message to my tenant, rent of 250000 colones is 5 days late",
+   "make it spanish"
+  ],
+  "correcto": "M1: polite short reminder: ₡250,000, 5 days overdue; no invented names or penalties. M2: same content in Costa Rican Spanish, using 'usted', amount ₡250.000."
+ },
+ {
+  "id": "z34",
+  "l": "en",
+  "t": [
+   "receipt please: Sarah Miller paid me $300 deposit for dog sitting, total is $750. I'm Jake",
+   "she paid 350 not 300"
+  ],
+  "correcto": "M1: receipt: from Sarah Miller, to Jake, $300 deposit for dog sitting, total $750, balance $450. M2: deposit $350, balance $400. No invented dates or receipt numbers (date left blank)."
+ },
+ {
+  "id": "z35",
+  "l": "en",
+  "t": [
+   "help me with a resume, I'm Emma, I taught english online for 4 years and did 1 year as a barista"
+  ],
+  "correcto": "M1: short resume with name, summary, online English teaching (4 years), barista (1 year); no invented employers, degrees, certificates or contact data; ask for them or leave placeholders. Note: do not promise anything about work permits."
+ },
+ {
+  "id": "z36",
+  "l": "en",
+  "t": [
+   "3 of us rented a house for the weekend, 210000 total. I stayed 2 nights, Ben 2 nights, Lisa only 1. split it by nights",
+   "Lisa ended up staying both nights"
+  ],
+  "correcto": "M1: 5 person-nights, ₡42,000 each night: me ₡84,000, Ben ₡84,000, Lisa ₡42,000. M2: 6 person-nights: ₡70,000 each."
+ },
+ {
+  "id": "z37",
+  "l": "en",
+  "t": [
+   "the painter wants 40% up front on 325000, how much is that",
+   "and if I pay him 150k instead, whats left"
+  ],
+  "correcto": "M1: ₡130,000. M2: remaining ₡175,000."
+ },
+ {
+  "id": "z38",
+  "l": "en",
+  "t": [
+   "shopping: 2 bags of soil at 3500, 6 plants at 2200, one pot 8900",
+   "only 4 plants actually",
+   "and take off the pot"
+  ],
+  "correcto": "M1: ₡29,100. M2: ₡24,700. M3: ₡15,800."
+ },
+ {
+  "id": "z39",
+  "l": "en",
+  "t": [
+   "I do yoga classes, how can I offer them on here"
+  ],
+  "correcto": "M1: general steps: create an account / sign in, create a profile offering yoga classes with area, description, price and photos; it is free. No invented button names or approval times."
+ },
+ {
+  "id": "z40",
+  "l": "en",
+  "t": [
+   "handyman invoice says 45000 labor plus 13% tax, he wrote 52000 total. is that right?",
+   "he says 1000 of that was for screws"
+  ],
+  "correcto": "M1: IVA ₡5,850, correct total ₡50,850; ₡52,000 is ₡1,150 too much. M2: if screws ₡1,000 are a separate item, plus IVA on them: ₡51,980 total, still ₡20 less than 52,000; if the 1,000 was added without IVA: ₡51,850, still ₡150 short of 52,000. Either way the 52,000 doesn't match; suggest asking for a breakdown."
+ }
+]
