@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1725,
-    "controls": 7218,
+    "files": 1724,
+    "controls": 7221,
     "pages": 165,
     "handlers": 511,
-    "components": 951,
+    "components": 950,
     "hooks": 41,
-    "specs": 812
+    "specs": 813
   },
   "dashboardTabs": [
     "pro_tools",
@@ -42831,8 +42831,10 @@
         "tests/e2e/push-outbox-contract.spec.ts",
         "tests/e2e/mobile-native-shell.spec.ts"
       ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/mi-negocio-inicio-unit.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -57278,7 +57280,39 @@
       "methods": [],
       "controls": [
         {
-          "line": 55,
+          "line": 60,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{reintentar}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 60,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{onVer}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 72,
+          "tag": "FilaDeRegistro",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>navigatePro('pro_agenda',{cita:cita.id})}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 83,
+          "tag": "FilaDeRegistro",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>fila.kind==='private_estimate'?navigatePro('pro_estimates',{estimacionPrivada:fila.id}):ver()}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 100,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void cargar()}",
@@ -57286,7 +57320,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 57,
+          "line": 102,
           "tag": "FilaDeRegistro",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_billing')}",
@@ -57294,7 +57328,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 58,
+          "line": 103,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_billing')}",
@@ -57304,8 +57338,10 @@
       ],
       "testIds": [],
       "relatedSpecs": [],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/mi-negocio-inicio-unit.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -63286,7 +63322,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 217,
+          "line": 218,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(null)}",
@@ -63294,7 +63330,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 226,
+          "line": 227,
           "tag": "button",
           "label": "{t(\"openMenu\")}",
           "handler": "{() => setMenu(true)}",
@@ -63302,7 +63338,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 230,
+          "line": 231,
           "tag": "button",
           "label": "{volverA}",
           "handler": "{volver}",
@@ -63310,7 +63346,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 241,
+          "line": 249,
           "tag": "button",
           "label": "{tCabecera(\"assistant\")}",
           "handler": "{() => window.dispatchEvent(new Event(\"contratacr:open-ai\"))}",
@@ -63318,7 +63354,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 255,
+          "line": 263,
           "tag": "button",
           "label": "{volverA}",
           "handler": "{volver}",
@@ -63326,7 +63362,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 272,
+          "line": 286,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocarEnlace}",
@@ -63334,7 +63370,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 286,
+          "line": 300,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => { if (esToqueNormal(e) && !proMayLeave(\"/\")) e.preventDefault(); }}",
@@ -63342,7 +63378,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 297,
+          "line": 311,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => { if (!esToqueNormal(e)) return; e.preventDefault(); alSalir(); }}",
@@ -63350,7 +63386,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 319,
+          "line": 333,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alTocar(item)}",
@@ -63358,7 +63394,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 367,
+          "line": 381,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -63366,7 +63402,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 371,
+          "line": 386,
           "tag": "button",
           "label": "{textoCerrar}",
           "handler": "{cerrar}",
@@ -63376,8 +63412,10 @@
       ],
       "testIds": [],
       "relatedSpecs": [],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/mi-negocio-inicio-unit.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -67689,33 +67727,6 @@
       ],
       "methods": [],
       "controls": [],
-      "testIds": [],
-      "relatedSpecs": [],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
-      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
-      "coverage": "Alcance detallado pendiente de revisión; no certificado",
-      "priority": "P1"
-    },
-    {
-      "file": "src/components/pro/pro-start-buttons.tsx",
-      "kind": "Componente",
-      "group": "Otros: clasificación manual pendiente",
-      "route": null,
-      "exports": [
-        "ProStartButtons"
-      ],
-      "methods": [],
-      "controls": [
-        {
-          "line": 12,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>startInPro(start)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
       "testIds": [],
       "relatedSpecs": [],
       "directReferences": [],
@@ -74078,7 +74089,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 69,
+          "line": 68,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setAttempt(value=>value+1)}",
@@ -74086,7 +74097,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 69,
+          "line": 68,
           "tag": "FilaDeRegistro",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})}",
@@ -74094,7 +74105,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 71,
+          "line": 70,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_agenda',{dia:day})}",
@@ -74102,7 +74113,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 85,
+          "line": 84,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setAttempt(value=>value+1)}",
@@ -74110,7 +74121,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 86,
+          "line": 85,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>navigatePro('pro_agenda',{estadoCitaSolicitud:'requested'})}",
@@ -93001,8 +93012,10 @@
       "controls": [],
       "testIds": [],
       "relatedSpecs": [],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/mi-negocio-inicio-unit.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -96644,6 +96657,7 @@
       ],
       "directReferences": [
         "tests/e2e/campaign-consent-capture.spec.ts",
+        "tests/e2e/mi-negocio-inicio-unit.spec.ts",
         "tests/e2e/mobile-native-shell.spec.ts",
         "tests/e2e/native-link-launch.spec.ts",
         "tests/e2e/project-intent.spec.ts",
@@ -96945,6 +96959,7 @@
         "tests/e2e/direct-chat.spec.ts"
       ],
       "directReferences": [
+        "tests/e2e/mi-negocio-inicio-unit.spec.ts",
         "tests/e2e/mobile-native-shell.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
@@ -102402,6 +102417,31 @@
       ]
     },
     {
+      "file": "tests/e2e/mi-negocio-inicio-unit.spec.ts",
+      "cases": [
+        {
+          "line": 72,
+          "title": "\"al abrir el menú el logo no se mueve y la ✕ queda donde estaba el ☰\""
+        },
+        {
+          "line": 73,
+          "title": "(page.viewportSize()?.width ?? 0) >= 1024"
+        },
+        {
+          "line": 85,
+          "title": "\"Mensajes y la campana están arriba, con su número y sin cortar el título\""
+        },
+        {
+          "line": 94,
+          "title": "\"el inicio sin pendientes lo dice y no muestra botones de opciones\""
+        },
+        {
+          "line": 100,
+          "title": "\"el inicio muestra las próximas citas y las cotizaciones sin respuesta, y cada fila lleva a su sección\""
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/mis-datos-por-el-servidor.spec.ts",
       "cases": [
         {
@@ -105887,8 +105927,8 @@
       "file": "tests/e2e/pro-first-entry.spec.ts",
       "cases": [
         {
-          "line": 9,
-          "title": "'First entry asks once and the three large buttons open their form'"
+          "line": 7,
+          "title": "'First entry asks once and leaves the home of today'"
         }
       ]
     },

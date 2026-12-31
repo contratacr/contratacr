@@ -26,7 +26,7 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   const tools=page.locator('[data-pro-tools]').filter({visible:true});
   await expect(tools).toBeVisible({timeout:90000});
   // Owner 2026-12-29: the home shows its first actions and today's things; the list of sections is only in the menu.
-  await expect(tools.locator('[data-pro-hub-group], [data-pro-hub-entry]')).toHaveCount(0);await expect(tools.locator('[data-pro-start-button]')).toHaveCount(3);
+  await expect(tools.locator('[data-pro-hub-group], [data-pro-hub-entry]')).toHaveCount(0);await expect(tools.locator('[data-pro-start-button]')).toHaveCount(0);
   await expect(tools.locator('[data-pro-day-rows]')).toContainText('Servicio de hoy',{timeout:60000});
   const menu=await proOpenPhoneMenu(page);
   for(const name of language==='en'?['Customers and sales','Work','Finances','Business','Marketing','Settings','Help']:['Clientes y ventas','Trabajo','Finanzas','Negocio','Marketing','Configuración','Ayuda'])await expect(menu.locator('[data-pro-menu-group] > p').filter({hasText:new RegExp('^'+name+'$')})).toHaveCount(1);

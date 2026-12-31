@@ -55,7 +55,7 @@ test('el interruptor de Configuración cambia el menú, se guarda y lo oculto si
 
   // Una cuenta interna de pruebas empieza con todo el menú (los negocios nuevos de verdad empiezan en sencillo: field-flow.test.mjs).
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools');
-  await expect(page.locator('[data-pro-start-button]')).toHaveCount(3,{timeout:90000});await menu(page,COMPLETO);
+  await expect(page.locator('[data-pro-hoy]')).toBeVisible({timeout:90000});await menu(page,COMPLETO);
   await expect(page.locator('[data-pro-hub-entry="assistant"]')).toHaveCount(0);
 
   // Configuración: el interruptor es lo primero que se ve, encendido (todo el menú).

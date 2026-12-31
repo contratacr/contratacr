@@ -7403,3 +7403,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 - Textos corregidos (es/en): "Responder un mensaje" (ícono de Mensajes) y "Cambiar su correo o contraseña" (fila "Perfil").
 - PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior).
+
+## Mi negocio: inicio, menú y avisos (30 dic)
+
+- Inicio: quedan los primeros pasos, lo de hoy (citas, próximas citas, seguimientos, cotizaciones sin respuesta, cobros, órdenes) y las sugerencias; filas planas con franja gris. Se quitaron los tres botones grandes: cada cosa se crea en su sección del menú. Sin pendientes dice "Hoy no tiene pendientes".
+- Al abrir el menú, el logo no se mueve y la X queda donde estaba el ☰ (en la app, donde no hay ☰, la X va a la derecha).
+- Mensajes y la campana arriba: en el teléfono en el inicio de Mi negocio (como en el resto de la web), en la computadora junto al título de cada sección.
+- Probado solo con la pantalla suelta y datos de mentira (tests/e2e/mi-negocio-inicio-unit.spec.ts). Falta: probar en la aplicación real, app iPhone/Android incluida, y correr las pruebas pro-* actualizadas.

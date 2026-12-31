@@ -15,7 +15,6 @@ import {useLocale,useTranslations} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {VisitPreparationSettings} from './visit-preparation';
 import {HomeStepsBar,HomeStepsList,HomeSuggestions} from './home-guide';
-import {ProStartButtons} from './pro-start-buttons';
 import {ProWelcome} from './pro-welcome';
 import {navigatePro,currentProPath,closeProStep,PRO_BEFORE_PATH_CHANGE} from '@/lib/pro/navigation';
 import {crTodayISO} from '@/lib/time-cr';
@@ -46,7 +45,7 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
    :simple===null&&params.get('grupo')?<PanelListSkeleton rows={8}/>
    :group?<ProGroupSections group={group} top={top} before={group.key==='settings'||group.key==='more'?<SimpleModeSwitch/>:undefined}/>
    // The home (owner 2026-12-29): what to do today. The list of sections is only in the menu.
-   :<><HomeStepsBar/><ProStartButtons/><HoyEnMiNegocio dia={avisar=><ProDay onEstado={avisar}/>} despues={avisar=><HomeSuggestions onEstado={avisar}/>}/></>}
+   :<><HomeStepsBar/><HoyEnMiNegocio dia={avisar=><ProDay onEstado={avisar}/>} despues={avisar=><HomeSuggestions onEstado={avisar}/>}/></>}
   {taskCenter&&params.get('pasos')==='1'&&<HomeStepsList/>}
   {taskCenter&&!group&&params.get('prepararVisita')!=='1'&&<ProWelcome/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
