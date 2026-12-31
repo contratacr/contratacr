@@ -7436,3 +7436,8 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - Cliente (no ofrece servicios): en Mi panel la fila bajo "Mi perfil" dice "Perfil"; Mi perfil va en "Sus datos" y "Privacidad y cuenta", con filas planas.
 - Probado: inicio y menú con la pantalla suelta y datos de mentira; panel y perfil del cliente en la aplicación con base local. Falta: Mi negocio en la aplicación real y las pruebas pro-* de seguimientos (pro-request-followups, pro-lead-followups-journey).
 
+
+## Mensajes y Notificaciones desde Mi negocio (30-dic)
+
+- Abiertas desde Mi negocio traen flecha de atrás (en computadora, "Mi negocio" sobre la lista) y vuelven a la misma pantalla y filtros; también con el atrás del sistema, al recargar y desde una conversación o un aviso. Desde cualquier otra pantalla siguen como antes, con el menú.
+- Probado en la aplicación con base local, con la dirección de Mi negocio puesta en el historial. Falta: desde el Mi negocio real (web y app iPhone/Android), y una conversación con mensajes. En la app, la barra de abajo de estas dos pantallas sigue siendo la general. Al recargar puede verse un instante el menú antes de la flecha.
