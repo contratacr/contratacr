@@ -25,7 +25,9 @@ for (const file of [
 }
 // The admin shell markup lives in admin-shell-client.tsx (admin-shell.tsx is the server wrapper with the launch flags).
 const admin = readFileSync(new URL('../../src/components/admin/admin-shell-client.tsx', import.meta.url), 'utf8');
-assert.equal((admin.match(/<ContrataCRLogo tone="dark" \/>/g) ?? []).length, 2, 'Both admin headers retain the approved dark variant');
+// The column of a computer keeps the wordmark; the phone header is the one of «Mi negocio», with the dark mark (2026-12-31).
+assert.equal((admin.match(/<ContrataCRLogo tone="dark" \/>/g) ?? []).length, 1, 'The admin column retains the approved dark variant');
+assert.equal((admin.match(/<ContrataCRMark tone="dark" \/>/g) ?? []).length, 1, 'The admin phone header uses the dark mark');
 console.log('Public logos use principal artwork; admin headers use the dark variant.');
 const emailSource = readFileSync(new URL('../../src/lib/email/send.ts', import.meta.url), 'utf8');
 assert.match(emailSource, /prefers-color-scheme: dark/);

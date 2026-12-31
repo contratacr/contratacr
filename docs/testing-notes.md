@@ -7910,3 +7910,16 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] Computadora: el campo lleva el cursor al buscador de la cabecera.
 - La página ya no filtra la lista escribiendo. «¿No ve su servicio?» (sugerir) queda al final de la lista.
 - Falta: iPhone real (que el teclado suba al primer toque).
+
+## Menú «+», «Reseña» y nombres (31-dic)
+
+- [ ] App: el «+» siempre muestra 4 tarjetas (2x2). Profesional: Solicitud, Empleo, Promoción, Reseña. Cliente o sin sesión: Solicitud, Empleo, Reseña, Ofrecer servicios. Ningún texto parte en dos a 320 px.
+- [ ] Reseña: buscar por nombre un profesional y un negocio, elegir, ver el formulario de reseña de ese perfil; la flecha regresa a la búsqueda con lo escrito.
+- [ ] Web: «Escribir una reseña» en la portada y en Explorar (computadora).
+- [ ] Caso de éxito se sigue agregando desde Mi perfil; cotización desde Herramientas.
+- [ ] Menú, Mi panel y perfil: primer nombre y dos apellidos; si no cabe, primer apellido. Negocios sin recortar. Las tarjetas de búsqueda y los mensajes siguen con un apellido.
+
+## Panel admin con el encabezado de Mi negocio (31-dic)
+
+- [ ] Teléfono y app: ☰ a la izquierda, logo y «Panel admin»; el menú lateral se cierra deslizando, con la ✕, atrás o tocando fuera. Sin fila de secciones arriba ni barra abajo. Sin mensajes ni campana (Mi negocio los conserva).
+- [ ] Las mismas secciones de siempre, con sus contadores; «Volver a ContrataCR» al pie del menú. Computadora igual que antes.
