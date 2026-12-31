@@ -3,6 +3,7 @@ import { replayEarlyBackTap } from "@/lib/early-menu-tap";
 import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import {rememberedProAccess,useLocalProAccess} from "@/components/pro/use-local-pro-access";
+import { viajarSalvoOtroToque } from "@/lib/mobile/viaje-que-se-puede-cambiar";
 import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-entry";
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 import dynamic from "next/dynamic";
@@ -1831,7 +1832,7 @@ export default function DashboardPage() {
   /** «Mi negocio»: its own panel, another page (docs/infra/pro-worker-split.md). */
   function abrirNegocio() {
     window.dispatchEvent(new Event("ccr:navigating"));
-    window.location.assign(`${prefijoDeIdioma(locale)}/dashboard/pro?tab=pro_tools`);
+    viajarSalvoOtroToque(`${prefijoDeIdioma(locale)}/dashboard/pro?tab=pro_tools`);
   }
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.

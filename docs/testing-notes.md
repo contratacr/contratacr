@@ -7897,3 +7897,9 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] iPhone (Safari y app): en el buscador (cabecera, portada, /servicios, resultados, Solicitudes, Empleos, Promociones) tocar Servicio, luego Ubicación y de vuelta: cada campo se ve completo con su borde, nada se desplaza y la lista queda sobre el teclado.
 - Causa: `ViewportEnvironment` medía esos campos contra la barra de arriba, los daba por tapados y los centraba (scrollIntoView) en cada cambio. Las dos pantallas de búsqueda quedan fuera, como el chat.
 - Prueba: `tests/e2e/mobile-search-focus.spec.ts` («changing field ... never moves»). El brinco en sí no se ve en el navegador de pruebas; falta verlo en un iPhone real.
+
+## Mi panel: tocar otra cosa mientras carga «Mi negocio» (31-dic)
+
+- [ ] Teléfono con datos lentos: tocar «Mi negocio» y, antes de que cargue, tocar otra fila: queda en esa fila y no salta después a Mi negocio. «Mi negocio» se puede volver a tocar.
+- Causa reproducida: «Mi negocio» es una carga de página; Mi panel seguía respondiendo y la carga pendiente ganaba igual. Ahora gana el último toque (`src/lib/mobile/viaje-que-se-puede-cambiar.ts`).
+- Prueba: `tests/e2e/pro-mi-panel-viaje.spec.ts` (suite local de Pro). Falta verlo en iPhone real: no se pudo comprobar que sea exactamente lo que le pasó.
