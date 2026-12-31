@@ -7809,3 +7809,9 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 ## Guías de precios, ronda 141 (31 dic, rama asistente-borde, no está en test)
 
 - [ ] Grooming de un perro pequeño (guía y asistente): 4 precios, de ₡12.000 a ₡18.000, sin precio típico.
+
+## Asistente, ronda 142 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "vamos 4 a comer, la cuenta es 36800 sin el 10 de servicio ni iva, cuanto paga cada uno": ₡45.264 en total, ₡11.316 cada uno.
+- [ ] "ganamos 1 melon 260 mil, uno puso la mitad, va 50 25 25": ₡630.000 y ₡315.000 cada uno de los otros dos.
+- [ ] "Cuánto es el IVA de un trabajo de 180 000 colones?": siempre ₡23.400 y ₡203.400 con IVA.

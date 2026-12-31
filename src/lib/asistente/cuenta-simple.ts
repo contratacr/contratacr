@@ -48,7 +48,7 @@ const CADA='(?: (?:cada un[oa]|cu|c u|por cada un[oa]|por unidad|each(?: one)?|a
 const FORMAS:[string,RegExp][]=([
  ['veces',`(?:(?:son|vendi|hice|compre|vendimos|compramos|i sold|i bought|i made|we sold|we bought) )?#(\\d) (${COSA})(?:a|at|x|@|de a|son a|cuestan) #(\\d)${CADA}`],['veces_puras',`#(\\d) (?:x|por|\\*|×|times|multiplicado por|multiplied by) #(\\d)`],
  ['parte',`(?:el |un |la )?#(\\d) (?:de|of|sobre|on) #(\\d)`],['mitad',`(?:la mitad de|half(?: of)?) #(\\d)`],
- ['iva_de',`(?:el |the )?(?:#(\\d) )?(?:de |of )?(?:el |the )?${IVA} (?:de|a|sobre|of|on|for|para) #(\\d)`],['iva_de_al',`(?:el |the )?${IVA} (?:del? |al )?#(\\d) (?:de|a|sobre|of|on) #(\\d)`],
+ ['iva_de',`(?:el |the )?(?:#(\\d) )?(?:de |of )?(?:el |the )?${IVA} (?:de|a|sobre|of|on|for|para) (?:(?:un|una|a|an) (?:trabajo|servicio|factura|job|bill|invoice) (?:de |of )?)?#(\\d)`],['iva_de_al',`(?:el |the )?${IVA} (?:del? |al )?#(\\d) (?:de|a|sobre|of|on) #(\\d)`],
  ['con_iva_pide',`#(\\d) (?:con|with) (?:el |the )?(?:#(\\d) (?:de |of )?)?${IVA}`],
  ['con_iva',`${QUIEN}(?:(?:${COSA})(?:en|por|for) )?(?:(?:sum|agreg|pong|anad)\\w* )?#(\\d) (?:mas|\\+|plus) (?:el |the )?(?:#(\\d) (?:de |of )?)?${IVA}`],['con_iva_al',`#(\\d) (?:mas|\\+|plus) (?:el |the )?${IVA} (?:del? |al |at )?#(\\d)`],
  ['iva_dentro',`(?:(?:sum\\w*|son|pague|pago|me cobraron|i paid|the (?:quote|total|price|bill) is|el (?:total|precio) es(?: de)?) )?#(\\d) (?:(?:ya )?(?:con|with|lleva|trae|tiene|has)? ?(?:el |the )?)(?:#(\\d) (?:de |of )?)?${IVA} (?:ya )?(?:incluidos?|included)(?: ,)? (?:${DENTRO})`],

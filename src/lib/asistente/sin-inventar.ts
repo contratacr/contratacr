@@ -86,3 +86,17 @@ export function sinFechaInventada(t:string,dichos:readonly string[],l:L,ahora=ne
  const hoy=new Intl.DateTimeFormat(l==='es'?'es-CR':'en-US',{timeZone:'America/Costa_Rica',day:'numeric',month:'long',year:'numeric'}).format(ahora);
  /* Their own day of the month, not the 30 of «30,000». */return new RegExp(`(?<![\\d.,])${new Intl.DateTimeFormat('en-US',{timeZone:'America/Costa_Rica',day:'numeric'}).format(ahora)}(?![.,]?\\d)`).test(suyo)?t:t.replaceAll(hoy,l==='es'?'[fecha]':'[date]');
 }
+
+/** A restaurant bill with the 10 % service and the VAT still to be put on (round 142): the VAT is on what was eaten, not on the service. A model chains the two. */
+export function servicioEIva(texto:string,l:L):string|null{
+ const t=plegado(texto),SERVICIO=/\b10 ?(?:%|por ciento|percent)? ?(?:de |del |for )?(?:servicio|service)\b|\b(?:servicio|service)(?: charge)?(?: (?:del?|of))? ?(?:el )?10 ?(?:%|por ciento|percent)/;
+ if(!SERVICIO.test(t)||!/\b(?:iva|ivi|vat|tax|impuesto(?: de ventas)?)\b/.test(t)||!/\b(?:sin|mas|plus|without|before|con todo|with everything)\b|\+/.test(t))return null;
+ if(!/\b(?:comer|comimos|comida|cen[ae]\w*|almuerz\w*|almorz\w*|restaurante|soda|mesero|salonero|consumo|dinner|lunch|meal|restaurant|we ate|la cuenta|the bill|the check)\b/.test(t))return null;
+ if(/inclu|(?:encima|sobre) (?:del |el )?servicio|on (?:top of )?the service|mano de obra|labou?r|\b(?:propina|tip|descuento|discount|aparte|extra|ya (?:trae|lleva|tiene|pague|di))\b/.test(t))return null;
+ const GENTE=/\b(?:vamos|somos|eramos|fuimos|entre|between|among|we are|we re|split (?:it )?(?:by )?) ?(?:los |las |the )?(\d{1,2})\b(?! ?%| ?mil)|\b(\d{1,2}) (?:personas|of us|people|amig[oa]s|friends)\b/.exec(t),n=Number(GENTE?.[1]??GENTE?.[2]??0);
+ if(!n&&/\b(?:cada|each|per person|por persona|repart\w*|divid\w*|split)\b/.test(t))return null;
+ const $=/\$|\b(?:dolar\w*|dollars?|usd)\b/i.test(texto),todos=numerosDichos(texto).map(x=>x.valores[0]!),base=todos.filter(v=>v>=($?20:1000));
+ if(base.length!==1||todos.some(v=>v!==base[0]&&v!==1&&v!==10&&v!==13&&v!==n))return null;
+ const b=base[0]!,red=(v:number)=>$?Math.round(v*100)/100:Math.round(v),d=(v:number)=>`${$?'$':'₡'}${cifra(v,l)}`,s=red(b*.1),i=red(b*.13),total=red(b+s+i),es=l==='es',cada=n>1?red(total/n):0;
+ return `${d(b)} + ${es?'10 % de servicio':'10% service'} (${d(s)}) + ${es?'13 % de IVA':'13% VAT'} (${d(i)}) = ${d(total)} ${es?'en total':'in total'}.`+(cada?`\n${es?'Entre':'Split by'} ${n}: ${d(cada)} ${es?'cada uno':'each'}${Math.abs(cada*n-total)<.001?'':es?', redondeado':', rounded'}.`:'')+`\n${es?'El IVA se calcula sobre el consumo, no sobre el servicio.':'The VAT is charged on the food and drink, not on the service charge.'}`;
+}
