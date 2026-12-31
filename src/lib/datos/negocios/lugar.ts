@@ -15,24 +15,42 @@ const invalido=(m:string,hint?:string)=>new Falla('22023',m,hint?{hint}:undefine
 const campo=(pl:Fila,k:string,antes:unknown):string|null=>!(k in pl)?antes as string|null:pl[k]===null?null:typeof pl[k]==='string'?corta(pl[k] as string)||null:antes as string|null;
 const una=async(x:Fuera,tabla:string,filtros:Record<string,string>):Promise<Fila|undefined>=>(await x.lee(`${tabla}?${new URLSearchParams(filtros)}`))[0];
 
-export async function cambiaLugar(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
+/** What is looked at of the request before anything else. */
+function pedido(p_input:Fila){
  const mal=()=>invalido('Invalid place action');
- if(typeof p_actor!=='string'||!objeto(p_input))throw mal();
  const i=p_input,act=texto(i,'action'),pl=(i.place===undefined?{}:i.place) as Fila;
  if(act===null||!ACCIONES.includes(act)||typeof i.revision!=='number'||!objeto(pl))throw mal();
  const aid=uuidDe(i,'actionId'),pid=intentaUuid(texto(i,'placeId')),rev=i.revision;
  const fuente=objeto(i.source)?i.source:{},visto=texto(fuente,'observedAt');let obs:string|null=null;
  try{obs=visto===null?null:hora(visto);}catch{throw mal();}
  if(!aid||!pid||!Number.isInteger(rev)||rev<0||rev>2_147_483_647)throw mal();
- const previo=await recibo(c,recibos,p_actor,aid,i);if(previo)return previo;
- const src=texto(fuente,'id')??'contratacr',sref=corta(texto(fuente,'ref')??'')||null;
+ return {i,act,pl,aid,pid,rev,obs,src:texto(fuente,'id')??'contratacr',sref:corta(texto(fuente,'ref')??'')||null};
+}
+/** A place and its hours as they are in this step: as read, or as an action before in the same step left them. */
+export type Estado={p:Fila|null;h:Fila[]};
+export async function cambiaLugar(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
+ if(typeof p_actor!=='string'||!objeto(p_input))throw invalido('Invalid place action');
+ const q=pedido(p_input);
+ const previo=await recibo(c,recibos,p_actor,q.aid,p_input);if(previo)return previo;
+ const ds=await fuenteDe(c,q.src),p=await c.una(lugares,{id:q.pid});
+ // The hours are read before they are written: they go in both snapshots.
+ return (await aplica(c,p_actor,q,ds,{p,h:p?await c.filas(horas,{place_id:q.pid}):[]})).result;
+}
+/** dir_place_mutate again, for a function that does several actions in its one step: the place and its hours are given, and nothing of them is read again. Its receipt is not looked up: the action ids are derived
+ * from the one of that function, that answered already if this had been done. */
+export async function otroPaso(c:Cambio,actor:string,input:Fila,estado:Estado):Promise<Estado&{p:Fila;result:Fila}>{
+ const q=pedido(input);
+ return aplica(c,actor,q,await fuenteDe(c,q.src),estado);
+}
+async function fuenteDe(c:Cambio,src:string):Promise<Fila>{
  const ds=await una(c.fuera,'dir_data_sources',{select:'id,kind,allows_phone',id:`eq.${src}`,active:'is.true'});
  if(!ds)throw invalido('Unknown data source');
- let p=await c.una(lugares,{id:pid});
+ return ds;
+}
+async function aplica(c:Cambio,p_actor:string,{i,act,pl,aid,pid,rev,obs,src,sref}:ReturnType<typeof pedido>,ds:Fila,estado:Estado):Promise<Estado&{p:Fila;result:Fila}>{
+ let {p,h}=estado;
  if(act==='create'){if(p||rev!==0)throw new Falla('PT409','Place changed');}
  else{if(!p)throw new Falla('P0002','Place not found');if(p.revision!==rev)throw new Falla('PT409','Place changed');}
- // The hours are read before they are written: they go in both snapshots.
- let h:Fila[]=act==='create'?[]:await c.filas(horas,{place_id:pid});
  const antes=p?retrato(p,h):null;let campos:string[];
  if(act==='create'||act==='update'){
   let n:Fila;const toca:Fila={};
@@ -103,8 +121,8 @@ export async function cambiaLugar(c:Cambio,{p_actor,p_input}:Fila):Promise<unkno
  for(const f of campos)await c.inserta(origen,{place_id:pid,field:f,source_id:src,source_ref:sref,observed_at:obs,action_id:aid});
  const despues=retrato(l,h),result={action:act,placeId:pid,slug:l.slug,revision:l.revision,status:l.status,verificationLevel:l.verification_level};
  // The importer keeps its own file of the changes: without receipt nor snapshots.
- if(texto(i,'lean')==='true'&&p_actor===IMPORTADOR)return {...result,lean:true,audit:{before:antes,after:despues}};
+ if(texto(i,'lean')==='true'&&p_actor===IMPORTADOR)return {p:l,h,result:{...result,lean:true,audit:{before:antes,after:despues}}};
  await c.inserta(historial,{place_id:pid,action_id:aid,actor_id:p_actor,action:act,revision:l.revision,before:antes,after:despues});
  await c.inserta(recibos,{actor_id:p_actor,action_id:aid,input:i,result});
- return result;
+ return {p:l,h,result};
 }

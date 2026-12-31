@@ -7621,3 +7621,8 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 
 - En test y producción no cambia nada: `negocios` sigue en `base` y Supabase suma como siempre (999 cambia la función, sin aplicar).
 - Probado solo en local. Al encender algún día: pasar primero `resenas`; escribir, cambiar y ocultar una reseña y ver las estrellas en la ficha y en la lista. Al regresar, primero `negocios` y después `resenas`.
+
+## Puerta de datos: altas de negocios y cambios del dueño en D1 (31 dic, apagado)
+
+- En test y producción no cambia nada: `negocios` sigue en `base`.
+- Probado solo en local. Al encender algún día: agregar un negocio propio, pedir uno con documentos, crear uno desde el panel del equipo, y como dueño cambiar teléfono, horario y "Acepta SINPE".

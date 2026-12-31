@@ -111,17 +111,20 @@ async function abre(c:Cambio,actor:string,i:Fila):Promise<unknown>{
   if(host===null||!await independiente(mira,p.id,'website')||(correo!==null&&(!CORREO.test(correo)||correo.length>254||correo.split('@')[1]!==host||CORREOS_LIBRES.includes(host))))
    throw new Falla('22023','The e-mail domain must match the listed website',{hint:'dir_claim_domain_mismatch'});
  }
- const prueba=i.evidence===undefined?{}:i.evidence;
+ const {result}=await mete(c,{actor,aid,cid,p,metodo:m,correo,disputa,propio:false,nota:texto(i,'note'),prueba:i.evidence===undefined?{}:i.evidence,h:()=>c.filas(horas,{place_id:p.id})});
+ await c.inserta(recibos,{actor_id:actor,action_id:aid,input:i,result});return result;
+}
+/** dir_claim_insert. `h`: the hours of the place, asked after every check. It leaves the claim, the place and what it says. */
+export async function mete(c:Cambio,{actor,aid,cid,p,metodo:m,correo,disputa,propio,nota,prueba,h}:{actor:string;aid:string;cid:string;p:Fila;metodo:string;correo:string|null;disputa:boolean;propio:boolean;nota:string|null;prueba:unknown;h:()=>Promise<Fila[]>}):Promise<{r:Fila;p:Fila;h:Fila[];result:Fila}>{
  if(await c.una(reclamos,{id:cid}))throw new Falla('22023','Claim id reused');
  if(!pruebaBien(m,cid,prueba))throw new Falla('22023','Invalid claim evidence',{hint:'dir_claim_evidence'});
  if(await c.cuenta(reclamos,'t.claimant_id=?1 and t.created_at>?2',actor,c.hace(DIA))>=5||await c.cuenta(reclamos,'t.place_id=?1 and t.claimant_id=?2 and t.created_at>?3',p.id,actor,c.hace(30*DIA))>=3)
   throw new Falla('54000','Too many claims',{hint:'dir_claim_cap'});
- const h=await c.filas(horas,{place_id:p.id}),vence=c.hace(-(CODIGO.includes(m)?7:30)*DIA);
- await c.inserta(reclamos,{id:cid,place_id:p.id,claimant_id:actor,method:m,is_dispute:disputa,self_signup:false,contact_email:correo,evidence:prueba,note:corta(texto(i,'note')??'')||null,expires_at:vence});
- await enLugar(c,p,h,{actor,accion:derivado(aid,'claim-place'),estado:disputa?'disputed':'claim_pending',nivel:null,reclamo:cid});
+ const horario=await h(),vence=c.hace(-(CODIGO.includes(m)?7:30)*DIA);
+ const r=await c.inserta(reclamos,{id:cid,place_id:p.id,claimant_id:actor,method:m,is_dispute:disputa,self_signup:propio,contact_email:correo,evidence:prueba,note:corta(nota??'')||null,expires_at:vence});
+ const n=await enLugar(c,p,horario,{actor,accion:derivado(aid,'claim-place'),estado:disputa?'disputed':'claim_pending',nivel:null,reclamo:cid});
  await c.inserta(sucesos,{claim_id:cid,actor_id:actor,event:'opened',from_status:null,to_status:'open'});
- const result={claimId:cid,status:'open',method:m,isDispute:disputa,expiresAt:vence};
- await c.inserta(recibos,{actor_id:actor,action_id:aid,input:i,result});return result;
+ return {r,p:n,h:horario,result:{claimId:cid,status:'open',method:m,isDispute:disputa,expiresAt:vence}};
 }
 /** dir_claim_open */
 export async function abreReclamo(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{

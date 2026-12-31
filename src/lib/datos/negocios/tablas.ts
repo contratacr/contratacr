@@ -118,9 +118,10 @@ export const origen:Tabla={permisos:{service_role:{select:true,insert:true}},
 };
 /** The receipts of this area: of its photos, of who manages and of the claims. A brand claim also carries `claimId`: it is told apart by what only a claim of a place has, and that is left after its person is taken out of it. The one of a code keeps where it was sent,
  * so what was asked and what was answered go to the encrypted base. */
-export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null)),and(input->>placeId.not.is.null,input->>revision.not.is.null,result->>verificationLevel.not.is.null),result->>expired.not.is.null))'),selladas:['input','result']};
+export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null,result->>placeStatus.not.is.null)),and(input->>placeId.not.is.null,input->>revision.not.is.null,result->>verificationLevel.not.is.null),result->>expired.not.is.null))'),selladas:['input','result']};
 /** The log never changes, except to take out the words of who deletes their account. */
-export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim)',4_000_000_000_000),antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
+// Its snapshots of a place carry its phone and e-mail.
+export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim,place)',4_000_000_000_000),selladas:['before','after'],antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
 
 const RUTA_DOC=/^dir-claims\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/;
 /** dir_claim_uploads (277): who uploaded which document for a claim. The file is in the private storage; never changed, and only the erasing of an account takes a row. */

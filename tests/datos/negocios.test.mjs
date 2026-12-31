@@ -226,11 +226,13 @@ test("receipts: the filter of dir_place_mutate takes its own and nothing of anot
   const de = (input, result) => partes.filter(([, p]) => filtra(p, [{ input, result }]).length).map(([a]) => a);
   const lugar = uid(1), mutado = (action) => [{ action, actionId: uid(2), placeId: lugar, revision: 0 }, { action, placeId: lugar, slug: "x", revision: 1, status: "draft", verificationLevel: "unverified" }];
   for (const a of ["create", "update", "status", "hours", "verify"]) assert.deepEqual(de(...mutado(a)), ["negocios"], a);
+  assert.deepEqual(de({ actionId: uid(2), claimId: uid(4), placeId: lugar, place: {} }, { placeId: lugar, slug: "x", claimId: uid(4), placeStatus: "draft" }), ["negocios"], "a business added by its owner");
+  assert.deepEqual(de({ actionId: uid(2), claimId: uid(4), placeId: lugar, method: "document_review", place: {} }, { placeId: lugar, claimId: uid(4), placeStatus: "draft", status: "open" }), ["negocios"], "a business asked for with documents");
   for (const [nombre, input, result] of [
     ["a report resolved", { actionId: uid(2), reportId: uid(3), decision: "accept" }, { reportId: uid(3), status: "accepted", place: { placeId: lugar, verificationLevel: "claimed" } }],
     ["an order link", { actionId: uid(2), placeId: lugar, revision: 1, channel: "web" }, { placeId: lugar, revision: 2, channel: "web", value: "x" }],
     ["reservation settings", { actionId: uid(2), placeId: lugar, revision: 1 }, { placeId: lugar, revision: 2 }],
-    ["a request made by its owner", { actionId: uid(2), place: {} }, { placeId: lugar, slug: "x", claimId: uid(4), placeStatus: "draft" }],
+    ["a report that changed the category", { actionId: uid(2), reportId: uid(3), decision: "apply" }, { reportId: uid(3), placeId: lugar, revision: 2, placeStatus: "published" }],
     ["a brand claim", { claimId: uid(4), brandSlug: "m", documents: [] }, { claimId: uid(4), status: "open" }],
     ["an import", { actionId: uid(2), rows: [] }, { created: 1 }],
   ]) assert.deepEqual(de(input, result), [], nombre);

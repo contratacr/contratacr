@@ -119,6 +119,23 @@ test("the business itself is only written by the site: not by another account, b
   assert.deepEqual(await m.filas("select status,revision from datos_dir_places where id=?1", LUGAR), [{ status: "published", revision: 1 }]);
 });
 
+test("a business is added and changed only by the site for who it says: not by hand, not by another account, by who was taken off nor by a closed one", { timeout: 60_000 }, async () => {
+  const lugar = () => ({ name: "Gimnasio Nuevo", slug: "gimnasio-nuevo", vertical: "fitness", adminArea1: "Heredia", adminArea2: "Flores" });
+  const altas = [["dir_place_owner_create", () => ({ actionId: id(), claimId: id(), placeId: id(), place: lugar() })], ["dir_place_self_signup", () => ({ actionId: id(), claimId: id(), placeId: id(), method: "document_review", place: lugar() })], ["dir_admin_place_create", () => ({ actionId: id(), place: { name: "Del equipo", vertical: "fitness" } })]];
+  for (const quien of [de(OTRA), de(DUENNA), { rol: "anon", persona: null }, de(DUENNA, { cerrada: true })]) {
+    for (const [f, pedido] of altas) no(await cliente(m, quien).rpc(f, { p_actor: DUENNA, p_input: pedido() }), "42501");
+    for (const [f, mas] of [["dir_owner_place_update", { action: "hours", hours: [] }], ["dir_owner_place_attributes_write", { attributes: { parking: true } }]])
+      no(await cliente(m, quien).rpc(f, { p_actor: DUENNA, p_member: null, p_input: { actionId: id(), placeId: LUGAR, revision: 1, ...mas } }), "42501");
+  }
+  const horas = (actor) => d.rpc("dir_owner_place_update", { p_actor: actor, p_member: null, p_input: { actionId: id(), placeId: LUGAR, revision: 1, action: "hours", hours: [] } });
+  const atributos = (actor) => d.rpc("dir_owner_place_attributes_write", { p_actor: actor, p_member: null, p_input: { actionId: id(), placeId: LUGAR, revision: 1, attributes: { parking: true } } });
+  await enD1(ENCARGADO, false);
+  try { for (const actor of [OTRA, ENCARGADO]) for (const f of [horas, atributos]) no(await f(actor), "42501", "dir_tool_not_manager"); }
+  finally { await enD1(ENCARGADO, true); }
+  assert.deepEqual(await m.filas("select status,revision from datos_dir_places where id=?1", LUGAR), [{ status: "published", revision: 1 }]);
+  assert.deepEqual(await m.filas("select count(*) n from datos_dir_places where slug='gimnasio-nuevo'"), [{ n: 0 }]);
+});
+
 test("what is read by hand is of the table of the area: hidden there, it is not shown although the copy still publishes it", { timeout: 60_000 }, async () => {
   const lee = () => Promise.all(["dir_place_reviews_public", "dir_place_questions_public", "dir_place_about_public", "dir_place_offers_public", "dir_place_events_public", "dir_place_photos_public", "dir_place_attribute_state"].map(async (f) => [f, bien(await d.rpc(f, { p_slug: SLUG }))]));
   const antes = await lee(); assert.ok(antes.every(([, v]) => v !== null), JSON.stringify(antes));
