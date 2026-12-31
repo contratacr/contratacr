@@ -15,7 +15,7 @@ test('each question gets its own job of the guide',()=>van([
  ['en',['how much are lash extensions'],/Lash extensions, classic .*typical/],
  ['es',['cuanto cuestan las uñas gel x'],/Gel X, juego nuevo: .*típico/,/sin esmaltado/],
  ['en',['how much are gel x nails'],/Gel X nail extensions.*typical/,/without gel/],
- ['es',['cuanto cuestan unas uñas acrilicas'],/* Six sources since round 72. */ /Uñas acrílicas, juego nuevo: .*típico.*6 fuentes/],
+ ['es',['cuanto cuestan unas uñas acrilicas'],/* Nine sources since round 144. */ /Uñas acrílicas, juego nuevo: .*típico.*9 fuentes/],
  ['es',['cuanto cuesta un drenaje linfatico'],/drenaje linfático, 1 hora: .*típico/],
  ['es',['cuanto cuesta hacer una sociedad'],/* Two sources since round 87. */ /2 precios publicados de "Constituir una sociedad, costo total"/],
  /* Only one source since round 87. */['es',['cuanto cuesta una tutoria'],/no tengo un precio publicado/i,/₡/],

@@ -7954,3 +7954,8 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - Revisar en iPhone: que los botones no tapen pines ni nombres del mapa.
 - En computadora no cambia: "Buscar en esta zona" sigue saliendo al mover el mapa.
 
+## Guías de precios, ronda 144 (31 de diciembre de 2026)
+
+- [ ] /guias-de-precios/unhas y /guias-de-precios/depilacion: Gel X y cejas con su rango y las fuentes nuevas, con enlaces que abren.
+- [ ] /guias-de-precios/masajes, /unhas y /peluqueria: drenaje, manicure sin gel y corte de mujer muestran un típico más bajo que antes.
+

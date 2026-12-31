@@ -3453,3 +3453,14 @@ Después de medir (sin nota): las tres cuentas por código daban un monto aunque
 
 ### Gasto
 Unas 2 830 neuronas en esta ronda; unas 21 100 de 60 000. 1 989 pruebas del asistente y `tsc` bien. Medición en `asistente-medicion/r143`.
+
+## Ronda 144 (31 de diciembre de 2026): fuentes de las guías de precios
+
+Lecturas de 14:55 a 15:17. Sin modelo: 0 neuronas. `src/lib/asistente` no cambió. Detalle en `docs/directory/guias-de-precios.md`, "Ronda 144".
+
+- Cejas y uñas Gel X dejan de depender de HuliHealth y AgendaPro: de 52 trabajos con precio típico dependen 34 (antes 36).
+- 29 precios nuevos publicados. Cambian típicos (limpieza dental no; drenaje, manicure sin gel y corte de mujer bajan).
+- Pruebas: 2 039 del asistente y las guías. Una expectativa de `ronda_63` cambió (uñas acrílicas, de 6 a 9 fuentes).
+
+### Abierto
+- La limpieza dental de Novo Dental quedó sin publicar: decidir (ver la guía) y revisar el hilo "¿y dónde la hacen?" tras un mínimo oficial.
