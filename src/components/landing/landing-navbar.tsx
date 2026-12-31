@@ -1380,9 +1380,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const filasDelMenu = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const nav = filasDelMenu.current;
-    if (!nav) return;
-    nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
-    nav.style.setProperty("--cortes", String(nav.querySelectorAll(".ccr-menu-corte").length));
+    if (nav) nav.style.setProperty("--filas", String(nav.querySelectorAll(".ccr-menu-fila").length));
   });
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
@@ -3063,7 +3061,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
                   </Link>
                 )}
-                <div aria-hidden className="ccr-menu-corte" />
                 {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
                     assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
@@ -3087,7 +3084,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
                 </Link>
-                <div aria-hidden className="ccr-menu-corte" />
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
                 {/* Pro on (test, owner 2026-12-10, «que se abra como Servicios»): Herramientas opens its own page, where the free
                     tools and «ContrataCR Pro» are shown together with the same rows. Production keeps the unfolding list. */}
