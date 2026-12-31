@@ -11,7 +11,10 @@ async function sellador(m) {
   const { REGISTRO, claveDe, guardaSellos, leeClaves } = await modulo("export {REGISTRO} from './src/lib/datos/registro';export {claveDe} from './src/lib/datos/decidir';export {guardaSellos} from './src/lib/datos/sellos';export {keysOf as leeClaves} from './src/lib/contact/seal'");
   const tablas = new Map(REGISTRO.flatMap((a) => a.tablas).map((t) => [t.nombre, t]));
   return async (nombre, fila) => {
-    const t = tablas.get(nombre), hay = (t?.selladas ?? []).filter((c) => fila[c] != null); if (!hay.length) return fila;
+    const t = tablas.get(nombre);
+    // What Postgres computes by itself, the engine computes when it writes.
+    if (t?.generadas) { fila = { ...fila }; for (const [k, g] of Object.entries(t.generadas)) fila[k] = g(fila); }
+    const hay = (t?.selladas ?? []).filter((c) => fila[c] != null); if (!hay.length) return fila;
     const nuevas = hay.map((c) => ({ ref: crypto.randomUUID(), tabla: nombre, columna: c, fila: claveDe(t, fila), tipo: t.columnas[c].tipo, valor: fila[c] }));
     await guardaSellos({ db: m.contacto, claves: leeClaves(CLAVES) }, nuevas, 1);
     return { ...fila, ...Object.fromEntries(nuevas.map((n) => [n.columna, n.ref])) };

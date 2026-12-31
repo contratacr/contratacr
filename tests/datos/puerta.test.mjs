@@ -56,6 +56,14 @@ test("the mark written by hand: only the steps of a trip, and one that is on its
   await m.estado("listas", "yendo"); await m.claro("minuto", [], { ms: 1 }); assert.deepEqual([(await now()).estado, await closed()], ["yendo", true]);
   await m.datos.prepare("update datos_areas set paso='cancela' where area='listas'").run(); await m.claro("minuto", [], { ms: 2 }); assert.deepEqual([await now(), await closed()], [{ estado: "base", paso: null }, false]); assert.equal((await m.filas(`select count(*) n from datos_${L}`))[0].n, 0); await m.llama(null, [], { ms: 0 });
 });
+test("with the businesses in D1, a list or a search of all of them reads the mirror; what says which ones, and every write, goes to the engine", async () => {
+  const q = (s) => new URLSearchParams(s), mirror = (path, method, search) => app.delEspejo(path, method, q(search));
+  for (const [path, search] of [["dir_places", "select=slug&status=eq.published&vertical_id=eq.restaurant"], ["dir_places", "select=id&name_normalized=ilike.%25soda%25"], ["dir_places", "select=id&or=(name_normalized.like.*a*)"], ["dir_places", "select=id&slug=not.is.null"], ["dir_place_media", "select=id&status=eq.pending&origin=neq.seed"], ["dir_place_media", "select=id&attribution->>sha256=eq.a"]]) for (const method of ["GET", "HEAD"]) assert.equal(mirror(path, method, search), true, search);
+  for (const [path, method, search] of [["dir_places", "GET", "slug=eq.soda"], ["dir_places", "GET", "id=in.(a,b)&status=eq.draft"], ["dir_place_media", "GET", "place_id=eq.a"], ["dir_place_media", "GET", "uploader_id=eq.a"], ["dir_place_media", "PATCH", "status=eq.x"], ["dir_place_media", "POST", ""], ["dir_place_managers", "GET", ""], ["rpc/dir_place_mutate", "POST", ""], ["constructor", "GET", ""]]) assert.equal(mirror(path, method, search), false, `${method} ${path} ${search}`);
+  await m.estado("negocios", "d1"); await db().from("dir_places").select("id").eq("status", "published"); assert.deepEqual(engine, []); assert.ok(asked.includes("GET dir_places"));
+  await db().from("dir_places").select("id").eq("slug", "nada"); assert.ok(engine.includes("pide"));
+  await m.estado("negocios", "base");
+});
 test("the notices of the engine are given by avisar, and taken away only then", async () => {
   await m.estado("prueba", "d1"); const areas = app.AREAS; areas.prueba = { tablas: ["zz_padre"], funciones: { zz_toma: "escribe" } };
   try { await db().from("zz_padre").insert({ id: uid(82_000), owner_id: ANA }); assert.equal((await db().rpc("zz_toma", { p_id: uid(82_000), p_n: 1, p_quien: "a" })).error, null); } finally { delete areas.prueba; }
@@ -88,7 +96,7 @@ test("nobody asks for these tables without the door: neither the browser, nor a 
     if (/@\/lib\/supabase\/client/.test(code)) assert.ok(!/\bsupabase(?:\(\))?\s*\.(?:from|rpc)\(|createClient\(\)\s*\.(?:from|rpc)\(/.test(code), `${f}: the browser asks for rows by itself`);
   }
   // One more is decided, not found out later (docs/infra/puerta-de-datos.md, section 7).
-  assert.deepEqual(Object.keys(left).sort(), ["src/lib/contact/copy.ts", "src/lib/counters/sync.ts", "src/lib/cron/ask.ts", "src/lib/cuentas/espejo.ts", "src/lib/cuentas/minuto.ts", "src/lib/data-d1/sync.ts", "src/lib/directory/d1/sync.ts", "src/lib/outage-watch.ts", "src/lib/pro/admin-gate.ts", "src/lib/pro/integrations/registry.ts", "src/lib/pro/request-gate.ts", "src/lib/pro/workspace-gate.ts", "src/lib/professionals/d1/sync.ts", "src/lib/realtime/avisar-escritura.ts", "src/middleware.ts"].filter((f) => existsSync(f)));
+  assert.deepEqual(Object.keys(left).sort(), ["src/app/api/datos/rest/v1/[...ruta]/route.ts", "src/lib/contact/copy.ts", "src/lib/counters/sync.ts", "src/lib/cron/ask.ts", "src/lib/cuentas/espejo.ts", "src/lib/cuentas/minuto.ts", "src/lib/data-d1/sync.ts", "src/lib/directory/d1/sync.ts", "src/lib/outage-watch.ts", "src/lib/pro/admin-gate.ts", "src/lib/pro/integrations/registry.ts", "src/lib/pro/request-gate.ts", "src/lib/pro/workspace-gate.ts", "src/lib/professionals/d1/sync.ts", "src/lib/realtime/avisar-escritura.ts", "src/middleware.ts"].filter((f) => existsSync(f)));
 });
 test("the engine is not in the site: only its door", () => {
   for (const f of ["puerta", "quien", "minuto", "areas"]) for (const [, from] of read(`src/lib/datos/${f}.ts`).matchAll(/^import (?!type).*from '(\.\/[\w-]+)'/gm)) assert.ok(["./areas", "./quien"].includes(from), `${f} loads ${from}`);

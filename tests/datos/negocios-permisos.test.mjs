@@ -119,6 +119,22 @@ test("the business itself is only written by the site: not by another account, b
   assert.deepEqual(await m.filas("select status,revision from datos_dir_places where id=?1", LUGAR), [{ status: "published", revision: 1 }]);
 });
 
+test("reports of a place are only written and resolved by the site: not by another account, its manager, a visitor nor a closed one", { timeout: 60_000 }, async () => {
+  const reportId = id(), datos = { reportId, kind: "wrong_info", message: "El horario está mal", email: null };
+  const pide = [
+    (c) => c.rpc("dir_report_create", { p_actor: OTRA, p_slug: SLUG, p_input: datos }),
+    (c) => c.rpc("dir_report_resolve", { p_actor: OTRA, p_input: { actionId: id(), reportId, decision: "accept" } }),
+    (c) => c.rpc("dir_admin_report_resolve", { p_actor: OTRA, p_input: { actionId: id(), reportId, decision: "hide", reason: "Ya no existe", revision: 1 } }),
+  ];
+  bien(await d.rpc("dir_report_create", { p_actor: null, p_slug: SLUG, p_input: datos }));
+  for (const uno of pide) {
+    for (const quien of [de(OTRA), de(DUENNA), { rol: "anon", persona: null }]) no(await uno(cliente(m, quien)), "42501");
+    no(await uno(cliente(m, de(OTRA, { cerrada: true }))), "42501");
+  }
+  assert.deepEqual(await m.filas("select status,reporter_id from datos_dir_reports_negocios where id=?1", reportId), [{ status: "open", reporter_id: null }]);
+  assert.deepEqual(await m.filas("select status,revision from datos_dir_places where id=?1", LUGAR), [{ status: "published", revision: 1 }]);
+});
+
 test("a business is added and changed only by the site for who it says: not by hand, not by another account, by who was taken off nor by a closed one", { timeout: 60_000 }, async () => {
   const lugar = () => ({ name: "Gimnasio Nuevo", slug: "gimnasio-nuevo", vertical: "fitness", adminArea1: "Heredia", adminArea2: "Flores" });
   const altas = [["dir_place_owner_create", () => ({ actionId: id(), claimId: id(), placeId: id(), place: lugar() })], ["dir_place_self_signup", () => ({ actionId: id(), claimId: id(), placeId: id(), method: "document_review", place: lugar() })], ["dir_admin_place_create", () => ({ actionId: id(), place: { name: "Del equipo", vertical: "fitness" } })]];

@@ -192,8 +192,8 @@ async function main(){
  const args=parseArgs(process.argv.slice(2));
  if(!args.base&&!args.undo){console.error('Indique --base <carpeta del exporte directory_trim> (dir_places.jsonl.gz …).');process.exit(2);}
  if(!(args.r2Limit>0)||!(args.maxPhotos>=0)){console.error('--r2-limit-gb y --max-photos deben ser números.');process.exit(2);}
- let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(args.envFile){const env=readFileSync(args.envFile,'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];url=get('NEXT_PUBLIC_SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY');}
+ let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY,door;
+ if(args.envFile){const env=readFileSync(args.envFile,'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];url=get('NEXT_PUBLIC_SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY');door=get('DATA_DOOR_URL');}
  if(!url||!key){console.error('Falta NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.');process.exit(2);}
  const host=new URL(url).hostname;
  const gate=targetGate({host,r2Via:args.r2Via,prodOk:args.prodOk,apply:args.apply});
@@ -201,7 +201,8 @@ async function main(){
  args.serviceKey=key;
  console.log('Base de datos:',host,gate.prod?'· PRODUCCIÓN (autorizado)':'',args.apply?'· APLICAR':'· dry run');
  const {createClient}=await import('@supabase/supabase-js');
- const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {fetchConPuerta}=await import('../datos/puerta-guiones.mjs');
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:fetchConPuerta(url,{DATA_DOOR_URL:door})}});
 
  const stateFile=resolve(args.state??join(args.archive,'collector',`load-state.${host.split('.')[0]}.json`));
  const state=existsSync(stateFile)?JSON.parse(readFileSync(stateFile,'utf8')):{};

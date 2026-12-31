@@ -56,7 +56,8 @@ async function main(){
  const host=new URL(url).hostname;
  if(!['127.0.0.1','localhost'].includes(host)&&!flag('--remote-ok')){console.error(`Base de datos no local (${host}): use --remote-ok solo con autorización del dueño.`);process.exit(2);}
  const {createClient}=await import('@supabase/supabase-js');
- const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {fetchConPuerta}=await import('../datos/puerta-guiones.mjs');
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:fetchConPuerta(url)}});
  let actor=val('--actor');
  if(!actor){const r=await db.from('profiles').select('id').eq('role','admin').order('created_at').limit(1);if(r.error)throw r.error;actor=r.data?.[0]?.id;}
  if(!/^[0-9a-f-]{36}$/i.test(actor??'')){console.error('Indique --actor <uuid de personal>.');process.exit(2);}

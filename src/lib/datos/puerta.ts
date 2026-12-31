@@ -1,7 +1,8 @@
 import {withPromiseTimeout} from '../promise-timeout';
 import {conAvisos} from '../realtime/observar';
 import {withKnownConflictCode} from '../supabase/conflict-code';
-import {areaDe} from './areas';
+import {areaDe,delEspejo} from './areas';
+export {areaDe};// the door of the scripts of the team (api/datos/rest/v1) asks it too
 import type {Peticion} from './peticion';
 import {quienPide} from './quien';
 import type {Quien} from './tipos';
@@ -27,7 +28,7 @@ const RUTA='/rest/v1/';
 /** Null: Supabase, as always. */
 export async function responde(input:RequestInfo|URL,init:RequestInit|undefined,pide:typeof fetch):Promise<Response|null>{
  const base=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/,''),address=typeof input==='string'?input:input instanceof URL?input.href:input.url;if(!base||!address.startsWith(base+RUTA))return null;
- const url=new URL(address),ruta=url.pathname.slice(RUTA.length),metodo=(init?.method??(input instanceof Request?input.method:'GET')).toUpperCase(),area=areaDe(ruta,metodo);if(!area)return null;
+ const url=new URL(address),ruta=url.pathname.slice(RUTA.length),metodo=(init?.method??(input instanceof Request?input.method:'GET')).toUpperCase(),area=areaDe(ruta,metodo);if(!area||delEspejo(ruta,metodo,url.searchParams))return null;
  if((enBase.get(area.area)??0)>Date.now())return null;
  const w=contexto(),datos=w?.env?.DATOS;
  try{

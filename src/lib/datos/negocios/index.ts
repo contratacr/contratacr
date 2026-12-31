@@ -11,8 +11,9 @@ import {borraBorradores} from './borrador';
 import {compruebaTelefono,mandaAlTelefono,permisoDeFarmacia} from './comprobaciones';
 import {cambiaAtributos,cambiaPropio} from './duenno';
 import {cambiaLugar} from './lugar';
+import {decideReporte,reporta,resuelve,sueltaReportes} from './reportes';
 import {abreReclamo,abreRevisado,cierra,decideEquipo,fila as cola_reclamos,leeCierre,mandaCodigo,opciones,retira,revisa,revisaCodigo,vence,ver,type Cierre} from './reclamos';
-import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos,chequeos,permisosSalud} from './tablas';
+import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos,chequeos,permisosSalud,reportes as reportesDeLugar} from './tablas';
 
 // The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). The place and who manages it are read from the tables of the area; the review a photo goes with is asked of Supabase until the reviews are here.
 const TOPES={resena:5,dia:20,lugar:80,denuncias:20,documentos:5,documentosDia:20};
@@ -177,8 +178,11 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
 
 const solo=['service_role'] as const,escritura=(args:string,f:(c:Cambio,a:Fila)=>Promise<unknown>)=>({args:argumentos(args),pueden:solo,escribe:f});
 export const negocios:Area={
- nombre:'negocios',tablas:[lugares,horas,historial,encargados,reclamos,sucesos,fotos,denuncias,documentos,origen,recibos,bitacora,chequeos,permisosSalud],
+ nombre:'negocios',tablas:[lugares,horas,historial,encargados,reclamos,sucesos,fotos,denuncias,documentos,origen,recibos,bitacora,chequeos,permisosSalud,reportesDeLugar],
  funciones:{
+  dir_report_create:escritura('p_actor:uuid? p_slug:texto p_input:json',reporta),
+  dir_report_resolve:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:resuelve},
+  dir_admin_report_resolve:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:decideReporte},
   dir_claim_upload_record:escritura('p_actor:uuid p_input:json',documento),
   dir_claim_open:escritura('p_actor:uuid p_input:json',abreReclamo),
   dir_claim_open_reviewed:escritura('p_actor:uuid p_input:json',abreRevisado),
@@ -217,6 +221,7 @@ export const negocios:Area={
  olvida:async(c,persona)=>{
   const suyas=await c.filas(fotos,{uploader_id:persona}),mias=suyas.filter(m=>m.origin==='user');
   const reportes=await c.filas(denuncias,{reporter_id:persona}),papeles=await c.filas(documentos,{uploader_id:persona}),codigos=await c.filas(chequeos,{user_id:persona});
+  const avisados=await c.filas(reportesDeLugar,{reporter_id:persona});
   // Its captions in the log of the team, and in the receipt of who decided.
   const decididas=mias.length?await c.filas(bitacora,{sql:`t.kind='photo' and t.target_id in(select value from json_each(?1))`,valores:[JSON.stringify(mias.map(m=>m.id))]}):[];
   // Everything is read before anything is written. Who decided is never who uploaded, so these are not the receipts of this account.
@@ -227,6 +232,7 @@ export const negocios:Area={
   const manejaba=await c.filas(encargados,{user_id:persona,status:'active'},{orden:'t.place_id'}),sitios=new Map<unknown,Cierre>();
   for(const x of [...abiertas,...manejaba])if(!sitios.has(x.place_id))sitios.set(x.place_id,await leeCierre(c,x.place_id));
   await olvidaRecibos(c,recibos,persona);
+  await sueltaReportes(c,avisados);
   const cerradas=new Map<unknown,Fila>();
   for(const r of abiertas){const k=sitios.get(r.place_id)!,hecho=await cierra(c,r,k,{estado:'withdrawn',actor:persona,accion:crypto.randomUUID()});cerradas.set(r.id,hecho.r);sitios.set(r.place_id,{...k,p:hecho.p});}
   for(const r of reclamadas){const v=cerradas.get(r.id)??r;if([v.contact_email,v.note,v.otp_hash].some(x=>x!==null)||Object.keys(v.evidence as Fila).length)await c.cambia(reclamos,v,{contact_email:null,note:null,evidence:{},otp_hash:null,otp_expires_at:null});}

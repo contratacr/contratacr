@@ -470,17 +470,18 @@ export async function gently(run,label){
 // ── Main ───────────────────────────────────────────────────────────────────────────────────────────────────
 async function main(){
  const args=process.argv.slice(2),flag=n=>args.includes(n),val=n=>{const i=args.indexOf(n);return i>=0?args[i+1]:null;};
- let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY??process.env.SERVICE_ROLE_KEY;
+ let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY??process.env.SERVICE_ROLE_KEY,door;
  if(val('--env-file')){
   const env=readFileSync(val('--env-file'),'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];
-  url=get('NEXT_PUBLIC_SUPABASE_URL')??get('SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY')??get('SERVICE_ROLE_KEY');
+  url=get('NEXT_PUBLIC_SUPABASE_URL')??get('SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY')??get('SERVICE_ROLE_KEY');door=get('DATA_DOOR_URL');
  }
  if(!url||!key){console.error('Falta NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (o --env-file).');process.exit(2);}
  const host=new URL(url).hostname;
  if(!['127.0.0.1','localhost'].includes(host)&&!flag('--remote-ok')){console.error(`Base de datos no local (${host}): use --remote-ok solo con autorización del dueño.`);process.exit(2);}
  console.log('Base de datos:',host);
  const {createClient}=await import('@supabase/supabase-js');
- const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(15000)})}});
+ const {fetchConPuerta}=await import('../datos/puerta-guiones.mjs');
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:fetchConPuerta(url,{DATA_DOOR_URL:door},(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(15000)}))}});
  /** Keyset pages by `id` (never offsets). */
  const byId=async(build,label)=>{const out=[];let last='00000000-0000-0000-0000-000000000000';for(;;){const r=await gently(()=>build().gt('id',last).order('id').limit(500),label);out.push(...r.data);if(r.data.length<500)return out;last=r.data.at(-1).id;}};
  if(flag('--remove'))return remove({db,val,flag,byId});

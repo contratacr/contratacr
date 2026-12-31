@@ -18,11 +18,12 @@ import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { placeObjectKey, sha256 } from './lib.mjs';
+import { fetchConPuerta } from '../datos/puerta-guiones.mjs';
 
 const apply = process.argv.includes('--apply');
 const env = name => { const v = process.env[name]?.trim(); if (!v) throw new Error(`Missing env ${name}`); return v; };
 const supabaseUrl = env('NEXT_PUBLIC_SUPABASE_URL');
-const db = createClient(supabaseUrl, env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } });
+const db = createClient(supabaseUrl, env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: fetchConPuerta(supabaseUrl) } });
 const bucket = process.env.R2_PLACE_PHOTOS_BUCKET?.trim() || 'contratacr-place-photos';
 const s3 = apply ? new S3Client({ region: 'auto', endpoint: env('R2_ENDPOINT'), credentials: { accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY') } }) : null;
 const report = { project: new URL(supabaseUrl).hostname, bucket, apply, startedAt: new Date().toISOString(), photos: [], errors: [] };

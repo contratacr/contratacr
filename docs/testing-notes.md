@@ -11,9 +11,20 @@ No depende de la puerta de datos.
 
 - [ ] Un profesional suspendido por el equipo no puede enviar "Agregar mi empresa" (se le dice que su cuenta no tiene acceso) y no aparece nada en "Lugares nuevos".
 
+## Negocios por la puerta de datos: reportes y guiones (2026-12-31)
+
+Apagado. Para cuando `negocios` se encienda en test (`docs/infra/puerta-de-datos.md`, "Antes de encender"):
+
+- [ ] En la ficha de un negocio, "Reportar" con un dato equivocado: queda en la cola del equipo.
+- [ ] El equipo lo resuelve: corregir, esconder, cerrar, quitar, cambiar de sección y rechazar.
+- [ ] El sexto reporte del día con el mismo correo no entra.
+- [ ] Borrar la cuenta de quien reportó quita su correo del reporte.
+- [ ] La carga diaria con `--dry-run` y después con pocas filas, con `DATA_DOOR_URL` puesto.
+- [ ] Sin `DATA_SCRIPTS_D1=1`, `/api/datos/rest/v1/dir_places` contesta 404.
+
 ## Negocios por la puerta de datos: lugar, horario y encargados (2026-12-30)
 
-Apagado y **todavía no se puede encender**: `negocios` no está completa (`docs/infra/puerta-de-datos.md`). Nada cambia en pantalla. Cuando lo esté:
+Apagado. Nada cambia en pantalla. Cuando se encienda:
 
 - [ ] Quien no administra un negocio no puede agregar ni quitar encargados.
 - [ ] El dueño agrega un encargado; el encargado no puede agregar ni quitar al dueño, y sí puede salirse.

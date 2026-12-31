@@ -118,10 +118,23 @@ export const origen:Tabla={permisos:{service_role:{select:true,insert:true}},
 };
 /** The receipts of this area: of its photos, of who manages and of the claims. A brand claim also carries `claimId`: it is told apart by what only a claim of a place has, and that is left after its person is taken out of it. The one of a code keeps where it was sent,
  * so what was asked and what was answered go to the encrypted base. */
-export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null,result->>placeStatus.not.is.null)),and(input->>placeId.not.is.null,input->>revision.not.is.null,result->>verificationLevel.not.is.null),result->>expired.not.is.null))'),selladas:['input','result']};
+export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null,result->>placeStatus.not.is.null)),and(input->>placeId.not.is.null,input->>revision.not.is.null,result->>verificationLevel.not.is.null),result->>expired.not.is.null,and(input->>reportId.not.is.null,result->>reportId.not.is.null)))'),selladas:['input','result']};
 /** The log never changes, except to take out the words of who deletes their account. */
 // Its snapshots of a place carry its phone and e-mail.
-export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim,place,permit)',4_000_000_000_000),selladas:['before','after'],antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
+export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim,place,permit,report)',4_000_000_000_000),selladas:['before','after'],antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
+
+/** dir_reports, the ones of a place (270): what somebody told the team, and how to answer them. The ones of a listing (310) stay in Supabase. */
+export const reportes:Tabla={permisos,
+ nombre:'dir_reports_negocios',alla:'dir_reports',en:'datos_dir_reports_negocios',pk:'dir_reports_pkey',clave:['id'],parte:'listing_id=is.null',
+ columnas:columnas('id:uuid place_id:uuid kind:texto message:texto contact_email:texto? reporter_id:uuid? input_hash:texto status:texto resolution_note:texto? resolved_by:uuid? resolved_at:hora? created_at:hora'),
+ selladas:['message','contact_email','resolution_note'],
+ pone:{status:()=>'open',...pone('created_at')},
+ revisa:f=>{const t='dir_reports_';return (f.status==='open')!==(f.resolved_at===null)?`${t}check`:!(cumple(f.contact_email,/^[^@\s]+@[^@\s]+\.[^@\s]+$/)&&largo(f.contact_email,0,254))?`${t}contact_email_check`:!HEX.test(String(f.input_hash))?`${t}input_hash_check`
+  :!unoDe(['wrong_info','closed','duplicate','removal_request','abuse','other'],f.kind)?`${t}kind_check`:!entre(f.message,5,2000)?`${t}message_check`:!largo(f.resolution_note,0,1000)?`${t}resolution_note_check`:!unoDe(['open','accepted','rejected'],f.status)?`${t}status_check`:null;},
+ // zz_text_ends (dir_report_text_ends)
+ antes:(v,n)=>v&&n&&v.status==='open'&&n.status!=='open'&&v.reporter_id===null&&v.input_hash==='0'.repeat(64)?{...n,message:'[Contenido eliminado por solicitud del usuario]'}:n,
+ relaciones:delLugar('dir_reports_place_id_fkey'),
+};
 
 const RUTA_DOC=/^dir-claims\/[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/;
 /** dir_claim_uploads (277): who uploaded which document for a claim. The file is in the private storage; never changed, and only the erasing of an account takes a row. */

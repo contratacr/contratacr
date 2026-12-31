@@ -302,6 +302,119 @@ const ALTAS = [
   t("los borradores de la nueva", (d) => d.rpc("dir_account_draft_places", { p_user: DOS })), t("los borradores de la que pidió", (d) => d.rpc("dir_account_draft_places", { p_user: TRES })),
 ];
 
+// The reports of a place, as src/app/api/lugar/[slug]/reporte and the panel of the team send them.
+const RP = (n) => uid(8850 + n), RI = (n) => uid(7_100_000 + n), DECIDE = (n) => uid(7_200_000 + n);
+AJENAS.dir_places.push(...[1, 2, 3, 4, 5].map((n) => ({ id: RP(n), slug: `reporte-${n}`, status: n === 3 ? "draft" : "published", claim_status: "unclaimed", vertical_id: "restaurant", verification_level: "unverified", name: `Reporte ${n}`, admin_area_2: "Barva", attributes: { wifi: true, parking: false } })));
+const reporta = (d, n, slug = "reporte-1", mas = {}, who = null) => d.rpc("dir_report_create", { p_actor: who, p_slug: slug, p_input: { reportId: RI(n), kind: "wrong_info", message: "  El teléfono no es ese  ", email: null, ...mas } });
+const resuelve = (d, n, report, mas = {}, who = JEFE) => d.rpc("dir_report_resolve", { p_actor: who, p_input: { actionId: DECIDE(n), reportId: RI(report), decision: "accept", ...mas } });
+const decide = (d, n, report, decision, mas = {}, who = JEFE) => d.rpc("dir_admin_report_resolve", { p_actor: who, p_input: { actionId: DECIDE(n), reportId: RI(report), decision, reason: "  Se comprobó con el lugar  ", ...mas } });
+const reporteDe = (d, n) => d.from("dir_places").select("slug,name,phone,status,vertical_id,attributes,revision").eq("id", RP(n));
+const REPORTES = [
+  ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("reportar no", (d) => reporta(d, 1), who), t("resolver no", (d) => resuelve(d, 1, 1), who), t("decidir no", (d) => decide(d, 2, 1, "reject"), who)]),
+  ...[{ reportId: "x" }, { kind: "otra" }, { message: "no" }, { message: "x".repeat(2001) }, { email: "malo" }, { email: `${"a".repeat(250)}@x.cr` }].map((m, i) => t(`reporte mal pedido ${i}`, (d) => reporta(d, 1, "reporte-1", m))),
+  t("reporte que no es objeto", (d) => d.rpc("dir_report_create", { p_actor: null, p_slug: "reporte-1", p_input: [1] })), t("reporte de un borrador", (d) => reporta(d, 1, "reporte-3")), t("reporte de lo que no hay", (d) => reporta(d, 1, "nada")),
+  t("el reporte", (d) => reporta(d, 1, "reporte-1", { email: " Uno@Correo.test " })), t("el reporte otra vez", (d) => reporta(d, 1, "reporte-1", { email: " Uno@Correo.test " })), t("ese id de reporte cambiado", (d) => reporta(d, 1)),
+  t("cuatro más con ese correo", async (d) => { const out = []; for (const n of [2, 3, 4, 5]) out.push((await reporta(d, n, n > 3 ? "reporte-2" : "reporte-1", { email: "uno@correo.test" })).status); return { data: out }; }), t("el sexto de ese correo no", (d) => reporta(d, 6, "reporte-2", { email: "UNO@correo.test" })),
+  t("veinte en un lugar", async (d) => { const out = []; for (let n = 0; n < 20; n++) out.push((await reporta(d, 100 + n, "reporte-4")).status); return { data: out }; }), t("el veintiuno no", (d) => reporta(d, 121, "reporte-4")),
+  t("con su cuenta, para quitarlo", (d) => reporta(d, 7, "reporte-5", { kind: "removal_request" }, LUIS)),
+  // The simple resolution (270).
+  t("resolver sin persona", (d) => resuelve(d, 1, 1, {}, null)), ...[{ actionId: "x" }, { decision: "otra" }, { note: "x".repeat(1001) }].map((m, i) => t(`resolver mal pedido ${i}`, (d) => resuelve(d, 1, 1, m))),
+  t("resolver lo que no hay", (d) => resuelve(d, 1, 999)), t("rechazar", (d) => resuelve(d, 1, 2, { decision: "reject", note: "  No era  " })), t("rechazar otra vez", (d) => resuelve(d, 1, 2, { decision: "reject", note: "  No era  " })), t("ese pedido cambiado", (d) => resuelve(d, 1, 2)), t("lo ya resuelto", (d) => resuelve(d, 2, 2)),
+  t("quitar sin revisión", (d) => resuelve(d, 3, 7)), t("quitar con revisión vieja", (d) => resuelve(d, 3, 7, { revision: 9 })), t("quitar", (d) => resuelve(d, 3, 7, { revision: 1 })), t("el quitado", (d) => reporteDe(d, 5)),
+  // The decision of the team (277).
+  t("decidir sin persona", (d) => decide(d, 10, 1, "reject", {}, null)), ...[{ actionId: "x" }, { reportId: "x" }, { decision: "otra" }, { reason: "no" }, { reason: undefined }, { otra: 1 }, { place: { name: "x" } }, { vertical: "fitness" }].map((m, i) => t(`decidir mal pedido ${i}`, (d) => decide(d, 10, 1, "reject", m))),
+  t("corregir sin datos", (d) => decide(d, 10, 1, "fix", { revision: 1, place: {} })), t("corregir lo que no se puede", (d) => decide(d, 10, 1, "fix", { revision: 1, place: { slug: "x" } })), t("revisión que no es número", (d) => decide(d, 10, 1, "fix", { revision: "1", place: { phone: "2222 9999" } })), t("revisión vieja", (d) => decide(d, 10, 1, "fix", { revision: 9, place: { phone: "2222 9999" } })),
+  t("corregir", (d) => decide(d, 10, 1, "fix", { revision: 1, place: { phone: "2222 9999", name: "Reporte Uno Corregido" } })), t("corregir otra vez", (d) => decide(d, 10, 1, "fix", { revision: 1, place: { phone: "2222 9999", name: "Reporte Uno Corregido" } })), t("el corregido", (d) => reporteDe(d, 1)), t("decidir lo resuelto", (d) => decide(d, 11, 1, "reject")),
+  t("esconder", (d) => decide(d, 12, 3, "hide", { revision: 2 })), t("el segundo, escondido", (d) => decide(d, 13, 4, "hide", { revision: 1 })), t("esconder lo escondido", (d) => decide(d, 14, 5, "hide", { revision: 2 })), t("cerrar el escondido", (d) => decide(d, 15, 5, "close", { revision: 2 })),
+  t("cerrar", (d) => decide(d, 16, 100, "close", { revision: 1 })), t("cerrar lo cerrado", (d) => decide(d, 17, 101, "close", { revision: 2 })),
+  t("cambiar a la misma sección", (d) => decide(d, 18, 101, "recategorize", { revision: 2, vertical: "restaurant" })), t("sección apagada", (d) => decide(d, 19, 101, "recategorize", { revision: 2, vertical: "tours" })), t("cambiar de sección", (d) => decide(d, 20, 101, "recategorize", { revision: 2, vertical: "fitness" })), t("el de otra sección", (d) => reporteDe(d, 4)),
+  t("quitar del todo", (d) => decide(d, 21, 102, "remove", { revision: 3 })), t("rechazar sin revisión", (d) => decide(d, 22, 103, "reject")), t("lo quitado no se cierra", (d) => decide(d, 23, 104, "close", { revision: 4 })), t("lo quitado", (d) => reporteDe(d, 4)),
+  t("la historia del corregido", (d) => d.from("dir_place_history").select("actor_id,action,revision,before,after").eq("place_id", RP(1)).order("revision")),
+];
+
+// The reads and the writes that the site and the scripts make with .from(), as they are written there (docs/infra/puerta-de-datos.md). The engine has to answer each one as Supabase does.
+/** One place with its province, canton, spot, phone, hours, photo and logo, so the reads by zone have something to answer. */
+const ZONA = uid(8950);
+AJENAS.dir_places.push({ id: ZONA, slug: "con-zona", status: "published", claim_status: "claimed", vertical_id: "restaurant", verification_level: "claimed", name: "Zona con Todo", admin_area_1: "San José", admin_area_2: "Escazú", lat: 9.92, lng: -84.14, location_precision: "exact", phone: "22221111", attributes: { kind: "soda" } });
+(AJENAS.dir_place_hours ??= []).push({ place_id: ZONA, weekday: 1, seq: 0, opens: "08:00:00", closes: "17:00:00" });
+(AJENAS.dir_place_media ??= []).push(...[["photo", 951], ["logo", 952]].map(([kind, n]) => ({ id: uid(8000 + n), place_id: ZONA, kind, url: `https://contratacr.com/api/fotos-lugar/${uid(8000 + n)}`, source_id: "osm", origin: "collected", status: "active", sort: 0, revision: 1, photo_store: "supabase", sha256: huella(n), attribution: { source: "website", sourceUrl: "https://zona.example.cr", importer: "collected", sha256: huella(n) }, created_at: T, updated_at: T })));
+const q = (name, f) => t(`consulta ${name}`, f);
+const IDS = [P(1), P(2), Z(3), RP(1), ZONA], SLUGS = ["foto-uno", "foto-dos", "reporte-1", "con-zona", "reclamo-3", "nada"], places = (d) => d.from("dir_places"), media = (d) => d.from("dir_place_media"), mgr = (d) => d.from("dir_place_managers");
+const CONSULTAS = [
+  q("yo: fotos con su lugar", (d) => media(d).select("id,status,dir_places(name,slug)").eq("uploader_id", ANA).eq("kind", "photo").neq("status", "removed").order("created_at", { ascending: false }).order("id").limit(12)),
+  q("panel: fotos", (d) => media(d).select("id,url,origin,category,caption,created_at,sort").eq("place_id", P(1)).eq("kind", "photo").eq("status", "active").in("origin", ["owner", "user"]).order("created_at", { ascending: false }).order("id").limit(200)),
+  q("panel: atributos", (d) => places(d).select("attributes").eq("id", P(1)).maybeSingle()),
+  q("panel: logo", (d) => media(d).select("id,url,origin").eq("place_id", P(1)).eq("kind", "logo").eq("status", "active").order("sort", { ascending: true }).order("created_at", { ascending: false }).limit(3)),
+  q("ficha: fotos", (d) => media(d).select("url,category,origin,uploader_id").eq("place_id", P(1)).eq("kind", "photo").eq("status", "active").neq("origin", "seed").order("url").limit(200)),
+  q("ficha: id", (d) => places(d).select("id,claim_status").eq("slug", "foto-uno").maybeSingle()),
+  q("ficha: ninguno", (d) => places(d).select("claim_status").eq("slug", "nada").maybeSingle()),
+  q("mapa del sitio", (d) => places(d).select("slug, updated_at").eq("status", "published").eq("vertical_id", "restaurant").order("slug")),
+  q("mapa con horario", (d) => places(d).select("slug, updated_at, dir_place_hours!inner(place_id)").eq("status", "published").eq("vertical_id", "restaurant").order("slug")),
+  q("mensajes: lugares", (d) => places(d).select("id,slug,vertical_id").in("slug", SLUGS).order("slug")),
+  q("mensajes: logos", (d) => media(d).select("place_id,url").in("place_id", IDS).eq("kind", "logo").eq("status", "active").order("sort", { ascending: true }).order("created_at", { ascending: false }).order("url")),
+  q("quien administra", (d) => mgr(d).select("place_id,role").eq("user_id", ANA).eq("status", "active").order("place_id")),
+  q("lugares de concesionario", (d) => places(d).select("id,name,slug,status").in("id", IDS).eq("vertical_id", "vehicle_dealer").neq("status", "removed")),
+  q("cuenta de borradores", (d) => places(d).select("id", { count: "exact", head: true }).in("id", IDS).eq("status", "draft")),
+  q("crear: del cantón", (d) => places(d).select("slug,name,vertical_id,locality,admin_area_1,admin_area_2,kind:attributes->>kind").eq("status", "published").ilike("admin_area_2", "escazú").order("slug").limit(400)),
+  q("crear: por nombre", (d) => places(d).select("slug,name,vertical_id,locality,admin_area_1,admin_area_2,kind:attributes->>kind").eq("status", "published").or("name_normalized.like.%foto%,name_normalized.like.%reporte%").order("slug").limit(60)),
+  q("buscar negocio", (d) => places(d).select("id,slug,name,vertical_id,locality,admin_area_1,admin_area_2,address_line,claim_status").eq("status", "published").ilike("name_normalized", "%foto%").order("name").order("id").limit(8)),
+  q("buscar: fotos", (d) => media(d).select("place_id,kind,url,origin,sort").in("place_id", IDS).eq("status", "active").or("kind.eq.logo,origin.in.(owner,user)").order("sort", { ascending: true }).order("url")),
+  q("respuestas: administra", (d) => mgr(d).select("id").eq("place_id", P(1)).eq("user_id", ANA).eq("status", "active").maybeSingle()),
+  q("equipo: buscar", (d) => places(d).select("id,slug,name,vertical_id,status,claim_status,verification_level,locality,admin_area_1,admin_area_2,rating_avg,rating_count,updated_at").ilike("name_normalized", "%foto%").order("name").order("id").limit(25)),
+  q("equipo: encargados", (d) => mgr(d).select("place_id,user_id,role").in("place_id", IDS).eq("status", "active").order("place_id").order("user_id")),
+  q("equipo: documento", (d) => d.from("dir_claim_uploads").select("mime").eq("path", "nada").maybeSingle()),
+  q("salud: reclamos", (d) => d.from("dir_place_claims").select("id", { count: "exact", head: true }).eq("status", "open").in("method", ["document_review", "hacienda_juridica"]).lt("created_at", cuando(100_000))),
+  q("salud: fotos", (d) => media(d).select("id", { count: "exact", head: true }).eq("status", "pending").neq("origin", "seed")),
+  q("aviso: encargados", (d) => mgr(d).select("user_id").eq("place_id", P(1)).eq("status", "active").order("user_id").limit(5)),
+  q("aviso: nombre", (d) => places(d).select("name").eq("id", P(1)).maybeSingle()),
+  q("documentos: publicado", (d) => places(d).select("id").eq("slug", "foto-uno").eq("status", "published").maybeSingle()),
+  q("pregunta: su lugar", (d) => d.from("dir_questions").select("dir_places!inner(slug)").eq("id", uid(1)).maybeSingle()),
+  q("respuesta: su lugar", (d) => d.from("dir_answers").select("dir_questions!inner(dir_places!inner(slug))").eq("id", uid(1)).maybeSingle()),
+  q("preguntas: lugar de su encargado", (d) => places(d).select("id,name,dir_place_managers!inner(user_id,status)").eq("slug", "foto-uno").eq("dir_place_managers.user_id", ANA).eq("dir_place_managers.status", "active").maybeSingle()),
+  q("reseña: su lugar", (d) => d.from("dir_reviews").select("dir_places!inner(slug)").eq("id", R).maybeSingle()),
+  q("yo: reseñas con su lugar", (d) => d.from("dir_reviews").select("id,rating,comment,created_at,revision,owner_reply,owner_reply_status,dir_places(name,slug)").eq("author_id", LUIS).eq("moderation_status", "published").order("created_at", { ascending: false }).limit(50)),
+  q("fotos: estado", (d) => media(d).select("status,photo_store,path_1600,path_800,path_320").eq("id", M(1)).maybeSingle()),
+  q("fotos: portada", (d) => media(d).select("id,category").eq("id", M(1)).eq("place_id", P(1)).eq("kind", "photo").eq("origin", "owner").eq("status", "active").maybeSingle()),
+  q("fotos: quitar portada", (d) => media(d).update({ sort: 0 }).eq("place_id", P(1)).eq("kind", "photo").eq("origin", "owner").lt("sort", 0)),
+  q("fotos: poner portada", (d) => media(d).update({ sort: -1, updated_at: cuando(200_000) }).eq("id", M(1)).eq("place_id", P(1))),
+  q("fotos: hacer logo", (d) => media(d).update({ kind: "logo", sort: 0, updated_at: cuando(200_001) }).eq("id", M(1)).eq("place_id", P(1)).eq("origin", "owner").eq("status", "active").select("id")),
+  q("fotos: otros logos", (d) => media(d).select("id").eq("place_id", P(1)).eq("kind", "logo").eq("origin", "owner").eq("status", "active").neq("id", M(1)).order("id").limit(10)),
+  q("reseñas: el lugar", (d) => places(d).select("id,name,vertical_id,attributes").eq("slug", "foto-uno").maybeSingle()),
+  q("teléfonos por comprobar", (d) => places(d).select("slug,name,vertical_id,phone,verification_level,claim_status").eq("status", "published").not("phone", "is", null).order("slug").range(0, 999)),
+  q("bloque de búsqueda", (d) => places(d).select("id,vertical_id,name_normalized", { count: "exact" }).eq("status", "published").order("id").limit(50)),
+  q("cifras: negocios", (d) => places(d).select("id", { count: "exact", head: true })),
+  q("cifras: reclamos", (d) => d.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", cuando(-100_000))),
+  q("cifras: nombres", (d) => places(d).select("id, slug, name, vertical_id").in("id", IDS).order("id").range(0, 2)),
+  q("tarjetas: lugares", (d) => places(d).select("id,slug,vertical_id,website").in("slug", SLUGS).in("status", ["published", "closed_permanently"]).order("slug")),
+  q("tarjetas: fotos", (d) => media(d).select("place_id,url,sort,created_at,category").in("place_id", IDS).eq("kind", "photo").eq("status", "active").neq("origin", "seed").order("sort", { ascending: true }).order("created_at", { ascending: false }).order("url").limit(60)),
+  q("tarjetas: horario", (d) => d.from("dir_place_hours").select("place_id,weekday,opens,closes").in("place_id", IDS).order("place_id").order("weekday").order("opens").limit(105)),
+  q("reclamos abiertos", (d) => d.from("dir_place_claims").select("place_id,status,method").eq("claimant_id", ANA).in("status", ["open", "code_sent"]).order("created_at", { ascending: false }).limit(5)),
+  q("reclamo de un lugar", (d) => d.from("dir_place_claims").select("id,method").eq("place_id", Z(1)).eq("claimant_id", ANA).in("status", ["open", "code_sent"]).in("method", ["email_domain", "phone_sms"]).limit(1).maybeSingle()),
+  q("cerca: caja", (d) => places(d).select("slug,lat,lng").eq("vertical_id", "restaurant").eq("status", "published").gte("lat", 9).lte("lat", 11).gte("lng", -85).lte("lng", -83).order("slug").limit(500)),
+  q("cerca: con foto", (d) => places(d).select("slug,name,phone,dir_place_media!inner(id)").eq("dir_place_media.status", "active").limit(1, { referencedTable: "dir_place_media" }).eq("vertical_id", "restaurant").eq("status", "published").not("phone", "is", null).eq("admin_area_1", "San José").order("slug")),
+  q("enlace viejo", (d) => places(d).select("slug,status").eq("id", P(1)).maybeSingle()),
+  q("preguntar: reclamados", (d) => places(d).select("id,slug,name,admin_area_2,attributes").eq("vertical_id", "restaurant").eq("status", "published").eq("claim_status", "claimed").order("id").range(0, 999)),
+  q("preguntar: del cantón", (d) => places(d).select("id,slug,name").eq("vertical_id", "restaurant").eq("status", "published").ilike("admin_area_2", "Escazú").order("id").limit(500)),
+  q("borradores del equipo", (d) => places(d).select("id,slug,name,vertical_id,admin_area_1,admin_area_2,admin_area_3,address_line,phone,website,attributes,revision,created_at,claim_status").in("id", [Y(11), Y(12), Y(15)]).eq("status", "draft").order("slug").limit(100)),
+  q("foto repetida", (d) => media(d).select("id").eq("place_id", P(1)).eq("sha256", VE).in("status", ["pending", "active"]).limit(1)),
+  q("instagram: ya traídas", (d) => media(d).select("id").eq("place_id", P(1)).in("status", ["pending", "active"]).in("id", [M(1), M(2)]).order("id")),
+  q("avisos en vivo", (d) => mgr(d).select("user_id").in("place_id", IDS).eq("status", "active").order("user_id")),
+  // The scripts of the team.
+  q("carga: ids", (d) => places(d).select("id,slug").in("id", IDS).order("id")),
+  q("carga: estado", (d) => places(d).select("id,slug,name,vertical_id,status,claim_status,verification_level,phone,website,revision").in("slug", SLUGS).order("slug")),
+  q("carga: horarios", (d) => d.from("dir_place_hours").select("place_id").in("place_id", IDS).order("place_id")),
+  q("carga: fotos", (d) => media(d).select("id,place_id,kind,status,sha256").in("place_id", IDS).order("id")),
+  q("guiones: por atribución", (d) => media(d).select("id,place_id,kind,status,path_1600,path_800,path_320,url,attribution").eq("attribution->>importer", "collected").gt("id", M(0)).order("id").limit(200)),
+  q("guiones: un logo por huella", (d) => media(d).select("id").eq("kind", "logo").eq("status", "active").eq("attribution->>sha256", VE).limit(1)),
+  q("guiones: upsert de logo", (d) => media(d).upsert([{ id: M(900), place_id: P(1), kind: "logo", url: "https://example.cr/logo.png", source_id: "osm", sort: 100, status: "active", origin: "collected", attribution: { source: "website", sourceUrl: "https://zona.example.cr", sha256: VE } }], { onConflict: "id", ignoreDuplicates: true }).select("id")),
+  q("guiones: upsert otra vez", (d) => media(d).upsert([{ id: M(900), place_id: P(1), kind: "logo", url: "https://example.cr/logo.png", source_id: "osm", sort: 100, status: "active", origin: "collected", attribution: { source: "website", sourceUrl: "https://zona.example.cr", sha256: VE } }], { onConflict: "id", ignoreDuplicates: true }).select("id")),
+  q("guiones: foto", (d) => media(d).insert({ id: M(901), place_id: P(1), kind: "photo", url: "https://example.cr/f.webp", source_id: "osm", origin: "commons", sha256: huella(901), width: 800, height: 600, path_1600: `dir-places/${M(901)}/1600.webp`, path_800: `dir-places/${M(901)}/800.webp`, path_320: `dir-places/${M(901)}/320.webp`, attribution: { source: "wikimedia-commons", license: "CC0", sourceUrl: "https://commons.wikimedia.org/wiki/x", author: "Persona" } })),
+  q("guiones: quitar varios", (d) => media(d).update({ status: "removed" }).in("id", [M(900), M(901)])),
+  q("guiones: copiada a R2", (d) => media(d).update({ photo_store: "r2" }).eq("id", M(901)).eq("status", "removed").select("id")),
+  q("guiones: publicados", (d) => places(d).select("id,slug,name,vertical_id,website,email,verification_level").eq("status", "published").order("id").range(0, 999)),
+  q("guiones: con ubicación", (d) => places(d).select("id,slug,vertical_id,lat,lng,location_precision").eq("status", "published").not("lat", "is", null).order("id").range(0, 999)),
+];
+
 export const LLAMADAS = [
   // Who may call each thing.
   ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("subir no", (d) => sube(d, 90), who), t("quitar no", (d) => quita(d, 90, 1), who), t("denunciar no", (d) => denuncia(d, 90, 1), who), t("moderar no", (d) => modera(d, 90, 1, "approve", "pending"), who), t("cola no", (d) => cola(d, "pending"), who), t("públicas no", (d) => publicas(d), who), t("objeto no", (d) => objeto(d, 1, true), who),
@@ -355,6 +468,8 @@ export const LLAMADAS = [
   ...RECLAMOS,
   ...LUGAR_ENTERO,
   ...ALTAS,
+  ...REPORTES,
+  ...CONSULTAS,
 ];
 export const TABLAS = [["dir_place_media", "id"], ["dir_place_media_flags", "id"], ["dir_claim_uploads", "path"], ["dir_place_managers", "id"]];
 const I = "negocios/index.ts", TB = "negocios/tablas.ts";

@@ -207,6 +207,7 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_dir_place_hours` | — | — | `opens` `closes` |
 | `datos_dir_place_history` | — | `before` `after` | `action` |
 | `datos_dir_place_managers` | — | — | `role` `status` `revoke_reason` |
+| `datos_dir_reports_negocios` | — | `message` `contact_email` `resolution_note` (cifrados), `input_hash` | `kind` `status` |
 | `datos_dir_field_provenance_negocios` | `source_ref` | — | `field` |
 | `datos_dir_place_actions_negocios` | — | `input` `result` | — |
 | `datos_dir_moderation_log_negocios` | — | `reason` | `kind` `decision` `before` `after` |
