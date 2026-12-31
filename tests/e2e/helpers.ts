@@ -746,6 +746,12 @@ export async function closeProFilters(page: Page) {
   await expect(sheet).toHaveCount(0);
 }
 
+/** One step inside the filters sheet: open it, act, close it. */
+export async function withProFilters(page: Page, paso: (sheet: Locator) => Promise<unknown>) {
+  await paso(await openProFilters(page));
+  await closeProFilters(page);
+}
+
 /** Citas › the status filter (Pendientes, Confirmadas, Finalizadas, Canceladas, Todas): a group of buttons named «Mostrar citas». */
 export const PRO_APPOINTMENT_FILTERS = {
   pending: ["Pendientes", "Pending"], confirmed: ["Confirmadas", "Confirmed"], completed: ["Finalizadas", "Completed"],
@@ -785,20 +791,36 @@ async function selectMenuOpen(scope: Page | Locator, campo: string) {
   if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
   await expect(listaAbierta(scope)).toBeVisible();
 }
+/** The list filters of Solicitudes live in the filters sheet: it is opened for the step and closed again (2026-12-31). */
+const EN_LA_HOJA_DE_FILTROS = /^lead-(inbox|service-filter|assignee-filter)$/;
+async function conSuHoja<T>(scope: Page | Locator, campo: string, paso: (donde: Page | Locator) => Promise<T>): Promise<T> {
+  if (!EN_LA_HOJA_DE_FILTROS.test(campo)) return paso(scope);
+  const page = paginaDe(scope);
+  // Already on screen: in the open sheet, or outside it (the import history shows the inbox by itself).
+  if (await page.locator("[data-chip-sheet]").count() || await selectMenuTrigger(page, campo).count()) return paso(page);
+  await openProFilters(page);
+  const resultado = await paso(page);
+  await closeProFilters(page);
+  return resultado;
+}
 /** Chooses an option by its VALUE, as `selectOption` did with the native control. */
 export async function selectMenuChoose(scope: Page | Locator, campo: string, value: string) {
-  await selectMenuOpen(scope, campo);
-  await opcionDe(scope, value).click();
-  await expect(listaAbierta(scope)).toHaveCount(0);
+  await conSuHoja(scope, campo, async (donde) => {
+    await selectMenuOpen(donde, campo);
+    await opcionDe(donde, value).click();
+    await expect(listaAbierta(donde)).toHaveCount(0);
+  });
 }
 /** The text of one option (opens the list, reads it and closes it with Escape). Null when the option is not there. */
 export async function selectMenuOptionText(scope: Page | Locator, campo: string, value: string) {
-  await selectMenuOpen(scope, campo);
-  const option = opcionDe(scope, value);
-  const text = (await option.count()) ? await option.textContent() : null;
-  await paginaDe(scope).keyboard.press("Escape");
-  await expect(listaAbierta(scope)).toHaveCount(0);
-  return text;
+  return conSuHoja(scope, campo, async (donde) => {
+    await selectMenuOpen(donde, campo);
+    const option = opcionDe(donde, value);
+    const text = (await option.count()) ? await option.textContent() : null;
+    await paginaDe(donde).keyboard.press("Escape");
+    await expect(listaAbierta(donde)).toHaveCount(0);
+    return text;
+  });
 }
 
 /** Productos y servicios › the filter (Activos, Productos, Servicios, Por reponer, Archivados): a group of buttons (it was a native select). */

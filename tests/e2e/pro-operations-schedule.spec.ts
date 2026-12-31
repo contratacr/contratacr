@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,openProFilters} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -77,12 +77,12 @@ for(const language of ['es','en'] as const)test(`Operations: schedule from quote
 
   // ---------- 2. Saved views of the task center (row 15) ----------
   await openPro(page,`${prefix}/dashboard/pro?`+new URLSearchParams({tab:'pro_tasks',taskStatus:'all',taskSearch:tr('Gabinetes','Cabinets')}),en);
-  const views=page.locator('[data-task-center-views]');await expect(views).toBeVisible({timeout:90000});
+  await openProFilters(page);const views=page.locator('[data-task-center-views]');await expect(views).toBeVisible({timeout:90000});
   await views.locator('[data-task-view-save]').click();await views.getByLabel(tr('Nombre de la vista','View name'),{exact:true}).fill(tr('Acabados pendientes','Finishes to do'));
   await views.getByRole('button',{name:tr('Guardar','Save'),exact:true}).click();
   const chip=views.getByRole('button',{name:tr('Acabados pendientes','Finishes to do'),exact:true});await expect(chip).toHaveAttribute('aria-pressed','true',{timeout:60000});
   await shot(page,`f2c-task-views-${language}`,project);
-  await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);await expect(chip).toHaveAttribute('aria-pressed','false',{timeout:90000});
+  await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);await openProFilters(page);await expect(chip).toHaveAttribute('aria-pressed','false',{timeout:90000});
   await chip.click();await expect.poll(()=>new URL(page.url()).searchParams.get('taskSearch')).toBe(tr('Gabinetes','Cabinets'));await expect(chip).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('[data-task-center]')).toContainText(tr('Gabinetes','Cabinets'),{timeout:60000});
   await views.locator(`[data-task-view-delete="${tr('Acabados pendientes','Finishes to do')}"]`).click();await expect(chip).toHaveCount(0,{timeout:60000});

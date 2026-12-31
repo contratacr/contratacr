@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir,proIrAParte} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,elegir,proIrAParte,withProFilters} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 // «Notas y llamadas del proyecto» + «Detalles del proyecto» (project-notes-details-local.md).
@@ -142,11 +142,11 @@ for(const language of ['es','en'] as const)test(`Project notes and details: API 
   const entry=(id:string)=>projects.locator(`[data-project-card="${id}"]`);
   await expect(entry('p-two')).toBeVisible();await expect(entry('p-one')).toBeVisible();
   // The row stays short (2026-12-29): type and tag are filters, the code is on the board card.
-  const type=projects.locator('[data-projects-type]');await elegir(type,{label:en?'Repair':'Reparación'});await expect(entry('p-two')).toBeVisible();await expect(entry('p-one')).toHaveCount(0);
-  await elegir(type,{label:en?'All types':'Todos los tipos'});await expect(entry('p-one')).toBeVisible();
-  const view=projects.locator('[data-projects-view-toggle]');await view.getByRole('button',{name:en?'Board view':'Vista de tablero',exact:true}).click();
-  await expect(projects.locator('[data-project-board-card="p-two"]')).toContainText('PIN-7');await view.getByRole('button',{name:en?'List view':'Vista de lista',exact:true}).click();
-  await elegir(projects.locator('[data-projects-tag]'),{label:'Urgente'});await expect(entry('p-one')).toBeVisible();await expect(entry('p-two')).toHaveCount(0);
+  const type=page.locator('[data-projects-type]');await withProFilters(page,()=>elegir(type,{label:en?'Repair':'Reparación'}));await expect(entry('p-two')).toBeVisible();await expect(entry('p-one')).toHaveCount(0);
+  await withProFilters(page,()=>elegir(type,{label:en?'All types':'Todos los tipos'}));await expect(entry('p-one')).toBeVisible();
+  const view=page.locator('[data-projects-view-toggle]');await withProFilters(page,()=>view.getByRole('button',{name:en?'Board view':'Vista de tablero',exact:true}).click());
+  await expect(projects.locator('[data-project-board-card="p-two"]')).toContainText('PIN-7');await withProFilters(page,()=>view.getByRole('button',{name:en?'List view':'Vista de lista',exact:true}).click());
+  await withProFilters(page,()=>elegir(page.locator('[data-projects-tag]'),{label:'Urgente'}));await expect(entry('p-one')).toBeVisible();await expect(entry('p-two')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`hub-${language}.png`),fullPage:true});
   expect(runtime()).toEqual([]);
  }finally{await otherContext?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(other);}

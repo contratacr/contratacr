@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,esperarTextoElegido,abrirPlegable,proIrAParte} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,esperarElegido,esperarTextoElegido,abrirPlegable,proIrAParte,withProFilters} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {PurchaseOrder,PurchaseOrderBudget,PurchaseOrderDetail,PurchaseOrderList} from '../../src/lib/pro/purchase-orders';
 
@@ -281,9 +281,9 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   const row=view.locator('[data-purchase-order="OC-0028"]');await expect(row).toBeVisible();await expect(row.locator('[data-po-status]')).toHaveAttribute('data-po-status','partial');
   await expect(view.locator('[data-po-total="total"]')).toContainText(money(14606250));await expect(view.locator('[data-po-total="paid"]')).toContainText(money(5000000));await expect(view.locator('[data-po-total="balance"]')).toContainText(money(9606250));
   // Round 2: on phones the filters are folded behind «Filtros».
-  await elegir(view.locator('[data-po-filter="status"]'),'received');await expect(view.locator('[data-purchase-orders-empty]')).toContainText(en?'No purchase orders match these filters.':'Ninguna orden de compra coincide con estos filtros.');
+  await withProFilters(page,()=>elegir(page.locator('[data-po-filter="status"]'),'received'));await expect(view.locator('[data-purchase-orders-empty]')).toContainText(en?'No purchase orders match these filters.':'Ninguna orden de compra coincide con estos filtros.');
   await view.getByRole('button',{name:en?'Clear filters':'Quitar filtros'}).click();await expect(row).toBeVisible();
-  await elegir(view.locator('[data-po-filter="supplier"]'),'Ferretería Central');await expect(row).toBeVisible();
+  await withProFilters(page,()=>elegir(page.locator('[data-po-filter="supplier"]'),'Ferretería Central'));await expect(row).toBeVisible();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`po-list-${language}${mobile?'-mobile':''}.png`),fullPage:true});
   // Reload: persisted, with history.
   await page.reload();
@@ -309,7 +309,7 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   await expect(firstView.locator(`[data-purchase-order="${cancelled!.code}"] [data-po-status]`)).toHaveAttribute('data-po-status','cancelled');
   await firstView.locator('[data-purchase-order-pages]').scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`po-page2-${language}${mobile?'-mobile':''}.png`)});
   await firstView.getByRole('button',{name:en?'Previous':'Anterior',exact:true}).click();await expect(firstView.locator('[data-purchase-order]')).toHaveCount(20);
-  await firstView.locator('[data-po-filter="overdue"]').check();await expect(firstView.locator('[data-purchase-order]')).toHaveCount(1);await expect(firstView.locator('[data-purchase-order="OC-0006"]')).toBeVisible();
+  await withProFilters(page,()=>page.locator('[data-po-filter="overdue"]').check());await expect(firstView.locator('[data-purchase-order]')).toHaveCount(1);await expect(firstView.locator('[data-purchase-order="OC-0006"]')).toBeVisible();
   await expect(firstView.locator('[data-po-total="overdue"]')).toContainText('1');
   await firstView.locator('[data-purchase-orders-tab="budget"]').click();
   const budgetRow=firstView.locator('[data-po-budget-row="01.10"]');await expect(budgetRow.locator('[data-po-budget-committed]')).toContainText(money(3000000));

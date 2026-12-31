@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
-import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir,openProFilters,closeProFilters,withProFilters} from './helpers';
 import {ownerFixture,local,origin,headersFor} from './pro-round2-fixture';
 
 // Area E (selections): budget and assignee per room, board templates, tracker views saved to the account and the global tracker.
@@ -60,10 +60,10 @@ for(const language of ['es','en'] as const)test(`Selection rooms, templates, vie
   await expect(page.locator('[data-boards-toolbar]')).toBeVisible();
   await page.locator('[data-boards-search]').fill('zzzz-no-existe');await expect(page.locator('[data-boards-no-match]')).toBeVisible();
   await page.locator('[data-boards-search]').fill('Baño');await expect(page.locator('[data-selection-area]')).toHaveCount(1);
-  await page.locator('[data-boards-search]').fill('');await elegir(page.locator('[data-boards-sort]'),'name');await expect(page.locator('[data-selection-area]')).toHaveCount(2);
-  await page.locator('[data-boards-assignee-option="__unassigned__"]').check();
+  await page.locator('[data-boards-search]').fill('');await withProFilters(page,()=>elegir(page.locator('[data-boards-sort]'),'name'));await expect(page.locator('[data-selection-area]')).toHaveCount(2);
+  await openProFilters(page);await page.locator('[data-boards-assignee-option="__unassigned__"]').check();
   await expect(page.locator('[data-selection-area]')).toHaveCount(2);
-  await page.locator('[data-boards-assignees-clear]').click();
+  await page.locator('[data-boards-assignees-clear]').click();await closeProFilters(page);
   await page.locator('[data-selections-mode="global"]').click();
   await expect(page.locator('[data-selections-global]')).toBeVisible({timeout:60000});
   await expect(page.locator('[data-global-row], [data-global-card]').locator('visible=true').first()).toBeVisible();

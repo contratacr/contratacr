@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,selectMenuChoose,selectMenuOptionText,elegir,esperarElegido} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openLeadOption,selectMenuChoose,selectMenuOptionText,elegir,esperarElegido,openProFilters,closeProFilters} from './helpers';
 
 const origin=process.env.PRO_LOCAL_ORIGIN||'http://127.0.0.1:3185',api='/api/pro/lead-inboxes',leadApi='/api/pro/lead-center';
 const plusDays=(iso:string,days:number)=>new Date(Date.parse(iso+'T12:00:00Z')+days*86400000).toISOString().slice(0,10);
@@ -41,7 +41,12 @@ async function rpcPost(context:BrowserContext,actor:string,data:unknown,headers:
 // 2026-12-26: the inbox is ONE shared select at every width (no side column); each option ends with its count.
 async function inboxCount(page:Page,value:string){const text=await selectMenuOptionText(page,'lead-inbox',value);return text?.trim().match(/\((\d+|…)\)$/)?.[1];}
 async function expectCount(page:Page,value:string,n:number){await expect.poll(()=>inboxCount(page,value),{timeout:45000}).toBe(String(n));}
-async function chooseInbox(page:Page,value:string){await selectMenuChoose(page,'lead-inbox',value);await expect(page.locator('[data-lead-inboxes]')).toHaveAttribute('data-lead-inbox-current',value);}
+async function chooseInbox(page:Page,value:string){
+ // The inbox lives in the filters sheet; in the import history it is on the page by itself.
+ const nav=page.locator('[data-lead-inboxes]');await expect(nav.or(page.locator('[data-pro-filters-toggle]').filter({visible:true})).first()).toBeVisible();
+ if(!await nav.count())await openProFilters(page);
+ await selectMenuChoose(page,'lead-inbox',value);if(value!=='imports'&&!await page.locator('[data-chip-sheet]').count())await openProFilters(page);
+ await expect(nav).toHaveAttribute('data-lead-inbox-current',value);await closeProFilters(page);}
 // Environment-only recovery: the product's own Retry for its temporary Pro verification error (at most 3 clicks).
 async function openLeads(page:Page,language:'es'|'en'){const en=language==='en';await gotoOK(page,`/${language}/dashboard/pro?tab=pro_leads`);const temporary=page.locator('main').getByRole('alert').filter({hasText:en?/^Could not verify Pro access\. Your data is preserved\.$/:/^No se pudo comprobar el acceso a Pro\. Sus datos se conservan\.$/}),ready=page.locator('[data-lead-inbox-layout]');
  for(let attempt=0;attempt<3;attempt++){await expect.poll(async()=>await ready.isVisible()||await temporary.isVisible(),{timeout:45000}).toBe(true);if(!await temporary.isVisible())break;await page.locator('main').getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();await expect.poll(async()=>await ready.isVisible()||!await temporary.isVisible(),{timeout:20000}).toBe(true).catch(()=>{});}await expect(ready).toBeVisible({timeout:45000});}
@@ -171,7 +176,7 @@ for(const language of ['es','en'] as const){
    // Combined filters: search + service + period; counters follow.
    await leads.getByLabel(en?'Search leads':'Buscar solicitudes',{exact:true}).fill('Pintura');await expect(leads.locator('[data-pro-lead]')).toHaveCount(1);await expectCount(page,'active',1);
    await leads.getByLabel(en?'Search leads':'Buscar solicitudes',{exact:true}).fill('');await selectMenuChoose(leads,'lead-service-filter','Techos');await expect(leads.locator('[data-pro-lead]')).toHaveCount(1);await expect(leads.locator(`[data-pro-lead="${f.roof}"]`)).toHaveCount(1);await expectCount(page,'active',1);
-   await leads.getByLabel(en?'Received from':'Recibidas desde',{exact:true}).fill(plusDays(f.day,1));await expect(leads.getByText(en?'No leads in this view.':'No hay solicitudes en esta vista.',{exact:true})).toBeVisible();await expectCount(page,'active',0);
+   const hoja=await openProFilters(page);await hoja.getByLabel(en?'Received from':'Recibidas desde',{exact:true}).fill(plusDays(f.day,1));await closeProFilters(page);await expect(leads.getByText(en?'No leads in this view.':'No hay solicitudes en esta vista.',{exact:true})).toBeVisible();await expectCount(page,'active',0);
    await shot(page,info,'filters-empty');
    await leads.getByRole('button',{name:en?'Clear filters':'Quitar filtros',exact:true}).click();await expectCount(page,'active',3);await expect(leads.locator('[data-pro-lead]')).toHaveCount(3);
    // Inline stage change from the list with an optimistic conflict (409), then a clean save.

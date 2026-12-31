@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,abrirPlegable,esperarOpcion,proIrAParte} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,elegir,abrirPlegable,esperarOpcion,proIrAParte,withProFilters} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {ClientSelections,SelectionArea,SelectionDetail,SelectionItem} from '../../src/lib/pro/selections';
 
@@ -242,8 +242,8 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   const rowSel=mobile?'[data-tracker-card]':'[data-tracker-row]';
   await expect(tracker.locator(rowSel)).toHaveCount(1);await expect(tracker.locator(rowSel).first()).toContainText(en?'Waiting for customer':'Pendiente del cliente');
   await expect(tracker.locator(`${rowSel} [data-tracker-overdue]`)).toBeVisible();
-  await elegir(tracker.locator('[data-tracker-filter="state"]'),'approved');await expect(tracker.locator('[data-tracker-empty]')).toBeVisible();
-  await elegir(tracker.locator('[data-tracker-filter="state"]'),'all');await tracker.locator('[data-tracker-filter="overdue"]').check();await expect(tracker.locator(rowSel)).toHaveCount(1);
+  await withProFilters(page,()=>elegir(page.locator('[data-tracker-filter="state"]'),'approved'));await expect(tracker.locator('[data-tracker-empty]')).toBeVisible();
+  await withProFilters(page,async()=>{await elegir(page.locator('[data-tracker-filter="state"]'),'all');await page.locator('[data-tracker-filter="overdue"]').check();});await expect(tracker.locator(rowSel)).toHaveCount(1);
   await tracker.locator(rowSel).first().scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`selections-tracker-${suffix}.png`),fullPage:true});
   // Reload keeps everything.
   await page.reload();await expect(page.locator('[data-selection-item] [data-selection-state]')).toHaveAttribute('data-selection-state','pending_client',{timeout:60000});

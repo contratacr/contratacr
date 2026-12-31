@@ -3,7 +3,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import sharp from 'sharp';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,elegir,marcarFila} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,elegir,marcarFila,withProFilters} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
@@ -56,8 +56,8 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);const center=page.locator('section').filter({has:page.getByRole('group',{name:tr('Estado de tareas','Task status'),exact:true})}).first();
   const overdueRow=page.locator(`[data-task-center-item="${t1}"]`).filter({visible:true});await expect(overdueRow).toHaveAttribute('data-task-center-overdue','',{timeout:90000});
   await expect(page.locator(`[data-task-center-item="${t2}"]`).filter({visible:true})).not.toHaveAttribute('data-task-center-overdue','');
-  await elegir(center.getByLabel(tr('Proyecto','Project'),{exact:true}),secondWork);await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
-  await elegir(center.getByLabel(tr('Proyecto','Project'),{exact:true}),'');await elegir(center.getByLabel(tr('Responsable','Assignee'),{exact:true}),'~none');await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
+  await withProFilters(page,sheet=>elegir(sheet.getByLabel(tr('Proyecto','Project'),{exact:true}),secondWork));await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
+  await withProFilters(page,sheet=>elegir(sheet.getByLabel(tr('Proyecto','Project'),{exact:true}),''));await withProFilters(page,sheet=>elegir(sheet.getByLabel(tr('Responsable','Assignee'),{exact:true}),'~none'));await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
   for(const task of [t1,t2])await marcarFila(page.locator(`[data-task-center-item="${task}"]`).filter({visible:true}),en);
   await shot(page,`r9-task-center-${language}`,project);
   await elegir(page.locator('[data-task-center-reassign]'),ownerName);
@@ -103,7 +103,7 @@ for(const language of ['es','en'] as const)test(`Round 9: company library, brand
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_files`,en);const lib=page.locator('[data-company-files]');
   const more=lib.getByRole('button',{name:tr('Más opciones de archivos','More file options'),exact:true});
   // One main action on screen; the rest of the library's actions are in «…».
-  await expect(lib.locator('[data-company-files-tools]').getByRole('button')).toHaveCount(2,{timeout:90000});await expect(more).toBeEnabled({timeout:90000});
+  await expect(lib.locator('[data-company-files-tools] button')).toHaveCount(2,{timeout:90000});await expect(more).toBeEnabled({timeout:90000});
   await more.click();await expect(page.getByRole('menuitem',{name:tr('Subir varios','Upload several'),exact:true})).toBeVisible();await expect(page.getByRole('menuitem',{name:tr('Nueva carpeta','New folder'),exact:true})).toBeVisible();await page.keyboard.press('Escape');
   await lib.getByLabel(tr('Subir varios archivos','Upload several files'),{exact:true}).setInputFiles([{name:'lista.pdf',mimeType:'application/pdf',buffer:pdf('lista')},{name:'foto.png',mimeType:'image/png',buffer:await png('#3388cc')},{name:'precios.pdf',mimeType:'application/pdf',buffer:pdf('precios')}]);
   await expect(lib.getByRole('status').filter({hasText:tr('3 archivos subidos.','3 files uploaded.')})).toBeVisible({timeout:120000});

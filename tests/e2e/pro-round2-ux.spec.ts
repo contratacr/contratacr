@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import sharp from 'sharp';
 import {randomBytes} from 'node:crypto';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
-import {gotoOK,expectNoHorizontalOverflow,elegir} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,elegir,openProFilters,closeProFilters} from './helpers';
 import {ownerFixture,local,login,shot,headersFor,origin} from './pro-round2-fixture';
 import {estimateInput,json as estimateJson,post as estimatePost} from './pro-private-estimate-publications-fixture';
 
@@ -58,7 +58,8 @@ for(const language of ['es','en'] as const)test(`Round 2 project: modal stays pu
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'orders'}));
   const orders=page.locator('[data-purchase-order-filters]'),toggle=page.locator('[data-pro-filters-toggle]').filter({visible:true});
   await expect(page.getByRole('button',{name:en?'Budget':'Presupuesto',exact:true})).toBeVisible({timeout:90000});
-  await expect(toggle.first()).toBeVisible();if(await toggle.first().getAttribute('aria-expanded')!=='true')await toggle.first().click();await expect(orders).toBeVisible();
+  await expect(toggle.first()).toBeVisible();// 2026-12-31: the filters are a sheet in <body>; closed, none of them is on the page.
+  await expect(orders).toHaveCount(0);await openProFilters(page);await expect(orders).toBeVisible();await closeProFilters(page);
   await page.getByRole('button',{name:en?'Budget':'Presupuesto',exact:true}).click();
   await page.locator('[data-po-budget-create]').click();await expect(page).toHaveURL(/(?:vistaTrabajo=|\/trabajo\/[^/?]+\/)costs(?:[?&]|$)/);
 
