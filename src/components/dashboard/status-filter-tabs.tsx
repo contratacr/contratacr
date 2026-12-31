@@ -199,7 +199,7 @@ export function StatusFilterTabs({
 
   if (variant === "vistas") {
     return (
-      <div data-status-filter-tabs="" data-filter-layout="vistas" role="group" className="scrollbar-none flex w-full overflow-x-auto shadow-[inset_0_-1px_0_#e3eaf2]">
+      <div ref={carrilRef} style={{ maskImage: mascaraCarril, WebkitMaskImage: mascaraCarril }} data-status-filter-tabs="" data-filter-layout="vistas" role="group" className="scrollbar-none flex w-full overflow-x-auto shadow-[inset_0_-1px_0_#e3eaf2]">
         {tabs.map((tab) => {
           const active = value === tab.id;
           return (

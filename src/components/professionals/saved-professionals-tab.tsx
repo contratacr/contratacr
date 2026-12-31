@@ -383,7 +383,7 @@ export function SavedProfessionalsTab() {
         value={filter}
         onChange={(id) => setFilter(id as SavedFilter)}
         labelFor={(id) => tabLabels[id] ?? id}
-        variant="chips"
+        variant="vistas"
         limpiable={false}
       />
 

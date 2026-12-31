@@ -101,7 +101,7 @@ export function StatisticsPanel({ professional, callsEnabled }: { professional: 
     {sections.length > 1 && <div className="px-4 pt-4 sm:px-5 lg:px-0">
       <StatusFilterTabs tabs={sections.map(id => ({ id }))} value={activeSection}
         onChange={id => { if (sections.includes(id as Section)) setSection(id as Section); }}
-        labelFor={id => t(id === "profile" ? "profileFilter" : id)} variant="chips" limpiable={false} />
+        labelFor={id => t(id === "profile" ? "profileFilter" : id)} variant="vistas" limpiable={false} />
     </div>}
     {!activity && error && <p className="px-4 pb-6 pt-5 text-[13px] text-[#68778d] sm:px-5 lg:px-0" role="alert">{t("loadError")}</p>}
     {/* Mientras llega el dato, la forma del panel: filas de perfil (ícono, etiqueta
