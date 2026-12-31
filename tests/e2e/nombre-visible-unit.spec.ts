@@ -2,9 +2,23 @@
 // Cards and lists: first name + first surname. Profile: full name. Business names: never shortened, only case-normalized
 // when written all in capitals, keeping acronyms. Stored data is never changed (presentation only).
 import { test, expect } from "playwright/test";
-import { formatBusinessName, formatFullPersonName, formatPersonDisplayName, getProfessionalDisplayName, nombreVisible } from "../../src/lib/display-name";
+import { formatBusinessName, formatFullPersonName, formatPersonDisplayName, formatPersonSurnamesName, getProfessionalDisplayName, nombreVisible } from "../../src/lib/display-name";
 
 test.describe("nombre visible", () => {
+  for (const [stored, own] of [
+    ["Isaac Alberto Sánchez Monge", "Isaac Sánchez Monge"],
+    ["ISAAC ALBERTO SÁNCHEZ MONGE", "Isaac Sánchez Monge"],
+    ["MARÍA JOSÉ MORA DE LA O", "María José Mora de la O"],
+    ["JUAN PABLO PÉREZ GÓMEZ", "Juan Pablo Pérez Gómez"],
+    ["MARÍA DE LOS ÁNGELES PÉREZ SOTO", "María Pérez Soto"],
+    ["PEDRO DE LA ROSA MORA", "Pedro de la Rosa Mora"],
+    ["Mateo Herrera", "Mateo Herrera"],
+    ["Ana Solís Rojas", "Ana Solís Rojas"],
+    ["TALLER SÁNCHEZ Y MONGE", "Taller Sánchez y Monge"],
+  ]) {
+    test(`own name of ${stored}`, () => { expect(formatPersonSurnamesName(stored)).toBe(own); });
+  }
+
   for (const [stored, card] of [
     ["MATEO HERRERA SOLÍS", "Mateo Herrera"],
     ["MATEO ANDRÉS HERRERA SOLÍS", "Mateo Herrera"],
@@ -37,7 +51,7 @@ test.describe("nombre visible", () => {
     test(`perfil: ${stored}`, () => {
       expect(formatFullPersonName(stored)).toBe(full);
       expect(nombreVisible(stored, "", "perfil")).toBe(full);
-      expect(getProfessionalDisplayName(stored).primaryFull).toBe(full);
+      expect(getProfessionalDisplayName(stored).primaryFull).toBe(formatPersonSurnamesName(stored));
     });
   }
 

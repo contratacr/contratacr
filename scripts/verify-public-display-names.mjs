@@ -29,7 +29,8 @@ for (const [stored, card, profile] of people) {
   const pro = exports.getProfessionalDisplayName(stored, null);
   assert.equal(pro.primaryMobile, card, `pro card (phone): ${stored}`);
   assert.equal(pro.primaryDesktop, card, `pro card (computer): ${stored}`);
-  assert.equal(pro.primaryFull, profile, `pro profile header: ${stored}`);
+  // Header and menu: first name and both surnames (2026-12-31).
+  assert.equal(pro.primaryFull, exports.formatPersonSurnamesName(stored), `pro profile header: ${stored}`);
   assert.equal(pro.personFull, profile, `pro person full: ${stored}`);
 }
 

@@ -103,6 +103,19 @@ export function formatFullPersonName(name?: string | null) {
  */
 export function formatPersonDisplayName(name?: string | null, _mode: "desktop" | "mobile" = "desktop") {
   void _mode; // Kept for existing callers; naming is identical on every viewport.
+  return personName(name, false);
+}
+
+/**
+ * The person's OWN name (menu, Mi panel, profile; owner 2026-12-31): first name and both surnames, the middle names out,
+ * «Isaac Alberto Sánchez Monge» → «Isaac Sánchez Monge». Where it does not fit one line the screen shows
+ * formatPersonDisplayName. Forms, quotes, invoices, verification and admin keep formatFullPersonName.
+ */
+export function formatPersonSurnamesName(name?: string | null) {
+  return personName(name, true);
+}
+
+function personName(name: string | null | undefined, bothSurnames: boolean) {
   const raw = (name ?? "").trim().replace(/\s+/gu, " ");
   if (looksLikeBusinessName(raw)) return formatBusinessName(raw);
   const clean = personNameCase(raw);
@@ -126,7 +139,7 @@ export function formatPersonDisplayName(name?: string | null, _mode: "desktop" |
   }
   let stop = start;
   while (stop < parts.length && isParticle(parts[stop])) stop++;
-  const surname = parts.slice(start, stop + 1).join(" ");
+  const surname = parts.slice(start, bothSurnames ? parts.length : stop + 1).join(" ");
   return surname ? `${given} ${surname}` : clean;
 }
 
@@ -172,12 +185,13 @@ export function formatReviewerName(name?: string | null) {
 export function getProfessionalDisplayName(fullName: string, businessName?: string | null) {
   const person = formatPersonDisplayName(fullName);
   const personFull = formatFullPersonName(fullName);
+  const personOwn = formatPersonSurnamesName(fullName);
   const business = formatBusinessName(businessName);
   return {
     primaryMobile: business || person,
     primaryDesktop: business || person,
-    /** Profile header: the full name (or the business name). */
-    primaryFull: business || personFull,
+    /** Profile header and menu: first name and both surnames (or the business name). */
+    primaryFull: business || personOwn,
     personMobile: person,
     personDesktop: person,
     personFull,
