@@ -400,6 +400,7 @@ Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y r
 **Hecho, apagado** (991 y `0108`, `src/lib/datos/favoritos`): `saved_items` (promociones, empleos, solicitudes) y `saved_professionals`. Comparador: 52 llamadas, 0 distintas; otra cuenta, visitante y sin segundo factor no leen ni cambian; ida y regreso con las 987 y 991 reales y borrado de cuenta (`tests/datos/favoritos.test.mjs`).
 - La tarjeta guardada (`snapshot`) va cifrada: la escribe el navegador de su dueño.
 - **Borrado de cuenta:** se van lo suyo y lo que otros guardaron de su ficha, sus empleos y sus promociones. `account_deletion_refs` (993) y `finalize_account_deletion` borran esos mismos empleos y promociones guardados antes y después; con la tabla cerrada la 991 les hace saltar esas filas y las quita el motor. El área va primera en `registro.ts`: pregunta qué publicó antes de que las otras lo quiten.
+- El registro de acciones de los profesionales guardados sigue: lo anota el trigger cuando llega el espejo, sin decir quién lo hizo (queda la cuenta dueña). Al borrar una cuenta anota también lo que el motor quita; `finalize_account_deletion` limpia esas líneas enseguida (probado con su SQL).
 - El motor no mira las llaves hacia lo que sigue en Supabase: que la ficha exista se pregunta al guardar un profesional. Cambio en el motor para todas las áreas: un `upsert` sobre una fila que quien pide no puede cambiar contesta el mensaje de Postgres ("USING expression").
 - Antes de pasarla: `0108` (D1) y 991 (Supabase; `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas). Apagar `FAVORITES_D1_WRITE`, esperar a que no quede nada pendiente de `favoritos` en `pending_writes` (`favorites_apply` escribiría las tablas cerradas) y apagar `FAVORITES_D1_READ`: esa copia iría atrás de lo guardado aquí. `FAVORITES_D1_SYNC=1` se queda.
 - Con el área en `d1`, los guiones que escriben estas tablas dejan de guardar (503).
@@ -443,8 +444,8 @@ C="npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/co
 ```
 npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc
 npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
-gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,989,992,993,994,995,996,997,998,999 -f dry_run=true
-gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,989,992,993,994,995,996,997,998,999 -f dry_run=false
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,989,990,991,992,993,994,995,996,997,998,999 -f dry_run=true
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,989,990,991,992,993,994,995,996,997,998,999 -f dry_run=false
 ```
 
 2. En `D1_SWITCHES` (conservando lo demás): `REVIEWS_D1_WRITE=0 REVIEW_VOTES_D1_WRITE=0 BUSINESS_D1_WRITE=0 CLAIMS_D1_WRITE=0 TEAM_D1_WRITE=0 PLACE_D1_WRITE=0`, con `REVIEWS_D1_SYNC=1` y `PLACE_D1_SYNC=1`. Una variable que ya esté aparte se cambia donde está. Publicar.
