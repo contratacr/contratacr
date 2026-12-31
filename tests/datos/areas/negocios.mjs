@@ -230,7 +230,7 @@ const LUGAR_ENTERO = [
 ];
 
 // How a business is born and what its owner changes of it, as /api/negocio/crear, the request with documents, the panel of the team and "Mi negocio" call them. DOS is a new person.
-const DOS = uid(21), TRES = uid(22), lugarDe = (n) => uid(7500 + n);
+const DOS = uid(21), TRES = uid(22), CUARTO = uid(23), lugarDe = (n) => uid(7500 + n);
 const nuevo = (n, mas = {}) => ({ name: `Propio ${n}`, slug: `propio-${n}`, vertical: "fitness", adminArea1: "Heredia", adminArea2: "Belén", phone: "2222 1111", ...mas });
 const propio = (d, n, place = {}, mas = {}, who = DOS) => dias(d.rpc("dir_place_owner_create", { p_actor: who, p_input: { actionId: A(5000 + n), claimId: A(5200 + n), placeId: lugarDe(n), place: nuevo(n, place), ...mas } }));
 const pideAlta = (d, n, place = {}, mas = {}, who = TRES) => dias(d.rpc("dir_place_self_signup", { p_actor: who, p_input: { actionId: A(5400 + n), claimId: A(5600 + n), placeId: lugarDe(20 + n), method: "document_review", place: nuevo(20 + n, place), ...mas } }));
@@ -297,6 +297,8 @@ const ALTAS = [
   t("la farmacia", (d) => d.from("dir_places").select("attributes,status,verification_level,revision").eq("id", FARMACIA)), t("sus permisos", (d) => d.from("dir_place_permits").select("id,permit_number,authority,evidence,verified_by").eq("place_id", FARMACIA)),
   t("una farmacia sin publicar", (d) => propio(d, 9, { name: "Farmacia Propia", vertical: "pharmacy" }, {}, TRES)), t("su permiso la publica", (d) => permiso(d, 6, { placeId: lugarDe(9), revision: 3, authority: "Colegio", evidence: { kind: "inspection", reference: "visita", note: " vista " } })),
   t("la que se publicó", (d) => d.from("dir_places").select("attributes,status,verification_level,revision").eq("id", lugarDe(9))), t("la historia de la que se publicó", (d) => d.from("dir_place_history").select("action,revision,after").eq("place_id", lugarDe(9)).order("revision")), t("su permiso", (d) => d.from("dir_place_permits").select("permit_number,authority,evidence").eq("place_id", lugarDe(9))),
+  t("cuatro borradores de antes", (d) => d.from("dir_place_claims").insert([11, 12, 14, 15].map((n) => ({ id: RC(200 + n), place_id: Y(n), claimant_id: CUARTO, method: "owner_created", status: "approved", reviewed_by: JEFE, reviewed_at: T, resolved_at: T, expires_at: T, created_at: "2020-01-01T00:00:00+00:00" }))).select("status")),
+  t("el quinto borrador", (d) => propio(d, 30, {}, {}, CUARTO)), t("el sexto no", (d) => propio(d, 31, {}, {}, CUARTO)),
   t("los borradores de la nueva", (d) => d.rpc("dir_account_draft_places", { p_user: DOS })), t("los borradores de la que pidió", (d) => d.rpc("dir_account_draft_places", { p_user: TRES })),
 ];
 
@@ -368,5 +370,6 @@ export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)th
   ...[["'owner_created' and t.created_at>?2\",p_actor,c.hace(DIA))>=3", "'owner_created' and t.created_at>?2\",p_actor,c.hace(DIA))>=9"], ["x.status==='published'&&", ""], ["x.estado==='draft'&&", "false&&"], ["<0.0007&&", "<0&&"], ["canonico(a.input)!==canonico(i)", "false"], ["||'slug' in pl", ""]].map(([a, b]) => ["negocios/altas.ts", a, b]),
   ...[["!['published','draft','hidden'].includes(String(p.status))", "false"], ["await editable(c,p_actor,p_member,pid);\n const r=", "const r="], ["x!=='sinpe'", "true"], ["!llaves.includes(k)||", ""], ["letras(v)>500", "false"]].map(([a, b]) => ["negocios/duenno.ts", a, b]),
   ...[["if(p.status!=='draft')throw pendiente();\n if(!await", "if(!await"], ["if(van>=3)", "if(van>=9)"], ["c.ms-60_000", "c.ms-0"], ["if(k&&k.user_id!==actor)", "if(false)"], ["if(k.otp_hash!==huella)", "if(false)"], ["!k||k.user_id!==actor||", "!k||"], ["p.vertical_id!=='pharmacy'", "false"], ["if(suyas.some(m=>m.claim_id===r.id))", "if(true)"]].map(([a, b]) => ["negocios/comprobaciones.ts", a, b]),
+  ["negocios/altas.ts", "x.estado==='draft').length>=5", "x.estado==='draft').length>=99"],
   ...[["if(p.revision!==rev)throw", "if(false)throw"], ["if(p||rev!==0)throw", "if(false)throw"], ["ds.allows_phone!==true&&", "false&&"], ["ds.kind!=='staff')", "false)"], ["if(p!.status==='removed'&&", "if(false&&"], ["!llaves.includes(k)", "false"], ["&&p_actor===IMPORTADOR", ""], ["throw invalido('The vertical of a place cannot change')", "void 0"]].map(([a, b]) => ["negocios/lugar.ts", a, b]),
   [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if(await c.una(reclamos,{id:cid})||", "if("], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];

@@ -194,6 +194,7 @@ test("the phone and the e-mail of a business are never in clear in D1: not as a 
   const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
   try {
     await pg.exec(`create table dir_data_sources(id text primary key,kind text not null,allows_phone boolean not null,active boolean not null);insert into dir_data_sources values('staff','staff',true,true);
+     insert into dir_data_sources values('owner','owner',true,true),('equipo','staff',true,true);
      create table dir_verticals(id text primary key,active boolean not null,attribute_keys text[] not null);insert into dir_verticals values('restaurant',true,'{}')`);
     await n.datos.prepare("insert into dir_verticals(_k,_h,_at,_seen,id,active,requires_license) values('restaurant','x',1,1,'restaurant',1,0)").run(); await n.fresca();
     await n.datos.prepare("update datos_areas set estado='d1' where area='resenas'").run();
@@ -205,6 +206,12 @@ test("the phone and the e-mail of a business are never in clear in D1: not as a 
     bien(await pide(2, { action: "update", revision: 1, place: { phone: "7777 8888", email: "otro@negocio.test" } })); await limpio("changed");
     bien(await pide(3, { action: "status", revision: 2, status: "published" })); await limpio("published");
     bien(await pide(4, { action: "status", revision: 3, status: "hidden" })); await limpio("hidden");
+    // The three ways a business is born, with their receipts and the log of the team.
+    const nace = (k) => ({ slug: `cifrado-${k}`, vertical: "restaurant", name: `Cifrado ${k}`, adminArea1: "Heredia", adminArea2: `Cantón ${k}`, phone: "2222 3333" });
+    bien(await d.rpc("dir_place_owner_create", { p_actor: uid(63), p_input: { actionId: uid(1101), claimId: uid(1102), placeId: uid(1103), place: nace("propio") } })); await limpio("added by its owner");
+    bien(await d.rpc("dir_place_self_signup", { p_actor: uid(64), p_input: { actionId: uid(1104), claimId: uid(1105), placeId: uid(1106), method: "document_review", place: nace("pedido") } })); await limpio("asked for with documents");
+    const { slug: _, ...delEquipo } = nace("equipo");
+    bien(await d.rpc("dir_admin_place_create", { p_actor: uid(65), p_input: { actionId: uid(1107), place: delEquipo } })); await limpio("written by the team");
     // The site reads them as always.
     assert.deepEqual(bien(await d.from("dir_places").select("phone,email").eq("id", lugar).not("phone", "is", null)), [{ phone: "7777 8888", email: "otro@negocio.test" }]);
     assert.deepEqual(bien(await d.from("dir_place_history").select("before,after").eq("place_id", lugar).eq("revision", 2))[0].before.phone, "2222 3333");
@@ -213,7 +220,8 @@ test("the phone and the e-mail of a business are never in clear in D1: not as a 
     assert.deepEqual((await pg.query("select phone,email,status from dir_places where id=$1", [lugar])).rows, [{ phone: "7777 8888", email: "otro@negocio.test", status: "hidden" }]);
     assert.equal((await pg.query("select after->>'phone' p from dir_place_history where place_id=$1 and revision=1", [lugar])).rows[0].p, "2222 3333");
     assert.deepEqual((await pg.query("select distinct field from dir_field_provenance where place_id=$1 order by 1", [lugar])).rows.map((r) => r.field), ["email", "name", "phone", "status", "vertical"]);
-    assert.equal((await pg.query("select count(*)::int n from dir_place_actions")).rows[0].n, 4);
+    assert.deepEqual((await pg.query("select kind,after->'snapshot'->>'phone' p,after->'input'->'place'->>'phone' q from dir_moderation_log")).rows, [{ kind: "place", p: "2222 3333", q: "2222 3333" }]);
+    assert.equal((await pg.query("select count(*)::int n from dir_places where phone='2222 3333'")).rows[0].n, 3);
     // And back at once.
     await n.datos.prepare("update datos_areas set estado='volviendo',desde=0,paso=null where area='negocios'").run();
     for (let i = 0; i < 12 && (await n.filas("select estado from datos_areas where area='negocios'"))[0].estado === "volviendo"; i++) await n.claro("minuto", [], { ms: (n.reloj += 20_000) });
@@ -277,6 +285,11 @@ test("an account that is deleted leaves its unpublished business with nothing of
     assert.doesNotMatch(JSON.stringify(await n.filas("select * from datos_dir_place_phone_checks")), new RegExp(`${MIA}|${SUYA}`), "the mark of a code is encrypted");
     assert.equal(bien(await d.from("dir_place_phone_checks").select("otp_hash").eq("place_id", publicado))[0].otp_hash, SUYA);
     const otros = [await lugar(publicado), await lugar(compartido)];
+    // While the area moves: an account with nothing is erased, and one with a business is told to try again, with nothing touched.
+    const estado = (e) => n.datos.prepare("update datos_areas set estado=?1 where area='negocios'").bind(e).run();
+    for (const e of ["yendo", "volviendo"]) { await estado(e); await n.claro("olvida", [uid(1099)]); }
+    await assert.rejects(async () => n.claro("olvida", [yo]), /./, "volviendo");
+    await estado("d1"); assert.equal((await lugar(mio)).status, "draft");
     await n.claro("olvida", [yo]); await n.claro("olvida", [yo]);
     const borrado = await lugar(mio);
     assert.match(borrado.slug, /^eliminado-[0-9a-f]{32}$/);

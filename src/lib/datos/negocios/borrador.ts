@@ -11,6 +11,8 @@ const sin=(llaves:readonly string[])=>(v:unknown):unknown=>v&&typeof v==='object
 export const sinLugar=sin(['slug','name','adminArea3','locality','addressLine','lat','lng','phone','website','email','attributes','hours']);
 const reciboSinLugar=sin(['place','hours','slug']);
 export async function borraBorradores(c:Cambio,persona:string):Promise<void>{
+ // Not while the places are on their way here: they are still Supabase's, its own erasing (999) takes them, and on a closed table that stops the deletion, which is tried again.
+ if(!c.fuera.negocios)return;
  const ids=await lugaresDeBorrador(c.fuera,persona);if(!ids.length)return;
  // Everything is read before anything is written.
  const propios=await c.filas(recibos,{actor_id:persona}),todos=[];
