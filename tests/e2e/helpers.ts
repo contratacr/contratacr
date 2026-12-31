@@ -160,11 +160,12 @@ export function retryInterruptedNavigation(page: Page) {
   return page;
 }
 /**
- * Pro on phones (2026-12-10): list filters and a project's section menu are closed until tapped. A spec that is
- * about what is inside them gets them opened before its next step, the way a person would.
+ * Pro on phones (2026-12-10): a project's section menu and the «…» of a list are closed until tapped. A spec that is
+ * about what is inside them gets them opened before its next step, the way a person would. The list filters are a
+ * modal sheet at every width (2026-12-31): a spec opens and closes them itself with openProFilters/closeProFilters.
  */
 function openProPhonePanels(page: Page) {
-  for (const selector of ["[data-pro-filters-toggle]", "[data-job-sections-toggle]", "[data-pro-more-toggle]", "[data-pro-row-more]"]) {
+  for (const selector of ["[data-job-sections-toggle]", "[data-pro-more-toggle]", "[data-pro-row-more]"]) {
     const closed = page.locator(`${selector}[aria-expanded="false"]:visible`).first();
     // Every toggle is pressed from the DOM: the row «…» and «Más opciones» all at once (a list has many), and a
     // full-screen dialog opened over the list (phones) must not block the press — a pointer click there waits behind
@@ -722,10 +723,27 @@ export async function warmLocalRoutes(page: Page, paths: string[], timeout = 90_
   }
 }
 
-/** Phones keep Pro's list filters and a project's section menu closed (2026-12-10). */
-export async function openIfCollapsed(page: Page, selector: "[data-pro-filters-toggle]" | "[data-job-sections-toggle]") {
+/** Phones keep a project's section menu closed (2026-12-10). */
+export async function openIfCollapsed(page: Page, selector: "[data-job-sections-toggle]") {
   const toggle = page.locator(selector);
   if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+}
+
+/**
+ * The filters of a list of Mi negocio: the button next to its search opens the sheet (rule of 2026-12-31). The sheet is
+ * in <body>, so what it holds is found inside the returned locator, not inside the section of the list.
+ */
+export async function openProFilters(page: Page) {
+  const sheet = page.locator("[data-chip-sheet]");
+  if (!(await sheet.count())) await page.locator("[data-pro-filters-toggle]").filter({ visible: true }).first().click();
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+export async function closeProFilters(page: Page) {
+  const sheet = page.locator("[data-chip-sheet]");
+  if (await sheet.count()) await page.getByRole("button", { name: /^(Ver resultados|Show results)$/ }).click();
+  await expect(sheet).toHaveCount(0);
 }
 
 /** Citas › the status filter (Pendientes, Confirmadas, Finalizadas, Canceladas, Todas): a group of buttons named «Mostrar citas». */

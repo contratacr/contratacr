@@ -82,9 +82,9 @@ for(const language of ['es','en'] as const)test(`Projects hub v3: filters, sort,
   await expect(entry('h-a')).toBeVisible();await expect(entry('h-b')).toBeVisible();await expect(entry('h-c')).toHaveCount(0);
   await hub.locator('[data-projects-status-toggle]').click();
   await expect(hub.locator('[data-projects-status-option]')).toHaveCount(4);await expect(hub.locator('[data-projects-status-option="open"]')).toBeChecked();await expect(hub.locator('[data-projects-status-option="completed"]')).not.toBeChecked();
-  await hub.locator('[data-projects-status-option="open"]').uncheck();await hub.locator('[data-projects-status-option="completed"]').check();await hub.locator('[data-projects-status-apply]').click();
+  await hub.locator('[data-projects-status-option="open"]').uncheck();await hub.locator('[data-projects-status-option="completed"]').check();
   await expect(entry('h-c')).toBeVisible();await expect(entry('h-a')).toHaveCount(0);await expect(hub.locator('[data-projects-status-toggle]')).toContainText(tr('En curso, Terminado','In progress, Completed'));
-  await hub.locator('[data-projects-status-toggle]').click();await hub.locator('[data-projects-status-option="open"]').check();await hub.locator('[data-projects-status-apply]').click();await expect(entry('h-a')).toBeVisible();
+  await hub.locator('[data-projects-status-option="open"]').check();await hub.locator('[data-projects-status-toggle]').click();await expect(entry('h-a')).toBeVisible();
   const first=hub.locator('[data-project-card]').first(),sort=hub.locator('[data-projects-sort-select]');
   await elegir(sort,'name');await expect(first).toHaveAttribute('data-project-card','h-a');
   await elegir(sort,'created');await expect(hub.locator('[data-project-card]').filter({hasText:tr('Creado: ','Created: ')})).toHaveCount(await hub.locator('[data-project-card]').count());

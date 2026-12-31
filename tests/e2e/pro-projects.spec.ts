@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Projects hub: derived status, c
   // A filter change keeps the previous rows but announces that it is updating.
   let releaseList:()=>void=()=>{};const listHeld=new Promise<void>(resolve=>{releaseList=resolve;});
   await page.route(url=>url.pathname===hubApi&&url.searchParams.get('statuses')==='open,in_progress,completed,cancelled'&&!url.searchParams.has('after'),async route=>{await listHeld;await route.continue();},{times:1});
-  await hub.locator('[data-projects-status-toggle]').click();await hub.locator('[data-projects-status-option="completed"]').check();await hub.locator('[data-projects-status-option="cancelled"]').check();await hub.locator('[data-projects-status-apply]').click();
+  await hub.locator('[data-projects-status-toggle]').click();await hub.locator('[data-projects-status-option="completed"]').check();await hub.locator('[data-projects-status-option="cancelled"]').check();await hub.locator('[data-projects-status-toggle]').click();
   await expect(hub.locator('[data-projects-loading]')).toHaveText(en?'Updating projects…':'Actualizando proyectos…');await expect(hub.locator('[aria-busy="true"]')).toHaveCount(1);await expect(entry('p-progress')).toBeVisible();
   releaseList();await expect(entry('p-done')).toBeVisible();await expect(hub.locator('[data-projects-loading]')).toHaveCount(0);await expect(hub.locator('[aria-busy="true"]')).toHaveCount(0);
   // «Show more» fails once: «Retry» asks for the same cursor again and keeps the first page.

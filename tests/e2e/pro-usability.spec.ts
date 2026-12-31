@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,warmLocalRoutes,retryInterruptedNavigation,openIfCollapsed,proOpenFromHome,proAppointmentFilter,proCatalogFilter} from './helpers';
+import {expectNoHorizontalOverflow,warmLocalRoutes,retryInterruptedNavigation,proOpenFromHome,proAppointmentFilter,proCatalogFilter} from './helpers';
 
 test('Pro usability: stable detail outside first page, recovery, secondary CSV actions and actionable stock filter',async({page,baseURL},testInfo)=>{/* Closing round: WebKit can deliver the previous page's late redirect during goto (same single retry as gotoOK). */retryInterruptedNavigation(page);
  test.setTimeout(120000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
@@ -45,8 +45,7 @@ test('Pro usability: stable detail outside first page, recovery, secondary CSV a
   await page.goto('/es/dashboard/profesional?tab=pro_clients&cliente=c-38');await expect(dialog.getByRole('alert')).toContainText('No se pudo cargar el registro');await expect(dialog.getByRole('button',{name:'Editar',exact:true})).toBeDisabled();const failedAttempts=detailAttempts;failDetail=false;await dialog.getByRole('button',{name:'Reintentar',exact:true}).click();await expect(dialog).toContainText('Historial que debe conservarse 38');expect(detailAttempts).toBe(failedAttempts+1);await dialog.getByRole('button',{name:'Cerrar',exact:true}).click();
   // 2026-12-11 (Pro on phones): «Activos/Archivados» moved into the filters button; open it where it is collapsed.
   await expect(page.locator('[data-pro-filters-toggle]').filter({visible:true}).or(page.getByRole('button',{name:'Archivados',exact:true})).first()).toBeVisible({timeout:30000});
-  await openIfCollapsed(page,'[data-pro-filters-toggle]');
-  await page.getByRole('button',{name:'Archivados',exact:true}).click();await page.getByLabel('Buscar registros').fill('Cliente');await page.getByRole('button',{name:'Limpiar búsqueda',exact:true}).click();await expect(page.getByLabel('Buscar registros')).toHaveValue('');await expect(page.getByLabel('Buscar registros')).toBeFocused();await expect(page).toHaveURL(/mostrar=archived/);await expect(cards).toHaveCount(0);await openIfCollapsed(page,'[data-pro-filters-toggle]');await page.getByRole('button',{name:'Activos',exact:true}).click();await expect(cards).toHaveCount(20);
+  await page.getByRole('button',{name:'Archivados',exact:true}).click();await page.getByLabel('Buscar registros').fill('Cliente');await page.getByRole('button',{name:'Limpiar búsqueda',exact:true}).click();await expect(page.getByLabel('Buscar registros')).toHaveValue('');await expect(page.getByLabel('Buscar registros')).toBeFocused();await expect(page).toHaveURL(/mostrar=archived/);await expect(cards).toHaveCount(0);await page.getByRole('button',{name:'Activos',exact:true}).click();await expect(cards).toHaveCount(20);
   await page.goto('/es/dashboard/profesional?tab=pro_clients&mostrar=low');await expect(cards).toHaveCount(20);await expect(page.locator('[data-business-panel]').getByRole('alert')).toHaveCount(0);
   // 2026-12-12 (Pro on phones): on small phones the customers header is one row (search, filters and a compact «+» named
   // «Nuevo cliente», business-panel ProPhoneFilters trailing); elsewhere it stays the full button in [data-pro-actions].

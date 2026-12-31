@@ -269,14 +269,14 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
   </dl>
   <p className="text-sm text-[#52627a]" data-purchase-order-count>{c.count(t.count)}</p>
   <PoListTools accountId={accountId} workId={workId} en={en} canWrite={canWrite} items={list.items} disabled={busy||conflict} onMerged={message=>{setNotice(message);setCursors([null]);setBudgetKey(key=>key+1);void load();}}/>
-  <ProPhoneFilters siempre active={[filters.status!==noFilters.status,!!filters.supplier,!!filters.from,!!filters.to,filters.overdue].filter(Boolean).length}>
+  <ProPhoneFilters onClear={busy?undefined:()=>{setFilters(noFilters);setCursors([null]);}} active={[filters.status!==noFilters.status,!!filters.supplier,!!filters.from,!!filters.to,filters.overdue].filter(Boolean).length}>
   <div data-purchase-order-filters className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    <label className={label}>{c.status}<Desplegable className="mt-1" data-po-filter="status" value={filters.status} disabled={busy} onChange={event=>setFilter({status:event.target.value})}>{['all','open',...['draft','issued','partial','received','cancelled']].map(value=><option key={value} value={value}>{c.statuses[value]}</option>)}</Desplegable></label>
    <label className={label}>{c.supplier}<Desplegable className="mt-1" data-po-filter="supplier" value={filters.supplier} disabled={busy} onChange={event=>setFilter({supplier:event.target.value})}><option value="">{c.allSuppliers}</option>{list.supplierNames.map(name=><option key={name} value={name}>{name}</option>)}</Desplegable></label>
    <label className={label}>{c.from}<CampoFecha data-po-filter="from" value={filters.from} max={filters.to||undefined} disabled={busy} onChange={event=>setFilter({from:event.target.value})}/></label>
    <label className={label}>{c.to}<CampoFecha data-po-filter="to" value={filters.to} min={filters.from||undefined} disabled={busy} onChange={event=>setFilter({to:event.target.value})}/></label>
    <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[#162543]"><input data-po-filter="overdue" type="checkbox" className="h-5 w-5" checked={filters.overdue} disabled={busy} onChange={event=>setFilter({overdue:event.target.checked})}/>{c.onlyOverdue}</label>
-   {filtered&&<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>{setFilters(noFilters);setCursors([null]);}}>{c.clear}</Button>}
+   
   </div></ProPhoneFilters>
   {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>}
   {!list.items.length?<div data-purchase-orders-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center"><p className="font-semibold text-[#162543]">{filtered?c.emptyFiltered:c.empty}</p>{!filtered&&<p className="mt-1 text-sm text-[#52627a]">{c.emptyHelp}</p>}</div>:

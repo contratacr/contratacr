@@ -230,9 +230,11 @@ function TaskCenterSession({accountId}:{accountId:string}){
   {banner}{batchBanner}
   {addTask}
   {statusTabs}
-  <ProPhoneFilters siempre active={[timing!=='all',job,assignee].filter(Boolean).length} leading={searchInput}>
-  {taskFilters}<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">{taskTools}{scheduleToggle}</div>
+  <ProPhoneFilters onClear={clear} active={[timing!=='all',job,assignee].filter(Boolean).length} leading={searchInput}>
+  {taskFilters}
   </ProPhoneFilters>
+  {/* Actions, not filters: outside the sheet, so their windows open over the page. */}
+  {(taskTools||scheduleToggle)&&<div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">{taskTools}{scheduleToggle}</div>}
   {!searchPending&&remote.error?<div role="alert" className="space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-4"><p>{en?'Could not load tasks. Retry to refresh the list.':'No se pudieron cargar las tareas. Reintente para actualizar la lista.'}</p><Button type="button" variant="secondary" disabled={remote.loading||guarded} onClick={()=>void remote.load()}>{en?'Retry':'Reintentar'}</Button></div>:loading&&!page?<PanelListSkeleton compacto rows={3}/>:page&&!page.items.length?<PanelEmptyState icon={ListChecks} tamano="compacto" title={hasFilters?(en?'No tasks match these filters.':'No hay tareas con estos filtros.'):emptyText}/>:null}
   {!remote.error&&page&&!!page.items.length&&<>
    <ul data-task-center-cards className="space-y-2">{page.items.map(item=>{const picked=selected.some(row=>row.task.id===item.task.id);return <li key={item.task.id} data-task-center-item={item.task.id} data-task-center-overdue={overdue(item)?'':undefined} className="flex min-w-0 items-center gap-2">{selected.length>0&&<span className="grid h-11 w-8 shrink-0 place-items-center">{checkbox(item)}</span>}

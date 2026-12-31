@@ -26,7 +26,7 @@ const api='/api/pro/projects-hub';
 function copy(en:boolean){
  return en?{
   search:'Search projects',searchHint:'Project or customer name',status:'Status',
-  applyFilter:'Apply',clearFilter:'Clear',allStatuses:'All statuses',managersFilter:'Manager',anyManager:'All managers',location:'Location',managers:'Managers',created:'Created',viewed:'Viewed',never:'Never',noValue:'—',pin:'Pin project',unpin:'Unpin project',pinned:'Pinned first',pinnedOne:'Pinned',select:'Select project',unselect:'Unselect project',changeManagers:'Change managers',more_:'More options',selected:(n:number)=>`${n} selected`,pinSelected:'Pin selected',unpinSelected:'Unpin selected',clearSelection:'Clear selection',sortBy:'Sort by',customize:'Customize',noStatus:'No status',moveTo:'Move to',statusOf:'Status of the project',actionError:'Could not save the change. Try again.',
+  allStatuses:'All statuses',managersFilter:'Manager',anyManager:'All managers',location:'Location',managers:'Managers',created:'Created',viewed:'Viewed',never:'Never',noValue:'—',pin:'Pin project',unpin:'Unpin project',pinned:'Pinned first',pinnedOne:'Pinned',select:'Select project',unselect:'Unselect project',changeManagers:'Change managers',more_:'More options',selected:(n:number)=>`${n} selected`,pinSelected:'Pin selected',unpinSelected:'Unpin selected',clearSelection:'Clear selection',sortBy:'Sort by',customize:'Customize',noStatus:'No status',moveTo:'Move to',statusOf:'Status of the project',actionError:'Could not save the change. Try again.',
   states:{open:'Open',in_progress:'In progress',completed:'Completed',cancelled:'Cancelled'} as Record<ProjectStatus,string>,
   typeTags:'Type and tags',noTypeTags:'—',typeFilter:'Project type',tagFilter:'Tag',anyType:'All types',anyTag:'All tags',code:'Code',
   project:'Project',customer:'Customer',dates:'Dates',view:'Customer view',open:'Open project',noDates:'Not scheduled',
@@ -36,7 +36,7 @@ function copy(en:boolean){
   newJob:'Create project',updating:'Updating projects…',error:'Could not load projects.',moreError:'Could not load more projects.',retry:'Retry',more:'Show more projects',total:(n:number)=>`${n} project${n===1?'':'s'} in total`,
  }:{
   search:'Buscar proyectos',searchHint:'Nombre del proyecto o del cliente',status:'Estado',
-  applyFilter:'Aplicar',clearFilter:'Limpiar',allStatuses:'Todos los estados',managersFilter:'Responsable',anyManager:'Todos los responsables',location:'Ubicación',managers:'Responsables',created:'Creado',viewed:'Visto',never:'Nunca',noValue:'—',pin:'Fijar proyecto',unpin:'Desfijar proyecto',pinned:'Fijados primero',pinnedOne:'Fijado',select:'Seleccionar proyecto',unselect:'Quitar de la selección',changeManagers:'Cambiar responsables',more_:'Más opciones',selected:(n:number)=>`${n} seleccionado${n===1?'':'s'}`,pinSelected:'Fijar seleccionados',unpinSelected:'Desfijar seleccionados',clearSelection:'Quitar selección',sortBy:'Ordenar por',customize:'Personalizar',noStatus:'Sin estado',moveTo:'Mover a',statusOf:'Estado del proyecto',actionError:'No se pudo guardar el cambio. Intente de nuevo.',
+  allStatuses:'Todos los estados',managersFilter:'Responsable',anyManager:'Todos los responsables',location:'Ubicación',managers:'Responsables',created:'Creado',viewed:'Visto',never:'Nunca',noValue:'—',pin:'Fijar proyecto',unpin:'Desfijar proyecto',pinned:'Fijados primero',pinnedOne:'Fijado',select:'Seleccionar proyecto',unselect:'Quitar de la selección',changeManagers:'Cambiar responsables',more_:'Más opciones',selected:(n:number)=>`${n} seleccionado${n===1?'':'s'}`,pinSelected:'Fijar seleccionados',unpinSelected:'Desfijar seleccionados',clearSelection:'Quitar selección',sortBy:'Ordenar por',customize:'Personalizar',noStatus:'Sin estado',moveTo:'Mover a',statusOf:'Estado del proyecto',actionError:'No se pudo guardar el cambio. Intente de nuevo.',
   states:{open:'Abierto',in_progress:'En curso',completed:'Terminado',cancelled:'Cancelado'} as Record<ProjectStatus,string>,
   typeTags:'Tipo y etiquetas',noTypeTags:'—',typeFilter:'Tipo de proyecto',tagFilter:'Etiqueta',anyType:'Todos los tipos',anyTag:'Todas las etiquetas',code:'Código',
   project:'Proyecto',customer:'Cliente',dates:'Fechas',view:'Vista del cliente',open:'Abrir proyecto',noDates:'Sin programar',
@@ -60,7 +60,7 @@ const sortable:{key:HubSortKey;label:'project'|'customer'|'status'|'location'|'c
 
 function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean}){
  const en=useLocale()==='en',c=copy(en);
- const [statuses,setStatuses]=useState<ProjectStatus[]>(defaultStatuses),[draftStatuses,setDraftStatuses]=useState<ProjectStatus[]>(defaultStatuses),[statusOpen,setStatusOpen]=useState(false);
+ const [statuses,setStatuses]=useState<ProjectStatus[]>(defaultStatuses),[statusOpen,setStatusOpen]=useState(false);
  const [typeFilter,setTypeFilter]=useState(''),[tagFilter,setTagFilter]=useState(''),[managerFilter,setManagerFilter]=useState(''),[sort,setSort]=useState<HubSortKey>('default'),[dir,setDir]=useState<'asc'|'desc'>('desc'),[search,setSearch]=useState(''),[query,setQuery]=useState('');
  const [mode,setMode]=useState<'list'|'board'>('list'),[page,setPage]=useState<HubPage|null>(null),[loading,setLoading]=useState<false|'page'|'more'>('page'),[error,setError]=useState<false|{after?:number}>(false),active=useRef(true),sequence=useRef(0);
  const small=useIsSmallPhone(),[managersOf,setManagersOf]=useState<string|null>(null);
@@ -101,10 +101,9 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
   :projectStatuses.map(state=>({key:state,label:c.states[state],badgeClass:badge[state],match:(project:HubRow)=>project.status===state,color:null as string|null}));
  const searchField=<ProSearchField label={c.search} placeholder={small?c.search:c.searchHint} value={search} disabled={disabled} atributos={{'data-projects-search':''}} onChange={setSearch}/>;
  const statusField=<div className="relative text-sm font-medium text-[#374151]"><span id="projects-status-label">{c.status}</span>
-    <button type="button" data-projects-status-toggle aria-labelledby="projects-status-label" aria-expanded={statusOpen} disabled={disabled} onClick={()=>{setDraftStatuses(statuses);setStatusOpen(value=>!value);}} className="mt-1 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-[#cbd8e3] bg-white py-2 pl-3 text-left text-base font-normal"><span className="min-w-0 break-words">{statusSummary}</span><ChevronDown aria-hidden className="mr-3 h-4 w-4 shrink-0 text-[#68778d]"/></button>
+    <button type="button" data-projects-status-toggle aria-labelledby="projects-status-label" aria-expanded={statusOpen} disabled={disabled} onClick={()=>setStatusOpen(value=>!value)} className="mt-1 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-[#cbd8e3] bg-white py-2 pl-3 text-left text-base font-normal"><span className="min-w-0 break-words">{statusSummary}</span><ChevronDown aria-hidden className="mr-3 h-4 w-4 shrink-0 text-[#68778d]"/></button>
     {statusOpen&&<fieldset data-projects-status-panel className="absolute left-0 right-0 z-20 mt-1 min-w-0 space-y-1 rounded-xl border border-[#d7e1ea] bg-white p-3 shadow-lg sm:min-w-[16rem]"><legend className="sr-only">{c.status}</legend>
-     {projectStatuses.map(state=><label key={state} className="flex min-h-11 items-center gap-2 font-normal"><input type="checkbox" data-projects-status-option={state} className="h-5 w-5" checked={draftStatuses.includes(state)} onChange={event=>setDraftStatuses(old=>event.target.checked?[...old,state]:old.filter(value=>value!==state))}/><span className="min-w-0 flex-1">{c.states[state]}</span>{counts&&<span className="text-xs text-[#52627a]">{counts[state]}</span>}</label>)}
-     <div className="flex gap-2 pt-1"><Button type="button" data-projects-status-apply onClick={()=>{const next=projectStatuses.filter(state=>draftStatuses.includes(state));setStatuses(next);setSelected([]);setStatusOpen(false);}}>{c.applyFilter}</Button><Button type="button" variant="secondary" data-projects-status-clear onClick={()=>setDraftStatuses([])}>{c.clearFilter}</Button></div>
+     {projectStatuses.map(state=><label key={state} className="flex min-h-11 items-center gap-2 font-normal"><input type="checkbox" data-projects-status-option={state} className="h-5 w-5" checked={statuses.includes(state)} onChange={event=>{const on=event.target.checked;setStatuses(old=>projectStatuses.filter(value=>value===state?on:old.includes(value)));setSelected([]);}}/><span className="min-w-0 flex-1">{c.states[state]}</span>{counts&&<span className="text-xs text-[#52627a]">{counts[state]}</span>}</label>)}
     </fieldset>}
    </div>;
  // The ONE main action, in the list bar of the visual contract: wide on a phone, on the right on a computer.
@@ -114,7 +113,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
   {managed&&<ManagersDialog key={managed.id} accountId={accountId} en={en} workId={managed.id} name={managed.name||c.project} current={managed.managers} pool={page?.filters.managers??[]} disabled={disabled} onSaved={reload} onClose={()=>setManagersOf(null)}/>}
   {creating&&!disabled&&<ProjectCreateDialog accountId={accountId}/>}
   {addProject}
-  <ProPhoneFilters siempre active={[!usualStatuses,typeFilter,tagFilter,managerFilter,sort!=='default',mode==='board'].filter(Boolean).length} leading={searchField}>
+  <ProPhoneFilters onClear={()=>{setStatuses(defaultStatuses);setTypeFilter('');setTagFilter('');setManagerFilter('');setSort('default');setDir('desc');setMode('list');}} active={[!usualStatuses,typeFilter,tagFilter,managerFilter,sort!=='default',mode==='board'].filter(Boolean).length} leading={searchField}>
    <div data-projects-extra-filters className="grid gap-3 sm:grid-cols-2">
     {statusField}
     {mode==='list'&&<label className="block text-sm font-medium text-[#374151]">{c.sortBy}<span className="mt-1 block font-normal"><Desplegable data-projects-sort-select value={sort} onChange={event=>{setSort(event.target.value as HubSortKey);setDir(event.target.value==='created'||event.target.value==='viewed'?'desc':'asc');}}><option value="default">{c.pinned}</option>{sortable.map(item=><option key={item.key} value={item.key}>{c[item.label]}</option>)}</Desplegable></span></label>}
@@ -124,9 +123,11 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
    </div>
    <div className="flex flex-wrap items-center gap-2">
     <div role="group" aria-label={c.viewMode} data-projects-view-toggle className="w-full sm:w-72"><StatusFilterTabs tabs={[{id:'list'},{id:'board'}]} value={mode} onChange={value=>setMode(value==='board'?'board':'list')} labelFor={value=>value==='board'?c.boardView:c.listView} variant="pills" limpiable={false}/></div>
-    {mode==='board'&&<Button type="button" variant="secondary" data-projects-customize disabled={disabled} onClick={()=>setManaging(value=>!value)}>{c.customize}</Button>}
+    
    </div>
   </ProPhoneFilters>
+  {/* An action, not a filter: outside the sheet. */}
+  {mode==='board'&&<Button type="button" variant="secondary" className="w-full sm:w-auto" data-projects-customize disabled={disabled} onClick={()=>setManaging(value=>!value)}>{c.customize}</Button>}
   {mode==='board'&&managing&&<StatusManager accountId={accountId} en={en} statuses={customStatuses} onChanged={reload} onClose={()=>setManaging(false)}/>}
   {selected.length>0&&mode==='list'&&<div data-projects-bulk role="group" className="flex flex-wrap items-center gap-2 rounded-xl bg-[#eaf7fb] p-3 text-sm"><span data-projects-selected className="font-semibold">{c.selected(selected.length)}</span><Button type="button" variant="secondary" data-projects-bulk-pin disabled={disabled} onClick={()=>void bulkPin(true)}>{c.pinSelected}</Button><Button type="button" variant="secondary" data-projects-bulk-unpin disabled={disabled} onClick={()=>void bulkPin(false)}>{c.unpinSelected}</Button><Button type="button" variant="secondary" onClick={()=>setSelected([])}>{c.clearSelection}</Button></div>}
   {actionError&&<p role="alert" data-projects-action-error className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{c.actionError}</p>}

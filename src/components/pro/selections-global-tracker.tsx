@@ -29,7 +29,7 @@ export function SelectionsGlobalTracker({accountId,en}:{accountId:string;en:bool
  if(!rows)return <PanelListSkeleton compacto rows={3} />;
  return <div data-selections-global className="min-w-0 space-y-3">
   <p className="text-sm text-[#52627a]">{t('Todos los artículos de selección de todos sus proyectos en una sola tabla.','Every selection item of all your projects in one table.')}</p>
-  <ProPhoneFilters siempre active={[job,state,order].filter(value=>value!=='all').length} leading={<ProSearchField label={t('Buscar','Search')} placeholder={t('Buscar artículo','Search item')} atributos={{'data-global-filter':'query'}} value={query} onChange={setQuery}/>}>
+  <ProPhoneFilters onClear={()=>{setJob('all');setState('all');setOrder('all');}} active={[job,state,order].filter(value=>value!=='all').length} leading={<ProSearchField label={t('Buscar','Search')} placeholder={t('Buscar artículo','Search item')} atributos={{'data-global-filter':'query'}} value={query} onChange={setQuery}/>}>
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    <label className="block text-sm font-medium text-[#374151]">{t('Proyecto','Project')}<Desplegable className="mt-1" data-global-filter="job" value={job} onChange={e=>setJob(e.target.value)}><option value="all">{t('Todos','All')}</option>{jobs.map(([id,name])=><option key={id} value={id}>{name}</option>)}</Desplegable></label>
    <label className="block text-sm font-medium text-[#374151]">{t('Estado de aprobación','Approval status')}<Desplegable className="mt-1" data-global-filter="state" value={state} onChange={e=>setState(e.target.value)}><option value="all">{t('Todos','All')}</option>{Object.entries(states[l]).map(([k,v])=><option key={k} value={k}>{v}</option>)}</Desplegable></label>
