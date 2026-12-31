@@ -83,8 +83,10 @@ test("with negocios here, another account can do nothing of it, and who is only 
 test("a closed account asks for nothing by itself", { timeout: 60_000 }, async () => {
   // What a suspension stops in a business is checked by the routes of the site, before any of this: the engine does not know it, as the SQL functions do not.
   const cerrada = cliente(m, de(DUENNA, { cerrada: true }));
-  for (const t of ["dir_places", "dir_place_managers"]) no(await cerrada.from(t).select("id"), "42501");
-  no(await cerrada.rpc("dir_owner_offers_read", { p_actor: DUENNA, p_member: null, p_place: LUGAR }), "42501");
+  // By its name: an open session is also refused here, as these are only of the site.
+  const fuera = (r) => { no(r, "42501"); assert.equal(r.error.message, "ACCOUNT_CLOSED"); };
+  for (const t of ["dir_places", "dir_place_managers"]) fuera(await cerrada.from(t).select("id"));
+  fuera(await cerrada.rpc("dir_owner_offers_read", { p_actor: DUENNA, p_member: null, p_place: LUGAR }));
   no(await cliente(m, de(DUENNA)).rpc("dir_owner_offers_read", { p_actor: DUENNA, p_member: null, p_place: LUGAR }), "42501");
 });
 
