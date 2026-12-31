@@ -3239,3 +3239,15 @@ Unas 2 310 neuronas de 12 000. La ruta sola (mismo método de la 135): 1 699 405
 - La guarda de la cifra nueva solo mira que aparezca en la respuesta: "son 10, no 8" seguido de una cuenta con 8 pasaría si además escribe 10. El reparto ahora acepta como total una cifra de una operación a la vista, aunque le falte un renglón.
 - Un cambio que el código no lee como cuenta ("perdón, se me olvidó, van 9 contando a mis primas") llega al modelo sin guarda y puede salir el total viejo. Ya pasaba en `d4e150f7`.
 - `d4e150f7` solo no es mejora sobre `3f16af94`; antes de llevar esto a producción falta medir la 136 con conversaciones nuevas.
+
+## Ronda 137, la 136 medida a ciegas y lo que falló (2026-12-30)
+
+### Medida de la 136 (única nota limpia de esta ronda)
+40 conversaciones nuevas (24 es, 16 en) de un agente sin código: `charlas/ronda137-2026-12-30.json`. Modelo real, `ASISTENTE_ORDEN` encendido, las dos versiones con la misma memoria de respuestas, lector aparte sin saber cuál era cuál.
+
+| | nota (1 a 5) | es | en | montos falsos | cuentas resueltas |
+|---|---|---|---|---|---|
+| `3f16af94` | 3,60 | 3,42 | 3,88 | 4 (z04, z07, z17, z18) | 19 |
+| `00de7af9` (136) | 3,45 | 3,13 | 3,94 | 1 (z07) | 19 |
+
+La 136 engaña menos pero en español sigue por debajo: cuando el código no acepta la cuenta, manda a Cotizaciones o pide los datos otra vez.
