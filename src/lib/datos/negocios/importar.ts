@@ -176,7 +176,7 @@ function cierrePedido(p_actor:unknown,p_input:unknown){
 }
 async function abierto(c:Cambio,t:Tabla,bid:string){
  const b=await c.una(t,{id:bid});if(!b)throw new Falla('P0002','Batch not found');
- if(b.status!=='staged')throw new Falla('40001','Batch already decided');
+ if(b.status!=='staged')throw new Falla('PT409','Batch already decided');
  return b;
 }
 const sinNulos=(v:unknown):unknown=>Array.isArray(v)?v.map(sinNulos):objeto(v)?Object.fromEntries(Object.entries(v).filter(([,x])=>x!==null).map(([k,x])=>[k,sinNulos(x)])):v;
@@ -215,7 +215,7 @@ export async function carga(c:Cambio,{p_actor,p_input}:Fila):Promise<unknown>{
  }
  const cerrado=await c.cambia(lotes,b,{status:'committed',committed_by:q.actor,committed_at:c.ahora}),quedan=todas.map(f=>hechas.get(f.row_no)??f);
  for(const f of todas)await c.borra(filasDeLote,f);
- return {...resumen(cerrado,[]),lean:true,audit:{calls:llamadas,rows:quedan}};
+ return {...resumen(cerrado,quedan),lean:true,audit:{calls:llamadas,rows:quedan}};
 }
 
 const HORA=/^([01][0-9]|2[0-3]):[0-5][0-9]$/,CIERRE=/^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/;
@@ -301,5 +301,5 @@ export async function cargaExtras(c:Cambio,{p_actor,p_input}:Fila):Promise<unkno
  }
  const cerrado=await c.cambia(lotesExtra,b,{status:'committed',committed_by:q.actor,committed_at:c.ahora}),quedan=todas.map(f=>hechas.get(f.row_no)??f);
  for(const f of todas)await c.borra(filasExtra,f);
- return {...resumenExtra(cerrado,[]),lean:true,audit:{calls:llamadas,rows:quedan}};
+ return {...resumenExtra(cerrado,quedan),lean:true,audit:{calls:llamadas,rows:quedan}};
 }

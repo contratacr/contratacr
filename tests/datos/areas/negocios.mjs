@@ -439,6 +439,52 @@ const MOVIMIENTOS = [
   t("al final de moverse", movidos("slug,vertical_id,attributes,revision")),
 ];
 
+/** The bulk loads of the importer: stage and commit of places and of their extras, only lean (the one way the scripts call them). */
+const L = (n) => uid(9400 + n), CA = (n) => uid(9500 + n);
+const carga = (d, fn, n, input, who = IMPORTADOR) => d.rpc(fn, { p_actor: who, p_input: input === undefined ? { actionId: CA(n), lean: true } : input });
+const prepara = (d, n, lote, rows, mas = {}, who = IMPORTADOR) => carga(d, "dir_import_stage", n, { actionId: CA(n), batchId: L(lote), sourceId: "osm", fileName: "a.geojson", fileSha256: huella(lote), rows, lean: true, ...mas }, who);
+const carga1 = (d, n, lote, mas = {}, who = IMPORTADOR) => carga(d, "dir_import_commit", n, { actionId: CA(n), batchId: L(lote), publish: true, lean: true, ...mas }, who);
+const extras = (d, n, lote, rows, mas = {}) => carga(d, "dir_import_extras_stage", n, { actionId: CA(n), batchId: L(lote), sourceId: "osm", fileName: "e.json", fileSha256: huella(lote), rows, lean: true, ...mas });
+const cargaExtras = (d, n, lote) => carga(d, "dir_import_extras_commit", n, { actionId: CA(n), batchId: L(lote), lean: true });
+const punto = (ref, name, lat, lng, mas = {}) => ({ ref, vertical: "banking", name, lat, lng, ...mas });
+const CAJEROS = [
+  punto("carga/1", "Cajero Uno", 9.91, -84.01, { adminArea1: " San José ", adminArea2: "Escazú", locality: "Centro", addressLine: "x".repeat(320), phone: " 2222-0001 ", attributes: { kind: "atm" } }),
+  punto("carga/2", "Cajero Dos", 9.92, -84.02, { locationPrecision: "street", attributes: { otra: 1 }, phone: "no es" }), punto("carga/3", "Cajero Tres", 9.9300004, -84.03),
+  punto("carga/1", "Otro Nombre", 9.94, -84.04), punto("carga/4", "Cajero Uno", 9.9101, -84.0101), punto("carga/5", "Cajero Uno", 9.99, -84.01),
+  punto("carga/6", "X", 9.9, -84), punto("carga/7", "Sección cerrada", 9.9, -84, { vertical: "tours" }), punto("carga/8", "Sin número", "9.9", -84), punto("carga/9", "Lejísimos", 99, -84), punto("carga/10", "En otro país", 19.4, -99.1),
+  { ref: "carga/11", vertical: "banking", name: "Nulo", lat: null, lng: -84 }, punto("carga/12", "Ñandú & Café İ", 9.95, -84.05), punto("carga/13", "¡¡!!", 9.96, -84.06),
+];
+const cargados = (cols) => async (d) => d.from("dir_places").select(cols).in("name", ["Cajero Uno", "Cajero Dos", "Cajero Tres", "Ñandú & Café İ", "Cajero Nuevo"]).order("slug");
+const idDe = async (d, slug) => (await d.from("dir_places").select("id,revision").like("slug", `${slug}-%`).order("slug").limit(1)).data[0];
+const filasExtra = [
+  { ref: "carga/1", hoursRaw: "Mo-Fr 08:00-17:00", hours: [1, 2].map((weekday) => ({ weekday, opens: "08:00", closes: "17:00" })), websiteRaw: "https://uno.test", website: "https://uno.test", emailRaw: "Hola@Uno.test", email: "hola@uno.test", emailEditedAt: "2024-03-02T10:00:00Z" },
+  { ref: "carga/2", hoursRaw: "raro", websiteRaw: "no es", emailRaw: "tampoco" }, { ref: "carga/3", hoursRaw: "24h", hours: [{ weekday: 0, opens: "00:00", closes: "24:00" }, { weekday: 9, opens: "08:00", closes: "09:00" }], websiteRaw: "x", website: "https://tres.test" },
+  { ref: "carga/99", websiteRaw: "https://nadie.test", website: "https://nadie.test" }, { ref: "carga/12", emailRaw: "a@b.cr", email: "a@b.cr" },
+];
+const tc = (name, ...rest) => t(`carga: ${name}`, ...rest);
+const CARGAS = [
+  ...["anon", "ana", "luis", "eva"].flatMap((who) => ["dir_import_stage", "dir_import_commit", "dir_import_extras_stage", "dir_import_extras_commit"].map((fn) => tc(`cargar no ${fn}`, (d) => carga(d, fn, 1), who))),
+  ...["anon", "ana", "luis", "eva"].flatMap((who) => ["dir_import_batches", "dir_import_rows", "dir_import_extra_batches", "dir_import_extra_rows"].map((x) => tc(`ver ${x} no`, (d) => d.from(x).selectc("*").limit(1), who))),
+  ...[{ actionId: "x" }, { batchId: null }, { rows: [] }, { rows: "x" }, { sourceId: "nadie" }, { sourceId: "contratacr" }].map((m, i) => tc(`carga mal pedida ${i}`, (d) => prepara(d, 2, 1, CAJEROS, m))),
+  ...[[1], [{ ref: "con espacio" }], [{}], [{ ref: "ok/1", locationPrecision: "cerca" }]].map((rows, i) => tc(`fila de carga que no va ${i}`, (d) => prepara(d, 3, 1, rows))),
+  tc("preparar", (d) => prepara(d, 4, 1, CAJEROS)), tc("las filas preparadas", (d) => d.from("dir_import_rows").selectc("row_no,source_ref,vertical_id,name,name_normalized,admin_area_1,address_line,lat,lng,location_precision,phone,attributes,status,reason,duplicate_of_row").eq("batch_id", L(1)).order("row_no")),
+  tc("el mismo archivo y parte otra vez", (d) => prepara(d, 5, 2, CAJEROS, { fileSha256: huella(1) })),
+  tc("cargar un lote que no hay", (d) => carga1(d, 6, 99)), tc("publicar que no es sí ni no", (d) => carga1(d, 6, 1, { publish: "quizá" })),
+  tc("cargar", (d) => carga1(d, 7, 1)), tc("ya decidido", (d) => carga1(d, 8, 1)), tc("las filas salen", (d) => d.from("dir_import_rows").selectc("row_no").eq("batch_id", L(1))),
+  tc("el lote queda", (d) => d.from("dir_import_batches").selectc("source_id,file_name,part,status,row_count,created_by,action_id,committed_by").eq("id", L(1))),
+  tc("lo cargado", cargados("slug,name,vertical_id,status,verification_level,revision,admin_area_1,admin_area_2,locality,address_line,lat,lng,location_precision,phone,attributes")),
+  tc("quitan uno", async (d) => { const p = await idDe(d, "cajero-dos"); return d.rpc("dir_place_mutate", { p_actor: JEFE, p_input: { actionId: CA(9), placeId: p.id, revision: p.revision, action: "status", status: "removed" } }).then((r) => ({ ...r, data: r.data?.status })); }),
+  tc("otra carga del mismo lugar", (d) => prepara(d, 10, 3, [punto("carga/1", "Cajero Uno", 9.91, -84.01), punto("carga/2", "Cajero Dos", 9.92, -84.02), punto("carga/20", "Cajero Uno", 9.9101, -84.0101), punto("carga/21", "Cajero Dos", 9.9201, -84.0201), punto("carga/22", "Cajero Nuevo", 9.97, -84.07), punto("carga/23", "Cajero Tres", 9.93, -84.03, { vertical: "fitness" })])),
+  tc("sin publicar", (d) => carga1(d, 11, 3, { publish: false })), tc("quedó en borrador", cargados("slug,status,revision")),
+  ...[{ sourceId: "contratacr" }, { rows: [1] }, { rows: [{ ref: "a b" }] }, { rows: [{ ref: "r/1" }] }, { rows: [{ ref: "r/1", websiteRaw: "x" }, { ref: "r/1", websiteRaw: "y" }] }, { rows: [{ ref: "r/1", emailRaw: "a@b.cr", emailEditedAt: "ayer" }] }].map((m, i) => tc(`extras mal pedidos ${i}`, (d) => extras(d, 12, 4, filasExtra, m))),
+  tc("preparar extras", (d) => extras(d, 13, 4, filasExtra)), tc("las filas de extras", (d) => d.from("dir_import_extra_rows").selectc("row_no,source_ref,hours_raw,hours,website,email,email_edited_at,hours_status,website_status,email_status").eq("batch_id", L(4)).order("row_no")),
+  tc("cargar extras", (d) => cargaExtras(d, 14, 4)), tc("extras ya decididos", (d) => cargaExtras(d, 15, 4)), tc("los extras salen", (d) => d.from("dir_import_extra_rows").selectc("row_no").eq("batch_id", L(4))),
+  tc("con sus extras", cargados("slug,website,email,revision")),
+  tc("sus horas", async (d) => d.from("dir_place_hours").selectc("weekday,seq,opens,closes").eq("place_id", (await idDe(d, "cajero-uno")).id).order("weekday").order("seq")),
+  tc("extras otra vez", (d) => extras(d, 16, 5, filasExtra)), tc("no cambian nada", (d) => cargaExtras(d, 17, 5)),
+  tc("extras del que ya se editó", async (d) => { const p = await idDe(d, "cajero-uno"); await d.rpc("dir_place_mutate", { p_actor: JEFE, p_input: { actionId: CA(18), placeId: p.id, revision: p.revision, action: "update", place: { website: "https://mio.test" }, source: { id: "owner" } } }); await extras(d, 19, 6, [{ ...filasExtra[0], website: "https://otro.test" }]); return cargaExtras(d, 20, 6); }),
+];
+
 export const LLAMADAS = [
   // Who may call each thing.
   ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("subir no", (d) => sube(d, 90), who), t("quitar no", (d) => quita(d, 90, 1), who), t("denunciar no", (d) => denuncia(d, 90, 1), who), t("moderar no", (d) => modera(d, 90, 1, "approve", "pending"), who), t("cola no", (d) => cola(d, "pending"), who), t("públicas no", (d) => publicas(d), who), t("objeto no", (d) => objeto(d, 1, true), who),
@@ -492,6 +538,7 @@ export const LLAMADAS = [
   ...RECLAMOS,
   ...LUGAR_ENTERO,
   ...MOVIMIENTOS,
+  ...CARGAS,
   ...ALTAS,
   ...REPORTES,
   ...CONSULTAS,
@@ -513,4 +560,5 @@ export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)th
   ["negocios/altas.ts", "x.estado==='draft').length>=5", "x.estado==='draft').length>=99"],
   ...[["if(p.revision!==rev)throw", "if(false)throw"], ["if(p||rev!==0)throw", "if(false)throw"], ["ds.allows_phone!==true&&", "false&&"], ["ds.kind!=='staff')", "false)"], ["if(p!.status==='removed'&&", "if(false&&"], ["!llaves.includes(k)", "false"], ["&&p_actor===IMPORTADOR", ""], ["throw invalido('The vertical of a place cannot change')", "void 0"]].map(([a, b]) => ["negocios/lugar.ts", a, b]),
   ...[["p.claim_status!=='unclaimed'||", ""], ["||conDuenno.has(String(p.id))", ""], ["p.status==='removed'?'removed':", ""], ["llaves.includes(k)))", "true))"], ["||Object.keys(dados).some(x=>!llaves.includes(x))", ""], ["&&p_actor===IMPORTADOR", ""], ["!ds||!['osm','official','partner'].includes(String(ds.kind))", "!ds"]].map(([a, b]) => ["negocios/importar.ts", a, b]),
+  ...[["ya.status==='removed'?'removed_by_request'", "false?'removed_by_request'"], ["x.d<0.075", "x.d<0"], ["else if(misma)", "else if(false)"], ["const pone=/^(true|t|yes|on|1)$/i.test(publica??'')", "const pone=true"], ["p.status==='removed'?'removed':prior", "false?'removed':prior"], ["prior.claim_status!=='unclaimed'||", ""], ["if(!nuestro('website'", "if(false&&!nuestro('website'"], ["b.status!=='staged'", "false"]].map(([a, b]) => ["negocios/importar.ts", a, b]),
   [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if(await c.una(reclamos,{id:cid})||", "if("], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];
