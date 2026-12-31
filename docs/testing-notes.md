@@ -7441,3 +7441,10 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 
 - Abiertas desde Mi negocio traen flecha de atrás (en computadora, "Mi negocio" sobre la lista) y vuelven a la misma pantalla y filtros; también con el atrás del sistema, al recargar y desde una conversación o un aviso. Desde cualquier otra pantalla siguen como antes, con el menú.
 - Probado en la aplicación con base local, con la dirección de Mi negocio puesta en el historial. Falta: desde el Mi negocio real (web y app iPhone/Android), y una conversación con mensajes. En computadora, un aviso tocado en la ventanita de la campana lleva a su pantalla y se vuelve solo con el atrás del navegador. En la app, la barra de abajo de estas dos pantallas sigue siendo la general. Al recargar puede verse un instante el menú antes de la flecha.
+
+## Mi negocio: inicio con secciones y «Para hoy» (30 dic)
+
+- [ ] Arriba, seis secciones en 3 columnas (6 en computadora): Solicitudes, Cotizaciones, Citas, Trabajos o Proyectos, Clientes, Cobros. Número rojo solo donde hay pendientes (todo lo pendiente; "99+" como máximo). Se pintan con la página y los números entran sin mover nada. Un integrante de equipo no ve las que su rol no permite.
+- [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
+- [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
+- Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).

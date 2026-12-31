@@ -70,7 +70,7 @@ for(const width of [390,1280])for(const en of [false,true])test(`The project and
  try{
   // The home shows today's work, which the panel already had.
   await page.goto(`${origin}${prefix}/dashboard/pro?tab=pro_tools`,{timeout:180000});await settled(page);
-  await expect(page.locator('[data-pro-day-rows]')).toContainText('Visita de hoy',{timeout:60000});await shot(page,'inicio-con-trabajo-'+(en?'en':'es'),String(width));
+  await expect(page.locator('[data-pro-row="cita"]')).toContainText('Visita de hoy',{timeout:60000});await shot(page,'inicio-con-trabajo-'+(en?'en':'es'),String(width));
   // An open project: one frame, one <main>, one way back on screen, «Proyectos» marked.
   await page.goto(`${origin}${prefix}/dashboard/pro/trabajo/${f.workId}`,{timeout:180000});
   const job=page.locator('[data-negocio-panel] [data-job-route]');await expect(job).toBeVisible({timeout:120000});await settled(page);

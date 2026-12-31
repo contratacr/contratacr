@@ -36,7 +36,7 @@ test.describe('the panel',()=>{
   try{
    await page.goto(`${origin}${prefix}/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(bar(page)).toBeVisible({timeout:90000});await expect(page.locator('[data-pro-hoy="listo"]')).toHaveCount(1,{timeout:90000});await settled(page);
    // The home: three first actions and today; no list of sections and no row of tabs.
-   await expect(page.locator('[data-pro-start-button]')).toHaveCount(0);await expect(page.locator('[data-pro-day-rows]')).toContainText('Visita de hoy');
+   await expect(page.locator('[data-pro-start-button]')).toHaveCount(0);await expect(page.locator('[data-pro-row="cita"]')).toContainText('Visita de hoy');
    await expect(page.locator('[data-pro-tools] :is([data-pro-hub-group],[data-pro-hub-entry]), [data-negocio-riel]')).toHaveCount(0);
    // The header: the symbol of ContrataCR leads to its home, and the title says the name of the panel.
    await expect(page.locator('[data-negocio-cabecera] [data-negocio-marca]')).toHaveAttribute('href',en?'/en':'/');await expect(page.locator('[data-negocio-cabecera] [data-panel-section-title]')).toHaveText(en?'My business':'Mi negocio');

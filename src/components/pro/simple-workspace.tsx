@@ -1,6 +1,6 @@
 'use client';
 import {OpenOrdersCard} from './field-flow';
-import {HoyEnMiNegocio,type AvisaEstado} from './home-today';
+import {HoyEnMiNegocio} from './home-today';
 import {FilaVerTodas} from './fila-ver-todas';
 import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {ProHubNav} from './management-shell';
@@ -11,11 +11,11 @@ import {SimpleModeSwitch} from './simple-mode-switch';
 import {LeadFollowupSummary} from './lead-followup-summary';
 import {Modal} from '@/components/ui/modal';
 import {useProSearchParams} from './use-pro-search-params';
-import {useCallback,useEffect,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {VisitPreparationSettings} from './visit-preparation';
-import {HomeStepsBar,HomeStepsList,HomeSuggestions} from './home-guide';
+import {HomeStepsBar,HomeStepsList} from './home-guide';
 import {ProWelcome} from './pro-welcome';
 import {navigatePro,currentProPath,closeProStep,PRO_BEFORE_PATH_CHANGE} from '@/lib/pro/navigation';
 import {crTodayISO} from '@/lib/time-cr';
@@ -45,32 +45,25 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
    :simple===null&&params.get('grupo')?<PanelListSkeleton rows={8}/>
    :group?<ProGroupSections group={group} top={top} before={group.key==='settings'||group.key==='more'?<SimpleModeSwitch/>:undefined}/>
-   // The home (owner 2026-12-29): what to do today. The list of sections is only in the menu.
-   :<><HomeStepsBar/><HoyEnMiNegocio dia={avisar=><ProDay onEstado={avisar} conSolicitudes={false}/>} solicitudes={avisar=><SolicitudesSinResponder onEstado={avisar}/>} despues={avisar=><HomeSuggestions onEstado={avisar}/>}/></>}
+   // The home (owner 2026-12-30): the sections with what is pending in each, and one list of what to do today.
+   :<HoyEnMiNegocio sencillo={simple===true} pasos={<HomeStepsBar/>}/>}
   {taskCenter&&params.get('pasos')==='1'&&<HomeStepsList/>}
   {taskCenter&&!group&&params.get('prepararVisita')!=='1'&&<ProWelcome/>}
   {params.get('prepararVisita')==='1'&&<Modal title={preparation} ariaLabel={preparation} backLabel={en?'Back':'Volver'} onClose={closePreparation} mobilePresentation="fullscreen"><VisitPreparationSettings embedded/></Modal>}
  </section>;
 }
-/** The requests without an answer, as their own part of the home. */
-function SolicitudesSinResponder({onEstado}:{onEstado:AvisaEstado}){
- const avisar=useCallback((pendiente:boolean|"error"|null)=>{if(pendiente!==null)onEstado(pendiente===false?'nada':'algo');},[onEstado]);
- return <ProRequestsPending onState={avisar}/>;
-}
-/** `conSolicitudes`: the group screen shows them above today's work; the home draws them after the next appointments. */
-export function ProDay({onEstado,conSolicitudes=true}:{onEstado?:(estado:'algo'|'nada')=>void;conSolicitudes?:boolean}={}){
+export function ProDay(){
  const t=useTranslations('ProSimple'),locale=useLocale();
  const [rows,setRows]=useState<Business['work']|null>(null),[more,setMore]=useState(false),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
- const [pending,setPending]=useState<boolean|"error"|null>(conSolicitudes?null:false);
+ const [pending,setPending]=useState<boolean|"error"|null>(null);
  const day=crTodayISO();
  useEffect(()=>{const controller=new AbortController();let active=true;
   fetch('/api/pro/agenda?'+new URLSearchParams({day,month:day.slice(0,7),mode:'day'}),{cache:'no-store',signal:controller.signal}).then(async response=>{if(!response.ok)throw Error();const body=await response.json(),work=businessSchema.shape.work.parse(body.work);if(active){setRows(work);setMore(!!body.nextCursor);setError(false);}}).catch(()=>{if(active)setError(true);});
   return()=>{active=false;controller.abort();};
  },[day,attempt]);
- useEffect(()=>{if((rows||error)&&pending!==null)onEstado?.(error||!!rows?.length||pending!==false?'algo':'nada');},[rows,error,pending,onEstado]);
  const time=(value:string)=>new Intl.DateTimeFormat(locale,{timeZone:'America/Costa_Rica',hour:'numeric',minute:'2-digit'}).format(new Date(value));
  return <section data-pro-day hidden={!error&&!rows?.length&&pending!==true&&pending!=="error"} className="space-y-4">
-  {conSolicitudes&&<ProRequestsPending onState={setPending}/>}
+  <ProRequestsPending onState={setPending}/>
   {!!rows?.length&&<h2 className="text-[17px] font-extrabold text-[#162543]">{t('today')}</h2>}
   {error?<div role="alert"><p>{t('failed')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={2} />:rows.length===0?null:<div data-pro-day-rows className="space-y-2">{rows.slice(0,5).map(row=><FilaDeRegistro key={row.id} icono={CalendarDays} titulo={row.service} detalle={<>{row.client} · {t(row.cancelled?'cancelled':row.stage==='completed'?'completed':'scheduled')}</>} subdato={time(row.start)} onClick={()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})}/>)}</div>}
   {(more||(rows?.length??0)>5)&&<p className="text-sm">{t('more')}</p>}
