@@ -7375,7 +7375,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Mi negocio: menú y salida (30-dic)
 
 - El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
-- La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
+- La última fila dice «Volver a ContrataCR» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
 - En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
 - Menú del teléfono: Inicio, Mi panel, Buscar, Solicitudes, Empleos, Promociones, Herramientas, Ayuda y soporte, con la misma línea entre todas. «Mensajes» ya no está en el menú: en el navegador del teléfono es el ícono junto a la campana (con el número sin leer) y en la app está abajo (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
 
