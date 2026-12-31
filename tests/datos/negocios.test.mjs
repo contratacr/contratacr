@@ -210,7 +210,7 @@ test("the phone and the e-mail of a business are never in clear in D1: not as a 
     const nace = (k) => ({ slug: `cifrado-${k}`, vertical: "restaurant", name: `Cifrado ${k}`, adminArea1: "Heredia", adminArea2: `Cantón ${k}`, phone: "2222 3333" });
     bien(await d.rpc("dir_place_owner_create", { p_actor: uid(63), p_input: { actionId: uid(1101), claimId: uid(1102), placeId: uid(1103), place: nace("propio") } })); await limpio("added by its owner");
     bien(await d.rpc("dir_place_self_signup", { p_actor: uid(64), p_input: { actionId: uid(1104), claimId: uid(1105), placeId: uid(1106), method: "document_review", place: nace("pedido") } })); await limpio("asked for with documents");
-    const { slug: _, ...delEquipo } = nace("equipo");
+    const delEquipo = { ...nace("equipo"), slug: undefined };
     bien(await d.rpc("dir_admin_place_create", { p_actor: uid(65), p_input: { actionId: uid(1107), place: delEquipo } })); await limpio("written by the team");
     // The site reads them as always.
     assert.deepEqual(bien(await d.from("dir_places").select("phone,email").eq("id", lugar).not("phone", "is", null)), [{ phone: "7777 8888", email: "otro@negocio.test" }]);
