@@ -939,6 +939,9 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
           {t("pidePrefijo")}{" "}
           <Link href="/publicar-solicitud" className="font-extrabold text-white underline decoration-[#7fd3f7] decoration-2 underline-offset-4">{t("pideEnlace")}</Link>
         </p>
+        <p className="mt-1.5 text-center text-[12.5px] font-semibold sm:text-[14px] lg:text-left">
+          <Link href="/resenar" data-home-review className="inline-block py-1 text-white/90 underline decoration-white/40 underline-offset-4 drop-shadow">{locale === "en" ? "Write a review" : "Escribir una reseña"}</Link>
+        </p>
 
         {/* Sentinel — IntersectionObserver in navbar watches this */}
         <div id="hero-search-sentinel" aria-hidden className="h-0" />

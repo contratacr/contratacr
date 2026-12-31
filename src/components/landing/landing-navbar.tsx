@@ -24,7 +24,7 @@ import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useC
 import { soltarFoco } from "@/lib/soltar-foco";
 import { Download, Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
-  Briefcase, Wrench, LayoutGrid,
+  Briefcase, Wrench, Star, LayoutGrid,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
   HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser, Tag } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
@@ -2184,6 +2184,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         <Link href="/solicitudes" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
                           <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><ClipboardList /></span>
                           {locale === "en" ? "Requests" : "Solicitudes"}
+                        <Link href="/resenar" data-explore-review onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Star /></span>
+                          {locale === "en" ? "Write a review" : "Escribir una reseña"}
+                        </Link>
                         </Link>
                         {/* Herramientas: with Pro on, ONE row to /herramientas, like the phone menu (parity audit 2026-12-11); the page
                             lists the free tools and «Mi negocio». Production keeps the three free tools listed here. */}

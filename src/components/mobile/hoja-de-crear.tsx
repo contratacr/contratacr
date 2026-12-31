@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
-import { Briefcase, BriefcaseBusiness, ClipboardList, ImagePlus, FileSignature, Loader2 } from "lucide-react";
+import { Briefcase, BriefcaseBusiness, ClipboardList, Loader2, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -40,23 +40,15 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
   // LAS MISMAS TARJETAS DE «¿CÓMO QUIERES EMPEZAR?» del registro: mosaico con
   // degradado, ícono a línea, título y una línea celeste debajo. Dos por fila.
   // Tono (dueño 2026-12-21): todas en hielo; cielo solo en «Ofrecer servicios», la entrada destacada.
-  // Cliente o sin sesión: proyecto y ofrecer servicios. Profesional: caso de
-  // éxito, proyecto, promoción (y empleo si está visible).
+  // Siempre cuatro, 2x2 (dueño 2026-12-31). El caso de éxito se agrega desde el perfil; la cotización, desde Herramientas.
   const icono = "h-10 w-10 text-[#162543]";
+  const solicitud = { href: "/publicar-solicitud", titulo: t(esProfesional ? "tileProject" : "tileProjectPost"), linea: t("createProjectAsk"), mosaico: "ccr-mosaico-cliente", Icono: ClipboardList };
+  // 2026-12-21: clients can post jobs too (migration 775).
+  const empleo = EMPLEOS_VISIBLE ? [{ href: "/empleos/publicar", titulo: t("tileJob"), linea: t("tileJobSub"), mosaico: "ccr-mosaico-cliente", Icono: Briefcase }] : [];
+  const resena = { href: "/resenar", titulo: t("tileReview"), linea: t("tileReviewSub"), mosaico: "ccr-mosaico-cliente", Icono: Star };
   const opciones = esProfesional
-    ? [
-        { href: "/dashboard/profesional?tab=photos&nuevo=1", titulo: t("tileCase"), linea: t("tileCaseSub"), mosaico: "ccr-mosaico-cliente", Icono: ImagePlus },
-        { href: "/publicar-solicitud", titulo: t("tileProject"), linea: t("createProjectAsk"), mosaico: "ccr-mosaico-cliente", Icono: ClipboardList },
-        { href: "/promociones/publicar", titulo: t("tileDeal"), linea: t("tileDealSub"), mosaico: "ccr-mosaico-cliente", Icono: OfferTagPercentIcon },
-        ...(EMPLEOS_VISIBLE ? [{ href: "/empleos/publicar", titulo: t("tileJob"), linea: t("tileJobSub"), mosaico: "ccr-mosaico-cliente", Icono: Briefcase }] : []),
-      ]
-    : [
-        { href: "/publicar-solicitud", titulo: t("tileProjectPost"), linea: t("createProjectAsk"), mosaico: "ccr-mosaico-cliente", Icono: ClipboardList },
-        { href: "/cotizar", titulo: t("tileQuote"), linea: t("tileQuoteSub"), mosaico: "ccr-mosaico-cliente", Icono: FileSignature, Loader2 },
-        // 2026-12-21: clients can post jobs too (migration 775); «Empleo» here instead of a notice inside the request form.
-        ...(EMPLEOS_VISIBLE ? [{ href: "/empleos/publicar", titulo: t("tileJob"), linea: t("tileJobSub"), mosaico: "ccr-mosaico-cliente", Icono: Briefcase }] : []),
-        { href: "/registro/profesional", titulo: t("tileOffer"), linea: t("tileOfferSub"), mosaico: "ccr-mosaico-pro", Icono: BriefcaseBusiness },
-      ];
+    ? [solicitud, ...empleo, { href: "/promociones/publicar", titulo: t("tileDeal"), linea: t("tileDealSub"), mosaico: "ccr-mosaico-cliente", Icono: OfferTagPercentIcon }, resena]
+    : [solicitud, ...empleo, resena, { href: "/registro/profesional", titulo: t("tileOffer"), linea: t("tileOfferSub"), mosaico: "ccr-mosaico-pro", Icono: BriefcaseBusiness }];
 
   return createPortal(
     <div data-testid="native-create-sheet" className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[240] flex items-end justify-center" role="dialog" aria-modal="true" aria-label={t("createTitle")}>
@@ -95,14 +87,14 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
                 const destino = new URL(href, window.location.origin);
                 if (pathname === destino.pathname && searchParams.toString() === destino.searchParams.toString()) onCerrar();
               }}
-              className={`ccr-tarjeta-rol ${opciones.length === 3 && n === 0 ? "col-span-2" : ""} min-w-0 transition-transform active:scale-[0.98]`}
+              className={`ccr-tarjeta-rol ${opciones.length === 3 && n === 0 ? "col-span-2" : ""} min-w-0 max-[360px]:!px-1.5 transition-transform active:scale-[0.98]`}
             >
               <span className={`ccr-tarjeta-rol-mosaico relative ${mosaico}`} style={{ aspectRatio: "auto", height: 96 }}>
                 <Icono aria-hidden className={icono} strokeWidth={1.4} />
                 <CreateNavigationPending />
               </span>
-              <span className="mt-3 block break-words text-center text-[15px] font-bold leading-tight text-[#162543]">{titulo}</span>
-              {linea && <span className="mt-1 block break-words text-center text-[13px] font-semibold leading-snug text-[#009FD9]">{linea}</span>}
+              <span className="mt-3 block break-words text-center text-[15px] font-bold leading-tight text-[#162543] max-[360px]:text-[13.5px]">{titulo}</span>
+              {linea && <span className="mt-1 block break-words text-center text-[13px] font-semibold leading-snug text-[#009FD9] max-[360px]:text-[11.5px]">{linea}</span>}
             </Link>
           ))}
         </div>

@@ -30,7 +30,7 @@ async function enableNative(page: Page, context: BrowserContext) {
   });
 }
 
-for (const target of ["/promociones/publicar", "/empleos/publicar", "/dashboard/profesional?tab=photos&nuevo=1"]) {
+for (const target of ["/promociones/publicar", "/empleos/publicar", "/resenar"]) {
   test(`Create keeps the current screen covered until ${target} arrives`, async ({ page, context }) => {
     test.skip(!canRunSeededRegression(), "Requires isolated regression accounts.");
     await context.addCookies(authCookies);
