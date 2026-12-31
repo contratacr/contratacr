@@ -5,6 +5,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi negocio: perfil y primeros pasos (2026-12-31)
+
+- [ ] Perfil público: "Ver mi perfil" se abre en la misma pantalla (dentro de la app) y su flecha vuelve a Mi negocio. "Editar perfil" y "Estadísticas de mi perfil" igual. También sin "otra pestaña": "Ver menú público", "Ver en público" y la página de la empresa.
+- [ ] Primeros pasos: el nombre y teléfono de la cuenta y la foto de perfil cuentan. La barra y la lista dicen qué falta.
+- [ ] Pendiente: la foto de perfil todavía no se usa como logo en los documentos, porque se generan al abrirlos con la marca actual y cambiarían los ya enviados.
+
 ## Mi negocio: cerrar el menú deslizando (2026-12-31)
 
 - [ ] Con el ☰ abierto, deslizar a la izquierda lo cierra siguiendo el dedo; desplazar la lista hacia arriba y abajo no lo cierra. No dispara el gesto de atrás (probar en iPhone y Android).

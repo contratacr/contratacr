@@ -82,7 +82,7 @@ test.describe('the panel',()=>{
   }finally{await f.cleanup();}
  });
 
- test('The phone menu closes with a swipe',async({page})=>{
+ test('The phone menu closes with a swipe, and «Editar perfil» comes back here',async({page})=>{
   await page.setViewportSize({width:390,height:844});const f=await ownerFixture(page.context(),label('desliza'));
   try{
    await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});await page.waitForTimeout(1500);
@@ -93,6 +93,13 @@ test.describe('the panel',()=>{
    await drag([200,600],[190,300]);await expect(menu).toBeVisible();
    await drag([300,400],[270,400]);await expect(menu).toBeVisible();expect(Math.round((await menu.boundingBox())!.x)).toBe(0);
    await drag([300,400],[120,405],async()=>{expect((await menu.boundingBox())!.x).toBeLessThan(-100);});await expect(menu).toHaveCount(0);await expect(page).toHaveURL(/tab=pro_tools$/);
+   // «Editar perfil», «Ver mi perfil» and the statistics open in this app, and their arrow comes back to this screen.
+   const here=`${origin}/es/dashboard/pro?tab=pro_company&empresa=perfil`,arrow=page.locator('[data-ccr-section-back], [data-native-back="dashboard-section"]').filter({visible:true});
+   await page.goto(here,{timeout:180000});
+   for(const [name,there] of [['Editar perfil',/\/dashboard\/profesional\?.*tab=profile/],['Ver mi perfil',/\/profesionales\//],['Estadísticas de mi perfil',/tab=statistics/]] as const){
+    const open=page.getByRole('button',{name}).or(page.getByRole('link',{name}));await open.first().click({timeout:90000});await expect(page).toHaveURL(there,{timeout:120000});await arrow.first().click({timeout:90000});
+    await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_company&empresa=perfil$/,{timeout:90000});
+   }
   }finally{await f.cleanup();}
  });
 

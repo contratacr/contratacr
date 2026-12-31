@@ -581,7 +581,7 @@ export function cerrarPaginaDeFormulario(reemplazar: () => void): void {
 // the request). The panel's arrow only knew its own sections. The entry the panel was opened on is noted by its depth: on
 // that entry the arrow is a step back to where the person was. Sections opened later inside the panel sit deeper and keep
 // their own way up. Forms that end in the panel and the sign-in steps are never a place to return to.
-const RUTA_SIN_REGRESO = /^(?:\/(?:es|en))?\/(?:login|registro|olvide-contrasena|continuar-perfil|verificacion|cotizar|publicar-solicitud|dashboard)(?:[/?]|$)|\/(?:publicar|editar)(?:[/?]|$)/;
+const RUTA_SIN_REGRESO = /^(?:\/(?:es|en))?\/(?:login|registro|olvide-contrasena|continuar-perfil|verificacion|cotizar|publicar-solicitud|dashboard(?!\/pro(?:[/?]|$)))(?:[/?]|$)|\/(?:publicar|editar)(?:[/?]|$)/;
 let llegadaAlPanel: number | null = null;
 export function anotarLlegadaAlPanel(): void {
   const n = nDeEstaEntrada();
