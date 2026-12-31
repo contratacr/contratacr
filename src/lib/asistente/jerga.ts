@@ -1,7 +1,7 @@
 import {unaVezLeido} from '@/lib/asistente/una-vez';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 /** «1 melon 260 mil» is 1 260 000: read apart, the million was lost (round 142). */
-const MELONES=/(?<![\d.,])\b(\d{1,3}|un) mel[oó]n(?:es)? (\d{1,3}) ?mil\b/gi,melones=(a:string,b:string):number=>(/^un$/i.test(a)?1:+a)*1e6+Number(b)*1000;
+const MELONES=/(?<![\d.,])\b(\d{1,3}|un) mel[oó]n(?:es)? (\d{2,3}) ?mil\b/gi,melones=(a:string,b:string):number=>(/^un$/i.test(a)?1:+a)*1e6+Number(b)*1000;
 /** Money as it is said here: «dos tucanes» are 10 000, «cinco tejas» 500, «un rojo» 1000, «twenty grand». */
 const leerJerga=unaVezLeido((x:string):{y:string;tomados:string[]}=>{const tomados:string[]=[],y=x
  .replace(/\b(daughters?|my|her|mi|su|la|fiesta de) quince(?:s|anera)?\b(?! (?:mil|colones|dias|dolares|horas|metros|tejas?|rojos?|tucanes|personas|cada))/g,'$1 fiesta').replace(/\bthou\b/g,'thousand').replace(/\brojitos\b/g,'rojos').replace(/(\d) ?mil ?(\d{3})(?!\d)/g,'$1$2').replace(/\b(\d{1,2}) hundred(?: (?:and|n|&) (\d{1,2}))? (?:thousand|k|mil)\b/g,(_,a:string,b?:string)=>String((Number(a)*100+Number(b??0))*1000)).replace(/\b(\d{1,3}) (?:mil|thousand) (\d) hundred\b/g,(_,a:string,b:string)=>String(Number(a)*1000+Number(b)*100))

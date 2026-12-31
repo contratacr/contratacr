@@ -7,7 +7,7 @@ const {cargar}=await import('./_carga.mjs'),raiz=new URL('../../',import.meta.ur
 const {enColones,conJerga}=await c('jerga.ts'),{servicioEIva}=await c('sin-inventar.ts'),{cuentaSimple}=await c('cuenta-simple.ts');
 
 test('«1 melon 260 mil» is one amount',()=>{
- for(const [dice,queda] of [['ganamos 1 melon 260 mil y uno puso la mitad','ganamos ₡1260000 y uno puso la mitad'],['un melón 500 mil','₡1500000'],['2 melones 300mil','₡2300000'],['2 melones y medio','₡2500000'],['compre 1 melon y 2 mil de clavos','compre 1 melon y 2 mil de clavos']])assert.equal(enColones(dice),queda,dice);
+ for(const [dice,queda] of [['ganamos 1 melon 260 mil y uno puso la mitad','ganamos ₡1260000 y uno puso la mitad'],['un melón 500 mil','₡1500000'],['2 melones 300mil','₡2300000'],['2 melones y medio','₡2500000'],['vendi un melon 2 mil','vendi un melon 2 mil'],['compre 1 melon y 2 mil de clavos','compre 1 melon y 2 mil de clavos']])assert.equal(enColones(dice),queda,dice);
  assert.match(conJerga('ganamos 1 melon 260 mil',[]),/1260000/);
 });
 test('the 10 % service and the VAT of a restaurant bill go both on what was eaten',()=>{

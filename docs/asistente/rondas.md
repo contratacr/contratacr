@@ -3399,7 +3399,7 @@ Antes `df3b943d`, con `origin/test` `12c73ba1` fusionado. Medida: `a7e254bd` con
 ### Corregido (repetido con el modelo real)
 - d30: en una cuenta de restaurante, el IVA y el 10 % de servicio van los dos sobre el consumo. Se contesta por código (`servicioEIva`): ₡45.264.
 - d50: «1 melon 260 mil» llegaba como ₡260.000; ahora es ₡1.260.000.
-- c02, causa hallada: cuando el primer modelo no responde a tiempo, la lectura de cuentas rechaza «el IVA de un trabajo de 180 000» (`no_lo_dice`) y salía «por partes». Ahora la cuenta corta la contesta sin modelo.
+- c02: cuando el primer modelo no da una respuesta a tiempo o utilizable, la lectura de cuentas rechaza «el IVA de un trabajo de 180 000» (`no_lo_dice`) y salía «por partes». Ahora la cuenta corta la contesta sin modelo.
 
 ### Nota a ciegas
 80 conversaciones nuevas (52 es, 28 en) de un agente sin código, `charlas/ronda142-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
@@ -3409,11 +3409,14 @@ Antes `df3b943d`, con `origin/test` `12c73ba1` fusionado. Medida: `a7e254bd` con
 | `origin/test` | 3,90 | 3,85 | 4,00 | 2 (f33, f37) | 64 |
 | `a7e254bd` | 3,92 | 3,90 | 3,96 | 1 (f06) | 64 |
 
-Cambian 8 de 80: suben 4 y bajan 3. La nota supera a test y con un falso menos, pero 0,02 es ruido: **es un empate**. f33 era justo servicio más IVA: test da ₡44.748 y la rama ₡44.280.
+Cambian 8 de 80: suben 4 y bajan 3. Con 0,02 de diferencia **es un empate**, aunque la rama tuvo un falso menos (f06 es uno que en esta corrida test no tuvo; f06 y f57 tomaron caminos distintos, quizá por variación del modelo). f33 era justo servicio más IVA: test da ₡44.748 y la rama ₡44.280.
+
+### Después de medir (sin nota)
+La nota es de `a7e254bd`. Después: «un melón 2 mil» (la fruta y su precio) ya no se lee como ₡1.002.000; en las 80 la lectura no cambia.
 
 ### Abierto (de esta tanda, sin corregir)
 - f06 (falso en la rama): «y si me sobran 12 que no vendí» da ₡33.540 sin restar el costo de las 12 (son ₡29.700).
-- f57: «actually she comes twice not three times» termina en «por partes» (test da ₡80.000). Parece el mismo caso de c02: el primer modelo no respondió.
+- f57: «actually she comes twice not three times» termina en «por partes» (test da ₡80.000). Puede ser el mismo caso de c02 (sin comprobar).
 - f37: reparto por días (5, 3 y 4) sin hacer en ninguna de las dos.
 
 ### Tamaño y gasto
