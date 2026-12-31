@@ -81,15 +81,10 @@ test("completion steps open their target without painting the profile menu", asy
   try {
     await nativeShell(page, context);
     account = await createDisposableAccount({ prefix: "direct-completion", professional: true });
-    const { error } = await regressionAdminClient().from("professionals").update({ bio: "", provincia_id: null, canton_id: null, social_links: {} }).eq("id", account.professionalId!);
+    const { error } = await regressionAdminClient().from("professionals").update({ bio: "", whatsapp: "", provincia_id: null, canton_id: null, workplaces: [], coverage_areas: [], coverage_country: false, services: [] }).eq("id", account.professionalId!);
     if (error) throw error;
-    const { data: servicePro, error: serviceError } = await regressionAdminClient().from("professionals").select("services").eq("id", account.professionalId!).single();
-    if (serviceError) throw serviceError;
-    const services = servicePro.services.map((service: Record<string, unknown>) => ({ ...service, price: "", priceType: "por_hora", priceAmount: null, description: "", startedAt: null, years: null, months: null }));
-    const { error: clearServices } = await regressionAdminClient().from("professionals").update({ services }).eq("id", account.professionalId!);
-    if (clearServices) throw clearServices;
     await loginAs(page, account.email, account.password);
-    for (const [field, section] of [["bio", "basic"], ["location", "location"], ["publicLinks", "social"], ["verification", "verificacion"]]) {
+    for (const [field, section] of [["bio", "basic"], ["location", "location"], ["whatsapp", "contact"]]) {
       await gotoOK(page, "/dashboard/profesional?tab=completion");
       const step = page.locator(`[data-completion-step="${field}"]`);
       await expect(step).toBeVisible();
@@ -117,30 +112,28 @@ test("completion steps open their target without painting the profile menu", asy
       expect(frames.every(Boolean), `No intermediate profile menu for ${field}`).toBe(true);
       await expectNoHorizontalOverflow(page);
     }
-    for (const field of ["serviceInfo", "serviceImage"]) {
-      await gotoOK(page, "/dashboard/profesional?tab=completion");
-      await page.evaluate(() => {
-        const state = { stopped: false, frames: [] as boolean[] };
-        (window as unknown as { __servicePaint: typeof state }).__servicePaint = state;
-        const sample = () => {
-          if (state.stopped) return;
-          if (new URLSearchParams(location.search).get("tab") === "services") state.frames.push(!!document.querySelector('[data-testid="service-edit-save"]'));
-          requestAnimationFrame(sample);
-        };
+    // The services step of a new provider opens the picker at once: the services list is never painted alone first.
+    await gotoOK(page, "/dashboard/profesional?tab=completion");
+    await page.evaluate(() => {
+      const state = { stopped: false, frames: [] as boolean[] };
+      (window as unknown as { __servicePaint: typeof state }).__servicePaint = state;
+      const sample = () => {
+        if (state.stopped) return;
+        if (new URLSearchParams(location.search).get("tab") === "services") state.frames.push(!!document.querySelector('[role="dialog"]'));
         requestAnimationFrame(sample);
-      });
-      await page.locator(`[data-completion-step="${field}"]`).click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await expect(page.getByTestId("service-edit-save")).toBeVisible();
-      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-      const frames = await page.evaluate(() => {
-        const state = (window as unknown as { __servicePaint: { stopped: boolean; frames: boolean[] } }).__servicePaint;
-        state.stopped = true; return state.frames;
-      });
-      expect(frames.length).toBeGreaterThan(0);
-      expect(frames.every(Boolean), `No intermediate service list for ${field}`).toBe(true);
-      await expectNoHorizontalOverflow(page);
-    }
+      };
+      requestAnimationFrame(sample);
+    });
+    await page.locator('[data-completion-step="services"]').click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const serviceFrames = await page.evaluate(() => {
+      const state = (window as unknown as { __servicePaint: { stopped: boolean; frames: boolean[] } }).__servicePaint;
+      state.stopped = true; return state.frames;
+    });
+    expect(serviceFrames.length).toBeGreaterThan(0);
+    expect(serviceFrames.every(Boolean), "No intermediate service list").toBe(true);
+    await expectNoHorizontalOverflow(page);
   } finally { await cleanupDisposableAccount(account); }
 });
 

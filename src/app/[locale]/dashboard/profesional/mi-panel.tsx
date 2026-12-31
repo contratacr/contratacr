@@ -1805,7 +1805,7 @@ export default function DashboardPage() {
   const showProfileCompletion =
     mode === "offer" &&
     !!proForCompletion &&
-    ((profileCompletionPercent ?? 0) < 100 || proForCompletion.verification_status !== "verified");
+    (profileCompletionPercent ?? 0) < 100;
 
   function panelTabLabel(tab: Tab) {
     const labels:Partial<Record<Tab,string>>={home:"day",pro_agenda:"work",pro_inventory:"catalog",quotes:"quotes",pro_billing:"advanced",pro_payments:"payments"};

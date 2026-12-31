@@ -12,11 +12,8 @@ export function professionalProfileIncomplete(account: {
 }, pro: Record<string, unknown> | undefined): boolean {
   if (!pro) return account.professionalIntent === true || account.role === "professional" || account.is_provider === true;
   if (pro.is_banned !== false || pro.oculto_del_buscador !== false) return false;
-  // Basic profile data uses the same checklist as the panel. Price, reviews,
-  // optional credentials and portfolio have their own campaigns or are optional.
-  const basics = new Set(["photo","whatsapp","services","location","bio"]);
-  return computeCompletion({...pro,profiles:{avatar_url:account.avatar_url}}).items
-    .some((item) => basics.has(item.key) && !item.done);
+  // The same steps as the panel. Price, reviews and portfolio have their own campaigns or are optional.
+  return computeCompletion({...pro,profiles:{avatar_url:account.avatar_url}}).items.some((item) => !item.done);
 }
 
 export function profileContinuationDestination(hasProfessionalProfile: boolean) {

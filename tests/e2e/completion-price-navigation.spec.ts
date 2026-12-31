@@ -3,11 +3,12 @@ import { createDisposableAccount, cleanupDisposableAccount } from './disposable-
 import { gotoOK, loginAs } from './helpers';
 import { NATIVE_ONBOARDING_COMPLETED_KEY } from '@/lib/mobile-onboarding';
 import { localizedNotificationCopy } from '@/lib/localized-notification';
+import { notificationActionHref } from '@/lib/notification-link';
 import es from '../../messages/es.json';
 import en from '../../messages/en.json';
 
 for (const locale of ['es', 'en'] as const) {
-  test(`completion titles wrap and the price step opens at the price field (${locale})`, async ({ page, baseURL }) => {
+  test(`completion titles wrap and the price reminder opens at the price field (${locale})`, async ({ page, baseURL }) => {
     test.setTimeout(120_000);
     const account = await createDisposableAccount({ prefix: 'completion-price', professional: true });
     try {
@@ -51,9 +52,10 @@ for (const locale of ['es', 'en'] as const) {
       // Something else on the page may change before the panel does (the press of the arrow): «profile» may come first,
       // but from there it goes straight to «completion», with no other panel or gap in between.
       expect([...new Set(panels.filter((panel, index) => panel !== 'profile' || panels.slice(0, index).some(before => before !== 'profile')))]).toEqual(['completion']);
-      const step = page.locator('[data-completion-step="serviceInfo"]');
-      await expect(step).toContainText((locale === 'es' ? es : en).proPanel.completion.serviceInfoBenefit);
-      await step.click();
+      // The price is no longer a step: the price reminder opens the service at its price field.
+      const link = notificationActionHref({ type: 'agrega_precio' }, undefined, locale)!;
+      expect(link).toContain('tab=services&focus=servicePrice');
+      await gotoOK(page, link);
       const field = page.locator('[data-service-price-field]');
       await expect(field).toBeVisible();
       await expect.poll(async () => field.evaluate(node => {
