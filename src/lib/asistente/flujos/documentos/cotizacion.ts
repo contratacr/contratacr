@@ -419,6 +419,13 @@ export async function sobreLasLineas(texto: string, d: Datos, ctx: ToolContext, 
 }
 
 export const porTodo = (asi: string) => dicho(`Cada trabajo lleva su precio. Ahora tengo: ${asi}. Dígame cómo lo reparto, por ejemplo: "la mano de obra a 30 mil".`, `Each work has its own price. Right now I have: ${asi}. Tell me how to split it, for example: "labor at 30,000".`);
+/** «La instalación 4 mil por ventana», after 14 windows: the new work is once for each one (ronda 134). */
+function porCadaUno(texto: string, antes: Datos, ahora: Datos): Datos {
+  const unidad = /\b(?:por|cada|per|each)\s+([a-z]{3,}[a-rt-z])\b/.exec(plano(texto))?.[1];
+  if (!unidad) return ahora;
+  const hay = lineasDe(antes), de = hay.find((l) => l.cantidad > 1 && plano(l.descripcion).includes(unidad)), l = lineasDe(ahora);
+  return de && l.length > hay.length ? conLineas(ahora, l.map((x, i) => (i >= hay.length && x.cantidad === 1 ? { ...x, cantidad: de.cantidad } : x))) : ahora;
+}
 const enUnaLinea = (d: Datos) => verLineas(d).replace(/\n/g, "; ");
 /** The message and how it left the lines: «déjelo como antes» is about them. */
 const conDichos = (antes: Datos, ahora: Datos, texto: string): string => recordar(txt(antes.dichos), `"${una(texto, 240)}"${verLineas(antes) !== verLineas(ahora) ? ` → ${enUnaLinea(ahora).replace(/₡/g, "")}` : ""}`);
@@ -438,10 +445,11 @@ function loQueCambio(antes: Datos, ahora: Datos): Texto2 | undefined {
 }
 const EN_COLONES = dicho("La cotización va en una sola moneda. Dígame ese monto en la misma moneda de los demás.", "The quote goes in a single currency. Tell me that amount in the same currency as the others.");
 async function leerCambio(texto: string, { datos: d, pregunta, clave }: { datos: Datos; pregunta: string; clave?: string }, ctx: ToolContext): Promise<Lectura | null> {
-  texto = enDias(texto);
+  // «Mentira, son 46»: how people here take something back. What follows is the change.
+  texto = enDias(texto).replace(/^\s*(?:mentiras?|me equivoqu[eé])[,.:;\s]+(?=\S)/i, "");
   const hay = lineasDe(d), quien = clienteDe(d), e = extrasEn(d);
   const asiVa = () => dicho(`Así va: ${enUnaLinea(d)}.`, `This is what I have: ${enUnaLinea(d)}.`);
-  const queda = (x: Datos, aviso?: Texto2): Lectura => { const datos: Datos = { ...x, dichos: conDichos(d, x, texto) }; if (clave === "pendiente" && (verLineas(x) !== verLineas(d) || x.iva !== d.iva || x.rebaja_de !== d.rebaja_de)) { delete datos.sin_aplicar; delete datos.pendiente; } return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
+  const queda = (x0: Datos, aviso?: Texto2): Lectura => { const x = porCadaUno(texto, d, x0); const datos: Datos = { ...x, dichos: conDichos(d, x, texto) }; if (clave === "pendiente" && (verLineas(x) !== verLineas(d) || x.iva !== d.iva || x.rebaja_de !== d.rebaja_de)) { delete datos.sin_aplicar; delete datos.pendiente; } return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
   // Not applied, and it is settled before anything else.
   const sinAplicar = (x: Datos, aviso?: Texto2): Lectura => { const { pendiente: _, ...resto } = x; void _; return { avanza: true, datos: { ...resto, sin_aplicar: una(texto, 200), dichos: recordar(txt(x.dichos), `"${una(texto, 240)}" (no se aplicó)`) }, aviso: aviso ?? dicho("", "") }; };
   if (enDolares(texto)) {
@@ -541,7 +549,7 @@ function vezEnLineas(texto: string, hay: LineaC[], cliente: string): { cliente: 
   const van = hay.flatMap((l, i) => { const x = reemplazo(l.descripcion, v.era, v.es); return x ? [{ i, x }] : []; }); return van.length === 1 ? pone(van[0].i, { ...hay[van[0].i], descripcion: van[0].x.slice(0, QUOTE_MAX_DESCRIPTION) }) : null;
 }
 async function corregirEnColones(texto: string, d: Datos, ctx: ToolContext): Promise<Datos | null> {
-  texto = enDias(texto);
+  texto = enDias(texto).replace(/^\s*(?:mentiras?|me equivoqu[eé])[,.:;\s]+(?=\S)/i, "");
   const t = plano(texto), hay = lineasDe(d), quien = clienteDe(d), montos = montosDe(soloTrabajo(texto, quien.nombre)), e = extrasGuardados(d);
   const poner = (x: Extras): Datos => ({ ...d, extras: JSON.stringify(x) });
   const nota = /\b(nota|note|garantia|warranty|plazo|forma de pago|adelanto|deposit)\b/.test(t), contacto = telefonoEn(texto) || correoEn(texto);
@@ -641,7 +649,16 @@ const sinMontos = (d: Datos): Datos => { const { montos: _, moneda_de: __, moned
 const CONDICIONADO = /\b(?:si (?:paga|pagan|cancela)|if (?:paid|you pay|they pay)|por pago|pago de contado|de contado|cash)\b/;
 function descuentoDicho(texto: string, d: Datos, l: LineaC[], en: boolean): string {
   const t = plano(texto); if (!(DESCUENTO.test(texto) || /\d[\d.,]*\s*(?:%|percent|dollars|colones)?\s*off\b|\brebaj\w*/.test(t)) || CONDICIONADO.test(t)) return "";
-  const p = /(\d{1,2}(?:[.,]\d+)?)\s*(?:%|por ciento|percent)/.exec(t)?.[1]; if (p) return `${p.replace(",", ".")}%${en ? "en" : ""}`;
+  const p = /(\d{1,2}(?:[.,]\d+)?)\s*(?:%|por ciento|percent)/.exec(t)?.[1]; if (p) {
+    // «15% off the hours only»: off that work and no other; when which one cannot be told, nothing comes off (ronda 134).
+    let de = "";
+    if (l.length > 1 && /\b(?:only|solo|solamente)\b/.test(t)) {
+      const varios = l.filter((x) => x.cantidad > 1), i = /\b(?:hours?|horas?)\b/.test(t) && varios.length === 1 ? l.indexOf(varios[0]) : lineaNombrada(texto, l);
+      if (i < 0) return "";
+      de = `#${i}`;
+    }
+    return `${p.replace(",", ".")}%${de}${en ? "en" : ""}`;
+  }
   const m = enCentavos(texto, esUsd(d)), n = montosDe(m.texto); if (n.length !== 1 || m.usd.length > 0 !== esUsd(d)) return "";
   const i = lineaNombrada(texto, l); return `${esUsd(d) ? n[0] / 100 : n[0]}${i >= 0 ? `#${i}` : ""}${en ? "en" : ""}`;
 }

@@ -1,6 +1,7 @@
+import {noSeGuardaAqui} from '@/lib/asistente/a-la-herramienta';
 import {definirFlujo,type Campo,type Opcion} from '@/lib/asistente/flujos/tipos';
 import {PIDE} from '@/lib/asistente/flujos/cuenta/servidor';
-import {l,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
+import {l} from '@/lib/asistente/tools/crear/_comun';
 import {LONG_TEXT_MAX_LENGTH,NAME_MAX_LENGTH} from '@/lib/text-limits';
 
 /** Open a support case: the fields and the endpoint of support-form.tsx (POST /api/contact). `topic` is the id of the form. */
@@ -31,13 +32,6 @@ export default definirFlujo({
  parameters:{type:'object',properties:{tema:{type:'string',enum:TEMA.map(t=>t.id),description:TEMA.map(t=>`${t.id}: ${t.es}`).join('; ')},mensaje:{type:'string',description:'Qué pasó, con las palabras de la persona; texto vacío si no lo contó.'}},required:['tema','mensaje']},
  confirmar:{es:'Enviar a soporte',en:'Send to support'},
  review:(_,ctx)=>[{label:l(ctx,'Respuesta','Reply'),value:ctx.user?l(ctx,'Le respondemos en Soporte, en Mi panel. Ahí también puede agregar capturas.','We reply in Support, in My panel. You can also add screenshots there.'):l(ctx,'Le respondemos a su correo.','We reply to your email.')}],
- async execute(d,ctx){
-  const tema=TEMA.find(t=>t.id===d.tema)!;
-  // The name and email of an account are read by the endpoint; these only fill the form.
-  const r=await servidor.formulario(async()=>(await import('@/app/api/contact/route')).POST,'/api/contact',{name:String(d.nombre??''),email:String(d.correo??''),subject:tema[ctx.locale],topic:tema.id,message:String(d.mensaje),locale:ctx.locale},ctx);
-  if(!r.ok||r.data.ok===false)return {ok:false,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo enviar su caso. Inténtelo de nuevo en un momento.','Your case could not be sent. Try again in a moment.')};
-  return ctx.user?{ok:true,text:l(ctx,'Listo: su caso quedó abierto. El equipo le responde ahí mismo.','Done: your case is open. The team replies right there.'),href:`${prefijo(ctx)}/dashboard/profesional?tab=soporte`,ctaLabel:l(ctx,'Ver mi caso','See my case')}
-   :{ok:true,text:l(ctx,`Listo: recibimos su caso. Le respondemos a ${d.correo}.`,`Done: we received your case. We will reply to ${d.correo}.`)};
- },
- async yaHecho(d,ctx){const c=ctx.user?await servidor.reciente('support_tickets',{user_id:ctx.user.id,topic:String(d.tema)}):null;return c?{ok:true,text:l(ctx,'Listo: su caso quedó abierto.','Done: your case is open.'),href:`${prefijo(ctx)}/dashboard/profesional?tab=soporte`,ctaLabel:l(ctx,'Ver mi caso','See my case')}:null;},
+ // Sending it from the chat left with round 143: it only ran with ASISTENTE_FLUJOS on, which no deploy config sets.
+ execute:noSeGuardaAqui('caso_soporte'),
 });

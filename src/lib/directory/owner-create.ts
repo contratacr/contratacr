@@ -39,10 +39,7 @@ export async function ownerCreateIds(actor:string,actionId:string,name:string){
  return {placeId,claimId,slug:requestPlaceSlug(name,placeId)};
 }
 
-const STOP=new Set(['el','la','los','las','de','del','y','en','the','and','of','soda','bar','tienda','restaurante','servicio','servicios','sa','srl']);
-export const normName=(v:string)=>v.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-/** Significant words of a name (for the likely-duplicate lookup in the same canton). */
-export const nameWords=(v:string)=>[...new Set(normName(v).split(' ').filter(w=>w.length>=3&&!STOP.has(w)))].slice(0,4);
+export {nameWords,normName} from './place-name';
 export const phoneDigits=(v:unknown)=>typeof v==='string'?v.replace(/\D/g,'').slice(-8):'';
 
 /** Hash namespace of the phone code (never the same input as a claim code). */

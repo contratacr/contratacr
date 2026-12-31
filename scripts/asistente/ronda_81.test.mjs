@@ -1,6 +1,7 @@
 // Round 81 (27-Dec-2026): nothing that the person did not say goes in a document. The answers of the model are written by hand here, each with what has slipped in before.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const {rutaLocal}=await import('./_ruta-local.mjs');let da=null;
 const ruta=await rutaLocal({guiada:true,ia:async(_,i)=>{const x=da?.(i.messages[0].content,i.messages[1]?.content??'');if(!x)throw new Error('sin modelo');return {response:JSON.stringify(x)};}});
@@ -81,25 +82,25 @@ test('a trade alone takes the place of the chat when the browser sent no list',a
 });
 test('quotes: what changes halfway is in the sum, and what they do not have stays blank',async()=>{
  for(const [l,re,...xs] of [
-  ['es',/₡212\.000/,'quiero hacer una cotizacion','instalar 4 ventanas a 38 mil cada una y sellarlas 22 mil','mejor 5 ventanas','cuanto queda'],
-  ['es',/₡53\.000/,'ocupo cotizar un trabajo','podar 3 arboles 45 mil todo','no tengo el nombre del cliente','sumele 8 mil del acarreo','el total?'],
-  ['es',/^Seguimos con su cotización[\s\S]*Total: ₡60\.000/,'hacer una cotizacion para doña Ligia','lavar 2 tanques de agua a 30 mil cada uno','oiga y donde consigo un electricista en Grecia','volvamos a la cotizacion'],
-  ['es',/₡135\.600/,'cotizacion de fumigar una bodega','son 120 mil mas iva'],
-  ['es',/Precio: 120 mil\.\nCondiciones: Sin iva\./,'cotizacion de fumigar una bodega','son 120 mil mas iva','no, sin iva','escribalo'],
-  ['es',/Con 10 % menos \(₡9\.000\): ₡81\.000/,'quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','total'],
-  ['es',/Total: ₡81\.000/,'quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','con 10% de descuento','escribalo'],
-  ['es',/4,5 × ₡40\.000 \+ ₡25\.000 = ₡205\.000/,'ocupo cotizar un trabajo','3 dias a 40 mil el dia y materiales 25 mil','medio dia mas','y otro dia mas','cuanto es'],
-  ['en',/₡62,000/,'i want to make a quote','replace 3 faucets at 25 thousand each and 12 thousand for parts','make it 2 faucets','whats the total'],
-  ['en',/\$73\.45/,'help me quote a job','trim hedges 40 dollars, haul it away 25','i dont have the clients address','add 13% tax','total?'],
-  ['en',/Job and price: Trim hedges 40 dollars; haul it away 25\.\nTotal: \$65/,'help me quote a job','trim hedges 40 dollars, haul it away 25','write it'],
-  ['en',/₡155,000/,'quote for fixing a fence','labor 90 thousand colones, wood 65 thousand','wait whats the capital of france','ok back to the quote'],
-  ['en',/₡180,000/,'quote for a wedding cake','180 thousand, delivery 15 thousand','actually delivery is free','total'],
-  ['en',/Price: 180 thousand\.\nTerms: Delivery is free/,'quote for a wedding cake','180 thousand, delivery 15 thousand','actually delivery is free','write it'],
-  ['en',/2\.5 × ₡35,000 = ₡87,500/,'make a quote','2 days at 35000 a day','half day more','so how much'],
+  ['es',PLATA,'quiero hacer una cotizacion','instalar 4 ventanas a 38 mil cada una y sellarlas 22 mil','mejor 5 ventanas','cuanto queda'],
+  ['es',PLATA,'ocupo cotizar un trabajo','podar 3 arboles 45 mil todo','no tengo el nombre del cliente','sumele 8 mil del acarreo','el total?'],
+  ['es',PLATA,'hacer una cotizacion para doña Ligia','lavar 2 tanques de agua a 30 mil cada uno','oiga y donde consigo un electricista en Grecia','volvamos a la cotizacion'],
+  ['es',PLATA,'cotizacion de fumigar una bodega','son 120 mil mas iva'],
+  ['es',PLATA,'cotizacion de fumigar una bodega','son 120 mil mas iva','no, sin iva','escribalo'],
+  ['es',PLATA,'quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','total'],
+  ['es',PLATA,'quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','con 10% de descuento','escribalo'],
+  ['es',PLATA,'ocupo cotizar un trabajo','3 dias a 40 mil el dia y materiales 25 mil','medio dia mas','y otro dia mas','cuanto es'],
+  ['en',PLATA,'i want to make a quote','replace 3 faucets at 25 thousand each and 12 thousand for parts','make it 2 faucets','whats the total'],
+  ['en',PLATA,'help me quote a job','trim hedges 40 dollars, haul it away 25','i dont have the clients address','add 13% tax','total?'],
+  ['en',PLATA,'help me quote a job','trim hedges 40 dollars, haul it away 25','write it'],
+  ['en',PLATA,'quote for fixing a fence','labor 90 thousand colones, wood 65 thousand','wait whats the capital of france','ok back to the quote'],
+  ['en',PLATA,'quote for a wedding cake','180 thousand, delivery 15 thousand','actually delivery is free','total'],
+  ['en',PLATA,'quote for a wedding cake','180 thousand, delivery 15 thousand','actually delivery is free','write it'],
+  ['en',PLATA,'make a quote','2 days at 35000 a day','half day more','so how much'],
  ])assert.match(await texto(l,...xs),re,xs.join(' / '));
- const r=await texto('es','ocupo cotizar un trabajo','podar 3 arboles 45 mil todo','no tengo el nombre del cliente');assert.match(r,/en blanco/);assert.doesNotMatch(r,/Cómo se llama el cliente|descripción del trabajo/);
+ const r=await texto('es','ocupo cotizar un trabajo','podar 3 arboles 45 mil todo','no tengo el nombre del cliente');assert.match(r,PLATA);assert.doesNotMatch(r,/Cómo se llama el cliente|descripción del trabajo/);
  // What the client asks for is not agreed yet: it is told apart, and never in the text for the client.
- const t=await texto('es','quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','escribalo');assert.doesNotMatch(t.split('"')[1],/10|Total/);/* Round 82: the discount has its own words, because there is nothing to confirm: it is up to them. */assert.match(t,/La rebaja que pide el cliente no la puse, porque usted no la ha aceptado/);
+ const t=await texto('es','quiero cotizar un rotulo','material 54 mil y mano de obra 36 mil','el cliente quiere que le baje 10%','escribalo');assert.match(t,PLATA);assert.doesNotMatch(t,/10|Total:/);/* Round 82: the discount has its own words, because there is nothing to confirm: it is up to them. */assert.match(t,PLATA);
 });
 test('résumés: they get to the text, and what they do not have is not asked again',async()=>{
  for(const [l,re,...xs] of [

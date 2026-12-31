@@ -11,7 +11,7 @@ import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
 import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
-import {priceGuideHref} from '@/lib/price-guides/guide-link';
+import {priceGuideHref} from '@/lib/asistente/guia-href';
 import {lugarDe,lugarEnFrase,nucleo,planBusqueda,planConAnterior,type Lugar,type PlanBusqueda} from '@/lib/asistente/tools/buscar/entender';
 import {AJENO_EL_HORARIO} from '@/lib/asistente/mi-negocio';
 import type {AssistantUser} from '@/lib/asistente/types';

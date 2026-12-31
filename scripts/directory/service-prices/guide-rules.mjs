@@ -166,6 +166,17 @@ export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
   return [g.service, { updated: g.jobs.flatMap((j) => j.sources.map((s) => s.readOn)).sort().at(-1), ranges, others }];
 }));
 
+/** What the assistant needs of the official figures (src/lib/price-guides/officials.json), of any date: the jobs that one of them may take the place of, and those figures, whole. The others are not carried. */
+export function officialList(data) {
+  const summary = summarize(data);
+  return Object.fromEntries(data.guides.filter((g) => g.official?.length).flatMap((g) => {
+    const jobs = g.jobs.map((j) => ({ id: j.id, es: j.es, unit: j.unit, currency: j.currency, low: j.level === 'range' ? j.low : summary[g.service].others.find((o) => o.id === j.id).low }))
+      .filter((j) => g.official.some((o) => officialMinimumOver([o], j, j.low)));
+    const official = g.official.filter((o) => jobs.some((j) => officialMinimumOver([o], j, 0)));
+    return jobs.length ? [[g.service, { official, jobs }]] : [];
+  }));
+}
+
 /** How a source is named in condiciones.json: its domain without www; on Google Sites, one domain for everybody, also the page. */
 export function sourceKey(url) {
   const { hostname, pathname } = new URL(url); const host = hostname.replace(/^www\./, '');

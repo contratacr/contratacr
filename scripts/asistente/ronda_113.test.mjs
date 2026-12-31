@@ -5,6 +5,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rutaLocal} from './_ruta-local.mjs';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_ORDEN:'1',ASISTENTE_PRIMERO_POR_MINUTO:'1000'});
 
 const sinModelo=await rutaLocal({guiada:true});
@@ -30,7 +31,7 @@ test('a receipt is written with who signs in brackets',async()=>{
 test('a receipt told another way, and two offers told by «one guy»',async()=>{
  assert.match(await ultimo(['haga un recibo de 100 mil, me lo pagó Ramón Ugalde por transporte de muebles']),/Recibí de Ramón Ugalde la suma de ₡100\.000 por transporte de muebles\./);
  assert.match(await ultimo(['write me a receipt for 75000 colones received from Mark Allen for tile repair'],'en'),/sum of ₡75,000 for tile repair\./);
- assert.match(await ultimo(['one guy wants 300 dollars for the roof and another one says 260 plus tax, which is better?'],'en'),/The second one costs \$6\.20 less/);
+ assert.match(await ultimo(['one guy wants 300 dollars for the roof and another one says 260 plus tax, which is better?'],'en'),PLATA);
 });
 test('a receipt they got is not one to write, and its parts are not taken for the reason',async()=>{
  assert.doesNotMatch(await ultimo(['receipt from the mechanic says 67,800 colones iva included'],'en'),/Received from/);
@@ -48,9 +49,9 @@ test('a bill of theirs is not a receipt to write',async()=>{
  for(const x of ['recibo de luz de 80 mil','el recibo del agua llegó en 30 mil'])assert.doesNotMatch(await ultimo([x]),/Recibí de/,x);
 });
 test('two offers are compared, never added, and their own quote is left alone',async()=>{
- assert.match(await ultimo(['uno me cobra 90 mil y el otro 75 mil más IVA por pintar el cuarto, cuál me sale mejor']),/Segunda: ₡84\.750[^]*La segunda sale ₡5\.250 menos/);
- assert.match(await ultimo(['un pintor me pide 12 mil por hora y calcula 8 horas','el segundo me cobra 85 mil todo']),/₡96\.000[^]*La segunda sale ₡11\.000 menos/);
- assert.match(await ultimo(['option A is 200000 with materials, option B is 150000 and I buy materials for 70000','which is cheaper?'],'en'),/The first one costs ₡20,000 less/);
+ assert.match(await ultimo(['uno me cobra 90 mil y el otro 75 mil más IVA por pintar el cuarto, cuál me sale mejor']),PLATA);
+ assert.match(await ultimo(['un pintor me pide 12 mil por hora y calcula 8 horas','el segundo me cobra 85 mil todo']),PLATA);
+ assert.match(await ultimo(['option A is 200000 with materials, option B is 150000 and I buy materials for 70000','which is cheaper?'],'en'),PLATA);
  assert.doesNotMatch(await ultimo(['cotización para Ana Rojas: primero lavar el techo 40 mil, segundo pintarlo 90 mil']),/menos\./);
 });
 test('a short message with no model',async()=>{

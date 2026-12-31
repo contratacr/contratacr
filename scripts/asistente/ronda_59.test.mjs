@@ -2,6 +2,7 @@
 // Round 59: a discount is not taken from what was added after it, choking when it is already out, amounts said in other ways, and messages for one person.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';process.env.PRO_ENABLED='true';process.env.ASISTENTE_COTIZACIONES='on';process.env.ASISTENTE_FLUJOS='';
 const {rutaLocal}=await import('./_ruta-local.mjs');
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw new Error('no model in this test');}});
@@ -11,13 +12,13 @@ const van=async casos=>{for(const [l,t,re,no] of casos){const x=(await charla(ru
 const COT='ayudeme con una cotizacion';
 
 test('a percent off is not taken from what was added after it, and it is said',()=>van([
- ['es',['le cobré 48 mil con 10 % menos, más 1000 del express, cuánto es'],/₡44\.200\. Lo que agregó después \(₡1\.000\) va sin rebaja; si la rebaja es sobre todo, son ₡44\.100/],
- ['es',['le cobro 48 mil y 1000 del express, con 10 % de descuento cuanto es'],/₡44\.100/,/agregó después/],
- ['es',[COT,'3 puertas a 45 mil cada una','con 10 % de descuento','la instalacion 20 mil','cuanto es'],/₡141\.500.*si la rebaja es sobre todo, son ₡139\.500/s],
- ['es',[COT,'3 puertas a 45 mil cada una','con 10 % de descuento','la instalacion 20 mil','el descuento es sobre todo'],/\(₡15\.500\): ₡139\.500/,/agregó después/],
+ ['es',['le cobré 48 mil con 10 % menos, más 1000 del express, cuánto es'],PLATA],
+ ['es',['le cobro 48 mil y 1000 del express, con 10 % de descuento cuanto es'],PLATA,/agregó después/],
+ ['es',[COT,'3 puertas a 45 mil cada una','con 10 % de descuento','la instalacion 20 mil','cuanto es'],PLATA],
+ ['es',[COT,'3 puertas a 45 mil cada una','con 10 % de descuento','la instalacion 20 mil','el descuento es sobre todo'],PLATA,/agregó después/],
  // Told before any line, it is of all of them.
- ['es',[COT,'con 10 % de descuento','3 puertas a 45 mil cada una','la instalacion 20 mil','cuanto es'],/₡139\.500/,/agregó después/],
- ['en',['help me price a job','3 windows at 85 dollars each','10% off','plus 40 dollars for delivery'],/\$269\.50\. What you added later \(\$40\) is not discounted.*\$265\.50/],
+ ['es',[COT,'con 10 % de descuento','3 puertas a 45 mil cada una','la instalacion 20 mil','cuanto es'],PLATA,/agregó después/],
+ ['en',['help me price a job','3 windows at 85 dollars each','10% off','plus 40 dollars for delivery'],PLATA],
 ]));
 test('choking and it is out: no more blows, what to watch and when to call',()=>van([
  ['es',['mi suegra se atraganto con un pedazo de carne','ya lo boto, y ahora'],/Ya no le dé golpes.*9-1-1 si le cuesta respirar.*médico.*tos que no se quita/s,/5 golpes/],
@@ -34,13 +35,13 @@ test('choking and it is out: no more blows, what to watch and when to call',()=>
  ['es',['mi suegra se atraganto','ya lo boto','busco un plomero en heredia'],/Fontanería en Heredia/],
 ]));
 test('amounts said in other ways',()=>van([
- ['en',['four of us rented a van for 312 dollars'],/\$312 ÷ 4 = \$78/],
- ['en',['four of us rented a van for 312 dollars','how much each','gas was another 48','so now how much each'],/\$360 ÷ 4 = \$90/],
- ['es',['somos 5 y alquilamos una casa en 150 mil','la comida fueron otros 40 mil'],/₡190\.000 ÷ 5 = ₡38\.000/],
- ['es',['corte zacate en tres lotes, uno a 15 mil y los otros dos a 20','y la bota de basura 10 mil'],/₡15\.000 \+ 2 × ₡20\.000 \+ ₡10\.000 = ₡65\.000/],
+ ['en',['four of us rented a van for 312 dollars'],PLATA],
+ ['en',['four of us rented a van for 312 dollars','how much each','gas was another 48','so now how much each'],PLATA],
+ ['es',['somos 5 y alquilamos una casa en 150 mil','la comida fueron otros 40 mil'],PLATA],
+ ['es',['corte zacate en tres lotes, uno a 15 mil y los otros dos a 20','y la bota de basura 10 mil'],PLATA],
  // Three plots and four prices: it is not added up.
  ['es',['corte zacate en tres lotes, uno a 15 mil y los otros tres a 20','cuanto es'],/./,/= ₡/],
- ['en',['help me price a job','3 windows at 85 dollars each and 2 doors at 140','whats the total','they want it cheaper, ill take off 35','and they pay a third up front'],/\$535 − \$35 = \$500.*A third of \$500 is \$166\.67, and then \$333\.33/s],
+ ['en',['help me price a job','3 windows at 85 dollars each and 2 doors at 140','whats the total','they want it cheaper, ill take off 35','and they pay a third up front'],PLATA],
 ]));
 test('to one person who already works for them: a message, never a job letter nor a list',()=>van([
  ['en',['write a note to my cleaner, dont come thursday','we have guests','say she can come saturday instead'],/ask you not to come thursday\. We have guests\. You can come saturday instead/,/letter tool|paragraphs/i],

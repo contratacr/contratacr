@@ -13,7 +13,7 @@ export const conSuUnidad=(x:string):string=>x.replace(OTRO_TIEMPO,(_,a:string,u:
 
 /** «45 en pintura», of who speaks of 180 mil: 45 000. The bare numbers they said that can only be thousands. Never with dollars. */
 export function sueltosEnMiles(suyo:readonly string[],mayor:number):number[]{
- const t=llano(suyo.join(' . '));if(mayor<10000||!/\bmil\b/.test(t)||/\$|\b(?:dolar\w*|dollars?|usd|bucks)\b/.test(t))return [];
+ const t=llano(suyo.join(' . '));if(mayor<10000||!/\b(?:mil|rojos?)\b/.test(t)||/\$|\b(?:dolar\w*|dollars?|usd|bucks)\b/.test(t))return [];
  return [...new Set([...t.matchAll(/(?<![\d.,:/-])(\d{1,3})(?![\d.,:/-]*\d)(?! ?(?:%|mil\b|k\b|por ?ciento|percent|anos?\b|mes(?:es)?\b|dias?\b|semanas?\b|horas?\b|minutos?\b|metros?\b|m2?\b|kilos?\b|litros?\b|personas?\b))/g)].map(m=>Number(m[1])).filter(v=>v>0&&v*1000<mayor))];
 }
 /** «180000-45»: a bare number next to thousands, added or taken away as if it were colones. Multiplying («3*12000») is how many. */
@@ -48,7 +48,7 @@ export function tiempoDeSuTrabajo(papel:string,suyo:readonly string[]):string{
  const pone:{i:number;dice:string}[]=[];
  for(const x of suyo.map(conSuUnidad)){
   if(/\b(?:total|entre (?:las|los)|en cada|each|altogether|in all|todo)\b/.test(llano(x)))continue;
-  for(const c of x.split(/[,;.]| (?:y|and|luego|then|antes|before) (?=\d|\p{L}+ (?:años?|years?|mes|month))/iu)){
+  for(const c of x.split(/[,;.]| (?:y|and|luego|then|antes|before) (?=\d|(?:despu[eé]s|depues|luego|then)\b|\p{L}+ (?:años?|years?|mes|month))/iu)){
    const ms=[...c.matchAll(new RegExp(`(?<!\\p{L})(${N}) (años?|years?|meses|mes|months?)(?!\\p{L})(?! (?:old|de edad))`,'giu'))];if(ms.length!==1||/\b(?:tengo|tiene|hace|ago|im|i am)\b/.test(llano(c)))continue;
    const ws=(llano(c).match(/[a-zñ]{5,}/g)??[]).filter(w=>!/^(?:trabaj|worked|working|durante|years|anos|meses|months|experien|noche|nights?|madrugada)/.test(w)).map(w=>w.slice(0,5));
    const van=filas.filter(({r})=>{const y=(llano(r.replace(/\[[^\]]*\]/g,' ')).match(/[a-zñ]{5,}/g)??[]).map(w=>w.slice(0,5));return ws.some(w=>y.includes(w));});
@@ -60,6 +60,17 @@ export function tiempoDeSuTrabajo(papel:string,suyo:readonly string[]):string{
   if(/^\s*\[[^\]]*(?:fecha|tiempo|date|time)[^\]]*\]\s*$/i.test(rs[i+1]??''))rs[i+1]=dice;else if(/\[[^\]]*(?:fecha|tiempo|date|time)[^\]]*\]/i.test(rs[i]!))rs[i]=rs[i]!.replace(/\[[^\]]*(?:fecha|tiempo|date|time)[^\]]*\]/i,dice);else rs[i]=`${rs[i]!.trimEnd()}, ${dice}`;
  }
  return rs.join('\n');
+}
+
+/** «Fueron 2 años y no era cajera: miscelánea al principio y después cajera» (round 140): one time said over two jobs is the total, and of neither. */
+export function tiempoDeLosDos(papel:string,suyo:readonly string[]):string{
+ const m=suyo.map(llano).map(x=>new RegExp(`(?<![a-z0-9])(${N}) (anos?|years?)\\b(?!.*\\b${N} (?:anos?|years?)\\b).*\\b(?:al principio|primero|at first|first)\\b.*\\b(?:despues|luego|then)\\b`).exec(x)).findLast(Boolean);if(!m)return papel;
+ const rs=papel.split('\n'),de=rs.findIndex(r=>TITULO_EXP.test(r.trim()));if(de<0)return papel;
+ const fin=rs.findIndex((r,i)=>i>de&&/^(?:educaci[oó]n|estudios|formaci[oó]n|habilidades|idiomas|cursos|referencias|education|skills|languages|courses|references)\b/i.test(r.trim())),hasta=fin<0?rs.length:fin,T=/(?:\d{1,2}|un|one) (?:años?|years?)|\[(?:tiempo|fechas?|time|dates?)\]/i;
+ const cuerpo=rs.slice(de+1,hasta).filter(r=>!new RegExp(`^\\s*(?:${T.source})(?: en total| in total)?\\s*$`,'i').test(r)).map(r=>r.replace(new RegExp(`(?:,| [—–|·]) *(?:${T.source})(?=\\s*$)|\\s*\\((?:${T.source})\\)`,'i'),''));
+ if(cuerpo.filter(r=>FILA(r)).length<2)return papel;
+ const en=m[2]!.startsWith('y'),dice=`${m[1]} ${en?m[2]:m[2]!.replace('anos','años').replace(/^ano$/,'año')} ${en?'in total':'en total'}`;
+ return [...rs.slice(0,de+1),dice,'',...cuerpo.slice(cuerpo.findIndex(r=>r.trim())),...rs.slice(hasta)].join('\n');
 }
 
 /** A short message to send now, and not a letter: it goes with no blanks, but for what it cannot do without. */

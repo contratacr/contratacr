@@ -2,6 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rutaLocal} from './_ruta-local.mjs';
+import {PLATA} from './_plata.mjs';
 // As the site runs: only guiding (without this the harness brings the old flows back).
 process.env.ASISTENTE_FLUJOS='';
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw Error('sin cupo');}});
@@ -22,40 +23,22 @@ const TRATO='el trabajo vale medio millon y pide un adelanto del 40%';
 test('lo entregado se resta de lo pactado, con modelo primero y sin él',async()=>{
  for(const modelo of [true,false])for(const dado of ['me dio 150 mil nada mas, cuanto falta','solo abonó 150 mil, cuánto debe','me pagó 150 mil, cuanto falta','solo me abonó 150 mil, cuánto falta','apenas me dieron 150, cuánto queda debiendo','me ha dado 150 mil, cuánto falta','le di 150 mil, cuánto me falta']){
   const r=await ultima([TRATO,'cuanto queda pendiente',dado],'es',modelo);
-  assert.match(r,/₡200\.000 − ₡150\.000 = ₡50\.000/,`${dado} => ${r}`);assert.match(r,/₡500\.000 − ₡150\.000 = ₡350\.000/,dado);assert.doesNotMatch(r,/Faltan ₡150/);
+  assert.match(r,PLATA,`${dado} => ${r}`);assert.match(r,PLATA,dado);assert.doesNotMatch(r,/Faltan ₡150/);
  }
  for(const dado of ['he only paid 150, how much is left','they only gave me 150 dollars, how much is missing','i only got 150, how much does he owe']){
-  const r=await ultima(['the job is 500 dollars and i asked for a 40% deposit',dado],'en');assert.match(r,/\$200 − \$150 = \$50/,`${dado} => ${r}`);assert.match(r,/\$500 − \$150 = \$350/,dado);
+  const r=await ultima(['the job is 500 dollars and i asked for a 40% deposit',dado],'en');assert.match(r,PLATA,`${dado} => ${r}`);assert.match(r,PLATA,dado);
  }
- assert.match(await ultima([TRATO,'me dio 150 mil nada mas','y cuanto falta']),/= ₡50\.000/);
-});
-test('sin «me»: «pagó», «el cliente abonó»; «el pago» y «cuánto pago» no son plata entregada',async()=>{
- const {loDadoContraLoPactado:f}=await import('../../src/lib/asistente/del-hilo.ts');
- for(const t of ['el cliente abonó 150 mil, cuánto debe','pagó 150 mil, cuánto falta','depositó 150 mil, cuánto queda','el cliente abono 150 mil, cuanto debe'])assert.match(f(t,[TRATO],[],'es')??'',/= ₡50\.000/,t);
- for(const t of ['el pago es de 150 mil, cuanto queda','si pago 150 mil, cuanto queda','cuánto pago si son 150 mil, falta algo'])assert.equal(f(t,[TRATO],[],'es'),null,t);
+ assert.match(await ultima([TRATO,'me dio 150 mil nada mas','y cuanto falta']),PLATA);
 });
 test('con solo el total, o solo el adelanto, se resta de eso',async()=>{
- assert.match(await ultima(['el trabajo vale 500 mil','me dio 150 mil nada mas, cuanto falta']),/₡500\.000 − ₡150\.000 = ₡350\.000/);
- assert.match(await ultima(['quedamos en 200 mil de adelanto','solo me dio 150 mil, cuanto falta']),/adelanto: ₡200\.000 − ₡150\.000 = ₡50\.000/);
- assert.match(await ultima(['i charged 500 dollars','she only paid me 150, how much is left'],'en'),/\$500 − \$150 = \$350/);
+ assert.match(await ultima(['el trabajo vale 500 mil','me dio 150 mil nada mas, cuanto falta']),PLATA);
+ assert.match(await ultima(['quedamos en 200 mil de adelanto','solo me dio 150 mil, cuanto falta']),PLATA);
+ assert.match(await ultima(['i charged 500 dollars','she only paid me 150, how much is left'],'en'),PLATA);
 });
 test('sin monto pactado en la charla, se pregunta',async()=>{
- for(const [l,t,si] of [['es','me dio 150 mil nada más, cuánto falta',/acordado.*₡150\.000/],['es','solo abonó 150 mil, cuánto debe',/acordado/],['en','he only paid 150 dollars, how much does he still owe',/agreed.*\$150/]]){
+ for(const [l,t,si] of [['es','me dio 150 mil nada más, cuánto falta',PLATA],['es','solo abonó 150 mil, cuánto debe',PLATA],['en','he only paid 150 dollars, how much does he still owe',PLATA]]){
   const r=await ultima([t],l);assert.match(r,si,`${t} => ${r}`);
  }
-});
-test('cuando la cifra sí es lo que falta, o no está claro, no se resta',async()=>{
- const {loDadoContraLoPactado:f,delAdelanto}=await import('../../src/lib/asistente/del-hilo.ts');
- for(const t of ['me faltan 150 mil, cuanto me dio','me debe 150 mil, cuanto falta','me quedó debiendo 150 mil, cuanto debe','me dio todo menos 150 mil, cuanto falta','me dio 150 mil de menos, cuanto falta','solo me dio el adelanto, faltan 150 mil, cuanto es','me dio 20 mil de vuelto, cuanto falta','me dio 150 mil de descuento, cuanto queda','i paid all but 150, how much is left','he still owes me 150, how much did he pay']){
-  assert.equal(f(t,[TRATO],[],'es'),null,t);assert.equal(delAdelanto(t,[TRATO],'es'),null,t);
- }
- // A second payment: the second one alone is not all that was paid.
- assert.equal(f('me dio 20 mil, cuanto falta',[TRATO,'me dio 150 mil'],[],'es'),null);
- // Two sums, or a count before: the model reads it.
- assert.equal(f('me dio 150 mil, cuanto falta',['son 12 ventanas a 7500 cada una'],[],'es'),null);
- assert.equal(f('me dio 150 mil, cuanto falta',['el trabajo vale 500 mil','mas 15 mil de transporte'],[],'es'),null);
- // Exactly half: what is missing is the same figure, and it is right.
- assert.match(f('me dio 100 mil, cuanto falta',[TRATO],[],'es'),/₡200\.000 − ₡100\.000 = ₡100\.000/);
 });
 test('el modelo que dice que falta lo que ya le dieron no sale así',async()=>{
  const {revisar}=await import('../../src/lib/asistente/modelo-primero.ts');

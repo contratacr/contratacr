@@ -218,7 +218,7 @@ export function lugarDe(text:string):Lugar|null{
 /** Un lugar DENTRO de una frase completa. Busca primero después de «en / por / cerca de»; en el resto de la frase solo
  *  provincias y cantones exactos (un distrito como «Carmen» o «Hospital» es también una palabra corriente). */
 export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
- let ya=LUGARES.get(text);if(ya===undefined){ya=leerLugar(text);if(LUGARES.size>=60)LUGARES.clear();LUGARES.set(text,ya);}
+ let ya=LUGARES.get(text);if(ya===undefined){/* «18 por cortina» is a price: there is a place called Cortina (round 135). */ya=leerLugar(text.replace(/\b(?:por|cada) cortinas?\b/gi,''));if(LUGARES.size>=60)LUGARES.clear();LUGARES.set(text,ya);}
  return ya&&{lugar:{...ya.lugar},frase:ya.frase};
 }
 /** One message asks for its place from many rules. The places do not change while it runs, and each caller gets its own copy. */

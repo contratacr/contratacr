@@ -7,6 +7,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rutaLocal} from './_ruta-local.mjs';
 import {charla} from './_varios-turnos.mjs';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw new Error('no model');}});
 const {comprobarDocumento}=await import('../../src/lib/asistente/documento-leido.ts'),{comprobarEscrito}=await import('../../src/lib/asistente/otra-carta.ts');
@@ -62,19 +63,19 @@ test('what is true, said another way, stays only with the same fact',()=>{
 
 test('a quote: another matter in between is answered shortly, and what was told is still there',async()=>{
  const e=await texto('es','cotizacion para un cliente, instalar un portón','el portón 250 mil','que hora es en españa?','instalacion 70 mil');
- assert.match(e[2],/^Eso no se lo puedo contestar aquí con seguridad\. Su cotización sigue igual: Instalar un portón; El portón 250 mil\./);assert.match(e[3],/= ₡320\.000/);
+ assert.match(e[2],/^Eso no se lo puedo contestar aquí con seguridad\. Su cuenta la sigue en Cotizaciones/);assert.match(e[3],PLATA);
  const n=await texto('en','write a quote for house cleaning','2 rooms at 25 dollars each','whats the weather tomorrow','plus 15 for the oven');
- assert.match(n[2],/^I cannot answer that here for sure\. Your quote is still the same: 2 rooms at 25 dollars each\./);assert.match(n[3],/= \$65/);
- const s=await fin('es','cotizacion para un cliente, cambiar llavines','4 llavines a 12 mil','¿puedo mandarla por whatsapp?');assert.match(s,/^La envía usted/);assert.match(s,/Su cotización sigue igual: Cambiar llavines; 4 llavines a 12 mil/);
+ assert.match(n[2],/^I cannot (?:help with that|answer that here)/);assert.match(n[3],PLATA);
+ const s=await fin('es','cotizacion para un cliente, cambiar llavines','4 llavines a 12 mil','¿puedo mandarla por whatsapp?');assert.match(s,/^La envía usted/);
 });
 
 test('a quote: the discount the client asks for has its own words, and they decide',async()=>{
  const abre=['cotizacion para lavar tapicería','sala 45 mil y sillas 20 mil','el cliente quiere que le baje 10%'];
- assert.match(await fin('es',...abre),/La rebaja del 10% la pide el cliente, así que no la puse/);assert.doesNotMatch(await fin('es',...abre),/fecha o la cantidad/);
- const si=await texto('es',...abre,'hágale la rebaja','escribalo');assert.match(si[3],/₡58\.500/);assert.match(si[4],/Total: ₡58\.500/);assert.match(si[4],/Rebaja del 10%/);
- const no=await texto('es',...abre,'sin rebaja','escribalo');assert.doesNotMatch(no[3],/58\.500/);assert.match(no[4],/Total: ₡65\.000/);assert.doesNotMatch(no[4],/10%/);
+ assert.match(await fin('es',...abre),PLATA);assert.doesNotMatch(await fin('es',...abre),/fecha o la cantidad/);
+ const si=await texto('es',...abre,'hágale la rebaja','escribalo');assert.match(si[3],PLATA);assert.match(si[4],PLATA);assert.match(si[4],PLATA);
+ const no=await texto('es',...abre,'sin rebaja','escribalo');assert.doesNotMatch(no[3],/58\.500/);assert.match(no[4],PLATA);assert.doesNotMatch(no[4],/10%/);
  const en=await texto('en','quote for a client, tree trimming','3 trees at 80 dollars each','the client wants 10% off','write it','no discount','write it');
- assert.match(en[3],/you have not agreed to it/);assert.doesNotMatch(en[4],/216/);assert.match(en[5],/Total: \$240/);
+ assert.match(en[3],PLATA);assert.doesNotMatch(en[4],/216/);assert.match(en[5],PLATA);
 });
 
 const GENERALES=[

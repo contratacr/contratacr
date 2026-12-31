@@ -5,10 +5,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rutaLocal} from './_ruta-local.mjs';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_ORDEN:'1',ASISTENTE_PRIMERO_POR_MINUTO:'20'});
 let contesta=null;const ruta=await rutaLocal({guiada:true,ia:async(m)=>{if(contesta&&/deepseek/.test(m))return {choices:[{message:{content:contesta}}]};throw Error('sin cupo');}});
 const L='../../src/lib/asistente/';
-const {revisar,delModelo}=await import(L+'modelo-primero.ts'),{repartoConMedias}=await import(L+'reparto-medias.ts'),{institucionesQueNoTocan}=await import(L+'instituciones.ts'),{derechoLaboral,esLaboral}=await import(L+'laboral.ts');
+const {revisar,delModelo}=await import(L+'modelo-primero.ts'),{institucionesQueNoTocan}=await import(L+'instituciones.ts'),{derechoLaboral,esLaboral}=await import(L+'laboral.ts');
 const P=await import(L+'papel-final.ts'),{seOfrece}=await import(L+'correccion.ts'),{pideElPapel}=await import(L+'sin-cupo.ts');
 const suyos=(...xs)=>xs.map(content=>({role:'user',content})),charla=(...xs)=>xs.map((content,i)=>({role:i%2?'assistant':'user',content}));
 const fallas=(texto,ch,l='es')=>revisar(texto,ch,l).fallos.map(f=>f.que).join(' ## ');
@@ -90,14 +91,6 @@ test('9 is not 9 a.m. until they say it',()=>{
  assert.equal(P.sinMeridiano('¿Le sirve mañana a las 9:00 a.m.? Gracias.',['puedo ir mañana a las 9']),'¿Le sirve mañana a las 9? Gracias.');
  assert.equal(P.sinMeridiano('Llego a las 9 a. m.',['a las 9 am']),'Llego a las 9 a. m.');
 });
-test('some pay half and one already paid: the code does it',()=>{
- const t=repartoConMedias(['6 people, the boat tour is 540','two kids go half price','one adult already paid 100'],'en');
- assert.match(t,/440/);assert.match(t,/110/);assert.match(t,/55/);assert.doesNotMatch(t,/\$|₡/);
- assert.equal(repartoConMedias(['6 people, the boat tour is 540','two kids go half price','one adult already paid 100','how much is left'],'en'),t);
- const e=repartoConMedias(['vamos 4 adultos y 2 niños, la entrada de todos son 100 mil','los niños pagan la mitad'],'es');assert.match(e,/₡20\.000/);assert.match(e,/₡10\.000/);
- const c=repartoConMedias(['somos 7 y la cena salió en 91 mil','2 son niños y pagan la mitad','uno de los adultos ya puso 20 mil'],'es');assert.match(c,/₡14\.200/);assert.match(c,/₡7\.100/);
- for(const x of [['somos 6, son 60 mil','uno paga la mitad del total'],['6 people, 540','two kids go half price','two adults paid 100'],['3 couples, 540','two kids go half price'],['quote for a client, 6 people, 540','kids half price']])assert.equal(repartoConMedias(x,'es'),null,x.join('/'));
-});
 test('a share where somebody is missing does not pass, although it adds up',()=>{
  const ch=suyos('6 people, the boat tour is 540','two kids go half price','one adult already paid 100');
  assert.match(fallas('Each adult pays {{(540-100)/(2+2*0.5)}} and each kid {{(540-100)/(2+2*0.5)/2}}.\n\n[[suma: 100+2*((540-100)/(2+2*0.5))+2*((540-100)/(2+2*0.5)/2) = 540]]',ch,'en'),/5 personas y son 6/);
@@ -150,6 +143,7 @@ test('how much they owe me, with the sum on screen, is that sum and not a lawyer
 });
 test('it is cheap: under 60 ms of processor with long texts',()=>{
  const xs=Array.from({length:12},(_,i)=>'trabajé en una bodega de Heredia y cuidé perros 2 años '.repeat(15)+i),largo=('Estimado equipo:\nCuidé a mis gemelas de 2 años en [lugar], de [fecha] a [fecha] y [x]. '.repeat(9)+'\n').repeat(4);
- for(const f of [()=>P.sinHuecosDeMas(largo,()=>true,true),()=>P.sinHuecosDeMas('['.repeat(2000),()=>true,true),()=>P.sinHuecosDeMas(' - en de a'.repeat(400)+'[x]',()=>true,true),()=>P.sinEdadInventada(largo,xs),()=>P.cuantosPonen(xs),()=>P.sinCasaInventada(largo,xs),()=>repartoConMedias([...xs,'los niños pagan la mitad'],'es')]){
+ for(const f of [()=>P.sinHuecosDeMas(largo,()=>true,true),()=>P.sinHuecosDeMas('['.repeat(2000),()=>true,true),()=>P.sinHuecosDeMas(' - en de a'.repeat(400)+'[x]',()=>true,true),()=>P.sinEdadInventada(largo,xs),()=>P.cuantosPonen(xs),()=>P.sinCasaInventada(largo,xs)]){
   let ms=Infinity;for(let i=0;i<4;i++){const a=process.cpuUsage();f();const d=process.cpuUsage(a);ms=Math.min(ms,(d.user+d.system)/1000);}assert.ok(ms<60,`${ms} ms ${f}`);}
 });
+

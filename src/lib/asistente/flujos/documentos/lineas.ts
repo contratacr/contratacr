@@ -108,7 +108,14 @@ function sinMontos(texto: string): LineaC[] {
 /** «Instalación gratis» has its price: zero. */
 const conRegalos = (l: LineaC[], texto: string): LineaC[] => { const da = regaladas(l.map((x) => x.descripcion), [texto]); return l.map((x, i) => (da[i] && x.precio === null ? { ...x, descripcion: mayuscula(sinRegalo(x.descripcion)), precio: 0 } : x)); };
 /** Las líneas de un texto, sin modelo. `claro` = se entendió todo. */
+/** «Hosting $12 a month for a year», «6 mil al mes por 6 meses»: the amount is of each month, and the months are its quantity (ronda 134). */
+const POR_MES = /((?:[₡$]\s*)?\d[\d.,]*(?:\s*(?:mil|thousand|k)\b)?(?:\s*colones)?)\s+(?:al mes|por mes|mensual(?:es)?|a month|per month|monthly|each month)\s+(?:por|durante|for)\s+(un a[nñ]o|a year|one year|\d{1,2}\s+(?:meses|months))\b/gi;
+/** «85 m2 a 3500», «40 metros a 7 mil la mano de obra»: a price of each metre, however the sentence goes on. A large amount with no «el metro» may be the whole job. */
+const POR_METRO = /(\d{1,4})\s*(m2|m²|mts?2?|metros?(?:\s+(?:cuadrados|lineales))?|square meters?|sqm)(?![\p{L}\d])\s+(?:a|at)\s+((?:[₡$]\s*)?\d[\d.,]*(?:\s*(?:mil|thousand|k)\b)?)(\s*(?:colones\s*)?(?:el|por|cada|per|a)\s+(?:metro|m2|m²|meter))?/giu;
 export function lineasDichas(texto: string, cliente = ""): { lineas: LineaC[]; claro: boolean } {
+  const porMes: { monto: number; meses: number; dicho: string }[] = [];
+  texto = texto.replace(POR_MES, (_, m: string, cuanto: string) => { const monto = montosDe(m)[0] ?? Number(m.replace(/[^\d]/g, "")), en = /month|year/i.test(cuanto); if (monto) porMes.push({ monto, meses: parseInt(cuanto, 10) || 12, dicho: en ? "months" : "meses" }); return m; });
+  const porMetro = [...texto.matchAll(POR_METRO)].map((x) => ({ cuantos: Number(x[1]), medida: x[2], monto: montosDe(x[3])[0] ?? Number(x[3].replace(/[^\d]/g, "")), dicho: !!x[4] })).filter((x) => x.cuantos > 1 && x.monto && (x.dicho || x.monto <= 20_000));
   const base = soloTrabajo(texto, cliente).replace(/^(?:para|pa|a|for)\s+(?:una?|el|la|an?|mi|my|the)\s+(?:client[ea]|client|customer)\s*[:,.]?\s*/i, "");
   if (!base) return { lineas: [], claro: true };
   const montos = montosEn(base);
@@ -118,6 +125,8 @@ export function lineasDichas(texto: string, cliente = ""): { lineas: LineaC[]; c
   // «135 mil por los 3 cuartos»: la cola ya es la descripción de esa línea.
   const sueltas = /^\s*(?:[,;\n]|(?:y|and)\s)/i.test(cola) ? sinMontos(cola) : [];
   const todas = [...motor.map((m) => ({ descripcion: m.description.replace(/\s*:\s*(metros?|m2|horas?|unidades|units|hours)$/i, ", $1").slice(0, QUOTE_MAX_DESCRIPTION), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas], lineas = conRegalos(todas, texto);
+  for (const x of porMes) { const l = lineas.find((y) => y.precio === x.monto && y.cantidad === 1); if (l) { l.cantidad = x.meses; l.descripcion = `${l.descripcion} (${x.dicho})`.slice(0, QUOTE_MAX_DESCRIPTION); } }
+  for (const x of porMetro) { const l = lineas.find((y) => y.precio === x.monto && y.cantidad === 1); if (l) { l.cantidad = x.cuantos; l.descripcion = `${l.descripcion.replace(new RegExp(`\\s*[,:]?\\s*(?:de\\s+)?\\b${x.cuantos}\\s*${x.medida}(?![\\p{L}\\d])`, "iu"), "").trim() || "Trabajo"} (${x.medida})`.slice(0, QUOTE_MAX_DESCRIPTION); } }
   return { lineas, claro: lineas.every((l) => l.descripcion.length <= 60 && !/[,;]/.test(l.descripcion) && !SIN_NOMBRE.test(l.descripcion)) };
 }
 export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolContext, "ia">): Promise<LineaC[]> {

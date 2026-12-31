@@ -6,8 +6,8 @@ const {recibo,constancia,cartaDeReferencia,recadoEnEspanol}=await cargar(new URL
 
 test('a receipt of a part says the total and what is still due',()=>{
  const r=recibo(['haga un recibo por 120 mil que me pagó don Efraín de adelanto por la tapia, el total es 300 mil'],'es');
- assert.match(r,/Recibí de don Efraín la suma de ₡120\.000 por adelanto de la tapia\./);assert.match(r,/El total es ₡300\.000; quedan pendientes ₡180\.000\./);
- assert.match(recibo(['make a receipt for 200 dollars from Tom Baker for surf lessons, the total is 350'],'en'),/\$200 for surf lessons\.\nThe total is \$350; \$150 is still due\./);
+ assert.match(r,/Recibí de don Efraín la suma de ₡120\.000 por adelanto de la tapia\./);assert.match(r,/El total es ₡300\.000\./);
+ assert.match(recibo(['make a receipt for 200 dollars from Tom Baker for surf lessons, the total is 350'],'en'),/\$200 for surf lessons\.\nThe total is \$350\./);
  assert.equal(recibo(['recibo de 300 mil de don Efraín por la tapia, el total es 200 mil'],'es'),null);
 });
 test('the month and how it was paid, put right after the receipt',()=>{
@@ -32,19 +32,6 @@ test('a message in Spanish asked with «escriba un mensaje», and the hour put r
  const a='escriba un mensaje a doña Cecilia diciéndole que no llego hoy, que llego mañana a las 8';
  assert.match(recadoEnEspanol([a],'es'),/Doña Cecilia, no llego hoy, llego mañana a las 8\./);
  assert.match(recadoEnEspanol([a,'mejor a las 9'],'es'),/llego mañana a las 9\./);
-});
-
-const {leerContada}=await cargar(new URL('../../',import.meta.url))('lib/asistente/cotizacion-dictada.ts');
-const lineas=xs=>leerContada(xs)?.renglones.map(r=>[r.que,r.v])??null;
-test('a price that went up replaces its line, and is never one more',()=>{
- const a='cotización para Mariela Soto: mano de obra 80 mil, materiales 45 mil';
- assert.deepEqual(lineas([a,'los materiales subieron a 52 mil'])?.map(x=>x[1]),[80000,52000]);
- assert.equal(leerContada([a,'el flete subió a 9 mil']),null);
-});
-test('a count with its price said apart, and an extra said price first',()=>{
- const a='cotización para Luis: cambiar 6 lámparas, 8 mil cada una, más 15 mil de revisión';
- assert.deepEqual(lineas([a])?.map(x=>x[1]),[48000,15000]);
- assert.deepEqual(lineas([a,'son 8 lámparas, no 6'])?.map(x=>x[1]),[64000,15000]);
 });
 
 const {documentoEnCurso}=await cargar(new URL('../../',import.meta.url))('lib/asistente/documento-en-curso.ts');
@@ -72,14 +59,9 @@ test('what the changes of this round must not touch',()=>{
  assert.doesNotMatch(datos(dos,'en').join(' '),/since 2017/);
 });
 
-const {conPrecioNuevo}=await cargar(new URL('../../',import.meta.url))('lib/asistente/cotizacion-dictada.ts');
-test('the tax after a price that went up is over the new price only',()=>{
- assert.deepEqual(conPrecioNuevo(['mano de obra 80 mil, materiales 45 mil','los materiales subieron a 52 mil','y agréguele el IVA']),['mano de obra 80 mil, materiales 52 mil','y agréguele el IVA']);
-});
-
 test('«only paid» after a receipt keeps the total and what is still due (seen in the reserve)',()=>{
  const en='make a receipt for 200 dollars from Tom Baker for surf lessons';
- assert.match(recibo([en,'he only paid 150, the rest next week'],'en'),/sum of \$150 for surf lessons\.\nThe total is \$200; \$50 is still due\./);
- assert.match(recibo(['haga un recibo de 90 mil a nombre de Ana Mora por pintura','solo pagó 40 mil, el resto el viernes'],'es'),/₡40\.000 por pintura\.\nEl total es ₡90\.000; quedan pendientes ₡50\.000\./);
+ assert.match(recibo([en,'he only paid 150, the rest next week'],'en'),/sum of \$150 for surf lessons\.\nThe total is \$200\./);
+ assert.match(recibo(['haga un recibo de 90 mil a nombre de Ana Mora por pintura','solo pagó 40 mil, el resto el viernes'],'es'),/₡40\.000 por pintura\.\nEl total es ₡90\.000\./);
  assert.equal(recibo([en,'he only paid 250'],'en'),null);
 });

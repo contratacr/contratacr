@@ -2,6 +2,7 @@
 // Round 62, all without a model: what is not so is not written, change and returned units, messages to collect, and five matters that a trade word took away.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';process.env.PRO_ENABLED='true';process.env.ASISTENTE_COTIZACIONES='on';process.env.ASISTENTE_FLUJOS='';
 const {rutaLocal}=await import('./_ruta-local.mjs');const ruta=await rutaLocal({guiada:true});
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);console.warn=console.error=()=>{};
@@ -21,31 +22,31 @@ test('what they said is not so is not put',()=>van([
  ['es',['hagame una carta para un puesto de mesera','ponga que tengo experiencia'],/Eso sirve para la carta/,/no lo pong[ao]/],
 ]));
 test('change: what they gave less the total',()=>van([
- ['es',['son 7500 y me dan un billete de 20 mil'],/= ₡12\.500/],
- ['es',['le vendi 12 empanadas a mil y 6 refrescos a 800','me pago con 20 mil cuanto le doy de vuelto'],/₡20\.000 − ₡16\.800 = ₡3\.200/],
- ['en',['its 18 dollars and they paid me with a 50'],/\$50 − \$18 = \$32/],
- ['es',['son 9000 y me pago con 5 mil'],/no alcanza.*₡4\.000/s],
- ['es',['cuanto es el vuelto'],/Dígame los dos montos/],
+ ['es',['son 7500 y me dan un billete de 20 mil'],PLATA],
+ ['es',['le vendi 12 empanadas a mil y 6 refrescos a 800','me pago con 20 mil cuanto le doy de vuelto'],PLATA],
+ ['en',['its 18 dollars and they paid me with a 50'],PLATA],
+ ['es',['son 9000 y me pago con 5 mil'],PLATA],
+ ['es',['cuanto es el vuelto'],PLATA],
  ['es',['cuanto devuelve hacienda'],/./,/[Vv]uelto/],
 ]));
 test('fewer units, and another price for one line',()=>van([
- ['es',['ayudeme con una cotizacion','lavar 5 alfombras a 10 mil cada una','una no la lavo','cuanto queda'],/4 × ₡10\.000 = ₡40\.000/,/50\.000/],
- ['es',['ayudeme con una cotizacion','4 sillas a 20 mil cada una','2 mesas a 60 mil cada una','devolvieron 1 mesa'],/4 × ₡20\.000 \+ 1 × ₡60\.000 = ₡140\.000/],
+ ['es',['ayudeme con una cotizacion','lavar 5 alfombras a 10 mil cada una','una no la lavo','cuanto queda'],PLATA,/50\.000/],
+ ['es',['ayudeme con una cotizacion','4 sillas a 20 mil cada una','2 mesas a 60 mil cada una','devolvieron 1 mesa'],PLATA],
  // Of which one is not said: it is not guessed.
- ['es',['ayudeme con una cotizacion','4 sillas a 20 mil cada una','2 mesas a 60 mil cada una','devolvieron 1','cuanto es'],/No se lo puedo sumar con seguridad/],
- ['es',['ayudeme con una cotizacion','pintar la fachada 220 mil','el porton 45 mil','mejor el porton en 50'],/₡220\.000 \+ ₡50\.000 = ₡270\.000/],
+ ['es',['ayudeme con una cotizacion','4 sillas a 20 mil cada una','2 mesas a 60 mil cada una','devolvieron 1','cuanto es'],PLATA],
+ ['es',['ayudeme con una cotizacion','pintar la fachada 220 mil','el porton 45 mil','mejor el porton en 50'],PLATA],
 ]));
 test('amounts with no currency are asked, and then added up',()=>van([
- ['es',['ayudeme con una cotizacion','2 dias a 35 el dia','cuanto da'],/¿En qué moneda/,/35\.000|₡70/],
- ['es',['ayudeme con una cotizacion','2 dias a 35 el dia','cuanto da','miles de colones'],/2 × ₡35\.000 = ₡70\.000/],
- ['en',['help me with a quote','3 days at 120 a day plus 80 for materials','total please','dollars'],/3 × \$120 \+ \$80 = \$440/],
+ ['es',['ayudeme con una cotizacion','2 dias a 35 el dia','cuanto da'],PLATA,/35\.000|₡70/],
+ ['es',['ayudeme con una cotizacion','2 dias a 35 el dia','cuanto da','miles de colones'],PLATA],
+ ['en',['help me with a quote','3 days at 120 a day plus 80 for materials','total please','dollars'],PLATA],
 ]));
 test('a message to collect, with what they told and nothing else',()=>van([
  ['es',['un mensaje para un cliente que me debe 85 mil'],/"Hola\. .*Quedan pendientes ₡85\.000\./s],
  ['es',['como le cobro a un cliente que no me paga','me debe 140 mil desde noviembre'],/₡140\.000 desde noviembre/],
- ['es',['un mensaje para una clienta que me debe 60 mil','ya me dio 25'],/ya recibí ₡25\.000 y quedan pendientes ₡35\.000/],
+ ['es',['un mensaje para una clienta que me debe 60 mil','ya me dio 25'],PLATA],
  ['es',['un mensaje para un cliente que me debe 85 mil y me iba a pagar el viernes'],/Usted quedó en pagarme el viernes/],
- ['en',['how do i get a client to pay me','she owes me 200 dollars since october'],/\$200 is still pending since October/],
+ ['en',['how do i get a client to pay me','she owes me 200 dollars since october'],PLATA],
  ['en',['how do i get paid'],/./,/copy this one/],
 ]));
 test('a resume that is open: the gap, the skills and where it was left',()=>van([

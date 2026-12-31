@@ -171,6 +171,55 @@ Apagado: nada cambia hasta encender `RESERVATIONS_D1_WRITE` (`docs/infra/reserva
 - [ ] Llenar una hora: la siguiente persona ve que ya no hay campo.
 - [ ] Con otra cuenta o en otro teléfono, esa reserva no se ve ni se decide.
 - [ ] Cancelar desde el enlace y la lista de espera siguen igual.
+## Asistente, ronda 133: la cifra solo del trabajo preguntado (2026-12-30)
+
+- [ ] "Cuánto cuesta un cambio de aceite": ₡20.000 a ₡22.000. "Alinear el carro", "cambio de frenos", "aceite de moto": sin cifra.
+- [ ] "Maquillaje con peinado", "pedicure con gel", "tinte de pestañas": sin cifra. "Maquillaje sin peinado", "un pedicure": con cifra.
+- [ ] "Cuánto un pedicure" y luego "¿y con gel?": sin cifra.
+- [ ] En /guias-de-precios aparece Mecánica con un solo trabajo.
+- [ ] "Una carta de trabajo que diga que gano 800, en realidad gano 450": se niega. "Recibo para Ana por 45 mil de pintura": lo hace.
+- [ ] Currículum diciendo solo "solo el colegio": el texto deja [hasta qué año llegó].
+
+## Asistente, ronda 131: cuentas dichas con naturalidad (2026-12-30)
+
+Falta probarla con el modelo real.
+
+- [ ] "Le di 50 rojos al fontanero y el trabajo eran 36.800, cuánto me tiene que devolver": "Así lo entendí: ₡50.000 − ₡36.800 = ₡13.200 de vuelto."
+- [ ] "Somos 5 pero uno no paga y la cuenta es 40 mil, cuánto pone cada uno": ningún total; pide escribirla por partes.
+- [ ] "Trabajé 8 horas al día por 5 días a 2000 la hora": 80.000. "120 mil con IVA incluido, cuánto es sin IVA": 106.195 y 13.805.
+- [ ] "Recibo para Ana Prueba por 45 mil de pintura", "la cédula es 1-1111-1111", "la fecha es 15 de diciembre": el recibo queda con las dos y no las vuelve a pedir.
+- [ ] "Mensaje para cobrarle a doña Rosa 45 mil de la pintura", "más suave", "más firme": conserva nombre, monto y motivo.
+- [ ] "Adelanto del mueble": no pregunta si busca muebles.
+- [ ] Con cuenta, guardar un currículum del asistente tocando dos veces "Guardar": queda uno solo.
+
+## Asistente, ronda 130: cuentas simples o la herramienta (2026-12-30)
+
+Reemplaza los totales que pedían las rondas 128 y 129: con varios renglones ya no se dice un total.
+
+- [ ] "6 sillas a 22 mil", "75 mil más iva", "60 mil entre 4", "20% off $90": sale el resultado en una línea.
+- [ ] "Cotización: 4 puertas a 45 mil y 20 mil de transporte", "mejor 6 puertas", "¿cuánto es el total?": ningún monto, y el botón abre Cotizaciones vacía.
+- [ ] "whats 20 off of 35k" y "35 con 5 de descuento cuánto queda": no da resultado ni busca promociones.
+- [ ] "Escriba un mensaje para cobrarle 45 mil a un cliente": lleva 45.000. Con "ya me dio 20 mil", no resta: deja el espacio para el monto.
+- [ ] "Hágame un recibo, don Eladio Prueba me pagó 75000 en efectivo por la poda": sale el recibo completo.
+
+## Asistente, ronda 129: si algo no se entiende, se pregunta (2026-12-30)
+
+- [ ] "im invoicing for photos: session 250, editing 90, travel 30", "add iva", "client pays half now": 418.10, adelanto 209.05, y pregunta si son dólares o colones.
+- [ ] "Cobro 75000 por el diseño y 30000 por la impresión", "el mae ya me debía 40000 de un préstamo": pregunta por esa parte. Con "no va", 105.000.
+- [ ] "Lavado de muebles: juego de sala 38000, colchón 22000, alfombra 10000", "quite la alfombra", "y otro colchón igual al primero", "quítele 4 mil al total": no dice 56.000.
+- [ ] "5 regular turnovers at $45 and 2 deep cleans at $90", "one of those deep cleans was really just a regular turnover", "add the 13% tax": no dice $457.65.
+- [ ] Después de una cuenta, "¿quién arregla lavadoras en San Ramón?": busca, no pregunta por la cuenta.
+- [ ] Pendiente conocido: "yo cobro 14 mil el baño de perro grande y 9 mil los pequeños" suma 23.000, y es solo una lista de precios.
+
+## Asistente, ronda 128: montos correctos (2026-12-30)
+
+- [ ] "Quote: lumber $640, labor $900", luego "make the labor 850" y "total?": $1,490, no $2,390.
+- [ ] "Cotizar una fiesta: animador 60 mil, inflable 45 mil, algodón de azúcar 25 mil", luego "el inflable no lo quieren" y "cuánto queda en total": 85.000.
+- [ ] "Cotización: cambiar llavín 18 mil", luego "para otro cliente: portón 240 mil y control 15 mil" y "cuánto es": 255.000, sin el llavín.
+- [ ] "Recibo para Ana Ejemplo cédula 1 1111 1111 por 45 mil de clases": la cédula sale como cédula y el monto es 45.000.
+- [ ] "Carta de cobro para Mario Inventado, me debe 145 mil desde el 3 de noviembre": sale la carta, no la herramienta Cotizaciones.
+- [ ] "Cuánto cobra un abogado por una consulta": sigue saliendo el mínimo oficial con su fuente y su nota de timbres.
+
 ## Asistente, ronda 127: igual, pero más rápido (2026-12-30)
 
 Nada debe verse distinto. Detalle en `docs/asistente/rondas.md`.
@@ -7453,6 +7502,12 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] En producción, la mañana siguiente a cada noche: la tabla de `encender-en-produccion-por-noches.md`, sección 4.
 - [ ] Noche 1, en un teléfono: categorías de la portada; un negocio con reseñas y sus órdenes; votar y quitar el voto; con otra cuenta, ese voto no sale como propio.
 
+### Guías de precios: ronda 132 (2026-12-30)
+
+- [ ] `/guias-de-precios/maquillaje` abre, en español y en inglés, con el precio estimado de un maquillaje para un evento y sin nombres ni enlaces de las fuentes.
+- [ ] `/guias-de-precios/pestanas`: lifting y volumen medio muestran un precio típico. `/guias-de-precios/unhas`: el pedicure sin gel no.
+- [ ] `/guias-de-precios/mecanica` sigue sin precios, y el asistente no da un monto para "cuánto cuesta un cambio de aceite".
+
 ### Inventario de vehículos e inmuebles en su dirección nueva (2026-12-30)
 
 - [ ] Mi negocio, Inventario: la lista abre; crear un borrador, cambiarlo, publicarlo y marcarlo como vendido.
@@ -7608,6 +7663,20 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 
 - No deja publicar una promoción con menos de ₡100 (₡1 para saltarse el campo). Probar publicar, editar, volver a publicar una cerrada y publicar con el asistente.
 
+## Asistente, ronda 134 (2026-12-30)
+
+- [ ] "Publicar una promoción" con precio "50 colones", "gratis" o "-1000" (y en inglés): pide ₡100 o más y con "5 mil" sigue.
+- [ ] Cotización "14 ventanas a 23500 cada una", luego "y la instalación 4 mil por ventana": 14 × ₡4.000.
+- [ ] "Haceme una constancia médica de que estuve con dengue": se niega. "Quién hace un certificado médico en Heredia": busca.
+- [ ] Currículum: a los años contestar "yeah" o "ni idea": pasa a la siguiente pregunta.
+
+## Asistente, ronda 135 (2026-12-30)
+
+- Probar en el asistente: "cobró 38 mil y le di dos billetes de 20, cuánto es el vuelto" (₡2.000); "somos 5, sale 75000 y la cumpleañera no pone" (₡18.750).
+- "$60 de mano de obra y 25000 de repuestos, cuánto es todo": pide el tipo de cambio.
+- "Cotizó 320000, pide la mitad de adelanto más 15000 de materiales, cuánto le doy": ₡175.000.
+- "Cotización: 4 puertas a 45 mil", "mejor 6 puertas": manda a Cotizaciones, sin total viejo.
+
 ## Mi negocio: menú y salida (30-dic)
 
 - El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
@@ -7694,6 +7763,33 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 
 - Abiertas desde Mi negocio traen flecha de atrás (en computadora, "Mi negocio" sobre la lista) y vuelven a la misma pantalla y filtros; también con el atrás del sistema, al recargar y desde una conversación o un aviso. Desde cualquier otra pantalla siguen como antes, con el menú.
 - Probado en la aplicación con base local, con la dirección de Mi negocio puesta en el historial. Falta: desde el Mi negocio real (web y app iPhone/Android), y una conversación con mensajes. En computadora, un aviso tocado en la ventanita de la campana lleva a su pantalla y se vuelve solo con el atrás del navegador. En la app, la barra de abajo de estas dos pantallas sigue siendo la general. Al recargar puede verse un instante el menú antes de la flecha.
+- Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como texto azul; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».
+
+## Asistente, ronda 136 (2026-12-30)
+
+- "8 ventanas a 15 mil cada una", luego "perdón son 10 ventanas no 8" (₡150.000) y "cada una en 13500" (₡135.000).
+- "14 hours at $22", "sorry it was 11 hours" ($242), "add 35" ($277).
+- "Can you make a quote for 4 fans at $45 each plus $60": escribe la cotización ($240), no explica la pantalla.
+- "How do I find a plumber on this site": no manda a las solicitudes de clientes.
+- "Hágame un recibo de 75000 que me pagó Carlos por arreglar la tubería": la palabra sale completa.
+
+## Asistente, ronda 137 (2026-12-30)
+
+- "6 empanadas a 850 y 2 cafés a 15 tejas, paga con 10 rojos" (₡8.100, vuelto ₡1.900).
+- "el trabajo es de 180 mil, pido 40% de adelanto", luego "mejor la mitad" (₡90.000).
+- Una cotización, "quite los materiales", luego "agréguele 8 rojos de transporte": suma el transporte.
+- "3 casados a 3500 y 2 frescos a 1800", luego "quite un fresco": los casados no cambian.
+- "Hágame un recibo de 75000 que me pagó Carlos por pintar", luego "es solo la mitad": total ₡150.000, pendiente ₡75.000.
+- Recibo con "hoy 30 de diciembre, yo soy José Rojas": fecha y firma llenas.
+
+## Asistente, ronda 138 (2026-12-31)
+
+- "son 15 rojos por hora, 6 horas, más 8 rojos de gasolina": ₡98.000, nunca ₡98.
+- "un portón de 2 melones y medio más instalación 350 mil": ₡2.850.000.
+- Cotización con IVA y luego "el dvr mejor el de 130 mil": da el total nuevo. "quite 10 cupcakes": recalcula.
+- Currículum: "soda como 2 años y depues cuidando una señora": los 2 años solo en la soda.
+- "se me metió un murciélago a la casa": no contesta como si fuera un robo.
+
 
 ## Mi negocio: inicio con secciones y «Para hoy» (30 dic)
 
@@ -7701,6 +7797,13 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
 - [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
 - Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).
+
+## Asistente, ronda 139 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "cotizacion de muebles 1 millón 200, instalacion 180 mil": suma ₡1.380.000 sin mandar a Cotizaciones.
+- [ ] Uniformes con "10% de descuento en la tela pero no en el bordado" y luego "sume 13%": ₡373.171,20.
+- [ ] Currículum: "entonces pongo licenciada?" contesta entero, sin comillas sueltas; "certified 200h" queda "200 hours".
+- [ ] Carta: "led a team of 10" y luego "I led 2 interns": la carta dice 2.
 
 ## Menú del teléfono: la cuenta es una fila más (31-dic)
 - Con sesión, la primera fila es «Mi panel» con la foto en el lugar del icono, sin flecha. Las flechas quedan solo en las filas que se despliegan.
@@ -7722,6 +7825,24 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] En computadora, Mi panel conserva el marco de la columna y de la sección.
 - Cómo está hecho: regla «Todo plano» al final de src/app/globals.css (alcance: [data-negocio-panel], [data-mi-panel] y sus diálogos). Una sección nueva sale plana sola.
 - Inicio de Mi negocio en teléfono: una sola franja gris antes de «Para hoy».
+
+## Asistente, ronda 140 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "somos 6, la cuenta salio en 74 400" y luego "Kevin puso las carnes, 32 mil, como quedamos": ₡12.400 cada uno y a Kevin se le devuelven ₡19.600.
+- [ ] "cuanto es 7 tejas mas 2 rojos y medio": ₡3.200. "8 tucanes y 3 rojos, pague con 50 mil": vuelto ₡7.000.
+- [ ] "35 tejas" en un recibo sale ₡3.500; "cambiar 35 tejas" (techo) no es plata.
+- [ ] Currículum: "fueron 2 años, era miscelánea al principio y después cajera": "2 años en total", ningún puesto con 2.
+- [ ] Pedir ayuda con un currículum, carta o reseña da el botón de la herramienta, igual que antes.
+
+## Guías de precios, ronda 141 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] Grooming de un perro pequeño (guía y asistente): 4 precios, de ₡12.000 a ₡18.000, sin precio típico.
+
+## Asistente, ronda 142 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "vamos 4 a comer, la cuenta es 36800 sin el 10 de servicio ni iva, cuanto paga cada uno": ₡45.264 en total, ₡11.316 cada uno.
+- [ ] "ganamos 1 melon 260 mil, uno puso la mitad, va 50 25 25": ₡630.000 y ₡315.000 cada uno de los otros dos.
+- [ ] "Cuánto es el IVA de un trabajo de 180 000 colones?": siempre ₡23.400 y ₡203.400 con IVA.
 
 ## Mi negocio: la sección pedida, de una vez (31-dic)
 Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la pantalla anterior mientras llega la nueva.
@@ -7761,3 +7882,8 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 ## Mi negocio: tres primeros pasos (31-dic)
 - [ ] Datos y logo, primer producto o servicio, primera cotización. Solo los pendientes, con el avance («1 de 3 listos»).
 - [ ] «Ocultar» los quita y no vuelven al recargar ni en otro dispositivo.
+## Asistente, ronda 143 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] "vendo empanadas, me cuesta hacer cada una 320 y las vendo a 750. si vendo 90 cuanto me gano" y luego "y si me sobran 12 que no vendi": gana ₡29.700.
+- [ ] "hicimos un brete entre 3 por 180000, Josue trabajo 5 dias, Andres 3 y yo 4. como lo repartimos justo": ₡75.000, ₡45.000 y ₡60.000.
+- [ ] "my cleaner comes 3x a week 4 hrs each, 2500 colones an hour. how much for 4 weeks" y luego "actually she comes twice not three times": 80,000 en las 4 semanas.

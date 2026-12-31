@@ -5,7 +5,7 @@ import {objetivoDe} from '@/lib/asistente/objetivo';
 import {categoriaDe,nucleo} from '@/lib/asistente/tools/buscar/entender';
 import {l} from '@/lib/asistente/tools/crear/_comun';
 import {busquedaDe,conBusqueda,esBusqueda} from '@/lib/asistente/memoria';
-import guias from '@/lib/price-guides/services.json';
+import guias from '@/lib/price-guides/summary.json';
 import type {AssistantTool,ToolContext,ToolResult} from '@/lib/asistente/types';
 
 /**

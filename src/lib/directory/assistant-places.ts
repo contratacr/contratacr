@@ -2,7 +2,7 @@ import 'server-only';
 import {peekPublicRpc,publicRpc} from '@/lib/edge-cache/public-rpc';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {readDirectoryCopy} from './d1';
-import {placeSlugSchema} from './schemas';
+import {placeSlugSchema} from './small-schemas';
 import {DIR_ASSISTANT_TOOLS_ENABLED,DIR_ENABLED,healthKindPublic,healthSearchAllowed,isHealthSearchVertical,withoutDisabledVerticals} from './feature-flags';
 import type {PublicPlace} from './types';
 import {sectionRatingSort} from './place-verticals';

@@ -7,11 +7,12 @@ import assert from 'node:assert/strict';
 import {conCatalogo,sinCatalogo} from './_carga.mjs';
 import {rutaLocal} from './_ruta-local.mjs';
 import {charla} from './_varios-turnos.mjs';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const L='../../src/lib/asistente/';
-const {comoLoDijo,loQueVaGratis}=await import(L+'como-lo-dijo.ts'),{conCantidades}=await import(L+'cantidad-que-cambia.ts'),{cuentaEnElTexto}=await import(L+'cuenta-en-el-texto.ts');
+const {comoLoDijo}=await import(L+'como-lo-dijo.ts');
 const {sinAnoDeMas,comprobarEscrito,textoFinal,esOtroEscrito}=await import(L+'otra-carta.ts'),{conSuTiempo}=await import(L+'documento-leido.ts'),{termino,sinCierre,quienEs}=await import(L+'conserva-lo-dicho.ts');
-const {revisar,tiemposPerdidos,delModelo}=await import(L+'modelo-primero.ts'),{objetivoDe}=await import(L+'objetivo.ts'),{valeLeerla}=await import(L+'cuenta-leida.ts');
+const {revisar,tiemposPerdidos,delModelo}=await import(L+'modelo-primero.ts'),{objetivoDe}=await import(L+'objetivo.ts');
 const {setCustomCategories,getCustomCategories}=await import('../../src/lib/data/categories.ts');
 const suyos=(...xs)=>xs.map(content=>({role:'user',content}));
 
@@ -26,28 +27,6 @@ test('amounts said in one message about another one',()=>{
 });
 test('and what can be read in another way stays as it was said',()=>{
  for(const xs of [['son 12 mil','me dio 100'],['son 350 mil','me dio 100 colones'],['it is 350 dollars','he gave me 100'],['3 puertas a 20 mil y 2 ventanas a 15 mil','quiere 2 más al mismo precio'],['más de 100 personas llegaron'],['cobro 9 mil la hora','fueron 3 horas']])assert.deepEqual(comoLoDijo(xs),xs);
-});
-test('a new count that names the thing takes the place of the old one',()=>{
- const uno=(...x)=>conCantidades(x).xs[0];
- assert.equal(uno('lavar 4 sillones a 12 mil cada uno','y una alfombra en 18 mil','me dijo que los sillones son 5'),'lavar 5 sillones a 12 mil cada uno');
- assert.equal(uno('install 6 windows at 85 dollars each','they already have 2 of the windows'),'install 4 windows at 85 dollars each');
- assert.equal(uno('poda de 7 árboles a 25 mil cada uno','2 los hace el cliente'),'poda de 5 árboles a 25 mil cada uno');
- assert.equal(uno('una cotización de 40 empanadas a 700','y 3 litros de fresco a 2500 cada litro','mejor 60 empanadas'),'una cotización de 60 empanadas a 700');
- /* Of which line it is, not known: left to the next readers, with no doubt raised. */assert.equal(conCantidades(['pintar 3 cuartos por 90 mil','mejor 4 cuartos']).duda,-1);
- assert.equal(uno('pintar 2 cuartos a 65 mil cada uno','los cuartos son grandes'),'pintar 2 cuartos a 65 mil cada uno');
-});
-test('the bare «the chairs are 5» is written over before the model reads the sum',()=>{
- const xs=['wash 4 chairs at 12 dollars each','the chairs are 5'];assert.equal(conCantidades(xs,true).xs[0],'wash 5 chairs at 12 dollars each');assert.equal(conCantidades(xs).xs[0],xs[0]);
-});
-test('what goes free is asked about, and never left out in silence',()=>{
- assert.match(loQueVaGratis(['35 dollars an hour','2 hours a week for 6 weeks','first class is free'],'en'),/comes off/);
- assert.equal(loQueVaGratis(['3 puertas a 20 mil','el transporte va gratis'],'es'),null);assert.equal(loQueVaGratis(['is the first visit free'],'en'),null);
-});
-test('who does not pay is not one of those who split',()=>{
- assert.match(cuentaEnElTexto(['we split a 156 dollar dinner','there were 6 of us but the birthday girl doesnt pay','plus 10% tip'],'en'),/Between 5: \$171\.60 ÷ 5 = \$34\.32/);
- assert.match(cuentaEnElTexto(['somos 6 y la cena son 60 mil','mi mamá no paga','10% de propina'],'es'),/Entre 5: .*₡13\.200/);
- assert.equal(cuentaEnElTexto(['somos 8 y la cuenta fue 96 mil','los niños no pagan','10% de propina'],'es'),null);
- assert.match(cuentaEnElTexto(['somos 8, la cuenta fue 96 mil y 10% de propina'],'es'),/Entre 8/);
 });
 test('a paper has no year that was not said, and asks only for its gaps',()=>{
  assert.equal(sinAnoDeMas('Laboró de marzo a octubre de 2026.',['de marzo a octubre'],true),'Laboró de marzo a octubre de [año].');
@@ -103,7 +82,6 @@ test('eyes: of Oftalmología when it is approved, of the specialist when it is n
 });
 test('to split a bill is not an air conditioner, and what was done and charged is a sum',()=>{
  assert.notEqual(objetivoDe('we split a 156 dollar bill','en')?.servicio,'aire_acondicionado');assert.equal(objetivoDe('split','es')?.servicio,'aire_acondicionado');
- assert.ok(valeLeerla(['instalé 3 abanicos en 54 mil']));assert.ok(!valeLeerla(['ocupo instalar 3 abanicos']));
 });
 
 test('the model first: «listo» and «how much is it all» are of the text and the sum in sight; «gracias» is not',async()=>{

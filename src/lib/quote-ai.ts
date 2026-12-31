@@ -66,7 +66,7 @@ const numeroDe = (w: string) => EN_INGLES[w.toLowerCase()] ?? numeroCR(w);
 /** El mensaje como lo entiende el motor: sin teléfonos ni dólares, y con «thousand» y «each» en español. */
 const CIENTOS: Record<string, number> = { cien: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900 };
 /** «35 rojos»: a red one is a bill of a thousand. With another colour named, it is a colour. */
-export const conRojos = (t: string) => (/\b(?:azul|verde|negr|blanc|amarill|gris|rosad|morad|caf[eé]s?\b)/i.test(t) ? t : t.replace(/(\d ?)(rojos?)\b/gi, (_x, n: string, r: string) => `${n}${"mil".padEnd(r.length)}`));
+export const conRojos = (t: string) => (/\b(?:azul|verde|negr|blanc|amarill|gris|rosad|morad|caf[eé]s?\b)/i.test(t) ? t : t.replace(/((?:\d|\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce|quince|(?:tre|cuare|cincue|sese|sete|oche|nove)nta|veinte|cien|(?:dos|tres|cuatro)cientos)) ?)(rojos?)\b/gi, (_x, n: string, r: string) => `${n}${"mil".padEnd(r.length)}`));
 /** «1 millón 250 mil», «6 mil 500 el metro», «28 mil quinientos»: one amount, not two. «15 mil 500 vasos» stays as it was. */
 const MONTO_COMPUESTO = /(?<![\d.,\p{L}])(?:(\d{1,3}|un) mill(?:[oó]n|ones) (?:y )?(?=\d{1,3} ?mil\b))?(\d{1,3}) ?mil(?: (\d{3}|cien|(?:dos|tres|cuatro|seis|sete|ocho|nove)cientos|quinientos)(?=\s*(?:$|[,.;:)]|(?:cada|c\/u|el|la|por|colones|y|que|per|an?|the|each|m[aá]s|plus)\b)))?(?![\d\p{L}])/giu;
 export const juntarMonto = (t: string) => conRojos(t).replace(MONTO_COMPUESTO, (x, m?: string, k?: string, c?: string) => (m || c ? String((m && /^un$/i.test(m) ? 1 : Number(m ?? 0)) * 1e6 + Number(k) * 1000 + (c ? CIENTOS[c.toLowerCase()] ?? Number(c) : 0)) : x));

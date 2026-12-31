@@ -6,6 +6,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {rutaLocal} from './_ruta-local.mjs';
 import {charla} from './_varios-turnos.mjs';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw new Error('no model');}});
 const {condicionPropia}=await import('../../src/lib/asistente/condicion-propia.ts');
@@ -25,8 +26,8 @@ test('their hours, transport, license and languages are a fact of the resume',as
 });
 test('and of the letter and the quote',async()=>{
  for(const [l,t] of [['es','y puedo entrar ya mismo'],['es','los fines de semana también puedo'],['en','I can do night shifts too']])assert.match(await ultima(l,...CARTA[l],t),/^(?:Eso sirve para la carta: "|That helps in the letter: ")/,t);
- assert.match(await ultima('es','cotización para pintar una casa','para don Luis','puedo empezar el lunes'),/^Va en las condiciones: "Puedo empezar el lunes"/);
- assert.match(await ultima('en','a quote for painting a house for my client','for Mr. Smith','I can start on Monday'),/^It goes in the terms: "I can start on Monday"/);
+ assert.match(await ultima('es','cotización para pintar una casa','para don Luis','puedo empezar el lunes'),PLATA);
+ assert.match(await ultima('en','a quote for painting a house for my client','for Mr. Smith','I can start on Monday'),PLATA);
 });
 test('a question, a search, a job and an errand are not that',async()=>{
  for(const t of ['puedo mandarlo por whatsapp','puedo turnos de noche?','ocupo un taxi de noche','trabajo de noche en una bodega','I drive a truck for a bakery','tengo una cita el lunes','I have an interview on Monday','tengo el carro varado','no puedo trabajar de noche','trabajé 3 años de noche','ando en el bus'])assert.equal(condicionPropia(t),null,t);
@@ -45,14 +46,18 @@ test('the tool that does not open is a problem of the site, not a fact nor a har
 });
 const SIN=/(?:No tengo un precio publicado de|no hay precio publicado|Sin precio publicado de|I do not have a published price for|there is no published price|No published price for)/;
 test('a price without a guide: said short, no amount, and one tap to ask for a quote or to see who does it',async()=>{
- for(const [l,t] of [['es','cuánto cobra un pintor'],['es','precio de instalar cámaras de seguridad'],['es','cuánto cuesta un cambio de aceite'],['es','cuánto cuesta una tutoría de matemáticas'],['es','cuánto cobra un carpintero en Cartago'],['en','how much does a painter charge'],['en','cost of installing security cameras'],['en','how much does it cost to fix the brakes'],['en','brakes repair cost'],['en','how much does a welder charge']]){
+ for(const [l,t] of [['es','cuánto cobra un pintor'],['es','precio de instalar cámaras de seguridad'],['es','cuánto cuestan las clases de inglés'],['es','cuánto cuesta una tutoría de matemáticas'],['es','cuánto cobra un carpintero en Cartago'],['en','how much does a painter charge'],['en','cost of installing security cameras'],['en','how much are english lessons'],['en','how much does a welder charge']]){
   const x=await ultima(l,t);assert.match(x,SIN,t);assert.doesNotMatch(x,/₡|\$\s?\d/,t);assert.match(x,/\((?:Publicar solicitud|Post a request)\)/,t);assert.match(x,/\/profesionales\//,t);assert.ok(x.split(/(?<=\.) /).slice(0,2).join(' ').length<130,x);
  }
  // Vets take no requests: they are called.
  for(const [l,t] of [['es','cuánto vale una consulta veterinaria'],['es','cuánto cuesta desparasitar un perro'],['en','how much is a vet visit']]){const x=await ultima(l,t);assert.match(x,SIN,t);assert.match(x,/\/veterinarias\?/,t);assert.equal((x.match(/llame|call(?= )/gi)??[]).length,1,x);}
 });
+// Round 133: mechanics has a guide, with the oil change only. Brakes still have no amount, and the request is one tap away.
+test('brakes, with a guide that does not have them: no amount, and one tap to ask for a quote',async()=>{
+ for(const t of ['how much does it cost to fix the brakes','brakes repair cost']){const x=await ultima('en',t);assert.match(x,/I do not have a published price/,t);assert.doesNotMatch(x,/₡|\$\s?\d/,t);assert.match(x,/\(Post a request\)/,t);}
+});
 test('asked again in the same chat, it is not the same sentence, and the next trade is about its price too',async()=>{
- for(const [l,...t] of [['es','cuánto cobra un pintor','cuánto cobra un carpintero','cuánto cobra un mecánico'],['es','cuánto cobra un carpintero en Cartago','y un herrero'],['en','how much does a welder charge','and a carpenter']]){
+ for(const [l,...t] of [['es','cuánto cobra un pintor','cuánto cobra un carpintero','cuánto cobra un soldador'],['es','cuánto cobra un carpintero en Cartago','y un herrero'],['en','how much does a welder charge','and a carpenter']]){
   const xs=await turnos(l,...t);for(const x of xs)assert.match(x,SIN,t.join(' | '));assert.equal(new Set(xs.map(x=>x.slice(0,12))).size,xs.length,xs.join('\n'));
  }
  assert.match((await turnos('es','cuánto cobra un carpintero en Cartago','y un herrero'))[1],/Herrería en Cartago/);
