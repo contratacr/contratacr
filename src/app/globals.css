@@ -3498,7 +3498,7 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
 /* The grey band of 10px between the groups of Mi negocio on a phone. Groups, never rows. A pseudo-element, so the
    padding of the group does not move it. */
 @media (max-width: 639px) {
-  [data-negocio-panel] .dashboard-section-content :is(* + section:has(h2, h3), section[data-lead-followup-summary] + div)::before {
+  [data-negocio-panel] .dashboard-section-content :is(* + section:not([data-pro-hoy]):has(h2, h3), section[data-lead-followup-summary] + div)::before {
     content: ""; display: block; height: 10px; margin: 0 -1rem 1.25rem; background: #f2f3f5;
   }
 }

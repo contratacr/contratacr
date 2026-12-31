@@ -7685,3 +7685,4 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Siguen con borde a propósito: campos, botones, avisos de color, opciones de color de documentos, vista previa de documentos y el resumen «Siguiente paso».
 - [ ] En computadora, Mi panel conserva el marco de la columna y de la sección.
 - Cómo está hecho: regla «Todo plano» al final de src/app/globals.css (alcance: [data-negocio-panel], [data-mi-panel] y sus diálogos). Una sección nueva sale plana sola.
+- Inicio de Mi negocio en teléfono: una sola franja gris antes de «Para hoy».
