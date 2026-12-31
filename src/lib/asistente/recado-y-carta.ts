@@ -146,7 +146,7 @@ export function recibo(dichos0:readonly string[],l:L):string|null{
  for(const [re,a,b] of PAGO_CON)if(re.test(resto)){pagado=es?a:b;resto=resto.replace(re,' ');}
  let por=resto.replace(/^.*?\b(?:recibo|receipt)\b:?/i,' ').replace(MONTO,' ').replace(/\b(?:(?:(?:s?he|they) )?paid me|i got|me pag(?:[oó]|aron)|received|recib[ií](?: la suma de)?|la suma(?: de)?|the sum(?: of)?|me acaban de pagar|hoy|today)(?!\p{L})/giu,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').replace(/^(?:[\s,.:]|\b(?:por|de|for|para)\b)+/i,'').replace(/(?:[\s,.!:]|(?<!\p{L})(?:por|de|for|a)(?!\p{L}))+$/iu,'').replace(/^adelanto (?:por|para) /i,'adelanto de ').replace(/^(?:an? )?(?:advance|deposit) for /i,'the deposit for ');
  /* What is left has to be plainly the reason; an order or a question is not. */
- if(por&&(por.length>80||/\by que\b/i.test(por)||/[?¿]/.test(x)||!/^[\p{L}\d ,'’-]+$/u.test(por)||/\b(?:que|that|pero|but|como|how)\b/i.test(por)))return null;
+ if(por&&(por.length>80||/\by que\b/i.test(por)||/[?¿]/.test(x)||!/^[\p{L}\d ,'’-]+$/u.test(por)||/\b(?:que|that|pero|but|como|how|nunca|never|yo|i|rojos?)\b/i.test(por)))return null;
  if(!quien&&!por&&!/^\s*(?:h[aá]ga(?:me)?|necesito|ocupo|make|write|i need|can you)/i.test(x))return null;
  for(let y of xs.slice(i+1)){
   /* «La cédula es 1-1111-1111», «la fecha es 15 de diciembre»: told after it. */const mas=sinSusDatos(y,l);if((mas.quien||mas.fecha)&&!mas.x.replace(/(?<!\p{L})(?:y|and|la|el|the|su|con|es|is|his|her)(?!\p{L})|[\s,.!:]+/giu,'')){if(mas.quien)suDato.quien=mas.quien;if(mas.fecha)suDato.fecha=mas.fecha;continue;}

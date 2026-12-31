@@ -48,7 +48,7 @@ export function tiempoDeSuTrabajo(papel:string,suyo:readonly string[]):string{
  const pone:{i:number;dice:string}[]=[];
  for(const x of suyo.map(conSuUnidad)){
   if(/\b(?:total|entre (?:las|los)|en cada|each|altogether|in all|todo)\b/.test(llano(x)))continue;
-  for(const c of x.split(/[,;.]| (?:y|and|luego|then|antes|before) (?=\d|\p{L}+ (?:años?|years?|mes|month))/iu)){
+  for(const c of x.split(/[,;.]| (?:y|and|luego|then|antes|before) (?=\d|(?:despu[eé]s|depues|luego|then)\b|\p{L}+ (?:años?|years?|mes|month))/iu)){
    const ms=[...c.matchAll(new RegExp(`(?<!\\p{L})(${N}) (años?|years?|meses|mes|months?)(?!\\p{L})(?! (?:old|de edad))`,'giu'))];if(ms.length!==1||/\b(?:tengo|tiene|hace|ago|im|i am)\b/.test(llano(c)))continue;
    const ws=(llano(c).match(/[a-zñ]{5,}/g)??[]).filter(w=>!/^(?:trabaj|worked|working|durante|years|anos|meses|months|experien|noche|nights?|madrugada)/.test(w)).map(w=>w.slice(0,5));
    const van=filas.filter(({r})=>{const y=(llano(r.replace(/\[[^\]]*\]/g,' ')).match(/[a-zñ]{5,}/g)??[]).map(w=>w.slice(0,5));return ws.some(w=>y.includes(w));});

@@ -3,7 +3,7 @@ import {esOtroTrabajo} from '@/lib/asistente/es-ese-trabajo';
 import {z} from 'zod';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
-import {priceGuideHref} from '@/lib/price-guides/guide-link';
+import {priceGuideHref} from '@/lib/asistente/guia-href';
 import {canonicalServiceId} from '@/lib/data/service-id-aliases';
 import {VARIES,dateLabel,money,noTypicalText,unitLabel,variesALot,type NoTypical,type PriceUnit} from '@/lib/price-guides/format';
 import resumen from '@/lib/price-guides/summary.json';
@@ -185,7 +185,7 @@ const herramienta=defineTool({
   // A row with only the official minimum is not an estimate: what is said about the amounts is said of the others.
   const estimados=conRango.filter(j=>!oficial(j)),mezcla=estimados.length<conRango.length;
   const texto=filas.length?`${l('Estos son precios estimados a partir de precios publicados en Costa Rica, no una cotización:','These are estimated prices based on prices published in Costa Rica, not a quote:')}\n${[...filas.map(f=>`• ${f}`),...conVarios.filter(o=>!oficial(o)).map(o=>`${conSuPrecio(o,en,false)}${l(`, ${o.count} precios publicados`,`, ${o.count} published prices`)}${o.why||o.area?`. ${noTypicalText(o,en)}`:''}`),...[...conRango,...conVarios].filter(j=>oficial(j)).map(j=>conSuPrecio(j,en,false,oficial(j)))].join('\n')}\n${conVarios.length?l('Donde digo un típico, la mitad de los precios está entre esos montos.','Where I give a typical price, half of the prices are between those amounts.'):/* Round 63: one amount has nothing between. */estimados.every(j=>j.low===j.high)?l('La mayoría publica ese monto o uno muy parecido.','Most of them publish that amount or one very close to it.'):mezcla?l('En los estimados, la mitad de los precios publicados está entre esos montos.','In the estimates, half of the published prices are between those amounts.'):l('La mitad de los precios publicados está entre esos montos.','Half of the published prices are between those amounts.')} ${l('No todos dicen si incluyen el IVA.','Not all of them say whether VAT is included.')} ${estimados.some(variesALot)?`${VARIES[en?1:0]} `:''}${tambien}${otroTipo}${cierre} ${fecha}`
-   :`${l('Todavía no hay precios suficientes para darle un monto típico. Este es el precio estimado de cada trabajo:','There are not enough published prices to tell you a typical amount yet. This is the estimated price of each job:')}\n${lista.join('\n')}\n${cierre} ${fecha}`;
+   :`${l('Todavía no hay precios suficientes para darle un monto típico.','There are not enough published prices to tell you a typical amount yet.')} ${/[₡$]/.test(lista.join(''))?l('Este es el precio estimado de cada trabajo:','This is the estimated price of each job:'):l('Esto es lo que hay de cada trabajo:','This is what there is for each job:')}\n${lista.join('\n')}\n${cierre} ${fecha}`;
   return {kind:'answer',text:(casi||parecido)+texto,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),
    followUps};
  },
