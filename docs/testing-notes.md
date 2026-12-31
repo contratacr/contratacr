@@ -5,6 +5,11 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi negocio en la app: sin barra flotante (2026-12-31)
+
+- [ ] En la app (iPhone y Android) Mi negocio no tiene barra abajo: ☰ y flechas como en la web del teléfono. Sin hueco vacío al pie; el teclado no tapa campos.
+- [ ] Mensajes y Notificaciones abiertas desde Mi negocio salen sin barra y su flecha vuelve a Mi negocio. Abiertas desde fuera, la barra sigue igual.
+
 ## Volver deslizando después de usar el menú (2026-12-31)
 
 No se pudo comprobar con el gesto real (el simulador de iPhone no dejó correr la prueba de interfaz): probar en un iPhone con Safari.

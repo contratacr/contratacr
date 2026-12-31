@@ -87,7 +87,7 @@ for(const width of [390,1280])for(const en of [false,true])test(`The project and
   // The rest of the pages.
   for(const [path,name] of [['asistente',en?'Assistant':'Asistente'],['reservas-mesa',en?'Table reservations':'Reservas de mesa'],['menu',en?'Menu':'Menú'],['lugar',en?'My place':'Mi lugar']] as const){
    await page.goto(`${origin}${prefix}/dashboard/pro/${path}`,{timeout:180000});await expect(title(page)).toHaveText(name,{timeout:90000});await expect(page.locator('main')).toHaveCount(1);await expect(page.locator('h1').filter({visible:true})).toHaveCount(1);
-   await expect(page.locator('[data-barra-negocio-opcion="menu"], [data-negocio-menu], [data-panel-desktop-back]').filter({visible:true})).toHaveCount(1);await page.waitForTimeout(1500);await fits(path);await shot(page,path+'-'+(en?'en':'es'),String(width));
+   await expect(page.locator('[data-negocio-menu], [data-panel-desktop-back]').filter({visible:true})).toHaveCount(1);await page.waitForTimeout(1500);await fits(path);await shot(page,path+'-'+(en?'en':'es'),String(width));
   }
   await mark();await back(page).click();await expect(title(page)).toHaveText(en?'My business':'Mi negocio');await same();
   // «Equipo» of an account with Pro is the section of the menu.
@@ -130,7 +130,7 @@ test('In the iPhone app nothing of the panel is under the clock, and the bar of 
    expect(await page.evaluate(()=>!!document.elementFromPoint(195,836)?.closest('[data-negocio-panel]')),path+': covered at the bottom').toBe(true);
    await shot(page,'reloj-'+(path.startsWith('/')?'proyecto':path.slice(9)),'390');
   }
-  await page.evaluate(()=>window.scrollTo(0,0));await page.locator('[data-barra-negocio-opcion="menu"]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);
+  await page.evaluate(()=>window.scrollTo(0,0));await page.locator('[data-negocio-menu]').click();const menu=page.locator('[data-negocio-menu-abierto]');await expect(menu).toBeVisible();await page.waitForTimeout(500);
   expect((await menu.locator('button').first().boundingBox())!.y).toBeGreaterThanOrEqual(47);await shot(page,'reloj-menu','390');
  }finally{await f.cleanup();}
 });

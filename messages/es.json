@@ -4273,8 +4273,6 @@
   },
   "NegocioPanel": {
     "exit": "Volver a ContrataCR",
-    "dailyBar": "Accesos de todos los días",
-    "menuShort": "Menú",
     "backToProject": "Volver al proyecto",
     "backToList": "Volver",
     "backToPanel": "Volver a Mi panel",

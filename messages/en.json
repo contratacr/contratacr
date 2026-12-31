@@ -4273,8 +4273,6 @@
   },
   "NegocioPanel": {
     "exit": "Back to ContrataCR",
-    "dailyBar": "Everyday shortcuts",
-    "menuShort": "Menu",
     "backToProject": "Back to project",
     "backToList": "Back",
     "backToPanel": "Back to My panel",

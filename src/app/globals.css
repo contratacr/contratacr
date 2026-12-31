@@ -2791,47 +2791,17 @@ body.ccr-native-app main.ccr-authentication-screen[data-authentication-screen]:h
  }
 }
 
-/* THE BAR OF «MI NEGOCIO» (owner 2026-12-30, barra-del-negocio.tsx): only in the app, with the size and the place of the bar of ContrataCR.
-   In the browser of a phone nothing floats: the menu is the ☰ of the header and the page reserves no room. `ccr-native-app` is on <html>
-   before the first paint, so neither changes after loading. The windows, drawn in <body>, cover the bar and reserve nothing. */
+/* «Mi negocio» floats no bar, in the app as in the browser of a phone (owner 2026-12-31): the menu is the ☰ of the header and each
+   screen has its arrow. The page only reserves the phone's safe area. */
 @media (max-width: 1023px) {
- html:not(.ccr-native-app) [data-barra-negocio] { display: none; }
- html:not(.ccr-native-app) [data-negocio-panel] > main { padding-bottom: calc(env(safe-area-inset-bottom) + 2rem); }
- [data-barra-negocio] { padding-bottom: max(calc(env(safe-area-inset-bottom) - 6px), 1rem); }
- html.ccr-native-app body:has([data-barra-negocio]) {
-  --ccr-barra-negocio: calc(44px + max(calc(env(safe-area-inset-bottom) - 6px), 1rem));
-  --ccr-reserva-barra: 0px;
-  --ccr-aviso-barra-app: calc(var(--ccr-barra-negocio) + 12px);
- }
- html.ccr-native-app [data-negocio-panel] { --ccr-reserva-barra: var(--ccr-barra-negocio); }
- html.ccr-native-app body:has([data-barra-negocio]) [data-negocio-panel] > main { padding-bottom: calc(var(--ccr-barra-negocio) + 2rem) !important; }
- /* Away while reading: what floats above it comes down. The room at the end of the page stays, so nothing jumps under the finger. */
- html.ccr-native-app body.ccr-barra-negocio-oculta:has([data-barra-negocio]) { --ccr-aviso-barra-app: calc(env(safe-area-inset-bottom) + 12px); }
- html.ccr-native-app body.ccr-barra-negocio-oculta [data-negocio-panel] { --ccr-reserva-barra: env(safe-area-inset-bottom, 0px); }
- html[data-keyboard-visible] [data-barra-negocio],
- body.contratacr-chat-thread-open [data-barra-negocio] { display: none; }
- html.ccr-native-app[data-keyboard-visible] body:has([data-barra-negocio]) { --ccr-barra-negocio: 0px; }
+ [data-negocio-panel] > main { padding-bottom: calc(env(safe-area-inset-bottom) + 2rem) !important; }
 }
-/* In the app, one way to the menu: «Menú» of the bar. The ☰ of the header is only for a screen where the bar steps aside (an open chat,
-   a form with its button fixed at the foot); the keyboard does not count, so nothing moves while writing. */
-@media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
-@media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
-/* Where the header has no ☰ (the app), the ✕ goes to the right so the logo of the open menu stays where it was. */
-@media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
-@media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
-/* A form with its button fixed at the foot (only below 640 px) owns that edge. */
-@media (max-width: 639px) {
- body.ccr-con-barra-accion [data-barra-negocio] { display: none; }
- html.ccr-native-app body.ccr-con-barra-accion:has([data-barra-negocio]) { --ccr-barra-negocio: var(--ccr-alto-barra, 0px); }
- html.ccr-native-app body.ccr-con-barra-accion [data-negocio-panel] { --ccr-reserva-barra: 0px; }
-/* A conversation takes the whole screen and the bar is not there: no room is kept for it. */
-html.ccr-native-app body.contratacr-chat-thread-open [data-negocio-panel] { --ccr-reserva-barra: 0px; }
-}
-/* A member sees in the menu and in the bar only what its role lets it open; until its role is known, those entries keep their place empty. */
+/* Mensajes and Notificaciones opened from «Mi negocio»: the bar of the app does not come back under them. */
+html[data-desde-mi-negocio] nav.ccr-native-bottom-nav { display: none !important; }
+/* A member sees in the menu only what its role lets it open. */
 html[data-pro-denied~="sales:view"] [data-pro-view="sales"],
 html[data-pro-denied~="lead:view"] [data-pro-view="lead"],
 html[data-pro-denied~="finance:view"] [data-pro-view="finance"] { display: none !important; }
-html:not([data-pro-role]) [data-negocio-miembro] [data-pro-view] { visibility: hidden; }
 
 /* Round 7C: company team roles. While a member works in another company the Pro space marks the
    document with its role; write controls tagged with data-pro-write="<capability>" are hidden for
