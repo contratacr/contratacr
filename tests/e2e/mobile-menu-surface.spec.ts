@@ -119,7 +119,7 @@ for (const native of [false, true]) {
       }
       await page.setViewportSize({width:320,height:568});
       await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
-      const smallLast=await social.getByRole('link',{name:'TikTok',exact:true}).boundingBox();
+      const smallLast=await actions.getByRole('button',{name:'Salir',exact:true}).boundingBox();
       expect(smallLast!.y+smallLast!.height).toBeLessThanOrEqual(552);
       await expect.poll(()=>footer.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
       await actions.getByRole('button',{name:'English',exact:true}).click();
