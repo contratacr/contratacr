@@ -41,7 +41,7 @@ export const cambioLaCuenta=(antes:readonly string[],texto:string):boolean=>[...
 export function cifrasNuevas(antes:readonly string[],texto:string,previo=''):number[]|null{
  const xs=[...antes.slice(-6),texto],nuevas:number[]=[];
  for(const [i,x] of xs.entries()){const t=plegado(x);if(!i||!CAMBIA.test(t)||!xs.slice(0,i).some(y=>/\d/.test(y)))continue;
-  const c=/\b(?:perdon|sorry|actually|mejor|en realidad)\b/.test(t)&&losCorregidos(xs.slice(0,i+1),true).cs.find(y=>y.turno===i);if(!c)return null;nuevas.push(c.nuevo);}
+  const c=/\b(?:perdon|sorry|actually|mejor|en realidad|no \d+)\b/.test(t)&&losCorregidos(xs.slice(0,i+1),true).cs.find(y=>y.turno===i);if(!c)return null;nuevas.push(c.nuevo);}
  /* Said after it, and the answer before already had them: what comes next is built on that one. */return !CAMBIA.test(plegado(texto))&&nuevas.every(v=>numerosDichos(previo).some(n=>n.valores.includes(v)))?[]:nuevas;
 }
 

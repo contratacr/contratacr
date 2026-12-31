@@ -7,7 +7,7 @@ const leerJerga=unaVezLeido((x:string):{y:string;tomados:string[]}=>{const tomad
  // «7 rojos y 5 tejas».
  .replace(/\b(\d+|[a-z]+) (?:rojos?|mil) y (\d|[a-z]+) tejas?\b/g,(m,a:string,b:string)=>{const x=numerosDichos(a)[0]?.valores[0],y=numerosDichos(b)[0]?.valores[0];return x&&y&&y<10?String(x*1000+y*100):m;})
  .replace(/(?<!\d)(\d{1,3})((?: \d{3})+)(?![ ]?\d)/g,(_,a:string,b:string)=>a+b.replace(/ /g,''))
- .replace(/\b(\d+|un) millon(?:es)? (\d{3})(?![\d.,]*\d| ?mil)/g,(_,a:string,b:string)=>String((a==='un'?1:Number(a))*1e6+Number(b)*1000)).replace(/\b(\d+) point (\d+)\b/g,'$1.$2').replace(/\bmil y (un[oa]?|[a-z]+|\d) tejas?\b/g,(m,a:string)=>{const n=/^un/.test(a)?1:numerosDichos(a)[0]?.valores[0];return n&&n<10?`mil ${n}00`:m;})
+ .replace(/\b(\d+|un) mill[oó]n(?:es)? (\d{3})(?![\d.,]*\d| ?mil)/g,(_,a:string,b:string)=>String((a==='un'?1:Number(a))*1e6+Number(b)*1000)).replace(/\b(\d+) point (\d+)\b/g,'$1.$2').replace(/\bmil y (un[oa]?|[a-z]+|\d) tejas?\b/g,(m,a:string)=>{const n=/^un/.test(a)?1:numerosDichos(a)[0]?.valores[0];return n&&n<10?`mil ${n}00`:m;})
  .replace(/\b([a-z]+|\d+) (tucan(?:es|cito)?|tejas?)( y medi[oa])?\b(?! (?:a|de|para|en) )/g,(m,a:string,b:string,c?:string)=>{const n=/^un[oa]?$/.test(a)?1:numerosDichos(a)[0]?.valores[0];if(!n)return m;const v=(n+(c?0.5:0))*(/^tuc/.test(b)?5000:100);tomados.push(`${m}=${v}`);return `₡${v}`;})
  .replace(/\bun(?:os)? (?:rojo|rojito|mil)\b/g,'1000 colones').replace(/\bmedio rojo\b/g,'500 colones').replace(/\bmil pesos\b/g,'mil').replace(/\b(\d+) melon(?:es)? y medio\b/g,(_,a:string)=>String((+a+.5)*1e6)).replace(/\brojitos\b/g,'rojos')
  .replace(/\b([a-z]+|\d+) rojos?\b/g,(m,a:string)=>/^\d+$/.test(a)||numerosDichos(a).length?`${a} mil`:m)
