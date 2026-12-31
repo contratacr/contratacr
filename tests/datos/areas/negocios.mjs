@@ -34,6 +34,9 @@ const hace = (dias) => new Date(Date.now() - dias * 86_400_000).toISOString();
 AJENAS.dir_field_provenance = [[1, 1, "email", "osm", 400], [2, 1, "website", "osm", 400], [3, 1, "phone", "osm", 400], [4, 2, "email", "owner", 3], [5, 2, "website", "owner", 3], [6, 2, "phone", "owner", 3], [7, 6, "email", "owner", 3, X(9)], [8, 8, "email", "osm", 400], [9, 9, "website", "osm", 400]]
   .map(([id, p, field, source_id, dias, action_id]) => ({ id: 900_100 + id, place_id: Z(p), field, source_id, source_ref: null, observed_at: source_id === "osm" ? hace(dias) : null, action_id: action_id ?? X(id), recorded_at: hace(dias) }));
 AJENAS.dir_claim_settings = [{ id: true, sms_enabled: true }];
+/** Imported and claimed since then, with nobody in the list of who manages it: the extras of a load leave it alone. */
+AJENAS.dir_places.push({ id: uid(8790), slug: "carga-reclamada", status: "published", claim_status: "claimed", vertical_id: "restaurant", verification_level: "claimed", name: "Carga Reclamada", attributes: {} });
+AJENAS.dir_field_provenance.push({ id: 900_120, place_id: uid(8790), field: "name", source_id: "osm", source_ref: "carga/30", observed_at: hace(400), action_id: uid(8791), recorded_at: hace(400) });
 /** Drafts for the erasing of an account: uid(11)'s. 11: hers. 12: was published. 13: another manages it. 14: she managed it and who claimed it is gone. 15: who claimed it goes on. 16: not typed by her. 17: another is claiming it. */
 const Y = (n) => uid(8400 + n);
 AJENAS.dir_places.push(...[11, 12, 13, 14, 15, 16, 17].map((n) => ({ id: Y(n), slug: `borrador-${n}`, status: n === 13 ? "hidden" : "draft", claim_status: "unclaimed", vertical_id: "restaurant", verification_level: "unverified", name: `Borrador ${n}`, attributes: {} })));
@@ -486,6 +489,7 @@ const CARGAS = [
   tc("sus horas", async (d) => d.from("dir_place_hours").selectc("weekday,seq,opens,closes").eq("place_id", (await idDe(d, "cajero-uno")).id).order("weekday").order("seq")),
   tc("extras otra vez", (d) => extras(d, 16, 5, filasExtra)), tc("no cambian nada", (d) => cargaExtras(d, 17, 5)),
   tc("extras del que ya se editó", async (d) => { const p = await idDe(d, "cajero-uno"); await d.rpc("dir_place_mutate", { p_actor: JEFE, p_input: { actionId: CA(18), placeId: p.id, revision: p.revision, action: "update", place: { website: "https://mio.test" }, source: { id: "owner" } } }); await extras(d, 19, 6, [{ ...filasExtra[0], website: "https://otro.test" }]); return cargaExtras(d, 20, 6); }),
+  tc("extras de uno quitado y uno reclamado", async (d) => { await extras(d, 21, 7, [{ ref: "carga/2", websiteRaw: "x", website: "https://quitado.test" }, { ref: "carga/30", websiteRaw: "x", website: "https://reclamado.test" }]); return cargaExtras(d, 22, 7); }),
 ];
 
 export const LLAMADAS = [
