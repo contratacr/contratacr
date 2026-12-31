@@ -3,7 +3,7 @@
 import { AvatarFileInput } from "@/components/ui/avatar-file-input";
 
 import { irAlInicio } from "@/lib/ir-al-inicio";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Lock, Camera, X, ChevronRight, ArrowLeft, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -98,6 +98,7 @@ export function BasicProfileSection({
   const { user } = useAuth();
   const locale = useLocale();
   const t = useTranslations("clientPage");
+  const tGrupos = useTranslations("profileEditor.groups");
   const { dialogNode, showMessage } = useAppDialog();
   const errorTitle = locale === "en" ? "Something went wrong" : "No se pudo completar la acción";
   // A client-only account (offering not unlocked) gets the "Ofrecer mis servicios"
@@ -364,6 +365,9 @@ export function BasicProfileSection({
     return () => window.removeEventListener("ccr:profile-mobile-close-section", close);
   }, [openSections, profileDirty, activeDirtySection]);
 
+  // The same group titles as «Mi perfil» of a professional.
+  const titulo = (id: "about" | "account") => mobileSectionFocused ? null : <p className="px-5 pb-1 pt-3 text-[18px] font-extrabold text-[#162543]">{tGrupos(id)}</p>;
+
   return (
     <div className="mx-auto flex w-full max-w-none flex-col gap-4">
       {/* El marco NO se quita nunca: una tarjeta blanca sin borde sobre el fondo
@@ -378,10 +382,11 @@ export function BasicProfileSection({
           ? "overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)]"
           : "bg-transparent",
       )}>
-      <div className={cn(!mobileSectionFocused && "flex flex-col gap-2.5")}>
+      <div className={cn(!mobileSectionFocused && "ccr-perfil-plano flex flex-col sm:gap-2.5")}>
       {!mobileSectionFocused && (
         <h2 className="hidden pb-1.5 text-[19px] font-extrabold leading-6 text-[#162543] lg:block">{locale === "en" ? "My profile" : "Mi perfil"}</h2>
       )}
+      {titulo("about")}
       <ProfileSection id="basic" title={t("secBasic")} desc={t("secBasicDesc")} open={openSections.has("basic")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection} footer={makeProfileFooter("basic")}>
       {/* Datos — foto + nombre + teléfono */}
       <div className={PROFILE_FIELD_GROUPS}>
@@ -475,9 +480,10 @@ export function BasicProfileSection({
           puerta dos veces, con la copia escondida en el peor lugar. */}
       </ProfileSection>
 
-      {extraSections.map((section) => (
+      {extraSections.map((section, i) => (<Fragment key={section.id}>
+        {/* Privacy and account are their own group, after the person's data. */}
+        {i === 0 && titulo("account")}
         <ProfileSection
-          key={section.id}
           id={section.id}
           title={section.title}
           desc={section.desc}
@@ -489,7 +495,7 @@ export function BasicProfileSection({
         >
           {section.children}
         </ProfileSection>
-      ))}
+      </Fragment>))}
       </div>
       </div>
 

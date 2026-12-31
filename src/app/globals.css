@@ -2623,40 +2623,24 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; container-type: size; }
-/* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 110 px (30-dic: no empty gap above the foot).
-   Signed out, every option is on sight without scrolling (Isaac, 27-dic-2026): on a phone as short as an iPhone SE the rows go down to 38 px.
-   !important: the app gives every button without a label 44 px, and the rows that are buttons were lower than the links. */
-.ccr-menu-completo .ccr-menu-fila { min-height: clamp(var(--fila-minima, 44px), calc((100cqh - 1px) / var(--filas, 11)), 110px) !important; padding-block: 1px; }
-@media (max-height: 600px) { .ccr-menu-completo { --fila-minima: 38px; } .ccr-menu-completo .ccr-menu-fila > :is(span, img):first-child { zoom: .85; } }
-/* The foot already has its line. */
-.ccr-menu-completo [data-menu-filas] > .ccr-menu-fila:last-child, .ccr-menu-completo [data-menu-filas] > :last-child > .ccr-menu-fila { border-bottom-color: transparent; }
+/* One comfortable height for every row, without stretching to fill the screen; what does not fit scrolls (owner 2026-12-30).
+   !important: the app gives every button without a label 44 px, and the rows that are buttons were lower than the links.
+   The line under the last row is the one that separates English and «Salir». */
+.ccr-menu-completo .ccr-menu-fila { min-height: 56px !important; padding-block: 1px; }
 html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-fondo { transition: none !important; }
-/* Cada fila lleva su icono mejorado (10-dic-2026) y la flecha «›» al final. */
-.ccr-menu-completo .ccr-menu-fila:not([aria-expanded])::after {
-  content: ""; margin-left: auto; width: 22px; height: 22px; flex-shrink: 0; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 @media (prefers-reduced-motion: reduce) {
   .ccr-menu-completo, .ccr-menu-completo .ccr-menu-cuerpo, .ccr-menu-fondo { transition-duration: 0.01s !important; transition-delay: 0s !important; }
   .ccr-menu-completo[data-menu-cortina] * { animation: none !important; opacity: 1 !important; }
 }
 
-/* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, con el icono mejorado de 36 px de cada opción. */
-.ccr-menu-sub { border-bottom: 1px solid #e5e9ee; padding-bottom: 0.5rem; padding-left: 1.25rem; }
-.ccr-menu-sub-fila { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-bottom: 1px solid #f0f3f6; min-height: 54px; padding: 8px 0; font-size: 16px; font-weight: 600; color: #3c4a5c; transition: color .2s; }
+/* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, con iconos de línea y sin flechas. La misma línea fina que las filas. */
+.ccr-menu-sub { border-bottom: 1px solid #e5e9ee; padding-left: 2.5rem; }
+.ccr-menu-sub-fila { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-bottom: 1px solid #e5e9ee; min-height: 52px; padding: 8px 0; font-size: 16px; font-weight: 600; color: #162543; transition: color .2s; }
 @media (hover: hover) and (pointer: fine) { .ccr-menu-sub-fila:hover { color: #009FD9; } }
-.ccr-menu-completo .ccr-menu-fila[aria-expanded="true"] { border-bottom-color: transparent; }
-
-/* Las opciones del submenú también llevan su flecha, más chica y gris. */
-.ccr-menu-sub-fila::after {
-  content: ""; width: 18px; height: 18px; flex-shrink: 0; background: #9aa7b6;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-/* Una sola línea al final del submenú (antes se apilaban tres). */
-.ccr-menu-sub { border-bottom: 0 !important; }
 .ccr-menu-sub > :last-child { border-bottom: 0; }
+/* Instagram is a link inside its row: same navy, size and icon column as the other options. */
+.ccr-menu-completo .ccr-menu-sub-fila > a { color: inherit; font-size: inherit; font-weight: inherit; }
+.ccr-menu-completo .ccr-menu-sub-fila > a > svg { width: 22px; height: 22px; margin-inline: 1px; }
 
 /* Los videos de la guía nunca muestran los controles ni el botón de play de Safari. */
 .ccr-guia-video::-webkit-media-controls,
@@ -2832,6 +2816,9 @@ body.ccr-native-app main.ccr-authentication-screen[data-authentication-screen]:h
    a form with its button fixed at the foot); the keyboard does not count, so nothing moves while writing. */
 @media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
 @media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-menu] { display: none; } }
+/* Where the header has no ☰ (the app), the ✕ goes to the right so the logo of the open menu stays where it was. */
+@media (max-width: 639px) { html.ccr-native-app body:has([data-barra-negocio]):not(.ccr-con-barra-accion):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
+@media (min-width: 640px) and (max-width: 1023px) { html.ccr-native-app body:has([data-barra-negocio]):not(.contratacr-chat-thread-open) [data-negocio-cerrar] { order: 1; } }
 /* A form with its button fixed at the foot (only below 640 px) owns that edge. */
 @media (max-width: 639px) {
  body.ccr-con-barra-accion [data-barra-negocio] { display: none; }
@@ -3451,8 +3438,23 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   .ccr-panel-plano [data-panel-grupo] > :not(p) { position: relative; min-height: 52px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 20px !important; }
   .ccr-panel-plano [data-panel-grupo] > :not(p) ~ :not(p)::before { content: ""; position: absolute; top: 0; left: 58px; right: 20px; height: 1px; background: #eceef1; }
   .ccr-panel-plano [data-panel-grupo] > :not(p) > span:first-child { width: 22px !important; height: 22px !important; background: none !important; box-shadow: none !important; }
+  .ccr-panel-plano > [data-testid="panel-ofrecer-servicios"] { margin-bottom: 14px; }
   .ccr-perfil-plano > p { margin: 0 -1rem; border-top: 10px solid #f2f3f5; }
+  /* The home of «Mi negocio», flat like Mi panel: a gray band between parts, rows divided by a line, larger titles. */
+  [data-pro-tools]:has([data-pro-hoy]) { gap: 0; }
+  [data-pro-hoy] > div { gap: 0; }
+  [data-pro-hoy] > div > section, [data-pro-suggestions] { margin-inline: -1rem; padding: 14px 20px 6px; border-top: 10px solid #f2f3f5; border-bottom: 0; }
+  /* The first steps, the open orders and the shape that waits for the home are flat too: no boxes. */
+  [data-pro-tools] [data-pro-steps] { width: auto; margin: 0 -1rem; padding-inline: 20px; border: 0; border-radius: 0; background: none; }
+  [data-pro-hoy-vacio] > * { border: 0; box-shadow: none; }
+  [data-pro-hoy] [data-open-order], [data-pro-hoy] [data-open-orders-pending], [data-pro-hoy] [data-open-orders-ready] { border-width: 0 0 1px; border-color: #eceef1; border-radius: 0; box-shadow: none; padding-inline: 0; }
+  [data-pro-hoy-esqueleto] > div > div { border-width: 0 0 1px; border-color: #eceef1; border-radius: 0; padding-inline: 0; }
+  [data-pro-hoy] h2, [data-pro-suggestions] h2 { font-size: 20px; }
+  [data-pro-hoy] [data-fila-de-registro], [data-pro-suggestions] [data-fila-de-registro] { border-width: 0 0 1px; border-color: #eceef1; border-radius: 0; box-shadow: none; padding-inline: 0; }
   .ccr-perfil-plano > p:first-of-type { border-top: 0; }
   .ccr-perfil-plano > div > button[aria-expanded="false"] { min-height: 52px; border-width: 0 0 1px !important; border-color: #eceef1 !important; border-radius: 0 !important; padding-inline: 4px; }
   .ccr-perfil-plano > div:has(+ p) > button[aria-expanded="false"], .ccr-perfil-plano > div:last-child > button[aria-expanded="false"] { border-bottom-width: 0 !important; }
 }
+
+/* The unfold mark of «Ayuda y soporte» in the phone menu: same quiet tone as the arrow of the account block. */
+.ccr-menu-completo .ccr-menu-flecha-ayuda { color: #9aa5b5 !important; width: 20px !important; height: 20px !important; stroke-width: 1.8; }

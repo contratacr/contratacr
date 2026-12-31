@@ -12,6 +12,7 @@ import {panelProTitle} from "@/lib/pro/pro-menu";
 import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, irArriba, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
+import { anotarDestinoDeGuia, anotarSalidaDeGuia, tomarGuiaPendiente, vieneDeUnaGuia } from "@/lib/volver-a-guia";
 import { proSpaceHref } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
@@ -358,8 +359,37 @@ export default function DashboardPage() {
   const [guiasAbiertasManualmente, setGuiasAbiertas] = useState(false);
   const guiasPorDireccion = searchParams.get("tab") === "guides";
   const guiasAbiertas = guiasAbiertasManualmente || guiasPorDireccion;
+  const [guiaInicial, setGuiaInicial] = useState<string | null>(null);
+  // Atrás desde donde llevó una guía: la ventana vuelve a abrirse en ella (al montar el panel o sin haber salido de él).
+  useEffect(() => {
+    const reabrir = () => {
+      const guia = tomarGuiaPendiente();
+      if (guia === null) return;
+      setGuiaInicial(guia || null);
+      setGuiasAbiertas(true);
+    };
+    reabrir();
+    window.addEventListener("popstate", reabrir);
+    return () => window.removeEventListener("popstate", reabrir);
+  }, []);
+  // Sale de una guía hacia otra pantalla: cierra sin volver a ninguna parte y la deja anotada detrás.
+  function salirDeGuias(guia: string) {
+    setGuiasAbiertas(false);
+    setGuiaInicial(null);
+    if (guiasPorDireccion) replaceProPath(`${window.location.pathname}?tab=home`);
+    anotarSalidaDeGuia(guia);
+  }
+  /** Abre el destino de una guía dentro del panel y marca su entrada, para que la flecha dé un paso atrás. */
+  function abrirDesdeGuia(abrir: () => void) {
+    const antes = window.location.href;
+    abrir();
+    if (window.location.href !== antes) anotarDestinoDeGuia();
+    // Nothing new was opened: the mark would bring the guide back later, unasked.
+    else tomarGuiaPendiente();
+  }
   function cerrarGuias() {
     setGuiasAbiertas(false);
+    setGuiaInicial(null);
     // Opened by a link from another screen: closing it returns there.
     if (guiasPorDireccion && volverAlOrigenDelPanel()) return;
     if (guiasPorDireccion) {
@@ -1774,13 +1804,17 @@ export default function DashboardPage() {
       title={panelTabLabel("guides")}
       subtitle={t("subtitles.guides")}
       backLabel={pc("back")}
+      inicial={guiaInicial}
       onClose={cerrarGuias}
+      onSalir={salirDeGuias}
       onGo={(destino) => requestUnsavedAction(() => {
         if (destino.href) { router.push(withBar(destino.href)); return; }
-        if (destino.mode) setMode(destino.mode);
-        setTab(destino.tab ?? "home");
+        abrirDesdeGuia(() => {
+          if (destino.mode) setMode(destino.mode);
+          setTab(destino.tab ?? "home");
+        });
       })}
-      onCompletar={(tab, field) => requestUnsavedAction(() => openCompletionTarget(tab, field, { track: false }))}
+      onCompletar={(tab, field) => requestUnsavedAction(() => abrirDesdeGuia(() => openCompletionTarget(tab, field, { track: false })))}
       onCrearPerfil={() => requestUnsavedAction(() => router.push(withBar("/registro/profesional")))}
     />
   ) : null;
@@ -1892,6 +1926,8 @@ export default function DashboardPage() {
       window.dispatchEvent(new Event("ccr:support-close-thread"));
       return;
     }
+    // Opened from a guide: one step back, to that guide.
+    if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && !hayCapaAbierta() && vieneDeUnaGuia()) { window.history.back(); return; }
     if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && volverAlOrigenDelPanel()) return;
     // The cover picker opened from «Mi perfil» goes back to it.
     if (activeTab === "photos" && window.history.state?.ccrPantallaDelPanel) { window.history.back(); return; }
@@ -2004,7 +2040,7 @@ export default function DashboardPage() {
 
   function mobileSectionButton(tab: Tab) {
     // Under the «Mi perfil» title the row only says «Perfil» (owner 2026-12-30).
-    const label = tab === "profile" && esProfesional ? pc("profileRow") : panelTabLabel(tab);
+    const label = tab === "profile" ? pc("profileRow") : panelTabLabel(tab);
     return (
       <button
         key={tab}
@@ -2088,7 +2124,7 @@ export default function DashboardPage() {
             "mx-auto mb-6 w-full max-sm:mb-0",
             mobileSectionOpen ? "hidden lg:block" : "block",
           )}>
-            <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:shadow-none sm:px-6 sm:py-5">
+            <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:px-1 max-sm:pb-4 max-sm:pt-1 max-sm:shadow-none sm:px-6 sm:py-5">
             {/* Las columnas van en `style` y no en una clase nueva de Tailwind: en
                 desarrollo la clase recién escrita llega a la pantalla antes que
                 su CSS, y una rejilla sin columnas reparte tres iguales —el
@@ -2186,16 +2222,18 @@ export default function DashboardPage() {
                     onClick={openInNewTabOnDesktop}
                     aria-label={pc("viewPublicProfile")}
                     data-testid="dashboard-mobile-view-profile"
-                    className="inline-flex h-11 w-full items-center justify-start bg-white text-[15px] font-bold text-[#0083b0] transition active:bg-[#f6f9fb]"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
                   >
+                    <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
                     {pc("viewProfile")}
                   </Link>
                   <button
                     type="button"
                     data-testid="dashboard-mobile-share-profile"
                     onClick={() => setShareKitTab(activeTab)}
-                    className="inline-flex h-11 !min-h-0 w-full items-center justify-start bg-white text-[15px] font-bold text-[#0083b0] transition active:bg-[#f6f9fb]"
+                    className="inline-flex h-11 !min-h-0 w-full items-center justify-center gap-2 rounded-xl border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
                   >
+                    <Share2 className="h-4 w-4 shrink-0" aria-hidden />
                     {pc("share")}
                   </button>
                 </div>
@@ -2387,18 +2425,13 @@ export default function DashboardPage() {
                                         <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
                                       </Link>
                                     )}
-                                  </div>
-                                  {/* Signing out is not one more section: centred and quiet, apart from the list (owner 2026-12-11). */}
-                                  <div className="flex justify-center pt-5">
-                                    <button
-                                      type="button"
-                                      data-panel-sign-out
-                                      onClick={() => signOutToHome(locale)}
-                                      className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-[#52627a] transition-colors hover:bg-[#f1f5f9] hover:text-[#162543]"
-                                    >
-                                      <LogOut className="h-4 w-4 shrink-0" />
-                                      <span>{pc("signOut")}</span>
-                                    </button>
+                                    {/* Signing out is its own block, apart from the sections (2026-12-30). */}
+                                    <div data-panel-grupo="salir" className="flex flex-col">
+                                      <button type="button" data-panel-sign-out onClick={() => signOutToHome(locale)} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque">
+                                            <span className={rowIconTono("hielo")}><LogOut /></span>
+                                            {panelRowLabel(pc("signOut"))}
+                                          </button>
+                                    </div>
                                   </div>
                                 </div>
                               </div>

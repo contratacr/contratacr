@@ -7444,7 +7444,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Mi negocio: menú y salida (30-dic)
 
 - El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
-- La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
+- La última fila dice «Volver a ContrataCR» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
 - En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
 - Menú del teléfono: Inicio, Mi panel, Buscar, Solicitudes, Empleos, Promociones, Herramientas, Ayuda y soporte, con la misma línea entre todas. «Mensajes» ya no está en el menú: en el navegador del teléfono es el ícono junto a la campana (con el número sin leer) y en la app está abajo (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
 
@@ -7459,6 +7459,57 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - English, Instagram (ícono y nombre) y Salir, los tres con el mismo estilo. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.
 
 ## Mi panel y Mi perfil planos (30 dic)
+- Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como dos botones iguales con ícono; «Salir» va al final, separado con su propia franja; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».
+
+## Términos: promoción con lo publicado (30 dic)
+- Términos (secciones 1, 10 y cambios) y Privacidad (finalidades), es y en: autorización para usar en publicidad lo que se publica, con forma de retirarla; no cubre caras de terceros. Sin avisos ni aceptación nueva.
+
+## La flecha vuelve a la guía (30 dic)
+
+- Mi panel > Guías: abrir una guía, tocar su botón (o un dato que falta) y luego la flecha o atrás: vuelve a la misma guía; al cerrarla queda en Mi panel. Probar en teléfono y computadora. Falta probarlo en la aplicación real (solo se probó el historial en un navegador).
+
+## Guías al día (30 dic)
+
+- Textos corregidos (es/en): "Responder un mensaje" (ícono de Mensajes) y "Cambiar su correo o contraseña" (fila "Perfil").
+- PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior), services-1 (dice "Agregar categoría") y chooseProposal-1 (dice "Ver solicitud").
+
+## Mi negocio: inicio, menú y avisos (30 dic)
+
+- Inicio: quedan los primeros pasos, lo de hoy (citas, próximas citas, seguimientos, cotizaciones sin respuesta, cobros, órdenes) y las sugerencias; filas planas con franja gris. Se quitaron los tres botones grandes: cada cosa se crea en su sección del menú. Sin pendientes dice "Hoy no tiene pendientes".
+- Al abrir el menú, el logo no se mueve y la X queda donde estaba el ☰ (en la app, donde no hay ☰, la X va a la derecha).
+- Mensajes y la campana arriba: en el teléfono en el inicio de Mi negocio (como en el resto de la web), en la computadora junto al título de cada sección.
+- Probado solo con la pantalla suelta y datos de mentira (tests/e2e/mi-negocio-inicio-unit.spec.ts). Falta: probar en la aplicación real, app iPhone/Android incluida, y correr las pruebas pro-* actualizadas.
+
+## Pie del menú (30 dic, final)
+- Abajo solo English y Salir, como dos botones iguales. Instagram está dentro de «Ayuda y soporte».
+
+## Se quitaron el gorro y la nieve de Navidad (30-dic)
+
+- [ ] Web y app (lo que carga la web): el logo sale sin gorro en cabecera, menú, pie y pantalla de carga, y la portada sin nieve. Reemplaza las notas de Navidad anteriores; la ventana "¡Feliz Navidad!" ya había terminado el 25.
+- Para reponer la temporada: quitar la línea "temporada 2026 guardada" de `src/lib/navidad.ts`. Diciembre de 2027 vuelve solo.
+- No cambiaron los iconos ni las imágenes de apertura de las tiendas. No se agregó nada de Año Nuevo.
+
+## Menú del teléfono: diseño nuevo (30-dic)
+
+Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia Mi negocio ni la computadora.
+
+- [ ] Con sesión: arriba foto, nombre completo (dos líneas si es largo, nunca cortado) e "Ir a Mi panel" en azul; ya no hay fila "Mi panel". Abrir el menú varias veces y tras recargar: sin parpadeo del nombre ni de la foto.
+- [ ] Filas: iconos de línea azul oscuro sin círculo, sin flechas (solo Ayuda y, si se despliega, Herramientas), una misma línea fina, 56 px, sin estirarse.
+- [ ] English (izquierda) y Salir (derecha) como texto, justo debajo de la última fila; no pegados al fondo. Sin sesión: Registrarme e Ingresar sin borde y English debajo.
+- [ ] Teléfono pequeño y con "Ayuda y soporte" abierta: todo se alcanza deslizando; la página de atrás no se mueve. Instagram dentro de Ayuda.
+
+## Orden en Mi negocio y en el panel del cliente (30-dic)
+
+- Mi negocio, inicio (teléfono): filas planas y franja gris, también los primeros pasos y el aviso de "Hoy no tiene pendientes". Orden: citas de hoy, próximas citas, solicitudes por responder, cotizaciones sin respuesta, seguimientos, cobros, órdenes abiertas y sugerencias. "Ver las citas / cotizaciones / cobros", "Revisar solicitudes" y "Ver más" son una fila, no un botón; cada seguimiento se abre tocando su fila.
+- Menú de Mi negocio: títulos de grupo más grandes y claros. Las secciones son las mismas; con "Modo sencillo" sigue mostrando "Clientes y trabajos" y "Más".
+- Cliente (no ofrece servicios): en Mi panel la fila bajo "Mi perfil" dice "Perfil"; Mi perfil va en "Sus datos" y "Privacidad y cuenta", con filas planas.
+- Probado: inicio y menú con la pantalla suelta y datos de mentira; panel y perfil del cliente en la aplicación con base local. Falta: Mi negocio en la aplicación real y las pruebas pro-* de seguimientos (pro-request-followups, pro-lead-followups-journey).
+
+
+## Mensajes y Notificaciones desde Mi negocio (30-dic)
+
+- Abiertas desde Mi negocio traen flecha de atrás (en computadora, "Mi negocio" sobre la lista) y vuelven a la misma pantalla y filtros; también con el atrás del sistema, al recargar y desde una conversación o un aviso. Desde cualquier otra pantalla siguen como antes, con el menú.
+- Probado en la aplicación con base local, con la dirección de Mi negocio puesta en el historial. Falta: desde el Mi negocio real (web y app iPhone/Android), y una conversación con mensajes. En computadora, un aviso tocado en la ventanita de la campana lleva a su pantalla y se vuelve solo con el atrás del navegador. En la app, la barra de abajo de estas dos pantallas sigue siendo la general. Al recargar puede verse un instante el menú antes de la flecha.
 - Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como texto azul; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».
 
 ## Asistente, ronda 136 (2026-12-30)

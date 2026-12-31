@@ -1,4 +1,4 @@
-const PRIVACY_DATE = { es: "22 de diciembre de 2026", en: "December 22, 2026" };
+const PRIVACY_DATE = { es: "30 de diciembre de 2026", en: "December 30, 2026" };
 import { AdvertisingPreferences } from "@/components/privacy/advertising-preferences";
 import { Link } from "@/i18n/navigation";
 import { LegalDocument, type LegalSection } from "@/components/legal/legal-document";
@@ -120,6 +120,7 @@ const ES_SECTIONS: LegalSection[] = [
         "items": [
           "Crear, autenticar y administrar su cuenta.",
           "Publicar perfiles profesionales y conectar Clientes con Profesionales.",
+          "Promocionar la Plataforma y los negocios o perfiles publicados, usando en redes sociales y otros medios lo que usted hizo público (nombre, logotipo, fotos, promociones y vacantes), según la sección 10 de los Términos. Puede pedir que no se use escribiendo a soporte@contratacr.com.",
           "Gestionar búsquedas, solicitudes, cotizaciones, mensajes, archivos, reseñas y soporte.",
           "Mostrar al personal administrador qué participante de un chat interno espera respuesta y desde cuándo, sin mostrar el contenido en ese seguimiento. El contenido solo puede consultarse por personal con permiso específico y autenticación reforzada para atender un caso abierto de soporte de un participante o un reporte abierto de un participante vinculado a esa conversación. Cada consulta registra quién accedió, cuándo, el caso y el motivo; los adjuntos no se muestran en esta herramienta. El acceso debe limitarse a lo necesario para atender el caso, no a supervisión general ni publicidad. Los registros de auditoría de consultas y acciones administrativas se conservan hasta 365 días, salvo casos abiertos o resueltos recientemente que requieran conservarlos. Puede solicitar revisión de una decisión desde Soporte.",
           "Personalizar resultados según servicio, zona y preferencias indicadas.",
@@ -341,7 +342,7 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "Podemos actualizar esta Política para reflejar cambios legales o del producto. Publicaremos la nueva versión y su fecha. Cuando el cambio sea material, procuraremos comunicarlo por un medio razonable antes de que entre en vigor."
+        "text": "Podemos cambiar esta Política en cualquier momento. La versión vigente es la publicada en esta página, con su fecha."
       },
       {
         "k": "p",
@@ -349,7 +350,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Las nuevas finalidades que requieran consentimiento no se habilitan únicamente por publicar una política o por el uso continuado. Si en el futuro cambia el responsable, informaremos su identidad, contacto y efectos del cambio; gestionaremos las autorizaciones y obligaciones que correspondan, sin eliminar derechos ni responsabilidades anteriores."
+        "text": "Cuando la ley exija un consentimiento para una finalidad nueva, se pedirá. Si en el futuro cambia el responsable, informaremos su identidad, contacto y efectos del cambio; gestionaremos las autorizaciones y obligaciones que correspondan, sin eliminar derechos ni responsabilidades anteriores."
       }
     ]
   }
@@ -449,6 +450,7 @@ const EN_SECTIONS: LegalSection[] = [
           "Create and secure accounts.",
           "Send necessary account and activity communications. Promotional campaigns require the applicable authorization and can be stopped through the included link or by replying; necessary access, security and account support messages remain separate.",
           "Publish professional profiles and connect Clients with Professionals.",
+          "Promote the Platform and published businesses or profiles, using on social media and other channels what you made public (name, logo, photos, promotions and job openings), under section 10 of the Terms. You may ask us not to use it by writing to soporte@contratacr.com.",
           "Operate search, requests, quotes, messages, files, reviews, support, AI, and notifications.",
           "Maintain the business directory, handle page claims and deliver job applications to whoever posted the vacancy.",
           "Show administrators which internal-chat participant is awaiting a reply and since when, without exposing message content in this overview. Content may only be consulted by specifically authorized staff using reinforced authentication to handle an open support case from a participant or an open participant report linked to that conversation. Each consultation records who accessed it, when, the case and the reason; attachments are excluded from this tool. Access must be limited to what is needed for the case, not general monitoring or advertising. Access and administrative-action audit records are retained for up to 365 days, except open or recently resolved cases requiring preservation. You can request review of a decision through Support.",
@@ -629,7 +631,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "We may update this Policy to reflect legal or product changes. We will publish the new version and date and seek to provide reasonable advance notice of material changes."
+        "text": "We may change this Policy at any time. The version in force is the one published on this page, with its date."
       },
       {
         "k": "p",
@@ -637,7 +639,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "New purposes requiring consent are not authorized merely by publishing a policy or continued use. If the controller changes in the future, we will disclose its identity, contact details and effects, and handle applicable permissions and duties without erasing prior rights or responsibilities."
+        "text": "Where the law requires consent for a new purpose, it will be requested. If the controller changes in the future, we will disclose its identity, contact details and effects, and handle applicable permissions and duties without erasing prior rights or responsibilities."
       }
     ]
   }

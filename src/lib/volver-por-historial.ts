@@ -449,6 +449,20 @@ function volverAProfundidad(k: number, abrirAhi?: string): void {
   window.history.go(Math.min(-1, k - (nDeEstaEntrada() ?? k + 1)));
 }
 /**
+ * MENSAJES AND NOTIFICACIONES OPENED FROM «MI NEGOCIO» (owner 2026-12-30: «se sale de Mi negocio y no hay cómo volver»): whether the
+ * first screen behind that is not one of those two belongs to that panel. Read from the entry's depth, so it survives a reload.
+ */
+export function vieneDeMiNegocio(): boolean {
+  if (typeof window === "undefined") return false;
+  const n = nDeEstaEntrada(), rutas = leerRutasPorN();
+  for (let k = (n ?? 0) - 1; k >= 0 && rutas[k]; k--) {
+    const ruta = sinIdiomaNiBarra(rutas[k].split("?")[0]);
+    if (ruta !== "/mensajes" && ruta !== "/notificaciones") return /^\/dashboard\/pro(\/|$)/.test(ruta);
+  }
+  return false;
+}
+
+/**
  * Leaves a panel that has its own entries («Mi negocio») for the screen above it, `href`, and leaves none of them behind: back
  * to that screen when the panel was opened from it; otherwise it takes the place of the first entry of the panel. So the arrow
  * of the screen above never returns into the panel. `esDentro`: whether a path (without language) belongs to the panel.

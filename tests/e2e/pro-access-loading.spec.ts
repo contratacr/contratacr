@@ -42,7 +42,7 @@ for(const locale of ['es','en'] as const)test(`Tools keep their title and locali
    const heading=((page.viewportSize()?.width??0)<1024?page.locator('[data-ccr-section-title], [data-panel-section-title]'):page.getByRole('heading',{level:2,name:title,exact:true}).or(page.locator('[data-panel-section-title]'))).filter({visible:true}),placeholder=page.locator(':is([data-pro-access-placeholder], [data-negocio-panel]) [data-panel-loading]').filter({visible:true}).first();
    await expect(heading).toHaveText(title);
    // The home has its three first actions (the list of sections is only in the menu, 2026-12-29).
-   const target=()=>tab==='pro_tools'?page.locator('[data-pro-start-button]').first():page.getByRole('button',{name:button,exact:true});
+   const target=()=>tab==='pro_tools'?page.locator('[data-pro-hoy]'):page.getByRole('button',{name:button,exact:true});
    // The first time on a device Mi panel waits for the answer; from then on the access is remembered and the section waits in its
    // own panel. One loading shape in both, with the title already there.
    await expect(target()).toHaveCount(0);await expect(placeholder).toBeVisible();await expect(placeholder).toHaveCSS('opacity','1');

@@ -13,6 +13,7 @@ import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/la
 import { PANEL_LATERAL } from "@/components/layout/panel-lateral";
 import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
 import { useSiteFeatures } from "@/components/site-features";
+import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { PanelBodyReady } from "@/components/ui/section-skeletons";
 import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
@@ -35,7 +36,6 @@ import { ProSectionLoading } from "./pro-section-loading";
 import { BarraDelNegocio } from "./barra-del-negocio";
 import { FirstSteps, HomeStepsBar } from "./home-guide";
 import { EsqueletoDeHoy } from "./esqueleto-de-seccion";
-import { ProStartButtons } from "./pro-start-buttons";
 import { ProAccessConfirmed } from "./use-local-pro-access";
 import { NegocioDelMiembro } from "./use-cuenta-del-negocio";
 import { useIsProPhone } from "./use-is-pro-phone";
@@ -48,6 +48,8 @@ import { jobSectionLabel } from "@/lib/pro/job-sections";
 // docs/infra/pro-worker-split.md). The frame, the menu, the title and the home are in the server's HTML.
 const NegocioSecciones = dynamic(() => import("./negocio-secciones").then((m) => m.NegocioSecciones), { ssr: false, loading: () => <ProSectionLoading /> });
 
+// The bell only exists with a session, in the browser: loaded apart so the server bundle of the Pro Worker does not grow. Its place is kept.
+const NotificationBell = dynamic(() => import("@/components/notifications/notification-bell").then((m) => m.NotificationBell), { ssr: false });
 /** The sections of this panel; any other `tab` that belongs to the business (old ones) opens its home. */
 const SECCIONES = new Set(["pro_tools", "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates", "pro_reports", "pro_agenda", "pro_clients", "pro_inventory", "pro_expenses", "pro_payments", "pro_billing"]);
 /** The header slot some sections fill with their own «+» or «…». Only one per id: the header shown at this width has it. */
@@ -205,8 +207,8 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   };
   const lista = <ListaDelPanel etiqueta={t("menu")} grupos={grupos} inicio={enInicio} rutaInicio={`${base}/pro?tab=pro_tools`} textoInicio={proMenuStartLabel(en)} activo={activo} direccion={direccion} alTocar={alTocar} />;
 
-  // The home paints its first actions with the page; what there is for today comes after (simple-workspace.tsx).
-  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><HomeStepsBar /><ProStartButtons /><EsqueletoDeHoy /></section> : null), [inicio]);
+  // The home paints its steps with the page; what there is for today comes after (simple-workspace.tsx).
+  const accesoAlInicio = useMemo(() => (inicio ? <section data-pro-tools className="flex flex-col gap-6"><HomeStepsBar /><EsqueletoDeHoy /></section> : null), [inicio]);
 
   return (
     <div data-independent-pro data-negocio-panel className="min-h-screen bg-white text-[#162543] lg:flex">
@@ -237,6 +239,13 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             {hueco && telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0", proyecto && "min-h-11 min-w-11")} />
           </div>
+          {/* Mensajes and the bell, as on the home screens of the phone web. Also in the app: the bar of this panel has no Mensajes. */}
+          {user && inicio && telefono && (
+            <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5 [&_a]:!text-white [&_button]:!text-white [&_a:hover]:!bg-white/10 [&_button:hover]:!bg-white/10">
+              <NavMessagesIcon />
+              <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
+            </div>
+          )}
           {conAsistente && (
             <button type="button" data-asistente-cabecera aria-label={tCabecera("assistant")} aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
               <Sparkles aria-hidden className="h-5 w-5" />
@@ -259,6 +268,12 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
             <h1 data-panel-section-title className={cn(CABECERA_TITULO, "flex-1")}>{titulo}</h1>
             {hueco && !telefono && <div id={hueco} className="h-11 w-11 shrink-0 empty:hidden" />}
             <div data-pro-section-actions-slot className={cn("flex shrink-0 items-center", proyecto && "min-h-11 min-w-11")} />
+            {user && !telefono && (
+              <div data-negocio-avisos className="flex shrink-0 items-center gap-0.5">
+                <NavMessagesIcon />
+                <span className="grid min-h-10 min-w-10 place-items-center"><NotificationBell scope="all" /></span>
+              </div>
+            )}
           </div>
           <SaveStatusProvider>
             <div data-dashboard-current={pagina ? pagina.split("/")[0] : tab} className="dashboard-section-content min-w-0">
@@ -327,7 +342,7 @@ function ListaDelPanel({ etiqueta, grupos, inicio, rutaInicio, textoInicio, acti
       {fila("home", textoInicio, PRO_MENU_HOME_ICON, rutaInicio, inicio, null)}
       {grupos.map((grupo) => (
         <div key={grupo.key} data-pro-menu-group={grupo.key} className={PANEL_LATERAL.separador}>
-          <p className={PANEL_LATERAL.grupo}>{grupo.label}</p>
+          <p className={cn(PANEL_LATERAL.grupo, "text-[12px] font-bold text-white/70")}>{grupo.label}</p>
           <div className="space-y-0.5">{grupo.items.map((item) => fila(item.key, item.label, item.icon, direccion(item), activo(item), item))}</div>
         </div>
       ))}
@@ -366,10 +381,12 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
       <div className="fixed inset-0 z-[120] lg:hidden">
         <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
         <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro ccr-negocio-cajon absolute inset-y-0 left-0 flex w-full flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
-          <div className="shrink-0 px-5 py-3">
-            <div className="flex items-center gap-2">
-              <button ref={boton} type="button" data-native-back="menu" aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "-ml-2.5 text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
-              <div className="flex min-w-0 flex-1 items-center gap-0"><Marca /><p className={cn(CABECERA_TITULO, "text-white")}>{titulo}</p></div>
+          {/* The same row as the closed header: the ✕ where the ☰ was and the logo without moving. */}
+          <div className="shrink-0">
+            <div className="flex min-h-16 items-center px-1.5">
+              <button ref={boton} type="button" data-native-back="menu" data-negocio-cerrar aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
+              <Marca className="ml-1.5" />
+              <p className={cn(CABECERA_TITULO, "min-w-0 flex-1 text-white")}>{titulo}</p>
             </div>
           </div>
           {children}
