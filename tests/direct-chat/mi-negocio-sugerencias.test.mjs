@@ -45,7 +45,7 @@ test("the kinds that are used come first, and using one forgives what was closed
 });
 
 test("the cookie of the steps is of one business and one role, and anything strange in it is not read", () => {
-  const scope = stepsScope("0a1b2c3d-4e5f-4a6b-8c7d-000000000000", false), left = { total: 6, missing: ["business", "quote"] };
+  const scope = stepsScope("0a1b2c3d-4e5f-4a6b-8c7d-000000000000", false), left = { total: 3, missing: ["business", "quote"] };
   assert.deepEqual(readStepsCookie(stepsCookie(scope, left), scope), left);
   assert.equal(readStepsCookie(stepsCookie(scope, null), scope), null);
   for (const value of [undefined, "", stepsCookie(stepsScope("ffffffff-4e5f-4a6b-8c7d-000000000000", false), left), stepsCookie(stepsScope("0a1b2c3d-4e5f-4a6b-8c7d-000000000000", true), left), `${scope}.6.x`, `${scope}.1.quote-product`, `${scope}.9.quote`]) assert.equal(readStepsCookie(value, scope), undefined, String(value));
