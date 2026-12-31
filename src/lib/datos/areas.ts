@@ -21,11 +21,12 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
   dir_place_photos_public:'lee',dir_place_photo_object:'lee',dir_admin_photo_queue:'lee'}},
 };
 /** Lists, searches and counts of the whole directory: with the area in D1 the engine would read every business for each one, so Supabase answers them over the mirror, a few seconds behind and with its indexes.
- * A read that says which ones it wants (by any of these columns) is answered where they are written. */
+ * A read that says which ones it wants (by any of these columns) is answered where they are written. So is one by `attribution`: the scripts ask that way whether a file is still in use before deleting it, and
+ * what was written a moment ago must be seen. */
 const NOMBRAN:Readonly<Record<string,readonly string[]>>={dir_places:['id','slug'],dir_place_media:['id','place_id','uploader_id']};
 export function delEspejo(ruta:string,metodo:string,consulta:URLSearchParams):boolean{
  const columnas=Object.hasOwn(NOMBRAN,ruta)?NOMBRAN[ruta]!:null;
- return !!columnas&&/^(GET|HEAD)$/i.test(metodo)&&!columnas.some(c=>/^(eq|in)\./.test(consulta.get(c)??''));
+ return !!columnas&&/^(GET|HEAD)$/i.test(metodo)&&!columnas.some(c=>/^(eq|in)\./.test(consulta.get(c)??''))&&![...consulta.keys()].some(c=>c.startsWith('attribution->'));
 }
 /** What follows `/rest/v1/`: its area and whether it writes. Null: Supabase. */
 export function areaDe(ruta:string,metodo:string):{area:string;escribe:boolean}|null{
