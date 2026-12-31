@@ -120,7 +120,7 @@ export default async function PriceGuidePage({ params }: Params) {
         {rest.length > 0 && (
           <section aria-labelledby="guia-precios" data-price-more-jobs>
             <h2 id="guia-precios" className="mb-3 text-xl font-extrabold">{c.jobs}</h2>
-            <div className="space-y-3">{rest.map((job) => <PriceJobCard key={job.id} job={job} en={en} />)}</div>
+            <div className="divide-y divide-[#e5e9ee]">{rest.map((job) => <PriceJobCard key={job.id} job={job} en={en} />)}</div>
           </section>
         )}
         {officialList.length > 0 && (
@@ -155,10 +155,10 @@ export default async function PriceGuidePage({ params }: Params) {
         {actions}
           <section aria-label={c.more} data-price-guides-related>
             {others.length > 0 && <h2 className="mb-2 text-xl font-extrabold">{c.more}</h2>}
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid sm:grid-cols-2 sm:gap-x-6">
               {others.map((g) => (
                 <li key={g.service}>
-                  <Link href={priceGuidePath(g.service)} prefetch={false} className="ccr-toque flex h-full min-h-[56px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] font-semibold leading-5 hover:bg-[#f8fbfd]">
+                  <Link href={priceGuidePath(g.service)} prefetch={false} className="ccr-toque flex h-full min-h-[56px] items-center gap-3 border-b border-[#eef2f6] py-3 text-[15px] font-semibold leading-5 hover:bg-[#f8fbfd]">
                     <CategoryIcon id={g.service} size="sm" /><span className="min-w-0 flex-1 break-words">{getCategoryLabel(g.service, locale)}</span>
                   </Link>
                 </li>

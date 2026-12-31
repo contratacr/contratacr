@@ -7887,3 +7887,5 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] "vendo empanadas, me cuesta hacer cada una 320 y las vendo a 750. si vendo 90 cuanto me gano" y luego "y si me sobran 12 que no vendi": gana ₡29.700.
 - [ ] "hicimos un brete entre 3 por 180000, Josue trabajo 5 dias, Andres 3 y yo 4. como lo repartimos justo": ₡75.000, ₡45.000 y ₡60.000.
 - [ ] "my cleaner comes 3x a week 4 hrs each, 2500 colones an hour. how much for 4 weeks" y luego "actually she comes twice not three times": 80,000 en las 4 semanas.
+
+- Guías de precios: listas planas, recuadro solo en el precio principal; «Precios estimados… Actualizado el…» va al final de la página.
