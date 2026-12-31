@@ -7453,3 +7453,10 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - Con sesión, la primera fila es «Mi panel» con la foto en el lugar del icono, sin flecha. Las flechas quedan solo en las filas que se despliegan.
 - En «Ayuda y soporte», «Escribir a soporte» va de primero.
 - Dentro de «Mensajes» ya no sale el icono de mensajes en la barra de arriba.
+
+## Mi negocio: «Para hoy», un solo cambio de pantalla, «Fijar» y «Seleccionar» (31-dic)
+
+- [ ] «Para hoy»: cada fila dice arriba su sección (Citas, Seguimientos, Solicitudes, Cotizaciones, Cobros, Órdenes; en las sugerencias, Clientes, Catálogo, Gastos o Equipo).
+- [ ] Tocar una fila de «Para hoy», una casilla de la cuadrícula o una fila del menú: la pantalla no cambia hasta que la sección está lista y entonces cambia una sola vez, sin pasar por cargas intermedias. Si tarda, sale una línea fina bajo la barra; a los 2,5 s entra con su esqueleto. Probar con datos lentos en teléfono real.
+- [ ] Proyectos: el menú «…» dice «Fijar proyecto» y «Desfijar proyecto» (antes «Anclar»).
+- [ ] Sin casillas a la vista en Archivos del negocio, archivos de un proyecto, Solicitudes en tabla (computadora) y Selecciones: aparecen al tocar «Seleccionar» y «Cancelar» las quita. Las casillas de formularios no cambian.

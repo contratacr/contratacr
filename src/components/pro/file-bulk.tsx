@@ -23,10 +23,12 @@ const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-[#f3f8fb] p
 export function useFileBulk({scope,workId,actor,onDone}:{scope:BulkScope;workId?:string;actor?:string;onDone:()=>void}){
  const en=useLocale()==='en';
  const [selected,setSelected]=useState<Record<string,{revision:number;name:string}>>({}),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[failures,setFailures]=useState<Failure[]>([]);
- const [pending,setPending]=useState<{key:string;id:string}|null>(null);
+ const [pending,setPending]=useState<{key:string;id:string}|null>(null),[picking,setPicking]=useState(false);
  const ids=Object.keys(selected);
  const toggle=useCallback((id:string,revision:number,name:string)=>{setSelected(old=>{const next={...old};if(next[id])delete next[id];else if(Object.keys(next).length<BULK_MAX)next[id]={revision,name};return next;});setNotice('');setError('');},[]);
  const clear=useCallback(()=>{setSelected({});setFailures([]);},[]);
+ /** Leaves «Seleccionar»: the boxes go away with what was marked. */
+ const stop=useCallback(()=>{setSelected({});setFailures([]);setNotice('');setError('');setPicking(false);},[]);
  const replace=useCallback((rows:Array<{id:string;revision:number;name:string}>)=>{setSelected(Object.fromEntries(rows.slice(0,BULK_MAX).map(r=>[r.id,{revision:r.revision,name:r.name}])));setNotice('');setError('');},[]);
  const run=useCallback<BulkRun>(async(body,doneText)=>{
   if(busy||ids.length===0)return false;
@@ -44,7 +46,7 @@ export function useFileBulk({scope,workId,actor,onDone}:{scope:BulkScope;workId?
   }catch(failure){setError(failure instanceof Error&&failure.message?failure.message:(en?'Could not confirm the change.':'No se pudo comprobar el cambio.'));return false;}
   finally{setBusy(false);}
  },[actor,busy,en,ids,onDone,pending,scope,selected,workId]);
- return{selected,ids,toggle,clear,replace,run,busy,notice,error,failures};
+ return{selected,ids,toggle,clear,replace,run,busy,notice,error,failures,picking,setPicking,stop};
 }
 
 export function FileBulkBar({bulk,scope,view,all,folders,onPickFolder,onSelectAll}:{bulk:ReturnType<typeof useFileBulk>;scope:BulkScope;view:'active'|'trash';all:Array<{id:string;revision:number;name:string}>;folders?:Array<{id:string;label:string}>;onPickFolder?:()=>void;onSelectAll?:()=>void}){
@@ -62,11 +64,12 @@ export function FileBulkBar({bulk,scope,view,all,folders,onPickFolder,onSelectAl
   if(a.confirmed)await bulk.run({action:'purge'},t('Archivos eliminados definitivamente.','Files deleted permanently.'));
  }
  const btn=(label:string,onClick:()=>void,extra?:string)=><Button type="button" variant="secondary" className={extra} disabled={bulk.busy||n===0} onClick={onClick}>{label}</Button>;
- if(n===0&&onSelectAll&&!bulk.notice&&!bulk.error&&bulk.failures.length===0)return <section data-file-bulk={scope} aria-label={t('Operaciones masivas','Bulk actions')} className="flex justify-end"><Button type="button" variant="ghost" disabled={bulk.busy||all.length===0} onClick={onSelectAll}>{t('Seleccionar los de esta lista','Select all in this list')}</Button></section>;
+ // No boxes until «Seleccionar» (owner 2026-12-31).
+ if(!bulk.picking&&n===0&&!bulk.notice&&!bulk.error&&bulk.failures.length===0)return all.length?<section data-file-bulk={scope} aria-label={t('Operaciones masivas','Bulk actions')} className="flex justify-end"><Button type="button" variant="ghost" data-file-bulk-start onClick={()=>bulk.setPicking(true)}>{t('Seleccionar','Select')}</Button></section>:null;
  return <section data-file-bulk={scope} aria-label={t('Operaciones masivas','Bulk actions')} className={card}>
   <div className="flex flex-wrap items-center justify-between gap-2">
    <p data-file-bulk-count className="font-semibold">{n===0?t('Seleccione archivos para actuar sobre varios a la vez.','Select files to act on several at once.'):t(`${count} ${noun} ${n===1?'seleccionado':'seleccionados'}`,`${count} selected`)}</p>
-   <div className="flex flex-wrap gap-2">{onSelectAll&&<Button type="button" variant="secondary" disabled={bulk.busy||all.length===0} onClick={onSelectAll}>{t('Seleccionar los de esta lista','Select all in this list')}</Button>}<Button type="button" variant="secondary" disabled={bulk.busy||n===0} onClick={bulk.clear}>{t('Quitar selección','Clear selection')}</Button></div></div>
+   <div className="flex flex-wrap gap-2">{onSelectAll&&<Button type="button" variant="secondary" disabled={bulk.busy||all.length===0} onClick={onSelectAll}>{t('Seleccionar los de esta lista','Select all in this list')}</Button>}<Button type="button" variant="secondary" disabled={bulk.busy||n===0} onClick={bulk.clear}>{t('Quitar selección','Clear selection')}</Button><Button type="button" variant="ghost" data-file-bulk-stop disabled={bulk.busy} onClick={bulk.stop}>{t('Cancelar','Cancel')}</Button></div></div>
   {n>0&&<div className="flex flex-wrap items-center gap-2">
    {view==='trash'?<>{btn(scope==='work'?t('Restaurar','Restore'):t('Restaurar','Restore'),()=>void bulk.run({action:'restore'},t('Archivos restaurados.','Files restored.')))}{btn(t('Eliminar definitivamente','Delete permanently'),()=>void purge())}</>
    :<>{scope==='work'&&folders&&<><div className="w-full sm:w-56"><Desplegable aria-label={t('Carpeta de destino','Destination folder')} value={target} onChange={e=>setTarget(e.target.value)}><option value="">{t('Inicio (sin carpeta)','Home (no folder)')}</option>{folders.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</Desplegable></div>{btn(t('Mover','Move'),()=>void bulk.run({action:'move',folderId:target||null},t('Archivos movidos.','Files moved.')))}</>}

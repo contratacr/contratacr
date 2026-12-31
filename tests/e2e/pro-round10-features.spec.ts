@@ -216,6 +216,8 @@ for(const language of ['es','en'] as const)test(`Round 10: selections tracking, 
   const optCost=track.locator(`[data-selection-option-cost="${o1}"]`);await track.locator(`[data-selection-track-item="${i1}"] summary`).click();
   await optCost.locator('[data-selection-cost-input]').fill('35000');await optCost.locator('[data-selection-cost-save]').click();
   await expect(track.locator(`[data-selection-option-cost="${o1}"] [data-selection-margin]`)).toContainText('30',{timeout:60000});
+  // No boxes until «Seleccionar».
+  await expect(track.getByRole('checkbox')).toHaveCount(0);await track.locator('[data-selection-select]').click();
   for(const item of [i1,i2])await track.locator(`[data-selection-track-item="${item}"]`).getByRole('checkbox').check();
   await elegir(track.locator('[data-selection-bulk-status]'),'ordered');await track.locator('[data-selection-bulk-apply]').click();
   await expect(track.locator(`[data-selection-track-item="${i2}"] [data-selection-track-status="ordered"]`)).toBeVisible({timeout:60000});

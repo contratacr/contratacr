@@ -135,6 +135,8 @@ for(const language of ['es','en'] as const){
     await expect(page.locator('[data-lead-table-view] [data-lead-pin="client"]')).toHaveAttribute('aria-pressed','true');
     await page.locator('[data-lead-table-view] [data-lead-pin="client"]').click();await expect(page.locator('[data-lead-table-view] [data-lead-pin="client"]')).toHaveAttribute('aria-pressed','false');
    }
+   // No boxes until «Seleccionar».
+   await expect(bulk.locator('[data-lead-select]')).toHaveCount(0);await bulk.locator('[data-lead-select-mode]').click();
    await bulk.locator(`[data-lead-select="${f.paint}"]`).check();await bulk.locator(`[data-lead-select="${f.roof}"]`).check();
    await elegir(bulk.locator('[data-lead-bulk-assignee]'),f.owner.id);await bulk.locator('[data-lead-bulk-assign]').click();
    await expect(bulk.locator(`[data-lead-table-row="${f.paint}"] [data-lead-col="managers"]`)).not.toHaveText('—',{timeout:45000});
