@@ -785,7 +785,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
   }, [openSections, dirty, activeDirtySection]);
 
   // Three titled groups (2026-12-30), the same way «Mi panel» is split. Titles hide while one section is open on the phone.
-  const grupo = (id: "about" | "service" | "account") => mobileSectionFocused ? null : <p className="px-1 pt-3 text-sm font-bold text-[#64748b]">{t(`groups.${id}`)}</p>;
+  const grupo = (id: "about" | "service" | "contact" | "account") => mobileSectionFocused ? null : <p className="px-5 pb-1 pt-3 text-[18px] font-extrabold text-[#162543]">{t(`groups.${id}`)}</p>;
   const extra = (id: string) => extraSections.filter((section) => section.id === id).map((section) => (
         <Section
           footer={section.footer === undefined ? makeSectionFooter(section.id) : section.footer}
@@ -818,7 +818,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
           ? "overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)]"
           : "bg-transparent",
       )}>
-      <div className={cn(!mobileSectionFocused && "flex flex-col gap-2.5")}>
+      <div className={cn(!mobileSectionFocused && "ccr-perfil-plano flex flex-col")}>
       {!mobileSectionFocused && (
         <h2 className="hidden pb-1.5 text-[19px] font-extrabold leading-6 text-[#162543] lg:block">{locale === "en" ? "My profile" : "Mi perfil"}</h2>
       )}
@@ -984,6 +984,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
 
       {extra("horario")}
 
+      {grupo("contact")}
       {/* ── Contacto ──────────────────────────────────────────────────── */}
       <Section footer={makeSectionFooter("contact")} id="contact" title={t("secContact")} desc={t("secContactDesc")} open={openSections.has("contact")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
         {/* WhatsApp — required contact channel. */}

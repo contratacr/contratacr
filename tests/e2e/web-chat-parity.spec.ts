@@ -25,26 +25,15 @@ test("signed-out mobile drawer keeps language left and social links right on whi
   await page.getByRole("button", { name: /abrir menú/i }).filter({ visible: true }).click();
   const footer = page.locator("[data-mobile-menu-footer]");
   await expect(footer).toBeVisible();
-  const social = footer.getByTestId("mobile-menu-social-links");
+  // Owner 2026-12-30: no network at the foot of the phone menu; Instagram is inside «Ayuda y soporte».
+  await expect(footer.getByRole("link")).toHaveCount(0);
+  await page.getByRole("button", { name: /Ayuda y soporte|Help/ }).click();
+  const social = page.getByTestId("mobile-menu-social-links");
   // Owner 2026-12-30: the phone menu keeps only Instagram; the website footer keeps the three networks.
   await expect(social.getByRole("link")).toHaveCount(1);
   await expect(social.getByRole("link", { name: "Instagram" })).toBeVisible();
   await expect(footer.getByRole("button", { name: "English" })).toBeVisible();
-  // 2026-12-11 («Menú en una sola pantalla»): the account-actions wrapper is `display: contents` so English, the social
-  // links and «Salir» share one line; it has no box of its own (an all-zero rect), so measure the English button itself.
-  const geometry = await footer.evaluate(element => {
-    const nav = element.querySelector("nav")!;
-    const actions = element.querySelector("[data-mobile-menu-account-actions] button")!.getBoundingClientRect();
-    const social = nav.getBoundingClientRect();
-    return { background: getComputedStyle(element).backgroundColor,
-      socialLeft: social.left, actionRight: actions.right,
-      centerDifference: Math.abs(social.top + social.height / 2 - actions.top - actions.height / 2),
-      overflow: element.scrollWidth > element.clientWidth };
-  });
-  expect(geometry.background).toBe("rgb(255, 255, 255)");
-  expect(geometry.socialLeft).toBeGreaterThanOrEqual(geometry.actionRight);
-  expect(geometry.centerDifference).toBeLessThan(1);
-  await expect(social.getByText("Síganos", { exact: true })).toHaveCount(0);
+  expect(await footer.evaluate(element => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 255, 255)");
   // Measured again until the menu's opening motion has settled (a frame mid-animation can be a pixel wider).
   await expect.poll(() => footer.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false);
   await footer.screenshot({ path: test.info().outputPath("menu-compacto-blanco.png") });

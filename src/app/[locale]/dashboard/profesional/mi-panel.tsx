@@ -12,6 +12,7 @@ import {panelProTitle} from "@/lib/pro/pro-menu";
 import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, irArriba, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
+import { anotarDestinoDeGuia, anotarSalidaDeGuia, tomarGuiaPendiente, vieneDeUnaGuia } from "@/lib/volver-a-guia";
 import { proSpaceHref } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
@@ -358,8 +359,37 @@ export default function DashboardPage() {
   const [guiasAbiertasManualmente, setGuiasAbiertas] = useState(false);
   const guiasPorDireccion = searchParams.get("tab") === "guides";
   const guiasAbiertas = guiasAbiertasManualmente || guiasPorDireccion;
+  const [guiaInicial, setGuiaInicial] = useState<string | null>(null);
+  // Atrás desde donde llevó una guía: la ventana vuelve a abrirse en ella (al montar el panel o sin haber salido de él).
+  useEffect(() => {
+    const reabrir = () => {
+      const guia = tomarGuiaPendiente();
+      if (guia === null) return;
+      setGuiaInicial(guia || null);
+      setGuiasAbiertas(true);
+    };
+    reabrir();
+    window.addEventListener("popstate", reabrir);
+    return () => window.removeEventListener("popstate", reabrir);
+  }, []);
+  // Sale de una guía hacia otra pantalla: cierra sin volver a ninguna parte y la deja anotada detrás.
+  function salirDeGuias(guia: string) {
+    setGuiasAbiertas(false);
+    setGuiaInicial(null);
+    if (guiasPorDireccion) replaceProPath(`${window.location.pathname}?tab=home`);
+    anotarSalidaDeGuia(guia);
+  }
+  /** Abre el destino de una guía dentro del panel y marca su entrada, para que la flecha dé un paso atrás. */
+  function abrirDesdeGuia(abrir: () => void) {
+    const antes = window.location.href;
+    abrir();
+    if (window.location.href !== antes) anotarDestinoDeGuia();
+    // Nothing new was opened: the mark would bring the guide back later, unasked.
+    else tomarGuiaPendiente();
+  }
   function cerrarGuias() {
     setGuiasAbiertas(false);
+    setGuiaInicial(null);
     // Opened by a link from another screen: closing it returns there.
     if (guiasPorDireccion && volverAlOrigenDelPanel()) return;
     if (guiasPorDireccion) {
@@ -1774,13 +1804,17 @@ export default function DashboardPage() {
       title={panelTabLabel("guides")}
       subtitle={t("subtitles.guides")}
       backLabel={pc("back")}
+      inicial={guiaInicial}
       onClose={cerrarGuias}
+      onSalir={salirDeGuias}
       onGo={(destino) => requestUnsavedAction(() => {
         if (destino.href) { router.push(withBar(destino.href)); return; }
-        if (destino.mode) setMode(destino.mode);
-        setTab(destino.tab ?? "home");
+        abrirDesdeGuia(() => {
+          if (destino.mode) setMode(destino.mode);
+          setTab(destino.tab ?? "home");
+        });
       })}
-      onCompletar={(tab, field) => requestUnsavedAction(() => openCompletionTarget(tab, field, { track: false }))}
+      onCompletar={(tab, field) => requestUnsavedAction(() => abrirDesdeGuia(() => openCompletionTarget(tab, field, { track: false })))}
       onCrearPerfil={() => requestUnsavedAction(() => router.push(withBar("/registro/profesional")))}
     />
   ) : null;
@@ -1892,6 +1926,8 @@ export default function DashboardPage() {
       window.dispatchEvent(new Event("ccr:support-close-thread"));
       return;
     }
+    // Opened from a guide: one step back, to that guide.
+    if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && !hayCapaAbierta() && vieneDeUnaGuia()) { window.history.back(); return; }
     if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && volverAlOrigenDelPanel()) return;
     // The cover picker opened from «Mi perfil» goes back to it.
     if (activeTab === "photos" && window.history.state?.ccrPantallaDelPanel) { window.history.back(); return; }
@@ -2003,7 +2039,8 @@ export default function DashboardPage() {
   }
 
   function mobileSectionButton(tab: Tab) {
-    const label = panelTabLabel(tab);
+    // Under the «Mi perfil» title the row only says «Perfil» (owner 2026-12-30).
+    const label = tab === "profile" && esProfesional ? pc("profileRow") : panelTabLabel(tab);
     return (
       <button
         key={tab}
@@ -2084,10 +2121,10 @@ export default function DashboardPage() {
               exactly that plus its lg:px-8 (75.5rem), so card and row fill it and
               the whole panel stays centered; PanelSkeleton uses the same width. */}
           <div data-dashboard-identity-card className={cn(
-            "mx-auto mb-6 w-full",
+            "mx-auto mb-6 w-full max-sm:mb-0",
             mobileSectionOpen ? "hidden lg:block" : "block",
           )}>
-            <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm sm:px-6 sm:py-5">
+            <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:px-1 max-sm:pb-4 max-sm:pt-1 max-sm:shadow-none sm:px-6 sm:py-5">
             {/* Las columnas van en `style` y no en una clase nueva de Tailwind: en
                 desarrollo la clase recién escrita llega a la pantalla antes que
                 su CSS, y una rejilla sin columnas reparte tres iguales —el
@@ -2160,23 +2197,19 @@ export default function DashboardPage() {
                     )}
                   </div>
                 </div>
-                <div data-testid="dashboard-identity-actions" className={cn("flex items-start justify-start gap-3 sm:mt-3 sm:min-h-[22px]", !(mode === "offer" && (pro?.review_count ?? 0) > 0 && publicProfileHref) && "hidden")}>
+                <div data-testid="dashboard-identity-actions" className={cn("flex items-start justify-start gap-3 sm:mt-3 sm:min-h-[22px]", !(mode === "offer" && pro && publicProfileHref) && "hidden")}>
                   {/* Las reseñas, que es la prueba social que mira un cliente. Los
                       seguidores se retiraron de la app: guardar ya cubre "lo quiero
                       a mano" y dos conceptos para lo mismo confundían. */}
-                  {/* Solo en modo profesional: la calificación es la prueba social
-                      que un cliente mira, y solo cuando ya hay reseñas. En modo
-                      cliente no hay nada que medir —sus reseñas no existen—, así
-                      que bajo el nombre no va nada en vez de un "aún sin reseñas"
-                      que suena a reproche por algo que no le toca hacer. */}
-                  {mode === "offer" && (pro?.review_count ?? 0) > 0 && publicProfileHref && (
+                  {/* Professional mode only. With none yet it says «0 reseñas», with an empty star (owner 2026-12-30). */}
+                  {mode === "offer" && pro && publicProfileHref && (
                     <Link
                       href={`${publicProfileHref}?tab=resenas&from=${encodeURIComponent("/dashboard/profesional")}`}
                       onClick={openInNewTabOnDesktop}
                       className="inline-flex items-baseline gap-1.5 text-[13px] font-semibold leading-none text-[#526277] transition hover:text-[#009FD9]"
                     >
-                      <Star className="h-4 w-4 shrink-0 translate-y-0.5 fill-[#ff9b32] text-[#ff9b32]" />
-                      <strong className="text-[14px] leading-none text-[#162543]">{Number(pro?.rating_avg ?? 0).toFixed(1)}</strong>
+                      <Star className={cn("h-4 w-4 shrink-0 translate-y-0.5", (pro?.review_count ?? 0) > 0 ? "fill-[#ff9b32] text-[#ff9b32]" : "text-[#c9d1dc]")} />
+                      {(pro?.review_count ?? 0) > 0 && <strong className="text-[14px] leading-none text-[#162543]">{Number(pro?.rating_avg ?? 0).toFixed(1)}</strong>}
                       <span className="whitespace-nowrap">{t("headerReviews", { count: pro?.review_count ?? 0 })}</span>
                     </Link>
                   )}
@@ -2189,16 +2222,18 @@ export default function DashboardPage() {
                     onClick={openInNewTabOnDesktop}
                     aria-label={pc("viewPublicProfile")}
                     data-testid="dashboard-mobile-view-profile"
-                    className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[13px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
                   >
+                    <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
                     {pc("viewProfile")}
                   </Link>
                   <button
                     type="button"
                     data-testid="dashboard-mobile-share-profile"
                     onClick={() => setShareKitTab(activeTab)}
-                    className="inline-flex h-11 !min-h-0 w-full items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[13px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
+                    className="inline-flex h-11 !min-h-0 w-full items-center justify-center gap-2 rounded-xl border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
                   >
+                    <Share2 className="h-4 w-4 shrink-0" aria-hidden />
                     {pc("share")}
                   </button>
                 </div>
@@ -2375,11 +2410,11 @@ export default function DashboardPage() {
                             <div className="lg:hidden">
                               <div>
                                 <div>
-                                  <div className="flex flex-col gap-2.5">
+                                  <div className="ccr-panel-plano flex flex-col gap-2.5">
                                     {ofrecerServiciosCard()}
                                     {agruparPestanas(mobileSectionTabs).map((grupo, i) => (
                                       <div key={grupo.tabs[0] ?? i} data-panel-grupo={grupo.grupo ?? undefined} className="flex flex-col gap-2.5">
-                                        {grupo.grupo && <p className="px-1 pt-3 text-sm font-bold text-[#64748b]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
+                                        {grupo.grupo && <p className="px-5 pb-1 pt-3 text-[18px] font-extrabold text-[#162543]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
                                         {grupo.tabs.map(mobileSectionButton)}
                                       </div>
                                     ))}
@@ -2390,18 +2425,13 @@ export default function DashboardPage() {
                                         <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
                                       </Link>
                                     )}
-                                  </div>
-                                  {/* Signing out is not one more section: centred and quiet, apart from the list (owner 2026-12-11). */}
-                                  <div className="flex justify-center pt-5">
-                                    <button
-                                      type="button"
-                                      data-panel-sign-out
-                                      onClick={() => signOutToHome(locale)}
-                                      className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-[#52627a] transition-colors hover:bg-[#f1f5f9] hover:text-[#162543]"
-                                    >
-                                      <LogOut className="h-4 w-4 shrink-0" />
-                                      <span>{pc("signOut")}</span>
-                                    </button>
+                                    {/* Signing out is its own block, apart from the sections (2026-12-30). */}
+                                    <div data-panel-grupo="salir" className="flex flex-col">
+                                      <button type="button" data-panel-sign-out onClick={() => signOutToHome(locale)} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque">
+                                            <span className={rowIconTono("hielo")}><LogOut /></span>
+                                            {panelRowLabel(pc("signOut"))}
+                                          </button>
+                                    </div>
                                   </div>
                                 </div>
                               </div>

@@ -1535,7 +1535,7 @@
           "body": "Describe the job once and professionals write to you. It is free.",
           "words": "post publish request project job need proposals quotes several",
           "steps": [
-            "In \"My requests\", tap \"Post a request\".",
+            "In \"My requests\" (if you offer services, it is a tab of \"Requests\"), tap \"Post a request\".",
             "Choose the service you need and tap \"Next\".",
             "Answer what you need, when and where. Move on with \"Next\"; you can add photos.",
             "Review the details and tap \"Post request\". We let you know about each proposal."
@@ -1548,7 +1548,7 @@
           "body": "Only the professional you choose gets your WhatsApp.",
           "words": "proposals compare choose accept professional request received",
           "steps": [
-            "In \"My requests\", tap your request and then \"View request\".",
+            "In \"My requests\", find your request and tap \"View proposals\".",
             "Compare the price, the date and the reviews of each proposal.",
             "Tap \"Choose this professional\" and confirm.",
             "Tap \"Open conversation\" to agree on the details. Avoid paying everything up front."
@@ -1599,7 +1599,7 @@
           "body": "This is where clients and professionals write to you.",
           "words": "message messages chat reply answer conversation write photo audio voice note",
           "steps": [
-            "In \"Messages\", tap the conversation.",
+            "Tap the Messages icon (on the web it is at the top, next to the bell; in the app, at the bottom) and open the conversation.",
             "Type your reply and tap the arrow to send it.",
             "To send photos or files, tap the clip. For a voice note, tap the microphone."
           ],
@@ -1620,11 +1620,11 @@
         "accountData": {
           "title": "Change your email or password",
           "short": "Also your photo, name or phone",
-          "body": "Your photo, name and phone are changed right there, in \"My profile\": open your basic info or \"Contact\".",
+          "body": "Your photo, name and phone are changed in \"Profile\" (\"My profile\" if you only hire): open your basic info or \"Contact\".",
           "words": "change details data phone whatsapp number email password name photo account delete remove close",
           "steps": [
-            "In \"My panel\", tap \"My profile\".",
-            "Scroll to the end and tap \"Account and security\".",
+            "In \"My panel\", tap \"Profile\" (\"My profile\" if you only hire).",
+            "Scroll down to \"Account and security\", at the end, and tap it.",
             "Tap \"Change email\" or, further down, \"Change password\". Follow the steps."
           ],
           "cta": "Go to my profile"
@@ -1768,7 +1768,7 @@
     "keepOneActive": "You must keep at least one active service."
   },
   "profileEditor": {
-    "groups": {"about": "About you", "service": "Service and contact", "account": "Security and privacy"},
+    "groups": {"about": "Your details", "service": "Where and when you work", "contact": "How to reach you", "account": "Privacy and account"},
     "changeCover": "Change cover",
     "coverAlt": "Cover photo",
     "addCover": "Add cover",
@@ -4333,7 +4333,8 @@
     "businessNameOnly": "Show only business name"
   },
   "ProPanelCopy": {
-    "groups": {"business": "My work", "activity": "My activity", "work": "My public profile", "account": "My account"},
+    "profileRow": "Profile",
+    "groups": {"business": "Work", "activity": "My activity", "work": "My profile", "account": "Account and help"},
     "toolsUnavailable": "These tools aren't available for this account.",
     "accessCheckFailed": "Could not check access to these tools. Try again.",
     "retry": "Retry",

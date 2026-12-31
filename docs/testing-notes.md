@@ -7568,3 +7568,28 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 
 ## Pie del menú del teléfono (30 dic)
 - English, Instagram (ícono y nombre) y Salir, los tres con el mismo estilo. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.
+
+## Mi panel y Mi perfil planos (30 dic)
+- Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como dos botones iguales con ícono; «Salir» va al final, separado con su propia franja; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».
+
+## Términos: promoción con lo publicado (30 dic)
+- Términos (secciones 1, 10 y cambios) y Privacidad (finalidades), es y en: autorización para usar en publicidad lo que se publica, con forma de retirarla; no cubre caras de terceros. Sin avisos ni aceptación nueva.
+
+## La flecha vuelve a la guía (30 dic)
+
+- Mi panel > Guías: abrir una guía, tocar su botón (o un dato que falta) y luego la flecha o atrás: vuelve a la misma guía; al cerrarla queda en Mi panel. Probar en teléfono y computadora. Falta probarlo en la aplicación real (solo se probó el historial en un navegador).
+
+## Guías al día (30 dic)
+
+- Textos corregidos (es/en): "Responder un mensaje" (ícono de Mensajes) y "Cambiar su correo o contraseña" (fila "Perfil").
+- PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior), services-1 (dice "Agregar categoría") y chooseProposal-1 (dice "Ver solicitud").
+
+## Mi negocio: inicio, menú y avisos (30 dic)
+
+- Inicio: quedan los primeros pasos, lo de hoy (citas, próximas citas, seguimientos, cotizaciones sin respuesta, cobros, órdenes) y las sugerencias; filas planas con franja gris. Se quitaron los tres botones grandes: cada cosa se crea en su sección del menú. Sin pendientes dice "Hoy no tiene pendientes".
+- Al abrir el menú, el logo no se mueve y la X queda donde estaba el ☰ (en la app, donde no hay ☰, la X va a la derecha).
+- Mensajes y la campana arriba: en el teléfono en el inicio de Mi negocio (como en el resto de la web), en la computadora junto al título de cada sección.
+- Probado solo con la pantalla suelta y datos de mentira (tests/e2e/mi-negocio-inicio-unit.spec.ts). Falta: probar en la aplicación real, app iPhone/Android incluida, y correr las pruebas pro-* actualizadas.
+
+## Pie del menú (30 dic, final)
+- Abajo solo English y Salir, como dos botones iguales. Instagram está dentro de «Ayuda y soporte».

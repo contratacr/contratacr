@@ -1409,7 +1409,7 @@
           "body": "Cuente el trabajo una sola vez y los profesionales le escriben. Es gratis.",
           "words": "publicar solicitud proyecto pedir trabajo necesito propuestas cotizaciones varios",
           "steps": [
-            "En \"Mis solicitudes\", toque \"Publicar solicitud\".",
+            "En \"Mis solicitudes\" (si ofrece servicios, es una pestaña de \"Solicitudes\"), toque \"Publicar solicitud\".",
             "Elija el servicio que necesita y toque \"Siguiente\".",
             "Conteste qué necesita, para cuándo y en qué lugar. Avance con \"Siguiente\"; puede agregar fotos.",
             "Revise los datos y toque \"Publicar solicitud\". Le avisamos con cada propuesta."
@@ -1422,7 +1422,7 @@
           "body": "Su WhatsApp solo lo recibe el profesional que usted elija.",
           "words": "propuestas comparar elegir escoger aceptar profesional solicitud recibidas",
           "steps": [
-            "En \"Mis solicitudes\", toque su solicitud y luego \"Ver solicitud\".",
+            "En \"Mis solicitudes\", busque su solicitud y toque \"Ver propuestas\".",
             "Compare el precio, la fecha y las reseñas de cada propuesta.",
             "Toque \"Elegir a este profesional\" y confirme.",
             "Toque \"Abrir conversación\" para acordar los detalles. Evite pagar todo por adelantado."
@@ -1473,7 +1473,7 @@
           "body": "Aquí le escriben los clientes y los profesionales.",
           "words": "mensaje mensajes chat responder contestar conversacion escribir foto audio nota voz",
           "steps": [
-            "En \"Mensajes\", toque la conversación.",
+            "Toque el ícono de Mensajes (en la web está arriba, junto a la campana; en la app, abajo) y abra la conversación.",
             "Escriba su respuesta y toque la flecha para enviarla.",
             "Para enviar fotos o archivos, toque el clip. Para una nota de voz, toque el micrófono."
           ],
@@ -1494,11 +1494,11 @@
         "accountData": {
           "title": "Cambiar su correo o contraseña",
           "short": "También su foto, nombre o teléfono",
-          "body": "Su foto, su nombre y su teléfono se cambian ahí mismo, en \"Mi perfil\": abra \"Datos básicos\" o \"Contacto\".",
+          "body": "Su foto, su nombre y su teléfono se cambian en \"Perfil\" (\"Mi perfil\" si solo contrata): abra \"Datos básicos\" o \"Contacto\".",
           "words": "cambiar datos telefono whatsapp numero correo contraseña clave nombre foto cuenta eliminar borrar cerrar",
           "steps": [
-            "En \"Mi panel\", toque \"Mi perfil\".",
-            "Baje hasta el final y toque \"Cuenta y seguridad\".",
+            "En \"Mi panel\", toque \"Perfil\" (\"Mi perfil\" si solo contrata).",
+            "Baje hasta \"Cuenta y seguridad\", al final, y tóquela.",
             "Toque \"Cambiar correo\" o, más abajo, \"Cambiar contraseña\". Siga los pasos."
           ],
           "cta": "Ir a mi perfil"
@@ -1768,7 +1768,7 @@
     "keepOneActive": "Debe mantener al menos un servicio activo."
   },
   "profileEditor": {
-    "groups": {"about": "Sobre usted", "service": "Atención y contacto", "account": "Seguridad y privacidad"},
+    "groups": {"about": "Sus datos", "service": "Dónde y cuándo atiende", "contact": "Cómo contactarle", "account": "Privacidad y cuenta"},
     "changeCover": "Cambiar portada",
     "coverAlt": "Foto de portada",
     "addCover": "Agregar portada",
@@ -4333,7 +4333,8 @@
     "businessNameOnly": "Mostrar solo nombre comercial"
   },
   "ProPanelCopy": {
-    "groups": {"business": "Mi trabajo", "activity": "Mi actividad", "work": "Mi perfil público", "account": "Mi cuenta"},
+    "profileRow": "Perfil",
+    "groups": {"business": "Trabajo", "activity": "Mi actividad", "work": "Mi perfil", "account": "Cuenta y ayuda"},
     "toolsUnavailable": "Estas herramientas no están disponibles para esta cuenta.",
     "accessCheckFailed": "No se pudo comprobar el acceso a estas herramientas. Intente de nuevo.",
     "retry": "Reintentar",
