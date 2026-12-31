@@ -61,5 +61,6 @@ test('the prices of the guides that got sources, in both languages',async()=>{
  assert.match(await dice('electricidad','cuánto me sale que venga un electricista a ver qué pasa con la luz','es'),/de ₡20\.000 a ₡30\.000 por visita/);
  assert.match(await dice('electricidad','how much does an electrician charge just to come look','en'),/₡20,000 to ₡30,000 per visit/);
  assert.match(await dice('plomeria','how much is it to find a hidden water leak','en'),/"Leak detection/);
- assert.match(await dice('peluqueria_canina','grooming para un perro pequeño','es'),/el típico es/);assert.match(await dice('peluqueria_canina','dog grooming price for a small dog','en'),/the typical price is/);
+ // Four sources since 31 December (one closed its site to AI readers): a span, no typical price.
+ assert.match(await dice('peluqueria_canina','grooming para un perro pequeño','es'),/4 precios publicados.*de ₡12\.000 a ₡18\.000/);assert.match(await dice('peluqueria_canina','dog grooming price for a small dog','en'),/₡12,000 to ₡18,000/);
 });

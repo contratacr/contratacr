@@ -3379,3 +3379,15 @@ La nota es de `f549345b`. Después: «tucanes» en colones (d07 era un falso de 
 
 ### Gasto
 Unas 2 550 neuronas en esta ronda; unas 16 550 de 60 000 en la ventana desde las 18:00. 1 979 pruebas pasan; `tsc` y `text:check` bien. Medición en `asistente-medicion/r140`.
+
+## Ronda 141 (31 de diciembre de 2026): fuentes de las guías de precios
+
+Se hizo antes de las 8:00: **no se leyó ninguna página de precios** y no entra ningún precio nuevo. Sin modelo: 0 neuronas. Detalle en `docs/directory/guias-de-precios.md`, "Ronda 141".
+
+- Sale una fuente de grooming que cierra su sitio a los lectores de IA: el perro pequeño queda con 4 fuentes y sin precio típico. Una expectativa de `ronda118.test.mjs` cambió.
+- Pruebas: 2 002 del asistente y las guías (la que fallaba era esa; después, ese archivo y el de guías, 30 de 30).
+
+### Abierto
+- Faltan las lecturas de 8:00 a 17:00 (`guias-precios/auto/lista-ronda-141.json`). Las búsquedas de hoy casi no dieron direcciones nuevas.
+- HuliHealth y AgendaPro siguen publicados y sin decidir (348 de 592 precios).
+

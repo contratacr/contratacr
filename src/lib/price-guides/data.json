@@ -2297,19 +2297,8 @@
      "en": "Grooming for a small dog",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
-      {
-       "name": "Amor de Perro, hasta 9 kg, según el pelo",
-       "url": "https://www.amordeperro.cr/",
-       "type": "negocio",
-       "low": 12500,
-       "high": 15000,
-       "tax": "no_indica",
-       "zone": "Moravia",
-       "published": null,
-       "readOn": "2026-12-29"
-      },
       {
        "name": "Croquetos CR, solo baño",
        "url": "https://www.croquetoscr.com/book-online",
@@ -2354,10 +2343,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 14000,
-     "typical": 14000,
-     "high": 15000
+     "level": "reference"
     }
    ],
    "official": []

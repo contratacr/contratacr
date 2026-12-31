@@ -150,6 +150,15 @@ Se buscó la página de condiciones de cada fuente publicada (enlaces de la port
 | camarasseguridad.net | Su `robots.txt` excluye a los lectores de IA. |
 | iaconcr.com, serviciotecnicomyf.com, multiservicioscascante.com, serviciotecnicoesquivel.com | Cortan la conexión con un lector identificado; sus condiciones no se pueden leer. |
 
+### Ronda 141: 31 de diciembre de 2026, sin leer páginas de precios
+
+Hecha antes de las 8:00. No entra ningún precio. Copia previa: `observaciones-servicios.antes-2026-12-31-ronda-141.json`.
+
+- **Sale `o750` (amordeperro.cr):** su `robots.txt` cierra el paso a los lectores de IA. Pasa a excluido en `condiciones.json`. Grooming de un perro pequeño queda con 4 fuentes, ₡12.000 a ₡18.000, sin precio típico.
+- **Falta decidir HuliHealth y AgendaPro:** 348 de los 592 precios vigentes son suyos. Sin ellos las guías bajarían de 47 a 41, los trabajos de 98 a 61 y los que tienen típico de 53 a 17. No se tocó nada.
+- **Falta, entre 8:00 y 17:00:** la lista está en `~/contratacr-archivo/guias-precios/auto/lista-ronda-141.json` (cinco montos que no se vieron el 30, trabajos a una fuente del típico, consulta veterinaria).
+- El recolector (`precios.sh`) lee una copia vieja de `condiciones.json` sin 13 exclusiones; se le agregaron en `condiciones-nuevas.json`.
+
 ### Ronda 132: 30 de diciembre de 2026, de 9:54 a 10:27
 
 Copia previa: `observaciones-servicios.antes-2026-12-30-ronda-132.json`. 9 precios anotados (`o753` a `o761`), 8 publicados; `o102` cambió. Ninguno dice si lleva IVA ni trae fecha la página.
