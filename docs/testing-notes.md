@@ -7390,4 +7390,4 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - English, Instagram (ícono y nombre) y Salir, los tres con el mismo estilo. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.
 
 ## Mi panel y Mi perfil planos (30 dic)
-- Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como dos botones iguales con ícono; «Salir» es la última fila de «Cuenta y ayuda»; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».
+- Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como dos botones iguales con ícono; «Salir» va al final, separado con su propia franja; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».

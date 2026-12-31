@@ -2380,12 +2380,6 @@ export default function DashboardPage() {
                                       <div key={grupo.tabs[0] ?? i} data-panel-grupo={grupo.grupo ?? undefined} className="flex flex-col gap-2.5">
                                         {grupo.grupo && <p className="px-5 pb-1 pt-3 text-[18px] font-extrabold text-[#162543]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
                                         {grupo.tabs.map(mobileSectionButton)}
-                                        {grupo.grupo === "account" && (
-                                          <button type="button" data-panel-sign-out onClick={() => signOutToHome(locale)} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque">
-                                            <span className={rowIconTono("hielo")}><LogOut /></span>
-                                            {panelRowLabel(pc("signOut"))}
-                                          </button>
-                                        )}
                                       </div>
                                     ))}
                                     {esAdmin && (
@@ -2395,6 +2389,13 @@ export default function DashboardPage() {
                                         <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
                                       </Link>
                                     )}
+                                    {/* Signing out is its own block, apart from the sections (2026-12-30). */}
+                                    <div data-panel-grupo="salir" className="flex flex-col">
+                                      <button type="button" data-panel-sign-out onClick={() => signOutToHome(locale)} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque">
+                                            <span className={rowIconTono("hielo")}><LogOut /></span>
+                                            {panelRowLabel(pc("signOut"))}
+                                          </button>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
