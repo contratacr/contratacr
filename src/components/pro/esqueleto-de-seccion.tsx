@@ -6,12 +6,12 @@ import {useEsqueletoInmediato} from '@/components/ui/skeleton-continuity';
 /** One piece of a section, in the place and with the height it has once loaded. A number is a text or a box of that height. */
 export type Parte='boton'|'botones'|'pestanas'|'buscar'|'buscar-y-filtrar'|'campos'|'cifras'|'filas'|'tarjetas'|number;
 
-const CAJA='rounded-2xl border border-[#e5e7eb] bg-white p-4';
+const CAJA='border-b border-[#eceef1] py-4';
 export function EsqueletoDeSeccion({partes}:{partes:Parte[]}){
  const t=useTranslations('loading'),ya=useEsqueletoInmediato();
  const hueso=(clase:string,key?:number)=><Skeleton key={key} immediate={ya} className={clase}/>;
  const dibujar=(parte:Parte,key:number)=>{
-  if(typeof parte==='number')return parte>100?<span key={key} aria-hidden className={CAJA+' block space-y-3'} style={{height:parte}}>{hueso('h-4 w-1/2 rounded-full')}{hueso('h-3 w-full rounded-full')}{hueso('h-3 w-5/6 rounded-full')}</span>:<span key={key} aria-hidden className="flex flex-col justify-center gap-2" style={{height:parte}}>{hueso('h-3 w-full rounded-full')}{parte>30&&hueso('h-3 w-2/3 rounded-full')}</span>;
+  if(typeof parte==='number')return parte>100?<div key={key} aria-hidden className={CAJA+' block space-y-3'} style={{height:parte}}>{hueso('h-4 w-1/2 rounded-full')}{hueso('h-3 w-full rounded-full')}{hueso('h-3 w-5/6 rounded-full')}</div>:<span key={key} aria-hidden className="flex flex-col justify-center gap-2" style={{height:parte}}>{hueso('h-3 w-full rounded-full')}{parte>30&&hueso('h-3 w-2/3 rounded-full')}</span>;
   switch(parte){
    case 'boton':return hueso('h-11 w-full rounded-full',key);
    case 'botones':return <div key={key} className="grid grid-cols-2 gap-2">{[0,1,2].map(n=>hueso('h-10 rounded-full',n))}</div>;
@@ -31,6 +31,6 @@ export function EsqueletoDeSeccion({partes}:{partes:Parte[]}){
 export function EsqueletoDeHoy({filas=3}:{filas?:number}){
  const t=useTranslations('loading');
  return <div data-panel-loading="" data-pro-hoy-esqueleto="" aria-busy="true" role="status"><span className="sr-only">{t('generic')}</span>
-  {Array.from({length:filas},(_,n)=><div key={n} className="flex min-h-16 items-center gap-3.5 border-b border-[#eceef1] py-3"><Skeleton immediate className="h-6 w-6 shrink-0 rounded-md"/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-4 w-1/2 rounded-full"/><Skeleton immediate className="h-3 w-2/3 rounded-full"/></div></div>)}
+  {Array.from({length:filas},(_,n)=><div key={n} className="flex min-h-20 items-center gap-3.5 border-b border-[#eceef1] py-3"><Skeleton immediate className="h-6 w-6 shrink-0 rounded-md"/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-3 w-16 rounded-full"/><Skeleton immediate className="h-4 w-1/2 rounded-full"/><Skeleton immediate className="h-3 w-2/3 rounded-full"/></div></div>)}
  </div>;
 }

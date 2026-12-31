@@ -89,9 +89,9 @@ for(const language of ['es','en'] as const)test(`Projects hub v3: filters, sort,
   await elegir(sort,'name');await expect(first).toHaveAttribute('data-project-card','h-a');
   await elegir(sort,'created');await expect(hub.locator('[data-project-card]').filter({hasText:tr('Creado: ','Created: ')})).toHaveCount(await hub.locator('[data-project-card]').count());
   await elegir(sort,'default');await expect(hub.locator('[data-project-card]').filter({hasText:tr('Creado: ','Created: ')})).toHaveCount(0);
-  await accionDeFila(entry('h-c'),tr('Anclar proyecto','Pin project'));await expect(entry('h-c')).toHaveAttribute('data-project-pinned','on');await expect(entry('h-c')).toContainText(tr('Anclado','Pinned'));
+  await accionDeFila(entry('h-c'),tr('Fijar proyecto','Pin project'));await expect(entry('h-c')).toHaveAttribute('data-project-pinned','on');await expect(entry('h-c')).toContainText(tr('Fijado','Pinned'));
   await expect(first).toHaveAttribute('data-project-card','h-c');
-  await accionDeFila(entry('h-c'),tr('Quitar ancla','Unpin project'));await expect(entry('h-c')).toHaveAttribute('data-project-pinned','off');
+  await accionDeFila(entry('h-c'),tr('Desfijar proyecto','Unpin project'));await expect(entry('h-c')).toHaveAttribute('data-project-pinned','off');
   await accionDeFila(entry('h-a'),tr('Seleccionar proyecto','Select project'));await expect(entry('h-a').locator('[data-project-select]')).toBeChecked();await expect(hub.locator('[data-projects-selected]')).toContainText(tr('1 seleccionado','1 selected'));
   await hub.locator('[data-projects-bulk-pin]').click();await expect(entry('h-a')).toHaveAttribute('data-project-pinned','on');await expect(hub.locator('[data-projects-bulk]')).toHaveCount(0);
   await hub.locator('[data-projects-view-toggle]').getByRole('button',{name:tr('Vista de tablero','Board view'),exact:true}).click();
