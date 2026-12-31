@@ -23,7 +23,7 @@ export const plugin = (cambios = []) => ({ name: "prueba", setup(b) {
     return { contents, loader: "ts" };
   });
 } });
-const KEYS = `k1:${Buffer.alloc(32, 7).toString("base64")}`;
+export const CLAVES = `k1:${Buffer.alloc(32, 7).toString("base64")}`;
 
 /** Migrations of copies that an area reads: COPIAS in tests/datos/areas/<area>.mjs, by their number. */
 const copias = readdirSync("tests/datos/areas").flatMap((f) => [...(/export const COPIAS = \[([^\]]*)\]/.exec(readFileSync(`tests/datos/areas/${f}`, "utf8"))?.[1] ?? "").matchAll(/"(\d{4})"/g)].map((m) => m[1]));
@@ -45,7 +45,7 @@ export async function motor({ cambios = [], fuente = null } = {}) {
     } };` }, bundle: true, write: false, format: "esm", target: "es2022", external: ["cloudflare:workers"], tsconfig: "tsconfig.json",
     // Those seeds answer questions, but keep nothing: without a Supabase there is no mirror nor trip.
     plugins: [plugin(propia ? [...cambios, ["trabajador.ts", "r.guardo&&e.fuente", "false"], ["trabajador.ts", "if(e.fuente){", "if(false){"]] : cambios)] });
-  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "datos", modules: true, script: out.outputFiles[0].text, compatibilityDate: "2026-07-29", d1Databases: { DATOS_D1: "datos", CONTACTO_D1: "contacto" }, bindings: { CONTACT_KEYS: KEYS, ...(fuente ? { NEXT_PUBLIC_SUPABASE_URL: fuente.url, SUPABASE_SERVICE_ROLE_KEY: fuente.llave, ...(fuente.publica ? { NEXT_PUBLIC_SUPABASE_ANON_KEY: fuente.publica } : {}) } : {}) } }] }));
+  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{ name: "datos", modules: true, script: out.outputFiles[0].text, compatibilityDate: "2026-07-29", d1Databases: { DATOS_D1: "datos", CONTACTO_D1: "contacto" }, bindings: { CONTACT_KEYS: CLAVES, ...(fuente ? { NEXT_PUBLIC_SUPABASE_URL: fuente.url, SUPABASE_SERVICE_ROLE_KEY: fuente.llave, ...(fuente.publica ? { NEXT_PUBLIC_SUPABASE_ANON_KEY: fuente.publica } : {}) } : {}) } }] }));
   const datos = await mf.getD1Database("DATOS_D1"), contacto = await mf.getD1Database("CONTACTO_D1");
   // The copies that are read, and everything from the door on. And pro_index (0074), which 0079 makes again.
   await aplica(datos, "datos", (f) => /^000[1-4]_/.test(f) || f.startsWith("0074_") || Number(f.slice(0, 4)) >= 77 || copias.some((c) => f.startsWith(c))); await aplica(contacto, "contacto", (f) => Number(f.slice(0, 4)) >= 11);

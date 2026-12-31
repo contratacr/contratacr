@@ -10,14 +10,14 @@ const YA = uid(8900), C = (n) => uid(8900 + n);
 const cuando = (n) => new Date(Date.parse(T) + n * 1000).toISOString();
 /** ANA manages the first three, the second one not claimed; JEFE did manage the first. LUIS reviewed it. */
 export const AJENAS = {
-  dir_verticals: [{ id: "banking", active: true, requires_license: false, name_es: "Es banking", name_en: "En banking" }],
+  dir_verticals: [["banking", true], ["fitness", true], ["tours", false]].map(([id, active]) => ({ id, active, requires_license: false, name_es: `Es ${id}`, name_en: `En ${id}`, attribute_keys: ["kind", "wifi"] })),
   dir_places: [["foto-uno", "published", "claimed", "restaurant", "unverified"], ["foto-dos", "published", "unclaimed", "restaurant", "unverified"], ["foto-oculto", "hidden", "claimed", "restaurant", "unverified"], ["foto-farmacia", "published", "unclaimed", "pharmacy", "unverified"], ["foto-lleno", "closed_permanently", "unclaimed", "restaurant", "unverified"]]
     .map(([slug, status, claim_status, vertical_id, verification_level], i) => ({ id: P(i + 1), slug, status, claim_status, vertical_id, verification_level, name: `Foto ${i + 1}`, attributes: {} })),
   dir_place_managers: [[1, 1, ANA, "active"], [2, 3, ANA, "active"], [3, 1, JEFE, "revoked"], [4, 2, ANA, "active"]].map(([n, p, user_id, status]) => ({ id: uid(8200 + n), place_id: P(p), user_id, role: "owner", status, granted_by: ANA, claim_id: YA, ...(status === "revoked" ? { revoked_at: T, revoke_reason: "staff" } : {}) })),
-  dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr", "staff"].map((id) => ({ id, name: id, kind: ["owner", "osm", "staff"].includes(id) ? id : "partner", license: "x", attribution: "x", public_attribution: false })),
+  dir_data_sources: ["owner", "community", "openverse", "osm", "contratacr", "staff"].map((id) => ({ id, allows_phone: ["owner", "osm", "contratacr", "staff"].includes(id), active: true, name: id, kind: ["owner", "osm", "staff"].includes(id) ? id : "partner", license: "x", attribution: "x", public_attribution: false })),
   dir_reviews: [{ id: R, place_id: P(2), author_id: LUIS, author_name_snapshot: "Luis", rating: 5, comment: "Muy bueno, con foto.", moderation_status: "published", revision: 1, created_at: "2020-01-01T00:00:00+00:00", updated_at: "2020-01-01T00:00:00+00:00" }],
 };
-export const FUERA = ["dir_data_sources", "dir_field_provenance", "dir_claim_settings", "profiles"];
+export const FUERA = ["dir_data_sources", "dir_claim_settings", "profiles"];
 /** The places of the claims. 1: an e-mail, a website and a phone of an import. 2: what its owner typed lately. 3: claimed, JEFE owns it. 4: nothing. 5: a draft. 6: its e-mail was changed by who already owned it. */
 const Z = (n) => uid(8600 + 100 + n), X = (n) => uid(8600 + 200 + n);
 AJENAS.dir_places.push(...[
@@ -189,6 +189,45 @@ const RECLAMOS = [
   t("lo que decidió el equipo", (d) => d.from("dir_place_managers").select("claim_id,granted_by").eq("place_id", Z(4))),
 ];
 
+// The business itself (dir_place_mutate), as the panel of the team, the request of a new one and the importer call it.
+const NP = (n) => uid(7600 + n), IMPORTADOR = "c0a7f0e5-0000-4000-8000-000000000536";
+const cambia = (d, n, input, actor = JEFE) => d.rpc("dir_place_mutate", { p_actor: actor, p_input: { actionId: A(4000 + n), ...input } });
+const alta = (lugar, place = {}, mas = {}) => ({ action: "create", placeId: NP(lugar), revision: 0, place: { slug: `nuevo-${lugar}`, vertical: "fitness", name: `Nuevo ${lugar}`, ...place }, ...mas });
+const edita = (lugar, revision, place, mas = {}) => ({ action: "update", placeId: NP(lugar), revision, place, ...mas });
+const estado = (lugar, revision, status) => ({ action: "status", placeId: NP(lugar), revision, status });
+const horario = (lugar, revision, hours) => ({ action: "hours", placeId: NP(lugar), revision, hours });
+const nivel = (lugar, revision, verificationLevel, id = "staff") => ({ action: "verify", placeId: NP(lugar), revision, verificationLevel, source: { id } });
+const dia = (weekday, opens, closes) => ({ weekday, opens, closes });
+const comoQuedo = (lugar) => [
+  t(`el negocio ${lugar}`, (d) => d.from("dir_places").select("slug,vertical_id,name,name_normalized,search_haystack,country_code,currency,admin_area_1,admin_area_2,admin_area_3,locality,address_line,lat,lng,location_precision,phone,website,email,attributes,status,verification_level,revision,claim_status").eq("id", NP(lugar))),
+  t(`su horario ${lugar}`, (d) => d.from("dir_place_hours").select("weekday,seq,opens,closes").eq("place_id", NP(lugar)).order("weekday").order("seq")),
+  t(`su historia ${lugar}`, (d) => d.from("dir_place_history").select("action_id,actor_id,action,revision,before,after").eq("place_id", NP(lugar)).order("revision")),
+];
+const COMPLETO = { addressLine: "  Frente al parque ", locality: "Centro", adminArea1: "Heredia", adminArea2: "Barva", adminArea3: "San Pedro", lat: 10.01234567, lng: -84.1, phone: "2222 3333", website: "https://x.test/a", email: "Hola@X.test", attributes: { kind: "gym", wifi: true } };
+const LUGAR_ENTERO = [
+  ...["anon", "ana", "luis", "eva"].map((who) => t("crear un negocio no", (d) => cambia(d, 1, alta(1)), who)),
+  t("cambio sin persona", (d) => cambia(d, 1, alta(1), null)), t("cambio que no es pedido", (d) => d.rpc("dir_place_mutate", { p_actor: JEFE, p_input: [1] })),
+  ...[{ actionId: "x" }, { actionId: null }, { placeId: "x" }, { action: "borra" }, { action: null }, { revision: "0" }, { revision: -1 }, { revision: 1.5 }, { place: null }, { place: [1] }, { source: { id: "osm", observedAt: "ayer" } }, { source: { id: "nadie" } }].map((m, i) => t(`cambio mal pedido ${i}`, (d) => cambia(d, 1, alta(1, {}, m)))),
+  ...[[{ vertical: "nada" }], [{ vertical: "tours" }], [{ vertical: undefined }], [{}, { verificationLevel: "verified" }], [{}, { verificationLevel: "imported", source: { id: "staff" } }], [{}, { revision: 1 }], [{ name: undefined }], [{ name: null }], [{ name: "x" }], [{ slug: "No Vale" }], [{ slug: undefined }], [{ slug: "foto-uno" }], [{ lat: "10" }], [{ lat: 10 }], [{ lat: 50 }], [{ lat: 10, lng: -90 }], [{ lng: -84 }], [{ locationPrecision: "exact" }], [{ lat: 10, lng: -84, locationPrecision: "cerca" }], [{ phone: "abc" }], [{ phone: "2222 3333" }, { source: { id: "community" } }], [{ website: "x.test" }], [{ email: "no es" }], [{ attributes: { otra: 1 } }], [{ attributes: [1] }], [{ addressLine: "x".repeat(301) }], [{}, { source: { ref: "x".repeat(121) } }]]
+    .map(([place, mas], i) => t(`alta mal hecha ${i}`, (d) => cambia(d, 1, alta(1, place, mas)))),
+  t("borrador con todo", (d) => cambia(d, 2, alta(1, COMPLETO, { source: { id: "owner", ref: "  r-1 ", observedAt: "2026-01-02T03:04:05Z" } }))), t("el mismo pedido", (d) => cambia(d, 2, alta(1, COMPLETO, { source: { id: "owner", ref: "  r-1 ", observedAt: "2026-01-02T03:04:05Z" } }))), t("ese pedido distinto", (d) => cambia(d, 2, alta(1))),
+  t("ese negocio ya está", (d) => cambia(d, 3, alta(1))), ...comoQuedo(1),
+  t("cambiar uno que no hay", (d) => cambia(d, 4, edita(99, 1, { name: "Otro" }))), t("revisión vieja", (d) => cambia(d, 4, edita(1, 7, { name: "Otro" }))), t("nada que cambiar", (d) => cambia(d, 4, edita(1, 1, {}))), t("otra categoría no", (d) => cambia(d, 4, edita(1, 1, { vertical: "banking" }))), t("la misma categoría no es nada", (d) => cambia(d, 4, edita(1, 1, { vertical: "fitness" }))),
+  t("quitar el nombre no", (d) => cambia(d, 4, edita(1, 1, { name: null }))), t("atributos ajenos", (d) => cambia(d, 4, edita(1, 1, { attributes: { otra: 1 } }))), t("slug de otro", (d) => cambia(d, 4, edita(1, 1, { slug: "foto-uno" }))),
+  t("cambiar todo", (d) => cambia(d, 5, edita(1, 1, { name: " Otro  nombre ", slug: "otro-nombre", phone: "8888 7777", email: null, website: "", addressLine: null, locality: 5, adminArea2: "Flores", lat: null, lng: null }))), ...comoQuedo(1),
+  t("publicar sin estado", (d) => cambia(d, 6, estado(1, 2, null))), t("estado que no es", (d) => cambia(d, 6, estado(1, 2, "abierto"))), t("el que ya tiene", (d) => cambia(d, 6, estado(1, 2, "draft"))), t("publicar", (d) => cambia(d, 6, estado(1, 2, "published"))),
+  ...[undefined, null, "x", {}, Array.from({ length: 29 }, () => dia(1, "08:00", "09:00"))].slice(1).map((h, i) => t(`horario mal pedido ${i}`, (d) => cambia(d, 7, horario(1, 3, h)))),
+  ...[[dia(1, "08:00", "08:00")], [dia(7, "08:00", "09:00")], [dia(1, "25:00", "09:00")], [dia(1, "08:00")], [dia("x", "08:00", "09:00")], [1], [0, 1, 2, 3, 4].map((i) => dia(1, `0${i}:00`, `0${i}:30`))].map((h, i) => t(`horario que no va ${i}`, (d) => cambia(d, 7, horario(1, 3, h)))),
+  t("el horario", (d) => cambia(d, 8, horario(1, 3, [dia(2, "13:00", "18:00"), dia(1, "08:00", "17:00"), dia(2, "08:00", "12:00")]))), ...comoQuedo(1),
+  t("otro horario", (d) => cambia(d, 9, horario(1, 4, [dia(2, "09:00", "11:00"), dia(5, "20:00", "02:00")]))), t("cómo quedó el horario", (d) => d.from("dir_place_hours").select("weekday,seq,opens,closes").eq("place_id", NP(1)).order("weekday")),
+  t("sin decir horas se quitan", (d) => cambia(d, 10, horario(1, 5))), t("ya sin horario", (d) => d.from("dir_place_hours").select("weekday").eq("place_id", NP(1))),
+  t("verificar sin ser equipo", (d) => cambia(d, 11, nivel(1, 6, "verified", "osm"))), t("el nivel que ya tiene", (d) => cambia(d, 11, nivel(1, 6, "unverified"))), t("nivel que no es", (d) => cambia(d, 11, nivel(1, 6, "oro"))), t("verificar", (d) => cambia(d, 11, nivel(1, 6, "license_verified"))),
+  t("quitarlo", (d) => cambia(d, 12, estado(1, 7, "removed"))), t("no se vuelve a publicar", (d) => cambia(d, 13, estado(1, 8, "published"))), t("esconderlo sí", (d) => cambia(d, 14, estado(1, 8, "hidden"))), ...comoQuedo(1),
+  t("el importador sin archivo", (d) => cambia(d, 15, alta(2, { phone: "22225555" }, { lean: true, verificationLevel: "imported", source: { id: "osm", ref: "n/2" } }), IMPORTADOR)), t("otra vez ya está", (d) => cambia(d, 15, alta(2, { phone: "22225555" }, { lean: true, verificationLevel: "imported", source: { id: "osm", ref: "n/2" } }), IMPORTADOR)),
+  t("el importador cambia", (d) => cambia(d, 16, edita(2, 1, { name: "Dos" }, { lean: true }), IMPORTADOR)), t("de otro no vale lean", (d) => cambia(d, 17, edita(2, 2, { name: "Dos B" }, { lean: true }))), ...comoQuedo(2),
+  t("dos sin teléfono publicados", (d) => d.from("dir_places").select("slug,phone,email").not("phone", "is", null).in("id", [NP(1), NP(2)]).order("slug")),
+];
+
 export const LLAMADAS = [
   // Who may call each thing.
   ...["anon", "ana", "luis", "eva"].flatMap((who) => [t("subir no", (d) => sube(d, 90), who), t("quitar no", (d) => quita(d, 90, 1), who), t("denunciar no", (d) => denuncia(d, 90, 1), who), t("moderar no", (d) => modera(d, 90, 1, "approve", "pending"), who), t("cola no", (d) => cola(d, "pending"), who), t("públicas no", (d) => publicas(d), who), t("objeto no", (d) => objeto(d, 1, true), who),
@@ -240,6 +279,7 @@ export const LLAMADAS = [
   ...LUGAR_Y_ENCARGADOS,
   ...RECLAMO_EN_EL_LUGAR,
   ...RECLAMOS,
+  ...LUGAR_ENTERO,
 ];
 export const TABLAS = [["dir_place_media", "id"], ["dir_place_media_flags", "id"], ["dir_claim_uploads", "path"], ["dir_place_managers", "id"]];
 const I = "negocios/index.ts", TB = "negocios/tablas.ts";
@@ -252,4 +292,5 @@ export const CAMBIOS = [["negocios/encargados.ts", "if(!mio)throw", "if(false)th
   ...[["if(!r||r.claimant_id!==actor)", "if(!r)"], ["if(r.claimant_id===p_actor)throw", "if(false)throw"], ["user_id:p_actor,status:'active'})).length)throw", "user_id:p_actor,status:'x'})).length)throw"], ["user_id:actor,status:'active'})).length)throw", "user_id:actor,status:'x'})).length)throw"],
     ["and t.claimant_id=?2`).bind(p_claim,p_actor)", "and ?2 is not null`).bind(p_claim,p_actor)"], ["van>=5", "van>=99"], ["otp_sends)>=3", "otp_sends)>=9"], ["c.ms-60_000", "c.ms-0"], [")>=5||await", ")>=99||await"], [">=3)\n  throw", ">=99)\n  throw"], ["u.uploader_id===p_actor&&", ""]].map(([a, b]) => ["negocios/reclamos.ts", a, b]),
   ...[["(c.method='owner_created' or c.self_signup=1)", "1"], ["and o.status in('open','code_sent')) order", "and 0) order"], ["!siguen.has(f.claimant_id)", "true"]].map(([a, b]) => ["negocios/aqui.ts", a, b]),
+  ...[["if(p.revision!==rev)throw", "if(false)throw"], ["if(p||rev!==0)throw", "if(false)throw"], ["ds.allows_phone!==true&&", "false&&"], ["ds.kind!=='staff')", "false)"], ["if(p!.status==='removed'&&", "if(false&&"], ["!llaves.includes(k)", "false"], ["&&p_actor===IMPORTADOR", ""], ["throw invalido('The vertical of a place cannot change')", "void 0"]].map(([a, b]) => ["negocios/lugar.ts", a, b]),
   [I, "if(u.uploader_id!==actor||u.claim_id!==cid||", "if("], [I, "if(await c.una(reclamos,{id:cid})||", "if("], [I, "||await c.cuenta(documentos,'t.claim_id=?1 and t.uploader_id<>?2',cid,actor)", ""], [I, ">=TOPES.documentos||", ">=99||"], [I, ">=TOPES.documentosDia", ">=999"], [TB, "clave:['path'],permisos:{service_role:{select:true,insert:true}}", "clave:['path'],permisos:{service_role:{select:true,insert:true,update:true}}"]];

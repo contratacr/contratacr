@@ -108,6 +108,17 @@ test("a closed account asks for nothing by itself", { timeout: 60_000 }, async (
   no(await cliente(m, de(DUENNA)).rpc("dir_owner_offers_read", { p_actor: DUENNA, p_member: null, p_place: LUGAR }), "42501");
 });
 
+test("the business itself is only written by the site: not by another account, by who was taken off, by a closed one nor by its own manager", { timeout: 60_000 }, async () => {
+  const pide = (cliente_) => cliente_.rpc("dir_place_mutate", { p_actor: DUENNA, p_input: { action: "status", actionId: id(), placeId: LUGAR, revision: 1, status: "hidden" } });
+  await enD1(ENCARGADO, false);
+  try {
+    for (const quien of [de(OTRA), de(ENCARGADO), de(DUENNA), { rol: "anon", persona: null }]) no(await pide(cliente(m, quien)), "42501");
+    for (const quien of [de(DUENNA, { cerrada: true }), de(OTRA, { cerrada: true })]) { const r = await pide(cliente(m, quien)); no(r, "42501"); assert.equal(r.error.message, "ACCOUNT_CLOSED"); }
+    for (const tabla of ["dir_places", "dir_place_history"]) no(await cliente(m, de(OTRA)).from(tabla).select("*"), "42501");
+  } finally { await enD1(ENCARGADO, true); }
+  assert.deepEqual(await m.filas("select status,revision from datos_dir_places where id=?1", LUGAR), [{ status: "published", revision: 1 }]);
+});
+
 test("what is read by hand is of the table of the area: hidden there, it is not shown although the copy still publishes it", { timeout: 60_000 }, async () => {
   const lee = () => Promise.all(["dir_place_reviews_public", "dir_place_questions_public", "dir_place_about_public", "dir_place_offers_public", "dir_place_events_public", "dir_place_photos_public", "dir_place_attribute_state"].map(async (f) => [f, bien(await d.rpc(f, { p_slug: SLUG }))]));
   const antes = await lee(); assert.ok(antes.every(([, v]) => v !== null), JSON.stringify(antes));

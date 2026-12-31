@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
 import { ANA, LUIS } from "./_llamadas.mjs";
-import { cliente, motor, SITIO, uid } from "./_motor.mjs";
+import { filtra } from "./_api.mjs";
+import { cliente, modulo, motor, SITIO, uid } from "./_motor.mjs";
 import { siembra } from "./_siembra.mjs";
 import { funcion, migracion, supabase, va } from "./_supabase.mjs";
 
@@ -106,7 +107,7 @@ test("there and back with the real 987, 997, 998 and 999, and an account that is
     let hay = await enD1(); for (const t of TODAS) assert.deepEqual(iguales(hay[t]), iguales(antes[t]), t);
     for (const t of TODAS) await assert.rejects(pg.exec(`delete from ${t}`), /saved in another place/, t);
     // Only its part of the tables of the whole directory came.
-    assert.deepEqual((await n.filas("select field from datos_dir_field_provenance_negocios")).map((r) => r.field), ["media"]); assert.deepEqual((await n.filas("select kind from datos_dir_moderation_log_negocios order by kind")).map((r) => r.kind), ["claim", "photo"]);
+    assert.deepEqual((await n.filas("select field from datos_dir_field_provenance_negocios")).map((r) => r.field).sort(), ["media", "phone"]); assert.deepEqual((await n.filas("select kind from datos_dir_moderation_log_negocios order by kind")).map((r) => r.kind), ["claim", "photo"]);
     // Of the photos two, and of the claims the one of a code and the sweep; nothing of a claim of a brand.
     assert.equal((await n.filas("select * from datos_dir_place_actions_negocios")).length, 4);
     const enClaro = async () => JSON.stringify(await Promise.all(["datos_dir_place_claims", "datos_dir_place_actions_negocios"].map((t) => n.filas(`select * from ${t}`))));
@@ -173,7 +174,7 @@ test("claims at once: one open a place, each request once, and five wrong codes 
   const n = await motor(); try {
     await siembra(n); const d = cliente(n, SITIO, { suelto: true }), lugar = uid(9800), H = (c) => c.repeat(64);
     bien(await d.from("dir_places").insert({ id: lugar, slug: "reclamo-diez", vertical_id: "restaurant", name: "Reclamo Diez", status: "published", email: "duena@negocio.cr" }));
-    n.fuente.filas.dir_field_provenance.push({ id: 950_000, place_id: lugar, field: "email", source_id: "osm", source_ref: null, observed_at: "2020-01-01T00:00:00+00:00", action_id: uid(1), recorded_at: "2020-01-01T00:00:00+00:00" });
+    await n.datos.prepare("insert into datos_dir_field_provenance_negocios(id,place_id,field,source_id,observed_at,action_id,recorded_at) values(950000,?1,'email','osm',?2,?3,?2)").bind(lugar, "2020-01-01T00:00:00+00:00", uid(1)).run();
     const dos = await varios(2, (k) => reclama(d, 9810 + k, uid(60 + k)));
     assert.deepEqual(codigos(dos), ["23505", "sí"]); const k = dos.findIndex((r) => !r.error), quien = uid(60 + k), reclamo = dos[k].data.claimId;
     assert.deepEqual(bien(await reclama(d, 9810 + k, quien)), dos[k].data);
@@ -185,4 +186,52 @@ test("claims at once: one open a place, each request once, and five wrong codes 
     assert.deepEqual(bien(await d.from("dir_place_claims").select("status,otp_attempts,otp_hash").eq("id", reclamo)), [{ status: "rejected", otp_attempts: 5, otp_hash: null }]);
     assert.deepEqual(bien(await d.from("dir_places").select("claim_status").eq("id", lugar)), [{ claim_status: "unclaimed" }]);
   } finally { await n.stop(); }
+});
+
+test("the phone and the e-mail of a business are never in clear in D1: not as a draft, published nor hidden, nor in its history and receipts; Supabase gets them as they are", { timeout: 200_000 }, async () => {
+  const { pg, url, cierra } = await conEllas(), n = await motor({ fuente: { url, llave: "llave-del-sitio" } });
+  try {
+    await pg.exec(`create table dir_data_sources(id text primary key,kind text not null,allows_phone boolean not null,active boolean not null);insert into dir_data_sources values('staff','staff',true,true);
+     create table dir_verticals(id text primary key,active boolean not null,attribute_keys text[] not null);insert into dir_verticals values('restaurant',true,'{}')`);
+    await n.datos.prepare("insert into dir_verticals(_k,_h,_at,_seen,id,active,requires_license) values('restaurant','x',1,1,'restaurant',1,0)").run(); await n.fresca();
+    await n.datos.prepare("update datos_areas set estado='d1' where area='resenas'").run();
+    const ida = await va(n, "negocios"); assert.equal(ida.estado, "d1", ida.aviso);
+    const d = cliente(n, SITIO), lugar = uid(970), yo = uid(62), pide = (k, input) => d.rpc("dir_place_mutate", { p_actor: yo, p_input: { actionId: uid(970 + k), placeId: lugar, source: { id: "staff" }, ...input } });
+    const crudo = async () => { const tablas = (await n.filas("select name from sqlite_master where type='table' and name like 'datos\\_%' escape '\\'")).map((r) => r.name); return JSON.stringify(await Promise.all(tablas.map((t) => n.filas(`select * from ${t}`)))); };
+    const limpio = async (cuando) => assert.doesNotMatch(await crudo(), /2222 ?3333|7777 ?8888|secreto@|otro@/, cuando);
+    bien(await pide(1, { action: "create", revision: 0, place: { slug: "cifrado-uno", vertical: "restaurant", name: "Cifrado Uno", phone: "2222 3333", email: "secreto@negocio.test" } })); await limpio("a draft");
+    bien(await pide(2, { action: "update", revision: 1, place: { phone: "7777 8888", email: "otro@negocio.test" } })); await limpio("changed");
+    bien(await pide(3, { action: "status", revision: 2, status: "published" })); await limpio("published");
+    bien(await pide(4, { action: "status", revision: 3, status: "hidden" })); await limpio("hidden");
+    // The site reads them as always.
+    assert.deepEqual(bien(await d.from("dir_places").select("phone,email").eq("id", lugar).not("phone", "is", null)), [{ phone: "7777 8888", email: "otro@negocio.test" }]);
+    assert.deepEqual(bien(await d.from("dir_place_history").select("before,after").eq("place_id", lugar).eq("revision", 2))[0].before.phone, "2222 3333");
+    await assert.rejects(async () => bien(await d.from("dir_places").select("id").eq("phone", "7777 8888")), /encrypted|could not do it/i);
+    await n.claro("minuto", [], { ms: (n.reloj += 20_000) });
+    assert.deepEqual((await pg.query("select phone,email,status from dir_places where id=$1", [lugar])).rows, [{ phone: "7777 8888", email: "otro@negocio.test", status: "hidden" }]);
+    assert.equal((await pg.query("select after->>'phone' p from dir_place_history where place_id=$1 and revision=1", [lugar])).rows[0].p, "2222 3333");
+    assert.deepEqual((await pg.query("select distinct field from dir_field_provenance where place_id=$1 order by 1", [lugar])).rows.map((r) => r.field), ["email", "name", "phone", "status", "vertical"]);
+    assert.equal((await pg.query("select count(*)::int n from dir_place_actions")).rows[0].n, 4);
+    // And back at once.
+    await n.datos.prepare("update datos_areas set estado='volviendo',desde=0,paso=null where area='negocios'").run();
+    for (let i = 0; i < 12 && (await n.filas("select estado from datos_areas where area='negocios'"))[0].estado === "volviendo"; i++) await n.claro("minuto", [], { ms: (n.reloj += 20_000) });
+    assert.deepEqual(await n.filas("select estado,aviso from datos_areas where area='negocios'"), [{ estado: "base", aviso: null }]);
+    assert.deepEqual(await n.filas("select count(*) n from datos_dir_places"), [{ n: 0 }]);
+  } finally { await n.stop(); await cierra(); }
+});
+
+// Each receipt of the whole directory is of one area or of none (those that stay in Supabase): with what each function of SQL keeps.
+test("receipts: the filter of dir_place_mutate takes its own and nothing of another area nor of what stays in Supabase", { timeout: 60_000 }, async () => {
+  const { REGISTRO } = await modulo("export {REGISTRO} from './src/lib/datos/registro'"), partes = REGISTRO.flatMap((a) => a.tablas.filter((t) => (t.alla ?? t.nombre) === "dir_place_actions").map((t) => [a.nombre, new URLSearchParams([[t.parte.slice(0, t.parte.indexOf("=")), t.parte.slice(t.parte.indexOf("=") + 1)]])]));
+  const de = (input, result) => partes.filter(([, p]) => filtra(p, [{ input, result }]).length).map(([a]) => a);
+  const lugar = uid(1), mutado = (action) => [{ action, actionId: uid(2), placeId: lugar, revision: 0 }, { action, placeId: lugar, slug: "x", revision: 1, status: "draft", verificationLevel: "unverified" }];
+  for (const a of ["create", "update", "status", "hours", "verify"]) assert.deepEqual(de(...mutado(a)), ["negocios"], a);
+  for (const [nombre, input, result] of [
+    ["a report resolved", { actionId: uid(2), reportId: uid(3), decision: "accept" }, { reportId: uid(3), status: "accepted", place: { placeId: lugar, verificationLevel: "claimed" } }],
+    ["an order link", { actionId: uid(2), placeId: lugar, revision: 1, channel: "web" }, { placeId: lugar, revision: 2, channel: "web", value: "x" }],
+    ["reservation settings", { actionId: uid(2), placeId: lugar, revision: 1 }, { placeId: lugar, revision: 2 }],
+    ["a request made by its owner", { actionId: uid(2), place: {} }, { placeId: lugar, slug: "x", claimId: uid(4), placeStatus: "draft" }],
+    ["a brand claim", { claimId: uid(4), brandSlug: "m", documents: [] }, { claimId: uid(4), status: "open" }],
+    ["an import", { actionId: uid(2), rows: [] }, { created: 1 }],
+  ]) assert.deepEqual(de(input, result), [], nombre);
 });

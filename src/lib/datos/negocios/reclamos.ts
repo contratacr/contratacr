@@ -4,7 +4,7 @@ import {Falla} from '../errores';
 import type {Fila,Fuera,Lectura,Tabla} from '../tipos';
 import {saca} from '../valores';
 import {dejaSinEncargado,enLugar,nivelSin} from './encargados';
-import {bitacora,documentos,encargados,horas,historial,lugares,reclamos,recibos,sucesos} from './tablas';
+import {bitacora,documentos,encargados,horas,historial,lugares,origen,reclamos,recibos,sucesos} from './tablas';
 
 // The claims of a place (272, 277, 680 and 817 of Supabase). The claims, the places, their history and who manages them are read from the tables of the area; where a phone, an e-mail or a website came from and
 // whether claims by SMS are on are still asked of Supabase. A decision reads everything it needs before it writes anything.
@@ -19,22 +19,18 @@ const anfitrion=(url:unknown)=>{const m=/^https?:\/\/([^/:?#]+)/.exec(url==null?
 const tapa=(v:unknown):string|null=>{if(v==null)return null;const s=String(v),at=s.indexOf('@');return at>=0?`${s.slice(0,s.split('@')[0]!.length>=4?2:1)}***@${s.split('@')[1]}`:`*** ${s.replace(/[^0-9]/g,'').slice(-4)}`;};
 
 /** What says where the data of a place came from, and who has owned it: from the tables of the area in a decision or in a reading. */
-type Mira={fuera:Fuera;historia:(lugar:unknown,accion:string)=>Promise<Fila[]>;duennos:(lugar:unknown)=>Promise<Fila[]>};
-const enDecision=(c:Cambio):Mira=>({fuera:c.fuera,historia:(lugar,accion)=>c.filas(historial,{place_id:lugar,action_id:accion}),duennos:lugar=>c.filas(encargados,{place_id:lugar,role:'owner'})});
+type Mira={fuera:Fuera;/** Where a datum of a place came from, the newest first. */dichos:(lugar:unknown,campo:string)=>Promise<Fila[]>;historia:(lugar:unknown,accion:string)=>Promise<Fila[]>;duennos:(lugar:unknown)=>Promise<Fila[]>};
+const enDecision=(c:Cambio):Mira=>({fuera:c.fuera,dichos:(lugar,campo)=>c.filas(origen,{place_id:lugar,field:campo},{orden:'t.id desc',tope:1000}),historia:(lugar,accion)=>c.filas(historial,{place_id:lugar,action_id:accion}),duennos:lugar=>c.filas(encargados,{place_id:lugar,role:'owner'})});
 const enLectura=(x:Lectura):Mira=>({fuera:x.fuera,
+ dichos:async(lugar,campo)=>(await x.db.prepare(`select t.id,t.source_id,t.action_id,t.recorded_at,t.observed_at from ${origen.en} t where t.place_id=?1 and t.field=?2 order by t.id desc limit 1000`).bind(lugar,campo).all<Fila>()).results,
  historia:async(lugar,accion)=>(await x.db.prepare(`select h.actor_id from ${historial.en} h where h.place_id=?1 and h.action_id=?2`).bind(lugar,accion).all<Fila>()).results,
  duennos:async lugar=>(await x.db.prepare(`select m.user_id,m.claim_id,m.granted_at from ${encargados.en} m where m.place_id=?1 and m.role='owner'`).bind(lugar).all<Fila>()).results});
-/** The newest first. */
-async function origenes(m:Mira,lugar:unknown,campo:string):Promise<Fila[]>{
- const r=await m.fuera.lee(`dir_field_provenance?select=id,source_id,action_id,recorded_at,observed_at&place_id=eq.${String(lugar)}&field=eq.${campo}&order=id.desc&limit=1000`);
- return [...r].sort((a,b)=>Number(b.id)-Number(a.id));
-}
 /** dir_field_independent */
-const independiente=async(m:Mira,lugar:unknown,campo:string)=>{const f=(await origenes(m,lugar,campo))[0];return !!f&&f.source_id!=='owner';};
+const independiente=async(m:Mira,lugar:unknown,campo:string)=>{const f=(await m.dichos(lugar,campo))[0];return !!f&&f.source_id!=='owner';};
 const AJENOS=['osm','official','partner'];
 /** dir_listed_email_eligible and dir_email_change_trusted. */
 async function correoElegible(m:Mira,p:Fila,ahora:number):Promise<boolean>{
- if(p.email==null)return false;const filas=await origenes(m,p.id,'email');if(!filas.length)return false;
+ if(p.email==null)return false;const filas=await m.dichos(p.id,'email');if(!filas.length)return false;
  const clase=new Map((await m.fuera.lee('dir_data_sources?select=id,kind&limit=1000')).map(s=>[s.id,String(s.kind)])),f=filas.filter(x=>clase.has(x.source_id));
  const confiable=async(x:Fila):Promise<boolean>=>{
   const k=clase.get(x.source_id);if(k==='staff')return true;if(k!=='owner')return false;
@@ -266,15 +262,16 @@ const comoFilas=(t:Tabla,rows:Fila[])=>rows.map(r=>Object.fromEntries(Object.ent
 const R=reclamos.en,L=lugares.en;
 /** dir_claim_read: only who opened it; never the mark of the code, the whole destination nor who reviewed. */
 export async function ver(x:Lectura,{p_actor,p_claim}:Fila):Promise<unknown>{
- const {results}=await x.db.prepare(`select t.*,p.slug p_slug,p.name p_name,p.phone p_phone,p.email p_email from ${R} t join ${L} p on p.id=t.place_id where t.id=?1 and t.claimant_id=?2`).bind(p_claim,p_actor).all<Fila>();
+ const {results}=await x.db.prepare(`select t.*,p.slug p_slug,p.name p_name from ${R} t join ${L} p on p.id=t.place_id where t.id=?1 and t.claimant_id=?2`).bind(p_claim,p_actor).all<Fila>();
  if(!results.length)return null;
  const [r]=await x.abre(reclamos,comoFilas(reclamos,results)),m=String(r!.method),codigo=CODIGO.includes(m);
- return {claimId:r!.id,slug:r!.p_slug,placeName:r!.p_name,method:m,status:r!.status,isDispute:r!.is_dispute,selfSignup:r!.self_signup,destinationMasked:m==='phone_listed'?tapa(r!.p_phone):m==='email_listed'?tapa(r!.p_email):m==='email_domain'?tapa(r!.contact_email):null,
+ const [l]=await x.abre(lugares,(await x.db.prepare(`select p.id,p.phone,p.email from ${L} p where p.id=?1`).bind(r!.place_id).all<Fila>()).results);
+ return {claimId:r!.id,slug:r!.p_slug,placeName:r!.p_name,method:m,status:r!.status,isDispute:r!.is_dispute,selfSignup:r!.self_signup,destinationMasked:m==='phone_listed'?tapa(l!.phone):m==='email_listed'?tapa(l!.email):m==='email_domain'?tapa(r!.contact_email):null,
   attemptsLeft:5-Number(r!.otp_attempts),sendsLeft:codigo?3-Number(r!.otp_sends):0,codeExpiresAt:r!.otp_expires_at,expiresAt:r!.expires_at,decisionReason:r!.decision_reason,createdAt:r!.created_at,resolvedAt:r!.resolved_at};
 }
 /** dir_claim_options */
 export async function opciones(x:Lectura,{p_slug}:Fila):Promise<unknown>{
- const p=(await x.db.prepare(`select p.id,p.email,p.phone,p.website from ${L} p where p.slug=?1 and p.status='published'`).bind(p_slug).all<Fila>()).results[0];
+ const [p]=await x.abre(lugares,(await x.db.prepare(`select p.id,p.email,p.phone,p.website from ${L} p where p.slug=?1 and p.status='published'`).bind(p_slug).all<Fila>()).results);
  if(!p)return null;
  const mira=enLectura(x),host=anfitrion(p.website);
  return {emailListed:await correoElegible(mira,p,Date.parse(x.ahora))?tapa(p.email):null,websiteHost:host!==null&&!CORREOS_LIBRES.includes(host)&&await independiente(mira,p.id,'website')?host:null,

@@ -54,6 +54,8 @@ const largo=(v:unknown,a:number,b:number)=>v===null||entre(v,a,b);
 const cumple=(v:unknown,r:RegExp)=>v===null||r.test(String(v));
 export const lugares:Tabla={permisos,
  nombre:'dir_places',en:'datos_dir_places',clave:['id'],unicas:{dir_places_slug_key:['slug']},llega:sumaAlLlegar,
+ // The phone and the e-mail of a draft or of a hidden place are not public: all of them are kept encrypted.
+ selladas:['phone','email'],
  columnas:columnas('id:uuid slug:texto vertical_id:texto name:texto name_normalized:texto? country_code:texto currency:texto admin_area_1:texto? admin_area_2:texto? admin_area_3:texto? locality:texto? address_line:texto? lat:numero(9,6)? lng:numero(9,6)? location_precision:texto phone:texto? website:texto? email:texto? attributes:json status:texto verification_level:texto rating_avg:numero(3,2)? rating_count:entero revision:entero created_at:hora updated_at:hora claim_status:texto search_haystack:texto?'),
  // `search_tsv` is only of the search, which Supabase answers over the mirror.
  generadas:{name_normalized:f=>dirNormalize(f.name as string),search_haystack:f=>{const a=(objeto(f.attributes)?f.attributes:{}) as Fila,de=(k:string)=>a[k]==null?'':typeof a[k]==='object'?enTexto(a[k]):String(a[k]);
@@ -81,6 +83,8 @@ export const horas:Tabla={permisos:{service_role:{select:true,insert:true,delete
 };
 export const historial:Tabla={permisos:{service_role:{select:true,insert:true}},
  nombre:'dir_place_history',en:'datos_dir_place_history',clave:['id'],auto:'id',
+ // They carry the phone and the e-mail of the place.
+ selladas:['before','after'],
  columnas:columnas('id:grande place_id:uuid action_id:uuid actor_id:uuid action:texto revision:entero before:json? after:json at:hora'),pone:pone('at'),
  revisa:f=>!unoDe(['create','update','status','hours','verify','report'],f.action)?'dir_place_history_action_check':null,
  // dir_account_erase_drafts, that takes the place out of the history of an account that is deleted, is not here yet.
@@ -104,16 +108,17 @@ export const encargados:Tabla={permisos,
  relaciones:delLugar('dir_place_managers_place_id_fkey'),
 };
 
-/** Where each datum of a place came from: here what the photos say ("media") and how far it is verified; the rest comes with the business itself. */
+/** Where each datum of a place came from: only this area writes it. */
+const CAMPOS=['name','vertical','address','admin_areas','location','phone','website','email','attributes','hours','media','status','verification'];
 export const origen:Tabla={permisos:{service_role:{select:true,insert:true}},
- nombre:'dir_field_provenance_negocios',alla:'dir_field_provenance',en:'datos_dir_field_provenance_negocios',pk:'dir_field_provenance_pkey',clave:['id'],auto:'id',desde:4_000_000_000_000,parte:'field=in.(media,verification)',
+ nombre:'dir_field_provenance_negocios',alla:'dir_field_provenance',en:'datos_dir_field_provenance_negocios',pk:'dir_field_provenance_pkey',clave:['id'],auto:'id',desde:4_000_000_000_000,parte:'field=in.(name,vertical,address,admin_areas,location,phone,website,email,attributes,hours,media,status,verification)',
  columnas:columnas('id:grande place_id:uuid field:texto source_id:texto source_ref:texto? observed_at:hora? action_id:uuid recorded_at:hora'),pone:pone('recorded_at'),
- revisa:f=>!unoDe(['media','verification'],f.field)?'dir_field_provenance_field_check':f.source_ref!==null&&!entre(f.source_ref,1,120)?'dir_field_provenance_source_ref_check':null,
+ revisa:f=>!unoDe(CAMPOS,f.field)?'dir_field_provenance_field_check':f.source_ref!==null&&!entre(f.source_ref,1,120)?'dir_field_provenance_source_ref_check':null,
  antes:(v,n)=>{if(!v)return n;throw nunca();},
 };
 /** The receipts of this area: of its photos, of who manages and of the claims. A brand claim also carries `claimId`: it is told apart by what only a claim of a place has, and that is left after its person is taken out of it. The one of a code keeps where it was sent,
  * so what was asked and what was answered go to the encrypted base. */
-export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null)),result->>expired.not.is.null))'),selladas:['input','result']};
+export const recibos:Tabla={...recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null),and(input->>claimId.not.is.null,input->>brandSlug.is.null,or(input->>method.not.is.null,result->>sendsLeft.not.is.null,result->>verified.not.is.null,result->>verificationLevel.not.is.null)),and(input->>placeId.not.is.null,input->>revision.not.is.null,result->>verificationLevel.not.is.null),result->>expired.not.is.null))'),selladas:['input','result']};
 /** The log never changes, except to take out the words of who deletes their account. */
 export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo,claim)',4_000_000_000_000),antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
 

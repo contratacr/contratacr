@@ -6,6 +6,7 @@ import {abre,caja,guardaSellos,huellaDe,type Nuevo} from './sellos';
 import {memoria} from './fuera';
 import {AQUI,areaDeTabla,buscaCon,DUENNAS,hermanas} from './registro';
 import {negociosDe} from './negocios/aqui';
+import {historial} from './negocios/tablas';
 import type {Sellado} from './lectura';
 import type {AvisoConLlave,Entorno,Fila,Fuera,Quien,Tabla} from './tipos';
 import {deMs,guarda,saca,valor,valorDe} from './valores';
@@ -13,6 +14,7 @@ import {deMs,guarda,saca,valor,valorDe} from './valores';
 // Read, decide, and one step that saves everything or nothing (docs/infra/puerta-de-datos.md). It takes the place of `for update` and the advisory locks: every reading of a decision is read
 // again inside of the step, and if anything is different nothing is saved and it is decided again, from the beginning. What was read and is the same is what the locks promised.
 
+const DE_ESTOS='t.place_id in(select value from json_each(?1))';
 const VECES=40,ESPERA_MS=6,ESPERA_MAX_MS=120;
 type Puesto={t:Tabla;clave:string;vieja:Fila|null;nueva:Fila|null};
 type Leida={sql:string;valores:unknown[];dio:string};
@@ -220,7 +222,7 @@ export async function decide<T>(e:Entorno,area:string,quien:Quien,busca:(n:strin
     // Which of the two tables of a name the relations mean: read as part of the decision, so that a change of state decides again.
     if(DUENNAS.length){const aqui=new Set((await c.lee(['datos_areas'],['area'],AQUI,JSON.stringify(DUENNAS))).map(x=>String(x.area))),mio=c;c.busca=buscaCon(aqui);
      // Who manages a place is then read as part of the decision, not asked of Supabase.
-     if(aqui.has(areaDeTabla('dir_places')!))c.fuera={...fuera,negocios:negociosDe((t,cols,sql,...v)=>mio.lee([t].flat(),cols,sql,...v))};}
+     if(aqui.has(areaDeTabla('dir_places')!))c.fuera={...fuera,negocios:negociosDe((t,cols,sql,...v)=>mio.lee([t].flat(),cols,sql,...v),ids=>mio.filas(historial,{sql:DE_ESTOS,valores:[JSON.stringify(ids)]}))};}
     dio=await work(c);
    }catch(x){no=x;}
    const t=no instanceof Falta?no.tabla as Tabla:null;if(!t?.sabe||sabe.has(t))break;sabe.set(t,await t.sabe(fuera,quien));

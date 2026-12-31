@@ -6,6 +6,7 @@ import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
 import {administrador,dejaSinEncargado,nivelSin,reclamoEnLugar} from './encargados';
+import {cambiaLugar} from './lugar';
 import {abreReclamo,abreRevisado,cierra,decideEquipo,fila as cola_reclamos,leeCierre,mandaCodigo,opciones,retira,revisa,revisaCodigo,vence,ver,type Cierre} from './reclamos';
 import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos} from './tablas';
 
@@ -193,6 +194,7 @@ export const negocios:Area={
   dir_place_photo_flag_create:escritura('p_actor:uuid p_input:json',denuncia),
   dir_admin_photo_moderate:escritura('p_actor:uuid p_input:json',modera),
   dir_place_photos_public:{args:argumentos('p_slug:texto'),pueden:solo,copias:['dir_places'],lee:publicas},
+  dir_place_mutate:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:cambiaLugar},
   dir_place_manager_mutate:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:administrador},
   dir_place_photo_object:{args:argumentos('p_id:uuid p_staff:si?'),pueden:solo,copias:['dir_places'],lee:objetoDe},
   dir_admin_photo_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:solo,copias:['dir_places'],lee:cola},

@@ -5,6 +5,7 @@ import {Detenida,estadoDe,Falla,Falta,NoSabe,razon} from './errores';
 import {escribe,fuera,laVe} from './escritura';
 import {Valores} from './filtros';
 import {negociosDe} from './negocios/aqui';
+import {historial} from './negocios/tablas';
 import {lee as leeFuera,memoria,trae} from './fuera';
 import type {Cambio} from './decidir';
 import {MAXIMO,planea,type Contextos,type Luego,type Sellado} from './lectura';
@@ -143,10 +144,13 @@ async function funcion(e:Entorno,p:Peticion,quien:Quien,name:string):Promise<Res
  for(const k of names)args[k]=valor(f.args[k]!.tipo,given[k]);
  if('escribe' in f){const {dio,c}=await decide(e,area.nombre,quien,tablaDe,async c=>{const v=await f.escribe(c,args,f.antes?await f.antes(c.fuera,args):null);if(!solo)recorta(name,f.filas!,(v??[]) as Fila[],q);return v;});return da(dio,{guardo:!c.vacio,avisos:c.avisos.length>0});}
 // A reading asks and shows the places with the tables that are good now.
- const busca=buscaCon(aqui),propias=aqui.has(areaDeTabla('dir_places')!),con=(f:Fuera):Fuera=>propias?{...f,negocios:negociosDe(async(_,cols,sql,...v)=>(await e.db.prepare(sql).bind(...v).all<Fila>()).results.map(r=>Object.fromEntries(cols.map((c,i)=>[c,r[`c${i}`]]))))}:f;
- const x:Lectura={en:n=>busca(n)!.en,fuera:con(memoria(e)),dados:new Set(Object.keys(given)),db:e.db,quien,ahora:deMs((e.ahora??Date.now)()),huella:huellaDe,abre:async(t,rows)=>{
+ const abrir:Lectura['abre']=async(t,rows)=>{
   const sellos:Sellado[]=[],out=rows.map(r=>{const o={...r};for(const c of t.selladas??[])if(o[c]!=null){sellos.push({en:o,k:c,tipo:t.columnas[c]!.tipo,tabla:t.nombre,columna:c,ref:o[c] as string,clave:claveDe(t,r)});o[c]=null;}return o;});
-  await abre(()=>caja(e),sellos);return out;}};
+  await abre(()=>caja(e),sellos);return out;};
+ const todas=async(sql:string,v:unknown[])=>(await e.db.prepare(sql).bind(...v).all<Fila>()).results;
+ const busca=buscaCon(aqui),propias=aqui.has(areaDeTabla('dir_places')!),con=(f:Fuera):Fuera=>propias?{...f,negocios:negociosDe(async(_,cols,sql,...v)=>(await todas(sql,v)).map(r=>Object.fromEntries(cols.map((c,i)=>[c,r[`c${i}`]]))),
+  async ids=>abrir(historial,await todas(`select t.id,t.place_id,t.before,t.after from ${historial.en} t where t.place_id in(select value from json_each(?1))`,[JSON.stringify(ids)])))}:f;
+ const x:Lectura={en:n=>busca(n)!.en,fuera:con(memoria(e)),dados:new Set(Object.keys(given)),db:e.db,quien,ahora:deMs((e.ahora??Date.now)()),huella:huellaDe,abre:abrir};
  return da(await f.lee(x,args,f.antes?await f.antes(con(memoria(e)),args):null));
 }
 

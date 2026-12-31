@@ -14,6 +14,9 @@ Apagado y **todavía no se puede encender**: `negocios` no está completa (`docs
 - [ ] Al borrar la cuenta del único encargado, el negocio queda sin reclamar y con su historial.
 - [ ] Al quitar a un encargado, en ese mismo momento deja de poder contestar reseñas y preguntas, publicar ofertas, eventos o "Sobre el negocio", y sus fotos quedan por aprobar.
 - [ ] Otra cuenta no puede nada de eso.
+- [ ] El equipo crea un negocio, lo publica, lo esconde y lo quita; quitado no se puede volver a publicar.
+- [ ] "Agregar mi empresa" con teléfono y correo: el equipo los ve en la solicitud, y al publicar salen en la ficha.
+- [ ] Dos personas guardan el mismo negocio a la vez: a la segunda se le dice que cambió.
 
 ## Currículum, contactos y reglas de publicaciones por la puerta de datos (2026-12-30)
 
