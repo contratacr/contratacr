@@ -55,7 +55,7 @@ import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
 import { useVistaConPropuesta } from "@/lib/projects/propuestas-enviadas";
-import { recibePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
+import { conBotonDePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
   es: {
@@ -241,7 +241,7 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
   // SOLICITUD CON PROPUESTAS (migración 650): no se pide el WhatsApp del cliente, se le manda una propuesta. En la
   // ficha el botón abre la ventana por pasos; en la lista abre la ficha con esa ventana.
   if (proyecto.contact_mode === "proposals") {
-    if (solicitud && !recibePropuesta(solicitud)) return null;
+    if (solicitud && !conBotonDePropuesta(solicitud)) return null;
     return (
       <button
         type="button"
@@ -1048,7 +1048,7 @@ export function ProjectsBoard({
                       {/* En la franja de abajo va lo que se hace con esta
                           ficha: escribirle a quien la publicó o, si es suya,
                           administrarla. */}
-                      {(misProyectos.includes(ficha.id) || ficha.contact_mode !== "proposals" || solicitud?.projectId !== ficha.id || recibePropuesta(solicitud)) && <AccionesAlPie className="mt-4 sm:max-w-xs lg:hidden">
+                      {(misProyectos.includes(ficha.id) || ficha.contact_mode !== "proposals" || solicitud?.projectId !== ficha.id || conBotonDePropuesta(solicitud)) && <AccionesAlPie className="mt-4 sm:max-w-xs lg:hidden">
                         {misProyectos.includes(ficha.id) ? (
                           <Link
                             href={`/dashboard/profesional?tab=sent_projects&project=${ficha.id}`}

@@ -59,3 +59,8 @@ export type SolicitudVista = {
  *  yet. The same conditions POST /api/projects/proposals checks. */
 export const recibePropuesta = (vista: Pick<SolicitudVista, "status" | "own" | "sinPermiso">): boolean =>
   vista.status === "open" && !vista.sinPermiso && (!vista.own || vista.own.status === "pending" || vista.own.status === "withdrawn");
+
+/** Whether the page draws its own «Enviar propuesta». Who still needs an account or a profile already has that block in the
+ *  page («Envíe su propuesta», with its two buttons): a second button said the same thing twice (2026-12-31). */
+export const conBotonDePropuesta = (vista: Pick<SolicitudVista, "status" | "own" | "sinPermiso" | "viewer">): boolean =>
+  vista.viewer !== "guest" && vista.viewer !== "user" && recibePropuesta(vista);
