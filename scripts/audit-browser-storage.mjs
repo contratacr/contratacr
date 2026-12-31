@@ -27,7 +27,7 @@ const reviewed = new Map([
   ["src/lib/auth/new-account.ts", { count: 3, reason: "sessionStorage: one-shot presentation flag (1, no identity or account data) set when the professional registration opens the panel, so the panel says once that the account is ready; removed five seconds after it is shown" }],
   ["src/components/search/search-results-layout.tsx", { count: 2, reason: "sessionStorage: list or map view per results address (last 30), restored only when coming back; no identity or account data" }],
   ["src/lib/auth/registro-borrador.ts", { count: 5, reason: "sessionStorage: per-account unsent professional registration (step, business name, services, WhatsApp, work zones, rate) so a reload keeps it; never the ID number or password; removed when the registration ends and on sign-out (signOutToHome)" }],
-  ["src/components/dashboard/pro/profile-completion.tsx", { count: 5, reason: "dismissed, skipped and ignored checklist presentation state; completion truth remains in Supabase" }],
+  ["src/components/dashboard/pro/profile-completion.tsx", { count: 2, reason: "dismissed, skipped and ignored checklist presentation state; completion truth remains in Supabase" }],
   ["src/components/landing/saludo-navideno.tsx", { count: 2, reason: "localStorage: one presentation flag so the Christmas greeting (24-25 Dec 2026) shows only once; no identity or account data" }],
   ["src/components/landing/nieve-navidena.tsx", { count: 4, reason: "sessionStorage: one presentation flag so the seasonal snow (Dec 1 - Jan 6) plays only once per session; no identity or account data" }],
   ["src/lib/account-capability.ts", { count: 2, reason: "the per-user cache of the account capability and business name moved out of landing-navbar.tsx, shared with the first frame of Mi panel; Supabase re-checks it on every load" }],
@@ -98,7 +98,7 @@ const reviewed = new Map([
   ["src/lib/notifications-cache.ts", { count: 2, reason: "backend notification render cache; Supabase remains the source of truth" }],
   ["src/lib/notifications/use-actor-photos.ts", { count: 2, reason: "avatar render cache for notification rows; profiles remain the source of truth" }],
   ["src/app/[locale]/login/page.tsx", { count: 1, reason: "short-lived post-login presentation handoff" }],
-  ["src/app/[locale]/dashboard/profesional/mi-panel.tsx", { count: 10, reason: "section-return handoff and profile-completion navigation cache; backend remains authoritative" }],
+  ["src/app/[locale]/dashboard/profesional/mi-panel.tsx", { count: 9, reason: "section-return handoff and profile-completion navigation cache; backend remains authoritative" }],
   // Pro suite (PRO_ENABLED=false in production, but the code ships). Only unsent drafts, journals of
   // unconfirmed writes (removed on server ack) and unsent upload bytes, all scoped per account; the server
   // is the source of truth. "Pro cleanup" = src/lib/pro/browser-storage-cleanup.ts, wired into

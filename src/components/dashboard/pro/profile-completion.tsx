@@ -122,7 +122,7 @@ export function ProfileCompletion({
       <div className="mt-4 border-t border-[#eef2f6]">
         {missing.map((item) => (
           // La fila es una caja, no un botón: adentro van DOS acciones —hacer el paso y omitirlo—.
-          <div key={item.key} className="flex w-full items-center gap-2 border-b border-[#eef2f6] px-1 py-1.5">
+          <div key={item.key} className="flex w-full items-center gap-2 border-b border-[#eef2f6] px-1 py-1.5 last:border-b-0">
             <button
               type="button"
               data-completion-step={item.key}
