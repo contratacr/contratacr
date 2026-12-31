@@ -16,7 +16,7 @@ const STUBS: Record<string, string> = {
   "@/hooks/use-auth": "const user={id:'u'};export const useAuth=()=>({user});",
   "@/components/notifications/notification-bell": "import {createElement} from 'react';export const NotificationBell=()=>createElement('button',{'data-campana':'',className:'grid h-10 w-10 place-items-center'},'2');",
   "@/hooks/use-direct-message-unread": "export const useDirectMessageUnread=()=>3;",
-  "@/components/site-features": "export const useSiteFeatures=()=>({directorySections:[]});",
+  "@/components/site-features": "export const useSiteFeatures=()=>({directorySections:['x']});",
   "./management-shell": "export const openProMenuItem=()=>{};",
   "./home-guide": "export const FirstSteps={Provider:({children})=>children};export const HomeStepsBar=()=>null;",
   "./use-local-pro-access": "export const ProAccessConfirmed={Provider:({children})=>children};",
@@ -89,6 +89,20 @@ test("Mensajes y la campana están arriba, con su número y sin cortar el títul
   await expect(avisos.locator("[data-nav-messages]")).toHaveAttribute("aria-label", "Mensajes (3)");
   await expect(avisos.locator("[data-campana]")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("con el asistente, el título no se corta ni se parte en teléfonos angostos", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1024, "La cabecera es del teléfono.");
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 700 });
+    await abrir(page, { citas: [cita] });
+    await expect(page.locator("[data-asistente-cabecera]")).toBeVisible();
+    await expect(page.locator("[data-pro-proximas-citas]")).toBeVisible();
+    const titulo = page.locator("[data-negocio-cabecera] [data-panel-section-title]");
+    expect(await titulo.evaluate((e) => ({ cortado: e.scrollWidth > e.clientWidth, lineas: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) })), String(width)).toEqual({ cortado: false, lineas: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/inicio-${width}.png` });
+  }
 });
 
 test("el inicio sin pendientes lo dice y no muestra botones de opciones", async ({ page }) => {

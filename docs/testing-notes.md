@@ -7402,7 +7402,7 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Guías al día (30 dic)
 
 - Textos corregidos (es/en): "Responder un mensaje" (ícono de Mensajes) y "Cambiar su correo o contraseña" (fila "Perfil").
-- PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior).
+- PENDIENTE: volver a tomar las imágenes viejas con scripts/guias/capturar-guias.mjs y subir VERSION_DE_IMAGENES: moreClients-1 y 2, askReviews-1 y 2, accountData-1 y 2, alerts-1 (muestran el Mi panel anterior), services-1 (dice "Agregar categoría") y chooseProposal-1 (dice "Ver solicitud").
 
 ## Mi negocio: inicio, menú y avisos (30 dic)
 
