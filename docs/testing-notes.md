@@ -7580,3 +7580,7 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] "35 tejas" en un recibo sale ₡3.500; "cambiar 35 tejas" (techo) no es plata.
 - [ ] Currículum: "fueron 2 años, era miscelánea al principio y después cajera": "2 años en total", ningún puesto con 2.
 - [ ] Pedir ayuda con un currículum, carta o reseña da el botón de la herramienta, igual que antes.
+
+## Guías de precios, ronda 141 (31 dic, rama asistente-borde, no está en test)
+
+- [ ] Grooming de un perro pequeño (guía y asistente): 4 precios, de ₡12.000 a ₡18.000, sin precio típico.

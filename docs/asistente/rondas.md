@@ -3389,5 +3389,5 @@ Se hizo antes de las 8:00: **no se leyó ninguna página de precios** y no entra
 
 ### Abierto
 - Faltan las lecturas de 8:00 a 17:00 (`guias-precios/auto/lista-ronda-141.json`). Las búsquedas de hoy casi no dieron direcciones nuevas.
-- HuliHealth y AgendaPro siguen publicados y sin decidir (348 de 592 precios).
+- HuliHealth y AgendaPro siguen publicados y sin decidir (348 de 591 precios).
 
