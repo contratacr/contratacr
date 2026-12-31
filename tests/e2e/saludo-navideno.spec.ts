@@ -20,8 +20,11 @@ test("sale el 24, se cierra y no vuelve", async ({ page }) => {
   const caja = (await saludo(page).boundingBox())!, alto = page.viewportSize()!.height;
   expect(caja.y).toBeGreaterThanOrEqual(0);
   expect(caja.y + caja.height).toBeLessThanOrEqual(alto);
-  // El gorro va puesto en el símbolo, igual que en el encabezado (dueño, 2026-12-24).
-  expect(await saludo(page).evaluate((d) => { const g = d.querySelector(".ccr-gorro-navidad:not([hidden])")!, s = g.parentElement!.querySelector("img")!; return Math.abs(g.getBoundingClientRect().x - s.getBoundingClientRect().x - 5); })).toBeLessThan(1.6);
+  // Sin gorro ni nieve desde el 30-dic-2026 (dueño, src/lib/navidad.ts): la página no está en temporada y el logo sale solo.
+  await expect(page.locator("html")).not.toHaveAttribute("data-navidad");
+  await expect(saludo(page).locator(".ccr-gorro-navidad")).toBeHidden();
+  await expect(page.locator(".ccr-gorro-navidad").filter({ visible: true })).toHaveCount(0);
+  await expect(page.locator(".nieve-navidena, .nieve-copo")).toHaveCount(0);
   await saludo(page).getByRole("button", { name: "¡Felices fiestas!" }).click();
   await expect(saludo(page)).toHaveCount(0);
   await page.reload(); await waitForInteractivePage(page); await page.clock.runFor(8_000);

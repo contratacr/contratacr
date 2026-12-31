@@ -7413,3 +7413,9 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 ## Pie del menú (30 dic, final)
 - Abajo solo English y Salir, como dos botones iguales. Instagram está dentro de «Ayuda y soporte».
+
+## Se quitaron el gorro y la nieve de Navidad (30-dic)
+
+- [ ] Web y app (lo que carga la web): el logo sale sin gorro en cabecera, menú, pie y pantalla de carga, y la portada sin nieve. Reemplaza las notas de Navidad anteriores; la ventana "¡Feliz Navidad!" ya había terminado el 25.
+- Para reponer la temporada: quitar la línea "temporada 2026 guardada" de `src/lib/navidad.ts`. Diciembre de 2027 vuelve solo.
+- No cambiaron los iconos ni las imágenes de apertura de las tiendas. No se agregó nada de Año Nuevo.
