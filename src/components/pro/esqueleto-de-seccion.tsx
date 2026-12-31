@@ -31,6 +31,6 @@ export function EsqueletoDeSeccion({partes}:{partes:Parte[]}){
 export function EsqueletoDeHoy({filas=3}:{filas?:number}){
  const t=useTranslations('loading');
  return <div data-panel-loading="" data-pro-hoy-esqueleto="" aria-busy="true" role="status"><span className="sr-only">{t('generic')}</span>
-  {Array.from({length:filas},(_,n)=><div key={n} className="flex min-h-16 items-center gap-3.5 border-b border-[#eceef1] py-3"><Skeleton immediate className="h-6 w-6 shrink-0 rounded-md"/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-4 w-1/2 rounded-full"/><Skeleton immediate className="h-3 w-2/3 rounded-full"/></div></div>)}
+  {Array.from({length:filas},(_,n)=><div key={n} className="flex min-h-20 items-center gap-3.5 border-b border-[#eceef1] py-3"><Skeleton immediate className="h-6 w-6 shrink-0 rounded-md"/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-3 w-16 rounded-full"/><Skeleton immediate className="h-4 w-1/2 rounded-full"/><Skeleton immediate className="h-3 w-2/3 rounded-full"/></div></div>)}
  </div>;
 }

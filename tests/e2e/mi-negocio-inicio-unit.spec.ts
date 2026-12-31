@@ -137,6 +137,8 @@ test("una sola lista «Para hoy» en orden de urgencia, con un número en cada s
   await expect(filas).toHaveCount(7);
   // The quote and its suggestion are one row, in the place of the quote; the appointment that is done is not listed.
   expect(await filas.evaluateAll((todas) => todas.map((fila) => fila.getAttribute("data-pro-fila")))).toEqual(["cita", "seguimiento", "solicitud", "sugerencia", "cobro", "orden", "sugerencia"]);
+  // Each row says which section it is from.
+  await expect(filas.locator("[data-fila-seccion]")).toHaveText(["Citas", "Seguimientos", "Solicitudes", "Cotizaciones", "Cobros", "Órdenes", "Clientes"]);
   await expect(page.locator('[data-pro-suggestion="quote_waiting"]')).toContainText("Cocina");
   await expect(page.locator("[data-pro-hoy]")).not.toContainText("Pintar la sala");
   await expect(page.locator("[data-pro-hoy-vacio], [data-ver-todas]")).toHaveCount(0);

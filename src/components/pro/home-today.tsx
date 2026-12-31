@@ -100,15 +100,21 @@ function usePendientes(actor:string|undefined,enInicio:boolean){
 const ICONO_DE_REGLA:Record<RuleKey,ElementType>={invoice_overdue:ReceiptText,appointment_tomorrow:CalendarCheck,quote_accepted:BadgeCheck,quote_waiting:FileText,project_without_invoice:Banknote,customer_without_contact:UsersRound,product_without_price:Package,expense_without_receipt:ReceiptText,team_invite:UserRoundPlus};
 const MODULO_DE:Partial<Record<keyof Fuentes|'sugerencia',string>>={cotizaciones:'sales',cobros:'finance',seguimientos:'lead',solicitudes:'lead'};
 
-type Renglon={key:string;tipo:string;modulo?:string;icono:ElementType;titulo:ReactNode;detalle?:ReactNode;dato:ReactNode;abrir:()=>void;atributos?:Record<`data-${string}`,string>;cerrar?:()=>void;nombreDeCerrar?:string;sugerencia?:Suggestion};
+type Renglon={key:string;tipo:string;/** The section it belongs to, said above the title. */seccion:Seccion;modulo?:string;icono:ElementType;titulo:ReactNode;detalle?:ReactNode;dato:ReactNode;abrir:()=>void;atributos?:Record<`data-${string}`,string>;cerrar?:()=>void;nombreDeCerrar?:string;sugerencia?:Suggestion};
 
-/** A flat row of «Para hoy»: line icon, two lines and what to do on the right. Nothing is cut off. */
+const SECCION={citas:['Citas','Appointments'],seguimientos:['Seguimientos','Follow-ups'],solicitudes:['Solicitudes','Requests'],cotizaciones:['Cotizaciones','Quotes'],cobros:['Cobros','Invoices'],ordenes:['Órdenes','Orders'],clientes:['Clientes','Customers'],catalogo:['Catálogo','Catalog'],gastos:['Gastos','Expenses'],equipo:['Equipo','Team']} as const;
+type Seccion=keyof typeof SECCION;
+const SECCION_DE_REGLA:Record<RuleKey,Seccion>={invoice_overdue:'cobros',appointment_tomorrow:'citas',quote_accepted:'cotizaciones',quote_waiting:'cotizaciones',project_without_invoice:'cobros',customer_without_contact:'clientes',product_without_price:'catalogo',expense_without_receipt:'gastos',team_invite:'equipo'};
+
+/** A flat row of «Para hoy»: line icon, its section, two lines and what to do on the right. Nothing is cut off. */
 function Fila({renglon}:{renglon:Renglon}){
+ const en=useLocale()==='en';
  const {icono:Icono,titulo,detalle,dato,abrir,cerrar}=renglon;
  return <li data-pro-fila={renglon.tipo} data-pro-view={renglon.modulo} {...renglon.atributos} className="flex items-stretch border-b border-[#eceef1]">
-  <button type="button" data-fila-de-registro="" onClick={abrir} className="ccr-toque flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-3 text-left">
+  <button type="button" data-fila-de-registro="" onClick={abrir} className="ccr-toque flex min-h-20 min-w-0 flex-1 items-center gap-3.5 py-3 text-left">
    <Icono aria-hidden strokeWidth={1.75} className="h-6 w-6 shrink-0 text-[#162543]"/>
    <span className="min-w-0 flex-1">
+    <span data-fila-seccion="" className="block break-words text-xs font-semibold leading-4 text-[#68778d]">{SECCION[renglon.seccion][en?1:0]}</span>
     <span className="block break-words text-[15px] font-extrabold leading-snug text-[#162543]">{titulo}</span>
     {detalle?<span className="block break-words text-[13px] text-[#52627a]">{detalle}</span>:null}
    </span>
@@ -139,32 +145,32 @@ export function HoyEnMiNegocio({sencillo,pasos}:{sencillo:boolean;pasos?:ReactNo
  const hora=(valor:string)=>new Intl.DateTimeFormat(locale,{timeZone:'America/Costa_Rica',hour:'numeric',minute:'2-digit'}).format(new Date(valor));
  const dinero=(centimos:number,moneda='CRC')=>moneda==='CRC'?proMoney(centimos/100,en):new Intl.NumberFormat(en?'en-US':'es-CR',{style:'currency',currency:moneda}).format(centimos/100);
  const ver=t('Ver','View');
- const deSugerencia=(fila:Suggestion,antes?:string):Renglon=>{const texto=suggestionCopy(fila,en);return {key:suggestionId(fila),tipo:'sugerencia',icono:ICONO_DE_REGLA[fila.kind],titulo:texto.title,
+ const deSugerencia=(fila:Suggestion,antes?:string):Renglon=>{const texto=suggestionCopy(fila,en);return {key:suggestionId(fila),tipo:'sugerencia',seccion:SECCION_DE_REGLA[fila.kind],icono:ICONO_DE_REGLA[fila.kind],titulo:texto.title,
   detalle:<>{antes&&<span className="block">{antes}</span>}{texto.why}<span className="block font-bold text-[#007eae]">{texto.action}</span></>,dato:ver,sugerencia:fila,atributos:{'data-pro-suggestion':fila.kind},
   abrir:()=>sugerencias.abrir(fila),cerrar:()=>sugerencias.cerrar(fila),nombreDeCerrar:t('Quitar sugerencia: ','Remove suggestion: ')+texto.title};};
  // A suggestion about something already in the list takes that row, with its place in the order: never the same thing twice.
  const usadas=new Set<Suggestion>(),vencidas=sugerencias.filas.filter(fila=>fila.kind==='invoice_overdue');
  const renglones:Renglon[]=[
-  ...(datos.citas?.filas??[]).map((cita):Renglon=>({key:'cita:'+cita.id,tipo:'cita',icono:CalendarDays,titulo:cita.service,detalle:cita.client,dato:hora(cita.start),abrir:()=>navigatePro('pro_agenda',{dia:hoy,cita:cita.id,volverDia:currentProPath()})})),
-  ...(datos.seguimientos?.filas??[]).map((fila):Renglon=>({key:'seguimiento:'+fila.kind+fila.id,tipo:'seguimiento',modulo:MODULO_DE.seguimientos,icono:UsersRound,titulo:fila.title,
+  ...(datos.citas?.filas??[]).map((cita):Renglon=>({key:'cita:'+cita.id,tipo:'cita',seccion:'citas',icono:CalendarDays,titulo:cita.service,detalle:cita.client,dato:hora(cita.start),abrir:()=>navigatePro('pro_agenda',{dia:hoy,cita:cita.id,volverDia:currentProPath()})})),
+  ...(datos.seguimientos?.filas??[]).map((fila):Renglon=>({key:'seguimiento:'+fila.kind+fila.id,tipo:'seguimiento',seccion:'seguimientos',modulo:MODULO_DE.seguimientos,icono:UsersRound,titulo:fila.title,
    detalle:<>{fila.clientName}{fila.note&&<span className="block whitespace-pre-wrap">{fila.note}</span>}</>,
    dato:<span className={fila.dueDate<hoy?'text-[#a34919]':undefined}>{fila.dueDate<hoy?t('Atrasado','Overdue'):t('Hoy','Today')}</span>,atributos:{'data-lead-followup':fila.kind+':'+fila.id},
    abrir:()=>fila.kind==='manual'?navigatePro('pro_leads',{solicitudManual:fila.id}):navigatePro('pro_agenda',{citaSolicitud:fila.id})})),
-  ...(datos.solicitudes?.filas??[]).map((fila):Renglon=>({key:'solicitud:'+fila.id,tipo:'solicitud',modulo:MODULO_DE.solicitudes,icono:Inbox,titulo:fila.service,detalle:fila.clientName+' · '+t('sin responder','no answer yet'),dato:ver,abrir:()=>navigatePro('pro_agenda',{citaSolicitud:fila.id})})),
+  ...(datos.solicitudes?.filas??[]).map((fila):Renglon=>({key:'solicitud:'+fila.id,tipo:'solicitud',seccion:'solicitudes',modulo:MODULO_DE.solicitudes,icono:Inbox,titulo:fila.service,detalle:fila.clientName+' · '+t('sin responder','no answer yet'),dato:ver,abrir:()=>navigatePro('pro_agenda',{citaSolicitud:fila.id})})),
   ...(datos.cotizaciones?.filas??[]).map((fila):Renglon=>{
    const nombre=(fila.title||t('Cotización','Quote'))+' · '+dinero(fila.totalCents,fila.currency);
    const sugerida=sugerencias.filas.find(s=>s.kind==='quote_waiting'&&s.id===fila.id);
    if(sugerida){usadas.add(sugerida);return {...deSugerencia(sugerida,nombre),modulo:MODULO_DE.cotizaciones};}
    const dias=Math.max(0,Math.floor((Date.parse(hoy+'T12:00:00Z')-Date.parse(diaCR(fila.at)+'T12:00:00Z'))/86400000));
-   return {key:'cotizacion:'+fila.key,tipo:'cotizacion',modulo:MODULO_DE.cotizaciones,icono:FileText,titulo:nombre,detalle:fila.client+' · '+(dias?suggestionDays(dias,en)+t(' sin respuesta',' without an answer'):t('sin respuesta','no answer yet')),dato:ver,
+   return {key:'cotizacion:'+fila.key,tipo:'cotizacion',seccion:'cotizaciones',modulo:MODULO_DE.cotizaciones,icono:FileText,titulo:nombre,detalle:fila.client+' · '+(dias?suggestionDays(dias,en)+t(' sin respuesta',' without an answer'):t('sin respuesta','no answer yet')),dato:ver,
     abrir:()=>fila.kind==='private_estimate'?navigatePro('pro_estimates',{estimacionPrivada:fila.id}):navigatePro('pro_estimates')};}),
   ...vencidas.map(fila=>{usadas.add(fila);return {...deSugerencia(fila),modulo:MODULO_DE.cobros};}),
   ...(datos.cobros?.filas??[])
    // The one overdue invoice of this customer is already the row above.
    .filter(fila=>!(fila.openInvoices===1&&vencidas.some(s=>s.name===fila.clientName)))
-   .map((fila):Renglon=>({key:'cobro:'+fila.clientId,tipo:'cobro',modulo:MODULO_DE.cobros,icono:ReceiptText,titulo:(fila.clientName||t('Cliente','Customer'))+' · '+dinero(fila.openCents),
+   .map((fila):Renglon=>({key:'cobro:'+fila.clientId,tipo:'cobro',seccion:'cobros',modulo:MODULO_DE.cobros,icono:ReceiptText,titulo:(fila.clientName||t('Cliente','Customer'))+' · '+dinero(fila.openCents),
     detalle:proCount(fila.openInvoices,en,['cobro con saldo','cobros con saldo'],['invoice with a balance','invoices with a balance']),dato:ver,abrir:()=>navigatePro('pro_billing')})),
-  ...(datos.ordenes?.filas??[]).map((orden):Renglon=>({key:'orden:'+orden.workId,tipo:'orden',icono:Wrench,titulo:orden.service,detalle:orden.client+' · '+orden.status+(orden.balanceCents?' · '+t('Saldo ','Balance ')+dinero(orden.balanceCents):''),dato:ver,atributos:{'data-open-order':orden.workId},abrir:()=>navigatePro('pro_agenda',{cita:orden.workId})})),
+  ...(datos.ordenes?.filas??[]).map((orden):Renglon=>({key:'orden:'+orden.workId,tipo:'orden',seccion:'ordenes',icono:Wrench,titulo:orden.service,detalle:orden.client+' · '+orden.status+(orden.balanceCents?' · '+t('Saldo ','Balance ')+dinero(orden.balanceCents):''),dato:ver,atributos:{'data-open-order':orden.workId},abrir:()=>navigatePro('pro_agenda',{cita:orden.workId})})),
  ];
  renglones.push(...sugerencias.filas.filter(fila=>!usadas.has(fila)).map(fila=>deSugerencia(fila)));
  const visibles=todo?renglones:renglones.slice(0,FILAS_DE_HOY);
