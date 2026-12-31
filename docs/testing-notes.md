@@ -7528,3 +7528,11 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - "3 casados a 3500 y 2 frescos a 1800", luego "quite un fresco": los casados no cambian.
 - "Hágame un recibo de 75000 que me pagó Carlos por pintar", luego "es solo la mitad": total ₡150.000, pendiente ₡75.000.
 - Recibo con "hoy 30 de diciembre, yo soy José Rojas": fecha y firma llenas.
+
+## Asistente, ronda 138 (2026-12-31)
+
+- "son 15 rojos por hora, 6 horas, más 8 rojos de gasolina": ₡98.000, nunca ₡98.
+- "un portón de 2 melones y medio más instalación 350 mil": ₡2.850.000.
+- Cotización con IVA y luego "el dvr mejor el de 130 mil": da el total nuevo. "quite 10 cupcakes": recalcula.
+- Currículum: "soda como 2 años y depues cuidando una señora": los 2 años solo en la soda.
+- "se me metió un murciélago a la casa": no contesta como si fuera un robo.

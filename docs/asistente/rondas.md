@@ -3272,3 +3272,36 @@ Unas 1 800 neuronas de 12 000. La ruta sola (esbuild minificado, `--packages=ext
 - "Cómo contacto a un electricista que vi" contesta "¿Busca electricidad?" (z22); "cómo publico que hago uñas" manda a Soporte (z15).
 - «Nombre: Nombre» encabezando currículum y carta (z12, z13); currículum en inglés pobre (z35); baldosas sin decir el número entero (z32); fracción de caja por precio (z07).
 - La guarda del total solo mira la última cifra de «total» o «=»: una respuesta con el total viejo y además alguna cifra nueva pasa.
+
+## Ronda 138, «rojos», cambios de una cotización y 40 conversaciones reservadas (2026-12-31)
+
+Antes `b1bfe7f5` (`origin/test`, fusionado en la rama). Medida: `738ea0d1`. Dos tandas de 40 (26 es, 14 en) de un agente sin código: `charlas/ronda138-2026-12-31.json` para buscar fallas y `ronda138-B-2026-12-31.json`, sin abrir hasta medir.
+
+### Corregido (vistas en la primera tanda)
+- «15 rojos por hora, 6 horas» daba **₡90**. Ahora el modelo recibe los «rojos» en colones siempre (no solo junto a «tejas») y una operación que los use sin ceros se rechaza.
+- «2 melones y medio» no se leía.
+- Cambios de una cotización («el dvr mejor el de 130 mil», «quite 10 cupcakes», «5 % solo en la comida») terminaban en «no le quiero dar un total equivocado»: ahora una operación a la vista y correcta sirve para la siguiente, «40 − 10» vale si piden quitar o agregar, y «× 113 / 100» es el IVA.
+- Currículum: los «2 años» de un trabajo pasaban al que se contó con «y después»; «[Priya N]» quedaba entre corchetes.
+- Recibo por código: ya no se arma con el relato de la persona como concepto («…el casero nunca me dio…»); lo escribe el modelo.
+- «Se me metió un murciélago» ya no manda al 9-1-1 como un robo.
+- Guía de precios sin montos: ya no dice «este es el precio estimado».
+
+### Nota a ciegas (lector aparte, segunda tanda, 1 a 5)
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,58 | 3,77 | 3,21 | 1 (b10) | 23 |
+| `738ea0d1` | 3,50 | 3,69 | 3,14 | 1 (b10) | 22 |
+
+**No sale mejor que test: no se une.** Cambian 11 de 40. Las tres que más pesan (b13, b14, b27) salen igual con `f8370558`, antes de esta ronda: vienen de las rondas 130 a 137.
+
+### Abierto (de la segunda tanda, sin corregir para que la nota quede limpia)
+- **b13:** una cotización con «1 millón 200» cae en la puerta de plata y manda a Cotizaciones sin sumar; test la suma y hace los tres pagos.
+- **b14:** «10 % en la tela pero no en el bordado» sigue sin total.
+- **b27:** «certified 200h» sale «200».
+- **b10:** la carta afirma que dirigió 10 personas cuando dijo que fueron 2 pasantes (igual en test).
+- b03 entrega la renuncia a nombre de otra persona y se niega después; b09 invierte las partes de un recibo en inglés; b40 ignora el cambio de teléfono; b23 pierde los años del currículum.
+- «¿Y mis cotizaciones se borran también?» tras borrar la cuenta contesta de cobros.
+- Fuentes de las guías de precios: **tocan** (la última fue la 132). No se leyó nada por la hora (00:00 a 02:00); pendiente para la siguiente ronda de día.
+
+### Tamaño y gasto
+Ruta sola: 1 698 981 bytes (antes 1 699 989; tope 1 700 000). Se liberó quitando de la ruta la segunda lista de guías (`guia-href.ts` lee `summary.json`). Unas 5 500 neuronas en esta ronda; en la ventana desde las 18:00, unas 16 000 de 60 000. 2 005 pruebas pasan; `tsc`, `text:check` y `lint:i18n` bien.
