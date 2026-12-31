@@ -74,7 +74,7 @@ function Entry({item,en,blocked}:{item:WorkActivityItem;en:boolean;blocked:boole
  const k=kinds[item.kind],Icon=k.icon,t=(v:{es:string;en:string})=>en?v.en:v.es;
  const details=[item.data.title,item.data.version!=null?(en?'Version ':'Versión ')+item.data.version:null,item.data.number?(en?'No. ':'N.º ')+item.data.number:null,item.data.amountCents!=null?money(item.data.amountCents,en,item.kind.startsWith('change_')):null].filter(Boolean).join(' · ');
  return <li data-work-activity-item={item.kind} data-work-activity-id={item.id} className="flex gap-3 py-3">
-  <span aria-hidden className={'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef3f8] '+k.tone}><Icon className="size-4"/></span>
+  <span aria-hidden className={'mt-0.5 flex size-8 shrink-0 items-center justify-center '+k.tone}><Icon className="size-4"/></span>
   <div className="min-w-0 flex-1 space-y-0.5">
    <p className="break-words text-sm font-semibold text-[#162543]">{t(k)}</p>
    {details&&<p data-work-activity-detail className="break-words text-sm text-[#33445c]">{details}</p>}

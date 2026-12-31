@@ -6,7 +6,7 @@ import {useEsqueletoInmediato} from '@/components/ui/skeleton-continuity';
 /** One piece of a section, in the place and with the height it has once loaded. A number is a text or a box of that height. */
 export type Parte='boton'|'botones'|'pestanas'|'buscar'|'buscar-y-filtrar'|'campos'|'cifras'|'filas'|'tarjetas'|number;
 
-const CAJA='rounded-2xl border border-[#e5e7eb] bg-white p-4';
+const CAJA='border-b border-[#eceef1] py-4';
 export function EsqueletoDeSeccion({partes}:{partes:Parte[]}){
  const t=useTranslations('loading'),ya=useEsqueletoInmediato();
  const hueso=(clase:string,key?:number)=><Skeleton key={key} immediate={ya} className={clase}/>;
