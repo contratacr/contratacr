@@ -3451,3 +3451,11 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 
 /* The unfold mark of «Ayuda y soporte» in the phone menu: same quiet tone as the arrow of the account block. */
 .ccr-menu-completo .ccr-menu-flecha-ayuda { color: #9aa5b5 !important; width: 20px !important; height: 20px !important; stroke-width: 1.8; }
+
+/* «Mi negocio» changes screens in one go (lib/pro/cambio-de-una-vez.ts): a window the next section opens waits with it, and so do the
+   actions it puts in the header. */
+html[data-pro-cambiando] body > .fixed:has([role="dialog"]):not(:has([data-negocio-menu-abierto])),
+html[data-pro-cambiando] [data-negocio-panel] [data-pro-section-actions-slot] { visibility: hidden; }
+/* Only when it takes a moment: a thin line under the header says the tap was taken. */
+html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: #009fd9; transform-origin: left; animation: ccr-pro-cambio 2.1s ease-out 400ms both; }
+@keyframes ccr-pro-cambio { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }

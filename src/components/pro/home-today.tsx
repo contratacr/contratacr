@@ -5,6 +5,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {PanelEmptyState} from '@/components/ui/content-loading';
 import {navigatePro,currentProPath} from '@/lib/pro/navigation';
+import {deUnaVez} from '@/lib/pro/cambio-de-una-vez';
 import {proCount} from '@/lib/pro/plural';
 import {proMoney} from '@/lib/pro/money';
 import {financeReportSchema} from '@/lib/pro/round11';
@@ -111,7 +112,7 @@ function Fila({renglon}:{renglon:Renglon}){
  const en=useLocale()==='en';
  const {icono:Icono,titulo,detalle,dato,abrir,cerrar}=renglon;
  return <li data-pro-fila={renglon.tipo} data-pro-view={renglon.modulo} {...renglon.atributos} className="flex items-stretch border-b border-[#eceef1]">
-  <button type="button" data-fila-de-registro="" onClick={abrir} className="ccr-toque flex min-h-20 min-w-0 flex-1 items-center gap-3.5 py-3 text-left">
+  <button type="button" data-fila-de-registro="" onClick={()=>{deUnaVez();abrir();}} className="ccr-toque flex min-h-20 min-w-0 flex-1 items-center gap-3.5 py-3 text-left">
    <Icono aria-hidden strokeWidth={1.75} className="h-6 w-6 shrink-0 text-[#162543]"/>
    <span className="min-w-0 flex-1">
     <span data-fila-seccion="" className="block break-words text-xs font-semibold leading-4 text-[#68778d]">{SECCION[renglon.seccion][en?1:0]}</span>
