@@ -4,11 +4,13 @@
 // 2. The loader of every day (scripts/directory/load-prod-daily.mjs), as another process, through the door for the scripts: the real route, the engine in workerd over D1, and the real migrations over a
 //    Postgres and a PostgREST of its own, that are deleted at the end. Also run again with the mirror behind and with its state lost.
 // 3. health-cleanup, osm-reclassify-cleanup and taxonomy-reclassify through the same door.
+// 4. The backfills, osm-filter-attributes, osm-import-sections and migrate-legacy-businesses three times over the same rows: with psql, with --api over Supabase and with --api through the door with the
+//    area in D1. What is left in Supabase is compared row by row.
 // Everybody is invented. It takes no address, no key and no env file: it cannot reach a hosted database.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -16,7 +18,7 @@ import { gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { modulo, motor, uid } from "../../tests/datos/_motor.mjs";
 import { va } from "../../tests/datos/_supabase.mjs";
-import { enciende, SERVICIO, sql, URL_REST } from "./_base.mjs";
+import { DB_DEL_ENSAYO, enciende, SERVICIO, sql, URL_REST } from "./_base.mjs";
 
 const root = resolve(import.meta.dirname, "../.."), SISTEMA = "c0a7f0e5-0000-4000-8000-000000000536", JEFE = uid(4), AT = "2026-12-01T12:00:00+00:00";
 const di = (x, y = "") => console.log(`ok  ${x}${y ? ` · ${y}` : ""}`);
@@ -65,7 +67,7 @@ async function archivo(folder) {
   return { base, arch, pois };
 }
 
-// ── 1. What did not move ─────────────────────────────────────────────────────────────────────────────────
+// ── 1. With the area away, the functions of Supabase refuse ─────────────────────────────────────────────────────────────────────────────────
 /** Every function of the group that did not move, each with a request that does write while Supabase keeps the area: that is checked first, inside a transaction that is rolled back. */
 function rechazos() {
   const lugarYa = uid(9001), pro = uid(9002), legado = uid(9004), dueño = uid(9003), otroDueño = uid(9006);
@@ -102,6 +104,114 @@ function rechazos() {
   sql("select public.datos_cerrar('negocios',false)", "supabase_admin");
   di("lo que no se trasladó se rechaza sin dejar nada", casos.map(([n]) => n).join(", "));
 }
+
+// ── 4. psql and --api ────────────────────────────────────────────────────────────────────────────────────
+const LLAVES = ["kind", "cuisines", "soda", "brand", "chain", "publicService", "whatsapp", "social", "menuUrl", "format", "pool", "wifi", "atm"];
+const TODAS_LAS_SECCIONES = ["restaurant", "banking", "fuel", "grocery", "health", "education", "lodging", "food_shop", "retail", "hardware", "parking", "car_wash", "attraction", "mall", "government", "transport", "tours", "auto_services", "vet_pets"]
+  .map((id, i) => ({ id, attribute_keys: LLAVES, active: true, requires_license: false, name_es: `Es ${id}`, name_en: `En ${id}`, path_es: id.replaceAll("_", "-"), path_en: id.replaceAll("_", "-"), sort: i }));
+const cuadro = (level, name) => ({ type: "relation", tags: { admin_level: level, name }, members: [{ type: "way", role: "outer", geometry: [[9, -85], [11, -85], [11, -83], [9, -83], [9, -85]].map(([lat, lon]) => ({ lat, lon })) }] });
+const AREAS_ADMIN = { elements: [cuadro("4", "Provincia Inventada"), cuadro("6", "Canton Inventado")] };
+/** [vertical, name, tags]: places that were already imported, node/<500+n>. */
+const YA = [
+  ["restaurant", "Soda La Esquina", { phone: "2222 1111", "website:menu": "soda.test/menu", cuisine: "chicken;pizza", "contact:whatsapp": "8888 0001", "contact:facebook": "sodaesquina" }],
+  ["restaurant", "Rincon del Mar", { cuisine: "seafood", menu: "https://mar.test/carta" }],
+  ["banking", "Banco Nacional Centro", { brand: "Banco Nacional", phone: "2222 3333" }],
+  ["fuel", "Estacion Delta Norte", { brand: "Delta" }],
+  ["grocery", "Pali del Sur", { phone: "2222 4444" }],
+  ["health", "EBAIS Las Flores", { "operator:type": "public" }],
+  ["lodging", "Cabinas El Sol", {}],
+  ["restaurant", "Con Encargado", { phone: "2222 5555", cuisine: "pizza" }],
+  ["restaurant", "Con Dato Propio", { phone: "2222 6666", cuisine: "pizza", menu: "propio.test/x" }],
+  ["tours", "Mirador Viejo", { tourism: "attraction" }],
+  ["auto_services", "Lavacar Viejo", { amenity: "car_wash" }],
+];
+const nodo = (id, n, tags) => ({ type: "node", id, lat: 9.5 + (n % 40) * 0.01, lon: -84.5 + Math.floor(n / 40) * 0.01, tags });
+const NUEVOS = [
+  { amenity: "parking", name: "Parqueo Central", opening_hours: "Mo-Fr 08:00-17:00", website: "https://parqueo.test", email: "Hola@Parqueo.test", phone: "2233 0001" },
+  { amenity: "car_wash", name: "Lavacar Brillo", opening_hours: "Mo-Su 09:00-18:00" }, { tourism: "attraction", name: "Cascada Azul", website: "cascada.test" },
+  { shop: "mall", name: "Plaza Grande" }, { shop: "butcher", name: "Carniceria El Corte" }, { amenity: "townhall", name: "Municipalidad Inventada" },
+  { amenity: "school", name: "Escuela Inventada", operator: "MEP" }, { amenity: "bus_station", name: "Terminal Inventada" }, { tourism: "hotel", name: "Hotel Inventado", email: "info@hotel.test", opening_hours: "24/7" },
+  { shop: "butcher", name: "Carniceria El Corte" }, { amenity: "parking", name: "Parqueo Central" },
+  // More than the fifty that one batch of --api takes.
+  ...Array.from({ length: 60 }, (_, i) => ({ shop: "clothes", name: `Tienda Inventada ${i + 1}`, ...(i % 7 ? {} : { opening_hours: "Sa 10:00-12:00", website: `https://t${i}.test` }) })),
+];
+const POIS_MODOS = { elements: [...YA.map(([, name, tags], i) => nodo(501 + i, 200 + i, { name, ...tags })), ...NUEVOS.map((tags, i) => nodo(1001 + i, i === 9 ? 4 : i === 10 ? 0 : i, tags))] };
+function siembraModos() {
+  replica("truncate public.dir_places,public.dir_field_provenance,public.dir_place_actions,public.dir_moderation_log,public.dir_reviews,public.dir_reports,public.profiles,public.professionals,public.dir_import_batches,public.dir_import_extra_batches,public.datos_versiones cascade");
+  replica(mete("dir_verticals", TODAS_LAS_SECCIONES) + mete("dir_data_sources", FUENTES));
+  replica(`insert into auth.users(id,email) values('${JEFE}','jefe@ensayo.invalid') on conflict do nothing;insert into public.profiles(id,full_name,email,role) values('${JEFE}','Jefe','jefe@ensayo.invalid','admin') on conflict (id) do nothing;
+    insert into auth.users(id,email) values('${uid(9401)}','duenno@ensayo.invalid'),('${uid(9402)}','vet@ensayo.invalid') on conflict do nothing;
+    insert into public.profiles(id,full_name,email,role) values('${uid(9401)}','Duenno','duenno@ensayo.invalid','client'),('${uid(9402)}','Vet','vet@ensayo.invalid','professional') on conflict (id) do nothing;
+    insert into public.professionals(id,profile_id,business_name,category_id,slug,whatsapp) values('${uid(9403)}','${uid(9402)}','Veterinaria Vieja','veterinaria','veterinaria-vieja','8888 7777')`);
+  for (const [i, [vertical, name]] of YA.entries()) {
+    const id = lugar(500 + i), attrs = name === "Con Dato Propio" ? { menuUrl: "https://ya.test/menu" } : vertical === "tours" ? { kind: "other" } : {};
+    replica(`insert into public.dir_places(id,slug,vertical_id,name,status,lat,lng,location_precision,attributes) values('${id}','ya-${501 + i}','${vertical}',${`'${name}'`},'published',${9.5 + i / 100},-83.5,'exact',${lit(attrs)});
+      insert into public.dir_field_provenance(place_id,field,source_id,source_ref,action_id) values('${id}','name','osm','node/${501 + i}','${uid(9500 + i)}')`);
+    if (name === "Con Encargado") replica(`insert into public.dir_place_managers(id,place_id,user_id,role,granted_by) values('${uid(9600)}','${id}','${uid(9401)}','manager','${JEFE}')`);
+    if (name === "Con Dato Propio") replica(`insert into public.dir_field_provenance(place_id,field,source_id,action_id) values('${id}','attributes','owner','${uid(9601)}')`);
+  }
+}
+/** What the scripts may have written, without the ids and the moments that each run makes its own. */
+const FOTO_MODOS = {
+  lugares: "select slug,name,vertical_id,status,verification_level,revision,claim_status,phone,website,email,attributes,lat,lng,admin_area_1,admin_area_2,admin_area_3,locality,address_line,location_precision from public.dir_places order by slug",
+  horas: "select p.slug,h.weekday,h.seq,h.opens,h.closes from public.dir_place_hours h join public.dir_places p on p.id=h.place_id order by 1,2,3",
+  procedencia: "select p.slug,f.field,f.source_id,f.source_ref,f.observed_at is null sin_fecha from public.dir_field_provenance f join public.dir_places p on p.id=f.place_id order by 1,2,3,4,5",
+  historial: "select p.slug,h.action,h.revision from public.dir_place_history h join public.dir_places p on p.id=h.place_id order by 1,3",
+  recibos: "select count(*) n from public.dir_place_actions",
+  lotes: "select 'lugares' t,status,sum(row_count) filas from public.dir_import_batches group by status union all select 'extras',status,sum(row_count) from public.dir_import_extra_batches group by status order by 1,2",
+  filas: "select (select count(*) from public.dir_import_rows)+(select count(*) from public.dir_import_extra_rows) n",
+};
+async function comparaModos({ directas, puerta, folder, audit, SUPABASE, DOOR, corre, alEspejo, otroMotor }) {
+  const pois = join(folder, "pois-modos.json"), areas = join(folder, "areas.json"), bin = join(folder, "bin");
+  writeFileSync(pois, JSON.stringify(POIS_MODOS)); writeFileSync(areas, JSON.stringify(AREAS_ADMIN)); mkdirSync(bin, { recursive: true });
+  // `psql` of the scripts is the one inside of the database of this rehearsal.
+  writeFileSync(join(bin, "psql"), `#!/bin/sh\nexec '${execFileSync("bash", ["-c", "command -v docker"], { encoding: "utf8" }).trim()}' exec -i -e PGPASSWORD=ensayo ${DB_DEL_ENSAYO} psql -U postgres -h 127.0.0.1 -d postgres "$@"\n`); chmodSync(join(bin, "psql"), 0o755);
+  const api = { NEXT_PUBLIC_SUPABASE_URL: SUPABASE, SUPABASE_SERVICE_ROLE_KEY: SERVICIO }, foto = () => Object.fromEntries(Object.entries(FOTO_MODOS).map(([k, q]) => [k, JSON.parse(sql(`select coalesce(json_agg(t),'[]') from(${q}) t`, "supabase_admin"))]));
+  const comun = ["--audit-dir", audit];
+  async function corrida(modo) {
+    const env = modo === "psql" ? { PGHOST: "127.0.0.1", PATH: `${bin}:${process.env.PATH}` } : modo === "puerta" ? { ...api, DATA_DOOR_URL: DOOR } : api, mas = modo === "psql" ? [] : ["--api"];
+    const todos = [["osm-import-sections.mjs", ["--pois", pois, "--admin-areas", areas]], ["backfill-contacts.mjs", ["--pois", pois]], ["backfill-menu-links.mjs", ["--pois", pois]], ["osm-filter-attributes.mjs", ["--pois", pois]]];
+    const antes = foto();
+    for (const [script, args] of todos) await corre(script, [...args, ...comun, ...mas], env);
+    if (modo === "puerta") await alEspejo();
+    assert.deepEqual(foto(), antes, `${modo}: a dry run writes nothing`);
+    for (const [script, args] of todos) { await corre(script, [...args, ...comun, ...mas, "--apply"], env); if (modo === "puerta") await alEspejo(); }
+    const una = foto();
+    for (const [script, args] of todos) { await corre(script, [...args, ...comun, ...mas, "--apply"], env); if (modo === "puerta") await alEspejo(); }
+    // Run again: nothing of a place changes.
+    const dos = foto(); for (const k of ["lugares", "horas", "historial"]) assert.deepEqual(dos[k], una[k], `${modo}: run again, ${k}`);
+    return una;
+  }
+  const abre = () => { for (const area of ["negocios", "resenas"]) sql(`select public.datos_cerrar('${area}',false)`, "supabase_admin"); };
+  // The sections before this one left the areas in D1 and their tables closed here.
+  abre();
+  const hechas = {};
+  for (const modo of ["psql", "api", "puerta"]) {
+    siembraModos(); if (modo === "puerta") await otroMotor();
+    directas.length = 0; puerta.length = 0;
+    hechas[modo] = await corrida(modo);
+    if (modo === "puerta") {
+      assert.deepEqual(directas, [], "nothing of the area straight to Supabase"); assert.deepEqual(puerta.filter((x) => !/ 20[0146]$/.test(x)), []);
+      for (const f of ["dir_import_stage", "dir_import_commit", "dir_import_extras_stage", "dir_import_extras_commit", "dir_import_reclassify", "dir_place_mutate"]) assert.ok(puerta.some((p) => p.startsWith(`POST rpc/${f} `)), f);
+    } else assert.equal(puerta.length, 0);
+    if (modo === "puerta") abre();
+  }
+  const { psql } = hechas, de = (s) => psql.lugares.find((p) => p.name === s);
+  assert.ok(psql.lugares.length > YA.length + 60, `${psql.lugares.length} places`); assert.equal(de("Soda La Esquina").phone, "+50622221111"); assert.ok(de("Soda La Esquina").attributes.menuUrl && de("Soda La Esquina").attributes.cuisines);
+  assert.equal(de("Con Encargado").phone, null); assert.equal(de("Mirador Viejo").vertical_id, "attraction"); assert.equal(de("Lavacar Viejo").vertical_id, "car_wash"); assert.ok(psql.horas.length > 10);
+  for (const modo of ["api", "puerta"]) for (const k of Object.keys(FOTO_MODOS)) assert.deepEqual(hechas[modo][k], psql[k], `${modo}: ${k} like psql`);
+  di("psql, --api y --api por la puerta dejan las mismas filas", `${psql.lugares.length} lugares, ${psql.horas.length} horas, ${psql.procedencia.length} datos con su fuente`);
+
+  // The old businesses: the same plan by one way and the other; their functions did not move.
+  const plan = async (mas, env) => JSON.parse(/^\{$[\s\S]*^\}$/m.exec(await corre("migrate-legacy-businesses.mjs", ["--json", ...mas], env))[0]);
+  const enPsql = { PGHOST: "127.0.0.1", PATH: `${bin}:${process.env.PATH}` };
+  siembraModos(); const porPsql = await plan([], enPsql); assert.deepEqual(await plan(["--api"], api), porPsql); assert.equal(porPsql.rows.length, 1);
+  await corre("migrate-legacy-businesses.mjs", ["--apply", "--actor", JEFE], enPsql); const movido = foto();
+  siembraModos(); await corre("migrate-legacy-businesses.mjs", ["--apply", "--actor", JEFE, "--api"], api);
+  for (const k of ["lugares", "horas", "procedencia"]) assert.deepEqual(foto()[k], movido[k], `migrate --api: ${k}`);
+  di("migrate-legacy-businesses con --api", "mismo plan y mismas filas que con psql, con el área en Supabase");
+}
+
 
 // ── 2 and 3. Through the door ────────────────────────────────────────────────────────────────────────────
 const folder = mkdtempSync(join(tmpdir(), "cargas-")), servidores = [];
@@ -205,6 +315,14 @@ try {
   for (const x of ["rpc/dir_place_mutate", "rpc/dir_import_reclassify", "dir_place_media"]) assert.ok(puerta.some((p) => p.startsWith(`POST ${x} `)), x);
   for (const t of ["slug,status,vertical_id,revision"]) assert.deepEqual(alla(`select ${t} from public.dir_places order by slug`), (await d1()).lugares);
   di("al final D1 y Supabase dicen lo mismo", `${puerta.length} pedidos por la puerta, ${archivos.length} archivos subidos, 0 escrituras del área directo`);
+  // ── 4. psql and --api leave the same rows ────────────────────────────────────────────────────────────
+  await comparaModos({ directas, puerta, folder, audit, SUPABASE, DOOR, corre, alEspejo: () => alEspejo(), otroMotor: async () => {
+    await m.stop();
+    m = await motor({ fuente: { url: DEL_MOTOR, llave: SERVICIO } });
+    for (const v of TODAS_LAS_SECCIONES) await m.datos.prepare("insert into dir_verticals(_k,_h,_at,_seen,id,active,requires_license,name_es,name_en) values(?1,'x',1,1,?1,1,0,?2,?3)").bind(v.id, v.name_es, v.name_en).run();
+    await m.fresca();
+    for (const area of ["resenas", "negocios"]) { const ida = await va(m, area); assert.equal(ida.estado, "d1", `${area}: ${ida.aviso}`); }
+  } });
   console.log("Cargas: todo bien.");
 } catch (e) {
   console.error(String(e.stack ?? e).slice(0, 4000), String(e.stderr ?? "").split("\n").filter((l) => !l.startsWith("NOTICE")).join("\n").slice(0, 1500)); process.exitCode = 1;

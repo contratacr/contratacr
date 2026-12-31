@@ -1,5 +1,5 @@
 import {dirNormalize} from '../../directory/d1/encode';
-import {bitacoraDe,enTexto,entre,nunca,pone,recibosDe} from '../directorio';
+import {bitacoraDe,enTexto,entre,letras,nunca,pone,recibosDe} from '../directorio';
 import {Falla} from '../errores';
 import {sumaAlLlegar} from '../promedio';
 import {columnas,type Fila,type Tabla} from '../tipos';
@@ -202,4 +202,30 @@ export const permisosSalud:Tabla={permisos:{service_role:{select:true,insert:tru
  columnas:columnas('id:uuid place_id:uuid permit_number:texto authority:texto evidence:json verified_by:uuid action_id:uuid created_at:hora'),pone:pone('created_at'),
  antes:(v,n)=>{if(!v)return n;throw nunca();},
  relaciones:delLugar('dir_place_permits_place_id_fkey'),
+};
+
+// The bulk loads (271, 278): the batch and its rows, between `stage` and `commit`. A commit of the importer (lean, the only one that is answered here) takes its rows out; the batch stays.
+const SHA=/^[a-f0-9]{64}$/,WEB=/^https?:\/\/[^\s"<>]{3,}$/,CORREO=/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/,REF=/^[A-Za-z0-9:/._-]{1,120}$/;
+const lote=(nombre:string,estados:readonly string[]):Tabla=>({permisos,nombre,en:`datos_${nombre}`,clave:['id'],unicas:{[`${nombre}_source_id_file_sha256_part_key`]:['source_id','file_sha256','part']},
+ columnas:columnas('id:uuid source_id:texto file_name:texto file_sha256:texto part:entero status:texto row_count:entero created_by:uuid action_id:uuid created_at:hora committed_by:uuid? committed_at:hora?'),
+ pone:{part:()=>1,status:()=>'staged',...pone('created_at')},
+ revisa:f=>(f.status==='committed')!==(f.committed_at!==null)?`${nombre}_check`:!entre(f.file_name,1,200)?`${nombre}_file_name_check`:!SHA.test(String(f.file_sha256))?`${nombre}_file_sha256_check`
+  :Number(f.part)<1||Number(f.part)>1000?`${nombre}_part_check`:Number(f.row_count)<1||Number(f.row_count)>5000?`${nombre}_row_count_check`:!unoDe(estados,f.status)?`${nombre}_status_check`:null,
+});
+export const lotes=lote('dir_import_batches',['staged','committed','cancelled']),lotesExtra=lote('dir_import_extra_batches',['staged','committed']);
+const delLote=(de:string,llave:string)=>[{tabla:de,aqui:'batch_id',alla:'id',uno:true,llave}] as const;
+export const filasDeLote:Tabla={permisos:{service_role:{select:true,insert:true,update:true,delete:true}},
+ nombre:'dir_import_rows',en:'datos_dir_import_rows',clave:['batch_id','row_no'],selladas:['phone'],
+ columnas:columnas('batch_id:uuid row_no:entero source_ref:texto vertical_id:texto? name:texto? name_normalized:texto? admin_area_1:texto? admin_area_2:texto? admin_area_3:texto? locality:texto? address_line:texto? lat:numero(9,6)? lng:numero(9,6)? location_precision:texto phone:texto? attributes:json? status:texto reason:texto? duplicate_of_place:uuid? duplicate_of_row:entero? place_id:uuid? decided_at:hora?'),
+ generadas:{name_normalized:f=>f.name===null||f.name===undefined?'':dirNormalize(f.name as string)},
+ pone:{location_precision:()=>'exact'},
+ relaciones:delLote('dir_import_batches','dir_import_rows_batch_id_fkey'),
+};
+export const filasExtra:Tabla={permisos:{service_role:{select:true,insert:true,update:true,delete:true}},
+ nombre:'dir_import_extra_rows',en:'datos_dir_import_extra_rows',clave:['batch_id','row_no'],selladas:['email_raw','email'],
+ columnas:columnas('batch_id:uuid row_no:entero source_ref:texto hours_raw:texto? hours:json? website_raw:texto? website:texto? place_id:uuid? hours_status:texto website_status:texto email_raw:texto? email:texto? email_edited_at:hora? email_status:texto decided_at:hora?'),
+ pone:{email_status:()=>'none'},
+ revisa:f=>!REF.test(String(f.source_ref))?'dir_import_extra_rows_source_ref_check':f.website!==null&&!(WEB.test(String(f.website))&&letras(f.website)<=500)?'dir_import_extra_rows_website_check'
+  :f.email!==null&&!(CORREO.test(String(f.email))&&letras(f.email)<=254)?'dir_import_extra_rows_email_shape':null,
+ relaciones:delLote('dir_import_extra_batches','dir_import_extra_rows_batch_id_fkey'),
 };

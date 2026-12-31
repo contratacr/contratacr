@@ -20,6 +20,7 @@ export const apaga = () => { for (const n of [REST, DB]) quiet(() => docker(["rm
 export const sql = (q, user = "postgres") => docker(["exec", "-i", "-e", "PGPASSWORD=ensayo", DB, "psql", "-X", "-U", user, "-h", "127.0.0.1", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt"], q);
 const part = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
 export const ficha = (c) => { const head = `${part({ alg: "HS256", typ: "JWT" })}.${part({ exp: Math.floor(Date.now() / 1000) + 7_200, ...c })}`; return `${head}.${createHmac("sha256", SECRET).update(head).digest("base64url")}`; };
+export const DB_DEL_ENSAYO = DB;
 export const URL_REST = `http://127.0.0.1:${PUERTO}`, SERVICIO = ficha({ role: "service_role" }), ANON = ficha({ role: "anon" });
 
 export async function enciende() { try { return await prende(); } catch (e) { apaga(); throw e; } }

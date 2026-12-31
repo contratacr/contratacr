@@ -10,11 +10,11 @@ import {creaEquipo,creaPropio,pideAlta} from './altas';
 import {borraBorradores} from './borrador';
 import {compruebaTelefono,mandaAlTelefono,permisoDeFarmacia} from './comprobaciones';
 import {cambiaAtributos,cambiaPropio} from './duenno';
-import {reclasifica} from './importar';
+import {carga,cargaExtras,prepara,preparaExtras,reclasifica} from './importar';
 import {cambiaLugar} from './lugar';
 import {decideReporte,reporta,resuelve,sueltaReportes} from './reportes';
 import {abreReclamo,abreRevisado,cierra,decideEquipo,fila as cola_reclamos,leeCierre,mandaCodigo,opciones,retira,revisa,revisaCodigo,vence,ver,type Cierre} from './reclamos';
-import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos,chequeos,permisosSalud,reportes as reportesDeLugar} from './tablas';
+import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,reclamos,recibos,sucesos,chequeos,permisosSalud,reportes as reportesDeLugar,lotes,filasDeLote,lotesExtra,filasExtra} from './tablas';
 
 // The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). The place and who manages it are read from the tables of the area; the review a photo goes with is asked of Supabase until the reviews are here.
 const TOPES={resena:5,dia:20,lugar:80,denuncias:20,documentos:5,documentosDia:20};
@@ -179,7 +179,7 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
 
 const solo=['service_role'] as const,escritura=(args:string,f:(c:Cambio,a:Fila)=>Promise<unknown>)=>({args:argumentos(args),pueden:solo,escribe:f});
 export const negocios:Area={
- nombre:'negocios',tablas:[lugares,horas,historial,encargados,reclamos,sucesos,fotos,denuncias,documentos,origen,recibos,bitacora,chequeos,permisosSalud,reportesDeLugar],
+ nombre:'negocios',tablas:[lugares,horas,historial,encargados,reclamos,sucesos,fotos,denuncias,documentos,origen,recibos,bitacora,chequeos,permisosSalud,reportesDeLugar,lotes,filasDeLote,lotesExtra,filasExtra],
  funciones:{
   dir_report_create:escritura('p_actor:uuid? p_slug:texto p_input:json',reporta),
   dir_report_resolve:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:resuelve},
@@ -208,6 +208,10 @@ export const negocios:Area={
   dir_place_self_signup:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:pideAlta},
   dir_admin_place_create:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:creaEquipo},
   dir_import_reclassify:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:reclasifica},
+  dir_import_stage:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:prepara},
+  dir_import_commit:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:carga},
+  dir_import_extras_stage:escritura('p_actor:uuid p_input:json',preparaExtras),
+  dir_import_extras_commit:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,copias:['dir_verticals'],escribe:cargaExtras},
   dir_owner_place_update:escritura('p_actor:uuid p_member:uuid p_input:json',cambiaPropio),
   dir_owner_place_attributes_write:escritura('p_actor:uuid p_member:uuid p_input:json',cambiaAtributos),
   dir_owner_phone_send_code:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:mandaAlTelefono},

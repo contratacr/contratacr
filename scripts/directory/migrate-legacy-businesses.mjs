@@ -33,10 +33,17 @@
 // ROLLBACK: --rollback per provider (dir_legacy_business_rollback): hides copied reviews/photos, revokes the owner, hides a
 // created place / restores the level of a merged one, ends the redirect; the provider shows in search again.
 //
+// --api [--remote-ok]: the same calls through supabase-js instead of psql (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and DATA_DOOR_URL as the other scripts; docs/infra/puerta-de-datos.md). These functions
+// did not move to D1 (they write `professionals`): with `negocios` in D1 the plan is read from the copy and every migrate or rollback is refused, leaving nothing half done. Bring the area back to run them.
+//
 // Needs `psql` in PATH and the PG* variables (or SUPABASE_DB_URL). Refuses any host other than 127.0.0.1/localhost unless
 // PRO_LOCAL_DB_OK is set: test or production ONLY with the owner's explicit OK and a fresh backup.
 import {spawnSync} from 'node:child_process';
-import {LEGACY_BUSINESS_CATEGORIES} from '../../src/lib/directory/service-business-sections.ts';
+import {apiDb,todas} from './api-db.mjs';
+import {readSource} from './_alias.mjs';
+// The list is of the application, whose imports plain Node does not read by itself.
+readSource();
+const {LEGACY_BUSINESS_CATEGORIES}=await import('../../src/lib/directory/service-business-sections.ts');
 
 const args=process.argv.slice(2);
 const flag=n=>args.includes(n);
@@ -75,10 +82,16 @@ function psql(sql){
  if(r.status!==0)throw new Error(r.stderr.trim()||'psql failed');
  return r.stdout;
 }
-const plan=only=>JSON.parse(psql(`select coalesce(jsonb_agg(to_jsonb(c)),'[]') from public.dir_legacy_business_candidates(${sqlText(JSON.stringify(categoryMap(only)))}::jsonb) c;`)||'[]');
-const call=(fn,actor,input)=>JSON.parse(psql(`select public.${fn}(${sqlText(actor)}::uuid,${sqlText(JSON.stringify(input))}::jsonb);`));
+let api=null;
+const plan=async only=>api?todas(()=>api.db.rpc('dir_legacy_business_candidates',{p_map:categoryMap(only)}).order('professional_id'))
+ :JSON.parse(psql(`select coalesce(jsonb_agg(to_jsonb(c)),'[]') from public.dir_legacy_business_candidates(${sqlText(JSON.stringify(categoryMap(only)))}::jsonb) c;`)||'[]');
+const call=async(fn,actor,input)=>{
+ if(!api)return JSON.parse(psql(`select public.${fn}(${sqlText(actor)}::uuid,${sqlText(JSON.stringify(input))}::jsonb);`));
+ const r=await api.db.rpc(fn,{p_actor:actor,p_input:input});if(r.error)throw new Error(r.error.message);return r.data;
+};
 
 async function main(){
+ if(flag('--api'))api=apiDb({remoteOk:flag('--remote-ok')});
  const only=value('--category');
  if(only&&!LEGACY_BUSINESS_CATEGORIES[only]){console.error(`Categoría desconocida: ${only}`);process.exit(2);}
  const actor=value('--actor');
@@ -86,9 +99,9 @@ async function main(){
  if(flag('--rollback')){
   const pro=value('--professional'),reason=value('--reason')??'';
   if(!UUID.test(pro??'')||reason.trim().length<3){console.error('--professional <uuid> y --reason "<motivo>" son obligatorios');process.exit(2);}
-  console.log(JSON.stringify(call('dir_legacy_business_rollback',actor,{professionalId:pro,reason})));return;
+  console.log(JSON.stringify(await call('dir_legacy_business_rollback',actor,{professionalId:pro,reason})));return;
  }
- const rows=plan(only);
+ const rows=await plan(only);
  const summary=summarize(rows);
  if(flag('--json'))console.log(JSON.stringify({summary,rows},null,1));
  else{
@@ -106,7 +119,7 @@ async function main(){
   :rows.map(r=>applyInput(r,{mergeMatches:flag('--merge-matches'),unclaimed:flag('--unclaimed'),includeBlockedReviews:flag('--include-blocked-reviews')}));
  let ok=0,failed=0;
  for(const input of todo.filter(Boolean)){
-  try{const res=call('dir_legacy_business_migrate',actor,input);ok++;console.log(JSON.stringify(res));}
+  try{const res=await call('dir_legacy_business_migrate',actor,input);ok++;console.log(JSON.stringify(res));}
   catch(e){failed++;console.error(`FALLÓ ${input.professionalId}: ${e.message}`);}
  }
  console.log(`Migrados ${ok}, fallidos ${failed}. / Migrated ${ok}, failed ${failed}.`);
