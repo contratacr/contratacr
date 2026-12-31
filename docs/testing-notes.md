@@ -5,6 +5,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## "Agregar mi empresa" con la cuenta suspendida (2026-12-31)
+
+No depende de la puerta de datos.
+
+- [ ] Un profesional suspendido por el equipo no puede enviar "Agregar mi empresa" (se le dice que su cuenta no tiene acceso) y no aparece nada en "Lugares nuevos".
+
 ## Negocios por la puerta de datos: lugar, horario y encargados (2026-12-30)
 
 Apagado y **todavía no se puede encender**: `negocios` no está completa (`docs/infra/puerta-de-datos.md`). Nada cambia en pantalla. Cuando lo esté:
