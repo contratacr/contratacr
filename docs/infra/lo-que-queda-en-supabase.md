@@ -162,7 +162,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 ## Escrituras sin camino a Cloudflare (2026-12-30)
 
-**170 escrituras en 29 grupos no tienen camino**: si Supabase no contesta, se pierden y la persona tiene que repetir. "Escritura" es una tabla o función en un archivo. Aparte están 58 de cuentas y verificación (`cuentas-d1.md`), 7 del asistente dentro de Mi negocio y todo Mi negocio, que va a objetos. Ya tienen camino 65; otras 20 son la propia cola y 34 solo leen.
+**169 escrituras en 29 grupos no tienen camino**: si Supabase no contesta, se pierden y la persona tiene que repetir. "Escritura" es una tabla o función en un archivo. Aparte están 58 de cuentas y verificación (`cuentas-d1.md`), 7 del asistente dentro de Mi negocio y todo Mi negocio, que va a objetos. Ya tienen camino 67; otras 21 son la propia cola y 36 solo leen.
 
 La lista completa, archivo por archivo, es `scripts/cambio/escrituras.json`; `node scripts/cambio/escrituras.mjs` dice qué cambió. La prueba `tests/direct-chat/escrituras-a-supabase.test.mjs` falla con una escritura nueva que no esté ahí, también si es una más en un archivo ya anotado. Se lee el código, no el tráfico: "qué pesa" es cuántas veces lo hace una persona. Una escritura con camino puede tener una parte sin él: compartir una lista, un caso con archivos o volver a publicar una solicitud siguen yendo directo.
 
