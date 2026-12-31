@@ -126,6 +126,7 @@
     "searchServicePlaceholder": "Busque un servicio…",
     "searchServiceAria": "Buscar un servicio",
     "offerServices": "Ofrecer mis servicios",
+    "goToMyPanel": "Ir a Mi panel",
     "myPanel": "Mi panel",
     "adminPanel": "Panel admin",
     "professionalPanel": "Panel profesional",
@@ -4271,7 +4272,7 @@
     "refresh": "Actualizar"
   },
   "NegocioPanel": {
-    "exit": "Salir de Mi negocio",
+    "exit": "Volver a ContrataCR",
     "dailyBar": "Accesos de todos los días",
     "menuShort": "Menú",
     "backToProject": "Volver al proyecto",

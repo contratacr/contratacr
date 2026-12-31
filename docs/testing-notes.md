@@ -7555,7 +7555,7 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 ## Mi negocio: menú y salida (30-dic)
 
 - El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
-- La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
+- La última fila dice «Volver a ContrataCR» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
 - En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
 - Menú del teléfono: Inicio, Mi panel, Buscar, Solicitudes, Empleos, Promociones, Herramientas, Ayuda y soporte, con la misma línea entre todas. «Mensajes» ya no está en el menú: en el navegador del teléfono es el ícono junto a la campana (con el número sin leer) y en la app está abajo (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
 
@@ -7598,3 +7598,18 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 
 - Las funciones de reclamos quedaron escritas en el motor (999 y D1 0087). El área `negocios` sigue en `base`: en test y producción no cambia nada.
 - Probado solo en local: comparador contra Postgres, ida y regreso y rechazos. Al encender algún día: reclamar un negocio por correo y con documento, aprobar desde el panel, rechazar, retirar y borrar la cuenta.
+
+## Se quitaron el gorro y la nieve de Navidad (30-dic)
+
+- [ ] Web y app (lo que carga la web): el logo sale sin gorro en cabecera, menú, pie y pantalla de carga, y la portada sin nieve. Reemplaza las notas de Navidad anteriores; la ventana "¡Feliz Navidad!" ya había terminado el 25.
+- Para reponer la temporada: quitar la línea "temporada 2026 guardada" de `src/lib/navidad.ts`. Diciembre de 2027 vuelve solo.
+- No cambiaron los iconos ni las imágenes de apertura de las tiendas. No se agregó nada de Año Nuevo.
+
+## Menú del teléfono: diseño nuevo (30-dic)
+
+Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia Mi negocio ni la computadora.
+
+- [ ] Con sesión: arriba foto, nombre completo (dos líneas si es largo, nunca cortado) e "Ir a Mi panel" en azul; ya no hay fila "Mi panel". Abrir el menú varias veces y tras recargar: sin parpadeo del nombre ni de la foto.
+- [ ] Filas: iconos de línea azul oscuro sin círculo, sin flechas (solo Ayuda y, si se despliega, Herramientas), una misma línea fina, 56 px, sin estirarse.
+- [ ] English (izquierda) y Salir (derecha) como texto, justo debajo de la última fila; no pegados al fondo. Sin sesión: Registrarme e Ingresar sin borde y English debajo.
+- [ ] Teléfono pequeño y con "Ayuda y soporte" abierta: todo se alcanza deslizando; la página de atrás no se mueve. Instagram dentro de Ayuda.

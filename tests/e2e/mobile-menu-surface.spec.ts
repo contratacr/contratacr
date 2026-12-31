@@ -41,9 +41,9 @@ for (const native of [false, true]) {
     // Owner 2026-12-30: no network at the foot; Instagram is inside «Ayuda y soporte», already open here.
     await expect(socials).toHaveAccessibleName('Síganos');
     const footer=menu.locator('[data-mobile-menu-footer]');
-    // Owner 2026-12-26: «Inicio» is an option, and the foot (networks included) stays in sight without scrolling.
+    // Owner 2026-12-26: «Inicio» is an option. 2026-12-30: the foot sits right under the last option and is reached by scrolling.
     await expect(menu.locator('[data-menu-home]')).toHaveText('Inicio');
-    await body.evaluate(el=>{el.scrollTop=0});
+    await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
     const foot=(await footer.boundingBox())!;expect(foot.y+foot.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     await expect(footer.getByRole('button',{name:'English',exact:true})).toBeVisible();
     await expect(footer.getByRole('link')).toHaveCount(0);
@@ -72,7 +72,7 @@ for (const native of [false, true]) {
 }
 
 for (const native of [false, true]) {
-  test(`signed-in menu keeps language and sign-out share the foot (${native ? 'native' : 'web'})`, async ({page,context,baseURL}) => {
+  test(`signed-in menu: account block above, language and sign-out right under the options (${native ? 'native' : 'web'})`, async ({page,context,baseURL}) => {
     test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'Mobile menu');
     test.skip(!canRunSeededRegression(), 'Isolated TEST account required');
     if (native) {
@@ -95,17 +95,39 @@ for (const native of [false, true]) {
       // 2026-12-11 («Menú en una sola pantalla», «Salir sin rojo»): the sign-out button is «Salir», as in Mi panel.
       await expect(actions.getByRole('button',{name:'Salir',exact:true})).toBeVisible();
       await expect(footer.getByRole('link')).toHaveCount(0);
-      // Owner 2026-12-30: the foot is one line, English on the left and «Salir» on the right.
+      // Owner 2026-12-30: who is signed in goes above the options, with the way to «Mi panel»; it replaces the «Mi panel» row.
+      const cuenta=menu.locator('[data-menu-account]');
+      await expect(cuenta).toHaveCount(1);
+      await expect(cuenta).toHaveAttribute('href',/\/dashboard\/profesional\?mode=(use|offer)$/);
+      await expect(cuenta.getByText('Ir a Mi panel',{exact:true})).toBeVisible();
+      await expect(cuenta.locator('[data-menu-account-name]')).not.toBeEmpty();
+      expect(await cuenta.evaluate(el=>!!el.closest('nav'))).toBe(false);
+      await expect(menu.getByRole('navigation').first().getByRole('link',{name:'Mi panel'})).toHaveCount(0);
+      // Line icons with no circle behind, no arrows on the rows that only navigate, the same thin line under every row.
+      const filas=await menu.locator('[data-menu-filas] .ccr-menu-fila').evaluateAll(rows=>rows.map(row=>{
+        const icon=getComputedStyle(row.querySelector('.ccr-menu-icono')!),css=getComputedStyle(row);
+        return {fondo:icon.backgroundColor,imagen:icon.backgroundImage,color:icon.color,linea:`${css.borderBottomWidth} ${css.borderBottomColor}`,flecha:getComputedStyle(row,'::after').content,svgs:row.querySelectorAll('svg').length,abre:row.hasAttribute('aria-expanded')};
+      }));
+      expect(filas.length).toBeGreaterThanOrEqual(7);
+      for(const fila of filas){
+        expect(fila).toMatchObject({fondo:'rgba(0, 0, 0, 0)',imagen:'none',color:'rgb(22, 37, 67)',linea:'1px rgb(229, 233, 238)',flecha:'none'});
+        expect(fila.svgs).toBe(fila.abre?2:1);
+      }
+      // English and «Salir» are plain text right under the last row: English on the left, «Salir» on the right.
       const geometry=await footer.evaluate(el=>{
         const [language,signOut]=[...el.querySelectorAll('[data-mobile-menu-account-actions] button')].map(b=>b.getBoundingClientRect());
         const middle=(r:DOMRect)=>r.top+r.height/2;
         return {background:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopWidth,overflow:el.scrollWidth>el.clientWidth,
           sameLine:Math.abs(middle(language)-middle(signOut)),order:language.right<=signOut.left,
           bottom:signOut.bottom,viewport:innerHeight,
+          gap:language.top-[...el.closest('.ccr-menu-cuerpo')!.querySelectorAll('[data-menu-filas] .ccr-menu-fila')].at(-1)!.getBoundingClientRect().bottom,
+          buttons:[...el.querySelectorAll('button')].map(b=>{const css=getComputedStyle(b);return `${css.borderTopWidth} ${css.backgroundColor} ${css.color} ${css.fontSize} ${css.fontWeight}`}),
           targets:[...el.querySelectorAll('a,button')].map(a=>({width:a.getBoundingClientRect().width,height:a.getBoundingClientRect().height}))};
       });
       expect(geometry.background).toBe('rgb(255, 255, 255)');expect(geometry.border).toBe('0px');
       expect(geometry.overflow).toBe(false);
+      expect(geometry.gap).toBeGreaterThanOrEqual(0);expect(geometry.gap).toBeLessThanOrEqual(12);
+      expect(geometry.buttons).toEqual(Array(2).fill('0px rgba(0, 0, 0, 0) rgb(22, 37, 67) 15px 600'));
       expect(geometry.sameLine).toBeLessThan(1);expect(geometry.order).toBe(true);
       expect(geometry.bottom).toBeLessThanOrEqual(geometry.viewport-16);
       for(const target of geometry.targets){expect(Math.round(target.width)).toBeGreaterThanOrEqual(44);expect(Math.round(target.height)).toBeGreaterThanOrEqual(44);}
@@ -122,6 +144,9 @@ for (const native of [false, true]) {
       const smallLast=await actions.getByRole('button',{name:'Salir',exact:true}).boundingBox();
       expect(smallLast!.y+smallLast!.height).toBeLessThanOrEqual(552);
       await expect.poll(()=>footer.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
+      // Unfolded help on a small phone: everything is still reached by scrolling.
+      await menu.getByRole('button',{name:'Ayuda y soporte',exact:true}).click();
+      for(const target of [menu.getByText('Política de privacidad',{exact:true}),actions.getByRole('button',{name:'Salir',exact:true})]){await target.scrollIntoViewIfNeeded();await expect(target).toBeInViewport({ratio:1});}
       await actions.getByRole('button',{name:'English',exact:true}).click();
       await expect(page).toHaveURL(/\/en(?:\/|$)/);
       await waitForInteractivePage(page);
@@ -130,6 +155,8 @@ for (const native of [false, true]) {
       await expect(english).toBeVisible();
       await english.locator('.ccr-menu-cuerpo').evaluate(el=>{el.scrollTop=el.scrollHeight});
       await expect(english.getByRole('button',{name:'Español',exact:true})).toBeVisible();
+      const help=english.getByRole('button',{name:'Help and support',exact:true});
+      if((await help.getAttribute('aria-expanded'))!=='true')await help.click();
       await expect(english.getByRole('navigation',{name:'Follow us',exact:true})).toBeVisible();
       await english.getByRole('button',{name:'Log out',exact:true}).click();
       await page.getByRole('button',{name:'Open menu',exact:true}).filter({visible:true}).click();
@@ -201,9 +228,10 @@ test('a section with two navbars adds a single history entry for the menu', asyn
   await expect.poll(() => new URL(page.url()).pathname).toBe('/ayuda');
 });
 
-// 27-Dec-2026: under «Ayuda y soporte» there was an empty band before the networks, and the rows that are buttons were lower than the links.
+// 30-Dec-2026 (owner): every row has one comfortable height (52 to 60 px), never stretched to fill the screen, and the foot follows the
+// last one; what does not fit scrolls.
 for (const native of [false, true]) for (const signedIn of [false, true]) {
-  test(`the rows of the menu are one height and fill it (${native ? 'native' : 'web'}, ${signedIn ? 'signed in' : 'visitor'})`, async ({ page, context, baseURL }) => {
+  test(`the rows of the menu are one comfortable height and the foot follows them (${native ? 'native' : 'web'}, ${signedIn ? 'signed in' : 'visitor'})`, async ({ page, context, baseURL }) => {
     test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'Mobile menu');
     test.skip(signedIn && !canRunSeededRegression(), 'Isolated TEST account required');
     if (native) {
@@ -216,44 +244,50 @@ for (const native of [false, true]) for (const signedIn of [false, true]) {
       await gotoOK(page, '/'); await waitForInteractivePage(page);
       await page.getByRole('button', { name: 'Abrir menú', exact: true }).filter({ visible: true }).first().click();
       const menu = page.getByRole('dialog', { name: 'Menú', exact: true }); await expect(menu).toBeVisible();
-      // A long name takes two lines on a narrow phone, it is never cut: only then may the account row be taller.
       const medir = () => menu.evaluate(el => {
-        const rows = [...el.querySelectorAll('.ccr-menu-fila')].filter(f => { if (!f.matches('[data-menu-account]')) return true; const r = document.createRange(); r.selectNodeContents(f); return new Set([...r.getClientRects()].filter(x => x.width > 0 && x.height > 8 && x.height < 32).map(x => Math.round(x.top / 12))).size <= 1; }).map(f => f.getBoundingClientRect()), body = el.querySelector('.ccr-menu-cuerpo')!;
-        return { n: rows.length, min: Math.min(...rows.map(r => r.height)), max: Math.max(...rows.map(r => r.height)), gap: el.querySelector('[data-menu-pie]')!.getBoundingClientRect().top - rows.at(-1)!.bottom, scrolls: body.scrollHeight > body.clientHeight };
+        const rows = [...el.querySelectorAll('.ccr-menu-fila')].map(f => f.getBoundingClientRect()), body = el.querySelector('.ccr-menu-cuerpo')!;
+        return { n: rows.length, min: Math.min(...rows.map(r => r.height)), max: Math.max(...rows.map(r => r.height)), gap: el.querySelector('[data-menu-pie]')!.getBoundingClientRect().top - rows.at(-1)!.bottom, sideways: body.scrollWidth > body.clientWidth };
       });
       for (const [width, height] of [[402, 874], [375, 667], [440, 956], [320, 568]]) {
         await page.setViewportSize({ width, height });
         await expect.poll(async () => { const m = await medir(); return m.max - m.min; }).toBeLessThan(1);
         const m = await medir();
-        expect(m.min).toBeGreaterThanOrEqual(height > 600 ? 43.5 : 37.5);
-        // With no scroll the last row reaches the foot, unless every row already is at its top height.
-        if (!m.scrolls && m.max < 109) expect(m.gap).toBeLessThan(6);
+        expect(m.min).toBeGreaterThanOrEqual(51.5);
+        expect(m.max).toBeLessThanOrEqual(60.5);
+        expect(Math.abs(m.gap)).toBeLessThan(2);
+        expect(m.sideways).toBe(false);
         if (process.env.MENU_SHOTS) await page.screenshot({ path: `${process.env.MENU_SHOTS}/${native ? 'app' : 'web'}-${signedIn ? 'cuenta' : 'visita'}-${width}.png` });
-        console.log(native, signedIn, width, JSON.stringify(m));
       }
       // Unfolding the help does not move the rows above it.
       await page.setViewportSize({ width: 402, height: 874 });
       const before = await medir(); await menu.getByRole('button', { name: 'Ayuda y soporte' }).click();
       await expect(menu.getByText('Términos de uso')).toBeVisible();
       expect(Math.abs((await medir()).max - before.max)).toBeLessThan(0.5);
+      if (process.env.MENU_SHOTS) await page.screenshot({ path: `${process.env.MENU_SHOTS}/${native ? 'app' : 'web'}-${signedIn ? 'cuenta' : 'visita'}-ayuda.png` });
     } finally { if (account) await cleanupDisposableAccount(account); }
   });
 }
 
-// 27-Dec-2026 (Isaac): signed out, every option of the menu is on sight without scrolling, and opening it on a scrolled page does not
+// 27-Dec-2026 (Isaac), with the fixed row height of 30-Dec-2026: signed out, every option and both buttons are reached (by scrolling
+// inside the menu when the screen is short), and opening it on a scrolled page does not
 // fix the page, which made Safari's toolbar grow back and the two buttons of the foot jump.
-test('signed out, the whole menu fits and its foot stays still over a scrolled page', async ({ page }) => {
+test('signed out, the whole menu is reachable and the page behind stays still', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'Mobile menu');
   await gotoOK(page, '/'); await waitForInteractivePage(page);
-  await page.evaluate(() => window.scrollTo(0, 900));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  // Scrolled again until it holds: a page still arriving can take a single scroll back to the top.
+  await expect.poll(() => page.evaluate(() => { window.scrollTo(0, 900); return window.scrollY; })).toBeGreaterThan(500);
   await page.getByRole('button', { name: 'Abrir menú', exact: true }).filter({ visible: true }).first().click();
   const menu = page.getByRole('dialog', { name: 'Menú', exact: true }); await expect(menu).toBeVisible();
   // Sizes that Safari leaves for the page: iPhone 13 to 17, Plus and SE with the toolbar on sight.
   for (const [width, height] of [[390, 664], [402, 681], [430, 739], [375, 553]]) {
     await page.setViewportSize({ width, height });
-    await expect.poll(() => menu.evaluate(el => { const b = el.querySelector('.ccr-menu-cuerpo')!; return b.scrollHeight - b.clientHeight; }), { message: `${width}x${height}` }).toBeLessThanOrEqual(1);
-    for (const nombre of ['Registrarme', 'Ingresar']) await expect(menu.getByRole('link', { name: nombre, exact: true })).toBeInViewport({ ratio: 1 });
+    for (const nombre of ['Registrarme', 'Ingresar']) {
+      const enlace = menu.getByRole('link', { name: nombre, exact: true });
+      await enlace.scrollIntoViewIfNeeded();
+      await expect(enlace, `${width}x${height}`).toBeInViewport({ ratio: 1 });
+    }
+    await menu.getByRole('button', { name: 'English', exact: true }).scrollIntoViewIfNeeded();
+    await expect(menu.getByRole('button', { name: 'English', exact: true })).toBeInViewport({ ratio: 1 });
     if (process.env.MENU_SHOTS) await page.screenshot({ path: `${process.env.MENU_SHOTS}/cabe-${width}x${height}.png` });
   }
   expect(await page.evaluate(() => document.body.style.position)).not.toBe('fixed');

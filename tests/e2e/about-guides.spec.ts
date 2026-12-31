@@ -40,7 +40,10 @@ test('phone menu: every option of «Herramientas» and «Ayuda y soporte» has i
   for (const row of await rows.all()) {
     await expect(row.locator('svg')).toHaveCount(1);
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    hrefs.push((await row.getAttribute('href'))!);
+    // Instagram is a link inside its row and leaves the site: its address is checked, not fetched.
+    const href = await row.getAttribute('href');
+    if (href) hrefs.push(href);
+    else await expect(row.getByRole('link', { name: 'Instagram', exact: true })).toHaveAttribute('href', 'https://www.instagram.com/contratacr/');
   }
   for (const href of hrefs) {
     const response = await page.request.get(href);
