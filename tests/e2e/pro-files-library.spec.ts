@@ -120,7 +120,7 @@ for(const language of ['es','en'] as const)test(`Ronda F2-D: project files forma
   const otherId=(await org.page().request.get(origin+'/api/pro/work-file-organizer?'+new URLSearchParams({workId:f.workId,view:'search',q:'presupuesto'})).then(r=>r.json())).files[0].id;
   expect((await customerPage.request.get(origin+'/api/pro/work-files?'+new URLSearchParams({requestId,sharedFileId:otherId}))).status()).toBe(404);
   // (7) Row 31: library upload of Office/text files and tags with filter.
-  await openPro(page,`/${language}/dashboard/pro?tab=pro_files`,en);const lib=page.locator('[data-company-files]');await expect(lib.locator('[data-company-files-many]')).toBeVisible({timeout:90000});
+  await openPro(page,`/${language}/dashboard/pro?tab=pro_files`,en);const lib=page.locator('[data-company-files]');await expect(lib.getByRole('button',{name:tr('Más opciones de archivos','More file options'),exact:true})).toBeEnabled({timeout:90000});
   // A phone cannot drag files: it uploads several with the button; a computer also has the drop zone.
   if(mobile)await expect(lib.locator('[data-pro-drop-zone]')).toBeHidden();else await expect(lib.locator('[data-pro-drop-zone]')).toBeVisible();
   const several=lib.getByLabel(mobile?tr('Subir varios archivos','Upload several files'):tr('Elegir archivos','Choose files'),{exact:true});

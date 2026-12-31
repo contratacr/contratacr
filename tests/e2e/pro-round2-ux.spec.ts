@@ -164,7 +164,7 @@ for(const language of ['es','en'] as const)test(`Round 2 company: same hub secti
   await expect(page.locator('[data-company-vendors-empty]')).toContainText(en?'You have no suppliers yet.':'Todavía no tiene proveedores.',{timeout:90000});
   await shot(page,`r2-suppliers-${language}`,project);
   // (6) Company files: «New folder» is a visible button.
-  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_company&empresa=archivos`);await expect(page.locator('[data-company-folder-create]')).toBeVisible({timeout:90000});
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_company&empresa=archivos`);const fileMore=page.getByRole('button',{name:en?'More file options':'Más opciones de archivos',exact:true});await expect(fileMore).toBeEnabled({timeout:90000});await fileMore.click();await expect(page.getByRole('menuitem',{name:en?'New folder':'Nueva carpeta',exact:true})).toBeVisible();await page.keyboard.press('Escape');
   // (8) Catalog: empty state with a create button; readable code; no «To replenish» without a minimum.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_inventory`);const create=page.locator('[data-pro-empty-create]');await expect(create).toBeVisible({timeout:90000});
   await shot(page,`r2-catalog-empty-${language}`,project);

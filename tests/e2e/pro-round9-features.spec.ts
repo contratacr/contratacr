@@ -101,7 +101,10 @@ for(const language of ['es','en'] as const)test(`Round 9: company library, brand
   await warmLocalRoutes(page,['/api/pro/company-files?view=list&scope=folder&status=active','/api/pro/company-file-trash','/api/pro/document-branding','/api/pro/selections?workId='+encodeURIComponent(f.workId)]);
   // (1) Company library: several files at once, then a folder with contents to the trash and back.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_files`,en);const lib=page.locator('[data-company-files]');
-  await expect(lib.locator('[data-company-files-many]')).toBeVisible({timeout:90000});
+  const more=lib.getByRole('button',{name:tr('Más opciones de archivos','More file options'),exact:true});
+  // One main action on screen; the rest of the library's actions are in «…».
+  await expect(lib.locator('[data-company-files-tools]').getByRole('button')).toHaveCount(2,{timeout:90000});await expect(more).toBeEnabled({timeout:90000});
+  await more.click();await expect(page.getByRole('menuitem',{name:tr('Subir varios','Upload several'),exact:true})).toBeVisible();await expect(page.getByRole('menuitem',{name:tr('Nueva carpeta','New folder'),exact:true})).toBeVisible();await page.keyboard.press('Escape');
   await lib.getByLabel(tr('Subir varios archivos','Upload several files'),{exact:true}).setInputFiles([{name:'lista.pdf',mimeType:'application/pdf',buffer:pdf('lista')},{name:'foto.png',mimeType:'image/png',buffer:await png('#3388cc')},{name:'precios.pdf',mimeType:'application/pdf',buffer:pdf('precios')}]);
   await expect(lib.getByRole('status').filter({hasText:tr('3 archivos subidos.','3 files uploaded.')})).toBeVisible({timeout:120000});
   const stored=(await f.db.from('pro_company_files').select('id,name,mime_type').eq('owner_id',owner)).data!;expect(stored.length).toBe(3);expect(stored.some(row=>row.mime_type==='image/jpeg')).toBe(true);
@@ -114,7 +117,7 @@ for(const language of ['es','en'] as const)test(`Round 9: company library, brand
   await page.getByRole('dialog').last().getByRole('button',{name:tr('Enviar a la papelera','Move to trash'),exact:true}).click();
   await expect(lib.getByRole('status').filter({hasText:tr('Carpeta enviada a la papelera con su contenido.','Folder moved to the trash with its contents.')})).toBeVisible({timeout:60000});
   expect((await f.db.from('pro_company_files').select('archived').eq('id',stored[0].id).single()).data!.archived).toBe(true);
-  await lib.locator('[data-company-trash-open]').click();const trash=lib.locator('[data-company-trash]');await expect(trash.locator('[data-company-trash-item]')).toHaveCount(1,{timeout:30000});
+  await more.click();await page.getByRole('menuitem',{name:new RegExp('^'+tr('Papelera','Trash'))}).click();const trash=lib.locator('[data-company-trash]');await expect(trash.locator('[data-company-trash-item]')).toHaveCount(1,{timeout:30000});
   await expect(trash).toContainText(tr('2 carpetas · 1 archivo','2 folders · 1 file'));await expect(trash).toContainText(tr('Se puede restaurar hasta el','Can be restored until'));
   await expectNoHorizontalOverflow(page);await shot(page,`r9-company-trash-${language}`,project);
   await trash.getByRole('button',{name:tr('Restaurar','Restore'),exact:true}).click();await expect(lib.getByRole('status').filter({hasText:tr('Carpeta restaurada con su contenido.','Folder restored with its contents.')})).toBeVisible({timeout:60000});

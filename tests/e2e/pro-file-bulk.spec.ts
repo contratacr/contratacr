@@ -78,7 +78,7 @@ for(const language of ['es','en'] as const)test(`File bulk operations, permanent
   const bar=library.locator('[data-file-bulk="company"]');await expect(bar.locator('[data-file-bulk-count]')).toContainText(en?'1 selected':'1 archivo seleccionado');
   await bar.getByRole('button',{name:en?'Remove favorite':'Quitar favoritos'}).click();
   await expect(bar.getByRole('status').filter({hasText:en?'Removed from favorites.':'Quitados de favoritos.'})).toBeVisible({timeout:60000});
-  await library.getByRole('button',{name:en?'Trash':'Papelera'}).click();
+  await library.getByRole('button',{name:en?'More file options':'Más opciones de archivos',exact:true}).click();await page.getByRole('menuitem',{name:new RegExp('^'+(en?'Trash':'Papelera'))}).click();
   await expect(library.locator('[data-file-purge="company"]')).toContainText(en?'Nothing is deleted by itself':'Nada se borra solo');
   await expectNoHorizontalOverflow(page);
   expect(errors()).toEqual([]);

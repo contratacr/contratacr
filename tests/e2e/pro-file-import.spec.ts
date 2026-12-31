@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Drive import in sandbox mode: b
 
   // ---- UI ----
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_files`);const library=page.locator('[data-company-files]');
-  await library.locator('[data-file-import-open]').click({timeout:60000});
+  await library.getByRole('button',{name:en?'More file options':'Más opciones de archivos',exact:true}).click({timeout:60000});await page.getByRole('menuitem',{name:en?'Import from Drive':'Importar desde Drive',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:en?'Import from Drive':'Importar desde Drive'});
   await expect(dialog.locator('[data-file-import-mode="sandbox"]')).toContainText(en?'Test mode':'Modo de prueba',{timeout:60000});
   await expect(dialog.locator('[data-file-import-item]')).toHaveCount(4);
