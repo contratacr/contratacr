@@ -2019,6 +2019,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       con el «···» —que es el que cierra la fila por la derecha,
                       como en todas las apps—. En móvil queda en las pantallas raíz;
                       las secciones internas respetan la misma regla que la app. */}
+                  {/* Mensajes next to the bell on the phone web (2026-12-30): in the app it lives in the bottom bar, so the menu has no row. */}
+                  {user && !authRoute && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <span className="contents lg:hidden"><NavMessagesIcon /></span>}
                   {user && !authRoute && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <NotificationBell scope="all" />}
                   {user && (sectionPaso || (sectionActive && !sectionRoot)) && !sectionMenu && <div data-pro-section-actions-slot className="flex h-10 w-10 items-center justify-end" />}
                   {/* Not beside a screen title: it is wider than the arrow and the centred title would run into it. */}
@@ -3049,12 +3051,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     )}
                   </>
                 ) : null}
-                {user && (
-                  <Link href="/mensajes" onClick={cerrarCajon} className={claseCajon("/mensajes")}>
-                    <DrawerIcon><Mail /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Messages" : "Mensajes"}</span>
-                  </Link>
-                )}
                 {user && drawerManagesBusiness && (
                   <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
                     <DrawerIcon><Store /></DrawerIcon>
