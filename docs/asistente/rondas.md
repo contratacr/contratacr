@@ -3456,10 +3456,10 @@ Unas 2 830 neuronas en esta ronda; unas 21 100 de 60 000. 1 989 pruebas del asis
 
 ## Ronda 144 (31 de diciembre de 2026): fuentes de las guías de precios
 
-Lecturas de 14:55 a 15:17. Sin modelo: 0 neuronas. `src/lib/asistente` no cambió. Detalle en `docs/directory/guias-de-precios.md`, "Ronda 144".
+Lecturas de 14:55 a 15:23. Sin modelo: 0 neuronas. `src/lib/asistente` no cambió. Detalle en `docs/directory/guias-de-precios.md`, "Ronda 144".
 
 - Cejas y uñas Gel X dejan de depender de HuliHealth y AgendaPro: de 52 trabajos con precio típico dependen 34 (antes 36).
-- 29 precios nuevos publicados. Cambian típicos (limpieza dental no; drenaje, manicure sin gel y corte de mujer bajan).
+- 27 precios nuevos publicados. Bajan los típicos de drenaje, manicure sin gel y corte de mujer, entre otros; limpieza dental no cambia.
 - Pruebas: 2 039 del asistente y las guías. Una expectativa de `ronda_63` cambió (uñas acrílicas, de 6 a 9 fuentes).
 
 ### Abierto

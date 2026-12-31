@@ -5262,18 +5262,8 @@
      "en": "Eyebrow waxing or shaping",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 18,
+     "count": 16,
      "sources": [
-      {
-       "name": "Own Style Barbería",
-       "url": "https://ownstylecr.com/",
-       "type": "negocio",
-       "low": 2000,
-       "tax": "no_indica",
-       "zone": "San Carlos",
-       "published": null,
-       "readOn": "2026-12-31"
-      },
       {
        "name": "Mirna Salón",
        "url": "https://mirnassalon.com/",
@@ -5321,16 +5311,6 @@
        "low": 5000,
        "tax": "no_indica",
        "zone": "Desamparados",
-       "published": null,
-       "readOn": "2026-12-31"
-      },
-      {
-       "name": "Carli Eyelash Studio",
-       "url": "https://www.carlieyelash.com/",
-       "type": "negocio",
-       "low": 5000,
-       "tax": "no_indica",
-       "zone": "San José",
        "published": null,
        "readOn": "2026-12-31"
       },
@@ -5449,7 +5429,7 @@
      "level": "range",
      "low": 5000,
      "typical": 6000,
-     "high": 7000
+     "high": 7300
     }
    ],
    "official": []
