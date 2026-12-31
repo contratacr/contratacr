@@ -2088,7 +2088,7 @@ export default function DashboardPage() {
             "mx-auto mb-6 w-full max-sm:mb-0",
             mobileSectionOpen ? "hidden lg:block" : "block",
           )}>
-            <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:shadow-none sm:px-6 sm:py-5">
+            <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:px-1 max-sm:pb-4 max-sm:pt-1 max-sm:shadow-none sm:px-6 sm:py-5">
             {/* Las columnas van en `style` y no en una clase nueva de Tailwind: en
                 desarrollo la clase recién escrita llega a la pantalla antes que
                 su CSS, y una rejilla sin columnas reparte tres iguales —el
@@ -2186,16 +2186,18 @@ export default function DashboardPage() {
                     onClick={openInNewTabOnDesktop}
                     aria-label={pc("viewPublicProfile")}
                     data-testid="dashboard-mobile-view-profile"
-                    className="inline-flex h-11 w-full items-center justify-start bg-white text-[15px] font-bold text-[#0083b0] transition active:bg-[#f6f9fb]"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
                   >
+                    <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
                     {pc("viewProfile")}
                   </Link>
                   <button
                     type="button"
                     data-testid="dashboard-mobile-share-profile"
                     onClick={() => setShareKitTab(activeTab)}
-                    className="inline-flex h-11 !min-h-0 w-full items-center justify-start bg-white text-[15px] font-bold text-[#0083b0] transition active:bg-[#f6f9fb]"
+                    className="inline-flex h-11 !min-h-0 w-full items-center justify-center gap-2 rounded-xl border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] transition active:bg-[#f6f9fb]"
                   >
+                    <Share2 className="h-4 w-4 shrink-0" aria-hidden />
                     {pc("share")}
                   </button>
                 </div>
@@ -2378,6 +2380,12 @@ export default function DashboardPage() {
                                       <div key={grupo.tabs[0] ?? i} data-panel-grupo={grupo.grupo ?? undefined} className="flex flex-col gap-2.5">
                                         {grupo.grupo && <p className="px-5 pb-1 pt-3 text-[18px] font-extrabold text-[#162543]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
                                         {grupo.tabs.map(mobileSectionButton)}
+                                        {grupo.grupo === "account" && (
+                                          <button type="button" data-panel-sign-out onClick={() => signOutToHome(locale)} className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque">
+                                            <span className={rowIconTono("hielo")}><LogOut /></span>
+                                            {panelRowLabel(pc("signOut"))}
+                                          </button>
+                                        )}
                                       </div>
                                     ))}
                                     {esAdmin && (
@@ -2387,18 +2395,6 @@ export default function DashboardPage() {
                                         <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
                                       </Link>
                                     )}
-                                  </div>
-                                  {/* Signing out is not one more section: centred and quiet, apart from the list (owner 2026-12-11). */}
-                                  <div className="flex justify-center pt-5">
-                                    <button
-                                      type="button"
-                                      data-panel-sign-out
-                                      onClick={() => signOutToHome(locale)}
-                                      className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-[#52627a] transition-colors hover:bg-[#f1f5f9] hover:text-[#162543]"
-                                    >
-                                      <LogOut className="h-4 w-4 shrink-0" />
-                                      <span>{pc("signOut")}</span>
-                                    </button>
                                   </div>
                                 </div>
                               </div>
