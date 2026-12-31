@@ -72,7 +72,8 @@ test("panel and public profile share readable identity sizes and immediately ado
       await expect(accountTrigger).toBeVisible();
     } else {
       await page.getByRole("button", { name: /abrir menú/i }).filter({ visible: true }).click();
-      await expect(page.locator("[data-menu-account]")).toContainText("María José Montenegro-Quirós");
+      // The phone menu row says «Mi panel», not the name (2026-12-30).
+      await expect(page.locator("[data-menu-account]")).toHaveText("Mi panel");
       await page.keyboard.press("Escape");
     }
     releaseAuth?.();

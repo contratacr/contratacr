@@ -55,6 +55,21 @@ Apagado: nada cambia hasta encender `GUEST_REVIEWS_D1_WRITE` (`docs/infra/resena
 - [ ] Reseñar otra vez el mismo negocio desde el mismo aparato: no se crea otra.
 - [ ] Con sesión, reseñar sigue igual.
 
+## Recorrido corto con cuenta (30-dic)
+
+- `npm run recorrido:local`: ingresar, publicar una solicitud y contactar por WhatsApp, solo contra la base de esta computadora (ya encendida; el guion no la arranca). Necesita las tres llaves locales en el entorno o en el `.env.test` que escribe `scripts/pro/prepare-supabase-local.mjs`.
+- Con `E2E_TEST_PASSWORD` usa las cuentas sembradas e2e; sin esa clave crea dos cuentas desechables y las borra al final.
+- Corrida del 30-dic: pasó con las cuentas desechables (en esta copia no había clave de las sembradas).
+
+## Asistente: empleos y promociones de un enlace (30-dic)
+
+- [ ] Con sesión, pedirle al asistente sobre un empleo o una promoción publicada (con su enlace): muestra sus datos en vez de no encontrarla.
+
+## Crédito de Overture Maps (30-dic)
+
+- [ ] La ficha de un negocio cargado desde Overture dice, al final de "Información", "Ficha creada con datos abiertos de Overture Maps Foundation, overturemaps.org" (en inglés en /en). Una ficha de OpenStreetMap o Google no lo dice.
+- [ ] Términos, "Origen de los datos": la viñeta "Overture Maps" en español e inglés, con los enlaces de licencias; la fecha es 30 de diciembre.
+
 ## Cuentas suspendidas en Mi negocio (2026-12-30)
 
 - [ ] Con un perfil suspendido que administra un negocio, publicar o editar responde "Su cuenta no tiene acceso."
@@ -7526,3 +7541,14 @@ Es la primera parte de los datos principales del negocio. Con lo demás sin pasa
 ## Precio de las promociones (30-dic)
 
 - No deja publicar una promoción con menos de ₡100 (₡1 para saltarse el campo). Probar publicar, editar, volver a publicar una cerrada y publicar con el asistente.
+
+## Mi negocio: menú y salida (30-dic)
+
+- El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
+- La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
+- En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
+- Menú del teléfono: Inicio, Mi panel, Mensajes; línea; Buscar, Solicitudes, Empleos, Promociones; línea; Herramientas, Ayuda y soporte (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
+
+## Mi panel por secciones (30-dic)
+
+- Cuatro títulos: «Actividad», «Perfil», «Trabajo», «Cuenta», en teléfono y computadora, para profesional y para cliente.

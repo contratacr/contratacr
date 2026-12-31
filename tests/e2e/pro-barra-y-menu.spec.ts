@@ -120,15 +120,16 @@ test.describe('the panel',()=>{
   try{await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(page.locator('[data-pro-hoy-vacio]')).toContainText('Hoy no tiene pendientes',{timeout:120000});await settled(page);await shot(page,'inicio-sin-pendientes','390');}finally{await f.cleanup();}
  });
 
- test('The account menu has «Mi negocio» only for who can open it, with no question of its own',async({page,browser})=>{
+ test('The computer account menu has «Mi negocio» only for who can open it, with no question of its own',async({page,browser})=>{
   const f=await ownerFixture(page.context(),label('cuenta')),plain=await createDisposableAccount({prefix:'cuenta-cliente'}),context=await browser.newContext({baseURL:origin}),other=await context.newPage();
   try{
    await login(context,plain);
-   for(const width of [1280,390])for(const [who,shown] of [[page,true],[other,false]] as const){
+   // The phone menu has no «Mi negocio» row since 2026-12-30: it is a row of Mi panel.
+   for(const width of [1280])for(const [who,shown] of [[page,true],[other,false]] as const){
     await who.setViewportSize({width,height:width===390?844:900});const asked:string[]=[],listen=(request:{url:()=>string})=>{const path=new URL(request.url()).pathname;if(path.startsWith('/api/pro/'))asked.push(path);};who.on('request',listen);
     await who.goto(origin+'/es',{timeout:180000});await who.waitForTimeout(1500);
-    if(width===1280)await who.locator('[data-account-menu-button]').filter({visible:true}).first().click();else await who.locator('button[aria-label="Abrir menú"]').filter({visible:true}).first().click();
-    const row=who.locator(width===1280?'[data-account-pro]':'[data-drawer-pro]').filter({visible:true});await who.waitForTimeout(700);
+    await who.locator('[data-account-menu-button]').filter({visible:true}).first().click();
+    const row=who.locator('[data-account-pro]').filter({visible:true});await who.waitForTimeout(700);
     await expect(row).toHaveCount(shown?1:0);if(shown){await expect(row).toHaveText('Mi negocio');await shot(who,'menu-de-la-cuenta',String(width));}
     expect(asked).toEqual([]);who.off('request',listen);
     if(shown){await row.click();await expect(who).toHaveURL(/\/dashboard\/pro/,{timeout:90000});await expect(who.locator('[data-negocio-panel]')).toBeVisible({timeout:90000});}

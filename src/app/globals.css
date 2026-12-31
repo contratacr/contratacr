@@ -2622,11 +2622,14 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   visibility: visible;
   transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
+.ccr-menu-corte { flex: none; height: 17px; background: linear-gradient(#e5e9ee, #e5e9ee) center / 100% 1px no-repeat; }
+/* Lines only between groups: a line under each row left the rows beside a group line off centre (2026-12-30). */
+.ccr-menu-completo [data-menu-filas] .ccr-menu-fila { border-bottom-color: transparent; }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; container-type: size; }
 /* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 72 px.
    Signed out, every option is on sight without scrolling (Isaac, 27-dic-2026): on a phone as short as an iPhone SE the rows go down to 38 px.
    !important: the app gives every button without a label 44 px, and the rows that are buttons were lower than the links. */
-.ccr-menu-completo .ccr-menu-fila { min-height: clamp(var(--fila-minima, 44px), calc((100cqh - 1px) / var(--filas, 11)), 72px) !important; padding-block: 1px; }
+.ccr-menu-completo .ccr-menu-fila { min-height: clamp(var(--fila-minima, 44px), calc((100cqh - var(--cortes, 0) * 17px - 1px) / var(--filas, 11)), 72px) !important; padding-block: 1px; }
 @media (max-height: 600px) { .ccr-menu-completo { --fila-minima: 38px; } .ccr-menu-completo .ccr-menu-fila > :is(span, img):first-child { zoom: .85; } }
 /* The foot already has its line. */
 .ccr-menu-completo [data-menu-filas] > .ccr-menu-fila:last-child, .ccr-menu-completo [data-menu-filas] > :last-child > .ccr-menu-fila { border-bottom-color: transparent; }
@@ -3438,3 +3441,8 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   hyphens: auto;
  }
 }
+
+/* Mi negocio menu: slides in from the left, the side of its ☰, like the site menu (2026-12-30). */
+.ccr-negocio-cajon { animation: ccr-negocio-cajon 240ms var(--ease-ccr) both; }
+@keyframes ccr-negocio-cajon { from { transform: translate3d(-100%, 0, 0); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ccr-negocio-cajon { animation: none; } }

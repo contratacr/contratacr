@@ -108,6 +108,7 @@
     "searchProfessionals": "Buscar servicios"
   },
   "header": {
+    "menuSearch": "Buscar",
     "searchServicesAndPlaces": "Servicios, restaurantes y más",
     "searchServiceLabel": "Servicio",
     "searchServicesLabel": "Servicios",
@@ -4269,6 +4270,7 @@
     "refresh": "Actualizar"
   },
   "NegocioPanel": {
+    "exit": "Salir de Mi negocio",
     "dailyBar": "Accesos de todos los días",
     "menuShort": "Menú",
     "backToProject": "Volver al proyecto",
@@ -4330,6 +4332,7 @@
     "businessNameOnly": "Mostrar solo nombre comercial"
   },
   "ProPanelCopy": {
+    "groups": {"business": "Actividad", "work": "Perfil", "tools": "Trabajo", "account": "Cuenta"},
     "toolsUnavailable": "Estas herramientas no están disponibles para esta cuenta.",
     "accessCheckFailed": "No se pudo comprobar el acceso a estas herramientas. Intente de nuevo.",
     "retry": "Reintentar",
