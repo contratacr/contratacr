@@ -24,6 +24,7 @@ test("off by either switch, it is not there", async () => {
     assert.equal((await mine()).status, 404, name);
   }
   assert.deepEqual([asked, engine], [[], []]);
+  for (const name of ["PUT", "OPTIONS"]) { const r = ruta[name](new Request(`${SITE}/api/datos/rest/v1/${L}`, { method: name, headers: head() })); assert.deepEqual([r.status, r.headers.get("allow")], [404, null], name); }
 });
 test("only the key of the service: not without it, not the public one, not the session of an account, not half of it", async () => {
   await m.estado("listas", "d1");

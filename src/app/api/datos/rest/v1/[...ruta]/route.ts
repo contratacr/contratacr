@@ -29,3 +29,5 @@ async function answer(request: Request): Promise<Response> {
 }
 
 export { answer as GET, answer as HEAD, answer as POST, answer as PATCH, answer as DELETE };
+// Named so that the framework does not answer them by itself: the same nothing as any other.
+export { nobody as PUT, nobody as OPTIONS };
