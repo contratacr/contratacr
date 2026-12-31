@@ -26,7 +26,9 @@ test("signed-out mobile drawer keeps language left and social links right on whi
   const footer = page.locator("[data-mobile-menu-footer]");
   await expect(footer).toBeVisible();
   const social = footer.getByTestId("mobile-menu-social-links");
-  await expect(social.getByRole("link")).toHaveCount(3);
+  // Owner 2026-12-30: the phone menu keeps only Instagram; the website footer keeps the three networks.
+  await expect(social.getByRole("link")).toHaveCount(1);
+  await expect(social.getByRole("link", { name: "Instagram" })).toBeVisible();
   await expect(footer.getByRole("button", { name: "English" })).toBeVisible();
   // 2026-12-11 («Menú en una sola pantalla»): the account-actions wrapper is `display: contents` so English, the social
   // links and «Salir» share one line; it has no box of its own (an all-zero rect), so measure the English button itself.

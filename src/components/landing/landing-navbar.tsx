@@ -3224,7 +3224,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </button>
                 )}
                 </div>
-                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
+                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" only="Instagram" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
               </div>
             </div>
           </div>

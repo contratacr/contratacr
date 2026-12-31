@@ -7385,3 +7385,6 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 
 ## Mi perfil por grupos (30 dic)
 - Profesional, Mi panel > Mi perfil: «Sobre usted» (datos básicos, CV, idiomas, verificación), «Atención y contacto» (ubicación, horario, contacto, enlaces), «Seguridad y privacidad» (privacidad, cuenta). Al abrir una sección en el teléfono no se ven los títulos. Comprobar que cada sección abre y guarda igual.
+
+## Pie del menú del teléfono (30 dic)
+- Solo el ícono de Instagram junto a English y Salir. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.
