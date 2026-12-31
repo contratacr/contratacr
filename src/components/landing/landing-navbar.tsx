@@ -1779,6 +1779,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       // Marketplace pages also mount a desktop navbar inside a hidden wrapper.
       // It must not create an invisible search sheet or retain its scroll lock.
       if (!puenteTecladoRef.current?.getClientRects().length || pedido?.atendido) return;
+      // On a computer the search is the one of this bar: the cursor goes to it, there is no sheet.
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        const campo = compactSvcRef.current?.querySelector("input");
+        if (!campo?.getClientRects().length) return;
+        if (pedido) pedido.atendido = true;
+        event.stopImmediatePropagation();
+        campo.focus();
+        return;
+      }
       if (pedido) pedido.atendido = true;
       event.stopImmediatePropagation();
       openNativeSearch();

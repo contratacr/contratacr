@@ -259,16 +259,12 @@ test.describe("@smoke public routes", () => {
     await expectHealthyPage(page);
   });
 
-  test("services search uses the canonical design and art label", async ({ page }, testInfo) => {
+  test("services use the canonical design and art label", async ({ page }) => {
+    // The page no longer types in its own field (owner 2026-12-31): the label is checked where the general search names it.
+    const answer = await page.request.get("/api/search/suggestions?q=dise%C3%B1o&locale=es");
+    expect(await answer.text()).not.toMatch(/Diseño\s*\/\s*Arte|Diseno/);
     await gotoOK(page, "/servicios");
     await waitForInteractivePage(page);
-    const pageSearch = page
-      .getByTestId(isMobileProject(testInfo) ? "services-page-mobile-search" : "services-page-search")
-      .locator("input");
-    await expect(pageSearch).toBeVisible();
-    await pageSearch.fill("diseño");
-
-    await expect(page.locator("main").getByText("Diseño y arte", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/Diseño\s*\/\s*Arte|Diseno/i);
     await expectHealthyPage(page);
   });

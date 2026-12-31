@@ -7903,3 +7903,10 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 - [ ] Teléfono con datos lentos: tocar «Mi negocio» y, antes de que cargue, tocar otra fila: queda en esa fila y no salta después a Mi negocio. «Mi negocio» se puede volver a tocar.
 - Causa reproducida: «Mi negocio» es una carga de página; Mi panel seguía respondiendo y la carga pendiente ganaba igual. Ahora gana el último toque (`src/lib/mobile/viaje-que-se-puede-cambiar.ts`).
 - Prueba: `tests/e2e/pro-mi-panel-viaje.spec.ts` (suite local de Pro). Falta verlo en iPhone real: no se pudo comprobar que sea exactamente lo que le pasó.
+
+## /servicios abre el buscador general (31-dic)
+
+- [ ] Teléfono y app: tocar «¿Qué necesita hoy?» en Servicios abre el buscador de Servicio y Ubicación con el cursor en Servicio; la flecha vuelve a Servicios a la misma altura.
+- [ ] Computadora: el campo lleva el cursor al buscador de la cabecera.
+- La página ya no filtra la lista escribiendo. «¿No ve su servicio?» (sugerir) queda al final de la lista.
+- Falta: iPhone real (que el teclado suba al primer toque).

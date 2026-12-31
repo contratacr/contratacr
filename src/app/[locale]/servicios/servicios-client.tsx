@@ -1,7 +1,6 @@
 "use client";
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { NotificationBell } from "@/components/notifications/notification-bell";
-import { withBar } from "@/components/layout/tap-feedback";
 import { SectionBrand } from "@/components/layout/section-brand";
 
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -16,11 +15,11 @@ import { useTranslations } from "next-intl";
 import { HeaderAccountLink, LandingNavbar } from "@/components/landing/landing-navbar";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { avisarCambioDeCatalogo, instalarCatalogoDelServidor, useCustomCategories } from "@/lib/data/use-custom-categories";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { useAuth } from "@/hooks/use-auth";
-import { categorySearchScore, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isOtherCategoryGroup, normalizeText, searchCategories } from "@/lib/data/categories";
+import { getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isOtherCategoryGroup, normalizeText } from "@/lib/data/categories";
 import { categoryIcon, serviceGroupIcon } from "@/lib/visuals/section-visuals";
 import {
   ArrowLeft,
@@ -28,7 +27,6 @@ import {
   Menu,
   Search,
   Wrench,
-  X,
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_FILA, COLUMNAS_CABECERA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
@@ -82,10 +80,8 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
   const locale = useLocale();
   const nativeApp = useNativeApp();
   const { user: usuario, loading: sesionCargando } = useAuth();
-  const router = useRouter();
   const customCategories = useCustomCategories();
   const { directorySections } = useSiteFeatures();
-  const [query, setQuery] = useState("");
   const [activeGroupKey, setActiveGroupKey] = useState(grupoInicial ?? "hogar");
   const [mobileGroupKey, setMobileGroupKey] = useState<string | null>(grupoInicial);
   // Entering a group is a new view: it opens from the top, never at the height the list had been scrolled to (owner
@@ -132,9 +128,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
         setMobileGroupKey(destino);
       }
       if (enGrupoAbierto.current !== !!estado.ccrGrupoAbierto) {
-        // A search typed inside the group does not stay over the list.
-        enGrupoAbierto.current = !!estado.ccrGrupoAbierto;
-        setQuery("");
+          enGrupoAbierto.current = !!estado.ccrGrupoAbierto;
       }
     };
     enGrupoAbierto.current = !!estadoDeCategorias().ccrGrupoAbierto;
@@ -189,68 +183,14 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
     // All the headings, also the ones without categories yet.
     return menu.map((g) => ({ key: g.id, Icon: g.Icon, label: g.label, ids: g.items.map((i) => i.key) }));
   }, [categoryCatalogVersion, dirOn, locale, menu]);
-  const categoriesById = useMemo(
-    () => {
-      void categoryCatalogVersion;
-      return new Map(getAllCategories().map((category) => [category.id, category]));
-    },
-    [categoryCatalogVersion],
-  );
-  /** Row that lists each service: its own, or the business category it was merged into (one row per intent). */
-  const rowOfService = useMemo(() => new Map([...itemByKey.values()].flatMap((item) => (item.services ?? []).map((id) => [id, item.key] as const))), [itemByKey]);
-  const normalizedQuery = normalizeText(query.trim());
-  const matchedIds = useMemo(() => {
-    if (!normalizedQuery) return null;
-    const lugares = [...itemByKey.values()].filter((item) => item.section && normalizeText(item.words).includes(normalizedQuery)).map((item) => item.key);
-    return new Set([...searchCategories(query, locale).map((category) => rowOfService.get(category.id) ?? category.id), ...lugares]);
-  }, [itemByKey, locale, normalizedQuery, query, rowOfService]);
-  const visibleGroups = useMemo(() => groups
-    .map((group) => ({
-      ...group,
-      visibleIds: matchedIds ? group.ids.filter((id) => matchedIds.has(id)) : [...group.ids],
-      bestScore: matchedIds
-        ? Math.max(0, ...group.ids
-          .filter((id) => matchedIds.has(id))
-          .map((id) => {
-            const item = itemByKey.get(id);
-            const services = (item?.services ?? [id]).flatMap((service) => categoriesById.get(service) ?? []);
-            const score = Math.max(0, ...services.map((category) => categorySearchScore(category, query, locale)));
-            if (!item?.section) return score;
-            // A place row that starts with what was typed («Playas») goes before a service found by a looser match.
-            return Math.max(score, normalizeText(item.label).startsWith(normalizedQuery) ? 110 : 45);
-          }))
-        : 0,
-    }))
-    .filter((group) => group.visibleIds.length > 0 || !matchedIds)
-    .sort((a, b) => {
-      const aOther = isOtherCategoryGroup(a.key, a.label);
-      const bOther = isOtherCategoryGroup(b.key, b.label);
-      if (aOther !== bOther) return aOther ? 1 : -1;
-      if (!matchedIds) return 0;
-      if (a.bestScore !== b.bestScore) return b.bestScore - a.bestScore;
-      const aLabel = normalizeText(a.label);
-      const bLabel = normalizeText(b.label);
-      const aLabelMatch = aLabel.includes(normalizedQuery) ? 1 : 0;
-      const bLabelMatch = bLabel.includes(normalizedQuery) ? 1 : 0;
-      if (aLabelMatch !== bLabelMatch) return bLabelMatch - aLabelMatch;
-      return b.visibleIds.length - a.visibleIds.length;
-    }), [categoriesById, groups, itemByKey, locale, matchedIds, normalizedQuery, query]);
-  const searchResults = useMemo(() => visibleGroups.flatMap((group) =>
-    group.visibleIds.map((id) => ({ id, groupLabel: group.label, Icon: group.Icon }))
-  ), [visibleGroups]);
-  const resultCount = useMemo(
-    () => visibleGroups.reduce((sum, group) => sum + group.visibleIds.length, 0),
-    [visibleGroups],
-  );
   const activeGroup = groups.find((group) => group.key === activeGroupKey) ?? groups[0];
   // Directory on: the order of the tree, the same on phones and computers. Production: alphabetical.
-  const mobileGroups = useMemo(() => dirOn ? visibleGroups : [...visibleGroups].sort((a, b) => {
+  const mobileGroups = useMemo(() => dirOn ? groups : [...groups].sort((a, b) => {
     const aOther = isOtherCategoryGroup(a.key, a.label);
     const bOther = isOtherCategoryGroup(b.key, b.label);
     if (aOther !== bOther) return aOther ? 1 : -1;
-    if (matchedIds && a.bestScore !== b.bestScore) return b.bestScore - a.bestScore;
     return a.label.localeCompare(b.label, locale);
-  }), [dirOn, locale, matchedIds, visibleGroups]);
+  }), [dirOn, groups, locale]);
   const orderedGroups = useMemo(() => dirOn ? groups : [...groups].sort((a, b) => {
     const aOther = isOtherCategoryGroup(a.key, a.label);
     const bOther = isOtherCategoryGroup(b.key, b.label);
@@ -262,18 +202,6 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
     : null;
   const servicesTitle = en ? "Services" : "Servicios";
   const serviceSearchPlaceholder = locale === "en" ? "What do you need today?" : "¿Qué necesita hoy?";
-  const serviceResultsTitle = locale === "en" ? "Matching services" : "Servicios encontrados";
-
-  function submitSearch(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!query.trim()) {
-      router.push(withBar("/profesionales"));
-      return;
-    }
-    const first = searchResults[0]?.id;
-    if (first) router.push(withBar(enlace(first)));
-    else router.push(withBar("/profesionales"));
-  }
 
   /** The arrow of a group: a step back when the list is behind it; opened from another screen (a heading of the home), that
    *  screen; without one, the list of headings. */
@@ -281,11 +209,6 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
     if (estadoDeCategorias().ccrGrupoAbierto) window.history.back();
     else if (mobileGroupKey === grupoInicial) volverAPantallaAnterior(() => setMobileGroupKey(null));
     else setMobileGroupKey(null);
-  }
-
-  function clearMobileSearch() {
-    setQuery("");
-    setMobileGroupKey(null);
   }
 
   // B4 (motion brief 2026-12-16): the category list opens like an iris from the group that was tapped, scale only.
@@ -320,28 +243,31 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
     });
   }, []);
 
+  /** The general search of the top bar (service and place), with the cursor on the service (owner 2026-12-31). Asked for inside
+   *  the tap, so the iPhone raises the keyboard; its arrow comes back here, at the same height. No search of its own here. */
+  const abrirBuscador = () => window.dispatchEvent(new CustomEvent("ccr:open-native-search", { detail: { atendido: false } }));
   const renderServiciosSearch = (inline: boolean) => (
-            <form onSubmit={submitSearch} data-testid="services-page-mobile-search" className={inline ? "" : "px-4 pb-4"}>
-              <div className="ccr-section-search flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4 transition-colors focus-within:ring-2 focus-within:ring-[#009FD9]/20">
-                <Search className="h-5 w-5 shrink-0 text-[#162543]" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setMobileGroupKey(null);
-                  }}
-                  placeholder={serviceSearchPlaceholder}
-                  aria-label={serviceSearchPlaceholder}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-[#162543] placeholder:text-[#8f9aaa] focus:outline-none"
-                />
-                {query && (
-                  <button type="button" onClick={clearMobileSearch} className="grid h-8 w-8 place-items-center rounded-full text-[#8b96a5]" aria-label={tp("clearSearch")}>
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            </form>
+            <div data-testid="services-page-mobile-search" className={inline ? "" : "px-4 pb-4"}>
+              <button type="button" onClick={abrirBuscador} aria-haspopup="dialog" className="ccr-section-search flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4 text-left">
+                <Search aria-hidden className="h-5 w-5 shrink-0 text-[#162543]" />
+                <span className="min-w-0 flex-1 text-[15px] font-semibold leading-tight text-[#8f9aaa]">{serviceSearchPlaceholder}</span>
+              </button>
+            </div>
+  );
+  const sugerencia = (
+    <div data-services-suggest="" className="mx-auto flex max-w-xl flex-col items-center px-5 py-6">
+      <p className="text-center text-[16px] font-extrabold text-[#162543]">{tp("notListed")}</p>
+      <p className="mb-3 mt-1 text-center text-sm text-[#52627a]">{tp("suggestDescription")}</p>
+      <CategorySuggestionBox
+        prominent
+        notListedLabel={tp("suggestCta")}
+        placeholder={tp("suggestPlaceholder")}
+        sendLabel={tp("suggestSend")}
+        sendingLabel={tp("suggestSending")}
+        cancelLabel={tp("cancel")}
+        thanksLabel={tp("suggestThanks")}
+      />
+    </div>
   );
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -418,67 +344,14 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
             {!(PHONE_DIRECTORY_HEADER && directorySections.length > 0) && renderServiciosSearch(false)}
           </header>
 
-          {query.trim() && resultCount === 0 ? (
-            <section className="mx-4 mt-4 rounded-2xl border border-[#e5e7eb] bg-white text-center shadow-sm">
-              {/* El MISMO vacío del resto del app; el borde de antes era más
-                  oscuro que el de cualquier tarjeta del sitio. */}
-              <PanelEmptyState plano icon={Search} title={tp("notListed")} description={tp("suggestDescription")} className="min-h-0 pb-0 sm:min-h-0" />
-              <div className="mx-auto mt-5 flex max-w-xl flex-col items-center px-5 pb-10">
-                <CategorySuggestionBox
-                  prominent
-                  defaultName={query}
-                  notListedLabel={tp("suggestCta")}
-                  placeholder={tp("suggestPlaceholder")}
-                  sendLabel={tp("suggestSend")}
-                  sendingLabel={tp("suggestSending")}
-                  cancelLabel={tp("cancel")}
-                  thanksLabel={tp("suggestThanks")}
-                />
-              </div>
-            </section>
-          ) : query.trim() && resultCount > 0 ? (
-            <section className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-              <p className="sr-only">
-                {serviceResultsTitle}
-              </p>
-              {/* Cada oficio lleva a SU página, no a los resultados de búsqueda.
-                  Antes todos apuntaban a `/profesionales?categoria=X`, así que las 784
-                  páginas por oficio y provincia —que existen, están bien hechas
-                  y están en el sitemap— no recibían UN SOLO enlace desde el
-                  sitio. Search Console lo dijo con todas sus letras: «Página de
-                  referencia: no se ha detectado ninguna» y «Último rastreo:
-                  N/D». Google las conocía solo por el sitemap y nunca las
-                  visitó, porque una página a la que nadie enlaza parece una
-                  página que no importa.
-
-                  La cadena ya estaba armada del segundo eslabón en adelante: la
-                  página de oficio enlaza a sus provincias y a los perfiles, y
-                  tiene salida a `/profesionales` para quien quiera filtrar. Solo
-                  faltaba el primero. */}
-              {searchResults.map(({ id, groupLabel }) => {
-                const IconoFamilia = icono(id);
-                return (
-                <Link key={id} href={enlace(id)} className="flex min-h-[62px] items-center justify-between gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
-                  <span className={ROW_ICON_SM}><IconoFamilia aria-hidden /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">
-                      {etiqueta(id)}
-                    </span>
-                    <span className="mt-0.5 block text-xs font-semibold text-[#7b8794]">{groupLabel}</span>
-                  </span>
-                  <ChevronRight className="h-6 w-6 shrink-0 text-[#c2c7cc]" />
-                </Link>
-                );
-              })}
-            </section>
-          ) : mobileGroup ? (
+          {mobileGroup ? (
             // Same rows as production (owner 2026-12-07: no photo tiles). A place category (restaurants,
             // pharmacies...) is one more row and opens its own page.
-            mobileGroup.visibleIds.length === 0 ? (
+            mobileGroup.ids.length === 0 ? (
               <PanelEmptyState plano tamano="compacto" icon={mobileGroup.Icon} title={tp("emptyHeading")} className="mx-4 mt-3 min-h-[9rem] rounded border border-[#d7e1ea] bg-white" />
             ) : (
             <section data-group-service-rows data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined} className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-              {(matchedIds ? mobileGroup.visibleIds : filasDe(mobileGroup)).map((id) => {
+              {filasDe(mobileGroup).map((id) => {
                 const IconoFila = dirOn ? icono(id) : null;
                 return (
                 <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
@@ -517,6 +390,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 })}
               </section>
           )}
+          {!mobileGroup && sugerencia}
         </section>
 
         <div className="hidden lg:block">
@@ -533,80 +407,14 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
           <div className="mb-5 flex items-center gap-6">
             <h1 className="shrink-0 text-[28px] font-extrabold leading-tight text-[#162543]">{servicesTitle}</h1>
             <div className="min-w-0 max-w-xl flex-1">
-              <form
-                onSubmit={submitSearch}
-                data-testid="services-page-search"
-                className="flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4 text-left transition-colors focus-within:ring-2 focus-within:ring-[#009FD9]/20"
-              >
-                <Search className="h-5 w-5 shrink-0 text-[#162543]" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={serviceSearchPlaceholder}
-                  aria-label={serviceSearchPlaceholder}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-gray-700 placeholder:text-gray-400 focus:outline-none"
-                />
-                {query && (
-                  <button type="button" onClick={() => setQuery("")} className="rounded-full p-1.5 text-[#68778d] hover:bg-[#f3f4f6] hover:text-[#374151]" aria-label={tp("clearSearch")}>
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </form>
+              <button type="button" data-testid="services-page-search" onClick={abrirBuscador} className="flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4 text-left transition-colors hover:border-[#009FD9] focus-visible:ring-2 focus-visible:ring-[#009FD9]/30">
+                <Search aria-hidden className="h-5 w-5 shrink-0 text-[#162543]" />
+                <span className="min-w-0 flex-1 text-[15px] font-semibold text-gray-400">{serviceSearchPlaceholder}</span>
+              </button>
             </div>
           </div>
           <div className="overflow-hidden rounded-[28px] border border-[#e5e7eb] bg-white shadow-xl">
 
-            {query.trim() && resultCount === 0 ? (
-              <section className="text-center">
-                <PanelEmptyState plano icon={Search} title={tp("notListed")} description={tp("suggestDescription")} className="min-h-0 pb-0 sm:min-h-0" />
-                <div className="mx-auto mt-5 flex max-w-xl flex-col items-center px-4 pb-10 sm:px-6">
-                  <CategorySuggestionBox
-                    prominent
-                    defaultName={query}
-                    notListedLabel={tp("suggestCta")}
-                    placeholder={tp("suggestPlaceholder")}
-                    sendLabel={tp("suggestSend")}
-                    sendingLabel={tp("suggestSending")}
-                    cancelLabel={tp("cancel")}
-                    thanksLabel={tp("suggestThanks")}
-                  />
-                </div>
-              </section>
-            ) : query.trim() && resultCount > 0 ? (
-              <section className="scroll-mt-32 lg:min-h-[460px]">
-                <div className="min-w-0 p-4">
-                  <div className="mb-3 flex items-end justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="sr-only">
-                        {serviceResultsTitle}
-                      </h2>
-                      <p className="text-[13px] font-medium text-[#68778d]">
-                        {tp("optionsCount", { count: searchResults.length })}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className={`grid gap-1.5 ${searchResults.length === 1 ? "max-w-[320px] grid-cols-1" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"}`}>
-                    {searchResults.map(({ id, groupLabel }) => (
-                      <Link
-                        key={id}
-                        href={enlace(id)}
-                        className="group flex min-h-12 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]"
-                      >
-                        <span className="min-w-0">
-                          <span className="block [overflow-wrap:anywhere]">{etiqueta(id)}</span>
-                          <span className="mt-0.5 block text-[11px] font-semibold text-[#8a94a6] group-hover:text-[#6b7280]">{groupLabel}</span>
-                        </span>
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#cbd5e1] transition-colors group-hover:bg-[#EAF7FD] group-hover:text-[#009FD9]">
-                          <ChevronRight className="h-4 w-4" />
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            ) : (
               <>
                 <section data-categorias-servicios className="grid scroll-mt-32 lg:min-h-[560px] lg:grid-cols-[300px_minmax(0,1fr)]">
                   {/* EN COMPUTADORA LA LISTA SE DESPLAZA POR DENTRO Y SE DESVANECE
@@ -710,8 +518,8 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                   </div>
                 </section>
               </>
-            )}
           </div>
+          {sugerencia}
           </div>
         </section>
         </div>
