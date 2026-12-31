@@ -4,7 +4,7 @@ export const NEUTRAL = /^(status|kind|type|role|slug|currency|unit_base|locale|s
 /** Never in D1 unless a business or a professional publishes it. */
 export const CONTACT = /phone|telefono|whatsapp|mail|correo|recipient|cedula|address|token|(^|_)ip$|user_agent|referer|full_name|client_name|customer_name|sender_name/;
 /** Named like one and is not: the mark of a change on its way (sin-leer-d1.md), and whether the person has the app on a phone, 0 or 1 (push-directo.md); and the mark of the trip of a business to its object (negocio-en-objetos.md). */
-const NOT_CONTACT = ["chat_unread_marks.token", "push_dues.phone", "pro_place.token"];
+const NOT_CONTACT = ["chat_unread_marks.token", "datos_dir_import_extra_rows.email_status", "datos_dir_import_extra_rows.email_edited_at", "push_dues.phone", "pro_place.token"];
 /** The lists of a table of the document: {table: {publico, decidir, sin}}. `area`: the first column is the area. */
 export const listas = (doc, title, area) => Object.fromEntries(doc.split(`## ${title}`)[1].split("\n## ")[0].split("\n").filter((l) => /^\|.*`/.test(l)).map((l) => {
   const cells = l.split("|").slice(1, -1).map((x) => [...x.matchAll(/`(\w+)`/g)].map((m) => m[1])), [t, publico, decidir, sin] = area ? cells.slice(1) : cells; return [t[0], { publico, decidir, sin }];

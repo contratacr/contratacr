@@ -780,7 +780,7 @@
  "nombre": "Sugerir un servicio",
  "estado": "falta",
  "peso": "Pocas al día",
- "falta": "Escribe el catálogo; se muda con él",
+ "falta": "Va con el catálogo y con soporte: `request_service_clarification` escribe en la misma operación las solicitudes de sugerencia y los casos de soporte",
  "escrituras": {
   "tabla categories update": {
    "src/app/api/categories/suggest/route.ts": 1
@@ -852,7 +852,7 @@
  "nombre": "Errores y registro de acciones",
  "estado": "falta",
  "peso": "Una por error o acción",
- "falta": "Se pueden mandar en grupo, como los eventos",
+ "falta": "Listo y apagado: por la puerta de datos, área `registros` (990 en Supabase, 0107 en D1)",
  "escrituras": {
   "tabla client_errors insert": {
    "src/app/api/client-error/route.ts": 1,

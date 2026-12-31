@@ -175,6 +175,12 @@ Solo las que pueden decir algo: se omiten las de valores fijos (estado, tipo, mo
 | `datos_publication_rules` | — | — | `rule` `state` |
 | `datos_publication_round_log` | — | — | `rule` `action` `episode` `via` |
 | `datos_moderation_marks` | — | — | `kind` `que` `estado` |
+| `datos_client_errors` | — | — | `origen` `app_environment` |
+| `datos_user_action_audit` | — | — | `actor_role` `action` `entity_table` `request_method` `request_host` `app_environment` `supabase_project_ref` `source` |
+| `datos_dir_import_batches` | — | — | `file_name` `file_sha256` |
+| `datos_dir_import_rows` | `name` `address_line` `attributes` `name_normalized` (ficha de un negocio de una fuente pública) | — | `source_ref` `admin_area_1` `admin_area_2` `admin_area_3` `locality` `location_precision` `reason` |
+| `datos_dir_import_extra_batches` | — | — | `file_name` `file_sha256` |
+| `datos_dir_import_extra_rows` | `hours_raw` `hours` `website_raw` `website` | — | `source_ref` `hours_status` `website_status` `email_status` |
 | `datos_professional_offers` | — | — | `title` `description` `offer_type` `service_label` `image_urls` `currency` `price_unit` `location_label` `status` |
 | `datos_job_posts` | — | `title` `description` `responsibilities` `requirements` `benefits` `location_label` `screening_questions` `review_note` | `duration_label` `experience_level` `employment_type` `workplace_type` `salary_period` `currency` `status` |
 | `datos_job_applications` | — | — | `status` `cv_source` `cv_file_mime` `letter_source` `letter_file_mime` |

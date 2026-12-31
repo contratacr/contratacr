@@ -383,6 +383,19 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 
 Al borrar una cuenta, `dir_claims_end_with_account` toca reseñas, preguntas y respuestas. Con la tabla cerrada, tocar una sola fila detendría el borrado: la 988 le hace saltar lo que ya está borrado, y el motor borra antes.
 
+### `registros`: errores y registro de acciones (31 de diciembre de 2026)
+
+**Hecho, apagado** (990 y `0107`, `src/lib/datos/registros`): `client_errors` y `user_action_audit`. Comparador: 67 llamadas, 0 distintas; otra cuenta, visitante y sin segundo factor no leen ni escriben; ida y regreso con las 987, 990 y 196 reales y borrado de cuenta (`tests/datos/registros.test.mjs`).
+- Cifrado: del error, la ruta, el mensaje, la pila y el navegador; de la acción, la ruta, la dirección de red, el navegador, la página anterior, lo que había, lo que quedó y lo demás.
+- `user_action_audit` es compartida y no se cierra: D1 guarda solo lo del sitio (con `request_method`); los triggers y el borrado de cuenta siguen escribiendo en Supabase. **Toda lectura de esa tabla la contesta Supabase** (`SOLO_ESCRITURA`, `areas.ts`), unos segundos atrás; "convertir en empleo" además busca el empleo ya creado.
+- Mientras el área va o vuelve (`yendo`, `volviendo`) un error o una acción no se anota: el pedido principal sigue igual.
+- Borrar una cuenta: antes que Supabase, los errores quedan sin cuenta y las acciones sin cuenta ni datos, como `finalize_account_deletion`. Un error que esa cuenta mande justo entre medio detiene el borrado una vez y se quita al reintentar.
+- `cleanup_operational_retention` borra acciones viejas solo en Supabase (hoy ningún trabajo la corre): al regresar, D1 las volvería a mandar. Si se agenda, tiene que borrar también en D1.
+- Antes de pasarla: `0107` (D1) y 990 (Supabase). `permisos.json` ya nombra sus tablas, así que con `DATA_DOOR_D1=1` la siguiente publicación del motor se detiene sin ellas. `EVENTS_D1_SYNC=1` puede quedar: el espejo avisa la copia.
+- Regreso: el de siempre (`volviendo`).
+
+**"Sugerir un servicio" no se traslada todavía.** `request_service_clarification` escribe en una sola operación `service_suggestion_requests` y los casos de soporte, y la sugerencia escribe el catálogo (`categories`), que lee todo el sitio. Va con el catálogo y con soporte.
+
 ### Tamaño
 
 `tests/datos/tamano.test.mjs` hace todas las llamadas de las áreas con 100 000 negocios, 300 000 reseñas, 100 000 preguntas, respuestas, votos, listas y fotos, y un negocio con 3 000 reseñas y 800 preguntas. Falla si una sola recorre una tabla. Con `TABLA=40` escribe lo que lee cada una. Sentencias (van juntas en pocas idas) y filas leídas:

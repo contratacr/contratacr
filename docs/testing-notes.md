@@ -5,6 +5,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Errores y registro de acciones por la puerta de datos (2026-12-31)
+
+Apagado. `node --test --test-concurrency=1 tests/datos/registros.test.mjs` lo prueba en local. En test, con 990 y `0107` aplicadas y el área `registros` en `d1`:
+
+- [ ] Forzar un error en una pantalla: "Salud" del panel lo cuenta, y la fila llega a `client_errors` de Supabase en un minuto.
+- [ ] Cambiar los datos de una persona desde el panel: su historial lo muestra.
+- [ ] "Convertir en empleo" una solicitud dos veces seguidas: un solo empleo.
+- [ ] Borrar una cuenta de prueba que tenga errores y acciones: termina, y en Supabase quedan sin cuenta.
+
 ## "Agregar mi empresa" con la cuenta suspendida (2026-12-31)
 
 No depende de la puerta de datos.

@@ -10,6 +10,7 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
  promociones:{tablas:['professional_offers'],funciones:{}},
  solicitudes:{tablas:['projects','proposals','request_whatsapp_backup'],funciones:{request_choose:'escribe'}},
  rondas:{tablas:['publication_rules','publication_round_log'],funciones:{publication_rule_set:'escribe'}},
+ registros:{tablas:['client_errors','user_action_audit'],funciones:{}},
  preguntas:{tablas:['dir_questions','dir_answers','dir_qa_flags'],funciones:{dir_question_ask:'escribe',dir_answer_post:'escribe',dir_qa_flag_create:'escribe',dir_admin_qa_moderate:'escribe',dir_place_questions_public:'lee',dir_admin_qa_queue:'lee'}},
  atributos:{tablas:['dir_place_attribute_answers'],funciones:{dir_place_attribute_answer:'escribe',dir_place_attribute_state:'lee'}},
  resenas:{tablas:['dir_reviews','dir_review_flags','dir_review_helpful_votes','dir_review_reply_history'],funciones:{dir_review_submit:'escribe',dir_review_moderate:'escribe',dir_admin_review_moderate:'escribe',dir_review_reply:'escribe',dir_review_reply_write:'escribe',dir_review_flag_create:'escribe',dir_review_helpful_vote:'escribe',
@@ -24,7 +25,10 @@ export const AREAS:Record<string,{tablas:readonly string[];funciones:Readonly<Re
  * A read that says which ones it wants (by any of these columns) is answered where they are written. So is one by `attribution`: the scripts ask that way whether a file is still in use before deleting it, and
  * what was written a moment ago must be seen. */
 const NOMBRAN:Readonly<Record<string,readonly string[]>>={dir_places:['id','slug'],dir_place_media:['id','place_id','uploader_id']};
+/** Shared with what Supabase writes by itself: only the rows of the site are saved here, so every read is answered over the mirror, that has them all. */
+export const SOLO_ESCRITURA:readonly string[]=['user_action_audit'];
 export function delEspejo(ruta:string,metodo:string,consulta:URLSearchParams):boolean{
+ if(SOLO_ESCRITURA.includes(ruta))return /^(GET|HEAD)$/i.test(metodo);
  const columnas=Object.hasOwn(NOMBRAN,ruta)?NOMBRAN[ruta]!:null;
  return !!columnas&&/^(GET|HEAD)$/i.test(metodo)&&!columnas.some(c=>/^(eq|in)\./.test(consulta.get(c)??''))&&![...consulta.keys()].some(c=>c.startsWith('attribution->'));
 }
