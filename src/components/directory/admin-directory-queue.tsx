@@ -55,9 +55,9 @@ export function AdminDirectoryQueue({locale}:{locale:string}){
   setBusy(key);setNotice(null);
   try{
    const r=await fetch('/api/admin/directorio',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,actionId})});
-   const j=await r.json().catch(()=>({})) as {reason?:string;error?:string};
+   const j=await r.json().catch(()=>({})) as {reason?:string;error?:string;waits?:boolean};
    actions.current.delete(key);
-   if(r.ok){setNotice({ok:true,text:en?'Decision saved in the history.':'Decisión guardada en el historial.'});setLoading(true);setNonce(n=>n+1);return true;}
+   if(r.ok){setNotice({ok:true,text:j.waits?(en?'Decision saved. It will be applied, and added to the history, in a few minutes.':'Decisión guardada. Se aplicará y quedará en el historial en unos minutos.'):en?'Decision saved in the history.':'Decisión guardada en el historial.'});setLoading(true);setNonce(n=>n+1);return true;}
    if(r.status===409){setNotice({ok:false,text:en?'Someone changed this item first. The queue was reloaded.':'Alguien cambió este elemento antes. Se recargó la cola.'});setLoading(true);setNonce(n=>n+1);return false;}
    setNotice({ok:false,text:j.reason==='reason_required'||j.reason==='invalid'?(en?'Check the data: a reason of at least 3 characters is required.':'Revise los datos: se requiere un motivo de al menos 3 caracteres.'):(en?'Could not save the decision.':'No se pudo guardar la decisión.')});
    return false;

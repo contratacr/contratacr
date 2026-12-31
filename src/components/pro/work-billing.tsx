@@ -1,4 +1,5 @@
 'use client';
+import {OverAgreed} from './over-agreed';
 import {useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -41,7 +42,7 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
   try{
    const response=await fetch('/api/pro/work-billing?'+new URLSearchParams({workId}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});
    if(!response.ok)throw Error();const next=workBillingSourcesSchema.parse(await response.json());if(n!==sequence.current)return;
-   setData(next);setTitle(old=>old||(en?'Invoice: ':'Cobra: ')+next.title);
+   setData(next);setTitle(old=>old||(en?'Invoice: ':'Cobro: ')+next.title);
    setLines(old=>Object.fromEntries(next.lines.map(line=>{const left=10000-line.billedBps,prior=keepSelection?old[line.key]:undefined;return[line.key,{on:left>0&&(prior?.on??false),percent:prior?.percent??String(left/100).replace('.',en?'.':',')}];})));
    if(!keepSelection){setTimes(new Set());setExpenses(new Set());setProgress('');}
    else{setTimes(old=>new Set([...old].filter(id=>next.time.some(row=>row.id===id&&!row.invoicedDraftId))));setExpenses(old=>new Set([...old].filter(id=>next.expenses.some(row=>row.id===id&&!row.invoicedDraftId))));}
@@ -126,6 +127,7 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
      <label className="block text-sm font-semibold">{t('Título del cobro','Invoice title')}<input aria-label={t('Título del cobro','Invoice title')} className={field} maxLength={160} value={title} onChange={event=>setTitle(event.target.value)}/></label>
      <label className="block text-sm font-semibold">{t('Notas (opcional)','Notes (optional)')}<textarea aria-label={t('Notas (opcional)','Notes (optional)')} className={field} maxLength={2000} value={notes} onChange={event=>setNotes(event.target.value)}/></label>
     </section>
+    {picks&&picks.count>0&&!picks.invalid&&<OverAgreed workId={workId} totalCents={picks.total}/>}
     {picks&&<dl data-work-billing-preview className="space-y-1 rounded-2xl border border-[#d7e1ea] p-4 text-sm">
      <div className="flex justify-between gap-3"><dt>{t('Contrato (líneas y avance)','Contract (lines and progress)')}</dt><dd>{money(picks.contract)}</dd></div>
      <div className="flex justify-between gap-3"><dt>{t('Horas','Hours')}</dt><dd>{money(picks.time)}</dd></div>

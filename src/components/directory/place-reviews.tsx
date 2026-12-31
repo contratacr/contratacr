@@ -12,6 +12,7 @@ import type {ReviewVoteResult} from '@/lib/directory/review-votes';
 import {LeaveReviewModal,RESENA_NECESITA_CODIGO} from '@/components/professionals/leave-review-modal';
 import {formatReviewerName} from '@/lib/display-name';
 import {ReviewFinder,ReviewReactions,filterReviews,type StarFilter} from '@/components/profile-page/review-extras';
+import {guestReviewMark} from '@/lib/directory/guest-review-mark';
 import type {ReviewReactionMap} from '@/lib/directory/review-reactions';
 
 /**
@@ -91,6 +92,12 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
    requestAnimationFrame(()=>{const box=sectionRef.current?.querySelector('[data-place-review-form]');box?.scrollIntoView({block:'center'});(box?.querySelector('button') as HTMLElement|null)?.focus({preventScroll:true});});};
   fromHash();window.addEventListener('hashchange',fromHash);return()=>window.removeEventListener('hashchange',fromHash);
  },[]);
+ // Written without an account and not published yet: only the device that wrote it has the mark, and only then is it asked.
+ const [unpublished,setUnpublished]=useState<{estado:'espera'|'detenida'|'rechazada';rating:number;comment:string}|null>(null);
+ useEffect(()=>{
+  if(signedIn||!document.cookie.includes(`${guestReviewMark(slug)}=1`))return;
+  fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas?propia=1`,{cache:'no-store'}).then(r=>r.ok?r.json():null).then((d:{propia?:typeof unpublished}|null)=>{if(d)setUnpublished(d.propia??null);}).catch(()=>{});
+ },[signedIn,slug]);
  const enviar=async({rating,comment,nombre,verificado,actionId}:{rating:number;comment:string;nombre?:string;verificado?:boolean;actionId?:string}):Promise<string|null>=>{
   // 2026-12-10: right after the e-mail code the person already has a session (the page still says signed out until the refresh).
   const conSesion=signedIn||!!verificado;
@@ -101,9 +108,10 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   try{
    const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas`,{method:'POST',headers:{'content-type':'application/json','accept-language':en?'en':'es'},
     body:JSON.stringify({actionId:action.current,rating,comment,...(conSesion?{}:{authorName:nombre??''})})});
-   const data=await r.json().catch(()=>({})) as {reason?:string;error?:string};
+   const data=await r.json().catch(()=>({})) as {reason?:string;error?:string;status?:string};
    action.current=crypto.randomUUID();
    if(r.ok){
+    setUnpublished(!conSesion&&data.status==='waiting'?{estado:'espera',rating,comment}:null);
     // 547 (Google Maps model): a review posted without photos is followed by «¿Tiene fotos? Agréguelas».
     if(conSesion&&!photos.length)setAskPhotos(true);
     if(conSesion)setPosted(true);
@@ -117,6 +125,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
    return data.reason==='invalid'&&data.error?data.error:(REASONS[data.reason??'']??REASONS.unavailable)![en?1:0];
   }catch{action.current=crypto.randomUUID();return REASONS.unavailable![en?1:0];}
  };
+ const closeOwn=()=>{document.cookie=`${guestReviewMark(slug)}=; Max-Age=0; path=/`;setUnpublished(null);};
  const count=initial.summary.count,avg=initial.summary.average??0;
  return <section ref={sectionRef} id="resenas" aria-label={t('Reseñas','Reviews')} className="scroll-mt-32" data-place-reviews={count}>
   <span id="escribir-resena" className="block scroll-mt-32" aria-hidden="true"/>
@@ -131,6 +140,12 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
      pregunta={placeName?t(`Deje su reseña de ${placeName}`,`Review ${placeName}`):t('Deje su reseña','Write a review')} initialReview={own} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
      // Owner 2026-11-27: the photo invitation right after the stars, before the text; optional, reviewed before publishing.
      extra={signedIn?<div data-place-review-photos><ReviewPhotoFields title={t('Agregue una foto y ayude a otros a conocer este lugar','Add a photo and help others get to know this place')} files={photos} onFiles={setPhotos} rights={rights} onRights={setRights} en={en}/></div>:null}/>
+    {unpublished&&<div role="status" className="mt-3 space-y-1 rounded-2xl bg-[#f3f9fc] p-4 text-sm text-[#526277]" data-place-review-unpublished={unpublished.estado}>
+     <p className="font-semibold text-[#162543]">{unpublished.estado==='espera'?t('Su reseña quedó guardada. La publicaremos en unos minutos.','Your review was saved. We will publish it in a few minutes.'):unpublished.estado==='detenida'?t('Su reseña está guardada, pero todavía no pudimos publicarla. Nuestro equipo lo está revisando. No hace falta enviarla de nuevo.','Your review is saved, but we have not been able to publish it yet. Our team is looking into it. You do not need to send it again.'):t('No pudimos publicar su reseña.','We could not publish your review.')}</p>
+     <p className="break-words">&quot;{unpublished.comment}&quot;</p>
+     {unpublished.estado==='rechazada'&&<><p>{t('Puede enviarla de nuevo o escribir a soporte si necesita ayuda.','You can send it again, or contact support if you need help.')}</p>
+      <button type="button" onClick={closeOwn} className="min-h-11 font-semibold text-[#0083b0]">{t('Entendido','Got it')}</button></>}
+    </div>}
     {photoNote&&<p role="status" className="mt-2 text-sm text-[#526277]" data-place-review-photos-pending>{photoNote}</p>}
     {askPhotos&&<div className="mt-3 space-y-2 rounded-2xl bg-[#f3f9fc] p-4 text-sm" data-place-review-ask-photos>
      <p className="flex items-start gap-2 font-semibold text-[#162543]"><Camera aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#0083b0]"/>{t('Gracias por su reseña. ¿Tiene fotos? Agréguelas','Thank you for your review. Do you have photos? Add them')}</p>
@@ -159,7 +174,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
      {manage?(()=>{const target=manage.find(m=>m.reviewId===r.id);return target?<OwnerReplyEditor target={target} locale={locale}/>:null;})():null}
     </ReviewCard>
    </div>)}
-   {initial.items.length===0&&<div data-place-reviews-empty><ReviewsEmpty/></div>}
+   {initial.items.length===0&&(!unpublished||unpublished.estado==='rechazada')&&<div data-place-reviews-empty><ReviewsEmpty/></div>}
   </div>
  </section>;
 }

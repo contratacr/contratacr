@@ -42,7 +42,7 @@ const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PL
   // The assistant: the model answers first and the code checks it (docs/asistente/rondas.md, round 92). Not of D1; it travels here because the Environment has no room.
   .concat([["ASISTENTE_ORDEN", process.env.ASISTENTE_ORDEN === "1" ? "1" : "0"]])
   // D1 saves first (docs/infra/escrituras-d1.md), and the notices that the site gives instead of a trigger (docs/infra/avisos-del-sitio.md). Never set is not the same as 0: with 0 there may still be something in the queue, or noted.
-  .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "PLACE_D1_WRITE", "QUESTIONS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "VISITS_D1_WRITE", "NOTICES_D1_WRITE", "REQUESTS_D1_WRITE", "JOBS_D1_WRITE", "STATES_D1_WRITE", "BUSINESS_D1_WRITE", "CLAIMS_D1_WRITE", "RESERVATIONS_D1_WRITE", "SUPPORT_D1_WRITE", "MAIL_D1_WRITE", "NOTICES_FROM_SITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]))
+  .concat(["FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE", "REVIEW_VOTES_D1_WRITE", "SAVED_D1_WRITE", "PLACE_D1_WRITE", "QUESTIONS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "VISITS_D1_WRITE", "NOTICES_D1_WRITE", "REQUESTS_D1_WRITE", "JOBS_D1_WRITE", "STATES_D1_WRITE", "BUSINESS_D1_WRITE", "CLAIMS_D1_WRITE", "RESERVATIONS_D1_WRITE", "SUPPORT_D1_WRITE", "MAIL_D1_WRITE", "GUEST_REVIEWS_D1_WRITE", "LISTINGS_D1_WRITE", "TEAM_D1_WRITE", "NOTICES_FROM_SITE"].map((key) => [key, process.env[key] === "1" ? "1" : process.env[key] ? "0" : ""]))
   .map((pair) => { known.add(pair[0]); return pair; })
   // Only what says something is written, and all of it in one value: Cloudflare accepts 128 text values in a Worker, secrets included, and one for each switch went
   // over it (2026-12-27). Each Worker opens it again (src/lib/cloudflare/interruptores.ts). A D1 first that was set to 0 is still written, since it may have something in the queue.
@@ -53,12 +53,21 @@ known.add("PUSH_COLA_DO");
 known.add("FILES_R2");
 // Nor this one: contact-d1-binding.mjs (docs/infra/datos-de-contacto.md).
 known.add("CONTACT_D1");
+// Nor this one: data-door-binding.mjs (docs/infra/puerta-de-datos.md).
+known.add("DATA_DOOR_D1");
+// Nor this one, of the same file: the door of the data for the scripts of the team.
+known.add("DATA_SCRIPTS_D1");
 // Nor these two: business-binding.mjs (docs/infra/negocio-en-objetos.md).
 known.add("PRO_NEGOCIO_DO").add("PRO_NEGOCIO_PASE");
 const unknown = together.filter(([, key]) => !known.has(key)).map(([, key]) => key);
 if (unknown.length) { console.error(`data D1 copy: no such switch in D1_SWITCHES: ${unknown.join(" ")}`); process.exit(1); }
 const text = readFileSync(file, "utf8");
 if (text.includes('"DATOS_D1"')) { console.error(`data D1 copy: already bound in ${file}`); process.exit(1); }
+// While Supabase does not answer, the limits in Postgres answer 503 before a route reaches its queue (docs/pro/rate-limits.md): what D1 saves first needs them in their Durable Object, which
+// rate-limit-binding.mjs has just written in this same file. Not these three: they only count visits and screens, and their limits let the request go on.
+const COUNTS = ["VISITS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE"];
+const first = switches.filter(([key, value]) => value === "1" && key.endsWith("_D1_WRITE") && !COUNTS.includes(key)).map(([key]) => key);
+if (first.length && !/"RATE_LIMIT_DO":\s*"1"/.test(text)) { console.error(`data D1 copy: ${first.join(", ")} without RATE_LIMIT_DO=1 in ${file}: set RATE_LIMIT_DO=on first`); process.exit(1); }
 if (!/"vars":\s*\{/.test(text)) { console.error(`data D1 copy: blocks not found in ${file}`); process.exit(1); }
 const next = text.replace(/"d1_databases":\s*\[/, (m) => `${m}\n    ${JSON.stringify({ binding: "DATOS_D1", database_name: name, database_id: id })},`)
   .replace(/"vars":\s*\{/, (m) => `${m}${switches.length ? `\n    "DATOS_D1_INTERRUPTORES": "${switches.map(([key, value]) => `${key}=${value}`).join(" ")}",` : ""}`);

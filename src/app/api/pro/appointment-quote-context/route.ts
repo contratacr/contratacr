@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {proApiAccess,proDbFailure} from '@/lib/pro/api-access';
 import {clientSchema} from '@/lib/pro/business';
 import {readClientRecord} from '@/lib/pro/catalog-records';
-import {coreOn,quoteContext} from '@/lib/pro/core/lead-today';
+import {inObject,quoteContext} from '@/lib/pro/core/lead-today';
 
 const headers={'Cache-Control':'no-store'};
 const inputSchema=z.object({requestId:z.string().uuid()}).strict();
@@ -14,7 +14,7 @@ async function context(req:Request,prepare:boolean){
   let input;
   if(prepare){const raw=await req.text();if(new TextEncoder().encode(raw).length>1024)return failure(413,'Solicitud demasiado grande.');input=inputSchema.parse(JSON.parse(raw));}
   else input=inputSchema.parse(Object.fromEntries(new URL(req.url).searchParams));
-  if(coreOn())return quoteContext(a.user.id,input.requestId,prepare);
+  if(inObject(a.db))return quoteContext(a.user.id,input.requestId,prepare);
   const request=await a.db.from('pro_appointment_requests').select('id,owner_id,client_user_id,client_name,service,status').eq('id',input.requestId).eq('owner_id',a.user.id).maybeSingle();
   if(request.error)return proDbFailure(request.error);
   if(!request.data)return failure(404,'Solicitud no encontrada.');

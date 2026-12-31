@@ -6,8 +6,7 @@ import {proAdmin,proProfile} from '@/lib/pro/permission';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proInternalFinanceDenied} from '@/lib/pro/route-common';
 import {costCodeLibrarySchema,costCodeMutationSchema,costCodeResultSchema,costCodeStarterSchema} from '@/lib/pro/cost-codes';
-import {waiting} from '@/lib/pro/core/door';
-import {coreOn} from '@/lib/pro/core/switch';
+import {inItsObject,waiting} from '@/lib/pro/core/door';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 // Row 54 (Ronda F1-B): owner-private company cost-code library (codes, groups, default unit/VAT/markup) and its
@@ -72,7 +71,7 @@ export async function POST(req:Request){
   try{input=costCodeMutationSchema.parse(await bounded(req));}
   catch(error){return fail(error instanceof RangeError?413:400,'invalid_input','Revise el código.');}
   // What it would read of the budget of a job is not there any more with the business in its object.
-  if(input.action==='import_work'&&coreOn())return waiting();
+  if(input.action==='import_work'){const there=await inItsObject(a.user.id);if(there!==false)return there?waiting(req):fail(503,'unavailable','No se pudo comprobar el negocio. Intente de nuevo.');}
   const result=await a.db.rpc('pro_cost_codes_mutate',{p_actor:a.user.id,p_input:input});
   if(result.error)return dbError(result.error);
   const data=costCodeResultSchema.parse(result.data);

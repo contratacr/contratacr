@@ -1,0 +1,18 @@
+// Data Worker (docs/infra/puerta-de-datos.md): the engine that answers from D1 what the site asks of the areas that are saved there. No public URL. The name below is the test one.
+// cloudflare-compatibility.yml deploys it only in test, with DATA_DOOR_D1=1 in D1_SWITCHES. Its bases (DATOS_D1, CONTACTO_D1) are written there by scripts/cloudflare/data-engine.mjs.
+// Secrets: SUPABASE_SERVICE_ROLE_KEY (the mirror) and CONTACT_KEYS (what is encrypted). NEXT_PUBLIC_SUPABASE_URL is a variable.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contratacr-datos-motor-preview",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "cloudflare-worker-datos.js",
+  "compatibility_date": "2026-07-29",
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {},
+  "d1_databases": [],
+  // What it writes in the log never says what somebody wrote nor for whom (razon, src/lib/datos/errores.ts).
+  "observability": {
+    "enabled": true
+  }
+}

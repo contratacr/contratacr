@@ -9,14 +9,14 @@ import { test } from "node:test";
 // Without esbuild: this step of CI runs before the packages are installed.
 const { conInterruptores } = await import("../../src/lib/cloudflare/interruptores.ts");
 const ponerlos = (env) => {
-  const f = join(mkdtempSync(join(tmpdir(), "interruptores-")), "w.jsonc"); writeFileSync(f, '{"d1_databases": [], "vars": {"OTRA": "x"}}');
+  const f = join(mkdtempSync(join(tmpdir(), "interruptores-")), "w.jsonc"); writeFileSync(f, '{"d1_databases": [], "vars": {"OTRA": "x", "RATE_LIMIT_DO": "1"}}');
   execFileSync("node", ["scripts/cloudflare/data-d1-binding.mjs", f], { env: { PATH: process.env.PATH, ...env, DATA_D1_DATABASE_ID: "f5fe9046-89fd-4753-8cf7-a0b6ac6de7db" } });
   return JSON.parse(readFileSync(f, "utf8").replace(/,(\s*[}\]])/g, "$1")).vars;
 };
 
 test("with every switch on, one value in the Worker, and each one is there again when it runs", () => {
   const nombres = [...new Set([...readFileSync(".github/workflows/cloudflare-compatibility.yml", "utf8").matchAll(/^ +([A-Z0-9_]+): \$\{\{ vars\.\1 \}\}/gm)].map((m) => m[1]))].filter((k) => k !== "D1_SWITCHES"), vars = ponerlos(Object.fromEntries(nombres.map((k) => [k, "1"])));
-  assert.deepEqual(Object.keys(vars), ["DATOS_D1_INTERRUPTORES", "OTRA"]);
+  assert.deepEqual(Object.keys(vars), ["DATOS_D1_INTERRUPTORES", "OTRA", "RATE_LIMIT_DO"]);
   const DB = { prepare() {} }, env = { ...vars, DATOS_D1: DB }, abierto = conInterruptores(env);
   assert.equal(abierto.DATOS_D1, DB); assert.equal(abierto.OTRA, "x"); assert.equal(conInterruptores(env), abierto, "opened once");
   const dentro = Object.keys(abierto).filter((k) => abierto[k] === "1"); assert.ok(dentro.length > 70); for (const k of ["CHAT_D1_SYNC", "CHAT_CHECK_D1", "PLACE_D1_WRITE", "NOTICES_FROM_SITE", "CRON_ONE_QUESTION"]) assert.ok(dentro.includes(k), k);
@@ -25,7 +25,7 @@ test("with every switch on, one value in the Worker, and each one is there again
 test("a D1 first set to 0 is still said, never set is not, and what is off is not written", () => {
   const e = conInterruptores(ponerlos({ PLACE_D1_WRITE: "0", CHAT_D1_SYNC: "0", CHAT_D1_READ: "si" }));
   assert.equal(e.PLACE_D1_WRITE, "0"); for (const k of ["CHAT_D1_SYNC", "CHAT_D1_READ", "JOBS_D1_WRITE"]) assert.equal(k in e, false, k);
-  assert.deepEqual(ponerlos({}), { OTRA: "x" });
+  assert.deepEqual(ponerlos({}), { OTRA: "x", RATE_LIMIT_DO: "1" });
 });
 
 test("nothing to open, or not in its form: the environment as it came; one set on its own wins", () => {

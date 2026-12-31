@@ -13,8 +13,8 @@ const database = () => createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,
 type Claims = { aal?: unknown; amr?: unknown };
 /** It throws when it is not known: nobody goes on without an answer. */
 export async function roleToday(person: string, claims: Claims, owner: string, method: string, path: string): Promise<TeamAnswer> {
-  // A route that asks the object leaves its own note in the activity of the team when it changes something: here it would be the second one.
-  const r = await askCore((of) => accountsToday(database(), { id: person, email: null }, of!, {}, () => hasAdminSessionMfa(claims)), { owner, command: "team.authorize", args: { method, path, note: placeOf(path) !== "object" } });
+  // A route that asks the object leaves its own note in the activity of the team when it changes something: here it would be the second one. One that waits is refused right after (place-gate.ts).
+  const r = await askCore((of) => accountsToday(database(), { id: person, email: null }, of!, {}, () => hasAdminSessionMfa(claims)), { owner, command: "team.authorize", args: { method, path, note: !["object", "waits"].includes(placeOf(path) ?? "") } });
   if (r.ok) return r.value as TeamAnswer;
   if (r.code === "signed_out") return { allowed: false, reason: "not_member" };
   throw new Error("team unavailable");

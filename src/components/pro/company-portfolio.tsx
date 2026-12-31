@@ -1,7 +1,8 @@
 'use client';
 import {CampoFecha} from './campo-fecha';
 import {Desplegable} from '@/components/ui/desplegable';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useContext,useEffect,useRef,useState} from 'react';
+import {EnSuObjeto} from './use-has-route';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {proMoney} from '@/lib/pro/money';
@@ -21,12 +22,14 @@ const api='/api/pro/company-portfolio',card='min-w-0 space-y-3 rounded-2xl borde
 const crDay=(offset=0)=>{const d=new Date(Date.now()+offset*86400000);return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);};
 export function CompanyPortfolio(){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,alive=useRef(true);
+ // The finished jobs to publish and the measures of the requests are not in the database for a business in its object: only what is already published is left.
+ const there=useContext(EnSuObjeto);
  const [data,setData]=useState<PortfolioRead|null>(null),[failed,setFailed]=useState(false),[metrics,setMetrics]=useState<ProfileMetrics|null>(null),[metricsFailed,setMetricsFailed]=useState(false),[days,setDays]=useState(30);
  const [workId,setWorkId]=useState<string|null>(null),[files,setFiles]=useState<JobFile[]|null>(null),[picked,setPicked]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [form,setForm]=useState({profession:'',title:'',description:'',recipient:'',consentKind:'client_written',consentNote:'',consentOn:crDay()});
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch(api,{cache:'no-store'});if(!r.ok)throw Error();const body=await r.json() as PortfolioRead;if(alive.current)setData(body);}catch{if(alive.current)setFailed(true);}},[]);
  const loadMetrics=useCallback(async(period:number)=>{setMetricsFailed(false);try{const r=await fetch(`${api}?view=metrics&from=${crDay(-(period-1))}&to=${crDay()}`,{cache:'no-store'});if(!r.ok)throw Error();const body=await r.json() as ProfileMetrics;if(alive.current)setMetrics(body);}catch{if(alive.current)setMetricsFailed(true);}},[]);
- useEffect(()=>{alive.current=true;const timer=setTimeout(()=>{void load();void loadMetrics(30);},0);return()=>{alive.current=false;clearTimeout(timer);};},[load,loadMetrics]);
+ useEffect(()=>{alive.current=true;const timer=setTimeout(()=>{void load();if(!there)void loadMetrics(30);},0);return()=>{alive.current=false;clearTimeout(timer);};},[load,loadMetrics,there]);
  async function open(id:string){
   setWorkId(id);setFiles(null);setPicked([]);setError('');setNotice('');
   const work=data?.works.find(w=>w.id===id);setForm(f=>({...f,profession:data?.professions[0]??'',title:work?.service??'',recipient:''}));
@@ -57,7 +60,7 @@ export function CompanyPortfolio(){
  const p=metrics?.profile,l=metrics?.leads,maxViews=Math.max(1,...(metrics?.series??[]).map(s=>s.views));
  const pct=(v:number|null)=>v===null?'-':(v/100).toLocaleString(en?'en-US':'es-CR',{maximumFractionDigits:1})+' %';
  return <div data-company-portfolio className="min-w-0 space-y-4">
-  <section data-profile-metrics aria-labelledby="pm-title" className={card}>
+  {!there&&<section data-profile-metrics aria-labelledby="pm-title" className={card}>
    <div className="flex flex-wrap items-center justify-between gap-2"><h3 id="pm-title" className="font-bold">{t('Del perfil a los proyectos','From profile to projects')}</h3>
     <label className="text-sm font-semibold">{t('Período','Period')}<Desplegable className="mt-1" value={days} onChange={e=>{const n=Number(e.target.value);setDays(n);void loadMetrics(n);}}><option value={7}>{t('7 días','7 days')}</option><option value={30}>{t('30 días','30 days')}</option><option value={90}>{t('90 días','90 days')}</option></Desplegable></label></div>
    {metricsFailed?<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar las métricas.','Could not load the metrics.')}</span><Button type="button" variant="secondary" onClick={()=>void loadMetrics(days)}>{t('Reintentar','Retry')}</Button></div>
@@ -73,12 +76,14 @@ export function CompanyPortfolio(){
     <p data-metric-agreed className="text-sm text-[#52627a]">{t('Monto acordado en esos trabajos: ','Agreed amount in those projects: ')}<strong>{proMoney((l?.agreedCents??0)/100,en)}</strong>. {t('Favoritos: ','Favorites: ')}{p?.favorites??0}. {t('Veces compartido: ','Times shared: ')}{p?.shares??0}.</p>
     <div role="img" aria-label={t('Visitas por día','Views per day')} className="flex h-16 items-end gap-px">{(metrics.series??[]).map(s=><div key={s.day} title={`${s.day}: ${s.views}`} className="min-w-px flex-1 bg-[#008bb5]" style={{height:Math.max(2,Math.round(s.views/maxViews*100))+'%'}}/>)}</div>
     <p className="text-xs text-[#52627a]">{t('Las visitas propias no se cuentan. Las solicitudes y los proyectos salen de su centro de solicitudes y de sus proyectos.','Your own visits are not counted. Requests and projects come from your lead center and your projects.')}</p></>}
-  </section>
-  <section data-portfolio-publish aria-labelledby="pp-title" className={card}>
+  </section>}
+  {failed&&<div role="alert" data-portfolio-error className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar los trabajos realizados.','Could not load the completed work.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
+  {error&&<p role="alert" data-portfolio-feedback className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-portfolio-notice className="text-sm text-[#18794e]">{notice}</p>}
+  {there&&!data&&!failed&&<PanelListSkeleton compacto rows={3} />}
+  {there&&data&&!data.publications.length&&<p data-portfolio-none className="text-sm text-[#52627a]">{t('Todavía no tiene proyectos publicados en su perfil.','You have no projects published on your profile yet.')}</p>}
+  {!there&&<section data-portfolio-publish aria-labelledby="pp-title" className={card}>
    <h3 id="pp-title" className="font-bold">{t('Publicar un proyecto terminado en su perfil','Publish a finished project on your profile')}</h3>
    <p className="text-sm text-[#52627a]">{t('Elija fotos de los archivos del proyecto. Se publican con los metadatos eliminados y solo con el consentimiento de su cliente, que queda registrado.','Pick photos from the project files. They are published with metadata removed and only with your customer\'s consent, which is kept on record.')}</p>
-   {failed&&<div role="alert" data-portfolio-error className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar los trabajos realizados.','Could not load the completed work.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
-   {error&&<p role="alert" data-portfolio-feedback className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-portfolio-notice className="text-sm text-[#18794e]">{notice}</p>}
    {!data&&!failed&&<PanelListSkeleton compacto rows={3} />}
    {data&&!data.hasProfile&&<p className="text-sm text-[#52627a]">{t('Cree primero su perfil público para poder publicar proyectos.','Create your public profile first to publish projects.')}</p>}
    {data&&data.hasProfile&&!data.works.length&&<p className="text-sm text-[#52627a]">{t('Cuando un proyecto quede en etapa Terminado, podrá publicarlo aquí.','When a project reaches the Completed stage, you can publish it here.')}</p>}
@@ -97,7 +102,7 @@ export function CompanyPortfolio(){
      {form.consentKind!=='no_identifiable'&&<label className="block text-sm">{t('Cómo y quién lo dio (por ejemplo, "WhatsApp del 12/11, Ana Mora")','How and who gave it (for example, "WhatsApp of 12/11, Ana Mora")')}<input required minLength={3} maxLength={300} value={form.consentNote} onChange={e=>setForm({...form,consentNote:e.target.value})} className={field}/></label>}
      <label className="block text-sm">{t('Fecha del consentimiento','Consent date')}<CampoFecha required value={form.consentOn} max={crDay(1)} onChange={e=>setForm({...form,consentOn:e.target.value})}/></label></fieldset>
     <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy||!picked.length||!form.profession}>{busy?t('Publicando…','Publishing…'):t('Publicar','Publish')}</Button><Button type="button" variant="ghost" disabled={busy} onClick={()=>setWorkId(null)}>{t('Cancelar','Cancel')}</Button></div></form>}
-  </section>
+  </section>}
   {data&&data.publications.length>0&&<section data-portfolio-history aria-labelledby="ph-title" className={card}><h3 id="ph-title" className="font-bold">{t('Proyectos publicados y consentimientos','Published projects and consents')}</h3>
    <ul className="divide-y divide-[#e6edf3]">{data.publications.map(x=><li key={x.id} data-portfolio-publication={x.id} data-status={x.status} className="flex flex-wrap items-center justify-between gap-2 py-2"><div className="min-w-0 text-sm"><div className="break-words font-semibold">{x.title}</div><div className="break-words text-xs text-[#52627a]">{consentLabel(x.consentKind)}{x.consentNote?': '+x.consentNote:''} ({x.consentOn}) · {t(`${x.photoCount} fotos`,`${x.photoCount} photos`)}</div></div>
     {x.status==='published'?<Button type="button" variant="secondary" disabled={busy} onClick={()=>void withdraw(x.id)}>{t('Retirar del perfil','Remove from profile')}</Button>:<span className="text-xs text-[#52627a]">{t('Retirado','Removed')}</span>}</li>)}</ul></section>}

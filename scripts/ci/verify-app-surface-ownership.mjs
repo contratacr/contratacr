@@ -128,6 +128,7 @@ const handlerRules = [
   [/^\/api\/lugar\/\[slug\]\/(?:reclamo|contacto|resenas)$/, "pro-dir-claims-reviews.spec.ts"],
   [/^\/api\/reclamos\/\[id\]\/(?:codigo|verificar|buzon-prueba)$/, "pro-dir-claims-reviews.spec.ts"],
   [/^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests|dir-listing-financing|dir-listing-metrics)$/, "pro-dir-listings.spec.ts"],
+  [/^\/api\/negocio\/anuncios$/, "pro-dir-listings.spec.ts"],
   [/^\/api\/anuncios\/(?:\[code\]\/(?:solicitud|vista|guardar)|foto\/\[id\]|guardados)$/, "pro-dir-listings.spec.ts"],
   [/^\/api\/pro\/menu$/, "pro-dir-menu.spec.ts"],
   [/^\/api\/pro\/assistant$/, "pro-assistant-unit.spec.ts"],
@@ -449,6 +450,8 @@ const handlerRules = [
   [/^\/api\/analytics\/professional-ready$/, "meta-growth-runtime.spec.ts"],
   [/^\/api\/(?:analytics|attribution|translate|client-error)(?:\/|$)/, "product-contract.spec.ts"],
   [/^\/api\/health$/, "health.spec.ts"],
+  // The data door for the team's scripts, off unless both of its switches are on; its own checks are in tests/datos/puerta-guiones.test.mjs.
+  [/^\/api\/datos(?:\/|$)/, "product-contract.spec.ts"],
   [/^\/api\/(?:notifications|saved|me\/(?:profile|professional|actor-photos))$/, "mis-datos-por-el-servidor.spec.ts"],
 ];
 

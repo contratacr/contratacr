@@ -385,5 +385,86 @@ const discussed = [
   `create index task_files_file on task_files(file_id)`,
 ];
 
+/** The versions of a file, called by the first one, and what is said about it by the business and by whoever was given it (pro_work_file_versions, _comments). */
+const versioned = [
+  `create table file_families(id text primary key references files(id), job_id text not null, current integer not null check(current between 1 and 100), versions integer not null check(versions between 2 and 100), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null, check(current <= versions)) strict, without rowid`,
+  `create table file_family_members(file_id text primary key references files(id), family_id text not null references file_families(id)) strict, without rowid`,
+  `create index file_family_members_family on file_family_members(family_id)`,
+  `create table file_versions(family_id text not null references file_families(id), n integer not null check(n between 1 and 100), file_id text not null references file_family_members(file_id), kind text not null check(kind in ('original', 'upload', 'restore')), restored_from integer check(restored_from between 1 and 99), note text check(note is null or length(note) between 1 and 500), person text not null, created_at integer not null, primary key(family_id, n), check((kind = 'restore') = (restored_from is not null)), check(restored_from is null or restored_from < n), check((kind = 'original') = (n = 1))) strict, without rowid`,
+  `create table file_comments(id text primary key, job_id text not null, family_id text not null references files(id), thread text not null check(thread in ('team', 'client')), version_no integer check(version_no between 1 and 100), author_kind text not null check(author_kind in ('owner', 'client')), author text not null, author_name text not null check(length(author_name) <= 160), body text not null check(length(body) between 1 and 2000), revision integer not null default 1 check(revision > 0), edited_at integer, archived_at integer, created_at integer not null, updated_at integer not null, check(author_kind = 'owner' or thread = 'client'), check(thread = 'team' or version_no is not null)) strict, without rowid`,
+  `create index file_comments_page on file_comments(family_id, thread, created_at)`,
+  `create table file_comment_events(comment_id text not null references file_comments(id), id text not null, person text not null, action text not null check(action in ('create', 'edit', 'archive', 'restore')), before text, after text not null, at integer not null, primary key(comment_id, id)) strict, without rowid`,
+  ...["file_family_members", "file_versions", "file_comment_events"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
+  `create trigger file_comments_fixed before update of id, job_id, family_id, thread, version_no, author_kind, author, author_name, created_at on file_comments begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+];
+
+/** What of a job each charge asks for (pro_invoice_billing_items): it stands while its charge is not put away. The installments are in plan_charges. */
+const byparts = [
+  `create table charge_items(charge_id text not null references charges(id), n integer not null check(n between 1 and 100), job_id text not null references jobs(id), type text not null check(type in ('estimate_line', 'agreement', 'time', 'expense')), source_key text not null check(length(source_key) between 1 and 200), percent_bps integer check(percent_bps between 1 and 10000), amount_cents integer not null check(amount_cents between 0 and 10000000000), description text not null check(length(description) between 1 and 200), primary key(charge_id, n), check((type in ('estimate_line', 'agreement')) = (percent_bps is not null))) strict, without rowid`,
+  `create index charge_items_source on charge_items(type, source_key)`,
+  `create index charge_items_job on charge_items(job_id)`,
+];
+
+/** What is left to finish in a job (pro_work_punch_items): tasks of the job, some with a photo. And the lists of tasks that a business uses again (pro_task_templates). */
+const repeated = [
+  `create table punch_items(task_id text primary key references job_tasks(id), job_id text not null references jobs(id), photo_file_id text references files(id), photo_required integer not null default 0 check(photo_required in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null) strict, without rowid`,
+  `create index punch_items_job on punch_items(job_id)`,
+  `create index punch_items_photo on punch_items(photo_file_id)`,
+  `create table task_templates(id text primary key, name text not null check(length(trim(name)) between 1 and 80), notes text not null default '' check(length(notes) <= 1000), revision integer not null default 1 check(revision > 0), archived integer not null default 0 check(archived in (0, 1))) strict, without rowid`,
+  `create table task_template_rows(template_id text not null references task_templates(id), id text not null, position integer not null check(position between 0 and 99), title text not null check(length(trim(title)) between 1 and 160), details text not null default '' check(length(details) <= 2000), assignee text not null default '' check(length(assignee) <= 160), due_offset integer check(due_offset between -80000 and 80000), primary key(template_id, id), unique(template_id, position)) strict, without rowid`,
+  `create table task_template_tags(template_id text not null references task_templates(id), tag text not null check(length(tag) between 1 and 30), key text not null, primary key(template_id, key)) strict, without rowid`,
+];
+
+/** The people of only one job (pro_team_*), what they do and what is said about a task with them (pro_team_task_*). The files are only of the task. */
+const crew = [
+  `create table crew(id text primary key, job_id text not null references jobs(id), person text not null, name text not null default '' check(length(name) <= 160), role text not null check(role in ('viewer', 'contributor')), active integer not null default 1 check(active in (0, 1)), revision integer not null default 1 check(revision > 0), invite_id text not null, created_at integer not null, updated_at integer not null, unique(job_id, person)) strict, without rowid`,
+  `create index crew_person on crew(person)`,
+  `create table crew_invites(id text primary key, job_id text not null references jobs(id), email text not null, role text not null check(role in ('viewer', 'contributor')), code_hash text not null unique, status text not null default 'pending' check(status in ('pending', 'accepted', 'revoked')), revision integer not null default 1 check(revision > 0), created_at integer not null, expires_at integer not null, accepted_by text, crew_id text, accept_id text) strict, without rowid`,
+  `create index crew_invites_job on crew_invites(job_id)`,
+  `create table crew_events(id text primary key, job_id text not null references jobs(id), person text not null, person_name text not null, action_id text not null, action text not null, task_id text, title text, crew_id text, role text, before text, after text, at integer not null, unique(person, action_id)) strict, without rowid`,
+  `create index crew_events_job on crew_events(job_id, at)`,
+  `create table crew_notes(id text primary key, job_id text not null references jobs(id), person text not null, person_name text not null, body text not null check(length(body) between 1 and 1000), at integer not null) strict, without rowid`,
+  `create index crew_notes_job on crew_notes(job_id, at)`,
+  `create table task_crew(task_id text primary key references job_tasks(id), crew_id text not null, invite_id text not null, name text not null, updated_at integer not null) strict, without rowid`,
+  `create table crew_comments(id text primary key, task_id text not null references job_tasks(id), person text not null, person_name text not null, body text not null check(length(body) between 1 and 1000), at integer not null) strict, without rowid`,
+  `create index crew_comments_task on crew_comments(task_id, at)`,
+  `create table crew_mentions(comment_id text not null references crew_comments(id), person text not null, name text not null, crew_id text, invite_id text, primary key(comment_id, person)) strict, without rowid`,
+  `create table crew_notices(id text primary key, person text not null, comment_id text not null references crew_comments(id), job_id text not null, task_id text not null, actor text not null, actor_name text not null, crew_id text, invite_id text, open_crew_id text not null, task_title text not null, service text not null, created_at integer not null, read_at integer, unique(comment_id, person)) strict, without rowid`,
+  `create index crew_notices_person on crew_notices(person, created_at)`,
+  `create table crew_files(file_id text primary key references files(id), job_id text not null, person text not null, person_name text not null, crew_id text not null, invite_id text not null, source_name text not null, raw_sha256 text not null, ready integer not null default 0 check(ready in (0, 1)), shown_name text, trashed_at integer, revision integer not null default 0 check(revision >= 0), changed_at integer) strict, without rowid`,
+  `create table crew_file_events(file_id text not null references files(id), id text not null, person text not null, action text not null check(action in ('file_rename', 'file_trash', 'file_restore')), before text not null, after text not null, at integer not null, primary key(file_id, id)) strict, without rowid`,
+  `create table job_managers(job_id text not null references jobs(id), person text not null, name text not null, primary key(job_id, person)) strict, without rowid`,
+  `alter table time_entries add column crew_id text`,
+  ...["crew_events", "crew_notes", "crew_comments", "crew_mentions", "crew_file_events"].map((t) => `create trigger ${t}_fixed before update on ${t} begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`),
+];
+
+/** Who is mentioned in what is said of a file, and the notice of each one (pro_work_file_comment_mentions, pro_work_file_mention_notices). */
+const mentioned = [
+  `create table file_mentions(comment_id text not null references file_comments(id), person text not null, name text not null check(length(name) between 1 and 160), crew_id text not null, invite_id text not null, created_at integer not null, primary key(comment_id, person)) strict, without rowid`,
+  `create table file_mention_notices(id text primary key, person text not null, comment_id text not null references file_comments(id), job_id text not null, actor text not null, actor_name text not null, crew_id text not null, invite_id text not null, service text not null, file_name text not null, version_no integer, excerpt text not null check(length(excerpt) between 1 and 280), created_at integer not null, read_at integer, unique(comment_id, person)) strict, without rowid`,
+  `create index file_mention_notices_person on file_mention_notices(person, created_at)`,
+  `create trigger file_mentions_fixed before update on file_mentions begin select raise(abort, 'CHECK constraint failed: history is not changed'); end`,
+];
+
+/** The charges that are made again (pro_invoice_recurrences and what was made of each one), what the team writes on a file (pro_file_annotations), and how a job looks for its client (pro_client_presentations, pro_client_hidden_documents, pro_client_dashboard_opens). */
+const again = [
+  `create table recurring_charges(id text primary key, name text not null check(length(trim(name)) between 1 and 160), charge_id text not null references charges(id), charge_revision integer not null check(charge_revision > 0), frequency text not null check(frequency in ('weekly', 'monthly')), starts text not null, paused integer not null check(paused in (0, 1)), revision integer not null default 1 check(revision > 0)) strict, without rowid`,
+  `create table recurring_made(plan_id text not null references recurring_charges(id), day text not null, charge_id text not null unique references charges(id), charge_revision integer not null, created_at integer not null, primary key(plan_id, day)) strict, without rowid`,
+  `create table file_notes(id text primary key, file_id text not null references files(id), job_id text not null, kind text not null check(kind in ('pin', 'note')), page integer check(page between 1 and 2000), x real check(x between 0 and 1), y real check(y between 0 and 1), body text not null check(length(trim(body)) between 1 and 1000), author text not null, author_name text not null check(length(author_name) between 1 and 120), created_at integer not null, check((kind = 'pin') = (page is not null and x is not null and y is not null))) strict, without rowid`,
+  `create index file_notes_file on file_notes(file_id, created_at)`,
+  `create table job_covers(job_id text primary key references jobs(id), headline text check(length(headline) between 1 and 120), subtitle text check(length(subtitle) between 1 and 240), accent text not null default 'cyan' check(accent in ('cyan', 'navy', 'green', 'amber', 'rose', 'slate')), video text check(length(video) <= 300), weather integer not null default 0 check(weather in (0, 1)), city text, revision integer not null default 1 check(revision > 0), updated_at integer not null) strict, without rowid`,
+  `create table hidden_documents(job_id text not null references jobs(id), kind text not null check(kind in ('contract', 'quote', 'file')), item_id text not null check(length(item_id) between 1 and 80), created_at integer not null, primary key(job_id, kind, item_id)) strict, without rowid`,
+  `create table job_opens(job_id text not null references jobs(id), client text not null, first_at integer not null, last_at integer not null, times integer not null default 1 check(times > 0), primary key(job_id, client)) strict, without rowid`,
+];
+
+/** What arrives from the pages of the business, two photos of a job side by side, and which folders of the library each person of the team opens. */
+const arrived = [
+  `create table lead_answers(id text primary key, lead_id text, form text not null, answers text not null, created_at integer not null) strict, without rowid`,
+  `create index lead_answers_lead on lead_answers(lead_id, created_at)`,
+  `create table comparisons(id text primary key, job_id text not null references jobs(id), before_id text not null references files(id), after_id text not null references files(id), title text check(length(title) between 1 and 120), caption text check(length(caption) between 1 and 300), shown integer not null default 0 check(shown in (0, 1)), archived integer not null default 0 check(archived in (0, 1)), revision integer not null default 1 check(revision > 0), created_at integer not null, updated_at integer not null, check(before_id <> after_id)) strict, without rowid`,
+  `create index comparisons_job on comparisons(job_id, created_at)`,
+  `create table folder_access(folder_id text not null, person text not null, level text not null check(level in ('view', 'edit')), given_at integer not null, updated_at integer not null, primary key(folder_id, person)) strict, without rowid`,
+];
+
 /** Version 1 is the first. */
-export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed];
+export const MIGRATIONS: readonly (readonly string[])[] = [axis, team, leads, appointments, work, quotes, money, notes, details, shown, contactbook, spending, talks, folders, handovers, invited, installments, reminded, receivers, budgeted, inboxes, purged, discussed, versioned, byparts, repeated, crew, mentioned, again, arrived];

@@ -47,13 +47,13 @@ type Leido = Awaited<ReturnType<typeof leer>>;
 async function cifras(db: Db, { desde, hilos, mensajes }: Leido, ahora: number): Promise<Record<Seccion, CifrasDeSeccion>> {
   const campos = `${await camposDeEmpleo()},created_at` as "*", d = iso(desde);
   const [solicitudes, empleos, promociones, propuestas, postulaciones, clics] = await Promise.all([
-    todas<{ id: string; client_id: string }>((a, b) => db.from("projects").select("id,client_id").is("target_professional_id", null).gte("created_at", d).order("id").range(a, b)),
-    todas<Empleo>((a, b) => db.from("job_posts").select(campos).neq("status", "draft").gte("created_at", d).order("id").range(a, b)),
-    todas<{ id: string; professionals: unknown }>((a, b) => db.from("professional_offers").select("id,professionals!inner(profile_id)").neq("status", "draft").gte("created_at", d).order("id").range(a, b)),
+    todas<{ id: string; client_id: string }>((a, b) => db.from("projects").select("id,client_id").is("target_professional_id", null).gte("created_at", d).order("created_at").order("id").range(a, b)),
+    todas<Empleo>((a, b) => db.from("job_posts").select(campos).neq("status", "draft").gte("created_at", d).order("created_at").order("id").range(a, b)),
+    todas<{ id: string; professionals: unknown }>((a, b) => db.from("professional_offers").select("id,professionals!inner(profile_id)").neq("status", "draft").gte("created_at", d).order("created_at").order("id").range(a, b)),
     todas<{ id: string; project_id: string; professional_id: string; status: string; created_at: string; updated_at: string | null; projects: unknown; professionals: unknown }>((a, b) => db.from("proposals")
-      .select("id,project_id,professional_id,status,created_at,updated_at,projects!inner(client_id,target_professional_id),professionals!inner(profile_id)").is("withdrawn_at", null).gte("created_at", d).order("id").range(a, b)),
+      .select("id,project_id,professional_id,status,created_at,updated_at,projects!inner(client_id,target_professional_id),professionals!inner(profile_id)").is("withdrawn_at", null).gte("created_at", d).order("created_at").order("id").range(a, b)),
     todas<{ id: string; job_id: string; applicant_id: string; status: string; created_at: string; updated_at: string | null; conversation_id: string | null; job_posts: unknown }>((a, b) => db.from("job_applications")
-      .select("id,job_id,applicant_id,status,created_at,updated_at,conversation_id").neq("status", "withdrawn").gte("created_at", d).order("id").range(a, b)),
+      .select("id,job_id,applicant_id,status,created_at,updated_at,conversation_id").neq("status", "withdrawn").gte("created_at", d).order("created_at").order("id").range(a, b)),
     Promise.all((["jobId", "offerId", "project_id"] as const).map((campo) => todas<{ id: string; viewer_user_id: string | null; metadata: Record<string, unknown> | null }>((a, b) => db.from("interaction_events")
       .select("id,viewer_user_id,metadata").eq("event_type", campo === "project_id" ? "project_lead_whatsapp" : "whatsapp_click").not(`metadata->>${campo}`, "is", null).gte("created_at", d).order("id").range(a, b), 20_000)
       .then((filas) => filas.map((f): ToqueDeWhatsapp => ({ seccion: campo === "jobId" ? "jobs" : campo === "offerId" ? "offers" : "requests", ref: String(f.metadata![campo]), persona: f.viewer_user_id }))))).then((x) => x.flat()),

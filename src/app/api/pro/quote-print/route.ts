@@ -10,8 +10,7 @@ import {quotePrintHtml,quotePublicationPrintHtml} from '@/lib/pro/round10-print'
 import {privateEstimatePublicationDetailSchema} from '@/lib/pro/private-estimate-publications';
 import {getApiAdmin} from '@/lib/auth/admin';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
-import {businessDb} from '@/lib/pro/core/door';
-import {coreOn} from '@/lib/pro/core/switch';
+import {businessDb,inObject} from '@/lib/pro/core/door';
 // Round F2-D: `publicationId` prints a shared (published) version with the company branding of its owner, for the
 // owner (and company members as the owner) or its customer, re-authorized by pro_private_estimate_publication_read
 // (same visibility as the shared-quotes view: immutable published content only, never cost, margins or private notes).
@@ -51,7 +50,7 @@ async function publicationPrint(req:Request,db:ReturnType<typeof createAdminClie
  if(p.publicationId!==publicationId||(detail.side==='client'?p.estimateId!==null||p.recipientBound===false||detail.recipient!==null:p.estimateId===null))return fail(503,'No se pudo preparar el documento.');
  // Branding belongs to the professional who published it (read only after the RPC authorized this actor).
  // In an object, the version that the owner reads is of the owner's own business.
- const owner=coreOn()&&detail.side==='owner'?{data:{owner_id:actor},error:null}:await db.from('pro_private_estimate_publications').select('owner_id').eq('id',publicationId).maybeSingle();
+ const owner=inObject(db)&&detail.side==='owner'?{data:{owner_id:actor},error:null}:await db.from('pro_private_estimate_publications').select('owner_id').eq('id',publicationId).maybeSingle();
  if(owner.error||typeof owner.data?.owner_id!=='string')return fail(503,'No se pudo preparar el documento.');
  if(detail.side==='owner'&&owner.data.owner_id!==actor)return fail(404,'Cotización no encontrada.');
  const nonce=printNonce(req);

@@ -16,6 +16,7 @@ after(async () => { await c.stop(); await c.db.close(); delete process.env.PRO_N
 /** openTracking, as the page calls it, with this database and these objects. `changes` as in the comparator. */
 async function page(changes = []) {
   const FAKE = {
+    "./place-today": "export const homeOf=async(o)=>globalThis.__homes ? globalThis.__homes(o):'object',livesThere=(h)=>h==='object'||h==='to_base';",
     "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__sigue.db;",
     "./session-today": "export const sessionToday=(...a)=>globalThis.__sigue.source(...a);",
   };
@@ -35,7 +36,7 @@ globalThis.__sigue = {
   objects: { idFromName: (n) => n, get: (n) => ({ ask: async (call) => { calls.object++; if (down.object) throw new Error("cut"); return c.w.of(n).ask(call); } }) },
   source: async (owner, needs) => { calls.needs.push(needs); return c.session(null, owner); },
 };
-const on = (yes) => { if (yes) process.env.PRO_NEGOCIO_DO = "1"; else delete process.env.PRO_NEGOCIO_DO; };
+const on = (yes) => { if (yes) process.env.PRO_NEGOCIO_DO = "todos"; else delete process.env.PRO_NEGOCIO_DO; };
 const today = async (token) => { const v = (await c.q("select pro_work_tracking_public($1) v", [token]))[0].v; if (v) delete v.slug; return v; }, shape = (v) => { if (!v) return v; const { slug: _, ...rest } = v, hour = (t) => Math.round(Date.parse(t) / 10_000); return { ...rest, receivedAt: hour(v.receivedAt), events: v.events.map((e) => ({ ...e, at: hour(e.at) })) }; };
 const day = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10), words = (p) => p.events.map((e) => e.status);
 
@@ -98,11 +99,21 @@ async function faces(open) {
   }
 }
 
+/** Each business where its mark says: one that did not go is shown from the database, without its object; if it is not known, it is said. */
+async function each(open) {
+  process.env.PRO_NEGOCIO_DO = "1"; const b = await business("both"); await b.object("tracking.status", { workId: b.job, status: "Entregado" }); let home = "base"; globalThis.__homes = () => home; zero();
+  try {
+    for (home of ["base", "to_object"]) assert.equal((await open(b.token)).status, "Recibido"); assert.deepEqual([calls.rpc, calls.object], [2, 0]); for (home of ["object", "to_base"]) assert.equal((await open(b.token)).status, "Entregado"); home = null; assert.equal(await open(b.token), "busy");
+    home = "base"; down.db = true; assert.equal(await open(b.token), "busy"); down.db = false; assert.equal(await open("x".repeat(43)), null);
+  } finally { delete globalThis.__homes; down.db = false; }
+}
+
 const real = await page();
 part("scenes", () => {
   test("with the switch off: the function of the database, one call, and nothing else", () => off(real.openTracking));
   test("on, and the job is still in the database: the page of always", () => before(real.openTracking));
   test("on, and the job lives in the object: what it says now, never the row of before", () => moved(real.openTracking));
+  test("each business where its mark says", () => each(real.openTracking));
   test("a link made in the object: it says whose it is, and gives nothing more than the page", () => born(real.openTracking, real.ownerIn));
   test("when it is not known, it is said: not shown old, not shown as a link that does not exist", () => unknown(real.openTracking));
   test("the name, the picture and the WhatsApp, with the rule of migration 935", () => faces(real.openTracking));
@@ -113,10 +124,11 @@ part("mistakes", () => {
     ["the job of the object is looked for in the database", moved, "if (!here) return", "if (!tracking) return"],
     ["the job is not asked about, only the link", moved, "workId: origin?.workId ?? null });", "workId: null });"],
     ["without an answer, what was before", unknown, `return answer.code === "42501" || answer.code === "22023" ? null : "busy";`, "return from.before(token);"],
-    ["without an answer, there is no link", unknown, `: "busy";`, ": null;"],
+    ["without an answer, there is no link", unknown, `"22023" ? null : "busy";`, `"22023" ? null : null;`],
     ["it is not looked for before", before, "return origin ? await from.before(token) : null;", "return null;"],
     ["who opens the page is looked at", moved, "{ unsigned: true }", "{ anybody: true }"],
     ["a suspended business gives its WhatsApp", faces, "own.is_banned !== true && ", ""],
     ["a closed account gives its WhatsApp", faces, "profile.is_disabled !== true", "true"],
+    ["it is not looked at where it is", each, `if (home === "base" || home === "to_object")`, "if (false)"],
   ]) test(`noticed: ${what}`, async () => { const { openTracking } = await page([change]); await assert.rejects(scene(openTracking), { code: "ERR_ASSERTION" }); down.db = down.object = false; });
 });

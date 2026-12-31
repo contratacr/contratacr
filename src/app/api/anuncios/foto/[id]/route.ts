@@ -5,6 +5,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {knownPerson} from '@/lib/supabase/get-user';
 import {listingPhotoFromCopy,type ListingPhotoFiles} from '@/lib/directory/d1/listings';
+import {sealedFirst} from '@/lib/contact/parts';
 import {PHOTO_BUCKET} from '@/lib/directory/photo-pipeline';
 
 // Multivertical V3/V4 (2026-11-28): one photo of a vehicle/property listing from the private bucket dir-listing-photos.
@@ -20,6 +21,10 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
  const s=new URL(req.url).searchParams.get('s'),size=s==='320'||s==='1600'?s:'800';
  const db=createAdminClient(),copied=await listingPhotoFromCopy(id);if(copied)return send(db,copied,size,false);
  const media=await db.from('dir_listing_media').select('listing_id,status,path_1600,path_800,path_320').eq('id',id).maybeSingle();
+ if(!media.data&&sealedFirst('listings')){
+  // One that waits in the encrypted base: only whoever added it sees it (docs/infra/anuncios-primero-d1.md).
+  const user=await knownPerson(await createClient()),own=user&&await (await import('@/lib/directory/anuncio-primero')).waitingPhoto(user.id,id);if(own)return send(db,own,size,true);
+ }
  if(media.error)return none(503);if(!media.data||media.data.status!=='active')return none(404);
  const listing=await db.from('dir_listings').select('status,moderation_status,expires_at,seller_profile_id').eq('id',media.data.listing_id).maybeSingle();
  if(listing.error)return none(503);if(!listing.data)return none(404);

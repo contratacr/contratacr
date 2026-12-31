@@ -7,6 +7,7 @@ import { UUID, validSession, type CoreSession, type Signed } from "./session";
 import { fingerprint, Store, type Host, type Value } from "./store";
 import { nameOf } from "./command";
 import { dropHandovers } from "./handover";
+import { dropCrew } from "./crewtalk";
 import * as reminders from "./reminders";
 import { dropMessages } from "./messages";
 import { dropLead } from "./opportunity";
@@ -14,8 +15,11 @@ import type { ObjectTables } from "./transfer";
 import { everything, receive, type Received } from "./transfer-store";
 
 export type Call = { owner: string; session: CoreSession; command: string; id?: string; args?: Record<string, unknown> };
+export type EditionNow = { edition: string; tier: string; active: boolean; seen: number; modules: { module: string; enabled: boolean; source: string; revision: number; updatedAt: number }[] };
 export type Answer = { ok: true; value: unknown; repeated: boolean } | { ok: false; code: CoreCode; message: string };
 const NO = { ok: false, code: "42501", message: "Forbidden" } as const;
+/** Undoes a transaction whose answer is kept. */
+const UNDONE = Symbol("undone");
 const find = (name: unknown): Command | undefined => (typeof name === "string" && Object.hasOwn(COMMANDS, name) ? COMMANDS[name as keyof typeof COMMANDS] : undefined);
 
 /** One business. There is no way in that skips `ask`: who asks is judged there, inside the object, before any command and before saying whether something was done already. */
@@ -33,10 +37,16 @@ export class Core {
     const args = call.args ?? {}, id = call.id ?? "";
     if (typeof args !== "object" || Array.isArray(args) || (command.write && !UUID.test(id))) return done({ ok: false, code: "22023", message: "Invalid action id" });
     // The only pause, before anything is read: from here on nothing else runs in this object until it ends.
-    const hash = command.write ? await fingerprint([call.command, args]) : "";
+    const hash = command.write ? await fingerprint([call.command, args]) : ""; let kept: Answer | null = null;
     try {
-      return done(store.transaction(() => this.perform(command, call, args, id, hash)));
+      return done(store.transaction(() => {
+        const answer = this.perform(command, call, args, id, hash);
+        // On its way back to the database a look leaves no trace (that it was opened, a number of a charge): what it wrote there would be one more difference (transfer-today.ts).
+        if (!command.write && store.written && store.opened() && store.meta("held") !== null) { kept = answer; throw UNDONE; }
+        return answer;
+      }));
     } catch (error) {
+      if (error === UNDONE) { store.written = 0; return done(kept!); }
       return done({ ok: false, ...codeOf(error) });
     }
   }
@@ -53,11 +63,13 @@ export class Core {
       if (person !== owner || !standing(store, session, now)) { if (command.route !== "question" && !open) refuse("42501", "Forbidden"); return { ok: true, value: command.run({ store, now, owner, session, who: null, id }, args), repeated: false }; }
     }
     if (person === owner || store.opened()) store.migrate();
+    // On its way back to the database it is only read, whatever the site believes (transfer-today.ts).
+    const held = store.opened() && store.meta("held") !== null; if (held && command.write) refuse("XX000", "The business is on its way");
     // `life`: which opening of this business it is. One that is opened again after it was erased has a later one (deliver.ts).
     if (store.meta("owner") === null) { store.setMeta("owner", owner); store.setMeta("life", String(now)); }
     const who = standing(store, session, now), ctx: Context = { store, now, owner, session, who, id };
     let note: (() => void) | null = null;
-    if (who && !who.owner && session.person.email) store.run("update members set account_email = ?1 where person = ?2 and account_email <> ?1", session.person.email.trim().toLowerCase(), person);
+    if (!held && who && !who.owner && session.person.email) store.run("update members set account_email = ?1 where person = ?2 and account_email <> ?1", session.person.email.trim().toLowerCase(), person);
     // From the first change on, nothing that arrives from the database takes its place (transfer-store.ts).
     if (command.write && store.meta("used") === null) store.setMeta("used", "1");
     if (open) return { ok: true, value: command.run(ctx, args), repeated: false };
@@ -71,6 +83,7 @@ export class Core {
     const before = store.one<{ hash: string; result: string }>("select hash, result from receipts where person = ? and id = ?", person, id);
     if (before) {
       if (before.hash !== hash) refuse("22023", "Action id reused");
+      command.again?.(ctx, args);
       return { ok: true, value: { ...(JSON.parse(before.result) as object), replayed: true }, repeated: true };
     }
     const value = command.run(ctx, args);
@@ -82,7 +95,7 @@ export class Core {
   /** The reminders of appointments, for the site: not of any person, so not a command (reminders-today.ts). */
   dueReminders(owner: string, now: number): { due: reminders.Due[]; stale: reminders.Stale[] } {
     if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return { due: [], stale: [] };
-    return this.store.transaction(() => { this.store.migrate(); return { due: reminders.due(this.store, owner, now), stale: reminders.stale(this.store) }; });
+    return this.store.transaction(() => { this.store.migrate(); if (this.store.meta("held") !== null) return { due: [], stale: [] }; return { due: reminders.due(this.store, owner, now), stale: reminders.stale(this.store) }; });
   }
   reminderGiven(owner: string, given: reminders.Given): void { this.changing(owner, () => reminders.given(this.store, given)); }
   reminderStale(owner: string, stale: reminders.Stale): void { this.changing(owner, () => reminders.invalidated(this.store, stale, this.host.now())); }
@@ -90,6 +103,20 @@ export class Core {
     if (UUID.test(owner) && this.mine(owner) && this.store.opened()) this.store.transaction(() => { this.store.migrate(); this.store.setMeta("used", "1"); work(); });
   }
 
+  /** Only to be read, or to be used again. False: there is no business here. */
+  hold(owner: string, on: boolean): boolean {
+    if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return false;
+    this.store.transaction(() => { this.store.migrate(); if (on) this.store.setMeta("held", "1"); else this.store.run("delete from meta where key = 'held'"); }); return true;
+  }
+  /** What the business is and which modules it has, as the database says now: it is decided there. An answer that arrives late does not take the place of a newer one. */
+  edition(owner: string, now: EditionNow): boolean {
+    if (!UUID.test(owner) || !this.mine(owner) || !this.store.opened()) return false; const { store } = this;
+    return store.transaction(() => {
+      store.migrate(); if (Number(store.meta("edition_seen") ?? 0) > now.seen) return true;
+      for (const [key, value] of [["edition", now.edition], ["tier", now.tier], ["edition_active", now.active ? "1" : "0"], ["edition_seen", String(now.seen)]]) store.setMeta(key, value);
+      store.run("delete from modules"); for (const m of now.modules) store.insert("modules", { module: m.module, enabled: m.enabled ? 1 : 0, source: m.source, revision: m.revision, updated_at: m.updatedAt }); return true;
+    });
+  }
   /** Whether a file that somebody took away was put there again. */
   hasFile(owner: string, key: string): boolean { return UUID.test(owner) && this.mine(owner) && this.store.opened() && !!this.store.one("select 1 x from files where object_key = ?", key); }
   /** Where the bytes of all of its files are, and those that were still to go: for when the business goes. `entity` says in which store, by what they are of or by its name. */
@@ -118,13 +145,14 @@ export class Core {
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) tell("request", id);
       for (const { id } of this.store.all<{ id: string }>("select id from quote_versions where recipient = ?", person)) tell("quote", id);
       for (const { file_id } of this.store.all<{ file_id: string }>("select file_id from job_files where client = ?", person)) tell("given", file_id);
-      for (const table of ["members", "receipts", "notices", "notice_settings", "notice_channels", "notice_extras"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
+      for (const table of ["members", "receipts", "notices", "notice_settings", "notice_channels", "notice_extras", "folder_access"]) this.store.run(`delete from ${table} where person = ?`, person as Value);
       // What they asked this business goes with them; a job that was agreed stays, with the name that the business has in its clients.
       for (const { id } of this.store.all<{ id: string }>("select id from requests where client = ?", person)) { dropLead(this.store, this.host.now(), "request", id); dropMessages(this.store, this.host.now(), id); }
-      dropHandovers(this.store, this.host.now(), person);
+      dropHandovers(this.store, this.host.now(), person); dropCrew({ store: this.store, now: this.host.now() }, person);
       this.store.run("delete from requests where client = ?", person);
       this.store.run("delete from job_invites where accepted_by = ?", person);
       this.store.run("delete from link_consents where client = ?", person);
+      this.store.run("delete from job_opens where client = ?", person);
       // What they accepted of a plan of payments, and what they were told of it.
       for (const table of ["plan_acceptances", "plan_client_notices"]) this.store.run(`delete from ${table} where client = ?`, person as Value);
       this.store.run("update job_files set client = null, client_name = null where client = ?", person);

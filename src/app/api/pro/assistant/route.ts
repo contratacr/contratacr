@@ -3,7 +3,7 @@ import {proApiAccess} from '@/lib/pro/api-access';
 import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proAccountRateLimit,proBoundedJson,proFail,proRouteHeaders as headers} from '@/lib/pro/route-common';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
-import {coreOn} from '@/lib/pro/core/switch';
+import {inObject} from '@/lib/pro/core/door';
 import {readSettings,AiError} from '@/lib/pro/ai/service';
 import {aiErrorCopy} from '@/lib/pro/ai/features';
 import {logOutbound,productionAllowed,providerSecrets,resolveMode} from '@/lib/pro/integrations/server';
@@ -22,7 +22,7 @@ type Db=ReturnType<typeof createAdminClient>;
 const PROPOSE_PER_MINUTE=10,PROPOSE_PER_DAY=150,APPLY_PER_MINUTE=20;
 
 async function ownData(db:Db,owner:string):Promise<{clients:OwnClient[];projects:OwnProject[]}>{
- if(coreOn()){const {clientsOf,jobsOf}=await import('@/lib/pro/core/assistant-today'),[clients,projects]=await Promise.all([clientsOf(owner),jobsOf(owner)]);return {clients,projects};}
+ if(inObject(db)){const {clientsOf,jobsOf}=await import('@/lib/pro/core/assistant-today'),[clients,projects]=await Promise.all([clientsOf(owner),jobsOf(owner)]);return {clients,projects};}
  const [clients,projects]=await Promise.all([
   db.from('pro_clients').select('id,name,phone,archived').eq('user_id',owner).order('position',{ascending:false}).limit(1000),
   db.from('pro_work').select('id,service,client,clientId,cancelled').eq('user_id',owner).order('position',{ascending:false}).limit(1000),
@@ -67,7 +67,7 @@ export async function POST(req:Request){
    const limited=await proAccountRateLimit('pro-assistant-apply',owner,APPLY_PER_MINUTE,60000);if(limited)return limited;
    const input=applyInputSchema.safeParse(raw);if(!input.success)return proFail(400,'Revise los cambios antes de confirmar.');
    const locale=new URL(req.url).searchParams.get('locale')==='en'?'en':'es';
-   try{return Response.json({results:await applyActions(coreOn()?(await import('@/lib/pro/core/assistant-today')).assistantDb:assistantDb(a.db),owner,input.data.actions,locale)},{headers});}
+   try{return Response.json({results:await applyActions(inObject(a.db)?(await import('@/lib/pro/core/assistant-today')).assistantDb:assistantDb(a.db),owner,input.data.actions,locale)},{headers});}
    catch(error){if(error instanceof AssistantAuthError)return proFail(404,'Uno de los proyectos no está disponible. No se guardó nada.');throw error;}
   }
   const input=proposeInputSchema.safeParse(raw);if(!input.success)return proFail(400,'Escriba qué desea registrar (de 3 a 2000 caracteres).');

@@ -428,16 +428,16 @@ function parseArgs(argv){
   batch:Number(val('--batch')??25)||25,report:val('--report'),dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024)};
 }
 function connect(args){
- let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY??process.env.SERVICE_ROLE_KEY;
+ let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY??process.env.SERVICE_ROLE_KEY,door;
  if(args.envFile){
   const env=readFileSync(args.envFile,'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];
-  url=get('NEXT_PUBLIC_SUPABASE_URL')??get('SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY')??get('SERVICE_ROLE_KEY');
+  url=get('NEXT_PUBLIC_SUPABASE_URL')??get('SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY')??get('SERVICE_ROLE_KEY');door=get('DATA_DOOR_URL');
  }
  if(!url||!key){console.error('Falta NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (o --env-file).');process.exit(2);}
  const host=new URL(url).hostname;
  if(host.includes(PROD_REF)){console.error('Producción: este importador nunca escribe ni lee ahí.');process.exit(2);}
  if(!['127.0.0.1','localhost'].includes(host)&&!args.remoteOk){console.error(`Base de datos no local (${host}): use --remote-ok (solo test, con autorización del dueño).`);process.exit(2);}
- return {url,key,host};
+ return {url,key,host,door};
 }
 
 async function readUsage(db){
@@ -552,12 +552,13 @@ async function remove(db,args){
 
 async function main(){
  const args=parseArgs(process.argv.slice(2));
- const {url,key,host}=connect(args);
+ const {url,key,host,door}=connect(args);
  args.serviceKey=key;
  if(args.r2Via&&new URL(args.r2Via).hostname!=='test.contratacr.com'){console.error('--r2-via solo acepta https://test.contratacr.com (nunca producción).');process.exit(2);}
  console.log('Base de datos:',host,args.apply?'· APLICAR':'· dry run');
  const {createClient}=await import('@supabase/supabase-js');
- const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {fetchConPuerta}=await import('../datos/puerta-guiones.mjs');
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:fetchConPuerta(url,{DATA_DOOR_URL:door})}});
  if(args.remove)return remove(db,args);
  if(!args.data&&!args.results){console.error('Indique --data <carpeta> o --results <results.json>.');process.exit(2);}
  const {records:all,root}=loadRecords(args);

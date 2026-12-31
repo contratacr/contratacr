@@ -17,7 +17,7 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
 import { sealedFirst } from "@/lib/contact/parts";
-import { caseDigest, openCaseOnce } from "@/lib/support/envio";
+import { caseDigest, INVALID_TEXT_MESSAGE, openCaseOnce } from "@/lib/support/envio";
 
 // ALL of the app's automated email goes through BREVO (the contratacr.com domain is
 // verified there → SPF/DKIM pass → good deliverability), via the shared
@@ -141,7 +141,8 @@ type SavedSupportTicket = {
 };
 /** `reused`: the key came with another case. `replayed`: this case was already open. */
 /** `waits`: saved, and Supabase does not have it yet: its number and its e-mail are of when it arrives. */
-type TicketResult = { ticket: SavedSupportTicket | null; reused?: boolean; waits?: true };
+/** `invalid`: it has something that cannot be saved. */
+type TicketResult = { ticket: SavedSupportTicket | null; reused?: boolean; waits?: true; invalid?: true };
 const NOT_SAVED: TicketResult = { ticket: null };
 
 /** «Mi negocio» is opened by whoever has it, and by the active members of the team of someone who has it. */
@@ -184,6 +185,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
       const opened = sealedFirst("support") ? await (await import("@/lib/support/soporte-primero")).openCaseFirst(input, { locale, files }, usual) : await usual();
       if (opened && "waits" in opened) return { ticket: null, waits: true };
       if (opened) {
+        if (opened.error?.hint === "invalid_text") return { ticket: null, invalid: true };
         if (keyOfAnotherMessage(opened.error)) return { ticket: null, reused: true };
         if (opened.error || !opened.data) { console.error("[contact] ticket once:", opened.error?.message); return NOT_SAVED; }
         if (!opened.data.replayed) await audit(opened.data.case.id);
@@ -301,8 +303,9 @@ export async function POST(req: NextRequest) {
     // Record the ticket in the admin panel (primary record), then notify the support
     // inbox by email — via Brevo. Even if the email can't be sent, the ticket is
     // already saved and shows in the admin panel.
-    const { ticket: ticketSaved, reused, waits } = await saveTicket(req, name, email, subject, message, topic, locale, send, fileAttachments.length > 0, parsed.business);
+    const { ticket: ticketSaved, reused, waits, invalid } = await saveTicket(req, name, email, subject, message, topic, locale, send, fileAttachments.length > 0, parsed.business);
     if (waits) return NextResponse.json({ ok: true });
+    if (invalid) return NextResponse.json({ ok: false, error: mensajeDeError(req, INVALID_TEXT_MESSAGE) }, { status: 400 });
     if (reused) {
       return NextResponse.json({ ok: false, code: "send-key-reused", error: mensajeDeError(req, { es: "No pudimos registrar su mensaje. Intente de nuevo.", en: "We could not save your message. Try again." }) }, { status: 409 });
     }

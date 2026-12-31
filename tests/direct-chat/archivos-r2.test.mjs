@@ -258,6 +258,17 @@ test("support: the person of the case, support, identity only for verification d
   assert.equal(await get(OTHER, "moderation", identity), 404);
 });
 
+test("support: what a person attached to a case that still waits in D1 opens for that person alone, as with the signed link", async () => {
+  on("support-attachments"); const path = `${id(29)}/${CLIENT}/a.png`; keep("support-attachments", path);
+  const get = async (who, role = null) => { user = who; staff = role; return (await ask(supportRoute, `/api/archivos/soporte?ruta=${encodeURIComponent(path)}`)).status; };
+  try {
+    assert.equal(await get(CLIENT), 404, "nothing waits: a case that does not exist is nobody's");
+    for (const v of ["1", "0"]) { process.env.SUPPORT_D1_WRITE = v; assert.equal(await get(CLIENT), 200, v); for (const [who, role] of [[null], [OTHER], [OTHER, "support"], [OTHER, "identity"]]) assert.notEqual(await get(who, role), 200, `${v} ${role}`); }
+    tables.moderation_files = [{ bucket: "support-attachments", path, status: "quarantined" }]; assert.equal(await get(CLIENT), 404, "held back"); tables.moderation_files = [];
+    tables.support_tickets = [{ id: id(29), user_id: OTHER, topic: "subject2" }]; assert.equal(await get(CLIENT), 404, "once it arrived, the case decides");
+  } finally { delete process.env.SUPPORT_D1_WRITE; }
+});
+
 test("support without an account: only the files of the case of that cookie", async () => {
   on("support-attachments");
   const own = `${GUEST_TICKET}/${OTHER}/respuesta.pdf`, foreign = `${TICKET}/${CLIENT}/a.png`;

@@ -19,7 +19,9 @@
 // 'contratacr' for places without an OSM ref) and dir_import_reclassify for section changes. Deterministic action ids
 // (rule set + place + revision + patch), and every rule requires the OLD value, so a re-run changes nothing.
 // The dry run executes the same writes inside a transaction that is rolled back, so the database validates them.
-//   node scripts/directory/taxonomy-reclassify.mjs [--pois <osm-pois.json>] [--samples 12] [--apply]
+//   node scripts/directory/taxonomy-reclassify.mjs [--pois <osm-pois.json>] [--samples 12] [--apply] [--api [--remote-ok]]
+// --api: the same through supabase-js instead of psql (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and, with `negocios` in D1, DATA_DOOR_URL; docs/infra/puerta-de-datos.md). Its dry run only says
+// what it would change: there is no transaction to roll back there.
 // LEAN by default (migrations 770/771, docs/infra/directory-lean.md): no receipt/history in the DB, audit (on --apply) to
 // ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
 // Refuses any database host other than 127.0.0.1/localhost unless PRO_LOCAL_DB_OK is set (run-test-data.mjs sets it only
@@ -32,7 +34,8 @@ import {classifyTags,osmMisHit,RETAIL,RETAIL_BEFORE_TAXONOMY,governmentKindFromN
 import {fold} from './osm-filter-attributes.mjs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
-import {leanArgs,leanSql,collectMutateEach,batchAuditEntries,warnIfNotLean,stripAudit,saveAudit,projectTag,LEAN_READY_SQL} from './lean-audit.mjs';
+import {leanArgs,leanSql,collectMutateEach,batchAuditEntries,warnIfNotLean,stripAudit,saveAudit,projectTag,LEAN_READY_SQL,mutate,withLean} from './lean-audit.mjs';
+import {apiDb,todas,trozos} from './api-db.mjs';
 
 export const RULES='taxonomy-v1';
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
@@ -133,15 +136,55 @@ function psql(sql){
  return r.stdout;
 }
 
+/**
+ * The places that may change, read through the API: published, unclaimed, without an active manager nor a staff/owner
+ * attribute edit, with their OSM reference. With `ids`, those only (and as they are now, also with `negocios` in D1).
+ */
+export async function apiPlaces(db,ids=null){
+ const query=()=>db.from('dir_places').select('id,name,vertical_id,attributes,revision').eq('status','published').eq('claim_status','unclaimed').in('vertical_id',[...VERTICALS]).order('id');
+ let places=[];
+ if(ids)for(const part of trozos(ids,200))places.push(...await todas(()=>query().in('id',part)));
+ else places=await todas(query);
+ const managed=new Set(),edited=new Set(),refs=new Map();
+ for(const part of trozos(places.map(p=>p.id),200)){
+  for(const m of await todas(()=>db.from('dir_place_managers').select('id,place_id').in('place_id',part).eq('status','active').order('id')))managed.add(m.place_id);
+  for(const f of await todas(()=>db.from('dir_field_provenance').select('id,place_id,field,source_id,source_ref').in('place_id',part).in('field',['name','attributes']).order('id'))){
+   if(f.field==='attributes'&&f.source_id!=='osm')edited.add(f.place_id);
+   if(f.field==='name'&&f.source_id==='osm'&&!refs.has(f.place_id))refs.set(f.place_id,f.source_ref);
+  }
+ }
+ return places.filter(p=>!managed.has(p.id)&&!edited.has(p.id)).map(p=>({...p,ref:refs.get(p.id)??null}));
+}
+
+/** The writes of a plan through the API: the same calls, action ids and audit as the SQL. A place that changed meanwhile is left for the next run. */
+export async function apiApply(db,{updates,moves},{lean=true,audit=[]}={}){
+ const out={updated:0,changed:0,moved:0,skipped:{}};
+ for(const u of updates){
+  try{await mutate(db,{action:'update',actionId:u.aid,placeId:u.pid,revision:u.revision,place:{attributes:u.attrs},source:u.ref===null?{id:'contratacr'}:{id:'osm',ref:u.ref,observedAt:new Date().toISOString()}},{lean,audit,importer:'taxonomy-reclassify',actor:ACTOR});out.updated++;}
+  catch(e){if(!/Place changed/.test(e.message))throw e;out.changed++;}
+ }
+ const groups=new Map();for(const m of moves){const k=`${m.from}>${m.to}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({ref:m.ref,attributes:m.attributes});}
+ for(const [k,all] of groups){const [from,to]=k.split('>');
+  for(const rows of trozos(all,100)){const input={sourceId:'osm',from,to,rows};
+   const call=withLean({actionId:uuidOf(`${RULES}:move:${createHash('sha256').update(JSON.stringify(input)).digest('hex')}`),...input},lean);
+   const r=await db.rpc('dir_import_reclassify',{p_actor:ACTOR,p_input:call});if(r.error)throw new Error(`${k}: ${r.error.message}`);
+   if(lean){audit.push(...batchAuditEntries('taxonomy-reclassify',ACTOR,'dir_import_reclassify',call,r.data));warnIfNotLean(audit,r.data,'dir_import_reclassify');}
+   out.moved+=r.data?.moved??0;for(const [why,n] of Object.entries(r.data?.skipped??{}))out.skipped[why]=(out.skipped[why]??0)+n;
+  }
+ }
+ return out;
+}
+
 async function main(){
  const args=process.argv.slice(2),apply=args.includes('--apply'),val=n=>{const i=args.indexOf(n);return i>=0?args[i+1]:null;};
  const poisPath=val('--pois'),samples=Number(val('--samples')??12)||12,lean=leanArgs(args);
- // Without migration 771 the old dir_import_reclassify rejects the lean key: then everything runs the old way.
- let isLean=!lean.fullAudit;if(isLean&&psql(LEAN_READY_SQL).trim()!=='t'){isLean=false;console.log('AVISO: la base no tiene las migraciones 770/771 (lean): se guardan recibos e historial como antes.');}
+ const api=args.includes('--api')?apiDb({remoteOk:args.includes('--remote-ok')}):null;
+ // Without migration 771 the old dir_import_reclassify rejects the lean key: then everything runs the old way. Through the API, the answer says so (warnIfNotLean).
+ let isLean=!lean.fullAudit;if(!api&&isLean&&psql(LEAN_READY_SQL).trim()!=='t'){isLean=false;console.log('AVISO: la base no tiene las migraciones 770/771 (lean): se guardan recibos e historial como antes.');}
  const tagsByRef=new Map();
  if(poisPath&&existsSync(poisPath)){for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements??[])if(e.tags)tagsByRef.set(`${e.type}/${e.id}`,e.tags);}
  else console.log('Sin --pois: solo reglas por nombre (paso 4). / No --pois: name rules only (step 4).');
- const places=JSON.parse(psql(`select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'vertical_id',p.vertical_id,'attributes',p.attributes,'revision',p.revision,
+ const places=api?await apiPlaces(api.db):JSON.parse(psql(`select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'vertical_id',p.vertical_id,'attributes',p.attributes,'revision',p.revision,
   'ref',(select f.source_ref from dir_field_provenance f where f.place_id=p.id and f.source_id='osm' and f.field='name' order by f.id limit 1))),'[]')
   from dir_places p where p.status='published' and p.claim_status='unclaimed' and p.vertical_id in(${VERTICALS.map(v=>`'${v}'`).join(',')})
    and not exists(select 1 from dir_place_managers m where m.place_id=p.id and m.status='active')
@@ -152,6 +195,15 @@ async function main(){
   console.log(`\n${rule}: ${n}`);for(const x of s)console.log(`   ${x}`);
  }
  if(!updates.length&&!moves.length){console.log('\nNada que cambiar. / Nothing to change.');return;}
+ if(api){
+  if(!apply){console.log('\nSimulación: no se escribió nada. Use --apply. / Dry run: nothing was written. Use --apply.');return;}
+  // The list of the whole directory comes from the mirror, a few seconds behind: what is going to change is read again by its id, and decided again.
+  const ids=places.filter(p=>planPlace(p,p.ref?tagsByRef.get(p.ref):undefined)).map(p=>p.id);
+  lean.serviceKey=api.key;
+  console.log(`\nAplicado. / Applied. ${JSON.stringify(await apiApply(api.db,buildPlan(await apiPlaces(api.db,ids),tagsByRef,{samples}),{lean:isLean,audit:lean.audit}))}`);
+  await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag({supabaseUrl:api.url}),null,'taxonomy-reclassify');
+  return;
+ }
  // Same writes in both modes; the dry run rolls them back (the database still validates every one).
  let sql="set statement_timeout=0; set lock_timeout='30s';\nbegin;\n";
  if(updates.length)sql+=`select 'updated|'||coalesce(jsonb_agg(jsonb_build_object('input',i,'data',dir_place_mutate('${ACTOR}'::uuid,i))),'[]')::text from (select jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,

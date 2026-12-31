@@ -90,6 +90,11 @@ export const TABLES:Record<string,Columns>={
  // Vehicles and properties: views of the source (818), only while they are public. `page` is the answer of dir_listing_public.
  dir_listing_pages:columns('id:id code:text vertical:text place_slug:text make_slug:text make_name:text published_at:id expires_at:id financing_until:id page:json'),
  dir_listing_photo_files:columns('id:id listing_id:id path_1600:text path_800:text path_320:text'),
+ // How each listing is, to judge what its seller saves: views of the source (985). Never its title, price, place, plate, VIN, plan or folio.
+ listing_states:columns('id:id code:text seller_id:id vertical:text seller_kind:text place_id:id status:text moderation_status:text currency:text operation:text revision:num published_at:id expires_at:id complete:bool'),
+ listing_photo_states:columns('id:id listing_id:id sha256:text sort:num'),
+ listing_sellers:columns('id:id verified:bool autos:bool homes:bool private_max:num business_max:num photos_min:num'),
+ listing_models:columns('id:num make_id:num'),
  // The boards: views of the source (820), only while each publication is on its board. `page` is the row as the pages read it.
  board_jobs:columns('id:id owner_id:id created_at:id ends_on:text page:json'),
  board_offers:columns('id:id owner_id:id created_at:id ends_on:text page:json'),

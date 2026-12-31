@@ -69,7 +69,7 @@ export default defineTool({
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO;
    const r=await s.resolverTrabajo(a.db,a.owner,input.referencia,t=>!t.cancelled);if('question' in r)return r.question;
    const {loadFieldFlowPrefs,loadFieldFlowBusiness}=await import('@/lib/pro/field-flow-server');
-   const objeto=await s.enObjeto(),prefs=objeto?await objeto.preferencesOf(a.owner):await loadFieldFlowPrefs(a.db,{id:a.owner});
+   const objeto=await s.enObjeto(a.owner),prefs=objeto?await objeto.preferencesOf(a.owner):await loadFieldFlowPrefs(a.db,{id:a.owner});
    const estado=estadoDeSeguimiento(input.estado,prefs.trackingStatuses);
    if(!estado)return {kind:'question',text:`¿A cuál estado lo pasa? Sus estados son: ${prefs.trackingStatuses.join('; ')}.`};
    const [current,client,business]=await Promise.all([
@@ -99,7 +99,7 @@ export default defineTool({
    const work=await s.trabajoPorId(a.db,a.owner,input.workId);
    if(!work||work.cancelled)return {ok:false,error:'Ese trabajo no está disponible.'};
    const {loadFieldFlowPrefs,loadFieldFlowBusiness}=await import('@/lib/pro/field-flow-server');
-   const objeto=await s.enObjeto(),prefs=objeto?await objeto.preferencesOf(a.owner):await loadFieldFlowPrefs(a.db,{id:a.owner}),statuses=prefs.trackingStatuses;
+   const objeto=await s.enObjeto(a.owner),prefs=objeto?await objeto.preferencesOf(a.owner):await loadFieldFlowPrefs(a.db,{id:a.owner}),statuses=prefs.trackingStatuses;
    if(!statuses.includes(input.estado))return {ok:false,error:'Elija un estado de la lista.'};
    const db=a.db,owner=a.owner,workId=work.id;
    let token:string;

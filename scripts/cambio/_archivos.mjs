@@ -9,7 +9,7 @@ import { tryPro } from "./_archivos_pro.mjs";
 
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 /** The photos of places have their own way to R2, and the demonstration is not of the site. */
-const NOT = ["dir-place-photos", "pro-demo-seed"], CHAT = "direct-message-attachments", SUPPORT = "support-attachments", CV = "professional-cvs", CLAIMS = "dir-claim-documents", LOGOS = "dir-logos", PHOTOS = "dir-listing-photos";
+const NOT = ["dir-place-photos", "pro-demo-seed", "local-uploads"], CHAT = "direct-message-attachments", SUPPORT = "support-attachments", CV = "professional-cvs", CLAIMS = "dir-claim-documents", LOGOS = "dir-logos", PHOTOS = "dir-listing-photos";
 const PDF = (text) => Buffer.from(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]>>endobj\n% ${text}\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
 /** A photo different from the ones before, for the routes that make it again. */
 const JPG = (n) => sharp({ create: { width: 48, height: 36, channels: 3, background: { r: 40 * n, g: 90, b: 160 } } }).jpeg().toBuffer();
@@ -30,7 +30,7 @@ const target = (r2, bucket) => {
   };
 };
 
-export function openFiles({ site, rows, sql, r2, local }) {
+export function openFiles({ site, rows, sql, r2, local, voices }) {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   let buckets = []; const set = (write, read) => { process.env.FILES_R2_WRITE = write ? "todos" : ""; process.env.FILES_R2_READ = read ? "todos" : ""; };
   const all = async (o = {}) => { const sum = {}; for (const b of buckets) { const r = await syncBucket(supabaseSource(db, b), target(r2, b), o); for (const [k, v] of Object.entries(r)) if (typeof v === "number") sum[k] = (sum[k] ?? 0) + v; } return sum; };
@@ -83,6 +83,15 @@ export function openFiles({ site, rows, sql, r2, local }) {
       }
       for (const [x, status] of [[other, 403], [third, [403, 404]], [null, 401]]) await was(x, "DELETE", "/api/direct-chat/mensaje", status, { messageId: id, scope: "everyone" }, "borrar el de otro"); assert.ok(await r2Has(CHAT, attachment.path));
       await was(who, "DELETE", "/api/direct-chat/mensaje", 200, { messageId: id, scope: "everyone" }, `${by}, borrar`); await neither(CHAT, attachment.path, `${by}, chat`); for (const x of [who, other]) await was(x, "GET", route(attachment.path), 404, undefined, "lo borrado");
+    }
+    // A voice note was always in R2 alone, in its own bucket: the switches of the files change nothing for it.
+    for (const [who, other] of [[a, b], [b, a]]) {
+      const audio = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from(randomUUID())]), note = () => { const f = new FormData(); f.set("file", new File([audio], "nota.webm", { type: "audio/webm" })); f.set("conversationId", chat.id); f.set("durationMs", "2000"); return f; }, stored = async () => (await voices.list()).objects.length, before = await stored();
+      for (const [x, status] of [[third, 404], [closed, 401], [null, 401]]) await was(x, "POST", "/api/direct-chat/voz", status, note(), "una nota de voz en un chat ajeno"); assert.equal(await stored(), before, "a refused note was kept");
+      const { voice } = (await was(who, "POST", "/api/direct-chat/voz", 200, note(), "subir una nota de voz")).body; says.subidos++; await was(who, "POST", "/api/direct-chat", 200, { conversationId: chat.id, voice, sendKey: randomUUID() }, "enviar la nota de voz");
+      const { id } = rows(`select id from public.direct_messages where voice_key='${voice.key}'`)[0], at = `/api/direct-chat/voz/${id}`; for (const x of [who, other]) assert.equal(sha((await was(x, "GET", at, 200, undefined, "oír la nota de voz")).bytes), sha(audio)); says.vistos += 2;
+      for (const [x, status] of [[third, 404], [closed, 401], [null, 401]]) await was(x, "GET", at, status, undefined, "oír la nota de voz de otros"); await was(third, "DELETE", "/api/direct-chat/mensaje", [403, 404], { messageId: id, scope: "everyone" }, "borrar la nota de voz de otro"); assert.equal(await stored(), before + 1);
+      await was(who, "DELETE", "/api/direct-chat/mensaje", 200, { messageId: id, scope: "everyone" }, "borrar la nota de voz"); assert.equal(await stored(), before, "the audio is still kept"); says.borrados++; for (const x of [who, other]) await was(x, "GET", at, 404, undefined, "una nota de voz borrada");
     }
     const client = person(`${open} and p.role='client'`), pro = person(`${open} and p.role='professional' and exists(select 1 from public.professionals r where r.profile_id=p.id and r.is_banned is not true and r.oculto_del_buscador is not true)`), out = async (b, path) => { await db.storage.from(b).remove([path]); await target(r2, b).remove(path); };
     for (const who of [client, pro]) {

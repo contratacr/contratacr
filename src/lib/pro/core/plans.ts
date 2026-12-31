@@ -1,3 +1,4 @@
+import { byParts } from "./billed";
 import { direct } from "./charges";
 import { announce, commands, type Args, type Context } from "./command";
 import { refuse } from "./errors";
@@ -30,7 +31,7 @@ export function mayRestore(ctx: Context, charge: string): void {
   const c = ctx.store.one<{ job_id: string; source_key: string }>("select job_id, source_key from plan_charges where charge_id = ?", charge); if (!c) return;
   const [plan, n] = c.source_key.split(":"), p = planOf(ctx, plan);
   if (!p || p.job_id !== c.job_id || p.status !== "active" || p.revision !== Number(n)) refuse("23505", "Installment no longer in the current plan");
-  if (billed(ctx, c.source_key)) refuse("23505", "Installment already billed");
+  if (billed(ctx, c.source_key)) refuse("23505", "Installment already billed"); if (byParts(ctx, c.job_id)) refuse("23505", "Job already billed by another method");
 }
 
 /** Payments of a job written after the plan started, without the ones that were taken back. */
@@ -180,6 +181,23 @@ const clientJson = (s: State) => ({
   acceptance: s.acceptance, canAccept: s.acceptance === null,
 });
 
+/** What the client sees of the plan of a job; null, there is none. */
+export const planShown = (ctx: Context, job: string) => { const p = activeOf(ctx, job); return p ? clientJson(stateOf(ctx, p)) : null; };
+/** `only`: just to this client. */
+export function tellClients(ctx: Context, day: string, only: string | null = null): number {
+  const soon = later(day, 3); let told = 0;
+  for (const { plan, job, state } of open(ctx, day)) {
+    if (!mayShow(ctx, job.id, "showPaymentPlan")) continue;
+    for (const r of ctx.store.all<{ id: string; client: string }>("select id, client from requests where job_id = ?1 and client <> ?2 and (?3 is null or client = ?3) and status in ('confirmed', 'completed')", job.id, ctx.owner, only)) for (const i of state.items) {
+      const due = i.dueDate, action = i.status === "overdue" ? "installment_overdue" : (i.status === "pending" || i.status === "partial") && due !== null && due >= day && due <= soon ? "installment_due_soon" : null;
+      if (!action || due === null || ctx.store.one("select 1 x from plan_client_notices where plan_id = ? and revision = ? and seq = ? and due = ? and action = ? and client = ?", plan.id, plan.revision, i.seq, due, action, r.client)) continue;
+      ctx.store.insert("plan_client_notices", { plan_id: plan.id, revision: plan.revision, seq: i.seq, due, action, client: r.client, request_id: r.id, created_at: ctx.now });
+      announce(ctx, "notice", r.client, { kind: "installment", action, request: r.id, due }); told++;
+    }
+  }
+  return told;
+}
+
 // ---- Late installments and the reminders that are written down
 const levelOf = (days: number) => (days <= 0 ? null : days <= 7 ? ("late_light" as const) : days <= 30 ? ("late_moderate" as const) : ("late_severe" as const));
 type Client = { name: string; email: string; phone: string };
@@ -236,7 +254,7 @@ export const plans = commands({
     const { job, plan } = going(ctx, args, ["seq", "language"]); if (!active(ctx, job)) bad("Inactive job");
     const { seq, language } = args; if (!isRevision(seq) || seq > 99 || (language !== "es" && language !== "en")) return bad("Invalid installment");
     const items = itemsOf(ctx, plan.id, plan.revision), it = items.find((i) => i.seq === seq) ?? bad("Invalid installment"), key = `${plan.id}:${plan.revision}:${seq}`, en = language === "en";
-    if (billed(ctx, key)) refuse("23505", "Installment already billed");
+    if (billed(ctx, key)) refuse("23505", "Installment already billed"); if (byParts(ctx, job.id)) refuse("23505", "Job already billed by another method");
     const due = itemOut(ctx, job.id, it).dueDate, short = (v: string, most: number) => [...v].slice(0, most).join(""), count = items.filter((i) => i.kind === "installment").length;
     const label = `${short(job.service, 120)} — ${it.kind === "down" ? (en ? "Down payment" : "Prima") : `${en ? "Installment" : "Cuota"} ${seq}${en ? " of " : " de "}${count}`}${due === null ? "" : `${en ? " · due " : " · vence "}${due}`}`;
     const price = `${Math.floor(it.amount_cents / 100)}${it.amount_cents % 100 ? `.${String(it.amount_cents % 100).padStart(2, "0").replace(/0$/, "")}` : ""}`;
@@ -250,7 +268,7 @@ export const plans = commands({
   "bookings.plan": { write: false, route: "client", run(ctx, args) {
     only(args, ["requestId"], "Invalid payment plan query"); const { job, agreed } = askedBy(ctx, args.requestId);
     if (!agreed || !mayShow(ctx, job, "showPaymentPlan")) return { visible: false };
-    const p = activeOf(ctx, job); return { visible: true, workTitle: jobOf(ctx, job)!.service, plan: p ? clientJson(stateOf(ctx, p)) : null };
+    return { visible: true, workTitle: jobOf(ctx, job)!.service, plan: planShown(ctx, job) };
   } },
   "bookings.accept_plan": { write: true, route: "client", run(ctx, args) {
     only(args, ["requestId", "planId", "revision", "contentHash"], "Invalid payment plan fields");
@@ -295,16 +313,6 @@ export const plans = commands({
    * the owner looks at their notices, as today; without an e-mail and without a push.
    */
   "plan_reminders.tell_clients": { write: false, route: ["GET", "/api/pro/notifications"], run(ctx, args) {
-    only(args, ["today"], "Invalid query"); if (!ctx.who!.owner) return 0; const day = args.today === null ? today(ctx) : date(args.today), soon = later(day, 3); let told = 0;
-    for (const { plan, job, state } of open(ctx, day)) {
-      if (!mayShow(ctx, job.id, "showPaymentPlan")) continue;
-      for (const r of ctx.store.all<{ id: string; client: string }>("select id, client from requests where job_id = ? and client <> ? and status in ('confirmed', 'completed')", job.id, ctx.owner)) for (const i of state.items) {
-        const due = i.dueDate, action = i.status === "overdue" ? "installment_overdue" : (i.status === "pending" || i.status === "partial") && due !== null && due >= day && due <= soon ? "installment_due_soon" : null;
-        if (!action || due === null || ctx.store.one("select 1 x from plan_client_notices where plan_id = ? and revision = ? and seq = ? and due = ? and action = ? and client = ?", plan.id, plan.revision, i.seq, due, action, r.client)) continue;
-        ctx.store.insert("plan_client_notices", { plan_id: plan.id, revision: plan.revision, seq: i.seq, due, action, client: r.client, request_id: r.id, created_at: ctx.now });
-        announce(ctx, "notice", r.client, { kind: "installment", action, request: r.id, due }); told++;
-      }
-    }
-    return told;
+    only(args, ["today"], "Invalid query"); return ctx.who!.owner ? tellClients(ctx, args.today === null ? today(ctx) : date(args.today)) : 0;
   } },
 });

@@ -21,6 +21,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {osmMisHit} from './stage-import.mjs';
+import {trozos} from './api-db.mjs';
 import {leanArgs,mutate,batchAuditEntries,warnIfNotLean,withLean,saveAudit,SYSTEM_ACTOR} from './lean-audit.mjs';
 
 const refOf=e=>e.type&&e.id!=null?`${e.type}/${e.id}`:null;
@@ -56,7 +57,8 @@ async function main(){
  const host=new URL(url).hostname;
  if(!['127.0.0.1','localhost'].includes(host)&&!flag('--remote-ok')){console.error(`Base de datos no local (${host}): use --remote-ok solo con autorización del dueño.`);process.exit(2);}
  const {createClient}=await import('@supabase/supabase-js');
- const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {fetchConPuerta}=await import('../datos/puerta-guiones.mjs');
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:fetchConPuerta(url)}});
  let actor=val('--actor');
  if(!actor){const r=await db.from('profiles').select('id').eq('role','admin').order('created_at').limit(1);if(r.error)throw r.error;actor=r.data?.[0]?.id;}
  if(!/^[0-9a-f-]{36}$/i.test(actor??'')){console.error('Indique --actor <uuid de personal>.');process.exit(2);}
@@ -87,7 +89,8 @@ async function main(){
  }
  const groups=new Map();
  for(const a of plan.filter(x=>x.decision==='move')){const k=`${a.from}>${a.to}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({ref:a.ref,attributes:a.attributes});}
- for(const [k,rows] of groups){const [from,to]=k.split('>');
+ // 100 places a call: what one step of the data door takes (docs/infra/puerta-de-datos.md).
+ for(const [k,todas] of groups)for(const rows of trozos(todas,100)){const [from,to]=k.split('>');
   const input={sourceId:'osm',from,to,rows};
   let call=withLean({actionId:derivedUuid(`${actor}:osm-cleanup:move:${JSON.stringify(input)}`),...input},isLean);
   let r=await db.rpc('dir_import_reclassify',{p_actor:actor,p_input:call});

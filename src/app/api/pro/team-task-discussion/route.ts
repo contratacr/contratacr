@@ -13,6 +13,7 @@ import {canonicalTeamTaskFileName,teamTaskDiscussionMutationSchema,teamTaskFileM
 import {verifyStoredObject} from '@/lib/pro/storage-verify';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {businessDb} from '@/lib/pro/core/door';
 const bucketName='pro-team-task-files',headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'"};
 const fail=(status:number,error:string)=>Response.json({error},{status,headers});
 const dbError=(error:{code?:string})=>fail(error.code==='40001'?409:error.code==='42501'?403:error.code==='54000'?429:['22023','22021','23514','23505','22P02'].includes(error.code||'')?400:503,'No se pudo completar la operación.');
@@ -25,7 +26,7 @@ async function actor(req:Request){
  const db=createAdminClient(),profile=await proProfile(db,user.id);
  if(profile.error)return{error:fail(503,'No se pudo comprobar el acceso.')};
  if(!profile.data||profile.data.is_disabled||profile.data.role==='admin'&&!await proAdmin(profile))return{error:fail(403,'Sin acceso.')};
- return{user,db};
+ return{user,db:await businessDb(db,user.id)};
 }
 async function bounded(req:Request){
  if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))throw Error();

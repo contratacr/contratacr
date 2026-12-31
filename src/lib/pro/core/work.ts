@@ -21,26 +21,36 @@ export type Task = { id: string; job_id: string; title: string; details: string;
 export const taskOut = (t: Task) => ({ id: t.id, workId: t.job_id, title: t.title, details: t.details, dueDate: t.due, assignee: t.assignee, status: t.status, archived: t.archived === 1, revision: t.revision, createdAt: iso(t.created_at), updatedAt: iso(t.updated_at) });
 const taskOf = (ctx: Context, id: string) => ctx.store.one<Task>("select * from job_tasks where id = ?", id);
 const text = (v: unknown, max: number): string => (isPlain(v, 16_000) && size(btrim(v)) <= max ? btrim(v) : refuse("22023", "Invalid text"));
-function fields(args: Args) {
+export function taskFields(args: Args) {
   const title = text(args.title, 160);
   return title ? { title, details: text(args.details, 2000), due: day(args.dueDate), assignee: text(args.assignee, 160) } : refuse("22023", "Invalid task text");
 }
 const TASK = ["revision", "taskId", "workId"];
 function known(args: Args, more: string[] = []) { only(args, [...TASK, ...more], "Invalid task fields"); uuid(args.taskId); if (!isRevision(args.revision) || args.revision > 2147483646) refuse("22023", "Invalid revision"); }
-function saved(ctx: Context, action: string, before: Task | undefined, id: string) {
+function saved(ctx: Context, action: string, before: Task | undefined, id: string, key = ctx.id) {
   const task = taskOut(taskOf(ctx, id)!);
-  event(ctx, action, "job_task", id, before ? taskOut(before) : null, task, ctx.id);
+  event(ctx, action, "job_task", id, before ? taskOut(before) : null, task, key);
   return { task };
 }
-/** One change to a task that is there, as whoever asks saw it. */
-function change(ctx: Context, args: Args, action: string, may: (t: Task) => boolean, patch: Partial<Task>) {
+/** One change to a task that is there, as whoever asks saw it. `key`: of the change of the task, when it goes inside another one. */
+export function changeTask(ctx: Context, args: Args, action: string, may: (t: Task) => boolean, patch: Partial<Task>, key = ctx.id) {
   jobFor(ctx, args.workId);
   const t = taskOf(ctx, args.taskId as string);
   if (!t || t.job_id !== args.workId) return refuse("42501", "Task unavailable");
   if (t.revision !== args.revision) refuse("40001", "Task changed");
   if (!may(t)) refuse("22023", "Invalid task transition");
+  // One that is of the last details of the job (punchlist.ts) may need its photo first.
+  if (patch.status === "done" && ctx.store.one("select 1 x from punch_items p where p.task_id = ? and p.photo_required = 1 and not exists(select 1 from files f join job_files j on j.file_id = f.id and j.ready = 1 where f.id = p.photo_file_id and f.mime = 'image/jpeg')", t.id)) refuse("22023", "Photo required before completing");
   ctx.store.run(`update job_tasks set ${Object.keys(patch).map((k) => `${k} = ?, `).join("")}revision = revision + 1, updated_at = ? where id = ?`, ...Object.values(patch), ctx.now, t.id);
-  return saved(ctx, action, t, t.id);
+  return saved(ctx, action, t, t.id, key);
+}
+
+/** A new task. `key`: of its change, when it goes inside another one. */
+export function createTask(ctx: Context, workId: unknown, id: string, f: ReturnType<typeof taskFields>, key = ctx.id) {
+  const job = jobFor(ctx, workId).id, { store, now } = ctx; if (taskOf(ctx, id)) refuse("22023", "Task identity already exists");
+  if (store.one<{ n: number }>("select count(*) n from job_tasks where job_id = ?", job)!.n >= MOST) refuse("54000", "Task limit reached");
+  store.insert("job_tasks", { id, job_id: job, ...f, created_at: now, updated_at: now });
+  return saved(ctx, "create", undefined, id, key);
 }
 
 // ---- The plan
@@ -125,17 +135,13 @@ export const work = commands({
   } },
   "jobtasks.create": { write: true, route: TASKED, run(ctx, args) {
     known(args, ["assignee", "details", "dueDate", "title"]);
-    const f = fields(args), job = jobFor(ctx, args.workId).id, id = args.taskId as string, { store, now } = ctx;
-    if (args.revision !== 0 || taskOf(ctx, id)) refuse("22023", "Task identity already exists");
-    if (store.one<{ n: number }>("select count(*) n from job_tasks where job_id = ?", job)!.n >= MOST) refuse("54000", "Task limit reached");
-    store.insert("job_tasks", { id, job_id: job, ...f, created_at: now, updated_at: now });
-    return saved(ctx, "create", undefined, id);
+    const f = taskFields(args); if (args.revision !== 0) refuse("22023", "Task identity already exists"); return createTask(ctx, args.workId, args.taskId as string, f);
   } },
-  "jobtasks.update": { write: true, route: TASKED, run(ctx, args) { known(args, ["assignee", "details", "dueDate", "title"]); return change(ctx, args, "update", (t) => !t.archived, fields(args)); } },
-  "jobtasks.complete": { write: true, route: TASKED, run(ctx, args) { known(args); return change(ctx, args, "complete", (t) => !t.archived && t.status === "open", { status: "done" }); } },
-  "jobtasks.reopen": { write: true, route: TASKED, run(ctx, args) { known(args); return change(ctx, args, "reopen", (t) => !t.archived && t.status === "done", { status: "open" }); } },
-  "jobtasks.archive": { write: true, route: TASKED, run(ctx, args) { known(args); return change(ctx, args, "archive", (t) => !t.archived, { archived: 1 }); } },
-  "jobtasks.restore": { write: true, route: TASKED, run(ctx, args) { known(args); return change(ctx, args, "restore", (t) => !!t.archived, { archived: 0 }); } },
+  "jobtasks.update": { write: true, route: TASKED, run(ctx, args) { known(args, ["assignee", "details", "dueDate", "title"]); return changeTask(ctx, args, "update", (t) => !t.archived, taskFields(args)); } },
+  "jobtasks.complete": { write: true, route: TASKED, run(ctx, args) { known(args); return changeTask(ctx, args, "complete", (t) => !t.archived && t.status === "open", { status: "done" }); } },
+  "jobtasks.reopen": { write: true, route: TASKED, run(ctx, args) { known(args); return changeTask(ctx, args, "reopen", (t) => !t.archived && t.status === "done", { status: "open" }); } },
+  "jobtasks.archive": { write: true, route: TASKED, run(ctx, args) { known(args); return changeTask(ctx, args, "archive", (t) => !t.archived, { archived: 1 }); } },
+  "jobtasks.restore": { write: true, route: TASKED, run(ctx, args) { known(args); return changeTask(ctx, args, "restore", (t) => !!t.archived, { archived: 0 }); } },
 
   "schedule.read": { write: false, route: SCHEDULE, run(ctx, args) {
     within(args, ["workId", "after"]);

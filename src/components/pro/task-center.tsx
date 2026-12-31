@@ -1,6 +1,7 @@
 'use client';
 import {Input} from '@/components/ui/input';
 import {Desplegable} from '@/components/ui/desplegable';
+import {useHasRoute} from './use-has-route';
 import {ProPhoneFilters} from './pro-phone-filters';
 import {ProModal} from './modal';
 import {ProRecordCard} from './record-card';
@@ -57,14 +58,14 @@ function useTaskCenterPage(accountId:string,status:Status,timing:Timing,q:string
  return{...(result?.scope===scope?result:{page:null,context:{} as Record<string,TaskCenterPlanningContext>,loading:true,error:false}),load};
 }
 function TaskCenterSession({accountId}:{accountId:string}){
- const en=useLocale()==='en',params=useProSearchParams();
+ const has=useHasRoute(),en=useLocale()==='en',params=useProSearchParams();
  const rawStatus=params.get('taskStatus'),status:Status=rawStatus==='done'||rawStatus==='all'?rawStatus:'open';
  const rawTiming=params.get('taskTiming'),requestedTiming:Timing=rawTiming==='overdue'||rawTiming==='today'||rawTiming==='upcoming'?rawTiming:'all',timing:Timing=status==='done'&&requestedTiming==='overdue'?'all':requestedTiming;
  const q=(params.get('taskSearch')??'').trim().slice(0,100),job=(params.get('taskJob')??'').slice(0,160),assignee=(params.get('taskAssignee')??'').slice(0,161),scope=JSON.stringify({accountId,status,timing,q,job,assignee});
  // Round 9: job and responsible filters (options from the server), bulk reassign.
  const [options,setOptions]=useState<TaskCenterOptions|null>(null),[optionsFailed,setOptionsFailed]=useState(0),[optionsTry,setOptionsTry]=useState(0),[reassign,setReassign]=useState<{target:string;done:number;total:number;error:string}|null>(null);
 
- const [templateState,setTemplateState]=useState<TaskTemplatesState>({dirty:false,busy:true});
+ const [templateState,setTemplateState]=useState<TaskTemplatesState>({dirty:false,busy:has('task-templates')});
  const [multiOpen,setMultiOpen]=useState(false);
  const [search,setSearch]=useState({source:q,value:q}),[picking,setPicking]=useState(false);
  const [selection,setSelection]=useState<{scope:string;items:TaskCenterItem[];context:Record<string,TaskCenterPlanningContext>}>({scope,items:[],context:{}});
@@ -205,8 +206,8 @@ function TaskCenterSession({accountId}:{accountId:string}){
  const loading=searchPending||remote.loading,page=searchPending?null:remote.page;
  // The ONE main action, in the list bar of the visual contract: wide on a phone, on the right on a computer.
  const addTask=<BarraDeLista accion={{etiqueta:en?'New task':'Nueva tarea',onClick:chooseJob,disabled:guarded}}/>;
- const taskTools=<TaskTemplates selected={selected} externalBlocked={templateExternalBlocked} onStateChange={setTemplateState} onApplied={()=>{resetSelection();void remote.load();}}/>;
- const scheduleToggle=<Button type="button" variant="secondary" className="w-full sm:w-auto" data-multi-schedule-toggle aria-expanded={multiOpen} onClick={()=>setMultiOpen(v=>!v)}>{en?'Schedule of all projects':'Cronograma de todos los proyectos'}</Button>;
+ const taskTools=has('task-templates')&&<TaskTemplates selected={selected} externalBlocked={templateExternalBlocked} onStateChange={setTemplateState} onApplied={()=>{resetSelection();void remote.load();}}/>;
+ const scheduleToggle=has('schedule-links')&&<Button type="button" variant="secondary" className="w-full sm:w-auto" data-multi-schedule-toggle aria-expanded={multiOpen} onClick={()=>setMultiOpen(v=>!v)}>{en?'Schedule of all projects':'Cronograma de todos los proyectos'}</Button>;
  const statusTabs=<fieldset disabled={guarded} aria-label={en?'Task status':'Estado de tareas'} className="min-w-0 border-0 p-0"><StatusFilterTabs tabs={[{id:'open'},{id:'done'},{id:'all'}]} value={status} onChange={value=>filters(value as Status,timing)} labelFor={value=>value==='open'?(en?'Pending':'Pendientes'):value==='done'?(en?'Completed':'Completadas'):(en?'All':'Todas')} variant="pills" limpiable={false}/></fieldset>;
  const searchInput=<Input type="search" leftIcon={<Search aria-hidden className="h-5 w-5"/>} aria-label={en?'Search tasks':'Buscar tareas'} placeholder={en?'Search tasks':'Buscar tareas'} disabled={guarded} maxLength={100} value={input} onChange={event=>{if(lock.current||guarded)return;resetSelection();setSearch({source:q,value:event.target.value});}} onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing&&!guarded&&!lock.current){event.preventDefault();replaceProParams({taskSearch:input.trim()||null});}}}/>;
  const taskFilters=<>
@@ -215,7 +216,7 @@ function TaskCenterSession({accountId}:{accountId:string}){
   <div className="flex flex-wrap items-end gap-3"><label className="block min-w-0 flex-1 basis-[11rem] text-sm font-medium sm:max-w-xs text-[#374151]">{en?'Date':'Fecha'}<span className="mt-1 block font-normal"><Desplegable aria-label={en?'Date':'Fecha'} disabled={guarded} value={timing} onChange={event=>filters(status,event.target.value as Timing)}><option value="all">{en?'All dates':'Todas las fechas'}</option><option value="overdue" disabled={status==='done'}>{en?'Overdue':'Atrasadas'}</option><option value="today">{en?'Today':'Hoy'}</option><option value="upcoming">{en?'Upcoming':'Próximas'}</option></Desplegable></span></label><label className="block min-w-0 flex-1 basis-[11rem] text-sm font-medium sm:max-w-xs text-[#374151]">{en?'Project':'Proyecto'}<span className="mt-1 block font-normal"><Desplegable aria-label={en?'Project':'Proyecto'} disabled={guarded} value={job} onChange={event=>filterBy('taskJob',event.target.value)}><option value="">{en?'All projects':'Todos los proyectos'}</option>{job&&!options?.jobs.some(row=>row.id===job)&&<option value={job}>{en?'Selected project':'Proyecto seleccionado'}</option>}{options?.jobs.map(row=><option key={row.id} value={row.id}>{row.service}{row.client?' · '+row.client:''}</option>)}</Desplegable></span></label><label className="block min-w-0 flex-1 basis-[11rem] text-sm font-medium sm:max-w-xs text-[#374151]">{en?'Assignee':'Responsable'}<span className="mt-1 block font-normal"><Desplegable aria-label={en?'Assignee':'Responsable'} disabled={guarded} value={assignee} onChange={event=>filterBy('taskAssignee',event.target.value)}><option value="">{en?'Anyone':'Cualquiera'}</option><option value="~none">{en?'Unassigned':'Sin responsable'}</option>{assignee&&assignee!=='~none'&&!options?.assignees.includes(assignee)&&<option value={assignee}>{assignee}</option>}{options?.assignees.map(name=><option key={name} value={name}>{name}</option>)}</Desplegable></span></label>{hasFilters&&<Button type="button" variant="secondary" disabled={guarded} onClick={clear}>{en?'Clear filters':'Limpiar filtros'}</Button>}</div>
  </>;
  return <section data-task-center aria-label={en?'Business tasks':'Tareas del negocio'} className="min-w-0 space-y-4">
-  {multiOpen&&<MultiJobSchedule actor={accountId}/>}
+  {multiOpen&&has('schedule-links')&&<MultiJobSchedule actor={accountId}/>}
   {!!selected.length&&<div data-task-center-selection className="space-y-3 rounded-2xl border border-[#bfe3f5] bg-[#f3fafd] p-4 text-sm"><div className="flex items-center justify-between gap-2"><p className="font-semibold">{selected.length} {en?(selected.length===1?'task selected':'tasks selected'):(selected.length===1?'tarea seleccionada':'tareas seleccionadas')}</p><CardActionsMenu key={String(guarded)} keyboardNavigation label={en?'Selection options':'Opciones de la selección'} actions={guarded?[]:[{label:en?'Export PDF':'Exportar PDF',onClick:()=>void exportPdf()},{label:en?'Export CSV':'Exportar CSV',onClick:()=>void exportCsv()},{label:en?'Export Excel':'Exportar Excel',onClick:()=>void exportXlsx()}]}/></div>
    {exporting&&<p role="status">{en?'Preparing PDF…':'Preparando PDF…'}</p>}
    <label className="flex min-w-0 items-center gap-2"><span className="sr-only">{en?'Reassign selected to':'Reasignar seleccionadas a'}</span><span className="mt-1 block font-normal"><Desplegable data-task-center-reassign aria-label={en?'Reassign selected to':'Reasignar seleccionadas a'} disabled={guarded||!!reassign&&!reassign.error} value="" onChange={event=>{const value=event.target.value;if(value)void runReassign(value==='~none'?'':value);}}><option value="">{en?'Reassign to…':'Reasignar a…'}</option><option value="~none">{en?'No assignee':'Sin responsable'}</option>{options?.assignees.map(name=><option key={name} value={name}>{name}</option>)}</Desplegable></span></label>

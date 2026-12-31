@@ -7,6 +7,8 @@ import {navigatePro} from '@/lib/pro/navigation';
 import {openTeamSpace} from '@/lib/pro/team-navigation';
 import {useProSearchParams} from './use-pro-search-params';
 import {proHubGroups,proHubItemActive,type ProHubItem,type ProPlaceHub} from '@/lib/pro/hub-sections';
+import {menuWithout} from '@/lib/pro/parts-by-route';
+import {useHasRoute} from './use-has-route';
 import {proMenuGroups,proMenuHomeLabel,PRO_MENU_HOME_ICON,type ProMenuGroup} from '@/lib/pro/pro-menu';
 import {openProModulePage,useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {PRO_TOOL_ICONS,TOOLS_ROW} from '@/lib/pro/tools-catalog';
@@ -51,7 +53,8 @@ function savedOpenGroups():string[]{
 export function ProHubNav({label,activeTab,taskCenter,placeHub,onPick,variant='sidebar',home=true}:{label:string;activeTab:string;taskCenter:boolean;placeHub:ProPlaceHub|null|undefined;onPick?:()=>void;variant?:'sidebar'|'list';home?:boolean}){
  const en=useLocale()==='en',params=useProSearchParams();
  const simple=useStoredSimpleMode()===true;
- const groups:Pick<ProMenuGroup,'key'|'label'|'items'>[]=taskCenter?proMenuGroups(en,placeHub,simple):proHubGroups(en,false,placeHub).map(group=>({...group,items:group.items.map(item=>({...item,icon:PRO_TOOL_ICONS[item.key]}))}));
+ const has=useHasRoute();
+ const groups:Pick<ProMenuGroup,'key'|'label'|'items'>[]=taskCenter?menuWithout(proMenuGroups(en,placeHub,simple),has):proHubGroups(en,false,placeHub).map(group=>({...group,items:group.items.map(item=>({...item,icon:PRO_TOOL_ICONS[item.key]}))}));
  const all=groups.flatMap(group=>group.items);
  const activeGroup=groups.find(group=>group.items.some(item=>proHubItemActive(item,all,activeTab,params)))?.key;
  // The menu renders only after the session is known (client), so the saved choice is read once, without a flash.

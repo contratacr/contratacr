@@ -42,6 +42,8 @@ type Ticket = {
   created_at: string;
   last_reply_at?: string | null;
   last_reply_role?: string | null;
+  /** Saved, and it could not be registered: the team is looking at it (docs/infra/soporte-primero-d1.md). */
+  held?: boolean;
 };
 
 type Message = {
@@ -547,6 +549,8 @@ export function SupportTickets({
               ))}
             </div>
 
+            {ticket.held && <p role="status" data-caso-detenido className="shrink-0 border-t border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">{t("statusHelp.held")}</p>}
+
             {/* Resolved → user confirms the fix or asks to reopen */}
             {ticket.status === "resolved" && !ticket.user_confirmed && (
               <div className="shrink-0 border-t border-[#e5e7eb] bg-[#f0fdf4] px-4 py-3">
@@ -666,7 +670,7 @@ export function SupportTickets({
                         <span className="w-fit text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#EBF5FB] text-[#0077a8]">{t("newReply")}</span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#6b7280]">{statusHelp(tk.status)}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#6b7280]">{tk.held ? t("statusHelp.held") : statusHelp(tk.status)}</p>
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#68778d]">
                       <Clock3 className="h-3.5 w-3.5" />
                       {t("updated", { date: fmt(tk.last_reply_at || tk.created_at) })}

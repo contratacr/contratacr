@@ -9,7 +9,7 @@ import {MAX_LISTING_PHOTOS,MIN_PHOTOS_TO_PUBLISH,inventoryErrorText,type Invento
 /**
  * Multivertical V3 (2026-11-28): photos of one vehicle/property listing in the Pro inventory editor. The browser makes
  * the 1600/800/320 variants (same helper as place photos, storage plan 2026-11-26) and posts them to
- * /api/pro/dir-listing-photos, which validates, strips metadata, hashes and stores them in the private bucket; the
+ * /api/negocio/anuncios?fotos=1, which validates, strips metadata, hashes and stores them in the private bucket; the
  * database keeps the order and the 4-photo rule to publish. Remove goes through the same route (JSON). Each upload has
  * its own uploadId, so a retry never duplicates a photo. Thumbnails come from /api/anuncios/foto/<id> (the seller sees
  * the photos of their drafts).
@@ -41,7 +41,7 @@ export function ListingPhotos({item,locale,actor,disabled,onChanged}:{item:Inven
     const form=new FormData();form.set('file',file);if(variants){form.set('v800',variants.v800);form.set('v320',variants.v320);}
     form.set('listingId',item.id);form.set('uploadId',crypto.randomUUID());
     try{
-     const r=await fetch('/api/pro/dir-listing-photos',{method:'POST',body:form,headers});
+     const r=await fetch('/api/negocio/anuncios?fotos=1',{method:'POST',body:form,headers});
      const j=await r.json().catch(()=>({})) as {reason?:string;error?:string;photo?:Photo&{status?:string}};
      if(r.ok&&j.photo){added.push({...j.photo,sort:photos.length+added.length});continue;}
      out.push(`${original.name}: ${j.reason?.startsWith('photo_')&&j.error?j.error:inventoryErrorText(j.reason,locale)}`);
@@ -56,7 +56,7 @@ export function ListingPhotos({item,locale,actor,disabled,onChanged}:{item:Inven
  async function remove(photo:Photo){
   if(busy)return;setBusy(true);setErrors([]);
   try{
-   const r=await fetch('/api/pro/dir-listing-photos',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
+   const r=await fetch('/api/negocio/anuncios?fotos=1',{method:'POST',headers:{...headers,'Content-Type':'application/json'},
     body:JSON.stringify({action:'remove',actionId:crypto.randomUUID(),listingId:item.id,mediaId:photo.id})});
    const j=await r.json().catch(()=>({})) as {reason?:string};
    if(!r.ok){setErrors([inventoryErrorText(j.reason,locale)]);return;}

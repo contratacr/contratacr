@@ -59,6 +59,8 @@ If the object fails or is slow:
    green without a warning, and each deploy must print `rate limits: contratacr-limites… bound`.
 3. Check: a repeated call over a limit answers 429, and `app_rate_limit_buckets` stops getting new rows.
 
+**Required by what D1 saves first:** with any `*_D1_WRITE=1` other than `VISITS`, `USAGE_EVENTS` and `USAGE_SCREENS`, `scripts/cloudflare/data-d1-binding.mjs` stops the deploy without it. Set those to `0` before turning this off.
+
 **Turn off:** delete the variable and deploy again. Faster in an emergency: Cloudflare → each of the three Workers → *Deployments* →
 the version before turning it on → *Rollback*. Counters start again from zero in both directions. The limiter's Worker may stay unused.
 

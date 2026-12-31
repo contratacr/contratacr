@@ -5,7 +5,7 @@
 import {escaparHtml} from '@/lib/email/escape';
 import {dispatchEmail,resolveEmailMode,type DispatchDeps,type ProviderResult} from '@/lib/email/provider';
 
-export type LaunchEmailKind='claim_code'|'reservation_received'|'reservation_confirmed'|'reservation_changed'|'reservation_declined'|'reservation_cancelled_business'|'waitlist_ready'|'waitlist_left_business'|'place_request_published'|'place_request_rejected';
+export type LaunchEmailKind='claim_code'|'reservation_received'|'reservation_confirmed'|'reservation_changed'|'reservation_declined'|'reservation_held'|'reservation_cancelled_business'|'waitlist_ready'|'waitlist_left_business'|'place_request_published'|'place_request_rejected';
 export type LaunchLocale='es'|'en';
 export type LaunchEmailData={placeName?:string;code?:string;reference?:string;day?:string;time?:string|null;partySize?:number;name?:string;link?:string};
 
@@ -34,6 +34,10 @@ export function renderLaunchEmail(kind:LaunchEmailKind,locale:LaunchLocale,d:Lau
   case 'reservation_declined':return en
    ?{subject:`${place} could not take your reservation`,title:'Reservation not available',lines:[`${place} could not take your reservation for ${when}.`,`Reference: ${ref}. You can try another time or another place on ContrataCR.`],why:'You received this e-mail because you requested a reservation on ContrataCR.'}
    :{subject:`${place} no pudo aceptar su reserva`,title:'Reserva no disponible',lines:[`${place} no pudo aceptar su reserva del ${when}.`,`Referencia: ${ref}. Puede intentar otro horario u otro lugar en ContrataCR.`],why:'Recibe este correo porque solicitó una reserva en ContrataCR.'};
+  // Saved, and the business does not have it yet (docs/infra/reservas-primero-d1.md).
+  case 'reservation_held':return en
+   ?{subject:`Your reservation at ${place} is on hold`,title:'Your reservation is on hold',lines:[`Your reservation for ${party} on ${when} is saved, but it has not reached ${place} yet. Our team is looking into it.`,`Reference: ${ref}. Do not take it as confirmed. You do not need to send it again.`],why:'You received this e-mail because you requested a reservation on ContrataCR.',button:'See reservation'}
+   :{subject:`Su reserva en ${place} está detenida`,title:'Su reserva está detenida',lines:[`Su reserva para ${party} el ${when} está guardada, pero todavía no le llegó a ${place}. Nuestro equipo lo está revisando.`,`Referencia: ${ref}. No la tome como confirmada. No hace falta enviarla de nuevo.`],why:'Recibe este correo porque solicitó una reserva en ContrataCR.',button:'Ver reserva'};
   case 'reservation_cancelled_business':return en
    ?{subject:`Reservation canceled: ${ref}`,title:'A customer canceled',lines:[`${name} canceled the reservation for ${party} on ${when} at ${place}.`,`Reference: ${ref}.`],why:'You received this e-mail because you manage reservations for this business on ContrataCR.'}
    :{subject:`Reserva cancelada: ${ref}`,title:'Un cliente canceló',lines:[`${name} canceló la reserva para ${party} del ${when} en ${place}.`,`Referencia: ${ref}.`],why:'Recibe este correo porque administra las reservas de este negocio en ContrataCR.'};

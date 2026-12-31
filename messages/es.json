@@ -2051,6 +2051,12 @@
     "cancel": "Cancelar"
   },
   "supportTickets": {
+    "heldEmail": {
+      "subject": "Su mensaje a soporte está detenido | ContrataCR",
+      "title": "Su mensaje está detenido",
+      "body": "Su mensaje \"{subject}\" está guardado, pero todavía no pudimos registrarlo. Nuestro equipo lo está revisando. No hace falta enviarlo de nuevo.",
+      "open": "Abrir soporte"
+    },
     "businessTag": "Mi negocio",
     "notSavedEmail": {
       "subject": "Su mensaje a soporte no se guardó | ContrataCR",
@@ -2087,7 +2093,8 @@
     "statusHelp": {
       "open": "Recibimos su caso y soporte lo revisará.",
       "in_progress": "Hay una conversación activa con soporte.",
-      "resolved": "Este caso está marcado como resuelto."
+      "resolved": "Este caso está marcado como resuelto.",
+      "held": "Lo que escribió está guardado, pero todavía no pudimos registrarlo. Nuestro equipo lo está revisando. No hace falta enviarlo de nuevo."
     },
     "subjects": {
       "subject0": "Problema técnico en la plataforma",

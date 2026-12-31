@@ -3,6 +3,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proQuery,proSameOrigin} from '@/lib/pro/route-common';
 import {contactFormPublicSchema,contactFormReadableAnswers,contactFormSubmissionSchema,validateContactFormAnswers} from '@/lib/pro/contact-form';
+import {leftInBusiness} from '@/lib/pro/core/outside-today';
+import {coreOn} from '@/lib/pro/core/switch';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 // PUBLIC side of the contact form (no account). The form id in the link is a random id, separate from the owner id.
@@ -43,6 +45,13 @@ export async function POST(req:Request){
   const language=/^en/i.test(req.headers.get('accept-language')||'')?'en':'es',readable=contactFormReadableAnswers(config,v,language);
   const description=plain(readable.map(r=>r.label+': '+r.value).join('\n')).slice(0,2000);
   const row={name:single('name'),email:single('email').toLowerCase(),phone:single('phone'),service:('Formulario de contacto: '+single('name')+' · '+stamp()).slice(0,160),projectType:'',channel:'',address:single('address'),description};
+  // What arrives becomes an opportunity of the business, where that business is.
+  if(coreOn()){
+   const whose=await db.from('pro_contact_forms').select('owner_id').eq('public_id',body.id).maybeSingle();if(whose.error||!whose.data)return fail(503,'No se pudo enviar. Reintente.');
+   const left=await leftInBusiness(req,whose.data.owner_id,{command:'arrivals.form',id:body.submissionId,args:{form:body.id,row,answers:readable}});
+   if(left instanceof Response)return noStore(left)!;
+   if(left)return left.ok?Response.json({ok:true,confirmation:config.confirmation},{headers}):fail(503,'No se pudo enviar. Reintente: no se duplicará.');
+  }
   const saved=await db.rpc('pro_contact_form_submit',{p_public:body.id,p_submission:body.submissionId,p_row:row,p_answers:readable});
   if(saved.error)return fail(saved.error.code==='P0002'?404:503,saved.error.code==='P0002'?'Este formulario no está disponible.':'No se pudo enviar. Reintente: no se duplicará.',saved.error.code==='P0002'?'gone':'unavailable');
   return Response.json({ok:true,confirmation:config.confirmation},{headers});

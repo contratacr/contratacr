@@ -6,6 +6,8 @@ import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {ProHubNav} from './management-shell';
 import {ProGroupSections} from './pro-panel-nav';
 import {proMenuGroupScreen} from '@/lib/pro/pro-menu';
+import {menuWithout} from '@/lib/pro/parts-by-route';
+import {useHasRoute} from './use-has-route';
 import {useProSimpleModeState} from '@/lib/pro/simple-mode-client';
 import {SimpleModeSwitch} from './simple-mode-switch';
 import {LeadFollowupSummary} from './lead-followup-summary';
@@ -36,8 +38,8 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const closePreparation=()=>{const params=new URLSearchParams(window.location.search);params.delete('prepararVisita');if(!window.dispatchEvent(new CustomEvent(PRO_BEFORE_PATH_CHANGE,{cancelable:true,detail:{path:window.location.pathname+'?'+params}})))return;closeProStep('prepararVisita');};
  // «Modo sencillo» (audit 2026-12-25): the menu of the mode. Not known yet (first visit of this browser): the shape of the
  // list waits once, so a new business never sees the whole menu shrink.
- const simple=useProSimpleModeState();
- const group=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined;
+ const simple=useProSimpleModeState(),has=useHasRoute();
+ const screen=taskCenter?proMenuGroupScreen(en,placeHub,params.get('grupo'),simple===true):undefined,group=screen&&menuWithout([screen],has)[0];
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
  // today's work in Trabajo (in «Modo sencillo» both are on the home, under the rows), the follow-ups in Clientes y ventas.
  const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:undefined;

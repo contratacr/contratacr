@@ -13,6 +13,7 @@ import {useProChildGuard} from './use-pro-child-guard';
 import {ClientPresentationEditor} from './client-presentation';
 import {BeforeAfterEditor} from './before-after-editor';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {useHasRoute} from './use-has-route';
 
 const api='/api/pro/client-dashboard',changedEvent='contratacr:client-dashboard-changed';
 type StateCallback={onStateChange?:(state:{dirty:boolean;busy:boolean})=>void};
@@ -22,6 +23,8 @@ const sectionKeys:SectionKey[]=['showUpdates','showDailyLogs','showFiles','showF
 const sectionDefault:Record<SectionKey,boolean>={showUpdates:true,showDailyLogs:true,showFiles:true,showFinances:false,showPaymentPlan:false,showAllowances:false,showSelections:false,showSchedule:false,showPunchlist:false,showContracts:false,showMoodBoards:false};
 type Draft={showUpdates:boolean;showDailyLogs:boolean;showFiles:boolean;showFinances:boolean;showPaymentPlan:boolean;showAllowances:boolean;showSelections:boolean;showSchedule:boolean;showPunchlist:boolean;showContracts:boolean;showMoodBoards:boolean;welcome:string};
 const toDraft=(value:ClientDashboardSettings):Draft=>({showUpdates:value.showUpdates,showDailyLogs:value.showDailyLogs,showFiles:value.showFiles,showFinances:value.showFinances,showPaymentPlan:value.showPaymentPlan,showAllowances:value.showAllowances,showSelections:value.showSelections,showSchedule:value.showSchedule,showPunchlist:value.showPunchlist,showContracts:value.showContracts,showMoodBoards:value.showMoodBoards,welcome:value.welcomeText??''});
+/** What each section shows comes from one route: with the business in its object, the ones that are not connected yet are not offered. */
+const SECTION_ROUTES:Partial<Record<SectionKey,string>>={showUpdates:'work-journal',showDailyLogs:'work-journal',showFinances:'client-finances',showAllowances:'allowances',showSelections:'selections',showSchedule:'project-schedule',showPunchlist:'work-punchlist',showContracts:'contracts',showMoodBoards:'mood-boards'};
 const sameDraft=(a:Draft,b:Draft)=>sectionKeys.every(key=>a[key]===b[key])&&normalizeWelcomeText(a.welcome)===normalizeWelcomeText(b.welcome);
 const date=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));
 
@@ -55,6 +58,7 @@ function copy(en:boolean){
 export function ClientDashboardEditor({workId,onStateChange,renderPreview}:{workId:string;renderPreview?:(requestId:string)=>ReactNode}&StateCallback){const {user,loading}=useAuth();if(loading||!user)return null;return <><EditorSession key={user.id+':'+workId} accountId={user.id} workId={workId} onStateChange={onStateChange} renderPreview={renderPreview}/><ClientPresentationEditor key={'presentation:'+user.id+':'+workId} workId={workId}/><BeforeAfterEditor key={'comparisons:'+user.id+':'+workId} workId={workId}/></>;}
 
 function EditorSession({accountId,workId,onStateChange,renderPreview}:{accountId:string;workId:string;renderPreview?:(requestId:string)=>ReactNode}&StateCallback){
+ const has=useHasRoute();
  const en=useLocale()==='en',c=copy(en);
  const [detail,setDetail]=useState<ClientDashboardDetail|null>(null),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
  const [draft,setDraft]=useState<Draft|null>(null),[saving,setSaving]=useState(false),[uncertain,setUncertain]=useState(false),[conflict,setConflict]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[preview,setPreview]=useState(false);
@@ -98,7 +102,7 @@ function EditorSession({accountId,workId,onStateChange,renderPreview}:{accountId
 
  if(loading&&!detail)return <div role="status" aria-label={c.loading}><PanelListSkeleton compacto rows={2}/></div>;
  if(!detail||!draft)return <div role="alert" className="space-y-2"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
- const visibleSections=sectionKeys.filter(key=>draft[key]),welcome=normalizeWelcomeText(draft.welcome);
+ const offered=sectionKeys.filter(key=>has(SECTION_ROUTES[key]??'client-dashboard')),visibleSections=offered.filter(key=>draft[key]),welcome=normalizeWelcomeText(draft.welcome);
  return <section data-client-dashboard-editor className="space-y-5">
   <div><h3 className="text-lg font-bold">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p>
    <p data-client-dashboard-recipient className="mt-2 text-sm">{detail.recipientName?c.recipient(detail.recipientName):c.noRecipient}</p></div>
@@ -110,7 +114,7 @@ function EditorSession({accountId,workId,onStateChange,renderPreview}:{accountId
    {conflict&&<Button type="button" variant="secondary" disabled={loading||saving} onClick={()=>void load()}>{c.reload}</Button>}</div>}
   <fieldset disabled={busy||conflict} className="space-y-3 rounded-xl border border-[#d7e1ea] p-4">
    <legend className="px-1 font-semibold">{c.sections}</legend>
-   {sectionKeys.map(key=><label key={key} className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
+   {offered.map(key=><label key={key} className="flex min-h-11 items-center justify-between gap-3 text-sm font-semibold">
     <span className="min-w-0">{c[key]}{key==='showFinances'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.financesHelp}</span>}{key==='showPaymentPlan'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.paymentPlanHelp}</span>}{key==='showAllowances'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.allowancesHelp}</span>}{key==='showSelections'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.selectionsHelp}</span>}{key==='showSchedule'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.scheduleHelp}</span>}{key==='showPunchlist'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.punchlistHelp}</span>}{key==='showContracts'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.contractsHelp}</span>}{key==='showMoodBoards'&&<span className="mt-0.5 block text-xs font-normal text-[#52627a]">{c.moodBoardsHelp}</span>}</span>
     <span className="flex shrink-0 items-center gap-2 font-normal text-[#52627a]">{draft[key]?c.on:c.off}<input type="checkbox" role="switch" aria-checked={draft[key]} data-client-dashboard-section={key} className="h-5 w-5 accent-[#0089bb]" checked={draft[key]} onChange={event=>{const next:Partial<Draft>={};next[key]=event.target.checked;change(next);}}/></span>
    </label>)}

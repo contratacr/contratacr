@@ -14,6 +14,7 @@ import {staffSearchFromCopy} from '@/lib/directory/d1/business';
 import {readClaimQueues} from '@/lib/directory/d1/claims';
 import {placeRequestsFromCopy,readQueues} from '@/lib/directory/d1/queues';
 import {readPriceQueue} from '@/lib/directory/d1/prices';
+import {sealedFirst} from '@/lib/contact/parts';
 import {DIR_ENABLED,DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceCreateInput} from '@/lib/directory/admin-place-create';
 import {placeRequestDecisionSchema,placeRequestQueue} from '@/lib/directory/place-request';
@@ -49,7 +50,7 @@ export async function GET(req:Request){
  switch(queue.data){
   case 'claims':{
    const r=await claims.rpc('dir_claim_queue',{p_limit:100});if(r.error)return dirDbError(r.error);
-   const rows=(r.data??[]) as {claimantId:string}[];
+   const rows=await left(admin.id,'claim',(r.data??[]) as {claimantId:string}[]);
    const ids=[...new Set(rows.map(c=>c.claimantId))];
    const people=ids.length?await db.from('profiles').select('id,full_name,email').in('id',ids):{data:[],error:null};
    if(people.error)return dirFail(503,'unavailable');
@@ -59,13 +60,14 @@ export async function GET(req:Request){
   case 'reviews':{
    const filter=z.enum(['flagged','hidden','recent']).catch('flagged').parse(sp.get('filter')??'flagged');
    const r=await queues.rpc('dir_admin_review_queue',{p_filter:filter,p_limit:100});if(r.error)return dirDbError(r.error);
-   return dirOk({items:areaWasFirst('respuestas')?await (await import('@/lib/directory/reply-write')).withWaitingReplies(r.data as InQueue[]):r.data});
+   const items=await left(admin.id,'review',r.data as InQueue[]);
+   return dirOk({items:areaWasFirst('respuestas')?await (await import('@/lib/directory/reply-write')).withWaitingReplies(items):items});
   }
   case 'prices':{
    const status=z.enum(['pending','published']).catch('pending').parse(sp.get('status')??'pending');
    const r=await readPriceQueue(admin,db).rpc('dir_admin_price_queue',{p_status:status,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
-  case 'reports':{const r=await queues.rpc('dir_admin_report_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
+  case 'reports':{const r=await queues.rpc('dir_admin_report_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:await left(admin.id,'report',r.data as unknown[])});}
   case 'pharmacies':{
    const q=(sp.get('q')??'').replace(/[^\p{L}\p{N} .'-]/gu,'').trim().slice(0,80),offset=Math.max(0,Math.min(100000,Number(sp.get('offset'))||0));
    const r=await queues.rpc('dir_admin_pharmacy_queue',{p_query:q||null,p_limit:20,p_offset:offset});return r.error?dirDbError(r.error):dirOk(r.data);
@@ -86,6 +88,13 @@ export async function GET(req:Request){
   case 'brand_claims':{const r=await claims.rpc('dir_admin_brand_claim_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
  }
 }
+type Decided={data:unknown;error:{code?:string;hint?:string;message:string}|null;waits?:true};
+async function decide(actor:string,kind:string,input:{actionId:string},usual:()=>PromiseLike<Decided>):Promise<Decided>{
+ if(!sealedFirst('team'))return usual();
+ const m=await import('@/lib/directory/equipo-primero');return m.isTeamKind(kind)?m.teamFirst(actor,kind,JSON.parse(JSON.stringify(input)),usual):usual();
+}
+/** The queue of whoever has just decided, without what waits (docs/infra/equipo-primero-d1.md). */
+const left=async<T>(actor:string,kind:'claim'|'review'|'report',items:T[]):Promise<T[]>=>sealedFirst('team')?(await import('@/lib/directory/equipo-primero')).withoutDecided(actor,kind,items??[]):items;
 export async function POST(req:Request){
  if(!DIR_ENABLED)return new Response(null,{status:404});
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
@@ -133,8 +142,11 @@ export async function POST(req:Request){
  const {kind,...input}=body.data;
  // The answer of a business that the queue shows may still be on its way (docs/infra/lo-del-dueno-primero-d1.md, section 7).
  if('target' in input&&input.target==='reply'&&areaWasFirst('respuestas'))await (await import('@/lib/directory/reply-write')).replyArrives(input.reviewId);
- const result=await writeArea(['resenas','negocio','preguntas','reclamos','precios','comparador','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ const usual=()=>writeArea(['resenas','negocio','preguntas','reclamos','precios','comparador','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ // Saved first in the encrypted base, only after the check above (docs/infra/equipo-primero-d1.md).
+ const result=await decide(admin.id,kind,input,usual);
  if(result.error)return dirDbError(result.error);
+ if('waits' in result&&result.waits)return dirOk({...(result.data as object),waits:true});
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);
  return dirOk(result.data);

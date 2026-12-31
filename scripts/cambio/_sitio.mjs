@@ -13,7 +13,7 @@ const ROUTES = ["saved", "listas", "notifications", "client/connections", "quote
   "contact/active", "reviews", "reviews/votos", "review-reactions", "dashboard/activity", "negocio", "negocio/perfil", "negocio/ofertas", "negocio/menu", "negocio/reservas", "negocio/mensajes", "negocio/respuestas", "negocio/lugar", "mis-mensajes",
   "mis-reservas", "direct-chat", "block", "offers", "horario-de-atencion", "anuncios/guardados", "me/professional", "me/profile", "categories/approved", "directorio/search", "directorio/facets", "marketplace/results", "lugar/[slug]/preguntas",
   "lugar/[slug]/resenas", "lugar/[slug]/checkin", "lugar/[slug]/reservas", "lugar/[slug]/precios/reporte", "push/register", "lugar/[slug]/actividad", "anuncios/[code]/vista",
-  "archivos/chat", "archivos/soporte", "direct-chat/attachments", "direct-chat/mensaje", "support/adjuntos", "professional-cv", "anuncios/foto/[id]", "lugar/[slug]/reclamo/documentos", "admin/directorio/documento", "/logos-negocio/[...ruta]",
+  "archivos/chat", "archivos/soporte", "direct-chat/attachments", "direct-chat/voz", "direct-chat/voz/[id]", "direct-chat/mensaje", "support/adjuntos", "professional-cv", "anuncios/foto/[id]", "lugar/[slug]/reclamo/documentos", "admin/directorio/documento", "/logos-negocio/[...ruta]",
   "pro/team", "pro/team-roles", "pro/company-files", "pro/company-folder-access", "pro/company-file-bulk", "pro/work-files", "pro/work-file-bulk", "pro/work-message-files", "pro/expense-receipts", "pro/lead-files", "pro/catalog-details",
   "pro/daily-log-files", "pro/document-branding", "pro/work-delivery", "pro/team-task-discussion", "pro/bid-portal", "pro/bid-portal/files", "pro/bid-portal-links", "pro/selections", "pro/subcontractors/files", "pro/sub-portal/files"];
 /** The ones of the API say only what comes after it. */
@@ -30,8 +30,8 @@ const STUBS = { "server-only": "", "@opennextjs/cloudflare": "export const getCl
   // How often each one may ask is not what is rehearsed: thousands of requests come from one place.
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null,enforceRateLimitKey=async()=>null,rateLimit=async()=>({ok:true}),clientIp=()=>'127.0.0.1',getClientIp=()=>'127.0.0.1';" };
 
-/** `rest` and `storage`: the ports of the API and of the files. `archivos`: the binding of R2. */
-export async function openSite({ root, rest, storage, port, secret, datos, directorio, archivos }) {
+/** `rest` and `storage`: the ports of the API and of the files. `archivos`, `fotos`: the bindings of R2; voice notes are in the second one. */
+export async function openSite({ root, rest, storage, port, secret, datos, directorio, archivos, fotos }) {
   const part = (x) => Buffer.from(JSON.stringify(x)).toString("base64url"), token = (claims) => { const head = `${part({ alg: "HS256", typ: "JWT" })}.${part({ exp: Math.floor(Date.now() / 1000) + 7_200, ...claims })}`; return `${head}.${createHmac("sha256", secret).update(head).digest("base64url")}`; };
   const state = { asked: 0, files: 0, cut: false, tables: new Map() }, now = new AsyncLocalStorage(), pending = new Set();
   const door = createServer({ maxHeaderSize: 200_000 }, (q, s) => {
@@ -63,7 +63,7 @@ export async function openSite({ root, rest, storage, port, secret, datos, direc
       getClaims: async () => ({ data: jwt ? { claims: { sub: who.id, aal: "aal1", session_id: who.id } } : null, error: null }), mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null }), listFactors: async () => ({ data: { all: [], totp: [] }, error: null }) } };
     return new Proxy(db, { get: (d, k) => (k === "auth" ? auth : typeof d[k] === "function" ? d[k].bind(d) : d[k]) });
   };
-  globalThis.__sitio = { context: { env: { DATOS_D1: datos, DIRECTORIO_D1: directorio, ARCHIVOS: archivos }, ctx: { waitUntil: (p) => { const x = Promise.resolve(p).catch(() => {}).finally(() => pending.delete(x)); pending.add(x); } }, cf: {} },
+  globalThis.__sitio = { context: { env: { DATOS_D1: datos, DIRECTORIO_D1: directorio, ARCHIVOS: archivos, PLACE_PHOTOS: fotos }, ctx: { waitUntil: (p) => { const x = Promise.resolve(p).catch(() => {}).finally(() => pending.delete(x)); pending.add(x); } }, cf: {} },
     jar: () => now.getStore()?.jar ?? { get: () => undefined, getAll: () => [], has: () => false, set() {}, delete() {} }, headers: () => now.getStore()?.headers ?? {}, session: () => session(now.getStore()?.who ?? null), anonymous: () => session(null) };
   globalThis[Symbol.for("__cloudflare-context__")] = globalThis.__sitio.context;
   const site = await import(file), { NextRequest } = await import("next/server.js"), patterns = ROUTES.map((r, i) => [new RegExp(`^${pathOf(r).replace(/\[\.\.\.\w+\]/g, "(.+)").replace(/\[\w+\]/g, "([^/]+)")}$`), [...r.matchAll(/\[((?:\.\.\.)?\w+)\]/g)].map((m) => m[1]), site.routes[i]]);

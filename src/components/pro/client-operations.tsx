@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {FilaDeRegistro} from '@/components/ui/fila-de-registro';
 import {CalendarDays,Receipt} from 'lucide-react';
 import {ProModal as Modal} from '@/components/pro/modal';
+import {useHasRoute} from './use-has-route';
 import {InvoiceDraftAction} from './invoice-draft';
 import {FilaPlegable} from '@/components/ui/fila-plegable';
 import {useProSimpleMode} from './field-flow';
@@ -32,7 +33,7 @@ function WorkAccountSurface({inline,...props}:ComponentProps<typeof Modal>&{inli
 }
 
 export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,onBlockedChange,embeddedWorkId}:{accountId:string;clientId:string;archived:boolean;onChanged:()=>void;onQuote:(id:string,legacy:boolean)=>void;onBlockedChange?:(blocked:boolean)=>void;embeddedWorkId?:string}){
- const en=useLocale()==='en',params=useProSearchParams(),action=params.get('registro')||'',entryId=params.get('asiento')||'';
+ const has=useHasRoute(),en=useLocale()==='en',params=useProSearchParams(),action=params.get('registro')||'',entryId=params.get('asiento')||'';
  const t=useCallback((es:string,english:string)=>en?english:es,[en]);
  const finance=useProInternalFinance();
  const [data,setData]=useState<ClientOperationsPage|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[saving,setSaving]=useState(false),[formError,setFormError]=useState(''),[saved,setSaved]=useState(''),[uncertain,setUncertain]=useState(false),[pendingRead,setPendingRead]=useState(false),[confirmed,setConfirmed]=useState(false);
@@ -178,7 +179,7 @@ export function ClientOperations({accountId,clientId,archived,onChanged,onQuote,
      {!simple&&active&&work.balanceCents>0&&<Button className="order-first col-span-2" disabled={loading||blocked} onClick={()=>openForm('payment')}>{t('Registrar abono','Record payment')}</Button>}
      {active&&<Button variant="secondary" disabled={loading||blocked} onClick={()=>openForm('material')}>{t('Registrar material','Record material')}</Button>}
      <InvoiceDraftAction kind="work" sourceId={work.id} disabled={loading||blocked||!active}/>
-     <WorkBillingAction accountId={accountId} workId={work.id} disabled={loading||blocked||!active}/>
+     {has('work-billing')&&<WorkBillingAction accountId={accountId} workId={work.id} disabled={loading||blocked||!active}/>}
      {(work.externalQuoteId||work.quoteId)&&<Button variant="secondary" onClick={()=>onQuote((work.externalQuoteId||work.quoteId)!,!work.externalQuoteId)}>{t('Ver cotización asociada','View linked quote')}</Button>}
     </div>;
  const paymentPlan=work&&<WorkPaymentPlan key={accountId+':'+work.id} accountId={accountId} workId={work.id} disabled={loading||blocked}/>;

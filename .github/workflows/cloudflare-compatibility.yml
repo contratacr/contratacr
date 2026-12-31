@@ -636,6 +636,13 @@ jobs:
             echo "::warning::$CHAT_WORKER was not deployed: direct messages stay without their shadow."
           fi
 
+      # With the switch of "Administrar mi negocio" off and a business in its object, the site would show the rows that stayed behind: nothing goes out until it is brought back.
+      - name: "Business: nobody left in an object with the switch off"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/cloudflare/business-binding.mjs --nobody-away
+
       # "Administrar mi negocio" in Durable Objects (docs/infra/negocio-en-objetos.md): OFF until the GitHub environment has PRO_NEGOCIO_DO=1 (`pase`: only to try the transfer), on its own (it wins) or in D1_SWITCHES (PRO_NEGOCIO_DO=1, or PRO_NEGOCIO_PASE=1), between spaces. Before the other three,
       # which bind to it. Unlike the ones above, if it fails the deploy stops here: the site that is live goes on, and none goes out reading the rows that stayed behind.
       - name: "Business: deploy the Durable Object Worker"
@@ -651,6 +658,22 @@ jobs:
           live=$(npx wrangler versions list --name "$BUSINESS_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
           if [ "$live" != "$tag" ]; then bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.negocio.jsonc --name "$BUSINESS_WORKER" --tag "$tag"; fi
           echo "NEGOCIO_WORKER=$BUSINESS_WORKER" >> "$GITHUB_ENV"
+
+      # The data engine (docs/infra/puerta-de-datos.md): OFF until D1_SWITCHES has DATA_DOOR_D1=1. ONLY in test: in production nothing here runs, and with the switch on the deploy stops in
+      # data-door-binding.mjs. Before the other three, which bind to it. Without the encrypted base, a migration, its key or the permissions of the migrations it stops here, and the site that is live goes on.
+      - name: "Data engine (test): check what it needs and deploy its Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' && contains(format(' {0} ', vars.D1_SWITCHES), ' DATA_DOOR_D1=1 ') }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          export DATOS_SECRETS="$RUNNER_TEMP/datos-secrets.json"
+          trap 'rm -f "$DATOS_SECRETS"' EXIT
+          node scripts/cloudflare/data-engine.mjs wrangler.datos.jsonc
+          bash scripts/cloudflare/con-reintento.sh npx wrangler deploy -c wrangler.datos.jsonc --name contratacr-datos-motor-preview --secrets-file "$DATOS_SECRETS"
+          echo "DATOS_WORKER=contratacr-datos-motor-preview" >> "$GITHUB_ENV"
 
       # The Pro and aux Workers go first, with their secrets, so they are ready before the main Worker forwards to them.
       - name: "Split Workers: deploy the Pro Worker and its secrets"
@@ -676,6 +699,7 @@ jobs:
           node scripts/cloudflare/push-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/messages-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/business-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/data-door-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/accounts-d1-binding.mjs wrangler.pro.jsonc
@@ -705,6 +729,7 @@ jobs:
           node scripts/cloudflare/push-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/messages-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/business-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/data-door-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/accounts-d1-binding.mjs wrangler.aux.jsonc
@@ -750,6 +775,7 @@ jobs:
           node scripts/cloudflare/push-binding.mjs wrangler.jsonc
           node scripts/cloudflare/messages-binding.mjs wrangler.jsonc
           node scripts/cloudflare/business-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/data-door-binding.mjs wrangler.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/contact-d1-binding.mjs wrangler.jsonc; fi

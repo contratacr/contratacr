@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'estados'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'propia'|'comparador'|'aparatos';
+export type Area='catalogo'|'eventos'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'estados'|'enlaces'|'sesiones'|'barra'|'alcance'|'personas'|'sanciones'|'respuestas'|'horarios'|'retenidos'|'inventario'|'propia'|'comparador'|'aparatos';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
@@ -57,6 +57,9 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  precios:{sync:'PRICES_D1_SYNC',read:'PRICES_D1_READ',compareDays:1,own:true,needs:['resenas','negocio'],tables:['price_items','price_published','price_report_queue']},
  // What each person saved: professionals, promotions, jobs and requests (docs/infra/favoritos-d1.md). The lists of businesses are `guardados`.
  favoritos:{sync:'FAVORITES_D1_SYNC',read:'FAVORITES_D1_READ',write:'FAVORITES_D1_WRITE',compareDays:1,own:true,tables:['saved_item_rows','saved_professional_rows']},
+ // How each listing of a seller is, also a draft, and never what it says (docs/infra/anuncios-primero-d1.md): to judge what they save first. With the variables of `anuncios`; it does nothing until its
+ // migration is in D1. Only src/lib/directory/anuncio-primero.ts looks at it.
+ inventario:{sync:'LISTINGS_D1_SYNC',read:'LISTINGS_D1_READ',compareDays:1,own:true,tables:['listing_states','listing_photo_states','listing_sellers','listing_models']},
  // Whom each person contacted and what is still asked about it (docs/infra/seguimientos-d1.md). Who does not reply is decided in the database.
  seguimientos:{sync:'FOLLOWUPS_D1_SYNC',read:'FOLLOWUPS_D1_READ',write:'FOLLOWUPS_D1_WRITE',compareDays:1,own:true,tables:['contact_followup_rows']},
  // Votes on the reviews of professionals (docs/infra/votos-d1.md). Their reactions are in `resenas`; their text, in the copy of professionals.

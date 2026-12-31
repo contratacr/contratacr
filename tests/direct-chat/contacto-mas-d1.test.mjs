@@ -143,7 +143,7 @@ test("the link of a job or a promotion is the same for everybody, on and off: on
   }
   assert.equal(all("select * from contact_reads").length, 0, "whoever asks receives it: it is not private and is not noted");
   const n = async (body) => { const { before, after } = await both(() => tap(CLIENT, body)); return [before.filter((x) => x.startsWith("db:")).length, after.filter((x) => x.startsWith("db:")).length]; };
-  assert.deepEqual([await n(asks[0][0]), await n(asks[1][0]), await n(asks[3][0]), await n({ professionalId: card(3) }), await n({ proposalId: PROPOSAL })], [[2, 2], [1, 1], [2, 2], [1, 1], [1, 1]]);
+  assert.deepEqual([await n(asks[0][0]), await n(asks[1][0]), await n(asks[3][0]), await n({ professionalId: card(3) }), await n({ proposalId: PROPOSAL })], [[2, 2], [2, 2], [2, 2], [1, 1], [2, 2]], "the number of a client's job or of a proposal is asked apart: neither row carries contact details");
 });
 
 test("closed, past its last day or with its author suspended or closed, nobody receives the number; its owner still sees it to edit it", async () => {

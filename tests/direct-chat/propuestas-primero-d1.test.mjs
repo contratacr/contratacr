@@ -230,10 +230,16 @@ test("choosing: the same answers, rows, notices, e-mails and audit off, copying 
 
 // With the board copied too (`tableros`), one more in each.
 // The switch of the buttons (936) is asked at most once a minute, whatever is chosen: it is not counted.
-test("choosing asks Supabase five times instead of ten", async () => {
+test("choosing asks Supabase five times instead of seven, and without 995 it chooses all the same", async () => {
   const count = async (write) => { await start(); await on({ write }); await send(BETO); await send(CARLA); const { proposalId } = await send(BETO, OPEN, { price: 1 }); s.asked.length = 0; assert.equal((await choose(ANA, proposalId)).status, 200); return s.asked.filter((a) => a !== "admin:publication_rules").filter((a) => a.startsWith("admin:") || !a.includes(":")).slice(0, -1); };
-  assert.deepEqual(await count(false), ["admin:profiles", "admin:proposals", "admin:projects", "admin:professionals", "admin:update:projects", "area_sync_changes", "admin:update:proposals", "admin:update:proposals", "area_sync_changes", "admin:professionals"]);
+  assert.deepEqual(await count(false), ["admin:profiles", "admin:proposals", "admin:projects", "admin:professionals", "request_choose", "area_sync_changes", "admin:professionals"]);
   assert.deepEqual(await count(true), ["admin:profiles", "admin:professionals", "area_apply", "area_sync_changes", "admin:professionals"]);
+  // 995 not applied yet: in three calls, as always.
+  await start(); await on({ write: false }); const b = (await send(BETO)).proposalId; await send(CARLA); await sql("alter function request_choose(uuid,uuid,uuid) rename to nada"); assert.deepEqual([(await choose(ANA, b)).status, (await choose(ANA, b)).status], [200, 409]);
+  const asi = [[false, "declined"], [true, "accepted"]], quedan = async () => (await rows()).map((x) => [x.professional_id === P_BETO, x.status]).sort(); assert.deepEqual(await quedan(), asi);
+  // Saved, and its answer lost on the way: it is asked again, and both hear it once.
+  await start(); await on({ write: false }); const c = (await send(BETO)).proposalId; await send(CARLA); const { pg } = s, veces = []; s.pg = new Proxy(pg, { get: (o, k) => (k === "query" ? async (q, ...a) => { const r = await o.query(q, ...a); if (/request_choose/.test(q) && veces.push(r.rows) === 1) throw new Error("lost"); return r; } : typeof o[k] === "function" ? o[k].bind(o) : o[k]) });
+  try { assert.equal((await choose(ANA, c)).status, 200); } finally { s.pg = pg; } assert.equal(veces.length, 2); assert.deepEqual(globalThis.__notices.map((n) => n[0]).filter((n) => /_(accepted|declined)$/.test(n)).sort(), ["project_proposal_accepted", "project_proposal_declined"]); assert.deepEqual(await quedan(), asi);
 });
 
 test("two choices at once, of two people or twice the same: one is chosen, and each one hears it once", async () => {

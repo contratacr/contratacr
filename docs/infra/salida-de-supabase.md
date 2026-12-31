@@ -13,7 +13,7 @@ Casi todo lo que se puede copiar o guardar primero en Cloudflare está construid
 | 1 | Aplicar en test el SQL y las tablas de D1 que falten, encender lo construido y medirlo (`encender-d1-en-test.md`) | no | S |
 | 2 | Archivos a R2: escribir en los dos lados, copiar, comparar, leer de R2 (`archivos-r2.md`, sección 4) | no | S |
 | 3 | Lo mismo en producción, por partes y de noche (`produccion-por-partes.md`: seis partes, la primera ensayada) | no | S |
-| 4 | Lugar para teléfonos, correos y demás datos de contacto. Sin eso no se mudan publicar, cotizaciones, soporte, reclamos, reservas ni correo. Decidido; construido y apagado, solo para test: solicitudes, empleos, promociones, perfil y ficha profesional (931 y 932), y el contacto del cliente en las cotizaciones (953). Las reservas y soporte tienen su camino cifrado, apagado (`reservas-primero-d1.md`, `soporte-primero-d1.md`). Faltan las reseñas sin cuenta (`datos-de-contacto.md`) | no | M |
+| 4 | Lugar para teléfonos, correos y demás datos de contacto. Sin eso no se mudan publicar, cotizaciones, soporte, reclamos, reservas ni correo. Decidido; construido y apagado, solo para test: solicitudes, empleos, promociones, perfil y ficha profesional (931 y 932), y el contacto del cliente en las cotizaciones (953). Las reservas y soporte tienen su camino cifrado, apagado (`reservas-primero-d1.md`, `soporte-primero-d1.md`), y las reseñas sin cuenta también (`resenas-sin-cuenta-primero-d1.md`) | no | M |
 | 5 | Cuentas: **conectadas en el código y apagadas**; falta encender en test y probar cada forma de entrar (`cuentas-d1.md`, sección 12) | en parte: pasos en sus paneles | L |
 | 6 | Pro a otro Postgres. La pieza de conexión se puede hacer antes | **sí, decisión 2** | M |
 | 7 | Lo que hoy decide la base: panel del equipo, permisos, consentimientos, y los avisos y correos que nacen en SQL | no; va con 4 y 5 | M |
@@ -27,7 +27,7 @@ Del 1 al 3 se puede avanzar ya. También la conexión de Pro contra un Postgres 
 
 1. **Dónde viven los datos de contacto.** Decidido el 2026-12-27: una base aparte en Cloudflare, en clave (`datos-de-contacto.md`).
 2. **Dónde vive Pro.** Recomendación: otro Postgres, gratis mientras no se abra al público (`pro-a-cloudflare.md`, sección 5). Hay que abrir la cuenta.
-3. **Pasos en sus paneles, para las cuentas:** confirmar correo, llave de firma, y la dirección de regreso en Google y Apple (`cuentas-d1.md`, sección 12).
+3. **Pasos en sus paneles, para las cuentas:** cinco ratos cortos, escritos uno por uno (`cuentas-d1.md`, sección 12, "Los pasos del dueño").
 4. **La noche y las horas de mantenimiento.** Lo local tarda minutos; lo alojado no se ha medido.
 
 **No se hace esa noche si** falta algo de la sección 5: permisos entre cuentas, respaldo restaurado, 0 diferencias y cada forma de entrar probada en un teléfono.
@@ -316,6 +316,8 @@ Probado en local, con los motores de verdad (`--bench`): 105 tablas, 74 821 fila
 
 ### Qué escritura todavía no manda D1 (2026-12-27)
 
+La lista completa y al día, con una prueba que la cuida: `lo-que-queda-en-supabase.md`, "Escrituras sin camino a Cloudflare".
+
 Leído en el código. "Contacto": la fila lleva teléfono, correo o datos de otra persona, y por decisión no van a D1. "Permiso": quién puede, o el registro de quién lo hizo, se decide dentro de la base. "SQL": la función cuenta topes o cambia varias tablas a la vez. Con todo encendido, lo demás (favoritos, listas sin compartir, avisos, propuestas, postulaciones, votos, preguntas, menú, ofertas, eventos, horario) ya se guarda primero en D1.
 
 | Área | Lo que sigue yendo primero a Supabase | Por qué |
@@ -323,13 +325,13 @@ Leído en el código. "Contacto": la fila lleva teléfono, correo o datos de otr
 | Cuentas | entrar, registrarse, perfil, ficha profesional, identidad, eliminar la cuenta | contacto, permiso, archivos |
 | Solicitudes, empleos y promociones | crear, volver a publicar, eliminar; editar empleos y promociones | contacto |
 | Seguimientos | contestar "¿lo contrató?", pasar lo anónimo a la cuenta | SQL: cierra también otros contactos |
-| Reseñas | sin cuenta; sus fotos | contacto, archivos |
+| Reseñas | sus fotos. Listo y apagado: sin cuenta (`resenas-sin-cuenta-primero-d1.md`) | archivos |
 | Mensajes | con `MENSAJES_DO_WRITE`, ninguno común; el reporte de un bloqueo | contacto |
 | Soporte y cotizaciones | crear una cotización o cambiarla; abrir un caso con archivos, y lo que escribe el equipo. Listo y apagado: abrir un caso y escribir en él (`soporte-primero-d1.md`) | contacto, archivos |
 | Directorio | mensajes a un negocio, reclamos con código y de una marca, lista de espera. Listos y apagados: su contacto, crear uno, los reclamos que revisa el equipo (`negocio-primero-d1.md`) y reservar una mesa (`reservas-primero-d1.md`) | contacto, permiso |
 | Directorio | fotos; "¿Sabe si este lugar...?"; reportes de reseñas, fotos y preguntas | archivos; SQL; permiso |
 | Guardados | compartir una lista; guardar un vehículo o inmueble | permiso: el enlace muere al instante, y nadie guarda lo propio |
-| Anuncios | todo lo del vendedor | contacto |
+| Anuncios | agente, financiamiento, interesados y guardar uno. Listo y apagado: todo lo demás del vendedor, con sus fotos (`anuncios-primero-d1.md`) | contacto |
 | Precios | cargar, reportar, decidir | permiso, SQL |
 | Servicios sugeridos | sugerir y aprobar | SQL: cambia el catálogo |
 | Teléfonos con la aplicación | anotar y quitar | el código del teléfono identifica a la persona |
@@ -352,7 +354,7 @@ En orden. Publicar solicitudes, empleos y promociones no está en la lista: se m
 | 1 | **Encender lo construido** y medirlo: 905 y 906 en Supabase, 0044 y 0045 en D1, `scope` de `votos`; lo que quede de `encender-d1-en-test.md`; después, producción | S |
 | 2 | **Archivos a R2** (`archivos-r2.md`): encender; revisado contra el código el 2026-12-26, todos los depósitos y rutas pasan por la capa. No depende de los demás | S |
 | 3 | **Mensajes completos.** **Código listo y apagado:** texto, fotos, voz, editar, eliminar, leído, archivar y bloquear se guardan primero en el objeto (`mensajes-do.md`, secciones 12 y 13; 854, 907 y 908 en Supabase, 0040 y 0046 en D1). De quién es la conversación se lee de D1 antes de escribir, también apagado (sección 16; `CHAT_CHECK_D1`, 0056 en D1): de 6 pedidos por mensaje a 4, y 3 con las sesiones en D1. También la invitación a dejar reseña, abrir con algo nuevo y oír, abrir o subir archivos (secciones 17 a 20; 0057 a 0060 en D1), y cada envío copia el chat a D1 una sola vez (sección 21). Supabase sigue siendo quien los tiene. Falta que mande el objeto: con las cuentas y los avisos. El reporte de un bloqueo se queda en Supabase, porque lleva un correo y datos de otra persona. De soporte y cotizaciones, solo el **estado** (aceptar, rechazar, retirar, quitar, eliminar, confirmar y reabrir) se guarda primero en D1, apagado (`estados-primero-d1.md`; 925 en Supabase, 0070 en D1). Su contenido lleva datos de contacto y texto libre: espera a que se decida dónde viven | M |
-| 4 | **Escrituras del directorio.** **Código listo y apagado:** el menú de un negocio (`menu-primero-d1.md`; 909 en Supabase, 0047 y 0051 en D1) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`; 910 a 914, 916 y 917, 0048 a 0053 y 0055). También lo que cualquier persona deja en la ficha: preguntas, respuestas y "Estoy aquí" (`comunidad-primero-d1.md`; 920 y 921, 0065). **Reclamos, reservas, reseñas sin cuenta, contacto del negocio y anuncios propios** esperan a que se decida dónde viven sus datos de contacto | L |
+| 4 | **Escrituras del directorio.** **Código listo y apagado:** el menú de un negocio (`menu-primero-d1.md`; 909 en Supabase, 0047 y 0051 en D1) y sus ofertas, eventos, descripción, respuestas a reseñas y a preguntas, horario y servicios (`lo-del-dueno-primero-d1.md`; 910 a 914, 916 y 917, 0048 a 0053 y 0055). También lo que cualquier persona deja en la ficha: preguntas, respuestas y "Estoy aquí" (`comunidad-primero-d1.md`; 920 y 921, 0065). Reclamos que revisa el equipo, reservas, reseñas sin cuenta, contacto del negocio y anuncios propios también están listos y apagados, en la base cifrada (`negocio-primero-d1.md` y los que nombra). **Faltan** mensajes con negocios, reclamos con código, reportes, fotos y lista de espera | L |
 | 5 | **Comparador de precios.** **Código listo y apagado** (`comparador-d1.md`; 919 en Supabase, 0064 en D1): portada, búsqueda, producto, historial, lista, menú y asistente leen de D1. De las 9 tablas se copian 3; las otras 6 no las lee ninguna pantalla. Falta encender. Cargar, reportar y decidir precios sigue en Supabase, y también el filtro "Precio de un producto" de la búsqueda de negocios | S |
 | 6 | **Colas.** **Código listo y apagado:** el aviso al teléfono de lo que avisa el sitio va de D1 a su objeto (`push-directo.md`; 923, 0066). **Falta:** el correo y su cupo, con las cuentas (`correo-do.md`); los avisos de mensajes, con los mensajes; los de soporte, servicios sugeridos y correo de verificación, con su escritura | M |
 | 7 | **Panel del equipo:** moderar, sancionar, reportes y retenciones. Inventario hecho (`estados-primero-d1.md`, sección 9) | M |

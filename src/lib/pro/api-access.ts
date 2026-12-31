@@ -5,7 +5,7 @@ import { getApiAdminKnown } from '@/lib/auth/admin-known';
 import { proPermission } from './permission';
 import { hasProAccess, proBannedFlag } from './access';
 import {PRO_ADMINS_ONLY,PRO_ENABLED} from '@/lib/pro/enabled';
-import {routeDb,waiting} from './core/door';
+import {routeDb} from './core/door';
 /** `ask`: proModuleAccess also asks whether the edition of the account has that module; `has` is filled only when that came with the answer. */
 export async function proApiAccess(req: Request, adminOnly = false, ask?: { module: string; has?: boolean }) {
  if (!PRO_ENABLED) return { error: Response.json({error:'No disponible'}, {status:404}) };
@@ -29,7 +29,7 @@ export async function proApiAccess(req: Request, adminOnly = false, ask?: { modu
   if(grantError || !hasProAccess(profile,grant,banned)) return { error: Response.json({error:'Active Mi negocio para continuar'}, {status:403}) };
  }
  if (ask && typeof known?.module === 'boolean') ask.has = known.module;
- const mine=await routeDb(db,user.id,req);if(!mine)return {error:waiting()};
+ const mine=await routeDb(db,user.id,req);if(mine instanceof Response)return {error:mine};
  return {user,db:mine,isAdmin};
 }
 export function proDbFailure(error: {code?:string} | null) {

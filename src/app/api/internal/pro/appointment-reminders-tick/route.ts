@@ -4,7 +4,8 @@ import {isAuthorizedPushWorkerRequest} from '@/lib/push/worker-auth';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import {inCostaRicaSendWindow} from '@/lib/pro/scheduled-reminders';
 
-import {coreOn} from '@/lib/pro/core/switch';
+import {awayFromBase} from '@/lib/pro/core/place-today';
+import {coreAll,coreOn} from '@/lib/pro/core/switch';
 import {sendReminders} from '@/lib/pro/core/reminders-today';
 
 export const runtime='nodejs';
@@ -20,14 +21,20 @@ export async function POST(request:Request){
  try{
   const db=createAdminClient();
   // With the businesses in their objects the appointments of the database are old: each business is asked (docs/infra/negocio-en-objetos.md, section 6).
-  if(coreOn()){const r=await sendReminders(db,now);return NextResponse.json({ok:!r.failed,...r},{status:r.failed?500:200});}
-  let created=0,invalidated=0;
+  if(coreAll()){const r=await sendReminders(db,now);return NextResponse.json({ok:!r.failed,...r},{status:r.failed?500:200});}
+  let created=0,invalidated=0,failed=0,except:string[]=[];
+  if(coreOn()){
+   // Only the ones that are there, and the database does not remind of theirs. One on its way waits for the next round; without knowing where they are, nobody is reminded in this one.
+   const away=await awayFromBase();if(!away)return NextResponse.json({ok:false,error:'places_unknown'},{status:500});
+   except=away.map(b=>b.owner);const there=new Set(away.filter(b=>b.home==='object').map(b=>b.owner));
+   if(there.size)({created,invalidated,failed}=await sendReminders(db,now,there));
+  }
   for(let page=0;page<10;page++){
-   const r=await db.rpc('pro_appointment_reminders_run',{p_as_of:new Date(now).toISOString(),p_limit:100});
+   const as_of=new Date(now).toISOString(),r=except.length?await db.rpc('pro_appointment_reminders_run_except',{p_as_of:as_of,p_limit:100,p_except:except}):await db.rpc('pro_appointment_reminders_run',{p_as_of:as_of,p_limit:100});
    if(r.error)return NextResponse.json({ok:false,error:'run_failed'},{status:500});
    const d=r.data as {created?:number;invalidated?:number;hasMore?:boolean};
    created+=d.created??0;invalidated+=d.invalidated??0;if(!d.hasMore)break;
   }
-  return NextResponse.json({ok:true,created,invalidated});
+  return failed?NextResponse.json({ok:false,created,invalidated,failed},{status:500}):NextResponse.json({ok:true,created,invalidated});
  }catch{return NextResponse.json({ok:false,error:'run_failed'},{status:500});}
 }

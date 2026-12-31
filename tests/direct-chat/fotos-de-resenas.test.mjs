@@ -35,6 +35,8 @@ const PEOPLE = "export const knownPerson=async()=>globalThis.__person?{id:global
 const app = await bundler({
   "@/lib/supabase/get-user": PEOPLE, "@/lib/supabase/server": "export const createClient=async()=>({});", "@/lib/auth/admin": "export const getApiAdmin=async()=>globalThis.__staff?{id:'x'}:null;",
   "@/lib/reviews/contar-resena": "export const refrescarFicha=async(s)=>{globalThis.__refreshed.push(s);};", "@/lib/moderation/admin": "export const moderationAccess=async()=>globalThis.__staff?{db:globalThis.__db}:null;",
+  // The door of the data is off: accountsFetch never loads it (tests/datos).
+  "../datos/puerta": "export const responde=async()=>{throw new Error('off');};",
   "@/lib/data-d1": "export const areaWasFirst=()=>false,settleArea=async()=>true;", "@/lib/cache/professional-revision": "export const professionalRevision=async()=>null;", "@/lib/edge-cache/public-rpc": "export const publicValue=async(_,f)=>f();",
   "@/lib/pro/workspace-user": "export const safeGetUser=async()=>null,proWorkspaceMember=async()=>null;", "next/headers": "export const cookies=async()=>({get:()=>undefined});export const headers=async()=>new Headers();", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{}});",
   "./photo-codec-sharp": "", "@/lib/directory/photo-codec-sharp": "",

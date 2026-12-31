@@ -2,7 +2,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { queryArea } from "@/lib/data-d1";
-import { firstHere, isVisitor, saidNo, visitorActor, waitingOf, type Waiting, type Wrong } from "@/lib/contact/first";
+import { firstHere, INVALID_TEXT, isVisitor, saidNo, visitorActor, waitingOf, type Waiting, type Wrong } from "@/lib/contact/first";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { escaparHtml } from "@/lib/email/escape";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
@@ -28,10 +28,11 @@ export async function openCaseFirst(input: Open, more: { locale: "es" | "en"; fi
     part: "support", actor: input.userId ?? visitorActor(guest!), act: key, item: key, call: "support_open_once", usual,
     input: { key, content: input.content, case: input.case, reply: input.reply, ...(guest ? { guest } : {}) },
     ok: (a) => (!a ? null : !a.error ? true : saidNo(a.error.code) ? false : null),
-    judge: async () => (more.files ? null : { answer: null, name: null, more: { locale: more.locale, at: new Date().toISOString() } }),
+    // The id of a case comes from the device: when the copy says that there is one with it, Supabase decides.
+    judge: async () => (more.files || (await queryArea("estados", "case id", [{ sql: "select 1 x from case_states where id=?1", args: [key] }]))?.[0]?.length ? null : { answer: null, name: null, more: { locale: more.locale, at: new Date().toISOString() } }),
   });
   if ("usual" in r) return r.usual;
-  if ("error" in r) return { data: null, error: r.error.code === "22023" ? { ...r.error, hint: "send_key_reused" } : r.error };
+  if ("error" in r) return { data: null, error: r.error.code === "22023" && r.error.hint !== INVALID_TEXT ? { ...r.error, hint: "send_key_reused" } : r.error };
   return r.waits ? { waits: true } : { data: r.data as { replayed: boolean; case: OpenedCase }, error: null };
 }
 
@@ -81,16 +82,16 @@ export async function supportWaiting(db: SupabaseClient, actor: string) {
   if (!all.length) return null;
   const { data } = await db.from("support_sends").select("send_key").eq("side", "account").eq("sender", actor).in("send_key", all.map((w) => w.act));
   const there = new Set((data ?? []).map((s) => String(s.send_key))), waits = all.filter((w) => !there.has(w.act));
-  const replies = waits.filter((w) => w.call === "support_reply_once").map((w) => ({ id: w.item, status: (w.answer as { status: string }).status, message: message(w, (w.answer as { at: string }).at) }));
+  const replies = waits.filter((w) => w.call === "support_reply_once").map((w) => ({ id: w.item, status: (w.answer as { status: string }).status, held: w.parked, message: message(w, (w.answer as { at: string }).at) }));
   const written = (id: string) => replies.filter((r) => r.id === id.toLowerCase()).map((r) => r.message);
   /** The cases, as they are with what waits in them. */
   const now = <T extends Row>(cases: T[]): T[] => cases.map((c) => {
-    const last = replies.filter((r) => r.id === c.id).at(-1);
-    return last ? { ...c, status: last.status, user_confirmed: false, last_reply_at: last.message.created_at, last_reply_role: "user" } : c;
+    const mine = replies.filter((r) => r.id === c.id), last = mine.at(-1);
+    return last ? { ...c, status: last.status, user_confirmed: false, last_reply_at: last.message.created_at, last_reply_role: "user", ...(mine.some((r) => r.held) ? { held: true } : {}) } : c;
   });
   const opened = waits.filter((w) => w.call === "support_open_once").map((w) => {
     const c = w.input.case as Row, at = String(w.more?.at);
-    const ticket: Row = { id: w.act, user_id: w.actor, name: c.name ?? null, email: c.email, subject: c.subject, message: c.message, topic: c.topic ?? null, status: "open", case_number: null, user_confirmed: false, created_at: at, last_reply_at: at, last_reply_role: "user" };
+    const ticket: Row = { id: w.act, user_id: w.actor, name: c.name ?? null, email: c.email, subject: c.subject, message: c.message, topic: c.topic ?? null, status: "open", case_number: null, user_confirmed: false, created_at: at, last_reply_at: at, last_reply_role: "user", ...(w.parked ? { held: true } : {}) };
     const first = [{ id: `${w.act}-1`, ticket_id: w.act, sender_role: "user", sender_id: w.actor, sender_name: c.name ?? null, body: c.message, attachments: [], created_at: at },
       { id: `${w.act}-2`, ticket_id: w.act, sender_role: "admin", sender_id: null, sender_name: "Soporte ContrataCR", body: w.input.reply, attachments: [], created_at: at }];
     return { ticket: now([ticket])[0]!, messages: [...first, ...written(w.act)] as (Row & { attachments: Files })[] };
@@ -119,13 +120,13 @@ export async function caseArrived(admin: Admin, w: Waiting, data: unknown): Prom
   });
   return true;
 }
-/** A case without an account that was refused later: there is no bell, so it is told where they asked to be answered. */
-export async function tellGuest(w: Waiting): Promise<void> {
+/** A case without an account that was refused later, or is detained: there is no bell, so it is told where they asked to be answered. */
+export async function tellGuest(w: Waiting, held?: true): Promise<void> {
   const c = w.input.case as Row & { email: string }, locale = localeOf(w), subject = String(c.subject);
   try {
-    const t = await getTranslations({ locale, namespace: "supportTickets.notSavedEmail" });
+    const t = await getTranslations({ locale, namespace: held ? "supportTickets.heldEmail" : "supportTickets.notSavedEmail" });
     await sendBrevoEmail({
-      to: c.email, purpose: "support", eventKey: `support-not-saved:${w.act}`, subject: t("subject"),
+      to: c.email, purpose: "support", eventKey: `${held ? "support-held" : "support-not-saved"}:${w.act}`, subject: t("subject"),
       html: brandedEmailDocument({ title: t("title"), bodyHtml: `<p>${escaparHtml(t("body", { subject }))}</p><p><a href="${site()}/${locale}/soporte">${escaparHtml(t("open"))}</a></p>` }),
     });
   } catch { /* the e-mail is the only way to tell them: there is nothing else to try */ }

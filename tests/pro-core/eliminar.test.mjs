@@ -30,16 +30,16 @@ async function scene() {
   files.set(`${works}/a.pdf`, new Uint8Array([1])); called.length = 0; return { person, works, left, asked, other };
 }
 async function goes(forget) {
-  mode("1"); const { person, works, left, asked, other } = await scene(), again = await forget(all.db, person);
+  mode("todos"); const { person, works, left, asked, other } = await scene(), again = await forget(all.db, person);
   assert.deepEqual((await c.w.of(person).left()).tables, []); assert.deepEqual([...files.keys()], [`${works}/a.pdf`]); for (const o of [works, left, asked]) assert.equal(await has(o, person), false, o); assert.equal(await has(works, other), true); assert.equal(await has(asked, other), true);
   assert.deepEqual(await rows(c.w.datos, "select 1 from pro_index where person = ? and live = 1", person), []); assert.deepEqual(await rows(c.w.datos, "select 1 from pro_index where owner = ?", person), []); assert.deepEqual(await rows(c.w.datos, "select 1 from pro_tasks where key = ?", person), []);
   assert.equal((await rows(c.w.datos, "select 1 from pro_index where person = ? and live = 1", other)).length, 2, "of the other one, what is not of the business that went"); assert.equal((await c.w.of(person).ask(c.call(person, person, "team.read"))).ok, false, "it does not open again");
   await again(); await again();
 }
 async function waits(forget) {
-  mode("1"); const { person, works, asked } = await scene();
+  mode("todos"); const { person, works, asked } = await scene();
   d1.state.down = true; try { await assert.rejects(forget(all.db, person), /not known/); } finally { d1.state.down = false; } assert.deepEqual(called, [], "nothing goes by halves before it is known where"); assert.equal(files.size, 5);
-  await unmake(c.w.datos); try { await assert.rejects(forget(all.db, person), /not known/); mode("pase"); called.length = 0; const only = await c.business(); await forget(all.db, only); assert.deepEqual(called, [["filesOf", only], ["accountDeleted", only]]); mode("1"); } finally { await make(c.w.datos); }
+  await unmake(c.w.datos); try { await assert.rejects(forget(all.db, person), /not known/); mode("pase"); called.length = 0; const only = await c.business(); await forget(all.db, only); assert.deepEqual(called, [["filesOf", only], ["accountDeleted", only]]); mode("todos"); } finally { await make(c.w.datos); }
   for (const o of [person, works, asked]) await c.w.of(o).retell({ owner: o }); silent.add(works); try { await assert.rejects(forget(all.db, person), /cut/); } finally { silent.clear(); } assert.equal(await has(works, person), true); assert.ok((await rows(c.w.datos, "select 1 from pro_index where person = ? and owner = ?", person, works)).length, "it is still known where");
   await forget(all.db, person); assert.equal(await has(works, person), false); assert.equal(await has(asked, person), false);
 }

@@ -46,6 +46,9 @@ const SWITCHES = {
   "contacto.claims": { same: "first:claims_same", bad: ["first:claims_db_no"], min: 8, from: "contact_state", on: "update contact_state set v='1' where k='first:claims'" },
   "contacto.reservations": { same: "first:reservations_same", bad: ["first:reservations_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:reservations'" },
   "contacto.support": { same: "first:support_same", bad: ["first:support_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:support'" },
+  "contacto.guests": { same: "first:guests_same", bad: ["first:guests_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:guests'" },
+  "contacto.listings": { same: "first:listings_same", bad: ["first:listings_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:listings'" },
+  "contacto.team": { same: "first:team_same", bad: ["first:team_db_no"], min: 10, from: "contact_state", on: "update contact_state set v='1' where k='first:team'" },
 };
 const STAFF = "c0a7f0e5-0000-4000-8000-000000000536";
 /** Its switches and counts. Without that base, or without its 0004, there is nothing to look at. */
@@ -121,6 +124,14 @@ async function same(what, table, columns, column, ids, more = "") {
     if (equal || i === 5) { const off = columns.filter((c) => JSON.stringify(a.map((r) => plain(c, r[c])).sort()) !== JSON.stringify(b.map((r) => plain(c, r[c])).sort())); return check(`${what}: Supabase y D1`, equal && a.length > 0, equal ? `${a.length} filas iguales` : `${a.length} y ${b.length}; ${off}`); }
     await wait(20_000);
   }
+}
+
+/** A restaurant of its own, published only while this runs: at the end it is taken out. */
+async function restaurant(ana) {
+  const made = await good("crear el restaurante", ask(ana, "POST", "/api/negocio/crear", { actionId: randomUUID(), place: { vertical: "restaurant", adminArea1: "Guanacaste", adminArea2: "Hojancha", phone: "2000-0000", name: `Negocio de prueba ${randomUUID().slice(0, 8)}` } })), id = made.body?.placeId;
+  if (!check("tiene su identificador", !!id)) return null; state.places.push(id); save();
+  for (let i = 0; i < 8 && !(await must(db.from("dir_places").select("id").eq("id", id))).length; i++) await wait(15_000);
+  const place = (await must(db.from("dir_places").select("slug,revision").eq("id", id)))[0]; await must(db.rpc("dir_place_mutate", { p_actor: STAFF, p_input: { actionId: randomUUID(), placeId: id, revision: place.revision, source: { id: "contratacr" }, action: "status", status: "published" } })); return { id, place };
 }
 
 // ---------------------------------------------------------------- each part
@@ -273,10 +284,7 @@ const PARTS = {
   },
   /** Tables of a restaurant of its own, which is published only while this runs. By phone, never by e-mail: no message leaves. The bookings stay as history, with the name and the number of a test. */
   async reservas({ ana, beto }) {
-    const made = await good("crear el restaurante", ask(ana, "POST", "/api/negocio/crear", { actionId: randomUUID(), place: { vertical: "restaurant", adminArea1: "Guanacaste", adminArea2: "Hojancha", phone: "2000-0000", name: `Negocio de prueba ${randomUUID().slice(0, 8)}` } })), id = made.body?.placeId;
-    if (!check("tiene su identificador", !!id)) return; state.places.push(id); save();
-    for (let i = 0; i < 8 && !(await must(db.from("dir_places").select("id").eq("id", id))).length; i++) await wait(15_000);
-    const place = (await must(db.from("dir_places").select("slug,revision").eq("id", id)))[0]; await must(db.rpc("dir_place_mutate", { p_actor: STAFF, p_input: { actionId: randomUUID(), placeId: id, revision: place.revision, source: { id: "contratacr" }, action: "status", status: "published" } }));
+    const mine1 = await restaurant(ana); if (!mine1) return; const { id, place } = mine1;
     const slots = [0, 1, 2, 3, 4, 5, 6].flatMap((weekday) => ["12:00", "19:00"].map((time) => ({ weekday, time, capacity: 12 }))), own = "/api/negocio/reservas", day = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
     await good("recibir reservas", ask(ana, "POST", own, { op: "settings", input: { actionId: randomUUID(), placeId: id, revision: 0, enabled: true, waitlistEnabled: false, partyMax: 6, horizonDays: 30, minNoticeMinutes: 60, slots } }));
     for (let i = 0; ; i++) { if ((await d1(`select count(*) n from dir_reservation_settings s join dir_places p on p.id=s.place_id where s.place_id='${id}' and s.enabled=1 and p.status='published'`))[0].n) break; if (i === 10) throw new Error("the restaurant did not arrive to D1"); await wait(15_000); }
@@ -293,6 +301,17 @@ const PARTS = {
     const mine = JSON.stringify((await ask(beto, "GET", "/api/mis-reservas")).body); check("cada quien ve las suyas", mine.includes(list[0].body.reference) && !mine.includes(list[2].body.reference));
     await same("reservas", "dir_reservation_book", ["id", "place_id", "status", "revision", "party_size"], "id", list.map((r) => r.sent.reservationId));
     await good("dejar de recibir", ask(ana, "POST", own, { op: "settings", input: { actionId: randomUUID(), placeId: id, revision: 1, enabled: false, waitlistEnabled: false, partyMax: 6, horizonDays: 30, minNoticeMinutes: 60, slots } }));
+  },
+  /** Reviews without an account in a restaurant of its own: each device contacts it and reviews it. They stay as history of a business that nobody sees. */
+  async resenas({ ana }) {
+    const mine = await restaurant(ana); if (!mine) return; const { id, place } = mine, text = "Reseña del guion de uso real.", path = `/api/lugar/${place.slug}`;
+    for (let i = 0; ; i++) { if ((await d1(`select count(*) n from dir_places p join dir_place_details d on d.id=p.id where p.id='${id}' and p.status='published'`))[0].n) break; if (i === 10) throw new Error("the restaurant did not arrive to D1"); await wait(15_000); }
+    const send = async (jar, to, body) => { const r = await fetch(`${SITE}${path}/${to}`, { method: "POST", headers: { origin: SITE, "content-type": "application/json", "user-agent": "contratacr-uso-real-en-test", cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) }); for (const c of r.headers.getSetCookie()) { const [, k, v] = /^([^=]+)=([^;]*)/.exec(c); jar.set(k, v); } const b = await r.json().catch(() => null); await wait(6_500); return { status: r.status, body: b }; };
+    const review = (jar, more = {}) => send(jar, "resenas", { actionId: randomUUID(), rating: 5, comment: text, authorName: "Prueba de uso", ...more }), ids = [];
+    await refused("reseñar sin haber contactado", review(new Map()));
+    for (let i = 0; i < 6; i++) { const jar = new Map(); await good("contactar", send(jar, "contacto", { channel: "whatsapp" })); const sent = { actionId: randomUUID() }, r = await good("reseñar", review(jar, sent)); if (r.status !== 200) continue; ids.push(r.body.reviewId);
+      if (!i) { check("la misma, otra vez, es la misma", (await good("la misma reseña, otra vez", review(jar, sent))).body?.reviewId === r.body.reviewId); await refused("otra reseña del mismo aparato", review(jar)); await refused("con el contacto de otro aparato", review(new Map([...jar, ["ccr_dir_device", randomUUID()]]))); } }
+    if (check("seis reseñas, una por aparato", new Set(ids).size === 6)) await same("reseñas", "dir_reviews", ["id", "place_id", "author_id", "rating", "moderation_status", "revision"], "place_id", [id]);
   },
   /** Messages, with the list read while each one is on its way: only then there is something to compare. */
   async mensajes({ ana, beto, pro }) {

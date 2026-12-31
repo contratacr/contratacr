@@ -43,7 +43,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as salud from './src/app/api/admin/salud/route';export * as datos from './src/app/api/admin/users/[id]/datos/route';`;
 let app = await bundle(SOURCE);
 // The areas of the directory (809 to 820), those of 822, the notices (823), the chat (824), the requests (826), the jobs (828) the prices (829), the favourites (831) the contacts to confirm (832), the votes (833) and those of each account (834) and the public links (835) and the sessions (846) have their own tests: respuestas-primero-d1 (913), horarios-primero-d1 (914), lista-mensajes-d1, alcance-d1, barra-d1, sesion-en-d1, enlaces-d1, cuenta-d1, votos-d1, seguimientos-d1, favoritos-d1, precios-d1, empleos-d1, solicitudes-d1, chat-d1, avisos-d1, actividad-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, preguntas-d1, colas-d1, contactos-d1, reclamos-d1, anuncios-d1 and tableros-d1.
-const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos", "anuncios", "tableros", "actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "estados", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones", "respuestas", "horarios", "retenidos", "propia", "comparador", "aparatos"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
+const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos", "anuncios", "tableros", "actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos", "estadisticas", "estados", "enlaces", "sesiones", "barra", "alcance", "personas", "sanciones", "respuestas", "horarios", "retenidos", "propia", "comparador", "aparatos", "inventario"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
 
 // ── Supabase: the real columns, read from the migrations ──
 function realTables() {
@@ -371,7 +371,7 @@ test("undoing migration 808 leaves nothing behind", async () => {
   await pg.exec("insert into categories(id,name) values('despues','Después')");
 });
 test("the deploy adds the switches off unless each one is 1", () => {
-  const file = join(mkdtempSync(join(tmpdir(), "d1-")), "wrangler.jsonc"), run = (env) => { writeFileSync(file, '{\n "vars": {"A":"1"},\n "d1_databases": []\n}'); execFileSync(process.execPath, ["scripts/cloudflare/data-d1-binding.mjs", file], { env: { PATH: process.env.PATH, ...env }, stdio: "pipe" }); return readFileSync(file, "utf8"); };
+  const file = join(mkdtempSync(join(tmpdir(), "d1-")), "wrangler.jsonc"), run = (env) => { writeFileSync(file, `{\n "vars": {"A":"1"${env.LIMITS === "0" ? "" : ',"RATE_LIMIT_DO": "1"'}},\n "d1_databases": []\n}`); execFileSync(process.execPath, ["scripts/cloudflare/data-d1-binding.mjs", file], { env: { PATH: process.env.PATH, ...env }, stdio: "pipe" }); return readFileSync(file, "utf8"); };
   const id = { DATA_D1_DATABASE_ID: "11111111-1111-1111-1111-111111111111", EFFECTIVE_TARGET_ENVIRONMENT: "test" };
   assert.doesNotMatch(run({ CATALOG_D1_READ: "1" }), /D1_/);
   const plain = run(id); assert.doesNotMatch(plain, /D1_(SYNC|READ|WRITE)|CHAT_|CRON_/); // 128 text values are the most a Worker accepts: what is off is not written
@@ -379,5 +379,8 @@ test("the deploy adds the switches off unless each one is 1", () => {
   const one = run({ ...id, EFFECTIVE_TARGET_ENVIRONMENT: "production", EVENTS_D1_SYNC: "1" }); assert.match(one, /"DATOS_D1_INTERRUPTORES": "EVENTS_D1_SYNC=1"/); assert.doesNotMatch(one, /EVENTS_D1_READ/); assert.match(one, /"contratacr-datos"/);
   // Never set is not 0: with 0 the queue may still have something (docs/infra/escrituras-d1.md).
   for (const v of ["0", "1"]) assert.match(run({ ...id, FAVORITES_D1_WRITE: v }), new RegExp(`"DATOS_D1_INTERRUPTORES": "FAVORITES_D1_WRITE=${v}"`));
+  // What is saved first needs the limits of its door in their object; a count of visits does not.
+  for (const k of ["FAVORITES_D1_WRITE", "RESERVATIONS_D1_WRITE", "MAIL_D1_WRITE"]) { assert.throws(() => run({ ...id, LIMITS: "0", [k]: "1" }), /without RATE_LIMIT_DO=1/); assert.throws(() => run({ ...id, LIMITS: "0", D1_SWITCHES: `${k}=1` }), /without RATE_LIMIT_DO=1/); assert.doesNotThrow(() => run({ ...id, LIMITS: "0", [k]: "0" })); }
+  for (const k of ["VISITS_D1_WRITE", "USAGE_EVENTS_D1_WRITE", "USAGE_SCREENS_D1_WRITE", "CATALOG_D1_READ"]) assert.doesNotThrow(() => run({ ...id, LIMITS: "0", [k]: "1" }), k);
   assert.throws(() => run({ DATA_D1_DATABASE_ID: "00000000-0000-4000-8000-000000000001" }));
 });

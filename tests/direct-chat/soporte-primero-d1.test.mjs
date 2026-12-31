@@ -22,10 +22,10 @@ const bundle = bundler({
   "@/lib/audit/user-action": "export const auditUserAction=async(_d,_r,a)=>{globalThis.__audit.push([a.action,a.actorUserId,a.entityId,a.metadata?.waited??false]);};",
   "@/lib/support-notify": "export const supportTicketCreatedAutoMessage=(l)=>l==='en'?'We received it':'Lo recibimos';export const notifyUserTicketCreated=async(o)=>{globalThis.__mail.push(['created',o.toEmail,o.locale,o.ticketRef]);};export const notifyUserOfReply=async()=>{};",
   "@/lib/email/send": "export const EMAIL_LOGO_DARK_MODE_STYLES='',emailLogoMarkup=()=>'';export const brandedEmailDocument=(o)=>o.bodyHtml;export const sendBrevoEmail=async(o)=>{globalThis.__mail.push([o.eventKey?.split(':')[0]??null,o.to,o.attachments?.length??0]);globalThis.__html=o.html;return{ok:true};};",
-  "@/lib/notifications/avisar": "export const avisar=async(_db,n)=>{globalThis.__notices.push([n.user_id,n.data.no_se_guardo,n.data.link]);return{error:null};};export const empujarGuardado=async()=>{};",
+  "@/lib/notifications/avisar": "export const avisar=async(_db,n)=>{globalThis.__notices.push([n.user_id,n.data.no_se_guardo??`detenido:${n.data.detenido}`,n.data.link]);return{error:null};};export const empujarGuardado=async()=>{};",
   "@/lib/files": "export const fileBucket=()=>({upload:async(path)=>{globalThis.__files.push(path);return{error:null};},createSignedUrl:async()=>({data:null})});",
   "@/lib/moderation/files": "export const scanUpload=async()=>{},quarantinedPaths=async()=>new Set();", "@/lib/moderation/admin": "export const getSupportAdmin=async()=>null;",
-  "@/lib/directory/reserva-primero": "", "@/lib/directory/d1": "export const renewDirectoryPlace=async()=>{},directoryDatabase=async()=>null;",
+  "@/lib/directory/reserva-primero": "", "@/lib/directory/resena-sin-cuenta": "", "@/lib/directory/d1": "export const renewDirectoryPlace=async()=>{},directoryDatabase=async()=>null;",
 });
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export * as after from './src/lib/contact/after';export {forgetPerson} from './src/lib/contact/door';export * as contact from './src/app/api/contact/route';export * as support from './src/app/api/support/route';export * as files from './src/app/api/support/adjuntos/route';`;
 let app = await bundle(SOURCE);
@@ -51,10 +51,11 @@ const base = await (async () => {
 })();
 
 const s = { pg: null, asked: [], down: false, next: [] }, many = async (text, args) => (await s.pg.query(text, args)).rows, admin = (text) => s.pg.exec(`reset role;${text};set role service_role`);
-/** `s.next`: what happens to the next calls of 961: `down`, nothing arrives; `lost`, it is done and the answer does not arrive. */
+/** `s.next`: what happens to the next calls of 961: `down`, nothing arrives; `lost`, it is done and the answer does not arrive; an object, what the database answers. */
 const site = () => { const c = client(s, "admin", "support_tickets"); return { ...c, rpc: async (name, a) => {
   if (name !== "support_first_apply") return c.rpc(name, a);
   const now = s.next.shift(); if (now === "down") { s.asked.push(name); return { data: null, error: { message: "fetch failed" } }; }
+  if (now?.error) return { data: null, ...now };
   const r = await c.rpc(name, a); if (r.error?.code === "42883") r.error.code = "PGRST202"; return now === "lost" ? { data: null, error: { message: "fetch failed" } } : r;
 } }; };
 const FILES = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0013_activity_sends_costs", "0016_requests", "0017_jobs", "0019_favorites", "0022_account", "0024_favorites_first", "0027_saved_lists_first", "0051_refused_changes", "0070_states_first"];
@@ -192,4 +193,34 @@ test("961: only the two calls, only for the service, and it goes and comes back;
   for (const role of ["anon", "authenticated"]) { await s.pg.exec(`reset role;set role ${role}`); await assert.rejects(many("select support_first_apply('support_reply_once',null,'{}',now())"), /permission denied/); await assert.rejects(many("select support_open_once(null,'a',null,'b','{}','c')"), /permission denied/); }
   const body = async () => (await many("select prosrc from pg_proc where proname='support_open_once'"))[0].prosrc; await s.pg.exec("reset role"); const mine = await body(); await s.pg.exec(read("docs/infra/rollback/961_support_from_d1.sql")); assert.ok(migration("844").includes(await body())); await s.pg.exec(migration("961")); assert.equal(await body(), mine);
   globalThis.__sealed.sql.exec(read("docs/infra/rollback/d1_contacto_0006_support_first.sql")); globalThis.__sealed.sql.exec(read("cloudflare/d1/contacto/migrations/0006_support_first.sql")); assert.equal(sealed("select v from contact_state where k='first:support'")[0].v, "0");
+});
+
+const says = (code, status = 400) => ({ error: { code, message: "x" }, status }), LOCK = says("55P03", 500), BAD = ["hola\u0000", "hola \ud800x"];
+test("a text that cannot be kept is refused at once, without waiting here, and what comes after goes on", async () => {
+  await on();
+  for (const bad of BAD) { assert.equal((await open(ANA, next(), { message: bad })).status, 400); assert.equal((await open(null, next(), { subject: bad })).status, 400); assert.equal((await say(ANA, C(1), bad)).status, 400); }
+  assert.deepEqual(waits(), []); assert.deepEqual(globalThis.__mail, []); assert.equal(asked("support_first_apply"), 0); assert.equal((await say(ANA, C(1), `Con emoji \u{1F600} y ${"\\"}u0000 escrito`)).status, 200);
+  // What the database answers by itself for what it says is a refusal too: now, or later, when it is told once.
+  s.next = [says("22P05")]; assert.equal((await say(ANA, C(1), "Uno")).status, 400); assert.deepEqual(waits(), []);
+  s.next = ["down"]; await say(ANA, C(1), "Dos"); age(); s.next = [says("22P05")]; await drain(); assert.deepEqual(sealed("select * from sealed_writes"), []); assert.deepEqual(globalThis.__notices, [[ANA, "caso", "/soporte"]]);
+});
+test("one that the database never takes is put aside and holds nobody; with its switch in 0 neither", async () => {
+  await on(); s.next = [LOCK]; const K = next(); assert.equal((await open(ANA, K)).status, 200); for (let i = 0; i < 14; i++) { age(); s.next = [LOCK]; await drain(); } assert.equal(waits()[0].parked, 1); s.next = [];
+  assert.ok((await list(ANA)).some((c) => c.id === K), "they still see it"); assert.equal((await say(ANA, C(1), "Otro caso")).status, 200); assert.deepEqual(globalThis.__notices, [[ANA, "detenido:caso", "/soporte"]]); assert.deepEqual(globalThis.__mail.filter((m) => /^sealed/.test(m[0])), [["sealed-aside", "soporte@contratacr.com", 0]]);
+  const D = (await say(ANA, K, "Detras")).status; assert.equal(D, 200); assert.equal(waits().length, 2); s.asked.length = 0; age(); assert.equal(await drain(), 0); assert.equal(asked("support_first_apply"), 0);
+  // The team lets it go on.
+  globalThis.__sealed.sql.exec("update sealed_writes set parked=0,answered=0,since=0,next_at=0"); await drain(); await drain(); assert.equal((await cases()).filter((c) => c.id === K).length, 1); assert.ok((await thread(K)).some((m) => m[2] === "Detras")); assert.equal(globalThis.__notices.length, 1);
+  await start(); await on(); s.next = [LOCK]; await say(ANA, C(1), "Uno"); set("0"); s.next = [LOCK]; assert.equal((await say(ANA, C(1), "Dos")).status, 200); assert.deepEqual((await thread(C(1))).map((m) => m[2]), ["Listo", "Dos"]); age(); await drain(); assert.equal((await thread(C(1))).length, 3);
+});
+test("the id of a case that is already there is for the database, also when it does not answer", async () => {
+  await on(); s.next = ["down"]; await open(LUIS, C(1)); assert.deepEqual(waits(), []); assert.equal((await upload(LUIS, C(1))).status, 404);
+});
+
+test("the eleventh of a person in a case never goes ahead of the ten that wait: it is tried again", async () => {
+  await on(); s.next = Array(10).fill("down"); for (let i = 1; i <= 10; i++) assert.equal((await say(ANA, C(1), `m${i}`)).status, 200);
+  for (const x of ["down", LOCK]) { s.next = Array(12).fill(x); assert.equal((await say(ANA, C(1), "m11")).status, 503); } s.next = []; for (let i = 0; i < 12; i++) { age(); await drain(); }
+  assert.deepEqual((await thread(C(1))).map((m) => m[2]), ["Listo", ...Array.from({ length: 10 }, (_, i) => `m${i + 1}`)]); assert.deepEqual(waits(), []);
+});
+test("a case of a visitor that is put aside: one e-mail, and it does not say that it was refused", async () => {
+  await on(); s.next = [LOCK]; const K = next(); await open(null, K); for (let i = 0; i < 14; i++) { age(); s.next = [LOCK]; await drain(); } assert.equal(waits()[0].parked, 1); assert.deepEqual(globalThis.__mail.map((m) => m[0]).filter((k) => /^support-(held|not)/.test(k)), ["support-held"]);
 });

@@ -2,8 +2,7 @@ import 'server-only';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import type {Capability} from './team-roles';
 import {crTodayISO} from '@/lib/time-cr';
-import {outside} from './core/door';
-import {coreOn} from './core/switch';
+import {inObject,outside} from './core/door';
 import {RULES,STEPS,STEP_KEYS,type HomeGuide,type RuleKey,type StepKey,type Suggestion} from './home-guide';
 
 type Db=ReturnType<typeof createAdminClient>;
@@ -54,7 +53,7 @@ export async function readHomeSteps(db:Db,owner:string,access:HomeAccess):Promis
   // A project is the work with no date yet, the one of a quote, or the one already finished.
   project:async()=>{const [work,invoice]=await Promise.all([some(db.from('pro_work').select('id').eq('user_id',owner).or('start.eq.,quoteId.neq.,stage.eq.completed').limit(1)),some(db.from('pro_invoice_drafts').select('id').eq('user_id',owner).limit(1))]);return {done:work||invoice,missing:null};},
  };
- if(coreOn()){const products=outside(db);steps.product=async()=>({done:await some(products.from('pro_products').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null});for(const key of ['customer','quote','appointment','project'] as const)steps[key]=async()=>({done:(await there(db)).steps[key],missing:null});}
+ if(inObject(db)){const products=outside(db);steps.product=async()=>({done:await some(products.from('pro_products').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null});for(const key of ['customer','quote','appointment','project'] as const)steps[key]=async()=>({done:(await there(db)).steps[key],missing:null});}
  const mine=STEP_KEYS.filter(key=>homeAllows(access,STEPS[key].needs,STEPS[key].module));
  const done=await Promise.all(mine.map(async key=>({key,...await steps[key]()}))).catch(()=>undefined);
  return done&&!done.length?null:done;
@@ -115,7 +114,7 @@ export async function readHomeSuggestions(db:Db,owner:string,access:HomeAccess):
   },
  };
  // One that fails is only missing: the others are still true.
- if(coreOn())for(const kind of Object.keys(rules) as RuleKey[])if(kind!=='product_without_price')rules[kind]=async()=>(await there(db)).suggestions[kind]??[];
+ if(inObject(db))for(const kind of Object.keys(rules) as RuleKey[])if(kind!=='product_without_price')rules[kind]=async()=>(await there(db)).suggestions[kind]??[];
  const safe=async(read:()=>Promise<Row[]>)=>{try{return await read();}catch(error){console.error('[home-guide]',(error as {cause?:{code?:string}}).cause?.code??'');return [];}};
  const mine=(Object.keys(RULES) as RuleKey[]).filter(kind=>homeAllows(access,RULES[kind].needs,RULES[kind].module,RULES[kind].finance));
  return (await Promise.all(mine.map(kind=>safe(rules[kind]).then(list=>list.map(row=>({kind,...row,name:row.name.slice(0,200)})))))).flat();

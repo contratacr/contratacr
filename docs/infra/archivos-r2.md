@@ -21,6 +21,13 @@ Tamaños de test (9,7 MB en total). Los de producción no se han medido.
 
 No entran: `dir-place-photos` (ya tiene su propio paso a R2, `photo_store`), `pro-demo-seed` (datos de demostración), `local-uploads` (solo desarrollo), fotos de perfil y portafolio y notas de voz (ya están en R2).
 
+**Revisado otra vez el 2026-12-30**, con lo que cambió desde entonces: soporte primero en D1, los archivos de Mi negocio por su objeto y las notas de voz.
+
+- Siguen siendo los mismos 19 depósitos y ninguna ruta se salta `fileBucket`.
+- **Soporte: había un hueco, corregido.** Un caso abierto mientras Supabase falla espera cifrado en D1. Con la lectura de R2 encendida, su dueño no podía abrir lo que acababa de adjuntar hasta que el caso llegara. Ahora lo abre solo quien lo subió; en cuanto el caso llega, decide el caso, como siempre (`access.ts`).
+- **Mi negocio:** con la información en el objeto, los archivos siguen en los mismos depósitos y por la misma capa.
+- **Notas de voz:** no entran en este paso. Siempre estuvieron solo en R2, en el depósito de fotos de lugares, y estos interruptores no las tocan.
+
 ## 2. Diseño
 
 | Pieza | Archivo |
@@ -51,25 +58,34 @@ Cada ambiente tiene su propio depósito **privado**, sin dominio público: `cont
 
 `todos` son los 19 depósitos, y un nombre con guion adelante lo deja fuera: `todos,-pro-lead-files`. Estar en `READ` incluye lo de `WRITE`. Si se lee un archivo que no llegó a R2, sale de Supabase y en los registros queda `[files] <depósito> read only in Supabase`, sin la ruta. Los tres Workers (principal, `-pro`, `-aux`) llevan siempre el mismo valor: si uno no lo tiene, lo que se borra desde él queda en R2.
 
-## 4. Encender (primero test; producción, de noche)
+## 4. Encender en test
 
-Orden: `dir-logos`, `direct-message-attachments`, `support-attachments`, `professional-cvs`, `dir-claim-documents`, `dir-listing-photos`; Pro al final.
+Falta solo configuración: no lleva SQL ni D1 y no depende de las demás áreas. **"Agente"** es lo que puede hacer un agente con permiso para test; **"secreto"** es lo que guarda un secreto en un Worker o usa una llave, y necesita que el dueño lo haga o lo autorice. Los dos secretos solo llevan nombres de depósitos, no claves.
 
-1. Crear el depósito: `npx wrangler r2 bucket create contratacr-archivos-test`. Tiene que existir antes del paso 2: con el interruptor puesto y sin depósito, el despliegue falla.
-2. Agregar `FILES_R2=1` a `D1_SWITCHES` en el ambiente `test` de GitHub y desplegar. Cada Worker debe decir `files in R2: contratacr-archivos-test bound`. Todavía no cambia nada.
-3. Escribir en los dos, en `contratacr-preview`, `contratacr-pro-preview` y `contratacr-aux-preview` (producción: `contratacr`, `contratacr-pro`, `contratacr-aux`): `npx wrangler secret put FILES_R2_WRITE --name <worker>`, con `todos` en test, o con la lista de depósitos.
-4. Copiar lo que ya existe. En test no hace falta crear una llave: basta con `CLOUDFLARE_ACCOUNT_ID` y un `CLOUDFLARE_API_TOKEN` que pueda escribir en R2. En producción, una llave limitada a ese depósito (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_FILES_BUCKET`):
-   `node scripts/storage/copy-files-to-r2.mjs --project=<ref> --buckets=todos --apply --delete-extra`
-   Si se corta, el mismo comando sigue donde iba. En producción hay que agregar `--production`.
-5. Comparar: el mismo comando sin `--apply` ni `--delete-extra`. Debe dar `missing`, `different`, `extra` y `errors` en 0. Con `--full` compara el SHA-256 de cada archivo, pero descarga todo dos veces.
-6. Leer de R2: `npx wrangler secret put FILES_R2_READ --name <worker>` en los tres, con los depósitos ya comparados (`todos` si todos dieron 0).
-7. Revisar: abrir una foto (también una HEIC, en iPhone), un PDF y una nota de voz en web y en la app, en Mensajes y en Soporte; con otra cuenta, abrir la dirección copiada de un adjunto: no debe abrir; borrar un mensaje; que en los registros no salga `[files]`.
+| # | Quién | Qué | Cómo se sabe que quedó |
+|---|---|---|---|
+| 1 | Agente | `npx wrangler r2 bucket create contratacr-archivos-test`, privado: sin `r2.dev` ni dominio | sale en `npx wrangler r2 bucket list` |
+| 2 | Agente | agregar `FILES_R2=1` a `D1_SWITCHES` en el ambiente `test` de GitHub, sin quitar lo que ya dice, y desplegar. Va después del 1: sin depósito, el despliegue falla | `files in R2: contratacr-archivos-test bound`, tres veces. Todavía no cambia nada |
+| 3 | Secreto | `FILES_R2_WRITE` = `todos` en los tres Workers (abajo) | un adjunto nuevo queda en los dos lados |
+| 4 | Secreto | copiar lo que ya existe (abajo). Usa la llave de servicio de Supabase de test y un `CLOUDFLARE_API_TOKEN` que pueda escribir en R2; no hace falta crear una llave de R2 | `errors` 0 |
+| 5 | Secreto | comparar: el mismo comando sin `--apply` ni `--delete-extra` | `missing`, `different`, `extra` y `errors` en 0 |
+| 6 | Secreto | `FILES_R2_READ` = `todos` en los tres | un adjunto de chat abre en `/api/archivos/chat` |
+| 7 | Agente | revisar (abajo) | en los registros no sale `[files]` |
 
-Los logos los suben scripts, no el sitio: después de cada carga hay que repetir el paso 4 con `dir-logos`. Mientras tanto los nuevos salen de Supabase.
+```
+for w in contratacr-preview contratacr-pro-preview contratacr-aux-preview; do printf todos | npx wrangler secret put FILES_R2_WRITE --name $w; done
+node scripts/storage/copy-files-to-r2.mjs --project=<ref de test> --buckets=todos --apply --delete-extra
+for w in contratacr-preview contratacr-pro-preview contratacr-aux-preview; do printf todos | npx wrangler secret put FILES_R2_READ --name $w; done
+```
+
+- Los tres Workers llevan siempre el mismo valor. Si la copia se corta, el mismo comando sigue donde iba. Con `--full` compara el SHA-256 de cada archivo, pero descarga todo dos veces.
+- **Revisar:** abrir una foto (también una HEIC, en iPhone), un PDF y una nota de voz en web y en la app, en Mensajes y en Soporte; con otra cuenta, abrir la dirección copiada de un adjunto: no debe abrir; borrar un mensaje; en Mi negocio, subir y abrir un archivo de un trabajo.
+
+**En producción, de noche:** el depósito es `contratacr-archivos` y los Workers `contratacr`, `contratacr-pro` y `contratacr-aux`. Se enciende por partes, con la lista de depósitos en lugar de `todos`: `dir-logos`, `direct-message-attachments`, `support-attachments`, `professional-cvs`, `dir-claim-documents`, `dir-listing-photos`; los de Mi negocio al final. La copia lleva `--production` y una llave nueva limitada a ese depósito (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_FILES_BUCKET`), que crea el dueño.
+
+Los logos los suben scripts, no el sitio: después de cada carga hay que repetir los pasos 4 y 5 con `--buckets=dir-logos`. Mientras tanto los nuevos salen de Supabase.
 
 Repetir la comparación cada semana mientras existan los dos lados. `extra` mayor que 0 es algo borrado que quedó en R2: se limpia con `--apply --delete-extra`.
-
-**Lo que falta para encenderlo en test es solo de configuración:** crear el depósito (paso 1), el interruptor (2), los secretos (3 y 6) y correr la copia (4 y 5). No lleva SQL ni D1, y no depende de las demás áreas. Pro, después de sus pruebas con otra cuenta (sección 7).
 
 ## 5. Regresar
 
@@ -132,5 +148,7 @@ Los otros siete depósitos (`scripts/cambio/_archivos_pro_mas.mjs`), igual:
 - Bitácora, entregas y adjuntos de subcontratistas no tienen ruta para borrar. En tareas y licitaciones, quitar oculta el archivo y lo conserva.
 
 Logos, casos de soporte, CV y la foto del anuncio son inventados, porque la base local no los tiene.
+
+**Repetido el 2026-12-30** con el código y el SQL de ese día (hasta la 980): 19 depósitos y 1.991 archivos copiados con las mismas huellas, 0 diferencias; leyendo de R2, 53 subidos, 226 vistos, 544 negados y 16 borrados con las dos cuentas, otra y sin sesión; y el regreso a Supabase. Ahora incluye las notas de voz: las oyen las dos personas del chat y nadie más. Es `scripts/cambio/ensayo.mjs`; si la base local ya tiene SQL aplicado a mano, se le dice con `--applied=936,937,938`.
 
 **Sin comprobar:** R2 de verdad (no existe el depósito), en particular que su MD5 coincida con el de Supabase; las pantallas en un navegador y en la app; el tamaño final de los Workers. De Pro, las pantallas.

@@ -7,6 +7,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {comparisonOwnerSchema,comparisonResultSchema,type ComparisonItem,type ComparisonOwner} from '@/lib/pro/file-comparisons';
+import {useHasRoute} from './use-has-route';
 import {BeforeAfterSlider} from './before-after-slider';
 import {comparisonLabels} from './client-before-after';
 
@@ -33,7 +34,7 @@ const COPY={
   actions:{create:'Created',update:'Edited',visibility:'Visibility changed',archive:'Archived',restore:'Restored'} as Record<string,string>,count:(n:number,max:number)=>`${n} of ${max} active`,preview:'Preview'},
 };
 export function BeforeAfterEditor({workId}:{workId:string}){
- const {user,loading}=useAuth();if(loading||!user)return null;return <Session key={user.id+':'+workId} accountId={user.id} workId={workId}/>;
+ const {user,loading}=useAuth(),has=useHasRoute();if(loading||!user||!has('work-file-comparisons'))return null;return <Session key={user.id+':'+workId} accountId={user.id} workId={workId}/>;
 }
 function Session({accountId,workId}:{accountId:string;workId:string}){
  const en=useLocale()==='en',c=COPY[en?'en':'es'],lang=en?'en-US':'es-CR';

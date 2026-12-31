@@ -3,14 +3,14 @@ import { z } from "zod";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { privateHeaders as headers } from "@/lib/moderation/admin";
 import { coreThere } from "@/lib/pro/core/switch";
-import { transferBusiness } from "@/lib/pro/core/transfer-today";
+import { ACTIONS, transferBusiness } from "@/lib/pro/core/transfer-today";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/admin/negocio-en-objetos: the transfer of one business to its object (docs/infra/negocio-en-objetos.md, section 8). Administrators only, and only where the
-// objects are deployed; anywhere else it is not there. It never writes in the database.
-const schema = z.object({ owner: z.string().uuid(), action: z.enum(["go", "compare", "back", "erase", "index"]), anyway: z.boolean().optional() }).strict();
+// objects are deployed; anywhere else it is not there. It never writes in Supabase.
+const schema = z.object({ owner: z.string().uuid(), action: z.enum(ACTIONS), anyway: z.union([z.boolean(), z.literal("everything")]).optional() }).strict();
 export async function POST(request: Request) {
   if (!coreThere()) return new NextResponse(null, { status: 404, headers });
   if (!(await getApiAdmin())) return NextResponse.json({ error: "No autorizado" }, { status: 403, headers });

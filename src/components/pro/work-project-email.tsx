@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {pushProParams} from '@/lib/pro/navigation';
 import {Composer} from './company-connectors';
+import {useHasRoute} from './use-has-route';
 
 /**
  * Round 6C (6B follow-up): project email composed from the job workspace. Same contract as Business › Correo y
@@ -16,14 +17,17 @@ type Composed=Parameters<typeof Composer>[0]['data'];
 type Mail={id:string;status:string;to:string[];subject:string;workId:string|null;createdAt:string};
 type Received={provider:string;remoteId:string;fromEmail:string;fromName:string|null;subject:string;snippet:string;receivedAt:string};
 export function WorkProjectEmail(props:Parameters<typeof WorkProjectEmailTool>[0]){
+ const has=useHasRoute();
+ if(!has('connectors'))return null;
  return <ComingSoonGate feature="project-email"><WorkProjectEmailTool {...props}/></ComingSoonGate>;
 }
 function WorkProjectEmailTool({workId}:{workId:string}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog();
  const [data,setData]=useState<Composed|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const log=useHasRoute()('work-email-log');
  const [received,setReceived]=useState<Received[]>([]),seq=useRef(0);
  const load=useCallback(async()=>{const n=++seq.current;setFailed(false);try{const response=await fetch('/api/pro/connectors',{cache:'no-store'});if(!response.ok)throw Error();const body=await response.json() as Composed;if(n===seq.current)setData(body);}catch{if(n===seq.current)setFailed(true);}},[]);
- useEffect(()=>{let live=true;void fetch('/api/pro/work-email-log?workId='+encodeURIComponent(workId),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(body=>{if(live&&body)setReceived((body as {messages:Received[]}).messages);}).catch(()=>{});return()=>{live=false;};},[workId,data]);
+ useEffect(()=>{if(!log)return;let live=true;void fetch('/api/pro/work-email-log?workId='+encodeURIComponent(workId),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(body=>{if(live&&body)setReceived((body as {messages:Received[]}).messages);}).catch(()=>{});return()=>{live=false;};},[workId,data,log]);
  useEffect(()=>{const counter=seq,timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);counter.current++;};},[load]);
  async function post(payload:Record<string,unknown>){
   setBusy(true);setError('');setNotice('');

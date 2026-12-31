@@ -3,7 +3,7 @@ import {queryArea} from '@/lib/data-d1';
 import {textOrder} from '@/lib/data-d1/read';
 import type {PlaceRequestRows} from '../place-request';
 import {dirNormalize} from './encode';
-import {Ask,PUBLIC,answer} from './private-copy';
+import {Ask,PUBLIC,answer,uuid} from './private-copy';
 
 // The queues of the team from their private copy in Cloudflare D1 (docs/infra/colas-d1.md): the same answers as the SQL functions of migrations
 // 277, 285, 287, 288 and 541. Off unless QUEUES_D1_SYNC, QUEUES_D1_READ and the copies of the four areas it reads are 1. Like those functions,
@@ -121,3 +121,5 @@ export async function placeRequestsFromCopy():Promise<PlaceRequestRows|null>{
   +` from(select place_id,max(place_created_at) place_created_at from(${last}) group by place_id) r join dir_places p on p.id=r.place_id join dir_place_details d on d._k=p._k where p.status='draft' order by r.place_created_at desc limit 100`,args:[]}]);
  return got&&{places:got[1]!.map(p=>({...p,attributes:parse(p.attributes)})) as PlaceRequestRows['places'],byPlace:new Map(got[0]!.map(r=>[r.place_id as string,r.actor_id as string]))};
 }
+/** An open report and the state and version of its place. */
+export const reportToResolve=async(id:string):Promise<{name:string;status:string;revision:number}|null>=>((await ask('report to resolve','select p.name,p.status,d.revision from dir_open_reports o join dir_places p on p.id=o.place_id join dir_place_details d on d.id=o.place_id where o.id=?1',[uuid(id)]))?.[0] as {name:string;status:string;revision:number}|undefined)??null;

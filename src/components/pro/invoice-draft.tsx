@@ -6,6 +6,7 @@ import {Textarea} from '@/components/ui/textarea';
 import {DIRECT_INVOICE_PENDING,FlowNext,ReviewRequest,WhatsAppSend} from './field-flow';
 import {ProMoreOptions,useIsSmallPhone} from './pro-phone-kit';
 import {proPhone} from '@/lib/pro/phone';
+import {OverAgreed} from './over-agreed';
 import {JobCustomerBalance} from './job-customer-balance';
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore,type FormEvent} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
@@ -142,6 +143,7 @@ function InvoiceDraftForm({kind='work',sourceId='',onSaved,onCreated}:DraftEdito
      {draft.sourceNeedsAmount&&<p>{t('Defina el importe acordado de este proyecto antes de actualizar el cobro. No se reutilizará automáticamente el total de una cotización compartida.','Set this project’s agreed amount before refreshing the invoice. A shared quote’s full amount will not be reused automatically.')}</p>}
      {dirty&&<p>{t('Guarde sus cambios antes de actualizar el origen.','Save your changes before refreshing the source.')}</p>}
     </div>}
+    {(()=>{const job='workId' in content&&content.workId?content.workId:content.kind==='work'?content.sourceId:kind==='work'&&sourceId?sourceId:null;return job&&content.totalCents!==null?<OverAgreed workId={job} totalCents={content.totalCents} self={draft?.id}/>:null;})()}
     <dl className="space-y-2 rounded-2xl bg-[#f3f8fb] p-4 text-sm">
      <div>{t('Total del cobro: ','Invoice total: ')}<strong>{content.totalCents===null?t('Por definir','To be set'):money(content.totalCents)}</strong></div>
      {(draft?.kind==='direct'||draft?.editedDetail||content.basis!=='agreement')&&<div className="text-xs text-[#52627a]">{draft?.kind==='direct'?t('Cobro preparado con el cliente y las líneas guardadas.','Direct invoice prepared with the saved customer and lines.'):draft?.editedDetail?t('Importe calculado del detalle editado.','Amount calculated from edited details.'):content.basis==='quote'?t('Importes copiados de la cotización.','Amounts copied from the quote.'):t('Importe preparado manualmente.','Manually prepared amount.')}</div>}

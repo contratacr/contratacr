@@ -28,6 +28,7 @@ function header(ctx: Context, j: Job) {
   };
 }
 const TODO = "t.job_id = ? and t.status = 'open' and t.archived = 0";
+const PUNCH = "punch_items p join job_tasks t on t.id = p.task_id and t.archived = 0 where p.job_id = ?";
 const count = (ctx: Context, text: string, ...values: (string | number)[]) => ctx.store.one<{ n: number }>(`select count(*) n from ${text}`, ...values)!.n;
 
 const PARTS: Record<WorkOverviewPart, (ctx: Context, j: Job, today: string) => Record<string, unknown>> = {
@@ -40,10 +41,10 @@ const PARTS: Record<WorkOverviewPart, (ctx: Context, j: Job, today: string) => R
   },
   schedule(ctx, j, today) {
     const { planStart, planEnd } = header(ctx, j), { store } = ctx;
-    const next = store.all<{ id: string; title: string; due: string | null; starts: string | null; ends: string | null }>(`select t.id, t.title, t.due, p.starts, p.ends from job_tasks t left join task_plans p on p.task_id = t.id where ${TODO} order by coalesce(t.due, p.ends, '9999-12-31'), t.id limit 5`, j.id);
+    const next = store.all<{ id: string; title: string; due: string | null; starts: string | null; ends: string | null; punch: number }>(`select t.id, t.title, t.due, p.starts, p.ends, exists(select 1 from punch_items where task_id = t.id) punch from job_tasks t left join task_plans p on p.task_id = t.id where ${TODO} order by coalesce(t.due, p.ends, '9999-12-31'), t.id limit 5`, j.id);
     return {
       planStart, planEnd, today, openTasks: count(ctx, `job_tasks t where ${TODO}`, j.id),
-      nextTasks: next.map((t) => ({ id: t.id, title: t.title, dueDate: t.due, plannedStart: t.starts, plannedEnd: t.ends, overdue: (t.due ?? t.ends ?? today) < today, punch: false })),
+      nextTasks: next.map((t) => ({ id: t.id, title: t.title, dueDate: t.due, plannedStart: t.starts, plannedEnd: t.ends, overdue: (t.due ?? t.ends ?? today) < today, punch: t.punch === 1 })),
       keyDates: store.all("select id, title, day date from job_milestones where job_id = ? and archived = 0 and day >= ? order by day, id limit 3", j.id, today),
     };
   },
@@ -61,7 +62,7 @@ const PARTS: Record<WorkOverviewPart, (ctx: Context, j: Job, today: string) => R
       .map((f) => ({ kind: "file", id: f.id, title: f.name, at: iso(f.at), shared: f.shared === 1 })),
   }),
   open: (ctx, j, today) => ({
-    openTasks: count(ctx, `job_tasks t where ${TODO}`, j.id), overdueTasks: count(ctx, `job_tasks t where ${TODO} and t.due < ?`, j.id, today), punchOpen: 0, punchTotal: 0, selectionsPending: 0, changesProposed: 0, contractsShared: 0, allowancesPending: 0,
+    openTasks: count(ctx, `job_tasks t where ${TODO} and not exists(select 1 from punch_items where task_id = t.id)`, j.id), overdueTasks: count(ctx, `job_tasks t where ${TODO} and t.due < ?`, j.id, today), punchOpen: count(ctx, `${PUNCH} and t.status = 'open'`, j.id), punchTotal: count(ctx, PUNCH, j.id), selectionsPending: 0, changesProposed: 0, contractsShared: 0, allowancesPending: 0,
     // The quotes of this job: made from it, carried on into it, of the opportunity it came from, or shared with whoever asked for it.
     quotesWaiting: count(ctx, `quotes q join quote_versions v on v.quote_id = q.id where q.archived = 0 and v.status in ('awaiting_claim', 'shared', 'changes_requested') and ((q.source_kind = 'work' and q.source_id = ?1) or exists(select 1 from quote_jobs a where a.quote_id = q.id and a.job_id = ?1)
       or (q.source_kind = 'manual' and exists(select 1 from lead_jobs l where l.lead_id = q.source_id and l.job_id = ?1)) or exists(select 1 from requests r where r.id = q.recipient_request and r.job_id = ?1))`, j.id),

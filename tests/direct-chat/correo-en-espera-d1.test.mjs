@@ -12,7 +12,7 @@ const logs = []; for (const k of ["error", "warn", "log"]) console[k] = (...a) =
 const ANA = uid(1), MAIL = "ana@correo.cr", s = { pg: null, asked: [], down: false, next: [] }, q = async (text, v) => (await s.pg.query(text, v)).rows;
 const app = await bundler({
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{CONTACTO_D1:globalThis.__sealed,CONTACT_KEYS:globalThis.__keys},ctx:{waitUntil(){}}});",
-  "@/lib/data-d1": "export const areaWasFirst=()=>false,refreshAreas=async(...a)=>{globalThis.__refreshed.push(a);},queryArea=async()=>null,readArea=(_a,db)=>db;", "@/lib/directory/reserva-primero": "", "@/lib/support/soporte-primero": "", "@/lib/directory/d1": "", "@/lib/notifications/no-se-guardo": "export const avisarNoSeGuardo=async()=>{throw new Error(\"an e-mail has no bell\")};",
+  "@/lib/data-d1": "export const areaWasFirst=()=>false,refreshAreas=async(...a)=>{globalThis.__refreshed.push(a);},queryArea=async()=>null,readArea=(_a,db)=>db;", "@/lib/directory/reserva-primero": "", "@/lib/directory/resena-sin-cuenta": "", "@/lib/support/soporte-primero": "", "@/lib/directory/d1": "", "@/lib/notifications/no-se-guardo": "export const avisarNoSeGuardo=async()=>{throw new Error(\"an e-mail has no bell\")};",
   "@/lib/privacy/marketing-consent": "export const hasMarketingConsent=async()=>true;", "@/lib/verification/documents": "export const hasVerificationDocuments=async()=>false;", "./revalidate-campaign": "export const queuedCampaignEligible=async()=>true,queuedActivityEligible=async()=>true;",
 })(`export {sendBrevoEmail} from './src/lib/email/send';export {drainAll} from './src/lib/contact/after';export {forgetKeptMail} from './src/lib/contact/first';`);
 
@@ -31,6 +31,7 @@ globalThis.fetch = async (url, o) => { assert.equal(url, "https://api.brevo.com/
 const site = () => { const c = client(s, "admin", "x"); return { ...c, rpc: async (name, a) => {
   if (!["enqueue_email_delivery", "mail_first_apply"].includes(name)) return c.rpc(name, a);
   const now = s.next.shift(); if (now === "down") { s.asked.push(name); return { data: null, error: { message: "fetch failed" } }; }
+  if (now?.error) return { data: null, ...now };
   const r = await c.rpc(name, a); if (r.error?.code === "42883") r.error.code = "PGRST202"; return now === "lost" ? { data: null, error: { message: "fetch failed" } } : r;
 } }; };
 const start = async ({ sql = true, sealed = 7, mode = "1", variable = "1" } = {}) => {
@@ -94,4 +95,25 @@ test("962 and 963: only for the service, the quota is read once, and both go and
   for (const role of ["anon", "authenticated"]) { await s.pg.exec(`reset role;set role ${role}`); await assert.rejects(q("select mail_first_apply('x',null,'{}',now())"), /permission denied/); await assert.rejects(q("select claim_email_delivery(null)"), /permission denied/); }
   await s.pg.exec("reset role"); const mine = await body(); await s.pg.exec(read("docs/infra/rollback/962_email_quota_one_read.sql")); assert.ok(migration("245").includes(await body())); await s.pg.exec(migration("962")); assert.equal(await body(), mine); await s.pg.exec(read("docs/infra/rollback/963_mail_from_d1.sql")); await s.pg.exec(migration("963"));
   await assert.rejects(q("select mail_first_apply('enqueue_email_delivery',null,'{}',now()-interval '1 second')"), /Too late/); assert.equal((await q("select mail_first_apply('enqueue_email_delivery',null,'{\"purpose\":\"campaign\"}',now()+interval '1 minute') r"))[0].r.ok, false);
+});
+
+test("an e-mail that cannot be kept does not wait, one that is refused leaves, and one that is never taken is put aside without holding the others", async () => {
+  for (const bad of ["x\u0000", "x \ud800"]) { s.next = ["down"]; assert.equal((await mail("a", { html: bad })).status, "skipped"); assert.deepEqual(waits(), []); }
+  const says = (code, status) => ({ error: { code, message: "x" }, status }); s.next = ["down", says("22P05", 400)]; await mail("a"); await drain(); assert.deepEqual(waits(), []); assert.deepEqual(sent, []);
+  s.next = ["down"]; await mail("b"); for (let i = 0; i < 14; i++) { age(); s.next = [says("55P03", 500)]; await drain(); } assert.equal(waits()[0].parked, 1);
+  // The team hears once, without anything of what it says.
+  const team = sent.splice(0); assert.deepEqual(team.map((m) => m.to[0].email), ["soporte@contratacr.com"]); assert.match(team[0].subject, /^\[Salud operativa\]/); assert.ok(!JSON.stringify(team).includes(MAIL)); s.next = ["down"]; await mail("c"); await drain(); age(); await drain(); assert.deepEqual(sent.map((m) => m.subject), ["c"]); assert.equal(waits().length, 1);
+  // Away for as long as it is, none is put aside.
+  await start(); s.next = ["down"]; await mail("d"); for (let i = 0; i < 40; i++) { age(); s.next = [i % 2 ? "down" : says("PGRST002", 503)]; await drain(); } assert.deepEqual(waits().map((r) => [r.parked, r.answered]), [[0, 0]]); age(); s.next = []; await drain(); assert.deepEqual(sent.map((m) => m.subject), ["d"]);
+});
+
+test("every way of being away leaves it waiting; an answer about it does not", async () => {
+  const says = (code, status = 500) => ({ error: { code, message: "x" }, status });
+  for (const code of ["PGRST000", "PGRST001", "PGRST002", "PGRST003", "57P03", "53300", "57014", "08006", "25006", ""]) { await start(); s.next = [says(code, 503)]; assert.equal((await mail("a")).status, "queued", code); assert.equal(waits().length, 1, code); await drain(); assert.equal(sent.length, 1, code); }
+  for (const [code, status] of [["22P05", 400], ["23514", 400], ["P0001", 400], ["42501", 403], ["PGRST202", 404], ["", 413]]) { await start(); s.next = [says(code, status)]; assert.equal((await mail("a")).status, "skipped", code); assert.deepEqual(waits(), [], code); }
+});
+test("a deleted account with many that wait: they are read a few at a time, and none of its own stays", async () => {
+  for (let i = 0; i < 45; i++) { s.next = ["down"]; await (i % 9 ? mail(`m${i}`) : app.sendBrevoEmail({ to: "otra@correo.cr", subject: `o${i}`, html: "x" })); } assert.equal(waits().length, 45);
+  const { prepare } = globalThis.__sealed; let most = 0; globalThis.__sealed.prepare = (t) => { const p = prepare(t); return /^select \* from sealed_writes where part='mail'/.test(t) ? { bind: (...v) => { const x = p.bind(...v); return { ...x, all: async () => { const r = await x.all(); most = Math.max(most, r.results.length); return r; } }; } } : p; };
+  await app.forgetKeptMail(MAIL); assert.equal(waits().length, 5); assert.ok(most > 0 && most <= 20, String(most));
 });

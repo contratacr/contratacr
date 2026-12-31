@@ -21,7 +21,7 @@ function rowOf({ n, topic, key, value, at }: Message): Row {
   if (!v) return { kind: topic, key, person: null, status: null, place: placeOf(at, key), live: 0, n, drop: gone };
   return { kind: topic, key, person: topic === "member" ? key : (v.client ?? null), status: v.status ?? null, place: placeOf(v.made ?? at, key), live: v.left ? 0 : 1, n, drop: topic === "invite" ? v.until! + REMEMBER_MS : null };
 }
-const INDEXED = ["member", "invite", "request", "quote", "given"], TASKS = ["notice", "file"];
+const INDEXED = ["member", "crew", "invite", "request", "quote", "given"], TASKS = ["notice", "file"];
 
 /** One message after another gives the same as all of them again: each row remembers from which one it is, and an older one does not touch it. */
 export async function deliver(db: IndexDatabase, owner: string, life: number, messages: Message[], now: number): Promise<void> {
@@ -52,6 +52,8 @@ export function tellEverything(store: Store, now: number): void {
   const tell = (topic: string, key: string, value: unknown) => store.insert("outbox", { topic, key, value: JSON.stringify(value), at: now });
   tell("start", "", null);
   for (const m of store.all<{ person: string; role: string; active: number; created_at: number }>("select person, role, active, created_at from members order by created_at, id")) tell("member", m.person, { made: m.created_at, ...(m.active === 1 ? { role: m.role } : { left: true }) });
+  for (const g of store.all<{ id: string; person: string; active: number; created_at: number }>("select id, person, active, created_at from crew order by created_at, id")) tell("crew", g.id, { client: g.person, made: g.created_at, ...(g.active === 1 ? {} : { left: true }) });
+  for (const i of store.all<{ code_hash: string; expires_at: number }>("select code_hash, expires_at from crew_invites where status = 'pending' and expires_at > ? order by id", now)) tell("invite", i.code_hash, { until: i.expires_at });
   for (const i of store.all<{ code_hash: string; expires_at: number }>("select code_hash, expires_at from invites where status = 'pending' and expires_at > ? order by id", now)) tell("invite", i.code_hash, { until: i.expires_at });
   for (const i of store.all<{ code_hash: string; expires_at: number }>("select code_hash, expires_at from job_invites where expires_at > ? order by id", now - KEPT_MS)) tell("invite", i.code_hash, { until: i.expires_at + KEPT_MS });
   for (const r of store.all<Request>("select * from requests order by position")) tell("request", r.id, { client: r.client, status: r.status, made: r.created_at });

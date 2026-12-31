@@ -5,6 +5,94 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## "Agregar mi empresa" con la cuenta suspendida (2026-12-31)
+
+No depende de la puerta de datos.
+
+- [ ] Un profesional suspendido por el equipo no puede enviar "Agregar mi empresa" (se le dice que su cuenta no tiene acceso) y no aparece nada en "Lugares nuevos".
+
+## Negocios por la puerta de datos: cambios de sección y guiones (2026-12-31)
+
+Apagado. `node scripts/datos/cargas.mjs` lo prueba en local. En test, con `negocios` en `d1`:
+
+- [ ] `health-cleanup --api` y `taxonomy-reclassify --api` sin `--apply`: la lista tiene sentido y no cambia nada.
+- [ ] Con `--apply`, un negocio movido de sección conserva su dirección, fotos y reseñas; uno reclamado no se mueve.
+- [ ] `osm-reclassify-cleanup --apply` esconde y mueve; repetido, no hace nada.
+
+## Negocios por la puerta de datos: reportes y guiones (2026-12-31)
+
+Apagado. Para cuando `negocios` se encienda en test (`docs/infra/puerta-de-datos.md`, "Antes de encender"):
+
+- [ ] En la ficha de un negocio, "Reportar" con un dato equivocado: queda en la cola del equipo.
+- [ ] El equipo lo resuelve: corregir, esconder, cerrar, quitar, cambiar de sección y rechazar.
+- [ ] El sexto reporte del día con el mismo correo no entra.
+- [ ] Borrar la cuenta de quien reportó quita su correo del reporte.
+- [ ] La carga diaria con `--dry-run` y después con pocas filas, con `DATA_DOOR_URL` puesto.
+- [ ] Sin `DATA_SCRIPTS_D1=1`, `/api/datos/rest/v1/dir_places` contesta 404.
+
+## Negocios por la puerta de datos: lugar, horario y encargados (2026-12-30)
+
+Apagado. Nada cambia en pantalla. Cuando se encienda:
+
+- [ ] Quien no administra un negocio no puede agregar ni quitar encargados.
+- [ ] El dueño agrega un encargado; el encargado no puede agregar ni quitar al dueño, y sí puede salirse.
+- [ ] Al borrar la cuenta del único encargado, el negocio queda sin reclamar y con su historial.
+- [ ] Al quitar a un encargado, en ese mismo momento deja de poder contestar reseñas y preguntas, publicar ofertas, eventos o "Sobre el negocio", y sus fotos quedan por aprobar.
+- [ ] Otra cuenta no puede nada de eso.
+- [ ] El equipo crea un negocio, lo publica, lo esconde y lo quita; quitado no se puede volver a publicar.
+- [ ] "Agregar mi empresa" con teléfono y correo: el equipo los ve en la solicitud, y al publicar salen en la ficha.
+- [ ] Dos personas guardan el mismo negocio a la vez: a la segunda se le dice que cambió.
+
+## Currículum, contactos y reglas de publicaciones por la puerta de datos (2026-12-30)
+
+Apagado: se guarda en Supabase hasta pasar cada área (`docs/infra/puerta-de-datos-publicaciones.md`). La ficha pública ya pregunta de otra forma si hay un currículum del panel.
+
+- [ ] En el perfil público de un profesional con un currículum del panel elegido como público, sale el botón de su currículum y abre. Al quitarlo, el botón desaparece.
+- [ ] En "Mi currículum": crear, corregir, elegir como público, cambiar por otro y borrar.
+- [ ] Al guardar el documento número 21 se dice que llegó al máximo.
+- [ ] Al postularse, lo escrito sigue ahí al volver a abrir la página.
+- [ ] Después de contactar a un profesional, la pregunta de si lo contrató sale una vez y se puede contestar.
+
+## Decisiones del equipo en el directorio, y el menú de Administración (2026-12-30)
+
+Guardar primero está apagado hasta encender `TEAM_D1_WRITE` (`docs/infra/equipo-primero-d1.md`). Lo demás se ve desde ya.
+
+- [ ] En Administración, los números del menú van después del nombre y no tapan el icono ni las letras, en teléfono y computadora.
+- [ ] Al pasar rápido de una sección a otra, los números no desaparecen.
+- [ ] En "Negocios (directorio)": aprobar un reclamo, ocultar una reseña y rechazar un reporte. Cada uno queda en el historial con su motivo, una vez.
+- [ ] Una reserva detenida lo dice arriba, antes de los datos, y su nota no habla de cancelar.
+- [ ] Un caso de soporte detenido lo dice en la lista y dentro de la conversación.
+- [ ] Una reseña detenida no muestra debajo "Aún no hay reseñas".
+
+## Anuncios propios, primero en Cloudflare (2026-12-30)
+
+Apagado: nada cambia hasta encender `LISTINGS_D1_WRITE` (`docs/infra/anuncios-primero-d1.md`). La dirección a la que se suben las fotos sí cambió.
+
+- [ ] En el inventario: crear un vehículo, subirle cuatro fotos, publicarlo, corregir el precio, pausarlo y archivarlo. Todo queda a la primera.
+- [ ] Subir varias fotos seguidas y quitar una: el orden y la portada se mantienen al recargar.
+- [ ] Un particular con dos anuncios activos no puede crear otro, y se le dice por qué.
+- [ ] Encendido, guardar tocando dos veces: queda un solo anuncio.
+
+## Lo que se guarda primero en Cloudflare: dos personas a la vez (2026-12-30)
+
+Apagado: nada cambia hasta encender cada parte (`docs/infra/negocio-primero-d1.md`, sección 3).
+
+- [ ] Dos personas reservan a la vez la misma hora: si hay campo, las dos quedan; por el último lugar, una sola.
+- [ ] Mientras alguien reserva, el dueño guarda su teléfono y su horario sin errores.
+- [ ] En Administración, "Salud operativa" muestra "Guardado sin registrar" en 0, y el menú no lleva número ahí.
+- [ ] Algo que quedó detenido se avisa una vez, dice que el equipo lo revisa y se sigue viendo como en espera (negocio, reserva, caso y reseña).
+- [ ] La página de una reserva detenida, en teléfono y en inglés, se lee completa.
+- [ ] Los anuncios de "Mi negocio" abren y guardan igual, con sesión y sin ella.
+
+## Reseñar sin cuenta, primero en Cloudflare (2026-12-30)
+
+Apagado: nada cambia hasta encender `GUEST_REVIEWS_D1_WRITE` (`docs/infra/resenas-sin-cuenta-primero-d1.md`).
+
+- [ ] Sin sesión, tocar "Llamar" o "WhatsApp" en un negocio y reseñarlo: aparece una vez, y al negocio le llega un aviso.
+- [ ] Sin haberlo contactado: pide confirmar el correo, Google o Apple, como siempre.
+- [ ] Reseñar otra vez el mismo negocio desde el mismo aparato: no se crea otra.
+- [ ] Con sesión, reseñar sigue igual.
+
 ## Recorrido corto con cuenta (30-dic)
 
 - `npm run recorrido:local`: ingresar, publicar una solicitud y contactar por WhatsApp, solo contra la base de esta computadora (ya encendida; el guion no la arranca). Necesita las tres llaves locales en el entorno o en el `.env.test` que escribe `scripts/pro/prepare-supabase-local.mjs`.
@@ -44,7 +132,7 @@ Apagado: nada cambia hasta encender `SUPPORT_D1_WRITE` (`docs/infra/soporte-prim
 - [ ] Escribir varios mensajes seguidos, uno con foto y otro con PDF: salen en orden y una vez, y el equipo los ve igual.
 - [ ] Marcar "Se resolvió" y volver a escribir: el caso vuelve a "En proceso".
 - [ ] Con otra cuenta, ese caso no se ve ni se contesta.
-- [ ] Abrir un caso con archivos y reseñar sin cuenta siguen igual.
+- [ ] Abrir un caso con archivos sigue igual.
 
 ## Reservar una mesa, primero en Cloudflare (2026-12-30)
 
@@ -137,6 +225,28 @@ Apagado: nada cambia hasta encender `CLAIMS_D1_WRITE` (`docs/infra/negocio-prime
 - [ ] Volver a abrir la página para reclamar ese negocio: regresa a su ficha.
 - [ ] Con otra cuenta, reclamar el mismo: dice que ya hay uno en proceso. Ninguna ve el reclamo de la otra.
 - [ ] El reclamo con código sigue igual.
+## Mi negocio en Cloudflare: cada negocio por su cuenta (2026-12-30)
+
+Apagado no cambia nada. Con `PRO_NEGOCIO_DO=1` en test y la cuenta de prueba pasada (pasos en `docs/infra/negocio-en-objetos.md`, sección 8):
+
+- [ ] Antes de pasar a nadie: "Mi negocio" abre y guarda igual en cualquier cuenta, sin espera nueva.
+- [ ] Durante el pase, guardar dice "Estamos pasando su negocio a un lugar más rápido. Intente de nuevo en unos segundos."; leer sí se puede. Otra cuenta guarda normal.
+- [ ] Una persona que trabaja en dos negocios, uno pasado y otro no: ve lo de cada uno y nada se mezcla.
+- [ ] Un cliente con citas en ambos las ve todas, una vez cada una, y puede cancelar cualquiera.
+- [ ] Negocio pasado: no se ven Proveedores, conexiones, publicidad ni las demás partes que esperan. En una cuenta sin pasar siguen todas.
+- [ ] "Vista del cliente" de un negocio pasado ofrece solo archivos y plan de pagos; al cliente no le salen partes con error.
+- [ ] Archivo con versiones: subir otra, volver a una anterior, comentar, archivar el comentario; el cliente ve solo lo que se le compartió.
+- [ ] Regreso: lo hecho mientras tanto sigue ahí, y la cuenta vuelve a guardar.
+
+## Mi negocio en Cloudflare: sitio, edición, carpetas y aviso al cobrar (2026-12-30)
+
+- [ ] **Sin interruptor, en cualquier cuenta:** un trabajo con precio acordado y ya cobrado entero. Al hacer otro cobro (por avance o normal) sale "Con este cobro se pasa de lo acordado", con los montos, y se puede continuar. En inglés también. Un cobro que no se pasa no dice nada.
+- [ ] Negocio pasado: enviar una solicitud desde `/sitio/<nombre>` y desde el formulario de contacto, sin sesión. Aparece en Solicitudes una sola vez.
+- [ ] Negocio pasado: cambiar la edición; sus secciones cambian para el dueño y para su equipo.
+- [ ] Negocio pasado: dar una carpeta de la biblioteca a alguien del equipo; ve esa y las de adentro, y ninguna otra.
+- [ ] Negocio pasado: comparar dos fotos de un trabajo, y copiar una cotización a otro cliente.
+- [ ] Negocio pasado: en casos de éxito se ve lo publicado y se puede retirar, sin visitas ni publicar uno nuevo.
+
 ## Mi negocio en Cloudflare: solicitudes, inicio, archivos y tareas (2026-12-30)
 
 Apagado no cambia nada. Con `PRO_NEGOCIO_DO=1`, en test y con una cuenta de prueba ya pasada:
@@ -738,6 +848,7 @@ Sin el SQL 940 todo sigue como antes y la opción no aparece.
 ## 27 dic: archivos desde R2 en test (`docs/infra/archivos-r2.md`, sección 4)
 
 - [ ] Con `FILES_R2_READ` en `todos`: abrir una foto, un PDF y una nota de voz en Mensajes y Soporte, en web y en el app. Se ven igual que antes.
+- [ ] Lo mismo con un caso de soporte recién abierto: quien lo abrió ve su adjunto; con otra cuenta, la misma dirección no abre.
 - [ ] Copiar la dirección de un adjunto y abrirla con otra cuenta y sin cuenta: no abre.
 - [ ] Borrar un mensaje con foto: la dirección deja de abrir.
 - [ ] Un CV, un documento de reclamo y un archivo de un trabajo de Pro: abren para quien corresponde y no para otra cuenta.
@@ -7125,6 +7236,8 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Registrarse en un navegador y escribir el código en otro: pide crear una contraseña. Si la cuenta es de antes del cambio o ya tenía ficha, empleos u otra cosa, conserva los datos; si no, no queda ni el nombre ni el teléfono de quien la empezó, y los pide otra vez (cliente, profesional y la ventana de registro). En el mismo navegador, no los pide.
 - [ ] Registrar el mismo correo sin confirmar desde un segundo navegador: llega el código, y los datos del primer registro no cambian.
 - [ ] Agregar Google o Apple a la cuenta: aparece al volver, sin cerrar la sesión.
+- [ ] Entrar con la contraseña de siempre, sin haberla cambiado: sirve igual antes, durante y después.
+- [ ] Olvidó la contraseña: el enlace del correo sirve una vez, y los demás aparatos tienen que entrar de nuevo.
 
 ## Cotización por enlace, sin cuenta ni correo (2026-12-28; SQL 950, `src/lib/quote-answers.ts`)
 
@@ -7367,11 +7480,80 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] `/guias-de-precios/pestanas`: lifting y volumen medio muestran un precio típico. `/guias-de-precios/unhas`: el pedicure sin gel no.
 - [ ] `/guias-de-precios/mecanica` sigue sin precios, y el asistente no da un monto para "cuánto cuesta un cambio de aceite".
 
+### Inventario de vehículos e inmuebles en su dirección nueva (2026-12-30)
+
+- [ ] Mi negocio, Inventario: la lista abre; crear un borrador, cambiarlo, publicarlo y marcarlo como vendido.
+- [ ] Con una pantalla abierta desde antes de publicar esta versión, guardar un cambio sigue funcionando.
+- [ ] Con una cuenta que no es del equipo, mientras Mi negocio esté cerrado: `/api/negocio/anuncios?vertical=vehiculos` contesta 404.
+
+### Puerta de datos: motor sobre D1, apagado (2026-12-30)
+
+- [ ] Con todo apagado no cambia nada: Mis listas crea, comparte y borra como antes.
+- [ ] En test, antes de pasar un área: aplicar la 987, pasar `listas` a `d1` y ver en Supabase la misma lista con el área cerrada.
+- [ ] Con `listas` en `d1`: crear, agregar, compartir, abrir el enlace sin sesión y borrar. Con dos pestañas, la segunda dice que recargue.
+- [ ] Regresar a `base`: las listas siguen iguales y se pueden cambiar.
+- [ ] Borrar una cuenta de prueba que tenga una lista compartida: el enlace deja de abrir.
+- [ ] Con `preguntas` en `d1`: preguntar en un negocio, responder como otra persona y como el negocio, denunciar, y esconder y devolver desde administración. Se ve de inmediato en la ficha.
+- [ ] Sexta pregunta del día con la misma cuenta: sale el aviso del tope, igual que hoy.
+- [ ] Borrar una cuenta que preguntó y respondió: lo suyo queda escondido y sin nombre; lo que respondió como negocio sigue, con el nombre del negocio.
+- [ ] Con `resenas` en `d1`: hacer una reseña con cuenta y otra sin cuenta, cambiarla, votarla, denunciarla, responder como el negocio y cambiar la respuesta. El promedio de la ficha cambia de inmediato.
+- [ ] Administración: esconder y devolver una reseña y una respuesta; la cola de denuncias baja.
+- [ ] Con `atributos` en `d1`: contestar "¿Sabe si este lugar…?" en un negocio ajeno, cambiar la respuesta y recargar. Con tres personas de acuerdo sale "Según clientes". En el negocio propio no deja.
+- [ ] Borrar una cuenta que hizo una reseña, votó y denunció: la reseña queda escondida y sin nombre, y el voto deja de contar.
+
 ### Batería completa: fallas viejas (2026-12-30)
 
 - [ ] iPhone, Safari: con una página abierta durante una publicación, tocar "Iniciar sesión". Si falta un archivo, la página se recupera y el ingreso queda activo.
 - [ ] Teléfono, con el directorio encendido: abrir un perfil desde "Ver reseñas". La pestaña marcada es "Reseñas", no "Casos de éxito".
 - [ ] Teléfono: el final de un perfil cuya última sección es CV deja 90 px vacíos sobre los botones; la regla es de 16 a 40. Pendiente de decidir.
+
+### Promociones y moderación por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: detener, volver a publicar y borrar una promoción propia; con otra cuenta, dice que no tiene permiso.
+- [ ] En test, con `moderacion` y `promociones` en `d1`: publicar una promoción con su propio WhatsApp; corregirla; detenerla; republicar una vencida.
+- [ ] Desde el panel, retirar esa promoción: desaparece de la lista y de su enlace, y su dueño no la puede publicar. Restaurarla: vuelve como estaba. El historial tiene una línea por cada acción.
+- [ ] Restringir una cuenta 7 días: no puede publicar. Quitar la restricción: puede de una vez.
+- [ ] "Reportes y moderación" no muestra "Decisiones a medias" si no hay ninguna. Con una a medias (se puede armar en la base), "Terminar la decisión" la termina y el bloque se va.
+
+### Empleos y postulaciones por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: el botón de WhatsApp de un empleo publicado por un cliente abre el número del empleo o, si no tiene, el de su cuenta.
+- [ ] En test, con `moderacion`, `empleos` y `curriculum` en `d1`: publicar un empleo como profesional y otro como cliente. El del cliente queda en revisión; al aprobarlo se ve; al corregirle el texto vuelve a revisión.
+- [ ] Postularse con un currículum del generador y con un PDF: a quien publicó le llega un solo aviso, y a quien se postula también uno. En "Mis empleos" se abre el currículum.
+- [ ] Cambiar el estado y retirarse: un aviso por cada cambio, con las palabras de siempre.
+- [ ] Borrar un empleo que alguien tenía a medio postular: desaparecen el empleo, sus postulaciones y ese borrador.
+
+### Solicitudes y propuestas por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado y la 995 aplicada: elegir una propuesta entre dos. Al elegido y al otro les llega un aviso a cada uno, y se abre la conversación. Lo mismo antes de aplicar la 995.
+- [ ] Cambiar a quién se eligió: el anterior queda fuera y recibe su aviso.
+- [ ] Panel, "Solicitudes": buscar por correo y por cédula de quien publicó.
+- [ ] Botón de WhatsApp de una propuesta: la clienta abre el del profesional; el profesional elegido, el de la clienta; uno no elegido no lo recibe.
+- [ ] En test, con `moderacion` y `solicitudes` en `d1`: publicar, corregir, recibir una propuesta y elegirla enseguida. La conversación se abre con la solicitud correcta.
+- [ ] Cerrar, publicar otra vez y borrar una solicitud con propuestas. Retirarla y restaurarla desde el panel.
+
+### Mi negocio en su propio lugar: más partes conectadas (2026-12-30)
+
+Apagado en todos los ambientes. Con un negocio de prueba ya pasado (`docs/infra/negocio-en-objetos.md`, sección 8):
+
+- [ ] Cobrar por avance: elegir horas y un gasto, crear el cobro; esas horas ya no se pueden cobrar otra vez.
+- [ ] Lista de tareas y plantilla de tareas en un trabajo: crear, aplicar y marcar.
+- [ ] Invitar a alguien a un solo trabajo: entra con el código, ve solo ese trabajo y comenta una tarea. Al quitarlo, deja de verlo.
+- [ ] Con la cuenta del cliente: finanzas, resumen y presentación de su trabajo; con otra cuenta no se ven.
+- [ ] Mencionar a alguien en un archivo: le llega el aviso. Anotar en una foto y en un PDF.
+- [ ] Cobro que se repite: crear el del mes dos veces deja uno solo.
+- [ ] Archivos del negocio: no sale "Usar en proyecto". Con un negocio sin pasar, sí sale y funciona.
+- [ ] Un negocio con contratos o bitácora no se pasa, y el mensaje dice por qué.
+
+### Listas completas de administración y correos, de a páginas por identificador (2026-12-30)
+
+- [ ] Administración, Empleos, Promociones y Solicitudes: salen todas, de la más nueva a la más vieja, y el total no cambia.
+- [ ] Administración, Campañas: la simulación de correos automáticos da las mismas cifras que antes.
+
+## 2026-12-30 — Peso del Worker principal y plan de producción
+
+- Las rutas de `/api` del Worker principal se cargan con `require()` (`scripts/cloudflare/group-api-routes.mjs`): 7 214,89 → 7 021 KiB comprimidos. Probar en test que las APIs del sitio contestan igual y mirar el tiempo de CPU del primer pedido después de publicar.
+- `scripts/ci/partes-produccion.json`: 993, 994 y 995 esperan con `contacto` (usan funciones de 931/932). Moderación, empleos y solicitudes no se pueden encender en producción hasta decidir sobre 931/932.
 
 ## Ojo de la contraseña en el teléfono (30-dic)
 
@@ -7395,6 +7577,32 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Tarjeta "Confirmar" en inglés y en un teléfono angosto: los tres botones se ven con su ícono; si no caben, pasan a otra línea.
 - Tarjeta de profesional: el nombre se lee con todos sus espacios.
 
+## Ofertas, "Sobre el negocio" y eventos por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: nada cambia en la ficha, en /eventos ni en "Mi negocio".
+- [ ] En test, con `vitrina` en `d1`: crear y terminar una oferta; la sexta vigente dice que llegó al máximo.
+- [ ] Escribir, corregir y quitar "Sobre el negocio"; se ve igual en la ficha.
+- [ ] Publicar, corregir y cancelar un evento; sale en la ficha y en /eventos. Desde Administración, ocultarlo y devolverlo.
+- [ ] Con otra cuenta, sin administrar el negocio, no se puede ver ni cambiar nada de lo anterior.
+- [ ] Borrar una cuenta de prueba que administra un negocio con estas tres cosas.
+
+## Documentos de reclamo por la puerta de datos, apagado (2026-12-30)
+
+- [ ] Con todo apagado: reclamar un negocio y una marca con documentos funciona igual.
+- [ ] Solo para probar en test, con `negocios` en `d1`: subir un documento y enviar el reclamo enseguida; Administración lo abre.
+- [ ] El sexto documento de un reclamo dice que llegó al máximo.
+- [ ] Borrar una cuenta de prueba que subió un documento: deja de estar.
+
+## Fotos de los negocios por la puerta de datos, apagado (2026-12-30)
+
+Es la primera parte de los datos principales del negocio. Con lo demás sin pasar, `negocios` no se enciende en producción.
+
+- [ ] Con todo apagado: nada cambia en las fotos de la ficha, en "Mi negocio" ni en la cola de fotos de Administración.
+- [ ] Solo para probar en test, con `negocios` en `d1`: subir una foto como dueño (sale de una vez) y como visitante (queda por aprobar).
+- [ ] Poner una foto de portada y cambiar el logo; quitar una foto.
+- [ ] Reportar una foto sin sesión; en Administración aprobarla, ocultarla y devolverla.
+- [ ] Con otra cuenta no se puede quitar una foto ajena.
+- [ ] Borrar una cuenta de prueba que subió fotos: dejan de verse.
 
 ## Barra de «Mi negocio» solo en la app (30-dic)
 
@@ -7483,6 +7691,11 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 ## Pie del menú (30 dic, final)
 - Abajo solo English y Salir, como dos botones iguales. Instagram está dentro de «Ayuda y soporte».
 
+## Puerta de datos: reclamos de negocio (30 dic, apagado)
+
+- Las funciones de reclamos quedaron escritas en el motor (999 y D1 0087). El área `negocios` sigue en `base`: en test y producción no cambia nada.
+- Probado solo en local: comparador contra Postgres, ida y regreso y rechazos. Al encender algún día: reclamar un negocio por correo y con documento, aprobar desde el panel, rechazar, retirar y borrar la cuenta.
+
 ## Se quitaron el gorro y la nieve de Navidad (30-dic)
 
 - [ ] Web y app (lo que carga la web): el logo sale sin gorro en cabecera, menú, pie y pantalla de carga, y la portada sin nieve. Reemplaza las notas de Navidad anteriores; la ventana "¡Feliz Navidad!" ya había terminado el 25.
@@ -7497,6 +7710,18 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Filas: iconos de línea azul oscuro sin círculo, sin flechas (solo Ayuda y, si se despliega, Herramientas), una misma línea fina, 56 px, sin estirarse.
 - [ ] English (izquierda) y Salir (derecha) como texto, justo debajo de la última fila; no pegados al fondo. Sin sesión: Registrarme e Ingresar sin borde y English debajo.
 - [ ] Teléfono pequeño y con "Ayuda y soporte" abierta: todo se alcanza deslizando; la página de atrás no se mueve. Instagram dentro de Ayuda.
+
+## Puerta de datos: estrellas de un negocio en D1 (30 dic, apagado)
+
+- En test y producción no cambia nada: `negocios` sigue en `base` y Supabase suma como siempre (999 cambia la función, sin aplicar).
+- Probado solo en local. Al encender algún día: pasar primero `resenas`; escribir, cambiar y ocultar una reseña y ver las estrellas en la ficha y en la lista. Al regresar, primero `negocios` y después `resenas`.
+
+## Puerta de datos: altas de negocios y cambios del dueño en D1 (31 dic, apagado)
+
+- En test y producción no cambia nada: `negocios` sigue en `base`.
+- Probado solo en local. Al encender algún día: agregar un negocio propio, pedir uno con documentos, crear uno desde el panel del equipo, y como dueño cambiar teléfono, horario y "Acepta SINPE".
+- Borrar una cuenta con un negocio sin publicar: desaparecen sus datos (ficha, horario, historia, enlaces de pedido); uno publicado queda igual.
+- Crear un negocio propio en borrador, pedir el código al teléfono (con SMS encendido) y publicarlo con él; registrar el permiso de una farmacia desde el panel del equipo.
 
 ## Orden en Mi negocio y en el panel del cliente (30-dic)
 

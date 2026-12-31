@@ -25,7 +25,7 @@ function talk(ctx: Context, id: unknown, side: Side, code: "42501" | "P0002" = "
   const r = requestOf(ctx, uuid(id));
   return r && r.job_id !== null && (r.status === "confirmed" || r.status === "completed") && (side === "pro" || r.client === ctx.session.person.id) ? { ...r, job_id: r.job_id } : refuse(code, "Conversation unavailable");
 }
-const unread = (ctx: Context, request: string, side: Side) => ctx.store.one<{ n: number }>("select count(*) n from messages where request_id = ?1 and side <> ?2 and created_at > coalesce((select read_at from message_reads where request_id = ?1 and side = ?2), -1)", request, side)!.n;
+export const unread = (ctx: Context, request: string, side: Side) => ctx.store.one<{ n: number }>("select count(*) n from messages where request_id = ?1 and side <> ?2 and created_at > coalesce((select read_at from message_reads where request_id = ?1 and side = ?2), -1)", request, side)!.n;
 const seen = (ctx: Context, request: string, side: Side) => ctx.store.run("insert into message_reads(request_id, side, read_at) values(?, ?, ?) on conflict(request_id, side) do update set read_at = max(read_at, excluded.read_at)", request, side, ctx.now);
 
 function page(ctx: Context, args: Args, side: Side) {

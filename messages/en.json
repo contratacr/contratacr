@@ -2051,6 +2051,12 @@
     "cancel": "Cancel"
   },
   "supportTickets": {
+    "heldEmail": {
+      "subject": "Your message to support is on hold | ContrataCR",
+      "title": "Your message is on hold",
+      "body": "Your message \"{subject}\" is saved, but we have not been able to register it yet. Our team is looking into it. You do not need to send it again.",
+      "open": "Open support"
+    },
     "businessTag": "My business",
     "notSavedEmail": {
       "subject": "Your message to support was not saved | ContrataCR",
@@ -2087,7 +2093,8 @@
     "statusHelp": {
       "open": "We received your case and support will review it.",
       "in_progress": "There is an active conversation with support.",
-      "resolved": "This case is marked as resolved."
+      "resolved": "This case is marked as resolved.",
+      "held": "What you wrote is saved, but we have not been able to register it yet. Our team is looking into it. You do not need to send it again."
     },
     "subjects": {
       "subject0": "Technical problem on the platform",

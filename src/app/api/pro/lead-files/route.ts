@@ -9,7 +9,7 @@ import {leadAnchorExists} from '@/lib/pro/lead-work-server';
 import {ProDocRejected,proDocRejectedMessage,sniffProDocument} from '@/lib/pro/file-sniff';
 import {PRO_FILE_MAX_BYTES} from '@/lib/pro/file-limit';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
-import {ask,coreOn,leadFiles,refused} from '@/lib/pro/core/lead-today';
+import {ask,inObject,leadFiles,refused} from '@/lib/pro/core/lead-today';
 import {z} from 'zod';
 
 /**
@@ -33,7 +33,7 @@ async function prepared(file:File){
 }
 /** What is kept about one file, or why it is not given. */
 async function one(db:Parameters<typeof list>[0],owner:string,fileId:string):Promise<Response|Pick<Row,'name'|'mime_type'|'size_bytes'|'object_path'>&{sha256:string}>{
- if(coreOn()){
+ if(inObject(db)){
   const r=await ask(owner,'leadfiles.read',{fileId});if(!r.ok)return refused(r,{missing:'Archivo no disponible.'});
   const f=r.value as {name:string;mimeType:string;sizeBytes:number;sha256:string;objectPath:string};return{name:f.name,mime_type:f.mimeType,size_bytes:f.sizeBytes,sha256:f.sha256,object_path:f.objectPath};
  }
@@ -55,7 +55,7 @@ export async function GET(req:Request){
    return new Response(bytes,{headers:{...headers,'Content-Type':m.mime_type,'Content-Length':String(bytes.length),'Content-Disposition':`attachment; filename="file"; filename*=UTF-8''${encoded}`,'Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'",'Cross-Origin-Resource-Policy':'same-origin','X-Frame-Options':'DENY'}});
   }
   const q=leadFilesQuerySchema.safeParse(raw);if(!q.success)return proFail(400,'Consulta inválida.');
-  if(coreOn())return leadFiles(await ask(a.user.id,'leadfiles.list',q.data));
+  if(inObject(a.db))return leadFiles(await ask(a.user.id,'leadfiles.list',q.data));
   const access=await leadAnchorExists(a.db,a.user.id,q.data.kind,q.data.leadId);if(access==='forbidden')return proFail(403,'Sin acceso.');if(access==='missing')return proFail(404,'Solicitud no disponible.');
   return Response.json(view(q.data.kind,q.data.leadId,await list(a.db,a.user.id,q.data.leadId)),{headers});
  }catch{return proFail(503,'No se pudieron cargar los archivos.');}
@@ -68,7 +68,7 @@ export async function POST(req:Request){
   const owner=a.user.id;
   if(req.headers.get('content-type')?.toLowerCase().startsWith('application/json')){
    let input;try{input=leadFileRemoveSchema.parse(await proBoundedJson(req,1024));}catch{return proFail(400,'Archivo inválido.');}
-   if(coreOn()){
+   if(inObject(a.db)){
     const {action:_,...about}=input;void _;const f=await ask(owner,'leadfiles.read',{fileId:input.id}),gone=await ask(owner,'leadfiles.remove',about);
     // The bytes go after the row: a row without its file would be a file that does not open.
     if(gone.ok&&f.ok&&!(gone.value as {items:{id:string}[]}).items.some(i=>i.id===input.id))await fileBucket(a.db,bucket).remove([(f.value as {objectPath:string}).objectPath]);
@@ -85,7 +85,7 @@ export async function POST(req:Request){
   let form:FormData;try{form=await proBoundedForm(req,{maxBytes:PRO_FILE_MAX_BYTES+65536,maxFiles:1,maxFileBytes:PRO_FILE_MAX_BYTES,fields:['kind','leadId','id','purpose','file']});}catch(error){return proFail(error instanceof ProBodyError?error.status:400,error instanceof ProBodyError&&error.reason==='too_large'?'El archivo pesa más de 20 MB.':'Archivo inválido.');}
   const file=form.get('file');if(!(file instanceof File))return proFail(400,'Elija un archivo.');
   let meta;try{meta=uploadFields.parse({kind:form.get('kind'),leadId:form.get('leadId'),id:form.get('id'),purpose:form.get('purpose')});}catch{return proFail(400,'Archivo inválido.');}
-  if(coreOn()){
+  if(inObject(a.db)){
    const {kind,leadId,id,purpose}=meta,before=await ask(owner,'leadfiles.list',{kind,leadId});if(!before.ok)return leadFiles(before);
    const {items}=before.value as {items:{id:string}[]};if(items.some(i=>i.id===id))return leadFiles(before);
    if(items.length>=LEAD_FILE_LIMIT)return proFail(429,'Esta solicitud ya tiene el máximo de archivos.');

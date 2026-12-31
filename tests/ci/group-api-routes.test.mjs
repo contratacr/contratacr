@@ -34,7 +34,8 @@ for (const worker of Object.keys(GROUPS)) {
     run(dir, worker);
     for (const base of GROUPS[worker]) {
       const root = join(dir, "src/app", base), one = readFileSync(join(root, "[...ruta]/route.ts"), "utf8");
-      const listed = [...one.matchAll(/^ {2}\["([^"]+)", \(\) => import\("([^"]+)"\)\],$/gm)];
+      // /api of the main Worker with require(): with import() Turbopack writes the shared modules again and the Worker does not fit.
+      const listed = [...one.matchAll(base === "api" ? /^ {2}\["([^"]+)", async \(\) => require\("([^"]+)"\)\],$/gm : /^ {2}\["([^"]+)", \(\) => import\("([^"]+)"\)\],$/gm)];
       const kept = new Set(find(root, "route.ts"));
       for (const [, address, module] of listed) assert.ok(address === `/${base}/${module.slice(3, -5)}` && existsSync(join(root, "[...ruta]", `${module}.ts`)), address);
       for (const file of before.filter((f) => f.startsWith(root + "/"))) assert.notEqual(kept.has(file), listed.some(([, address]) => join(dir, "src/app", address, "route.ts") === file), file);
@@ -81,11 +82,11 @@ test("it changes nothing outside a split build and refuses a working tree", temp
   assert.ok(existsSync(join(dir, "src/app/api/pro/a/route.ts")));
 }));
 
-test("methods, 404, 405, HEAD and OPTIONS answer as in Next", temporary(async (dir) => {
+for (const together of [false, true]) test(`methods, 404, 405, HEAD and OPTIONS answer as in Next (${together ? "require" : "import"})`, temporary(async (dir) => {
   mkdirSync(join(dir, "leer")); mkdirSync(join(dir, "x/y"), { recursive: true }); mkdirSync(join(dir, "g"));
   writeFileSync(join(dir, "leer/ruta.mjs"), 'export const GET = (r) => new Response("leer " + r.method);');
   writeFileSync(join(dir, "x/y/ruta.mjs"), 'export const POST = async (r) => new Response(await r.text());');
-  const code = stripTypeScriptTypes(groupedRoute(["leer", "x/y"], "api/t")).replaceAll('/ruta")', '/ruta.mjs")');
+  const code = (together ? 'import { createRequire } from "node:module";\nconst require = createRequire(import.meta.url);\n' : "") + stripTypeScriptTypes(groupedRoute(["leer", "x/y"], "api/t", together)).replaceAll('/ruta")', '/ruta.mjs")');
   writeFileSync(join(dir, "g/route.mjs"), code);
   const route = await import(pathToFileURL(join(dir, "g/route.mjs")).href);
   const ask = (method, path, body) => route[method](new Request(`https://x.cr${path}`, { method: method === "GET" ? "GET" : method, body }), {});

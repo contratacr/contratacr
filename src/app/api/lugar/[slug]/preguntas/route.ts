@@ -9,8 +9,7 @@ import {cookies} from 'next/headers';
 import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import type {z} from 'zod';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
-import {coreOn} from '@/lib/pro/core/switch';
-import {mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
+import {inItsObject,mayInBusiness,memberOfDatabase} from '@/lib/pro/core/role-today';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {featureReasonText,qaPostSchema} from '@/lib/directory/place-features';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -93,9 +92,10 @@ async function askOrAnswer(req:Request,db:ReturnType<typeof createAdminClient>,u
  let actor=userId,member:string|null=null,name=authorName;
  if(owner){
   const suspended=await suspendedBusiness(req,owner);if(suspended)return suspended;
-  actor=owner;member=memberOfDatabase(userId);
+  const there=await inItsObject(owner);if(there===null)return dirFail(503,'unavailable',featureReasonText('unavailable',en));
+  actor=owner;member=await memberOfDatabase(userId,owner);
   // The role is looked at by the function of the database, or by the object when the team is there.
-  if(coreOn()){const may=await mayInBusiness(db,userId,owner,'listing.publish','/api/lugar/[slug]/preguntas');if(may!=='yes')return may==='no'?dirDbError({code:'42501',hint:'dir_tool_role'}):dirFail(503,'unavailable',featureReasonText('unavailable',en));
+  if(there){const may=await mayInBusiness(db,userId,owner,'listing.publish','/api/lugar/[slug]/preguntas');if(may!=='yes')return may==='no'?dirDbError({code:'42501',hint:'dir_tool_role'}):dirFail(503,'unavailable',featureReasonText('unavailable',en));
    // Without them the function does not know who it is: nobody answers their own question.
    const asked=await db.from('dir_questions').select('author_id').eq('id',a.questionId).maybeSingle();if(asked.error)return dirFail(503,'unavailable',featureReasonText('unavailable',en));
    if(asked.data?.author_id===userId)return dirDbError({code:'42501',hint:'dir_qa_own_question'});}

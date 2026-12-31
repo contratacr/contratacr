@@ -48,13 +48,14 @@ async function send(db: Db, owner: string, there: Business, since: number, d: Du
   }
   return created;
 }
-/** One business that does not answer does not stop the others: it is counted, and the next round tries it again while there is time. */
-export async function sendReminders(db: Db, now = Date.now()): Promise<{ created: number; invalidated: number; failed: number }> {
+/** `only`: the businesses that are in their objects, when not all of them are. One business that does not answer does not stop the others: it is counted, and the next round tries it again while there is time. */
+export async function sendReminders(db: Db, now = Date.now(), only?: ReadonlySet<string>): Promise<{ created: number; invalidated: number; failed: number }> {
   const all = businesses(), done = { created: 0, invalidated: 0, failed: 0 };
   for (let from = 0; ; from += PAGE) {
     const owners = sure(await db.from("pro_appointment_reminder_rollout").select("owner_id, enabled_since").eq("enabled", true).order("owner_id").range(from, from + PAGE - 1)).data ?? [];
-    if (owners.length && !all) throw new Error("The businesses are not there");
+    if (owners.some((o) => !only || only.has(o.owner_id)) && !all) throw new Error("The businesses are not there");
     for (const { owner_id: owner, enabled_since } of owners) {
+      if (only && !only.has(owner)) continue;
       try {
         const there = all!.get(all!.idFromName(owner)) as unknown as Business, found = await within(there.dueReminders({ owner, now }));
         for (const s of found.stale) { await invalidate(db, owner, there, s, now); done.invalidated++; }

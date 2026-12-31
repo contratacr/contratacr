@@ -43,8 +43,6 @@ type ProjectRow = {
   beneficiary_dob: string | null;
   profiles?: {
     full_name: string | null;
-    email: string | null;
-    cedula: string | null;
     avatar_url: string | null;
   } | null;
   proposals?: ProposalSummary[] | null;
@@ -102,8 +100,9 @@ export async function GET(req: Request) {
 
   const rows: ProjectRow[] = [];
   const batchSize = 1000;
-  for (let from = 0; ; from += batchSize) {
-    const { data, error } = await db
+  // Each page starts after the last id of the one before (by position every page walks again over the earlier rows); the order of the list, newest first, is set after.
+  for (let after: string | null = null; ; ) {
+    const page = db
       .from("projects")
       .select(`
         id, title, description, status, category_id, provincia_id, canton_id,
@@ -112,10 +111,11 @@ export async function GET(req: Request) {
         client_id, accepted_professional_id, created_at, updated_at,
         completed_at, work_done_at, archived_by_client, allow_direct_contact,
         for_someone_else, beneficiary_name, beneficiary_dob,
-        profiles:client_id(full_name, email, cedula, avatar_url)
+        profiles:client_id(full_name, avatar_url)
       `)
-      .order("created_at", { ascending: false }).order("id")
-      .range(from, from + batchSize - 1);
+      .order("id")
+      .limit(batchSize);
+    const { data, error } = await (after ? page.gt("id", after) : page);
 
     if (error) {
       console.error("[admin/projects] list error:", error);
@@ -124,7 +124,9 @@ export async function GET(req: Request) {
 
     rows.push(...((data ?? []) as unknown as ProjectRow[]));
     if ((data ?? []).length < batchSize) break;
+    after = rows[rows.length - 1].id;
   }
+  rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? -1 : 1));
 
   const acceptedIds = [...new Set(rows.map((row) => row.accepted_professional_id).filter((id): id is string => !!id))];
   const professionalMap = new Map<string, ProfessionalRow>();
@@ -137,6 +139,16 @@ export async function GET(req: Request) {
       for (const pro of (data ?? []) as unknown as ProfessionalRow[]) professionalMap.set(pro.id, pro);
     }
   }
+
+  // The e-mail and the ID number of each client, asked apart: contact details are never read next to a row that may be saved in D1.
+  const clientes = new Map<string, { email: string | null; cedula: string | null }>();
+  const clienteIds = [...new Set(rows.map((row) => row.client_id).filter((id): id is string => !!id))];
+  if (clienteIds.length > 0) {
+    const { data, error } = await readAdminRowsByIds(clienteIds, (batch, from, to) => db.from("profiles").select("id, email, cedula").in("id", batch).order("id").range(from, to));
+    if (error) return NextResponse.json({ error: "No se pudieron cargar los proyectos." }, { status: 500 });
+    for (const c of (data ?? []) as Array<{ id: string; email: string | null; cedula: string | null }>) clientes.set(c.id, c);
+  }
+  const deCliente = (row: ProjectRow) => (row.client_id ? clientes.get(row.client_id) : undefined);
 
   const counts = countsFor(rows);
   const queryTokens = normalize(q).split(/\s+/).filter(Boolean);
@@ -158,8 +170,8 @@ export async function GET(req: Request) {
       row.client_name_snapshot,
       row.client_email_snapshot,
       row.profiles?.full_name,
-      row.profiles?.email,
-      row.profiles?.cedula,
+      deCliente(row)?.email,
+      deCliente(row)?.cedula,
       accepted?.business_name,
       accepted?.profiles?.full_name,
       accepted?.profiles?.email,
@@ -204,8 +216,8 @@ export async function GET(req: Request) {
       client: {
         id: row.client_id,
         name: formatFullPersonName(row.profiles?.full_name || row.client_name_snapshot) || "Cliente",
-        email: row.client_email_snapshot ?? row.profiles?.email ?? null,
-        cedula: row.profiles?.cedula ?? null,
+        email: row.client_email_snapshot ?? deCliente(row)?.email ?? null,
+        cedula: deCliente(row)?.cedula ?? null,
         avatar_url: row.profiles?.avatar_url ?? null,
         phone: row.client_phone_snapshot ?? null,
       },

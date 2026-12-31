@@ -7,6 +7,7 @@
 // screen's own error + «Reintentar» path. Writes (any non-GET) are never
 // touched or retried: they keep their idempotent actionId/CAS handling.
 import {proIsEnglish} from './money';
+import {proName} from './moved';
 const installed=Symbol.for('ccr.pro.fetchWatchdog');
 export const PRO_READ_DEADLINE_MS=25000;
 
@@ -15,7 +16,7 @@ function proRead(input:RequestInfo|URL,init?:RequestInit){
  if(method!=='GET')return false;
  let url:URL;
  try{url=new URL(input instanceof Request?input.url:String(input),window.location.href);}catch{return false;}
- return url.origin===window.location.origin&&url.pathname.startsWith('/api/pro/');
+ return url.origin===window.location.origin&&proName(url.pathname).startsWith('/api/pro/');
 }
 
 function withDeadline(signal:AbortSignal|null|undefined,ms:number){

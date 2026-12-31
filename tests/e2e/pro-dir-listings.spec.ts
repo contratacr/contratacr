@@ -8,7 +8,7 @@ import {chooseEdition,claimByEmail,dirDb,hideSeededPlaces,label,seedListing,seed
 // Multivertical V1/V4/R1/V2 (LOCAL Pro): /vehiculos and /inmuebles landings with search, listing detail pages (no
 // plate/VIN/plano/folio ever public, reserved listings visible with the «Reservado» badge, rent warning, approximate
 // location), and the Pro inventory (module gate by edition, owner reader, publish needs 4 photos). Owner of
-// /[locale]/(vehiculos|inmuebles), /[locale]/dashboard/pro/inventario/* and /api/pro/dir-listings(-photos).
+// /[locale]/(vehiculos|inmuebles), /[locale]/dashboard/pro/inventario/* and /api/negocio/anuncios, /api/pro/dir-listing-photos.
 // Owner decision 2026-11-16: classified listings are OFF (DIRECTORY_LISTINGS_ENABLED, src/lib/directory/feature-flags.ts).
 // The first test proves every listing surface answers 404 while off; the others only run when the flag is on in
 // both the server and this test process (DIRECTORY_LISTINGS_ENABLED=true).
@@ -37,8 +37,8 @@ test('Listings flag OFF: every vehicle/property listing surface answers 404',asy
  }finally{await cleanupDisposableAccount(user);}
  for(const api of ['/api/directorio/search?vertical=vehiculos','/api/directorio/search?vertical=inmuebles','/api/directorio/facets?vertical=vehiculos','/api/directorio/search?q=carros'])
   expect((await page.request.get(origin+api)).status(),api).toBe(404);
- expect((await context.request.get(origin+'/api/pro/dir-listings?vertical=vehiculos')).status()).toBe(404);
- expect((await context.request.post(origin+'/api/pro/dir-listings',{headers:{Origin:origin},data:{}})).status()).toBe(404);
+ for(const path of ['/api/negocio/anuncios','/api/pro/dir-listings']){expect((await context.request.get(origin+path+'?vertical=vehiculos')).status()).toBe(404);
+  expect((await context.request.post(origin+path,{headers:{Origin:origin},data:{}})).status()).toBe(404);}
  expect((await context.request.post(origin+'/api/pro/dir-listing-photos',{headers:{Origin:origin},data:{}})).status()).toBe(404);
  // Dealers and agencies are still places: their page works, without a listings block or a link to /vehiculos.
  const slug=`agencia-lugar-${tag}`;await seedPlace(db,{slug,vertical:'vehicle_dealer',name:`Agencia Lugar ${tag}`});
@@ -95,28 +95,28 @@ test('V2: Pro inventory, module gate and 4-photo rule',async({page,context},info
   const db=f.db,owner=f.owner,headers=headersFor(owner),hilux=await vehicleModel(db);
   // Edition «servicios» (implicit) has no vehicle module: since V6/R3 (2026-11-29) the account still lists as a PRIVATE
   // seller within the private limits, but a business listing (linked to a page it manages) needs the module.
-  const off=await context.request.get(`${origin}/api/pro/dir-listings?vertical=vehiculos`,{headers});
+  const off=await context.request.get(`${origin}/api/negocio/anuncios?vertical=vehiculos`,{headers});
   expect(off.status(),await off.text()).toBe(200);const offPage=await off.json();
   expect(offPage.sellerKind).toBe('private');expect(offPage.limits.privateActivePerVertical).toBe(2);
   const own=await seedPlace(db,{slug:`agencia-sin-modulo-${tag}`,vertical:'vehicle_dealer',name:`Agencia sin módulo ${tag}`});
-  const business=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'create',actionId:uid(),listingId:uid(),revision:0,
+  const business=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'create',actionId:uid(),listingId:uid(),revision:0,
    listing:{vertical:'vehiculos',sellerKind:'business',placeId:own.placeId,title:`Agencia sin módulo ${tag}`,priceMinor:1000000000,currency:'CRC'},vehicle:{...hilux,year:2018,condition:'used'}}});
   expect(business.status()).toBe(403);expect((await business.json()).reason).toBe('module_unavailable');
   await chooseEdition(db,owner.id,'autos');
-  const list=await context.request.get(`${origin}/api/pro/dir-listings?vertical=vehiculos`,{headers});
+  const list=await context.request.get(`${origin}/api/negocio/anuncios?vertical=vehiculos`,{headers});
   expect(list.status(),await list.text()).toBe(200);
   // Autos has no property module: properties stay in private-seller mode.
-  const props=await context.request.get(`${origin}/api/pro/dir-listings?vertical=inmuebles`,{headers});expect(props.status()).toBe(200);expect((await props.json()).sellerKind).toBe('private');
+  const props=await context.request.get(`${origin}/api/negocio/anuncios?vertical=inmuebles`,{headers});expect(props.status()).toBe(200);expect((await props.json()).sellerKind).toBe('private');
   // create through the route (draft), publish refused without photos (SQL rule), then 4 photo rows → publish OK
   const listingId=uid();
-  const created=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'create',actionId:uid(),listingId,revision:0,
+  const created=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'create',actionId:uid(),listingId,revision:0,
    listing:{vertical:'vehiculos',sellerKind:'private',title:`Hilux inventario ${tag}`,description:'Bien cuidado, revisión técnica al día.',priceMinor:1500000000,currency:'CRC',adminArea1:'San José',adminArea2:'Escazú'},
    vehicle:{...hilux,year:2019,condition:'used'}}});
   expect(created.status(),await created.text()).toBe(200);
-  const noPhotos=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'status',actionId:uid(),listingId,revision:1,status:'published'}});
+  const noPhotos=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'status',actionId:uid(),listingId,revision:1,status:'published'}});
   expect(noPhotos.status()).toBe(422);expect((await noPhotos.json()).reason).toBe('photos_missing');
   // Not the seller → not found (no leak).
-  const other=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'status',actionId:uid(),listingId:uid(),revision:1,status:'published'}});
+  const other=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'status',actionId:uid(),listingId:uid(),revision:1,status:'published'}});
   expect(other.status()).toBe(404);
   // Pro panel link: Pro › Ediciones shows the vehicle inventory card of the Autos edition.
   await gotoOK(page,'/dashboard/pro?tab=pro_editions');
@@ -129,7 +129,7 @@ test('V2: Pro inventory, module gate and 4-photo rule',async({page,context},info
   await expectNoHorizontalOverflow(page);
   // a different seller's published listing is also not editable from this account
   const foreign=await seedPlace(db,{slug:`agencia-e2e-${tag}`,vertical:'vehicle_dealer',name:`Agencia E2E ${tag}`});
-  const linked=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'create',actionId:uid(),listingId:uid(),revision:0,
+  const linked=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'create',actionId:uid(),listingId:uid(),revision:0,
    listing:{vertical:'vehiculos',sellerKind:'business',placeId:foreign.placeId,title:`No es mi agencia ${tag}`,priceMinor:1000000000,currency:'CRC'},vehicle:{...hilux,year:2018,condition:'used'}}});
   expect(linked.status()).toBe(403);expect((await linked.json()).reason).toBe('listing_place_not_managed');
  }finally{await f.cleanup();}
@@ -151,7 +151,7 @@ test('V3/V5: inventory photo upload, public gallery and buyer requests',async({p
   const db=f.db,owner=f.owner,headers=headersFor(owner),hilux=await vehicleModel(db);
   await chooseEdition(db,owner.id,'autos');
   const listingId=uid(),title=`Hilux con fotos ${tag}`;
-  const created=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'create',actionId:uid(),listingId,revision:0,
+  const created=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'create',actionId:uid(),listingId,revision:0,
    listing:{vertical:'vehiculos',sellerKind:'private',title,description:'Bien cuidado, revisión técnica al día y llantas nuevas.',priceMinor:1500000000,currency:'CRC',adminArea1:'San José',adminArea2:'Escazú'},
    vehicle:{...hilux,year:2019,condition:'used'}}});
   expect(created.status(),await created.text()).toBe(200);const code=(await created.json()).code as string;expect(code).toMatch(/^[2-9a-hjkmnp-z]{6}$/);
@@ -242,13 +242,13 @@ test('V6/R1/R2/R3: private seller without Pro, property visit request and agent 
  try{
   // Private seller without Pro.
   await login(sc,seller);
-  const inv=await sc.request.get(`${origin}/api/pro/dir-listings?vertical=inmuebles`);expect(inv.status(),await inv.text()).toBe(200);
+  const inv=await sc.request.get(`${origin}/api/negocio/anuncios?vertical=inmuebles`);expect(inv.status(),await inv.text()).toBe(200);
   expect((await inv.json()).sellerKind).toBe('private');
   const rental=await seedListing(db,seller.id,{listing:{vertical:'inmuebles',sellerKind:'private',title:`Apartamento visita ${tag}`,description:'Dos habitaciones, cerca de la universidad.',priceMinor:35000000,currency:'CRC',adminArea1:'Heredia',adminArea2:'Heredia',lat:10.0,lng:-84.11},
    property:{operation:'rent',propertyType:'apartment',bedrooms:2,bathrooms:1,builtM2:65,minLeaseMonths:12}});
   const draft=(n:number)=>({action:'create',actionId:uid(),listingId:uid(),revision:0,listing:{vertical:'inmuebles',sellerKind:'private',title:`Lote particular ${n} ${tag}`,priceMinor:2000000000,currency:'CRC'},property:{operation:'sale',propertyType:'lot',lotM2:300}});
-  const second=await sc.request.post(`${origin}/api/pro/dir-listings`,{headers:{Origin:origin},data:draft(2)});expect(second.status(),await second.text()).toBe(200);
-  const third=await sc.request.post(`${origin}/api/pro/dir-listings`,{headers:{Origin:origin},data:draft(3)});
+  const second=await sc.request.post(`${origin}/api/negocio/anuncios`,{headers:{Origin:origin},data:draft(2)});expect(second.status(),await second.text()).toBe(200);
+  const third=await sc.request.post(`${origin}/api/negocio/anuncios`,{headers:{Origin:origin},data:draft(3)});
   expect(third.status()).toBe(409);expect((await third.json()).reason).toBe('listing_limit_private');
   const sp=await sc.newPage();await gotoOK(sp,'/dashboard/pro/inventario/inmuebles');
   await expect(sp.locator('[data-listing-inventory="inmuebles"]')).toBeVisible({timeout:45000});
@@ -277,14 +277,14 @@ test('V6/R1/R2/R3: private seller without Pro, property visit request and agent 
   await claimByEmail(context,slug,db);
   await db2.from('pro_company_members').insert({owner_id:owner.id,member_user_id:agent.id,member_name:'Agente E2E '+tag,member_email:agent.email,role:'member'}).throwOnError();
   const listingId=uid();
-  const created=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'create',actionId:uid(),listingId,revision:0,
+  const created=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'create',actionId:uid(),listingId,revision:0,
    listing:{vertical:'inmuebles',sellerKind:'business',placeId:agency.placeId,title:`Casa de agencia ${tag}`,priceMinor:15000000000,currency:'CRC'},property:{operation:'sale',propertyType:'house',bedrooms:3}}});
   expect(created.status(),await created.text()).toBe(200);const revision=(await created.json()).revision as number;
-  const bad=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'assign_agent',actionId:uid(),listingId,revision,agentId:outsider.id}});
+  const bad=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'assign_agent',actionId:uid(),listingId,revision,agentId:outsider.id}});
   expect(bad.status()).toBe(422);expect((await bad.json()).reason).toBe('listing_agent_not_member');
-  const ok=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'assign_agent',actionId:uid(),listingId,revision,agentId:agent.id}});
+  const ok=await context.request.post(`${origin}/api/negocio/anuncios`,{headers,data:{action:'assign_agent',actionId:uid(),listingId,revision,agentId:agent.id}});
   expect(ok.status(),await ok.text()).toBe(200);
-  const list=await (await context.request.get(`${origin}/api/pro/dir-listings?vertical=inmuebles`,{headers})).json();
+  const list=await (await context.request.get(`${origin}/api/negocio/anuncios?vertical=inmuebles`,{headers})).json();
   expect(list.sellerKind).toBe('business');expect(list.items.find((i:{id:string})=>i.id===listingId)?.agentId).toBe(agent.id);
   const op=await context.newPage();await gotoOK(op,'/dashboard/pro/inventario/inmuebles');
   const row=op.locator('[data-inventory-item]').filter({hasText:`Casa de agencia ${tag}`});

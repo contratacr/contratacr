@@ -23,3 +23,6 @@ export function readReviews<T extends {rpc(name:string,args?:Args):unknown}>(db:
 export const reviewStarsFromCopy=async(placeId:string):Promise<number[]|null>=>areaRead('resenas')?(await import('./reviews-copy')).reviewStarsFromCopy(placeId):null;
 /** The published reviews of a person with the name of each place, newest first, or null. `actor` comes from the session. */
 export const reviewsByFromCopy=async(actor:string,limit:number):Promise<Row[]|null>=>areaRead('resenas')?(await import('./reviews-copy')).reviewsByFromCopy(actor,limit):null;
+/** A review that `actor` (from getApiAdmin) may clearly moderate, with its answer, or null: ask the database (docs/infra/equipo-primero-d1.md). */
+export const reviewToModerateFromCopy=async(actor:string,id:string):Promise<ReviewToModerate|null>=>areaRead('resenas')?(await import('./reviews-copy')).reviewToModerate(actor,id):null;
+export type ReviewToModerate={name:string;status:string;reply:string|null;answered:number};

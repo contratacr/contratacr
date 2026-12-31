@@ -1,8 +1,10 @@
 # Cuentas en Cloudflare: paso 9, conectado y ensayado en local
 
-Fecha: 2026-12-28. Paso 9 de `salida-de-supabase.md`. **Conectado de punta a punta en el código y apagado; nada aplicado:** no se creó ninguna base remota ni se tocó ninguna cuenta real.
+Fecha: 2026-12-28; puesto al día con el código el 2026-12-30. Paso 9 de `salida-de-supabase.md`. **Conectado de punta a punta en el código y apagado; nada aplicado:** no se creó ninguna base remota ni se tocó ninguna cuenta real.
 
-**Lo vigente está en la sección 12.** Las secciones 2 (la sesión nueva), 4, 5, 6 y 7 son el plan del 25 de diciembre: donde digan otra cosa, vale la 12. La revisión previa (3) y las pruebas por forma de entrar (8) siguen igual.
+**¿Las contraseñas actuales siguen funcionando? Sí.** Se trae el mismo hash y se revisa con la misma cuenta: nadie cambia la clave ni vuelve a entrar. Google, Apple y el segundo factor también siguen iguales. Comprobado en los ensayos locales, de ida y de regreso; falta comprobarlo en test.
+
+**Lo vigente está en la sección 12**, y lo que le toca al dueño, en "Los pasos del dueño" de esa sección. Las secciones 2 (la sesión nueva), 4, 5, 6 y 7 son el plan del 25 de diciembre: donde digan otra cosa, vale la 12. La revisión previa (3) y las pruebas por forma de entrar (8) siguen igual.
 
 ## 1. Qué se probó y qué dio
 
@@ -93,7 +95,9 @@ El navegador conserva la cookie de Supabase durante los 14 días; la nueva tiene
 
 Falta escribir esa función (sería la 846) y su cola: `pending_writes` sirve de modelo. Quien se registró por Google o Apple después del cambio entra otra vez por el mismo botón.
 
-## 7. Lo que falta escribir
+## 7. Lo que faltaba escribir
+
+**Ya está todo escrito (sección 12).** Se conserva como lista de lo que se cubrió.
 
 - Las rutas y las pantallas, y el contador de intentos por correo y por IP antes de revisar la clave.
 - Guardar lo que decide `proveedor.ts`: enlazar, crear, y tomar una cuenta que nadie confirmó, quitándole antes clave, sesiones, segundo factor y otras formas de entrar.
@@ -140,11 +144,11 @@ Con cuentas de prueba y antes del cambio, después y al regresar. Cada fila, en 
 ## 10. Repetir el ensayo
 
 ```
-npm install --prefix <carpeta aparte> bcryptjs@3 --ignore-scripts
-node scripts/cuentas/ensayo.mjs --bcrypt=<carpeta aparte>/node_modules/bcryptjs
+node scripts/cuentas/ensayo.mjs --bcrypt=node_modules/bcryptjs
+node scripts/cuentas/ensayo-vivo.mjs
 ```
 
-Necesita Docker. Crea y borra lo suyo (`cuentas-ensayo-*`, puertos 55990, 55992 y 55993). No tiene servidor de correo ni acepta la dirección de otra base. Dura unos dos minutos.
+Necesitan Docker, y el segundo, la base local. Cada uno crea y borra lo suyo (`cuentas-ensayo-*`, puertos 55990, 55992 y 55993; `cuentas-vivo-*`, 55970 y 55971). No tienen servidor de correo ni aceptan la dirección de otra base. Duran un par de minutos entre los dos.
 
 ## 11. Sin comprobar
 
@@ -168,7 +172,7 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 ### Qué hace
 
 - **Sesión:** la misma cookie y el mismo tipo de token, de una hora. En D1 solo queda el HMAC de la llave de renovación. Dos pestañas a la vez siguen adentro; una llave vieja cierra la sesión.
-- **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, paso 3).
+- **Quien ya entró sigue adentro**, si Supabase ya firma con la llave ES256 que tendrá el Worker (abajo, "Los pasos del dueño", 5).
 - **Mientras los datos sigan en Supabase**, cada cambio de cuenta se copia allá. Una cuenta nueva y un segundo factor nuevo no se dan por hechos hasta que Supabase los tiene; lo demás espera y se manda cada minuto. Una que falla espera cada vez más y no detiene a las otras; bloqueos y eliminaciones van primero, y desde el quinto intento sale en los registros con su número de cuenta.
 - **Con D1 al mando, Supabase no acepta cambios de cuentas de nadie más:** ni altas, ni claves, correos, segundos factores o sesiones nuevas, ni por su API ni por SQL. Sí deja renovar una sesión abierta y terminar una eliminación pedida.
 - **La clave de una cuenta sin confirmar** se conserva si confirma el mismo navegador que la escribió. Si es otro, se pide una nueva. Los datos escritos antes se conservan si la cuenta viene de Supabase o si ya tiene ficha, publicaciones, empleos, solicitudes o cualquier otra cosa suya. Una creada con D1 al mando y sin nada de eso empieza de nuevo, sin el nombre ni el teléfono de quien la empezó (el teléfono solo no cuenta), y nadie entra hasta que Supabase contesta cuál es el caso. Lo mismo si entra con Google o Apple. Registrarse otra vez con ese correo solo cambia los datos desde el navegador que lo empezó; desde otro llega el código y nada más.
@@ -190,16 +194,63 @@ El Worker contesta las mismas direcciones y con las mismas respuestas que el ser
 - **Los topes entre todos van por partes:** quien no cabe en la suya pasa a la siguiente, así que quien pide mucho solo gasta la parte de los que piden mucho. Aquí una red IPv6 es un /48. Crear cuenta y cambiar la clave gastan del mismo total: 9 000 por hora es lo más que se revisa. El sitio no tiene verificación humana (tipo captcha); si se agrega una, va antes de estos topes.
 - **Más estricto que hoy:** cambiar de correo se confirma desde los dos; un código de segundo factor sirve una vez; hay topes por cuenta además de por IP; Google y Apple exigen PKCE; quien toma una cuenta que nadie confirmó deja sin efecto la clave anterior.
 
-### Encender en test
+### Los pasos del dueño
 
-**Sin ejecutar todavía.** Desde la carpeta del repositorio. Nada de esto muestra una clave. En los comandos, `C` es `-c cloudflare/d1/cuentas/wrangler.jsonc`:
+Son **cuatro ratos en páginas web y uno en la Mac**, una sola vez para test. Se pueden hacer cualquier día: **nada cambia en el sitio** hasta que se encienda después. Nadie debe pedirle que pegue una clave en un chat, un correo o un documento: cada una se copia de su página y va directo al llavero de la Mac.
+
+Antes, un agente deja listas dos cosas: la base creada (paso 1 de abajo) y la línea del paso 5 con sus datos públicos ya puestos.
+
+**1. Preparar (Mac).** Abrir Terminal en la carpeta del repositorio y pegar:
+
+```
+node scripts/cuentas/llaves.mjs crear
+```
+
+Tiene que decir `created: pepper, vault, sign`.
+
+**2. Google** (console.cloud.google.com, *APIs y servicios*, *Credenciales*).
+
+1. Abrir el cliente web que usa ContrataCR.
+2. En "URIs de redireccionamiento autorizados", **agregar** `https://test.contratacr.com/api/cuentas/v1/callback`. No borrar las que ya están. Guardar.
+3. Copiar el "Secreto del cliente". Si Google ya no lo muestra, crear otro con "Agregar secreto", sin borrar el anterior.
+4. En Terminal: `pbpaste | node scripts/cuentas/llaves.mjs guardar google`. Dice `kept: google`.
+
+**3. Apple** (developer.apple.com, *Certificates, Identifiers & Profiles*).
+
+1. *Identifiers*, *Services IDs*, el de ContrataCR, *Sign in with Apple*, *Configure*. En *Domains and Subdomains*, agregar `test.contratacr.com` si no está. En *Return URLs*, **agregar** `https://test.contratacr.com/api/cuentas/v1/callback`, sin borrar la que está. Guardar.
+2. Buscar el archivo `.p8` de la llave de "Sign in with Apple". Apple lo deja bajar una sola vez: si no aparece, en *Keys* crear una nueva con "Sign in with Apple", bajarla y anotar su *Key ID*. No borrar la anterior.
+3. En Terminal, escribir `node scripts/cuentas/llaves.mjs guardar apple < ` (con el espacio al final), arrastrar el archivo a la ventana y Enter. Dice `kept: apple`.
+
+**4. Resend** (resend.com, *API Keys*).
+
+1. *Create API Key*, con permiso *Sending access*. Copiarla.
+2. En Terminal: `pbpaste | node scripts/cuentas/llaves.mjs guardar resend`. Dice `kept: resend`.
+
+**5. Supabase** (supabase.com, proyecto de **test**, *Settings*, *JWT Keys*), y al final la Mac.
+
+1. En Terminal: `node scripts/cuentas/llaves.mjs firma | pbcopy`. No muestra nada: la llave quedó copiada.
+2. En la página, crear una llave en espera (*standby*), tipo **ES256**, con la opción de **importar** una existente, y pegar.
+3. Pulsar **Rotate keys**, para que la nueva sea la que firma. **No revocar** la anterior.
+4. En Terminal, `pbcopy < /dev/null`, y después la línea que dejó lista el agente. Tiene que decir `ok` tres veces:
+
+```
+node scripts/cuentas/llaves.mjs poner --google=<id web> --ios=<id iOS> --apple=<services id> --key=<Key ID de Apple>
+```
+
+Avisar que terminó y a qué hora se rotó. Después solo falta **decir sí a la hora del cambio** y **probar en su teléfono**, con la tabla de la sección 8.
+
+**Lo que ya no hace falta que haga:** pagar el plan de Workers (el sitio ya pasa del tamaño que acepta el gratis, así que tiene que ser el pagado; quien despliega lo confirma en el panel); revisar "Confirm email" (un agente lo lee sin entrar al panel, paso 2); y poner el secreto Worker por Worker (lo hace `poner`).
+
+### Encender en test, completo
+
+**Sin ejecutar todavía.** Desde la carpeta del repositorio. Nada de esto muestra una clave. **"Agente"** es lo que puede hacer un agente con permiso para test; los pasos del dueño crean o guardan claves. En los comandos, `C` es `-c cloudflare/d1/cuentas/wrangler.jsonc`:
 
 ```
 C=(-c cloudflare/d1/cuentas/wrangler.jsonc)
 estado() { npx wrangler d1 execute contratacr-cuentas-test --remote $C --command "select k,v from account_state order by k"; }
 ```
 
-**1. Crear la base** (quien despliega). Poner el id que devuelve el primer comando en `cloudflare/d1/cuentas/wrangler.jsonc`, en lugar del que empieza con ceros, y guardarlo con un commit. `estado` tiene que decir `complete` 0 y `leads` 0.
+**1. Crear la base** (agente). Poner el id que devuelve el primer comando en `cloudflare/d1/cuentas/wrangler.jsonc`, en lugar del que empieza con ceros, y guardarlo con un commit. `estado` tiene que decir `complete` 0 y `leads` 0.
 
 ```
 npx wrangler d1 create contratacr-cuentas-test
@@ -207,57 +258,42 @@ npx wrangler d1 migrations apply contratacr-cuentas-test --remote $C
 estado
 ```
 
-**2. Crear el secreto en el llavero de la Mac** (dueño), que queda como la copia fuera de Cloudflare: sin él no se leen los segundos factores. Copiar cada valor de su panel justo antes de su línea. La de Apple es el archivo `.p8`.
+**2. Lo que se puede leer sin entrar a ningún panel** (agente). Las dos direcciones son públicas; la primera pide la llave `anon`, que también lo es.
 
 ```
-node scripts/cuentas/llaves.mjs crear
-pbpaste | node scripts/cuentas/llaves.mjs guardar resend
-pbpaste | node scripts/cuentas/llaves.mjs guardar google
-node scripts/cuentas/llaves.mjs guardar apple < <archivo .p8>
-pbcopy < /dev/null
-```
-
-**3. La llave que firma, en Supabase** (dueño), proyecto de test, *Settings* → *JWT Keys*. Importar una llave ES256 con lo que deja en el portapapeles la primera línea y después **rotar**, para que pase a ser la que firma. Anotar la hora: `lead` va más de una hora después, cuando ya venció todo token firmado con la anterior. No revocar la anterior hasta terminar.
-
-```
-node scripts/cuentas/llaves.mjs firma | pbcopy
-pbcopy < /dev/null
+curl -s https://<proyecto de test>.supabase.co/auth/v1/settings -H "apikey: <anon>"
 curl -s https://<proyecto de test>.supabase.co/auth/v1/.well-known/jwks.json
 ```
 
-La última línea muestra solo llaves públicas. El `kid` de la nueva tiene que ser el que dice `revisar` en el paso 4; si Supabase le puso otro, agregar `--kid=<ese>` a las opciones. Entrar y recargar en test: todo sigue igual.
+- `mailer_autoconfirm` tiene que ser `false`: es "Confirm email" encendido. Si es `true`, detenerse y pedirle al dueño que lo encienda.
+- `external` tiene que tener `google` y `apple` en `true`.
+- Dejar escrita la línea de `poner`: los ids de Google (web y iOS) y el *services id* salen de la configuración pública de la app y del sitio. `--app` y `--team` ya vienen puestos.
 
-**4. Poner el secreto en los tres Workers** (dueño). Las opciones son públicas: ids de Google (web y iOS), *services id*, equipo e id de llave de Apple. `revisar` dice `complete` antes de seguir.
+**3. Los pasos del dueño** (arriba), los cinco.
 
-```
-O=(--google=<id web> --ios=<id iOS> --apple=<services id> --app=com.contratacr.app --team=<equipo> --key=<id de la llave>)
-node scripts/cuentas/llaves.mjs revisar $O
-for w in contratacr-preview contratacr-pro-preview contratacr-aux-preview; do node scripts/cuentas/llaves.mjs secreto $O | npx wrangler secret put ACCOUNTS_KEYS --name $w; npx wrangler secret list --name $w | grep -c '"ACCOUNTS_KEYS"'; done
-```
+**4. Comprobar la llave que firma** (agente). La segunda dirección del paso 2 tiene que mostrar la llave nueva, con el `kid` que dice `node scripts/cuentas/llaves.mjs revisar <opciones>` (no muestra valores). Si Supabase le puso otro, el dueño repite `poner` con `--kid=<ese>`. Entrar y recargar en test: todo sigue igual.
 
-Cada Worker responde `1`. `secret list` da nombres, nunca valores.
+**5. Esperar.** El paso 9 va más de una hora después de rotar, cuando ya venció todo token firmado con la llave anterior. No revocarla hasta terminar.
 
-**5. Google y Apple** (dueño): en el cliente web de Google y en el *services id* de Apple, agregar `https://test.contratacr.com/api/cuentas/v1/callback`. No quitar la de Supabase.
-
-**6. SQL y código** (quien despliega). Acción "Supabase migrations" con `test`, primero con `dry_run` y leer la lista: tiene que estar la 945. Después sin `dry_run`. Si el proyecto no deja escribir las tablas de cuentas, la 945 se detiene sola y no cambia nada: no seguir. Luego agregar `ACCOUNTS_D1=1` al final de `D1_SWITCHES` (GitHub, *Environments* → `test`), sin quitar lo que ya dice, y desplegar. El registro dice `accounts in D1: bound` tres veces, una por Worker.
+**6. SQL y código** (agente). Acción "Supabase migrations" con `test`, primero con `dry_run` y leer la lista: tiene que estar la 945. Después sin `dry_run`. Si el proyecto no deja escribir las tablas de cuentas, la 945 se detiene sola y no cambia nada: no seguir. Luego agregar `ACCOUNTS_D1=1` al final de `D1_SWITCHES` (GitHub, *Environments* → `test`), sin quitar lo que ya dice, y desplegar. El registro dice `accounts in D1: bound` tres veces, una por Worker.
 
 Supabase sigue mandando. Probar entrar, registrarse y cerrar sesión, y dejarlo unos días: las pestañas viejas hablan directo con Supabase.
 
-**7. Revisar** (quien despliega), en el editor SQL del proyecto de test. La consulta sale de `node -e 'import("./src/lib/cuentas/traer.ts").then(m=>console.log(m.REVIEW_SQL))'` y solo da cantidades (sección 3). Con todas resueltas, abrir las puertas; `guard` no se toca a mano:
+**7. Revisar** (agente), en el editor SQL del proyecto de test. La consulta sale de `node -e 'import("./src/lib/cuentas/traer.ts").then(m=>console.log(m.REVIEW_SQL))'` y solo da cantidades (sección 3). Con todas resueltas, abrir las puertas; `guard` no se toca a mano:
 
 ```
 update public.accounts_door set until='infinity' where k='apply';
 update public.accounts_door set until=now()+interval '1 hour' where k='export';
 ```
 
-**8. Traer sin cambiar nada** (quien despliega). Esperar dos minutos y mirar `last`: `ok:true`, `different` vacío y las cantidades de cada tabla. `ask` ya no está.
+**8. Traer sin cambiar nada** (agente). Esperar dos minutos y mirar `last`: `ok:true`, `different` vacío y las cantidades de cada tabla. `ask` ya no está.
 
 ```
 npx wrangler d1 execute contratacr-cuentas-test --remote $C --command "insert or replace into account_state values('ask','bring')"
 estado
 ```
 
-**9. Pasar el mando** (quien despliega), a una hora sin gente y con la puerta `export` abierta (repetir su línea del paso 7 si pasó la hora):
+**9. Pasar el mando** (agente, con el sí del dueño), a una hora sin gente y con la puerta `export` abierta (repetir su línea del paso 7 si pasó la hora):
 
 ```
 npx wrangler d1 execute contratacr-cuentas-test --remote $C --command "insert or replace into account_state values('ask','lead')"
@@ -313,7 +349,10 @@ Solo lo piden entrar con clave, registrarse y cambiar la clave. Renovar o leer l
 | Prueba | Qué cubre |
 |---|---|
 | `tests/direct-chat/cuentas-vivas.test.mjs` (47) | cada forma de entrar y de salir, los intentos que deben fallar, separación entre cuentas, topes, D1 caída, y que los registros no lleven claves, códigos, tokens ni correos |
-| `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, lo que Supabase rechaza mientras tanto, eliminar una cuenta, regreso e ida otra vez |
+| `scripts/cuentas/ensayo-vivo.mjs` | copia de la base local con sus reglas reales, el servidor de cuentas de Supabase y D1: ida, lo que Supabase rechaza mientras tanto, clave, segundo factor, Google y Apple simulados, código por correo, recuperar la clave, eliminar una cuenta, regreso e ida otra vez |
+| `tests/direct-chat/cuentas-llaves.test.mjs` (2) | guardar y poner las claves, con un llavero y un `wrangler` de mentira: nada se imprime, nada se envía a medias |
+
+**Corrido completo el 2026-12-30** con el código de ese día. `ensayo.mjs`: 313 personas inventadas, 0 diferencias, y la misma respuesta que el servidor de hoy en 152 intentos de entrar. `ensayo-vivo.mjs`: las cuentas de la base local, ida, regreso e ida otra vez; todo pasó. Se corrigió el propio ensayo, que se detenía si la base local ya tenía la 945.
 
 ### Lo que sigue en Supabase o tiene límite
 

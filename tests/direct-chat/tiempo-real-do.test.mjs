@@ -12,6 +12,8 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 const ROOT = process.cwd(), SITE = "http://sitio.test", compatibilityDate = "2026-07-29";
 const file = (path) => [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find((p) => /\.tsx?$/.test(p) && existsSync(p));
 const FAKES = {
+  // The door of the data is off: accountsFetch never loads it (tests/datos).
+  "../datos/puerta": "export const responde = async () => { throw new Error('off'); };",
   "server-only": "",
   react: "export const cache = (fn) => fn;",
   "@opennextjs/cloudflare": "export const getCloudflareContext = () => globalThis.__cf.getStore();",

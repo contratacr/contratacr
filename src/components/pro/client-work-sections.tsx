@@ -20,6 +20,7 @@ import {AppointmentQuotes} from './client-project-quotes';
 import {AppointmentPaymentPlan} from './client-payment-plan';
 import {ClientProjectOverview} from './client-project-overview';
 import {ClientPresentation} from './client-presentation';
+import {useHasRoute} from './use-has-route';
 import {clientSectionAnchor} from '@/lib/pro/round12';
 import type {ReactNode} from 'react';
 
@@ -31,26 +32,28 @@ type State={dirty:boolean;busy:boolean};
  * this tree in a disabled fieldset: nothing here can write on the customer's behalf.
  */
 export function ClientWorkSections({requestId,parentBlocked=false,onDailyState,onChangeState,onDeliveryState}:{requestId:string;parentBlocked?:boolean;onDailyState?:(state:State)=>void;onChangeState?:(state:State)=>void;onDeliveryState?:(state:State)=>void}){
+ // What the business does not have where it is now is not drawn (use-has-route.ts).
+ const has=useHasRoute();
  // Round 12: overview first; every section gets an anchor the overview links jump to.
  const at=(section:string,node:ReactNode)=><div id={clientSectionAnchor(requestId,section)} data-client-section={section} className="scroll-mt-24 min-w-0 space-y-4 empty:hidden">{node}</div>;
  return <>
-  <ClientPresentation key={'presentation:'+requestId} requestId={requestId}/>
-  <ClientProjectOverview key={'overview:'+requestId} requestId={requestId}/>
-  <AppointmentClientDashboard key={'dashboard:'+requestId} requestId={requestId}>{view=><>{/* Round 7C: one Daily Log; only entries marked «Visible al cliente». */}{(view.showUpdates||view.showDailyLogs)&&<ClientJournal key={'journal:'+requestId} requestId={requestId} updates={view.showUpdates} dailyLogs={view.showDailyLogs}/>}{/* Formally shared daily logs keep their versions and conversation. */}{view.showDailyLogs&&<AppointmentDailyLogs key={'daily:'+requestId} requestId={requestId} parentBlocked={parentBlocked} onStateChange={onDailyState}/>}{view.showFiles&&at('files',<><AppointmentFiles key={'files:'+requestId} requestId={requestId}/>{/* Ronda F2-D: folders shared with the customer. */}<AppointmentSharedFolders key={'folders:'+requestId} requestId={requestId}/>{/* Row 33: before/after comparisons. */}<AppointmentBeforeAfter key={'comparisons:'+requestId} requestId={requestId}/></>)}</>}</AppointmentClientDashboard>
+  {has('client-presentation')&&<ClientPresentation key={'presentation:'+requestId} requestId={requestId}/>}
+  {has('client-project-overview')&&<ClientProjectOverview key={'overview:'+requestId} requestId={requestId}/>}
+  <AppointmentClientDashboard key={'dashboard:'+requestId} requestId={requestId}>{view=><>{/* Round 7C: one Daily Log; only entries marked «Visible al cliente». */}{has('work-journal')&&(view.showUpdates||view.showDailyLogs)&&<ClientJournal key={'journal:'+requestId} requestId={requestId} updates={view.showUpdates} dailyLogs={view.showDailyLogs}/>}{/* Formally shared daily logs keep their versions and conversation. */}{has('daily-logs')&&view.showDailyLogs&&<AppointmentDailyLogs key={'daily:'+requestId} requestId={requestId} parentBlocked={parentBlocked} onStateChange={onDailyState}/>}{view.showFiles&&at('files',<><AppointmentFiles key={'files:'+requestId} requestId={requestId}/>{/* Ronda F2-D: folders shared with the customer. */}<AppointmentSharedFolders key={'folders:'+requestId} requestId={requestId}/>{/* Row 33: before/after comparisons. */}{has('work-file-comparisons')&&<AppointmentBeforeAfter key={'comparisons:'+requestId} requestId={requestId}/>}</>)}</>}</AppointmentClientDashboard>
   {/* Round 7C: messages with the professional of this job (in-app only). */}
   {at('messages',<ClientMessages key={'messages:'+requestId} requestId={requestId}/>)}
   {at('quotes',<AppointmentQuotes key={'quotes:'+requestId} requestId={requestId}/>)}
-  {at('finances',<AppointmentFinances key={'finances:'+requestId} requestId={requestId}/>)}
+  {has('client-finances')&&at('finances',<AppointmentFinances key={'finances:'+requestId} requestId={requestId}/>)}
   {at('payment-plan',<AppointmentPaymentPlan key={'payment-plan:'+requestId} requestId={requestId}/>)}
   {/* Row 54: budget summary the professional shared explicitly (groups and sale totals only). */}
   {at('budget',<AppointmentBudgetSummary key={'budget:'+requestId} requestId={requestId}/>)}
-  <AppointmentAllowances key={'allowances:'+requestId} requestId={requestId}/>
-  {at('selections',<AppointmentSelections key={'selections:'+requestId} requestId={requestId}/>)}
-  <AppointmentMoodBoards key={'moodboards:'+requestId} requestId={requestId}/>
-  {at('schedule',<AppointmentSchedule key={'schedule:'+requestId} requestId={requestId}/>)}
-  <AppointmentPunchlist key={'punchlist:'+requestId} requestId={requestId}/>
-  {at('contracts',<AppointmentContracts key={'contracts:'+requestId} requestId={requestId}/>)}
-  {at('changes',<WorkChanges key={'changes:'+requestId} requestId={requestId} onStateChange={onChangeState}/>)}
+  {has('allowances')&&<AppointmentAllowances key={'allowances:'+requestId} requestId={requestId}/>}
+  {has('selections')&&at('selections',<AppointmentSelections key={'selections:'+requestId} requestId={requestId}/>)}
+  {has('mood-boards')&&<AppointmentMoodBoards key={'moodboards:'+requestId} requestId={requestId}/>}
+  {has('project-schedule')&&at('schedule',<AppointmentSchedule key={'schedule:'+requestId} requestId={requestId}/>)}
+  {has('work-punchlist')&&<AppointmentPunchlist key={'punchlist:'+requestId} requestId={requestId}/>}
+  {has('contracts')&&at('contracts',<AppointmentContracts key={'contracts:'+requestId} requestId={requestId}/>)}
+  {has('work-changes')&&at('changes',<WorkChanges key={'changes:'+requestId} requestId={requestId} onStateChange={onChangeState}/>)}
   <AppointmentDelivery key={'delivery:'+requestId} requestId={requestId} onStateChange={onDeliveryState}/>
  </>;
 }

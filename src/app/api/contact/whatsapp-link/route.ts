@@ -31,7 +31,7 @@ type ProfessionalContact = {
 };
 type ProfessionalPerson = { full_name?: string | null; is_disabled?: boolean | null };
 
-type ClientProfile = { full_name?: string | null; phone?: string | null };
+type ClientProfile = { full_name?: string | null };
 type ProjectContactRow = {
   id: string;
   client_id?: string | null;
@@ -48,7 +48,7 @@ type ProposalContactRow = {
   projects?: ProjectContactRow | ProjectContactRow[] | null;
 };
 
-type ClientEmployer = { profile_id?: string; display_name?: string; whatsapp?: string | null; profiles?: ProfessionalPerson | ProfessionalPerson[] | null };
+type ClientEmployer = { id?: string; profile_id?: string; display_name?: string; profiles?: ProfessionalPerson | ProfessionalPerson[] | null };
 type ClientJobRow = { status?: string | null; application_deadline?: string | null; contact_whatsapp?: string | null; employer_profiles?: ClientEmployer | ClientEmployer[] | null };
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
   if (proposalId) {
     const { data: proposal, error } = await db
       .from("proposals")
-      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, is_banned, profiles(full_name, is_disabled)), projects(id, client_id, title, status, accepted_professional_id, profiles:client_id(full_name, phone))")
+      .select("id, status, professional_id, project_id, professionals(id, profile_id, business_name, is_banned, profiles(full_name, is_disabled)), projects(id, client_id, title, status, accepted_professional_id, profiles:client_id(full_name))")
       .eq("id", proposalId)
       .maybeSingle();
     if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
@@ -156,7 +156,10 @@ export async function POST(req: NextRequest) {
       // Here it is the client who is written to: a job or a promotion is not part of it, and the number is not even read.
       if (jobId || offerId) return unavailable(jobId ? "job" : "offer");
       isProfessionalContactingClient = true;
-      phone = clientProfile?.phone ?? null;
+      // Contact details are asked apart, never next to a row that may be saved in D1 (docs/infra/puerta-de-datos-publicaciones.md).
+      const { data: suyo, error: sinTelefono } = await db.from("profiles").select("phone").eq("id", project.client_id ?? "").maybeSingle();
+      if (sinTelefono) return respuestaDeFallo(req, "contact/whatsapp-link", sinTelefono);
+      phone = (suyo as { phone?: string | null } | null)?.phone ?? null;
       // The encrypted base notes who receives the phone of a client, and gives the same one (docs/infra/datos-de-contacto.md). Off, or if it fails, the one that was just read.
       const clientId = project.client_id ?? "";
       phone = (await readAccounts(await contactEnv(), { user: { id: userId }, disabled: false, missing: !firstRelated(professional.profiles), enrolled: false, level: "aal1" },
@@ -165,7 +168,9 @@ export async function POST(req: NextRequest) {
     } else {
       if (autorNoDisponible({ professionals: professional })) return unavailable("professional");
       targetProfessionalId = professional.id;
-      phone = professional.whatsapp ?? null;
+      const { data: suyo, error: sinNumero } = await db.from("professionals").select("whatsapp").eq("id", professional.id).maybeSingle();
+      if (sinNumero) return respuestaDeFallo(req, "contact/whatsapp-link", sinNumero);
+      phone = (suyo as { whatsapp?: string | null } | null)?.whatsapp ?? null;
       ({ nombre: recipientName, esNegocio } = profileName(professional));
     }
   } else if (professionalId) {
@@ -189,7 +194,7 @@ export async function POST(req: NextRequest) {
     // se escribe al WhatsApp de la vacante o, si no tiene, al del perfil de empleador.
     const { data: empleo, error } = await db
       .from("job_posts")
-      .select("id, status, application_deadline, contact_whatsapp, employer_profiles!job_posts_employer_profile_id_fkey(profile_id, display_name, whatsapp, profiles(is_disabled))")
+      .select("id, status, application_deadline, contact_whatsapp, employer_profiles!job_posts_employer_profile_id_fkey(id, profile_id, display_name, profiles(is_disabled))")
       .eq("id", jobId)
       .not("employer_profile_id", "is", null)
       .maybeSingle();
@@ -198,7 +203,10 @@ export async function POST(req: NextRequest) {
     const empleador = firstRelated(fila?.employer_profiles);
     if (!fila || !empleador || firstRelated(empleador.profiles)?.is_disabled || !publicationOpen({ status: fila.status, ends: fila.application_deadline }, crTodayISO())) return unavailable("job");
     selfContact = userId === empleador.profile_id;
-    phone = empleador.whatsapp ?? null;
+    // The number of the account is asked apart: a job never carries it (docs/infra/puerta-de-datos.md).
+    const { data: numero, error: sinNumero } = await db.from("employer_profiles").select("whatsapp").eq("id", empleador.id as string).maybeSingle();
+    if (sinNumero) return respuestaDeFallo(req, "contact/whatsapp-link", sinNumero);
+    phone = numero?.whatsapp ?? null;
     clientJobNumber = fila.contact_whatsapp ?? null;
     recipientName = empleador.display_name ?? null;
     esNegocio = true;

@@ -28,7 +28,7 @@ export async function placePhotoActor(db:Db,userId:string,placeId:string):Promis
  const managed=await db.from('dir_place_managers').select('place_id').eq('place_id',placeId).eq('user_id',owner).eq('status','active').maybeSingle();
  if(!managed.data)return{actor:userId,member:null,manager:false};
  const may=await mayInBusiness(db,userId,owner,'listing.publish','/api/lugar/[slug]/fotos');
- return may==='yes'?{actor:owner,member:memberOfDatabase(userId),manager:true}:{actor:userId,member:null,manager:false,...(may==='unknown'&&{unknown:true as const})};
+ return may==='yes'?{actor:owner,member:await memberOfDatabase(userId,owner),manager:true}:{actor:userId,member:null,manager:false,...(may==='unknown'&&{unknown:true as const})};
 }
 
 export type PlacePhotoAddInput={

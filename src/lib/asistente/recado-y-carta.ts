@@ -177,7 +177,7 @@ export function recadoEnEspanol(dichos:readonly string[],l:L):string|null{
  if(l!=='es')return null;
  /* «Mejor a las 9», after it: the hour, put right. */const otra=/^\s*(?:(?:no|perd[oó]n|mejor)[, ]+)+(?:que )?a las (\d{1,2}(?::\d\d)?)[.!]?\s*$/i.exec(dichos.at(-1)??'')?.[1],base=otra?dichos.slice(-4,-1).findLast(x=>MSJ_ES.test(x))??'':dichos.at(-1)??'';
  const m=MSJ_ES.exec(base);if(!m)return null;
- let [,quien,como,dicho]=m;if(otra){if((dicho!.match(/\ba las \d/g)??[]).length!==1)return null;dicho=dicho!.replace(/\ba las \d{1,2}(?::\d\d)?/,`a las ${otra}`);}
+ const [,quien,como]=m;let dicho=m[3];if(otra){if((dicho!.match(/\ba las \d/g)??[]).length!==1)return null;dicho=dicho!.replace(/\ba las \d{1,2}(?::\d\d)?/,`a las ${otra}`);}
  dicho=dicho!.replace(/, que (?=(?:llego|voy|puedo)\b)/g,', ');const t=llano(dicho);
  /* Of somebody else («que le», «su») or an order («que me avise»): the words would have to change. */
  if(/\by que\b/.test(t)||/\b(?:le|les|el|ella|su|sus)\b/.test(t.replace(/\bel (?=[a-z]+ (?:llego|esta|quedo))/g,''))||!/^(?:ya|no puedo|no voy|no llego|voy|llego|puedo|podemos|hoy|manana|estoy|tengo|la |las |los )/.test(t))return null;
