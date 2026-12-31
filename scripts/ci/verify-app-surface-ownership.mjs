@@ -450,6 +450,8 @@ const handlerRules = [
   [/^\/api\/analytics\/professional-ready$/, "meta-growth-runtime.spec.ts"],
   [/^\/api\/(?:analytics|attribution|translate|client-error)(?:\/|$)/, "product-contract.spec.ts"],
   [/^\/api\/health$/, "health.spec.ts"],
+  // The data door for the team's scripts, off unless both of its switches are on; its own checks are in tests/datos/puerta-guiones.test.mjs.
+  [/^\/api\/datos(?:\/|$)/, "product-contract.spec.ts"],
   [/^\/api\/(?:notifications|saved|me\/(?:profile|professional|actor-photos))$/, "mis-datos-por-el-servidor.spec.ts"],
 ];
 
