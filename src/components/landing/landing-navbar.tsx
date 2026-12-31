@@ -22,9 +22,9 @@ import { useRouter as useRouterDeNext } from "next/navigation";
 
 import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useTransition, type ReactNode } from "react";
 import { soltarFoco } from "@/lib/soltar-foco";
-import { Home, Sparkles,
+import { Download, Home, Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
-  Briefcase, LayoutGrid, Wrench,
+  Briefcase, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
   HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser, Tag } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
@@ -2019,6 +2019,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       con el «···» —que es el que cierra la fila por la derecha,
                       como en todas las apps—. En móvil queda en las pantallas raíz;
                       las secciones internas respetan la misma regla que la app. */}
+                  {/* Mensajes next to the bell on the phone web (2026-12-30): in the app it lives in the bottom bar, so the menu has no row. */}
+                  {user && !authRoute && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <span className="contents lg:hidden"><NavMessagesIcon /></span>}
                   {user && !authRoute && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <NotificationBell scope="all" />}
                   {user && (sectionPaso || (sectionActive && !sectionRoot)) && !sectionMenu && <div data-pro-section-actions-slot className="flex h-10 w-10 items-center justify-end" />}
                   {/* Not beside a screen title: it is wider than the arrow and the centred title would run into it. */}
@@ -3021,21 +3023,22 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
             </div>
             <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-6 pt-1">
               <nav ref={filasDelMenu} data-menu-filas className="flex flex-col">
+                {/* Home, what is yours, what you browse and the rest (2026-12-30). */}
+                {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
+                <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
+                  <DrawerIcon><Home /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
+                </Link>
                 {user ? (
                   <>
-                    <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account aria-label={`${t("myPanel")}: ${accountDisplayName || t("myPanel")}`}>
+                    <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account>
                       {avatarUrlCuenta
                         // eslint-disable-next-line @next/next/no-img-element -- account thumbnail aligned with a menu row
                         ? <img src={avatarUrlCuenta} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
                         : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
-                      <span className="min-w-0 flex-1 break-words">{accountDisplayName || t("myPanel")}</span>
+                      {/* One short line for everyone (2026-12-30): a long business name took two. */}
+                      <span className={mobileDrawerTextClass}>{t("myPanel")}</span>
                     </Link>
-                    {abreMiNegocio && (
-                      <Link href="/dashboard/pro" prefetch={false} data-drawer-pro onClick={cerrarCajon} className={claseCajon("/dashboard/pro")}>
-                        <DrawerIcon><BriefcaseBusiness /></DrawerIcon>
-                        <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, false)}</span>
-                      </Link>
-                    )}
                     {mostrarOfrecerServicios && (
                       <Link
                         href="/registro/profesional"
@@ -3048,16 +3051,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     )}
                   </>
                 ) : null}
-                {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
-                <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
-                  <DrawerIcon><Home /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Home" : "Inicio"}</span>
-                </Link>
+                {user && drawerManagesBusiness && (
+                  <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
+                    <DrawerIcon><Store /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
+                  </Link>
+                )}
                 {/* Short menu (owner 2026-12-29, as Yelp's): only what is not already in sight. Search and the
                     assistant are in the header, the home page and /servicios, and in the app also in the bottom bar. */}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
-                  <DrawerIcon><LayoutGrid /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{t("categories")}</span>
+                  <DrawerIcon><Search /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{t("menuSearch")}</span>
                 </Link>
                 <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
                     <DrawerIcon><ClipboardList /></DrawerIcon>
@@ -3122,20 +3126,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{t("assistant")}</span>
                   </button>
                 )}
-                {user && (
-                  <Link href="/mensajes" onClick={cerrarCajon} className={claseCajon("/mensajes")}>
-                    <DrawerIcon><Mail /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Messages" : "Mensajes"}</span>
-                  </Link>
-                )}
-                {user && drawerManagesBusiness && (
-                  <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
-                    <DrawerIcon><Store /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{rotuloDeSuFicha(locale, abreMiNegocio)}</span>
-                  </Link>
-                )}
-                <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
-
                 <div>
                   <button
                     type="button"
@@ -3163,6 +3153,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <span className="min-w-0 flex-1 break-words">{t(o.k)}</span>
                         </Link>
                       ))}
+                      <MobileAppStoreMenuLink onClick={cerrarCajon} className="ccr-menu-sub-fila" icono={<span className={ROW_ICON_SM} aria-hidden="true"><Download className="h-4 w-4" /></span>} />
                       <SupportLink onNavigate={cerrarCajon} className="ccr-menu-sub-fila">
                         <SubIcon name="support" />
                         <span className="min-w-0 flex-1 break-words">{t("helpContact")}</span>
@@ -3233,7 +3224,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </button>
                 )}
                 </div>
-                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
+                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" only="Instagram" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
               </div>
             </div>
           </div>

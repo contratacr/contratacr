@@ -56,6 +56,7 @@ const AS_BUSINESS = [
   ["negocio/respuestas", "POST", "", { actionId: J, reviewId: J, replyRevision: 0, reply: "Gracias por venir." }], ["negocio/mensajes", "POST", "", { actionId: J, reviewId: J, body: "Gracias por su reseña." }],
   ["lugar/[slug]/preguntas", "POST", "", { type: "answer", actionId: J, answerId: J, questionId: J, body: "Sí, abrimos los domingos." }], ["lugar/[slug]/fotos", "POST", "", { action: "cover", mediaId: J }], ["integrations/instagram/import", "POST"],
   ["mis-mensajes", "POST", "", { actionId: J, threadId: J, body: "Con gusto le atendemos." }], ["negocio/crear", "POST"], ["negocio/crear/codigo", "POST"], ["negocio/crear/verificar", "POST"],
+  ["lugar/[slug]/reclamo/documentos", "POST", "", {}], ["marca/[slug]/reclamo/documentos", "POST", "", {}],
 ];
 const STOPS = [
   ["negocio/ofertas", "POST", "", { op: "end", offerId: J, placeId: P }], ["negocio/lugar", "POST", "", { op: "event", input: { action: "cancel", actionId: J, eventId: J, revision: 1 } }],
@@ -137,4 +138,13 @@ test("a suspended professional does not publish nor write as the business they m
   for (const h of STOPS) { as(true, { banned: true, manager: true }); const r = await quiet(() => ask(h)); assert.notEqual((await r.json().catch(() => null))?.error, "Su cuenta no tiene acceso.", h[0]); assert.ok(writes().length, `${h[0]} did not reach the database`); }
   // Writing as a customer is not writing as a business.
   as(true, { banned: true, thread: true }); await quiet(() => ask(AS_BUSINESS.find(([name]) => name === "mis-mensajes"))); assert.ok(writes().includes("dir_place_message_reply"));
+});
+
+test("a suspended professional neither opens a claim nor verifies one", async () => {
+  const wrong = [];
+  for (const name of ["lugar/[slug]/reclamo", "marca/[slug]/reclamo", "reclamos/[id]/codigo", "reclamos/[id]/verificar"]) {
+    as(true, { banned: true }); const r = await quiet(() => ask([name, "POST"])), got = await r.json().catch(() => null), writes = touched.filter((t) => !/^select:/.test(t));
+    if (r.status !== 403 || got?.reason !== "forbidden" || writes.length) wrong.push([name, r.status, got?.reason, ...writes]);
+  }
+  assert.deepEqual(wrong, []);
 });

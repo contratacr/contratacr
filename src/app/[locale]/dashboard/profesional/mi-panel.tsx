@@ -252,37 +252,28 @@ const USE_TABS: Tab[] = (["sent_projects", "applications", "jobs", "tools", "sta
 type Publicacion = "proyectos" | "empleos" | "promociones";
 const PUBLICACION_TABS = [{ id: "proyectos" }, { id: "empleos" }, { id: "promociones" }] as const satisfies ReadonlyArray<{ id: Publicacion }>;
 
-// Once filas planas se leían una por una; los bloques ordenan el recorrido. El
-// agrupamiento se nota por el orden, sin rótulos ni líneas: lo único que hay
-// que leer ahí son los nombres de las secciones.
-// Primero lo que uno mueve todos los días —lo publicado y las cotizaciones—,
-// después lo que arma la ficha —trabajos, servicios, perfil—, y al final lo
-// guardado y la ayuda.
-// «Servicios» y «Trabajos» estuvieron un rato dentro de «Mi perfil»: son parte
-// del perfil, sí, pero también son las dos cosas que un profesional vuelve a
-// tocar, y «Trabajos» es la más floja de todas (29 de 289 tienen alguno) y la
-// que más vende. Enterrada dos niveles no la iba a encontrar nadie.
-const PANEL_GROUPS: { grupo: "work" | "business" | "tools" | "saved" | "account"; tabs: Tab[] }[] = [
+// Named blocks (owner 2026-12-30: without names Mi panel read as a pile): what moves every day, what builds the public
+// profile, the working tools and the account.
+type GrupoDelPanel = "business" | "work" | "account";
+const PANEL_GROUPS: { grupo: GrupoDelPanel; tabs: Tab[] }[] = [
   // Tres entradas, no un interruptor: «Mis publicaciones» juntaba proyectos,
   // empleos y promociones en una sola puerta, y una puerta con un interruptor
   // adentro hay que descubrirla. En el menú se leen de una.
-  { grupo: "business", tabs: ["received_requests", "sent_projects", "applications", "appointments", "jobs", "offers", "pro_agenda", "pro_clients", "pro_inventory", "pro_billing", "pro_expenses"] },
+  { grupo: "business", tabs: ["received_requests", "sent_projects", "applications", "appointments", "jobs", "offers", "pro_agenda", "pro_clients", "pro_inventory", "pro_billing", "pro_expenses", "tools", "pro_tools"] },
   // Herramientas: documentos que uno arma y descarga, cada una en su pantalla.
   // «Mi negocio» (ContrataCR Pro) right after Herramientas, which lists it too (owner 2026-12-12).
-  { grupo: "tools", tabs: ["tools", "pro_tools"] },
-  { grupo: "work", tabs: ["photos", "services", "statistics", "profile", "completion"] },
-  { grupo: "saved", tabs: ["saved", "mis_reservas"] },
-  { grupo: "account", tabs: ["soporte", "guides"] },
+  { grupo: "work", tabs: ["profile", "services", "photos", "statistics", "completion"] },
+  { grupo: "account", tabs: ["saved", "mis_reservas", "soporte", "guides"] },
 ];
-function agruparPestanas(tabs: Tab[]): Tab[][] {
+function agruparPestanas(tabs: Tab[]): { grupo: GrupoDelPanel | null; tabs: Tab[] }[] {
   const deProfesional = tabs.includes("received_requests");
   const grupos = PANEL_GROUPS
     .map((g) => !deProfesional ? g : { ...g, tabs: g.tabs.filter((tab) => tab !== "sent_projects") })
     // El orden dentro de cada bloque es el del bloque, no el de la lista de pestañas.
-    .map((g) => g.tabs.filter((tab) => tabs.includes(tab)))
-    .filter((g) => g.length > 0);
+    .map((g) => ({ grupo: g.grupo, tabs: g.tabs.filter((tab) => tabs.includes(tab)) }))
+    .filter((g) => g.tabs.length > 0);
   const sueltas = tabs.filter((tab) => !PANEL_GROUPS.some((g) => g.tabs.includes(tab)));
-  return sueltas.length > 0 ? [...grupos, sueltas] : grupos;
+  return sueltas.length > 0 ? [...grupos, { grupo: null, tabs: sueltas }] : grupos;
 }
 
 const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = ETIQUETAS_DE_SECCION;
@@ -1961,8 +1952,9 @@ export default function DashboardPage() {
               <PildoraDelMenu menu={menuLateralRef} clave={activeTab} />
               <nav className="flex flex-col divide-y divide-[#eef2f6]">
                 {agruparPestanas(desktopSidebarTabs).map((grupo, i) => (
-                  <div key={grupo[0] ?? i} className="flex flex-col divide-y divide-[#eef2f6]">
-                    {grupo.map(desktopSidebarButton)}
+                  <div key={grupo.tabs[0] ?? i} data-panel-grupo={grupo.grupo ?? undefined} className="flex flex-col divide-y divide-[#eef2f6]">
+                    {grupo.grupo && <p className="px-5 pb-1 pt-4 text-xs font-bold text-[#64748b]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
+                    {grupo.tabs.map(desktopSidebarButton)}
                   </div>
                 ))}
                 {esAdmin && (
@@ -2386,8 +2378,9 @@ export default function DashboardPage() {
                                   <div className="flex flex-col gap-2.5">
                                     {ofrecerServiciosCard()}
                                     {agruparPestanas(mobileSectionTabs).map((grupo, i) => (
-                                      <div key={grupo[0] ?? i} className="flex flex-col gap-2.5">
-                                        {grupo.map(mobileSectionButton)}
+                                      <div key={grupo.tabs[0] ?? i} data-panel-grupo={grupo.grupo ?? undefined} className="flex flex-col gap-2.5">
+                                        {grupo.grupo && <p className="px-1 pt-3 text-sm font-bold text-[#64748b]">{pc(`groups.${grupo.grupo === "business" && !esProfesional ? "activity" : grupo.grupo}`)}</p>}
+                                        {grupo.tabs.map(mobileSectionButton)}
                                       </div>
                                     ))}
                                     {esAdmin && (
@@ -2572,7 +2565,7 @@ export default function DashboardPage() {
                         {activeTab === "applications" && user && <MisPostulaciones userId={user.id} />}
                         {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" />)}
                         {activeTab === "mis_reservas" && directoryOn && <PanelMisReservas />}
-                        {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(abrirNegocio)} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
+                        {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} filaNegocio={false} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(abrirNegocio)} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
                         {activeTab === "tools" && !PRO_UI_ENABLED && <Herramientas esProfesional={esProfesional} alAbrir={(destino) => requestUnsavedAction(() => setTab(destino))} />}
                         {activeTab === "cv" && <CvBuilder pro={pro} documento="cv" alCambiarEditor={setCvEditorAbierto} />}
                         {activeTab === "carta" && <CvBuilder pro={pro} documento="carta" alCambiarEditor={setCvEditorAbierto} />}

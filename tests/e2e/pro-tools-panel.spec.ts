@@ -99,26 +99,19 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await expect(freeRows).toHaveCount(pro?4:3);
    for(const key of pro?['quotes-free','cv','letter','price-guides']:['cv','letter','price-guides'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
    await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
-   await expect(page.locator('[data-tools-pro-row]')).toHaveCount(pro?1:0);
-   if(pro)await expect(page.locator('[data-tools-pro-row]')).toHaveText('Mi negocio');
-   else expect(await page.locator('[data-tools-panel] a[href*="/dashboard/pro"]').count()).toBe(0);
+   // «Mi negocio» has its own row in Mi panel and is not repeated among the tools (2026-12-30).
+   await expect(page.locator('[data-tools-pro-row]')).toHaveCount(0);
+   if(!pro)expect(await page.locator('[data-tools-panel] a[href*="/dashboard/pro"]').count()).toBe(0);
    await expect(barTitle(page)).toHaveText('Herramientas');
    await noCutText(page,'[data-tools-panel]');
    await expect(page.locator('.ccr-dashboard-footer footer').filter({visible:true})).toHaveCount(0);
    await page.screenshot({path:join(out,`panel-herramientas-${pro?'pro':'cliente'}-390.png`),fullPage:true});
    if(pro){
-    // «Mi negocio» → its screen in Mi panel (/dashboard/pro on the split Workers); Back returns to the list.
-    await page.locator('[data-tools-pro-row]').click();
-    await expect(page).toHaveURL(/\/dashboard\/(?:pro|profesional)\?tab=pro_tools$/,{timeout:30_000});
-    await page.goBack();
-    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools$/);
-    await expect(page.locator('[data-tools-pro-row]')).toBeVisible();
     // A professional keeps Cotizaciones as a panel section: it opens there and its arrow returns to the list.
     await page.locator('[data-tools-entry="quotes-free"]').click();
     await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=quotes/);
     await back(page).click();
     await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools$/);
-    await expect(page.locator('[data-tools-pro-row]')).toBeVisible();
    }
    // Free row CV (panel section) → arrow → the list it was opened from.
    await page.locator('[data-tools-free] [data-tools-entry="cv"]').click();

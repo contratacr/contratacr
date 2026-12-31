@@ -12,6 +12,7 @@ import {CLAIM_DOCUMENT_KINDS} from '@/lib/directory/claim-schemas';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {refuseClosed} from '@/lib/session/closed';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 
 export const runtime='nodejs';
 // LOCAL PRO ONLY (multivertical M1, development only): one private document for a «reclamar con documentos» claim.
@@ -29,6 +30,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para reclamar el negocio.');
  const closed=await refuseClosed(user,req);if(closed)return closed;
+ const suspended=await suspendedBusiness(req,user.id);if(suspended)return suspended;
  let form:FormData;
  try{form=await proBoundedForm(req,{maxBytes:MAX+16384,maxFiles:1,maxFileBytes:MAX,fields:['claimId','kind','file']});}
  catch(e){return e instanceof ProBodyError&&e.status===413?dirFail(413,'file_too_large'):dirFail(400,'invalid');}

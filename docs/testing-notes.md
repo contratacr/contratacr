@@ -5,11 +5,28 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Recorrido corto con cuenta (30-dic)
+
+- `npm run recorrido:local`: ingresar, publicar una solicitud y contactar por WhatsApp, solo contra la base de esta computadora (ya encendida; el guion no la arranca). Necesita las tres llaves locales en el entorno o en el `.env.test` que escribe `scripts/pro/prepare-supabase-local.mjs`.
+- Con `E2E_TEST_PASSWORD` usa las cuentas sembradas e2e; sin esa clave crea dos cuentas desechables y las borra al final.
+- Corrida del 30-dic: pasó con las cuentas desechables (en esta copia no había clave de las sembradas).
+
+## Asistente: empleos y promociones de un enlace (30-dic)
+
+- [ ] Con sesión, pedirle al asistente sobre un empleo o una promoción publicada (con su enlace): muestra sus datos en vez de no encontrarla.
+
+## Crédito de Overture Maps (30-dic)
+
+- [ ] La ficha de un negocio cargado desde Overture dice, al final de "Información", "Ficha creada con datos abiertos de Overture Maps Foundation, overturemaps.org" (en inglés en /en). Una ficha de OpenStreetMap o Google no lo dice.
+- [ ] Términos, "Origen de los datos": la viñeta "Overture Maps" en español e inglés, con los enlaces de licencias; la fecha es 30 de diciembre.
+
 ## Cuentas suspendidas en Mi negocio (2026-12-30)
 
 - [ ] Con un perfil suspendido que administra un negocio, publicar o editar responde "Su cuenta no tiene acceso."
+- [ ] Con ese perfil, subir un documento para reclamar un negocio o una marca responde lo mismo.
 - [ ] Con ese perfil todavía se puede terminar una oferta, cancelar un evento, cerrar reservas y quitar una foto.
 - [ ] Con una cuenta activa, todo lo de Mi negocio guarda igual que antes.
+- [ ] Con ese perfil, abrir un reclamo de un negocio o una marca, pedir el código o escribirlo responde "Su cuenta no tiene acceso."
 
 ## Correos cuando Supabase no contesta (2026-12-30)
 
@@ -7423,3 +7440,20 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - "$60 de mano de obra y 25000 de repuestos, cuánto es todo": pide el tipo de cambio.
 - "Cotizó 320000, pide la mitad de adelanto más 15000 de materiales, cuánto le doy": ₡175.000.
 - "Cotización: 4 puertas a 45 mil", "mejor 6 puertas": manda a Cotizaciones, sin total viejo.
+
+## Mi negocio: menú y salida (30-dic)
+
+- El ☰ va a la izquierda; el menú abre de izquierda a derecha a pantalla completa y se cierra con la X en el mismo lugar.
+- La última fila dice «Salir de Mi negocio» y lleva a Mi panel. En la computadora la columna sigue igual, con el mismo texto.
+- En el menú del teléfono, la primera fila con sesión dice «Mi panel» (con la foto), ya no el nombre.
+- Menú del teléfono: Inicio, Mi panel, Buscar, Solicitudes, Empleos, Promociones, Herramientas, Ayuda y soporte, con la misma línea entre todas. «Mensajes» ya no está en el menú: en el navegador del teléfono es el ícono junto a la campana (con el número sin leer) y en la app está abajo (con «Descargar app» adentro). «Mi negocio» se abre desde Mi panel (tiene su fila; ya no se repite dentro de Herramientas). Probar con y sin sesión y en una pantalla pequeña.
+
+## Mi panel por secciones (30-dic)
+
+- Tres títulos: «Mi trabajo» («Mi actividad» para quien no ofrece servicios), «Mi perfil público» y «Mi cuenta», en teléfono y computadora, para profesional y para cliente.
+
+## Mi perfil por grupos (30 dic)
+- Profesional, Mi panel > Mi perfil: «Sobre usted» (datos básicos, CV, idiomas, verificación), «Atención y contacto» (ubicación, horario, contacto, enlaces), «Seguridad y privacidad» (privacidad, cuenta). Al abrir una sección en el teléfono no se ven los títulos. Comprobar que cada sección abre y guarda igual.
+
+## Pie del menú del teléfono (30 dic)
+- Solo el ícono de Instagram junto a English y Salir. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.

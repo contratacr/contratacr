@@ -42,6 +42,15 @@ const EXTERNAL_LEGAL_LINKS = [
   { text: "© OpenStreetMap contributors", href: "https://www.openstreetmap.org/copyright" },
   { text: "licencia ODbL", href: "https://opendatacommons.org/licenses/odbl/" },
   { text: "ODbL licence", href: "https://opendatacommons.org/licenses/odbl/" },
+  // Overture Maps and the licence of each of its contributors («Origen de los datos»).
+  { text: "overturemaps.org", href: "https://overturemaps.org" },
+  { text: "CDLA Permissive 2.0", href: "https://cdla.dev/permissive-2-0/" },
+  { text: "Apache 2.0", href: "https://www.apache.org/licenses/LICENSE-2.0" },
+  { text: "CC0 1.0", href: "https://creativecommons.org/publicdomain/zero/1.0/" },
+  { text: "aviso NOTICE de Foursquare", href: "https://opensource.foursquare.com/places-notice-txt/" },
+  { text: "Foursquare NOTICE file", href: "https://opensource.foursquare.com/places-notice-txt/" },
+  { text: "página de atribución de Overture Maps", href: "https://docs.overturemaps.org/attribution/" },
+  { text: "Overture Maps attribution page", href: "https://docs.overturemaps.org/attribution/" },
 ] as const;
 
 // Render a run of text: **bold** segments + legal contact/internal links.

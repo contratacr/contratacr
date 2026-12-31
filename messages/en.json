@@ -108,6 +108,7 @@
     "searchProfessionals": "Find services"
   },
   "header": {
+    "menuSearch": "Search",
     "searchServicesAndPlaces": "Services, restaurants and more",
     "searchServiceLabel": "Service",
     "searchServicesLabel": "Services",
@@ -1767,6 +1768,7 @@
     "keepOneActive": "You must keep at least one active service."
   },
   "profileEditor": {
+    "groups": {"about": "About you", "service": "Service and contact", "account": "Security and privacy"},
     "changeCover": "Change cover",
     "coverAlt": "Cover photo",
     "addCover": "Add cover",
@@ -4262,6 +4264,7 @@
     "refresh": "Refresh"
   },
   "NegocioPanel": {
+    "exit": "Leave My business",
     "dailyBar": "Everyday shortcuts",
     "menuShort": "Menu",
     "backToProject": "Back to project",
@@ -4323,6 +4326,7 @@
     "businessNameOnly": "Show only business name"
   },
   "ProPanelCopy": {
+    "groups": {"business": "My work", "activity": "My activity", "work": "My public profile", "account": "My account"},
     "toolsUnavailable": "These tools aren't available for this account.",
     "accessCheckFailed": "Could not check access to these tools. Try again.",
     "retry": "Retry",

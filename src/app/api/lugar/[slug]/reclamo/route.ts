@@ -12,6 +12,7 @@ import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 import {refuseClosed} from '@/lib/session/closed';
+import {suspendedBusiness} from '@/lib/directory/suspended-business';
 import {sealedFirst} from '@/lib/contact/parts';
 import type {ReviewedClaim} from '@/lib/directory/reclamo-primero';
 
@@ -39,6 +40,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para reclamar el negocio.');
  const closed=await refuseClosed(user,req);if(closed)return closed;
+ const suspended=await suspendedBusiness(req,user.id);if(suspended)return suspended;
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const method=raw&&typeof raw==='object'&&'method' in raw?(raw as {method:unknown}).method:null;
  const db=createAdminClient();

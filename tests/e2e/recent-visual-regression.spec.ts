@@ -139,8 +139,8 @@ test.describe("@visual recent bug contracts", () => {
         }
         await expect(providerNavigation.getByRole("link", { name: /^Ofrecer mis servicios$/i })).toHaveCount(0);
         if (width < 600) {
-          // La tarjeta de la cuenta anuncia «Mi panel: <nombre>».
-          await expect(providerNavigation.getByRole("link", { name: /^Mi panel:/i })).toBeVisible();
+          // La tarjeta de la cuenta dice «Mi panel», sin el nombre (2026-12-30).
+          await expect(providerNavigation.getByRole("link", { name: /^Mi panel$/i })).toBeVisible();
         } else {
           const accountMenu = providerNavigation
             .getByRole("button", { name: provider.businessName, exact: true })

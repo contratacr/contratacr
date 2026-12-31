@@ -218,11 +218,14 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
           </div>
         </div>
         {lista}
-        <PieDelMenu nombre={inicial.nombre} salir={t("backToPanel")} rutaSalir={miPanel} alSalir={irAMiPanel} />
+        <PieDelMenu nombre={inicial.nombre} salir={t("exit")} rutaSalir={miPanel} alSalir={irAMiPanel} />
       </aside>
 
       <header data-negocio-cabecera className={cn(PANEL_LATERAL.cabecera, "sticky top-0 z-40")}>
         <div className={cn("flex min-h-16 items-center px-1.5", !inicio && "gap-1")}>
+          <button type="button" data-negocio-menu aria-label={t("openMenu")} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10 lg:hidden")}>
+            <Menu aria-hidden className="h-6 w-6" />
+          </button>
           {inicio ? <Marca className="ml-1.5" /> : (
             <button type="button" data-native-back="dashboard-section" aria-label={volverA} onClick={volver} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
               <ArrowLeft className={CABECERA_GLIFO} />
@@ -239,12 +242,9 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
               <Sparkles aria-hidden className="h-5 w-5" />
             </button>
           )}
-          <button type="button" data-negocio-menu aria-label={t("openMenu")} aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className={cn(CABECERA_BOTON, "text-white hover:bg-white/10")}>
-            <Menu aria-hidden className="h-6 w-6" />
-          </button>
         </div>
       </header>
-      {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("backToPanel")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, irAMiPanel)} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
+      {menu && <MenuDelTelefono titulo={proMenuHomeLabel(en)} cerrar={cerrarMenu} textoCerrar={t("closeMenu")} salir={t("exit")} rutaSalir={miPanel} alSalir={cerrarYAbrir(cerrarMenu, irAMiPanel)} nombre={inicial.nombre}>{lista}</MenuDelTelefono>}
 
       <BarraDelNegocio pantalla={pantalla} miembro={!!negocio} items={items} activo={activo} enInicio={enInicio} menuAbierto={menu} rutaInicio={`${base}/pro?tab=pro_tools`} direccion={direccion} alTocar={alTocar} abrirMenu={() => setMenu(true)} />
 
@@ -365,11 +365,11 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
     <AlCuerpo>
       <div className="fixed inset-0 z-[120] lg:hidden">
         <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
-        <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro absolute inset-y-0 right-0 flex w-[min(20rem,86vw)] flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
+        <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro ccr-negocio-cajon absolute inset-y-0 left-0 flex w-full flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
           <div className="shrink-0 px-5 py-3">
             <div className="flex items-center gap-2">
+              <button ref={boton} type="button" data-native-back="menu" aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "-ml-2.5 text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
               <div className="flex min-w-0 flex-1 items-center gap-0"><Marca /><p className={cn(CABECERA_TITULO, "text-white")}>{titulo}</p></div>
-              <button ref={boton} type="button" data-native-back="menu" aria-label={textoCerrar} onClick={cerrar} className={cn(CABECERA_BOTON, "-mr-2 text-white hover:bg-white/10")}><X className="h-6 w-6" /></button>
             </div>
           </div>
           {children}

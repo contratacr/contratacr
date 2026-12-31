@@ -68,9 +68,11 @@ export const cuenta={
    id=p.id;nombre=p.title;snapshot={title:p.title,location_label:p.location_label,employer_name:p.client_name};
   }else{
    const clave=claveDeTramo(tramo);if(!clave.id&&!clave.prefijo)return null;
-   const q=db.from(cosa==='empleo'?'job_posts':'professional_offers').select('*').eq('status','published'),rango=clave.prefijo?rangoDePrefijo(clave.prefijo):null;
+   // Named columns: a session cannot read the whole row of these two tables (publication-columns.ts).
+   const {JOB_COLUMNS,OFFER_COLUMNS}=await import('@/lib/marketplace/publication-columns');
+   const q=db.from(cosa==='empleo'?'job_posts':'professional_offers').select(cosa==='empleo'?JOB_COLUMNS:OFFER_COLUMNS).eq('status','published'),rango=clave.prefijo?rangoDePrefijo(clave.prefijo):null;
    const {data}=await (rango?q.gte('id',rango.desde).lte('id',rango.hasta):q.eq('id',clave.id)).limit(1);
-   const f=data?.[0];if(!f)return null;
+   const f=data?.[0] as unknown as (import('@/lib/jobs').JobPost&import('@/lib/offers').ProfessionalOffer)|undefined;if(!f)return null;
    const {data:dueno}=await db.from('professionals').select('slug, business_name, is_banned, profiles(full_name, avatar_url, is_disabled)').eq('id',f.employer_id??f.professional_id).maybeSingle();
    if((await import('@/lib/jobs/empleador')).autorNoDisponible({professionals:dueno}))return null;
    const perfil=Array.isArray(dueno?.profiles)?dueno.profiles[0]:dueno?.profiles,quien=dueno?.business_name?.trim()||perfil?.full_name||null;

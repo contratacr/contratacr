@@ -10,6 +10,7 @@ import {AccionesAlPie} from '@/components/ui/acciones-al-pie';
 import {ExternalLink,Accessibility,ArrowLeftRight,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
 import {VERIFICATION_LABELS,WEEKDAYS,type PublicPlace} from '@/lib/directory/types';
 import {PlaceReportForm} from './place-report-form';
+import {hasOvertureData,OVERTURE_CREDIT} from '@/lib/directory/source-credit';
 import {DIRECTORY_LISTINGS_ENABLED,placeSectionPath} from '@/lib/directory/feature-flags';
 import {kindLabel,placeSectionById,reviewsOn} from '@/lib/directory/place-verticals';
 import type {OrderLink,PlaceBrand} from '@/lib/directory/place-features';
@@ -327,6 +328,8 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
     <li><a href="#sugerir-cambio" data-place-suggest className={ROW}>{rowBody(<PenLine className="h-5 w-5"/>,t('Sugerir un cambio','Suggest an edit'))}</a></li>
    </ul>
    {/* The report form (#reportar): hidden until «Sugerir un cambio» or the «…» menu opens it. */}
+   {/* Data from Overture Maps is credited on the page of each business that came from it. */}
+   {hasOvertureData(place.sources)&&<p data-place-source="overture" className="text-xs text-slate-600">{t('Ficha creada con datos abiertos de ','Listing created with open data from ')}{OVERTURE_CREDIT.name}, <a className={`underline underline-offset-2 ${ring}`} href={OVERTURE_CREDIT.url} target="_blank" rel="noopener noreferrer">{OVERTURE_CREDIT.site}</a>.</p>}
    <span id="sugerir-cambio" className="block scroll-mt-24" aria-hidden="true"/>
    <PlaceReportForm slug={place.slug} locale={locale} bare/>
   </section>}
