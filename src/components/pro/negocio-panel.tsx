@@ -384,6 +384,45 @@ function ListaDelPanel({ etiqueta, grupos, inicio, rutaInicio, textoInicio, acti
   );
 }
 
+/**
+ * A swipe to the left closes the menu, like the site menu (same 55 px and direction test), and the menu follows the finger
+ * (owner 2026-12-31). A mostly vertical drag stays the list's scroll.
+ */
+function useArrastreParaCerrar(caja: React.RefObject<HTMLDivElement | null>, cerrar: () => void) {
+  const gesto = useRef<{ x: number; y: number; eje?: "x" | "y" } | null>(null);
+  const reloj = useRef(0);
+  useEffect(() => () => window.clearTimeout(reloj.current), []);
+  const poner = (x: string, conTransicion: boolean) => {
+    const el = caja.current;
+    if (!el) return;
+    // The entrance animation holds the position: it steps aside for the finger.
+    el.style.animation = "none";
+    el.style.transition = conTransicion ? "transform 240ms var(--ease-ccr)" : "none";
+    el.style.transform = `translate3d(${x},0,0)`;
+  };
+  const mover = (e: React.TouchEvent) => {
+    const g = gesto.current;
+    if (!g) return null;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - g.x, dy = Math.abs(t.clientY - g.y);
+    if (!g.eje && Math.max(Math.abs(dx), dy) > 8) g.eje = -dx > dy * 1.5 ? "x" : "y";
+    return g.eje === "x" ? Math.min(0, dx) : null;
+  };
+  const soltar = (dx: number | null) => {
+    const arrastraba = gesto.current?.eje === "x";
+    gesto.current = null;
+    if (!arrastraba) return;
+    if (dx !== null && -dx > 55) { poner("-100%", true); reloj.current = window.setTimeout(cerrar, 240); }
+    else poner("0px", true);
+  };
+  return {
+    onTouchStart: (e: React.TouchEvent) => { gesto.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
+    onTouchMove: (e: React.TouchEvent) => { const dx = mover(e); if (dx !== null) poner(`${dx}px`, false); },
+    onTouchEnd: (e: React.TouchEvent) => soltar(mover(e)),
+    onTouchCancel: () => soltar(null),
+  };
+}
+
 /** The whole menu on a phone: the same column as on a computer, over the section. Back, Escape and the shade close it. */
 function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSalir, nombre, children }: {
   titulo: string; cerrar: () => void; textoCerrar: string; salir: string; rutaSalir: string; alSalir: () => void; nombre: string; children: React.ReactNode;
@@ -391,6 +430,7 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
   useCerrarConAtras(true, cerrar);
   const boton = useRef<HTMLButtonElement>(null);
   const caja = useRef<HTMLDivElement>(null);
+  const arrastre = useArrastreParaCerrar(caja, cerrar);
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
     boton.current?.focus({ preventScroll: true });
@@ -414,7 +454,7 @@ function MenuDelTelefono({ titulo, cerrar, textoCerrar, salir, rutaSalir, alSali
     <AlCuerpo>
       <div className="fixed inset-0 z-[120] lg:hidden">
         <button type="button" tabIndex={-1} aria-hidden onClick={cerrar} className="absolute inset-0 bg-black/50" />
-        <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto className="ccr-tope-seguro ccr-negocio-cajon absolute inset-y-0 left-0 flex w-full flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
+        <div ref={caja} role="dialog" aria-modal="true" aria-label={titulo} data-negocio-menu-abierto {...arrastre} className="touch-pan-y ccr-tope-seguro ccr-negocio-cajon absolute inset-y-0 left-0 flex w-full flex-col bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl">
           {/* The same row as the closed header: the ✕ where the ☰ was and the logo without moving. */}
           <div className="shrink-0">
             <div className="flex min-h-16 items-center px-1.5">

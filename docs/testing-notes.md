@@ -5,6 +5,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Mi negocio: cerrar el menú deslizando (2026-12-31)
+
+- [ ] Con el ☰ abierto, deslizar a la izquierda lo cierra siguiendo el dedo; desplazar la lista hacia arriba y abajo no lo cierra. No dispara el gesto de atrás (probar en iPhone y Android).
+
 ## Mi negocio en la app: sin barra flotante (2026-12-31)
 
 - [ ] En la app (iPhone y Android) Mi negocio no tiene barra abajo: ☰ y flechas como en la web del teléfono. Sin hueco vacío al pie; el teclado no tapa campos.

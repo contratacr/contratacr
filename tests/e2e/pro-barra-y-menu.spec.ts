@@ -82,6 +82,20 @@ test.describe('the panel',()=>{
   }finally{await f.cleanup();}
  });
 
+ test('The phone menu closes with a swipe',async({page})=>{
+  await page.setViewportSize({width:390,height:844});const f=await ownerFixture(page.context(),label('desliza'));
+  try{
+   await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});await page.waitForTimeout(1500);
+   await openMenu(page);const menu=page.locator('[data-negocio-menu-abierto]');await page.waitForTimeout(400);
+   // A swipe to the left closes it, following the finger; a vertical drag is the list's scroll (owner 2026-12-31).
+   const cdp=await page.context().newCDPSession(page);await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+   const drag=async(from:[number,number],to:[number,number],midway?:()=>Promise<void>)=>{const at=(k:number)=>[{x:from[0]+(to[0]-from[0])*k,y:from[1]+(to[1]-from[1])*k,id:1}];await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:at(0)});for(let i=1;i<=10;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:at(i/10)});await page.waitForTimeout(16);}await midway?.();await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(500);};
+   await drag([200,600],[190,300]);await expect(menu).toBeVisible();
+   await drag([300,400],[270,400]);await expect(menu).toBeVisible();expect(Math.round((await menu.boundingBox())!.x)).toBe(0);
+   await drag([300,400],[120,405],async()=>{expect((await menu.boundingBox())!.x).toBeLessThan(-100);});await expect(menu).toHaveCount(0);await expect(page).toHaveURL(/tab=pro_tools$/);
+  }finally{await f.cleanup();}
+ });
+
  test('The home with nothing pending says so',async({page})=>{
   await page.setViewportSize({width:390,height:844});const f=await ownerFixture(page.context(),label('calma'));
   try{await page.goto(`${origin}/es/dashboard/pro?tab=pro_tools`,{timeout:180000});await expect(page.locator('[data-pro-hoy-vacio]')).toContainText('Hoy no tiene pendientes',{timeout:120000});await settled(page);await shot(page,'inicio-sin-pendientes','390');}finally{await f.cleanup();}
