@@ -375,10 +375,14 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
   const nameRequiredMessage = locale === "en" ? "Full name is required." : "El nombre completo es obligatorio.";
   const descriptionRequiredMessage = locale === "en" ? "Description is required." : "La descripción es obligatoria.";
 
+  // A description already written cannot be emptied. Who has none can still save the photo or the name: «Complete su perfil» asks
+  // for them in separate steps (owner 2026-12-31).
+  const descripcionBorrada = !bio.trim() && !!(initial.bio ?? "").trim();
+
   function sectionValidationError(sectionId: string | null): string | null {
     if (sectionId === "basic") {
       if (!resolvedFullName.trim()) return nameRequiredMessage;
-      if (!bio.trim()) return descriptionRequiredMessage;
+      if (descripcionBorrada) return descriptionRequiredMessage;
     }
     if (sectionId === "location" && localDraftPending) {
       return localDraftPendingText;
@@ -905,9 +909,9 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
         {/* Description */}
         <div data-field="bio">
           <label className="text-sm font-medium text-[#374151] block mb-1.5">{t("description")} <span className="text-red-500">*</span></label>
-          <div className={`overflow-hidden rounded-xl border bg-white transition focus-within:border-transparent focus-within:ring-2 ${dirty && activeDirtySection === "basic" && !bio.trim() ? "border-red-400 focus-within:ring-red-400" : "border-[#e5e7eb] focus-within:ring-[#009FD9]"}`}>
+          <div className={`overflow-hidden rounded-xl border bg-white transition focus-within:border-transparent focus-within:ring-2 ${dirty && activeDirtySection === "basic" && descripcionBorrada ? "border-red-400 focus-within:ring-red-400" : "border-[#e5e7eb] focus-within:ring-[#009FD9]"}`}>
             <textarea
-              aria-invalid={dirty && activeDirtySection === "basic" && !bio.trim()}
+              aria-invalid={dirty && activeDirtySection === "basic" && descripcionBorrada}
               className="block min-h-[110px] w-full resize-none overflow-y-auto border-0 bg-transparent px-4 py-3 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none"
               placeholder={t("descPlaceholder")}
               value={bio}
@@ -915,7 +919,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
               onChange={(e) => { setBio(limitText(e.target.value, PROFILE_BIO_MAX_LENGTH)); touch("basic"); }}
             />
           </div>
-          {dirty && activeDirtySection === "basic" && !bio.trim() ? (
+          {dirty && activeDirtySection === "basic" && descripcionBorrada ? (
             <p className="mt-1 text-xs text-red-500">
               {descriptionRequiredMessage}
             </p>

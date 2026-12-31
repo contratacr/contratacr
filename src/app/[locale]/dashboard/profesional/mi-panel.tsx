@@ -11,7 +11,8 @@ import {backPro,navigatePro,proMayLeave,pushProPath,replaceProPath,setProNavigat
 import {panelProTitle} from "@/lib/pro/pro-menu";
 import {useProSimpleModeState} from "@/lib/pro/simple-mode-client";
 import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, irArriba, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
-import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
+import { sinCentinela } from "@/lib/retirar-centinela";
+import { MARCA_CAPA, cuandoNoHayaCapas, hayCapaAbierta } from "@/lib/cerrar-con-atras";
 import { anotarDestinoDeGuia, anotarSalidaDeGuia, tomarGuiaPendiente, vieneDeUnaGuia } from "@/lib/volver-a-guia";
 import { proSpaceHref } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
@@ -1521,42 +1522,14 @@ export default function DashboardPage() {
     }
 
     if (cameFromCompletion) {
-      goToCompletionChecklist({ clearFlow: false });
-      void Promise.all([
-        fetchPro({ silent: true }),
-        fetchProfile(),
-      ]).then(([nextPro]) => {
-        const latestPro = (nextPro ?? proForCompletion) as ProData | null;
-        const proId = latestPro && typeof latestPro.id === "string" ? latestPro.id : "profile";
-        let ignoredSteps: string[] = [];
-
-        if (typeof window !== "undefined") {
-          try {
-            const parsed = JSON.parse(localStorage.getItem(`contratacr_completion_ignored_${proId}`) || "[]");
-            ignoredSteps = Array.isArray(parsed) ? parsed.filter((key) => typeof key === "string") : [];
-          } catch {
-            ignoredSteps = [];
-          }
-        }
-
-        const ignoredSet = new Set(ignoredSteps);
-        const missingSteps = latestPro
-          ? computeCompletion(latestPro).items.filter((item) => !item.done && !ignoredSet.has(item.key))
-          : [];
-
-        setMobileProfileSectionTitle(null);
-        setProfileFocus(null);
-        setServiceFocus(null);
-
-        if (missingSteps.length > 0) {
-          clearCompletionFlow();
-          scrollDashboardToPageTop();
-          return;
-        }
-
-        clearCompletionFlow();
-        setTab("home", true);
-      });
+      // Saved: back to the list of steps, the entry the step was opened from, so «back» does not reopen the saved form. When that
+      // was the last step, the list sends the person home (ProfileCompletion onComplete).
+      // The entry of the unsaved-changes notice is still on top at this moment: it goes first, or «back» would reopen the form.
+      const volver = () => sinCentinela(() => goToCompletionChecklist());
+      // A window with entries of its own (the service form) closes first, taking them out of the history.
+      if ((window.history.state as Record<string, unknown> | null)?.[MARCA_CAPA]) cuandoNoHayaCapas(volver);
+      else volver();
+      void refreshDashboardAfterSave();
       return;
     }
 
