@@ -9,7 +9,6 @@ const {documentoEnCurso}=await carga('lib/asistente/documento-en-curso.ts');
 const {renuncia,llenarHueco}=await carga('lib/asistente/recado-y-carta.ts');
 const {arancel}=await carga('lib/asistente/arancel.ts');
 const {revisar}=await carga('lib/asistente/modelo-primero.ts');
-const {leerContada}=await carga('lib/asistente/cotizacion-dictada.ts');
 const cv=(...x)=>documentoEnCurso(x.slice(0,-1),x.at(-1),/resume|cv please/.test(x[0])?'en':'es',x.slice(1).map(()=>null)).datos.map(d=>d.texto);
 
 test('what is told in the message that asks for the resume is not thrown away',()=>{
@@ -37,11 +36,6 @@ test('a blank of the text on screen takes the name or the ID told afterwards',()
 test('the fee of an official paper is not a price of the guide, and no amount is given',()=>{
  for(const [t,l] of [['cuánto cuesta sacar la licencia de moto','es'],['how much does it cost to renew my passport','en'],['cuánto vale renovar la cédula de residencia','es']]){const x=arancel(t,l);assert.ok(x,t);assert.doesNotMatch(x.texto,/\d|₡|\$/);}
  for(const t of ['cuánto cuesta el curso para la licencia de moto','quién me saca el pasaporte y cuánto cobra','cuánto cuesta la licencia de maternidad'])assert.equal(arancel(t,'es'),null,t);
-});
-test('a line taken out of a quote leaves the rest listed, and one more goes in the list',()=>{
- const a='cotización para Karla: pintar fachada 95 mil y portón 40 mil';
- assert.deepEqual(leerContada([a,'quite el portón']).renglones.map(r=>r.v),[95000]);
- assert.deepEqual(leerContada([a,'quite el portón','agregue lavado 20 mil']).renglones.map(r=>[r.que.toLowerCase(),r.v]),[['pintar fachada',95000],['lavado',20000]]);
 });
 test('a total after prices in dollars says dollars',()=>{
  const charla=[{role:'user',content:'quote for Sam: 12 hours at 8 dollars an hour plus 25 for materials'}];

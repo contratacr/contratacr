@@ -103,8 +103,3 @@ test('«no puse» only names a fact that is missing',async()=>{
  for(const x of ['perdon, me equivoque','trabaje ahi como año y medio','a year and a half'])assert.deepEqual(sinPoner('Trabajé ahí como año y medio. A year and a half.',x),[],x);
  assert.deepEqual(sinPoner('Cuidé niños.','tengo licencia de moto'),['tengo licencia de moto']);
 });
-test('a house of two floors is not two houses',async()=>{
- const {comprobarLectura}=await import('../../src/lib/asistente/cuenta-leida.ts');
- const k=comprobarLectura({clase:'suma',renglones:[{que:'house',precio:140},{que:'driveway',precio:60}],pide:'total'},['quote for washing a 2 story house and the driveway','house 140 dollars, driveway 60'],false,'en');
- assert.ok(k&&!('falta' in k));assert.deepEqual(k.sueltos,[]);
-});

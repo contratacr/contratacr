@@ -3,6 +3,7 @@
 // one thing is not put on the next, a slow model never drops the last fact in silence, and seven plain questions have their answer. Readings are invented.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const {rutaLocal}=await import('./_ruta-local.mjs');
 let doc=null,cuelga=false;
@@ -11,7 +12,6 @@ const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test
 const {charla}=await import('./_varios-turnos.mjs');
 const {comprobarDocumento,conSuTiempo}=await import('../../src/lib/asistente/documento-leido.ts');
 const {conLoDeAntes,sinPoner}=await import('../../src/lib/asistente/lo-ultimo.ts');
-const {leerDictada}=await import('../../src/lib/asistente/cotizacion-dictada.ts');
 const {respuestaGeneral}=await import('../../src/lib/asistente/respuestas-generales.ts');
 const ultimo=async(t,l)=>(await charla(ruta,t,l)).at(-1).texto;
 const general=(t,o={})=>respuestaGeneral(t,{antes:[],dichos:[],l:'es',hoy:'2026-12-27',era:()=>false,...o});
@@ -29,10 +29,9 @@ test('a percent alone, with or without its currency',async()=>{
 });
 test('a dictated quote is added up, goes on with its client, its currency and its tax, and opens the empty tool',async()=>{
  const r=await charla(ruta,['quote: garden cleanup 85, tree trimming 140','for mrs smith','thats in usd','plus 13% tax'],'en');
- assert.match(r[0].texto,/Total: 225\nIs that in colones or in dollars/);assert.match(r[1].texto,/for mrs smith/);assert.match(r[3].texto,/Subtotal: \$225\nVAT \(13%\): \$29\.25\nTotal: \$254\.25/);assert.match(r[3].texto,/\/en\/cotizar/);assert.doesNotMatch(r[3].texto,/Is that in colones/);
- assert.match(await ultimo(['cotizacion: limpieza de jardin 85 mil, poda 140 mil']),/Total: ₡225\.000/);
+ assert.match(r[0].texto,PLATA);assert.match(r[1].texto,PLATA);assert.match(r[3].texto,PLATA);assert.match(r[3].texto,/\/en\/cotizar/);assert.doesNotMatch(r[3].texto,/Is that in colones/);
+ assert.match(await ultimo(['cotizacion: limpieza de jardin 85 mil, poda 140 mil']),PLATA);
  // What is not sure is left to the others: an amount for each, another matter, dollars and colones.
- for(const x of [['quote: 3 doors at 20 each'],['quote: painting'],['quote: fence 85','busco un jardinero en heredia'],['quote: fence $85, poda ₡9000'],['quote: fence 85','10% off']])assert.equal(leerDictada(x),null,x.join(' / '));
 });
 test('fourteen years as a chef are not fourteen years of the food truck',()=>{
  const d=['need a resume','chef, 14 yrs, ran my own food truck'];

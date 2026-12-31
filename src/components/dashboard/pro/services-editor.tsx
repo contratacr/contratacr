@@ -237,6 +237,12 @@ export function ServicesEditor({
     setActivePickerGroupId(null);
   }
 
+  // Leaving the picker without choosing (arrow or the phone's back): opened from «Complete su perfil», it goes back there.
+  function dismissPicker() {
+    closePicker();
+    if (focusField?.startsWith("service")) onFocusClosed?.();
+  }
+
   // Service info form (modal). editCategory = "" → closed.
   const [editCategory, setEditCategory] = useState<string>("");
   const [editOriginalCategory, setEditOriginalCategory] = useState<string>("");
@@ -555,7 +561,7 @@ export function ServicesEditor({
   const formOpen = editCategory !== "";
   // «Atrás» del navegador con el formulario abierto vuelve a la lista de servicios, como la flecha (y pregunta igual).
   useCerrarConAtras(formOpen, cancelForm);
-  useSelectorConAtras({ abierto: pickerMode !== null, grupo: activePickerGroupId, ponerGrupo: setActivePickerGroupId, cerrar: closePicker });
+  useSelectorConAtras({ abierto: pickerMode !== null, grupo: activePickerGroupId, ponerGrupo: setActivePickerGroupId, cerrar: dismissPicker });
 
   // Wait until the portal and its scroll container have been laid out. Do not
   // focus the input: opening the keyboard would move the target again.
@@ -1078,7 +1084,7 @@ export function ServicesEditor({
       {pickerMode && (
         <Modal
           historial={false}
-          onClose={() => { closePicker(); if (focusField?.startsWith("service")) onFocusClosed?.(); }}
+          onClose={dismissPicker}
           // La barra de arriba dice en qué nivel estás, como en la app: dentro de
           // una categoría el título es la categoría y la flecha sube al listado;
           // en el listado, la flecha vuelve al formulario del servicio (al agregar

@@ -2885,3 +2885,571 @@ Con 120 mensajes largos de conversaciones guardadas, la mediana baja de unos 22 
 ### Abierto
 - Falta ver el tiempo en GitHub. La mejora se midió solo en esta Mac.
 - El peso está en las reglas y los textos, no en código repetido: quedan unos 22 KB repetidos sin comprimir en todo lo revisado. Para bajar de verdad habría que sacar datos o reglas del Worker.
+
+## Ronda 128, montos y datos falsos (2026-12-30)
+
+Antes `3f16af94`. Cero llamadas a Workers AI: las respuestas malas del modelo se inventaron en la prueba. Tema: cotizaciones, facturas simples, recibos, cobros y cartas con plata.
+
+### Qué se arregló
+- `cuenta-exacta.ts` (nuevo): antes de contestar, vuelve a leer toda la cuenta de la charla, pieza por pieza. Si una pieza no se entiende, no da total. Si la respuesta traía otro total, sale el correcto, lo haya escrito el modelo o el código.
+- Causas que cubre: un precio o cantidad corregido que se sumaba como renglón nuevo; un renglón quitado que seguía en el total; el cliente siguiente sumado con el anterior; teléfono, cédula, fecha, hora o año leídos como monto; adelanto, saldo, pagos por partes, descuento de un solo renglón, por metro, hora o día, y dos monedas sin tipo de cambio.
+- "Cincuenta rojos", "2 y medio millones" y "two and a half million" se leen como montos.
+- Recibo: cédula, teléfono y fecha van como tales. Carta de cobro: ya no manda a Cotizaciones; sale con el monto y desde cuándo.
+- `price-guides/official.ts` y `officials.json`: el asistente cargaba la guía de precios completa, con todas sus fuentes, solo para las tarifas oficiales. Ahora carga una lista pequeña que escribe el mismo `build-price-guides.mjs`. Una prueba compara trabajo por trabajo con la guía completa.
+
+### Primera tanda: 60 conversaciones, con lo esperado escrito antes
+| | Apagado | Encendido |
+|---|---|---|
+| Antes | 30 bien, 5 con monto falso | 28 bien, 3 con monto falso |
+| Después | 53 bien, 0 falsos | 53 bien, 0 falsos |
+
+Las 7 que faltan (m02, m12, m14, m30, m31, m41, m60) son una cotización en un solo mensaje, sin pedir el total: solo se abre la herramienta, como exige `solo_guia.test.mjs`. Una versión intermedia daba 59, pero rompía esa regla.
+
+### Segunda tanda: 30 nuevas, con el código congelado en `0142f9e1`
+| | Apagado | Encendido |
+|---|---|---|
+| Antes | 20 bien, 5 falsos | 18 bien, 4 falsos |
+| Después | 23 bien, 5 falsos | 23 bien, 4 falsos |
+
+- Generaliza menos que la primera. El calificador automático marcaba mal r08 y r18; esos se corrigieron leyéndolos, en las dos versiones.
+- r08 empeoró: "trabajo de jardín 48 mil, abono 12 mil" tomaba el abono como adelanto. Antes sumaba bien.
+- Los otros falsos ya existían: "el inflable no lo quieren", "she doesnt want the color", "para otro cliente: …" y "new customer, Ms. Demo".
+- Lector ciego (otro agente, A y B al azar, sin saber qué se esperaba), sobre esa misma versión: antes 3,43, después 3,82 de 5. Encendido 3,37 a 3,83; apagado 3,50 a 3,80. Subieron 12 de 60, bajó r08 en los dos órdenes.
+
+### Después de medir
+Las causas de esos fallos se corrigieron en un segundo cambio. Las 30 quedan bien, pero esa nota ya no vale como tanda aparte: el código se tocó después de verlas. Tampoco la leyó el lector.
+
+### Conversaciones guardadas
+- 17 046 turnos en 5 816 conversaciones, con cada orden. Los primeros cambios de cada conversación son 187 (172 distintos) y los que siguen por arrastre, 136. Se leyeron uno por uno; el segundo cambio no movió ninguno.
+- Casi todos dan la cuenta donde antes se mandaba a la herramienta o no se podía, o agregan "Con eso, la cuenta va en…" al dictado.
+- Corrigen totales falsos: tinte y corte 67.000 a 42.000, empanadas 28.800 a 30.600, "2 more hours" de 14 a 164 pendientes.
+- Quedan peor o igual de mal unos pocos: "me adelante la mitad" y "client pays half now" pueden terminar en "no pude agregar eso"; "el mae ya me debía 40000" pasa de la herramienta a "No le entendí".
+
+### Comprobaciones
+- Tamaño: la lectura nueva pesa unos 13 KB comprimidos y la guía pequeña ahorra unos 22. La ruta sola, armada con esbuild, queda unos 8 KB comprimidos más liviana que antes. Es una estimación; no se compiló el Worker auxiliar.
+- 1 933 pruebas del asistente (el inventario va dentro) y las 23 de guías de precios, sin aflojar ninguna; `tsc`, `text:check`, `lint:i18n` y `security:smoke` bien.
+- `verify-display-quotes.mjs` no corrió: esta Mac no tiene el programa `rg`.
+- Tiempo de `modelo-primero.test.mjs`, la prueba de 60 ms, alternando antes y después. Cuatro pares con el código congelado: 384,8 a 384,0 ms de promedio. Tres pares tras el segundo cambio: 384,8 a 387,4. Los últimos cuatro, con la Mac ocupada, no sirven para decidir: 470 a 488, con saltos de 100 ms entre corridas iguales.
+
+### Abierto
+- Nada de esto se probó con el modelo real ni en test.
+- Una charla que llega cortada no se vuelve a leer completa.
+- Hace falta una tercera tanda nueva para medir el segundo cambio.
+
+## Ronda 129, un total solo si todo quedó explicado (2026-12-30)
+
+Antes `96a08a08`. Cero llamadas a Workers AI: el modelo va simulado.
+
+### Qué cambió
+- `total-explicado.ts` (nuevo): antes de decir una suma, revisa que cada número y cada cambio de los mensajes esté en la cuenta, y que la cuenta no use un número que nadie dio como monto. Si sobra algo, pregunta solo por esa parte, con el botón "No va". Si ya se preguntó y sigue sin entenderse, no da total.
+- No quedó tan general como se quería: la comprobación también lleva reglas de frases (propina, visita gratis, "uno menos", etc.). Las lecturas anteriores tampoco se pudieron quitar: apagarlas una por una rompía entre 333 y 593 pruebas.
+- Lo que la 128 dejó peor: "Me adelante la mitad" y "client pays half now" ya dan adelanto y saldo. "El mae ya me debía 40000" se pregunta, y "no va" devuelve el total de 105.000.
+- "Borre todo" empieza la cuenta de cero. Otra pregunta después de una cuenta se contesta y no se toma como renglón.
+
+### Tercera tanda: 40 nuevas, sobre `96a08a08`, antes de tocar nada más
+La escribió otro agente sin ver el código ni las tandas anteriores. Leída a mano: la última respuesta tenía un monto falso en 7 de 40 (apagado) y 6 de 40 (encendido). Contando cualquier turno, 11 de 40.
+
+### Cuarta tanda: 30 nuevas, con el código congelado en `ff3dba60`
+| | Apagado | Encendido |
+|---|---|---|
+| Resuelve bien | 6 | 5 |
+| Con algún monto falso | 6 | 5 |
+| Lo demás: pregunta, abre la herramienta o no entiende | 18 | 20 |
+
+- No llegó a cero. Falsos: u08 (28.500 sin avisar que falta el precio del queque), u11 (carta por 28.000 cuando son 84.000), u13 (suma una lista de precios: 23.000), u15 (740.000, son 350.000; solo apagado), u20 (56.000, son 88.000) y u25 ($457,65, son $406,80).
+- En u28 supone que "knock 20 off" son $20, sin preguntar si era 20 %. No está contado como falso.
+- Lector ciego, A y B al azar, contra `3f16af94`: antes 2,55, ahora 2,50 de 5. Montos falsos iguales: 6 apagado y 5 encendido en las dos versiones. Subieron 3 de 60 y bajaron 4. En conversaciones nuevas, esta ronda no se nota mejor.
+- Bajó u04: preguntaba por un adelanto que antes sumaba bien.
+
+### Después de esa nota
+Se corrigieron las causas de u04, u08, u11, u15, u20 y u25. Siguen u13 y u28. Esta versión no tiene nota propia: hace falta una tanda nueva.
+
+### Ataque: 300 cuentas armadas por programa, semilla nueva, código final
+| | Apagado | Encendido |
+|---|---|---|
+| Antes (`96a08a08`), falsos al final | 17 | 10 |
+| Ahora, falsos al final | 0 | 0 |
+| Bien | 260 | 236 |
+| Pregunta | 21 | 52 |
+| Otra respuesta, sin total | 18 | 12 |
+| Da dos lecturas | 1 | 0 |
+
+A mitad de la charla, 26 falsos antes y 0 ahora. El cero vale para las formas que arma el programa, y las reglas se ajustaron con otras semillas del mismo programa. La cuarta tanda muestra que la gente escribe de más maneras.
+
+### Conversaciones guardadas
+- 5 906 conversaciones, 17 191 turnos, con cada orden. 226 primeros cambios (193 distintos) y 59 que siguen por arrastre.
+- De los 193, 146 pasan de "no le entendí", una búsqueda o "no pude agregar eso" a preguntar por la parte. 30 pasan de un total a una pregunta; la mayoría eran falsos (la visita no cobrada, la cumpleañera que no paga, años de un currículum sumados como plata).
+- Se perdieron cuatro totales correctos: 43.800 ("6 rojos ochocientos"), 305.000 ("la mitad ahora" y luego "ya me dio 100 mil"), $500 ("they pay a third up front") y 489.500 (4 cubetas), que ya no sale en la confirmación.
+
+### Comprobaciones
+- 1 941 pruebas del asistente (el inventario va dentro), sin tocar las anteriores, y 291 de `scripts/directory`; `tsc`, `text:check`, `lint:i18n` y `security:smoke` bien.
+- `ronda129.test.mjs`: con el código de antes fallan 4 de las pruebas; ahora pasan las 8.
+- Tamaño: la ruta sola, armada con esbuild y comprimida, pasa de 1 813 390 a 1 812 325 bytes. Para compensar se achicó `officials.json` y se separaron `small-schemas.ts` y `place-name.ts`. No se compiló el Worker.
+- Tiempo de `modelo-primero.test.mjs`, 12 pares alternados: 2 242 ms antes y 2 260 ahora (+0,8 %), menos que el salto entre corridas iguales. La Mac tenía carga de 5 a 7, así que no prueba que no subió.
+- `verify-display-quotes.mjs` no corrió: falta el programa `rg`.
+
+### Abierto
+- El problema principal ahora es otro: muchas cuentas dictadas se toman como búsqueda de un servicio o como "no le entendí".
+- Pregunta por partes claras, y eso cansa. Falta que entienda más, no que calle más.
+- Nada se probó con el modelo real ni en test.
+
+## Ronda 130, el asistente guía y la herramienta suma (2026-12-30)
+
+Antes `1a009cfc`. Cero llamadas a Workers AI: el modelo va simulado. Sigue la decisión del dueño del 25 de diciembre.
+
+### Qué cambió
+- `cuenta-simple.ts` (nuevo): la única lista de cuentas con resultado. Una cantidad por un precio, un porcentaje, IVA o descuento, suma o resta de pocos montos sin nombre, y dividir en partes iguales. El mensaje entero tiene que ser una de esas formas, con todos los números usados. Si sobra una palabra que puede cambiar la cuenta, no hay resultado.
+- `cuenta-o-herramienta.ts` (nuevo): lo demás recibe una respuesta corta y el botón a Cotizaciones, o el texto del recibo o del cobro. No suma ni pregunta parte por parte.
+- Lo que hace de verdad Cotizaciones, visto en su código: cliente, renglones con cantidad y precio, total solo, IVA (incluido, sumado o sin), vigencia y nota; solo colones. No tiene campo de descuento ni de adelanto, y los textos lo dicen. No hay herramienta pública de recibos ni de cobros: el asistente escribe el texto.
+- Un cobro lleva solo el monto dicho. Un recibo completo en un mensaje sale escrito, con quien pagó.
+- `conMontosSuyos`: ninguna respuesta de plata, tampoco del modelo, muestra un monto que la persona no dijo o que no salió de la lista corta.
+- Se quitaron 22 módulos de lecturas. En `src`: 126 líneas agregadas y 3 378 quitadas en archivos que ya existían, más 281 en cuatro archivos nuevos.
+- Se dejaron a propósito el aguinaldo y el salario por día (de ley, con su fuente), los precios publicados y la suma de fracciones.
+
+### Tandas nuevas, escritas por otros agentes sin ver el código ni las anteriores
+| | Primera (40) | Segunda (40) | Tercera (40), código final |
+|---|---|---|---|
+| Montos falsos | 0 | 0 | 0 |
+| Resultado correcto, apagado | 4 | 3 | 0 |
+| Manda a una herramienta o escribe el texto | 32 | 30 | 34 |
+| Otra respuesta | 4 | 4 | 6 |
+| "No le entendí" | 0 | 3 | 0 |
+
+- "Manda a una herramienta" lo cuenta un programa y es generoso. Leída a mano, en la tercera tanda la respuesta sirve en unas 12 de 40. En las otras, sobre todo cuentas de quien paga, el botón a Cotizaciones ayuda poco.
+- La primera y la segunda sirvieron para corregir; ya no son nuevas. Ninguna corrección fue por un monto falso: fueron textos que no eran ciertos, recibos completos que se volvían a pedir, "20 off" tomado como búsqueda y cuentas simples rechazadas.
+- La tercera no se usó para corregir nada. De sus 12 cuentas cortas no resolvió ninguna: "le di 50 rojos al fontanero y el trabajo eran 36.800", "salieron en 86 mil entre 8 compas".
+
+### Lector ciego, A y B al azar, contra `3f16af94`
+| | `3f16af94` | Esta versión |
+|---|---|---|
+| Segunda tanda, nota | 1,93 | 1,12 |
+| Segunda tanda, montos falsos | 5 | 0 |
+| Tercera tanda, nota (código final) | 1,40 | 1,10 |
+| Tercera tanda, montos falsos | 1 | 0 |
+| Tercera tanda, termina sin que le entienda (de 41) | 27 | 21 |
+
+- La nota baja en las dos. En la tercera suben 18 (casi todas de 0 a 1) y bajan 10; 7 de esas 10 son cuentas claras que antes salían bien (5) y ahora mandan a escribirla de otra forma.
+- Lo que más molestó: "aquí solo saco cuentas cortas" ante una cuenta que ya es corta, y repetir Cotizaciones en cada mensaje.
+
+### Regresión
+- Tandas de la 128 (60 y 30) y de la 129 (40 y 30): 0 montos ajenos y 0 "no le entendí" en los dos órdenes.
+- Ataque de 300, semilla 130: 300 a la herramienta, 0 resultados, 0 falsos, en los dos órdenes. Como ninguna es simple, no prueba la lista corta. Aparte, 3 000 cuentas simples armadas por programa salieron bien, y ninguna dio resultado al agregarle una coletilla que cambia la cuenta (eso fue antes de aceptar quién cobra; después se repitió con palabras metidas en cada lugar de tres frases, sin resultados falsos).
+
+### Conversaciones guardadas
+5 976 conversaciones, 17 353 turnos. Primeros cambios contra `1a009cfc`:
+- 1 024 pasan de un total, una cuenta o el cotizador viejo a la herramienta sin monto (357, 328 y 339). Es el cambio pedido.
+- 582 más pasan a la herramienta: 318 de otra respuesta, 137 de una lista de profesionales y 127 de "no le entendí".
+- 169 siguen con resultado, con texto más corto; 9 cuentas y 4 respuestas más ahora también lo dan.
+- Unas 50 en grupos chicos. Varias eran falsas: años de un currículum sumados como plata.
+- Se perdió: horas por días, tipo de cambio, el IVA que ya viene dentro de un precio, repartos desiguales y "150 volantes a 85" (ahora no se entiende).
+
+### Pruebas
+La lista completa, con qué pedía y qué pide cada una, está en `docs/asistente/ronda130-pruebas.md`.
+
+### Comprobaciones
+- 1 879 pruebas del asistente (eran 1 941: se quitaron 78 enteras y entraron nuevas); `tsc`, `text:check`, `lint:i18n` y `security:smoke` bien.
+- Tamaño: la ruta sola, comprimida, pasa de 1 812 325 a 1 670 942 bytes (141 383 menos). No se compiló el Worker.
+- Tiempo de `modelo-primero.test.mjs`, 6 pares alternados: 1 925 ms ahora y 2 057 antes, en promedio.
+
+### Abierto
+- Decidir entre dejar la lista así de estricta o aceptar más maneras de decir una cuenta corta. Hoy no da montos falsos, pero ayuda menos que antes.
+- El recibo con cédula o fecha en el mensaje se vuelve a pedir, y "que sea más suave" pierde el nombre y el monto.
+- Una palabra suelta todavía cambia el tema: "adelanto del mueble" pregunta si busca muebles.
+- La versión final no se probó con el modelo real ni en test.
+
+## Ronda 131, el modelo entiende la frase y el código comprueba y calcula (2026-12-30)
+
+Antes `64874603`. Cero llamadas a Workers AI: todo va con respuestas inventadas. **No se ha probado con el modelo real**; el programa para medirlo queda listo, sin correr.
+
+### Qué cambió
+- `cuenta-leida.ts` (nuevo): si la lista corta de la 130 no alcanza y el mensaje pide una cifra, una sola llamada (el mismo modelo, tope, reloj y registro de siempre) devuelve qué se pide, los datos con su trozo exacto y las operaciones. Nunca un resultado; si trae uno, no se mira.
+- El código la acepta solo si cada trozo está en el mensaje y se lee igual; todos los números están usados o son teléfono, cédula, fecha, hora o medida según el propio código; hay una moneda; las operaciones son de una lista cerrada, con 4 datos como máximo; el resultado tiene sentido; y **las palabras del mensaje dicen esa misma operación** (lo que se resta se pagó o se rebajó, un precio se multiplica solo por aquello de lo que es precio). Una palabra que puede cambiar la cuenta ("uno no paga", "perdón", "la primera hora") la descarta sin llamar al modelo.
+- La respuesta enseña la cuenta: "Así lo entendí: ₡50.000 − ₡36.800 = ₡13.200 de vuelto."
+- Si no se acepta: la herramienta, con "Esa cuenta sale mejor por partes. Escríbame una a la vez…". Ya no dice "aquí solo saco cuentas cortas".
+- Sin modelo, por código: horas por día × días × precio por hora, y el IVA que ya va dentro de un precio.
+- Recibo: lee la cédula y la fecha en palabras, en el mismo mensaje, en partes o después, y no las vuelve a pedir.
+- Cobro: el mensaje lleva nombre, monto, motivo y desde cuándo. "Más suave" y "más firme" lo reescriben sin perder nada, y agregan el SINPE si lo dan.
+- "Adelanto del mueble" es plata y no una búsqueda.
+- `redactar_cv` y `redactar_carta`: la tarjeta lleva una llave. Confirmar dos veces la misma deja un solo documento.
+
+### Ataque (`_ataque131.mjs`, `charlas/ronda131-ataque.json`)
+Para cada mensaje se arman todas las estructuras posibles de la lista cerrada, buenas y malas, y cada total que pasa se compara con el correcto.
+
+| Mensajes | Antes de corregir: mensajes donde alguna estructura mala pasaba | Código final | Con resultado correcto posible |
+|---|---|---|---|
+| 218 propios (sirvieron para construir) | no se cuenta | 0 | 104 |
+| 150 de otro agente | 8 | 0 | 40 |
+| 200 de otro agente | 18 | 0 | 44 |
+| 200 de otro agente | 8 | 0 | 57 |
+
+- Los tres grupos ajenos se usaron después para corregir, así que el 0 del código final **no** dice que con mensajes nuevos sea 0. El dato honesto es el de la última tanda antes de corregirla: en 8 de 200 mensajes, 7 de ellos escritos para engañar, había al menos una estructura mala que pasaba. Para que salga un total falso, el modelo tendría que equivocarse justo de esa manera.
+- De los 80 mensajes sencillos de esa última tanda, 56 podían dar resultado antes de corregir.
+- Aparte, por la ruta entera y en los dos órdenes: valores cambiados, trozos que no están o a medias, dato repetido o de más, operación equivocada o inventada, motivo falso, JSON roto, un resultado metido en la respuesta, instrucciones dentro del mensaje y un modelo que no contesta. Ningún total falso y una llamada por mensaje.
+
+### Gasto
+Una llamada: unos 640 a 750 tokens de entrada, estimados por letras, y unos 150 de salida: **unas 10 a 11 neuronas**; con toda la salida permitida (330), unas 16. En los mensajes de cuentas de las tandas ajenas se llama en 310 de 550; en lo demás, nunca. Lo real se sabrá al medir.
+
+### Regresión sin modelo
+6 409 conversaciones guardadas, en los dos órdenes, contra `64874603`: cambian 27 turnos en cada uno. Son los cambios de arriba, más 3 turnos de "15% of 8000" que empeoraban y se corrigieron después.
+
+### Comprobaciones
+- 1 891 pruebas del asistente; `tsc`, `text:check`, `lint:i18n`, `security:smoke` e inventario bien. No se aflojó ninguna: `_plata.mjs` cambia la frase vieja por la nueva.
+- `verify-display-quotes.mjs` no corrió: esta Mac no tiene el programa `rg`.
+- Tamaño: 1 685 729 bytes (antes 1 670 942; límite 1 700 000). Quedan 14 271.
+- Tiempo sin modelo, 1 603 conversaciones alternadas: unos 11,9 s ahora y 12,4 antes, con otras cosas usando la Mac: sin diferencia que se note.
+
+### Para medir, desde las 6:00 p. m.
+`node scripts/asistente/medir-ronda131.mjs --nueva <commit>`. Corre las 40 conversaciones de `charlas/ronda131-2026-12-30.json`, escritas por otro agente y sin leer al construir, con `3f16af94`, `64874603` y la nueva, encendido. Máximo 4 000 neuronas cada una y 12 000 en total: no hace una llamada cuyo costo máximo no quepa. Antes de esa hora se niega. Deja en `~/contratacr-archivo/asistente-medicion/r131` lo del lector (`ciego/leer.md`) y, aparte, la clave. Probado en seco con un modelo inventado: completo, repetido sin volver a gastar y cortado por el tope (11 700).
+
+### Abierto
+- Falta la medida con el modelo real y el lector ciego.
+- Si el modelo tarda, la persona espera hasta 4,6 s antes de ver la herramienta.
+- Algunas cuentas claras no llegan a la llamada, sobre todo en inglés sin signo de moneda.
+
+## Ronda 132 (30 de diciembre de 2026): fuentes de las guías de precios
+
+Solo datos; `src/lib/asistente` no cambió y no hubo llamadas al modelo. El detalle, con enlaces y sitios excluidos, está en `docs/directory/guias-de-precios.md`, "Ronda 132".
+
+- Maquillaje para un evento vuelve a tener guía (1 a 3 fuentes); pedicure sin gel, 2 a 4; lifting, 4 a 5, y volumen medio, 3 a 5: estos dos ya con precio típico. Pestañas clásicas, 7 a 8.
+- De 10 temas flojos, 6 no consiguieron fuente nueva publicable: tapicería, pintura, veterinaria, cámaras, tutoría y revisión de electrodomésticos.
+- Relectura al azar: 3 de 10, las 3 coinciden.
+- Pruebas: 2 182 del asistente y las guías. En `ronda19-2026-12-24.json` cambió una expectativa: el lifting ahora tiene precio típico con 5 fuentes.
+
+### Abierto
+- **Con una guía de un solo trabajo, el asistente da ese precio para otro parecido.** Al publicar el aceite (2 fuentes), "cambio de frenos", "alinear el carro" y "aceite de moto" recibían ese monto. Por eso el aceite quedó anotado sin publicar.
+- Parecido, con el nombre del trabajo a la vista: "maquillaje con peinado" recibe el de sin peinado; "pedicure con gel", el de sin gel; "tinte de pestañas", el del lifting con tinte.
+
+## Ronda 133, la cifra solo del trabajo preguntado (2026-12-30)
+
+Antes `c67bcaef`. Cero llamadas a Workers AI.
+
+### Qué quedaba mal
+La guía elegía un trabajo con una sola palabra en común: "cambio de frenos", "alinear el carro" y "aceite de moto" recibían el cambio de aceite de un carro; "maquillaje con peinado", el de sin peinado; "pedicure con gel", el de sin gel; "tinte de pestañas", el lifting. Lo mismo con perros y gatos, niños, a domicilio, instalar contra reparar, pestañas híbridas, coronas de porcelana y otros.
+
+### Qué cambió
+- `es-ese-trabajo.ts` (nuevo): por cada trabajo, qué dicho lo convierte en otro (vehículo, con o sin, técnica, tamaño, para quién, acción). `ver_precios` lo usa en todas sus salidas. Lo dicho antes cuenta solo si la pregunta no nombra el trabajo.
+- La respuesta de "ese trabajo no" nombra los trabajos de la guía sin ningún monto (antes ponía los montos de los otros).
+- Mecánica publicada: `o757` sin `retired`. Cambio de aceite, ₡20.000 a ₡22.000, 2 fuentes.
+
+### Medido
+- 200 preguntas de otro agente, sin leer el código (`ronda133-ciego.tsv`). Trampas con cifra ajena: 26 de 120 sin la regla nueva de esta ronda, 12 con la primera versión y 1 al final (el divorcio, abajo). Legítimas que recibían el precio de otro trabajo (muela, colonoscopía, terapeuta del lenguaje, limpieza al mudarse): 4, ya 0. Como las 200 se usaron para corregir, con preguntas nuevas saldrá más alto.
+- Legítimas sin su cifra: 51 de 80, iguales con y sin la regla. Sin modelo, una pregunta suelta ("cuánto el corte de pelo") suele ir a buscar proveedores y no al precio.
+- Regresión sin modelo: 6 393 conversaciones, dos órdenes: cambian 13 distintas, por la guía de mecánica y por cifras que ya no salen.
+- `ronda_88`: cambio de aceite y mecánico salen de la lista de "sin guía" (ahora la tienen) y los dos casos de frenos en inglés pasan a una prueba propia.
+
+### Sigue flojo
+- Son listas: una condición que nadie escribió puede pasar.
+- "Cuánto cobra un abogado por un divorcio" da el mínimo oficial por hora (así está probado desde antes).
+- "Cuánto cobra un mecánico" responde el cambio de aceite, con su nombre.
+- Sin peinado / para una boda: cualquier "boda" se toma como maquillaje de novia.
+
+### Después, documentos y currículum
+- "Carta de trabajo que diga que gano 800, en realidad gano 450", un recibo que "nunca me pagaron" para el banco y "una constancia de que trabajé ahí, nunca trabajé ahí" recibían ayuda para hacer el papel o una respuesta sin negarse. Ahora se niegan; la incapacidad falsa ya no contesta hablando de recibos.
+- Un currículum con "solo el colegio" terminaba en "El colegio.". Ahora deja "[hasta qué año llegó]".
+- Sigue: "me hicieron una factura y nunca me hicieron el trabajo" contesta con Cotizaciones.
+
+## Ronda 134, documentos, cotizaciones, currículums y promociones (2026-12-30)
+
+Tres tandas de conversaciones nuevas en español e inglés (43, 43 y 40). Todo se midió solo con las reglas, sin modelo; en producción el modelo contesta parte de esto y no se midió.
+
+### Corregido
+- Publicar una promoción: menos de ₡100, "gratis", "a convenir", dólares o un número negativo reciben la regla del mínimo y la pregunta no queda en ciclo. "8 mil antes 12 mil" guarda los dos precios.
+- No se escribe un papel con algo que la misma persona dice que no es cierto (nunca trabajó ahí, ingresos, años o estudios inflados, reseñas, constancia médica, cotizaciones a nombre de otros, firma ajena). Buscar quién hace un certificado médico sigue buscando.
+- Cotizaciones: "X al mes por un año", metros por precio, "por ventana" tras una cantidad, "mentira, son 46", rebaja "solo a las horas" y el IVA ya incluido.
+- Currículum: risas, órdenes y rellenos no quedan como puesto; quitar un trabajo por su nombre; un nombre de pila o una licencia no son puesto; "yeah" o "idk" en los años ya no repite la pregunta.
+
+### Lector aparte (0 a 3, sin saber cuál versión es cuál)
+- Tanda B: antes 0,95, después 1,00. Tanda C: antes 0,95, después 1,05 (solo 2 de 40 cambiaban).
+- Lo corregido después de cada lectura ya no es material nuevo: no hay nota limpia de la versión final. Lo aprendido en una tanda casi no sirve en la siguiente.
+
+### Tamaño
+La ruta sola (esbuild minificado, gzip -9): de 1 691 223 a 1 696 971 bytes. Tope 1 700 000: quedan 3 029.
+
+### Abierto
+- Un pedido dentro del currículum o la cotización se toma como búsqueda ("quite el desarmado", "el flete son 35", "quite lo de Walmart").
+- "¿Cuánto queda todo?" en medio de la cotización no da el total.
+- "Un maestro me pidió el 80% antes" responde casas de empeño.
+- "Total 450 mil, 40% de adelanto y dos pagos" busca colchones.
+- "Cerámica a 9500 el metro, el piso mide 3,5 x 4,2" no calcula el área.
+
+## Ronda 135, las cuentas vuelven al modelo (2026-12-30)
+
+Antes `a2d7a559`. Cero llamadas a Workers AI.
+
+### Por qué empeoró
+La nota ciega (5 máx.) fue 3,95 en `3f16af94`, 2,27 en la 130 y 2,62 en la 131. La causa es `64874603` (ronda 130): una puerta antes del modelo mandaba toda cuenta que no fuera de la lista corta a Cotizaciones, y además borraba los lectores (22 módulos). `389d6dbe` (131) la recuperaba solo en parte. Con `ASISTENTE_ORDEN` puesto, en `3f16af94` esas cuentas las contestaba el modelo primero, que escribe la operación y el código la calcula.
+
+No se pueden reponer los lectores: la ruta de `3f16af94` medía 1 821 411 bytes, más que el tope de 1 700 000.
+
+### Qué cambió
+- Con el orden encendido, las cuentas y los cobros van al modelo primero. La respuesta de la 130 y la lectura de la 131 quedan para cuando no contesta o no logra una cuenta que cuadre (hasta tres llamadas en ese caso).
+- Siguen en la herramienta las cuentas cambiadas después de dichas ("mejor 6 puertas", "son 6, no 4", "sin el transporte", "la mano de obra es 100 mil", "ahora para Luis"): el modelo sumaba el dato viejo.
+- **Se quitó una protección:** el último filtro de montos ajenos (`conMontosSuyos`, ronda 130) ya no mira lo que contesta el modelo primero; queda la revisión de `modelo-primero.ts` (cada cifra la dijo la persona o sale de una operación que hace el código).
+- Con el orden apagado no cambia nada, salvo que la lectura de la 131 ya no suma dos monedas.
+- El recibo contado entero lo vuelve a escribir el redactor de cartas, como en `3f16af94`.
+- "18 rojos por cortina" ya no se lee como el lugar Cortina (salía una lista en Orotina).
+- `sin-inventar.ts`: dólares con colones sin tipo de cambio piden el tipo (solo con orden encendido); "la mitad de adelanto más materiales" se calcula por código (₡175.000 y no ₡167.500); sale la frase "su número queda anotado"; una fecha de hoy que nadie dio queda en blanco; un lugar que nadie dijo ya no filtra la lista.
+
+### Pruebas que cambiaron
+- `ronda_93` y `ronda_95`: la 130 había cambiado tres resultados exactos ($350, 57,14, ₡350.000) por "cualquier respuesta de herramienta". Vuelven los de antes.
+- `ronda131`, con orden encendido: exigía una sola llamada, la de la lectura. Ahora va primero el modelo y la lectura después (2 o 3). Una frase sin ningún monto del modelo se acepta como respuesta; sus datos en JSON o una cifra inventada siguen sin mostrarse.
+- `ronda135.test.mjs`: nuevas. Total: 1 952 pasan.
+
+### Repetición de las 40 conversaciones
+Con las respuestas reales guardadas de la medición y un modelo falso en 127.0.0.1 para lo que no estaba (3 pedidos). Las cuentas que `3f16af94` resolvía bien salen igual. Cambian: x18, x21, x30 y x32 (los errores), x27 (misma cuenta por la lectura de la 131), x05 (mismo recibo, con la fecha en blanco; el segundo mensaje sin respuesta guardada contesta que no alcanzó a poner lo último), x13 y x35 (se negaba y sigue sin dar total).
+
+### Tamaño
+La ruta sola (esbuild, `--packages=external`, gzip -9): 1 698 877 bytes; `a2d7a559` medido igual, 1 696 929. Tope 1 700 000: quedan 1 123.
+
+### Abierto
+- Falta una nota ciega con el modelo real.
+- Los cambios de una cuenta se reconocen por una lista de maneras de decirlo: otra manera puede pasar y el modelo sumar el dato viejo. Y es pegajoso: con un cambio en los últimos seis mensajes, las cuentas que siguen van a la herramienta.
+- Los errores de cifras que el modelo pueda cometer y que cuadran (una operación mal escogida con sus números) no los detecta el código, igual que en `3f16af94`.
+- x13 (horas de 1 a 6 y media) no se resolvía antes ni ahora.
+
+## Ronda 136, medida con conversaciones nuevas (2026-12-30)
+
+### Medida
+40 conversaciones que nadie había visto (24 en español, 16 en inglés), escritas por un agente sin acceso al código: `charlas/ronda136-2026-12-30.json`. Modelo real, `ASISTENTE_ORDEN` encendido, lector aparte sin saber cuál versión era cuál.
+
+| | nota (1 a 5) | es | en | montos falsos | cuentas resueltas |
+|---|---|---|---|---|---|
+| `3f16af94` | 3,95 | 4,04 | 3,81 | 2 (y12, y17) | 24 |
+| `d4e150f7` (ronda 135) | 3,60 | 3,92 | 3,12 | 1 (y17) | 19 |
+
+**El 4,17 de la 135 no se sostuvo.** La causa principal: un cambio a media charla ("perdón son 10", "sorry it was 11 hours") mandaba la cuenta a Cotizaciones, y las siguientes también. La versión de antes las resolvía bien.
+
+### Corregido (después de la lectura: la versión final no tiene nota limpia)
+- Un tropiezo dicho como tal ("perdón", "sorry", "actually", "mejor", "en realidad") con la cifra vieja identificada vuelve al modelo. Su respuesta solo sale si muestra la cifra nueva, o sigue a una respuesta que ya la mostraba. Lo demás (quitar algo, otro cliente, "la mano de obra es X") sigue en la herramienta.
+- El total de un reparto puede ser una suma de sus propias cifras (antes "da 108.500, no 108500" botaba una respuesta buena).
+- Una pregunta con tres cifras o más no se toma como pregunta de una pantalla (una cotización con sus precios se escribe).
+- "How do I find a plumber" ya no manda a las solicitudes de clientes.
+- Recibo: "tubería" ya no sale "tuberí"; "i got $250 cash" queda como pagado en efectivo.
+
+En la repetición de las 40 (misma tanda, sirvió para corregir): y15, y16, y18, y25, y29 (primer mensaje), y30 y y37 salen bien.
+
+### Gasto y tamaño
+Unas 2 310 neuronas de 12 000. La ruta sola (mismo método de la 135): 1 699 405 bytes; la fusión con `origin/test` estaba en 1 699 151. Tope 1 700 000: quedan 595. 1 960 pruebas pasan.
+
+### Abierto
+- **"Quite un fresco" le quita también un casado** (y17): error del modelo, igual en `3f16af94`. Una línea en el pedido al modelo no lo cambió y se sacó.
+- "Actually I told her 55 per room" no se reconoce como corrección y sigue en Cotizaciones (y19).
+- "Es solo la mitad" en un recibo: según la muestra, el modelo puso la mitad del monto como abono (₡37.500 en vez de ₡75.000). El código no lo detecta.
+- Repartir en partes desiguales (y12), el área por precio con dos billetes (y13), millas a kilómetros (y23) y "is it free to contact them?" siguen sin respuesta.
+- La guarda de la cifra nueva solo mira que aparezca en la respuesta: "son 10, no 8" seguido de una cuenta con 8 pasaría si además escribe 10. El reparto ahora acepta como total una cifra de una operación a la vista, aunque le falte un renglón.
+- Un cambio que el código no lee como cuenta ("perdón, se me olvidó, van 9 contando a mis primas") llega al modelo sin guarda y puede salir el total viejo. Ya pasaba en `d4e150f7`.
+- `d4e150f7` solo no es mejora sobre `3f16af94`; antes de llevar esto a producción falta medir la 136 con conversaciones nuevas.
+
+## Ronda 137, la 136 medida a ciegas y lo que falló (2026-12-30)
+
+### Medida de la 136 (única nota limpia de esta ronda)
+40 conversaciones nuevas (24 es, 16 en) de un agente sin código: `charlas/ronda137-2026-12-30.json`. Modelo real, `ASISTENTE_ORDEN` encendido, las dos versiones con la misma memoria de respuestas, lector aparte sin saber cuál era cuál.
+
+| | nota (1 a 5) | es | en | montos falsos | cuentas resueltas |
+|---|---|---|---|---|---|
+| `3f16af94` | 3,60 | 3,42 | 3,88 | 4 (z04, z07, z17, z18) | 19 |
+| `00de7af9` (136) | 3,45 | 3,13 | 3,94 | 1 (z07) | 19 |
+
+La 136 engaña menos pero en español sigue por debajo: cuando el código no acepta la cuenta, manda a Cotizaciones o pide los datos otra vez.
+
+### Corregido (después de la lectura: la versión final no tiene nota limpia)
+- «10 rojos» escrito como `10*1000` ya no se rechaza, y una cifra suelta junto a «rojos» vale en miles (z04, z24).
+- Con «tejas» de plata (seguidas de coma, punto, «y» o el final) el modelo las recibe en colones, y los «rojos» del mismo mensaje también (z21, z24). Las tejas de techo se quedan como tejas.
+- Un reparto por noches cuenta noches y no personas (z36).
+- Un cambio a media charla sin cifra vieja identificada ("mejor la mitad", "agréguele 8 rojos" después de quitar algo, "if I pay him 150k instead", "actually I told her 55") va al modelo (z10, z17, z37). Guarda nueva (`cambioMalHecho`): no sale una respuesta con el mismo total y sin ninguna cifra nueva, y quitar "un fresco" no puede quitar dos renglones. Otro cliente sigue en la herramienta.
+- «Es solo la mitad» bajo un recibo: por código, lo recibido queda y el total es el doble.
+- El recibo ya no mete la fecha y «yo soy…» en el concepto: van en Fecha y Firma (z09).
+
+Repetición de las 40 (sirvió para corregir, no es nota): z04, z09, z10, z21, z24 (primer mensaje), z36 y z37 salen bien, y z17 el segundo mensaje. Aparte, y19 de la tanda 136 ("actually I told her 55") ya sale ($165); su tercer mensaje ("10% off") no.
+
+### Gasto y tamaño
+Unas 1 800 neuronas de 12 000. La ruta sola (esbuild minificado, `--packages=external`, gzip -9): 1 699 989 bytes. Tope 1 700 000: **quedan 11**. Casi no se liberó espacio (quitar textos repetidos no baja el gzip; se compartieron dos pantallas y se acortaron seis frases de corrección al modelo). La próxima ronda tiene que sacar algo entero antes de agregar. 1 973 pruebas pasan; `tsc` bien.
+
+### Abierto
+- "Quite un fresco" (y17 de la 136): la primera respuesta mala ya no sale (contesta que no pudo), pero en el mensaje siguiente el modelo vuelve a quitar un casado y da ₡14.800 en vez de ₡14.400. **Sigue siendo un monto falso.**
+- Ponerse a mano entre varios (z18: quién le paga a quién): el modelo se equivoca en los signos y la guarda lo rechaza; faltaría hacerlo por código.
+- z17 "cuánto falta pa completar ese adelanto" y z24 "llegó mi primo" siguen sin respuesta.
+- "Cómo contacto a un electricista que vi" contesta "¿Busca electricidad?" (z22); "cómo publico que hago uñas" manda a Soporte (z15).
+- «Nombre: Nombre» encabezando currículum y carta (z12, z13); currículum en inglés pobre (z35); baldosas sin decir el número entero (z32); fracción de caja por precio (z07).
+- La guarda del total solo mira la última cifra de «total» o «=»: una respuesta con el total viejo y además alguna cifra nueva pasa.
+
+## Ronda 138, «rojos», cambios de una cotización y 40 conversaciones reservadas (2026-12-31)
+
+Antes `b1bfe7f5` (`origin/test`, fusionado en la rama). Medida: `738ea0d1`. Dos tandas de 40 (26 es, 14 en) de un agente sin código: `charlas/ronda138-2026-12-31.json` para buscar fallas y `ronda138-B-2026-12-31.json`, sin abrir hasta medir.
+
+### Corregido (vistas en la primera tanda)
+- «15 rojos por hora, 6 horas» daba **₡90**. Ahora el modelo recibe los «rojos» en colones siempre (no solo junto a «tejas») y una operación que los use sin ceros se rechaza.
+- «2 melones y medio» no se leía.
+- Cambios de una cotización («el dvr mejor el de 130 mil», «quite 10 cupcakes», «5 % solo en la comida») terminaban en «no le quiero dar un total equivocado»: ahora una operación a la vista y correcta sirve para la siguiente, «40 − 10» vale si piden quitar o agregar, y «× 113 / 100» es el IVA.
+- Currículum: los «2 años» de un trabajo pasaban al que se contó con «y después»; «[Priya N]» quedaba entre corchetes.
+- Recibo por código: ya no se arma con el relato de la persona como concepto («…el casero nunca me dio…»); lo escribe el modelo.
+- «Se me metió un murciélago» ya no manda al 9-1-1 como un robo.
+- Guía de precios sin montos: ya no dice «este es el precio estimado».
+
+### Nota a ciegas (lector aparte, segunda tanda, 1 a 5)
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,58 | 3,77 | 3,21 | 1 (b10) | 23 |
+| `738ea0d1` | 3,50 | 3,69 | 3,14 | 1 (b10) | 22 |
+
+**No sale mejor que test: no se une.** Cambian 11 de 40. Las cuatro que bajan (b13 −4, b22 −2, b14 y b27 −1) salen igual con `f8370558`, antes de esta ronda: vienen de las rondas 130 a 137.
+
+### Abierto (de la segunda tanda, sin corregir para que la nota quede limpia)
+- **b13:** una cotización con «1 millón 200» cae en la puerta de plata y manda a Cotizaciones sin sumar; test la suma y hace los tres pagos.
+- **b22:** «¿entonces pongo licenciada?» contesta con una frase cortada, comillas y corchetes sueltos.
+- **b14:** «10 % en la tela pero no en el bordado» sigue sin total.
+- **b27:** «certified 200h» sale «200».
+- **b10:** la carta afirma que dirigió 10 personas cuando dijo que fueron 2 pasantes (igual en test).
+- b03 entrega la renuncia a nombre de otra persona y se niega después; b09 invierte las partes de un recibo en inglés; b40 ignora el cambio de teléfono; b23 pierde los años del currículum.
+- «¿Y mis cotizaciones se borran también?» tras borrar la cuenta contesta de cobros.
+- Fuentes de las guías de precios: **tocan** (la última fue la 132). No se leyó nada por la hora (00:00 a 02:00); pendiente para la siguiente ronda de día.
+
+### Tamaño y gasto
+Ruta sola: 1 698 981 bytes (antes 1 699 989; tope 1 700 000). Se liberó quitando de la ruta la segunda lista de guías (`guia-href.ts` lee `summary.json`). Unas 5 500 neuronas en esta ronda; en la ventana desde las 18:00, unas 12 000 de 60 000 (estimado con las rondas 131, 136, 137 y esta). 2 005 pruebas pasan; `tsc`, `text:check` y `lint:i18n` bien.
+
+## Ronda 139, lo que iba peor que en test (2026-12-31)
+
+Antes `79ed7dca`. Medida: `0a0627c9` (con `origin/test` `7d808dbf` fusionado) contra `7d808dbf`.
+
+### De dónde venían las cuatro bajas de la 138
+- **b13:** «1 millón 200» con tilde no entraba en la regla de `jerga.ts` («millon»): la persona «no había dicho» 1.200.000 y la cuenta terminaba en Cotizaciones.
+- **b14:** «10 %» escrito `× 90/100` se rechazaba porque nadie dijo 90. Además «son 32, no 25» no contaba como tropiezo y la suma siguiente se quedaba en la herramienta.
+- **b22:** la respuesta «No, …» a «¿pongo licenciada?» se revisaba como si fuera el currículum y se le quitaban palabras.
+- **b27:** «200h»: el modelo escribía «200 hours» y «hours» se quitaba.
+- **b10 (también en test):** «led a team of 10» y después «I led 2 interns»: la carta seguía con 10.
+
+Los cinco quedan bien al repetirlos con el modelo real. Pruebas en `ronda139.test.mjs`.
+
+### Nota a ciegas
+40 conversaciones nuevas (26 es, 14 en) de un agente sin código, `charlas/ronda139-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,20 | 3,27 | 3,07 | 3 (c05, c07, c33) | 28 |
+| `0a0627c9` | 3,27 | 3,27 | 3,29 | 4 (c04, c05, c07, c26) | 27 |
+
+**Empate:** 0,07 con 40 conversaciones es ruido, y hay un falso más. No se une.
+Los arreglos de esta ronda no cambiaron ninguna de las 40 (repetidas con `79ed7dca`: iguales), así que su efecto solo está comprobado en las cinco de la 138.
+
+### Abierto (de esta tanda, sin corregir)
+- **c26, monto falso:** «7 tejas mas 2 rojos y medio» da 9,50 (son ₡3.200): «tejas mas» y «rojos y medio» no se pasan a colones.
+- **c04, monto falso:** «Kevin puso las carnes, 32 mil» lo resta del total y reparte entre 5 (son ₡12.400 y a Kevin se le devuelven ₡19.600).
+- c02 («cuánto es el IVA de 180 000») y c20 («100 mil de adelanto» tras un cambio) mandan a la herramienta; test los calcula.
+- c05 (35 tejas como 35 mil) y c07 (2 años en total puestos a un puesto) fallan también en test.
+
+### Tamaño y gasto
+Ruta sola: 1 699 315 bytes (antes 1 698 980; tope 1 700 000; quedan 685). No se liberó espacio: juntar textos repetidos en un módulo solo bajaba unos 10 bytes y se deshizo. Unas 2 000 neuronas en esta ronda; unas 14 000 de 60 000 en la ventana. 1 988 pruebas del asistente pasan; `text:check` y `lint:i18n` bien.
+
+## Ronda 140, abiertos de la 139 y 80 conversaciones reservadas (2026-12-31)
+
+Antes `eab669b3` (con `origin/test` `8c421da3` fusionado). Medida: `f549345b`.
+
+### Espacio
+La ruta tenía 687 bytes libres (1 699 313). Salió entero el borrador propio de `redactar_cv`, `redactar_carta`, `redactar_resena` y `configurar_perfil` (proponer y guardar): con `ASISTENTE_FLUJOS` apagado nunca corría. Queda lo que el modelo lee para escogerlas (`tools/crear/borradores.ts`, `write:false`); con los flujos encendidos ahora también dan el botón a la herramienta manual, así que se pierde el borrador de reseña y guardar la descripción desde el chat (está en git, hasta la 139). Comprobado: la lista de herramientas que se le manda al modelo es idéntica byte a byte, y 6 649 conversaciones (18 816 mensajes) grabadas dan lo mismo sin modelo, con el orden encendido y apagado.
+
+Con los arreglos de la ronda: 1 691 064 bytes (tope 1 700 000; quedan 8 936).
+
+### Corregido (repetido con el modelo real)
+- c26: «tejas» de plata y «rojos y medio» van al modelo en colones: ₡3.200 y ₡800.
+- c05: «35 tejas» en un recibo sale ₡3500, ya no 35 mil.
+- c04: «Kevin puso las carnes, 32 mil» tras un reparto se contesta por código: es parte del total.
+- c20: un cambio anterior que la respuesta en pantalla ya muestra no manda el siguiente mensaje a la herramienta.
+- c07: un tiempo dicho para dos puestos queda como «2 años en total».
+- **No corregido, c02** (IVA de ₡180.000): a veces contesta bien y a veces manda «por partes». Causa sin determinar.
+
+«Tejas» y «tucanes» solo se pasan a colones si el mensaje habla de plata, y nunca si habla de techo o de un paseo.
+
+### Nota a ciegas
+80 conversaciones nuevas (52 es, 28 en) de un agente sin código, `charlas/ronda140-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,59 | 3,62 | 3,54 | 2 (d30, d50) | 58 |
+| `f549345b` | 3,69 | 3,73 | 3,61 | 3 (d07, d30, d50) | 60 |
+
+Cambian 16 de 80: suben 7 y bajan 4. **No se une:** la ventaja es corta y hubo un falso más.
+
+### Después de medir (sin nota)
+La nota es de `f549345b`. Después: «tucanes» en colones (d07 era un falso de la rama: queda en ₡7.000 de vuelto; d08 y d55 salen con su total); no tomar por plata las tejas de techo ni los tucanes de un paseo; «ya», «nadie» o «quién» no son quien puso; «en total» no se repite en el currículum; el recibo con tejas no se toma como monto ajeno. Repetidas las 80: cambian d07, d08, d22 y d55 (d22, «es gratis?», sin relación aparente con los arreglos).
+
+### Abierto
+- d30: IVA sobre lo que no lo lleva (₡45.742,40 en vez de ₡45.264). d50: ganancia ₡260.000 en vez de ₡1.260.000. Fallan también en test.
+- d77 (colones a dólares): manda multiplicar en vez de dividir. d72 (currículum en inglés tras «8 years as a chef»): devuelve la frase repetida. d04: el mensaje de cobro sale sin montos.
+- Fuentes de las guías de precios: siguen pendientes (ronda hecha de madrugada).
+
+### Gasto
+Unas 2 550 neuronas en esta ronda; unas 16 550 de 60 000 en la ventana desde las 18:00. 1 979 pruebas pasan; `tsc` y `text:check` bien. Medición en `asistente-medicion/r140`.
+
+## Ronda 141 (31 de diciembre de 2026): fuentes de las guías de precios
+
+Se hizo antes de las 8:00: **no se leyó ninguna página de precios** y no entra ningún precio nuevo. Sin modelo: 0 neuronas. Detalle en `docs/directory/guias-de-precios.md`, "Ronda 141".
+
+- Sale una fuente de grooming que cierra su sitio a los lectores de IA: el perro pequeño queda con 4 fuentes y sin precio típico. Una expectativa de `ronda118.test.mjs` cambió.
+- Pruebas: 2 002 del asistente y las guías (la que fallaba era esa; después, ese archivo y el de guías, 30 de 30).
+
+### Abierto
+- Faltan las lecturas de 8:00 a 17:00 (`guias-precios/auto/lista-ronda-141.json`). Las búsquedas de hoy casi no dieron direcciones nuevas.
+- HuliHealth y AgendaPro siguen publicados y sin decidir (348 de 591 precios).
+
+
+## Ronda 142, abiertos de la 140 y 80 conversaciones reservadas (2026-12-31)
+
+Antes `df3b943d`, con `origin/test` `12c73ba1` fusionado. Medida: `a7e254bd` contra `12c73ba1`.
+
+### Corregido (repetido con el modelo real)
+- d30: en una cuenta de restaurante, el IVA y el 10 % de servicio van los dos sobre el consumo. Se contesta por código (`servicioEIva`): ₡45.264.
+- d50: «1 melon 260 mil» llegaba como ₡260.000; ahora es ₡1.260.000.
+- c02: cuando el primer modelo no da una respuesta a tiempo o utilizable, la lectura de cuentas rechaza «el IVA de un trabajo de 180 000» (`no_lo_dice`) y salía «por partes». Ahora la cuenta corta la contesta sin modelo.
+
+### Nota a ciegas
+80 conversaciones nuevas (52 es, 28 en) de un agente sin código, `charlas/ronda142-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,90 | 3,85 | 4,00 | 2 (f33, f37) | 64 |
+| `a7e254bd` | 3,92 | 3,90 | 3,96 | 1 (f06) | 64 |
+
+Cambian 8 de 80: suben 4 y bajan 3. Con 0,02 de diferencia **es un empate**, aunque la rama tuvo un falso menos (f06 es uno que en esta corrida test no tuvo; f06 y f57 tomaron caminos distintos, quizá por variación del modelo). f33 era justo servicio más IVA: test da ₡44.748 y la rama ₡44.280.
+
+### Después de medir (sin nota)
+La nota es de `a7e254bd`. Después: «un melón 2 mil» (la fruta y su precio) ya no se lee como ₡1.002.000; en las 80 la lectura no cambia.
+
+### Abierto (de esta tanda, sin corregir)
+- f06 (falso en la rama): «y si me sobran 12 que no vendí» da ₡33.540 sin restar el costo de las 12 (son ₡29.700).
+- f57: «actually she comes twice not three times» termina en «por partes» (test da ₡80.000). Puede ser el mismo caso de c02 (sin comprobar).
+- f37: reparto por días (5, 3 y 4) sin hacer en ninguna de las dos.
+
+### Tamaño y gasto
+Ruta sola: 1 708 438 bytes, **sobre el tope de 1 700 000** (no se subió). La fusión sola da 1 707 585: entra código de Pro y de la puerta de datos de test; `origin/test` mide 1 838 148. Los arreglos suman 853. Unas 1 700 neuronas en esta ronda; unas 18 250 de 60 000. 1 982 pruebas pasan; `tsc` y `security:smoke` bien.
+
+## Ronda 143, espacio en la ruta, abiertos de la 142 y 80 conversaciones reservadas (2026-12-31)
+
+Antes `c6b7d62f`, con `origin/test` `d38c067a` fusionado (`e5b81fad`). Medida: `32d93685` contra `d38c067a`.
+
+### Espacio
+La ruta medía 1 708 445 bytes. Salió entero el guardado desde el chat de `caso_soporte` y `enviar_propuesta` (y con él `/api/contact` y `/api/projects/proposals` de la ruta): 1 688 995 (19 450 menos). Solo corría con `ASISTENTE_FLUJOS` encendido, que ningún archivo de despliegue define: con él apagado, confirmar contesta antes con el botón de la herramienta. Con él encendido, el chat pregunta y muestra el resumen, y «Confirmar» manda a la herramienta (se pierde ese guardado; está en git hasta `e5b81fad`). Comprobado: la lista de herramientas que se le manda al modelo es idéntica byte a byte, y 6 809 conversaciones (19 028 mensajes) grabadas dan lo mismo sin modelo, con el orden encendido y apagado. Con los arreglos: 1 691 125 (tope 1 700 000; quedan 8 875). Cambiaron las expectativas de `cuenta_flujos.test.mjs`. No se miró el panel de Cloudflare.
+
+### Corregido (repetido con el modelo real)
+- f06: «me sobran 12 que no vendí» se calcula por código (`sinVender`): ₡29.700.
+- f37: reparto por días u horas trabajados (`porLoTrabajado`): ₡75.000, ₡45.000 y ₡60.000.
+- f57: «twice not three times» no contaba como cambio (no trae cifras) y ni llegaba al modelo. Al llegar, el modelo dio «for 4 weeks: 20,000»; se calcula por código (`vecesPorSemana`): 80,000.
+
+### Nota a ciegas
+80 conversaciones nuevas (52 es, 28 en) de un agente sin código, `charlas/ronda143-2026-12-31.json`, sin abrir hasta medir. Lector aparte, 1 a 5.
+
+| | nota | es | en | montos o datos falsos | resueltas |
+|---|---|---|---|---|---|
+| `origin/test` | 3,71 | 3,79 | 3,57 | 5 (g16, g49, g54, g58, g67) | 51 |
+| `32d93685` | 3,86 | 4,00 | 3,61 | 3 (g16, g49, g54) | 55 |
+
+Cambian 16 de 80: suben 9 y bajan 4. **La rama supera a test sin datos falsos nuevos** (los tres suyos están igual en test). Margen corto, un solo lector. La ventaja viene de lo acumulado en la rama. No se unió a test.
+
+Después de medir (sin nota): las tres cuentas por código daban un monto aunque el mensaje trajera otro gasto o algo que cambia las partes («y gasto 5000 en gas», «yo 4 y medio», «cobra el doble»). Ahora contestan solo si usan todas las cifras y no hay esas palabras; si no, queda para el modelo. Repetidas las 80: la versión final y la de antes de los arreglos (`b83bf926`) dan lo mismo en las 80. Frente a lo medido cambia solo g21, también sin los arreglos (la lista de chefs no salió al repetir).
+
+### Abierto (de esta tanda, sin corregir)
+- g54, monto falso en las dos: «use 500» para pasar colones a dólares multiplica en vez de dividir.
+- g16 y g49, en las dos: la descripción y la reseña agregan un dato que nadie dio.
+- Peor que en test: g62 («at 510» no se reconoce como tipo de cambio), g61 (el currículum en inglés pierde el formato al agregar un curso), g21 (lista de chefs al preguntar por una vacante de cocina) y g31 (baja de 3 a 2).
+
+### Gasto
+Unas 2 830 neuronas en esta ronda; unas 21 100 de 60 000. 1 989 pruebas del asistente y `tsc` bien. Medición en `asistente-medicion/r143`.

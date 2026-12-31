@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "guides": [
   {
    "service": "plomeria",
@@ -772,7 +772,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-26"
+       "readOn": "2026-12-30"
       },
       {
        "name": "EKA Electronics, incluida si aprueba la reparación",
@@ -782,7 +782,7 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": null,
-       "readOn": "2026-12-27"
+       "readOn": "2026-12-30"
       }
      ],
      "level": "reference"
@@ -1156,7 +1156,7 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": null,
-       "readOn": "2026-12-26"
+       "readOn": "2026-12-30"
       },
       {
        "name": "Todo en Autos",
@@ -1166,7 +1166,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-26"
+       "readOn": "2026-12-30"
       },
       {
        "name": "Lavaditico",
@@ -1176,7 +1176,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-26"
+       "readOn": "2026-12-30"
       }
      ],
      "level": "reference"
@@ -2297,19 +2297,8 @@
      "en": "Grooming for a small dog",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
-      {
-       "name": "Amor de Perro, hasta 9 kg, según el pelo",
-       "url": "https://www.amordeperro.cr/",
-       "type": "negocio",
-       "low": 12500,
-       "high": 15000,
-       "tax": "no_indica",
-       "zone": "Moravia",
-       "published": null,
-       "readOn": "2026-12-29"
-      },
       {
        "name": "Croquetos CR, solo baño",
        "url": "https://www.croquetoscr.com/book-online",
@@ -2354,10 +2343,7 @@
        "readOn": "2026-12-26"
       }
      ],
-     "level": "range",
-     "low": 14000,
-     "typical": 14000,
-     "high": 15000
+     "level": "reference"
     }
    ],
    "official": []
@@ -3003,6 +2989,55 @@
      "readOn": "2026-12-28"
     }
    ]
+  },
+  {
+   "service": "maquillaje",
+   "jobs": [
+    {
+     "id": "maquillaje-social",
+     "es": "Maquillaje para un evento, sin peinado",
+     "en": "Makeup for an event, hairstyle not included",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/citas",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-30"
+      },
+      {
+       "name": "Mirna Salón",
+       "url": "https://mirnassalon.com/",
+       "type": "negocio",
+       "low": 15000,
+       "high": 20000,
+       "tax": "no_indica",
+       "zone": "San Ramón",
+       "published": null,
+       "readOn": "2026-12-30"
+      },
+      {
+       "name": "Dushi Salón",
+       "url": "https://dushisaloncr.com/servicios/maquillaje-y-peinado",
+       "type": "negocio",
+       "low": 25000,
+       "high": 35000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-30"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
   },
   {
    "service": "desarrollo_web",
@@ -3685,6 +3720,109 @@
     }
    ],
    "official": []
+  },
+  {
+   "service": "mecanica",
+   "jobs": [
+    {
+     "id": "cambio-aceite",
+     "es": "Cambio de aceite de un carro",
+     "en": "Oil change for a car",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Diagnotronik CR, precio aproximado, con filtro",
+       "url": "https://www.diagnotronikcr.com/service-page/cambio-de-aceite-y-filtro",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-30"
+      },
+      {
+       "name": "Todo Frenos, vehículo liviano",
+       "url": "https://www.todofrenoscr.com/",
+       "type": "negocio",
+       "low": 22000,
+       "from": true,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-30"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": [
+    {
+     "kind": "tarifa",
+     "es": "Inspección técnica, vehículo de menos de 3,5 toneladas",
+     "en": "Vehicle inspection, under 3.5 tonnes",
+     "low": 5138,
+     "high": 6077,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Reinspección, vehículo de menos de 3,5 toneladas",
+     "en": "Reinspection, under 3.5 tonnes",
+     "low": 4012,
+     "high": 4745,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Inspección técnica, motocicleta",
+     "en": "Vehicle inspection, motorcycle",
+     "low": 3913,
+     "high": 4628,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    },
+    {
+     "kind": "tarifa",
+     "es": "Reinspección, motocicleta",
+     "en": "Reinspection, motorcycle",
+     "low": 3333,
+     "high": 3942,
+     "unitEs": "por servicio, más IVA",
+     "unitEn": "per service, plus VAT",
+     "noteEs": "El operador cobra dentro de esta banda.",
+     "noteEn": "The operator charges within this band.",
+     "sourceEs": "ARESEP, resolución RE-0131-IT-2026",
+     "sourceEn": "ARESEP, resolution RE-0131-IT-2026",
+     "url": "https://sinalevi.go.cr/ResultadosNormativa/Informacion?param1=108076&param2=152721&param3=1",
+     "validFrom": "2026-10-29",
+     "readOn": "2026-12-28"
+    }
+   ]
   },
   {
    "service": "clases_manejo",
@@ -5177,6 +5315,134 @@
    "service": "pestanas",
    "jobs": [
     {
+     "id": "lifting-pestanas",
+     "es": "Lifting de pestañas con tinte",
+     "en": "Lash lift with tint",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Pelcor",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 18000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Khen Beauty",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Ciudad Colón",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Xiny Huertas Esthetic",
+       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Carli Eyelash Studio",
+       "url": "https://www.carlieyelash.com/",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-30"
+      }
+     ],
+     "level": "range",
+     "low": 18000,
+     "typical": 20000,
+     "high": 25000
+    },
+    {
+     "id": "pestanas-volumen",
+     "es": "Extensiones de pestañas, volumen medio",
+     "en": "Lash extensions, medium volume",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Condes Barbería y Salón, volumen hawaiano",
+       "url": "https://agendapro.com/mp/cr/salones-belleza-cartago",
+       "type": "negocio",
+       "low": 17000,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-27"
+      },
+      {
+       "name": "Salón de Belleza Alas de Fe",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 19000,
+       "tax": "no_indica",
+       "zone": "Santa Bárbara",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
+       "type": "negocio",
+       "low": 22000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-26"
+      },
+      {
+       "name": "Génesis Roca Lash & Brow Studio",
+       "url": "https://lashandbrowsstudio.com/",
+       "type": "negocio",
+       "low": 22000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-30"
+      },
+      {
+       "name": "Carli Eyelash Studio, fibras en W",
+       "url": "https://www.carlieyelash.com/",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-30"
+      }
+     ],
+     "level": "range",
+     "low": 19000,
+     "typical": 22000,
+     "high": 22000
+    },
+    {
      "id": "laminado-cejas",
      "es": "Laminado de cejas",
      "en": "Brow lamination",
@@ -5266,7 +5532,7 @@
      "en": "Lash extensions, classic (one by one)",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 7,
+     "count": 8,
      "sources": [
       {
        "name": "Ptips_Cr & Dermis Glow",
@@ -5337,104 +5603,22 @@
        "zone": "Belén",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Carli Eyelash Studio",
+       "url": "https://www.carlieyelash.com/",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-30"
       }
      ],
      "level": "range",
-     "low": 17000,
-     "typical": 20000,
-     "high": 23000
-    },
-    {
-     "id": "lifting-pestanas",
-     "es": "Lifting de pestañas con tinte",
-     "en": "Lash lift with tint",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 4,
-     "sources": [
-      {
-       "name": "Pelcor",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 15000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 18000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Khen Beauty",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 20000,
-       "tax": "no_indica",
-       "zone": "Ciudad Colón",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Xiny Huertas Esthetic",
-       "url": "https://agendapro.com/mp/cr/lifting-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 25000,
-       "tax": "no_indica",
-       "zone": "San José",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference"
-    },
-    {
-     "id": "pestanas-volumen",
-     "es": "Extensiones de pestañas, volumen medio",
-     "en": "Lash extensions, medium volume",
-     "unit": "sesion",
-     "currency": "CRC",
-     "count": 3,
-     "sources": [
-      {
-       "name": "Condes Barbería y Salón, volumen hawaiano",
-       "url": "https://agendapro.com/mp/cr/salones-belleza-cartago",
-       "type": "negocio",
-       "low": 17000,
-       "tax": "no_indica",
-       "zone": "Cartago",
-       "published": null,
-       "readOn": "2026-12-27"
-      },
-      {
-       "name": "Salón de Belleza Alas de Fe",
-       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
-       "type": "negocio",
-       "low": 19000,
-       "tax": "no_indica",
-       "zone": "Santa Bárbara",
-       "published": null,
-       "readOn": "2026-12-26"
-      },
-      {
-       "name": "Lux Rosé Nails & Spa",
-       "url": "https://agendapro.com/mp/cr/extensiones-de-pestanas-san-jose",
-       "type": "negocio",
-       "low": 22000,
-       "tax": "no_indica",
-       "zone": "Curridabat",
-       "published": null,
-       "readOn": "2026-12-26"
-      }
-     ],
-     "level": "reference"
+     "low": 17500,
+     "typical": 20500,
+     "high": 25000
     }
    ],
    "official": []
@@ -7817,7 +8001,7 @@
      "en": "Pedicure without gel polish",
      "unit": "sesion",
      "currency": "CRC",
-     "count": 2,
+     "count": 4,
      "sources": [
       {
        "name": "Lux Rosé Nails & Spa",
@@ -7828,6 +8012,26 @@
        "zone": "Curridabat",
        "published": null,
        "readOn": "2026-12-26"
+      },
+      {
+       "name": "Best Style Salón & Spa",
+       "url": "https://www.salonbeststyle.com/citas",
+       "type": "negocio",
+       "low": 8000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-30"
+      },
+      {
+       "name": "Mirna Salón, sin esmaltado",
+       "url": "https://mirnassalon.com/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "San Ramón",
+       "published": null,
+       "readOn": "2026-12-30"
       },
       {
        "name": "Hairapist Vegan Beauty",

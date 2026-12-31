@@ -90,7 +90,9 @@ const SIN_ESO=/^(?:(?:no|aun no|todavia no) (?:lo |la |los |las )?tengo(?: \w+){
 /** «No, eso es todo» in the middle of a row: the row stays as it is and there are no more. */
 /** «Enséñeme cómo va», «ya hágalo así»: the document with what there is, without the optional questions left. */
 const VERLO=/^(?:(?:ok|bueno|ya|si|y|a ver|please|and|so|well|can you|can i|puede|puedo|podria|quiero|me) )*(?:(?:ensene|muestre|deje|dejeme|let me|show)(?:me|melo|mela|lo|la)?|verl[oa]|ver|see|hagal[oa]|termine(?:l[oa])?|finish|asi dejel[oa]|dejel[oa] asi)(?: (?:me|it|lo|la|ver|see|como|how|va|quedando|quedo|quedaria|esta|it|is|looks?|going|ya|now|asi|el|the|my|mi|curriculum|cv|resume|carta|letter|documento|document|que|lleva|hasta|ahora|so|far|por|favor|please|like|that|this|de|una|vez))*$/;
-const TERMINA=/^(?:no )?(?:eso es todo|nada mas|solo eso|asi esta bien|that ?s all|that is all|nothing else|no more)$/;
+/** «Póngalo bonito para que no se vea tan pobre» is about the look of the paper, never a fact to keep. */
+const DE_FORMA=/\b(?:bonit[oa]|que (?:no )?se (?:vea|oiga|lea)|make it (?:look|sound))\b/;
+const TERMINA=/^(?:no )?(?:eso es todo|nada mas|solo eso|asi esta bien|that ?s all|that is all|nothing else|no more|asi dejel[oa]|dejel[oa] asi|(?:ya )?no quiero poner (?:nada )?mas|that ?s fine|thats fine|nah)$/;
 const NO_ENTIENDE=/^(?:no se que (?:poner|decir|escribir)|i (?:dont|don t|do not) know what to (?:put|say|write)|no (?:le )?entiendo|no entendi|(?:y )?que (?:significa|quiere decir|es)(?: eso| esto)?|what does (?:that|this|it) mean|what is that|i (?:dont|don t|do not) (?:get it|understand))(?: (?:eso|esto|la pregunta|that|this))?$|^(?:y )?(?:que (?:me recomienda\w*|me aconseja\w*|le pongo|pongo|puedo poner|debo poner|deberia poner)|what (?:should|do|can) i (?:put|write|say))\b.{0,20}$/;
 /** Back to what was being done: the same question again. */
 const VOLVER=/^(?:(?:ok|bueno|listo|ahora si|now) )*(?:sigamos|seguimos|sigo|continuemos|continuar|volvamos|volver|volviendo|back to|lets continue|let s continue|continue)\b.{0,40}$/;
@@ -264,9 +266,9 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
   if(c.obligatorio===false&&(c.tipo!=='grupo'||!fila||!Object.keys(fila).length))return seguir(f,{...base,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx,nota.trim()||di(ctx,{es:'Sigo sin ese dato.',en:'I will go on without that.'}));
   if(c.tipo!=='grupo'&&!e.despues?.includes(c.clave)){
    const despues=[...(e.despues??[]),c.clave];
-   if(await faltaDe((await camposDe(f,datos,ctx)).filter(x=>!despues.includes(x.clave)),datos,e,ctx))return seguir(f,{...base,despues},ctx,nota.trim()||di(ctx,{es:'Lo otro lo vemos al final.',en:'We will come back to the rest at the end.'}));
+   if(await faltaDe((await camposDe(f,datos,ctx)).filter(x=>!despues.includes(x.clave)),datos,e,ctx))return seguir(f,{...base,despues},ctx,nota.trim()||[c.alPausar?di(ctx,c.alPausar):'',di(ctx,{es:'Lo otro lo vemos al final.',en:'We will come back to the rest at the end.'})].filter(Boolean).join(' '));
   }
-  return pausar(f,c,{...e,fila,indice},datos,ctx,nota+di(ctx,{es:`Lo demás ya está anotado. Solo falta esto: ${enFrase(di(ctx,c.etiqueta))}. Cuando quiera terminar, escriba "sigamos". Mientras tanto, puede preguntarme otra cosa.`,en:`I have the rest noted. Only this is missing: ${enFrase(di(ctx,c.etiqueta))}. To finish it, type "continue". Meanwhile, you can ask me something else.`}),c.tipo==='opcion'?await opcionesDe(c,datos,ctx):[]);
+  return pausar(f,c,{...e,fila,indice},datos,ctx,nota+(c.alPausar?`${di(ctx,c.alPausar)} `:'')+di(ctx,{es:`Lo demás ya está anotado. Solo falta esto: ${enFrase(di(ctx,c.etiqueta))}. Cuando quiera terminar, escriba "sigamos". Mientras tanto, puede preguntarme otra cosa.`,en:`I have the rest noted. Only this is missing: ${enFrase(di(ctx,c.etiqueta))}. To finish it, type "continue". Meanwhile, you can ask me something else.`}),c.tipo==='opcion'?await opcionesDe(c,datos,ctx):[]);
  }
  if(actual.varias&&!van&&texto)texto=`${texto} ${di(ctx,{es:'Puede decir más de una.',en:'You can give more than one.'})}`;
  return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,
@@ -493,7 +495,9 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,previo:Estado
  }
  const omitidos=e.omitidos.filter(x=>x!==c.clave),sin={...datos};delete sin[c.clave];
  // «Cambiar precio a 30 mil»: the new answer is already there.
- const nuevo=/\b(?:a|por|para|es|to|is|for)\s+(.+)$/i.exec(resto)?.[1];
+ const nuevo=/\b(?:a|por|para|es|to|is|for)\s+(.+)$/i.exec(resto)?.[1]
+  // «Make the old price 30000»: an amount closes the order.
+  ??(c.tipo==='monto'?/\s(₡?\s?\d[\d.,]*(?:\s*(?:mil|k))?)(?:\s*colones)?[.!]?$/i.exec(resto)?.[1]:undefined);
  if(nuevo&&c.tipo!=='grupo'&&c.tipo!=='archivo'){
   const v=c.leer?await c.leer(nuevo,ctx,datos):leerValor(c,nuevo,ctx,await opcionesDe(c,datos,ctx));
   if(v!==null&&!await problemaDe(c,v,sin,ctx))return seguir(f,{...e,veces:previo.veces,datos:{...datos,[c.clave]:v},campo:null,omitidos,fila:null,otra:false,cual:undefined,indice:undefined},ctx,previo.campo?await anotado(campos,datos,{...datos,[c.clave]:v},ctx):'');
@@ -758,7 +762,9 @@ async function turnoSolo(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolConte
  // The person's own facts have their place, whatever is being asked.
  if(c&&!PREGUNTA.test(t)){
   const suyos=await f.siempre?.(texto,datos,ctx,e.fila&&Object.keys(e.fila).length?`${c.clave}.`:c.clave);
-  if(suyos)return listo(await seguir(f,{...e,datos:suyos.datos,campo:e.fila||e.otra?c.clave:null},ctx,suyos.aviso?di(ctx,suyos.aviso):await anotado(campos,datos,suyos.datos,ctx)||di(ctx,ANOTADO)));
+  // A row was taken off: what was being asked of it is over.
+  const menos=!!suyos&&c.tipo==='grupo'&&!!e.fila&&((suyos.datos[c.clave] as Fila[]|undefined)?.length??0)<((datos[c.clave] as Fila[]|undefined)?.length??0);
+  if(suyos)return listo(await seguir(f,{...e,datos:suyos.datos,campo:e.fila||e.otra?c.clave:null,...(menos?{fila:null,indice:undefined,otra:true}:{})},ctx,suyos.aviso?di(ctx,suyos.aviso):await anotado(campos,datos,suyos.datos,ctx)||di(ctx,ANOTADO)));
  }
  const notar=async():Promise<Turno|null>=>{const nuevos=conNota(f,datos,texto);return nuevos?listo(await seguir(f,{...e,datos:nuevos,campo:null},ctx,di(ctx,ANOTADO))):null;};
  const leida=async():Promise<Turno|null>=>{
@@ -862,7 +868,7 @@ async function turnoSolo(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolConte
   // «Atender mesas, cobrar y limpiar…» at the question before: it is the long answer the flow still needs, and it is not asked again.
   const abierta=largo&&(Object.keys(con).length===Object.keys(datos).length||/^[a-z]+(?:ar|er|ir)\b/.test(t))?campos.find(x=>x!==c&&x.tipo==='texto'&&(x.min??0)>=20&&x.obligatorio!==false&&con[x.clave]===undefined&&aplica(x,con,ctx)):undefined;
   if(abierta&&!await problemaDe(abierta,texto.trim(),con,ctx))con[abierta.clave]=texto.trim();
-  const dijo=await anotado(campos,datos,con,ctx),suelto=!dijo&&!duda&&palabras>=3&&!SOSPECHA.test(t)?conNota(f,con,texto):null;
+  const dijo=await anotado(campos,datos,con,ctx),suelto=!dijo&&!duda&&palabras>=3&&!SOSPECHA.test(t)&&!DE_FORMA.test(t)?conNota(f,con,texto):null;
   return listo(await pregunta(f,c,{...e},suelto??con,ctx,dijo||di(ctx,suelto?ANOTADO:!duda&&c.tipo==='texto'&&c.min&&texto.trim().length<c.min?CORTO:noEntendiEsto(c,texto))));
  }
  const mal=await problemaDe(c,v,datos,ctx);
@@ -959,7 +965,7 @@ async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:st
  const cambiada=async(nuevas:Fila[])=>listo(await seguir(f,{...e,datos:{...datos,[c.clave]:filas.flatMap((y,n)=>n===e.indice?nuevas:[y])},campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined},ctx));
  if(e.otra){
   if(NO_SABE.test(t))return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'No hay problema, así queda.',en:'No problem, we leave it like that.'})));
-  if(NO.test(t)||OMITIR.test(t)||!SI.test(t)&&CIERRA.test(t))return listo(await seguir(f,{...e,datos,campo:null,fila:null,otra:undefined},ctx));
+  if(NO.test(t)||OMITIR.test(t)||TERMINA.test(t)||!SI.test(t)&&CIERRA.test(t))return listo(await seguir(f,{...e,datos,campo:null,fila:null,otra:undefined},ctx));
   if(SI.test(t))return listo(await pregunta(f,c,{...e,fila:{},otra:undefined},datos,ctx));
  }
  const entera=e.fila&&Object.keys(e.fila).length&&!vieja&&!SIN_DATO(t)&&!TERMINA.test(t)&&!SI.test(t)?c.filaEntera?.(texto,e.fila,ctx)??null:null;

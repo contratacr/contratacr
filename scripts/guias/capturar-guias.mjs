@@ -111,7 +111,7 @@ const GUIAS = {
     { ir: async (h) => { await h.resena(); }, marca: (h) => [h.p.locator("[data-guia-enviar]")], baja: -70 },
   ],
   moreClients: [
-    { ir: (h) => h.go(`${PANEL}home`), marca: (h) => [h.boton(/Le faltan? \d|\d+ steps? (left|to go)|steps?/)], margen: 4 },
+    { ir: (h) => h.go(`${PANEL}home`), marca: (h) => [h.boton(/Complete su perfil|Complete your profile/)], margen: 4 },
     { ir: (h) => h.go(`${PANEL}home`), marca: (h) => [h.boton(/^(Compartir|Share)$/)], baja: -70 },
     { ir: async (h) => { await h.go(`${PANEL}home`); await h.boton(/^(Compartir|Share)$/).click(); await h.espera(900); }, marca: (h) => [h.d.getByRole("button", { name: /WhatsApp/ }).or(h.d.getByRole("link", { name: /WhatsApp/ })).first()] },
   ],

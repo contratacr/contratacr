@@ -4,6 +4,7 @@ process.env.ASISTENTE_COTIZACIONES='on';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
+import {PLATA} from './_plata.mjs';
 const ruta=await (await import('./_ruta-local.mjs')).rutaLocal({ia:async()=>({response:'{}'})});
 const base={platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]};
 const dice=async(text,x={})=>(await ruta.pedir({action:'propose',...base,locale:'es',text,...x})).json();
@@ -63,8 +64,8 @@ test('still dictating after the button: the button again, never a search',async(
   [['ocupo una proforma para la señora Xinia Mora','pintura de sala 120 mil y resane 30 mil','le hago un descuento del 10 por ciento por ser clienta frecuente'],'/cotizar'],
   [['quiero hacer mi hoja de vida','soy Alexander Rojas, he sido peon de construccion del 2019 al 2022 y tengo noveno año'],'/dashboard/profesional?tab=cv&nuevo=1'],
  ]){const r=await tras(mensajes,locale);assert.equal(r.href,href,mensajes.at(-1));assert.ok(!r.items?.length&&!r.professionals?.length);assert.doesNotMatch(r.text,/Xinia|Alexander/);
-  /* Since round 56: clear amounts are added up, and nothing is written for them. */if(href==='/cotizar')assert.match(r.text,/₡120\.000 \+ ₡30\.000 = ₡150\.000[^]*₡135\.000/);
-  /* Since round 64 the second message is added up too, so the note goes there and is not repeated in the answer right after it. */if(href==='/cotizar'){const dos=await tras(mensajes.slice(0,2),locale);assert.equal(dos.href,href);assert.match(dos.text,/₡120\.000 \+ ₡30\.000 = ₡150\.000[^]*aquí no los anoto/);}}
+  /* Since round 56: clear amounts are added up, and nothing is written for them. */if(href==='/cotizar')assert.match(r.text,PLATA);
+  /* Since round 64 the second message is added up too, so the note goes there and is not repeated in the answer right after it. */if(href==='/cotizar'){const dos=await tras(mensajes.slice(0,2),locale);assert.equal(dos.href,href);assert.match(dos.text,PLATA);}}
  // A new need after the button is a new need.
  assert.ok((await tras(['quiero hacer mi hoja de vida','ocupo un plomero en Heredia'])).href.startsWith('/profesionales/'));
 });

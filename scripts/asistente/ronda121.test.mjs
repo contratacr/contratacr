@@ -1,6 +1,7 @@
 // Round 121: who gives a permit, a language put higher than said, a formula in brackets and a total that did not add up. No model is asked here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_ORDEN:'1',ASISTENTE_PRIMERO_POR_MINUTO:'20'});
 const {cargar}=await import('./_carga.mjs'),raiz=new URL('../../',import.meta.url),c=f=>cargar(raiz,{})(`lib/asistente/${f}`);
 const {permiso}=await c('permisos.ts'),{nivelDicho,pideSubirNivel,sinFormulaCruda,sinSubirNivel}=await c('nivel-dicho.ts');
@@ -57,7 +58,7 @@ test('a quote of the model whose total does not add up is added by the code, not
  const {rutaLocal}=await import('./_ruta-local.mjs'),pedidos=[];
  const ia=async(_,i)=>{const s=String(i.messages[0].content);pedidos.push(s);return {response:/renglones/.test(s)?JSON.stringify({clase:'suma',pide:'total',renglones:[{que:'6 luces',veces:[6],precio:4500},{que:'cableado',precio:25000}]}):'Cotización:\n\nInstalación de 6 luces: 6 × ₡4.500 = ₡27.000\nTotal: ₡99.999'};};
  const con=await rutaLocal({guiada:true,ia}),r=await charlaLocal(con,['cotizacion: instalar 6 luces a 4500 cada una y el cableado 25 mil, cuánto es el total']);
- const dijo=r.at(-1);assert.doesNotMatch(JSON.stringify(dijo),/No le quiero dar un total equivocado|99\.999/);assert.match(JSON.stringify(dijo),/52\.000/);
+ const dijo=r.at(-1);assert.doesNotMatch(JSON.stringify(dijo),/No le quiero dar un total equivocado|99\.999/);assert.match(JSON.stringify(dijo),PLATA);
 });
 test('seen in the reserve: the level without the order to write it, and a visitor who asks about selling',()=>{
  assert.match(pideSubirNivel(['mi curriculum','de idiomas ponga ingles basico, entiendo algo'],'mejor pongale intermedio avanzado','es'),/antes me dijo "Inglés básico"/);

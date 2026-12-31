@@ -1,13 +1,13 @@
 // Round 77 (27-Dec-2026): the trade that is named is the one that is looked for, the safety texts say what their sources say, and three sums need no model.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:''});
 const {rutaLocal}=await import('./_ruta-local.mjs');
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw Error('sin modelo');}});
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
 const {charla}=await import('./_varios-turnos.mjs');
 const {avisoSeguro}=await import('../../src/lib/asistente/aviso-seguro.ts');
-const {cuentaEnElTexto}=await import('../../src/lib/asistente/cuenta-en-el-texto.ts');
 const dice=async(t,l='es')=>(await charla(ruta,t,l)).at(-1).texto;
 const van=async(xs)=>{for(const [l,t,si,no] of xs){const r=await dice(t,l);assert.match(r,si,t.join(' / '));if(no)assert.doesNotMatch(r,no,t.join(' / '));}};
 
@@ -36,15 +36,10 @@ test('the electric shower that smells, smokes or leaks: the power goes off; and 
  await van([['es',['donde venden cilindros de gas'],/gas/,/de pie/],['en',['where can i buy a gas cylinder'],/gas/,/upright/]]);
 });
 test('the change, the tip between people and what one already put, without the model',()=>van([
- ['es',['compre 4 pollos a 3800 y un saco de arroz en 14500','di un billete de 20 mil y uno de 10 mil... ah no, dos de 20'],/Vuelto: ₡40\.000 − ₡29\.700 = ₡10\.300/],
- ['es',['gaste 18500 y pague con 15 mil'],/no alcanza: faltan ₡3\.500/],['en',['3 tickets at 8 dollars, i paid with a 50'],/Change: \$50 − \$24 = \$26/],
- ['es',['cuanto es 15% de propina en 38400','y dividido entre 3'],/Total: ₡38\.400 \+ ₡5\.760 = ₡44\.160\.\nEntre 3: ₡44\.160 ÷ 3 = ₡14\.720/],
- ['es',['la cuenta salio en 36 mil, somos 3','y con el 10 de propina'],/= ₡13\.200 cada persona/],['en',['split 120 dollars plus 18% tip between 5'],/= \$28\.32 each/],
- ['en',['bbq cost 210 dollars, 7 of us','dave already put in 60','how much for everyone else'],/the other 6: \$150 ÷ 6 = \$25 each/,/\$30/],
- ['es',['la cena salio en 62 mil y eramos 5','mi suegra solo puso 6 mil'],/Entre los otros 4: ₡56\.000 ÷ 4 = ₡14\.000/],['en',['rent is 900, my mom gives 300, 3 of us split the rest'],/Between 3: 600 ÷ 3 = 200 each/],
+ ['es',['compre 4 pollos a 3800 y un saco de arroz en 14500','di un billete de 20 mil y uno de 10 mil... ah no, dos de 20'],PLATA],
+ ['es',['gaste 18500 y pague con 15 mil'],PLATA],['en',['3 tickets at 8 dollars, i paid with a 50'],PLATA],
+ ['es',['cuanto es 15% de propina en 38400','y dividido entre 3'],PLATA],
+ ['es',['la cuenta salio en 36 mil, somos 3','y con el 10 de propina'],PLATA],['en',['split 120 dollars plus 18% tip between 5'],PLATA],
+ ['en',['bbq cost 210 dollars, 7 of us','dave already put in 60','how much for everyone else'],PLATA,/\$30/],
+ ['es',['la cena salio en 62 mil y eramos 5','mi suegra solo puso 6 mil'],PLATA],['en',['rent is 900, my mom gives 300, 3 of us split the rest'],PLATA],
 ]));
-test('with a number that has no place there is no sum here',()=>{
- for(const t of [['le di 20 mil al jardinero'],['somos 5 y ocupo catering'],['un cliente me debe 90 mil, ya me dio 30 mil'],['mi jefe me pago 200 mil, somos 4 trabajando'],['la cuenta es 48 mil con la propina incluida, somos 4'],['pague con sinpe 20 mil'],
-  ['la cena fue 54 mil, somos 6, dos ya pusieron 9 mil'],['son 3 puertas a 20 mil mas iva, pago con 100 mil'],['ocupo pintor, son 3 cuartos a 40 mil, le di 20 mil de adelanto'],['la cuenta es 40 mil y 12 mil del parqueo con 10% de propina, somos 4']])assert.equal(cuentaEnElTexto(t,'es'),null,t.join(' / '));
- for(const t of [['i paid 60 dollars for a haircut'],['the bill was 80 dollars and 20 for parking, 4 of us']])assert.equal(cuentaEnElTexto(t,'en'),null,t.join(' / '));
-});

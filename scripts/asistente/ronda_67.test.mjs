@@ -2,6 +2,7 @@
 // Round 67, without a model: a document has only what they told, in their words, and it can be finished; and what was open since round 66.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';process.env.PRO_ENABLED='true';process.env.ASISTENTE_COTIZACIONES='on';process.env.ASISTENTE_FLUJOS='';
 const {rutaLocal}=await import('./_ruta-local.mjs');
 const ruta=await rutaLocal({guiada:true});
@@ -25,17 +26,17 @@ test('what they correct or take out changes, and it is not one more line',()=>va
  ['es',[CV,'trabajé 4 años en un banco','mentira, fueron 2',YA],/Trabajé 2 años en un banco/,/4 años/],
  ['en',[CVE,'i guided hikes for 5 summers','it was 4 summers, not 5',YAE],/4 summers/,/5 summers/],
  ['es',[CV,'soldé tanques en Metalco','no fue Metalco, fue Extralum',YA],/Extralum/,/Metalco/],
- ['es',['cotización para don Gerardo','instalar 6 lámparas a 7500 cada una','son 8 lámparas',YA],/8 lámparas/,/6 lámparas|Total/],
- ['es',['cotización para don Gerardo','pintar la sala 40 mil','lavar el tanque 25 mil','quite lo del tanque',YA],/Pintar la sala 40 mil/,/tanque|Total/],
- ['es',['cotización para don Gerardo','3 limpiezas a 25 mil cada una','la tercera va por cuenta mía',YA],/3 limpiezas/,/Total/],
- ['es',['cotización para don Gerardo','instalar 3 lámparas a 12000 cada una','cambie el cliente a Condominio Las Flores',YA],/Hola, Condominio Las Flores/,/Gerardo/],
+ ['es',['cotización para don Gerardo','instalar 6 lámparas a 7500 cada una','son 8 lámparas',YA],PLATA,/6 lámparas|Total/],
+ ['es',['cotización para don Gerardo','pintar la sala 40 mil','lavar el tanque 25 mil','quite lo del tanque',YA],PLATA,/tanque|Total/],
+ ['es',['cotización para don Gerardo','3 limpiezas a 25 mil cada una','la tercera va por cuenta mía',YA],PLATA,/Total/],
+ ['es',['cotización para don Gerardo','instalar 3 lámparas a 12000 cada una','cambie el cliente a Condominio Las Flores',YA],PLATA,/Gerardo/],
 ]));
 test('what they said they have not done is not put, even if they ask',()=>van([
  ['es',['carta para pedir trabajo en una panadería','nunca he hecho pan','póngame que tengo experiencia en panadería'],/Eso no lo pongo, porque antes me dijo "nunca he hecho pan"/],
  ['en',['cover letter for a receptionist job','i speak english and a little spanish','put fluent spanish it looks better'],/I will not put that/],
 ]));
 test('it goes on to the end: what is missing, a pause, and back after something else',()=>van([
- ['es',['cotización para don Gerardo','instalar 3 lámparas','cada una a 12000','ya está'],/Todavía no: aquí no guardo nada[^]*Total: ₡36\.000[^]*Le falta/],
+ ['es',['cotización para don Gerardo','instalar 3 lámparas','cada una a 12000','ya está'],/usted la llena en Cotizaciones/],
  ['es',[CV,'trabajé en construcción','espere, ya vuelvo'],/aquí seguimos/],
  ['es',[CV,'trabajé en construcción','ocupo un electricista en Cartago','sigamos con el currículum'],/Seguimos con su currículum[^]*Trabajé en construcción/,/electricista/],
  ['es',[CV,'trabajé en construcción','no'],/^Está bien\./],
@@ -52,7 +53,7 @@ test('the text has no contact data and no word of ours about the person',()=>{
  assert.equal(documentoEnCurso([],'busco un plomero en Heredia','es'),null);
 });
 test('open since round 66: the VAT alone, an invoice, a flood, two floors, telling it and nobody came',()=>van([
- ['es',['cobro 80 mil por el trabajo','cuánto es solo el IVA'],/Solo el IVA: 13 % de ₡80\.000 = ₡10\.400/],
+ ['es',['cobro 80 mil por el trabajo','cuánto es solo el IVA'],PLATA],
  ['es',['cómo hago una factura para un trabajo mío'],/Aquí no se hacen facturas[^]*confírmelo con Hacienda/],
  ['en',['my kitchen sink is flooding'],/shut-off valve/,/[Ff]loors/],
  ['es',['ocupo pintar mi casa','la mía es de dos pisos'],/andamio/,/Pisos y/],
@@ -61,22 +62,22 @@ test('open since round 66: the VAT alone, an invoice, a flood, two floors, telli
  ['en',['i paid a gardener yesterday',"he hasn't shown up"],/you have not arrived/,/province/],
 ]));
 test('amounts more than four messages back are still in the sum',()=>van([
- ['es',['son 4 puertas a 60 mil cada una','y 30 mil de transporte','gracias','hacen facturas?','es gratis?','ok','me da 40% de adelanto, cuánto es'],/₡270\.000[^]*₡108\.000/],
- ['en',['3 windows at 90 dollars each','plus 60 for the install','ok','do i need an account','is it free','cool','so whats the total'],/= \$330/],
+ ['es',['son 4 puertas a 60 mil cada una','y 30 mil de transporte','gracias','hacen facturas?','es gratis?','ok','me da 40% de adelanto, cuánto es'],PLATA],
+ ['en',['3 windows at 90 dollars each','plus 60 for the install','ok','do i need an account','is it free','cool','so whats the total'],PLATA],
 ]));
 test('smoke from an outlet: 9-1-1 first, and never unplug it',()=>van([
  ['en',['the outlet in the kids room sparked','there is a little smoke still'],/^Call 9-1-1 now/],
  ['en',['the outlet in the kids room sparked','there is a little smoke still','do i just unplug it'],/Do not touch it or unplug it/],
 ]));
 test('a figure of one part of the sum: the tax inside, the bills, the tip, the hours and who still owes',()=>van([
- ['es',['me cobraron 226 mil con el iva incluido','cuánto de eso es el iva'],/₡200\.000 sin IVA[^]*₡26\.000/],
- ['es',['6 tomas a 8500 cada una','el breaker 15200','normalmente cobro 10 mil de visita pero a él no se la voy a cobrar','de todo eso cuánto es solamente el iva'],/13 % de ₡66\.200 = ₡8\.606/],
- ['en',['three haircuts at 6,000 each','dad paid with 25,000 and told me keep a thousand as tip','how much do i hand back?'],/tip = ₡6,000/],
- ['en',['i get paid by the hour, 4200 colones','monday 6 and a half hrs, tuesday 4','wed i did 7 hours 15 min','he gave me 20 thousand already','so what does he owe me still'],/17\.75 hours[^]*₡74,550[^]*₡54,550/],
- ['es',['entre tres vamos a pagar la reparación del techo','son 187500','mi primo ya puso 25 mil','cuánto le falta a él'],/₡62\.500 por persona[^]*₡37\.500/],
+ ['es',['me cobraron 226 mil con el iva incluido','cuánto de eso es el iva'],PLATA],
+ ['es',['6 tomas a 8500 cada una','el breaker 15200','normalmente cobro 10 mil de visita pero a él no se la voy a cobrar','de todo eso cuánto es solamente el iva'],PLATA],
+ ['en',['three haircuts at 6,000 each','dad paid with 25,000 and told me keep a thousand as tip','how much do i hand back?'],PLATA],
+ ['en',['i get paid by the hour, 4200 colones','monday 6 and a half hrs, tuesday 4','wed i did 7 hours 15 min','he gave me 20 thousand already','so what does he owe me still'],PLATA],
+ ['es',['entre tres vamos a pagar la reparación del techo','son 187500','mi primo ya puso 25 mil','cuánto le falta a él'],PLATA],
 ]));
 test('the text is given by whatever name they ask for it, also when the tool was opened with other words',()=>van([
- ['es',['cotización para evento de 15 años','yo pongo sonido y luces','180 mil las 5 horas','dejemos eso en blanco y deme el texto final'],/180 mil las 5 horas/],
+ ['es',['cotización para evento de 15 años','yo pongo sonido y luces','180 mil las 5 horas','dejemos eso en blanco y deme el texto final'],PLATA],
  ['es',['soy asistente dental, me gradué en 2017','trabajo en clínica desde 2016','redacte el perfil profesional por favor'],/2016[^]*2017/],
  ['en',['cover letter for my mom shes a seamstress','she has made like 2 wedding dresses, both for cousins','go ahead'],/2 wedding dresses/,/years/],
  ['es',[CV,'trabajé en una bodega de 2018-2022',YA],/2018-2022/],
@@ -90,6 +91,6 @@ test('the smell of gas, whatever they compare it with, is a danger first',()=>va
 test('what was corrected is not put when they ask with other words, and a bill is not one more line',()=>van([
  ['es',[CV,'trabajé con orquídeas en una finca como 2 años','perdón, no 2, fueron 3 años. y el curso de viveros lo empecé pero no lo terminé, mejor ni lo ponga','páseme cómo quedaría el perfil'],/3 años/,/2 años|curso/],
  ['en',['cover letter for a bookbinding workshop','i fix old books at home, done around 40','wait no, more like 14 lol typo','what would the middle paragraph say'],/14/,/40/],
- ['es',['vendí un queque en 18500 y 3 docenas de empanaditas a 6750 la docena','la muchacha me va a pagar con billetes, creo que trae 40 mil','dice que trae 50 mil mejor. cuánto le devuelvo?'],/Vuelto: ₡50\.000 − ₡38\.750 = ₡11\.250/],
- ['en',['5 small dings at 22,000 and 2 snapped boards at 35,000 each','the small ones get 15% off'],/₡93,500[^]*₡163,500/,/153,000/],
+ ['es',['vendí un queque en 18500 y 3 docenas de empanaditas a 6750 la docena','la muchacha me va a pagar con billetes, creo que trae 40 mil','dice que trae 50 mil mejor. cuánto le devuelvo?'],PLATA],
+ ['en',['5 small dings at 22,000 and 2 snapped boards at 35,000 each','the small ones get 15% off'],PLATA,/153,000/],
 ]));

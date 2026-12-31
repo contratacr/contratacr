@@ -61,8 +61,8 @@ export function VentanaGuias({ pro, title, subtitle, backLabel, inicial = null, 
   const guia = GUIAS.find((g) => g.id === abierta) ?? null;
 
   const { hechos, faltan } = useMemo(() => {
-    const items = pro ? computeCompletion(pro).items : [];
-    return { hechos: new Set(items.filter((i) => i.done).map((i) => i.key)), faltan: items.filter((i) => !i.done && !i.optional) };
+    const perfil = pro ? computeCompletion(pro) : null;
+    return { hechos: new Set(perfil?.done ?? []), faltan: perfil?.items.filter((i) => !i.done) ?? [] };
   }, [pro]);
   const hecha = (g: Guia) => Boolean(g.hecha?.length && g.hecha.every((clave) => hechos.has(clave)));
 
@@ -126,8 +126,7 @@ export function VentanaGuias({ pro, title, subtitle, backLabel, inicial = null, 
                           type="button"
                           className="flex min-h-11 w-full items-center gap-2 text-left text-[15px] font-semibold text-[#007fae]"
                           onClick={() => {
-                            if (item.key === "reviews") abrir("askReviews");
-                            else salirA(() => onCompletar(item.tab, item.field ?? item.key));
+                            salirA(() => onCompletar(item.tab, item.field ?? item.key));
                           }}
                         >
                           <span className="min-w-0 flex-1 break-words">{tPerfil(item.key)}</span>

@@ -30,7 +30,7 @@ const rows=async <T,>(query:PromiseLike<{data:T[]|null;error:unknown}>):Promise<
 const some=async(query:PromiseLike<{data:unknown[]|null;error:unknown}>)=>(await rows(query)).length>0;
 
 /** With the business in its object: the same, already read there (core/home.ts). One question for the steps and the suggestions of a request. */
-type There={steps:Record<'customer'|'quote'|'appointment'|'project',boolean>;suggestions:Partial<Record<RuleKey,Row[]>>};
+type There={steps:Record<'quote',boolean>;suggestions:Partial<Record<RuleKey,Row[]>>};
 const asked=new WeakMap<Db,Promise<There>>();
 function there(db:Db):Promise<There>{
  const now=asked.get(db)??Promise.resolve(db.rpc('pro_home_guide_read' as never)).then(({data,error})=>{if(error)throw Object.assign(Error('home guide'),{cause:error});return data as unknown as There;});
@@ -51,13 +51,9 @@ export async function readHomeSteps(db:Db,owner:string,access:HomeAccess):Promis
    return {done:details&&logo,missing:!details&&!logo?null:!details?'details':!logo?'logo':null};
   },
   product:async()=>({done:await some(db.from('pro_products').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null}),
-  customer:async()=>({done:await some(db.from('pro_clients').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null}),
   quote:async()=>({done:await some(db.from('pro_private_estimates').select('id').eq('owner_id',owner).limit(1)),missing:null}),
-  appointment:async()=>({done:await some(db.from('pro_work').select('id').eq('user_id',owner).neq('start','').limit(1)),missing:null}),
-  // A project is the work with no date yet, the one of a quote, or the one already finished.
-  project:async()=>{const [work,invoice]=await Promise.all([some(db.from('pro_work').select('id').eq('user_id',owner).or('start.eq.,quoteId.neq.,stage.eq.completed').limit(1)),some(db.from('pro_invoice_drafts').select('id').eq('user_id',owner).limit(1))]);return {done:work||invoice,missing:null};},
  };
- if(inObject(db)){const products=outside(db);steps.product=async()=>({done:await some(products.from('pro_products').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null});for(const key of ['customer','quote','appointment','project'] as const)steps[key]=async()=>({done:(await there(db)).steps[key],missing:null});}
+ if(inObject(db)){const products=outside(db);steps.product=async()=>({done:await some(products.from('pro_products').select('id').eq('user_id',owner).eq('archived',false).limit(1)),missing:null});steps.quote=async()=>({done:(await there(db)).steps.quote,missing:null});}
  const mine=STEP_KEYS.filter(key=>homeAllows(access,STEPS[key].needs,STEPS[key].module));
  const done=await Promise.all(mine.map(async key=>({key,...await steps[key]()}))).catch(()=>undefined);
  return done&&!done.length?null:done;

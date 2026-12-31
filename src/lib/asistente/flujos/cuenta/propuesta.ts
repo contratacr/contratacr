@@ -1,11 +1,11 @@
+import {noSeGuardaAqui} from '@/lib/asistente/a-la-herramienta';
 import {definirFlujo,type Opcion} from '@/lib/asistente/flujos/tipos';
 import {fold} from '@/lib/asistente/flujos/leer';
 import {cuenta,PIDE} from '@/lib/asistente/flujos/cuenta/servidor';
-import {l,montos,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
+import {l,montos,prefijo} from '@/lib/asistente/tools/crear/_comun';
 import {PROPOSAL_MESSAGE_MAX,PROPOSAL_PRICE_MAX,START_WHEN,proposalPriceLabel,startWhenLabel} from '@/lib/projects/guided-questions';
-import type {ToolContext} from '@/lib/asistente/types';
 
-/** Answer the request whose page is open with a proposal: the fields and the endpoint of its form (POST /api/projects/proposals). */
+/** Answer the request whose page is open with a proposal: the fields and the endpoint of its form (POST /api/projects/proposals). The chat asks and shows it; it does not send it. */
 const MODO:Opcion[]=[{id:'price',es:'Un precio',en:'One price',alias:['precio','precio fijo','price','fixed price']},{id:'range',es:'Un rango',en:'A range',alias:['rango','range']},{id:'visit',es:'Necesito visitar para cotizar',en:'I need to visit to quote',alias:['visitar','visita','visit','tengo que verlo']}];
 const ALIAS:Record<string,string[]>={today:['hoy mismo','ahora','now'],tomorrow:['manana mismo'],this_week:['en la semana'],next_week:['la otra semana','la semana que viene','semana entrante'],this_month:['en el mes'],to_agree:['por definir','cuando quiera','flexible','lo acordamos']};
 const CUANDO:Opcion[]=START_WHEN.map(id=>({id,es:startWhenLabel(id,'es'),en:startWhenLabel(id,'en'),alias:ALIAS[id]}));
@@ -15,7 +15,6 @@ const VISITA=/\b(visit\w*|verlo|ir a ver|see it first)\b/;
 const modoDe=(t:string)=>enRango(t)?'range':dinero(t).length?'price':VISITA.test(fold(t))?'visit':null;
 const tope=(v:unknown)=>Number(v)>=1&&Number(v)<=PROPOSAL_PRICE_MAX?null:{es:'Escriba un monto válido en colones.',en:'Enter a valid amount in colones.'};
 const tramo=(d:{solicitud?:unknown})=>typeof d.solicitud==='string'&&/^[a-z0-9-]{8,120}$/.test(d.solicitud)?d.solicitud:null;
-const lista=(ctx:ToolContext,actualiza:boolean,ref:string)=>({ok:true as const,text:actualiza?l(ctx,'Listo: su propuesta quedó actualizada y le avisamos al cliente.','Done: your proposal is updated and we told the client.'):l(ctx,'Listo: su propuesta quedó enviada. Le avisamos si el cliente le elige.','Done: your proposal was sent. We will tell you if the client chooses you.'),href:`${prefijo(ctx)}/solicitudes/${ref}`,ctaLabel:l(ctx,'Ver la solicitud','See the request')});
 export default definirFlujo({
  id:'enviar_propuesta',
  titulo:{es:'Revise su propuesta',en:'Review your proposal'},
@@ -50,12 +49,6 @@ export default definirFlujo({
   const s=await cuenta.solicitud(tramo(d)!,ctx);
   return [...(d.modo==='visit'?[{label:l(ctx,'Precio','Price'),value:proposalPriceLabel({needs_visit:true},ctx.locale)}]:[]),{label:l(ctx,'Al confirmar','When you confirm'),value:s?.propia?l(ctx,'Reemplaza la propuesta que ya envió.','It replaces the proposal you already sent.'):l(ctx,'Le llega al cliente. Solo él la ve.','It goes to the client. Only they see it.')}];
  },
- async execute(d,ctx){
-  const s=(await cuenta.solicitud(tramo(d)!,ctx))!;
-  const r=await servidor.ruta(async()=>(await import('@/app/api/projects/proposals/route')).POST,'/api/projects/proposals',{projectId:s.id,mode:d.modo,price:d.modo==='visit'?null:Number(d.precio),priceMax:d.modo==='range'?Number(d.maximo):null,startWhen:d.cuando,message:d.mensaje},ctx);
-  if(!r.ok)return {ok:false,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo enviar la propuesta. Inténtelo de nuevo.','The proposal could not be sent. Try again.')};
-  return lista(ctx,r.data.updated===true,s.id);
- },
- // Sending it again would tell the client a second time.
- async yaHecho(d,ctx){const s=await cuenta.solicitud(tramo(d)!,ctx);return s?.propia?lista(ctx,false,s.id):null;},
+ // Sending it from the chat left with round 143: it only ran with ASISTENTE_FLUJOS on, which no deploy config sets.
+ execute:noSeGuardaAqui('enviar_propuesta'),
 });

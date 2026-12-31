@@ -44,7 +44,9 @@ function leerNumeros(texto: string): NumeroDicho[] {
       else if (MILLON.test(p) && hay) { total = (total + (grupo || 1)) * 1_000_000; grupo = 0; mil = true; escala = 1_000_000; }
       else if (/^(?:y|and)$/.test(p) && hay && j + 1 < piezas.length) {
         const s = piezas[j + 1].s;
-        if (/^(?:medio|media|half)$/.test(s)) { medio = true; j += 2; break; }
+        // «Two and a half», «2 y medio millones».
+        const un = s === "a" && piezas[j + 2]?.s === "half" ? 1 : 0;
+        if (un || /^(?:medio|media|half)$/.test(s)) { medio = true; j += 2 + un; if (!mil && MILLON.test(piezas[j]?.s ?? "")) { total = (grupo + 0.5) * 1_000_000; grupo = 0; mil = true; medio = false; j++; } break; }
         if (!digitos && s in SUELTOS && SUELTOS[s] < 10 && grupo >= 20 && grupo % 10 === 0) continue;
         // «One hundred and fifty»: in English «and» goes after the hundreds.
         if (piezas[j - 1]?.s === "hundred" && s in SUELTOS && SUELTOS[s] < 100) continue;

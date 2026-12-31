@@ -1,3 +1,4 @@
+import {PANTALLAS_PRO} from '@/lib/asistente/mi-negocio-pro';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {fold as doblar} from '@/lib/asistente/flujos/leer';
 import type {ToolResult} from '@/lib/asistente/types';
@@ -145,9 +146,9 @@ const SOPORTE:Partial<Record<TemaDeDueno,[string,string]>>={
 /** What a professional has instead, in their own profile. */
 const DE_PROFESIONAL:Partial<Record<TemaDeDueno,{ruta:string;es:string;en:string;cta:[string,string]}>>={
  estadisticas:{ruta:'/dashboard/profesional?tab=statistics',es:'Las visitas de su perfil están en Estadísticas.',en:'The visits to your profile are in Statistics.',cta:['Ver mis estadísticas','See my statistics']},
- fotos:{ruta:'/dashboard/profesional?tab=photos',es:'Las fotos de sus trabajos se suben en la sección Fotos de su perfil.',en:'You upload photos of your work in the Photos section of your profile.',cta:['Abrir mis fotos','Open my photos']},
+  fotos:PANTALLAS_PRO.fotos,
  aparecer:{ruta:'/dashboard/profesional?tab=completion',es:'En "Completar perfil" ve qué le falta a su perfil para salir en las búsquedas.',en:'"Complete profile" shows what your profile still needs to appear in searches.',cta:['Completar mi perfil','Complete my profile']},
- horario:{ruta:'/dashboard/profesional?tab=profile&mode=offer&focus=hours',es:'Su horario se cambia en Mi perfil.',en:'You change your hours in My profile.',cta:['Editar mi horario','Edit my hours']},
+  horario:PANTALLAS_PRO.horario,
 };
 const MI_PERFIL:[string,string]=['Mi perfil profesional','My professional profile'];
 

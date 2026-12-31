@@ -198,10 +198,17 @@ export function notificationHref(n: NotificationLinkInput, _role?: string, local
       break;
 
     case "completa_perfil":
-    case "pide_resenas":
-    case "agrega_precio":
-      // La lista de pasos: ahí están «Pedir por WhatsApp» y el precio.
       href = "/dashboard/profesional?mode=offer&tab=completion";
+      break;
+
+    // Neither is a step of that list: each opens where it is done.
+    case "pide_resenas":
+      href = "/dashboard/profesional?mode=offer&share=reviews";
+      break;
+
+    case "agrega_precio":
+      // The first service without a price, scrolled to its price field.
+      href = "/dashboard/profesional?mode=offer&tab=services&focus=servicePrice";
       break;
 
     default:

@@ -545,13 +545,16 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   await expect(main.getByText("¿Desde cuánto cobra?")).toHaveCount(0);
   await publicarPerfil.click();
 
-  // 8. Cae en el PANEL, no en la lista de pasos (2026-12-22). «Complete su perfil» se abre aparte y tiene los
-  //    opcionales en su propio grupo.
+  // 8. Cae en el PANEL, no en la lista de pasos (2026-12-22). «Complete su perfil» se abre aparte y lista solo lo
+  //    pendiente de los cinco pasos, sin grupo de opcionales (31-dic-2026).
   await page.waitForURL((url) => url.pathname.endsWith("/dashboard/profesional") && !url.searchParams.has("tab"), { timeout: 60_000 });
   await ocultarDelBuscador();
   await gotoOK(page, "/dashboard/profesional?mode=offer&tab=completion");
-  await expect(page.getByText("Opcionales", { exact: true })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("opcional", { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-completion-step="photo"]')).toBeVisible({ timeout: 30_000 });
+  const pendientes = await page.locator("[data-completion-step]").evaluateAll((filas) => filas.map((f) => f.getAttribute("data-completion-step")!));
+  expect(pendientes.filter((clave) => !["photo", "whatsapp", "location", "services", "bio"].includes(clave))).toEqual([]);
+  await expect(page.locator("[data-completion-progress]")).toHaveText(`${5 - pendientes.length} de 5 listos`);
+  await expect(page.getByText("Opcionales", { exact: true })).toHaveCount(0);
 
   // 9. El aviso de bienvenida EXISTE en la base (el 4-oct la base los
   //    rechazaba en silencio y en producción no llegó ninguno).

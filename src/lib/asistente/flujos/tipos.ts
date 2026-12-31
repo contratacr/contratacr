@@ -67,6 +67,8 @@ export type Campo={
  mostrar?:(valor:Valor,ctx:ToolContext,datos:Datos)=>string;
  /** What to say when the answer was not understood. Default: the one of the type. */
  noEntendi?:Texto2;
+ /** Required and left waiting: what it takes, said with it («mínimo ₡100»). */
+ alPausar?:Texto2;
  /** The answer may carry others («45 mil, mañana»): the rest of the message is read too, however short. */
  conOtros?:boolean;
  /** Required, but asked twice without an answer: what the rest of the answers already say. It is in the summary and can be changed. */

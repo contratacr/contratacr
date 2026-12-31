@@ -152,14 +152,6 @@ export function conLoCorregido(papel:string,cs:readonly Corregido[],cifra:(v:num
  }
  return {texto:t,quedan};
 }
-/** What they told, with each correction in its place and without the message that made it: whoever adds up reads one figure for each thing. */
-function leerConCambiosPuestos(dichos:readonly string[]):string[]{
- const {cs,anulados}=losCorregidos(dichos,true),xs=dichos.map((x,i)=>anulados.includes(i)?'':x);
- for(const c of cs){const ys=xs.map((x,j)=>j<c.turno&&x?conLoCorregido(x,[c],String).texto:x);if(ys.filter((y,j)=>y!==xs[j]).length!==1)continue;ys.forEach((y,j)=>{xs[j]=y;});
-  /* The rest of that message stays: «uno no vino, somos 2; ¿cuánto es?». */if(numerosDichos(dichos[c.turno]!).length<=2)xs[c.turno]=/\b(?:cuanto|total|how much|iva|tax|descuento|discount)\b/.test(llano(dichos[c.turno]!))?dichos[c.turno]!.replace(/[^,.;]*\d[^,.;]*[,.;]?/,' ').trim():'';}
- return xs;
-}
-export const conCambiosPuestos=unaVezConTodo(leerConCambiosPuestos,40);
 /** The two of them as they are told to the model: with its other end, its month, or the part of the day. */
 export const deCual=(c:Corregido,es:boolean):[string,string]=>{const f=(v:number,h:number|undefined,d:string|undefined)=>c.clase==='fecha'?`${es?'del':'from'} ${v} ${es?'al':'to'} ${h}${d?` (${d})`:''}`:c.clase==='hora'?`${es?'las':'at'} ${hora(v)}${d?` ${d}`:''}`:String(v);return [f(c.viejo,c.viejoHasta,c.d),f(c.nuevo,c.nuevoHasta,c.dn)];};
 /** A sum made with the one they took back, and without the new one. `usados`: the numbers of its operations. */

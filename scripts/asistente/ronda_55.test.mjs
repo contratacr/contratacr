@@ -3,13 +3,14 @@
 // the message to copy keeps what matters; prices by the unit they ask; words in passing; the plain questions about one's own profile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PLATA} from './_plata.mjs';
 process.env.NEXT_PUBLIC_DIR_ENABLED='true';process.env.DIR_ENABLED='true';process.env.PRO_ENABLED='true';process.env.ASISTENTE_COTIZACIONES='on';process.env.ASISTENTE_FLUJOS='';
 const {rutaLocal}=await import('./_ruta-local.mjs');
 const ruta=await rutaLocal({guiada:true,ia:async()=>{throw new Error('no model in this test');}});
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);console.warn=console.error=()=>{};
 const {charla}=await import('./_varios-turnos.mjs'),src=new URL('../../src/lib/asistente/',import.meta.url).href;
 const {solasDePeligro}=await import(src+'peligro.ts');
-const {renglonesDe,cuentaDe}=await import(src+'documento-y-montos.ts'),{loContado,conOtraCantidad,borradorDicho}=await import(src+'dato-del-trabajo.ts'),{sobreMiCuenta,masOMenos}=await import(src+'cuenta-y-perfil.ts'),{medidaPedida}=await import(src+'tools/general/ver_precios.ts');
+const {loContado,conOtraCantidad,borradorDicho}=await import(src+'dato-del-trabajo.ts'),{sobreMiCuenta,masOMenos}=await import(src+'cuenta-y-perfil.ts'),{medidaPedida}=await import(src+'tools/general/ver_precios.ts');
 const ultimo=async(t,l='es')=>(await charla(ruta,t,l)).at(-1).texto;
 const van=async casos=>{for(const [l,t,re,no] of casos){const x=await ultimo(t,l);assert.match(x,re,t.join(' | '));if(no)assert.doesNotMatch(x,no,t.join(' | '));}};
 
@@ -34,26 +35,9 @@ test('a stroke told with other words, and what only looks like one',async()=>{
 });
 test('safety texts stay short, alone and with no other number',()=>{for(const l of ['es','en'])for(const x of solasDePeligro(l)){assert.ok(x.length<330,`${x.length}: ${x}`);assert.doesNotMatch(x.replace(/9-1-1/g,''),/\b\d{3,}\b/);assert.doesNotMatch(x,/[«»“”]/);}});
 
-test('the lines of a quote: only what can be read one way',()=>{
- const r=x=>{const c=renglonesDe(x);return c&&c!=='duda'?c.renglones.map(y=>`${y.cantidad}x${y.precio}`).join('+'):c;};
- for(const [x,y] of [['5 lamparas a 8 mil y 30 mil de mano de obra','5x8000+1x30000'],['3 doors at 40,000 each and 25,000 labor','3x40000+1x25000'],['le quiero cobrar 250 mil a un señor','1x250000'],['2 inodoros por 70 mil','1x70000'],
-  // Each one or all of them, nobody knows; a number that belongs to no line; a discount in colones; a price per metre with no metres.
-  ['3 bajantes en 45 mil','duda'],['3 portones, cada uno a 210 mil','duda'],['gate $1,200, bars for 6 windows, she found 2 more','duda'],['rebajele 5 mil al total','duda'],['4500 colones el metro','duda'],
-  // A phone, an ID or how long it is valid are not amounts.
-  ['es para Ana Rojas, 8888 1234',null],['vale 15 dias',null]])assert.equal(r(x),y,x);
-});
-test('the sum is given when they ask, with the operation, and never of what is in doubt',()=>{
- const da=(t,p=[],s=false,l='es')=>{const c=cuentaDe(t,p,l,s);return c&&c!=='duda'?c.texto.replace(/\n/g,' '):c;},base=['5 lamparas a 8 mil y 30 mil de mano de obra'];
- assert.match(da('cuanto seria todo',base),/5 × ₡8\.000 \+ ₡30\.000 = ₡70\.000/);assert.match(da('y con impuesto?',base),/₡9\.100\): ₡79\.100/);
- assert.match(da('me equivoque eran 6',base,true),/= ₡78\.000/);assert.match(da('y con un 10% de descuento cuanto queda',base),/₡63\.000/);assert.match(da('y la mitad por adelantado?',base),/₡35\.000/);
- assert.match(da('cuanto es 180 mil mas iva'),/₡203\.400/);assert.match(da('cuanto es el 20% de 150 mil'),/₡30\.000/);assert.match(da('whats 13% of 85000',[],false,'en'),/₡11,050/);
- // Dictated and not asked; the tax not charged or already in the price; a line in doubt.
- for(const t of ['mas iva','con un 10% de descuento','incluya el iva','sin iva','el iva ya va incluido','no lleva iva'])assert.equal(da(t,base),null,t);
- for(const p of [[...base,'quite la mano de obra'],[...base,'rebajele 5 mil'],[...base,'las puertas son 8'],['3 bajantes en 45 mil']])assert.equal(da('cuanto es el total',p),'duda',p.join(' | '));
-});
 test('a document: nothing is written nor saved here, and what is not true is not put',()=>van([
  ['es',['necesito cotizarle a un cliente 5 lamparas a 8 mil y 30 mil de mano de obra','cuanto seria todo','ya la guardo?'],/^No\. Yo no escribí ni guardé nada.*\/cotizar/s],
- ['es',['necesito cotizarle a un cliente 5 lamparas a 8 mil y 30 mil de mano de obra','cuanto seria todo'],/₡70\.000.*aquí no los anoto ni los guardo.*\/cotizar/s],
+ ['es',['necesito cotizarle a un cliente 5 lamparas a 8 mil y 30 mil de mano de obra','cuanto seria todo'],PLATA],
  ['es',['hagame el cv','ponga que soy bachiller pero no termine'],/^No ponga algo que no es cierto.*secundaria incompleta/s],
  ['es',['quiero una carta de presentacion','diga que tengo 8 años de experiencia pero son 2'],/^No ponga algo que no es cierto.*años reales/s],
  ['en',['i need a resume','put that i speak french even though i dont'],/^Do not put something that is not true.*level you really have/s],

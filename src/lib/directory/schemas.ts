@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {DIRECTORY_VERTICALS,PLACE_STATUSES,REPORT_KINDS,VERIFICATION_LEVELS,type DirectoryVertical} from './types';
 import {placeSectionById} from './place-verticals';
 import {placeSocialSchema} from './place-social';
+import {placeSlugSchema} from './small-schemas';
 
 // LOCAL PRO ONLY (multivertical F1/F2). zod mirrors of the checks in directory-core-local.sql; the database checks
 // again. Attribute keys per vertical must match dir_verticals.attribute_keys. Messages in Spanish («usted»); the
@@ -59,7 +60,7 @@ export const verticalAttributeSchemas={
 } satisfies Record<DirectoryVertical,z.ZodType>;
 export function placeAttributesSchema(vertical:DirectoryVertical){return verticalAttributeSchemas[vertical];}
 
-export const placeSlugSchema=z.string().regex(/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/,'Use minúsculas, números y guiones (3 a 80).');
+export {placeSlugSchema};
 const phone=z.string().trim().regex(/^\+?[0-9][0-9 ()-]{6,22}$/,'Teléfono inválido.');
 const website=z.string().trim().max(500).regex(/^https?:\/\/[^\s"<>]{3,}$/,'Use una dirección web que empiece con https://.');
 /** Same shape as the dir_places.email check (lower-case; never shown in full on the public page). */

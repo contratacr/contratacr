@@ -8,16 +8,14 @@ import type {Capability} from './team-roles';
 type Copy={es:string;en:string};
 export type HomeGo={tab:string;params?:Record<string,string>};
 
-export const STEP_KEYS=['business','product','customer','quote','appointment','project'] as const;
+// Three at most (owner 2026-12-31): the business, something to sell and a first quote. The rest is found in its own section.
+export const STEP_KEYS=['business','product','quote'] as const;
 export type StepKey=typeof STEP_KEYS[number];
 /** `needs`: what the role of a member has to allow; without it the step is not theirs. */
 export const STEPS:Record<StepKey,{text:Copy;go:HomeGo;needs:Capability;module:string}>={
  business:{text:{es:'Agregue los datos y el logo de su negocio',en:'Add your business details and logo'},go:{tab:'pro_company',params:{empresa:'perfil'}},needs:'settings.write',module:'settings'},
  product:{text:{es:'Agregue su primer producto o servicio',en:'Add your first product or service'},go:{tab:'pro_inventory',params:{editar:'new'}},needs:'company.write',module:'company'},
- customer:{text:{es:'Agregue su primer cliente',en:'Add your first customer'},go:{tab:'pro_clients',params:{editar:'new'}},needs:'sales.write',module:'sales'},
  quote:{text:{es:'Haga su primera cotización',en:'Make your first quote'},go:{tab:'quotes',params:{nueva:'1'}},needs:'sales.write',module:'sales'},
- appointment:{text:{es:'Agende su primera cita',en:'Book your first appointment'},go:{tab:'pro_agenda',params:{nueva:'1'}},needs:'sales.write',module:'sales'},
- project:{text:{es:'Cree su primer proyecto o cobro',en:'Create your first project or invoice'},go:{tab:'pro_projects',params:{crearProyecto:'1'}},needs:'sales.write',module:'sales'},
 };
 
 /** In the order they matter: money and dates first, records to complete last. `finance`: only who sees the money of the business. */
@@ -57,7 +55,7 @@ export const homeGuideSchema=z.object({
  /** Whose guide this is (the business and the person): the memory kept in the browser is of this pair. */
  scope:z.string().max(80),
  /** Null for who has nothing to complete here (a member whose role changes none of it); absent when it could not be read. */
- steps:z.array(z.object({key:z.enum(STEP_KEYS),done:z.boolean(),missing:z.enum(['details','logo']).nullable()}).strict()).max(6).nullable().optional(),
+ steps:z.array(z.object({key:z.enum(STEP_KEYS),done:z.boolean(),missing:z.enum(['details','logo']).nullable()}).strict()).max(STEP_KEYS.length).nullable().optional(),
  suggestions:z.array(suggestionSchema).max(60),memory:memorySchema.nullable(),
 }).strict();
 export type HomeGuide=z.infer<typeof homeGuideSchema>;
@@ -87,7 +85,8 @@ export const stepsScope=(owner:string,member:boolean)=>owner.replaceAll('-','').
 export const stepsCookie=(scope:string,left:StepsLeft)=>[scope,left?.total??0,left?.missing.map(key=>key==='business'&&left.business?`business_${left.business}`:key).join('-')??''].join('.');
 /** Undefined: this browser does not know. */
 export function readStepsCookie(value:string|undefined,scope:string):StepsLeft|undefined{
- const m=/^([0-9a-f]{12}-[om])\.([0-6])\.([a-z_-]{0,70})$/.exec(value??'');if(!m||m[1]!==scope)return undefined;
+ const m=/^([0-9a-f]{12}-[om])\.([0-6])\.([a-z_-]{0,70})$/.exec(value??'');// A cookie written when there were more steps is not read: the business is asked again.
+ if(!m||m[1]!==scope||Number(m[2])>STEP_KEYS.length)return undefined;
  const parts=m[3]?m[3].split('-'):[],business=/^business_(details|logo)$/,why=parts.map(part=>business.exec(part)?.[1]).find(Boolean) as 'details'|'logo'|undefined,missing=parts.map(part=>part.replace(business,'business'));if(missing.some(key=>!(STEP_KEYS as readonly string[]).includes(key))||missing.length>Number(m[2]))return undefined;
  return missing.length?{total:Number(m[2]),missing:missing as StepKey[],...(why?{business:why}:{})}:null;
 }

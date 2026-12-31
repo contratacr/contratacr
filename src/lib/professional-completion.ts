@@ -1,5 +1,4 @@
 import { hasBaseCanton } from "@/lib/location";
-import { serviceSupportsProfessionalCredential } from "@/lib/professional-credentials";
 import { countCases } from "@/lib/services";
 
 type ProRecord = Record<string, unknown>;
@@ -10,7 +9,6 @@ export type CompletionItem = {
   field?: string;
   done: boolean;
   tab: string;
-  optional?: boolean;
 };
 
 function hasLen(value: unknown): boolean {
@@ -37,17 +35,16 @@ function activeServices(value: unknown) {
   }) as Array<Record<string, unknown>>;
 }
 
-function socialLinks(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" ? value as Record<string, unknown> : {};
-}
-
-function hasAnyText(...values: unknown[]) {
-  return values.some((value) => hasText(value));
-}
-
+/**
+ * The steps of «Complete su perfil» (owner 2026-12-31): only what a customer needs to find this person and write to them. Everything
+ * else stays editable in the profile, but it is not a step and does not lower the progress. What registration requires to publish
+ * (category, WhatsApp and a base canton) is not decided here and did not change.
+ */
 export function computeCompletion(pro: ProRecord): {
   percent: number;
   items: CompletionItem[];
+  /** Every part of the profile that is filled, steps or not: the guides mark themselves done with it. */
+  done: string[];
   verified: boolean;
 } {
   const profiles = firstObject(pro.profiles);
@@ -59,80 +56,42 @@ export function computeCompletion(pro: ProRecord): {
   // correctly saved description to keep reappearing in the checklist.
   const hasBio = [pro.bio, pro.description, profiles.bio, profiles.description]
     .some((value) => hasText(value));
-
-  const hasLocation = hasBaseCanton(pro.workplaces);
   const services = activeServices(pro.services);
-  const hasSelectedServices = services.length > 0;
-  const hasServiceDescription = services.some((service) => hasText(service.description));
-  // Un «desde ₡» de verdad: «a convenir» ya no cuenta (9-oct-2026). Medido el
-  // 8-oct: 21 de 313 perfiles tenían un precio, porque la casilla «a convenir»
-  // daba el paso por hecho, y el panel pedía el precio en una tarjeta aparte
-  // mientras la lista decía que estaba listo.
+  const items: CompletionItem[] = [
+    { key: "photo", done: hasProfilePhoto, tab: "profile" },
+    { key: "whatsapp", done: hasText(pro.whatsapp), tab: "profile" },
+    { key: "location", done: hasBaseCanton(pro.workplaces), tab: "profile" },
+    { key: "services", done: services.length > 0, tab: "services" },
+    { key: "bio", done: hasBio, tab: "profile" },
+  ];
+
   const hasServicePrice = services.some((service) =>
     service.priceType !== "a_convenir" && (
       (typeof service.priceAmount === "number" && service.priceAmount > 0) ||
       hasText(service.price)
     )
   );
-  // La primera reseña es lo que más sube los mensajes (Thumbtack: ~70 %). No es
-  // un dato del perfil sino algo que se pide a los clientes; por eso su paso
-  // abre WhatsApp con el mensaje listo en vez de una sección del panel.
-  const hasReviews = Number(pro.review_count ?? 0) > 0;
   const hasServiceExperience = services.some((service) =>
     (typeof service.startedAt === "string" && /^\d{4}-\d{2}$/.test(service.startedAt)) ||
     (typeof service.years === "number" && service.years > 0) ||
     (typeof service.months === "number" && service.months > 0)
   );
-  const links = socialLinks(pro.social_links);
-  const hasPublicLinks = hasAnyText(links.website, links.instagram, links.facebook, links.tiktok, links.linkedin);
-  const hasEducation = hasLen(pro.certifications) || hasLen(firstObject(pro.cv_profile).education);
   const hasPortfolio =
     countCases(
       Array.isArray(pro.portfolio_items) ? pro.portfolio_items : null,
       Array.isArray(pro.portfolio_urls) ? pro.portfolio_urls : null
     ) > 0 || hasLen(pro.portfolio);
-  const hasServiceImage = services.some((service) => hasText(service.imageUrl));
-  const credentialServices = services.filter((service) => {
-    const category = typeof service.category === "string" ? service.category : "";
-    return serviceSupportsProfessionalCredential(category);
-  });
-  const hasServiceCredential = credentialServices.length > 0 && credentialServices.every((service) =>
-    hasText(service.professionalCredentialNumber)
-  );
-  const hasVerification = pro.verification_status === "verified";
-  // The list (owner 2026-12-22): few steps, in the order a customer decides. Description, price and «since when» of a service live
-  // in ONE window, so they are one step that opens at the part still missing. Photos of finished jobs are essential. Reviews go
-  // last: they are asked for once the profile is worth sending. Languages are not a step: Spanish is already there.
-  const serviceInfoField = !hasServicePrice ? "servicePrice" : !hasServiceDescription ? "serviceDescription" : "serviceExperience";
-  const items: CompletionItem[] = [
-    { key: "photo", done: hasProfilePhoto, tab: "profile" },
-    { key: "services", done: hasSelectedServices, tab: "services" },
-    { key: "location", done: hasLocation, tab: "profile" },
-    { key: "whatsapp", done: hasText(pro.whatsapp), tab: "profile" },
-    { key: "serviceInfo", field: serviceInfoField, done: hasServicePrice && hasServiceDescription && hasServiceExperience, tab: "services" },
-    { key: "bio", done: hasBio, tab: "profile" },
-    { key: "portfolio", done: hasPortfolio, tab: "photos" },
-    { key: "reviews", done: hasReviews, tab: "reviews" },
-    { key: "verification", done: hasVerification, tab: "profile", optional: true },
-    // `undefined` = the row has no hours column.
-    { key: "hours", done: pro.work_hours !== null, tab: "profile", optional: true },
-    { key: "serviceImage", done: hasServiceImage, tab: "services", optional: true },
-    { key: "publicLinks", done: hasPublicLinks, tab: "profile", optional: true },
-    ...(credentialServices.length > 0
-      ? [{ key: "serviceCredential", done: hasServiceCredential, tab: "services", optional: true }]
-      : []),
-    { key: "education", done: hasEducation, tab: "profile", optional: true },
+  const extras: [string, boolean][] = [
+    ["serviceInfo", hasServicePrice && services.some((service) => hasText(service.description)) && hasServiceExperience],
+    ["portfolio", hasPortfolio],
+    ["reviews", Number(pro.review_count ?? 0) > 0],
   ];
 
-  const coreItems = items.filter((item) => !item.optional);
-  const optionalItems = items.filter((item) => item.optional);
-  const coreDone = coreItems.filter((item) => item.done).length;
-  const optionalDone = optionalItems.filter((item) => item.done).length;
-  // Weighted: the essentials carry 80% — optional extras can no longer make an
-  // unfinished profile read as "almost done".
-  const percent = Math.round(
-    (coreItems.length ? (coreDone / coreItems.length) * 80 : 80) +
-    (optionalItems.length ? (optionalDone / optionalItems.length) * 20 : 20),
-  );
-  return { percent, items, verified: pro.verification_status === "verified" };
+  const doneSteps = items.filter((item) => item.done);
+  return {
+    percent: Math.round((doneSteps.length / items.length) * 100),
+    items,
+    done: [...doneSteps.map((item) => item.key), ...extras.filter(([, filled]) => filled).map(([key]) => key)],
+    verified: pro.verification_status === "verified",
+  };
 }

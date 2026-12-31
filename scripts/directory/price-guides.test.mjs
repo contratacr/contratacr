@@ -63,6 +63,21 @@ test('the figures the assistant says are the ones of the published guides', asyn
   assert.deepEqual(lee('summary.json'), summarize(lee('data.json')));
 });
 
+test('the official figures the assistant says are the ones of the published guides, job by job', async () => {
+  const { officialList, summarize } = await import('./service-prices/guide-rules.mjs');
+  const lee = (f) => JSON.parse(readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8'));
+  const data = lee('data.json'), light = lee('officials.json'), estimates = summarize(data);
+  assert.deepEqual(light, JSON.parse(JSON.stringify(officialList(data))));
+  let shown = 0;
+  for (const day of ['2025-06-01', crDay(), '2027-01-15']) for (const g of data.guides) for (const j of g.jobs) {
+    const low = j.level === 'range' ? j.low : estimates[g.service].others.find((o) => o.id === j.id).low;
+    const whole = officialMinimumOver(inForceOn(g.official, day), j, low), k = light[g.service], job = k?.jobs.find((x) => x.es === j.es);
+    const small = k && job && officialMinimumOver(inForceOn(k.official, day), job, job.low);
+    assert.deepEqual(small, whole, j.id); if (whole) shown++;
+  }
+  assert.ok(shown > 0);
+});
+
 test('every published figure says its source, link, date, unit, currency and tax, and nothing official enters a range', () => {
   const lee = (f) => readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8');
   const { guides, updated } = JSON.parse(lee('data.json'));

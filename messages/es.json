@@ -1578,6 +1578,7 @@
       "ignoreOptional": "Ignorar pasos opcionales",
       "skipStep": "Omitir",
       "ignoredCount": "{count, plural, one {# ignorado} other {# ignorados}}",
+      "progress": "{done} de {total} listos",
       "compactProgress": "{percent}% completado",
       "groupCore": "Esenciales",
       "groupOptional": "Para destacar",

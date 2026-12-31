@@ -1365,6 +1365,7 @@
       "ignoreOptional": "Skip optional steps",
       "skipStep": "Skip",
       "ignoredCount": "{count, plural, one {# ignored} other {# ignored}}",
+      "progress": "{done} of {total} done",
       "compactProgress": "{percent}% complete",
       "groupCore": "Essentials",
       "groupOptional": "Stand out",

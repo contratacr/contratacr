@@ -1,10 +1,11 @@
 import {sinComillas as llano} from '@/lib/asistente/plegar';
 import type {AiRunner} from '@/lib/asistente/router';
 import {cantidadSinUsar,conLoCorregido,conLoQueNoVa,conSusFrases,deCual,lasFrases,losCorregidos,reglaDeCorregidos,sinSuMedio,sumaConLoViejo} from '@/lib/asistente/dato-corregido';
-import {conJerga} from '@/lib/asistente/cuenta-de-la-charla';
+import {conJerga,enColones} from '@/lib/asistente/jerga';
 import {comoLoDijo} from '@/lib/asistente/como-lo-dijo';
 import {EXTRA_POR_MODELO,MODELO_ACCION} from '@/lib/asistente/router';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {sinAnotado} from '@/lib/asistente/sin-inventar';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {deMas,diceAlgo,type Papel} from '@/lib/asistente/solo-lo-dicho';
 import {institucionesDeMas,institucionesQueNoTocan} from '@/lib/asistente/instituciones';
@@ -13,7 +14,7 @@ import {conOtraPalabra,noDicho,sinClausulas,sinEjemplos,sinPalabras} from '@/lib
 import {ENTRE_TODOS,cuantosPerdidos,cuantosPonen,cuantosSuman,conSuTiempo,deTodos,firmaSuya,sinAtento,sinCasaInventada,sinCojas,sinCopiaAntes,sinEdadInventada,sinEntrada,sinEsmero,sinFechaDoble,sinHuecosDeMas,sinInstruccion,sinMeridiano,sinRepetir,sinCuandoSePaga,sinRepreguntar,tareasDeVarios,tareasJuntas,tareasUnaVez} from '@/lib/asistente/papel-final';
 import {aLaVista,loYaDicho,pideElPapel,traeNumeros} from '@/lib/asistente/sin-cupo';
 import {abreLoElectrico,conPreaviso,reglasDeRebajo} from '@/lib/asistente/lo-delicado';
-import {cobroComoSeDijo,conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
+import {cobroComoSeDijo,conSuAno,conSuNivel,conSuNombre,conSuUnidad,esMensaje,frecuenciasDeMemoria,sinHuecoDeMensaje,sinMembrete,sinNombreAjeno,restaSinMiles,saludoSinHueco,sinSuEntrada,sobraAlFinal,sobraEnMensaje,sueltosEnMiles,tiempoDeLosDos,tiempoDeSuTrabajo} from '@/lib/asistente/nada-se-pierde';
 import {ojoYa,reglasSinEsperar,restaImportancia} from '@/lib/asistente/sin-esperar';
 import {conCuidado,cuidadosDe,diceQueSi,invita,reglasDeCuidado,textoFijo,type Cuidado} from '@/lib/asistente/cuidado';
 import {MARCA_FINAL,conUnidadDeAntes,loDaPorCerrado,loQueConsta,montosDeLey,puedeCerrar,reglasDeEstaCharla,sinHuecosRaros,sinPromesas,sinRestarGastos} from '@/lib/asistente/esta-charla';
@@ -140,7 +141,7 @@ function conocidos(charla:readonly TurnoDeCharla[]):Set<number>{
  const s=new Set<number>();
  for(const c of charla){for(const m of c.content.match(NUM)??[]){const n=leer(m);if(Number.isFinite(n))s.add(n);}if(c.role==='user')for(const n of numerosDichos(c.content))for(const v of n.valores)s.add(v);}
  /* «Me dio 100», after 280 mil: it is 100 000, and the model writes it so (como-lo-dijo.ts). */for(const x of comoLoDijo(charla.filter(c=>c.role==='user').map(c=>c.content)))for(const n of numerosDichos(x))for(const v of n.valores)s.add(v);
- /* «3 tejas», «2 tucanes»; and «a las 9 y media», written 9:30. */for(const c of charla)if(c.role==='user'){const x=llano(c.content);if(/\b(?:tejas?|tucan\w*|rojos?|rojitos?)\b/.test(x))for(const n of numerosDichos(conJerga(x,[])))for(const v of n.valores)s.add(v);const m=/\b(?:las?|at) \S+ (?:y|and)? ?(media|half|cuarto)\b/.exec(x);if(m)s.add(m[1]==='cuarto'?15:30);}
+ /* «3 tejas», «2 tucanes»; and «a las 9 y media», written 9:30. */for(const c of charla)if(c.role==='user'){const x=llano(c.content);if(/\b(?:tejas?|tucan\w*|rojos?|rojitos?|melon\w*|millon\w*)\b/.test(x))for(const n of numerosDichos(conJerga(x,[])))for(const v of n.valores)s.add(v);const m=/\b(?:las?|at) \S+ (?:y|and)? ?(media|half|cuarto)\b/.exec(x);if(m)s.add(m[1]==='cuarto'?15:30);}
  return s;
 }
 /** What may be in an operation without having been said: small counts, halves, percentages. */
@@ -227,7 +228,7 @@ const sobraEn=(h:string)=>OPCIONAL.test(h)||!INDISPENSABLE.test(h)&&!/\b(?:motiv
 /** The paper may begin after its first line: the break before it stays. */
 const orilla=(de:string,x:string)=>/^\s*/.exec(de)![0]+x;
 /** «[Yerlin Campos]»: the name they gave, written by the model as a blank, was taken out with the other blanks at the end (round 111). */
-export const sinCorchetesEnSuNombre=(t:string,suyo:readonly string[]):string=>t.replace(/\[(\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){0,3})\]/gu,(todo,n:string)=>{const x=llano(n),dicho=llano(suyo.join(' . '));return !/^(?:su|sus|your|nombre|name)\b/.test(x)&&(x.includes(' ')||esDePila(x))&&new RegExp(`\\b${x}\\b`).test(dicho)?n:todo;});
+export const sinCorchetesEnSuNombre=(t:string,suyo:readonly string[]):string=>t.replace(/\[(\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}*){0,3})\]/gu,(todo,n:string)=>{const x=llano(n),dicho=llano(suyo.join(' . '));return !/^(?:su|sus|your|nombre|name)\b/.test(x)&&(x.includes(' ')||esDePila(x))&&new RegExp(`\\b${x}\\b`).test(dicho)?n:todo;});
 /** «Busco trabajo de cuidadora» in a resume of who only told what they have done (round 111). */
 export const sinPuestoNoDicho=(t:string,suyo:readonly string[]):string=>/\b(?:busco|buscando|aplic\w*|postul\w*|puesto|vacante|plaza|empleo|trabajo (?:de|como)|quiero trabaj\w*|looking for|seeking|apply\w*|position|job)\b/.test(llano(suyo.join(' . ')))?t:t.replace(/(^|\n|(?<=[.!?]) )(?:Busco (?:un )?(?:trabajo|empleo|puesto)\b|(?:Looking for|Seeking)\b[^.\n\[]*\b(?:job|position|work)\b)[^.\n\[]*\.(?=\s|$)/g,'$1');
 /** They are done: the lines and sentences that are only a blank go, with the heading left with nothing under it. A name, a phone or a date stays. */
@@ -265,30 +266,34 @@ function mismaCuenta(t:string,l:L):string{
 }
 
 /** They put it right and then said something else: the model reads again which one counts, and its answer is not lost for it. */
-const dudoso=(a:string,b:string):Fallo=>({que:`La persona dijo "${a}" y después "${b}". Lea lo último que pidió y ponga solo el que vale.`,leve:true});
+const dudoso=(a:string,b:string):Fallo=>({que:`La persona dijo "${a}" y después "${b}". Ponga solo el que vale.`,leve:true});
 /** The answer as it will be read, and what is wrong with it. Each fault is told to the model, in its language of work. Pure. */
 export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto:string;accion:Accion|null;fallos:Fallo[]}{
- const fallos:Fallo[]=[],suyo=conUnidadDeAntes(charla.filter(c=>c.role==='user').map(c=>conSuUnidad(c.content))),dicho=llano(suyo.join(' . ')),sabe=conocidos(charla),sueltos=sueltosEnMiles(suyo,Math.max(0,...sabe)),corto=esMensaje(suyo),conIva=IVA.test(dicho);
+ const fallos:Fallo[]=[],suyo=conUnidadDeAntes(charla.filter(c=>c.role==='user').map(c=>conSuUnidad(c.content.replace(/(\d{2,}) ?hrs?\b|(\d{2,})h\b/g,(_,a,b)=>`${a??b} ${l==='es'?'horas':'hours'}`)))),dicho=llano(suyo.join(' . ')),sabe=conocidos(charla),sueltos=sueltosEnMiles(suyo,Math.max(0,...sabe)),corto=esMensaje(suyo),conIva=IVA.test(dicho);
  let accion:Accion|null=null,suma:string|null=null,mensaje=corto,papelSuyo=DOCUMENTO.test(dicho)||corto;
  /* The model read that they are done with it (esta-charla.ts). */const marcado=crudo.search(MARCA_FINAL)>=0&&puedeCerrar(suyo.at(-1)??''),ops:string[]=[];
  let t=mismaCuenta(sinCorchetesEnSuNombre(crudo,suyo).replace(MARCA_FINAL,'').replace(marcado?/^\s*(?:here(?: is|['’]s)|this is|aqu[ií] (?:est[aá]|tiene|va)|esta es)[^\n]{0,70}:[ \t]*\n+/i:/^(?!)/,''),l).replace(/* «Puede buscar talleres en [[buscar: talleres]].»: the line goes with what led to it. */ /(?<=\S)(?:[ \t]+(?:en|in|at|con|with|aqu[ií]|here))?[ \t]*:?[ \t]*(\[\[\s*(?:buscar|abrir)[^\]]*\]\])/gi,' $1').replace(/ (\[\[\s*(?:buscar|abrir)[^\]]*\]\])(?=[.,;])/gi,'$1').replace(/\[\[([^\]]*)\]\]/g,(_,x:string)=>{if(/^\s*suma\s*:/i.test(x)){suma=x.replace(/^\s*suma\s*:/i,'');return '';}const m=/^\s*(buscar|abrir)\s*:\s*([^|]+?)\s*(?:\|\s*(.*?)\s*)?$/i.exec(x);if(m&&!accion){const que=m[2]!.trim();
   if(/abrir/i.test(m[1]!)){const h=llano(que) as Herramienta;if(['curriculum','carta','cotizaciones','solicitud','empleos','precios'].includes(h))accion={tipo:'abrir',que:h};}else accion={tipo:'buscar',que:que.slice(0,80),lugar:(m[3]??'').slice(0,60)};}return '';});
  for(const v of sueltos)sabe.add(v*1000);
- const partesDe=new Set<number>(),resultados=new Set<number>(),usados:number[]=[];
+ const partesDe=new Set<number>(),resultados=new Set<number>(),usados:number[]=[],tiene=(n:number)=>[...sabe,...resultados].some(s=>cerca(s,n)),recien=suyo.at(-1)??'',cambia=/\b(?:quit\w*|menos|agreg\w*|sum\w*|remove|add)\b/.test(llano(recien))?numerosDichos(recien).flatMap(n=>n.valores):[];
+ for(const m of t.replace(/[₡$]/g,'').matchAll(/(\d[\d.,]*) ?([×+−-]) ?(\d[\d.,]*) ?= ?(\d[\d.,]*\d)/g)){const a=leer(m[1]!),b=leer(m[3]!),c=leer(m[4]!.replace(/[.,]$/,''));if([a,b].every(n=>tiene(n)||cambia.some(k=>tiene(n+k)||tiene(n-k)))&&cerca(m[2]==='×'?a*b:m[2]==='+'?a+b:a-b,c))resultados.add(c);}
  t=t.replace(/\{\{([^{}]*)\}\}/g,(todo,x:string)=>{
   /* «{{[amount]/4}}»: they have not said it yet, so it is a blank and not a sum. */if(/\[/.test(x))return `[${x.replace(/[[\]]/g,'').trim()}]`;
   ops.push(x);const r=calcular(x);if(!r){fallos.push({que:`La operación ${todo} no se puede calcular: solo números, + - * / y paréntesis.`});return '';}
-  const ajeno=r.usa.find(n=>!deCuenta(n)&&![...sabe,...resultados].some(s=>cerca(s,n)||/* «10 % off» is 0.9, and 13 % more is 1.13. */s>0&&s<=100&&[s/100,1-s/100,1+s/100].some(y=>cerca(y,n)))&&!(conIva&&(cerca(n,13)||cerca(n,1.13)||cerca(n,0.13))));
+  const ajeno=r.usa.find(n=>!deCuenta(n)&&![...sabe,...resultados].some(s=>cerca(s,n)||cambia.includes(Math.abs(s-n))||/* «10 % off» is 0.9, and 13 % more is 1.13. */s>0&&s<=100&&[s/100,1-s/100,1+s/100].some(y=>cerca(y,n)))&&!new RegExp(`(?<![\\d.,])(${100-n}|${n-100}) ?%`).test(dicho)&&!(n===1000&&/\brojos?\b/.test(dicho))&&!(conIva&&[13,113,1.13,0.13].some(y=>cerca(n,y))));
+  /* «15 rojos por hora» × 6 is not ₡90. */const rojo=r.usa.find(n=>new RegExp(`(?<![\\d.,])${n} rojos\\b`).test(dicho));if(rojo!==undefined&&!r.usa.some(n=>n>=1000))fallos.push({que:`En ${todo}, ${rojo} rojos son ${rojo}000. Escriba todos los números completos.`,monto:cifra(rojo,l)});
   if(ajeno!==undefined)fallos.push({que:`En ${todo}, el número ${ajeno} no lo dijo la persona. Use solo los suyos, con todos sus ceros.`,monto:cifra(ajeno,l)});
   const sinMil=restaSinMiles(x,sueltos);if(sinMil!==null)fallos.push({que:`En ${todo}, ${sinMil} son ${sinMil}000: la persona habla en miles. Escriba todos los números completos.`,monto:cifra(sinMil,l)});
   usados.push(...r.usa,...r.pasos);if(x.includes('/')&&r.valor>0)partesDe.add(Math.round(r.valor*100)/100);resultados.add(Math.round(r.valor*100)/100);return cifra(r.valor,l);
  }).replace(/\*\*|^#+ |^ *-{3,} *$/gm,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  if(/\{\{|\}\}|\[\[|\]\]/.test(t))fallos.push({que:'Quedaron llaves o corchetes dobles sin cerrar.'});
  if(!t)fallos.push({que:'Falta la respuesta: la línea entre corchetes nunca va sola.'});
+ /* Data for the code, not an answer. */if(/^\{\s*"/.test(t))fallos.push({que:'Conteste con palabras, no con datos entre llaves.'});
   /* The label of the code comes back in the next answer: it is not something they said, and it stays. */const entre=ENTRE_TODOS.test(t);if(entre)t=t.replace(ENTRE_TODOS,'$1:');
   /* A letter with its greeting is a paper of theirs, whatever they called it («queja al condominio»). */if(!mensaje&&/(?:^|\n)\s*["“]?(?:Estimad[oa]|Dear |To whom|A quien corresponda)/.test(t)){mensaje=true;papelSuyo=true;}
   if(papelSuyo){t=sinPromesas(sinHuecosRaros(t),suyo);if(!/\b(?:curriculum|curriculo|cv|hoja de vida|resume)\b/.test(dicho))t=sinConclusion(sinHuecoSuelto(sinUbicarse(t)),suyo);if(/\b(?:hago constar|constancia|declar\w*|i,? \[|statement|note (?:that|saying))\b/.test(`${dicho} ${llano(t)}`))t=sinMotivoVacio(t);}
-  t=sinEjemplos(monedaDicha(t,dicho,[...sabe].some(n=>n>=1000),l));
+  t=sinAnotado(sinEjemplos(monedaDicha(t,dicho,[...sabe].some(n=>n>=1000),l)));
+ /* Round 135. */if(/\$ ?\d[\d.,]*(?: each)? ?\+ ?₡|₡ ?\d[\d.,]* ?\+ ?\$ ?\d/.test(t)&&!/\b(?:cambio|exchange|rate)\b/.test(dicho))fallos.push({que:'No sume dólares con colones: sin tipo de cambio no hay total. Diga cada monto aparte y pida el tipo de cambio.'});
   /* «₡260000»: written as the language does. */t=t.replace(/(?<=[₡$] ?)\d{4,}(?![\d.,]*\d)/g,x=>cifra(Number(x),l)).replace(/(?<![\d.,-])\d{5,7}(?= [-−+×*=] )|(?<= [-−+×*=] )\d{5,7}(?![\d.,]*\d)/g,x=>cifra(Number(x),l));
  // The operations in sight say the same as their result.
  for(const m of t.replace(/[₡$€]/g,'').matchAll(/((?:\(?\s*\d[\d.,]*\s*\)?\s*[×x*+÷/−–-]\s*)+\(?\s*\d[\d.,]*\s*\)?)\s*=\s*(\d[\d.,]*\d|\d)/g)){
@@ -300,12 +305,12 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  }
  // A share: what each one puts in adds up to a total of theirs, and the shares that are read are the ones added.
  if((REPARTE.test(dicho)&&partesDe.size||suma!==null)&&!/%|\b(?:descuento|rebaj\w*|discount|off)\b/.test(dicho)){
-  const [a='',b='']=(suma??'').split('='),x=calcular(a),y=calcular(b),bien=!!x&&!!y&&Math.abs(x.valor-y.valor)<0.5&&([...sabe,...resultados].some(n=>cerca(n,y.valor))||/* «= 800000-200000». */y.pasos.length>0&&y.usa.every(n=>deCuenta(n)||[...sabe].some(s=>cerca(s,n))))&&x.valor>0&&[...partesDe].every(n=>[...x.pasos,...x.usa].some(z=>cerca(Math.round(z*100)/100,n)));
+  const [a='',b='']=(suma??'').split('='),x=calcular(a),y=calcular(b),bien=!!x&&!!y&&Math.abs(x.valor-y.valor)<0.5&&([...sabe,...resultados,...usados].some(n=>cerca(n,y.valor))||/* «= 800000-200000». */y.pasos.length>0&&y.usa.every(n=>deCuenta(n)||[...sabe].some(s=>cerca(s,n))))&&x.valor>0&&[...partesDe].every(n=>[...x.pasos,...x.usa].some(z=>cerca(Math.round(z*100)/100,n)));
   /* «You pay 100 each», under shares of 125 that do add up: what is read is what was added. */const leidas=x&&y&&bien?[...t.matchAll(/(\d[\d.,]*\d|\d) (?:each|apiece|cada un[oa]|por persona|per person)\b|\b(?:pays?|owes?|pagan?|ponen?) [₡$]?(\d[\d.,]*\d|\d)(?! ?%)/gi)].map(m=>leer(m[1]??m[2]!)).filter(n=>![...x.pasos,...x.usa,x.valor].some(z=>cerca(Math.round(z*100)/100,n))):[];
-  if(leidas.length)fallos.push({que:`Escribió ${leidas.map(n=>cifra(n,l)).join(', ')}, y el reparto que suma el total es otro. Ponga en el texto las mismas operaciones de la línea [[suma: ...]].`,monto:cifra(leidas[0]!,l)});
+  if(leidas.length)fallos.push({que:`Escribió ${leidas.map(n=>cifra(n,l)).join(', ')}, y el reparto que suma el total es otro. Use en el texto las de [[suma: ...]].`,monto:cifra(leidas[0]!,l)});
   /* The figures of the answer before, asked again with nothing new: they were already added up then. */
   const previo=charla.at(-2),dadas=previo?.role==='assistant'&&!traeNumeros(suyo.at(-1)??'')?[...previo.content.matchAll(new RegExp(NUM.source,'g'))].map(m=>leer(m[0])):[],deAhora=[...t.matchAll(new RegExp(NUM.source,'g'))].map(m=>leer(m[0])),repite=dadas.length>0&&deAhora.length>0&&!DESIGUAL.test(llano(suyo.at(-1)??''))&&deAhora.every(n=>dadas.some(d=>cerca(d,n)));
-  /* «100 + 2 enteros + 2 medios», of 6: it adds up, and somebody is missing. */const ponen=x&&y&&bien?cuantosPonen(suyo):null,suman=ponen?cuantosSuman(a):null;if(ponen&&suman&&ponen!==suman)fallos.push({que:`En la línea [[suma: ...]] hay ${suman} personas y son ${ponen}. Cuéntelas a todas, también a quien ya puso su parte, y haga el reparto otra vez.`,monto:b.trim()});
+  /* «100 + 2 enteros + 2 medios», of 6: it adds up, and somebody is missing. */const ponen=x&&y&&bien&&!/\b(?:noches?|nights?)\b/.test(dicho)?cuantosPonen(suyo):null,suman=ponen?cuantosSuman(a):null;if(ponen&&suman&&ponen!==suman)fallos.push({que:`En la línea [[suma: ...]] hay ${suman} personas y son ${ponen}. Cuéntelas a todas y haga el reparto otra vez.`,monto:b.trim()});
   if(!repite&&(x&&y?!bien:DESIGUAL.test(dicho)))fallos.push({que:x&&y?`Lo que pone cada quien no suma el total: ${a.trim()} da ${cifra(x.valor,l)}, no ${b.trim()}. Haga el reparto otra vez y escriba la línea [[suma: ...]].`:'Falta la línea [[suma: lo que pone cada quien = total]] para comprobar el reparto.',monto:b.trim()||'0'});
  }
  /* What they put right (dato-corregido.ts): a sum with the figure of before is another sum. */const {cs:corregidos}=losCorregidos(suyo),viejo=usados.length?sumaConLoViejo(usados,corregidos):null,medio=usados.length?sinSuMedio(usados,suyo):null,falta=cantidadSinUsar(ops,suyo);
@@ -327,6 +332,8 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   /* Nobody spoke of numbers: it is not a sum that lacks one, and its sentence can go. */const suelta=!papelSuyo&&(medida||!suyo.some(traeNumeros))?partes(t).filter(x=>x.includes(m[0])):[];
   fallos.push({que:plata||n>12&&!medida?`La cifra ${m[0]} no la dijo la persona ni sale de una operación entre llaves. Si es una cuenta, escríbala como operación; si no, quítela.`:`"${m[0]}${sinHuecos.slice(m.index!+m[0].length,m.index!+m[0].length+10).split('\n')[0]}" es una cifra de memoria: quítela${papelSuyo?', sin poner nada en su lugar':' y diga quién la confirma'}.`,...(suelta.length?{trozos:suelta}:plata||n>12&&!medida?{monto:m[0]}:{})});
  }
+ const eq=/\b(?:team of|equipo de) (\d+)/.exec(dicho),son=eq&&/\b(?:led|managed|fueron|eran|were|dirigi a?) (?:only |solo )?(\d+) (?:interns?|pasantes?|people|personas)\b/.exec(dicho.slice(eq.index+eq[0].length));
+ if(son&&son[1]!==eq[1]){const x=partes(t).filter(y=>new RegExp(`(?:team of|equipo de) ${eq[1]}\\b`,'i').test(y));if(x.length)fallos.push({que:`La persona no dijo un equipo de ${eq[1]}: corrigió que fueron ${son[0]}. Escriba solo eso.`,trozos:x});}
  // A text of theirs: only what they told.
  if(papelSuyo){
   const sale=llano(t.replace(/\[[^\]]*\]/g,' '));
@@ -334,7 +341,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   const suyos=lugaresDe(suyo.join(' . '))/* The province of a canton they said is the map, not an invention. */,provincias=new Set(suyos.map(x=>llano(lugarEnFrase(x)?.lugar.provincia??''))),lugares=[...new Set(lugaresDe(t.replace(/\[[^\]]*\]/g,' ')))].filter(x=>!suyos.includes(x)&&!dicho.includes(x)&&x!=='costa rica'&&!provincias.has(x));if(lugares.length)fallos.push({que:`La persona no dijo estos lugares: ${lugares.join(', ')}. Quítelos.`});
   const nombres=[...new Set([...t.replace(/\[[^\]]*\]/g,' ').matchAll(/(?<=[a-záéíóúñ,"] )\p{Lu}\p{Ll}{2,}/gu)].map(m=>llano(m[0])))].filter(x=>esDePila(x)&&!dicho.includes(x));if(nombres.length)fallos.push({que:`La persona no dijo estos nombres: ${nombres.join(', ')}. Quítelos.`});
  }
- const ultimo=llano(suyo.at(-1)??''),previa=charla.findLast(c=>c.role==='assistant')?.content??'';let hojas=papelDe(dicho,t,mensaje);
+ const ultimo=llano(suyo.at(-1)??''),previa=charla.findLast(c=>c.role==='assistant')?.content??'';let hojas=/\?\s*$/.test(suyo.at(-1)??'')&&/^(?:s[ií]|no|yes)[,.:]/i.test(t)?null:papelDe(dicho,t,mensaje);
  const termina=pideElPapel(suyo.at(-1)??'')||marcado||!hojas&&puedeCerrar(suyo.at(-1)??'')&&aLaVista(previa)==='papel'&&loDaPorCerrado(t);
  /* «¿Lista la carta?», and it says that it is, without the letter: the one on screen. */if(!hojas&&previa.length<895&&termina&&aLaVista(previa)==='papel'&&aLaVista(t)!=='papel'&&papelDe(dicho,previa)){t=previa.replace(/\n+[^\n]*\?\s*$/,'').trim();hojas=papelDe(dicho,t,mensaje);}
  /* A message to send now goes with no blanks. */if(corto)t=sinHuecosDeMas(sinSuEntrada(sinHuecoDeMensaje(t),sobraEnMensaje),sobraEnMensaje,false,suyo);
@@ -351,7 +358,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  if(hojas&&suyo.join(' ').length<=2500&&enSuIdioma(hojas.texto,dicho)){
   const papel=hojas.papel,nuevas:{z:string;x:string}[]=[],por:{x:string;mal:string[]}[]=[];
   for(const x of partes(hojas.texto)){if(DEL_ASISTENTE.test(x)||!diceAlgoDe(x))continue;const mal=noDicho(x,suyo,papel,l);if(!mal.length)continue;const y=sinPalabras(x,mal),queda=y===x?mal:noDicho(y,suyo,papel,l);if(!queda.length&&y!==x)t=t.replace(x,()=>y);else{nuevas.push(...mal.map(z=>({z,x})));por.push({x,mal});}}
-  if(nuevas.length)fallos.push({que:`La persona no dijo: ${[...new Set(nuevas.map(n=>`"${n.z}"`))].slice(0,12).join(', ')}. Quite esas palabras y lo que afirman; conserve lo demás de cada oración.`,trozos:por.map(z=>z.x),palabras:por});
+  if(nuevas.length)fallos.push({que:`La persona no dijo: ${[...new Set(nuevas.map(n=>`"${n.z}"`))].slice(0,12).join(', ')}. Quítelas y conserve lo demás.`,trozos:por.map(z=>z.x),palabras:por});
   hojas=papelDe(dicho,t,mensaje);
  }
  if(hojas?.papel==='cv'){const y=sinPuestoNoDicho(hojas.texto,suyo);if(y!==hojas.texto){const de0=hojas.texto;t=t.replace(de0,()=>y);hojas=papelDe(dicho,t,mensaje)??{...hojas,texto:y};}}
@@ -376,7 +383,7 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
   const calla=restaImportancia(ps,suyo);if(calla.length)fallos.push({que:'Nunca diga que no hace falta llamar o contarlo: quítelo, y que llame al 9-1-1.',trozos:calla});
   const ley=montosDeLey(ps,suyo,[...resultados].filter(n=>![...sabe].some(s=>cerca(s,n))).map(n=>cifra(n,l)));if(ley.length)fallos.push({que:'No dé fórmula ni monto de aguinaldo, cesantía o preaviso: no está comprobado. Diga qué datos juntar y que lo calcula el Ministerio de Trabajo.',trozos:ley});
   const mal=ps.filter(x=>{const y=enLlano(x);return COSTUMBRE.test(y)&&DE_PLATA.test(y)&&!PREGUNTELO.test(y.slice(0,COSTUMBRE.exec(y)!.index));});if(mal.length)fallos.push({que:'No hay datos de lo que se acostumbra: quite esa afirmación.',trozos:mal});
-  const cada=frecuenciasDeMemoria(ps,suyo);if(cada.length)fallos.push({que:'No hay ningún plazo verificado de cada cuánto se hace: quítelo, también en letras. Diga qué señales mirar y quién da el plazo.',trozos:cada});
+  const cada=frecuenciasDeMemoria(ps,suyo);if(cada.length)fallos.push({que:'No hay ningún plazo verificado de cada cuánto se hace: quítelo, también en letras. Diga qué señales mirar.',trozos:cada});
   const rebajo=reglasDeRebajo(ps,suyo);if(rebajo.length)fallos.push({que:'Esa regla sobre el rebajo no está comprobada: quítela. Diga solo que no se puede rebajar como multa y que el Ministerio de Trabajo confirma si procede.',trozos:rebajo});
   const abre=abreLoElectrico(ps,suyo);if(abre.length)fallos.push({que:'No diga cómo abrir nada eléctrico ni con qué condiciones: que no lo abra, que baje el breaker y que lo vea un electricista.',trozos:abre});
   const ajena=ps.map(x=>({x,de:institucionesQueNoTocan(x,suyo.join(' . '))})).filter(x=>x.de.length);if(ajena.length)fallos.push({que:`${[...new Set(ajena.flatMap(x=>x.de))].join(', ')}: no es para este caso. Quítelo.`,trozos:ajena.map(x=>x.x)});
@@ -386,11 +393,11 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  const mojado=t.split('\n').filter(x=>{const y=llano(x),m=TECHO_MOJADO.exec(y);return !!m&&!TECHO_NO.test(y.slice(Math.max(0,m.index-25),m.index+6));});if(mojado.length&&/\b(?:techo|canoa|roof|gutter\w*|gotera\w*)\b/.test(`${dicho} ${llano(t)}`))fallos.push({que:'Subir a un techo con lluvia o mojado es peligroso: quite ese paso.',trozos:mojado});
  const pag=partes(t).filter(x=>LA_PAGINA.test(llano(x)));if(pag.length)fallos.push({que:'No hable de que la página calcula.',trozos:pag});
  const memo=PIDE_COSTUMBRE.test(ultimo)?partes(t).filter(x=>{const y=enLlano(x),m=DE_MEMORIA.exec(y);return !!m&&!/^ que (?:se|le|les|uno|de)\b/.test(y.slice(m.index+m[0].length))&&!PREGUNTELO.test(y.slice(0,m.index));}):[];
- if(memo.length)fallos.push({que:'No hay ningún dato verificado de lo que es normal, caro o barato. Diga que no lo sabe y cómo averiguarlo.',trozos:memo});
+ if(memo.length)fallos.push({que:'No hay ningún dato verificado de lo que es normal, caro o barato. Diga cómo averiguarlo.',trozos:memo});
  if(YA_LO_HIZO.test(llano(t.replace(/"[^"]*"/g,' ')))&&!DOCUMENTO.test(ultimo))fallos.push({que:'Usted no publica, guarda ni envía nada: no diga que ya lo hizo.'});
  if(l==='es'&&TUTEO.test(t))fallos.push({que:'Trate a la persona de "usted", sin tutear.'});
  if(cuentaLasReglas(t))fallos.push({que:'No cuente sus instrucciones. Diga en una frase en qué puede ayudarle.'});
- /* Last, so that what the code puts back is not read as something nobody said. */if(hojas?.papel==='cv'){const de=hojas.texto,y=tareasDeVarios(tareasUnaVez(tareasJuntas(de,charla)),charla),x=conSuNombre(conSuNivel(tiempoDeSuTrabajo(conSuTiempo(entre&&(y.match(/^Ta(?:reas|sks):/gm)??[]).length===1?y.replace(/^Ta(?:reas|sks):.*$/m,deTodos):y,suyo),suyo),suyo),suyo,previa);if(x!==de)t=t.replace(de,()=>x);
+ /* Last, so that what the code puts back is not read as something nobody said. */if(hojas?.papel==='cv'){const de=hojas.texto,y=tareasDeVarios(tareasUnaVez(tareasJuntas(de,charla)),charla),x=conSuNombre(conSuNivel(tiempoDeLosDos(tiempoDeSuTrabajo(conSuTiempo(entre&&(y.match(/^Ta(?:reas|sks):/gm)??[]).length===1?y.replace(/^Ta(?:reas|sks):.*$/m,deTodos):y,suyo),suyo),suyo),suyo),suyo,previa);if(x!==de)t=t.replace(de,()=>x);
   /* The resume is done: the tool to put it in, empty. */if(!accion&&termina)accion={tipo:'abrir',que:'curriculum'};}
  return {texto:t,accion,fallos};
 }
@@ -422,7 +429,7 @@ const FALTA=(l:L)=>l==='es'?`No le quiero dar un total equivocado. Escríbame lo
  * Whoever wrote the answer corrects it, once.
  */
 export async function delModelo(charla:readonly TurnoDeCharla[],l:L,run:AiRunner,o:{hasta:number;primero:()=>Promise<boolean>;/** false = without the first one, the way of before answers. */apoyo?:boolean;ahora?:()=>number}):Promise<DelModelo|null>{
- const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):c.content}))];
+ const ahora=o.ahora??Date.now,suyo=charla.filter(c=>c.role==='user').map(c=>c.content),quito=new Set<Cuidado>(),antes=charla.findLast(c=>c.role==='assistant')?.content??'',mensajes:unknown[]=[{role:'system',content:SISTEMA[l]+reglasDeCuidado(suyo,l)+reglasSinEsperar(suyo,l)+(PIDE_VERDAD.test(llano(suyo.at(-1)??''))?`\n${REGLA_VERDAD[l]}`:'')+reglasDeEstaCharla(charla,aLaVista(antes)==='papel'&&DOCUMENTO.test(llano(suyo.join(' . '))),l)+reglaDeCorregidos(suyo,l)+(esElMotivo(suyo.at(-1)??'',aLaVista(antes)==='papel')?`\n${REGLA_MOTIVO[l]}`:'')},...charla.slice(-24).map(c=>({role:c.role,content:c.role==='assistant'?sinTitulo(c.content):enColones(c.content)}))];
  const corte={si:false};let modelo=MODELO_PRIMERO,crudo=await o.primero()?await pedir(run,modelo,mensajes,Math.min(o.apoyo===false?ESPERA_SIN_APOYO:ESPERA_DEL_PRIMERO,o.hasta-ahora()),corte):null;
  if(!crudo&&o.apoyo===false)return null;
  if(!crudo){modelo=MODELO_DE_APOYO;crudo=await pedir(run,modelo,mensajes,o.hasta-ahora(),corte);}

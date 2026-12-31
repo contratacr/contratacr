@@ -2,7 +2,6 @@ import {letraPorLetra} from '@/lib/asistente/plegar';
 import {unaVezPorTexto} from '@/lib/asistente/una-vez';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
 import {enCifras} from '@/lib/asistente/documento-y-montos';
-import {cuentasDelLibro,enPlata,type Libro} from '@/lib/asistente/cuentas-claras';
 import {pideOtraCosa} from '@/lib/asistente/volver-al-papel';
 /**
  * THE TEXT, WHEN THE TEXT IS WHAT THEY ASK FOR (26-Dec-2026, round 56). «Escríbame el resumen», «write me a text to send him»: they got the tool again, or a
@@ -101,17 +100,15 @@ const pideTexto=(f:string)=>PIDE_MENSAJE.test(f)||ORDEN_DE_COBRO.test(f)||SIN_VE
 const DEBE_DESPUES=/^\s*(?:(?:mil|k|millones|colones|d[oó]lares|dollars?|bucks)\s+)*(?:que (?:todav[ií]a |a[uú]n |ya )?(?:me|nos) (?:est[aá] )?(?:deben?|debiendo)|(?:that )?(?:s?he|they)(?: still)? owes? (?:me|us))(?![\p{L}])/iu;
 /** Who the message is for, when it was said: «cobrarle a Pablo», «a text to Mike». */
 const A_QUIEN=/(?:(?<![\p{L}])(?:[Cc][oó]br(?:ar|e)(?:le)?|[Pp]rest[eé]|[Rr]ecord(?:ar|arle|arle)|[Rr]ecu[eé]rde(?:le)?|[Ee]scrib(?:ir|irle|a|ale|e)|[Mm]ensaje|[Tt]exto)(?: (?:un )?(?:texto|mensaje))?(?: para cobrar(?:le)?)? a|\b(?:[Tt]ext|[Mm]essage|[Rr]emind|[Ww]rite(?: to)?|[Tt]ext to|[Mm]essage (?:to|for)|(?:lent|loaned)(?: to)?))\s+((?:(?:[Dd]on|[Dd]oña|Mr\.?|Mrs\.?|Ms\.?) )?\p{Lu}\p{Ll}+)(?![\p{L}])/u;
-function deudaDe(xs:readonly string[],l:L):{debe:string;texto:string;nota:string}|null{
- let debe:number|null=null,dio=0,dol=false;const D=/(?<!\p{L})(?:(?:me|nos) deben?|owes?(?: me)?)(?: \p{L}+){0,2}\s+[₡$]?\s?$/iu,P=/(?<!\p{L})(?:(?:ya )?(?:me|nos) (?:ha )?(?:di(?:o|eron)|dado|pag(?:o|ó|aron|ado)|abon(?:o|ó|aron|ado)|deposit(?:o|ó|aron|ado))|(?:paid|gave)(?: me)?)(?: \p{L}+)?\s+[₡$]?\s?$/iu;
+function deudaDe(xs:readonly string[],l:L):string|null{
+ let debe:string|null=null;const D=/(?<!\p{L})(?:(?:me|nos) deben?|owes?(?: me)?)(?: \p{L}+){0,2}\s+[₡$]?\s?$/iu;
  for(const x of xs)for(const n of numerosDichos(x)){
   if(/^\s*(?:%|por ?ciento|percent|d[ií]as?|semanas?|mes(?:es)?|a[nñ]os?|days?|weeks?|months?|years?|veces|times)/i.test(x.slice(n.end))||/^(?:un[oa]?|an?|one)$/i.test(x.slice(n.index,n.end).trim()))continue;
-  const a=x.slice(0,n.index),v=n.valores[0]!,suD=/\$\s*$/.test(a)||/^\s*(?:d[oó]lares|dollars?|bucks|usd)/i.test(x.slice(n.end));if(n.valores.length!==1)return null;
-  if(D.test(a)||/* «Los 35 mil que me debe»: the same, with the amount first. */DEBE_DESPUES.test(x.slice(n.end))){if(debe!==null||!suD&&!n.monto)return null;debe=v;dol=suD;}
-  else if(P.test(a)&&debe!==null){if(suD&&!dol||dol&&/mil|colones|₡/i.test(x))return null;dio+=!dol&&!n.monto&&v<1000&&debe>=1000?v*1000:v;}
-  else return null;
+  const a=x.slice(0,n.index),suD=/\$\s*$/.test(a)||/^\s*(?:d[oó]lares|dollars?|bucks|usd)/i.test(x.slice(n.end));
+  /* Only the amount they said, and only when it is the only one: nothing is taken off here (round 130). */if(n.valores.length!==1||debe!==null||!suD&&!n.monto||!D.test(a)&&!/* «Los 35 mil que me debe»: the same, with the amount first. */DEBE_DESPUES.test(x.slice(n.end)))return null;
+  debe=enCifras(n.valores[0]!,suD,l);
  }
- if(debe===null||dio>=debe)return null;const m=(x:number)=>enCifras(x,dol,l),es=l==='es',suma=debe,queda=debe-dio;
- return dio?{debe:m(queda),texto:es?`El monto era ${m(suma)}, ya recibí ${m(dio)} y quedan pendientes ${m(queda)}`:`The amount was ${m(suma)}, I have received ${m(dio)} and ${m(queda)} is still pending`,nota:es?`Resté ${m(dio)} de ${m(suma)}. Si ${m(suma)} es lo que falta después de ese pago, corríjalo.`:`I took ${m(dio)} from ${m(suma)}. If ${m(suma)} is what is left after that payment, correct it.`}:{debe:m(suma),texto:es?`Quedan pendientes ${m(suma)}`:`${m(suma)} is still pending`,nota:''};
+ return debe&&(l==='es'?`Quedan pendientes ${debe}`:`${debe} is still pending`);
 }
 /** Since when, and what day they said they would pay: told by them, and it helps the message. */
 const DIAS_EN=/\b(?:january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g;
@@ -147,7 +144,7 @@ const A_LA_PERSONA=new RegExp(`(?:(?:para|al|a|to|for) (?:(?:el|la|los|las|mi|mi
 const aLaPersona=(x:string,l:L):string|null=>{if(!PIDE_MENSAJE.test(fold(x))&&/* «Mensaje para el dueño, hay una gotera», with no verb (round 126). */!(SIN_VERBO.test(fold(x))&&!/\bque me (?:devuelva|pague|preste)\b/.test(fold(x)))&&!/^(?:(?:por favor|please) )?(?:escrib\w*|write)\b/.test(fold(x)))return null;const m=A_LA_PERSONA.exec(llano(x));if(!m||/[?¿]/.test(m[1]!)||/^(?:para|to|y|and|de|del|of|quien|who) /.test(m[1]!))return null;const dice=limpio(x.slice(m.index+m[0].length-m[1]!.length)).replace(/* How it has to sound is not said in it. */new RegExp('[.,;]\\s*(?:que sea |algo |en tono |make it |keep it )?(?:educad[oa]|amable|firme|formal|respetuos[oa]|polite|firm|friendly)(?: (?:pero|y|but|and) \\p{L}+)?$','iu'),'').replace(/^i(?:'?)m /i,'I am ');if(dice.split(' ').length<2||PRIVADO.test(dice))return null;return dicta(dice,l);};
 const CAMBIA=/\b(?:(?:sin que |que no )(?:suene|parezca|se (?:oiga|lea|escuche|vea)) (?:tan |muy )?(?:groser\w*|feo|mal|agresiv\w*|enojad\w*|rud\w*|pesad\w*)|(?:not|without) (?:sound\w*|be(?:ing)?|too|to sound)(?: so| too)? (?:rude|mean|harsh|angry|aggressive)|(?:que )?no (?:sea|suene) (?:tan )?(?:groser\w*|dur\w*)|mas (?:amable|cort\w*|formal|educad\w*|directo|serio|firme|suave)|(?:bien|muy) (?:amable|cortes|formal|educad\w*)|(?:que )?sea (?:amable|cort\w*|formal|educad\w*)|sin (?:ofender|pelear)|nicer|kinder|polite\w*|friendlier|shorter|sea (?:mas )?(?:firme|serio|direct[oa])|more (?:formal|polite|direct)|softer|firmer|firm|mas fuerte|stronger)\b/;
 /** A message to somebody who is not in a list: to charge, to complain, or to tell them something. */
-export function mensajeParaAlguien(texto:string,o:{antes:readonly string[];dichos:readonly string[];/** There is a list on screen: «write the message» is for them. */lista:boolean;/** The amounts of the chat (libroDelChat). */libro:()=>Libro|null|false;l:L}):string|null{
+export function mensajeParaAlguien(texto:string,o:{antes:readonly string[];dichos:readonly string[];/** There is a list on screen: «write the message» is for them. */lista:boolean;l:L}):string|null{
  const l=o.l,es=l==='es',t=fold(texto),n=t.split(' ').length;if(NO_ES.test(t)||n>45)return null;
  const sigue=esMensajeEscrito(o.dichos.at(-1)??''),abre=(x:string)=>{const f=fold(x);return !NO_ES.test(f)&&(!!digale(x,l)||!!aLaPersona(x,l)||pideTexto(f)&&(COBRO.test(f)||RECLAMO.test(f)));},pide=pideTexto(t)||/^(?:(?:ok|y|and|please) )*(?:escrib\w*|redact\w*|write)(?: it|l[oa]|me|mel[oa])?$/.test(t)||/^(?:(?:ok|y|and|please|por favor|me) )*(?:(?:ayud\w*|puede ayudar(?:me)?|help me) (?:a |to )?)?(?:escrib\w*|redact\w*|write) ?(?:it|that)?$/.test(t);
  const hoy=o.antes.slice(-8),i=hoy.findLastIndex(abre),dinero=!o.lista&&hoy.some(x=>/\b(?:le (?:cobr|hice|vendi)|me (?:debe|adelant|abon|dieron|pago)|cobro|trabaje|i (?:charge|did)|owes?|paid me)\w*/.test(fold(x))&&numerosDichos(x).length);
@@ -158,26 +155,25 @@ export function mensajeParaAlguien(texto:string,o:{antes:readonly string[];dicho
  const base=nuevo?texto:i>=0?hoy[i]!:texto,fb=fold(base),desde=nuevo?/* What went wrong, told just before asking for the text. */RECLAMO.test(fold(texto))?hoy.slice(-4).filter(x=>MAL_HECHO.test(fold(x))):[]:i>=0?[...(RECLAMO.test(fold(hoy[i]!))?hoy.slice(Math.max(0,i-4),i).filter(x=>MAL_HECHO.test(fold(x))):[]),...hoy.slice(i+1)]:hoy,hechos=[...desde,...(nuevo?[]:[texto])].filter(x=>{const f=fold(x);return !CAMBIA.test(f)&&!PIDE_MENSAJE.test(f)&&!PRIVADO.test(x)&&!/[?¿]/.test(x)&&f.split(' ').length>=2&&!COMO_COBRAR.test(f)&&!SIN_VERBO.test(f)&&!/^(?:escrib\w*|write|ok|si|gracias|thanks|(?:me )?ayud\w*|help me|puede ayudar\w*)\b/.test(f);});
  const tono=[...desde,texto].map(fold).filter(x=>CAMBIA.test(x)).join(' '),amable=/\b(?:amable|educad\w*|suave|ofender|pelear|nicer|kinder|polite\w*|friendlier|softer|groser\w*|feo|mal|agresiv\w*|enojad\w*|rud\w*|pesad\w*|dur\w*|rude|mean|harsh|angry|aggressive)\b/.test(tono),corto=/\b(?:cort\w*|shorter)\b/.test(tono),firme=/\b(?:firm\w*|serio|fuerte|direct[oa]?|stronger)\b/.test(tono);
  const aQuien=[base,texto].map(x=>A_QUIEN.exec(x)?.[1]).find(Boolean),hola=(x=>aQuien?x.replace(/^(Hola|Hello)/,`$1, ${aQuien}`):x)(es?amable?'Hola, espero que esté bien.':'Hola.':amable?'Hello, I hope you are well.':'Hello.'),fin=corto?'':firme?es?' Le pido una respuesta por escrito antes del [fecha]. Gracias.':' Please answer in writing before [date]. Thank you.':es?amable?' Muchas gracias por todo.':' Gracias.':amable?' Thank you very much for everything.':' Thank you.';
- let cuerpo:string|null=null,nota='';const dicho=digale(base,l)??aLaPersona(base,l),despide=!!dicho&&(/\bno (?:venga|vengan|vuelva|vuelvan|siga|sigan)\b|\bnot to (?:come|return)\b/.test(fold(dicho))||hechos.some(x=>/\b(?:devuelv\w*|refund|back|danad\w*|broke|a medias|mal)\b/.test(fold(x))));
+ let cuerpo:string|null=null;const dicho=digale(base,l)??aLaPersona(base,l),despide=!!dicho&&(/\bno (?:venga|vengan|vuelva|vuelvan|siga|sigan)\b|\bnot to (?:come|return)\b/.test(fold(dicho))||hechos.some(x=>/\b(?:devuelv\w*|refund|back|danad\w*|broke|a medias|mal)\b/.test(fold(x))));
  if(dicho)cuerpo=[dicho,...hechos.map(x=>`${alOtro(x,l)}.`)].join(' ');
  else if(!PRESTADO.test(fb)&&(RECLAMO.test(fb)||RECLAMO.test(t)&&!COBRO.test(fb))){
   const cola=/(?<!\p{L})(?:porque|because|que|that)\s+([\s\S]{6,140})$/iu.exec(base)?.[1],xs=[...(cola&&!/^(?:me|le) (?:ayud|escrib)/i.test(cola)?[cola]:[]),...hechos],plata=xs.some(x=>/\b(?:devuelv\w*|devolucion|refund|money back|give me back)\b/.test(fold(x)))||/\b(?:devuelv\w*|refund|money back)\b/.test(fb);
   const cuentan=xs.map(x=>`${alOtro(x,l)}.`).join(' ')||(es?'[Qué quedó mal].':'[What went wrong].');
   cuerpo=es?`Le escribo por el trabajo que me hizo. ${cuentan}${corto?'':plata?/devuelv/i.test(cuentan)?' ¿Cuándo puede hacerlo?':' Le pido que me devuelva el dinero. ¿Cuándo puede hacerlo?':' ¿Qué día puede venir a revisarlo y corregirlo?'}`:`I am writing about the work you did for me. ${cuentan}${corto?'':plata?' I would like my money back. When can you return it?':' What day can you come to check it and fix it?'}`;
  }else{
-  // To charge: with the figures only if they add up with certainty.
-  const prestado=[...new Set([base,...hoy.slice(i>=0?i+1:0),texto])].some(x=>PRESTADO.test(fold(x))),b=prestado?null:o.libro();
-  if(b&&!b.ajena){const c=cuentasDelLibro(b),m=enPlata(b,l);cuerpo=c.queda>0?es?`Le escribo por el pago del trabajo. El total es ${m(c.total)}${c.pagado&&!b.yaPagado?`, con un adelanto de ${m(c.pagado)}`:c.pagado?`, ya recibí ${m(c.pagado)} y quedan pendientes ${m(c.queda)}`:''}.${corto?'':' ¿Qué día me lo puede pagar?'}`:`I am writing about the payment for the job. The total is ${m(c.total)}${c.pagado&&!b.yaPagado?`, with ${m(c.pagado)} up front`:c.pagado?`; I have received ${m(c.pagado)} and ${m(c.queda)} is still pending`:''}.${corto?'':' What day can you pay me?'}`:null;}
+  // To charge: only with the amount they said is owed.
+  const prestado=[...new Set([base,...hoy.slice(i>=0?i+1:0),texto])].some(x=>PRESTADO.test(fold(x)));
   const suyos=[...new Set([base,...hoy.slice(i>=0?i+1:0),texto])],deuda=deudaDe(suyos,l),deQue=suyos.map(x=>DE_QUE_ES.exec(x)?.[1]).findLast(Boolean)?.toLowerCase();
   const porQue=prestado?es?'Le escribo por el préstamo que le hice.':'I am writing about the money I lent you.':deQue?es?`Le escribo por el pago de ${deQue}.`.replace(' de el ',' del '):`I am writing about the payment for ${deQue}.`:es?'Le escribo por el pago del trabajo de [qué hizo].':'I am writing about the payment for [what you did].';
   if(deuda&&(COBRO.test(fb)||COBRO.test(t))){
    const hallada=(r:RegExp,k:number)=>suyos.map(x=>r.exec(x)?.[k]).findLast(Boolean)?.toLowerCase().replace(DIAS_EN,x=>es?x:M(x)),desde0=hallada(DESDE,0),dia=hallada(PROMETIO,1),suDesde=desde0&&/^desde/.test(desde0)===es?` ${desde0}`:'';
-   nota=deuda.nota;cuerpo=`${porQue} ${deuda.texto}${suDesde}.${dia&&!corto?es?` Usted quedó en pagarme ${dia}.`:` You said you would pay ${dia}.`:''}${corto?'':es?' ¿Qué día me lo puede pagar?':' What day can you pay me?'}`;
+   cuerpo=`${porQue} ${deuda}${suDesde}.${dia&&!corto?es?` Usted quedó en pagarme ${dia}.`:` You said you would pay ${dia}.`:''}${corto?'':es?' ¿Qué día me lo puede pagar?':' What day can you pay me?'}`;
   }
   // «Me debe 50 mil», and it is the only amount of the chat: that one is pending.
   const xs=[...new Set([base,...hechos])],nums=xs.flatMap(x=>numerosDichos(x)).filter(x=>x.valores.some(v=>v>=100||/* «Un préstamo» is not one. */prestado&&v>1)),unico=nums.length===1&&nums[0]!.valores.length===1?nums[0]!:null,enDolar=xs.some(x=>/\$|d[oó]lar|dollar|bucks|usd/i.test(x)),debe=prestado?unico&&(enDolar||es&&unico.valores[0]!>=1000||xs.some(x=>/₡|colon/i.test(x)))?enCifras(unico.valores[0]!,enDolar,l):null:nums.length===1&&nums[0]!.valores.length===1&&nums[0]!.valores[0]!>=1000&&xs.some(x=>/(?<!\p{L})(?:me debe[n]?|owes? me)(?: \p{L}+)? (?:₡ ?)?\d/iu.test(x))&&!xs.some(x=>/\$|d[oó]lar|dollar|usd/i.test(x))&&(es||xs.some(x=>/₡|colon/i.test(x)))?enCifras(nums[0]!.valores[0]!,false,l):null;
   if(!cuerpo&&(COBRO.test(fb)||COBRO.test(t)))cuerpo=es?`${porQue} Quedan pendientes ${debe??'[monto]'}.${corto?'':' ¿Qué día me lo puede pagar?'}`:`${porQue} ${debe??'[Amount]'} is still pending.${corto?'':' What day can you pay me?'}`;
  }
  if(cuerpo&&!dicho&&COBRO.test(fb)&&!RECLAMO.test(fb)&&!corto){const de=[...hoy.slice(i+1),texto].filter(x=>/^(?:(?:y|and|also) )*(?:que (?:le )?(?:diga|ponga|mencione)|(?:diga|ponga|agregue|mencione)(?:le)?|say|mention|add) /.test(fold(x))&&!CAMBIA.test(fold(x))&&!PRIVADO.test(x)&&!/[?¿]/.test(x)&&!numerosDichos(x).some(n=>n.monto)).map(x=>`${alOtro(x,l)}.`);if(de.length)cuerpo=`${cuerpo} ${de.join(' ')}`;}
- return cuerpo?`${YO[l]}\n"${hola} ${cuerpo.replace(/\s+/g,' ').replace(/\.\./g,'.')}${despide&&amable&&fin?es?' Gracias por su comprensión.':' Thank you for understanding.':fin}"${nota?`\n${nota}`:''}`:null;
+ return cuerpo?`${YO[l]}\n"${hola} ${cuerpo.replace(/\s+/g,' ').replace(/\.\./g,'.')}${despide&&amable&&fin?es?' Gracias por su comprensión.':' Thank you for understanding.':fin}"`:null;
 }

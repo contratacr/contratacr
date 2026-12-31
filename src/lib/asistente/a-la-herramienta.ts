@@ -60,6 +60,9 @@ export function laHerramienta(id:string,ctx:Pick<ToolContext,'locale'|'user'>,da
  return {kind:'answer',text:texto+nota,href:`${prefijoDeIdioma(l)}${ruta}`,ctaLabel:perfil?(l==='en'?'Get a quote':'Pedir cotización'):d.cta[l]};
 }
 
+/** `execute` of a flow whose saving is no longer done from the chat: the button to its tool. */
+export const noSeGuardaAqui=(id:string)=>async(_datos:unknown,ctx:Pick<ToolContext,'locale'|'user'>)=>{const h=laHerramienta(id,ctx);return {ok:false as const,error:h.text,href:h.href,ctaLabel:h.ctaLabel};};
+
 /** What the panel only has for those who offer services (OFFER_ONLY of mi-panel.tsx): it sends a client to «Mis solicitudes» instead. */
 export const SOLO_DE_QUIEN_OFRECE=['received_requests','services','photos','quotes','verificacion','jobs','offers','completion'] as const;
 const DE_QUIEN_OFRECE=new RegExp(`/dashboard/profesional\\?(?:.*&)?(?:tab=(?:${SOLO_DE_QUIEN_OFRECE.join('|')})|focus=\\w+)(?:&|$)`);

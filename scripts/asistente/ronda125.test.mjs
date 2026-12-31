@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 Object.assign(process.env,{NEXT_PUBLIC_DIR_ENABLED:'true',DIR_ENABLED:'true',PRO_ENABLED:'true',ASISTENTE_COTIZACIONES:'on',ASISTENTE_FLUJOS:'',ASISTENTE_PRIMERO_POR_MINUTO:'20'});
 delete process.env.ASISTENTE_ORDEN;
 const {cargar}=await import('./_carga.mjs'),raiz=new URL('../../',import.meta.url),c=f=>cargar(raiz,{})(`lib/asistente/${f}`);
-const {pedidoAparte}=await c('pedido-aparte.ts'),{renuncia,recibo}=await c('recado-y-carta.ts'),{contratoDeAlquiler}=await c('otra-carta.ts'),{loQueQueda,ivaSoloEnLaObra,deLaCasa}=await c('de-la-casa.ts'),{cobroComoSeDijo,aQuienSeFactura}=await c('nada-se-pierde.ts'),{pideFactura}=await c('limites.ts'),{cuentaCorta}=await c('cuentas-cortas.ts');
+const {pedidoAparte}=await c('pedido-aparte.ts'),{renuncia,recibo}=await c('recado-y-carta.ts'),{contratoDeAlquiler}=await c('otra-carta.ts'),{deLaCasa}=await c('de-la-casa.ts'),{cobroComoSeDijo,aQuienSeFactura}=await c('nada-se-pierde.ts'),{pideFactura}=await c('limites.ts');
 const {rutaLocal}=await import('./_ruta-local.mjs'),{charlaLocal}=await import('./_charla-local.mjs');
 /** What the model gave in the real failure: the same letter, whatever the last message was; and that it does not write contracts. */
 const CARTA={tipo:'otro',nombre:'carta de renuncia',idioma:'es',texto:['Por este medio presento mi renuncia a mi puesto.','Atentamente, Ana Mora'],falta:[]};
@@ -46,32 +46,8 @@ test('the contract to rent is the draft, whatever the model says and after a sum
  for(const q of ['quién me hace un contrato de alquiler','quiero romper el contrato de alquiler','me revisan un contrato de alquiler'])assert.equal(contratoDeAlquiler([q],'es'),null,q);
 });
 test('a receipt with the colón sign',()=>assert.match(recibo(['necesito un recibo de dinero por ¢75.000 que me dio don Carlos Prueba por pintar el portón'],'es'),/Recibí de don Carlos Prueba la suma de ₡75\.000 por pintar el portón/));
-test('what is left of a salary: whose money, what is monthly, and what was put right',()=>{
- const q=(xs,l='es')=>loQueQueda(xs.at(-1),xs.slice(0,-1),l);
- assert.match(q(['gano 600 mil, mi esposa gana 400 mil y pagamos 250 mil de alquiler. cuánto nos queda?']),/₡600\.000 \+ ₡400\.000 − ₡250\.000 = ₡750\.000/);
- assert.match(q(['gano 450 mil y el alquiler subió de 150 mil a 180 mil, cuánto me queda']),/= ₡270\.000/);
- assert.match(q(['I earn $900. I pay $350 rent','actually rent is $400, not $350','how much do i have left'],'en'),/^\$900 − \$400 = \$500\./);
- assert.match(q(['i make 1200 a month, rent is 500, food is 250 and i spend 80 on gas. how much is left'],'en'),/^1,200 − 500 − 250 − 80 = 370\./);
- assert.match(q(['gano 520 mil, pago 200 de alquiler y me quiero comprar una moto de 900 mil, me alcanza?']),/= ₡320\.000[\s\S]*No conté ₡900\.000/);
- assert.match(q(['gano 520 mil al mes','me rebajan la caja que es como 10.67 y pago 165mil de alquiler, 45 de luz y agua y 22k de internet','cuánto me queda','no, el alquiler subió, ahora son 180']),/10,67 %: ₡55\.484[\s\S]*= ₡217\.516/);
- // No percentage of ours, no rate of ours, and no loan as an expense or as part of a quote.
- const caja=q(['mi salario es de 700 mil bruto, cuánto me queda después de la caja?']);assert.match(caja,/Falta saber cuánto le rebajan/);assert.doesNotMatch(caja,/%/);
- assert.match(q(['i make $1200 a month but rent is 275k colones and food like 160k. whats left'],'en'),/^Some amounts are in dollars/);
- const cuota=q(['gano 500 mil y quiero pedir un préstamo de 2 millones, cuánto pagaría']);assert.match(cuota,/^La cuota depende/);assert.doesNotMatch(cuota,/\d/);
- for(const x of [['gano 2 mil la hora, cuánto me queda'],['me pagan 45 mil por pintar, cuánto me queda de vuelto'],['busco trabajo donde me paguen 500 mil al mes']])assert.equal(q(x),null,x[0]);
-});
-test('VAT only on the labor, in one message too; a question about the tax gets no rule from memory',()=>{
- assert.match(ivaSoloEnLaObra(['cobro 80 mil de mano de obra y 45 mil de materiales, el iva solo en la mano de obra, cuánto es'],'es'),/₡10\.400[\s\S]*Total: ₡135\.400\./);
- assert.match(ivaSoloEnLaObra(['labor 300 and parts 120, tax only on labor, 13%'],'en'),/Total: 459\./);
- assert.match(ivaSoloEnLaObra(['materiales 240.000 y mano de obra 160.000, el iva solo va en la mano de obra','y si le doy 40% de adelanto cuánto queda pendiente'],'es'),/Quedan ₡252\.480/);
- assert.match(ivaSoloEnLaObra(['cobra 12 mil la hora, duró 3 horas y media y fueron 18500 de materiales','le di 70 mil cuánto me da de vuelto','y si el iva era solo de la mano de obra?'],'es'),/^El IVA va solo/);
- assert.equal(ivaSoloEnLaObra(['el iva se cobra solo en la mano de obra o también en los materiales?'],'es'),null);
-});
 test('measures are not fractions to add, and two currencies wait for their rate',()=>{
  assert.equal(deLaCasa('ocupo dos varillas de 1/2 y 3/8, cuánto pesan sumadas','','es'),null);assert.match(deLaCasa('cuánto es 2/3 + 1/6','','es'),/= 5\/6\./);
- assert.match(cuentaCorta(['el técnico cobra $50 y los repuestos 30 mil colones, cuánto es todo'],'es'),/tipo de cambio\?/);
- assert.match(cuentaCorta(['el técnico cobra $50 y los repuestos 30 mil colones, cuánto es todo','el dólar está a 500'],'es'),/= ₡55\.000\.$/);assert.match(cuentaCorta(['i owe 25 dollars and 10,000 colones, how much is that','use 500'],'en'),/= ₡22,500\.$/);
- assert.equal(cuentaCorta(['cobro 30 mil colones, cuánto es','500'],'es')?.includes('× 500')??false,false);
 });
 test('an invoice for somebody: that is who pays',()=>{
  for(const [t,n] of [['factura para Ferretería El Tornillo','Ferretería El Tornillo'],['hacer una factura a nombre de Constructora Ejemplo, 2 puertas a 85 mil','Constructora Ejemplo'],['need an invoice for a client, Green Valley Cafe','Green Valley Cafe'],['factura para mi cliente',null],['factura por 6 horas',null]])assert.equal(aQuienSeFactura([t]),n,t);

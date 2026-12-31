@@ -9,7 +9,7 @@ import {crNow,workStatus,workStatusText,type WorkBlock} from '../../src/lib/work
 
 // Horario de atención (2026-11-29, migration 630). One source of truth: the hours a professional sets in the panel are
 // the rows the Pro appointment calendar books from (pro_appointment_schedules); professionals.work_hours is the trigger
-// copy the search reads. Covers: panel editor + in-app nudge, public profile status, search chips that only narrow,
+// copy the search reads. Covers: panel editor, public profile status, search chips that only narrow,
 // booking slots inside the hours and the assistant answer. ES and EN. Synthetic accounts only, cleaned up.
 test.describe.configure({mode:'serial'});
 const db=regressionAdminClient();
@@ -48,7 +48,7 @@ const otherDays=()=>[1,2,3,4,5,6,7].filter(d=>d!==crNow().weekday);
 for(const locale of ['es','en'] as const){
  const en=locale==='en';
 
- test(`panel: the nudge opens «Horario de atención», presets and a day off save to the booking schedule (${locale})`,async({page,baseURL},info)=>{
+ test(`panel: «Horario de atención» in the profile, presets and a day off save to the booking schedule (${locale})`,async({page,baseURL},info)=>{
   test.setTimeout(150000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
   const owner=await provider('work-hours-panel','Horario Panel '+Date.now());
   try{
@@ -56,24 +56,12 @@ for(const locale of ['es','en'] as const){
    expect((await db.from('professionals').select('work_hours').eq('id',owner.professionalId!).single().throwOnError()).data!.work_hours).toBeNull();
    await signInPage(page,baseURL!,owner);
    await expectInstantLoad(page,`/${locale}/dashboard/profesional?mode=offer`);
-   // 2026-12-11 («Horario de atención: orden»): «Agregue su horario» is one more step of «Le faltan pasos», not a card of
-   // its own. The panel home only shows the «Le faltan N pasos» strip; the step lives in the checklist (tab=completion).
-   const stepsLeft=page.getByRole('button',{name:en?/^\d+ steps? left$/:/^Le faltan? \d+ pasos?$/}).filter({visible:true}).first();
-   await expect(stepsLeft).toBeVisible();
-   await expect(page.locator('[data-completion-step="hours"]').filter({visible:true})).toHaveCount(0);
-   await page.screenshot({path:info.outputPath(`panel-nudge-${locale}.png`)});
-   await stepsLeft.click();
-   await expect(page).toHaveURL(/tab=completion/);
-   const nudge=page.locator('[data-completion-step="hours"]').filter({visible:true});
-   await expect(nudge).toHaveCount(1);
-   await expect(nudge).toContainText(en?'Add your working hours':'Agregue su horario de atención');
-   await expect(nudge).toContainText(en?'So you show up when people look for someone available today.':'Así aparece cuando buscan quién atiende hoy.');
-   // Right after registration people land on the checklist (tab=completion): the step is there too, once, on every width.
+   // 2026-12-31: hours are not a step of «Complete su perfil» (only what a client needs to find and write to someone);
+   // they are edited in the profile, in «Horario de atención».
    await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=completion`);
-   await expect(nudge).toHaveCount(1);
-   await page.screenshot({path:info.outputPath(`panel-completion-nudge-${locale}.png`)});
-   // The step row itself is the button (no «Publicar mi horario» any more).
-   await nudge.click();
+   await expect(page.locator('[data-completion-step]').filter({visible:true}).first()).toBeVisible();
+   await expect(page.locator('[data-completion-step="hours"]')).toHaveCount(0);
+   await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=profile&focus=hours`);
    const editor=page.locator('[data-work-hours-editor]').filter({visible:true});
    await expect(editor).toBeVisible();await expect(page.locator('[data-completion-step="hours"]')).toHaveCount(0);
    await editor.locator('[data-preset="weekdays"]').click();await editor.locator('[data-preset="saturday"]').click();
@@ -96,9 +84,7 @@ for(const locale of ['es','en'] as const){
    const saved=page.waitForResponse(r=>r.url().includes('/api/horario-de-atencion')&&r.request().method()==='POST');
    await editor.getByRole('button',{name:en?'Save hours':'Guardar horario',exact:true}).click();
    expect((await saved).status()).toBe(200);
-   // 2026-12-11: opened from a «Le faltan pasos» step, saving returns to that checklist (handleSaved → goToCompletionChecklist);
-   // opened on its own it stays with «Horario guardado».
-   await expect(page).toHaveURL(/[?&]tab=completion/);
+   await expect(page).toHaveURL(/[?&]tab=profile/);
    const expected=[1,2,3,4].map(weekday=>({weekday,start:'08:00',end:'17:00'})).concat([{weekday:5,start:'08:00',end:'12:00'},{weekday:5,start:'14:00',end:'18:00'},{weekday:6,start:'08:00',end:'12:00'}]);
    // The canonical row (what clients book from) and the derived search copy are the same hours.
    const row=(await db.from('pro_appointment_schedules').select('weekly,closed_dates,duration_minutes,revision').eq('owner_id',owner.id).single().throwOnError()).data!;
@@ -111,11 +97,6 @@ for(const locale of ['es','en'] as const){
    expect((await page.request.post('/api/horario-de-atencion',{headers:{origin:'https://invalid.example'},data:{revision:1,weekly:[],closedDates:[]}})).status()).toBe(403);
    expect((await page.request.post('/api/horario-de-atencion',{headers:{origin:baseURL!},data:{revision:1,weekly:[{weekday:1,start:'08:00',end:'12:00'},{weekday:1,start:'11:00',end:'13:00'}],closedDates:[]}})).status()).toBe(400);
    expect((await page.request.post('/api/horario-de-atencion',{headers:{origin:baseURL!},data:{revision:0,weekly:[],closedDates:[]}})).status()).toBe(409);
-   // With hours the step is gone for good (2026-12-11: checked in the checklist, where the other steps still show).
-   await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=completion`);
-   await expect(page.locator('[data-completion-step]').filter({visible:true}).first()).toBeVisible();
-   await expect(page.locator('[data-completion-step="hours"]')).toHaveCount(0);
-
    // Public profile: the status line like places, in Costa Rica time, painted with the page.
    const slug=await slugOf(owner.professionalId!);
    await page.context().clearCookies();

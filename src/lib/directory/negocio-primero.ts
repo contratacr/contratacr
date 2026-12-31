@@ -4,7 +4,7 @@ import {firstHere,waitingOf,type Outcome} from '@/lib/contact/first';
 import type {BusinessPlace} from './business-access';
 import {ACTIVE_MANAGER} from './d1/private-copy';
 import type {ContactWrite} from './facts-write';
-import {nameWords,normName} from './owner-create';
+import {nameWords,normName} from './place-name';
 
 // A business that a person creates, asks for or corrects, saved first in the encrypted base (docs/infra/negocio-primero-d1.md). Only loaded where BUSINESS_D1_WRITE was ever set.
 // Here is what the copies in D1 say that is clearly allowed; whatever they do not know, or is in doubt, goes to Supabase as always. Supabase decides again when it receives it.

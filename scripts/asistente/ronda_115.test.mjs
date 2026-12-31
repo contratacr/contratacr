@@ -4,31 +4,8 @@ import assert from 'node:assert/strict';
 const {rutaLocal}=await import('./_ruta-local.mjs');
 await rutaLocal({guiada:true,ia:async()=>{throw new Error('no model here');}});
 const src=f=>import(new URL(`../../src/lib/asistente/${f}`,import.meta.url).href);
-const {compararOfertas:compara}=await src('comparar-ofertas.ts'),{datoSinpe,papelFalso,recibo}=await src('recado-y-carta.ts'),{deMas}=await src('solo-lo-dicho.ts');
+const {datoSinpe,papelFalso,recibo}=await src('recado-y-carta.ts'),{deMas}=await src('solo-lo-dicho.ts');
 
-test('three offers are compared one by one, never folded into two nor added',()=>{
- assert.match(compara(['uno me cobra 40 mil por lavar el tanque, otro 35 mil y un tercero 50 mil con materiales'],'es'),/Segunda: ₡35\.000\n• Tercera: ₡50\.000, con materiales\nLa más barata es la segunda: ₡5\.000/);
- assert.match(compara(['don Javier cobra 90 mil, doña Marta 85 mil y el otro 95 mil por pintar la casa','cuál me conviene'],'es'),/Don Javier: ₡90\.000\n• Doña Marta: ₡85\.000[\s\S]*la de doña Marta/);
- assert.match(compara(['I got three quotes for the fence: 400 dollars, 350 plus tax and 420. which is cheapest?'],'en'),/\$395\.50[\s\S]*second one: \$4\.50/);
- assert.match(compara(['tengo tres proformas: la primera 120 mil, la segunda 110 mil más IVA, la tercera 130 mil. cuál sale más barata'],'es'),/la primera: ₡4\.300/);
- // A quote of their own, or a tax said of all of them: not for here.
- assert.equal(compara(['cotización para Ana: puerta 45 mil, ventana 30 mil y pintura 20 mil'],'es'),null);
- assert.equal(compara(['me cotizaron 210 mil, 180 mil y 195 mil, todos sin IVA. cuál conviene'],'es'),null);
-});
-test('the parts of one offer are not three offers',()=>{
- for(const t of ['me cotizaron 200 mil: 100 mil de adelanto y 100 mil al final, está bien?','me cotizaron la puerta en 80 mil, la ventana en 40 mil y la pintura en 30 mil','me cotizaron 150 mil, tengo 100 mil, cuánto me falta','don Javier cobra 90 mil por pintar y el otro día me pagó 20 mil y 30 mil'])assert.equal(compara([t],'es'),null,t);
- assert.equal(compara(['he quoted me 300: 200 labor and 100 materials'],'en'),null);
- // Prices by piece, and what one of them charges apart: not three offers.
- assert.equal(compara(['uno me cobra 35000 por el sillón grande','el otro 12000 por cada sillón y 10000 el tanque, son 3 sillones','cuánto es el total'],'es'),null);
- assert.match(compara(['uno me cobra 65 mil, el otro 52 mil','pero ese cobra aparte 8 mil de transporte','cuál sale mejor'],'es'),/Segunda: ₡60\.000/);
-});
-test('the comparison is said when it is asked, not on every message after it',()=>{
- const antes='tengo tres proformas: la primera 120 mil, la segunda 110 mil más IVA, la tercera 130 mil. cuál sale más barata';
- for(const t of ['gracias','escríbale a don Javier que acepto','le voy a ofrecer 80 mil'])assert.equal(compara([antes,t],'es'),null,t);
- assert.ok(compara([antes,'cuál me conviene'],'es'));
- // Two offers are of the model, when there is one.
- assert.equal(compara(['uno me cobra 90 mil y el otro 80 mil, cuál conviene'],'es',true),null);
-});
 test('a SINPE number is not an amount',()=>{
  for(const [t,l] of [['recibo pagos por sinpe al 8888 8888','es'],['puede poner que recibo sinpe al 6123 4567','es'],['I receive payments by sinpe at 8888 8888','en'],['me pagan por sinpe al 8999-1111','es']])assert.match(datoSinpe(t,l),/\d{4} \d{4}/,t);
  assert.equal(datoSinpe('mi número para sinpe es 8333-4444, cuánto es la mitad de 60 mil','es'),null);
@@ -52,5 +29,5 @@ test('with a resume open, the quotes they used to make are a job and not a quote
  const {documentoEnCurso}=await src('documento-en-curso.ts'),abrio=['cv'];
  for(const t of ['yo hacía las cotizaciones en una ferretería, cotizaba materiales a los clientes por tres años','trabajé en una ferretería y cotizaba materiales'])
   assert.equal(documentoEnCurso(['quiero hacer mi currículum'],t,'es',abrio)?.doc,'cv',t);
- assert.equal(documentoEnCurso(['quiero hacer mi currículum'],'cotización para don Luis: pintar la sala 80 mil','es',abrio)?.doc,'cotizacion');
+ assert.equal(documentoEnCurso(['quiero hacer mi currículum'],'cotización para don Luis: pintar la sala 80 mil','es',abrio)?.doc,undefined);/* Round 130: money goes to its tool (cuenta-o-herramienta.ts). */
 });
