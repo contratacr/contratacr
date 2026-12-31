@@ -71,12 +71,16 @@ for(const language of ['es','en'] as const)test(`P3: price comparison, neutral o
   expect(await page.locator('[data-price-offer]').evaluateAll(els=>els.map(e=>e.getAttribute('data-price-offer')))).toEqual([seed.places.centro,seed.places.norte,seed.places.viejo]);
   await gotoOK(page,`${prefix}/precios?producto=${seed.rice}&provincia=Heredia`);
   expect(await page.locator('[data-price-offer]').evaluateAll(els=>els.map(e=>e.getAttribute('data-price-offer')))).toEqual([seed.places.norte]);
-  // ₡ range through the «Filtros» drawer of the comparison (2026-11-19): ≥ ₡1 200 keeps San José ₡1 250 only (the stale ₡900 is out too).
+  // ₡ range through the one «Filtros» button and its sheet (2026-12-31; before, a drawer): ≥ ₡1 200 keeps San José ₡1 250 only (the stale ₡900 is out too).
   await gotoOK(page,`${prefix}/precios?producto=${seed.rice}`);
   const range=page.locator('[data-price-range-form]');
-  await expect(async()=>{if(!(await range.isVisible()))await page.locator('[data-dir-filters-button]').first().click();await expect(range).toBeVisible({timeout:1500});}).toPass({timeout:30000});
-  await range.getByLabel(t('Precio mínimo (₡)','Minimum price (₡)')).fill('1200');
-  await Promise.all([page.waitForURL(/precioMin=1200/),range.getByRole('button',{name:t('Aplicar filtros','Apply filters')}).click()]);
+  // One button for every criterion: no chip per criterion left on the page.
+  await expect(page.locator('[data-price-filters] [data-chip="filters"]')).toHaveCount(1);
+  await expect(page.locator('[data-price-compare] [data-chip="tipo"], [data-price-compare] [data-chip="provincia"]')).toHaveCount(0);
+  await expect(async()=>{if(!(await range.isVisible()))await page.locator('[data-price-filters] [data-chip="filters"]').click();await expect(range).toBeVisible({timeout:1500});}).toPass({timeout:30000});
+  await range.getByLabel(t('Mínimo (₡)','Minimum (₡)')).fill('1200');
+  await Promise.all([page.waitForURL(/precioMin=1200/),range.getByRole('button',{name:t('Aplicar precio','Apply price')}).click()]);
+  await page.locator('[data-chip-sheet] [data-filters-close]').click();await expect(page.locator('[data-chip-sheet]')).toHaveCount(0);
   expect(await page.locator('[data-price-offer]').evaluateAll(els=>els.map(e=>e.getAttribute('data-price-offer')))).toEqual([seed.places.centro]);
   await expect(page.locator('[data-price-range-note]')).toContainText(t('Rango de precio del producto','Product price range'));
   await gotoOK(page,`${prefix}/precios?producto=${seed.rice}&precioMax=1190`);

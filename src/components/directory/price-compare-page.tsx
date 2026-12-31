@@ -6,8 +6,7 @@ import {COMPARE_SORTS,CONFIDENCE_LABEL,bilingual,categoryLabel,crDay,money,perUn
  type Basket,type CompareSort,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOffer,type PriceOverview,type PriceOverviewItem,type PriceQuery,type PriceSearchItem,type PriceSearchResult,priceItemName} from '@/lib/directory/price-compare';
 import type {PublicPriceCurrent,PublicPriceObservation} from '@/lib/directory/price-schemas';
 import {hrefWith} from './listing-home-parts';
-import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu} from './places-search-controls';
-import {SELECT_CLASS,SELECT_STYLE} from './select-style';
+import {PlacesFiltersSheetButton,type ChipMenu,type PhonePanel} from './places-search-controls';
 import {IconBadge,IconCircle} from '@/lib/visuals/icon-badge';
 import {ROW_ICON} from '@/lib/visuals/row-icon';
 import {AddToListButton,ClearList,ListFloatingBar,ListLink,ListQty} from './price-list-client';
@@ -38,8 +37,6 @@ type T=(es:string,english:string)=>string;
 
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 const card='rounded-2xl border border-[#e5e7eb] bg-white';
-const field='flex flex-col gap-1 text-sm font-medium';
-const input='min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b7fab]';
 const primaryBtn=`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white hover:bg-[#0089bb] ${ring}`;
 const ghostBtn=`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-bold text-[#162543] hover:border-[#009FD9] ${ring}`;
 const SORT_LABEL:Record<CompareSort,[string,string]>={unit_price:['Precio por unidad','Unit price'],price:['Precio','Price'],place:['Comercio','Store']};
@@ -66,6 +63,10 @@ export function PriceComparePage({locale,query,data}:Props){
  const activeFilters=[query.verticalParam,query.province,query.priceMin,query.priceMax].filter(v=>v!=null).length;
  const clear=activeFilters>0?{href:hrefWith(base,{q:keep.q,producto:keep.producto,categoria:keep.categoria}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const filtersLabel=t('Filtros','Filters');
+ // Every criterion lives behind the one filters button (rule of 2026-12-31): type of store, province and price range.
+ const panel:PhonePanel={groups:menus.map(menu=>({key:menu.key,title:menu.key==='tipo'?t('Tipo de comercio','Type of store'):t('Provincia','Province'),menu})),
+  priceRange:{mode:'menu',amounts:['precioMin','precioMax'],baseHref:link({precioMin:undefined,precioMax:undefined}),priceMin:keep.precioMin,priceMax:keep.precioMax}};
+ const filtersButton=(compact:boolean)=><div className="shrink-0" data-price-filters><PlacesFiltersSheetButton compact={compact} panel={panel} title={filtersLabel} count={activeFilters} clear={clear} en={en}/></div>;
  const landing=!query.item&&!query.q&&!query.category&&!listView;
  // No product catalogue yet: the search, its suggestions and the departments would all lead to nothing, so the page is
  // just the official fuel prices.
@@ -84,12 +85,11 @@ export function PriceComparePage({locale,query,data}:Props){
     <h1 className={`text-lg font-bold leading-tight ${childScreen?'max-lg:sr-only':''}`}>{listView?t('Mi lista','My list'):t('Comparar precios','Compare prices')}</h1>
     {!listView&&overview&&overview.totals.priced>0&&<p className="hidden whitespace-nowrap text-[13px] text-[#6b7280] sm:block" data-price-totals>· {fmtInt(overview.totals.priced,en)} {overview.totals.priced===1?t('producto con precios','product with prices'):t('productos con precios','products with prices')}</p>}
    </div>
-   {!noProducts&&!listView&&<div className="min-w-0 lg:flex-1" data-price-chips>
-    <PlacesFilterChips variant="bar" menus={menus} toggles={[]} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en}/>
-   </div>}
+   {/* One product has no search of its own on the page: its filters button sits in the title strip. */}
+   {!noProducts&&!listView&&query.item&&filtersButton(false)}
   </div>
 
-  {!query.item&&!noProducts&&!listView&&<SearchHero query={query} keep={keep} base={base} t={t} en={en} compact={!landing} overview={overview}/>}
+  {!query.item&&!noProducts&&!listView&&<SearchHero query={query} keep={keep} base={base} t={t} en={en} compact={!landing} overview={overview} filters={filtersButton(true)}/>}
 
   {(query.priceMin!=null||query.priceMax!=null)&&<p className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[#EBF5FB] px-3 py-1.5 text-[13px] font-semibold text-[#007fae]" data-price-range-note>
    {t('Rango de precio del producto: ','Product price range: ')}
@@ -125,9 +125,6 @@ export function PriceComparePage({locale,query,data}:Props){
   {!query.item&&!query.category&&!listView&&<Landing noProducts={noProducts} overview={overview} fuel={fuel} landing={landing} link={link} t={t} en={en} prefix={prefix} reportHref={reportHref}/>}
 
   {!listView&&!noProducts&&<ListFloatingBar base={base} en={en}/>}
-  <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}>
-   <FiltersForm query={query} base={base} keep={keep} t={t}/>
-  </PlacesFiltersDrawer>
  </main>;
 }
 
@@ -143,7 +140,7 @@ function BackLink({href,t}:{href:string;t:T}){
 
 /** The one prominent product search (plain GET), with «Mi lista» beside it. Keeps the type/province/range filters as
  *  hidden fields. Landing: a short promise and today's figures above it, frequent searches below. */
-function SearchHero({query,keep,base,t,en,compact,overview}:{query:PriceQuery;keep:Record<string,string|undefined>;base:string;t:T;en:boolean;compact:boolean;overview:PriceOverview|null}){
+function SearchHero({query,keep,base,t,en,compact,overview,filters}:{query:PriceQuery;keep:Record<string,string|undefined>;base:string;t:T;en:boolean;compact:boolean;overview:PriceOverview|null;filters:ReactNode}){
  const hidden={tipo:keep.tipo,provincia:keep.provincia,precioMin:keep.precioMin,precioMax:keep.precioMax};
  const priced=overview?.totals.priced??0,stores=overview?.totals.stores??0;
  return <section className={compact?'':'rounded-3xl bg-[linear-gradient(180deg,#EBF5FB_0%,#F5FBFE_100%)] px-4 py-6 sm:px-8 sm:py-9'} data-price-hero={compact?'compact':'full'}>
@@ -152,6 +149,7 @@ function SearchHero({query,keep,base,t,en,compact,overview}:{query:PriceQuery;ke
    {priced>0&&<p className="mt-1.5 text-[14px] text-[#526277]" data-price-hero-stats>{t(`${fmtInt(priced,en)} productos`,`${fmtInt(priced,en)} products`)}{stores>0?t(` · ${stores} ${stores===1?'tienda':'tiendas'} en línea`,` · ${stores} online ${stores===1?'store':'stores'}`):''} · {t('del más barato al más caro','cheapest first')}</p>}
   </div>}
   <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 sm:flex-row sm:items-center">
+   <div className="flex min-w-0 flex-1 items-center gap-2">
    <form method="get" action={base} role="search" aria-label={t('Buscar un producto','Search for a product')} data-price-search-form
     className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(22,37,67,0.45)] focus-within:border-[#009FD9]">
     {Object.entries(hidden).map(([k,v])=>v?<input key={k} type="hidden" name={k} value={v}/>:null)}
@@ -162,6 +160,8 @@ function SearchHero({query,keep,base,t,en,compact,overview}:{query:PriceQuery;ke
       className="h-10 w-full min-w-0 bg-transparent text-base text-[#162543] placeholder:text-[#8a96a8] focus:outline-none"/></label>
     <button type="submit" className={`inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] sm:px-6 ${ring}`}>{t('Buscar','Search')}</button>
    </form>
+   {filters}
+   </div>
    <div className="flex justify-center"><ListLink base={base} en={en}/></div>
   </div>
   {!compact&&<ul className="mx-auto mt-3 flex max-w-2xl flex-wrap justify-center gap-1.5" aria-label={t('Búsquedas frecuentes','Popular searches')}>
@@ -172,34 +172,6 @@ function SearchHero({query,keep,base,t,en,compact,overview}:{query:PriceQuery;ke
 }
 
 /** Complete GET filters form inside the «Filtros» drawer (product page: price range of the offers). */
-function FiltersForm({query,base,keep,t}:{query:PriceQuery;base:string;keep:Record<string,string|undefined>;t:T}){
- const hidden=query.item?{producto:keep.producto,orden:keep.orden,q:keep.q}:{categoria:keep.categoria};
- return <form method="get" action={base} aria-label={t('Filtrar precios','Filter prices')} data-price-filters-form data-price-range-form={query.item?'':undefined} className="space-y-4 text-[#162543]">
-  {Object.entries(hidden).map(([k,v])=>v?<input key={k} type="hidden" name={k} value={v}/>:null)}
-  {!query.item&&<label className={field}>{t('Producto o código de barras','Product or barcode')}
-   <input type="search" name="q" maxLength={100} defaultValue={query.q??''} className={input} enterKeyHint="search" autoComplete="off"/></label>}
-  <label className={field}>{t('Tipo de comercio','Type of store')}
-   <select name="tipo" defaultValue={query.verticalParam??''} className={`${input} ${SELECT_CLASS}`} style={SELECT_STYLE}>
-    <option value="">{t('Todos','All')}</option><option value="supermercados">{t('Supermercados','Supermarkets')}</option><option value="farmacias">{t('Farmacias (venta libre)','Pharmacies (over the counter)')}</option>
-   </select></label>
-  <label className={field}>{t('Provincia','Province')}
-   <select name="provincia" defaultValue={query.province??''} className={`${input} ${SELECT_CLASS}`} style={SELECT_STYLE}>
-    <option value="">{t('Todo el país','Whole country')}</option>{CR_PROVINCES.map(p=><option key={p} value={p}>{p}</option>)}
-   </select></label>
-  <fieldset className="grid grid-cols-2 gap-3">
-   <legend className="mb-2 text-base font-bold">{t('Precio','Price')}</legend>
-   <label className={field}>{t('Precio mínimo (₡)','Minimum price (₡)')}
-    <input type="number" inputMode="numeric" name="precioMin" min={0} max={99999999} step={1} defaultValue={query.priceMin??''} className={input} data-price-min/></label>
-   <label className={field}>{t('Precio máximo (₡)','Maximum price (₡)')}
-    <input type="number" inputMode="numeric" name="precioMax" min={0} max={99999999} step={1} defaultValue={query.priceMax??''} className={input} data-price-max/></label>
-  </fieldset>
-  <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-[#eef2f6] bg-white px-4 pb-4 pt-3">
-   <a href={hrefWith(base,{producto:keep.producto,q:keep.q,categoria:keep.categoria})} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Limpiar','Clear')}</a>
-   <button type="submit" className="inline-flex min-h-11 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162543]">{t('Aplicar filtros','Apply filters')}</button>
-  </div>
- </form>;
-}
-
 function KindIcon({kind,className}:{kind:string;className?:string}){
  return createElement(sectionIcon(kind==='medicine'||kind==='pharmacy'?'farmacias':'supermercados'),{className,'aria-hidden':true});
 }

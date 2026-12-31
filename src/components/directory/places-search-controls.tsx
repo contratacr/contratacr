@@ -125,7 +125,8 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
 /** A price range of the section (menu prices or one product's price): the panel's fields, as one group of the sheet. */
 export type PriceRange={mode:'menu'|'product';
  /** The current page without priceMin / priceMax / product (and cursor): the range is appended to it. */baseHref:string;
- product?:string;priceMin?:string;priceMax?:string;example?:string};
+ product?:string;priceMin?:string;priceMax?:string;example?:string;
+ /** Only the two amounts, shown even in «menu» mode (no ₡ levels on that page), under these URL parameters. */amounts?:[min:string,max:string]};
 /** One group of the phone filters sheet: a chip menu (its options) or a set of on/off filters. */
 export type PanelGroup={key:string;title:string;menu?:ChipMenu;toggles?:ChipToggle[]};
 export type PhonePanel={groups:PanelGroup[];priceRange?:PriceRange|null;
@@ -148,9 +149,10 @@ function applyChange(target:URLSearchParams,from:URLSearchParams,to:URLSearchPar
  }
 }
 
-function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=false}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void;
+function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=false,compact=false}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void;
  /** Computers: no button of its own, the title row's «Filtros» pill opens it (OPEN_DIR_FILTERS). */bar?:boolean;
- /** Computers (owner 2026-12-11): the same groups in the always-open left sidebar instead of a sheet. */inline?:boolean}){
+ /** Computers (owner 2026-12-11): the same groups in the always-open left sidebar instead of a sheet. */inline?:boolean;
+ /** Square button beside a search field. */compact?:boolean}){
  const t=(es:string,e:string)=>en?e:es;
  const [open,setOpen]=useState(false);
  useEffect(()=>{
@@ -195,16 +197,22 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=fa
   </SheetGroup>)}
   {/* Menu prices are covered by the ₡ levels; only «precio de un producto» keeps its own fields. The page passes it
       only for sections with enough current prices (price-availability-server.ts). */}
-  {panel.priceRange?.mode==='product'&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
+  {(panel.priceRange?.mode==='product'||panel.priceRange?.amounts)&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
  </div>;
  if(inline)return <FiltersSidebar title={title} clear={clearAll&&count>0?<button type="button" onClick={clearAll} data-filters-clear className="text-[13px] font-bold text-[#007fae] hover:underline">{t('Limpiar','Clear')} ({count})</button>:undefined}>{groups}</FiltersSidebar>;
  return <>
-  {!bar&&<FiltersButton kind="places" count={count} label={title} onOpen={()=>setOpen(true)}/>}
+  {!bar&&<FiltersButton kind="places" compact={compact} count={count} label={title} onOpen={()=>setOpen(true)}/>}
   {open&&<ChipSheet title={title} onClose={()=>setOpen(false)}
    footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={clearAll} seeLabel={panel.seeLabel??t('Ver resultados','Show results')} onSee={()=>setOpen(false)}/>}>
    {groups}
   </ChipSheet>}
  </>;
+}
+
+/** The one filters button with its sheet, at every width (a page without a filters column: «Comparar precios»). */
+export function PlacesFiltersSheetButton({panel,title,count,clear,en,compact}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;compact?:boolean}){
+ const {go,onClick}=useInPlace();
+ return <PhoneFilters compact={compact} panel={panel} title={title} count={count} clear={clear} en={en} go={go} onClick={onClick}/>;
 }
 
 /** Computers (owner 2026-12-11, Yelp): the places filters as the always-open left sidebar of the results. The very same
@@ -231,8 +239,8 @@ function PriceRangeGroup({range,en,go}:{range:PriceRange;en:boolean;go:Go}){
    {range.mode==='product'&&<label className="block text-sm font-semibold">{t('Producto','Product')}{range.example?` (${t('por ejemplo','for example')}: ${range.example})`:''}
     <input type="text" name="product" maxLength={80} defaultValue={range.product??''} className={field} autoComplete="off"/></label>}
    <div className="grid grid-cols-2 gap-3 max-lg:grid-cols-1">
-    <label className="block text-sm font-semibold">{t('Mínimo (₡)','Minimum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMin" defaultValue={range.priceMin??''} className={field}/></label>
-    <label className="block text-sm font-semibold">{t('Máximo (₡)','Maximum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMax" defaultValue={range.priceMax??''} className={field}/></label>
+    <label className="block text-sm font-semibold">{t('Mínimo (₡)','Minimum (₡)')}<input type="number" inputMode="numeric" min={0} name={range.amounts?.[0]??'priceMin'} defaultValue={range.priceMin??''} className={field}/></label>
+    <label className="block text-sm font-semibold">{t('Máximo (₡)','Maximum (₡)')}<input type="number" inputMode="numeric" min={0} name={range.amounts?.[1]??'priceMax'} defaultValue={range.priceMax??''} className={field}/></label>
    </div>
    <div className="flex gap-2 max-lg:flex-col-reverse">
     {active&&<a href={range.baseHref} onClick={e=>{e.preventDefault();go(range.baseHref);}} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] max-lg:flex-none">{t('Quitar','Remove')}</a>}
