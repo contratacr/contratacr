@@ -2246,7 +2246,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     >
                       <form onSubmit={handleCompactSearch} className="flex min-w-0 flex-1">
                         <div className="relative w-full">
-                          <div className="flex h-11 w-full items-center overflow-hidden rounded-[10px] border border-[#e5e7eb] bg-white pl-3 transition-colors focus-within:ring-2 focus-within:ring-[#009FD9]/20 sm:pl-4">
+                          <div data-campo className="flex h-11 w-full items-center overflow-hidden rounded-[10px] border border-[#e5e7eb] bg-white pl-3 transition-colors focus-within:ring-2 focus-within:ring-[#009FD9]/20 sm:pl-4">
                             <div ref={compactSvcRef} className="relative flex h-full min-w-0 flex-[3_1_0%] items-center gap-2 sm:gap-3">
                               <button
                                 type="submit"

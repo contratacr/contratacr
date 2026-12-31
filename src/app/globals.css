@@ -3440,7 +3440,7 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
     [role="dialog"], [role="menu"], [role="listbox"], [role="alert"], [role="switch"], [role="radio"], [role="tab"], [aria-haspopup], .ccr-perfil-plano *,
     [class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"], [class*="absolute"], [class*="rounded-full"], [class*="overflow-x-"],
     button:not([class*="text-left"]), a:not([class*="w-full"], [class*="text-left"], [class*="min-h-[6"], [class*="min-h-[7"]), label:not([class*="w-full"], [class*="min-w-0"], :has(input[type="checkbox"]), [data-edition-option]),
-    :has(img[class*="aspect-"], img[class*="w-full"], video, canvas, iframe)
+    :has(img[class*="aspect-"], img[class*="w-full"], video, canvas, iframe), /* boxes of a field: see «Fields are always seen» below */ [aria-pressed], :has(> input:not([type="checkbox"], [type="radio"], [type="hidden"]), > textarea, > select, > [contenteditable="true"]), label:has(input[type="radio"], input[type="file"]), button[class*="border-dashed"], label[class*="border-dashed"]
   ) {
   border-width: 0 0 1px; border-style: solid; border-color: #eceef1; border-radius: 0; box-shadow: none; background-color: transparent;
 }
@@ -3449,7 +3449,7 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
     [role="dialog"], [role="menu"], [role="listbox"], [role="alert"], [role="switch"], [role="radio"], [role="tab"], [aria-haspopup], .ccr-perfil-plano *,
     [class*="shadow-lg"], [class*="shadow-xl"], [class*="shadow-2xl"], [class*="absolute"], [class*="rounded-full"], [class*="overflow-x-"],
     button:not([class*="text-left"]), a:not([class*="w-full"], [class*="text-left"], [class*="min-h-[6"], [class*="min-h-[7"]), label:not([class*="w-full"], [class*="min-w-0"], :has(input[type="checkbox"]), [data-edition-option]),
-    :has(img[class*="aspect-"], img[class*="w-full"], video, canvas, iframe)
+    :has(img[class*="aspect-"], img[class*="w-full"], video, canvas, iframe), [aria-pressed], :has(> input:not([type="checkbox"], [type="radio"], [type="hidden"]), > textarea, > select, > [contenteditable="true"]), label:has(input[type="radio"], input[type="file"]), button[class*="border-dashed"], label[class*="border-dashed"]
   ):not([data-pro-row]) { padding-inline: 0; }
 :is([data-negocio-panel], [data-mi-panel] .dashboard-section-content, body:has([data-negocio-panel], [data-mi-panel]) > .fixed [role="dialog"]) .rounded-full:is(.ccr-caja-icono, .ccr-caja-icono-plana) {
   background: transparent; box-shadow: none;
@@ -3486,3 +3486,17 @@ html[data-pro-cambiando] [data-negocio-cabecera]::after { content: ""; position:
   }
 }
 [data-mi-panel] .dashboard-section-content ul:has(> li > a[class*="min-h-[7"]) { row-gap: 0; }
+
+/* ── Fields are always seen (owner 2026-12-31) ────────────────────────────────────────────────────────────────────────────────
+   «Mi panel → Contacto → WhatsApp» had no box until it was touched. Every field, menu, option and upload zone draws its border in a
+   tone that stands out from the page, everywhere. A field is the control itself or the box that holds it directly (a prefix and
+   its input). Focus and error keep their own colour. Guarded by tests/e2e/campos-visibles.spec.ts. */
+:root { --ccr-linea-campo: #b8c4d2; }
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea, [role="combobox"], [aria-haspopup="listbox"], [aria-pressed="false"], label:has(input[type="radio"], input[type="file"]), button[class*="border-dashed"], label[class*="border-dashed"],
+  div:has(> input:not([type="checkbox"], [type="radio"], [type="hidden"]), > textarea, > select, > [contenteditable="true"]))[class*="rounded"]:is([class*="border-[#d"], [class*="border-[#e"], [class*="border-[#c"], [class*="border-gray-"], [class*="border-slate-"]):not(:focus, :focus-within, [aria-invalid="true"]) {
+  border-color: var(--ccr-linea-campo);
+}
+/* The search boxes of the sections (and their twin painted before the script), and the file picker the browser draws. */
+:root .ccr-section-search.ccr-section-search:not(:focus-within), :root [data-gemelo-buscador] > div, :root [data-campo]:not(:focus-within) { border-color: var(--ccr-linea-campo); }
+input[type="file"]:not([class*="hidden"], [class*="sr-only"], [class*="opacity-0"], [class*="absolute"]) { max-width: 100%; border: 1px solid var(--ccr-linea-campo); border-radius: 12px; padding: 8px 10px; }
+[data-pro-file-input] > input + span { border-color: var(--ccr-linea-campo); }
