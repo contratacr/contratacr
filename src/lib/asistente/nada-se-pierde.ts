@@ -67,10 +67,10 @@ export function tiempoDeLosDos(papel:string,suyo:readonly string[]):string{
  const m=suyo.map(llano).map(x=>new RegExp(`(?<![a-z0-9])(${N}) (anos?|years?)\\b(?!.*\\b${N} (?:anos?|years?)\\b).*\\b(?:al principio|primero|at first|first)\\b.*\\b(?:despues|luego|then)\\b`).exec(x)).findLast(Boolean);if(!m)return papel;
  const rs=papel.split('\n'),de=rs.findIndex(r=>TITULO_EXP.test(r.trim()));if(de<0)return papel;
  const fin=rs.findIndex((r,i)=>i>de&&/^(?:educaci[oó]n|estudios|formaci[oó]n|habilidades|idiomas|cursos|referencias|education|skills|languages|courses|references)\b/i.test(r.trim())),hasta=fin<0?rs.length:fin,T=/(?:\d{1,2}|un|one) (?:años?|years?)|\[(?:tiempo|fechas?|time|dates?)\]/i;
- const cuerpo=rs.slice(de+1,hasta).filter(r=>!new RegExp(`^\\s*(?:${T.source})\\s*$`,'i').test(r)).map(r=>r.replace(new RegExp(`(?:,| [—–|·]) *(?:${T.source})(?=\\s*$)|\\s*\\((?:${T.source})\\)`,'i'),''));
+ const cuerpo=rs.slice(de+1,hasta).filter(r=>!new RegExp(`^\\s*(?:${T.source})(?: en total| in total)?\\s*$`,'i').test(r)).map(r=>r.replace(new RegExp(`(?:,| [—–|·]) *(?:${T.source})(?=\\s*$)|\\s*\\((?:${T.source})\\)`,'i'),''));
  if(cuerpo.filter(r=>FILA(r)).length<2)return papel;
  const en=m[2]!.startsWith('y'),dice=`${m[1]} ${en?m[2]:m[2]!.replace('anos','años').replace(/^ano$/,'año')} ${en?'in total':'en total'}`;
- return [...rs.slice(0,de+1),dice,'',...cuerpo,...rs.slice(hasta)].join('\n');
+ return [...rs.slice(0,de+1),dice,'',...cuerpo.slice(cuerpo.findIndex(r=>r.trim())),...rs.slice(hasta)].join('\n');
 }
 
 /** A short message to send now, and not a letter: it goes with no blanks, but for what it cannot do without. */

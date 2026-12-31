@@ -15,6 +15,7 @@ const leerJerga=unaVezLeido((x:string):{y:string;tomados:string[]}=>{const tomad
  .replace(/(\d)\s*(?:mil|k)\b/g,'$1 mil').replace(/(\d)([a-z])/g,'$1 $2');return {y,tomados};},100);
 /** What goes to a model, written in colones so that no zero is lost: «15 rojos», «2 rojos y medio», «2 melones y medio», and «tejas» when they are money (roof tiles stay). */
 const PLATA=/(?<![\d.,])(\d+) (tejas(?=$|[,.;?!]| ?\+| (?:y|and)\b| (?:m[aá]s|menos|plus) \d+ (?:rojos|tejas|mil)\b| de adelanto\b)|(?<=\b(?:pag[oó]|pagaron|dio|dieron|dar|cobr[eéoó]) \d+ )tejas\b|rojos y medio\b(?! (?:d[ií]a|hora|mes|año|kilo|metro))|rojos\b(?! y med)|mel[oó]n(?:es)? y medio|tuc[aá]n(?:es|citos?)?\b(?! (?:a|de|para|en) ))/gi;
-export const enColones=(x:string):string=>x.replace(PLATA,(_,n:string,w:string)=>`₡${(+n+(/medio$/i.test(w)?.5:0))*(/^te/i.test(w)?100:/^tu/i.test(w)?5000:/^m/i.test(w)?1e6:1000)}`);
+/* «Tejas» and «tucanes» are also tiles and birds: money only when the message speaks of money, and never of a roof or a tour. */const SE_PAGA=/₡|\b(?:colones|mil|rojos?|pag\w*|recib\w*|deb[eo]\w*|vuelto|adelanto|cobr\w*|paid|pay|costs?|total|cu[aá]nto es)\b|\ba \d+ (?:tejas?|tuc)|\d ?\+/i,DE_VERDAD=/\b(?:tech\w*|quebr\w*|rot[ao]s|cambiar\w*|poner\w*|instalar\w*|l[aá]minas?|goteras?|roof\w*|tiles?|broken?|vimos|vi|saw|tour|p[aá]jaros?|monos?|birds?)\b/i;
+export const enColones=(x:string):string=>x.replace(PLATA,(m,n:string,w:string)=>/^t[eu]/i.test(w)&&(DE_VERDAD.test(x)||!SE_PAGA.test(x))?m:`₡${(+n+(/medio$/i.test(w)?.5:0))*(/^te/i.test(w)?100:/^tu/i.test(w)?5000:/^m/i.test(w)?1e6:1000)}`);
 /** `tomados`: here goes what each word was read as. */
 export const conJerga=(x:string,tomados:string[]):string=>{const r=leerJerga(x);tomados.push(...r.tomados);return r.y;};

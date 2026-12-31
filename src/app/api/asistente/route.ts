@@ -117,6 +117,7 @@ import {derechoLaboral,esLaboral,mandaAUnaOficina,pideAbogado} from '@/lib/asist
 import {aLaVista,AHORA_NO,frenteALoDicho,loYaDicho} from '@/lib/asistente/sin-cupo';
 import {sinLetrasAjenas} from '@/lib/asistente/letras-ajenas';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {enColones} from '@/lib/asistente/jerga';
 import {cambioMalHecho,cifrasNuevas,dosMonedas,esCambio,mitadMasMateriales,otroCliente,sinFechaInventada,soloLaMitad,unoPuso} from '@/lib/asistente/sin-inventar';
 import {noTodavia} from '@/lib/asistente/antes-de-volver';
 import {preguntaConHilo} from '@/lib/asistente/pregunta-con-hilo';
@@ -469,7 +470,7 @@ async function conMontosSuyos(r:Response,dicho:Dicho):Promise<Response>{
  /* What the model worked out was checked there: it wrote the operation and the code did it (modelo-primero.ts). */if(!x||dicho.fuente||dicho.delPrimero||t.includes('9-1-1'))return igual();
  /* Money that nobody understood: how to do it, and not «no le entendí». */{const y=NO_LEYO.test(t)||SIN_LEER.test(t)?siNoSeEntendio(dicho.texto,{antes:dicho.todo??dicho.antes,ultima:dicho.ultima??'',l:dicho.locale}):null;if(y)return Response.json({replies:[conCotizaciones(y,dicho.locale)],group:'general'},{headers});}
  if(!dicho.leyoCarta&&!dicho.sigue)return igual();
- const suyos=[...(dicho.todo??dicho.antes),dicho.texto],ajeno=montoAjeno(t,suyos,cuentaSimple(dicho.texto,dicho.locale)?.resultados);if(ajeno===null)return igual();
+ const suyos=[...(dicho.todo??dicho.antes),dicho.texto],ajeno=montoAjeno(t,[...suyos,...suyos.map(enColones)],cuentaSimple(dicho.texto,dicho.locale)?.resultados);if(ajeno===null)return igual();
  console.log('[asistente] propose',JSON.stringify({path:'monto_ajeno'}));
  return Response.json({replies:[conCotizaciones(sinMonto(dicho.locale),dicho.locale)],group:'general'},{headers});
 }

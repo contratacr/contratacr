@@ -55,13 +55,14 @@ export function cambioMalHecho(texto:string,dichos:readonly string[],previo:stri
 }
 /** «Kevin puso las carnes, 32 mil», after a split (round 140): what one paid is part of the total and counts as theirs; it is not taken off before splitting. */
 export function unoPuso(texto:string,antes:readonly string[],l:L):string|null{
- const q=/^\W*(?:(?:pero|y|but|and|ah|oh),? )?(\p{L}+|(?:mi|my) \p{L}+) (?:ya )?(?:puso|puse|pag(?:[oó]|u[eé])|compr[oéó]|paid|bought|covered|brought|put in)(?!\p{L})/iu.exec(texto),t=plegado(texto);
- if(!q||!/\b(?:como qued\w*|como hacemos|cuanto|how much|now what|who owes|what now|leave)\b/.test(t)||/\b(?:aparte|extra|ademas|tambien|on top|separate\w*|also|besides|cada|each)\b/.test(t))return null;
+ const q=/^\W*(?:(?:pero|y|but|and|ah|oh),? )?(?:ya )?(?:(\p{L}+|(?:mi|my) \p{L}+) )??(?:ya )?(puso|puse|pag(?:[oó]|u[eé])|compr[oéó]|paid|bought|covered|brought|put in)(?!\p{L})/iu.exec(texto),t=plegado(texto);
+ /* With no name it has to be their own («ya puse»); «nadie», «quién» or «ayer» are nobody. */const nombre=q?.[1]??(/^(?:puse|pagu[eé]|compr[eé])$/i.test(q?.[2]??'')?'yo':'');if(/^(?:ya|nadie|quien|quién|who|nobody|ayer|hoy|luego|despu[eé]s|no|si|sí|el|él|ella|he|she|they|se|me|le|todos|alguien|someone|everyone)$/i.test(nombre))return null;
+ if(!nombre||!/\b(?:como qued\w*|como hacemos|cuanto|how much|now what|who owes|what now|leave)\b/.test(t)||/\b(?:aparte|extra|ademas|tambien|on top|separate\w*|also|besides|cada|each)\b/.test(t))return null;
  const montos=(x:string)=>numerosDichos(x).flatMap(n=>n.valores[0]!>=(/\$|dollars?|dolares/i.test(x)?5:1000)?[n.valores[0]!]:[]),suyo=montos(texto);if(suyo.length!==1)return null;
  for(const y of antes.slice(-3).reverse()){
   const p=plegado(y),m=/\b(?:somos|entre|between|split (?:it )?) ?(\d{1,2})\b|\b(\d{1,2}) (?:of us|people|personas|amigos|friends)\b/.exec(p),T=montos(y);if(!m)continue;
   const n=Number(m[1]??m[2]),x=suyo[0]!;if(T.length!==1||!(n>1&&x<T[0]!)||!/\b(?:cada|each|split|entre|a cuanto)\b/.test(p))return null;
-  const s=/\$|dollars?|dolares/i.test(y)?'$':'₡',d=(v:number)=>`${s}${cifra(Math.round(v*100)/100,l)}`,c=T[0]!/n,yo=/^(?:yo|i)$/i.test(q[1]!),quien=yo?l==='es'?'usted':'you':q[1]!.replace(/^mi /i,'su ').replace(/^my /i,'your '),Q=quien[0]!.toUpperCase()+quien.slice(1),r=x-c;
+  const s=/\$|dollars?|dolares/i.test(y)?'$':'₡',d=(v:number)=>`${s}${cifra(Math.round(v*100)/100,l)}`,c=T[0]!/n,yo=/^(?:yo|i)$/i.test(nombre),quien=yo?l==='es'?'usted':'you':nombre.replace(/^mi /i,'su ').replace(/^my /i,'your '),Q=quien[0]!.toUpperCase()+quien.slice(1),r=x-c;
   return l==='es'?`Lo que ${yo?'usted puso':`puso ${quien}`} es parte de los ${d(T[0]!)}, así que se reparte igual: ${d(T[0]!)} ÷ ${n} = ${d(c)} cada uno.\n${Q} ya puso ${d(x)}: ${r>0?`se le devuelven ${d(r)}`:r<0?`le falta poner ${d(-r)}`:'ya quedó al día'}. Los demás ponen ${d(c)} cada uno.\nSi eso iba aparte de la cuenta, dígamelo.`
    :`What ${yo?'you':quien} paid is part of the ${d(T[0]!)}, so the split stays the same: ${d(T[0]!)} ÷ ${n} = ${d(c)} each.\n${Q} already paid ${d(x)}: ${r>0?`${yo?'you get':'gets'} ${d(r)} back`:r<0?`${d(-r)} still to pay`:'all settled'}. The others pay ${d(c)} each.\nIf that was on top of the bill, tell me.`;
  }
