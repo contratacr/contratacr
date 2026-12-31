@@ -11,7 +11,8 @@
 // Usage: node scripts/directory/backfill-contacts.mjs [--pois ~/dl/osm-data/out-v2/osm-pois.json] [--apply]
 // Needs `psql` in PATH (local Supabase: source ~/bin/pro-local-env.sh). Refuses any host other than 127.0.0.1/localhost
 // unless PRO_LOCAL_DB_OK is set (test/prod only with the owner's OK).
-// No network access, no website scraping.
+// --api [--apply] [--remote-ok]: the same through supabase-js instead of psql (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and, with `negocios` in D1, DATA_DOOR_URL; docs/infra/puerta-de-datos.md).
+// No website scraping; without --api, no network access.
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
@@ -20,6 +21,8 @@ import {join} from 'node:path';
 import {phoneFromTags,whatsappFromTags} from './osm-contact.mjs';
 import {socialFromTags} from './osm-social.mjs';
 import {leanArgs,mutateEachSql,collectMutateEach,lastJson,saveAudit,projectTag} from './lean-audit.mjs';
+import {apiDb} from './api-db.mjs';
+import {porRellenar,escribe} from './backfill-api.mjs';
 
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
 const args=process.argv.slice(2),apply=args.includes('--apply'),lean=leanArgs(args);
@@ -42,6 +45,18 @@ for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements){
  if(phone||whatsapp||social)cand.set(`${e.type}/${e.id}`,{ref:`${e.type}/${e.id}`,phone:phone??null,attrs:{...(whatsapp?{whatsapp}:{}),...(social?{social}:{})}});
 }
 console.log(`OSM: ${cand.size} elementos con teléfono, WhatsApp o redes / elements with phone, WhatsApp or social links`);
+if(args.includes('--api')){
+ const {db,url,key}=apiDb({remoteOk:args.includes('--remote-ok')});
+ const todo=await porRellenar(db,[...cand.values()]);
+ const n={phone:0,whatsapp:0,social:0};for(const t of todo){if(t.place.phone)n.phone++;if(t.place.attributes?.whatsapp)n.whatsapp++;if(t.place.attributes?.social)n.social++;}
+ console.log(`Por rellenar / to fill: ${todo.length} lugares · teléfonos ${n.phone} · WhatsApp ${n.whatsapp} · redes ${n.social}`);
+ if(apply&&todo.length){
+  console.log(`Aplicado / applied: ${await escribe(db,todo,{actionKey:'contacts-backfill-v1',actor:ACTOR,lean:!lean.fullAudit,audit:lean.audit,importer:'backfill-contacts'})} lugares`);
+  lean.serviceKey=key;await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag({supabaseUrl:url}),null,'backfill-contacts');
+ }
+ if(!apply)console.log('Simulación: no se escribió nada. Use --apply. / Dry run: nothing written.');
+ process.exit(0);
+}
 const before=counts();
 
 // One statement: for each candidate whose place exists, is not removed/claimed and has an EMPTY field to fill, call the RPC.

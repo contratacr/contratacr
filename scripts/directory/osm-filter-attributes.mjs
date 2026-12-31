@@ -22,6 +22,7 @@
 // Refuses any database host other than 127.0.0.1/localhost unless PRO_LOCAL_DB_OK is set (test/prod only with the owner's OK).
 // LEAN by default (migration 770, docs/infra/directory-lean.md): no receipt/history in the DB, audit to
 // ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
+// --api [--apply] [--remote-ok]: the same through supabase-js instead of psql (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and, with `negocios` in D1, DATA_DOOR_URL; docs/infra/puerta-de-datos.md).
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
@@ -29,6 +30,8 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {leanArgs,mutateEachSql,collectMutateEach,lastJson,saveAudit,projectTag} from './lean-audit.mjs';
+import {apiDb,todas} from './api-db.mjs';
+import {conEncargado,porValores,escribe} from './backfill-api.mjs';
 
 export const RULES='filters-v1';
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
@@ -105,17 +108,8 @@ function psql(sql){
 const uuidOf=s=>{const h=createHash('sha256').update(s).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;};
 const VERTICALS=['restaurant','banking','fuel','grocery','health','education','lodging'];
 
-async function main(){
- const args=process.argv.slice(2),apply=args.includes('--apply'),lean=leanArgs(args);
- const poisPath=args.includes('--pois')?args[args.indexOf('--pois')+1]:join(homedir(),'dl/osm-data/out-v2/osm-pois.json');
- const tagsByRef=new Map();
- for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements)if(e.tags)tagsByRef.set(`${e.type}/${e.id}`,e.tags);
- // Places that may change: published, unclaimed, no active manager, no staff/owner attribute edit. ref = OSM name provenance.
- const places=JSON.parse(psql(`select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'vertical_id',p.vertical_id,'attributes',p.attributes,'revision',p.revision,
-  'ref',(select f.source_ref from dir_field_provenance f where f.place_id=p.id and f.source_id='osm' and f.field='name' order by f.id limit 1))),'[]')
-  from dir_places p where p.status='published' and p.claim_status='unclaimed' and p.vertical_id in(${VERTICALS.map(v=>`'${v}'`).join(',')})
-   and not exists(select 1 from dir_place_managers m where m.place_id=p.id and m.status='active')
-   and not exists(select 1 from dir_field_provenance f where f.place_id=p.id and f.field='attributes' and f.source_id<>'osm');`));
+/** The places that may change and their patches: the two filters of the SQL, shared by both modes. */
+export function planFrom(places,tagsByRef){
  const todo=[],counts={};
  const bump=(k,v)=>{counts[k]??={};counts[k][v]=(counts[k][v]??0)+1;};
  for(const p of places){
@@ -124,9 +118,44 @@ async function main(){
   for(const [k,v] of Object.entries(patch))for(const x of Array.isArray(v)?v:[v])bump(`${p.vertical_id}.${k}`,String(x));
   todo.push({pid:p.id,revision:p.revision,ref:p.ref,attrs:{...p.attributes,...patch},aid:uuidOf(`${RULES}:${p.id}:${JSON.stringify(patch)}`)});
  }
+ return {todo,counts};
+}
+
+/** What the query of psql gives, through the API. The list comes from the copy in Supabase; the ones that would change are read again by id. */
+export async function placesApi(db,tagsByRef){
+ const listed=await todas(()=>db.from('dir_places').select('id').eq('status','published').eq('claim_status','unclaimed').in('vertical_id',VERTICALS).order('id'));
+ const ids=listed.map(p=>p.id),cols='id,name,vertical_id,status,claim_status,attributes,revision';
+ const places=(await porValores(db,'dir_places',cols,'id',ids,'id')).filter(p=>p.status==='published'&&p.claim_status==='unclaimed'&&VERTICALS.includes(p.vertical_id));
+ const managed=await conEncargado(db,ids);
+ const prov=await porValores(db,'dir_field_provenance','id,place_id,field,source_id,source_ref','place_id',ids,'id',q=>q.in('field',['name','attributes']));
+ prov.sort((a,b)=>a.id-b.id);
+ const ref=new Map(),edited=new Set();
+ for(const f of prov){if(f.field==='attributes'&&f.source_id!=='osm')edited.add(f.place_id);if(f.field==='name'&&f.source_id==='osm'&&!ref.has(f.place_id))ref.set(f.place_id,f.source_ref);}
+ return places.filter(p=>!managed.has(p.id)&&!edited.has(p.id)).map(p=>({...p,ref:ref.get(p.id)??null}));
+}
+
+async function main(){
+ const args=process.argv.slice(2),apply=args.includes('--apply'),lean=leanArgs(args);
+ const poisPath=args.includes('--pois')?args[args.indexOf('--pois')+1]:join(homedir(),'dl/osm-data/out-v2/osm-pois.json');
+ const tagsByRef=new Map();
+ for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements)if(e.tags)tagsByRef.set(`${e.type}/${e.id}`,e.tags);
+ const api=args.includes('--api')?apiDb({remoteOk:args.includes('--remote-ok')}):null;
+ // Places that may change: published, unclaimed, no active manager, no staff/owner attribute edit. ref = OSM name provenance.
+ const places=api?await placesApi(api.db,tagsByRef):JSON.parse(psql(`select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'vertical_id',p.vertical_id,'attributes',p.attributes,'revision',p.revision,
+  'ref',(select f.source_ref from dir_field_provenance f where f.place_id=p.id and f.source_id='osm' and f.field='name' order by f.id limit 1))),'[]')
+  from dir_places p where p.status='published' and p.claim_status='unclaimed' and p.vertical_id in(${VERTICALS.map(v=>`'${v}'`).join(',')})
+   and not exists(select 1 from dir_place_managers m where m.place_id=p.id and m.status='active')
+   and not exists(select 1 from dir_field_provenance f where f.place_id=p.id and f.field='attributes' and f.source_id<>'osm');`));
+ const {todo,counts}=planFrom(places,tagsByRef);
  console.log(`Lugares revisados / checked: ${places.length} · por cambiar / to change: ${todo.length}`);
  for(const [k,o] of Object.entries(counts).sort())console.log(k.padEnd(28),Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`${v} ${n}`).join(' · '));
  if(!apply){console.log('Simulación: no se escribió nada. Use --apply. / Dry run: nothing written.');return;}
+ if(api){
+  const done=await escribe(api.db,todo.map(t=>({...t,place:{attributes:t.attrs}})),{actor:ACTOR,lean:!lean.fullAudit,audit:lean.audit,importer:'osm-filter-attributes'});
+  console.log(`Aplicado / applied: ${done} lugares`);
+  lean.serviceKey=api.key;await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag({supabaseUrl:api.url}),null,'osm-filter-attributes');
+  return;
+ }
  const payload=JSON.stringify(todo);if(payload.includes('$j$'))throw new Error('payload');
  const calls=lastJson(psql(`begin; ${mutateEachSql({actor:ACTOR,lean:!lean.fullAudit,
   inputSql:`jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,

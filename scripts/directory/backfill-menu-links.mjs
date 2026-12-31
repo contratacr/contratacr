@@ -7,13 +7,16 @@
 // Usage: node scripts/directory/backfill-menu-links.mjs [--pois ~/dl/osm-data/out-v2/osm-pois.json] [--apply]
 // LEAN by default (migration 770, docs/infra/directory-lean.md): no receipt/history in the DB, audit to
 // ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
-// Refuses any database other than 127.0.0.1/localhost unless PRO_LOCAL_DB_OK is set. No network access, no scraping.
+// Refuses any database other than 127.0.0.1/localhost unless PRO_LOCAL_DB_OK is set. No website scraping; without --api, no network access.
+// --api [--apply] [--remote-ok]: the same through supabase-js instead of psql (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and, with `negocios` in D1, DATA_DOOR_URL; docs/infra/puerta-de-datos.md).
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {leanArgs,mutateEachSql,collectMutateEach,lastJson,saveAudit,projectTag} from './lean-audit.mjs';
+import {apiDb} from './api-db.mjs';
+import {porRellenar,escribe} from './backfill-api.mjs';
 
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
 const args=process.argv.slice(2),apply=args.includes('--apply'),lean=leanArgs(args);
@@ -48,6 +51,17 @@ for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements){
  if(menuUrl)cand.set(`${e.type}/${e.id}`,{ref:`${e.type}/${e.id}`,phone:null,attrs:{menuUrl}});
 }
 console.log(`OSM: ${cand.size} elementos con enlace al menú / elements with a menu link`);
+if(args.includes('--api')){
+ const {db,url,key}=apiDb({remoteOk:args.includes('--remote-ok')});
+ const todo=await porRellenar(db,[...cand.values()]);
+ console.log(`Por rellenar / to fill: ${todo.length} lugares con enlace al menú`);
+ if(apply&&todo.length){
+  console.log(`Aplicado / applied: ${await escribe(db,todo,{actionKey:'menu-links-backfill-v1',actor:ACTOR,lean:!lean.fullAudit,audit:lean.audit,importer:'backfill-menu-links'})} lugares`);
+  lean.serviceKey=key;await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag({supabaseUrl:url}),null,'backfill-menu-links');
+ }
+ if(!apply)console.log('Simulación: no se escribió nada. Use --apply. / Dry run: nothing written.');
+ process.exit(0);
+}
 const before=counts();
 
 // One statement: for each candidate whose place exists, is not removed/claimed and has an EMPTY field to fill, call the RPC.
