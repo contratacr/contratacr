@@ -3424,6 +3424,7 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 
 /* «Mi negocio» changes screens in one go (lib/pro/cambio-de-una-vez.ts): a window the next section opens waits with it, and so do the
    actions it puts in the header. */
+html[data-pro-cambiando] [data-negocio-panel] :is(#pro-company-file-actions, #pro-lead-actions, #pro-estimate-actions),
 html[data-pro-cambiando] body > .fixed:has([role="dialog"]):not(:has([data-negocio-menu-abierto])),
 html[data-pro-cambiando] [data-negocio-panel] [data-pro-section-actions-slot] { visibility: hidden; }
 /* Only when it takes a moment: a thin line under the header says the tap was taken. */

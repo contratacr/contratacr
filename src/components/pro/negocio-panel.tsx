@@ -23,7 +23,6 @@ import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { OPEN_IN_BUSINESS } from "@/lib/pro/business-tab";
 import { proHubItemActive } from "@/lib/pro/hub-sections";
-import { CAMBIO_DE_UNA_VEZ, alEstarLista, deUnaVez } from "@/lib/pro/cambio-de-una-vez";
 import { PRO_PATH_CHANGED, backPro, currentProPath, navigatePro, panelProTab, proMayLeave, proUp, proUpFromSection, pushProPath, setProNavigationAccount } from "@/lib/pro/navigation";
 import { useProPlaceHub } from "@/lib/pro/place-hub-client";
 import { PRO_MENU_HOME_ICON, panelProGroup, panelProTitle, proMenuGroups, proMenuHomeLabel, proMenuItemModule, proMenuStartLabel, type ProMenuGroup, type ProMenuItem } from "@/lib/pro/pro-menu";
@@ -121,26 +120,8 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   const conAsistente = useSiteFeatures().directorySections.length > 0 && cabeceraLlevaAsistente("/dashboard/pro", params.get("tab"));
 
   const pantalla = pagina ?? `${tab}|${grupo ?? ""}|${params.get("empresa") ?? ""}|${proyecto ?? ""}`;
-  // A tap on a row, a tile or the menu: the header and the body that are painted stay until the next section is ready, then change at once.
-  const clave = proyecto ? `job:${proyecto}` : tab;
-  const vista = { clave, pantalla, titulo, inicio, volverA, hueco };
-  const [pintada, setPintada] = useState(vista);
-  const [pedido, setPedido] = useState<string | null>(null);
-  const esperando = pedido !== null && pedido !== clave && !pagina;
-  if (!esperando && (pintada.pantalla !== pantalla || pintada.inicio !== inicio || pintada.hueco !== hueco || pintada.clave !== clave || (typeof titulo === "string" && pintada.titulo !== titulo))) setPintada(vista);
-  const cabeza = esperando ? pintada : vista;
-  useEffect(() => {
-    const alPedir = () => setPedido(clave);
-    window.addEventListener(CAMBIO_DE_UNA_VEZ, alPedir);
-    return () => window.removeEventListener(CAMBIO_DE_UNA_VEZ, alPedir);
-  }, [clave]);
-  useLayoutEffect(() => {
-    if (!esperando) return;
-    const raiz = document.documentElement;
-    raiz.dataset.proCambiando = "";
-    const parar = alEstarLista(() => setPedido(null));
-    return () => { parar(); delete raiz.dataset.proCambiando; };
-  }, [esperando]);
+  // The header names what was asked for at once; its body is pro-keep-alive.tsx's.
+  const cabeza = { pantalla, titulo, inicio, volverA, hueco };
 
   // Every section opens at its top; coming back through the history keeps the place.
   const primera = useRef(true);
@@ -219,10 +200,9 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
       if (destino !== currentProPath()) irDentro(destino);
       return;
     }
-    if (!item) { if (!inicio) { deUnaVez(); navigatePro("pro_tools"); } return; }
+    if (!item) { if (!inicio) navigatePro("pro_tools"); return; }
     // The row of the section that is open, with nothing else open inside, stays where it is.
     if (currentProPath() === direccion(item)) return;
-    if (!item.team) deUnaVez();
     openProMenuItem(item, en);
   };
   const alTocar = (item: ProMenuItem | null) => (e: MouseEvent) => {
@@ -314,7 +294,7 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
               <EnSuObjeto.Provider value={inicial.enSuObjeto}><ProAccessConfirmed.Provider value={cuenta}><NegocioDelMiembro.Provider value={negocio}>
                 <FirstSteps.Provider value={inicial.pasos}><PanelBodyReady.Provider value={pagina ? <></> : accesoAlInicio}>
                   {/* Outside the lazy body: its own wait is in the first HTML too, and nothing goes blank when one skeleton relieves the other. */}
-                  <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} retener={esperando} /></EsqueletosSinEspera>
+                  <EsqueletosSinEspera><NegocioSecciones tab={pagina ? null : tab} urlTab={pagina ? null : params.get("tab")} nombre={inicial.nombre} slug={inicial.slug} profesional={inicial.profesional} /></EsqueletosSinEspera>
                 </PanelBodyReady.Provider></FirstSteps.Provider>
                 <EnPanelDeNegocio.Provider value={true}>
                   {/* The restaurant's own links are in the menu. */}

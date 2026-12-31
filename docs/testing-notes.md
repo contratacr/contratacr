@@ -7722,3 +7722,10 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] En computadora, Mi panel conserva el marco de la columna y de la sección.
 - Cómo está hecho: regla «Todo plano» al final de src/app/globals.css (alcance: [data-negocio-panel], [data-mi-panel] y sus diálogos). Una sección nueva sale plana sola.
 - Inicio de Mi negocio en teléfono: una sola franja gris antes de «Para hoy».
+
+## Mi negocio: la sección pedida, de una vez (31-dic)
+Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la pantalla anterior mientras llega la nueva.
+
+- [ ] Desde la cuadrícula, «Para hoy», el menú, un enlace o un aviso: el título de la sección pedida sale al instante y debajo su esqueleto o ella misma. Nunca aparece antes otra sección ni el título nuevo sobre la pantalla anterior. Una sección ya vista entra directa, sin esqueleto. Probar con datos lentos.
+- [ ] Menú → Equipo o Proyectos: ya no parpadea el inicio antes de entrar.
+- Probado en local (tests/e2e/pro-de-una-vez.spec.ts, ancho de teléfono, con respuestas lentas a propósito). Las 32 entradas del menú y los seis cuadros se revisaron cuadro por cuadro antes del cambio. Falta: iPhone real, computadora, aviso push y enlaces del asistente.
