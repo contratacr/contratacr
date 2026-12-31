@@ -5,6 +5,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Volver deslizando después de usar el menú (2026-12-31)
+
+No se pudo comprobar con el gesto real (el simulador de iPhone no dejó correr la prueba de interfaz): probar en un iPhone con Safari.
+
+- [ ] En Inicio, abrir el menú, entrar a Empleos (o a Mi panel) y volver deslizando desde el borde: se ve Inicio sin el menú, en ningún momento.
+- [ ] Lo mismo con Buscar, Solicitudes, Promociones, Herramientas, Mi negocio y Ayuda y soporte.
+- [ ] El menú abierto se sigue cerrando con la X y con atrás, sin salir de la pantalla. Al tocar una fila no se ve la pantalla de origen antes del destino.
+
 ## Mi panel: "Administración" en su propio grupo (2026-12-31)
 
 - [ ] Con cuenta administradora, en teléfono: después de "Cuenta y ayuda" y antes de "Salir" sale el título "Administración" con la fila "Panel de administración", plana como las demás (franja gris, icono de línea, flecha). En computadora, el mismo grupo en la columna de la izquierda.
