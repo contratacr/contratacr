@@ -1,5 +1,5 @@
--- The bulk loads of the directory may move to D1 with the rest of `negocios`: the batches and their rows (docs/infra/puerta-de-datos.md). It moves nothing by itself. Needs 987 only, so its number (of the
--- range of this agent) may come before 997 to 999. Undo: docs/infra/rollback/989_data_imports.sql.
+-- The bulk loads of the directory may move to D1 with the rest of `negocios`: the batches and their rows (docs/infra/puerta-de-datos.md). It moves nothing by itself. Needs 987. Its number is of the range of
+-- this agent. Undo: docs/infra/rollback/989_data_imports.sql.
 begin;
 set local lock_timeout='5s';
 do $$ begin

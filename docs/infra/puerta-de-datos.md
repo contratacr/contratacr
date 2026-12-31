@@ -344,23 +344,21 @@ Tablas: `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_place_media`,
 - **Antes de la primera carga con el área en `d1`:** correrla en test con `--dry-run` y luego con pocas filas. Cada pedido tiene 10 segundos.
 - `health-cleanup` y `taxonomy-reclassify` tienen `--api` (`scripts/directory/api-db.mjs`): lo mismo por la API y, con `DATA_DOOR_URL`, por la puerta. Toman `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` del entorno (`node --env-file=…`), rechazan producción y piden `--remote-ok` fuera de local. Sin `--apply` solo dicen qué harían: por la puerta no hay transacción que deshacer. Lo que cambió entretanto se deja para la corrida siguiente. Sin `--api` siguen como antes (archivo SQL y `psql`).
 - `osm-reclassify-cleanup` escribe por la puerta: `dir_import_reclassify` la contesta el motor. Manda 100 lugares por pedido (el motor no toma más).
-- Siguen con `psql`, y con el área en `d1` se rechazan sin guardar nada: `backfill-contacts`, `backfill-menu-links`, `osm-filter-attributes`, `osm-import-sections` y `migrate-legacy-businesses`. Por eso el paso `directory_data` del flujo de migraciones (`run-test-data.mjs`) se detiene en el primero (`osm-import-sections`): **no correrlo con `negocios` en `d1`.**
+- `backfill-contacts`, `backfill-menu-links`, `osm-filter-attributes`, `osm-import-sections` y `migrate-legacy-businesses` también tienen `--api` (mismas variables y `--remote-ok`; con `DATA_DOOR_URL`, por la puerta). `osm-import-sections --api` solo tiene el camino `lean`, manda 50 filas por lote (el motor no toma más) y no escribe nada en la simulación. Sin `--api` siguen con `psql`, y con el área en `d1` se rechazan: el paso `directory_data` del flujo de migraciones (`run-test-data.mjs`) los corre así, **no correrlo con `negocios` en `d1`.**
+- `scripts/datos/cargas.mjs` los corre con `psql`, con `--api` y con `--api` por la puerta sobre las mismas filas inventadas y compara lo que queda en Supabase fila por fila.
 
-**Hecho, apagado: `dir_import_reclassify`** (999, `0091`, `negocios/importar.ts`), la única del grupo 5 con guiones por la API. Comparador de `negocios`: 1106 llamadas, 0 distintas. Postgres toma 5000 filas por pedido; el motor, 100. La fuente y las categorías se preguntan a Supabase.
+**Hecho, apagado: `dir_import_reclassify`** (999, `0091`, `negocios/importar.ts`). Postgres toma 5000 filas por pedido; el motor, 100. La fuente y las categorías se preguntan a Supabase.
 
-**No se trasladan:** `dir_import_stage`/`_commit`, `dir_import_extras_stage`/`_commit` y `dir_legacy_business_migrate`/`_rollback`. Ni el sitio ni la carga diaria las llaman; el paso de negocios viejos además escribe `professionals`, que no está en D1. Con el área en `d1` la base las rechaza (`datos_cerrada`) dentro de su transacción y no queda nada a medias. Para usarlas hay que regresar el área.
+**Hecho, apagado: preparar y confirmar cargas** (989, `0092`, `negocios/importar.ts`): `dir_import_stage`/`_commit` y `dir_import_extras_stage`/`_commit`, con las tablas `dir_import_batches`, `_rows`, `_extra_batches` y `_extra_rows` (teléfono y correo cifrados). El motor contesta solo la llamada `lean` del importador, con 50 filas por lote. Comparador de `negocios`: 1178 llamadas, 0 distintas.
 
-**Prueba de las cargas** (`node scripts/datos/cargas.mjs`, con OrbStack; todo local, con las migraciones reales): el rechazo de esas funciones sin dejar nada a medias; la carga diaria de punta a punta por la puerta, repetida con el espejo atrasado y sin su archivo de estado; y los tres guiones por la puerta. Ninguna escritura del área llega directo a Supabase.
-
-- El control de tamaño de la carga mide Supabase, que recibe las filas por el espejo: con el espejo atrasado mide de menos.
-- El cargador termina con código 0 aunque un negocio falle (líneas con `!`): mire la salida.
+**No se trasladan:** `dir_legacy_business_migrate`/`_rollback`: escriben `professionals`, que no está en D1. Con el área en `d1` la base las rechaza (`datos_cerrada`) dentro de su transacción y no queda nada a medias. Para usarlas hay que regresar el área. `migrate-legacy-businesses --api` sirve con el área en `base`; su simulación lee también en `d1`.
 
 **Comprobado: las consultas del sitio.** Las formas de `.from()` sobre las tablas del área (y de los guiones) están en `tests/datos/areas/negocios.mjs` (`CONSULTAS`), y el motor contesta como PostgREST. Las que parten de una tabla que no es de un área (`dir_place_street_view`, `price_observations`, `dir_field_provenance`) no pasan por el motor: salen del espejo, también lo que embeben.
 
 **Listas y búsquedas de todo el directorio: del espejo** (`delEspejo`, `areas.ts`). Un `GET` o `HEAD` de `dir_places` que no dice cuáles (`id` o `slug`), o de `dir_place_media` sin `id`, `place_id` ni `uploader_id` (ni filtro por `attribution`: así preguntan los guiones si un archivo sigue en uso antes de borrarlo), va a Supabase aunque el área esté en `d1`: el motor leería todos los negocios en cada pedido (mapa del sitio, buscador, cerca de usted, cifras). Van unos segundos atrás. Lo demás y toda escritura, al motor.
 
 **Antes de encender `negocios`:**
-1. Aplicar `0084` a `0091` (D1) y 997, 998 y 999 (Supabase).
+1. Aplicar `0084` a `0092` (D1) y 989, 997, 998 y 999 (Supabase).
 2. `resenas` en `d1`.
 3. **Apagadas y vacías las colas de "primero en D1" que escriben negocios:** `BUSINESS_D1_WRITE`, `CLAIMS_D1_WRITE` y `TEAM_D1_WRITE` (aplican con `dir_first_apply` en Supabase, que escribiría las tablas cerradas y se quedaría esperando), y la de `horarios` (`apply_dir_place_facts`, con `PLACE_D1_WRITE`).
 4. Para que siga la carga diaria: `DATA_SCRIPTS_D1=1` y `DATA_DOOR_URL` en su archivo de entorno.
@@ -409,8 +407,8 @@ C="npx wrangler d1 execute contratacr-contacto-test --remote -c cloudflare/d1/co
 ```
 npx wrangler d1 migrations apply contratacr-contacto-test --remote -c cloudflare/d1/contacto/wrangler.jsonc
 npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
-gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,992,993,994,995,996,997,998,999 -f dry_run=true
-gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,992,993,994,995,996,997,998,999 -f dry_run=false
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,989,992,993,994,995,996,997,998,999 -f dry_run=true
+gh workflow run supabase-migrations.yml --ref test -f target=test -f only=987,988,989,992,993,994,995,996,997,998,999 -f dry_run=false
 ```
 
 2. En `D1_SWITCHES` (conservando lo demás): `REVIEWS_D1_WRITE=0 REVIEW_VOTES_D1_WRITE=0 BUSINESS_D1_WRITE=0 CLAIMS_D1_WRITE=0 TEAM_D1_WRITE=0 PLACE_D1_WRITE=0`, con `REVIEWS_D1_SYNC=1` y `PLACE_D1_SYNC=1`. Una variable que ya esté aparte se cambia donde está. Publicar.

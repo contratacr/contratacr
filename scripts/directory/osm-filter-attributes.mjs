@@ -122,7 +122,7 @@ export function planFrom(places,tagsByRef){
 }
 
 /** What the query of psql gives, through the API. The list comes from the copy in Supabase; the ones that would change are read again by id. */
-export async function placesApi(db,tagsByRef){
+export async function placesApi(db){
  const listed=await todas(()=>db.from('dir_places').select('id').eq('status','published').eq('claim_status','unclaimed').in('vertical_id',VERTICALS).order('id'));
  const ids=listed.map(p=>p.id),cols='id,name,vertical_id,status,claim_status,attributes,revision';
  const places=(await porValores(db,'dir_places',cols,'id',ids,'id')).filter(p=>p.status==='published'&&p.claim_status==='unclaimed'&&VERTICALS.includes(p.vertical_id));
@@ -141,7 +141,7 @@ async function main(){
  for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements)if(e.tags)tagsByRef.set(`${e.type}/${e.id}`,e.tags);
  const api=args.includes('--api')?apiDb({remoteOk:args.includes('--remote-ok')}):null;
  // Places that may change: published, unclaimed, no active manager, no staff/owner attribute edit. ref = OSM name provenance.
- const places=api?await placesApi(api.db,tagsByRef):JSON.parse(psql(`select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'vertical_id',p.vertical_id,'attributes',p.attributes,'revision',p.revision,
+ const places=api?await placesApi(api.db):JSON.parse(psql(`select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'vertical_id',p.vertical_id,'attributes',p.attributes,'revision',p.revision,
   'ref',(select f.source_ref from dir_field_provenance f where f.place_id=p.id and f.source_id='osm' and f.field='name' order by f.id limit 1))),'[]')
   from dir_places p where p.status='published' and p.claim_status='unclaimed' and p.vertical_id in(${VERTICALS.map(v=>`'${v}'`).join(',')})
    and not exists(select 1 from dir_place_managers m where m.place_id=p.id and m.status='active')
