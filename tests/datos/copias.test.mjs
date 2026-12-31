@@ -1,13 +1,11 @@
 // Run: node --test tests/datos/copias.test.mjs
-// A table that an area brings whole and that the others read as a copy (registro.ts). No area does it yet: here `negocios` is given a small `dir_places` of its own, and the saved lists, which embed it
-// and point at it, are asked with `negocios` in every state. Everybody is invented.
+// A table that an area brings whole and that the others read as a copy (registro.ts): `dir_places` of `negocios`. The saved lists, which embed it and point at it, are asked with `negocios` in every state.
+// Everybody is invented.
 import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
 import { cliente, motor, SITIO, uid } from "./_motor.mjs";
 import { siembra } from "./_siembra.mjs";
 
-const PROPIA = "{nombre:'dir_places',en:'datos_prueba_lugar',clave:['id'],columnas:columnas('id:uuid slug:texto name:texto?'),permisos:{service_role:{select:true,insert:true,update:true}}}";
-const CAMBIOS = [["negocios/index.ts", "nombre:'negocios',tablas:[", `nombre:'negocios',tablas:[${PROPIA},`], ["negocios/index.ts", "import {argumentos,", "import {argumentos,columnas,"]];
 const bien = (r) => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
 const COPIA = uid(101), PROPIO = uid(9901);
 /** Items are never taken away: each state has its list. */
@@ -15,10 +13,11 @@ let lista, n = 0;
 
 let m, d;
 before(async () => {
-  m = await motor({ cambios: CAMBIOS }); await siembra(m);
-  await m.datos.prepare("create table datos_prueba_lugar(id text primary key,slug text not null,name text) without rowid").run();
-  // The same place with another name, and one that only the area has.
-  await m.datos.prepare("insert into datos_prueba_lugar values(?1,'soda-uno','La de verdad'),(?2,'nueva','Recien creada')").bind(COPIA, PROPIO).run();
+  m = await motor(); await siembra(m);
+  // In the table of the area: the same place with another name, one that only the area has, and none of the others.
+  await m.datos.prepare("delete from datos_dir_places where id<>?1").bind(COPIA).run();
+  await m.datos.prepare("update datos_dir_places set name='La de verdad' where id=?1").bind(COPIA).run();
+  await m.datos.prepare("insert into datos_dir_places(id,slug,vertical_id,name) values(?1,'nueva','restaurant','Recien creada')").bind(PROPIO).run();
   d = cliente(m, SITIO); await m.estado("listas", "d1");
 }, { timeout: 120_000 });
 after(() => m.stop());

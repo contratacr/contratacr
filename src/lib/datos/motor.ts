@@ -8,7 +8,7 @@ import {lee as leeFuera,memoria,trae} from './fuera';
 import type {Cambio} from './decidir';
 import {MAXIMO,planea,type Contextos,type Luego,type Sellado} from './lectura';
 import {lee,type Campo,type Consulta,type Peticion} from './peticion';
-import {AQUI,areaDeTabla,buscaCon,DUENNAS,funcionDe,tablaDe} from './registro';
+import {AQUI,areaDeTabla,buscaCon,cerca,DUENNAS,funcionDe,tablaDe} from './registro';
 import {abre,caja,huellaDe} from './sellos';
 import type {Columna,Entorno,Fila,Lectura,Quien,Tabla} from './tipos';
 import {compara,deMs,guarda,leeCuerpo,valor} from './valores';
@@ -49,7 +49,7 @@ const rango=(desde:number,n:number,total:number|null)=>`${n?`${desde}-${desde+n-
 
 /** `ensayo`: before saving, to know that it can be answered afterwards. */
 async function filasDe(e:Entorno,t:Tabla,q:Consulta,quien:Quien,solo:boolean,area:string|null,ensayo=false):Promise<{filas:Fila[];total:number|null}|{paso:'base'|'yendo'}>{
- let gente=false;const busca=DUENNAS.length?buscaCon(new Set((await e.db.prepare(AQUI).bind(JSON.stringify(DUENNAS)).all<{c0:string}>()).results.map(r=>r.c0))):tablaDe;
+ let gente=false;const busca=buscaCon(new Set(cerca(t.nombre)?(await e.db.prepare(AQUI).bind(JSON.stringify(DUENNAS)).all<{c0:string}>()).results.map(r=>r.c0):[]));
  const h=await huellas(t,q),copias=new Set<string>(),nuevo=():Contextos=>({p:new Valores(),huella:h,quien,busca,toca:x=>{if(x.fuera)gente=true;else if(x.copia)copias.add(x.copia);else if(area&&areaDeTabla(x.nombre)!==area)otras.add(areaDeTabla(x.nombre)!);}}),otras=new Set<string>();
  const plan=planea(t,q,nuevo,solo),db=e.db,now=(e.ahora??Date.now)(),all=[...area?[db.prepare(ESTADO).bind(area,JSON.stringify([...copias]))]:[],...otras.size?[db.prepare("select count(*) n from datos_areas where estado not in('d1','volviendo') and area in(select value from json_each(?1))").bind(JSON.stringify([...otras]))]:[],...[plan.cuenta,plan.filas].filter(x=>x!==null).map(x=>x.valores.length?db.prepare(x.sql).bind(...x.valores):db.prepare(x.sql))];
  const r=(await db.batch<Fila>(all)).map(x=>x.results);

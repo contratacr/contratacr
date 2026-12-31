@@ -3,8 +3,8 @@ import type {Columna,Tipo} from './tipos';
 
 // Values as Postgres takes them and as the API writes them.
 
-const NOMBRE:Record<Tipo,string>={uuid:'uuid',texto:'text',corto:'smallint',entero:'integer',grande:'bigint',numero:'numeric',si:'boolean',json:'json',hora:'timestamp with time zone',dia:'date',lista:'text[]'};
-const mal=(t:Tipo,v:unknown):never=>{throw new Falla(t==='hora'||t==='dia'?'22007':'22P02',t==='json'?'invalid input syntax for type json':`invalid input syntax for type ${NOMBRE[t]}: "${String(v)}"`);};
+const NOMBRE:Record<Tipo,string>={uuid:'uuid',texto:'text',corto:'smallint',entero:'integer',grande:'bigint',numero:'numeric',si:'boolean',json:'json',hora:'timestamp with time zone',dia:'date',reloj:'time',lista:'text[]'};
+const mal=(t:Tipo,v:unknown):never=>{throw new Falla(t==='hora'||t==='dia'||t==='reloj'?'22007':'22P02',t==='json'?'invalid input syntax for type json':`invalid input syntax for type ${NOMBRE[t]}: "${String(v)}"`);};
 const UUID=/^\{?([0-9a-f]{8})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{4})-?([0-9a-f]{12})\}?$/i;
 
 /** A time in UTC with its microseconds, as the API writes it: text that sorts as time. */
@@ -22,6 +22,13 @@ const DESDE=Date.parse('0001-01-01T00:00:00Z'),HASTA=Date.parse('9999-12-31T23:5
 const conMicros=(ms:number,micros:number)=>`${new Date(ms).toISOString().slice(0,19)}${micros?`.${String(micros).padStart(6,'0').replace(/0+$/,'')}`:''}+00:00`;
 export const deMs=(ms:number)=>conMicros(Math.floor(ms/1000)*1000,(ms-Math.floor(ms/1000)*1000)*1000);
 const dia=(v:unknown):string=>{const m=typeof v==='string'?/^(\d{4}-\d\d-\d\d)(?:[T ].*)?$/.exec(v.trim()):null;if(!m)return mal('dia',v);hora(m[1]);return m[1]!;};
+
+/** A time of the day, to the second. */
+function reloj(v:unknown):string{
+ const m=typeof v==='string'?/^(\d\d?):(\d\d)(?::(\d\d))?$/.exec(v.trim()):null;if(!m)return mal('reloj',v);
+ const h=+m[1]!,mi=+m[2]!,s=+(m[3]??0);if(h>24||mi>59||s>59||(h===24&&(mi||s)))throw new Falla('22008',`date/time field value out of range: "${String(v)}"`);
+ return `${String(h).padStart(2,'0')}:${m[2]}:${m[3]??'00'}`;
+}
 
 /** An array of Postgres written as text: {a,"b c",NULL}. */
 export function listaDe(v:string):(string|null)[]{
@@ -77,6 +84,7 @@ export function valor(t:Tipo,v:unknown,texto=false):unknown{
   case 'si':{if(typeof v==='boolean')return v;const s=String(v).trim().toLowerCase();return /^(t|tr|tru|true|y|ye|yes|on|1)$/.test(s)?true:/^(f|fa|fal|fals|false|n|no|of|off|0)$/.test(s)?false:mal(t,v);}
   case 'hora':return hora(v);
   case 'dia':return dia(v);
+  case 'reloj':return reloj(v);
   case 'json':{if(!texto)return cabeJson(v);let x:unknown;try{x=JSON.parse(String(v));}catch{return mal(t,v);}return cabeJson(x);}
   case 'lista':return (Array.isArray(v)?v.map(x=>x===null?null:String(x)):listaDe(String(v))).map(x=>x===null?null:cabeTexto(x,!texto));
  }

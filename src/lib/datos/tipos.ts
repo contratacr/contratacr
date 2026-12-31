@@ -5,8 +5,8 @@ import type {Cambio} from './decidir';
 
 // What an area says of its tables and functions (docs/infra/puerta-de-datos.md, "Cómo se pasa un área"). Nothing here knows of Next nor of a route.
 
-/** `corto`, `entero` and `grande`: smallint, integer and bigint; what does not fit is refused, because the mirror could not take it to Postgres. `texto` cannot be ordered nor compared with > <: Postgres does it by the rules of a language. `hora`: with its zone, kept as the API writes it, in UTC. `lista`: an array of Postgres. */
-export type Tipo='uuid'|'texto'|'corto'|'entero'|'grande'|'numero'|'si'|'json'|'hora'|'dia'|'lista';
+/** `corto`, `entero` and `grande`: smallint, integer and bigint; what does not fit is refused, because the mirror could not take it to Postgres. `texto` cannot be ordered nor compared with > <: Postgres does it by the rules of a language. `hora`: with its zone, kept as the API writes it, in UTC. `lista`: an array of Postgres. `reloj`: a time of the day without a zone, kept as the API writes it, 'HH:MM:SS'. */
+export type Tipo='uuid'|'texto'|'corto'|'entero'|'grande'|'numero'|'si'|'json'|'hora'|'dia'|'reloj'|'lista';
 /** `medida`: varchar(80) is texto(80); numeric(3,2) is numero(3,2). */
 export type Columna={tipo:Tipo;nula:boolean;medida?:readonly [number,number?]};
 export type Fila=Record<string,unknown>;

@@ -1,7 +1,10 @@
-import {bitacoraDe,entre,nunca,pone,recibosDe} from '../directorio';
+import {dirNormalize} from '../../directory/d1/encode';
+import {bitacoraDe,enTexto,entre,nunca,pone,recibosDe} from '../directorio';
+import {Falla} from '../errores';
 import {columnas,type Fila,type Tabla} from '../tipos';
 
-// The main data of the businesses (migrations 289, 547 and later of Supabase): only its photos, their reports and the documents of the claims for now. The rest of the area is listed in docs/infra/puerta-de-datos.md.
+// The main data of the businesses (migrations 270, 272 and later of Supabase): the place, its hours, its history, who manages it, its photos, their reports and the documents of the claims. What is left of the area is
+// listed in docs/infra/puerta-de-datos.md.
 // RLS without a policy: only the site. `review_id` and `source_id` have their keys only in Supabase: reviews are of another area and the sources are not copied.
 const permisos={service_role:{select:true,insert:true,update:true}} as const,unoDe=(a:readonly string[],v:unknown)=>a.includes(String(v));
 const enlace=(s:string)=>/(https?:\/\/|www\.)/i.test(s),HEX=/^[a-f0-9]{64}$/;
@@ -45,14 +48,69 @@ export const denuncias:Tabla={permisos,
  antes:(v,n)=>v&&n&&v.status==='open'&&n.status!=='open'&&v.input_hash==='0'.repeat(64)?{...n,message:null}:n,
  relaciones:[{tabla:'dir_place_media',aqui:'media_id',alla:'id',uno:true,llave:'dir_place_media_flags_media_id_fkey'}],
 };
-/** Where each datum of a place came from: here only what the photos say ("media"); the rest comes with the business itself. */
+const juntas=(f:Fila,...k:string[])=>k.map(x=>String(f[x]??'')).join(' ');
+const largo=(v:unknown,a:number,b:number)=>v===null||entre(v,a,b);
+const cumple=(v:unknown,r:RegExp)=>v===null||r.test(String(v));
+export const lugares:Tabla={permisos,
+ nombre:'dir_places',en:'datos_dir_places',clave:['id'],unicas:{dir_places_slug_key:['slug']},
+ columnas:columnas('id:uuid slug:texto vertical_id:texto name:texto name_normalized:texto? country_code:texto currency:texto admin_area_1:texto? admin_area_2:texto? admin_area_3:texto? locality:texto? address_line:texto? lat:numero(9,6)? lng:numero(9,6)? location_precision:texto phone:texto? website:texto? email:texto? attributes:json status:texto verification_level:texto rating_avg:numero(3,2)? rating_count:entero revision:entero created_at:hora updated_at:hora claim_status:texto search_haystack:texto?'),
+ // `search_tsv` is only of the search, which Supabase answers over the mirror.
+ generadas:{name_normalized:f=>dirNormalize(f.name as string),search_haystack:f=>{const a=(objeto(f.attributes)?f.attributes:{}) as Fila,de=(k:string)=>a[k]==null?'':typeof a[k]==='object'?enTexto(a[k]):String(a[k]);
+  return dirNormalize(`${juntas(f,'name','locality','admin_area_2','address_line')} ${de('brand')} ${de('chain')} ${de('cuisines')}`);}},
+ pone:{country_code:()=>'CR',currency:()=>'CRC',location_precision:()=>'unknown',attributes:()=>({}),status:()=>'draft',verification_level:()=>'unverified',rating_count:()=>0,revision:()=>1,claim_status:()=>'unclaimed',...pone('created_at','updated_at')},
+ // In the order of the names of the constraints, as Postgres checks them.
+ revisa:f=>{const t='dir_places_';return !largo(f.address_line,1,300)?`${t}address_line_check`:!largo(f.admin_area_1,1,80)?`${t}admin_area_1_check`:!largo(f.admin_area_2,1,80)?`${t}admin_area_2_check`:!largo(f.admin_area_3,1,80)?`${t}admin_area_3_check`
+  :!objeto(f.attributes)||new TextEncoder().encode(enTexto(f.attributes)).length>16_384?`${t}attributes_check`:(f.lat===null)!==(f.lng===null)?`${t}check`:f.lat===null&&f.location_precision!=='unknown'?`${t}check1`:(f.rating_avg===null)!==(f.rating_count===0)?`${t}check2`
+  :!unoDe(['unclaimed','claim_pending','claimed','disputed'],f.claim_status)?`${t}claim_status_check`:!cumple(f.country_code,/^[A-Z]{2}$/)?`${t}country_code_check`:!cumple(f.currency,/^[A-Z]{3}$/)?`${t}currency_check`
+  :!(cumple(f.email,/^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/)&&largo(f.email,0,254))?`${t}email_check`:f.lat!==null&&Math.abs(Number(f.lat))>90?`${t}lat_check`:f.lng!==null&&Math.abs(Number(f.lng))>180?`${t}lng_check`
+  :!largo(f.locality,1,80)?`${t}locality_check`:!unoDe(['exact','street','locality','area','unknown'],f.location_precision)?`${t}location_precision_check`:!entre(String(f.name).replace(/^ +| +$/g,''),2,160)?`${t}name_check`
+  :!cumple(f.phone,/^\+?[0-9][0-9 ()-]{6,22}$/)?`${t}phone_check`:f.rating_avg!==null&&(Number(f.rating_avg)<0||Number(f.rating_avg)>5)?`${t}rating_avg_check`:Number(f.rating_count)<0?`${t}rating_count_check`:Number(f.revision)<=0?`${t}revision_check`
+  :!cumple(f.slug,/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/)?`${t}slug_check`:!unoDe(['draft','published','hidden','closed_permanently','removed'],f.status)?`${t}status_check`:!unoDe(['unverified','imported','claimed','verified','license_verified'],f.verification_level)?`${t}verification_level_check`
+  :!(cumple(f.website,/^https?:\/\/[^\s"<>]{3,}$/)&&largo(f.website,0,500))?`${t}website_check`:null;},
+ relaciones:[{tabla:'dir_verticals',aqui:'vertical_id',alla:'id',uno:true,llave:'dir_places_vertical_id_fkey'},{tabla:'dir_place_hours',aqui:'id',alla:'place_id',uno:false,llave:'dir_place_hours_place_id_fkey'},
+  {tabla:'dir_place_managers',aqui:'id',alla:'place_id',uno:false,llave:'dir_place_managers_place_id_fkey'},{tabla:'dir_place_media',aqui:'id',alla:'place_id',uno:false,llave:'dir_place_media_place_id_fkey'}],
+};
+const delLugar=(llave:string)=>[{tabla:'dir_places',aqui:'place_id',alla:'id',uno:true,llave}] as const;
+/** The hours are replaced as a set: deleted and written again. */
+export const horas:Tabla={permisos:{service_role:{select:true,insert:true,delete:true}},
+ nombre:'dir_place_hours',en:'datos_dir_place_hours',clave:['place_id','weekday','seq'],
+ columnas:columnas('place_id:uuid weekday:corto seq:corto opens:reloj closes:reloj'),
+ revisa:f=>f.opens===f.closes?'dir_place_hours_check':Number(f.seq)<0||Number(f.seq)>3?'dir_place_hours_seq_check':Number(f.weekday)<0||Number(f.weekday)>6?'dir_place_hours_weekday_check':null,
+ relaciones:delLugar('dir_place_hours_place_id_fkey'),
+};
+export const historial:Tabla={permisos:{service_role:{select:true,insert:true}},
+ nombre:'dir_place_history',en:'datos_dir_place_history',clave:['id'],auto:'id',
+ columnas:columnas('id:grande place_id:uuid action_id:uuid actor_id:uuid action:texto revision:entero before:json? after:json at:hora'),pone:pone('at'),
+ revisa:f=>!unoDe(['create','update','status','hours','verify','report'],f.action)?'dir_place_history_action_check':null,
+ // dir_account_erase_drafts, that takes the place out of the history of an account that is deleted, is not here yet.
+ antes:(v,n)=>{if(!v)return n;throw nunca();},
+ relaciones:delLugar('dir_place_history_place_id_fkey'),
+};
+/** Who manages a place. `claim_id` has its key only in Supabase until the claims are here. */
+export const encargados:Tabla={permisos,
+ nombre:'dir_place_managers',en:'datos_dir_place_managers',clave:['id'],
+ columnas:columnas('id:uuid place_id:uuid user_id:uuid role:texto status:texto claim_id:uuid? granted_by:uuid granted_at:hora revoked_by:uuid? revoked_at:hora? revoke_reason:texto?'),
+ unicas:{dir_place_managers_one_owner:['place_id'],dir_place_managers_active:['place_id','user_id']},
+ pone:{status:()=>'active',...pone('granted_at')},
+ revisa:f=>{const t='dir_place_managers_';return (f.status==='active')!==(f.revoked_at===null)?`${t}check`:(f.status==='active')!==(f.revoke_reason===null)?`${t}check1`:f.role==='owner'&&f.claim_id===null?`${t}check2`
+  :f.revoke_reason!==null&&!unoDe(['dispute','owner_removed','left','staff'],f.revoke_reason)?`${t}revoke_reason_check`:!unoDe(['owner','manager'],f.role)?`${t}role_check`:!unoDe(['active','revoked'],f.status)?`${t}status_check`:null;},
+ // dir_place_managers_guard
+ antes:(v,n)=>{
+  if(!v)return n;if(!n)throw new Falla('23514','Managers are revoked, never deleted');
+  if(['id','place_id','user_id','role','claim_id','granted_by','granted_at'].some(k=>n[k]!==v[k])||v.status==='revoked')throw new Falla('23514','Manager rows only move from active to revoked');
+  return n;
+ },
+ relaciones:delLugar('dir_place_managers_place_id_fkey'),
+};
+
+/** Where each datum of a place came from: here what the photos say ("media") and how far it is verified; the rest comes with the business itself. */
 export const origen:Tabla={permisos:{service_role:{select:true,insert:true}},
- nombre:'dir_field_provenance_negocios',alla:'dir_field_provenance',en:'datos_dir_field_provenance_negocios',pk:'dir_field_provenance_pkey',clave:['id'],auto:'id',desde:4_000_000_000_000,parte:'field=eq.media',
+ nombre:'dir_field_provenance_negocios',alla:'dir_field_provenance',en:'datos_dir_field_provenance_negocios',pk:'dir_field_provenance_pkey',clave:['id'],auto:'id',desde:4_000_000_000_000,parte:'field=in.(media,verification)',
  columnas:columnas('id:grande place_id:uuid field:texto source_id:texto source_ref:texto? observed_at:hora? action_id:uuid recorded_at:hora'),pone:pone('recorded_at'),
- revisa:f=>f.field!=='media'?'dir_field_provenance_field_check':f.source_ref!==null&&!entre(f.source_ref,1,120)?'dir_field_provenance_source_ref_check':null,
+ revisa:f=>!unoDe(['media','verification'],f.field)?'dir_field_provenance_field_check':f.source_ref!==null&&!entre(f.source_ref,1,120)?'dir_field_provenance_source_ref_check':null,
  antes:(v,n)=>{if(!v)return n;throw nunca();},
 };
-export const recibos=recibosDe('negocios','input->>mediaId=not.is.null');
+export const recibos=recibosDe('negocios','and=(or(input->>mediaId.not.is.null,and(input->>userId.not.is.null,input->>placeId.not.is.null)))');
 /** The log never changes, except to take out the words of who deletes their account. */
 export const bitacora:Tabla={...bitacoraDe('negocios','kind=in.(photo)',4_000_000_000_000),antes:(v,n,c)=>{if(!v||(n&&c.marcas.has('olvida')))return n;throw nunca();}};
 

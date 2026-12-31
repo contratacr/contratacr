@@ -4,9 +4,10 @@ import {autoriza,corta,DIA,entre,enTexto,esPedido,olvidaRecibos,recibo,texto,uui
 import {Falla} from '../errores';
 import {argumentos,type Area,type Fila,type Fuera,type Lectura} from '../tipos';
 import {valor} from '../valores';
-import {bitacora,denuncias,documentos,fotos,origen,recibos} from './tablas';
+import {administrador,dejaSinEncargado,leeSinEncargado,type SinEncargado} from './encargados';
+import {bitacora,denuncias,documentos,encargados,fotos,historial,horas,lugares,origen,recibos} from './tablas';
 
-// The photos of the businesses and the documents of the claims (docs/infra/puerta-de-datos.md). The place, who manages it, the review a photo goes with and the claims are asked of Supabase until they are here.
+// The photos of the businesses, the documents of the claims and who manages a place (docs/infra/puerta-de-datos.md). For the photos and the documents: the place, who manages it, the review a photo goes with and the claims are asked of Supabase until they are here.
 const TOPES={resena:5,dia:20,lugar:80,denuncias:20,documentos:5,documentosDia:20};
 const objeto=(v:unknown):v is Fila=>typeof v==='object'&&v!==null&&!Array.isArray(v);
 const limpio=(v:string|null)=>corta((v??'').replace(/\s+/g,' '))||null;
@@ -169,7 +170,7 @@ async function cola(x:Lectura,{p_filter,p_limit}:Fila):Promise<unknown>{
 
 const solo=['service_role'] as const,escritura=(args:string,f:(c:Cambio,a:Fila)=>Promise<unknown>)=>({args:argumentos(args),pueden:solo,escribe:f});
 export const negocios:Area={
- nombre:'negocios',tablas:[fotos,denuncias,documentos,origen,recibos,bitacora],
+ nombre:'negocios',tablas:[lugares,horas,historial,encargados,fotos,denuncias,documentos,origen,recibos,bitacora],
  funciones:{
   dir_claim_upload_record:escritura('p_actor:uuid p_input:json',documento),
   dir_place_photo_add:escritura('p_actor:uuid p_member:uuid p_input:json',sube),
@@ -177,10 +178,11 @@ export const negocios:Area={
   dir_place_photo_flag_create:escritura('p_actor:uuid p_input:json',denuncia),
   dir_admin_photo_moderate:escritura('p_actor:uuid p_input:json',modera),
   dir_place_photos_public:{args:argumentos('p_slug:texto'),pueden:solo,copias:['dir_places'],lee:publicas},
+  dir_place_manager_mutate:{args:argumentos('p_actor:uuid p_input:json'),pueden:solo,escribe:administrador},
   dir_place_photo_object:{args:argumentos('p_id:uuid p_staff:si?'),pueden:solo,copias:['dir_places'],lee:objetoDe},
   dir_admin_photo_queue:{args:argumentos('p_filter:texto? p_limit:entero?'),pueden:solo,copias:['dir_places'],lee:cola},
  },
- // dir_account_erase_photos, the photos' part of dir_account_erase_flags and the documents of dir_claims_end_with_account. Its files are taken away by the site, which reads their paths from what the mirror leaves in Supabase.
+ // dir_account_erase_photos, the photos' part of dir_account_erase_flags and, of dir_claims_end_with_account, the documents and what the account managed. Its files are taken away by the site, which reads their paths from what the mirror leaves in Supabase.
  olvida:async(c,persona)=>{
   const suyas=await c.filas(fotos,{uploader_id:persona}),mias=suyas.filter(m=>m.origin==='user');
   const reportes=await c.filas(denuncias,{reporter_id:persona}),papeles=await c.filas(documentos,{uploader_id:persona});
@@ -189,7 +191,11 @@ export const negocios:Area={
   // Everything is read before anything is written. Who decided is never who uploaded, so these are not the receipts of this account.
   const delEquipo:Fila[]=[];
   for(const g of decididas){const r=await c.una(recibos,{actor_id:g.actor_id,action_id:g.action_id});if(r&&objeto(r.result)&&'caption' in r.result)delEquipo.push(r);}
+  const manejaba=await c.filas(encargados,{user_id:persona,status:'active'},{orden:'t.place_id'}),solos:SinEncargado[]=[];
+  for(const m of manejaba){const s=await leeSinEncargado(c,m.place_id,persona);if(s)solos.push(s);}
   await olvidaRecibos(c,recibos,persona);
+  for(const m of manejaba)await c.cambia(encargados,m,{status:'revoked',revoked_by:persona,revoked_at:c.ahora,revoke_reason:'left'});
+  for(const s of solos)await dejaSinEncargado(c,s,persona,crypto.randomUUID());
   for(const r of delEquipo){const {caption:_,...result}=r.result as Fila;void _;await c.cambia(recibos,r,{result});}
   for(const g of decididas){const after=g.after as Fila;if(!('caption' in after))continue;const {caption:_,...queda}=after;void _;await c.cambia(bitacora,g,{after:queda});}
   for(const m of mias)if(m.status!=='removed'||[m.caption,m.alt_es,m.alt_en].some(v=>v!==null))await c.cambia(fotos,m,{status:'removed',caption:null,alt_es:null,alt_en:null,revision:Number(m.revision)+1,updated_at:c.ahora});

@@ -5,6 +5,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Negocios por la puerta de datos: lugar, horario y encargados (2026-12-30)
+
+Apagado y **todavía no se puede encender**: `negocios` no está completa (`docs/infra/puerta-de-datos.md`). Nada cambia en pantalla. Cuando lo esté:
+
+- [ ] Quien no administra un negocio no puede agregar ni quitar encargados.
+- [ ] El dueño agrega un encargado; el encargado no puede agregar ni quitar al dueño, y sí puede salirse.
+- [ ] Al borrar la cuenta del único encargado, el negocio queda sin reclamar y con su historial.
+
 ## Currículum, contactos y reglas de publicaciones por la puerta de datos (2026-12-30)
 
 Apagado: se guarda en Supabase hasta pasar cada área (`docs/infra/puerta-de-datos-publicaciones.md`). La ficha pública ya pregunta de otra forma si hay un currículum del panel.

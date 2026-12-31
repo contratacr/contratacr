@@ -27,6 +27,8 @@ export const tablaDe=(n:string):Tabla|undefined=>tablas.get(n)?.t;
 export const areaDeTabla=(n:string):string|null=>tablas.get(n)?.area??null;
 /** The areas that bring the whole of a copy. Empty: nothing is asked. */
 export const DUENNAS:readonly string[]=[...new Set([...deCopia.keys()].map(n=>areaDeTabla(n)!))];
+/** Whether a request for this table may come to one of them, by itself or embedding: only then is their state asked. */
+export const cerca=(n:string,visto=new Set<string>()):boolean=>deCopia.has(n)||(!visto.has(n)&&!!visto.add(n)&&!!tablaDe(n)?.relaciones?.some(r=>cerca(r.tabla,visto)));
 /** Their state, to ask it in the same step as what depends on it. */
 export const AQUI="select area c0 from datos_areas where estado in('d1','volviendo') and area in(select value from json_each(?1))";
 /** For what another table points at or embeds: the copy while its area is not here (the table of the area is empty then). Statements written by hand over a copy go on reading the copy. */

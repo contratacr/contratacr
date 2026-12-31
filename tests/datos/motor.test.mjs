@@ -44,7 +44,7 @@ test("cut anywhere between the two bases: all or nothing, and nothing encrypted 
 test("what the engine does not know is an error that is seen, never an empty answer", async () => {
   const z = () => sitio.from("zz_padre"), ficha = () => sitio.from("zz_ficha");
   for (const [what, q] of Object.entries({ "text compared by size": z().select().gt("nombre", "a"), "a spread": z().select("...zz_hija(id)"), "a cast": z().select("cuota::text"), "full text": z().select().textSearch("nombre", "x"), "contained by": z().select().containedBy("etiquetas", ["a"]), csv: z().select().csv(), "an order by a text inside": z().select("id,zz_hija(id)").order("texto", { referencedTable: "zz_hija" }), "somebody's phone from another area": ficha().select("professionals(slug,whatsapp)"), "their e-mail, one level down": ficha().select("professionals(profiles(email))"), "all of a person": ficha().select("profiles(*)"), "narrowed by what is in another place": ficha().select("id,professionals!inner(slug)").eq("professionals.slug", "x"), "an answer narrowed that has no rows": sitio.rpc("dir_saved_lists_mine", { p_actor: ANA }).limit(1), "a look at something encrypted": z().select().like("correo", "a%"),
-    "an equality that would need a mark": z().select().eq("correo", "a@b.c"), "a pattern with several pieces": z().select().like("nombre", "%a%b%"), "another schema": sitio.schema("auth").from("zz_padre").select(), "a table of nobody": sitio.from("profiles").select(), "a copy by its name": sitio.from("dir_places").select(), "a function of nobody": sitio.rpc("nada"), "the receipts by their name": sitio.from("dir_place_actions").select("id") })) {
+    "an equality that would need a mark": z().select().eq("correo", "a@b.c"), "a pattern with several pieces": z().select().like("nombre", "%a%b%"), "another schema": sitio.schema("auth").from("zz_padre").select(), "a table of nobody": sitio.from("profiles").select(), "a copy by its name": sitio.from("dir_verticals").select(), "a function of nobody": sitio.rpc("nada"), "the receipts by their name": sitio.from("dir_place_actions").select("id") })) {
     const { data, error, status } = await q; assert.equal(data, null, what); assert.ok(status === 501 || (status === 400 && error.code === "42703"), `${what}: ${status} ${error?.code}`);
   }
   assert.match((await sitio.from("profiles").select()).error.message, /does not answer this yet: profiles/);
@@ -101,9 +101,12 @@ test("notices: saved with the change, once, and taken away when they were given"
 });
 
 test("an old copy of the places stops what needs it, and nothing is guessed", async () => {
+  // The copy of the places is what the others read while the businesses are in Supabase.
+  await m.estado("negocios", "base");
   await m.datos.prepare("update copy_state set v='1' where area='resenas' and k='fresh_at'").run();
   assert.equal((await sitio.rpc("dir_saved_lists_mine", { p_actor: ANA })).status, 503); assert.equal((await sitio.from("dir_saved_lists").select("id").limit(1)).status, 200); assert.equal((await sitio.from("dir_saved_list_items").select("dir_places(slug)")).status, 503); await m.fresca();
   assert.equal((await sitio.rpc("dir_saved_lists_mine", { p_actor: ANA })).status, 200);
+  await m.estado("negocios", "d1");
 });
 
 test("where an area is: in Supabase the engine says so, and on the way nobody writes", async () => {
