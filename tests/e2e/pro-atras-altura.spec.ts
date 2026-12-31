@@ -25,4 +25,24 @@ test.describe('Mi negocio: going back keeps the place',()=>{
    expect(await entradas()).toBe(antes);
   }finally{await f.cleanup();}
  });
+
+ test('a list comes back where it was left, from an open record and from another section',async({page})=>{
+  await page.setViewportSize({width:390,height:560});
+  const f=await ownerFixture(page.context(),'lis'+randomBytes(3).toString('hex'),doc=>{for(let n=1;n<25;n++)doc.clients.push({...doc.clients[0],id:doc.clients[0].id+'-'+n,name:'Cliente '+n,email:`c${n}@example.test`});});
+  try{
+   await page.goto(`${origin}/es/dashboard/pro?tab=pro_clients`,{timeout:180000});
+   const filas=page.locator('#contenido [data-pro-record-card]').filter({visible:true}),titulo=page.locator('[data-panel-section-title]').filter({visible:true});
+   await expect(filas.nth(15)).toBeVisible({timeout:120000});
+   const posicion=()=>page.evaluate(()=>Math.round(window.scrollY));
+   const bajar=async(y:number)=>{await page.waitForTimeout(900);await page.evaluate(v=>window.scrollTo({top:v,behavior:'instant'}),y);await expect.poll(posicion).toBe(y);await page.waitForTimeout(200);};
+   // An open record and back.
+   await bajar(420);
+   await filas.nth(6).locator('button').first().click();await expect(page).toHaveURL(/cliente=/);await page.waitForTimeout(900);
+   await page.goBack();await expect(page).not.toHaveURL(/cliente=/);await expect.poll(posicion).toBe(420);
+   // The same list, then another section and back.
+   await bajar(380);
+   await page.locator('[data-negocio-menu]').click();await page.locator('[data-negocio-menu-abierto] [data-pro-hub-entry="projects"]').click();await expect(titulo).toHaveText('Proyectos');await page.waitForTimeout(900);
+   await page.goBack();await expect(titulo).toHaveText('Clientes');await expect.poll(posicion).toBe(380);
+  }finally{await f.cleanup();}
+ });
 });

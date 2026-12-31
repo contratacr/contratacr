@@ -127,21 +127,30 @@ export function NegocioPanel({ cuenta, negocio, inicial, suelto = false, childre
   const cabeza = { pantalla, titulo, inicio, volverA, hueco };
 
   // Every section opens at its top; coming back through the history puts it where it was left (owner 2026-12-31). The browser cannot:
-  // it restores before the screen it goes back to is drawn. A scroll counts for a screen only while the address is still its own.
+  // it restores before the screen it goes back to is drawn.
   const primera = useRef(true);
   const arriba = cabeza.pantalla;
-  const alturas = useRef(new Map<string, number>());
   useLayoutEffect(() => {
     const alAbrir = primera.current;
     primera.current = false;
+    if (alAbrir && documentoRecienAbierto() || regresoPorHistorial()) return;
+    iniciarSeccionArriba();
+  }, [arriba]);
+  // The place of each address drawn here (a section, a filter, an open record). A scroll counts only while the address is still that one.
+  const lugarDibujado = `${arriba}?${params.toString()}`;
+  const alturas = useRef(new Map<string, number>());
+  const pantallaAnterior = useRef(arriba);
+  useLayoutEffect(() => {
+    const otraPantalla = pantallaAnterior.current !== arriba;
+    pantallaAnterior.current = arriba;
     const direccionSuya = currentProPath();
-    const anotar = () => { if (currentProPath() === direccionSuya) alturas.current.set(arriba, window.scrollY); };
+    const anotar = () => { if (currentProPath() === direccionSuya) alturas.current.set(lugarDibujado, window.scrollY); };
+    const altura = alturas.current.get(lugarDibujado) ?? (otraPantalla ? 0 : undefined);
     // A return right after entering a section: that section's own «stay at the top» must not undo it.
-    if (regresoPorHistorial()) { noInsistirArriba(); window.scrollTo({ top: alturas.current.get(arriba) ?? 0, behavior: "instant" }); }
-    else if (!(alAbrir && documentoRecienAbierto())) iniciarSeccionArriba();
+    if (regresoPorHistorial() && altura !== undefined) { noInsistirArriba(); window.scrollTo({ top: altura, behavior: "instant" }); }
     window.addEventListener("scroll", anotar, { passive: true });
     return () => window.removeEventListener("scroll", anotar);
-  }, [arriba]);
+  }, [lugarDibujado, arriba]);
 
   /** Another address of this panel: the frame stays and only the content changes. The open editor is asked first. */
   const irDentro = useCallback((destino: string, enSuLugar = false) => {
