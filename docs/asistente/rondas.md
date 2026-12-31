@@ -3292,10 +3292,11 @@ Antes `b1bfe7f5` (`origin/test`, fusionado en la rama). Medida: `738ea0d1`. Dos 
 | `origin/test` | 3,58 | 3,77 | 3,21 | 1 (b10) | 23 |
 | `738ea0d1` | 3,50 | 3,69 | 3,14 | 1 (b10) | 22 |
 
-**No sale mejor que test: no se une.** Cambian 11 de 40. Las tres que más pesan (b13, b14, b27) salen igual con `f8370558`, antes de esta ronda: vienen de las rondas 130 a 137.
+**No sale mejor que test: no se une.** Cambian 11 de 40. Las cuatro que bajan (b13 −4, b22 −2, b14 y b27 −1) salen igual con `f8370558`, antes de esta ronda: vienen de las rondas 130 a 137.
 
 ### Abierto (de la segunda tanda, sin corregir para que la nota quede limpia)
 - **b13:** una cotización con «1 millón 200» cae en la puerta de plata y manda a Cotizaciones sin sumar; test la suma y hace los tres pagos.
+- **b22:** «¿entonces pongo licenciada?» contesta con una frase cortada, comillas y corchetes sueltos.
 - **b14:** «10 % en la tela pero no en el bordado» sigue sin total.
 - **b27:** «certified 200h» sale «200».
 - **b10:** la carta afirma que dirigió 10 personas cuando dijo que fueron 2 pasantes (igual en test).
@@ -3304,4 +3305,4 @@ Antes `b1bfe7f5` (`origin/test`, fusionado en la rama). Medida: `738ea0d1`. Dos 
 - Fuentes de las guías de precios: **tocan** (la última fue la 132). No se leyó nada por la hora (00:00 a 02:00); pendiente para la siguiente ronda de día.
 
 ### Tamaño y gasto
-Ruta sola: 1 698 981 bytes (antes 1 699 989; tope 1 700 000). Se liberó quitando de la ruta la segunda lista de guías (`guia-href.ts` lee `summary.json`). Unas 5 500 neuronas en esta ronda; en la ventana desde las 18:00, unas 16 000 de 60 000. 2 005 pruebas pasan; `tsc`, `text:check` y `lint:i18n` bien.
+Ruta sola: 1 698 981 bytes (antes 1 699 989; tope 1 700 000). Se liberó quitando de la ruta la segunda lista de guías (`guia-href.ts` lee `summary.json`). Unas 5 500 neuronas en esta ronda; en la ventana desde las 18:00, unas 12 000 de 60 000 (estimado con las rondas 131, 136, 137 y esta). 2 005 pruebas pasan; `tsc`, `text:check` y `lint:i18n` bien.
