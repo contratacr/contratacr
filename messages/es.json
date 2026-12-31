@@ -1768,7 +1768,7 @@
     "keepOneActive": "Debe mantener al menos un servicio activo."
   },
   "profileEditor": {
-    "groups": {"about": "Sobre usted", "service": "Atención y contacto", "account": "Seguridad y privacidad"},
+    "groups": {"about": "Sus datos", "service": "Dónde y cuándo atiende", "contact": "Cómo contactarle", "account": "Privacidad y cuenta"},
     "changeCover": "Cambiar portada",
     "coverAlt": "Foto de portada",
     "addCover": "Agregar portada",
@@ -4326,7 +4326,8 @@
     "businessNameOnly": "Mostrar solo nombre comercial"
   },
   "ProPanelCopy": {
-    "groups": {"business": "Mi trabajo", "activity": "Mi actividad", "work": "Mi perfil público", "account": "Mi cuenta"},
+    "profileRow": "Perfil",
+    "groups": {"business": "Trabajo", "activity": "Mi actividad", "work": "Mi perfil", "account": "Cuenta y ayuda"},
     "toolsUnavailable": "Estas herramientas no están disponibles para esta cuenta.",
     "accessCheckFailed": "No se pudo comprobar el acceso a estas herramientas. Intente de nuevo.",
     "retry": "Reintentar",

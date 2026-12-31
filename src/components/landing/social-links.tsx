@@ -37,8 +37,9 @@ export function SocialLinks({ className, testId = "footer-social-links", compact
   return (<nav aria-label={t("followUs")} data-testid={testId} className={className ?? "flex flex-wrap items-center gap-x-2 gap-y-2 md:gap-3"}>
             {showLabel && <span className={compact ? "mr-auto text-[13px] font-medium text-[#64748b]" : "w-full text-xs font-medium text-[#64748b] md:mr-1 md:w-auto md:text-sm"}>{t("followUs")}</span>}
             {SOCIAL_LINKS.filter((link) => !only || link.label === only).map(({ label, href, Icon }) => (
-              <a key={label} href={href} aria-label={label} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 w-11 items-center justify-center text-[#162543] transition-colors hover:text-[#0083b0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]">
+              <a key={label} href={href} aria-label={label} target="_blank" rel="noopener noreferrer" className={only ? "inline-flex min-h-11 items-center gap-2 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]" : "inline-flex h-11 w-11 items-center justify-center text-[#162543] transition-colors hover:text-[#0083b0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"}>
                 <Icon />
+                {only && <span>{label}</span>}
               </a>
             ))}
           </nav>);

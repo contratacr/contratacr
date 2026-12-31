@@ -1768,7 +1768,7 @@
     "keepOneActive": "You must keep at least one active service."
   },
   "profileEditor": {
-    "groups": {"about": "About you", "service": "Service and contact", "account": "Security and privacy"},
+    "groups": {"about": "Your details", "service": "Where and when you work", "contact": "How to reach you", "account": "Privacy and account"},
     "changeCover": "Change cover",
     "coverAlt": "Cover photo",
     "addCover": "Add cover",
@@ -4326,7 +4326,8 @@
     "businessNameOnly": "Show only business name"
   },
   "ProPanelCopy": {
-    "groups": {"business": "My work", "activity": "My activity", "work": "My public profile", "account": "My account"},
+    "profileRow": "Profile",
+    "groups": {"business": "Work", "activity": "My activity", "work": "My profile", "account": "Account and help"},
     "toolsUnavailable": "These tools aren't available for this account.",
     "accessCheckFailed": "Could not check access to these tools. Try again.",
     "retry": "Retry",

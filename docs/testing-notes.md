@@ -7456,7 +7456,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - Profesional, Mi panel > Mi perfil: «Sobre usted» (datos básicos, CV, idiomas, verificación), «Atención y contacto» (ubicación, horario, contacto, enlaces), «Seguridad y privacidad» (privacidad, cuenta). Al abrir una sección en el teléfono no se ven los títulos. Comprobar que cada sección abre y guarda igual.
 
 ## Pie del menú del teléfono (30 dic)
-- Solo el ícono de Instagram junto a English y Salir. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.
+- English, Instagram (ícono y nombre) y Salir, los tres con el mismo estilo. Las filas llenan el alto, sin hueco grande antes del pie. El pie del sitio sigue con las tres redes.
+
+## Mi panel y Mi perfil planos (30 dic)
+- Teléfono: tarjeta de arriba sin cuadro, «0 reseñas» si no hay, «Ver perfil» y «Compartir» como texto azul; filas planas con línea y franja gris entre grupos. Títulos: «Trabajo», «Mi perfil» (con la fila «Perfil»), «Cuenta y ayuda»; en Mi perfil: «Sus datos», «Dónde y cuándo atiende», «Cómo contactarle», «Privacidad y cuenta».
 
 ## Asistente, ronda 136 (2026-12-30)
 

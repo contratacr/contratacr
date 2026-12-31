@@ -2623,10 +2623,10 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; container-type: size; }
-/* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 88 px (30-dic: no empty gap above the foot).
+/* All the rows the same height, sharing what the screen has (27-dic-2026): from 44 px to 110 px (30-dic: no empty gap above the foot).
    Signed out, every option is on sight without scrolling (Isaac, 27-dic-2026): on a phone as short as an iPhone SE the rows go down to 38 px.
    !important: the app gives every button without a label 44 px, and the rows that are buttons were lower than the links. */
-.ccr-menu-completo .ccr-menu-fila { min-height: clamp(var(--fila-minima, 44px), calc((100cqh - 1px) / var(--filas, 11)), 88px) !important; padding-block: 1px; }
+.ccr-menu-completo .ccr-menu-fila { min-height: clamp(var(--fila-minima, 44px), calc((100cqh - 1px) / var(--filas, 11)), 110px) !important; padding-block: 1px; }
 @media (max-height: 600px) { .ccr-menu-completo { --fila-minima: 38px; } .ccr-menu-completo .ccr-menu-fila > :is(span, img):first-child { zoom: .85; } }
 /* The foot already has its line. */
 .ccr-menu-completo [data-menu-filas] > .ccr-menu-fila:last-child, .ccr-menu-completo [data-menu-filas] > :last-child > .ccr-menu-fila { border-bottom-color: transparent; }
@@ -3443,3 +3443,16 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 .ccr-negocio-cajon { animation: ccr-negocio-cajon 240ms var(--ease-ccr) both; }
 @keyframes ccr-negocio-cajon { from { transform: translate3d(-100%, 0, 0); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ccr-negocio-cajon { animation: none; } }
+
+/* Mi panel and Mi perfil on the phone (2026-12-30): flat white rows with a thin line, groups split by a grey band. */
+@media (max-width: 639.98px) {
+  .ccr-panel-plano { gap: 0; }
+  .ccr-panel-plano [data-panel-grupo] { gap: 0; margin: 0 -1rem; padding: 6px 0; border-top: 10px solid #f2f3f5; }
+  .ccr-panel-plano [data-panel-grupo] > :not(p) { position: relative; min-height: 52px !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding-inline: 20px !important; }
+  .ccr-panel-plano [data-panel-grupo] > :not(p) ~ :not(p)::before { content: ""; position: absolute; top: 0; left: 58px; right: 20px; height: 1px; background: #eceef1; }
+  .ccr-panel-plano [data-panel-grupo] > :not(p) > span:first-child { width: 22px !important; height: 22px !important; background: none !important; box-shadow: none !important; }
+  .ccr-perfil-plano > p { margin: 0 -1rem; border-top: 10px solid #f2f3f5; }
+  .ccr-perfil-plano > p:first-of-type { border-top: 0; }
+  .ccr-perfil-plano > div > button[aria-expanded="false"] { min-height: 52px; border-width: 0 0 1px !important; border-color: #eceef1 !important; border-radius: 0 !important; padding-inline: 4px; }
+  .ccr-perfil-plano > div:has(+ p) > button[aria-expanded="false"], .ccr-perfil-plano > div:last-child > button[aria-expanded="false"] { border-bottom-width: 0 !important; }
+}
