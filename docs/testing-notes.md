@@ -7448,3 +7448,8 @@ Reemplaza las notas anteriores sobre las filas y el pie de este menú. No cambia
 - [ ] Debajo, una sola lista «Para hoy»: citas de hoy, seguimientos de hoy o atrasados, solicitudes sin responder, cotizaciones sin respuesta, cobros, órdenes abiertas y sugerencias (con su "✕"). Ocho filas y «Ver todo». Sin nada: "Hoy no tiene pendientes". Reemplaza las notas anteriores sobre el inicio; las citas de otros días quedan en Citas.
 - [ ] Clientes muestra arriba los Seguimientos; Proyectos muestra debajo las Órdenes abiertas (totales y filtros).
 - Probado con la pantalla suelta y datos de mentira (mi-negocio-inicio-unit, teléfono y computadora). Se actualizaron los selectores de pro-home-guide, pro-barra-y-menu, pro-panel-aparte y pro-tools-profile-menu, sin correrlas (piden la base local). Falta: aplicación real y app iPhone/Android. Las órdenes abiertas cuentan como máximo 50 (límite del servidor).
+
+## Menú del teléfono: la cuenta es una fila más (31-dic)
+- Con sesión, la primera fila es «Mi panel» con la foto en el lugar del icono, sin flecha. Las flechas quedan solo en las filas que se despliegan.
+- En «Ayuda y soporte», «Escribir a soporte» va de primero.
+- Dentro de «Mensajes» ya no sale el icono de mensajes en la barra de arriba.

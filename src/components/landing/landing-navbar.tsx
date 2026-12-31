@@ -3024,21 +3024,19 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               </div>
             </div>
             <div className="ccr-mobile-drawer-scroll ccr-menu-cuerpo flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-5 pt-1">
-              {/* Who is signed in, above the options: photo, whole name and the way to «Mi panel» (owner 2026-12-30). */}
-              {user && (
-                <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} data-menu-account className="flex w-full shrink-0 items-center gap-4 border-b border-[#e5e9ee] py-3">
-                  {avatarUrlCuenta
-                    // eslint-disable-next-line @next/next/no-img-element -- account thumbnail of the phone menu
-                    ? <img src={avatarUrlCuenta} alt="" width={52} height={52} className="h-[52px] w-[52px] shrink-0 rounded-full bg-[#e9eef5] object-cover" />
-                    : <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[#e9eef5] text-[#162543]" aria-hidden="true"><UserRound className="h-6 w-6" strokeWidth={1.8} /></span>}
-                  <span className="min-w-0 flex-1">
-                    {accountFullName && <span data-menu-account-name className="block break-words text-[17px] font-bold leading-snug text-[#162543]">{accountFullName}</span>}
-                    <span className="mt-0.5 block text-[14px] font-semibold text-[#007bad]">{t("goToMyPanel")}</span>
-                  </span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-[#9aa7b6]" aria-hidden="true" />
-                </Link>
-              )}
               <nav data-menu-filas className="flex shrink-0 flex-col">
+                {/* The account is one more row: the person's photo where the other rows have their icon, no arrow (owner 2026-12-31). */}
+                {user && (
+                  <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} data-menu-account className={mobileDrawerItemClass}>
+                    <MenuIcon>
+                      {avatarUrlCuenta
+                        // eslint-disable-next-line @next/next/no-img-element -- account thumbnail of the phone menu
+                        ? <img src={avatarUrlCuenta} alt="" width={28} height={28} className="-m-0.5 h-7 w-7 max-w-none rounded-full bg-[#e9eef5] object-cover" />
+                        : <UserRound />}
+                    </MenuIcon>
+                    <span className={mobileDrawerTextClass}>{locale === "en" ? "My panel" : "Mi panel"}</span>
+                  </Link>
+                )}
                 {/* Home, what is yours, what you browse and the rest (2026-12-30). */}
                 {/* «Inicio» (owner 2026-12-26): the same way home as the logo. */}
                 <Link href="/" data-menu-home onClick={(event) => { cerrarCajon(event); irAlInicio(event); }} className={mobileDrawerItemClass}>
@@ -3150,6 +3148,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       un punto más chico (2026-12-22), y línea fina entre opciones. */}
                   {mobileHelpOpen && (
                     <div className="ccr-menu-sub">
+                      <SupportLink onNavigate={cerrarCajon} className="ccr-menu-sub-fila">
+                        <SubIcon name="support" />
+                        <span className="min-w-0 flex-1 break-words">{t("helpContact")}</span>
+                      </SupportLink>
                       {[
                         { href: "/como-funciona", k: "helpHowItWorks" as const, icon: "howItWorks" },
                         { href: "/ayuda", k: "helpFaq" as const, icon: "helpCenter" },
@@ -3162,10 +3164,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         </Link>
                       ))}
                       <MobileAppStoreMenuLink onClick={cerrarCajon} className="ccr-menu-sub-fila" icono={<MenuIcon><Download /></MenuIcon>} />
-                      <SupportLink onNavigate={cerrarCajon} className="ccr-menu-sub-fila">
-                        <SubIcon name="support" />
-                        <span className="min-w-0 flex-1 break-words">{t("helpContact")}</span>
-                      </SupportLink>
                       {/* Instagram lives in the help list, not at the foot of the menu (2026-12-30). */}
                       <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" only="Instagram" className="ccr-menu-sub-fila" />
                       {/* Lo legal vive aquí, como en Uber o Airbnb (Ayuda/Legal),

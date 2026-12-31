@@ -72,9 +72,8 @@ test("panel and public profile share readable identity sizes and immediately ado
       await expect(accountTrigger).toBeVisible();
     } else {
       await page.getByRole("button", { name: /abrir menú/i }).filter({ visible: true }).click();
-      // The account block of the phone menu: the whole name, never shortened, and «Ir a Mi panel» (2026-12-30).
-      await expect(page.locator("[data-menu-account-name]")).toHaveText("María José Montenegro-Quirós");
-      await expect(page.locator("[data-menu-account]")).toContainText("Ir a Mi panel");
+      // The account row of the phone menu: «Mi panel» (2026-12-31).
+      await expect(page.locator("[data-menu-account]")).toHaveText("Mi panel");
       await page.keyboard.press("Escape");
     }
     releaseAuth?.();

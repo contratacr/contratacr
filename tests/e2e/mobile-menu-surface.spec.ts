@@ -95,18 +95,17 @@ for (const native of [false, true]) {
       // 2026-12-11 («Menú en una sola pantalla», «Salir sin rojo»): the sign-out button is «Salir», as in Mi panel.
       await expect(actions.getByRole('button',{name:'Salir',exact:true})).toBeVisible();
       await expect(footer.getByRole('link')).toHaveCount(0);
-      // Owner 2026-12-30: who is signed in goes above the options, with the way to «Mi panel»; it replaces the «Mi panel» row.
+      // Owner 2026-12-31: the account is the first row, like the rest: photo or person icon, «Mi panel», no arrow.
       const cuenta=menu.locator('[data-menu-account]');
       await expect(cuenta).toHaveCount(1);
       await expect(cuenta).toHaveAttribute('href',/\/dashboard\/profesional\?mode=(use|offer)$/);
-      await expect(cuenta.getByText('Ir a Mi panel',{exact:true})).toBeVisible();
-      await expect(cuenta.locator('[data-menu-account-name]')).not.toBeEmpty();
-      expect(await cuenta.evaluate(el=>!!el.closest('nav'))).toBe(false);
-      await expect(menu.getByRole('navigation').first().getByRole('link',{name:'Mi panel'})).toHaveCount(0);
+      await expect(cuenta).toHaveText('Mi panel');
+      expect(await cuenta.evaluate(el=>!!el.closest('[data-menu-filas]')&&el.classList.contains('ccr-menu-fila')&&el.parentElement!.firstElementChild===el)).toBe(true);
+      await expect(menu.getByRole('navigation').first().getByRole('link',{name:'Mi panel',exact:true})).toHaveCount(1);
       // Line icons with no circle behind, no arrows on the rows that only navigate, the same thin line under every row.
       const filas=await menu.locator('[data-menu-filas] .ccr-menu-fila').evaluateAll(rows=>rows.map(row=>{
         const icon=getComputedStyle(row.querySelector('.ccr-menu-icono')!),css=getComputedStyle(row);
-        return {fondo:icon.backgroundColor,imagen:icon.backgroundImage,color:icon.color,linea:`${css.borderBottomWidth} ${css.borderBottomColor}`,flecha:getComputedStyle(row,'::after').content,svgs:row.querySelectorAll('svg').length,abre:row.hasAttribute('aria-expanded')};
+        return {fondo:icon.backgroundColor,imagen:icon.backgroundImage,color:icon.color,linea:`${css.borderBottomWidth} ${css.borderBottomColor}`,flecha:getComputedStyle(row,'::after').content,svgs:row.querySelectorAll('svg,.ccr-menu-icono img').length,abre:row.hasAttribute('aria-expanded')};
       }));
       expect(filas.length).toBeGreaterThanOrEqual(7);
       for(const fila of filas){
