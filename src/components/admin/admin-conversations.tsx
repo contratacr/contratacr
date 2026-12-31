@@ -2,15 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import { formatFullPersonName } from "@/lib/display-name";
+import { AdminFilterTabs } from "@/components/admin/admin-filter-tabs";
 
-type Row = { id: string; client_name: string; professional_name: string; waiting_for: string; since: string; last_message_at: string };
+type Row = { client_id?: string; professional_id?: string; id: string; client_name: string; professional_name: string; waiting_for: string; since: string; last_message_at: string };
 type Message = { id: string; from_client: boolean; created_at: string; body: string | null; deleted: boolean; edited_at: string | null };
 const fecha = (s: string) => new Date(s).toLocaleString("es-CR", { timeZone: "America/Costa_Rica" });
 const control = "rounded-xl border border-slate-300 bg-white p-3 text-sm";
+const nombre = (value: string) => formatFullPersonName(value) || "Cuenta sin nombre";
+/** «hace 3 días», «hace 5 horas»: from the first message still without an answer. */
+function hace(since: string, now: number) {
+  const hours = Math.max(0, Math.floor((now - Date.parse(since)) / 3600000));
+  return hours >= 48 ? `hace ${Math.floor(hours / 24)} días` : hours >= 1 ? `hace ${hours} ${hours === 1 ? "hora" : "horas"}` : "hace menos de una hora";
+}
 
 export function AdminConversations() {
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
+  const [hidden, setHidden] = useState<Array<{ id: string; name: string }>>([]);
+  const [canHide, setCanHide] = useState(false);
+  const [version, setVersion] = useState(0);
   const [offset, setOffset] = useState(0);
   const [side, setSide] = useState("all");
   const [hours, setHours] = useState("0");
@@ -36,11 +46,19 @@ export function AdminConversations() {
     const abort = new AbortController();
     fetch(`/api/admin/conversaciones?offset=${offset}&side=${side}&hours=${hours}`, { cache: "no-store", signal: abort.signal })
       .then(async r => { if (!r.ok) throw new Error("No se pudo cargar el seguimiento. Intente de nuevo."); return r.json(); })
-      .then(d => { setRows(d.rows); setTotal(d.total); setCanReview(d.canReview);setCheckedAt(Date.now());setError(""); })
+      .then(d => { setRows(d.rows); setTotal(d.total); setHidden(d.hidden ?? []); setCanHide(!!d.canHide); setCanReview(d.canReview);setCheckedAt(Date.now());setError(""); })
       .catch(e => { if (!abort.signal.aborted) setError(e.message); })
       .finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
-  }, [offset, side, hours]);
+  }, [offset, side, hours, version]);
+
+  async function testAccount(user: string, hide: boolean) {
+    setBusy(true); setError("");
+    const r = await fetch("/api/admin/conversaciones", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user, hidden: hide }) }).catch(() => null);
+    setBusy(false);
+    if (!r?.ok) { setError("No se pudo guardar. Intente de nuevo."); return; }
+    setSelected(null); setMessages(null); changingList(); setOffset(0); setVersion((v) => v + 1);
+  }
 
   useEffect(() => () => reviewRequest.current?.abort(), []);
   useEffect(()=>{
@@ -77,20 +95,27 @@ export function AdminConversations() {
 
   return <div className="space-y-4">
     <h1 className="text-xl font-extrabold">Conversaciones por responder</h1>
-    <p className="text-sm text-slate-600">Chat interno entre cuentas registradas. Se muestra quién aún no envió un mensaje posterior, desde el primero del turno pendiente. Leer no equivale a responder; esto no demuestra incumplimiento. WhatsApp, llamadas y correo quedan fuera.</p>
-    <div className="flex flex-wrap gap-3">
-      <label className="text-sm">Esperando al <select className={control} value={side} onChange={e => { changingList();setSide(e.target.value); setOffset(0); }}><option value="all">Cliente o profesional</option><option value="professional">Profesional</option><option value="client">Cliente</option></select></label>
-      <label className="text-sm">Tiempo <select className={control} value={hours} onChange={e => { changingList();setHours(e.target.value); setOffset(0); }}><option value="0">Cualquiera</option><option value="24">Más de 24 horas</option><option value="48">Más de 48 horas</option></select></label>
-    </div>
+    <p className="text-sm text-slate-600">Chats entre cuentas donde falta una respuesta. No incluye WhatsApp, llamadas ni correo.</p>
+    <AdminFilterTabs tabs={[{ id: "all", label: "Todas" }, { id: "professional", label: "Falta el profesional" }, { id: "client", label: "Falta el cliente" }]} value={side} onChange={(id) => { changingList(); setSide(id); setOffset(0); }} />
+    <label className="flex items-center gap-2 text-sm">Esperando <select className={control} value={hours} onChange={e => { changingList();setHours(e.target.value); setOffset(0); }}><option value="0">cualquier tiempo</option><option value="24">más de 24 horas</option><option value="48">más de 48 horas</option></select></label>
     {loading ? <p role="status">Cargando conversaciones…</p> : error ? <p role="alert">{error}</p> : <>
-      <p className="text-sm">{total} conversaciones abiertas con un turno pendiente.</p>
-      {rows.map(row => <article key={row.id} className="space-y-2 rounded-xl border border-slate-200 p-4">
-        <p><strong>Profesional:</strong> {formatFullPersonName(row.professional_name) || "Cuenta sin nombre"}</p>
-        <p><strong>Cliente:</strong> {formatFullPersonName(row.client_name) || "Cuenta sin nombre"}</p>
-        <p className="text-sm">Espera respuesta del {row.waiting_for === "professional" ? "profesional" : "cliente"} desde {fecha(row.since)}{checkedAt!==null?` (${Math.max(0,Math.floor((checkedAt-Date.parse(row.since))/3600000))} h al consultar)`:""}.</p>
-        {canReview && <button className={control} onClick={() => { closeReview(); setSelected(row); }}>Revisar por un caso de soporte</button>}
-      </article>)}
-      <div className="flex gap-3"><button className={control} disabled={offset === 0} onClick={() => {changingList();setOffset(offset-50);}}>Anterior</button><button className={control} disabled={offset+50 >= total} onClick={() => {changingList();setOffset(offset+50);}}>Siguiente</button></div>
+      <p className="text-sm font-semibold">{total === 0 ? "No hay conversaciones esperando respuesta." : total === 1 ? "1 conversación espera respuesta" : `${total} conversaciones esperan respuesta`}</p>
+      {rows.map(row => {
+        const pro = row.waiting_for === "professional";
+        return <article key={row.id} data-waiting-conversation={row.id} className="space-y-2 rounded-xl border border-slate-200 p-4">
+          <p className="break-words text-base font-bold text-[#162543]">{nombre(pro ? row.client_name : row.professional_name)} espera a {nombre(pro ? row.professional_name : row.client_name)}</p>
+          <p className="text-sm"><span className="font-semibold">{checkedAt !== null ? hace(row.since, checkedAt) : ""}</span> · desde {fecha(row.since)} · responde el {pro ? "profesional" : "cliente"}</p>
+          <div className="flex flex-wrap gap-2">
+            {canReview && <button className={control} onClick={() => { closeReview(); setSelected(row); }}>Revisar por un caso de soporte</button>}
+            {canHide && ([[row.client_id, row.client_name], [row.professional_id, row.professional_name]] as const).map(([id, name]) => id && <button key={id} type="button" data-hide-test-account={id} disabled={busy} className={`${control} break-words text-left`} onClick={() => void testAccount(id, true)}>Cuenta de prueba: ocultar a {nombre(name)}</button>)}
+          </div>
+        </article>;
+      })}
+      {total > 50 && <div className="flex gap-3"><button className={control} disabled={offset === 0} onClick={() => {changingList();setOffset(offset-50);}}>Anterior</button><button className={control} disabled={offset+50 >= total} onClick={() => {changingList();setOffset(offset+50);}}>Siguiente</button></div>}
+      {hidden.length > 0 && <details className="rounded-xl border border-slate-200 p-4" data-hidden-test-accounts>
+        <summary className="cursor-pointer text-sm font-semibold">Cuentas de prueba ocultas ({hidden.length})</summary>
+        <ul className="mt-3 space-y-2">{hidden.map(account => <li key={account.id} className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 break-words text-sm">{nombre(account.name)}</span><button type="button" disabled={busy} className={control} onClick={() => void testAccount(account.id, false)}>Mostrar de nuevo</button></li>)}</ul>
+      </details>}
     </>}
     {!canReview && <p className="text-sm text-slate-600">El contenido requiere un permiso de revisión adicional al rol administrador.</p>}
     {selected && <section role="region" aria-label="Revisión restringida" className="space-y-3 rounded-xl border-2 border-slate-400 p-4">
