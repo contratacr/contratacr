@@ -384,6 +384,8 @@ export default function DashboardPage() {
     const antes = window.location.href;
     abrir();
     if (window.location.href !== antes) anotarDestinoDeGuia();
+    // Nothing new was opened: the mark would bring the guide back later, unasked.
+    else tomarGuiaPendiente();
   }
   function cerrarGuias() {
     setGuiasAbiertas(false);

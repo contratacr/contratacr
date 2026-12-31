@@ -31,6 +31,6 @@ test("atrás desde la sección o la página abierta por una guía devuelve esa g
 
 test("el panel usa la anotación en cada salida de una guía", () => {
   const panel = readFileSync("src/app/[locale]/dashboard/profesional/mi-panel.tsx", "utf8");
-  for (const uso of ["onSalir={salirDeGuias}", "inicial={guiaInicial}", 'window.addEventListener("popstate", reabrir)', "vieneDeUnaGuia()) { window.history.back(); return; }"]) expect(panel).toContain(uso);
+  for (const uso of ["onSalir={salirDeGuias}", "inicial={guiaInicial}", 'window.addEventListener("popstate", reabrir)', "vieneDeUnaGuia()) { window.history.back(); return; }", "else tomarGuiaPendiente();"]) expect(panel).toContain(uso);
   expect(readFileSync("src/components/dashboard/ventana-guias.tsx", "utf8")).toContain('onSalir(abierta ?? "")');
 });

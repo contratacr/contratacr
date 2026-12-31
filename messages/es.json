@@ -1409,7 +1409,7 @@
           "body": "Cuente el trabajo una sola vez y los profesionales le escriben. Es gratis.",
           "words": "publicar solicitud proyecto pedir trabajo necesito propuestas cotizaciones varios",
           "steps": [
-            "En \"Mis solicitudes\", toque \"Publicar solicitud\".",
+            "En \"Mis solicitudes\" (si ofrece servicios, es una pestaña de \"Solicitudes\"), toque \"Publicar solicitud\".",
             "Elija el servicio que necesita y toque \"Siguiente\".",
             "Conteste qué necesita, para cuándo y en qué lugar. Avance con \"Siguiente\"; puede agregar fotos.",
             "Revise los datos y toque \"Publicar solicitud\". Le avisamos con cada propuesta."
@@ -1422,7 +1422,7 @@
           "body": "Su WhatsApp solo lo recibe el profesional que usted elija.",
           "words": "propuestas comparar elegir escoger aceptar profesional solicitud recibidas",
           "steps": [
-            "En \"Mis solicitudes\", toque su solicitud y luego \"Ver solicitud\".",
+            "En \"Mis solicitudes\", busque su solicitud y toque \"Ver propuestas\".",
             "Compare el precio, la fecha y las reseñas de cada propuesta.",
             "Toque \"Elegir a este profesional\" y confirme.",
             "Toque \"Abrir conversación\" para acordar los detalles. Evite pagar todo por adelantado."

@@ -1535,7 +1535,7 @@
           "body": "Describe the job once and professionals write to you. It is free.",
           "words": "post publish request project job need proposals quotes several",
           "steps": [
-            "In \"My requests\", tap \"Post a request\".",
+            "In \"My requests\" (if you offer services, it is a tab of \"Requests\"), tap \"Post a request\".",
             "Choose the service you need and tap \"Next\".",
             "Answer what you need, when and where. Move on with \"Next\"; you can add photos.",
             "Review the details and tap \"Post request\". We let you know about each proposal."
@@ -1548,7 +1548,7 @@
           "body": "Only the professional you choose gets your WhatsApp.",
           "words": "proposals compare choose accept professional request received",
           "steps": [
-            "In \"My requests\", tap your request and then \"View request\".",
+            "In \"My requests\", find your request and tap \"View proposals\".",
             "Compare the price, the date and the reviews of each proposal.",
             "Tap \"Choose this professional\" and confirm.",
             "Tap \"Open conversation\" to agree on the details. Avoid paying everything up front."
