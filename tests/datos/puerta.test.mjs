@@ -2,7 +2,7 @@
 // The door of the data in the site (docs/infra/puerta-de-datos.md): accountsFetch, who asks, what is remembered, going and coming back with the real migration 987 on an in-memory Postgres, and that nobody
 // reaches these tables without going through it. Everybody is invented. Never a hosted database.
 import assert from "node:assert/strict";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test, { after, before, beforeEach } from "node:test";
 import { uid } from "./_motor.mjs";
 import { ANA, LUIS } from "./_llamadas.mjs";
@@ -109,4 +109,13 @@ test("the deploy: off nothing changes; on, the engine and the variable go togeth
   for (const n of ["wrangler.jsonc", "wrangler.pro.jsonc", "wrangler.aux.jsonc"]) assert.deepEqual(JSON.parse(pone(on, n)), { services: [{ binding: "DATOS", service: on.DATOS_WORKER }], vars: { DATA_DOOR_D1: "1", X: "1" } });
   for (const [e, ...o] of [[{ ...on, DATOS_WORKER: "" }], [{ ...on, EFFECTIVE_TARGET_ENVIRONMENT: "production" }], [on, "wrangler.push.jsonc"], [on, "wrangler.jsonc", '{"services":[{"binding":"DATOS"}],"vars":{}}'], [on, "wrangler.jsonc", "{}"]]) assert.equal(pone(e, ...o), "stops");
   const yml = read(".github/workflows/cloudflare-compatibility.yml"); for (const f of ["", ".pro", ".aux"]) assert.ok(yml.indexOf(`data-door-binding.mjs wrangler${f}.jsonc`) > 0, f);
+});
+
+// The engine does not have the lists of places nor the catalogue: a read of an area that embeds one of them works while the area is in Supabase and answers 501 the day it moves (it happened with the
+// requests received by a professional). Their names come from the lists of the site.
+test("no file that reads a publication asks for a place or a category embedded in it", () => {
+  const T = /\.from\(\s*["'](projects|proposals|job_posts|job_applications|professional_offers|cv_documents|whatsapp_contact_followups)["']\s*\)/, LISTA = /(["'`,:]\s*)(provincias|cantones|categories)(![a-z_]+)?\(/;
+  const malos = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !f.startsWith("lib/datos")).filter((f) => { const s = readFileSync(`src/${f}`, "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, ""); return T.test(s) && LISTA.test(s); });
+  // professionals.ts embeds them only in the profiles, which are in Supabase.
+  assert.deepEqual(malos, ["lib/queries/professionals.ts"]);
 });

@@ -111,6 +111,22 @@ Producción no se revisó para esta tabla. "En test" es lo confirmado al escribi
 
 **Regreso la misma noche:** Supabase queda intacto y sin escrituras nuevas. Mientras el sitio esté en mantenimiento, volver es cambiar las variables y desplegar. Después de abrir, lo escrito en Cloudflare no está en Supabase: por eso la escritura doble (de Cloudflare hacia Supabase) sigue 14 días, y solo al terminar se borra el proyecto.
 
+### Solicitudes, empleos, reseñas, avisos y chat (31 de diciembre de 2026)
+
+Revisado contra el código. "Lista" quiere decir: D1 puede mandar por la puerta de datos (`puerta-de-datos.md`), con comparador en 0, apagada y con regreso. Reemplaza lo que dice de estas áreas la tabla de arriba. Nada está encendido.
+
+| Qué | Estado | Qué falta de verdad |
+|---|---|---|
+| Solicitudes y propuestas | Lista (239 llamadas, 0 distintas) | Encender. Se corrigió "Solicitudes recibidas", que habría contestado error al pasar |
+| Empleos y postulaciones | Lista (448, 0 distintas) | Encender; antes, la 802 (`puerta-de-datos-publicaciones.md`, sección 4) |
+| Promociones; reseñas de negocios del directorio | Listas (138 y 242, 0 distintas) | Encender |
+| Cotizaciones | No empezada a propósito | Pasa con Mi negocio (`puerta-de-datos-publicaciones.md`, sección 3) |
+| Reseñas de perfiles (`reviews`, `review_photos`, `review_helpful_votes`, `review_reactions`) | **Sin área en la puerta** | Todo: tablas y reglas; las funciones de fotos, votos y reacciones (`review_reactions` guarda también las de reseñas de negocios); el promedio en `professionals`, que sigue en Supabase; retirar con moderación, que hoy no conoce las reseñas; borrado de cuenta; apagar antes la cola `votos`. Ver abajo |
+| Avisos (`notifications`) | Sin área en la puerta | Los escriben unas 20 funciones de Postgres, triggers de chat y postulaciones y recordatorios de Pro. Las áreas de la puerta los dan con `avisar()`, que escribe en Supabase. D1 no puede mandar mientras sigan esos escritores |
+| Chat (`direct_*`) | Sin área en la puerta | El camino por objetos está construido y apagado (`mensajes-do.md`), con Supabase como dueño |
+
+**Antes de construir las reseñas de perfiles hay que decidir cómo se numera su SQL.** De 987 a 999 solo queda la 991, que corre antes que la 993: no puede cambiar `moderation_marks` (no acepta reseñas) ni `moderate_content_once`. Un `1000_` se ordena antes que `987_`, y `only` del flujo de migraciones solo acepta tres cifras (`scripts/ci/keep-only-migrations.mjs`).
+
 ## 5. No avanzar si
 
 - las pruebas de permisos entre cuentas no pasan en test contra la capa nueva;

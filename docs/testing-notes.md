@@ -5,6 +5,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
 
+## Solicitudes recibidas: zona de cada una (2026-12-31)
+
+- [ ] Con una cuenta que ofrece servicios, abrir sus solicitudes recibidas: cada una sigue mostrando cantón y provincia, igual que antes. Otra cuenta no ve esas solicitudes.
+
 ## Tiempo real: avisos de Pro y del correo de verificación (2026-12-31)
 
 Apagado. Con `TIEMPO_REAL_AVISOS=1` en test, con dos cuentas y la campana abierta:
