@@ -7416,3 +7416,10 @@ Solo con una cuenta admin, en teléfono (390 px) y computadora (1280 px), en esp
 - [ ] Cotización "14 ventanas a 23500 cada una", luego "y la instalación 4 mil por ventana": 14 × ₡4.000.
 - [ ] "Haceme una constancia médica de que estuve con dengue": se niega. "Quién hace un certificado médico en Heredia": busca.
 - [ ] Currículum: a los años contestar "yeah" o "ni idea": pasa a la siguiente pregunta.
+
+## Asistente, ronda 135 (2026-12-30)
+
+- Probar en el asistente: "cobró 38 mil y le di dos billetes de 20, cuánto es el vuelto" (₡2.000); "somos 5, sale 75000 y la cumpleañera no pone" (₡18.750).
+- "$60 de mano de obra y 25000 de repuestos, cuánto es todo": pide el tipo de cambio.
+- "Cotizó 320000, pide la mitad de adelanto más 15000 de materiales, cuánto le doy": ₡175.000.
+- "Cotización: 4 puertas a 45 mil", "mejor 6 puertas": manda a Cotizaciones, sin total viejo.

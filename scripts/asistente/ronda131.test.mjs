@@ -23,7 +23,7 @@ test('said in any words, it has its result and the sum is shown',async()=>{
   ['es','somos 5 compas y la cena salió en 62.500, cuánto pone cada uno?',{pide:'parte',datos:d(['62.500',62500],['5',5]),otros:[],cuenta:[{op:'entre',de:['a','b']}]},/₡62\.500 ÷ 5 = ₡12\.500 cada parte/],
   ['es','Compré 4 sillas a 22 mil cada una y pagué con 100 mil, cuánto me devuelven? mi número es 8712-4490',{pide:'vuelto',datos:d(['4',4],['22 mil',22000],['100 mil',100000]),otros:[{trozo:'8712-4490',es:'telefono'}],cuenta:[{op:'por',de:['a','b']},{op:'resta',de:['c','r1']}]},/₡100\.000 − 4 × ₡22\.000 = ₡12\.000 de vuelto/],
   ['en','the painter charges $900 and I already paid $350, how much do I still owe him?',{pide:'saldo',datos:d(['$900',900],['$350',350]),otros:[],cuenta:[{op:'resta',de:['a','b']}]},/^This is how I read it: \$900 − \$350 = \$550, and that is what is left\./],
- ]){const y=await conModelo(orden,[m],x,l);assert.match(y.dice,r,`${orden} ${m}\n${y.dice}`);assert.equal(y.n,1);}
+ ]){const y=await conModelo(orden,[m],x,l);assert.match(y.dice,r,`${orden} ${m}\n${y.dice}`);/* With the model first (round 135) it is asked first, and the reader only if what it wrote is not good: two calls, or three when it was asked to correct it. */assert.ok(orden?y.n>=2&&y.n<=3:y.n===1,`${orden} ${y.n}`);}
 });
 /** 550 more, written by others who saw neither the code nor these: [language, message, results]. */
 const AJENOS=JSON.parse(readFileSync(new URL('charlas/ronda131-ataque.json',import.meta.url),'utf8'));
@@ -48,7 +48,8 @@ test('a bad structure is not taken, whatever is wrong in it',async()=>{
   {...BUENA,resultado:99999,datos:d(['50 rojos',50000],['36.800',1])},null,[],'13200',{},{pide:'vuelto',datos:'x',cuenta:'y'},{...BUENA,datos:[null,null]},{...BUENA,cuenta:[null]},
  ];
  MALAS.forEach(mal);
- for(const orden of ['','1'])for(const x of [...MALAS.slice(0,24),'no es JSON','{"pide":"vuelto","datos":[','El vuelto es ₡99.999.','']){const {dice,n}=await conModelo(orden,[FONTANERO],x);assert.match(dice,PLATA,`${orden} ${JSON.stringify(x)}\n${dice}`);assert.deepEqual(montosDe(sinEjemplos(dice)),[],dice);assert.equal(n,1);}
+ for(const orden of ['','1'])for(const x of [...MALAS.slice(0,24),'no es JSON','{"pide":"vuelto","datos":[','El vuelto es ₡99.999.','']){const {dice,n}=await conModelo(orden,[FONTANERO],x);assert.deepEqual(montosDe(sinEjemplos(dice)),[],dice);assert.doesNotMatch(dice,/\{\s*"/,dice);
+  /* With the model first (round 135) a plain sentence with no amount is its answer; its data or a made up figure never is. */if(!orden||x!=='no es JSON')assert.match(dice,PLATA,`${orden} ${JSON.stringify(x)}\n${dice}`);assert.ok(orden?n<=3:n===1,`${orden} ${n}`);}
 });
 test('a result, a text or an order inside the answer of the model is never shown',async()=>{
  for(const orden of ['','1']){const {dice}=await conModelo(orden,[FONTANERO],{...BUENA,resultado:1,texto:'Debe ₡999.999',pide:'vuelto'});assert.match(dice,/₡13\.200/);assert.doesNotMatch(dice,/999/);}

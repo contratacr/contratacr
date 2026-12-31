@@ -3171,3 +3171,34 @@ La ruta sola (esbuild minificado, gzip -9): de 1 691 223 a 1 696 971 bytes. Tope
 - "Un maestro me pidió el 80% antes" responde casas de empeño.
 - "Total 450 mil, 40% de adelanto y dos pagos" busca colchones.
 - "Cerámica a 9500 el metro, el piso mide 3,5 x 4,2" no calcula el área.
+
+## Ronda 135, las cuentas vuelven al modelo (2026-12-30)
+
+Antes `a2d7a559`. Cero llamadas a Workers AI.
+
+### Por qué empeoró
+La nota ciega (5 máx.) fue 3,95 en `3f16af94`, 2,27 en la 130 y 2,62 en la 131. La causa es `64874603` (ronda 130): una puerta antes del modelo mandaba toda cuenta que no fuera de la lista corta a Cotizaciones, y además borraba los lectores (22 módulos). `389d6dbe` (131) la recuperaba solo en parte. Con `ASISTENTE_ORDEN` puesto, en `3f16af94` esas cuentas las contestaba el modelo primero, que escribe la operación y el código la calcula.
+
+No se pueden reponer los lectores: la ruta de `3f16af94` medía 1 821 411 bytes, más que el tope de 1 700 000.
+
+### Qué cambió
+- Con el orden encendido, las cuentas y los cobros van al modelo primero. La respuesta de la 130 y la lectura de la 131 quedan para cuando no contesta o no logra una cuenta que cuadre (hasta tres llamadas en ese caso).
+- Siguen en la herramienta las cuentas cambiadas después de dichas ("mejor 6 puertas", "quite el transporte", "la mano de obra es 100 mil", "ahora otro cliente"): el modelo sumaba el dato viejo.
+- Con el orden apagado no cambia nada, salvo que la lectura de la 131 ya no suma dos monedas.
+- `sin-inventar.ts`: dólares con colones sin tipo de cambio piden el tipo (solo con orden encendido); "la mitad de adelanto más materiales" se calcula por código (₡175.000 y no ₡167.500); sale la frase "su número queda anotado"; una fecha de hoy que nadie dio queda en blanco; un lugar que nadie dijo ya no filtra la lista.
+
+### Pruebas que cambiaron
+- `ronda_93` y `ronda_95`: la 130 había cambiado tres resultados exactos ($350, 57,14, ₡350.000) por "cualquier respuesta de herramienta". Vuelven los de antes.
+- `ronda131`, con orden encendido: exigía una sola llamada, la de la lectura. Ahora va primero el modelo y la lectura después (2 o 3). Una frase sin ningún monto del modelo se acepta como respuesta; sus datos en JSON o una cifra inventada siguen sin mostrarse.
+- `ronda135.test.mjs`: nuevas. Total: 1 950 pasan.
+
+### Repetición de las 40 conversaciones
+Con las respuestas reales guardadas de la medición y un modelo falso en 127.0.0.1 para lo que no estaba (2 pedidos, ambos de x05). Todo lo que `3f16af94` resolvía bien sigue igual. Cambian: x21, x30 y x32 (los errores), x27 (misma cuenta por la lectura de la 131), x13 y x35 (se negaba y sigue sin dar total) y x05 (sin respuesta guardada: falta medirlo).
+
+### Tamaño
+La ruta sola (esbuild, `--packages=external`, gzip -9): 1 698 776 bytes; `a2d7a559` medido igual, 1 696 929. Tope 1 700 000: quedan 1 224.
+
+### Abierto
+- Falta una nota ciega con el modelo real.
+- Los errores de cifras que el modelo pueda cometer y que cuadran (una operación mal escogida con sus números) no los detecta el código, igual que en `3f16af94`.
+- x13 (horas de 1 a 6 y media) no se resolvía antes ni ahora.

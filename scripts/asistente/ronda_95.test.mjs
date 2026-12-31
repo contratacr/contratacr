@@ -129,7 +129,7 @@ test('the correction did not come in time: what can go goes, and the answer is n
 });
 test('how much is each one, after a split, goes on with that sum',async()=>{
  const r=await conModelo('The six pay 57.14 each and the two pay 28.57 each.',()=>pide(charla('8 of us rented a van for 400','Each one puts in 50.','three of us use it less','A whole share is 57.14 and a half share 28.57.'),'how much does each pay','en'));
- assert.match(r[0].text,PLATA);
+ assert.match(r[0].text,/57\.14/);
 });
 test('me dieron 5, of 12 million, is 5 million',async()=>{
  const {comoLoDijo}=await import(L+'como-lo-dijo.ts');
@@ -139,7 +139,7 @@ test('me dieron 5, of 12 million, is 5 million',async()=>{
 });
 test('how much they owe me, with the sum on screen, is that sum and not a lawyer',async()=>{
  const r=await conModelo('Le deben ₡350.000.',()=>pide(charla('vendí una moto en 900 mil, me dieron 350','Le faltan ₡550.000 por cobrar.','después me depositaron 200 más','Le faltan ₡350.000 por cobrar.'),'cuánto me deben'));
- assert.match(r[0].text,PLATA);
+ assert.match(r[0].text,/350\.000/);
 });
 test('it is cheap: under 60 ms of processor with long texts',()=>{
  const xs=Array.from({length:12},(_,i)=>'trabajé en una bodega de Heredia y cuidé perros 2 años '.repeat(15)+i),largo=('Estimado equipo:\nCuidé a mis gemelas de 2 años en [lugar], de [fecha] a [fecha] y [x]. '.repeat(9)+'\n').repeat(4);

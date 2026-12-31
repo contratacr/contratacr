@@ -5,6 +5,7 @@ import {conJerga} from '@/lib/asistente/jerga';
 import {comoLoDijo} from '@/lib/asistente/como-lo-dijo';
 import {EXTRA_POR_MODELO,MODELO_ACCION} from '@/lib/asistente/router';
 import {numerosDichos} from '@/lib/asistente/flujos/documentos/numeros';
+import {sinAnotado} from '@/lib/asistente/sin-inventar';
 import {esDePila} from '@/lib/asistente/nombres-de-pila';
 import {deMas,diceAlgo,type Papel} from '@/lib/asistente/solo-lo-dicho';
 import {institucionesDeMas,institucionesQueNoTocan} from '@/lib/asistente/instituciones';
@@ -285,10 +286,12 @@ export function revisar(crudo:string,charla:readonly TurnoDeCharla[],l:L):{texto
  }).replace(/\*\*|^#+ |^ *-{3,} *$/gm,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  if(/\{\{|\}\}|\[\[|\]\]/.test(t))fallos.push({que:'Quedaron llaves o corchetes dobles sin cerrar.'});
  if(!t)fallos.push({que:'Falta la respuesta: la línea entre corchetes nunca va sola.'});
+ /* Data for the code, not an answer. */if(/^\{\s*"/.test(t))fallos.push({que:'Conteste con palabras, no con datos entre llaves.'});
   /* The label of the code comes back in the next answer: it is not something they said, and it stays. */const entre=ENTRE_TODOS.test(t);if(entre)t=t.replace(ENTRE_TODOS,'$1:');
   /* A letter with its greeting is a paper of theirs, whatever they called it («queja al condominio»). */if(!mensaje&&/(?:^|\n)\s*["“]?(?:Estimad[oa]|Dear |To whom|A quien corresponda)/.test(t)){mensaje=true;papelSuyo=true;}
   if(papelSuyo){t=sinPromesas(sinHuecosRaros(t),suyo);if(!/\b(?:curriculum|curriculo|cv|hoja de vida|resume)\b/.test(dicho))t=sinConclusion(sinHuecoSuelto(sinUbicarse(t)),suyo);if(/\b(?:hago constar|constancia|declar\w*|i,? \[|statement|note (?:that|saying))\b/.test(`${dicho} ${llano(t)}`))t=sinMotivoVacio(t);}
-  t=sinEjemplos(monedaDicha(t,dicho,[...sabe].some(n=>n>=1000),l));
+  t=sinAnotado(sinEjemplos(monedaDicha(t,dicho,[...sabe].some(n=>n>=1000),l)));
+ /* Round 135. */if(/\$ ?\d[\d.,]*(?: each)? ?\+ ?₡|₡ ?\d[\d.,]* ?\+ ?\$ ?\d/.test(t)&&!/\b(?:cambio|exchange|rate)\b/.test(dicho))fallos.push({que:'No sume dólares con colones: sin tipo de cambio no hay total. Diga cada monto aparte y pida el tipo de cambio.'});
   /* «₡260000»: written as the language does. */t=t.replace(/(?<=[₡$] ?)\d{4,}(?![\d.,]*\d)/g,x=>cifra(Number(x),l)).replace(/(?<![\d.,-])\d{5,7}(?= [-−+×*=] )|(?<= [-−+×*=] )\d{5,7}(?![\d.,]*\d)/g,x=>cifra(Number(x),l));
  // The operations in sight say the same as their result.
  for(const m of t.replace(/[₡$€]/g,'').matchAll(/((?:\(?\s*\d[\d.,]*\s*\)?\s*[×x*+÷/−–-]\s*)+\(?\s*\d[\d.,]*\s*\)?)\s*=\s*(\d[\d.,]*\d|\d)/g)){

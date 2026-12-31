@@ -92,6 +92,6 @@ test('the model first: «listo» and «how much is it all» are of the text and 
   const a=(await charla(ruta,['hágame una constancia de que Kevin Solís trabajó conmigo','listo','gracias'],'es')).map(x=>x.texto);
   assert.match(a[1],/^CONSTANCIA/);assert.match(a[2],/gusto/);assert.ok(!pidio.includes('gracias'));
   const b=(await charla(ruta,['35 dollars an hour, 2 hours a week for 6 weeks','first class is free','so how much is it all'],'en')).map(x=>x.texto);
-  assert.match(b[2],PLATA);assert.doesNotMatch(b[2],/420/);await ruta.cerrar?.();
+  assert.match(b[2],/\$350/);assert.doesNotMatch(b[2],/420/);await ruta.cerrar?.();
  }finally{if(antes===undefined)delete process.env.ASISTENTE_ORDEN;else process.env.ASISTENTE_ORDEN=antes;delete process.env.ASISTENTE_PRIMERO_POR_MINUTO;}
 });
