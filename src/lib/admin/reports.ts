@@ -67,6 +67,9 @@ type AdminInsights = {
 
 type AcquisitionRow = { key: string; label: string; pros: number; clients: number; pros30: number; clients30: number };
 type AcquisitionCampaign = { label: string; source: string; pros: number; clients: number };
+/** What the accounts that arrived by each campaign did in the period. `key` "none": accounts without a campaign;
+ * "anonymous": contacts without an account, which carry no origin. Nothing new is stored to build it. */
+export type CampaignOutcome = { key: string; label: string; source: string | null; accounts: number; whatsapp: number; calls: number; requests: number };
 export type AdminAcquisition = {
   // Registrations that carry an origin vs. those created before tracking existed.
   tracked: number;
@@ -76,6 +79,7 @@ export type AdminAcquisition = {
   since: string | null;
   rows: AcquisitionRow[];
   campaigns: AcquisitionCampaign[];
+  outcomes?: CampaignOutcome[];
   /** Por qué PÁGINA entraron. Es lo que dice si las páginas por oficio traen
    *  gente o si todo llega por la portada. */
   landings: Count[];
@@ -388,6 +392,11 @@ async function readCore(db: Db, locale: string, period: AnalyticsPeriod): Promis
     out.insights.previous.contacts = contactTimes.filter(inPrevious).length;
   }
 
+  if (!out.unavailable.includes("followups") && projects) {
+    out.acquisition.outcomes = campaignOutcomes(profiles, serverContacts.filter((e) => inPeriod(e.created_at)),
+      projects.filter((p) => inPeriod(p.created_at as string)).map((p) => p.client_id as string), inPeriod);
+  }
+
   // ── Activity: this week vs the previous one, the funnel, demand vs supply per service. ──
   if (eventsR.error || !eventsR.data) { console.error("[reports] insights", eventsR.error); return out; }
   const events = (eventsR.data as Array<ContactEvent & { category_id: string | null }>).filter((e) => !adminProfileIds.has(e.viewer_user_id ?? "") && (!e.viewer_user_id || !SELF_PROFILE_EVENT_TYPES.has(e.event_type) || professionalOwners.get(e.professional_id ?? "") !== e.viewer_user_id));
@@ -484,6 +493,28 @@ type AcquisitionProfile = {
   id: string; role: string | null; created_at: string; acquisition_source: string | null; acquisition_medium: string | null; acquisition_campaign: string | null;
   acquisition_captured_at: string | null; acquisition_landing_path: string | null; acquisition_referrer_host: string | null;
 };
+/** Links what the server records to the campaign already kept on the account (migration 177). No account, no origin. */
+function campaignOutcomes(profiles: AcquisitionProfile[], contacts: ContactEvent[], requestsBy: string[], inPeriod: (t: string) => boolean): CampaignOutcome[] {
+  const byId = new Map(profiles.map((p) => [p.id, p]));
+  const rows = new Map<string, CampaignOutcome>();
+  const rowOf = (accountId: string | null | undefined) => {
+    const profile = accountId ? byId.get(accountId) : undefined;
+    const campaign = profile?.acquisition_campaign ?? null;
+    const source = campaign && profile?.acquisition_source ? fuenteCanonica(profile.acquisition_source) : null;
+    const key = !accountId ? "anonymous" : campaign ? `${source}|${campaign}` : "none";
+    const row = rows.get(key) ?? { key, label: campaign ?? (accountId ? "Cuentas sin campaña" : "Contactos sin cuenta (sin origen)"), source: source ? SOURCE_NAMES[source] ?? source : null, accounts: 0, whatsapp: 0, calls: 0, requests: 0 };
+    rows.set(key, row);
+    return row;
+  };
+  for (const p of profiles) if (p.role && p.role !== "admin" && inPeriod(p.created_at)) rowOf(p.id).accounts += 1;
+  for (const c of contacts) {
+    if (c.event_type === "phone_click") rowOf(c.viewer_user_id).calls += 1;
+    else if (c.event_type === "whatsapp_click") rowOf(c.viewer_user_id).whatsapp += 1;
+  }
+  for (const id of requestsBy) rowOf(id).requests += 1;
+  const last = (r: CampaignOutcome) => (r.key === "anonymous" ? 2 : r.key === "none" ? 1 : 0);
+  return [...rows.values()].sort((a, b) => last(a) - last(b) || (b.accounts + b.whatsapp + b.calls + b.requests) - (a.accounts + a.whatsapp + a.calls + a.requests) || a.label.localeCompare(b.label));
+}
 /** Where registrations come from (migration 177). */
 function summarizeAcquisition(profiles: AcquisitionProfile[], professionalProfileIds: Set<string>, range: { from: number; to: number }): AdminAcquisition {
   const acquisition = emptyCore().acquisition;

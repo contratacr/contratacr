@@ -315,6 +315,20 @@ export function AdminAnalytics({ data, measurement, business, answers }: { data:
         {failed("accounts") ? <LoadFailed what="el origen de las cuentas" /> : <Acquisition data={data.acquisition} label={periodLabel} />}
       </Section>
 
+      <Section icon={Megaphone} group="acquisition" title="Cuentas y contactos por campaña" sub={periodLabel}>
+        {!data.acquisition.outcomes ? <LoadFailed what="los resultados por campaña" /> : data.acquisition.outcomes.length === 0 ? <p className="text-sm text-[#64748b]">Sin cuentas ni contactos en este periodo.</p> : (
+          <ul className="space-y-2" data-testid="campaign-outcomes">
+            {data.acquisition.outcomes.map((c) => (
+              <li key={c.key} className="rounded-xl border border-[#e5e7eb] p-3">
+                <p className="break-words text-sm font-semibold text-[#162543]">{c.label}{c.source && <span className="font-normal text-[#64748b]"> · {c.source}</span>}</p>
+                <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">{([["Cuentas nuevas", c.accounts], ["WhatsApp", c.whatsapp], ["Llamadas", c.calls], ["Solicitudes", c.requests]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-[#64748b]">{label}</dt><dd className="text-lg font-bold tabular-nums text-[#162543]">{fmt(value)}</dd></div>)}</dl>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs leading-relaxed text-[#64748b]">Los contactos y las solicitudes salen de lo que registra el servidor. La campaña es la que quedó guardada en la cuenta al registrarse; sin cuenta no hay origen. No demuestra que el anuncio causara el contacto.</p>
+      </Section>
+
       {/* El canal dice «google» o «meta», pero no dice POR DÓNDE entraron. Eso
           es lo que contesta si las páginas por oficio —hay 784, una por oficio
           y provincia— están trayendo gente o si todo llega por la portada. El

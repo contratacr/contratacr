@@ -412,6 +412,18 @@ test("analytics page: a failed block says so with a retry; the others keep their
   await show({failTable:"runtime"});
   await expect(kpi("Visitantes totales")).toContainText("No pudimos cargar");
 });
+test("campaigns: server contacts and requests are tied to the campaign kept on the account, and nothing else", async () => {
+  const s = analytics();
+  const at = s.tables.profiles[0].created_at;
+  Object.assign(s.tables.profiles[0], { acquisition_campaign: "lanzamiento", acquisition_source: "fb" });
+  s.tables.whatsapp_contact_followups = [
+    contactRow("a", at, { client_id: "id-000000" }), contactRow("b", at, { client_id: "id-000000", contact_method: "phone" }),
+    contactRow("c", at, { client_id: "id-000001" }), contactRow("d", at),
+  ];
+  s.tables.projects = [{ id: "p", created_at: at, client_id: "id-000000", category_id: "service" }];
+  const rows = (await reportsOf(s)).acquisition.outcomes;
+  expect(rows.map((r: any) => [r.key, r.accounts, r.whatsapp, r.calls, r.requests])).toEqual([["facebook|lanzamiento", 1, 1, 1, 1], ["none", 2, 1, 0, 0], ["anonymous", 0, 1, 0, 0]]);
+});
 test("analytics activity: a failed read offers its own retry, and unknown Meta deliveries are not hidden",async({page})=>{
   const {build}=nativeRequire("esbuild") as typeof import("esbuild");
   const bundle=(await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{AdminActivityJourney}from'./src/components/admin/admin-activity-journey';createRoot(document.getElementById('root')).render(React.createElement(AdminActivityJourney));`,resolveDir:process.cwd(),loader:"tsx"},bundle:true,write:false,format:"iife",define:{"process.env.NODE_ENV":'"test"'},

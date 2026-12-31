@@ -7923,3 +7923,25 @@ Reemplaza la nota «un solo cambio de pantalla» de hoy: ya no se queda la panta
 
 - [ ] Teléfono y app: ☰ a la izquierda, logo y «Panel admin»; el menú lateral se cierra deslizando, con la ✕, atrás o tocando fuera. Sin fila de secciones arriba ni barra abajo. Sin mensajes ni campana (Mi negocio los conserva).
 - [ ] Las mismas secciones de siempre, con sus contadores; «Volver a ContrataCR» al pie del menú. Computadora igual que antes.
+
+## Admin: Negocios «Por revisar» y fotos del equipo (31-dic)
+
+- [ ] /admin/directorio abre en «Por revisar»: reclamos, reportes, reseñas marcadas y fotos, cada uno con su número; las fotos grandes, agrupadas por negocio, con quién y cuándo, «Aprobar», «Rechazar» y «Aprobar todas».
+- [ ] Lo demás (lugares nuevos, preguntas, marcas, precios, farmacias, historial, buscar y agregar) sigue en pestañas y abajo.
+- [ ] Foto subida por un administrador con su segundo paso activo: se publica de una vez. Sin el segundo paso o cuenta común: queda pendiente.
+- Las fotos que ya estaban pendientes y subió un administrador no las puede aprobar esa misma cuenta (regla de la base); las aprueba otro administrador.
+
+## Admin: Conversaciones por responder (31-dic)
+
+- [ ] Cada tarjeta dice quién espera a quién y hace cuánto; pestañas Todas / Falta el profesional / Falta el cliente y el tiempo.
+- [ ] No salen las conversaciones donde participa un administrador ni las de cuentas marcadas. «Cuenta de prueba: ocultar» y «Mostrar de nuevo». No se borra ni se cambia ninguna conversación.
+- Migración 893 (`supabase/migrations/893_admin_chat_test_accounts.sql`, reversa al final del archivo). Sin aplicarla la pantalla funciona como antes, sin el botón.
+
+## Admin: Analítica por periodo, contactos del servidor y campaña (31-dic)
+
+- [ ] Analítica abre en 7 días; chips Hoy, Ayer, 7 días, 30 días (día de Costa Rica) y «Todo el tiempo» aparte. Cada cifra principal con su comparación; lo que no se puede filtrar lo dice.
+- [ ] Contactos a profesionales (Resumen, Analítica, Contactos, ficha de cuenta) salen de `whatsapp_contact_followups`, sin depender de las cookies y sin cuentas administradoras. Lo demás que depende del consentimiento dice «solo con cookies».
+- [ ] Adquisición: «Cuentas y contactos por campaña» (cuentas nuevas, WhatsApp, llamadas, solicitudes). Sin cuenta no hay origen. No se guarda nada nuevo ni hay migración.
+
+## 2026-12-31 · La X del aviso de cookies vale como «Continuar»
+- [ ] Web y app sin elección guardada: la X quita el aviso y en la configuración Estadísticas y Marketing salen marcadas. Una negativa guardada antes se mantiene. La política de privacidad (31 de diciembre) lo dice.
